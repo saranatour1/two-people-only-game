@@ -1,0 +1,21 @@
+{
+  /* Used to typecheck Convex functions. Some settings are required by Convex. */
+  "compilerOptions": {
+    "allowJs": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+
+    /* Required by Convex */
+    "target": "ESNext",
+    "lib": ["ES2021", "dom"],
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "isolatedModules": true,
+    "noEmit": true
+  },
+  "include": ["./**/*"],
+  "exclude": ["./_generated"]
+}

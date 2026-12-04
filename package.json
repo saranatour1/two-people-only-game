@@ -1,0 +1,27 @@
+{
+  "name": "boggling-couples-game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "codegen": "confect codegen",
+    "dev:confect": "confect dev",
+    "push": "confect codegen && convex deploy --yes"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@confect/cli": "11.0.0",
+    "@confect/core": "11.0.0",
+    "@confect/server": "11.0.0",
+    "@effect/platform-node": "4.1.7",
+    "convex": "1.51.1",
+    "effect": "4.1.7"
+  }
+}
