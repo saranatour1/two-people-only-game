@@ -29,3 +29,10 @@ SqueakDebug.log
 # Metacello-github cache
 /github-cache
 github-*.zip
+
+# Node
+node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
