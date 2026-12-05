@@ -1,0 +1,8 @@
+{
+  "name": "two-people-only-game",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "convex": "1.51.1"
+  }
+}
