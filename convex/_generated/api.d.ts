@@ -8,13 +8,19 @@
  * @module
  */
 
+import type * as game from "../game.js";
+import type * as rules from "../rules.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  game: typeof game;
+  rules: typeof rules;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
