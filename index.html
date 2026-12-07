@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Who's right?</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <!--
+        The HTML inside this canvas is drawn into it with the HTML-in-Canvas
+        API (Chrome 157+). Other browsers show it on top of the canvas instead.
+      -->
+      <canvas id="arena" layoutsubtree content="drawable" aria-label="Fight arena">
+        <div id="hud" class="hud" drawable>
+          <div class="side good">
+            <span class="role">Good guy</span>
+            <span class="name" id="name-A">Empty seat</span>
+            <div class="hp" role="meter" aria-label="Good guy health" aria-valuemin="0" aria-valuemax="100">
+              <div class="hp-fill" id="hp-A"></div>
+            </div>
+          </div>
+          <span class="vs">VS</span>
+          <div class="side bad">
+            <span class="role">Bad guy</span>
+            <span class="name" id="name-B">Empty seat</span>
+            <div class="hp" role="meter" aria-label="Bad guy health" aria-valuemin="0" aria-valuemax="100">
+              <div class="hp-fill" id="hp-B"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tag-A" class="tag good" drawable hidden></div>
+        <div id="tag-B" class="tag bad" drawable hidden></div>
+
+        <section id="panel" class="panel" drawable aria-live="polite">
+          <h1 id="panel-title">Who's right?</h1>
+          <p id="panel-text">Loading the arena…</p>
+          <form id="join-form" hidden>
+            <label for="name-input">Your name</label>
+            <div class="row">
+              <input id="name-input" name="name" maxlength="20" autocomplete="nickname" required />
+              <button type="submit">Take a seat</button>
+            </div>
+          </form>
+          <button id="rematch" type="button" hidden>Fight again</button>
+          <p id="panel-error" class="error" role="alert" hidden></p>
+        </section>
+
+        <div id="help" class="help" drawable>
+          <span id="help-text"></span>
+          <button id="leave" type="button" hidden>Leave seat</button>
+        </div>
+      </canvas>
+      <p id="mode" class="mode"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
