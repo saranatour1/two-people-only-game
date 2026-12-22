@@ -1,0 +1,247 @@
+import {
+  useSignInWithUsernamePassword,
+  useSignUpWithUsernamePassword,
+} from '@convex-dev/auth/methods/username-password/react'
+import { useId, useState } from 'react'
+import type { ComponentProps, FormEvent, ReactNode } from 'react'
+import { api } from '../../../convex/_generated/api'
+import { Button } from '~/components/ui/button'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+
+type SignUpResult = Awaited<
+  ReturnType<ReturnType<typeof useSignUpWithUsernamePassword>['signUp']>
+>
+type SignInResult = Awaited<
+  ReturnType<ReturnType<typeof useSignInWithUsernamePassword>['signIn']>
+>
+type UserError = Exclude<
+  SignUpResult | SignInResult,
+  { status: 'complete' }
+>['userError']
+
+/** The one card that floats over the flat until you live in it. */
+export function Card({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="absolute top-1/2 left-[max(1rem,5vw)] z-20 grid max-h-[calc(100dvh-2rem)] w-[min(22.5rem,calc(100vw-2rem))] -translate-y-1/2 gap-5 overflow-y-auto rounded-2xl bg-card p-7 text-card-foreground shadow-2xl"
+    >
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance">
+        {title}
+      </h1>
+      {children}
+    </section>
+  )
+}
+
+export function Field({
+  label,
+  error,
+  hint,
+  ...input
+}: {
+  label: string
+  error?: string | null
+  hint?: string
+} & ComponentProps<'input'>) {
+  const id = useId()
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        className="h-12 text-base md:text-base"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? `${id}-note` : undefined}
+        {...input}
+      />
+      {error ? (
+        <p
+          id={`${id}-note`}
+          role="alert"
+          className="text-sm font-medium text-destructive"
+        >
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-note`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+const KNOWN = 'has-account'
+
+export function SignIn({
+  title,
+  onSubmit,
+}: {
+  title: string
+  onSubmit: () => void
+}) {
+  const [isNew, setIsNew] = useState(() => localStorage.getItem(KNOWN) === null)
+  const [error, setError] = useState<{
+    field: 'username' | 'password'
+    text: string
+  } | null>(null)
+  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
+  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
+  const pending = signingUp || signingIn
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+    const form = new FormData(event.currentTarget)
+    const username = String(form.get('username'))
+    const password = String(form.get('password'))
+    if (!username)
+      return setError({ field: 'username', text: 'Pick a username.' })
+    if (!password)
+      return setError({ field: 'password', text: 'Pick a password.' })
+    setError(null)
+    onSubmit()
+    const result = await (isNew ? signUp : signIn)({ username, password })
+    if (result.status === 'complete') localStorage.setItem(KNOWN, 'yes')
+    else {
+      if (result.userError.error === 'USERNAME_TAKEN') setIsNew(false)
+      setError(describe(result.userError))
+    }
+  }
+
+  return (
+    <Card title={title}>
+      <form onSubmit={submit} noValidate className="grid gap-4">
+        <Field
+          label="Username"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          maxLength={24}
+          autoFocus
+          error={error?.field === 'username' ? error.text : null}
+        />
+        <Field
+          key={isNew ? 'new' : 'known'}
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete={isNew ? 'new-password' : 'current-password'}
+          hint={isNew ? '10 characters or more' : undefined}
+          error={error?.field === 'password' ? error.text : null}
+        />
+        <Button type="submit" className="h-12 text-base">
+          {pending ? 'One moment…' : isNew ? 'Move in' : 'Sign in'}
+        </Button>
+      </form>
+      <Button
+        variant="link"
+        className="h-9 justify-self-start px-0"
+        onClick={() => {
+          setIsNew(!isNew)
+          setError(null)
+        }}
+      >
+        {isNew ? 'I have an account' : "I'm new"}
+      </Button>
+    </Card>
+  )
+}
+
+function describe(error: UserError): {
+  field: 'username' | 'password'
+  text: string
+} {
+  const username = (text: string) => ({ field: 'username' as const, text })
+  const password = (text: string) => ({ field: 'password' as const, text })
+  switch (error.error) {
+    case 'USERNAME_TAKEN':
+      return username('Taken. Is it you? Sign in.')
+    case 'USERNAME_TOO_SHORT':
+      return username(`${error.minimumLength} characters or more.`)
+    case 'USERNAME_TOO_LONG':
+      return username(`${error.maximumLength} characters at most.`)
+    case 'USERNAME_HAS_SURROUNDING_WHITESPACE':
+      return username('No space at the start or end.')
+    case 'USERNAME_HAS_INVALID_CHARACTERS':
+      return username('Some of those characters are not allowed.')
+    case 'PASSWORD_TOO_SHORT':
+      return password(`${error.minimumLength} characters or more.`)
+    case 'PASSWORD_TOO_LONG':
+      return password(`${error.maximumLength} characters at most.`)
+    case 'PASSWORD_HAS_SURROUNDING_WHITESPACE':
+      return password('No space at the start or end.')
+    case 'PASSWORD_TOO_COMMON':
+      return password('Too common. Pick another.')
+    default:
+      return password('That did not match.')
+  }
+}
+
+/** One field, one button: naming the cat, or typing in a house code. */
+export function OneField({
+  title,
+  label,
+  button,
+  empty,
+  maxLength,
+  problem,
+  onSubmit,
+  onClose,
+}: {
+  title: string
+  label: string
+  button: string
+  empty: string
+  maxLength?: number
+  problem: string | null
+  onSubmit: (value: string) => void
+  onClose: () => void
+}) {
+  const [missing, setMissing] = useState(false)
+  return (
+    <Card title={title}>
+      <form
+        noValidate
+        className="grid gap-4"
+        onKeyDown={(event) => event.key === 'Escape' && onClose()}
+        onSubmit={(event) => {
+          event.preventDefault()
+          const value = String(
+            new FormData(event.currentTarget).get('value'),
+          ).trim()
+          setMissing(!value)
+          if (value) onSubmit(value)
+        }}
+      >
+        <Field
+          label={label}
+          name="value"
+          autoComplete="off"
+          autoFocus
+          maxLength={maxLength}
+          onChange={() => setMissing(false)}
+          error={missing ? empty : problem}
+        />
+        <Button type="submit" className="h-12 text-base">
+          {button}
+        </Button>
+        <Button
+          variant="link"
+          className="h-9 justify-self-start px-0"
+          onClick={onClose}
+        >
+          Back
+        </Button>
+      </form>
+    </Card>
+  )
+}

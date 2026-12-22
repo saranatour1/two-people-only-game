@@ -1,17 +1,8 @@
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
-import {
-  AuthLoading,
-  Authenticated,
-  ConvexReactClient,
-  Unauthenticated,
-  useQuery,
-} from 'convex/react'
+import { ConvexReactClient } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { GameScreen } from './game-screen'
-import { Lobby } from './lobby'
-import { SignIn } from './sign-in'
-import { Splash } from './splash'
+import { Game } from './game'
 
 export function App() {
   const [client] = useState(
@@ -26,23 +17,7 @@ export function App() {
         isAuthenticated: api.auth.isAuthenticated,
       }}
     >
-      <AuthLoading>
-        <Splash />
-      </AuthLoading>
-      <Unauthenticated>
-        <SignIn />
-      </Unauthenticated>
-      <Authenticated>
-        <Home />
-      </Authenticated>
+      <Game />
     </ConvexAuthProvider>
   )
-}
-
-function Home() {
-  const me = useQuery(api.users.me)
-  const house = useQuery(api.households.current)
-  if (me === undefined || house === undefined) return <Splash />
-  if (me === null || house === null) return <Lobby />
-  return <GameScreen me={me} house={house} />
 }

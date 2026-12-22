@@ -1,18 +1,20 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation } from './_generated/server'
-import { requireHousehold } from './lib/access'
+import { requireHome, requireHousehold } from './lib/access'
 import type { NeedName } from './lib/catalog'
 import {
   DELIVERY_MS,
   FULL_LEVEL,
   MAX_BOXES,
   MAX_PENDING_DELIVERIES,
+  MAX_PLAYERS,
   SHIFTS,
   findItem,
   needLevel,
 } from './lib/catalog'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { residentsOf } from './lib/residents'
 import { worldTotals } from './stats'
 
 function raised(
@@ -33,13 +35,11 @@ export const order = mutation({
   args: { itemId: v.string() },
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
-    const { household, name } = await requireHousehold(ctx)
+    const { household, name } = await requireHome(ctx)
     const item = findItem(itemId)
     if (!item) throw new ConvexError('The shop does not sell that.')
     if (household.wallet < item.price) {
-      throw new ConvexError(
-        `You are $${item.price - household.wallet} short. Someone has to work.`,
-      )
+      throw new ConvexError(`You are €${item.price - household.wallet} short.`)
     }
     if (household.deliveries.length >= MAX_PENDING_DELIVERIES) {
       throw new ConvexError(
@@ -101,7 +101,7 @@ export const feed = mutation({
   args: { itemId: v.string() },
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
-    const { household, name } = await requireHousehold(ctx)
+    const { household, name } = await requireHome(ctx)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
     if (!item || item.kind !== 'food' || stock < 1) {
@@ -128,7 +128,7 @@ export const feed = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${name} served ${item.name}. ${petName} looked at it, then at ${name}, then left. $${item.price} wasted.`,
+        `${name} served ${item.name}. ${petName} looked at it, then at ${name}, then left. €${item.price} wasted.`,
       )
       return null
     }
@@ -155,7 +155,7 @@ export const play = mutation({
   args: { itemId: v.string() },
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
-    const { household, name } = await requireHousehold(ctx)
+    const { household, name } = await requireHome(ctx)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
     if (!item || item.kind !== 'toy' || stock < 1) {
@@ -193,7 +193,7 @@ export const play = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} unboxed the ${item.name}. ${petName} loves the box. $${item.price} wasted.`,
+      `${name} unboxed the ${item.name}. ${petName} loves the box. €${item.price} wasted.`,
     )
     return null
   },
@@ -203,7 +203,7 @@ export const takeBoxFromTrash = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const { household, name } = await requireHousehold(ctx)
+    const { household, name } = await requireHome(ctx)
     if (household.boxes >= MAX_BOXES) {
       throw new ConvexError('That is enough cardboard for one home.')
     }
@@ -221,7 +221,7 @@ export const playWithBox = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const { household } = await requireHousehold(ctx)
+    const { household } = await requireHome(ctx)
     if (household.boxes < 1)
       throw new ConvexError('No boxes left. Try the trash can.')
     const now = Date.now()
@@ -251,8 +251,10 @@ export const startShift = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { shiftId }) => {
-    const { user, household, name } = await requireHousehold(ctx)
-    if (user.shift) throw new ConvexError('You are already at work.')
+    const { user, household, name } = await requireHome(ctx)
+    const players = await residentsOf(ctx, household._id)
+    if (players.length < MAX_PLAYERS)
+      throw new ConvexError('Jobs need two of you. Invite someone.')
     const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
     const endsAt = Date.now() + shift.durationMs
     await ctx.db.patch('users', user._id, {
@@ -264,6 +266,19 @@ export const startShift = mutation({
       endsAt,
     })
     await logEvent(ctx, household._id, `${name} went to work: ${shift.name}.`)
+    return null
+  },
+})
+
+/** Walks out of a shift early, unpaid. */
+export const quitShift = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHousehold(ctx)
+    if (!user.shift) return null
+    await ctx.db.patch('users', user._id, { shift: undefined })
+    await logEvent(ctx, household._id, `${name} left work early. Unpaid.`)
     return null
   },
 })

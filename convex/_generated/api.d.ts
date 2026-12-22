@@ -14,6 +14,9 @@ import type * as households from "../households.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_house from "../lib/house.js";
+import type * as lib_residents from "../lib/residents.js";
+import type * as neighbours from "../neighbours.js";
+import type * as presence from "../presence.js";
 import type * as stats from "../stats.js";
 import type * as users from "../users.js";
 
@@ -30,6 +33,9 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/catalog": typeof lib_catalog;
   "lib/house": typeof lib_house;
+  "lib/residents": typeof lib_residents;
+  neighbours: typeof neighbours;
+  presence: typeof presence;
   stats: typeof stats;
   users: typeof users;
 }>;

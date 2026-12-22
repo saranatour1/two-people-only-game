@@ -1,7 +1,7 @@
 /**
  * The shop, the jobs and the pet's needs. Shared by the server and the client,
  * so it must stay free of secrets: the pet's tastes live in the database.
- * All prices are whole dollars.
+ * All prices are whole euros.
  */
 
 export type Food = {
@@ -123,7 +123,7 @@ export const SHIFTS = [
   {
     id: 'night',
     name: 'Night watch',
-    blurb: 'Eight hours, good for bedtime',
+    blurb: 'Eight hours',
     durationMs: 8 * HOUR,
     pay: 420,
   },
@@ -134,9 +134,12 @@ export type ShiftId = (typeof SHIFTS)[number]['id']
 export const DELIVERY_MS = 20_000
 export const STARTING_WALLET = 60
 export const MAX_PLAYERS = 2
+export const FLATS_PER_BUILDING = 4
 export const MAX_BOXES = 3
 export const MAX_PENDING_DELIVERIES = 6
 
+/** A new cat arrives a bit hungry and a bit bored. */
+export const STARTING_NEEDS = { food: 45, fun: 50 } as const
 /** Below this, the pet complains and the diary says so. */
 export const NEED_ALARM_LEVEL = 30
 /** Above this, the pet is full and will not even look at food. */

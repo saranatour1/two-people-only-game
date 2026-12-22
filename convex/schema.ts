@@ -35,12 +35,27 @@ export const shiftValidator = v.object({
   endsAt: v.number(),
 })
 
+/** Where a player stands and what they hold, so their partner can see them. */
+export const spotValidator = v.object({
+  place: v.union(v.literal('flat'), v.literal('stairs'), v.literal('town')),
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+  carrying: v.union(v.null(), v.string()),
+})
+
+export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })
+
 export default defineSchema({
   users: defineTable({
     // Empty until the player opens or joins a house.
     name: v.optional(v.string()),
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
+    spot: v.optional(spotValidator),
+    // True while a browser keeps checking in. See presence.ts.
+    online: v.optional(v.boolean()),
+    seenUntil: v.optional(v.number()),
   }).index('by_householdId', ['householdId']),
 
   households: defineTable({
@@ -62,7 +77,20 @@ export default defineSchema({
     boxes: v.number(),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
-  }).index('by_joinCode', ['joinCode']),
+    // Copied from users, so that neighbours can be shown without reading users:
+    // those change with every step a player takes.
+    residents: v.optional(v.array(v.id('users'))),
+    lit: v.optional(v.boolean()),
+    building: v.optional(v.number()),
+    flat: v.optional(v.number()),
+    // The last ring from a neighbour, and the last ring this flat sent.
+    bell: v.optional(bellValidator),
+    rangAt: v.optional(v.number()),
+    // A cardboard box a neighbour left on the doormat.
+    mat: v.optional(v.object({ fromFlat: v.number() })),
+  })
+    .index('by_joinCode', ['joinCode'])
+    .index('by_building_and_flat', ['building', 'flat']),
 
   events: defineTable({
     householdId: v.id('households'),

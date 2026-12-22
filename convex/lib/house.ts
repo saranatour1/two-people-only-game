@@ -42,6 +42,6 @@ export async function patchHousehold(
   await ctx.db.patch('households', before._id, patch)
   if (patch.wasted !== undefined && patch.wasted !== before.wasted) {
     const after = (await ctx.db.get('households', before._id))!
-    await wastedRanking.replace(ctx, before, after)
+    await wastedRanking.replaceOrInsert(ctx, before, after)
   }
 }

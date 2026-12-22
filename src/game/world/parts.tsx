@@ -1,0 +1,108 @@
+import { RoundedBox } from '@react-three/drei'
+import type { ThreeElements } from '@react-three/fiber'
+import type { ReactNode } from 'react'
+import type { Texture } from 'three'
+
+type Look = {
+  color: string
+  rough?: number
+  metal?: number
+  bump?: Texture
+  map?: Texture
+  glow?: number
+}
+
+export function Surface({
+  color,
+  rough = 0.7,
+  metal = 0,
+  bump,
+  map,
+  glow,
+}: Look) {
+  const extra: Partial<ThreeElements['meshStandardMaterial']> = {}
+  if (bump) Object.assign(extra, { bumpMap: bump, bumpScale: 1.2 })
+  if (map) extra.map = map
+  if (glow) Object.assign(extra, { emissive: color, emissiveIntensity: glow })
+  return (
+    <meshStandardMaterial
+      color={color}
+      roughness={rough}
+      metalness={metal}
+      {...extra}
+    />
+  )
+}
+
+/** A box with softened edges: real furniture always catches light there. */
+export function Block({
+  at,
+  size,
+  round = 0.02,
+  turn = 0,
+  tilt = 0,
+  children,
+  ...look
+}: Look & {
+  at: [number, number, number]
+  size: [number, number, number]
+  round?: number
+  turn?: number
+  tilt?: number
+  children?: ReactNode
+}) {
+  return (
+    <RoundedBox
+      args={size}
+      radius={Math.min(round, Math.min(...size) / 2.05)}
+      smoothness={round > 0.04 ? 4 : 2}
+      position={at}
+      rotation={[tilt, turn, 0]}
+      castShadow
+      receiveShadow
+    >
+      <Surface {...look} />
+      {children}
+    </RoundedBox>
+  )
+}
+
+export function Rod({
+  at,
+  radius,
+  top = radius,
+  height,
+  rotation,
+  sides = 24,
+  ...look
+}: Look & {
+  at: [number, number, number]
+  radius: number
+  top?: number
+  height: number
+  rotation?: [number, number, number]
+  sides?: number
+}) {
+  return (
+    <mesh position={at} rotation={rotation} castShadow receiveShadow>
+      <cylinderGeometry args={[top, radius, height, sides]} />
+      <Surface {...look} />
+    </mesh>
+  )
+}
+
+export function Ball({
+  at,
+  size,
+  ...look
+}: Look & {
+  at: [number, number, number]
+  size: number | [number, number, number]
+}) {
+  return (
+    <mesh position={at} scale={size} castShadow>
+      <sphereGeometry args={[1, 24, 18]} />
+      <Surface {...look} />
+    </mesh>
+  )
+}

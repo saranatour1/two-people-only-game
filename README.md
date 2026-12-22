@@ -1,6 +1,8 @@
 # two-people-only-game
 
-Two people, one cat. Adopt a cat together, work shifts, and go broke finding out what it likes. The house keeps running while nobody is online.
+Two people, one cat, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what the cat likes. The flat keeps running while nobody is online.
+
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q.
 
 ## Run it
 
@@ -11,11 +13,15 @@ npm run dev
 
 `npm run dev` starts the Convex backend and the web app together, then opens on http://localhost:3000. Without a Convex account, the backend runs on your machine.
 
-Open the page in two browsers. One player adopts the cat, and the other joins with the house code.
+Open the page in two browsers. One player adopts the cat and copies the invite link, and the other opens it.
 
 ## How it works
 
 - **Three tables:** `users`, `households` and `events`, in `convex/schema.ts`.
+- **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
+- **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
+- **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
+- **The flat and the town are drawn in code**, in `src/game/world` and `src/game/ui/town-drawing.tsx`. There are no model or image downloads.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
 - **Tastes stay secret.** The server decides what the cat likes and never sends unlearned tastes to the browser.

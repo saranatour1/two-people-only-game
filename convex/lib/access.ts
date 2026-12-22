@@ -20,3 +20,10 @@ export async function requireHousehold(ctx: QueryCtx | MutationCtx) {
   if (!household) throw new ConvexError('You do not live in a house yet.')
   return { user, household, name: user.name ?? 'Someone' }
 }
+
+/** Like `requireHousehold`, for things you can only do while you are home. */
+export async function requireHome(ctx: MutationCtx) {
+  const caller = await requireHousehold(ctx)
+  if (caller.user.shift) throw new ConvexError('You are at work.')
+  return caller
+}

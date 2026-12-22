@@ -1,15 +1,25 @@
-import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
+import type { ComponentType } from 'react'
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import type { Group } from 'three'
-import type { House } from './types'
+import type { House } from '../types'
+import {
+  BowlIcon,
+  BoxIcon,
+  CheckIcon,
+  CrossIcon,
+  HeartIcon,
+  PlayIcon,
+} from '../ui/icons'
+import { FLAT } from './levels'
+import { catSpot } from './walker'
 
 const FUR = '#e0893a'
 const FUR_DARK = '#b8642a'
 const WHITE = '#fff3e2'
 
-type Mood =
+export type Mood =
   | 'loved'
   | 'ate'
   | 'refused'
@@ -19,20 +29,54 @@ type Mood =
   | 'bored'
   | 'content'
 
-/** Where the cat stands, which way it faces, and what it says. */
-const SCENES: Record<
-  Mood,
-  { x: number; z: number; turn: number; says?: string }
-> = {
-  loved: { x: 1.35, z: 0.85, turn: 0.45, says: 'Finally.' },
-  ate: { x: 1.35, z: 0.85, turn: 0.45, says: 'Acceptable.' },
-  refused: { x: 0.7, z: 0.6, turn: -1.3, says: 'No.' },
-  played: { x: -0.4, z: 1, turn: 0.6, says: 'Again!' },
-  box: { x: -0.6, z: 1, turn: 0.6, says: 'Mine.' },
-  hungry: { x: 1.2, z: 0.7, turn: 0.7, says: 'I have never been fed.' },
-  bored: { x: -0.2, z: 0.9, turn: 0.9, says: 'Entertain me.' },
-  content: { x: -0.2, z: 0.9, turn: 0.6 },
+type Scene = {
+  x: number
+  z: number
+  /** Height, for cats on beds. */
+  y?: number
+  turn: number
 }
+/** What the picture in the bubble shows, and what it means in words. */
+type Thought = { means: string; Icon: ComponentType<{ className?: string }> }
+
+const BESIDE_BOWL = { x: FLAT.bowl.x - 0.55, z: -2.2, turn: Math.PI / 2 }
+const ON_RUG = { x: FLAT.rug.x, z: FLAT.rug.z, turn: 0.6 }
+
+const SCENES: Record<Exclude<Mood, 'content'>, Scene & Thought> = {
+  loved: { ...BESIDE_BOWL, means: 'loves it', Icon: HeartIcon },
+  ate: { ...BESIDE_BOWL, means: 'will eat it', Icon: CheckIcon },
+  refused: { x: 5, z: -0.2, turn: -0.9, means: 'refuses it', Icon: CrossIcon },
+  played: { ...ON_RUG, means: 'loves this toy', Icon: HeartIcon },
+  box: { ...ON_RUG, means: 'loves the box', Icon: BoxIcon },
+  hungry: { ...BESIDE_BOWL, turn: 0.4, means: 'is hungry', Icon: BowlIcon },
+  bored: { x: 4.6, z: 0.4, turn: 0.4, means: 'is bored', Icon: PlayIcon },
+}
+
+/** Places a content cat likes. It changes its mind twice a minute. */
+const FAVOURITES: ReadonlyArray<Scene> = [
+  { x: 4.4, z: 2.6, turn: 0.6 },
+  { x: -5.2, z: 0.6, turn: 1.2 },
+  { x: -5.7, z: -3.2, y: 0.6, turn: 0.9 },
+  { x: -0.6, z: 0.6, turn: 0.4 },
+  { x: 1.05, z: 2.75, y: 0.5, turn: 1.3 },
+]
+const MIND_CHANGES_MS = 30_000
+// From the clock rather than at random, so both players see the same cat.
+const favourite = () =>
+  FAVOURITES[Math.floor(Date.now() / MIND_CHANGES_MS) % FAVOURITES.length]
+
+function useFavourite() {
+  const [place, setPlace] = useState(favourite)
+  useEffect(() => {
+    const timer = setInterval(() => setPlace(favourite()), 1_000)
+    return () => clearInterval(timer)
+  }, [])
+  return place
+}
+
+const START: [number, number, number] = [FLAT.carrier.x, 0, FLAT.carrier.z]
+const WALK_SPEED = 1.5
+const SIZE = 0.6
 
 const TAIL = new CatmullRomCurve3([
   new Vector3(0, 0, 0.05),
@@ -47,7 +91,7 @@ const REACTION_MS = 7_000
 const calmMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function useMood({
+export function useMood({
   lastReaction,
   hungry,
   bored,
@@ -69,26 +113,20 @@ function useMood({
   return lastReaction?.kind === 'box' ? 'box' : 'content'
 }
 
-export function Cat({
-  petName,
-  ...state
-}: Pick<House, 'petName' | 'lastReaction'> & {
-  hungry: boolean
-  bored: boolean
-}) {
-  const mood = useMood(state)
-  const scene = SCENES[mood]
+/** The picture over the cat's head, and what it means in words. */
+export function thought(mood: Mood, petted: boolean) {
+  if (petted) return { means: 'purrs', Icon: HeartIcon }
+  return mood === 'content' ? null : SCENES[mood]
+}
+
+export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
+  const resting = useFavourite()
+  const scene = mood === 'content' ? resting : SCENES[mood]
   const root = useRef<Group>(null)
   const body = useRef<Group>(null)
   const head = useRef<Group>(null)
   const tail = useRef<Group>(null)
-  const [petted, setPetted] = useState(false)
-
-  useEffect(() => {
-    if (!petted) return
-    const timer = setTimeout(() => setPetted(false), 1_800)
-    return () => clearTimeout(timer)
-  }, [petted])
+  const legs = useRef<Array<Group | null>>([])
 
   useFrame(({ clock }, delta) => {
     if (!root.current || !body.current || !head.current || !tail.current) return
@@ -96,11 +134,35 @@ export function Cat({
     const time = calmMotion() ? 0 : clock.elapsedTime
     const { damp } = MathUtils
 
-    root.current.position.x = damp(root.current.position.x, scene.x, 3, step)
-    root.current.position.z = damp(root.current.position.z, scene.z, 3, step)
-    root.current.rotation.y = damp(root.current.rotation.y, scene.turn, 4, step)
-    root.current.position.y =
-      mood === 'played' ? Math.abs(Math.sin(time * 6)) * 0.35 : 0
+    const at = root.current.position
+    const dx = scene.x - at.x
+    const dz = scene.z - at.z
+    const distance = Math.hypot(dx, dz)
+    const walking = distance > 0.04
+    if (walking) {
+      const stride = Math.min(distance, WALK_SPEED * step)
+      at.x += (dx / distance) * stride
+      at.z += (dz / distance) * stride
+    }
+    catSpot.x = at.x
+    catSpot.z = at.z
+    catSpot.y = at.y
+    const facing = walking ? Math.atan2(dx, dz) : scene.turn
+    const gap = MathUtils.euclideanModulo(
+      facing - root.current.rotation.y + Math.PI,
+      Math.PI * 2,
+    )
+    root.current.rotation.y += (gap - Math.PI) * Math.min(1, step * 8)
+    const rest = distance < 0.9 ? (scene.y ?? 0) : 0
+    const hop = mood === 'played' ? Math.abs(Math.sin(time * 6)) * 0.2 : 0
+    at.y = damp(at.y, rest + hop, 9, step)
+    legs.current.forEach((leg, index) => {
+      if (!leg) return
+      const swing = walking
+        ? Math.sin(time * 12 + (index % 3 ? Math.PI : 0)) * 0.5
+        : 0
+      leg.rotation.x = damp(leg.rotation.x, swing, 12, step)
+    })
 
     const breath = 1 + Math.sin(time * 2) * 0.015
     body.current.scale.set(1, breath, 1)
@@ -130,27 +192,13 @@ export function Cat({
     tail.current.rotation.y = Math.sin(time * tailSpeed) * 0.5
   })
 
-  const says = petted ? 'Prrr.' : scene.says
-
   return (
-    <group
-      ref={root}
-      position={[scene.x, 0, scene.z]}
-      rotation={[0, scene.turn, 0]}
-    >
+    <group ref={root} position={START} scale={SIZE}>
       {mood === 'box' && <OpenBox />}
-      <group
-        ref={body}
-        onClick={(event) => {
-          event.stopPropagation()
-          setPetted(true)
-        }}
-        onPointerOver={() => (document.body.style.cursor = 'pointer')}
-        onPointerOut={() => (document.body.style.cursor = 'auto')}
-      >
+      <group ref={body}>
         <mesh position={[0, 0.42, -0.05]} scale={[0.36, 0.34, 0.56]} castShadow>
           <sphereGeometry args={[1, 32, 24]} />
-          <meshStandardMaterial color={FUR} />
+          <meshStandardMaterial color={FUR} roughness={0.95} />
         </mesh>
         <mesh position={[0, 0.42, 0.34]} scale={[0.24, 0.27, 0.2]}>
           <sphereGeometry args={[1, 24, 16]} />
@@ -169,13 +217,19 @@ export function Cat({
           [0.18, 0.3],
           [-0.2, -0.36],
           [0.2, -0.36],
-        ].map(([x, z]) => (
-          <group key={`${x}${z}`} position={[x, 0, z]}>
-            <mesh position={[0, 0.17, 0]} castShadow>
+        ].map(([x, z], index) => (
+          <group
+            key={`${x}${z}`}
+            ref={(leg) => {
+              legs.current[index] = leg
+            }}
+            position={[x, 0.3, z]}
+          >
+            <mesh position={[0, -0.13, 0]} castShadow>
               <capsuleGeometry args={[0.085, 0.18, 6, 12]} />
-              <meshStandardMaterial color={FUR} />
+              <meshStandardMaterial color={FUR} roughness={0.95} />
             </mesh>
-            <mesh position={[0, 0.06, 0.04]} scale={[0.1, 0.07, 0.13]}>
+            <mesh position={[0, -0.24, 0.04]} scale={[0.1, 0.07, 0.13]}>
               <sphereGeometry args={[1, 12, 12]} />
               <meshStandardMaterial color={WHITE} />
             </mesh>
@@ -185,7 +239,7 @@ export function Cat({
         <group ref={tail} position={[0, 0.5, -0.55]}>
           <mesh castShadow>
             <tubeGeometry args={[TAIL, 32, 0.07, 12]} />
-            <meshStandardMaterial color={FUR} />
+            <meshStandardMaterial color={FUR} roughness={0.95} />
           </mesh>
           <mesh position={TAIL_TIP} scale={[0.085, 0.13, 0.085]} castShadow>
             <sphereGeometry args={[1, 16, 16]} />
@@ -196,7 +250,7 @@ export function Cat({
         <group ref={head} position={[0, 0.78, 0.48]}>
           <mesh scale={[0.32, 0.28, 0.28]} castShadow>
             <sphereGeometry args={[1, 32, 24]} />
-            <meshStandardMaterial color={FUR} />
+            <meshStandardMaterial color={FUR} roughness={0.95} />
           </mesh>
           {[-1, 1].map((side) => (
             <group key={side}>
@@ -247,21 +301,6 @@ export function Cat({
           </mesh>
         </group>
       </group>
-      {says && (
-        <Html
-          position={[0, 1.6, 0.4]}
-          center
-          zIndexRange={[5, 0]}
-          className="pointer-events-none"
-        >
-          <p
-            aria-label={`${petName} says: ${says}`}
-            className="rounded-xl bg-card px-3 py-1.5 text-sm font-medium whitespace-nowrap text-card-foreground"
-          >
-            {says}
-          </p>
-        </Html>
-      )}
     </group>
   )
 }
