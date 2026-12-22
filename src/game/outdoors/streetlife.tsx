@@ -1,0 +1,489 @@
+import { useLoader } from '@react-three/fiber'
+import { useMemo } from 'react'
+import {
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  InstancedMesh,
+  Matrix4,
+  MeshStandardMaterial,
+  Quaternion,
+  RepeatWrapping,
+  SRGBColorSpace,
+  TextureLoader,
+  Vector2,
+  Vector3,
+} from 'three'
+import type { BufferGeometry, Material, Mesh, Texture } from 'three'
+import { useModel } from '../world/real'
+import { Builder, shade, tint } from './builder'
+import { carShape } from './car'
+import type { Vec } from './builder'
+import { chance, once } from './town'
+import type { Point, Town } from './town'
+import { LIMITS } from './places'
+
+export type Put = readonly [x: number, z: number, turn: number, size?: number]
+
+const UP = new Vector3(0, 1, 0)
+const matrixOf = ([x, z, turn, size = 1]: Put, y = 0) =>
+  new Matrix4().compose(
+    new Vector3(x, y, z),
+    new Quaternion().setFromAxisAngle(UP, turn),
+    new Vector3(size, size, size),
+  )
+
+function many(
+  geometry: BufferGeometry,
+  material: Material | Array<Material>,
+  spots: ReadonlyArray<Put>,
+  own = new Matrix4(),
+) {
+  const mesh = new InstancedMesh(geometry, material, spots.length)
+  spots.forEach((spot, index) =>
+    mesh.setMatrixAt(index, matrixOf(spot).multiply(own)),
+  )
+  mesh.castShadow = mesh.receiveShadow = true
+  mesh.computeBoundingSphere()
+  return mesh
+}
+
+/** One scanned model in many places. */
+export function Scatter({
+  name,
+  spots,
+}: {
+  name: string
+  spots: ReadonlyArray<Put>
+}) {
+  const { scene } = useModel(name)
+  const meshes = useMemo(() => {
+    scene.updateMatrixWorld(true)
+    const found: Array<InstancedMesh> = []
+    scene.traverse((part) => {
+      const mesh = part as Mesh
+      if (mesh.isMesh)
+        found.push(many(mesh.geometry, mesh.material, spots, mesh.matrixWorld))
+    })
+    return found
+  }, [scene, spots])
+  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+}
+
+const PAINTS = [
+  '#d9dbdc',
+  '#1d1f22',
+  '#8b9094',
+  '#4d5257',
+  '#2b4059',
+  '#7d1f1c',
+  '#c9c6bd',
+  '#33463c',
+  '#b7bbbe',
+  '#22262b',
+]
+
+const walkable = (x: number, z: number, room = 25) =>
+  x > LIMITS.minX - room &&
+  x < LIMITS.maxX + room &&
+  z > LIMITS.minZ - room &&
+  z < LIMITS.maxZ + room
+
+export function Cars({ town }: { town: Town }) {
+  const meshes = once(town, 'cars', () => {
+    // Close by they are detailed, and cut into blocks that can be skipped.
+    const near = new Map<string, Array<Put>>()
+    const far: Array<Put> = []
+    for (let i = 0; i < town.cars.length; i += 3) {
+      const [x, z, turn] = [
+        town.cars[i] / 10,
+        town.cars[i + 1] / 10,
+        town.cars[i + 2] / 100,
+      ]
+      let list = far
+      if (walkable(x, z)) {
+        const block = `${Math.floor(x / 128)}:${Math.floor(z / 128)}`
+        list = near.get(block) ?? []
+        near.set(block, list)
+      }
+      list.push([x, z, -turn, 0.96 + chance(x, z) * 0.1])
+    }
+    const paint = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.24,
+      metalness: 0.3,
+    })
+    const close = carShape(true)
+    const simple = carShape(false)
+    return [far, ...near.values()].map((spots) => {
+      const mesh = many(spots === far ? simple : close, paint, spots)
+      spots.forEach(([x, z], at) =>
+        mesh.setColorAt(
+          at,
+          new Color(PAINTS[Math.floor(chance(x, z, 9) * PAINTS.length)]),
+        ),
+      )
+      return mesh
+    })
+  })
+  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+}
+
+/** Turns something to face away from the wall behind it. */
+function away(town: Town, [x, z]: Point): number {
+  let nx = 0
+  let nz = 0
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2
+    for (const reach of [2, 4, 7])
+      if (
+        town.inBuilding(
+          x + Math.sin(angle) * reach,
+          z + Math.cos(angle) * reach,
+        )
+      ) {
+        nx -= Math.sin(angle) / reach
+        nz -= Math.cos(angle) / reach
+        break
+      }
+  }
+  return nx || nz ? Math.atan2(nx, nz) : chance(x, z) * 6.28
+}
+
+/** The café has these out on the Hagen square, under cream parasols. */
+export const TABLES: ReadonlyArray<Put> = [
+  [-39.5, 50, 0.3],
+  [-43.6, 52.6, 1.4],
+  [-39.8, 55, 2.2],
+  [-44.4, 57.4, 0.9],
+  [-40.4, 60.2, 2.9],
+  [-48.2, 54.6, 1.9],
+  [-48.6, 60, 0.2],
+  [-44, 63, 1.2],
+]
+const PLANTERS: ReadonlyArray<Put> = [
+  [-36.6, 47.6, 0],
+  [-51.6, 51.4, 0.5],
+  [-52.4, 63.2, 0.5],
+  [-39.4, 66, 0.2],
+  [14, 30, 0.3],
+  [-18.5, -34, 0.1],
+  [20, 47.4, 0.1],
+]
+
+function parasols() {
+  const cloth = new Builder()
+  const cream = tint('#efe4c8')
+  for (const [x, z, turn] of TABLES) {
+    const sides = 8
+    const rim = (index: number, radius: number, y: number): Vec => {
+      const angle = turn + (index / sides) * Math.PI * 2
+      return [x + Math.sin(angle) * radius, y, z + Math.cos(angle) * radius]
+    }
+    for (let i = 0; i < sides; i++) {
+      const paint = shade(cream, i % 2 ? 0.94 : 1)
+      const slope = [
+        rim(i, 1.75, 2.3),
+        rim(i + 1, 1.75, 2.3),
+        [x, 2.95, z] as Vec,
+      ]
+      cloth.face(slope, paint)
+      cloth.face([...slope].reverse(), shade(paint, 0.7))
+      const hem = [
+        rim(i, 1.76, 2.12),
+        rim(i + 1, 1.76, 2.12),
+        rim(i + 1, 1.75, 2.3),
+        rim(i, 1.75, 2.3),
+      ]
+      cloth.face(hem, shade(paint, 0.92))
+      cloth.face([...hem].reverse(), shade(paint, 0.6))
+    }
+    cloth.bar([x, 0, z], [x, 3, z], 0.05, tint('#8a6a48'))
+    cloth.box([x, 0, z], [0.5, 0.09, 0.5], turn, tint('#4c4f50'))
+  }
+  return cloth
+}
+
+/** The train waits on the track nearest to the station. */
+export function trainStop(town: Town) {
+  let best = { away: Infinity, x: 0, z: 0, turn: 0 }
+  for (const line of town.rails)
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1]
+      const [bx, bz] = line[i]
+      const length = Math.hypot(bx - ax, bz - az)
+      if (length < 0.1 || Math.abs(bx - ax) < length * 0.9) continue
+      for (let s = 0; s < length; s += 6) {
+        const x = ax + ((bx - ax) * s) / length
+        const z = az + ((bz - az) * s) / length
+        const away = Math.hypot(x + 600, z - 262)
+        if (away < best.away)
+          best = { away, x, z, turn: -Math.atan((bz - az) / (bx - ax)) }
+      }
+    }
+  return best
+}
+
+/** Kerbs along the river, rails with their sleepers, and a waiting train. */
+function works(town: Town) {
+  const built = parasols()
+  const stone = tint('#a39c90')
+  for (let i = 0; i < town.edging.length; i += 4) {
+    const [ax, az, bx, bz] = town.edging.slice(i, i + 4)
+    const length = Math.hypot(bx - ax, bz - az)
+    if (length < 0.05) continue
+    built.box(
+      [(ax + bx) / 2, 0, (az + bz) / 2],
+      [length + 0.06, 0.16 + chance(ax, az) * 0.05, 0.34],
+      -Math.atan2(bz - az, bx - ax),
+      shade(stone, 0.75 + chance(bx, bz) * 0.35),
+    )
+  }
+  const gravel = new Builder()
+  const steel = tint('#8a7f76')
+  const sleepers: Array<Put> = []
+  for (const line of town.rails)
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1]
+      const [bx, bz] = line[i]
+      const length = Math.hypot(bx - ax, bz - az)
+      if (length < 0.1) continue
+      const [dx, dz] = [(bx - ax) / length, (bz - az) / length]
+      const count = Math.ceil(length / 12)
+      for (let j = 0; j < count; j++) {
+        const [s0, s1] = [(j / count) * length, ((j + 1) / count) * length]
+        const [mx, mz] = [ax + dx * s0, az + dz * s0]
+        if (mx < -790 || mx > -240 || mz < 150 || mz > 430) continue
+        for (const side of [-0.75, 0.75])
+          built.bar(
+            [ax + dx * s0 - dz * side, 0.24, az + dz * s0 + dx * side],
+            [ax + dx * s1 - dz * side, 0.24, az + dz * s1 + dx * side],
+            0.09,
+            steel,
+          )
+        for (let s = s0; s < s1; s += 0.65)
+          sleepers.push([ax + dx * s, az + dz * s, -Math.atan2(dz, dx)])
+        const wide = (s: number, side: number): Vec => [
+          ax + dx * s - dz * side,
+          0.05,
+          az + dz * s + dx * side,
+        ]
+        gravel.face(
+          [
+            wide(s0, -1.9),
+            wide(s0, 1.9),
+            wide(s1 + 0.4, 1.9),
+            wide(s1 + 0.4, -1.9),
+          ],
+          tint('#ffffff'),
+          ([x, , z]) => [x / 1.7, z / 1.7],
+        )
+      }
+    }
+  train(built, trainStop(town))
+  return { built, sleepers, gravel }
+}
+
+/** A white and blue local train with yellow doors, like the ones up here. */
+function train(
+  into: Builder,
+  { x, z, turn }: { x: number; z: number; turn: number },
+) {
+  const cos = Math.cos(turn)
+  const sin = Math.sin(turn)
+  const at = (u: number, y: number, v: number): Vec => [
+    x + u * cos + v * sin,
+    y,
+    z - u * sin + v * cos,
+  ]
+  const [white, blue, yellow, glass, grey] = [
+    '#eceeef',
+    '#1f3f86',
+    '#f0c419',
+    '#14191d',
+    '#4b4f53',
+  ].map((hex) => tint(hex))
+  const put = (u: number, y: number, v: number, size: Vec, paint = white) =>
+    into.box(at(u, y, v), size, turn, paint)
+  for (const [middle, front] of [
+    [-14.2, -1],
+    [14.2, 1],
+  ] as const) {
+    put(middle, 0.95, 0, [25.4, 1.05, 2.8], blue)
+    put(middle, 2, 0, [25.4, 1.7, 2.8], white)
+    put(middle, 3.7, 0, [25, 0.3, 2.4], grey)
+    put(middle, 0.4, 0, [20, 0.55, 2.3], tint('#26282a'))
+    for (const v of [-1.41, 1.41]) {
+      put(middle, 2.15, v, [23.4, 1.05, 0.03], glass)
+      for (const door of [-6.4, 5.4]) {
+        put(middle + door, 1, v * 1.01, [2.4, 2.55, 0.03], yellow)
+        for (const leaf of [-0.55, 0.55])
+          put(middle + door + leaf, 1.95, v * 1.022, [0.75, 1.3, 0.03], glass)
+      }
+    }
+    // The slanted nose.
+    const back = middle + front * 12.7
+    const tip = middle + front * 14.6
+    const w = 1.4
+    const nose = (
+      points: ReadonlyArray<Vec>,
+      paint: ReturnType<typeof tint>,
+    ) => {
+      into.face(points, paint)
+      into.face([...points].reverse(), paint)
+    }
+    nose(
+      [
+        at(back, 3.8, -w),
+        at(back, 3.8, w),
+        at(tip, 1.9, w * 0.86),
+        at(tip, 1.9, -w * 0.86),
+      ],
+      glass,
+    )
+    nose(
+      [
+        at(tip, 1.9, -w * 0.86),
+        at(tip, 1.9, w * 0.86),
+        at(tip, 0.6, w * 0.86),
+        at(tip, 0.6, -w * 0.86),
+      ],
+      yellow,
+    )
+    for (const v of [-1, 1]) {
+      nose(
+        [
+          at(back, 0.95, v * w),
+          at(back, 3.8, v * w),
+          at(tip, 1.9, v * w * 0.86),
+          at(tip, 0.6, v * w * 0.86),
+        ],
+        blue,
+      )
+      put(tip, 1.35, v * 0.85, [0.12, 0.2, 0.34], tint('#fbf6df'))
+    }
+  }
+  put(0, 0.95, 0, [3.2, 2.7, 2.3], tint('#2a2c2e'))
+}
+
+/** A copy, because the streets use the same picture in their own way. */
+function repeating(picture: Texture, colour = false) {
+  const copy = picture.clone()
+  copy.wrapS = copy.wrapT = RepeatWrapping
+  copy.anisotropy = 8
+  if (colour) copy.colorSpace = SRGBColorSpace
+  return copy
+}
+
+/** Green in the planters, out of the same twigs as the trees. */
+function greenery() {
+  const leaves = new Builder()
+  for (const [x, z, turn] of PLANTERS)
+    for (let i = 0; i < 46; i++) {
+      const along = (chance(x, i, 1) - 0.5) * 1.05
+      const across = (chance(x, i, 2) - 0.5) * 0.3
+      const size = 0.16 + chance(x, i, 3) * 0.12
+      const spin = chance(x, i, 4) * 6.28
+      const lean = (chance(x, i, 5) - 0.5) * 1.4
+      const [cx, cz] = [
+        x + along * Math.cos(turn) + across * Math.sin(turn),
+        z - along * Math.sin(turn) + across * Math.cos(turn),
+      ]
+      const y = 0.52 + chance(x, i, 6) * 0.28
+      const corner = (a: number, b: number): Vec => [
+        cx + (Math.cos(spin) * a + Math.sin(spin) * b * lean) * size,
+        y + b * size,
+        cz + (Math.sin(spin) * a - Math.cos(spin) * b * lean) * size,
+      ]
+      const bloom = chance(x, i, 7) > 0.8
+      leaves.face(
+        [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
+        tint(bloom ? '#ff9fb4' : '#a9c97a'),
+        (_, index) => [index === 1 || index === 2 ? 1 : 0, index > 1 ? 1 : 0],
+      )
+    }
+  return leaves.geometry()
+}
+
+export function Streetlife({ town }: { town: Town }) {
+  const [twigs, stones, bumps] = useLoader(TextureLoader, [
+    '/soltau/twigs.webp',
+    '/textures/asphalt-color.webp',
+    '/textures/asphalt-normal.webp',
+  ])
+  const { meshes, lamps, benches } = once(town, 'streets', () => {
+    const { built, sleepers, gravel } = works(town)
+    const paint = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.62,
+    })
+    const structure = many(built.geometry(), paint, [[0, 0, 0]])
+    const tie = new Builder()
+    tie.box([0, 0, 0], [0.26, 0.2, 2.5], 0, tint('#7d746a'))
+    const ballast = many(
+      gravel.geometry(),
+      new MeshStandardMaterial({
+        color: new Color(2.1, 1.75, 1.5),
+        map: repeating(stones, true),
+        normalMap: repeating(bumps),
+        normalScale: new Vector2(2.5, 2.5),
+        roughness: 1,
+      }),
+      [[0, 0, 0]],
+    )
+    ballast.castShadow = false
+    const plants = many(
+      greenery(),
+      new MeshStandardMaterial({
+        vertexColors: true,
+        color: new Color(2, 2, 2),
+        map: twigs,
+        alphaTest: 0.4,
+        side: DoubleSide,
+        roughness: 1,
+      }),
+      [[0, 0, 0]],
+    )
+    const bins = many(
+      new CylinderGeometry(0.2, 0.17, 0.85, 14).translate(0, 0.43, 0),
+      new MeshStandardMaterial({
+        color: '#3d4a45',
+        roughness: 0.5,
+        metalness: 0.4,
+      }),
+      (town.props.waste_basket ?? []).map(([x, z]): Put => [x, z, 0]),
+    )
+    return {
+      meshes: [
+        structure,
+        many(tie.geometry(), paint, sleepers),
+        ballast,
+        plants,
+        bins,
+      ],
+      lamps: [
+        ...(town.props.street_lamp ?? []).map(([x, z]): Put => [
+          x,
+          z,
+          away(town, [x, z]),
+        ]),
+      ],
+      benches: (town.props.bench ?? []).map(([x, z]): Put => [
+        x,
+        z,
+        away(town, [x, z]),
+      ]),
+    }
+  })
+  return (
+    <>
+      {meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
+      <Scatter name="street-lamp" spots={lamps} />
+      <Scatter name="bench" spots={benches} />
+      <Scatter name="cafe-set" spots={TABLES} />
+      <Scatter name="planter" spots={PLANTERS} />
+    </>
+  )
+}

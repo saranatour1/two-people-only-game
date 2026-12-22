@@ -1,0 +1,103 @@
+import type { Point, Town } from './town'
+import { LIMITS } from './places'
+import { TABLES, trainStop } from './streetlife'
+
+const ROOM = 0.3
+const RING = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
+  const angle = (step / 8) * Math.PI * 2
+  return [Math.cos(angle) * ROOM, Math.sin(angle) * ROOM] as const
+})
+
+/** Says where nobody can walk: houses, water, trunks, lamps and tables. */
+export function ways(
+  town: Town,
+  trunks: ReadonlyArray<readonly [number, number, number]>,
+) {
+  const posts = new Map<number, Array<readonly [number, number, number]>>()
+  const key = (x: number, z: number) =>
+    Math.floor(x / 4) * 8192 + Math.floor(z / 4)
+  const post = (x: number, z: number, radius: number) => {
+    const list = posts.get(key(x, z))
+    if (list) list.push([x, z, radius])
+    else posts.set(key(x, z), [[x, z, radius]])
+  }
+  trunks.forEach(([x, z]) => post(x, z, 0.3))
+  town.props.street_lamp?.forEach(([x, z]) => post(x, z, 0.15))
+  town.props.bench?.forEach(([x, z]) => post(x, z, 0.5))
+  TABLES.forEach(([x, z]) => post(x, z, 0.75))
+
+  // The stone edges of the river stop at every bridge, so they are enough.
+  const walls = new Map<
+    number,
+    Array<readonly [number, number, number, number]>
+  >()
+  for (let i = 0; i < town.edging.length; i += 4) {
+    const [ax, az, bx, bz] = town.edging.slice(i, i + 4)
+    const at = key((ax + bx) / 2, (az + bz) / 2)
+    const list = walls.get(at)
+    if (list) list.push([ax, az, bx, bz])
+    else walls.set(at, [[ax, az, bx, bz]])
+  }
+  const train = trainStop(town)
+  const [cos, sin] = [Math.cos(train.turn), Math.sin(train.turn)]
+  const inTrain = (x: number, z: number) => {
+    const [dx, dz] = [x - train.x, z - train.z]
+    return (
+      Math.abs(dx * cos - dz * sin) < 29.5 &&
+      Math.abs(dx * sin + dz * cos) < 1.8
+    )
+  }
+  const around = <T>(grid: Map<number, Array<T>>, x: number, z: number) => {
+    const found: Array<T> = []
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        found.push(...(grid.get(key(x + i * 4, z + j * 4)) ?? []))
+    return found
+  }
+  return (x: number, z: number) => {
+    if (
+      x < LIMITS.minX ||
+      x > LIMITS.maxX ||
+      z < LIMITS.minZ ||
+      z > LIMITS.maxZ
+    )
+      return true
+    if (
+      RING.some(([dx, dz]) => town.inBuilding(x + dx, z + dz)) ||
+      inTrain(x, z)
+    )
+      return true
+    if (
+      around(posts, x, z).some(
+        ([px, pz, r]) => Math.hypot(px - x, pz - z) < r + ROOM,
+      )
+    )
+      return true
+    return around(walls, x, z).some(([ax, az, bx, bz]) => {
+      const dx = bx - ax
+      const dz = bz - az
+      const t = Math.min(
+        1,
+        Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)),
+      )
+      return Math.hypot(ax + dx * t - x, az + dz * t - z) < 0.45
+    })
+  }
+}
+
+/** The first free place at or near a point. */
+export function freeSpot(
+  blocked: (x: number, z: number) => boolean,
+  [x, z]: Point,
+): Point {
+  for (let radius = 0; radius < 12; radius += 0.5)
+    for (let step = 0; step < 12; step++) {
+      const angle = (step / 12) * Math.PI * 2
+      const spot: Point = [
+        x + Math.cos(angle) * radius,
+        z + Math.sin(angle) * radius,
+      ]
+      if (!blocked(...spot)) return spot
+    }
+  return [x, z]
+}

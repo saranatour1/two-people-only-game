@@ -246,7 +246,7 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** Glides towards the last place the partner reported, a few times a second. */
-function PartnerBody({ spot, outfit, carrying }: Partner) {
+export function PartnerBody({ spot, outfit, carrying }: Partner) {
   const shown = useRef({ ...spot, walking: false })
   const target = useRef(spot)
   target.current = spot
