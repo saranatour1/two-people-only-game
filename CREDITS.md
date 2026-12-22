@@ -9,7 +9,7 @@ pictures, WebP and meshopt compression.
 `public/models/cat.glb` is based on "Orange Tabby" by Vinish.Dev
 (https://vinish-models.pages.dev), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: fewer
-triangles, smaller pictures, compression, and fur added while the game runs.
+triangles, smaller pictures, compression, wider pupils, and fur added while the game runs.
 
 ## People
 

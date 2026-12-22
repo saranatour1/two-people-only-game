@@ -183,7 +183,7 @@ export function Game() {
           ? 'Your flat. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.'
           : TITLE
       }
-      className="relative h-dvh overflow-hidden bg-[#b4c6c1] text-foreground outline-none"
+      className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
     >
       <SceneBoundary>
         <Suspense fallback={<Splash />}>

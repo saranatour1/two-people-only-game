@@ -1,28 +1,88 @@
+import { useMemo } from 'react'
+import { DoubleSide, Mesh, Vector3 } from 'three'
+import type { BufferGeometry, MeshStandardMaterial, Object3D } from 'three'
 import { findItem } from '../../../convex/lib/catalog'
-import { Ball, Block, Rod } from './parts'
+import { Ball, Block, Rod, Surface } from './parts'
+import { Model, castShadows, useModel } from './real'
+import { sign } from './textures'
 
-export const CARDBOARD = '#bd9462'
+const BOX_WIDTH = 0.39
 
+/** A real taped box. `size` is its width in metres. */
 export function ClosedBox({ size = 0.42 }: { size?: number }) {
+  return <Model name="box" scale={size / BOX_WIDTH} />
+}
+
+/** The same box with its top cut open and the flaps folded out. */
+export function OpenBox() {
+  const { scene } = useModel('box')
+  const box = useMemo(() => cutOpen(scene), [scene])
   return (
-    <group>
-      <Block
-        at={[0, size * 0.4, 0]}
-        size={[size, size * 0.8, size * 0.85]}
-        color={CARDBOARD}
-        rough={0.9}
-        round={0.008}
-      />
-      <Block
-        at={[0, size * 0.8, 0]}
-        size={[size * 0.18, 0.006, size * 0.86]}
-        color="#e2cfa6"
-        rough={0.4}
-        round={0.002}
-      />
+    <group scale={1.25}>
+      <primitive object={box} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <group
+            position={[side * 0.185, 0.325, 0.03]}
+            rotation={[0, 0, side * -0.7]}
+          >
+            <Flap at={[side * 0.09, 0, 0]} size={[0.18, 0.004, 0.5]} />
+          </group>
+          <group
+            position={[0, 0.325, 0.03 + side * 0.255]}
+            rotation={[side * 0.95, 0, 0]}
+          >
+            <Flap at={[0, 0, side * 0.09]} size={[0.36, 0.004, 0.18]} />
+          </group>
+        </group>
+      ))}
     </group>
   )
 }
+
+function Flap({
+  at,
+  size,
+}: {
+  at: [number, number, number]
+  size: [number, number, number]
+}) {
+  return (
+    <Block at={at} size={size} color="#b98d62" rough={0.95} round={0.002} />
+  )
+}
+
+/** Drops every triangle that touches the lid. */
+function cutOpen(scene: Object3D) {
+  const open = castShadows(scene.clone())
+  open.updateMatrixWorld(true)
+  const point = new Vector3()
+  open.traverse((part) => {
+    if (!(part instanceof Mesh)) return
+    const geometry = (part.geometry as BufferGeometry).clone()
+    const index = geometry.index!
+    const kept: Array<number> = []
+    for (let start = 0; start < index.count; start += 3) {
+      const corners = [0, 1, 2].map((corner) => index.getX(start + corner))
+      const lid = corners.every(
+        (corner) =>
+          point
+            .fromBufferAttribute(geometry.attributes.position, corner)
+            .applyMatrix4(part.matrixWorld).y > 0.31,
+      )
+      if (!lid) kept.push(...corners)
+    }
+    geometry.setIndex(kept)
+    part.geometry = geometry
+    part.material = (part.material as MeshStandardMaterial).clone()
+    part.material.side = DoubleSide
+  })
+  return open
+}
+
+/** How far apart the hands are, in metres. */
+export const heldWidth = (itemId: string) =>
+  findItem(itemId)?.kind === 'food' ? 0.27 : 0.46
 
 /** What a player holds. Food comes out of its parcel, toys stay in the box. */
 export function Held({ itemId }: { itemId: string }) {
@@ -31,91 +91,70 @@ export function Held({ itemId }: { itemId: string }) {
       return (
         <group>
           <Block
-            at={[0, 0.2, 0]}
-            size={[0.28, 0.4, 0.15]}
-            color="#8a5a33"
-            round={0.04}
+            at={[0, 0.19, 0]}
+            size={[0.28, 0.36, 0.14]}
+            color="#b98d5a"
+            scan="linen"
+            round={0.05}
           />
+          {/* The top is rolled over once and clipped. */}
           <Block
-            at={[0, 0.2, 0.077]}
-            size={[0.18, 0.18, 0.006]}
-            color="#f1e2c4"
-            round={0.002}
+            at={[0, 0.38, 0]}
+            size={[0.26, 0.05, 0.045]}
+            color="#a87d4d"
+            scan="linen"
+            round={0.02}
           />
+          <mesh position={[0, 0.2, 0.0715]}>
+            <planeGeometry args={[0.2, 0.05]} />
+            <meshStandardMaterial
+              map={sign('KIBBLE', '#f6ecd8', '#7a3b2e')}
+              roughness={0.8}
+            />
+          </mesh>
         </group>
       )
     case 'tuna':
-      return (
-        <group>
-          <Rod
-            at={[0, 0.06, 0]}
-            radius={0.13}
-            height={0.1}
-            color="#3f7fa6"
-            rough={0.35}
-            metal={0.3}
-          />
-          <Rod
-            at={[0, 0.115, 0]}
-            radius={0.125}
-            height={0.012}
-            color="#c9ced0"
-            rough={0.25}
-            metal={0.9}
-          />
-        </group>
-      )
+      return <Tin radius={0.12} height={0.1} label="TUNA" paper="#2f6f96" />
     case 'stew':
       return (
-        <Block
-          at={[0, 0.14, 0]}
-          size={[0.2, 0.28, 0.07]}
-          color="#c4552f"
-          rough={0.3}
-          round={0.03}
-        />
-      )
-    case 'pate':
-      return (
-        <group scale={[1.3, 1, 0.9]}>
-          <Rod
-            at={[0, 0.05, 0]}
-            radius={0.1}
-            height={0.08}
-            color="#d8a24a"
-            rough={0.3}
-            metal={0.6}
+        <group>
+          <Block
+            at={[0, 0.14, 0]}
+            size={[0.2, 0.27, 0.06]}
+            color="#b84f2d"
+            rough={0.25}
+            metal={0.35}
+            round={0.028}
           />
-          <Rod
-            at={[0, 0.095, 0]}
-            radius={0.095}
-            height={0.01}
-            color="#e79a86"
-          />
+          <mesh position={[0, 0.15, 0.031]}>
+            <planeGeometry args={[0.16, 0.04]} />
+            <meshStandardMaterial
+              map={sign('CHICKEN', '#fff3df', '#8e3519')}
+              roughness={0.3}
+            />
+          </mesh>
         </group>
       )
+    case 'pate':
+      return <Tin radius={0.13} height={0.065} label="PÂTÉ" paper="#c98a7a" />
     case 'raw':
       return (
         <group>
-          <Rod
-            at={[0, 0.06, 0]}
-            radius={0.09}
-            top={0.15}
-            height={0.1}
-            color="#d9cdb4"
-          />
-          <Ball
-            at={[-0.04, 0.12, 0.02]}
-            size={0.05}
-            color="#b03a3a"
-            rough={0.4}
-          />
-          <Ball
-            at={[0.05, 0.12, -0.02]}
-            size={0.05}
-            color="#c14c48"
-            rough={0.4}
-          />
+          <Model name="bowl" scale={1.1} />
+          {[
+            [-0.05, 0.02],
+            [0.05, -0.03],
+            [0.01, 0.05],
+          ].map(([x, z]) => (
+            <Ball
+              key={x}
+              at={[x, 0.08, z]}
+              size={[0.055, 0.035, 0.045]}
+              color="#a5423c"
+              rough={0.35}
+            />
+          ))}
         </group>
       )
     case 'vet':
@@ -125,7 +164,8 @@ export function Held({ itemId }: { itemId: string }) {
             at={[0, 0.13, 0]}
             radius={0.13}
             height={0.24}
-            color="#f4f4f0"
+            color="#ffffff"
+            map={sign('FORMULA', '#2f6da8', '#f4f4f0')}
             rough={0.4}
           />
           <Rod
@@ -142,14 +182,52 @@ export function Held({ itemId }: { itemId: string }) {
   }
 }
 
+/** A tin with a paper label wrapped around it. */
+function Tin({
+  radius,
+  height,
+  label,
+  paper,
+}: {
+  radius: number
+  height: number
+  label: string
+  paper: string
+}) {
+  const tin = { color: '#c9ced0', rough: 0.28, metal: 0.95 }
+  return (
+    <group position={[0, height / 2 + 0.01, 0]} rotation={[0, 0.2, 0]}>
+      <Rod at={[0, 0, 0]} radius={radius} height={height} {...tin} />
+      <Rod
+        at={[0, 0, 0]}
+        radius={radius + 0.001}
+        height={height * 0.86}
+        color="#ffffff"
+        map={sign(label, '#fff8ea', paper)}
+        rough={0.5}
+      />
+      {[-1, 1].map((end) => (
+        <mesh
+          key={end}
+          position={[0, (end * height) / 2, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <torusGeometry args={[radius, 0.004, 8, 40]} />
+          <Surface {...tin} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 export function CatTree() {
   return (
     <group>
       <Block
         at={[0, 0.03, 0]}
         size={[0.62, 0.06, 0.62]}
-        color="#cbb893"
-        rough={1}
+        color="#d9c9a8"
+        scan="teddy"
       />
       {[0.45, 0.85, 1.25, 1.65].map((y, level) => (
         <group key={y}>
@@ -157,14 +235,14 @@ export function CatTree() {
             at={[level % 2 ? 0.15 : -0.15, y - 0.2, 0]}
             radius={0.055}
             height={0.4}
-            color="#d8c39a"
-            rough={1}
+            color="#c7a877"
+            scan="linen"
           />
           <Block
             at={[level % 2 ? 0.08 : -0.08, y, 0]}
             size={[0.44, 0.05, 0.42]}
-            color="#cbb893"
-            rough={1}
+            color="#d9c9a8"
+            scan="teddy"
           />
         </group>
       ))}
@@ -178,8 +256,8 @@ export function Castle() {
       <Block
         at={[0, 0.25, 0]}
         size={[0.8, 0.5, 0.7]}
-        color="#7b3f64"
-        rough={1}
+        color="#8a4f6f"
+        scan="teddy"
       />
       <mesh position={[0, 0.2, 0.352]}>
         <circleGeometry args={[0.17, 24]} />
@@ -191,8 +269,8 @@ export function Castle() {
             at={[0, 0.36, 0]}
             radius={0.12}
             height={0.72}
-            color="#8b4a72"
-            rough={1}
+            color="#9a5c7f"
+            scan="teddy"
           />
           <Rod
             at={[0, 0.84, 0]}

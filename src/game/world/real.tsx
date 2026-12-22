@@ -2,6 +2,7 @@ import { useLoader, useThree } from '@react-three/fiber'
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
+  Box3,
   EquirectangularReflectionMapping,
   RepeatWrapping,
   SRGBColorSpace,
@@ -21,11 +22,6 @@ const modelUrl = (name: string) => `/models/${name}.glb`
 
 export const useModel = (name: string) =>
   useLoader(GLTFLoader, modelUrl(name), unpack)
-
-export const preloadModels = (names: ReadonlyArray<string>) =>
-  names.forEach((name) =>
-    useLoader.preload(GLTFLoader, modelUrl(name), unpack),
-  )
 
 export function castShadows(object: Object3D) {
   object.traverse((part) => {
@@ -54,8 +50,15 @@ export function Model({
 }) {
   const { scene } = useModel(name)
   const copy = useMemo(() => {
-    const found = only ? scene.getObjectByName(only) : scene
-    return castShadows((found ?? scene).clone())
+    const found = only ? scene.getObjectByName(only) : undefined
+    const object = castShadows((found ?? scene).clone())
+    if (!found) return object
+    // Alone, it stands on the spot instead of where it stood in the set.
+    const { min, max } = new Box3().setFromObject(object)
+    object.position.x -= (min.x + max.x) / 2
+    object.position.y -= min.y
+    object.position.z -= (min.z + max.z) / 2
+    return object
   }, [scene, only])
   return (
     <group position={at} rotation={[0, turn, 0]} {...rest}>
@@ -67,7 +70,7 @@ export function Model({
 /** How many metres one repeat of each scan covers. */
 const SCANS = {
   parquet: 1.6,
-  plaster: 2.5,
+  plaster: 1.5,
   'floor-tiles': 1.2,
   'wall-tiles': 1.2,
   oak: 1.2,
@@ -85,16 +88,26 @@ function repeatPerMetre(textures: Array<Texture>, metres: number) {
   }
 }
 
+const scanUrls = (scan: Scan) =>
+  ['color', 'normal', 'arm'].map((kind) => `/textures/${scan}-${kind}.webp`)
+
+/** Fetches a place's parts side by side, instead of one after the other. */
+export function preload(
+  models: ReadonlyArray<string>,
+  scans: ReadonlyArray<Scan>,
+) {
+  for (const name of models)
+    useLoader.preload(GLTFLoader, modelUrl(name), unpack)
+  for (const scan of scans) useLoader.preload(TextureLoader, scanUrls(scan))
+}
+
 /** A scanned material. It expects texture coordinates in metres. */
 export function Scanned({
   scan,
   metres = SCANS[scan],
   ...rest
 }: ThreeElements['meshStandardMaterial'] & { scan: Scan; metres?: number }) {
-  const [map, normalMap, arm] = useLoader(
-    TextureLoader,
-    ['color', 'normal', 'arm'].map((kind) => `/textures/${scan}-${kind}.webp`),
-  )
+  const [map, normalMap, arm] = useLoader(TextureLoader, scanUrls(scan))
   useMemo(() => {
     map.colorSpace = SRGBColorSpace
     repeatPerMetre([map, normalMap, arm], metres)

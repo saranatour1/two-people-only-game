@@ -9,7 +9,6 @@ type Look = {
   color: string
   rough?: number
   metal?: number
-  bump?: Texture
   map?: Texture
   glow?: number
   /** Uses a scanned material, tinted with `color`. */
@@ -20,14 +19,12 @@ export function Surface({
   color,
   rough = 0.7,
   metal = 0,
-  bump,
   map,
   glow,
   scan,
 }: Look) {
   if (scan) return <Scanned scan={scan} color={color} metalness={metal} />
   const extra: Partial<ThreeElements['meshStandardMaterial']> = {}
-  if (bump) Object.assign(extra, { bumpMap: bump, bumpScale: 1.2 })
   if (map) extra.map = map
   if (glow) Object.assign(extra, { emissive: color, emissiveIntensity: glow })
   return (
@@ -61,7 +58,7 @@ export function Block({
     <RoundedBox
       args={size}
       radius={Math.min(round, Math.min(...size) / 2.05)}
-      smoothness={round > 0.04 ? 4 : 2}
+      smoothness={round > 0.04 ? 4 : round > 0.012 ? 2 : 1}
       position={at}
       rotation={[tilt, turn, 0]}
       castShadow
@@ -70,6 +67,29 @@ export function Block({
       <Surface {...look} />
       {children}
     </RoundedBox>
+  )
+}
+
+/** A flat piece of floor, with its scan at life size. */
+export function Floor({
+  at,
+  size: [width, depth],
+  scan,
+  color,
+}: {
+  at: [number, number, number]
+  size: [number, number]
+  scan: Scan
+  color: string
+}) {
+  return (
+    <Block
+      at={[at[0], at[1] - 0.05, at[2]]}
+      size={[width, 0.1, depth]}
+      scan={scan}
+      color={color}
+      round={0.002}
+    />
   )
 }
 
