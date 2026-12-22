@@ -76,7 +76,7 @@ const SCANS = {
   oak: 1.2,
   linen: 0.35,
   teddy: 0.6,
-  terrazzo: 1.6,
+  stone: 1.8,
 } as const
 export type Scan = keyof typeof SCANS
 

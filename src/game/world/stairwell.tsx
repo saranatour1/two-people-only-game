@@ -19,13 +19,13 @@ export function Stairwell({
       <Floor
         at={[-0.4, 0, 0]}
         size={[9, 4.4]}
-        scan="terrazzo"
+        scan="stone"
         color="#c4beb2"
       />
       <Floor
         at={[5, 0, 1.15]}
         size={[1.8, 2.1]}
-        scan="terrazzo"
+        scan="stone"
         color="#c4beb2"
       />
       <Block at={[-0.4, -0.23, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
@@ -97,7 +97,7 @@ export function Stairwell({
           at={[5, -0.09 - index * 0.17, 0 - index * 0.28]}
           size={[1.7, 0.17, 0.3]}
           color="#c4beb2"
-          scan="terrazzo"
+          scan="stone"
           round={0.012}
         />
       ))}

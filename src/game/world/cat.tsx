@@ -234,7 +234,7 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
         object={body}
         scale={SIZE}
         // On the crumpled paper at the bottom of the box.
-        position-y={mood === 'box' ? 0.13 : 0}
+        position-y={mood === 'box' ? 0.2 : 0}
       />
     </group>
   )

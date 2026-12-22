@@ -63,7 +63,7 @@ preload(
     'oak',
     'linen',
     'teddy',
-    'terrazzo',
+    'stone',
   ],
 )
 
