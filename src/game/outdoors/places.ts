@@ -32,7 +32,7 @@ export const SIGHTS = [
     x: -103,
     z: -151,
     y: 17,
-    stand: { x: -124, z: -166, turn: EAST - 0.44 },
+    stand: { x: -112, z: -177, turn: 0.54 },
   },
   {
     id: 'station',

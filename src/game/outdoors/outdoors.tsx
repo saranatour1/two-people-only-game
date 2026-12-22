@@ -68,6 +68,21 @@ const Arriving = () => (
   </p>
 )
 
+/** Frames slower than this, one after the other, mean a slow computer. */
+const SLOW_FRAME = 1 / 30
+const PATIENCE = 45
+
+/** Draws fewer pixels on a computer that cannot keep up. */
+function Pace() {
+  const slow = useRef(0)
+  const setDpr = useThree((state) => state.setDpr)
+  useFrame((_, delta) => {
+    slow.current = delta > SLOW_FRAME ? slow.current + 1 : 0
+    if (slow.current === PATIENCE) setDpr(1)
+  })
+  return null
+}
+
 /** Mounts once every picture and model is there. */
 function Arrived({ onArrive }: { onArrive: () => void }) {
   const latest = useRef(onArrive)
@@ -106,6 +121,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             />
           </group>
           {partner && <PartnerBody {...partner} />}
+          <Pace />
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
@@ -124,7 +140,7 @@ function Use({ spot }: { spot: Spot }) {
   ).current
   return (
     <div
-      ref={usePin('near', at)}
+      ref={usePin('near', at, true)}
       className="invisible absolute top-0 left-0 z-[8]"
     >
       <button
@@ -176,7 +192,7 @@ function Walk({
       start: { x: 0, z: 0, turn: 0 },
       camera: { x: 0, z: 0 },
       blocked,
-      speed: 4.2,
+      speed: 3.2,
     }),
     [blocked],
   )
@@ -424,6 +440,7 @@ const point = new Vector3()
 
 /** Keeps the labels on the page in front of their places. */
 export function movePins(camera: Camera, width: number, height: number) {
+  const waiting: Array<{ left: number; top: number }> = []
   for (const { element, at, stays } of pins.values()) {
     point.set(...at()).project(camera)
     // Behind the camera everything is mirrored.
@@ -436,11 +453,20 @@ export function movePins(camera: Camera, width: number, height: number) {
     if (!seen && !stays) continue
     // Places outside the picture wait at its edge.
     const left = stays ? MathUtils.clamp(x, 80, width - 80) : x
-    const top = stays ? MathUtils.clamp(y, 190, height - 90) : y
-    element.toggleAttribute(
-      'data-away',
-      Math.hypot(left - x, top - y) > 40 || front < 0,
-    )
+    let top = stays ? MathUtils.clamp(y, 190, height - 90) : y
+    const away = Math.hypot(left - x, top - y) > 40 || front < 0
+    element.toggleAttribute('data-away', away)
+    if (away) {
+      // Two places in the same direction wait above each other.
+      while (
+        waiting.some(
+          (one) =>
+            Math.abs(one.left - left) < 130 && Math.abs(one.top - top) < 42,
+        )
+      )
+        top -= 44
+      waiting.push({ left, top })
+    }
     element.style.transform = `translate(${left}px, ${top}px)`
   }
 }

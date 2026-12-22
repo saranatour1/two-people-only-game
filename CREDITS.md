@@ -9,7 +9,8 @@ pictures, WebP and meshopt compression.
 `public/models/cat.glb` is based on "Orange Tabby" by Vinish.Dev
 (https://vinish-models.pages.dev), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: fewer
-triangles, smaller pictures, compression, wider pupils, and fur added while the game runs.
+triangles, smaller pictures, compression, wider pupils, and fur added while the
+game runs.
 
 ## People
 
@@ -40,8 +41,25 @@ converted to glTF.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Soltau
+
+`public/soltau/town.json`, `surfaces.webp` and `shade.webp` are made from
+[Overture Maps](https://overturemaps.org) release 2026-12-16.0, which contains
+data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+The data, and `town.json` as a database made from it, are available under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+Positions of parked cars, some trees, building colours, windows and roof
+shapes are filled in where the map says nothing.
+
+`region.webp` and `town.webp` contain modified Copernicus Sentinel data 2026
+(Sentinel-2, scene S2A_32UND_20260813_1_L2A), coloured with the map data above.
+
+The buildings, the landmarks, the cars and the train are modelled for this game.
+Names on shops are invented.
+
 ## Everything else
 
-The other files in `public/models`, `public/textures` and `public/light` are
+The other files in `public/models`, `public/textures` and `public/light`, and
+`sky.webp`, `trees.webp` and `twigs.webp` in `public/soltau`, are
 from [Poly Haven](https://polyhaven.com), which releases them under
 [CC0](https://polyhaven.com/license).

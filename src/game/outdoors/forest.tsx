@@ -162,6 +162,13 @@ const bothSides = (material: Material) => {
       '#include <normal_fragment_begin>',
       'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;',
     )
+    // Leaves between the camera and the player thin out until they are gone.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <alphatest_fragment>',
+      `#include <alphatest_fragment>
+      float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+      if ( length( vViewPosition ) < 5.6 + grain * 2.0 ) discard;`,
+    )
   }
   return material
 }
