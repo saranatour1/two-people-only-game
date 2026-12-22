@@ -16,18 +16,8 @@ export function Stairwell({
 }) {
   return (
     <group>
-      <Floor
-        at={[-0.4, 0, 0]}
-        size={[9, 4.4]}
-        scan="stone"
-        color="#c4beb2"
-      />
-      <Floor
-        at={[5, 0, 1.15]}
-        size={[1.8, 2.1]}
-        scan="stone"
-        color="#c4beb2"
-      />
+      <Floor at={[-0.4, 0, 0]} size={[9, 4.4]} scan="stone" color="#c4beb2" />
+      <Floor at={[5, 0, 1.15]} size={[1.8, 2.1]} scan="stone" color="#c4beb2" />
       <Block at={[-0.4, -0.23, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
       <Block at={[5, -0.23, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
 
