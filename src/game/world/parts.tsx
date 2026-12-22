@@ -2,6 +2,8 @@ import { RoundedBox } from '@react-three/drei'
 import type { ThreeElements } from '@react-three/fiber'
 import type { ReactNode } from 'react'
 import type { Texture } from 'three'
+import { Scanned } from './real'
+import type { Scan } from './real'
 
 type Look = {
   color: string
@@ -10,6 +12,8 @@ type Look = {
   bump?: Texture
   map?: Texture
   glow?: number
+  /** Uses a scanned material, tinted with `color`. */
+  scan?: Scan
 }
 
 export function Surface({
@@ -19,7 +23,9 @@ export function Surface({
   bump,
   map,
   glow,
+  scan,
 }: Look) {
+  if (scan) return <Scanned scan={scan} color={color} metalness={metal} />
   const extra: Partial<ThreeElements['meshStandardMaterial']> = {}
   if (bump) Object.assign(extra, { bumpMap: bump, bumpScale: 1.2 })
   if (map) extra.map = map

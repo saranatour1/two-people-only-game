@@ -1,0 +1,131 @@
+import { useLoader, useThree } from '@react-three/fiber'
+import type { ThreeElements } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import {
+  EquirectangularReflectionMapping,
+  RepeatWrapping,
+  SRGBColorSpace,
+  TextureLoader,
+} from 'three'
+import type { Mesh, Object3D, Texture } from 'three'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
+
+/** Scanned models, materials and light. Where they come from: CREDITS.md. */
+
+const unpack = (loader: GLTFLoader) => {
+  loader.setMeshoptDecoder(MeshoptDecoder)
+}
+const modelUrl = (name: string) => `/models/${name}.glb`
+
+export const useModel = (name: string) =>
+  useLoader(GLTFLoader, modelUrl(name), unpack)
+
+export const preloadModels = (names: ReadonlyArray<string>) =>
+  names.forEach((name) =>
+    useLoader.preload(GLTFLoader, modelUrl(name), unpack),
+  )
+
+export function castShadows(object: Object3D) {
+  object.traverse((part) => {
+    if (!(part as Mesh).isMesh) return
+    part.castShadow = true
+    part.receiveShadow = true
+  })
+  return object
+}
+
+/**
+ * A model from `public/models`, in metres and standing on its own origin.
+ * `only` picks one object out of a file that holds several, by name.
+ */
+export function Model({
+  name,
+  at,
+  turn = 0,
+  only,
+  ...rest
+}: Omit<ThreeElements['group'], 'name'> & {
+  name: string
+  at?: [number, number, number]
+  turn?: number
+  only?: string
+}) {
+  const { scene } = useModel(name)
+  const copy = useMemo(() => {
+    const found = only ? scene.getObjectByName(only) : scene
+    return castShadows((found ?? scene).clone())
+  }, [scene, only])
+  return (
+    <group position={at} rotation={[0, turn, 0]} {...rest}>
+      <primitive object={copy} />
+    </group>
+  )
+}
+
+/** How many metres one repeat of each scan covers. */
+const SCANS = {
+  parquet: 1.6,
+  plaster: 2.5,
+  'floor-tiles': 1.2,
+  'wall-tiles': 1.2,
+  oak: 1.2,
+  linen: 0.35,
+  teddy: 0.6,
+  terrazzo: 1.6,
+} as const
+export type Scan = keyof typeof SCANS
+
+function repeatPerMetre(textures: Array<Texture>, metres: number) {
+  for (const texture of textures) {
+    texture.wrapS = texture.wrapT = RepeatWrapping
+    texture.repeat.setScalar(1 / metres)
+    texture.anisotropy = 8
+  }
+}
+
+/** A scanned material. It expects texture coordinates in metres. */
+export function Scanned({
+  scan,
+  metres = SCANS[scan],
+  ...rest
+}: ThreeElements['meshStandardMaterial'] & { scan: Scan; metres?: number }) {
+  const [map, normalMap, arm] = useLoader(
+    TextureLoader,
+    ['color', 'normal', 'arm'].map((kind) => `/textures/${scan}-${kind}.webp`),
+  )
+  useMemo(() => {
+    map.colorSpace = SRGBColorSpace
+    repeatPerMetre([map, normalMap, arm], metres)
+  }, [map, normalMap, arm, metres])
+  return (
+    <meshStandardMaterial
+      map={map}
+      normalMap={normalMap}
+      roughnessMap={arm}
+      {...rest}
+    />
+  )
+}
+
+/** Light photographed in a real place, for every surface to reflect. */
+export function PlaceLight({
+  name,
+  intensity,
+}: {
+  name: string
+  intensity: number
+}) {
+  const scene = useThree((state) => state.scene)
+  const light = useLoader(HDRLoader, `/light/${name}.hdr`)
+  useEffect(() => {
+    light.mapping = EquirectangularReflectionMapping
+    scene.environment = light
+    scene.environmentIntensity = intensity
+    return () => {
+      scene.environment = null
+    }
+  }, [scene, light, intensity])
+  return null
+}
