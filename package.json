@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "start": "vite preview",
+    "deploy:convex": "convex dev --once && static-hosting upload --build --dist dist/client",
     "deploy": "npm run build && npx --yes wrangler@4.177.0 deploy",
     "format": "prettier --write ."
   },
@@ -16,6 +17,7 @@
     "@convex-dev/aggregate": "0.4.1",
     "@convex-dev/auth": "2.1.0",
     "@convex-dev/sharded-counter": "0.2.4",
+    "@convex-dev/static-hosting": "0.2.2",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@tanstack/react-router": "1.171.0",
