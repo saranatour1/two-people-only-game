@@ -1,0 +1,30 @@
+import { createRouter } from '@tanstack/react-router'
+import { routeTree } from './routeTree.gen'
+
+export function getRouter() {
+  return createRouter({
+    routeTree,
+    scrollRestoration: true,
+    defaultErrorComponent: ({ error }) => (
+      <main className="mx-auto max-w-md p-8">
+        <h1 className="text-xl font-semibold">Something broke</h1>
+        <p className="mt-2 text-muted-foreground">
+          {error instanceof Error
+            ? error.message
+            : 'Reload the page to try again.'}
+        </p>
+      </main>
+    ),
+    defaultNotFoundComponent: () => (
+      <main className="mx-auto max-w-md p-8">
+        There is no room behind this door.
+      </main>
+    ),
+  })
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof getRouter>
+  }
+}
