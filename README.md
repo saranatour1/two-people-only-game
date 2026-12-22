@@ -15,6 +15,16 @@ npm run dev
 
 Open the page in two browsers. One player adopts the cat and copies the invite link, and the other opens it.
 
+## Put it online
+
+The web app is a static page on Cloudflare Workers, set up in `wrangler.jsonc`. The Convex address is built into the page, so set it when you deploy:
+
+```sh
+VITE_CONVEX_URL=https://your-deployment.convex.cloud npm run deploy
+```
+
+Wrangler runs through `npx` at a fixed version and asks you to sign in to Cloudflare the first time. This deploys only the web app. `npx convex deploy` updates the backend.
+
 ## How it works
 
 - **Three tables:** `users`, `households` and `events`, in `convex/schema.ts`.
