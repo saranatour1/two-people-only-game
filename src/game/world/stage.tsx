@@ -29,6 +29,7 @@ import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
+import { besideYou } from '../features/walkies/led'
 import { catSpot, mover, step, useSeat, walker } from './walker'
 
 export type Partner = {
@@ -359,7 +360,7 @@ export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
-    return { ...shown.current, ...signal, seat }
+    return { ...besideYou(shown.current), ...signal, seat }
   }
   return <Person look={look} motion={motion} carrying={carrying} />
 }

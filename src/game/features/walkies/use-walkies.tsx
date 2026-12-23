@@ -7,10 +7,12 @@ import {
   COFFEE_PRICE,
   HIDEOUTS,
   MAX_BOLTS,
+  MEET_AGAIN_MS,
   OFFER_MS,
   PILE_STAYS_MS,
 } from '../../../../convex/lib/walkies'
 import type { How } from '../../../../convex/lib/walkies'
+import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useNow } from '../../use-now'
 import { FIXED, onLanding } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -73,6 +75,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     api.walkies.current,
     game ? { householdId: game.house._id } : 'skip',
   )
+  // Your flat may have given them another name.
+  const town = useQuery(
+    api.people.town,
+    game ? { householdId: game.house._id } : 'skip',
+  )
   const start = useMutation(api.walkies.start)
   const comeHome = useMutation(api.walkies.comeHome)
   const answer = useMutation(api.walkies.answer)
@@ -98,6 +105,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const { place, carrying = null, partner = null, seat = null } = game ?? {}
   const myId = game?.me._id
   const pet = game?.house.petName ?? ''
+  const species = game?.house.species
   const walk = state?.walk ?? null
   const lost = state?.lost ?? null
   const mine = walk !== null && walk.by === myId
@@ -110,9 +118,9 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const happening = walk && isOn(walk.now) ? walk.now : undefined
   const chapter = happening && isWithUs ? happening : null
   useEffect(() => {
-    if (chapter) setNote(tell(chapter, pet))
+    if (chapter) setNote(tell(chapter, pet, species))
     // Asking a cat again is no news.
-  }, [chapter?.id, chapter?.ends, pet])
+  }, [chapter?.id, chapter?.ends, pet, species])
 
   const lostAt = lost?.at
   const isLoaded = state !== undefined
@@ -128,6 +136,34 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         : `${pet} ran off. The map says where to listen.`,
     )
   }, [isLoaded, lostAt, pet])
+
+  // How it ended, for whoever did not see it.
+  const nameOf = (id: string) =>
+    id === myId ? 'You' : (partner?.name ?? 'Somebody')
+  const petIs = game?.petAt?.at
+  const ends = {
+    walk: walk && { id: walk.id, by: walk.by },
+    lost: lost !== null,
+    petIs,
+  }
+  const seenEnds = useRef<typeof ends | null>(null)
+  useEffect(() => {
+    if (!isLoaded || !petIs) return
+    const before = seenEnds.current
+    seenEnds.current = ends
+    if (!before) return
+    if (before.lost && walk)
+      setNote(`${nameOf(walk.by)} found ${pet}. ${pet} was not impressed.`)
+    else if (petIs !== 'flat') return
+    else if (before.lost) setNote(`${pet} came home alone.`)
+    else if (before.walk) {
+      const wasMine = before.walk.by === myId
+      const { state } = (wasMine ? game?.doing : partner?.doing) ?? {}
+      if (state === 'jail')
+        setNote(`${pet} is home. The police do not take pets.`)
+      else if (wasMine || place !== 'flat') setNote(`${pet} is home again.`)
+    }
+  }, [isLoaded, walk?.id, ends.lost, petIs])
 
   // The middle of the area may be somebody's living room.
   const area = useMemo(
@@ -172,6 +208,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     beside !== null &&
     free &&
     seat === null &&
+    beside.gesture?.id.startsWith('sit') !== true &&
     partner?.doing.state === 'free'
   const release = () => void letGo().catch(() => undefined)
   useAfter(holds && !touches, WAITS_MS, release)
@@ -215,15 +252,26 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const act = (how: Parameters<typeof answer>[0]['how']) => {
     if (happening) void run(() => answer({ id: happening.id, how }))
   }
-  /** Down to the ground, and then something comes of it. */
+  /** What the lead says by itself. It must not wait for anything else you do. */
+  const say = (how: Parameters<typeof answer>[0]['how']) => () => {
+    if (happening) void answer({ id: happening.id, how }).catch(() => undefined)
+  }
+  /** Down to the ground, and then something comes of it, unless you walk off. */
   const reachDown = (ms: number, what: () => void) => {
     game.pose('bend')
+    const { doing } = mover
     setTimeout(() => {
-      if (mover.doing?.id === 'bend') latest.current?.pose(null)
+      if (doing?.id !== 'bend' || mover.doing !== doing) return
+      latest.current?.pose(null)
       what()
     }, ms)
   }
 
+  const isOffered =
+    offer !== undefined &&
+    offer.by === partner?.id &&
+    now - offer.at < OFFER_MS &&
+    beside !== null
   const spots: Array<Spot> = []
   if (place === 'flat' && free && !walk) {
     if (petAt === null || petAt.at === 'flat' || petAt.at === 'lap') {
@@ -255,8 +303,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         get z() {
           return ongoing.kind === 'sit' ? sitAt(ongoing).z : pal.z
         },
-        y: 0.15,
+        // In front of its feet, or it covers what you came to see.
+        y: ongoing.kind === 'sit' ? -0.2 : 0.05,
         reach: 2.8,
+        // Over in a moment, whoever walks past. A cat that sits has time.
+        ...(ongoing.kind !== 'sit' && { rank: 1 as const }),
         label,
         run: act,
       })
@@ -277,15 +328,22 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
           id: 'walkies-bag',
           ...pileAt(ongoing),
           y: 0.35,
-          reach: 2,
+          // The lead lets you stand a little further off than usual.
+          reach: 2.6,
+          // Leaving it costs you, so only a hand held out goes first.
+          ...(!isOffered && { rank: 1 as const }),
           label: 'Pick it up',
           run: () => reachDown(BEND_MS, () => act('bag')),
         })
     }
-    if (mine && !happening && walk.how === 'lead')
+    const hasMet = walk?.metAt !== undefined && now - walk.metAt < MEET_AGAIN_MS
+    if (mine && !happening && !hasMet && walk.how === 'lead')
       spots.push({
         id: 'walkies-sniff',
         group: 'people-dogwalker',
+        name:
+          town?.changed.dogwalker?.name ??
+          TOWNSPEOPLE.find(({ id }) => id === 'dogwalker')?.name,
         get x() {
           return bodyOf('dogwalker').x
         },
@@ -330,10 +388,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         },
       })
     if (beside && partner?.doing.state === 'free') {
-      const isOffered =
-        offer !== undefined &&
-        offer.by === partner.id &&
-        now - offer.at < OFFER_MS
       spots.push({
         id: 'walkies-hand',
         group: 'partner',
@@ -343,6 +397,8 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         y: 1.2,
         reach: 1.7,
         first: isOffered,
+        // Held out, it is what you want. Held, it is always the closest thing.
+        ...(isOffered ? { rank: 1 } : holds && { rank: -1 }),
         label: holds
           ? 'Let go'
           : isOffered
@@ -363,7 +419,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         x,
         z,
         y: 0.8,
-        reach: 1.5,
+        reach: 2.2,
         label: 'Sit down',
         run: () => game.sit(group),
       }),
@@ -384,10 +440,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     spots.push(...(isHere ? [buy(true)] : []), buy(false))
   }
 
-  const offered =
-    offer && partner && beside && offer.by === partner.id && !holds
-      ? now - offer.at < OFFER_MS
-      : false
   const pins: Array<MapPin> = []
   if (lost && area)
     pins.push({
@@ -429,13 +481,15 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       town: (
         <>
           {outside}
-          {ongoing && mine && onLead && free && (
+          {happening && mine && onLead && free && (
             <Pull
-              key={ongoing.id}
-              now={ongoing}
-              onAlong={() => act('along')}
-              onGone={() => act('gone')}
-              onKneel={() => act('coax')}
+              key={happening.id}
+              now={happening}
+              isLed={touches && hands?.follow === myId}
+              onAlong={say('along')}
+              onHold={say('hold')}
+              onGone={say('gone')}
+              onKneel={say('coax')}
             />
           )}
           {onLead && happening?.who && happening.who !== 'bismarck' && (
@@ -466,6 +520,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
               key={hands.at}
               partner={beside}
               leads={hands.lead === myId}
+              isFull={carrying !== null || beside.carrying !== null}
               onLetGo={release}
             />
           )}
@@ -494,12 +549,14 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
               call(findPetLook(house.look).species, 0.6)
               setNote(
                 mine
-                  ? `Bring ${pet} home whenever you like.`
+                  ? ongoing?.kind === 'sit'
+                    ? `Ask ${pet} nicely. C gets you down there.`
+                    : `Bring ${pet} home whenever you like.`
                   : `${partner?.name ?? 'Somebody'} has the lead.`,
               )
             },
           }
         : null,
-    notice: offered ? `${partner!.name} holds out a hand` : note,
+    notice: isOffered && !holds ? `${partner!.name} holds out a hand` : note,
   }
 }

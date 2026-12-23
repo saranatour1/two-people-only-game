@@ -12,7 +12,7 @@ const ROLL = { time: 0.8, speed: 4 }
 const HOP = { time: 0.5, speed: 3 }
 const JUMP = { time: 0.8 }
 /** How quickly you get up to speed, and stop again. */
-const GRIP = 14
+export const GRIP = 14
 
 type Way = { x: number; z: number }
 

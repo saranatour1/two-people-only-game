@@ -1,10 +1,12 @@
 import { STRANGERS } from '../../../../convex/lib/walkies'
 import type { Happening } from '../../../../convex/lib/walkies'
 
-const begins = (now: Happening, pet: string) => {
+const begins = (now: Happening, pet: string, isCat: boolean) => {
   const who = now.who ? STRANGERS[now.who].name : 'Somebody'
   return {
-    smell: `${pet} smells something.`,
+    smell: isCat
+      ? `${pet} has seen a pigeon.`
+      : `${pet} smells something. Hold on, or go along.`,
     sit: `${pet} has sat down. ${pet} lives here now.`,
     pile: `${pet} needs a moment.`,
     meet: `${who} wants to know who that is.`,
@@ -13,11 +15,21 @@ const begins = (now: Happening, pet: string) => {
 
 const ENDS: Record<
   NonNullable<Happening['ends']>,
-  (pet: string, who: string) => string
+  (pet: string, who: string, isCat: boolean) => string
 > = {
-  along: (pet) => `It was a wall. ${pet} is delighted.`,
+  along: (pet, _, isCat) =>
+    isCat
+      ? 'It was a paper bag. Nobody says a word.'
+      : `It was a wall. ${pet} is delighted.`,
   dug: (pet) => `${pet} dug up money.`,
-  held: (pet) => `${pet} will remember that smell.`,
+  sausage: (pet) => `Half a sausage. ${pet} did not ask whose.`,
+  shoe: (pet) => `One shoe, size 43. ${pet} is keeping it.`,
+  rolled: (pet) => `${pet} has rolled in it. You will smell it, too.`,
+  watched: (pet) => `${pet} stared. The pigeon won.`,
+  held: (pet, _, isCat) =>
+    isCat
+      ? `${pet} was not going to do anything.`
+      : `${pet} will remember that smell.`,
   waited: (pet) => `${pet} gets up, as if nothing had happened.`,
   coaxed: (pet) => `${pet} agrees to come along.`,
   dragged: (pet) => `${pet} moves. People have seen it.`,
@@ -31,7 +43,8 @@ const ENDS: Record<
 }
 
 /** One line for what happens, or for how it ended. */
-export const tell = (now: Happening, pet: string) =>
-  now.ends
-    ? ENDS[now.ends](pet, now.who ? STRANGERS[now.who].name : 'the other one')
-    : begins(now, pet)
+export function tell(now: Happening, pet: string, species?: string) {
+  const who = now.who ? STRANGERS[now.who].name : 'the other one'
+  const isCat = species === 'cat'
+  return now.ends ? ENDS[now.ends](pet, who, isCat) : begins(now, pet, isCat)
+}

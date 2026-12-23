@@ -87,6 +87,7 @@ async function setOut(
   householdId: Id<'households'>,
   by: Id<'users'>,
   how: Walk['how'],
+  last?: Walk['last'],
 ) {
   const id = crypto.randomUUID()
   await patchHousehold(ctx, { _id: householdId }, ({ care }) => ({
@@ -94,7 +95,7 @@ async function setOut(
     ...(care?.held && { care: { ...care, held: undefined } }),
   }))
   await patchWalkies(ctx, householdId, () => ({
-    walk: { id, by, at: Date.now(), how, seen: [] },
+    walk: { id, by, at: Date.now(), how, seen: [], ...(last && { last }) },
     lost: undefined,
   }))
   await ctx.scheduler.runAfter(rules.FIRST_MS, internal.walkies.lookAfter, {
@@ -102,6 +103,8 @@ async function setOut(
     id,
   })
 }
+
+const spotOf = ({ spot }: Doc<'users'>) => spot && { x: spot.x, z: spot.z }
 
 export const start = mutation({
   args: { how: rules.howValidator },
@@ -117,7 +120,7 @@ export const start = mutation({
       throw new ConvexError(`Somebody is stroking ${petName}.`)
     if (how === 'carrier' && species !== 'cat')
       throw new ConvexError(`${petName} has legs.`)
-    await setOut(ctx, household._id, user._id, how)
+    await setOut(ctx, household._id, user._id, how, spotOf(user))
     return null
   },
 })
@@ -196,17 +199,37 @@ export const lookAfter = internalMutation({
       await endWalk(ctx, household, walk, walker)
       return null
     }
-    const kind = rules.rollKind(household.species, Math.random)
+    const { spot } = walker
+    const walks = spot !== undefined && rules.hasWalked(walk, spot)
+    if (walks)
+      await patchWalk(ctx, householdId, {
+        last: { x: spot.x, z: spot.z },
+        movedAt: now,
+      })
+    else if (rules.isIdle(walk, now)) {
+      await endWalk(ctx, household, walk, walker)
+      return null
+    }
+    const kind = rules.rollKind(
+      household.species,
+      {
+        last: walk.now?.kind,
+        hands: household.walkies.stroll?.hands !== undefined,
+      },
+      Math.random,
+    )
+    // Whoever stands still is left alone, and does not get rich.
     if (
       kind &&
+      walks &&
       walk.how === 'lead' &&
       (walk.now?.until ?? 0) <= now &&
-      rules.isStrolling(walker.spot)
+      rules.isStrolling(spot)
     )
-      await happens(ctx, householdId, walker.spot, {
+      await happens(ctx, householdId, spot, {
         kind,
         ...(kind === 'meet' && {
-          who: Math.random() < 0.5 ? 'karlo' : 'strolch',
+          who: rules.rollStranger(walk.with, Math.random),
         }),
       })
     await ctx.scheduler.runAfter(
@@ -230,7 +253,8 @@ async function happens(
   const until = now + rules.LASTS_MS[what.kind]
   await patchWalk(ctx, householdId, {
     now: { ...what, id, at: now, until, x, z, turn },
-    ...(what.kind === 'meet' && { metAt: now }),
+    ...(what.who === 'bismarck' && { metAt: now }),
+    ...(what.who && what.who !== 'bismarck' && { with: what.who }),
   })
   await ctx.scheduler.runAt(until, internal.walkies.timeIsUp, {
     householdId,
@@ -262,10 +286,13 @@ async function finish(
   ends: Ends,
 ) {
   if (ends === 'bolted') return await runsOff(ctx, household, walk, now)
+  // Being pulled along does not count as walking.
+  const spot = (await ctx.db.get('users', walk.by))?.spot
   await patchWalk(ctx, household._id, {
+    ...(spot && { last: { x: spot.x, z: spot.z } }),
     now: { ...now, ends, until: Date.now() + rules.ENDING_MS },
     seen: [...walk.seen, ends].slice(-20),
-    ...(ends === 'carried' && { how: 'carrier' }),
+    ...(ends === 'carried' && rules.changed(walk, 'carrier', Date.now())),
   })
   if (ends === 'left') await leavePile(ctx, household._id, walk, now)
   if (ends === 'dug') {
@@ -273,6 +300,10 @@ async function finish(
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + money,
     }))
+    await patchWalkies(ctx, household._id, ({ dug }) => {
+      const today = rules.dugToday(dug, Date.now())
+      return { dug: { ...today, money: today.money + money } }
+    })
     await logEvent(
       ctx,
       household._id,
@@ -295,7 +326,11 @@ export const timeIsUp = internalMutation({
       smell: () => 'held',
       sit: () => 'waited',
       pile: () => 'left',
-      meet: () => rules.rollMeet(Boolean(now.tight), Math.random),
+      meet: () =>
+        rules.rollMeet(
+          { tight: Boolean(now.tight), seen: walk.seen },
+          Math.random,
+        ),
     }
     await finish(ctx, household, walk, now, ends[now.kind]())
     return null
@@ -329,7 +364,16 @@ export const answer = mutation({
     const { kind, tries = 0, triedAt = 0 } = now
     if (kind === 'smell') {
       if (how === 'along' && time - now.at > 3_000)
-        await end(rules.rollSmell(Math.random))
+        await end(
+          rules.rollSmell(
+            household.species,
+            {
+              seen: walk.seen,
+              canDig: rules.canDig(household.walkies?.dug, time),
+            },
+            Math.random,
+          ),
+        )
       if (how === 'hold') await end(rules.rollHold(Math.random))
     }
     if (kind === 'sit') {
@@ -368,7 +412,11 @@ export const letOut = mutation({
     const { user, household } = await requireHome(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (walk?.by === user._id && walk.how === 'carrier')
-      await patchWalk(ctx, household._id, { how: 'lead' })
+      await patchWalk(
+        ctx,
+        household._id,
+        rules.changed(walk, 'lead', Date.now()),
+      )
     return null
   },
 })
@@ -500,7 +548,7 @@ export const find = mutation({
     const place = { ...rules.HIDEOUTS[lost.hideout], place: 'town' }
     if (!user.spot || !rules.isWithin(place, user.spot, rules.FIND_REACH))
       throw new ConvexError(`${petName} is not here.`)
-    await setOut(ctx, household._id, user._id, 'lead')
+    await setOut(ctx, household._id, user._id, 'lead', spotOf(user))
     await logEvent(
       ctx,
       household._id,

@@ -4,6 +4,7 @@ import {
   CylinderGeometry,
   InstancedMesh,
   MeshStandardMaterial,
+  MathUtils,
   Object3D,
   Quaternion,
   Vector3,
@@ -12,12 +13,23 @@ import { findPetLook } from '../../../../convex/lib/petLooks'
 import { HIDEOUTS, STRANGERS } from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
 import { serverNow } from '../../clock'
+import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
 import { canStand, mover, strike, walker } from '../../world/walker'
 import type { Partner } from '../feature'
-import { follow } from '../moves/movement'
-import { isOn, pal, pileAt, sitAt, strangerAt } from './pal'
+import { GRIP, follow } from '../moves/movement'
+import { aim } from '../moves/poses'
+import { besideLeader, besideYou, holdHand } from './led'
+import {
+  SQUATS_MS,
+  isOn,
+  noseTo,
+  pal,
+  pileAt,
+  staysAt,
+  strangerAt,
+} from './pal'
 import { call, growl } from './sounds'
 import {
   isClear,
@@ -26,6 +38,7 @@ import {
   reachOf,
   setDown,
   standable,
+  toward,
   walkTo,
 } from './steer'
 import type { Walking } from './steer'
@@ -52,7 +65,7 @@ function useLeader(partner: Spot | null) {
         sits: mover.doing?.id.startsWith('sit') ?? false,
       }
     follow(shown.current, target.current, seconds)
-    const { x, z, turn, speed } = shown.current
+    const { x, z, turn, speed } = besideYou(shown.current)
     const sits = target.current.gesture?.id.startsWith('sit') ?? false
     return { x, z, turn, speed, sits }
   }, [])
@@ -60,10 +73,8 @@ function useLeader(partner: Spot | null) {
 
 /** Which side of a body that is, for placeBeside. */
 const SIDES: Record<Side, 1 | -1> = { L: 1, R: -1 }
-/** How long a dog needs, with everybody looking the other way. */
-const SQUATS_MS = 4_500
-/** From when on they stand nose to nose. */
-const NOSE = 0.75
+/** More than this between the two, and the pet comes along whatever is going on. */
+const STRETCHED = 2.7
 
 /** The pet on its way beside whoever took it out, and the lead between them. */
 export function Companion({
@@ -85,6 +96,11 @@ export function Companion({
   const pet = useRef<Walking | null>(null)
   const [body, setBody] = useState<Object3D | null>(null)
   useEffect(() => () => void Object.assign(pal, { x: Infinity }), [])
+  /** The side it walks on now, which it keeps until something is in the way. */
+  const way = useRef<1 | -1>(SIDES[side])
+  useEffect(() => {
+    way.current = SIDES[side]
+  }, [side])
 
   const motion = (seconds: number, time: number): PetMotion => {
     const by = leader(seconds)
@@ -100,16 +116,24 @@ export function Companion({
     const it = pet.current
     note(it, by)
 
-    let goal = nextTo(by, isDog, SIDES[side], it)
+    const along = nextTo(by, isDog, way.current, it)
+    if (along.side) way.current = along.side
+    let goal: Point = along.at
     let most = Math.max(traits.speed * 1.5, by.speed * 1.35)
     let does: PetMotion['does'] = ['Sit', 'Idle']
     let feels: PetMotion['feels'] = isDog ? 'glad' : undefined
     let looksAt: Point | null = null
     const age = now ? serverNow() - now.at : 0
-    if (isOn(now) && Math.hypot(now.x - by.x, now.z - by.z) < 14) {
+    const far = Math.hypot(it.x - by.x, it.z - by.z)
+    const stays = isOn(now) ? staysAt(now) : null
+    if (
+      isOn(now) &&
+      Math.hypot(now.x - by.x, now.z - by.z) < 14 &&
+      (stays || far < STRETCHED)
+    ) {
       const { kind, ends } = now
       if (kind === 'sit' && !ends) {
-        goal = sitAt(now)
+        goal = stays ?? goal
         does = ['Sit']
         feels = 'cross'
       } else if (kind === 'pile' && !ends && age < SQUATS_MS) {
@@ -119,13 +143,15 @@ export function Companion({
       } else if (kind === 'smell') {
         does = ['Eat']
         if (!ends) {
-          goal = nose(by)
+          // Away from you, as far as the lead goes, whichever way you walk.
+          goal = nose({ ...by, turn: scent(now) })
           most = Math.max(most, 2.6)
         } else if (ends === 'dug') goal = it
+        else if (ends === 'rolled') goal = round(by, time * 3, 1.2)
       } else if (kind === 'meet') {
         const other = strangerAt(now)
         looksAt = other
-        goal = standable(toward(other, now, NOSE), canStand)
+        goal = noseTo(now)
         does = ends === 'friends' ? ['Sit'] : ['Idle']
         if (ends === 'played') {
           goal = round(other, time * 2.4, 0.95)
@@ -134,7 +160,7 @@ export function Companion({
         if (ends === 'growled') feels = 'cross'
         else feels = 'glad'
       }
-    }
+    } else if (far > STRETCHED) most = Math.max(most, by.speed + 3)
     const comesAlong = by.speed > 0 && !isOn(now)
     walkTo(it, goal, canStand, most, seconds, comesAlong ? by.speed : 0)
     const stands = it.speed === 0
@@ -175,13 +201,6 @@ const nose = (by: Point & { turn: number }) => {
   const far = reachOf(by, by.turn, 1.7, canStand)
   return placeBeside(by, 0, Math.max(0.5, far))
 }
-const toward = (from: Point, to: Point, metres: number): Point => {
-  const far = Math.hypot(to.x - from.x, to.z - from.z) || 1
-  return {
-    x: from.x + ((to.x - from.x) / far) * metres,
-    z: from.z + ((to.z - from.z) / far) * metres,
-  }
-}
 const round = (middle: Point, angle: number, far: number): Point => ({
   x: middle.x + Math.sin(angle) * far,
   z: middle.z + Math.cos(angle) * far,
@@ -193,13 +212,14 @@ function nextTo(
   isDog: boolean,
   side: 1 | -1,
   pet: Walking,
-): Point {
+): { at: Point; side?: 1 | -1 } {
   const [out, ahead] = by.sits ? [0.7, 0.9] : isDog ? [0.55, 0.8] : [0.6, -0.2]
-  for (const way of [side, -side]) {
+  for (const way of [side, side === 1 ? -1 : 1] as const) {
     const at = placeBeside(by, way * out, ahead)
-    if (canStand(at.x, at.z) && isClear(by, at, canStand)) return at
+    if (canStand(at.x, at.z) && isClear(by, at, canStand))
+      return { at, side: way }
   }
-  return pet.crumbs.at(-3) ?? by
+  return { at: pet.crumbs.at(-3) ?? by }
 }
 
 const LINKS = 16
@@ -213,6 +233,40 @@ const UP = new Vector3(0, 1, 0)
 const link = new Object3D()
 const lean = new Quaternion()
 
+/** Finds the hand of whoever stands there, and lets go of one that has left. */
+function useBone(name: string) {
+  const scene = useThree((state) => state.scene)
+  const bone = useRef<Object3D | null>(null)
+  const wait = useRef(0)
+  const at = useRef(new Vector3())
+  useEffect(() => {
+    bone.current = null
+  }, [name])
+  return useCallback(
+    (by: Point, seconds: number) => {
+      const away = (part: Object3D) => {
+        part.getWorldPosition(at.current)
+        return Math.hypot(at.current.x - by.x, at.current.z - by.z)
+      }
+      wait.current -= seconds
+      if (wait.current > 0) return bone.current
+      if (bone.current && away(bone.current) > 1.2) bone.current = null
+      if (bone.current) return bone.current
+      wait.current = 0.5
+      let best = 1.2
+      scene.traverse((part) => {
+        if (part.name !== name) return
+        const far = away(part)
+        if (far >= best) return
+        best = far
+        bone.current = part
+      })
+      return bone.current
+    },
+    [scene, name],
+  )
+}
+
 /** From the hand that holds it to the neck, over the ground in between. */
 function Rope({
   leader,
@@ -223,9 +277,7 @@ function Rope({
   side: Side
   neck: Object3D | null
 }) {
-  const scene = useThree((state) => state.scene)
-  const hand = useRef<Object3D | null>(null)
-  const wait = useRef(0)
+  const handOf = useBone(`Bip01_${side}_Hand`)
   const mesh = useMemo(() => {
     const rope = new InstancedMesh(
       new CylinderGeometry(0.009, 0.009, 1, 6),
@@ -245,34 +297,12 @@ function Rope({
     },
     [mesh],
   )
-  useEffect(() => {
-    hand.current = null
-  }, [side])
-
   useFrame((_, delta) => {
     const by = leader()
-    const isTheirs = (bone: Object3D) => {
-      bone.getWorldPosition(from)
-      return Math.hypot(from.x - by.x, from.z - by.z)
-    }
-    wait.current -= delta
-    if (hand.current && wait.current <= 0 && isTheirs(hand.current) > 1.2)
-      hand.current = null
-    if (!hand.current && wait.current <= 0) {
-      wait.current = 0.5
-      let best = 1.2
-      scene.traverse((part) => {
-        if (part.name !== `Bip01_${side}_Hand`) return
-        const away = isTheirs(part)
-        if (away < best) {
-          best = away
-          hand.current = part
-        }
-      })
-    }
+    const hand = handOf(by, delta)
     mesh.visible = neck !== null
     if (!neck) return
-    if (hand.current) hand.current.getWorldPosition(from)
+    if (hand) hand.getWorldPosition(from)
     // Until there is a body with hands.
     else {
       const { x, z } = placeBeside(by, SIDES[side] * 0.27, 0.1)
@@ -302,87 +332,138 @@ function Rope({
   return <primitive object={mesh} />
 }
 
-/** How hard a dog pulls, in metres a second, and how long it takes. */
+/** How hard it pulls, in metres a second, and how long it takes. */
 const PULL = 3
 const PULLS_MS = 6_500
-/** How far you get from a cat that sits. */
+/** Walking against it for this long, in seconds, is holding on. */
+const AGAINST = 1.5
+/** How far you get from a pet that stays where it is. */
 const TETHER = 2.2
 /** They took the map, and it had to come along. */
 const GONE = 12
+/** An answer that has not changed anything by then is given again. */
+const AGAIN_MS = 3_000
+const HEAVE = { time: 0.3, speed: 2 }
+
+/** Nobody is dragged about behind a dialog. */
+const isCovered = () => document.querySelector('dialog[open]') !== null
+
+/** The way the lead takes you, which is not one that you chose. */
+let towed: { x: number; z: number } | null = null
 
 /** What the other end of the lead does to you. Only on the walker's screen. */
 export function Pull({
   now,
+  isLed,
   onAlong,
+  onHold,
   onGone,
   onKneel,
 }: {
   now: Happening
+  /** Somebody has you by the hand, and they are stronger. */
+  isLed: boolean
   onAlong: () => void
+  onHold: () => void
   onGone: () => void
   /** You have been down beside it for a while. */
   onKneel: () => void
 }) {
-  const way = useRef<{ x: number; z: number } | null>(null)
   const last = useRef({ x: walker.x, z: walker.z })
   const down = useRef(0)
-  const told = useRef(false)
-  const once = (what: () => void) => {
-    if (told.current) return
-    told.current = true
+  const against = useRef(0)
+  const told = useRef(-Infinity)
+  const heaved = useRef(false)
+  const answer = (what: () => void) => {
+    if (performance.now() - told.current < AGAIN_MS) return
+    told.current = performance.now()
     what()
   }
+  useEffect(
+    () => () => {
+      towed = null
+    },
+    [],
+  )
+  const sits = now.kind === 'sit' && !now.ends
+  useEffect(() => {
+    if (!sits) return
+    // The view turns to it once you stand still.
+    const cat = staysAt(now)
+    if (!cat) return
+    talkTo(cat)
+    return () => stopTalkingTo(cat)
+  }, [sits, now.id])
+
   useFrame((_, delta) => {
-    if (now.ends || !isOn(now)) return
+    if (!isOn(now)) return
     const seconds = Math.min(delta, 0.1)
+    if (now.ends) {
+      towed = null
+      if (now.ends !== 'held' || heaved.current) return
+      heaved.current = true
+      const far = Math.hypot(pal.x - walker.x, pal.z - walker.z)
+      if (mover.busy > 0 || isLed || far > 5 || isCovered()) return
+      // One good pull, with your heels on the ground.
+      const back = toward(pal, walker, 1)
+      mover.busy = HEAVE.time
+      mover.thrown = {
+        way: { x: back.x - pal.x, z: back.z - pal.z },
+        speed: HEAVE.speed,
+      }
+      walker.turn = Math.atan2(pal.x - walker.x, pal.z - walker.z)
+      return
+    }
+    const stays = staysAt(now)
     const away = Math.hypot(walker.x - now.x, walker.z - now.z)
     if (now.kind === 'smell') {
-      if (!way.current) {
-        const turn = scent(now)
-        way.current = { x: Math.sin(turn), z: Math.cos(turn) }
-      }
-      const age = serverNow() - now.at
-      if (age > PULLS_MS) return once(onAlong)
-      if (mover.busy > 0 || mover.doing?.id.startsWith('sit')) return
-      const { x, z } = way.current
+      if (serverNow() - now.at > PULLS_MS) return answer(onAlong)
+      towed ??= wayOf(scent(now))
+      if (isLed || isCovered() || mover.busy > 0) return
+      if (mover.doing?.id.startsWith('sit')) return
       // `way` changes when you walk yourself: against it, that is hard work.
-      if (walker.walking && mover.way !== way.current) {
-        if (mover.way.x * x + mover.way.z * z < 0)
-          mover.speed = Math.min(mover.speed, 0.9)
+      if (walker.walking && mover.way !== towed) {
+        if (mover.way.x * towed.x + mover.way.z * towed.z > -0.2) return
+        mover.speed = Math.min(mover.speed, 0.7)
+        against.current += seconds
+        if (against.current > AGAINST) answer(onHold)
         return
       }
-      mover.way = way.current
+      mover.way = towed
       mover.speed = PULL
-      walker.turn = Math.atan2(x, z)
-    } else if (away > GONE) once(onGone)
-    else if (now.kind === 'sit') {
-      const cat = sitAt(now)
-      const far = Math.hypot(walker.x - cat.x, walker.z - cat.z)
+      walker.turn = Math.atan2(towed.x, towed.z)
+    } else if (away > GONE) answer(onGone)
+    else if (stays) {
+      const far = Math.hypot(walker.x - stays.x, walker.z - stays.z)
       if (far > TETHER) {
-        const back = toward(cat, walker, TETHER)
+        const back = toward(stays, walker, TETHER)
         const at = canStand(back.x, back.z) ? back : last.current
         walker.x = at.x
         walker.z = at.z
         mover.speed = 0
       }
-      down.current =
-        mover.crouching && far < 1.5 && !walker.walking
-          ? down.current + seconds
-          : 0
-      if (down.current > 2.6) {
-        down.current = 0
-        onKneel()
-      }
+      if (now.kind === 'sit' && !walker.walking && far < TETHER + 0.1) {
+        const bends = mover.crouching || mover.doing?.id === 'bend'
+        if (bends)
+          walker.turn = Math.atan2(stays.x - walker.x, stays.z - walker.z)
+        down.current = mover.crouching ? down.current + seconds : 0
+        if (down.current > 2.6) {
+          down.current = 0
+          onKneel()
+        }
+      } else down.current = 0
     }
     last.current = { x: walker.x, z: walker.z }
   })
   return null
 }
 
-/** The way it wants to go: not yours, and with room to go there. */
-function scent({ turn }: Happening) {
+const wayOf = (turn: number) => ({ x: Math.sin(turn), z: Math.cos(turn) })
+
+/** The way it wants to go, the same on both screens: not yours, and with room. */
+function scent({ x, z, turn }: Happening) {
   const ways = [1, -1, 1.8, -1.8, 0.3, -0.3, 2.6, -2.6].map((off) => turn + off)
-  const reach = (way: number) => reachOf(walker, way, 9, canStand)
+  const reach = (way: number) => reachOf({ x, z }, way, 9, canStand)
   return (
     ways.find((way) => reach(way) >= 9) ??
     ways.reduce((best, way) => (reach(way) > reach(best) ? way : best))
@@ -566,61 +647,89 @@ export function Runaway({
   )
 }
 
-/** Side by side: how far apart two people are, holding hands. */
-const APART = 0.68
 /** Whoever took the hand did so with a key. It does not count as leaving. */
 const HOLD_ON_MS = 900
-const LOSES_TOUCH = 9
+/** Further than anybody is behind on a slow connection. */
+const LOSES_TOUCH = 14
+/** Hands that are further apart than this do not reach. */
+const IN_REACH = 1.15
+
+const middle = new Vector3()
+const mine = new Vector3()
+const theirs = new Vector3()
 
 /** Keeps you beside whoever leads you, until you walk off yourself. */
 export function Hands({
   partner,
   leads,
+  isFull,
   onLetGo,
 }: {
   partner: Spot
   /** You go ahead, and they come along. */
   leads: boolean
+  /** One of you carries something with both hands. */
+  isFull: boolean
   onLetGo: () => void
 }) {
   const leader = useLeader(partner)
   const way = useRef({ x: 0, z: 1 })
   const since = useRef<number | null>(null)
-  const done = useRef(false)
+  const told = useRef(-Infinity)
+  const grip = useRef(0)
   const pose = leads ? 'hand-left' : 'hand-right'
-  useEffect(
-    () => () => {
+  const myHand = useBone(`Bip01_${leads ? 'L' : 'R'}_Hand`)
+  const theirHand = useBone(`Bip01_${leads ? 'R' : 'L'}_Hand`)
+  useEffect(() => {
+    if (leads) holdHand(true, canStand)
+    return () => {
+      holdHand(false)
       if (mover.doing?.id === pose) strike(null)
-    },
-    [pose],
-  )
+    }
+  }, [leads, pose])
   useFrame(({ clock }, delta) => {
-    if (done.current) return
     const seconds = Math.min(delta, 0.1)
     const them = leader(seconds)
     since.current ??= clock.elapsedTime
     const age = (clock.elapsedTime - since.current) * 1000
     const letGo = () => {
-      done.current = true
+      if (performance.now() - told.current < AGAIN_MS) return
+      told.current = performance.now()
       onLetGo()
     }
-    const far = Math.hypot(them.x - walker.x, them.z - walker.z)
-    if (far > LOSES_TOUCH && age > HOLD_ON_MS) return letGo()
-    if (!mover.doing && !mover.crouching && mover.busy === 0 && far < 1.4)
+    const near = Math.hypot(them.x - walker.x, them.z - walker.z)
+    // Where they really are, which is not where your hand is.
+    const far = Math.hypot(partner.x - walker.x, partner.z - walker.z)
+    if (far > LOSES_TOUCH && age > HOLD_ON_MS) letGo()
+    if (!mover.doing && !mover.crouching && mover.busy === 0 && near < 1.4)
       strike(pose)
-    if (leads) return
-    // The keys put a way of their own there.
-    if (mover.way !== way.current && walker.walking && age > HOLD_ON_MS)
-      return letGo()
-    // On your partner's left.
-    let goal = placeBeside(them, APART, 0)
-    if (!canStand(goal.x, goal.z)) goal = placeBeside(them, 0, -0.7)
+
+    // Both arms to one point, whatever size the two are.
+    const [one, other] = [myHand(walker, delta), theirHand(them, delta)]
+    const holds = mover.doing?.id === pose && !isFull && near < IN_REACH
+    grip.current = MathUtils.damp(grip.current, holds ? 1 : 0, 8, seconds)
+    if (one && other && holds) {
+      shoulderOf(one).getWorldPosition(mine)
+      shoulderOf(other).getWorldPosition(theirs)
+      middle.lerpVectors(mine, theirs, 0.5)
+      middle.y = Math.min(mine.y, theirs.y) - 0.47
+      for (const hand of [one, other]) reach(hand, middle, grip.current)
+    }
+
+    if (leads || isCovered()) return
+    // The keys put a way of their own there, and so does a dog.
+    const isOwn = mover.way !== way.current && mover.way !== towed
+    if (isOwn && walker.walking && age > HOLD_ON_MS) return letGo()
+    const goal = besideLeader(them, canStand)
     const [x, z] = [goal.x - walker.x, goal.z - walker.z]
     const away = Math.hypot(x, z)
-    if (away > 0.1) {
+    if (away > 0.04) {
       way.current = { x: x / away, z: z / away }
       mover.way = way.current
-      mover.speed = Math.min(6.5, them.speed + away * 4)
+      // Never further than the place itself, or they would tremble there.
+      const speed = Math.min(8, them.speed + away * 5, (away / seconds) * 0.8)
+      // Without a key down, they slow down before the next step.
+      mover.speed = speed * Math.exp(GRIP * seconds)
       if (away > 0.7) {
         walker.turn = Math.atan2(x, z)
         return
@@ -629,4 +738,15 @@ export function Hands({
     walker.turn = them.turn
   })
   return null
+}
+
+const shoulderOf = (hand: Object3D) => hand.parent!.parent!
+/** Brings a hand to a point, by turning the arm a few times. */
+function reach(hand: Object3D, to: Vector3, share: number) {
+  const lower = hand.parent!
+  const upper = lower.parent!
+  for (let i = 0; i < 4; i++) {
+    aim(lower, hand, to, share)
+    aim(upper, hand, to, share)
+  }
 }

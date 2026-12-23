@@ -65,6 +65,15 @@ export const placeBeside = (
   z: z - Math.sin(turn) * side + Math.cos(turn) * ahead,
 })
 
+/** So many metres from one place in the direction of another. */
+export function toward(from: Point, to: Point, metres: number): Point {
+  const far = between(from, to) || 1
+  return {
+    x: from.x + ((to.x - from.x) / far) * metres,
+    z: from.z + ((to.z - from.z) / far) * metres,
+  }
+}
+
 export type Walking = Point & {
   turn: number
   speed: number

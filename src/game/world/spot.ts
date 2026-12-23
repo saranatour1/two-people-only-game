@@ -12,6 +12,11 @@ export type Spot = {
   name?: string
   /** Comes before the others, such as the pet that is there. */
   first?: boolean
+  /**
+   * Goes before everything that is closer (1) or after everything that is
+   * further away (-1), together with its whole group.
+   */
+  rank?: 1 | -1
   run: () => void
 }
 
@@ -54,13 +59,19 @@ export function nearestSpot(
   { x, z }: { x: number; z: number },
   usualReach: number,
 ): Spot | null {
+  const ranks = new Map<string, number>()
+  for (const { group, rank } of spots) if (group && rank) ranks.set(group, rank)
   let nearest: Spot | null = null
   let best = Infinity
+  let highest = -Infinity
   for (const spot of spots) {
     const distance = Math.hypot(spot.x - x, spot.z - z)
-    if (distance < (spot.reach ?? usualReach) && distance < best) {
+    if (distance >= (spot.reach ?? usualReach)) continue
+    const rank = spot.rank ?? ranks.get(spot.group ?? '') ?? 0
+    if (rank > highest || (rank === highest && distance < best)) {
       nearest = spot
       best = distance
+      highest = rank
     }
   }
   return nearest
