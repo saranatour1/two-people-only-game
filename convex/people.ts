@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
+import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import {
   ERRAND_PLACES,
@@ -548,6 +549,7 @@ async function askFavour(
   household: Home,
   userId: Id<'users'>,
 ): Promise<boolean> {
+  if (!isHere(arrivedIn(household), 'favours')) return false
   const now = Date.now()
   const { known, favours, asks } = townOf(household)
   const open = asks?.[userId]

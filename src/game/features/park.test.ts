@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OPEN_SHIFTS, begunIn, isParked } from '../../../convex/lib/parked.ts'
 import type { Additions } from './feature.ts'
-import { isAwake, park } from './park.ts'
+import { isAwake, offName, park } from './park.ts'
 
 const added: Additions = {
   spots: [],
@@ -25,7 +25,7 @@ test('a parked feature leaves nothing to press', () => {
 
 test('it stays while money is on its way, and lets you out of its rooms', () => {
   const owed = { ...added, pending: true }
-  assert.equal(park('benefits', owed, false), owed)
+  assert.equal(park('tax', owed, false), owed)
   assert.equal(park('museum', added, true), added)
 })
 
@@ -56,22 +56,32 @@ test('a parked feature sleeps until something is under way in it', () => {
 })
 
 test('money and papers that are not finished keep a feature going', () => {
-  const [mia, leo] = ['mia', 'leo'] as Array<never>
+  const [mia] = ['mia'] as Array<never>
   assert.deepEqual(begunIn({}), [])
-  assert.deepEqual(begunIn({ benefits: { papers: {} }, tax: {} }), [])
-  const paper = { state: 'granted', by: mia, answerAt: 0, endsAt: 100 } as const
-  const paid = (nextAt: number) => ({
-    benefits: { papers: { wohngeld: { ...paper, nextAt } } },
-  })
-  assert.deepEqual(begunIn(paid(50)), ['benefits'])
-  assert.deepEqual(begunIn(paid(100)), [])
+  assert.deepEqual(begunIn({ tax: {} }), [])
   const bill = { amount: 40, at: 0 }
   assert.deepEqual(begunIn({ insurance: { players: { [mia]: { bill } } } }), [
     'insurance',
   ])
-  const residents = [mia, leo]
-  const card = (permits: Array<never>) =>
-    begunIn({ residents, offices: { readyAt: 5, permits } })
-  assert.deepEqual(card([mia]), ['offices'])
-  assert.deepEqual(card([mia, leo]), [])
+})
+
+test('a feature is off until its evening, and what stands in town stays', () => {
+  const house = (...arrived: Array<string>) => ({ arrived })
+  assert.equal(offName('doner', house()), 'doner')
+  assert.equal(offName('doner', house('doner')), null)
+  assert.equal(offName('benefits', house('offices')), null)
+  // Parked, whatever arrives.
+  assert.equal(offName('tax', house('tax')), 'tax')
+  // Always there.
+  assert.equal(offName('kitchen', house()), null)
+  assert.deepEqual(Object.keys(park('driving', added, false)), [
+    'scenes',
+    'blocks',
+  ])
+  // The car is drawn before anybody may drive it. The offices only ask in town.
+  const at = (place: 'flat' | 'town') => ({ place, house: { begun: [] } })
+  assert.equal(isAwake('driving', at('flat')), true)
+  assert.equal(isAwake('offices', at('flat')), false)
+  assert.equal(isAwake('offices', at('town')), true)
+  assert.equal(isAwake('benefits', at('town')), false)
 })

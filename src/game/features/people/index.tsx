@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { isHere } from '../../../../convex/lib/arrivals'
 import {
   ERRAND_PLACES,
   errandOf,
@@ -155,11 +156,13 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const errand = findErrand(town?.favour)
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
+  const favours = game !== null && isHere(game.house.arrived, 'favours')
   useCalling({
     isListening:
       game?.place === 'town' && isFree && !game.isOpen && !errand && !speech,
     now,
     wants: (id) =>
+      favours &&
       (id !== 'grandma' || hersInTown) &&
       wantsHelp(town?.known[id] ?? STRANGER, now),
     onCall: (id) => {
@@ -307,7 +310,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         spots.push(
           action('again', `Take the ${errand.name}`, () => take(errand)),
         )
-    } else if (next && wantsHelp(known, now))
+    } else if (favours && next && wantsHelp(known, now))
       spots.push(
         action('help', `Do a favour, ${formatMoney(next.pay)}`, async () => {
           if (await ask(id, () => takeFavour({ errandId: next.id })))
