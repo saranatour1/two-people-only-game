@@ -8,6 +8,7 @@ import {
   isOpen,
   kept,
   outcome,
+  roundFor,
   withoutJob,
 } from './settle.ts'
 import type { Debt, Round, Settle, Way } from './settle.ts'
@@ -95,6 +96,59 @@ test('no way is kinder to whoever asks', () => {
     }
     assert.ok(Math.abs(lost / decided - 0.5) < 0.03, way)
   }
+})
+
+test('no pick is better than another against somebody who picks at random', () => {
+  // Every pick of Anna's against every one of Ben's, and both sides of a coin.
+  const all = (way: Way, id: Round['by']) =>
+    way === 'dice'
+      ? [0, 1, 2, 3, 4, 5].map((side) => kept(ROLL, () => side / 6))
+      : choicesFor(round(way), id)
+  for (const way of WAYS)
+    for (const [me, them] of [
+      [anna, ben],
+      [ben, anna],
+    ]) {
+      // Nobody chooses what the die shows, so all its sides count as one pick.
+      const mine =
+        way === 'dice' ? [all(way, me)] : all(way, me).map((one) => [one])
+      for (const picks of mine) {
+        const ends = picks.flatMap((pick) => {
+          const theirs = all(way, them)
+          return (theirs.length ? theirs : [undefined]).flatMap((other) =>
+            [0.25, 0.75].map((luck) => {
+              const [one, two] = me === anna ? [pick, other] : [other, pick]
+              return outcome(round(way, one, two), ben, () => luck)?.loser
+            }),
+          )
+        })
+        const lost = ends.filter((loser) => loser === me).length
+        const won = ends.filter((loser) => loser === them).length
+        assert.ok(won > 0)
+        assert.equal(won, lost, `${way}: ${picks.join()}`)
+      }
+    }
+})
+
+test('you see that the other one has picked, but never what', () => {
+  for (const way of WAYS)
+    for (const [me, them] of [
+      [anna, ben],
+      [ben, anna],
+    ]) {
+      const seen = (pick: string) =>
+        roundFor({ ...round(way), picks: { [them]: pick } }, me)
+      const picks = way === 'dice' ? ['1', '6'] : choicesFor(round(way), them)
+      for (const pick of picks) {
+        assert.equal(seen(pick).theyPicked, true)
+        assert.equal(seen(pick).picked, false)
+        assert.deepEqual(seen(pick), seen(picks[0]), way)
+      }
+      // Not even your own die, or you would call a bad one off.
+      const own = (pick: string) =>
+        roundFor({ ...round(way), picks: { [me]: pick } }, me)
+      assert.deepEqual(own('1'), own('6'))
+    }
 })
 
 test('a job that is done is owed by nobody, and no longer worth a round', () => {

@@ -19,6 +19,7 @@ import {
   covers,
   stubbedOn,
 } from '../features/toes/stub'
+import { PERSON_ROOM, YOU, roundOthers } from './bodies'
 import { areJoined } from './levels'
 import type { Level, Place } from './levels'
 import type { Seat } from './seats'
@@ -279,6 +280,8 @@ export function step(
     if (!hits(level, walker.x + dx, walker.z)) walker.x += dx
     if (!hits(level, walker.x, walker.z + dz)) walker.z += dz
   }
+  const round = roundOthers(YOU, PERSON_ROOM, from, walker)
+  Object.assign(walker, hits(level, round.x, round.z) ? from : round)
   const moved = Math.hypot(walker.x - from.x, walker.z - from.z)
   runUp += moved
   // Sliding along the side of it does not hurt.

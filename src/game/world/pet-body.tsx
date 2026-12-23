@@ -23,7 +23,9 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import { feelCoat, feelHands, makeCoat } from './coat'
+import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
+import { petRadius } from './pet-places'
 import { growFur } from './fur'
 import { castShadows, useModel } from './real'
 import type { Touch } from './touch'
@@ -625,6 +627,8 @@ export function PetBody({
   lift?: number
   /** Gets the model, to find its bones, and null when it goes. */
   onBody?: (body: Object3D | null) => void
+  /** Something of its own, if others have to walk round it. See bodies.ts. */
+  who?: object
   children?: ReactNode
 }) {
   // Keeps the last one in view until the next one has arrived.
@@ -638,6 +642,7 @@ function Body({
   motion,
   lift = 0,
   onBody,
+  who,
   children,
 }: {
   look: string
@@ -645,6 +650,7 @@ function Body({
   motion: (seconds: number, time: number) => PetMotion
   lift?: number
   onBody?: (body: Object3D | null) => void
+  who?: object
   children?: ReactNode
 }) {
   const traits = BODIES[model]
@@ -680,6 +686,7 @@ function Body({
     return makeShade(x * size * 1.7, z * size * 1.25)
   }, [body, traits])
   useEffect(() => shade.dispose, [shade])
+  useEffect(() => () => void (who && hasGone(who)), [who])
   useEffect(() => {
     onBody?.(body)
     return () => onBody?.(null)
@@ -713,6 +720,8 @@ function Body({
     const now = motion(step, time)
     const { x, z, y = 0, turn, speed } = now
     const walking = speed > 0
+    // Up on something it is in nobody's way.
+    if (who && y < 0.05) isAt(who, now, petRadius(traits.climbs))
 
     const at = root.current.position
     if (isNew.current) {

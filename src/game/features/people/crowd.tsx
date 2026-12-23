@@ -10,6 +10,7 @@ import { inLoose } from '../../outdoors/obstacles'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block, Rod } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
+import { PERSON_ROOM, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
 import { Bubble } from './bubble'
@@ -29,6 +30,11 @@ const APPEAR = 55
 const VANISH = 65
 /** They stop for you when you are this close. */
 const POLITE_DISTANCE = 2.3
+
+/** Metres a second at most, on the way round somebody. */
+const HURRIES = 2.6
+/** Half of how wide the dachshund is. */
+const SLIM = 0.16
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
@@ -142,6 +148,8 @@ function Somebody({
   const over = useRef<Group>(null)
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
+  /** Where they are drawn: beside whoever stands on their way for too long. */
+  const shown = useRef<{ x: number; z: number } | null>(null)
   const isTalking = speech !== null
   useEffect(() => () => void catchUp(id), [id])
   useEffect(() => {
@@ -174,14 +182,22 @@ function Somebody({
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
       (does && !waits ? { id: does, count: -1 - round } : null)
-    over.current?.position.set(x, 0, z)
+    shown.current = trail(
+      shown,
+      PERSON_ROOM,
+      shown.current ?? body,
+      body,
+      seconds * HURRIES,
+    )
+    over.current?.position.set(shown.current.x, 0, shown.current.z)
   })
   return (
     <>
       <Person
         look={look}
         motion={() => {
-          const { x, z, speed, facing } = bodyOf(id)
+          const { speed, facing } = bodyOf(id)
+          const { x, z } = shown.current ?? bodyOf(id)
           return {
             x,
             z,
@@ -192,6 +208,7 @@ function Somebody({
           }
         }}
         carrying={null}
+        who={shown}
       />
       <group ref={over}>
         {speech && <Bubble speech={speech} y={faceHeight(look) + 0.4} />}
@@ -222,9 +239,11 @@ function Dog({ of }: { of: string }) {
     <>
       <PetBody
         look="red-dachshund"
+        who={shown}
         motion={(seconds) => {
           const { x, z, turn, speed, facing } = bodyOf(of)
           const beside = { x: Math.cos(turn), z: -Math.sin(turn) }
+          const before = { ...shown.current }
           follow(
             shown.current,
             {
@@ -235,6 +254,7 @@ function Dog({ of }: { of: string }) {
             seconds,
           )
           const dog = shown.current
+          Object.assign(dog, roundOthers(shown, SLIM, before, dog))
           const { position } = lead.geometry.attributes
           // It stays in her hand when she turns around to you.
           position.setXYZ(

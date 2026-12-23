@@ -63,17 +63,7 @@ export const view = homeView({
     wins: v.record(v.id('users'), v.number()),
   }),
   of: (home, userId) => {
-    const { favourite = {} } = home
-    return {
-      wish: rules.wishOf(favourite),
-      met: favourite.met ?? 0,
-      ready: rules.isReady(favourite),
-      pickingUntil: favourite.pickingUntil ?? null,
-      mine: favourite.deeds?.[userId] ?? {},
-      last: favourite.last ?? null,
-      streak: favourite.streak ?? 0,
-      wins: favourite.wins ?? {},
-    }
+    return rules.eveningFor(home.favourite ?? {}, userId)
   },
 })
 export const current = homeQuery(view)

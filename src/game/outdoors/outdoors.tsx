@@ -16,6 +16,7 @@ import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
 import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
+import { YOU } from '../world/bodies'
 import { Person } from '../world/person'
 import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
@@ -176,6 +177,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                   motion={() => ownMotion('town')}
                   carrying={riding ? null : props.carrying}
                   onStep={(now) => stepped('town', now)}
+                  who={YOU}
                 />
               </group>
             </>
