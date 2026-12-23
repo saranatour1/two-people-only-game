@@ -92,7 +92,7 @@ const SPINE = [
   ['Bip01_Spine2', 1.17],
   ['Bip01_Head', 1.3],
 ] as const
-function pullAt(y: number): Pull {
+export function pullAt(y: number): Pull {
   if (y <= SPINE[0][1]) return [[SPINE[0][0], 1]]
   for (let i = 1; i < SPINE.length; i++) {
     const [[below, from], [above, to]] = [SPINE[i - 1], SPINE[i]]
@@ -126,10 +126,17 @@ const skinAt = (shape: Shape, y: number, angle: number, out = 0) => {
   return new Vector3(Math.sin(angle) * w, y, Math.cos(angle) * w * THICK)
 }
 
+/** How far its clothes stand out at a height. */
+function clothAt(outfit: OutfitId, y: number) {
+  if (outfit === 'none' || outfit === 'scarf' || y >= COLLAR) return 0
+  const low = Math.max(0, (WAIST + 0.1 - y) / (WAIST + 0.1 - BOTTOM))
+  const hem = Math.min(1, (y - BOTTOM) / 0.03)
+  return CLOTH + (FLARE[outfit] ?? 0) * low * Math.max(0.3, hem)
+}
+
 /** The blob itself. Its picture is wrapped around it: see draw.ts. */
 export function bodyOf({ person, outfit }: Pick<Look, 'person' | 'outfit'>) {
   const shape = SHAPES[person]
-  const flare = FLARE[outfit] ?? 0
   const clay = new Clay()
   const dressed = outfit !== 'none' && outfit !== 'scarf'
   // Close together at both ends, where it curves most.
@@ -144,16 +151,12 @@ export function bodyOf({ person, outfit }: Pick<Look, 'person' | 'outfit'>) {
   heights.sort((one, other) => one - other)
   clay.turned(heights.length, AROUND, (up, angle) => {
     const y = heights[Math.round(up * (heights.length - 1))]
-    const low = Math.max(0, (WAIST + 0.1 - y) / (WAIST + 0.1 - BOTTOM))
-    const hem = Math.min(1, (y - BOTTOM) / 0.03)
-    const cloth =
-      dressed && y < COLLAR ? CLOTH + flare * low * Math.max(0.3, hem) : 0
     return {
       at: skinAt(
         shape,
         y,
         angle,
-        y > BOTTOM + 0.001 && y < shape.top - 0.001 ? cloth : 0,
+        y > BOTTOM + 0.001 && y < shape.top - 0.001 ? clothAt(outfit, y) : 0,
       ),
       u: angle / (Math.PI * 2) + 0.5,
       v: (y - BOTTOM) / (TALLEST - BOTTOM),
@@ -170,6 +173,28 @@ export function squeezed(y: number) {
   const seat = HIPS - 0.13
   if (y >= HIPS) return y
   return seat + ((y - BOTTOM) / (HIPS - BOTTOM)) * (HIPS - seat)
+}
+
+/** The way back: which height ends up at `y` when it is squeezed by `share`. */
+export function unsqueezed(y: number, share: number) {
+  if (y >= HIPS) return y
+  const slope =
+    1 - share + (share * (HIPS - squeezed(BOTTOM))) / (HIPS - BOTTOM)
+  return HIPS - (HIPS - y) / slope
+}
+/** A body that is squeezed gets wider below: this much, at a height. */
+export const spreadAt = (y: number) =>
+  1 + 0.07 * Math.max(0, Math.min(1, (1 - y) / 0.25))
+
+/** How far its outside is from its middle at a height, to the side and ahead. */
+export function outlineOf({ person, outfit }: Pick<Look, 'person' | 'outfit'>) {
+  const shape = SHAPES[person]
+  return (y: number, tucked: number) => {
+    if (y <= BOTTOM || y >= shape.top) return { half: 0, deep: 0 }
+    const wider = 1 + (spreadAt(y) - 1) * tucked
+    const half = (widthAt(shape, y) + clothAt(outfit, y)) * wider
+    return { half, deep: half * THICK }
+  }
 }
 
 type Sleeves = 'long' | 'short' | 'none'
@@ -220,6 +245,9 @@ export function limbsOf(
 
 const list = (point: Vector3) => point.toArray() as [number, number, number]
 
+/** From the wrist to the middle of the hand. */
+export const PALM = 0.045
+
 function arm(
   clay: Clay,
   side: 'L' | 'R',
@@ -267,7 +295,7 @@ function arm(
   }
   const own: Pull = [[hand, 1]]
   const way = wrist.clone().sub(elbow).normalize()
-  const palm = wrist.clone().addScaledVector(way, 0.045)
+  const palm = wrist.clone().addScaledVector(way, PALM)
   clay.ball(list(palm), [0.056, 0.07, 0.062], 'skin', own)
   // The thumb looks ahead.
   const thumb = palm.clone().add(new Vector3(0, 0.008, 0.055))

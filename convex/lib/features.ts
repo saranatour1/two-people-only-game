@@ -4,6 +4,7 @@ import * as air from '../air'
 import * as anger from '../anger'
 import * as care from '../care'
 import * as death from '../death'
+import * as doner from '../doner'
 import * as family from '../family'
 import * as forum from '../forum'
 import * as milestones from '../milestones'
@@ -26,6 +27,7 @@ export type FeatureName =
   | 'anger'
   | 'care'
   | 'death'
+  | 'doner'
   | 'family'
   | 'forum'
   | 'milestones'
@@ -73,6 +75,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     anger: anger.hooks,
     care: care.hooks,
     death: death.hooks,
+    doner: doner.hooks,
     family: family.hooks,
     forum: forum.hooks,
     milestones: milestones.hooks,

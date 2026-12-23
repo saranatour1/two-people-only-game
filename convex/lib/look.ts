@@ -105,13 +105,6 @@ export const GLASSES = [
   { id: 'sun', name: 'Sunglasses' },
 ] as const
 
-/** Any of them goes with any look. */
-export const GENDERS = [
-  { id: 'woman', name: 'Woman' },
-  { id: 'man', name: 'Man' },
-  { id: 'nonbinary', name: 'Non-binary' },
-] as const
-
 /** Steps up or down from the usual size. */
 export const MAX_SIZE = 3
 
@@ -122,8 +115,6 @@ const orOriginal = <Id extends string>(list: ReadonlyArray<{ id: Id }>) =>
 
 /** Who a player is. Null keeps the colors that a blob or an outfit comes in. */
 export const lookValidator = v.object({
-  /** Null if they would rather not say. */
-  gender: orOriginal(GENDERS),
   person: oneOf(PEOPLE),
   outfit: oneOf(OUTFITS),
   skin: orOriginal(SKIN_COLORS),
@@ -138,11 +129,14 @@ export const lookValidator = v.object({
 })
 export type Look = Infer<typeof lookValidator>
 
-/** Also takes the looks from before everyone was a blob, with other ids. */
+/**
+ * Also takes older looks: of people from before everyone was a blob, with other
+ * ids, and with a gender, which nobody is asked for any more.
+ */
 export const storedLookValidator = v.union(
   lookValidator,
   v.object({
-    gender: v.nullable(v.string()),
+    gender: v.optional(v.nullable(v.string())),
     person: v.string(),
     outfit: v.string(),
     skin: v.nullable(v.string()),
@@ -160,9 +154,12 @@ type StoredLook = Infer<typeof storedLookValidator>
 
 /** Null for one of those, as if they had not chosen yet. */
 export function blobLook(stored: StoredLook | undefined): Look | null {
-  const isBlob = (look: StoredLook): look is Look =>
-    PEOPLE.some(({ id }) => id === look.person)
-  return stored && isBlob(stored) ? stored : null
+  if (!PEOPLE.some(({ id }) => id === stored?.person)) return null
+  const { gender: _gender, ...look } = stored as StoredLook & {
+    gender?: string | null
+  }
+  // Their ids have not changed since there are blobs.
+  return look as Look
 }
 
 const isSize = (steps: number) =>
@@ -174,7 +171,6 @@ export const isWearable = ({ height, width }: Look) =>
 
 /** Someone in the colors they come in. */
 export const plain = (person: PersonId, outfit: OutfitId): Look => ({
-  gender: null,
   person,
   outfit,
   skin: null,

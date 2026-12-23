@@ -865,7 +865,7 @@ function Kitchen() {
           [-0.24, 0.772, 0.05],
         ].map((at) => (
           <Model
-            key={at[0]}
+            key={`${at[0]}${at[2]}`}
             name="apple"
             at={[at[0], at[1], at[2]]}
             turn={at[0] * 40}

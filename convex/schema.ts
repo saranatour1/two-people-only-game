@@ -4,6 +4,7 @@ import * as air from './lib/air'
 import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
+import * as doner from './lib/doner'
 import * as family from './lib/family'
 import * as forum from './lib/forum'
 import { storedLookValidator } from './lib/look'
@@ -122,6 +123,7 @@ export default defineSchema({
         anger: v.optional(anger.keeps),
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
+        doner: v.optional(doner.keeps),
         family: v.optional(family.keeps),
         forum: v.optional(forum.keeps),
         milestones: v.optional(milestones.keeps),
@@ -181,6 +183,7 @@ export default defineSchema({
     anger: v.optional(anger.home),
     care: v.optional(care.home),
     death: v.optional(death.home),
+    doner: v.optional(doner.home),
     family: v.optional(family.home),
     forum: v.optional(forum.home),
     milestones: v.optional(milestones.home),

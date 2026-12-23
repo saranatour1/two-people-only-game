@@ -19,8 +19,9 @@ type Pose = {
    */
   elbow: Offset
   hand: Offset
-  /** Measures the hand from the head instead. */
+  /** Measures the hand from the head instead, or from the right foot. */
   atHead?: true
+  atFoot?: true
   /** Which way fingers and palm look. Without it the hand follows the arm. */
   grip?: { fingers: Offset; palm: Offset }
   /** Holds the head straight, this many radians down. */
@@ -30,6 +31,8 @@ type Pose = {
   phone?: true
   /** The left hand goes slowly to and fro. */
   strokes?: true
+  /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
+  leg?: { knee: Offset; foot: Offset }
 }
 
 const HOLD = {
@@ -125,6 +128,16 @@ const POSES = {
     grip: { fingers: [-1, 0, 0.1], palm: [0, 0, -1] },
     nod: 0.1,
   },
+  /** Both hands around the right foot. */
+  toe: {
+    arm: 'both',
+    elbow: [0.3, -0.12, 0.2],
+    hand: [0.07, 0.05, 0.04],
+    atFoot: true,
+    grip: { fingers: [-0.7, -0.6, 0.3], palm: [-0.6, 0.6, 0] },
+    nod: 0.45,
+    leg: { knee: [0.1, 0, 0.3], foot: [-0.03, -0.08, 0.36] },
+  },
   /** A throw: far back over the shoulder, and then forward. */
   windup: { arm: 'R', elbow: [0.24, 0.08, -0.12], hand: [0.2, 0.3, -0.22] },
   throw: { arm: 'R', elbow: [0.06, 0.06, 0.26], hand: [0, -0.02, 0.54] },
@@ -163,7 +176,7 @@ export function aim(
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const SIDE = new Vector3(1, 0, 0)
 const target = new Vector3()
-const shoulder = new Vector3()
+const joint = new Vector3()
 const facing = new Quaternion()
 const along = new Vector3()
 const across = new Vector3()
@@ -185,10 +198,11 @@ export function poser(figure: Object3D) {
     L: ['L_UpperArm', 'L_Forearm', 'L_Hand'].map(bone),
     R: ['R_UpperArm', 'R_Forearm', 'R_Hand'].map(bone),
   }
+  const leg = ['R_Thigh', 'R_Calf', 'R_Foot'].map(bone)
   const curled = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map(
     (joint) => bone(`R_Finger${joint}`),
   )
-  const bent = [head, ...arms.L, ...arms.R, ...curled]
+  const bent = [head, ...arms.L, ...arms.R, ...curled, ...leg]
   // Nobody has moved yet, so this is how the head sits when it looks ahead.
   figure.updateWorldMatrix(true, true)
   const ahead = figure
@@ -207,6 +221,25 @@ export function poser(figure: Object3D) {
   // In the palm, across the fingers.
   phone.position.set(9.2, 2.8, 1.6)
   arms.R[2].add(phone)
+
+  /** Brings the end of a limb to `goal` and its middle joint towards `bend`. */
+  function fold([upper, lower, end]: Array<Object3D>, share: number) {
+    upper.getWorldPosition(joint)
+    // Two bones and the line to the hand make a triangle.
+    lower.getWorldPosition(from)
+    const first = from.distanceTo(joint)
+    const second = from.distanceTo(end.getWorldPosition(to))
+    const reach = Math.min(goal.length(), (first + second) * 0.99)
+    goal.setLength(reach)
+    const middle = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
+    along.copy(goal).normalize()
+    bend
+      .addScaledVector(along, -bend.dot(along))
+      .setLength(Math.sqrt(Math.max(0, first ** 2 - middle ** 2)))
+      .addScaledVector(along, middle)
+    aim(upper, lower, bend.add(joint), share)
+    aim(lower, end, goal.add(joint), share)
+  }
 
   function before() {
     if (weights.size)
@@ -233,9 +266,16 @@ export function poser(figure: Object3D) {
       }
       weights.set(id, share)
       const { arm: which, elbow, hand, ...more }: Pose = POSES[id]
+      if (more.leg) {
+        const toward = (into: Vector3, [side, up, front]: Offset) =>
+          into.set(-side, up, front).applyQuaternion(facing)
+        toward(goal, more.leg.foot)
+        toward(bend, more.leg.knee)
+        fold(leg, share)
+      }
       for (const arm of which === 'both' ? (['L', 'R'] as const) : [which]) {
         const [upper, lower, end] = arms[arm]
-        upper.getWorldPosition(shoulder)
+        upper.getWorldPosition(joint)
         const toward = (into: Vector3, [side, up, front]: Offset) =>
           into
             .set(arm === 'L' ? side : -side, up, front)
@@ -245,22 +285,10 @@ export function poser(figure: Object3D) {
           const along = Math.sin(performance.now() / 700) * 0.05
           goal.add(toward(target, [along, 0, 0]))
         }
-        if (more.atHead) goal.add(head.getWorldPosition(target)).sub(shoulder)
-        // Two bones and the line to the hand make a triangle.
-        lower.getWorldPosition(from)
-        const first = from.distanceTo(shoulder)
-        const second = from.distanceTo(end.getWorldPosition(to))
-        const reach = Math.min(goal.length(), (first + second) * 0.99)
-        goal.setLength(reach)
-        const middle = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
+        const at = more.atHead ? head : more.atFoot ? leg[2] : null
+        if (at) goal.add(at.getWorldPosition(target)).sub(joint)
         toward(bend, elbow)
-        along.copy(goal).normalize()
-        bend
-          .addScaledVector(along, -bend.dot(along))
-          .setLength(Math.sqrt(Math.max(0, first ** 2 - middle ** 2)))
-          .addScaledVector(along, middle)
-        aim(upper, lower, bend.add(shoulder), share)
-        aim(lower, end, goal.add(shoulder), share)
+        fold(arms[arm], share)
         if (more.grip) {
           toward(along, more.grip.fingers).normalize()
           toward(target, more.grip.palm)
