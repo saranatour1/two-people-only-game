@@ -9,6 +9,7 @@ import {
   affectionAt,
   believes,
   heldAt,
+  mayCall,
   patienceAt,
   rollTouch,
   stroked,
@@ -118,4 +119,17 @@ test('the boss remembers only the last few excuses', () => {
   assert.equal(excuses?.length, 6)
   assert.equal(trustAfter(undefined, 1000), 100)
   assert.equal(trustAfter(5, -20), 0)
+})
+
+test('the boss calls as often as you allow, and once an hour if you never said', () => {
+  const MINUTE = 60_000
+  const now = 1_000 * MINUTE
+  const since = (minutes: number) => ({ calledAt: now - minutes * MINUTE })
+  assert.equal(mayCall({}, now), true)
+  assert.equal(mayCall(since(59), now), false)
+  assert.equal(mayCall(since(60), now), true)
+  assert.equal(mayCall({ ...since(30), calls: 'sometimes' }, now), true)
+  assert.equal(mayCall({ ...since(9), calls: 'often' }, now), false)
+  assert.equal(mayCall({ calls: 'never' }, now), false)
+  assert.equal(mayCall({ calls: 'often', offUntil: now + 1 }, now), false)
 })

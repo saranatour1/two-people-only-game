@@ -18,6 +18,7 @@ import { useWash } from '../bath/use-bath'
 import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
 import { CallCard } from './call-card'
+import { CallSettings } from './calls'
 import { hand, heldScene, setFeels } from './hand'
 import type { Bond } from './hand'
 import { holdOf, lapOf } from './lap'
@@ -83,6 +84,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
     place === 'flat' &&
     (petAt === null || petAt?.at === 'flat' || petAt?.at === 'lap')
   const strokes = stroking && petIsHere && !carrying && !wash
+  const [view, setView] = useState<'boss' | 'calls'>('boss')
   const [openedAt, setOpenedAt] = useState(0)
   const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
   const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
@@ -99,6 +101,11 @@ export function useCare(game: FeatureGame | null): Additions | null {
   }, [stroking, strokes])
 
   if (!game) return null
+  const show = (what: typeof view) => () => {
+    setView(what)
+    game.open()
+  }
+  const showBoss = show('boss')
   return {
     spots:
       petIsHere && !carrying && !cross && !wash
@@ -129,7 +136,15 @@ export function useCare(game: FeatureGame | null): Additions | null {
         label: 'Boss',
         Icon: WorkIcon,
         on: 'phone',
-        run: game.open,
+        run: showBoss,
+      },
+      {
+        id: 'calls',
+        label: 'Calls',
+        Icon: PhoneIcon,
+        on: 'phone',
+        group: 'you',
+        run: show('calls'),
       },
     ],
     // The card above the phone says it already, unless the pet is in the way.
@@ -140,19 +155,40 @@ export function useCare(game: FeatureGame | null): Additions | null {
             detail: 'Pick up the phone',
             Icon: PhoneIcon,
             urgent: true,
-            run: game.open,
+            run: showBoss,
           }
         : null,
     call: rings && (
       <CallCard
         house={game.house}
         shiftId={rings.shiftId}
-        onAnswer={game.open}
+        onAnswer={showBoss}
         onIgnore={() => setIgnored(rings.until)}
+        onFewer={show('calls')}
       />
     ),
-    onPhone: rings ? game.open : null,
-    sheet: game.isOpen ? (
+    onPhone: rings ? showBoss : null,
+    sheet: !game.isOpen ? (
+      strokes ? (
+        <Stroking
+          game={game}
+          affection={
+            care?.affection
+              ? affectionAt(care.affection, now)
+              : STARTING_AFFECTION
+          }
+          cross={cross}
+          onAnswer={rings ? showBoss : null}
+          onClose={() => setStroking(false)}
+        />
+      ) : undefined
+    ) : view === 'calls' ? (
+      <CallSettings
+        calls={care?.calls ?? 'hourly'}
+        run={game.run}
+        onClose={game.close}
+      />
+    ) : (
       <Boss
         game={game}
         call={call}
@@ -160,19 +196,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
         offUntil={care?.offUntil ?? 0}
         triedUntil={care?.triedUntil ?? 0}
       />
-    ) : strokes ? (
-      <Stroking
-        game={game}
-        affection={
-          care?.affection
-            ? affectionAt(care.affection, now)
-            : STARTING_AFFECTION
-        }
-        cross={cross}
-        onAnswer={rings ? game.open : null}
-        onClose={() => setStroking(false)}
-      />
-    ) : undefined,
+    ),
   }
 }
 

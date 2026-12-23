@@ -22,6 +22,8 @@ import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
 import { useAction } from './use-action'
+import { prizeOf } from './goals'
+import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
 import { behindBars, inCell, inHall } from './world/levels'
@@ -62,7 +64,6 @@ import {
   DoorIcon,
   HangerIcon,
   HeartIcon,
-  PersonIcon,
   RunIcon,
   ShopIcon,
   WorkIcon,
@@ -310,6 +311,7 @@ export function Game() {
         spot: partnerHere,
       }
     : null
+  const goal = useGoal(home, { partner: others, petAt, seat, now })
   const added = useFeatures(
     (name) =>
       home && {
@@ -495,29 +497,37 @@ export function Game() {
           : BoxIcon,
       run: one.shop && (() => setSheet('shop')),
       urgent: 'urgent' in one,
+      leads: !('need' in one) || one.need === 'food',
     }))
-    if (step) return icons
     if (petAt?.at === 'grandma')
       icons.push({
         label: `Fetch ${home.house.petName}`,
         detail: 'With grandma, on your landing',
         Icon: HeartIcon,
+        leads: true,
       })
-    if (!partner)
-      icons.push({
-        label: 'Invite your partner',
-        detail: 'Jobs need two of you',
-        Icon: PersonIcon,
-      })
-    else if (home.house.wallet < SHORT_OF_MONEY)
+    if (partner && home.house.wallet < SHORT_OF_MONEY)
       icons.push({
         label: 'Money is short',
         detail: 'Pick a job on the map',
         Icon: WorkIcon,
+        leads: true,
         run: openMap,
       })
     return icons
   }
+  const toward: FeatureIcon | null =
+    goal && canLeave && !step
+      ? {
+          label: goal.label,
+          detail: goal.why,
+          Icon: HeartIcon,
+          run:
+            goal.opens === 'map'
+              ? openMap
+              : goal.opens && (() => setSheet('shop')),
+        }
+      : null
 
   if (isLoading || (isAuthenticated && !ready)) return <Splash />
 
@@ -663,7 +673,8 @@ export function Game() {
           house={home.house}
           partner={others}
           place={place}
-          icons={toDo([...ownIcons(), ...added.icons])}
+          {...toDo([...ownIcons(), ...added.icons], toward)}
+          prize={prizeOf(home.house.petName)}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
