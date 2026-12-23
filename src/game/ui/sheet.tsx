@@ -6,7 +6,7 @@ import { CrossIcon } from './icons'
 
 /** Looks like a phone, and lies right above the button that opens it. */
 export const PHONE =
-  'mr-4 mb-19 max-h-[calc(100dvh-9.25rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-[#17191b] backdrop:bg-transparent'
+  'mr-4 mb-28 max-h-[calc(100dvh-9rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-foreground shadow-none backdrop:bg-transparent'
 
 /** A native dialog: it keeps the focus inside, and Escape closes it. */
 export function Sheet({
@@ -52,26 +52,28 @@ export function Sheet({
         if (event.target === dialog.current) onClose?.()
       }}
       className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/45 open:flex',
+        'm-auto max-h-[calc(100dvh-2rem)] animate-in flex-col overflow-hidden rounded-3xl bg-card p-0 text-card-foreground shadow-2xl duration-150 zoom-in-95 backdrop:bg-foreground/55 open:flex motion-reduce:animate-none',
         className,
       )}
     >
       <div className="flex min-h-0 flex-col">
-        <header className="flex items-center gap-4 px-5 pt-4 pb-3">
-          <h2 className="mr-auto text-lg font-semibold">{title}</h2>
+        <header className="flex items-center gap-4 border-b-4 border-foreground bg-primary py-2.5 pr-3.5 pl-5 text-primary-foreground">
+          <h2 className="mr-auto text-xl leading-tight font-black text-balance">
+            {title}
+          </h2>
           {aside}
           {onClose && (
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+              className="press grid size-9 shrink-0 place-items-center rounded-xl bg-destructive text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent"
             >
               <CrossIcon />
             </button>
           )}
         </header>
-        <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 pt-4 pb-5">{children}</div>
       </div>
     </dialog>
   )

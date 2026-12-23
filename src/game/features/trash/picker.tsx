@@ -43,15 +43,15 @@ export function BinPicker({
       aria-label="Which bin?"
       className={cn(
         card,
-        'absolute bottom-4 left-1/2 z-20 grid -translate-x-1/2 gap-3 p-3',
+        'absolute bottom-5 left-1/2 z-20 grid -translate-x-1/2 gap-3 p-3.5',
       )}
     >
       <header className="flex items-center gap-3.5">
-        <span className="grid size-13 place-items-center rounded-xl bg-muted text-primary">
+        <span className="grid size-13 place-items-center rounded-xl bg-white text-primary shadow-sm">
           <TrashIcon className="size-7.5" />
         </span>
         <div>
-          <h2 className="text-lg leading-snug font-semibold">
+          <h2 className="text-lg leading-snug font-black">
             {piece}. Which bin?
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -65,13 +65,13 @@ export function BinPicker({
           </BarButton>
         </span>
       </header>
-      <ul className="grid w-163 grid-cols-5 gap-2">
+      <ul className="grid w-170 max-w-[calc(100vw-4rem)] grid-cols-5 gap-3.5 max-sm:grid-cols-3">
         {BIN_PLACES.map(({ id, body, lid }, index) => (
           <li key={id}>
             <button
               type="button"
               onClick={() => onPick(id)}
-              className="grid w-full rounded-xl bg-muted px-2 py-2.5 text-left hover:bg-border focus-visible:outline-3 focus-visible:outline-ring"
+              className="press grid w-full rounded-xl bg-white px-2 py-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
             >
               <span className="mb-1.5 flex items-start justify-between">
                 {id === 'glass' ? (

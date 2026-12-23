@@ -14,7 +14,7 @@ export type Offered = {
 }
 
 const pill =
-  'flex min-h-10 items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg'
+  'press flex min-h-11 items-center gap-2.5 rounded-xl bg-accent py-1.5 pr-4 pl-2.5 text-base font-bold whitespace-nowrap text-accent-foreground'
 
 /** The button on whatever is within reach, and the choice behind it. */
 export function Offer({ at, actions, open, onOpen }: Offered) {
@@ -94,7 +94,7 @@ function Choice({
       role="menu"
       aria-label={name}
       onKeyDown={keepTab}
-      className="grid min-w-36 gap-0.5 rounded-xl bg-card p-1.5 text-card-foreground shadow-lg"
+      className="grid min-w-36 gap-0.5 rounded-2xl bg-card p-1.5 text-card-foreground shadow-lg"
     >
       {actions.map((action) => (
         <button
@@ -109,7 +109,7 @@ function Choice({
             onClose()
             action.run()
           }}
-          className="rounded-lg px-3 py-2 text-left text-base font-semibold whitespace-nowrap outline-none focus:bg-primary focus:text-primary-foreground"
+          className="rounded-lg px-3 py-2 text-left text-base font-bold whitespace-nowrap outline-none focus:bg-accent focus:text-accent-foreground focus:shadow-sm"
         >
           {action.label}
         </button>

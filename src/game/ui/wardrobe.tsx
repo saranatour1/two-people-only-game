@@ -209,7 +209,7 @@ export function Wardrobe({
               )}
             </div>
           </Tabs.Root>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 pb-1.5 pl-1">
             <Button
               className="h-12 px-8 text-base"
               onClick={async () => {

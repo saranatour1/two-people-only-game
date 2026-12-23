@@ -36,7 +36,7 @@ export function Leave({
           {!alone && family?.married && ' It also ends your marriage.'}
         </p>
       )}
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         {sure ? (
           <Button
             variant="destructive"
