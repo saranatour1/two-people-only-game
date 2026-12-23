@@ -1,11 +1,10 @@
-import { useQuery } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
 import { isFood } from '../../../../convex/lib/kitchen'
 import { SUPERMARKET } from '../../outdoors/places'
 import { Held } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { itemOf } from '../kitchen/items'
+import { useCurrent } from '../../use-current'
 import { useHome } from '../../use-home'
 
 const RED = '#ad0c13'
@@ -13,11 +12,8 @@ const SHOWN = 5
 
 /** Red plastic with slots, and what you both put in it. */
 export function Basket() {
-  const household = useQuery(api.households.current, {})
-  const state = useHome(
-    'store',
-    household ? { householdId: household._id } : 'skip',
-  )
+  const house = useCurrent().current?.house
+  const state = useHome('store', house ? { householdId: house._id } : 'skip')
   const inside = (state?.basket ?? []).slice(-SHOWN)
   return (
     <group position={[0, -0.12, 0]}>

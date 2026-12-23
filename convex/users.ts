@@ -1,7 +1,9 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { DAY, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import { components } from './_generated/api'
+import type { Doc } from './_generated/dataModel'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireUser } from './lib/access'
 import { blobLook, isWearable, lookValidator } from './lib/look'
@@ -30,27 +32,29 @@ export const createUser = internalMutation({
   },
 })
 
+export const meValidator = v.object({
+  _id: v.id('users'),
+  householdId: v.union(v.null(), v.id('households')),
+  shift: v.union(v.null(), shiftValidator),
+  look: v.union(v.null(), lookValidator),
+})
+
+/** What players see of themselves. */
+export const meOf = (user: Doc<'users'>): Infer<typeof meValidator> => ({
+  _id: user._id,
+  householdId: user.householdId ?? null,
+  shift: user.shift ?? null,
+  look: blobLook(user.look),
+})
+
+/** For pages from before `game.current`. */
 export const me = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      _id: v.id('users'),
-      householdId: v.union(v.null(), v.id('households')),
-      shift: v.union(v.null(), shiftValidator),
-      look: v.union(v.null(), lookValidator),
-    }),
-  ),
+  returns: v.union(v.null(), meValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get('users', userId))
-    if (!user) return null
-    return {
-      _id: user._id,
-      householdId: user.householdId ?? null,
-      shift: user.shift ?? null,
-      look: blobLook(user.look),
-    }
+    return user ? meOf(user) : null
   },
 })
 
