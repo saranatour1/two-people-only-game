@@ -173,6 +173,9 @@ const PLACES: Record<Place, string> = {
   store: `At ${SUPERMARKET}`,
   'permit-office': 'At the Ausländerbehörde',
   'work-office': 'At the Agentur für Arbeit',
+  museum: 'In the Spielmuseum',
+  'museum-up': 'Upstairs in the Spielmuseum',
+  'museum-top': 'Under the museum roof',
 }
 
 /** What the other one is doing, in a few words. */

@@ -45,6 +45,7 @@ import { allSeats, isFeature, useFeatures } from './features'
 import type { FeatureName } from './features'
 import type { App, Partner } from './features/feature'
 import { OUTSIDE } from './features/offices/places'
+import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
 import { useDoing } from './use-doing'
 import { Apps } from './ui/apps'
@@ -789,6 +790,9 @@ const DOORS: Record<Place, { x: number; z: number } | null> = {
   // The train takes you to this one, so it starts at the station.
   'permit-office': OUTSIDE.permit,
   'work-office': OUTSIDE.work,
+  museum: MUSEUM,
+  'museum-up': MUSEUM,
+  'museum-top': MUSEUM,
 }
 
 const ROOMS = {
