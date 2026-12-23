@@ -12,6 +12,8 @@ export type Spot = {
   /** Spots of one group offer their actions together, under its `name`. */
   group?: string
   name?: string
+  /** Cannot be done now. The label says why, and shows no key. */
+  off?: boolean
   /** Comes before the others, such as the pet that is there. */
   first?: boolean
   run: () => void

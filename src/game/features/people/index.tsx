@@ -21,8 +21,8 @@ import {
 } from '../../../../convex/lib/people'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useLooksOut } from '../../outdoors/viewer'
+import { PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { WorkIcon } from '../../ui/icons'
 import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
@@ -35,7 +35,7 @@ import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
 import type { Speech } from './folk'
 import { DOOR_OPEN_MS, HER, HER_BLOCK, WINDOW, herDay } from './grandma'
-import { formatMoney } from '~/lib/format'
+import { capital, formatMoney } from '~/lib/format'
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))
@@ -441,10 +441,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       id: 'people-favour',
       name: isPlace ? capital(ERRAND_PLACES[goal].name) : nameOf(goal),
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
+      Icon: isPlace ? PinIcon : PersonIcon,
       x,
       z,
-      strong: true,
       stays: true,
+      strong: true,
     })
     if (isPlace && place === 'town' && isFree)
       // First, so that it wins from an easter egg in the same place.
@@ -548,10 +549,18 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           : [],
       town: LARGE_EGGS,
     },
+    inHand:
+      errand && hasIt
+        ? {
+            name: capital(errand.name),
+            hint: `Take it ${directions(errand.to)}.`,
+          }
+        : null,
     icon:
       call && isFree
         ? {
             label: `${nameOf(call.from)} needs a favour`,
+            detail: `Pays ${formatMoney(call.pay)}`,
             Icon: WorkIcon,
             run: () => {
               setView('ask')
@@ -568,15 +577,17 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }
 }
 
-const capital = (name: string) => name[0].toUpperCase() + name.slice(1)
-
 /** The townspeople, and grandma, who has a day of her own. */
 export const people: Feature = {
   use: usePeople,
   items: Object.fromEntries(
     (Object.keys(WIDTHS) as Array<ThingId>).map((id) => [
       itemOf(id),
-      { width: WIDTHS[id], Body: () => <Thing id={id} /> },
+      {
+        putBack: 'Give it back',
+        width: WIDTHS[id],
+        Body: () => <Thing id={id} />,
+      },
     ]),
   ),
 }

@@ -134,7 +134,7 @@ export const SHIFTS = [
   {
     id: 'spit',
     name: 'Shave the spit',
-    blurb: 'An hour and a half',
+    blurb: '90 minutes',
     durationMs: 1.5 * GAME_HOUR,
     pay: 140,
   },

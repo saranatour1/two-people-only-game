@@ -22,6 +22,7 @@ const left = new Intl.DateTimeFormat('en-GB', {
 })
 
 /** Minutes and seconds to go, for anything shorter than an hour. */
+export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 export const formatLeft = (ms: number) => left.format(Math.max(0, ms))
 export const formatMoney = (euros: number) => money.format(euros)
 export const formatSignedMoney = (euros: number) => signedMoney.format(euros)

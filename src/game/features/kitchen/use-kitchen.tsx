@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
+import { cookedName } from '../../../../convex/lib/cooking'
 import {
   DISH_IDS,
   FOOD,
@@ -89,6 +90,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const free = game?.doing.state === 'free'
   const looking =
     game && state && game.isOpen && free && place === 'flat' ? store : null
+  const { meal, dirty } = kitchen
   const added: Additions = {
     scenes: {
       flat: (
@@ -106,6 +108,12 @@ export function useKitchen(game: FeatureGame | null): Additions {
       ),
     },
     notice: cooking.notice ?? told,
+    inHand:
+      carrying === MEAL && meal
+        ? { name: cookedName(meal.dish) }
+        : thing === 'plates' && dirty
+          ? { name: 'Dirty plates', hint: 'Wash them up at the sink.' }
+          : null,
   }
   if (!game || !state || !free || place !== 'flat') return added
 

@@ -12,13 +12,17 @@ export type Gathered = {
   pins: Array<MapPin>
   apps: Array<App>
   icons: Array<FeatureIcon>
+  mood: NonNullable<Additions['mood']> | null
+  inHand: NonNullable<Additions['inHand']> | null
+  panel: ReactNode
+  call: ReactNode
   sheet: ReactNode
   lookout: ReactNode
   notice: string | null
   onPhone: (() => void) | null
 }
 
-const MAX_ICONS = 2
+const MAX_ICONS = 4
 const PLACES = [
   'flat',
   'stairs',
@@ -36,7 +40,7 @@ const perPlace = <T>(of: (place: Place) => Array<T>) =>
     Array<T>
   >
 
-/** Features come in order of importance, for what only one or two can have. */
+/** Features come in order of importance, for what only one or a few can have. */
 export function gather(
   all: ReadonlyArray<readonly [name: string, added: Additions]>,
 ): Gathered {
@@ -58,6 +62,10 @@ export function gather(
       ...icons.filter(({ urgent }) => urgent),
       ...icons.filter(({ urgent }) => !urgent),
     ].slice(0, MAX_ICONS),
+    mood: list.find(({ mood }) => mood)?.mood ?? null,
+    inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
+    panel: list.find(({ panel }) => panel)?.panel ?? null,
+    call: list.find(({ call }) => call)?.call ?? null,
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
     lookout: list.find(({ lookout }) => lookout)?.lookout ?? null,
     notice: list.find(({ notice }) => notice)?.notice ?? null,
