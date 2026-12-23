@@ -1,5 +1,9 @@
+import { useLoader } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import { RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
 import { Cloth } from './cloth'
 import { Block, Floor, Rod } from './parts'
+import { Outside } from './window'
 
 const PLASTER = '#d9d6c6'
 const GREEN = '#8fa08a'
@@ -134,12 +138,24 @@ function Wall({
   )
 }
 
+/** Too high for the street: all there is to see is a bit of sky. */
 function Window() {
+  const photo = useLoader(TextureLoader, '/soltau/sky.webp')
+  const sky = useMemo(() => {
+    const piece = photo.clone()
+    piece.colorSpace = SRGBColorSpace
+    piece.wrapS = RepeatWrapping
+    piece.repeat.set(0.16, 0.22)
+    piece.offset.set(0.3, 0.6)
+    piece.needsUpdate = true
+    return piece
+  }, [photo])
+  useEffect(() => () => sky.dispose(), [sky])
   return (
     <group position={[-0.63, 2.1, -1.98]}>
       <mesh position={[0, 0, -0.09]}>
         <planeGeometry args={[0.96, 0.66]} />
-        <meshBasicMaterial color="#bcd3e2" toneMapped={false} />
+        <Outside map={sky} />
       </mesh>
       {[-0.36, -0.18, 0, 0.18, 0.36].map((x) => (
         <Rod
