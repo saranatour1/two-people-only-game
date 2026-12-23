@@ -223,9 +223,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     .map(({ number, x, z }) => ({
       id: `find-${number}`,
       name: `For ${partner?.name}`,
-      x,
-      // Beside it, not on top of it.
-      z: z - 1.3,
+      // Beside it, where you do not hide it yourself.
+      x: x - 0.8,
+      z: z - 1.1,
       y: 6,
     }))
   if (bottles > 0)
