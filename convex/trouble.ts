@@ -113,7 +113,8 @@ export const hooks: Hooks<'trouble'> = {
       { busy: now !== undefined, bikeGone: bike !== undefined, last },
       Math.random(),
     )
-    if (!kind) return false
+    // Two callers at one door are one too many.
+    if (!kind || (kind === 'complaint' && household.police?.visit)) return false
     await start(ctx, household, kind)
     return true
   },

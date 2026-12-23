@@ -66,6 +66,9 @@ const OFFENCES: Record<string, OffenceRule> = {
   graffiti: { weight: 2, text: 'A cat on a power box' },
   insult: { weight: 1, text: 'Insulting a neighbour' },
   lying: { weight: 1, text: 'Lying to an officer' },
+  wallet: { weight: 2, text: 'Keeping the cash from a lost wallet' },
+  parcel: { weight: 2, text: 'Opening somebody else’s parcel' },
+  bike: { weight: 1, text: 'Taking a bike without a receipt' },
 }
 /** For what other features report, which this list may not know. */
 const UNKNOWN: OffenceRule = { weight: 2, text: 'Something they will not name' }

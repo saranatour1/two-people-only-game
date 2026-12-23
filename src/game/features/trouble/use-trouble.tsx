@@ -131,6 +131,11 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     api.people.town,
     game ? { householdId: game.house._id } : 'skip',
   )
+  // The police stand where Herr Brammer does. This is their own query too.
+  const police = useQuery(
+    api.police.current,
+    game ? { householdId: game.house._id } : 'skip',
+  )
   /** Which of the two the sheet is about, and whether you stand at the bike. */
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,
@@ -482,15 +487,17 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   }
 
   const caller = now?.kind === 'complaint' ? now : null
+  /** He makes room for the police, and is only a bell in the corner then. */
+  const isInHall = caller !== null && !police?.visit?.opened
   // He stands in the way, so he comes before the door behind him.
-  if (caller && free && game.place === 'flat')
+  if (isInHall && free && game.place === 'flat')
     spots.push({
       x: CALLER.x + 0.45,
       z: CALLER.z,
       y: 0.9,
       id: 'trouble-caller',
       label: `Talk to ${nameOf('caretaker')}`,
-      run: () => open(caller.id),
+      run: () => open(caller!.id),
     })
 
   added.scenes = {
@@ -512,13 +519,13 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
         <Leak open={now.open} puddles={now.puddles} />
       ) : parcel && !boxIsOut ? (
         <StrangeParcel name={nameOf(parcel.owner)} />
-      ) : caller ? (
+      ) : isInHall ? (
         <Caretaker look={lookOf('caretaker')} />
       ) : null,
   }
   added.blocks = {
     town: [{ x: RACK.x, z: RACK.z, w: 0.5, d: 1.7 }],
-    flat: caller ? [{ ...CALLER, w: 0.4, d: 0.4 }] : [],
+    flat: isInHall ? [{ ...CALLER, w: 0.4, d: 0.4 }] : [],
   }
 
   if (now?.kind === 'scam')
