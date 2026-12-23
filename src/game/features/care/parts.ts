@@ -68,7 +68,7 @@ export function strokeAt(
   switch (place) {
     case 'back':
       return chest
-        .lerp(hips, lerp(-0.25, 1.1, share))
+        .lerp(hips, lerp(-0.25, 0.9, share))
         .addScaledVector(side, 0.02)
         .setY(Math.max(chest.y, hips.y) + 0.2)
     case 'tail':

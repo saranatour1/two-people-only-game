@@ -127,9 +127,9 @@ Getting angry at your partner, acting it out and making up.
 
 Washing the pet in the tub beside the kitchen, whether it likes that or not.
 
-- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur really gets wet and foamy where `world/coat.ts` says so, and a rinsed pet shakes itself.
+- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur gets wet where `world/coat.ts` says so. The lather is a second skin over the coat, from `world/suds.ts`, and leaves the face free. A rinsed pet shakes itself.
 - **Fear** goes up with every splash and down with every stroke. Most cats hate water and most dogs do not, but only the server knows how much yours does. It trembles and cries before it has had enough.
-- **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it hides, and somebody has to carry it back. The longer you wait, the calmer it is.
+- **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it lies low in a corner, and somebody has to carry it back. The longer you wait, the calmer it is.
 - **Claws**: it can scratch whoever washes it, whoever is in its way and whoever picks it up too soon. The first scratch hurts and warns. Another one within ten minutes can kill, see Death. The pet is always fine.
 - **All chances and numbers** are in `convex/lib/bath.ts`.
 
