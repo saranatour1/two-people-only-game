@@ -99,6 +99,13 @@ export const LEFT_OF_FOOD: Readonly<Record<string, PieceId>> = {
   vet: 'tin',
 }
 
+/** Against the wall of your house, a few steps from the front door. */
+export const BINS_AT = { x: 25.17, z: 50.63 }
+/** How close to them you have to be. Browsers report late. */
+export const REACH = 7
+export const isNear = ({ x, z }: { x: number; z: number }) =>
+  Math.hypot(x - BINS_AT.x, z - BINS_AT.z) <= REACH
+
 export const MAX_PILE = 6
 /** What waits in a flat that has never sorted anything. */
 const FIRST_PILE: ReadonlyArray<PieceId> = ['newspaper', 'pizza', 'yoghurt']
@@ -262,7 +269,7 @@ export function report(wrong: ReadonlyArray<Wrong>): string {
   const [first] = wrong
   const more = wrong.length - 1
   const found = `${withArticle(PIECES[first.piece].name)} in the ${BINS[first.bin].name}`
-  return `Herr Brammer went through your bins and found ${found}${
+  return `Herr Brammer went through the bins and found ${found}${
     more > 0 ? `, and ${more} more` : ''
-  }. He put up a sign.`
+  }. He carried it back up and put up a sign.`
 }

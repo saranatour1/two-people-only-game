@@ -3,45 +3,50 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
   BINS,
-  BIN_IDS,
+  BINS_AT,
   PIECES,
+  ROW,
+  isNear,
   isPiece,
   pileAt,
 } from '../../../../convex/lib/trash'
 import type { BinId, PieceId } from '../../../../convex/lib/trash'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
+import type { Block } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
-import { BINS_SPOT } from './places'
+import { BIN_LOOKS, binAt } from './places'
 import { lid } from './sound'
 
 const Scene = lazy(() => import('./scene'))
+const Town = lazy(() => import('./town'))
 
 const NOTICE_MS = 5_000
 /** Herr Brammer takes longer to read. */
 const SAID_MS = 9_000
 const BEND_MS = 900
+/** Close enough to a bin to mean that one. */
+const BIN_REACH = 1.4
 
-const PREFIX = 'trash-'
-export const itemOf = (piece: PieceId) => `${PREFIX}${piece}`
-const pieceIn = (carrying: string | null | undefined): PieceId | null => {
-  const id = carrying?.startsWith(PREFIX) && carrying.slice(PREFIX.length)
-  return id && isPiece(id) ? id : null
-}
-
-/** What is left on the floor once one of each of these is in somebody's hands. */
-function onFloor(
-  pile: ReadonlyArray<PieceId>,
-  held: ReadonlyArray<PieceId | null>,
-) {
-  const left = [...pile]
-  for (const piece of held) {
-    const index = piece ? left.indexOf(piece) : -1
-    if (index >= 0) left.splice(index, 1)
+/** One piece on its own, and the crate with one on top that comes next. */
+export const PIECE = 'piece-'
+export const CRATE = 'crate-'
+function holds(carrying: string | null | undefined) {
+  for (const prefix of [PIECE, CRATE]) {
+    const id = carrying?.startsWith(prefix) && carrying.slice(prefix.length)
+    if (id && isPiece(id)) return { piece: id, all: prefix === CRATE }
   }
-  return left
+  return null
 }
+
+const BLOCKS: ReadonlyArray<Block> = BIN_LOOKS.map((_, index) => ({
+  ...binAt(index),
+  w: 0.76,
+  d: 0.68,
+}))
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 export function useTrash(game: FeatureGame | null): Additions | null {
   const now = useNow()
@@ -61,69 +66,100 @@ export function useTrash(game: FeatureGame | null): Additions | null {
   latest.current = game
 
   if (!game || !trash) return null
-  const { run, carrying, partner } = game
-  const mine = pieceIn(carrying)
-  const pile = onFloor(pileAt(trash, now).pile, [
-    mine,
-    pieceIn(partner?.spot?.carrying),
-  ])
+  const { run, carrying, partner, place } = game
+  const mine = holds(carrying)
+  const theirs = holds(partner?.spot?.carrying)
+  const { pile } = pileAt(trash, now)
   const wrong = trash.wrong ?? []
+  // Whoever has the crate has everything.
+  const single = [mine, theirs].find((held) => held && !held.all)?.piece
+  const lying = mine?.all || theirs?.all ? [] : [...pile]
+  if (single && lying.includes(single)) lying.splice(lying.indexOf(single), 1)
 
-  const bend = () => {
-    game.pose('bend')
-    setTimeout(() => latest.current?.pose(null), BEND_MS)
-  }
   const drop = (piece: PieceId, bin: BinId) =>
     void run(async () => {
       const { right } = await sort({ piece, bin })
-      latest.current?.carry(null)
+      const left = [...pile]
+      left.splice(left.indexOf(piece), 1)
+      const next = mine?.all ? left[0] : undefined
+      latest.current?.carry(next ? CRATE + next : null)
       lid(right)
-      setTold(`${right ? 'Right.' : 'Wrong.'} ${PIECES[piece].why}`)
+      // The end of a row is Herr Brammer's to announce.
+      setTold(
+        right && trash.row === ROW - 1
+          ? null
+          : `${right ? 'Right.' : 'Wrong.'} ${PIECES[piece].why}`,
+      )
     })
 
   const spots: Array<Spot> = []
-  if (game.place === 'flat' && game.doing.state === 'free' && !game.seat) {
-    if (mine)
-      for (const bin of BIN_IDS)
+  const free = game.doing.state === 'free'
+  if (place === 'flat' && free && !game.seat && !carrying && lying.length > 0)
+    spots.push({
+      ...FIXED.trash,
+      id: 'take-down',
+      label: 'Take the trash out',
+      run: () => {
+        game.pose('bend')
+        setTimeout(() => latest.current?.pose(null), BEND_MS)
+        game.carry(CRATE + lying[0])
+        setTold('The bins are outside, by your front door.')
+      },
+    })
+  if (place === 'flat' && free && mine)
+    spots.push({
+      ...FIXED.trash,
+      id: 'put-back',
+      label: 'Put it back',
+      run: () => game.carry(null),
+    })
+  if (place === 'town' && free)
+    BIN_LOOKS.forEach(({ id: bin }, index) => {
+      const at = {
+        ...binAt(index, 0.4),
+        y: 1.45,
+        reach: BIN_REACH,
+        group: `bin-${bin}`,
+        name: BINS[bin].name,
+      }
+      if (mine)
         spots.push({
-          ...BINS_SPOT,
+          ...at,
           id: `bin-${bin}`,
           label: `${BINS[bin].name}, ${BINS[bin].what}`,
-          run: () => drop(mine, bin),
+          run: () => drop(mine.piece, bin),
         })
-    else if (!carrying) {
-      wrong.forEach(({ piece, bin }, index) =>
-        spots.push({
-          ...BINS_SPOT,
-          id: `out-${index}`,
-          label: `Take out the ${PIECES[piece].name}`,
-          run: () =>
-            void run(async () => {
-              await takeOut({ piece, bin })
-              latest.current?.carry(itemOf(piece))
-            }),
-        }),
-      )
-      const [next] = pile
-      if (next)
-        spots.push({
-          ...FIXED.trash,
-          id: 'sort',
-          label: `Sort the ${PIECES[next].name}`,
-          run: () => {
-            bend()
-            game.carry(itemOf(next))
-          },
+      else if (!carrying)
+        wrong.forEach(({ piece, bin: of }, place) => {
+          if (of !== bin) return
+          spots.push({
+            ...at,
+            id: `out-${place}`,
+            label: `Take out the ${PIECES[piece].name}`,
+            run: () =>
+              void run(async () => {
+                await takeOut({ piece, bin })
+                latest.current?.carry(PIECE + piece)
+              }),
+          })
         })
-    }
-  }
+    })
 
   const { said } = trash
+  const asks =
+    mine && place === 'town' && isNear(walker)
+      ? `${capital(PIECES[mine.piece].name)}. Which bin?`
+      : null
   return {
     spots,
     scenes: {
-      flat: <Scene pile={pile} wrong={wrong} warned={Boolean(trash.warned)} />,
+      flat: <Scene pile={lying} />,
+      town: <Town wrong={wrong} warned={Boolean(trash.warned)} />,
     },
-    notice: said && now - said.at < SAID_MS ? said.text : told,
+    blocks: { town: BLOCKS },
+    pins: mine
+      ? [{ id: 'bins', name: 'Bins', ...BINS_AT, y: 5, strong: true }]
+      : [],
+    notice: told ?? (said && now - said.at < SAID_MS ? said.text : asks),
   }
 }

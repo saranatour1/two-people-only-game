@@ -1,24 +1,27 @@
+import { BINS_AT } from '../../../../convex/lib/trash'
 import type { BinId } from '../../../../convex/lib/trash'
 
-/** The bins stand along the kitchen wall, from the bowl towards the shelf. */
-export const BIN_LOOKS: ReadonlyArray<{ id: BinId; z: number; color: string }> =
-  [
-    { id: 'rest', z: -1.24, color: '#26292a' },
-    { id: 'paper', z: -0.91, color: '#2f6da8' },
-    { id: 'yellow', z: -0.58, color: '#e0b81e' },
-    { id: 'bio', z: -0.25, color: '#6b4a2f' },
-    { id: 'glass', z: 0.08, color: '#2f7d4f' },
-  ]
-export const BIN_X = 6.82
+/** From left to right, when you stand in front of them. */
+export const BIN_LOOKS: ReadonlyArray<{ id: BinId; color: string }> = [
+  { id: 'paper', color: '#2f6da8' },
+  { id: 'yellow', color: '#e0b81e' },
+  { id: 'bio', color: '#7a4f2c' },
+  { id: 'glass', color: '#2f7d4f' },
+  { id: 'rest', color: '#26292a' },
+]
+const APART = 0.68
+/** The way the wall faces: across the street. */
+export const TURN = -1.386
+/** How far along the row a bin stands from its middle. */
+export const along = (index: number) => (index - 2) * APART
+/** `out` is how far in front of the bin, in metres. */
+export const binAt = (index: number, out = 0) => ({
+  x: BINS_AT.x + Math.cos(TURN) * along(index) + Math.sin(TURN) * out,
+  z: BINS_AT.z - Math.sin(TURN) * along(index) + Math.cos(TURN) * out,
+})
 /** On top of a lid. */
-export const LID = 0.45
-export const BINS_SPOT = {
-  group: 'bins',
-  name: 'Bins',
-  x: 6.4,
-  z: -0.58,
-  y: 1.25,
-} as const
+export const LID = 1.1
+
 /** On the floor in front of the trash can, further back first. */
 export const PILE: ReadonlyArray<{ x: number; z: number; turn: number }> = [
   { x: 5.85, z: -4.2, turn: 0.4 },

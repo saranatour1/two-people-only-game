@@ -25,11 +25,20 @@ export const addTrash = (
     trash: rules.withPiece(trash ?? {}, piece, Date.now()),
   }))
 
+/** Home, free, and downstairs at the bins. */
+async function requireAtBins(ctx: MutationCtx) {
+  const caller = await requireHome(ctx)
+  const { spot } = caller.user
+  if (spot?.place !== 'town' || !rules.isNear(spot))
+    throw new ConvexError('Get a bit closer.')
+  return caller
+}
+
 export const sort = mutation({
   args: { piece: rules.pieceValidator, bin: rules.binValidator },
   returns: v.object({ right: v.boolean() }),
   handler: async (ctx, { piece, bin }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireAtBins(ctx)
     const before = household.trash ?? {}
     const done = rules.sorted(before, piece, bin, Date.now())
     if (!done) throw new ConvexError('That is gone already.')
@@ -66,7 +75,7 @@ export const takeOut = mutation({
   args: { piece: rules.pieceValidator, bin: rules.binValidator },
   returns: v.null(),
   handler: async (ctx, wrong) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireAtBins(ctx)
     const trash = rules.takenOut(household.trash ?? {}, wrong, Date.now())
     if (!trash) throw new ConvexError('That is gone already.')
     await patchHousehold(ctx, household, { trash })

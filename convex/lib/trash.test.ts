@@ -11,6 +11,7 @@ import {
   PIECE_IDS,
   ROW,
   inspected,
+  isNear,
   isRight,
   pileAt,
   report,
@@ -110,7 +111,7 @@ test('Herr Brammer gives everything back, and the fine has an end', () => {
 test('the diary says what he found', () => {
   assert.equal(
     report([{ piece: 'eggshells', bin: 'paper' }]),
-    'Herr Brammer went through your bins and found some egg shells in the Papier. He put up a sign.',
+    'Herr Brammer went through the bins and found some egg shells in the Papier. He carried it back up and put up a sign.',
   )
   assert.match(
     report([
@@ -119,4 +120,10 @@ test('the diary says what he found', () => {
     ]),
     /found a drinking glass in the Altglas, and 1 more\./,
   )
+})
+
+test('you have to be downstairs to sort', () => {
+  assert.ok(isNear({ x: 24, z: 51 }))
+  assert.ok(!isNear({ x: 6.2, z: -4.4 }))
+  assert.ok(!isNear({ x: 21, z: 60 }))
 })

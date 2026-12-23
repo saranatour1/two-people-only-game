@@ -62,7 +62,6 @@ export const FLAT_LEVEL: Level = {
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
     { x: 6.2, z: -4.65, w: 0.45, d: 0.45 }, // trash can
-    { x: 6.82, z: -0.58, w: 0.32, d: 1.68 }, // the other bins
     { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
     { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table
