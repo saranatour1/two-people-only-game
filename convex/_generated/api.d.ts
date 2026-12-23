@@ -42,6 +42,7 @@ import type * as lib_walkies from "../lib/walkies.js";
 import type * as neighbours from "../neighbours.js";
 import type * as obsessions from "../obsessions.js";
 import type * as people from "../people.js";
+import type * as pet from "../pet.js";
 import type * as players from "../players.js";
 import type * as police from "../police.js";
 import type * as presence from "../presence.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   neighbours: typeof neighbours;
   obsessions: typeof obsessions;
   people: typeof people;
+  pet: typeof pet;
   players: typeof players;
   police: typeof police;
   presence: typeof presence;
