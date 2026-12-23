@@ -1,9 +1,10 @@
 import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AnimationMixer,
+  BufferAttribute,
   Box3,
   Euler,
   MathUtils,
@@ -24,6 +25,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import { feelCoat, feelHands, makeCoat } from './coat'
+import { findEyes } from './pet-face'
 import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
 import { petRadius } from './pet-places'
@@ -153,8 +155,10 @@ const COON_LIES = {
   tucks: true,
 }
 
-/** How close the camera must be, in metres, to see every layer of fur. */
-const NEAR = 4.5
+/** From the chest bone to the middle of the ribs, in metres. */
+const RIBS = new Vector3(0, -0.03, -0.1)
+/** How far they go out, in metres, and how many breaths a second. */
+const BREATH = { deep: 0.0035, calm: 0.42, busy: 1.1 }
 
 const RETRIEVER: Body = {
   size: 1,
@@ -558,6 +562,36 @@ function reactor(
   }
 }
 
+const REST = new WeakMap<object, BufferAttribute>()
+/** Writes down where every point of a mesh is while the model stands still. */
+function remember(mesh: SkinnedMesh) {
+  const { position } = mesh.geometry.attributes
+  let rest = REST.get(position)
+  if (!rest) {
+    rest = new BufferAttribute(new Float32Array(position.count * 3), 3)
+    for (let index = 0; index < position.count; index++) {
+      const { x, y, z } = mesh.getVertexPosition(index, start)
+      rest.setXYZ(index, x, y, z)
+    }
+    REST.set(position, rest)
+  }
+  mesh.geometry.setAttribute('rest', rest)
+}
+
+/**
+ * Something short that happens now and then, such as a blink: goes from 0 to 1
+ * and back within `lasts` seconds, and then waits for `least` to `most`.
+ */
+function nowAndThen(least: number, most: number) {
+  let next = MathUtils.randFloat(0, most)
+  return (time: number, lasts: number) => {
+    const share = (time - next) / lasts
+    if (share > 1 || next - time > most)
+      next = time + MathUtils.randFloat(least, most)
+    return share > 0 && share < 1 ? Math.sin(share * Math.PI) : 0
+  }
+}
+
 function useBody(id: string, model: PetLook['body']) {
   const { scene, animations } = useModel(model)
   const coat = useLoader(TextureLoader, asset(`/coats/${id}.webp`))
@@ -566,17 +600,25 @@ function useBody(id: string, model: PetLook['body']) {
     coat.colorSpace = SRGBColorSpace
     coat.anisotropy = 8
     const body = castShadows(clone(scene))
-    const feel = makeCoat()
+    const feel = makeCoat(model)
     body.traverse((part) => {
       if (!(part instanceof Mesh)) return
+      if (part instanceof SkinnedMesh) remember(part)
       // Its box is measured standing still, not walking or sitting.
       part.frustumCulled = false
       if ((part.material as MeshStandardMaterial).name === 'Whisker') return
       const material = (part.material as MeshStandardMaterial).clone()
       material.map = coat
-      feelCoat(material, feel)
+      if (material.name !== 'Fur') {
+        feelCoat(material, feel, '_hair' in part.geometry.attributes)
+        findEyes(part.geometry, feel)
+      }
       part.material = material
     })
+    const chest = body.getObjectByName(BODIES[model].lie.chest)!
+    body.updateMatrixWorld(true)
+    // Below that bone and behind it, where the ribs are.
+    chest.getWorldPosition(feel.ribs.value).add(RIBS)
     // Only a body that says how its hair lies gets fur.
     const fur = growFur(body, feel)
     const suds = growSuds(body, feel, BODIES[model].head)
@@ -737,10 +779,15 @@ function Body({
     flinch: 0,
     push: 0,
     shake: 0,
+    shut: 0,
+    pants: 0,
   })
+  const [blinks] = useState(() => nowAndThen(1.5, 7))
+  const [flicks] = useState(() => [nowAndThen(3, 12), nowAndThen(3, 12)])
+  const breaths = useRef(0)
   const isNew = useRef(true)
 
-  useFrame(({ clock, camera }, delta) => {
+  useFrame(({ clock, camera, gl }, delta) => {
     if (!root.current) return
     const step = Math.min(delta, 0.1)
     const calm = calmMotion()
@@ -760,9 +807,7 @@ function Body({
     }
     at.set(x, damp(at.y, y, 9, step), z)
     shade.lie(at.y)
-    // From across the room, half the layers look the same.
-    const near = camera.position.distanceTo(at) < NEAR
-    fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
+    fur.seenFrom(camera.position.distanceTo(at), gl.domElement.height)
     const gap = MathUtils.euclideanModulo(
       turn - root.current.rotation.y + Math.PI,
       Math.PI * 2,
@@ -885,8 +930,29 @@ function Body({
       lean * (touched.press ? Math.sign(aside || 1) : 1) +
         Math.sin(time * SHAKES) * 0.34 * shake,
     )
-    for (const [index, ear] of ears.entries())
-      ear(-0.75 * flat, 0, (index % 2 ? 1 : -1) * -0.5 * flat)
+    for (const [index, ear] of ears.entries()) {
+      const flick = calm ? 0 : flicks[index % 2](time, 0.28) * (1 - flat)
+      const out = index % 2 ? 1 : -1
+      ear(-0.75 * flat - 0.2 * flick, 0, out * (-0.5 * flat - 0.3 * flick))
+    }
+    // A cat that trusts you half closes its eyes, and blinks slowly.
+    const sleepy = soften(
+      'shut',
+      hates || cry > 0.1
+        ? 0
+        : feels === 'loves'
+          ? 0.5
+          : lie > 0.5 || feels === 'likes'
+            ? 0.22
+            : 0,
+      3,
+    )
+    const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)
+    feel.shut.value = Math.max(sleepy, blink)
+    const pants = soften('pants', walking ? 1 : 0, walking ? 0.6 : 0.25)
+    breaths.current +=
+      step * Math.PI * 2 * MathUtils.lerp(BREATH.calm, BREATH.busy, pants)
+    feel.breath.value = calm ? 0 : Math.sin(breaths.current) * BREATH.deep
     // A cat swishes when it is cross, and before that. A dog holds still.
     const swishes = traits.cross > 0 && (hates || feels === 'wary')
     const wag = swishes
