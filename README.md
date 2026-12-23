@@ -137,6 +137,16 @@ Collecting things you do not need, and showing them off. Each player can get obs
 - **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `public/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
 - **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
 
+### Offices
+
+The Ausländerbehörde and the Agentur für Arbeit, two rooms with waiting numbers. Nobody has to go, and nothing happens to anyone without a permit. The jokes are about paperwork, never about people.
+
+- **Where:** the Agentur für Arbeit is where it really is, across the car park from the supermarket. The nearest real Ausländerbehörde is in Bad Fallingbostel, so you get there by train from the station. The doors are in `places.ts`, and both rooms share `OFFICE_LEVEL`.
+- **Numbers** belong to the flat and not to a player, so one of you can wait while the other runs for a paper. Everything follows from `calledAt`, so nothing has to run. An unanswered number is lost after two minutes.
+- **The folder** needs four papers, and the counter only admits to one new one at a time. After five minutes of printing, the cards for both players are in the boxes. A permit moves along to the next flat.
+- **Jobs** hang on the board, three at a time, and change every 20 minutes. A good answer in the interview pays more. With a permit there is one job more. They run as ordinary shifts and are paid by `finishShift` in `convex/house.ts`.
+- **To add a job or a paper**, add it to `JOBS` or `PAPERS` in `convex/lib/offices.ts`. A paper also needs a place to get it from, in `convex/offices.ts` and `use-offices.tsx`.
+
 ### People
 
 The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
