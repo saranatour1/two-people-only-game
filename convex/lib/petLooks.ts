@@ -44,6 +44,17 @@ export const PET_LOOKS: ReadonlyArray<PetLook> = [
   { id: 'mixed-breed', species: 'dog', name: 'Mixed breed', body: 'mixed-breed' },
 ]
 
+/** Too big for a lap. These lie across the sofa instead, with their front on you. */
+const BIG: ReadonlyArray<PetLook['body']> = [
+  'golden-retriever',
+  'labrador',
+  'german-shepherd',
+  'husky',
+  'mixed-breed',
+]
+export const isBig = (look: string | undefined) =>
+  BIG.includes(findPetLook(look).body)
+
 /** Flats from before there was a choice have the first cat. */
 export const findPetLook = (id: string | undefined): PetLook =>
   PET_LOOKS.find((look) => look.id === id) ?? PET_LOOKS[0]

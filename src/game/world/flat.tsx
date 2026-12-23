@@ -73,7 +73,13 @@ export type FlatState = Pick<House, 'boxes'> & {
   bowl: 'empty' | 'full'
 }
 
-export function Flat({ boxes, lovedToys, parcels, bowl }: FlatState) {
+export function Flat({
+  boxes,
+  lovedToys,
+  parcels,
+  bowl,
+  sofaTaken,
+}: FlatState & { sofaTaken: boolean }) {
   return (
     <group>
       <Baked>
@@ -84,6 +90,13 @@ export function Flat({ boxes, lovedToys, parcels, bowl }: FlatState) {
         <Kitchen />
         <Living />
       </Baked>
+      {/* Beside the sofa while somebody needs the room, or a pet does. */}
+      <Model
+        name="pillows"
+        at={sofaTaken ? [0.85, 0, 0.75] : [0.98, 0.47, 1.75]}
+        turn={Math.PI / 2 + 0.2}
+        scale={0.8}
+      />
 
       <group position={[FLAT.bowl.x, 0, -2.2]}>
         <Block
@@ -982,12 +995,6 @@ function Living() {
         round={0.012}
       />
       <Model name="sofa" at={[1, 0, 2.3]} turn={Math.PI / 2} scale={1.2} />
-      <Model
-        name="pillows"
-        at={[0.98, 0.47, 1.75]}
-        turn={Math.PI / 2 + 0.2}
-        scale={0.8}
-      />
       <Model name="coffee-table" at={[2.5, 0.02, 2.3]} scale={0.68} />
       <Model name="tea-set" at={[2.5, 0.35, 2.35]} turn={0.7} scale={0.6} />
 

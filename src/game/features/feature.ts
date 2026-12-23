@@ -110,6 +110,8 @@ export type Additions = {
   sheet?: ReactNode
   /** One short line at the bottom, for as long as you return it. */
   notice?: string | null
+  /** Picks up the phone instead of opening it, while it rings. */
+  onPhone?: (() => void) | null
 }
 
 export type Feature = {

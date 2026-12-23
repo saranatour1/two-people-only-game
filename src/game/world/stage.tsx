@@ -9,6 +9,7 @@ import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
+import { useFeels } from '../features/care/hand'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
@@ -22,11 +23,11 @@ import { Pet } from './pet'
 import { PlaceLight } from './real'
 import { Jail } from './jail'
 import { seatAt } from './seats'
-import { nearestSpot } from './spot'
+import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
-import { readSignal } from '../features/moves/moves'
+import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
 import { catSpot, mover, step, useSeat, walker } from './walker'
 
@@ -47,12 +48,13 @@ type StageProps = {
   added: Pick<Gathered, 'scenes' | 'blocks'>
   /** False while the pet is out, lost or with grandma. */
   petHome: boolean
+  /** Whose lap it is on, if it is on one. */
+  lap: 'mine' | 'partner' | null
   flat: FlatState
   cat:
     | (Pick<House, 'petName' | 'look' | 'lastReaction'> & {
         hungry: boolean
         bored: boolean
-        petted: boolean
       })
     | null
   /** The look being considered, beside the carrier. */
@@ -76,14 +78,12 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
 })
 
-const RESTING: ReadonlyArray<string> = ['sit', 'sit-phone', 'sit-text', 'lie']
 /** The seat under someone, if they are resting on one. */
 const under = (
   place: Place,
   spot: { x: number; z: number },
   doing: { id: string } | null | undefined,
-) =>
-  doing && RESTING.includes(doing.id) ? seatAt(allSeats(), place, spot) : null
+) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
 const EYE = new Vector3(3.9, 4.1, 5.4)
 // The way the camera looks across the floor, so W always walks away from you.
@@ -97,7 +97,6 @@ const CHOOSING = {
   eye: new Vector3(-0.6, 1.5, 4.9),
   look: new Vector3(-2.95, 0.42, 1.65),
 }
-const REACH = 1.3
 const LEVELS = { flat: FLAT_LEVEL, stairs: STAIRS_LEVEL, jail: JAIL_LEVEL }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -106,15 +105,15 @@ export default function Stage(props: StageProps) {
   // Next to the furniture, instead of after it.
   preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
+  const { bond, isClose } = useFeels()
   const says =
-    cat && petHome && place === 'flat'
-      ? thought(mood, cat.petted, findPetLook(cat.look).species)
+    cat && petHome && place === 'flat' && !isClose
+      ? thought(mood, bond, findPetLook(cat.look).species)
       : null
   const ownSeat = useSeat()
-  const seats = [
-    ownSeat,
-    partner && under(place, partner.spot, partner.spot.gesture),
-  ].filter((seat) => seat !== null)
+  const partnerSeat =
+    partner && under(place, partner.spot, partner.spot.gesture)
+  const seats = [ownSeat, partnerSeat].filter((seat) => seat !== null)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   return (
@@ -143,7 +142,10 @@ export default function Stage(props: StageProps) {
           <Jail />
         ) : (
           <>
-            <Flat {...props.flat} />
+            <Flat
+              {...props.flat}
+              sofaTaken={seats.some(({ group }) => group === 'sofa')}
+            />
             <TableLamp />
             <Covers seats={seats} />
             {/* A pet still on its way must not empty the room. */}
@@ -152,17 +154,19 @@ export default function Stage(props: StageProps) {
                 <Pet
                   look={cat.look}
                   mood={mood}
-                  petted={cat.petted}
                   people={seats}
+                  lap={
+                    props.lap === 'mine'
+                      ? ownSeat
+                      : props.lap && !partner?.inBed
+                        ? partnerSeat
+                        : null
+                  }
+                  blocks={added.blocks.flat}
                 />
               )}
               {props.choosing && (
-                <Pet
-                  look={props.choosing}
-                  mood="content"
-                  petted={false}
-                  at={WAITING}
-                />
+                <Pet look={props.choosing} mood="content" at={WAITING} />
               )}
             </Suspense>
             {props.carrier && <Carrier open={props.carrier === 'open'} />}

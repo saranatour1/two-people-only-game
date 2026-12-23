@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
+import type { Bond } from '../features/care/hand'
 import type { House } from '../types'
 import {
   BowlIcon,
@@ -16,6 +17,8 @@ export type Mood =
   | 'refused'
   | 'played'
   | 'box'
+  /** Still in it, long after. */
+  | 'inBox'
   | 'hungry'
   | 'bored'
   | 'content'
@@ -29,11 +32,20 @@ const THOUGHTS: Record<Exclude<Mood, 'content'>, Thought> = {
   refused: { means: 'refuses it', Icon: CrossIcon },
   played: { means: 'loves this toy', Icon: HeartIcon },
   box: { means: 'loves the box', Icon: BoxIcon },
+  inBox: { means: 'loves the box', Icon: BoxIcon },
   hungry: { means: 'is hungry', Icon: BowlIcon },
   bored: { means: 'is bored', Icon: PlayIcon },
 }
 
 const REACTION_MS = 7_000
+/** Moods that pass in a few seconds, and that need it to be somewhere. */
+export const REACTS: ReadonlyArray<Mood> = [
+  'loved',
+  'ate',
+  'refused',
+  'played',
+  'box',
+]
 export function useMood({
   lastReaction,
   hungry,
@@ -53,12 +65,16 @@ export function useMood({
   if (hungry) return 'hungry'
   if (bored) return 'bored'
   // Once in a box, a pet stays in the box.
-  return lastReaction?.kind === 'box' ? 'box' : 'content'
+  return lastReaction?.kind === 'box' ? 'inBox' : 'content'
 }
 
 /** The picture over the pet's head, and what it means in words. */
-export function thought(mood: Mood, petted: boolean, species: string) {
-  if (petted)
+export function thought(mood: Mood, bond: Bond, species: string) {
+  if (mood !== 'content' && REACTS.includes(mood)) return THOUGHTS[mood]
+  if (bond === 'loves' || bond === 'likes')
     return { means: species === 'cat' ? 'purrs' : 'loves you', Icon: HeartIcon }
+  if (bond === 'hates') return { means: 'hates that', Icon: CrossIcon }
+  if (bond === 'cross')
+    return { means: 'wants to be left alone', Icon: CrossIcon }
   return mood === 'content' ? null : THOUGHTS[mood]
 }

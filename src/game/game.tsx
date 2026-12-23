@@ -100,7 +100,6 @@ export function Game() {
   /** The spot whose choice of actions is open. */
   const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
-  const [petted, setPetted] = useState(false)
   const [walked, setWalked] = useState(
     () => localStorage.getItem(WALKED) !== null,
   )
@@ -125,7 +124,7 @@ export function Game() {
   const petAt =
     useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
     null
-  const petHome = petAt === null || petAt.at === 'flat'
+  const petHome = petAt === null || petAt.at === 'flat' || petAt.at === 'lap'
   // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look
   const dressing = arriving || (playing && sheet === 'wardrobe')
@@ -173,11 +172,6 @@ export function Game() {
     setCarrying(null)
     // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
-  useEffect(() => {
-    if (!petted) return
-    const timer = setTimeout(() => setPetted(false), 1_800)
-    return () => clearTimeout(timer)
-  }, [petted])
 
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
@@ -301,6 +295,9 @@ export function Game() {
     },
     ...added.apps,
   ]
+  const onPhone = added.onPhone ?? (() => setSheet('phone'))
+  const latestPhone = useRef(onPhone)
+  latestPhone.current = onPhone
   const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
@@ -309,7 +306,6 @@ export function Game() {
     carrying,
     parcels,
     seat,
-    petHome,
     run,
     seatIn,
     onSit: sit,
@@ -317,8 +313,7 @@ export function Game() {
     go,
     onCarry: setCarrying,
     onComputer: () => setSheet('computer'),
-    onPhone: () => setSheet('phone'),
-    onPet: () => setPetted(true),
+    onPhone,
     onCarrier: () => setSheet('name'),
   })
   const spots = [...ownSpots, ...added.spots]
@@ -332,7 +327,7 @@ export function Game() {
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
   lookingAtMap.current = overTown
-  const actions = near ? actionsAt(spots, near) : []
+  const actions = near ? actionsAt(spots, near, walker) : []
   const choosing = near !== null && actions.length > 1 && choosingAt === near.id
   const offer = near && {
     at: near,
@@ -352,15 +347,15 @@ export function Game() {
     if (playing && !covered && !choosing) main.current?.focus()
   }, [playing, place, covered, choosing])
   // Your body looks at the phone while you do.
-  const onPhone = sheet === 'phone'
+  const usesPhone = sheet === 'phone'
   useEffect(() => {
-    if (!onPhone) return
+    if (!usesPhone) return
     strike('text')
     return () => {
       // Unless the app you opened has given you something else to do.
       if (mover.doing?.id.endsWith('text')) strike(null)
     }
-  }, [onPhone])
+  }, [usesPhone])
   useKeys(
     playing && !covered && !choosing && !arriving ? place : null,
     useRef({
@@ -374,7 +369,7 @@ export function Game() {
       onMap: () => setMapOpen((open) => !open),
       onMoves: () => setMovesOpen((open) => !open),
       canMove: () => !lookingAtMap.current,
-      onPhone: () => hasHome.current && setSheet('phone'),
+      onPhone: () => hasHome.current && latestPhone.current(),
     }).current,
   )
 
@@ -409,6 +404,13 @@ export function Game() {
             place={place}
             added={added}
             petHome={petHome}
+            lap={
+              petAt?.at !== 'lap'
+                ? null
+                : petAt.userId === me?._id
+                  ? 'mine'
+                  : 'partner'
+            }
             flat={{
               boxes: Math.max(
                 0,
@@ -437,7 +439,6 @@ export function Game() {
                       bored:
                         needLevel('fun', home.house.needs.fun, now) <=
                         NEED_ALARM_LEVEL,
-                      petted,
                     }
                   : invite?.status === 'open'
                     ? { ...DEMO_CAT, look: invite.look }
@@ -524,7 +525,7 @@ export function Game() {
             setMovesOpen((open) => !open)
             main.current?.focus()
           }}
-          onPhone={() => setSheet('phone')}
+          onPhone={onPhone}
           onDiary={() => setSheet('diary')}
           onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}
@@ -686,7 +687,6 @@ const DEMO_CAT = {
   lastReaction: null,
   hungry: false,
   bored: false,
-  petted: false,
 }
 
 /** A finished bowl is soon empty. A refused one stays, as a reproach. */

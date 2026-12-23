@@ -84,6 +84,7 @@ export const care: Feature = {
 - **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
 - **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
 - **`notice`**: one short line at the bottom.
+- **`onPhone`**: answers the phone instead of opening it, while it rings.
 
 A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. `feature.ts` describes all of it, and what the hook gets to work with.
 
@@ -99,6 +100,11 @@ Getting angry at your partner, acting it out and making up.
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
+
+- **Stroking** brings the camera close. Move the mouse over the pet, or use the buttons. Every pet loves one place and hates another, which only the server knows. Too much of it, and it leaves: its ears and tail warn you first. While a hand is there, `care.held` keeps the pet in one place for both of you.
+- **Your lap** is where a content pet comes when you sit still on the sofa or in a chair. Big dogs lie across the sofa with their front on you. Getting up offends it. `lap.ts` says where they lie and where your hands go, and `Lie` in `pet-body.tsx` folds their legs.
+- **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.
+- **Getting about**: `src/game/world/path.ts` finds the way round the furniture, and `pet-places.ts` lists where a pet goes. A test checks that even the biggest dog reaches them all.
 
 ### Death
 

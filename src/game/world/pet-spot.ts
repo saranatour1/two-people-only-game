@@ -1,24 +1,37 @@
 import type { Spot } from './spot'
+import { FIXED } from './levels'
 import { catSpot } from './walker'
 
 /**
  * Something to do with the pet at home. Its place is read when it is needed,
  * because the pet walks about on its own. Leave it out while `petAt` is not the
- * flat: the pet is not drawn then, and its last place stays behind.
+ * flat or a lap: the pet is not drawn then, and its last place stays behind.
+ *
+ * On the bed or the sofa it shares the button with them, or the nearer of the
+ * two would take the key from the other.
  */
 export const petSpot = (
   name: string,
   action: Pick<Spot, 'id' | 'label' | 'run'>,
 ): Spot => ({
   ...action,
-  group: 'pet',
-  name,
+  get group() {
+    return catSpot.on ?? 'pet'
+  },
+  get name() {
+    const { on } = catSpot
+    return on && on in FIXED ? FIXED[on as keyof typeof FIXED].name : name
+  },
   get x() {
     return catSpot.x
   },
   get z() {
     return catSpot.z
   },
-  y: 0.05,
-  reach: 0.95,
+  // Below its feet, so that you see its face.
+  get y() {
+    return catSpot.y + 0.05
+  },
+  reach: 1.2,
+  first: true,
 })

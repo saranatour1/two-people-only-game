@@ -52,6 +52,13 @@ export const MOVES = {
   // These need a seat under them. See world/seats.ts.
   sit: { clip: 'Sit', loops: true },
   'sit-phone': { clip: 'Sit', pose: 'phone', loops: true },
+  /** The pet is on your lap. */
+  'sit-stroke': { clip: 'Sit', pose: 'lap', loops: true },
+  'sit-stroke-high': { clip: 'Sit', pose: 'lapHigh', loops: true },
+  'sit-stroke-low': { clip: 'Sit', pose: 'lapLow', loops: true },
+  /** An arm around a big dog that lies beside you. */
+  'sit-hold-left': { clip: 'Sit', pose: 'holdLeft', loops: true },
+  'sit-hold-right': { clip: 'Sit', pose: 'holdRight', loops: true },
   'sit-text': { clip: 'Sit', pose: 'text', loops: true },
   lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>
@@ -59,6 +66,14 @@ export const MOVES = {
 export type MoveId = keyof typeof MOVES
 /** `count` tells two waves in a row apart from one. */
 export type Doing = { id: MoveId; count: number }
+
+const RESTING: ReadonlyArray<string> = [
+  'lie',
+  ...Object.keys(MOVES).filter((id) => id === 'sit' || id.startsWith('sit-')),
+]
+/** Whether somebody who does this has a seat under them. */
+export const isResting = (id: string | undefined) =>
+  id !== undefined && RESTING.includes(id)
 
 export const moveOf = (id: MoveId): Move => MOVES[id]
 const isMove = (id: string): id is MoveId => Object.hasOwn(MOVES, id)

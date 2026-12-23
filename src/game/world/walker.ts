@@ -27,12 +27,22 @@ let seat: Seat | null = null
 let rising: { then: MoveId | null } | null = null
 const seatWatchers = new Set<() => void>()
 /** Where the pet is right now, so it can be petted while it wanders. */
-export const catSpot = {
+export const catSpot: {
+  x: number
+  y: number
+  z: number
+  turn: number
+  top: number
+  on: string | null
+} = {
   x: 0,
   y: 0,
   z: 0,
+  turn: 0,
   /** How far above it the bubble with its thoughts hangs. */
   top: 0.75,
+  /** The furniture it lies on, as a group of seats, such as the bed. */
+  on: null,
 }
 
 const RADIUS = 0.26
@@ -100,6 +110,7 @@ export function strike(id: MoveId | null) {
   else if (!id) hold(mover, seat.pose)
   else if (seat.pose === 'sit' && (id === 'phone' || id === 'text'))
     hold(mover, `sit-${id}`)
+  else if (seat.pose === 'sit' && id.startsWith('sit-')) hold(mover, id)
   // On your back there is nothing else to do but lie there.
   else if (seat.pose === 'sit') getUp(id)
 }

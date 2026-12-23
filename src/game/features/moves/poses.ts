@@ -28,7 +28,24 @@ type Pose = {
   /** Curls all fingers but the first. */
   points?: true
   phone?: true
+  /** The left hand goes slowly to and fro. */
+  strokes?: true
 }
+
+const HOLD = {
+  elbow: [0.2, -0.14, 0.08],
+  hand: [0.18, -0.2, 0.31],
+  grip: { fingers: [0.2, -0.35, 0.9], palm: [0, -1, -0.35] },
+  nod: 0.2,
+} satisfies Omit<Pose, 'arm'>
+
+const STROKE = {
+  arm: 'both',
+  elbow: [0.13, -0.24, 0.02],
+  grip: { fingers: [-0.55, -0.2, 0.8], palm: [0, -1, -0.2] },
+  nod: 0.3,
+  strokes: true,
+} satisfies Omit<Pose, 'hand'>
 
 /** What arms and head can do on top of an animation. */
 const POSES = {
@@ -62,6 +79,14 @@ const POSES = {
     hand: [-0.02, -0.4, 0.32],
     nod: 0.2,
   },
+  /** Hands on the pet on your lap, stroking it a little. */
+  lap: { ...STROKE, hand: [-0.05, -0.19, 0.27] },
+  /** The same for one that is thicker, and for one that is not as thick. */
+  lapHigh: { ...STROKE, hand: [-0.05, -0.1, 0.28] },
+  lapLow: { ...STROKE, hand: [-0.05, -0.27, 0.27] },
+  /** Over the back of a big dog beside you. */
+  holdLeft: { arm: 'L', ...HOLD },
+  holdRight: { arm: 'R', ...HOLD },
   /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',
@@ -126,6 +151,7 @@ export function aim(
   bone.quaternion.slerp(own, share)
 }
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const SIDE = new Vector3(1, 0, 0)
 const target = new Vector3()
 const shoulder = new Vector3()
@@ -206,6 +232,10 @@ export function poser(figure: Object3D) {
             .set(arm === 'L' ? side : -side, up, front)
             .applyQuaternion(facing)
         toward(goal, hand)
+        if (more.strokes && arm === 'L' && !calm()) {
+          const along = Math.sin(performance.now() / 700) * 0.05
+          goal.add(toward(target, [along, 0, 0]))
+        }
         if (more.atHead) goal.add(head.getWorldPosition(target)).sub(shoulder)
         // Two bones and the line to the hand make a triangle.
         lower.getWorldPosition(from)
