@@ -92,6 +92,7 @@ export const care: Feature = {
 - **`call`**: something that cannot wait, above the phone.
 - **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
 - **`notice`**: one short line at the top.
+- **`alone`**: only this feature's spots count for now, because you sit in the car.
 - **`onPhone`**: answers the phone instead of opening it, while it rings.
 
 A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. Give an item a `name` and a `hint` about what to do with it. `feature.ts` describes all of it, and what the hook gets to work with.
@@ -162,6 +163,17 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 - **Together** is better: eat within 90 seconds and close to each other, and you both get a little less angry. If only one of you had garlic, the game mentions it. You can also hand your döner to your partner.
 - **The stamp card** belongs to the flat and counts in all three shops. A full one, ten stamps, makes the next döner free.
 - **To add a shop**, add it to `SHOPS` with its place on a wall, and its colors and host to `STYLES` in `src/game/features/doner/scene.tsx`.
+
+### Driving
+
+Grandma's old convertible, which belongs to the flat. One of you drives it through town, and the other rides along.
+
+- **The car** starts in the car park by the Böhme and stays wherever you leave it, as `driving` on the household. The map shows where that is. It is solid to walk into, and so are the parked cars to it.
+- **How it drives** is in `drive.ts`: 50 km/h on asphalt and hardly more than a run beside it, which `roads.ts` reads off the picture that the ground is drawn from. It brakes by itself for your partner, the neighbours and the townspeople, so nobody gets hurt.
+- **Only the driver's browser** works out where the car goes. Everybody else hears about it with the driver's own steps, and `trail.ts` makes a smooth ride out of that.
+- **The pet** does not come along. Bring it home before you get in.
+- **Neighbours** drive a green one, which you only see while somebody sits in it.
+- **To add something else that drives**, give `board` in `world/walker.ts` a `Ride`, and add where it stands to `loose` in `outdoors/obstacles.ts` to make it solid.
 
 ### Family
 

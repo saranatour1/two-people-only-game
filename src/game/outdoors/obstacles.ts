@@ -10,7 +10,7 @@ export type Obstacle = {
 }
 
 /** Half a car, without its mirrors. */
-const CAR = { wide: 0.89, long: 2.12 }
+export const CAR = { wide: 0.89, long: 2.12 }
 
 /** The cars that are parked in town, and how large each of them is. */
 export function parked(cars: ReadonlyArray<number>) {
@@ -42,3 +42,13 @@ export function touches(
   // Round at the corners, so that you slide past them.
   return Math.hypot(Math.max(0, aside), Math.max(0, along)) < room
 }
+
+/**
+ * Solid things that move about, such as the players' own car. Each is asked
+ * where they stand right now.
+ */
+export const loose = new Set<() => ReadonlyArray<Obstacle>>()
+
+/** Whether something that moves about is in the way. */
+export const inLoose = (at: { x: number; z: number }, room: number) =>
+  [...loose].some((where) => where().some((thing) => touches(thing, at, room)))

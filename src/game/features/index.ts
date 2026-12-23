@@ -7,6 +7,7 @@ import { care } from './care'
 import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
+import { driving } from './driving'
 import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
@@ -42,6 +43,7 @@ const FEATURES = {
   air,
   trash,
   doner,
+  driving,
   walkies,
   tiergarten,
   benefits,

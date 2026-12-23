@@ -160,6 +160,13 @@ export const TrainIcon = (props: IconProps) => (
     <path d="M6.5 3.5h11v13h-11zM6.5 11h11M9.5 14h.1M14.5 14h.1M8.5 16.5l-2 4M15.5 16.5l2 4" />
   </Icon>
 )
+export const CarIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 17H3v-4.5l2.2-1.3L7.5 6.5h8l3 4.7 2.5 1.3V17h-2M9 17h6M5.2 11.2h13.3" />
+    <circle cx="7" cy="17" r="2" />
+    <circle cx="17" cy="17" r="2" />
+  </Icon>
+)
 export const TreeIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />

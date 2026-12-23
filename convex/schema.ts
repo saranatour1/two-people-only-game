@@ -7,6 +7,7 @@ import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
+import * as driving from './lib/driving'
 import * as family from './lib/family'
 import * as forum from './lib/forum'
 import * as insurance from './lib/insurance'
@@ -204,6 +205,7 @@ export default defineSchema({
     care: v.optional(care.home),
     death: v.optional(death.home),
     doner: v.optional(doner.home),
+    driving: v.optional(driving.home),
     family: v.optional(family.home),
     forum: v.optional(forum.home),
     museum: v.optional(museum.home),

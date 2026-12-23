@@ -6,6 +6,7 @@ import type { ThingId } from '../../../../convex/lib/errands'
 import type { Look } from '../../../../convex/lib/look'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { watcher } from '../../outdoors/viewer'
+import { inLoose } from '../../outdoors/obstacles'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block, Rod } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
@@ -34,6 +35,11 @@ const awayFrom = (id: string) => {
   const you = watcher()
   return Math.hypot(x - you.x, z - you.z)
 }
+
+/** Whether a car has come to stand right where they are going. */
+const isBlocked = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
+  inLoose({ x: x + Math.sin(turn) * 0.5, z: z + Math.cos(turn) * 0.5 }, 0.3) &&
+  !inLoose({ x, z }, 0.01)
 
 /** Whoever is close enough to be seen, checked a few times a second. */
 function useClosest(hers: boolean) {
@@ -153,12 +159,17 @@ function Somebody({
   }, [id, isTalking])
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
+    const isNear = awayFrom(id) < POLITE_DISTANCE
     const body = liveOn(id, {
-      isNear: awayFrom(id) < POLITE_DISTANCE,
+      isNear,
       isTalking,
+      isBlocked: isBlocked(bodyOf(id)),
     })
     const { x, z, turn, does, round, waits } = body
-    body.facing = waits ? Math.atan2(watcher().x - x, watcher().z - z) : turn
+    body.facing =
+      waits && (isNear || isTalking)
+        ? Math.atan2(watcher().x - x, watcher().z - z)
+        : turn
     doing.current =
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
