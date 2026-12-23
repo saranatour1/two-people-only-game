@@ -120,6 +120,21 @@ export async function wakeUp(
 export const rest = (ctx: MutationCtx, who: Resident, at: number) =>
   patchSleeper(ctx, who, { energy: { level: rules.MAX_ENERGY, at } })
 
+/** Wakes somebody up a little, as coffee does. */
+export async function refresh(
+  ctx: MutationCtx,
+  who: Resident,
+  by: number,
+): Promise<void> {
+  const household = await ctx.db.get('households', who.householdId)
+  if (!household) return
+  const now = Date.now()
+  const level = energyOf(household, who.userId, now) + by
+  await patchSleeper(ctx, who, {
+    energy: { level: Math.min(rules.MAX_ENERGY, level), at: now },
+  })
+}
+
 export const goToBed = mutation({
   args: {},
   returns: v.null(),

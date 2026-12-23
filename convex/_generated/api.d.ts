@@ -8,11 +8,13 @@
  * @module
  */
 
+import type * as air from "../air.js";
 import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
 import type * as benefits from "../benefits.js";
 import type * as care from "../care.js";
 import type * as death from "../death.js";
+import type * as doner from "../doner.js";
 import type * as events from "../events.js";
 import type * as family from "../family.js";
 import type * as forum from "../forum.js";
@@ -20,12 +22,14 @@ import type * as house from "../house.js";
 import type * as households from "../households.js";
 import type * as insurance from "../insurance.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_air from "../lib/air.js";
 import type * as lib_anger from "../lib/anger.js";
 import type * as lib_benefits from "../lib/benefits.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_death from "../lib/death.js";
 import type * as lib_doing from "../lib/doing.js";
+import type * as lib_doner from "../lib/doner.js";
 import type * as lib_events from "../lib/events.js";
 import type * as lib_family from "../lib/family.js";
 import type * as lib_features from "../lib/features.js";
@@ -62,6 +66,7 @@ import type * as presence from "../presence.js";
 import type * as sleep from "../sleep.js";
 import type * as stats from "../stats.js";
 import type * as store from "../store.js";
+import type * as toes from "../toes.js";
 import type * as trash from "../trash.js";
 import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
@@ -74,11 +79,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  air: typeof air;
   anger: typeof anger;
   auth: typeof auth;
   benefits: typeof benefits;
   care: typeof care;
   death: typeof death;
+  doner: typeof doner;
   events: typeof events;
   family: typeof family;
   forum: typeof forum;
@@ -86,12 +93,14 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   insurance: typeof insurance;
   "lib/access": typeof lib_access;
+  "lib/air": typeof lib_air;
   "lib/anger": typeof lib_anger;
   "lib/benefits": typeof lib_benefits;
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
   "lib/death": typeof lib_death;
   "lib/doing": typeof lib_doing;
+  "lib/doner": typeof lib_doner;
   "lib/events": typeof lib_events;
   "lib/family": typeof lib_family;
   "lib/features": typeof lib_features;
@@ -128,6 +137,7 @@ declare const fullApi: ApiFromModules<{
   sleep: typeof sleep;
   stats: typeof stats;
   store: typeof store;
+  toes: typeof toes;
   trash: typeof trash;
   trouble: typeof trouble;
   users: typeof users;

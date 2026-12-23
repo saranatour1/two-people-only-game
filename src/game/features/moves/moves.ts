@@ -39,9 +39,13 @@ export const MOVES = {
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   point: { clip: 'Idle', pose: 'point', loops: true },
+  /** Hopping on one foot and holding the other, after it met the furniture. */
+  toe: { clip: 'Idle', pose: 'toe', loops: true, quick: true },
   /** Holding hands with someone beside you, on your left or on your right. */
   'hand-left': { clip: 'Idle', pose: 'handLeft', loops: true, walks: true },
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
+  /** Both hands on something heavy, such as the armchair. */
+  push: { clip: 'Idle', pose: 'push', loops: true, walks: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

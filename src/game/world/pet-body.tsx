@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import {
   AnimationMixer,
+  Box3,
   Euler,
   MathUtils,
   Mesh,
@@ -21,6 +22,7 @@ import type {
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
+import { WALKS, makeShade } from './footing'
 import { growFur } from './fur'
 import { castShadows, useModel } from './real'
 
@@ -531,6 +533,12 @@ function Body({
       }),
     [body],
   )
+  const shade = useMemo(() => {
+    const { x, z } = new Box3().setFromObject(body).getSize(new Vector3())
+    const { size } = traits
+    return makeShade(x * size * 1.7, z * size * 1.25)
+  }, [body, traits])
+  useEffect(() => shade.dispose, [shade])
   useEffect(() => {
     onBody?.(body)
     return () => onBody?.(null)
@@ -555,6 +563,7 @@ function Body({
       root.current.rotation.y = turn
     }
     at.set(x, damp(at.y, y, 9, step), z)
+    shade.lie(at.y)
     // From across the room, half the layers look the same.
     const near = camera.position.distanceTo(at) < NEAR
     fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
@@ -641,7 +650,8 @@ function Body({
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={WALKS}>
+      <primitive object={shade.mesh} />
       {children}
       <primitive object={body} scale={traits.size} position-y={lift} />
     </group>

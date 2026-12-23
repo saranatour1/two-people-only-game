@@ -678,6 +678,12 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate the supermarket on Walsroder Straße. Two tills. One open. Since it was built.',
     },
   ],
+  toe: [
+    {
+      by: 'grandma',
+      text: 'I hate running in the house. You hear a thump, then an "ow", then hopping. Every evening. Walk.',
+    },
+  ],
   delivery: [
     {
       by: 'caretaker',
@@ -791,6 +797,20 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   ],
   sleep: [
     { by: 'baker', text: 'I hate people who sleep in. It was already seven.' },
+  ],
+  doner: [
+    {
+      by: 'student',
+      text: 'I hate what a döner costs now. I remember three fifty. I am twenty-four.',
+    },
+    {
+      by: 'cyclist',
+      text: 'I hate garlic sauce in other people. I overtook someone today and could tell.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate foil in the paper bin. The döner was good. The foil was a disappointment.',
+    },
   ],
   trash: [
     {
