@@ -14,6 +14,7 @@ import {
   DoorIcon,
   HangerIcon,
   PlayIcon,
+  RunIcon,
   WorkIcon,
 } from './icons'
 import { Key } from './key'
@@ -27,12 +28,14 @@ const chip =
 export function Hud({
   me,
   house,
+  onMoves,
   onDiary,
   onWardrobe,
   onLeave,
 }: {
   me: Me
   house: House
+  onMoves: () => void
   onDiary: () => void
   onWardrobe: () => void
   onLeave: () => void
@@ -79,6 +82,9 @@ export function Hud({
           >
             {formatMoney(house.wallet)}
           </p>
+          <IconButton label="Moves" onClick={onMoves}>
+            <RunIcon />
+          </IconButton>
           <IconButton label="Diary" onClick={onDiary}>
             <DiaryIcon />
           </IconButton>

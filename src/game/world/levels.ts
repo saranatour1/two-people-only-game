@@ -1,3 +1,5 @@
+import type { Pace } from '../features/moves/movement'
+
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
 
 export type Place = 'flat' | 'stairs' | 'town'
@@ -10,8 +12,8 @@ export type Level = {
   camera: { x: number; z: number }
   /** Extra places nobody can stand, for a town with slanted walls. */
   blocked?: (x: number, z: number) => boolean
-  /** Metres a second. */
-  speed?: number
+  /** Faster than indoors, where there is room to run. */
+  pace?: Pace
 }
 
 export const FLAT = {

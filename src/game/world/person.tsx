@@ -23,16 +23,23 @@ import {
 import type { Look } from '../../../convex/lib/look'
 import { BODIES } from './bodies'
 import type { Rgb } from './bodies'
+import { animate, movesModel } from '../features/moves/animate'
+import type { Doing } from '../features/moves/moves'
 import { clearance, makeGlasses } from './glasses'
 import { Held, heldWidth } from './items'
 import { castShadows, preload, useModel } from './real'
 import { deepened, paint, paintable, piece, skinOf } from './tint'
-import { SPEED } from './walker'
 
-type Motion = { x: number; z: number; turn: number; walking: boolean }
+type Motion = {
+  x: number
+  z: number
+  turn: number
+  /** Metres a second. */
+  speed: number
+  crouching: boolean
+  doing: Doing | null
+}
 
-/** How fast each walk was recorded, in metres a second. */
-const PACE = { a: 1.4, b: 1.3 }
 /** What one step of height or width does. */
 const TALLER = 0.022
 const WIDER = 0.03
@@ -48,7 +55,8 @@ const buildOf = (person: Look['person']) =>
 
 /** Fetches everything a look needs side by side, before it is asked for. */
 export function preloadPerson({ person, outfit }: Look) {
-  preload([modelOf(person), modelOf(outfit)], [])
+  const models = [modelOf(person), modelOf(outfit), movesModel(buildOf(person))]
+  preload(models, [])
   for (const one of [person, outfit])
     useLoader.preload(TextureLoader, partsUrl(one))
 }
@@ -112,6 +120,7 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
   const build = buildOf(person)
   const { scene, animations } = useModel(modelOf(person))
   const { scene: wardrobe } = useModel(modelOf(outfit))
+  const { animations: moves } = useModel(movesModel(build))
   const headParts = useLoader(TextureLoader, partsUrl(person))
   const bodyParts = useLoader(TextureLoader, partsUrl(outfit))
   return useMemo(() => {
@@ -195,11 +204,10 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
 
     const face = faceOf(figure)
     const mixer = new AnimationMixer(figure)
-    const [idle, walk] = ['Idle', 'Walk'].map((name) =>
-      mixer.clipAction(animations.find((clip) => clip.name === name)!).play(),
-    )
-    walk.setEffectiveWeight(0)
-    walk.timeScale = SPEED / PACE[build]
+    const idle = animations.find((clip) => clip.name === 'Idle')!
+    const play = animate(mixer, idle, moves, build)
+    const hips = figure.getObjectByName('Bip01')!
+    const standing = hips.position.y
     const arms = [1, -1].map((side) => {
       const bone = (name: string) =>
         figure.getObjectByName(`Bip01_${side > 0 ? 'L' : 'R'}_${name}`)!
@@ -226,19 +234,31 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
       skin.body.tone.value.copy(change(worn.hands, own.hands))
       skin.neck.tone.value.copy(change(worn.chest, own.chest))
     }
+    /** How far the hips are above where they are when standing, in metres. */
+    const rise = () => ((hips.position.y - standing) / 100) * figure.scale.y
     return {
       figure,
       face,
       mixer,
-      idle,
-      walk,
+      play,
+      rise,
       arms,
       pieces,
       materials,
       cuts,
       setSkin,
     }
-  }, [scene, animations, wardrobe, headParts, bodyParts, person, outfit, build])
+  }, [
+    scene,
+    animations,
+    moves,
+    wardrobe,
+    headParts,
+    bodyParts,
+    person,
+    outfit,
+    build,
+  ])
 }
 
 /** Eye bones point their x to the front, y to the ground and z to the left. */
@@ -364,14 +384,15 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const { figure, mixer, idle, walk, arms } = useLook(look)
+  const { figure, mixer, play, rise, arms } = useLook(look)
+  const load = useRef<Group>(null)
   const holding = useRef(0)
   const target = useRef(new Vector3())
   const grip = useRef(new Vector3())
 
   useFrame((_, delta) => {
     if (!root.current) return
-    const { x, z, turn, walking } = motion()
+    const { x, z, turn, ...moving } = motion()
     const seconds = Math.min(delta, 0.1)
     root.current.position.set(x, 0, z)
     // The short way round, so nobody spins when they turn past north.
@@ -381,15 +402,11 @@ export function Person({
     )
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
-    const stride = MathUtils.damp(
-      walk.getEffectiveWeight(),
-      walking ? 1 : 0,
-      12,
-      seconds,
-    )
-    walk.setEffectiveWeight(stride)
-    idle.setEffectiveWeight(1 - stride)
+    play(moving, seconds)
     mixer.update(seconds)
+    // What they carry goes down and up with them.
+    const lifted = rise()
+    load.current?.position.setY(0.96 + lifted)
 
     holding.current = MathUtils.damp(
       holding.current,
@@ -409,7 +426,10 @@ export function Person({
         aim(
           bone,
           end,
-          target.current.copy(place).applyMatrix4(root.current.matrixWorld),
+          target.current
+            .copy(place)
+            .setY(place.y + lifted)
+            .applyMatrix4(root.current.matrixWorld),
           holding.current,
         )
     }
@@ -419,7 +439,7 @@ export function Person({
     <group ref={root}>
       <primitive object={figure} />
       {carrying && (
-        <group position={[0, 0.96, 0.44]}>
+        <group ref={load} position={[0, 0.96, 0.44]}>
           <Held itemId={carrying} />
         </group>
       )}

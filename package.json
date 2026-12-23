@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "convex dev --start 'vite dev'",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'convex/lib/*.test.ts'",
+    "test": "node --test 'convex/lib/*.test.ts' 'src/game/**/*.test.ts'",
     "build": "pnpm run typecheck && vite build",
     "start": "vite preview",
     "deploy:convex": "convex dev --once && static-hosting upload --build --build-command 'pnpm run build' --dist dist/client",

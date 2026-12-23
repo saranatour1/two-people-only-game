@@ -38,6 +38,11 @@ Female_Party_02, with their idle and walk animations). Changes: converted to
 glTF, heads that can go on other bodies, and maps of where hair, skin, eyes and
 clothes are, so that the game can color them.
 
+`public/models/moves-a.glb` and `moves-b.glb` hold animations from the same
+library: walking, running, crouching, sitting, phoning and the gestures, cut
+into loops. The jump, roll, hop and sneaking were posed by hand on its skeleton.
+`public/moves/pictures.webp` shows its people doing them.
+
 > MIT License
 >
 > Copyright (c) 2020 Microsoft
