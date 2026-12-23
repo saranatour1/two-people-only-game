@@ -19,6 +19,7 @@
     "@convex-dev/aggregate": "0.4.1",
     "@convex-dev/auth": "2.1.0",
     "@convex-dev/batched-replay": "0.1.2",
+    "@convex-dev/rate-limiter": "0.5.0",
     "@convex-dev/sharded-counter": "0.2.4",
     "@convex-dev/static-hosting": "0.2.2",
     "@react-three/drei": "10.7.9",

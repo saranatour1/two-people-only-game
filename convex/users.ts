@@ -1,10 +1,21 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
+import { DAY, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
+import { components } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireUser } from './lib/access'
 import { blobLook, isWearable, lookValidator } from './lib/look'
 import { shiftValidator } from './schema'
 
+// A day starts at midnight UTC.
+const rateLimiter = new RateLimiter(components.rateLimiter, {
+  signUp: { kind: 'fixed window', rate: 1000, period: DAY, start: 0 },
+})
+
+/**
+ * Runs for new accounts only, never when somebody signs in. Throwing undoes the
+ * whole sign-up, so one that fails does not count.
+ */
 export const createUser = internalMutation({
   args: {
     method: v.object({
@@ -13,7 +24,10 @@ export const createUser = internalMutation({
     }),
   },
   returns: v.id('users'),
-  handler: async (ctx) => await ctx.db.insert('users', {}),
+  handler: async (ctx) => {
+    await rateLimiter.limit(ctx, 'signUp', { throws: true })
+    return await ctx.db.insert('users', {})
+  },
 })
 
 export const me = query({
