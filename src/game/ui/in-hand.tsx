@@ -1,12 +1,84 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
+import { findItem, itemName } from '../../../convex/lib/catalog'
+import { featureItem } from '../features'
+import type { Additions, InHand } from '../features/feature'
+import { isFull } from '../spots'
+import type { House } from '../types'
+import { useNow } from '../use-now'
+import type { Place } from '../world/levels'
+import { BarButton } from './bar-button'
 import { card } from './hud'
-import { HandsIcon, MapIcon } from './icons'
+import { BoxIcon, HandsIcon, MapIcon } from './icons'
+import { ItemPicture } from './item-picture'
 import { Key } from './key'
-import type { InHand } from '../features/feature'
+
+/** The bar at the bottom about whatever you hold, or have in your bag. */
+export function Hands({
+  house,
+  place,
+  carrying,
+  more,
+  onPutBack,
+}: {
+  house: House
+  place: Place
+  carrying: string | null
+  /** What a feature knows about it. */
+  more: Additions['inHand']
+  onPutBack: () => void
+}) {
+  const now = useNow()
+  if (more?.inBag || !carrying)
+    return (
+      more && <InHandBar {...more} onPutBack={onPutBack} onShow={more.run} />
+    )
+
+  if (carrying === 'box')
+    return (
+      <InHandBar
+        name="Cardboard box"
+        hint={
+          place === 'flat'
+            ? `Put it on the floor for ${house.petName}.`
+            : 'Give it to a neighbour.'
+        }
+        Icon={BoxIcon}
+        putBack="Put it back"
+        onPutBack={onPutBack}
+      />
+    )
+  const item = findItem(carrying)
+  if (item)
+    return (
+      <InHandBar
+        name={itemName(item, house.species)}
+        hint={
+          item.kind === 'toy'
+            ? 'Unbox it on the rug.'
+            : isFull(house, now)
+              ? `Save it for when ${house.petName} is hungry.`
+              : 'Serve it at the bowl in the kitchen.'
+        }
+        picture={<ItemPicture itemId={item.id} />}
+        putBack="Put it back"
+        onPutBack={onPutBack}
+      />
+    )
+  const own = featureItem(carrying)
+  return (
+    <InHandBar
+      name={more?.name ?? own?.name ?? 'Your hands are full'}
+      hint={more?.hint ?? own?.hint}
+      Icon={more?.Icon ?? own?.Icon}
+      putBack={own?.putBack === undefined ? 'Put it down' : own.putBack}
+      onPutBack={onPutBack}
+    />
+  )
+}
 
 /** What you hold or have in your bag, what it is for, and how to put it back. */
-export function InHandBar({
+function InHandBar({
   name,
   hint,
   Icon = HandsIcon,
@@ -28,6 +100,7 @@ export function InHandBar({
   const where = inBag ? 'In your bag' : 'In your hands'
   return (
     <section
+      data-over-map
       aria-label={where}
       className={cn(
         card,
@@ -64,23 +137,5 @@ export function InHandBar({
         )
       )}
     </section>
-  )
-}
-
-export function BarButton({
-  onClick,
-  children,
-}: {
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex h-11 shrink-0 items-center gap-2.5 rounded-xl bg-muted pr-3.5 pl-2.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:bg-border focus-visible:outline-3 focus-visible:outline-ring"
-    >
-      {children}
-    </button>
   )
 }

@@ -12,6 +12,7 @@ import { Scenes } from '../features/scenes'
 import { useFeels } from '../features/care/hand'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
+import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
@@ -58,6 +59,8 @@ type StageProps = {
   playing: boolean
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
+  /** Not drawn at all behind the map of the town. */
+  hidden: boolean
   place: Place
   added: Pick<Gathered, 'scenes' | 'blocks'>
   /** False while the pet is out, lost or with grandma. */
@@ -184,7 +187,11 @@ export default function Stage(props: StageProps) {
           far: 60,
         }}
         frameloop={
-          place === 'town' ? 'never' : props.paused ? 'demand' : 'always'
+          place === 'town' || props.hidden
+            ? 'never'
+            : props.paused
+              ? 'demand'
+              : 'always'
         }
       >
         <color attach="background" args={['#2a2c2b']} />
@@ -255,7 +262,7 @@ export default function Stage(props: StageProps) {
           )}
         </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
-        {offer && (
+        {offer && !props.hidden && (
           <Pin
             element={label}
             inside
@@ -335,8 +342,20 @@ function Pin({
       const wide = element.current.offsetWidth / 2 + 8
       const high = element.current.offsetHeight / 2 + 8
       left = Math.max(wide, Math.min(size.width - wide, left))
-      // Below the bar with the pet and the buttons.
-      top = Math.max(high + 60, Math.min(size.height - high, top))
+      top = Math.max(high, Math.min(size.height - high, top))
+      // Nor behind what lies over the game, such as the list of things to do.
+      const way = dodge(
+        {
+          left: left - wide,
+          top: top - high,
+          right: left + wide,
+          bottom: top + high,
+        },
+        boxesOver(),
+        size,
+      )
+      left += way.x
+      top += way.y
     }
     element.current.style.visibility = 'visible'
     element.current.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`

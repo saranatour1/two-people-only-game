@@ -93,6 +93,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
         label: 'Family',
         Icon: RingsIcon,
         on: 'phone',
+        group: 'together',
         run: game.open,
       },
     ],
@@ -102,6 +103,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
             id: 'family-registry',
             name: 'Standesamt',
             detail: 'Registry office',
+            Icon: RingsIcon,
             x: OFFICE.x,
             z: OFFICE.z,
             strong: true,
@@ -112,6 +114,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
     icon: theirAsk
       ? {
           label: `${theirName} has a question`,
+          detail: 'They wait for your answer',
           Icon: RingsIcon,
           run: game.open,
         }

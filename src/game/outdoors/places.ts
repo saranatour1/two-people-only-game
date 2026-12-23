@@ -29,6 +29,7 @@ export const SIGHTS = [
   {
     id: 'museum',
     name: 'Spielmuseum',
+    detail: 'Toy museum',
     x: -103,
     z: -151,
     y: 17,
@@ -37,6 +38,7 @@ export const SIGHTS = [
   {
     id: 'station',
     name: 'Bahnhof',
+    detail: 'Station',
     x: -575,
     z: 243,
     y: 14,
@@ -44,7 +46,8 @@ export const SIGHTS = [
   },
   {
     id: 'market',
-    name: SUPERMARKET,
+    name: 'Supermarket',
+    detail: SUPERMARKET,
     x: -335,
     z: 240,
     y: 11,
@@ -53,6 +56,7 @@ export const SIGHTS = [
 ] as const satisfies ReadonlyArray<{
   id: string
   name: string
+  detail: string
   x: number
   z: number
   y: number

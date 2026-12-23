@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { placeTag } from './pins.ts'
-import type { Box } from './pins.ts'
+import type { Box } from '../ui/boxes.ts'
 
 const size = { width: 100, height: 36 }
 const point = { x: 400, y: 300 }
@@ -9,7 +9,12 @@ const point = { x: 400, y: 300 }
 test('a tag stands to the right of its place while there is room', () => {
   const placed = placeTag(point, size, [])
   assert.deepEqual(placed?.way, { isLeft: false, shift: 0 })
-  assert.deepEqual(placed?.box, { left: 382, top: 282, right: 482, bottom: 318 })
+  assert.deepEqual(placed?.box, {
+    left: 382,
+    top: 282,
+    right: 482,
+    bottom: 318,
+  })
 })
 
 test('three tags at the same place do not cover each other', () => {

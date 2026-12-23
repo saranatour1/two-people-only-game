@@ -5,5 +5,11 @@ import { BAG, useSleep } from './use-sleep'
 /** Going to bed while your partner gathers things for you. */
 export const sleep: Feature = {
   use: useSleep,
-  items: { [BAG]: { width: 0.44, Body: lazy(() => import('./bag')) } },
+  items: {
+    [BAG]: {
+      name: 'Bag of bottles',
+      width: 0.44,
+      Body: lazy(() => import('./bag')),
+    },
+  },
 }

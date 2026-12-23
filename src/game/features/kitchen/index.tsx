@@ -1,5 +1,12 @@
 import { lazy } from 'react'
-import { DISH_IDS, FOOD_IDS } from '../../../../convex/lib/kitchen'
+import {
+  DISH_IDS,
+  FOOD,
+  FOOD_IDS,
+  isFood,
+  thingName,
+} from '../../../../convex/lib/kitchen'
+import { FoodIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
 import { WIDTHS, itemOf } from './items'
 import { DINING_SEATS } from './places'
@@ -13,7 +20,14 @@ export const kitchen: Feature = {
   items: Object.fromEntries(
     [...FOOD_IDS, ...DISH_IDS].map((id) => [
       itemOf(id),
-      { width: WIDTHS[id], Body: () => <Thing id={id} /> },
+      {
+        name: thingName(id),
+        hint: `Put it on the table, or back in the ${isFood(id) ? FOOD[id].at : 'cupboard'}.`,
+        Icon: FoodIcon,
+        putBack: 'Put it back',
+        width: WIDTHS[id],
+        Body: () => <Thing id={id} />,
+      },
     ]),
   ),
   seats: DINING_SEATS,

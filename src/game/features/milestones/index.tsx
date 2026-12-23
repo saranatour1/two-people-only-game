@@ -79,12 +79,19 @@ export const milestones: Feature = {
           label: 'Milestones',
           Icon: MedalIcon,
           on: 'both',
+          group: 'together',
+          count: unseen.length,
           run: game.open,
         },
       ],
       icon:
         unseen.length > 0
-          ? { label: 'New milestone', Icon: MedalIcon, run: game.open }
+          ? {
+              label: 'New milestone',
+              detail: findMilestone(unseen[0])?.name,
+              Icon: MedalIcon,
+              run: game.open,
+            }
           : null,
       sheet: game.isOpen && (
         <MilestoneSheet reached={reached} fresh={unseen} onClose={close} />

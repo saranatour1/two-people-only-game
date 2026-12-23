@@ -6,6 +6,7 @@ import type { ShopId } from '../../../../convex/lib/doner'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { FoodIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
 import { BAG } from '../sleep/use-sleep'
 import { isDoner, itemOf } from './items'
@@ -155,7 +156,8 @@ export function useDoner(game: FeatureGame | null): Additions | null {
     pins: ARRIVALS.map(({ id, name, x, z }) => ({
       id: `doner-${id}`,
       name,
-      detail: doner ? undefined : 'Döner',
+      detail: 'Döner',
+      Icon: FoodIcon,
       x,
       z,
       y: 4,

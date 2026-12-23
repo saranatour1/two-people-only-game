@@ -4,11 +4,13 @@ import { usePay } from './features/family/use-pay'
 import { api } from '../../convex/_generated/api'
 import {
   FOODS,
+  FULL_LEVEL,
   ITEMS,
   SHIFTS,
   STARTING_NEEDS,
   findItem,
   itemName,
+  needLevel,
 } from '../../convex/lib/catalog'
 import { surname } from './surname'
 import type { House, Landing, Me } from './types'
@@ -175,10 +177,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...STAIRS,
         y: 1.6,
         label: 'Town',
-        run: () => {
-          if (!isKept(carrying)) onCarry(null)
-          go('town', homeStep(hands.outfit))
-        },
+        run: () => go('town', homeStep(hands.outfit)),
       },
     ]
   }
@@ -233,12 +232,15 @@ export function useSpots(hands: Hands): Array<Spot> {
     })
   const item = carrying ? findItem(carrying) : undefined
   if (item?.kind === 'food') {
+    const full = isFull(house, Date.now())
     spots.push({
       id: 'bowl',
       ...FLAT.bowl,
       y: 0.9,
       reach: 1.5,
-      label: 'Serve',
+      label: full ? `${house.petName} is full` : 'Serve',
+      // Pressing it anyway makes the server say the same.
+      off: full,
       run: use(() => feed({ itemId: item.id })),
     })
   } else if (item || carrying === 'box') {
@@ -306,8 +308,12 @@ export function useSpots(hands: Hands): Array<Spot> {
   return spots
 }
 
+/** A pet that has had enough refuses its bowl. */
+export const isFull = (house: House, now: number) =>
+  needLevel('food', house.needs.food, now) >= FULL_LEVEL
+
 /** Things that belong to a feature stay in your hands when you go out. */
-const isKept = (carrying: string | null) =>
+export const isKept = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
 /**

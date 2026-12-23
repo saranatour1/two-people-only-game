@@ -1,4 +1,6 @@
 import { useCallback } from 'react'
+import { meet } from '../ui/boxes.ts'
+import type { Box } from '../ui/boxes.ts'
 
 /** Pieces of the page that stay in front of a point in the town. */
 export type Pin = {
@@ -26,17 +28,10 @@ export function usePin(id: string, at: Pin['at'], kind?: Pin['kind']) {
   )
 }
 
-export type Box = { left: number; top: number; right: number; bottom: number }
-const meet = (one: Box, two: Box) =>
-  one.left < two.right &&
-  two.left < one.right &&
-  one.top < two.bottom &&
-  two.top < one.bottom
-
 /** Room between two tags. */
 const GAP = 4
 /** Up and down from its place, as parts of its height. The closest come first. */
-const SHIFTS = [0, -0.6, 0.6, -1.1, 1.1]
+const SHIFTS = [0, -0.6, 0.6, -1.15, 1.15]
 const WAYS = SHIFTS.flatMap((shift) => [
   { isLeft: false, shift },
   { isLeft: true, shift },

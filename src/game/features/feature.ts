@@ -146,7 +146,7 @@ export type Additions = {
 }
 
 /** Something in somebody's arms, and what the bar at the bottom says about it. */
-export type Carried = InHand & {
+export type Carried = Partial<InHand> & {
   /** What Q does with it. Null for what you cannot let go of. */
   putBack?: string | null
   /** How far apart the hands are, in metres. */

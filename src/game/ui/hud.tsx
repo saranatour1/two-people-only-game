@@ -27,6 +27,7 @@ export function Hud({
   icons,
   mood,
   mapOpen,
+  phoneOpen,
   onMap,
   onPhone,
   children,
@@ -39,6 +40,7 @@ export function Hud({
   icons: ReadonlyArray<FeatureIcon>
   mood: Additions['mood']
   mapOpen: boolean
+  phoneOpen: boolean
   /** Null where there is no way out, and at work, where the map stays open. */
   onMap: (() => void) | null
   onPhone: () => void
@@ -49,14 +51,14 @@ export function Hud({
   return (
     <>
       <div className="absolute top-4 left-4 z-20 grid justify-items-start gap-2.5">
-        <div className={cn(card, 'flex h-12 items-center gap-4.5 px-4.5')}>
+        <div
+          data-over-map
+          className={cn(card, 'flex h-12 items-center gap-4.5 px-4.5')}
+        >
           <h1 className="max-w-40 truncate text-[1.0625rem] font-semibold">
             {house.petName}
           </h1>
-          <Need
-            label="Food"
-            level={needLevel('food', house.needs.food, now)}
-          />
+          <Need label="Food" level={needLevel('food', house.needs.food, now)} />
           <Need label="Fun" level={needLevel('fun', house.needs.fun, now)} />
           <p
             aria-label="Money"
@@ -67,7 +69,7 @@ export function Hud({
         </div>
         {!mapOpen && icons.length > 0 && <ToDo icons={icons} />}
         {!mapOpen && house.deliveries.length > 0 && (
-          <ul aria-label="On the way" className="flex gap-2">
+          <ul data-over-map aria-label="On the way" className="flex gap-2">
             {house.deliveries.map((parcel) => (
               <li
                 key={parcel.id}
@@ -84,7 +86,7 @@ export function Hud({
         )}
       </div>
 
-      <div className="absolute top-4 right-4 z-20">
+      <div data-over-map className="absolute top-4 right-4 z-20">
         {partner ? (
           <PartnerCard
             partner={partner}
@@ -97,7 +99,10 @@ export function Hud({
         )}
       </div>
 
-      <div className="absolute right-4 bottom-4 z-20 grid justify-items-end gap-3">
+      <div
+        data-over-map
+        className="absolute right-4 bottom-4 z-20 grid justify-items-end gap-3"
+      >
         {children}
         <nav aria-label="Map and phone" className="flex gap-2">
           {onMap && (
@@ -113,6 +118,7 @@ export function Hud({
             Icon={PhoneIcon}
             name="Phone"
             shortcut="P"
+            on={phoneOpen}
             onClick={onPhone}
           />
         </nav>
@@ -124,7 +130,7 @@ export function Hud({
 /** Everything that waits for you, with the next step in words. */
 function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
   return (
-    <ul aria-label="To do" className={cn(card, 'w-75 p-1.5')}>
+    <ul data-over-map aria-label="To do" className={cn(card, 'w-75 p-1.5')}>
       {icons.map(({ label, detail, Icon, run, urgent }) => (
         <li key={label}>
           <button
@@ -366,6 +372,7 @@ export function Note({ text }: { text: string | null }) {
   return (
     <p
       role="status"
+      data-over-map={text ? '' : undefined}
       className={cn(
         // Between the pet and the partner, also on a small laptop.
         'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-medium text-balance text-background shadow-lg',

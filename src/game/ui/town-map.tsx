@@ -29,7 +29,8 @@ import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
 
 const WALK_MS = 1_500
-const jobAt = (shift: { name: string }) => {
+/** Where a shift is done. */
+export const jobAt = (shift: { name: string }) => {
   const job = SHIFTS.find((one) => one.name === shift.name)
   return job ? JOBS[job.id] : HOME
 }
@@ -74,7 +75,7 @@ export function TownMap({
 }: {
   me: Me
   house: House
-  /** Where you are while you are not in the street yourself. */
+  /** Where you are, unless you walk in the street. */
   from: { x: number; z: number } | null
   /** Where the partner walks, if they are out. */
   partnerSpot: { x: number; z: number } | null
@@ -122,9 +123,8 @@ export function TownMap({
   }, [goingTo, run, startShift])
 
   const token = useRef<{ x: number; z: number } | null>(null)
-  const work = shift ? jobAt(shift) : null
   const you = () => {
-    const { x, z } = token.current ?? work ?? from ?? walker
+    const { x, z } = token.current ?? from ?? walker
     return [x, 1, z] as const
   }
   const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
@@ -209,10 +209,10 @@ export function TownMap({
       />
       <nav
         aria-label="Places"
-        data-map-list
+        data-over-map
         className={cn(
           card,
-          'pointer-events-auto absolute top-18.5 bottom-4 left-4 flex w-82.5 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3.5 [@media(max-height:50rem)]:gap-1.5 [@media(max-height:50rem)]:py-2',
+          'pointer-events-auto absolute top-18.5 bottom-4 left-4 flex w-82.5 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3.5 [@media(max-height:50rem)]:gap-1 [@media(max-height:50rem)]:py-1.5',
         )}
       >
         {shown.map(([name, goals], group) => (
@@ -263,7 +263,10 @@ function Row({
   const inside = (
     <>
       <Icon
-        className={cn('size-4.75 shrink-0', !(strong && !away) && 'text-primary')}
+        className={cn(
+          'size-4.75 shrink-0',
+          !(strong && !away) && 'text-primary',
+        )}
       />
       <span className="shrink-0 font-semibold">{name}</span>
       {detail && (
@@ -279,7 +282,7 @@ function Row({
     </>
   )
   const look =
-    'flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] [@media(max-height:50rem)]:h-8'
+    'flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] [@media(max-height:50rem)]:h-7'
   if (away) return <p className={look}>{inside}</p>
   return (
     <button
@@ -323,7 +326,15 @@ function Label({ at, children }: { at: Point; children: string }) {
 }
 
 /** A name on the picture. Its icon is on the place itself. */
-function Tag({ id, at, name, Icon, strong, go, away }: Goal & { away: boolean }) {
+function Tag({
+  id,
+  at,
+  name,
+  Icon,
+  strong,
+  go,
+  away,
+}: Goal & { away: boolean }) {
   return (
     <button
       ref={usePlacePin(`place-${id}`, at, 'tag')}
@@ -397,6 +408,7 @@ function Shift({
   return (
     <section
       aria-label="At work"
+      data-over-map
       className={cn(
         card,
         // In the middle of what the list leaves free.

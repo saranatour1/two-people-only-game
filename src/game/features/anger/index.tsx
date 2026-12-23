@@ -34,6 +34,8 @@ import { HeartIcon } from '../../ui/icons'
 import { landing } from './aim'
 import {
   ArmsIcon,
+  ChocolatesIcon,
+  FlowersIcon,
   MasksIcon,
   PillowIcon,
   SilentIcon,
@@ -79,13 +81,30 @@ const SOFA_BED: Seat = {
 
 type Show = Extract<Scene, { kind: 'show' }>
 
+const PRESENT = {
+  hint: 'Give them to your partner in person.',
+  putBack: 'Put it down',
+}
+
 /** Getting angry at your partner, acting it out and making up. */
 export const anger: Feature = {
   use: useAnger,
   seats: [SOFA_BED],
   items: {
-    flowers: { width: 0.08, Body: gift('flowers') },
-    chocolates: { width: 0.27, Body: gift('chocolates') },
+    flowers: {
+      name: 'Flowers',
+      ...PRESENT,
+      Icon: FlowersIcon,
+      width: 0.08,
+      Body: gift('flowers'),
+    },
+    chocolates: {
+      name: 'Chocolates',
+      ...PRESENT,
+      Icon: ChocolatesIcon,
+      width: 0.27,
+      Body: gift('chocolates'),
+    },
   },
 }
 
@@ -597,29 +616,42 @@ function useAnger(game: FeatureGame | null) {
         label: 'Anger',
         Icon: StormIcon,
         on: 'phone' as const,
+        group: 'together' as const,
         run: game.open,
       },
     ],
     icon: mine.sorry
       ? {
           label: `${name} says sorry`,
+          detail: 'They wait for your answer',
           Icon: HeartIcon,
           run: game.open,
         }
       : invited
         ? {
-            label: `See what ${name} says you did`,
+            label: 'Watch a play about you',
+            detail: `${name} shows what you did`,
             Icon: MasksIcon,
             run: () => watch(invited),
             urgent: true,
           }
-        : angry > 0 || theirAngry > 0
+        : angry > 0
           ? {
-              label: angry > 0 ? 'You are angry' : `${name} is angry`,
+              label: `You are angry at ${name}`,
+              detail: 'Let it out, or forgive them',
               Icon: StormIcon,
               run: game.open,
             }
           : null,
+    mood:
+      theirAngry > 0
+        ? {
+            text: isSilent(theirs, now)
+              ? 'Not talking to you'
+              : 'Angry with you',
+            run: game.open,
+          }
+        : null,
     sheet: sheet || null,
     notice:
       (fresh &&

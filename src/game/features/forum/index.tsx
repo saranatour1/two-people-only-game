@@ -63,6 +63,7 @@ function useForum(game: FeatureGame | null) {
     id: `forum-${device}`,
     // The name is too long for the space under a picture.
     label: 'Forum',
+    count: news?.count,
     Icon: RantIcon,
     on: device,
     run: () => {
@@ -74,7 +75,8 @@ function useForum(game: FeatureGame | null) {
     apps: [app('phone'), app('computer')],
     icon: news
       ? {
-          label: `${FORUM_NAME}, ${news.count} new`,
+          label: `New in the ${FORUM_NAME}`,
+          detail: `${news.count} ${news.count === 1 ? 'thing' : 'things'} to read`,
           Icon: RantIcon,
           run: app('phone').run,
         }

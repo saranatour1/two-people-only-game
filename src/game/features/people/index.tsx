@@ -12,6 +12,7 @@ import {
 } from '../../../../convex/lib/people'
 import type { ThingId } from '../../../../convex/lib/people'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
+import { PersonIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -21,6 +22,7 @@ import { EGG_SPOTS, LARGE_EGGS } from './eggs'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
 import { HER, HER_BLOCK, WINDOW } from './grandma'
+import { capital } from '~/lib/format'
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))
@@ -275,6 +277,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       id: 'people-favour',
       name: nameOf(goal),
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
+      Icon: PersonIcon,
       x,
       z,
       strong: true,
@@ -303,6 +306,13 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       ),
     },
     blocks: { stairs: [HER_BLOCK], town: LARGE_EGGS },
+    inHand:
+      errand && hasIt
+        ? {
+            name: capital(errand.name),
+            hint: `Bring it to ${nameOf(errand.to)}, ${FOLK[errand.to].where}.`,
+          }
+        : null,
     notice: note,
     sheet:
       game.isOpen && styling ? (
@@ -326,7 +336,11 @@ export const people: Feature = {
   items: Object.fromEntries(
     (Object.keys(WIDTHS) as Array<ThingId>).map((id) => [
       itemOf(id),
-      { width: WIDTHS[id], Body: () => <Thing id={id} /> },
+      {
+        putBack: 'Give it back',
+        width: WIDTHS[id],
+        Body: () => <Thing id={id} />,
+      },
     ]),
   ),
 }
