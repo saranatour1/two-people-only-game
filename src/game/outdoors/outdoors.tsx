@@ -422,6 +422,8 @@ function Walk({
     }
     // Three.js only does this when it draws, which would be one move too late.
     camera.updateMatrixWorld()
+    // Moved just now, and otherwise only up to date once the picture is drawn.
+    camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })
 

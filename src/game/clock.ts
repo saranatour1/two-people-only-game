@@ -1,0 +1,15 @@
+/** How far this computer's clock is behind the server's, in milliseconds. */
+let behind = 0
+const SLOW_ANSWER_MS = 3_000
+
+/** The server's time. Everything that ends at a stored moment is measured with it. */
+export const serverNow = () => Date.now() + behind
+
+/** `time` is what the server answered to a question asked at `askedAt`. */
+export function setServerTime(time: number, askedAt: number) {
+  const answeredAt = Date.now()
+  // It waited for a lost connection or a sleeping laptop, so it says little.
+  if (answeredAt - askedAt > SLOW_ANSWER_MS) return
+  // The answer took half of the way there and back.
+  behind = time - (askedAt + answeredAt) / 2
+}
