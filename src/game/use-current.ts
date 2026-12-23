@@ -1,4 +1,5 @@
 import { useConvexAuth, useQuery } from 'convex/react'
+import type { OptimisticLocalStore } from 'convex/browser'
 import { useEffect } from 'react'
 import { api } from '../../convex/_generated/api'
 import { serverNow } from './clock'
@@ -54,3 +55,28 @@ export function useMemory({ current, isLive }: ReturnType<typeof useCurrent>) {
     }
   }, [current, isLive, isOver])
 }
+
+/**
+ * For `withOptimisticUpdate`: shows what a click changes before the server has
+ * heard of it. If the server says no, it is undone. Only for what cannot turn
+ * out differently, so never for money, food or luck.
+ */
+export function showAtOnce(
+  store: OptimisticLocalStore,
+  change: (now: Current) => Partial<Current>,
+) {
+  const now = store.getQuery(api.game.current, {})
+  if (now) store.setQuery(api.game.current, {}, { ...now, ...change(now) })
+}
+
+type Views = NonNullable<Current['views']>
+/** The same for what one feature shows. */
+export const showInView = <Name extends keyof Views>(
+  store: OptimisticLocalStore,
+  name: Name,
+  change: (view: NonNullable<Views[Name]>) => Views[Name],
+) =>
+  showAtOnce(store, ({ views }) => {
+    const view = views?.[name]
+    return views && view ? { views: { ...views, [name]: change(view) } } : {}
+  })

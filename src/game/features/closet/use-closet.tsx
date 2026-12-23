@@ -5,6 +5,7 @@ import { api } from '../../../../convex/_generated/api'
 import type { Look } from '../../../../convex/lib/look'
 import { mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
+import { showAtOnce } from '../../use-current'
 import { Dressing } from './dressing'
 import { CLOSET_SPOT, DOORS, standFor } from './places'
 import { changeInto } from './rail'
@@ -21,15 +22,8 @@ const TWIRL = 0.6
 
 export function useCloset(game: FeatureGame | null): Additions | null {
   const dress = useMutation(api.users.dress).withOptimisticUpdate(
-    (store, { look }) => {
-      const now = store.getQuery(api.game.current, {})
-      if (now)
-        store.setQuery(
-          api.game.current,
-          {},
-          { ...now, me: { ...now.me, look } },
-        )
-    },
+    (store, { look }) =>
+      showAtOnce(store, ({ me }) => ({ me: { ...me, look } })),
   )
   const [dyes, setDyes] = useState<Dyes>({})
   const [problem, setProblem] = useState<string | null>(null)
