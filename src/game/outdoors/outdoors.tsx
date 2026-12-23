@@ -14,6 +14,7 @@ import type { Camera, DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
+import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
 import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
@@ -158,6 +159,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
       >
         <Suspense fallback={null}>
           <Sky />
+          {view !== 'map' && <Fall />}
           <PlaceLight name="sky" intensity={1.5} dark={0.3} />
           <Ground town={town} />
           <Quarters town={town} />

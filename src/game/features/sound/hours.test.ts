@@ -27,3 +27,9 @@ test('the bell is quiet at night', () => {
   assert.equal(strokesBetween(23.99, 0.01), 0)
   assert.equal(strokesBetween(2.99, 3.01), 0)
 })
+
+test('few birds sing in the cold, and few in the rain', () => {
+  assert.ok(birdsAt(13, { cold: true }) < birdsAt(13))
+  assert.ok(birdsAt(13, { rain: 1 }) < birdsAt(13))
+  assert.equal(birdsAt(0, { cold: true }), 0)
+})

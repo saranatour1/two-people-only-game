@@ -13,6 +13,7 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 import { ANIMALS } from '../../../../convex/lib/tiergarten'
+import { underSnow } from '../../outdoors/snow'
 import { Scatter } from '../../outdoors/streetlife'
 import { walker } from '../../world/walker'
 import { Animals } from './animals'
@@ -121,7 +122,7 @@ function earth(grit: Texture, bumps: Texture) {
       )
   }
   material.customProgramCacheKey = () => 'tiergarten-earth'
-  return material
+  return underSnow(material, '0.5', true)
 }
 
 function Grounds() {
@@ -140,7 +141,7 @@ function Grounds() {
       normalMap: repeating(bumps),
       roughness: 1,
     }
-    return {
+    const all = {
       wood: new MeshStandardMaterial({
         vertexColors: true,
         map: repeating(oak, true),
@@ -190,6 +191,9 @@ function Grounds() {
       }),
       earth: earth(repeating(grit, true), repeating(bumps)),
     }
+    const { glass: _glass, ...solid } = all
+    for (const material of Object.values(solid)) underSnow(material)
+    return all
   }, [oak, grain, grit, bumps, turf, blades])
   return (
     <>

@@ -16,7 +16,9 @@ import {
 import type { Mesh, PointLight } from 'three'
 import { daylight } from '../world/daylight'
 import type { Vec } from './builder'
-import { awake, night } from './hour'
+import { serverNow } from '../clock'
+import { weatherAt } from '../world/weather'
+import { awake, bare, clouds, lying, night, wet } from './hour'
 import { watcher } from './viewer'
 
 /** Where the sun stands in the photographed sky, as an angle on the ground. */
@@ -25,6 +27,7 @@ const HAZE = {
   day: new Color('#a9b4c4'),
   dusk: new Color('#c4937c'),
   night: new Color('#222b3f'),
+  grey: new Color('#b3b9c1'),
 }
 
 /**
@@ -44,6 +47,7 @@ const drawSky = () =>
       turn: { value: 0 },
       dark: { value: 0 },
       glow: { value: 0 },
+      clouds,
       sun: { value: new Vector3() },
       moon: { value: new Vector3() },
     },
@@ -60,6 +64,7 @@ const drawSky = () =>
       uniform float turn;
       uniform float dark;
       uniform float glow;
+      uniform float clouds;
       uniform vec3 sun;
       uniform vec3 moon;
       float dice( vec3 p ) {
@@ -97,6 +102,10 @@ const drawSky = () =>
         float facing = max( 0.0, dot( to, sun ) );
         float low = glow * step( 0.0, to.y );
         sky += low * ( smoothstep( 0.99965, 0.9998, facing ) * vec3( 1.0, 0.75, 0.42 ) + pow( facing, 120.0 ) * vec3( 0.5, 0.22, 0.06 ) );
+        // A lid of cloud, a little brighter low down and never quite even.
+        vec3 lid = mix( vec3( 0.5, 0.53, 0.58 ), vec3( 0.34, 0.37, 0.42 ), smoothstep( 0.0, 0.7, up ) ) * ( 0.88 + 0.24 * cloud );
+        lid = mix( lid, vec3( 0.03, 0.033, 0.045 ) * ( 0.8 + 0.5 * cloud ), dark );
+        sky = mix( sky, lid, clouds * 0.96 );
         gl_FragColor = vec4( sky, 1.0 );
         #include <colorspace_fragment>
       }`,
@@ -121,6 +130,11 @@ export function Sky() {
     const { sun, moon, dark, glow, awake: lit } = daylight()
     night.value = dark
     awake.value = lit
+    const weather = weatherAt(serverNow())
+    clouds.value = weather.clouds
+    lying.value = weather.lying
+    wet.value = weather.wet
+    bare.value = weather.bare ? 1 : 0
     const turn = PHOTO_SUN - Math.atan2(sun.z, sun.x)
     Object.assign(material.uniforms.turn, { value: turn })
     Object.assign(material.uniforms.dark, { value: dark })
@@ -131,6 +145,7 @@ export function Sky() {
     if (scene.fog)
       scene.fog.color
         .copy(HAZE.day)
+        .lerp(HAZE.grey, weather.clouds)
         .lerp(HAZE.dusk, glow * 0.8)
         .lerp(HAZE.night, dark)
   })

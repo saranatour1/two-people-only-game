@@ -13,6 +13,7 @@ import type { Texture } from 'three'
 import { SIGNS, build } from './houses'
 import { hangLanterns } from './lanterns'
 import { spots, weathered, windowGlass } from './materials'
+import { underSnow } from './snow'
 import { newParts } from './wall'
 import type { Parts } from './wall'
 import { buildLandmarks, letterings } from './landmarks'
@@ -196,13 +197,15 @@ export function Quarters({ town }: { town: Town }) {
       signs: new MeshStandardMaterial({ map: signSheet(), roughness: 0.6 }),
     }
     twigs.colorSpace = SRGBColorSpace
-    const creeper = new MeshStandardMaterial({
-      vertexColors: true,
-      color: new Color(5.5, 2.6, 2.6),
-      map: twigs,
-      alphaTest: 0.4,
-      roughness: 0.9,
-    })
+    const creeper = underSnow(
+      new MeshStandardMaterial({
+        vertexColors: true,
+        color: new Color(5.5, 2.6, 2.6),
+        map: twigs,
+        alphaTest: 0.4,
+        roughness: 0.9,
+      }),
+    )
     const { quarters, museum, lamps } = meshesFor(town)
     const all = { ...materials, creeper }
     const built = quarters.flatMap(({ parts, near }) =>

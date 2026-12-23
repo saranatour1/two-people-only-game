@@ -37,3 +37,9 @@ test('the light always comes from above', () => {
   for (let hour = 0; hour < 24; hour += 0.25)
     assert.ok(daylightAt(hour).light.from.y > 0.1)
 })
+
+test('clouds take most of the sunlight away', () => {
+  const clear = daylightAt(13).light.strength
+  assert.ok(daylightAt(13, 1).light.strength < clear / 4)
+  assert.ok(daylightAt(13, 1).light.strength > 0)
+})

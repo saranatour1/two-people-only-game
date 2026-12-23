@@ -24,6 +24,7 @@ import type {
 import type { Town } from './town'
 import { LIMITS } from './places'
 import { chance, once } from './town'
+import { underSnow, WEATHER } from './snow'
 import { treeShape } from './trees'
 
 /** Trees closer than this are real shapes; the rest are pictures of them. */
@@ -127,12 +128,23 @@ function cards(town: Town, map: Texture) {
   })
   material.onBeforeCompile = (shader) => {
     patch(shader)
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#include <map_fragment>
+    Object.assign(shader.uniforms, WEATHER)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float bare;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+      // The left half of the sheet has leaves to lose. What stays is twigs.
+      if ( bare > 0.5 && vMapUv.x < 0.5 ) {
+        vec2 twig = floor( vMapUv * vec2( 420.0, 260.0 ) );
+        float solid = fract( sin( dot( twig, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+        diffuseColor.a *= step( fract( vMapUv.y * 2.0 ) < 0.27 ? 0.0 : 0.52, solid );
+        diffuseColor.rgb = vec3( 0.19, 0.155, 0.13 ) * ( 0.6 + solid * 0.6 );
+      }
       diffuseColor.rgb *= mix( vec3( 1.05, 1.12, 0.92 ), vec3( 1.62, 1.5, 0.98 ), vTone );`,
-    )
+      )
   }
+  underSnow(material, '0.42')
   const depth = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,
     map,
@@ -155,9 +167,30 @@ const solid = (x: number, z: number, species: number) =>
   z > LIMITS.minZ - 30 &&
   z < LIMITS.maxZ + 30
 
+/** Nearly all the leaves are gone in winter, and the last ones are brown. */
+const shed = (shader: WebGLProgramParametersWithUniforms) => {
+  Object.assign(shader.uniforms, WEATHER)
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float bare;')
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      float card = floor( float( gl_VertexID ) / 4.0 );
+      if ( bare > 0.5 && fract( sin( card * 12.9898 ) * 43758.5453 ) < 0.975 ) transformed = vec3( 0.0, 3.0, 0.0 );`,
+    )
+}
+
 /** Light falls through leaves, so both sides of a card are lit the same. */
 const bothSides = (material: Material) => {
   material.onBeforeCompile = (shader) => {
+    shed(shader)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float bare;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.5 ) ) * vec3( 1.5, 0.95, 0.55 ), bare );`,
+      )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
       'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;',
@@ -183,7 +216,10 @@ export function nearForest(town: Town, twigs: Texture) {
     const [x, z, size, species] = town.trees.slice(i, i + 4)
     if (solid(x / 10, z / 10, species)) spots.push([x / 10, z / 10, size / 10])
   }
-  const bark = new MeshStandardMaterial({ color: '#5d5044', roughness: 1 })
+  const bark = underSnow(
+    new MeshStandardMaterial({ color: '#5d5044', roughness: 1 }),
+    '0.8',
+  )
   const leaves = bothSides(
     new MeshStandardMaterial({
       roughness: 1,
@@ -201,6 +237,7 @@ export function nearForest(town: Town, twigs: Texture) {
     alphaTest: 0.42,
     side: DoubleSide,
   })
+  shadow.onBeforeCompile = shed
   const kinds = Array.from({ length: SHAPES }, (_, index) => {
     const { trunk, crown } = treeShape(index + 1, 900)
     const wood = new InstancedMesh(trunk, bark, MOST)

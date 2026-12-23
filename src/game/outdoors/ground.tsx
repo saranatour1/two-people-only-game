@@ -13,6 +13,7 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { underSnow } from './snow'
 import { DETAIL } from './town'
 import type { Town } from './town'
 
@@ -36,6 +37,10 @@ const FADE = `
   vec2 edge = abs( vMapUv - 0.5 ) * 2.0;
   diffuseColor.a *= 1.0 - smoothstep( FADE_FROM, 1.0, max( edge.x, edge.y ) );
 `
+
+/** From above, snow is on the green parts, and roads and woods stay dark. */
+const FIELDS =
+  '0.3 + 0.55 * smoothstep( 0.0, 0.05, diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )'
 
 function picture(map: Texture, fadeFrom: number) {
   map.colorSpace = SRGBColorSpace
@@ -140,7 +145,8 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
       )
   }
   material.customProgramCacheKey = () => 'streets'
-  return material
+  // Cars keep the road clear, and feet the pavement, more or less.
+  return underSnow(material, 'dot( share, vec4( 0.34, 0.5, 1.2, 0.46 ) )', true)
 }
 
 /**
@@ -193,8 +199,8 @@ export function Ground({ town }: { town: Town }) {
   const materials = useMemo(() => {
     surfaces.anisotropy = 4
     return {
-      region: picture(region, 0.86),
-      town: picture(near, 0.9),
+      region: underSnow(picture(region, 0.86), FIELDS),
+      town: underSnow(picture(near, 0.9), FIELDS),
       streets: streets([surfaces, shades, ...scans], near),
       water: river(surfaces, tiled(ripples, false)),
     }

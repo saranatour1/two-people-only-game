@@ -13,10 +13,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 const UP = new Vector3(0, 1, 0)
 
-function limb(from: Vector3, to: Vector3, thick: number, thin: number) {
+function limb(
+  from: Vector3,
+  to: Vector3,
+  thick: number,
+  thin: number,
+  sides = 7,
+) {
   const way = to.clone().sub(from)
   const length = way.length()
-  const piece = new CylinderGeometry(thin, thick, length, 7, 1, true)
+  const piece = new CylinderGeometry(thin, thick, length, sides, 1, true)
   piece.translate(0, length / 2, 0)
   piece.applyMatrix4(
     new Matrix4().compose(
@@ -55,6 +61,36 @@ export function treeShape(seed: number, cards: number) {
     }
   })
   wood.push(limb(fork, new Vector3(0, 8.2, 0.1), 0.17, 0.04))
+  // Leaves hide these. In winter they are all there is to see of the crown.
+  lobes.forEach((lobe, index) => {
+    const root = new Vector3(0, 3.4 + (lobe.y - 3.4) * 0.45, 0.04)
+    const elbow = root
+      .clone()
+      .lerp(lobe, 0.55)
+      .add(new Vector3(0, 0.25, 0))
+    wood.push(
+      limb(root, elbow, 0.055, 0.04, 4),
+      limb(elbow, lobe, 0.04, 0.018, 4),
+    )
+    for (let twig = 0; twig < 7; twig++) {
+      const from = elbow.clone().lerp(lobe, 0.15 + twig * 0.14)
+      const to = new Vector3(
+        random(index * 9 + twig, 11) - 0.5,
+        random(index * 9 + twig, 12) * 0.75 - 0.05,
+        random(index * 9 + twig, 13) - 0.5,
+      )
+        .multiplyScalar(1.9)
+        .add(from)
+      const middle = from
+        .clone()
+        .lerp(to, 0.5)
+        .add(new Vector3(0, 0.12, 0))
+      wood.push(
+        limb(from, middle, 0.019, 0.013, 3),
+        limb(middle, to, 0.013, 0.005, 3),
+      )
+    }
+  })
   const trunk = mergeGeometries(wood)
 
   const position: Array<number> = []
