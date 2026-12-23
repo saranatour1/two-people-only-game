@@ -176,6 +176,10 @@ export function Game() {
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
+  const partnerTag = partner && {
+    name: partner.name,
+    second: otherOutfit === 1,
+  }
   const partnerDoing = doingOf(partner?._id)
   const partnerHere =
     partner?.online &&
@@ -206,6 +210,8 @@ export function Game() {
       : !inBed && partnerHere?.place === place
         ? partnerHere
         : null
+  const partnerInTown =
+    !inBed && partnerHere?.place === 'town' ? partnerHere : null
   const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
   // Both sat down at the same moment: the second player gets up again.
   useEffect(() => {
@@ -278,6 +284,7 @@ export function Game() {
   /** The sheet that shows, if it is one of the game's own. */
   const ownSheet = isFeature(sheet) ? null : sheet
   const covered = ownSheet !== null || Boolean(added.sheet)
+  const looksOut = place === 'flat' && Boolean(added.lookout)
   const apps: Array<App> = [
     {
       id: 'shop',
@@ -323,7 +330,7 @@ export function Game() {
   latestSpots.current = spots
   const overTown = place === 'town' && (mapOpen || working)
   const near: Spot | null =
-    covered || overTown
+    covered || overTown || looksOut
       ? null
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
@@ -345,8 +352,8 @@ export function Game() {
   const latestOffer = useRef(offer)
   latestOffer.current = offer
   useEffect(() => {
-    if (playing && !covered && !choosing) main.current?.focus()
-  }, [playing, place, covered, choosing])
+    if (playing && !covered && !choosing && !looksOut) main.current?.focus()
+  }, [playing, place, covered, choosing, looksOut])
   // Your body looks at the phone while you do.
   const usesPhone = sheet === 'phone'
   useEffect(() => {
@@ -358,7 +365,7 @@ export function Game() {
     }
   }, [usesPhone])
   useKeys(
-    playing && !covered && !choosing && !arriving ? place : null,
+    playing && !covered && !choosing && !arriving && !looksOut ? place : null,
     useRef({
       onUse: () => {
         const now = latestOffer.current
@@ -401,7 +408,7 @@ export function Game() {
         <Suspense fallback={<Splash />}>
           <Stage
             playing={playing}
-            paused={dressing}
+            paused={dressing || looksOut}
             place={place}
             added={added}
             petHome={petHome}
@@ -459,6 +466,7 @@ export function Game() {
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
+                    tag: partnerTag,
                     carrying: partnerInRoom.carrying,
                     inBed: Boolean(inBed),
                   }
@@ -474,21 +482,22 @@ export function Game() {
             }}
           />
         </Suspense>
-        {home && place === 'town' && (
+        {home && (place === 'town' || looksOut) && (
           <Suspense fallback={null}>
             <Outdoors
-              view={overTown ? 'map' : 'walk'}
+              view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               paused={dressing}
               look={look}
               carrying={carrying}
               scenes={added.scenes.town}
               blocks={added.blocks.town}
               partner={
-                partnerInRoom
+                partnerInTown
                   ? {
-                      spot: partnerInRoom,
+                      spot: partnerInTown,
                       look: partnerLook,
-                      carrying: partnerInRoom.carrying,
+                      tag: partnerTag,
+                      carrying: partnerInTown.carrying,
                     }
                   : null
               }
@@ -500,6 +509,7 @@ export function Game() {
         )}
       </SceneBoundary>
 
+      {home && looksOut && added.lookout}
       {home && place === 'town' && (
         <TownMap
           {...home}

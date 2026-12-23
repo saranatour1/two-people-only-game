@@ -8,6 +8,7 @@ import { HOME, JOBS } from '../../outdoors/places'
 import { FIXED, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
 import { BellIcon, BikeIcon, DropIcon, MessageIcon, WalletIcon } from './icons'
@@ -229,7 +230,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const takeBike = async (pay: boolean) => {
     game.close()
     if (bike && (await run(() => getBikeBack({ id: bike.id, pay })))) {
-      if (!carrying) game.carry(BIKE)
+      if (handsFree(carrying)) game.carry(BIKE)
     }
   }
   const nameOf = (person: string) =>
@@ -366,7 +367,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
             if (ok) open(bike.id)
           }),
       })
-    if (bikeStands && bike && !carrying)
+    if (bikeStands && bike && handsFree(carrying))
       spots.push({
         ...(bike.back ? bikeStands : before(bikeStands, 0.8)),
         id: 'trouble-bike',

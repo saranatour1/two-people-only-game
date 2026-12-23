@@ -191,14 +191,15 @@ export const isSilent = (
   now: number,
 ) => Boolean(mood.silent) && angerNow(mood, now) > 0
 
-/** Open arms count until they are lowered: whoever walks off takes it back. */
+/**
+ * Open arms count for as long as they are seen: whoever walks off takes it back.
+ * `offer` is only for the moment until the pose has arrived.
+ */
 export const armsOpen = (
   offer: { at: number } | undefined,
   pose: string | undefined,
   now: number,
-) =>
-  offer !== undefined &&
-  now - offer.at < (pose === 'arms' ? HUG_OFFER_MS : POSE_MS)
+) => pose === 'arms' || (offer !== undefined && now - offer.at < POSE_MS)
 
 const bounded = (level: number) => Math.min(MAX_ANGER, Math.max(0, level))
 

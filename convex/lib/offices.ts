@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_MINUTE } from './clock.ts'
 
 /**
  * The Ausländerbehörde and the Agentur für Arbeit: waiting numbers, a folder of
@@ -163,6 +164,7 @@ export type Job = {
   id: string
   name: string
   blurb: string
+  /** Of the time in the game. */
   minutes: number
   pay: number
   /** Somebody who got through it all themselves is wanted for this. */
@@ -248,7 +250,7 @@ export const JOBS: ReadonlyArray<Job> = [
 ]
 export const findJob = (id: string) => JOBS.find((job) => job.id === id)
 export const jobNamed = (name: string) => JOBS.find((job) => job.name === name)
-export const durationOf = ({ minutes }: Job) => minutes * MINUTE
+export const durationOf = ({ minutes }: Job) => minutes * GAME_MINUTE
 
 /** What a good interview adds. */
 const LIKED = 1.2
