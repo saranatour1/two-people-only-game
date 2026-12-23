@@ -9,7 +9,7 @@ import type { Doing } from '../features/moves/moves'
 import { aim, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
-import { EYES } from './blob/shape'
+import { EYES, TALLEST } from './blob/shape'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
 
@@ -37,6 +37,10 @@ const WIDER = 0.045
 /** Where the eyes are, in metres above the floor. */
 export const faceHeight = ({ height }: Pick<Look, 'height'>) =>
   EYES * SMALL * (1 + height * TALLER)
+
+/** The top of their head, standing up. */
+export const headHeight = ({ height }: Pick<Look, 'height'>) =>
+  TALLEST * SMALL * (1 + height * TALLER)
 
 const RIG = 'rig'
 const MOVES = 'moves'
