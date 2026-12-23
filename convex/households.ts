@@ -88,6 +88,7 @@ export const create = mutation({
       inventory: {},
       boxes: 0,
       deliveries: [],
+      clock: {},
     })
     const household = (await ctx.db.get('households', householdId))!
     const name = await moveIn(ctx, user, household)

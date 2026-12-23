@@ -359,6 +359,8 @@ export const needAlarm = internalMutation({
   handler: async (ctx, { householdId, name, setAt }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.needs[name].at !== setAt) return null
+    // Nobody is playing, so it is not getting hungrier either.
+    if (household.clock?.pausedAt !== undefined) return null
     await logEvent(
       ctx,
       householdId,
