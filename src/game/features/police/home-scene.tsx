@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group, MeshBasicMaterial, PointLight } from 'three'
 import { serverNow } from '../../clock'
+import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { Cone } from './cone'
 import { OFFICERS, Officer } from './officer'
@@ -59,35 +60,37 @@ function Speaker({ playing }: { playing: boolean }) {
         scan="oak"
       />
       <group ref={cones} position={[0, 0.5, 0.172]}>
-        {[
-          [0.13, -0.24],
-          [0.13, 0.08],
-          [0.05, 0.34],
-        ].map(([radius, y]) => (
-          <group key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <Rod
-              at={[0, 0, 0]}
-              radius={radius}
-              height={0.014}
-              color="#8f8a80"
-              metal={0.6}
-              rough={0.4}
-            />
-            <Rod
-              at={[0, 0.004, 0]}
-              radius={radius * 0.88}
-              height={0.014}
-              color="#151515"
-            />
-            <Rod
-              at={[0, 0.008, 0]}
-              radius={radius * 0.32}
-              height={0.02}
-              color="#3a3a3a"
-              rough={0.3}
-            />
-          </group>
-        ))}
+        <Baked>
+          {[
+            [0.13, -0.24],
+            [0.13, 0.08],
+            [0.05, 0.34],
+          ].map(([radius, y]) => (
+            <group key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <Rod
+                at={[0, 0, 0]}
+                radius={radius}
+                height={0.014}
+                color="#8f8a80"
+                metal={0.6}
+                rough={0.4}
+              />
+              <Rod
+                at={[0, 0.004, 0]}
+                radius={radius * 0.88}
+                height={0.014}
+                color="#151515"
+              />
+              <Rod
+                at={[0, 0.008, 0]}
+                radius={radius * 0.32}
+                height={0.02}
+                color="#3a3a3a"
+                rough={0.3}
+              />
+            </group>
+          ))}
+        </Baked>
       </group>
       <Rod
         at={[0.13, 0.95, 0.175]}

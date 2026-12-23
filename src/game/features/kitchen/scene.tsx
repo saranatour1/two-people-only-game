@@ -6,6 +6,7 @@ import type { Group, PerspectiveCamera } from 'three'
 import { isFood, isThing } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { Held } from '../../world/items'
+import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { mover, walker } from '../../world/walker'
 import type { Partner } from '../feature'
@@ -210,34 +211,36 @@ function Fridge({
   const middle = freezer + tall / 2
   return (
     <group position={[...STORES.fridge.at]}>
-      {/* The freezer is below, and stays shut. */}
-      <Block
-        at={[0, freezer / 2, 0]}
-        size={[wide, freezer, deep]}
-        {...WHITE}
-        round={0.02}
-      />
-      {[-1, 1].map((side) => (
+      <Baked>
+        {/* The freezer is below, and stays shut. */}
         <Block
-          key={side}
-          at={[side * (wide / 2 - WALL / 2), middle, -0.025]}
-          size={[WALL, tall, body]}
+          at={[0, freezer / 2, 0]}
+          size={[wide, freezer, deep]}
+          {...WHITE}
+          round={0.02}
+        />
+        {[-1, 1].map((side) => (
+          <Block
+            key={side}
+            at={[side * (wide / 2 - WALL / 2), middle, -0.025]}
+            size={[WALL, tall, body]}
+            {...WHITE}
+            round={0.01}
+          />
+        ))}
+        <Block
+          at={[0, high - WALL / 2, -0.025]}
+          size={[wide, WALL, body]}
           {...WHITE}
           round={0.01}
         />
-      ))}
-      <Block
-        at={[0, high - WALL / 2, -0.025]}
-        size={[wide, WALL, body]}
-        {...WHITE}
-        round={0.01}
-      />
-      <Block
-        at={[0, middle, -deep / 2 + 0.02]}
-        size={[wide - 0.02, tall, 0.03]}
-        {...WHITE}
-        round={0.005}
-      />
+        <Block
+          at={[0, middle, -deep / 2 + 0.02]}
+          size={[wide - 0.02, tall, 0.03]}
+          {...WHITE}
+          round={0.005}
+        />
+      </Baked>
       <group ref={inside} visible={false}>
         <Block
           at={[0, middle, -deep / 2 + 0.05]}
@@ -283,42 +286,44 @@ function Fridge({
         {children}
       </group>
       <group ref={door} position={[-wide / 2, freezer, deep / 2 - 0.05]}>
-        <Block
-          at={[wide / 2, tall / 2 + 0.003, 0.028]}
-          size={[wide, tall - 0.006, 0.05]}
-          {...WHITE}
-          round={0.018}
-        />
-        <Block
-          at={[wide / 2, tall / 2, -0.002]}
-          size={[wide - 0.08, tall - 0.08, 0.012]}
-          {...LINER}
-          round={0.004}
-        />
-        {/* The door has shelves of its own, for bottles. */}
-        {[0.12, 0.55, 0.9].map((y) => (
+        <Baked>
           <Block
-            key={y}
-            at={[wide / 2, y, -0.045]}
-            size={[wide - 0.12, 0.07, 0.075]}
-            color="#e3eef0"
-            rough={0.2}
-            round={0.008}
+            at={[wide / 2, tall / 2 + 0.003, 0.028]}
+            size={[wide, tall - 0.006, 0.05]}
+            {...WHITE}
+            round={0.018}
           />
-        ))}
-        {[
-          { x: 0.16, glass: '#3f6b3a', cap: '#c9a13b' },
-          { x: 0.27, glass: '#a3281f', cap: '#f0ece2' },
-          { x: 0.52, glass: '#d9a53a', cap: '#3a5f8a' },
-        ].map((bottle) => (
-          <Bottle key={bottle.x} {...bottle} />
-        ))}
-        <Rod
-          at={[wide - 0.07, 0.48, 0.075]}
-          radius={0.012}
-          height={0.5}
-          {...STEEL}
-        />
+          <Block
+            at={[wide / 2, tall / 2, -0.002]}
+            size={[wide - 0.08, tall - 0.08, 0.012]}
+            {...LINER}
+            round={0.004}
+          />
+          {/* The door has shelves of its own, for bottles. */}
+          {[0.12, 0.55, 0.9].map((y) => (
+            <Block
+              key={y}
+              at={[wide / 2, y, -0.045]}
+              size={[wide - 0.12, 0.07, 0.075]}
+              color="#e3eef0"
+              rough={0.2}
+              round={0.008}
+            />
+          ))}
+          {[
+            { x: 0.16, glass: '#3f6b3a', cap: '#c9a13b' },
+            { x: 0.27, glass: '#a3281f', cap: '#f0ece2' },
+            { x: 0.52, glass: '#d9a53a', cap: '#3a5f8a' },
+          ].map((bottle) => (
+            <Bottle key={bottle.x} {...bottle} />
+          ))}
+          <Rod
+            at={[wide - 0.07, 0.48, 0.075]}
+            radius={0.012}
+            height={0.5}
+            {...STEEL}
+          />
+        </Baked>
       </group>
     </group>
   )
@@ -438,31 +443,33 @@ function Cupboard({
   const leaf = wide / 2
   return (
     <group position={[...STORES.cupboard.at]}>
-      {[-1, 1].map((side) => (
+      <Baked>
+        {[-1, 1].map((side) => (
+          <Block
+            key={side}
+            at={[side * (wide / 2 - 0.009), high / 2, body / 2]}
+            size={[0.018, high, body]}
+            {...SAGE}
+            round={0.003}
+          />
+        ))}
+        {[0.009, high - 0.009].map((y) => (
+          <Block
+            key={y}
+            at={[0, y, body / 2]}
+            size={[wide - 0.02, 0.018, body]}
+            {...SAGE}
+            round={0.003}
+          />
+        ))}
         <Block
-          key={side}
-          at={[side * (wide / 2 - 0.009), high / 2, body / 2]}
-          size={[0.018, high, body]}
-          {...SAGE}
-          round={0.003}
+          at={[0, high / 2, 0.008]}
+          size={[wide - 0.02, high - 0.02, 0.012]}
+          color="#f3efe6"
+          rough={0.6}
+          round={0.002}
         />
-      ))}
-      {[0.009, high - 0.009].map((y) => (
-        <Block
-          key={y}
-          at={[0, y, body / 2]}
-          size={[wide - 0.02, 0.018, body]}
-          {...SAGE}
-          round={0.003}
-        />
-      ))}
-      <Block
-        at={[0, high / 2, 0.008]}
-        size={[wide - 0.02, high - 0.02, 0.012]}
-        color="#f3efe6"
-        rough={0.6}
-        round={0.002}
-      />
+      </Baked>
       <group ref={inside} visible={false}>
         {CUPBOARD_SHELVES.slice(1).map((y) => (
           <Block

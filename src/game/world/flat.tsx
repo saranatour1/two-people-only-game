@@ -94,6 +94,11 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
         <Desk />
         <Kitchen />
         <Living />
+        <PedalBin at={[6.1, 0, -4.75]} />
+        {/* Cardboard does not go in there. */}
+        <group position={[6.52, 0, -4.76]} rotation={[0, 0.25, 0]}>
+          <ClosedBox size={0.3} />
+        </group>
       </Baked>
       <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
@@ -128,11 +133,6 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
         />
       </group>
 
-      <PedalBin at={[6.1, 0, -4.75]} />
-      {/* Cardboard does not go in there. */}
-      <group position={[6.52, 0, -4.76]} rotation={[0, 0.25, 0]}>
-        <ClosedBox size={0.3} />
-      </group>
       {Array.from({ length: boxes }, (_, index) => (
         <group
           key={index}
