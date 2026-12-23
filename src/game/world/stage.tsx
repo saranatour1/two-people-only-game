@@ -16,6 +16,7 @@ import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
+import { YOU } from './bodies'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
@@ -285,6 +286,7 @@ export default function Stage(props: StageProps) {
               motion={() => ownMotion(place)}
               carrying={props.carrying}
               onStep={(now) => stepped(place, now)}
+              who={YOU}
             />
           )}
         </Suspense>
@@ -559,6 +561,7 @@ export function PartnerBody({
         motion={motion}
         carrying={carrying}
         onStep={(now) => stepped(target.current.place, now)}
+        who={shown}
       />
       {tag && !inBed && (
         <group ref={over}>

@@ -6,11 +6,12 @@ import { findPetLook } from '../../../convex/lib/petLooks'
 import { bondNow, hand } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
+import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
 import { REACTS } from './mood'
 import type { Mood } from './mood'
-import { findPath, nearestFree } from './path'
+import { findPath, isFree as hasRoom, nearestFree } from './path'
 import type { Point } from './path'
 import {
   FLOOR,
@@ -37,6 +38,10 @@ type Jump = {
 }
 
 const JUMP_SECONDS = 0.5
+/** What it may cut off a corner, in metres. */
+const CORNER = 0.04
+/** As close to somebody as it can get, give or take. */
+const NEXT_TO = 0.06
 /** The edge of the bathtub, against that of a box. */
 const EDGE = 0.9
 
@@ -154,6 +159,8 @@ function Living({
       goal: '',
       /** Along the floor, and up at the end if the target is high. */
       way: [] as Array<Point>,
+      /** There is no way round, so it goes straight there. */
+      squeezes: false,
       /** How much faster than usual it goes there. */
       hurry: 1,
       /** Where it went to be left alone. */
@@ -207,13 +214,18 @@ function Living({
       now.goal = goal
       // Off a lap past the knees, the way it came.
       const { foot: off, box: left, on: from } = now.target
-      const foot = nearestFree(floor, wanted.foot ?? wanted, radius)
+      const crowded = { ...floor, blocks: [...floor.blocks, ...asBlocks(now)] }
+      const foot = nearestFree(crowded, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
       now.hurry = inBath ? HURRY : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
-        now.way = [start, ...(findPath(floor, start, foot, radius) ?? [foot])]
+        const found =
+          findPath(crowded, start, foot, radius) ??
+          findPath(floor, start, foot, radius)
+        now.way = [start, ...(found ?? [foot])]
+        now.squeezes = !found
         if (wanted.on === 'tub')
           now.hurry = Math.max(
             HURRY,
@@ -242,10 +254,32 @@ function Living({
         const [next] = now.way
         const away = Math.hypot(next.x - now.x, next.z - now.z)
         const share = away > left ? left / away : 1
-        now.x += (next.x - now.x) * share
-        now.z += (next.z - now.z) * share
+        const step = {
+          x: now.x + (next.x - now.x) * share,
+          z: now.z + (next.z - now.z) * share,
+        }
+        const round = roundOthers(now, radius, now, step)
+        const slim = radius - CORNER
+        const at = hasRoom(floor, round, slim) ? round : step
+        // Pushed off its way, it has to look for another one.
+        if (
+          !now.squeezes &&
+          hasRoom(floor, now, slim) &&
+          !hasRoom(floor, at, slim)
+        ) {
+          now.goal = ''
+          break
+        }
+        Object.assign(now, at)
         left -= away
-        if (share === 1) now.way = now.way.slice(1)
+        // Somebody stands right where it wants to be. Beside them will do.
+        const there =
+          share < 1 &&
+          away < radius + PERSON_ROOM + NEXT_TO &&
+          isTaken(now, radius, next)
+        if (there && now.way.length === 1 && !now.target.y)
+          now.target = { ...now.target, x: now.x, z: now.z }
+        if (share === 1 || there) now.way = now.way.slice(1)
       }
       const { x, z, y = 0, box: into } = now.target
       if (!now.way.length && !settled(now, now.target))
@@ -329,6 +363,7 @@ function Living({
       look={look}
       motion={motion}
       onBody={waiting ? undefined : holdBody}
+      who={waiting ? undefined : now}
     />
   )
 }
