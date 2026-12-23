@@ -71,7 +71,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     game.open()
     game.carry(null)
     // A partner at work finishes their shift, and is there again afterwards.
-    if (!game.me.shift) game.go('flat', inHall(game.outfit))
+    if (!game.me.shift) game.go('flat', inHall(game.outfit), 'silently')
   }, [dead])
   const wasDead = useRef(false)
   useEffect(() => {

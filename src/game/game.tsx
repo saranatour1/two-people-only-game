@@ -13,7 +13,7 @@ import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
-import { doorbell, knock } from './sound'
+import { doorbell, knock, throughDoor } from './sound'
 import { Splash } from './splash'
 import { HOME, homeStep } from './outdoors/places'
 import { surname } from './surname'
@@ -291,11 +291,16 @@ export function Game() {
     if (on.pose === 'lie') setCarrying(null)
     sitOn(on)
   }
-  const go = (to: Place, at: { x: number; z: number; turn: number }) => {
+  const go = (
+    to: Place,
+    at: { x: number; z: number; turn: number },
+    how?: 'silently',
+  ) => {
     // Of what the shop sells, nothing comes along into town.
     if (to === 'town' && place !== 'town' && !isKept(carrying))
       setCarrying(null)
     standAt(at)
+    if (!how) throughDoor(place, to)
     setPlace(to)
     setMapOpen(false)
     if (to !== place) setNearId(null)

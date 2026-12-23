@@ -1,5 +1,5 @@
 import { openAudio } from '../../audio'
-import { voice } from '../walkies/sounds'
+import { play } from '../../sounds/play'
 
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
@@ -45,35 +45,10 @@ export const shakeOff = () =>
   hiss(1500, 0.7, 1.2, [0.02, 0.2, 0.03, 0.24, 0.03, 0.22, 0.03, 0.12, 0])
 export const slash = () => hiss(2600, 1.4, 0.22, [0.5, 0.12, 0.35, 0])
 
-/** No, no, no, no. A cat goes up and stays up, and a dog keeps repeating it. */
+/** No, no, no, no. A cat howls it, and a dog keeps repeating it, higher. */
 export function protest(species: string, volume: number) {
-  if (species === 'cat') {
-    const high = 620 + Math.random() * 160
-    voice(
-      'sawtooth',
-      [
-        [0, high * 0.7],
-        [0.12, high * 1.35],
-        [0.2, high * 1.25],
-        [0.28, high * 1.42],
-        [0.36, high * 1.2],
-        [0.6, high * 0.75],
-      ],
-      0,
-      volume * 0.4,
-      1700,
-    )
-  } else
+  if (species === 'cat') play('yowl', { volume })
+  else
     for (const after of [0, 0.24, 0.48])
-      voice(
-        'sawtooth',
-        [
-          [0, 340],
-          [0.04, 620],
-          [0.14, 240],
-        ],
-        after,
-        volume * 0.5,
-        1000,
-      )
+      play('bark', { volume: volume * 0.7, after, speed: 1.25 })
 }

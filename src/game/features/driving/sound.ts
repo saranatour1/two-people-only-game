@@ -1,4 +1,6 @@
 import { openAudio } from '../../audio'
+import { carDoor } from '../../sounds/doors'
+import { play } from '../../sounds/play'
 
 let audio: AudioContext | undefined
 
@@ -62,7 +64,4 @@ export function bump(hard: number) {
   tone(155, 0.09, volume * 0.5)
 }
 /** A door falling shut. */
-export function door() {
-  tone(92, 0.14, 0.35)
-  tone(210, 0.05, 0.1)
-}
+export const door = () => play(carDoor)
