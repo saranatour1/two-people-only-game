@@ -16,14 +16,17 @@ import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { Finish } from './finish'
+import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import {
+  DRAWN_BY_FEATURES,
   FLAT_LEVEL,
   JAIL_LEVEL,
   OFFICE_LEVEL,
   STAIRS_LEVEL,
   STORE_LEVEL,
+  areJoined,
 } from './levels'
-import type { Place } from './levels'
+import type { Level, Place } from './levels'
 import { Person, preloadPerson } from './person'
 import { Pet } from './pet'
 import { PlaceLight } from './real'
@@ -82,6 +85,7 @@ export const ownMotion = (place: Place) => ({
   ...mover,
   ...walker,
   seat: under(place, walker, mover.doing),
+  floor: floorUnder(place, walker),
 })
 
 /** The seat under someone, if they are resting on one. */
@@ -110,20 +114,16 @@ const LEVELS = {
   store: STORE_LEVEL,
   'permit-office': OFFICE_LEVEL,
   'work-office': OFFICE_LEVEL,
+  ...MUSEUM_LEVELS,
 }
+/** How high the floor is under somebody. */
+const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
+  (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
 /** Places without the sun of the flat's windows. */
 const INDOORS: ReadonlyArray<Place> = [
   'stairs',
   'jail',
-  'store',
-  'permit-office',
-  'work-office',
-]
-/** Rooms that a feature draws, all of them, as its scene for that place. */
-const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
-  'store',
-  'permit-office',
-  'work-office',
+  ...DRAWN_BY_FEATURES,
 ]
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -300,6 +300,7 @@ function Loop({
   const lastNear = useRef<string | null>(null)
   const walked = useRef(0)
   const lastPlace = useRef(place)
+  const last = useRef({ x: walker.x, z: walker.z, floor: 0 })
   // Whatever was in reach on the other side of the door is forgotten.
   useEffect(() => {
     lastNear.current = null
@@ -307,11 +308,21 @@ function Loop({
 
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
-    const plan = LEVELS[place === 'town' ? 'flat' : place]
+    const plan: Level = LEVELS[place === 'town' ? 'flat' : place]
     const more = added.blocks[place]
     const level = more.length
       ? { ...plan, blocks: [...plan.blocks, ...more] }
       : plan
+    // Halfway up the stairs the next floor takes over, and nobody notices.
+    const climbs =
+      lastPlace.current !== place &&
+      areJoined(lastPlace.current, place) &&
+      Math.hypot(walker.x - last.current.x, walker.z - last.current.z) < 0.5
+    if (climbs) {
+      const by = floorUnder(place, walker) - last.current.floor
+      camera.position.y += by
+      look.current.y += by
+    }
     let eyeAt = OVERVIEW.eye
     let lookAt = OVERVIEW.look
     if (playing) {
@@ -323,7 +334,7 @@ function Loop({
         Math.min(limit, Math.max(-limit, value))
       lookAt = new Vector3(
         clamp(walker.x, level.camera.x),
-        0.8,
+        0.8 + floorUnder(place, walker),
         clamp(walker.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
@@ -338,8 +349,13 @@ function Loop({
         onNear(id)
       }
     }
-    const jump = calm() || lastPlace.current !== place
+    const jump = calm() || (lastPlace.current !== place && !climbs)
     lastPlace.current = place
+    last.current = {
+      x: walker.x,
+      z: walker.z,
+      floor: floorUnder(place, walker),
+    }
     const follow = jump ? 1 : 1 - Math.exp(-4 * seconds)
     camera.position.lerp(eyeAt, follow)
     look.current.lerp(lookAt, follow)
@@ -386,7 +402,8 @@ export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
-    return { ...shown.current, ...signal, seat }
+    const floor = floorUnder(target.current.place, shown.current)
+    return { ...shown.current, ...signal, seat, floor }
   }
   return <Person look={look} motion={motion} carrying={carrying} />
 }

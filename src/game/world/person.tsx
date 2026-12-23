@@ -19,6 +19,8 @@ type Motion = {
   turn: number
   /** The seat under them: how high it is, and whether they lie on it. */
   seat?: { y: number; pose: 'sit' | 'lie' } | null
+  /** How high the floor is where they stand, on stairs. */
+  floor?: number
   /** Metres a second. */
   speed: number
   crouching: boolean
@@ -134,6 +136,7 @@ export function Person({
   const back = useRef<Group>(null)
   const flat = useRef(0)
   const up = useRef(0)
+  const raised = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
   const target = useRef(new Vector3())
@@ -141,10 +144,10 @@ export function Person({
 
   useFrame((_, delta) => {
     if (!root.current) return
-    const { x, z, turn, seat, ...moving } = motion()
+    const { x, z, turn, seat, floor = 0, ...moving } = motion()
     const seconds = Math.min(delta, 0.1)
-    const y = MathUtils.damp(root.current.position.y, seat?.y ?? 0, 9, seconds)
-    root.current.position.set(x, y, z)
+    raised.current = MathUtils.damp(raised.current, seat?.y ?? 0, 9, seconds)
+    root.current.position.set(x, floor + raised.current, z)
     // Their legs are too short for the furniture, so they dangle.
     up.current = MathUtils.damp(
       up.current,

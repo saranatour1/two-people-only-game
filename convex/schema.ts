@@ -5,6 +5,7 @@ import * as care from './lib/care'
 import * as death from './lib/death'
 import * as forum from './lib/forum'
 import { storedLookValidator } from './lib/look'
+import * as museum from './lib/museum'
 import * as obsessions from './lib/obsessions'
 import * as offices from './lib/offices'
 import * as people from './lib/people'
@@ -63,6 +64,9 @@ export const spotValidator = v.object({
     v.literal('store'),
     v.literal('permit-office'),
     v.literal('work-office'),
+    v.literal('museum'),
+    v.literal('museum-up'),
+    v.literal('museum-top'),
   ),
   x: v.number(),
   z: v.number(),
@@ -118,6 +122,7 @@ export default defineSchema({
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
         forum: v.optional(forum.keeps),
+        museum: v.optional(museum.keeps),
         obsessions: v.optional(obsessions.keeps),
         offices: v.optional(offices.keeps),
         people: v.optional(people.keeps),
@@ -173,6 +178,7 @@ export default defineSchema({
     care: v.optional(care.home),
     death: v.optional(death.home),
     forum: v.optional(forum.home),
+    museum: v.optional(museum.home),
     obsessions: v.optional(obsessions.home),
     offices: v.optional(offices.home),
     people: v.optional(people.home),

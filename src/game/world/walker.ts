@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import {
   INDOORS,
   advance,
@@ -11,6 +11,7 @@ import {
 } from '../features/moves/movement'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
+import { areJoined } from './levels'
 import type { Block, Level, Place } from './levels'
 import type { Seat } from './seats'
 
@@ -247,8 +248,16 @@ export function useKeys(
     onPhone: () => void
   },
 ) {
+  const walks = place !== null
+  // Doors take the keys from you, and stairs do not.
+  const last = useRef(place)
   useEffect(() => {
-    if (!place) return
+    const before = last.current
+    last.current = place
+    if (before && place && !areJoined(before, place)) stopWalking()
+  }, [place])
+  useEffect(() => {
+    if (!walks) return
     const down = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing)
         return
@@ -293,7 +302,7 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [place, onUse, onDrop, onMap, onMoves, onPhone, canMove])
+  }, [walks, onUse, onDrop, onMap, onMoves, onPhone, canMove])
 }
 
 /** Stops walking, for when a dialog opens while a key is still down. */
