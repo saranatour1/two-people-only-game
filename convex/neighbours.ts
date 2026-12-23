@@ -86,23 +86,32 @@ async function requireNeighbour(
   return neighbour
 }
 
+/** Rings a neighbour's bell, whatever happens afterwards. */
+export async function ringBell(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  flat: number,
+): Promise<void> {
+  const neighbour = await requireNeighbour(ctx, household, flat)
+  const now = Date.now()
+  if (
+    now - (household.rangAt ?? 0) < RING_COOLDOWN_MS ||
+    now - (neighbour.bell?.at ?? 0) < RING_COOLDOWN_MS
+  ) {
+    throw new ConvexError('Give them a minute.')
+  }
+  await ctx.db.patch('households', household._id, { rangAt: now })
+  await ctx.db.patch('households', neighbour._id, {
+    bell: { fromFlat: household.flat!, at: now },
+  })
+}
+
 export const ring = mutation({
   args: { flat: v.number() },
   returns: v.null(),
   handler: async (ctx, { flat }) => {
     const { household } = await requireHome(ctx)
-    const neighbour = await requireNeighbour(ctx, household, flat)
-    const now = Date.now()
-    if (
-      now - (household.rangAt ?? 0) < RING_COOLDOWN_MS ||
-      now - (neighbour.bell?.at ?? 0) < RING_COOLDOWN_MS
-    ) {
-      throw new ConvexError('Give them a minute.')
-    }
-    await ctx.db.patch('households', household._id, { rangAt: now })
-    await ctx.db.patch('households', neighbour._id, {
-      bell: { fromFlat: household.flat!, at: now },
-    })
+    await ringBell(ctx, household, flat)
     return null
   },
 })

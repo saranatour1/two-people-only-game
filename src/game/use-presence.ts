@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
+import { setServerTime } from './clock'
 import type { Place } from './world/levels'
 import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
@@ -55,7 +56,12 @@ export function usePresence(
 
   useEffect(() => {
     if (!householdId) return
-    const hello = () => void checkIn().catch(() => undefined)
+    const hello = () => {
+      const askedAt = Date.now()
+      void checkIn()
+        .then((time) => setServerTime(time, askedAt))
+        .catch(() => undefined)
+    }
     hello()
     const timer = setInterval(hello, CHECK_IN_EVERY_MS)
     return () => clearInterval(timer)
