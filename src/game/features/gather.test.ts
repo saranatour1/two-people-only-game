@@ -77,6 +77,20 @@ test('spots of one group are offered together', () => {
   assert.deepEqual(ids(1), ['cup'])
 })
 
+test('in a car, only what the car offers counts', () => {
+  const bus = from(
+    { spots: [spot('shop', 0)] },
+    { spots: [spot('get-out', 0)], alone: true },
+    { spots: [spot('bench', 0)] },
+  )
+  assert.ok(bus.alone)
+  assert.deepEqual(
+    bus.spots.map(({ id }) => id),
+    ['get-out'],
+  )
+  assert.ok(!from({ spots: [spot('shop', 0)] }).alone)
+})
+
 test('the pet comes first, on the sofa and beside it', () => {
   const pet = { ...spot('stroke', 0.6, 'pet'), first: true, reach: 1.2 }
   const sofa = spot('sit', 0, 'sofa')

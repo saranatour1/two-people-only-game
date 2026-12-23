@@ -1,0 +1,129 @@
+import { Builder, tint } from '../../outdoors/builder'
+import type { Vec } from '../../outdoors/builder'
+import { bent, wide } from '../../outdoors/car'
+import { AXLES } from './drive'
+
+const PAINT = tint('#7fb8ac')
+const CREAM = tint('#e9dcc0')
+const DARK = tint('#1a1b1d')
+const CHROME = tint('#c9ced0')
+
+/** Height of the outline from nose to tail, with the roof folded away. */
+const TOP: ReadonlyArray<readonly [number, number]> = [
+  [2.12, 0.58],
+  [2.09, 0.7],
+  [2, 0.79],
+  [1.8, 0.85],
+  [1.45, 0.9],
+  [1.1, 0.935],
+  [0.86, 0.955],
+  [0.3, 0.955],
+  [-0.4, 0.955],
+  [-1, 0.96],
+  [-1.3, 0.96],
+  [-1.6, 0.94],
+  [-1.85, 0.9],
+  [-2, 0.83],
+  [-2.08, 0.73],
+  [-2.1, 0.58],
+]
+/** From the windscreen to the folded roof, the car is open. */
+const OPEN = { front: 0.86, back: -1 }
+const MIDDLE = (OPEN.front + OPEN.back) / 2
+const LENGTH = OPEN.front - OPEN.back
+
+/** The painted steel of an old convertible, open at the top. */
+export function bodyShape() {
+  const sections = TOP.map(([z, top]) => {
+    const w = wide(z)
+    const low = Math.abs(z) > 1.95 ? 0.27 : 0.2
+    return [
+      [w - 0.1, low],
+      [w - 0.02, low + 0.1],
+      [w, 0.5],
+      [w - 0.012, Math.min(0.72, top - 0.07)],
+      [w - 0.04, top - 0.03],
+      [w - 0.085, top],
+      [w * 0.62, top + 0.022],
+      [w * 0.3, top + 0.036],
+      [0, top + 0.04],
+    ].map(([x, y]): Vec => [x, y, z])
+  })
+  return bent(sections, (station, row) => {
+    if (row === 0) return DARK
+    const z = (TOP[station][0] + TOP[station + 1][0]) / 2
+    const isOpen = z < OPEN.front && z > OPEN.back
+    return isOpen && row >= 5 ? null : PAINT
+  })
+}
+
+/** The rest of the painted steel. */
+export function panelShape() {
+  const into = new Builder()
+  into.box([0, 0.9, OPEN.front - 0.14], [1.58, 0.075, 0.32], 0, PAINT)
+  // The skin is open at both ends, so close them behind the bumpers.
+  for (const z of [2.08, -2.06])
+    into.box([0, 0.24, z], [1.42, 0.36, 0.05], 0, PAINT)
+  return into.geometry()
+}
+
+/** Everything that is not painted steel: seats, dashboard, lights and frame. */
+export function trimShape() {
+  const into = new Builder()
+  const disc = (at: Vec, radius: number, facing: 1 | -1, paint = CHROME) => {
+    const corners = Array.from({ length: 20 }, (_, step): Vec => {
+      const angle = (step / 20) * Math.PI * 2 * facing
+      return [
+        at[0] + Math.cos(angle) * radius,
+        at[1] + Math.sin(angle) * radius,
+        at[2],
+      ]
+    })
+    into.face(corners, paint)
+  }
+  into.box([0, 0.19, 0], [1.5, 0.1, 4], 0, DARK)
+  // The cabin.
+  into.box([0, 0.26, MIDDLE], [1.6, 0.04, LENGTH], 0, tint('#4b4038'))
+  into.box([0, 0.3, OPEN.back + 0.03], [1.56, 0.66, 0.06], 0, CREAM)
+  into.box([0, 0.62, OPEN.front - 0.13], [1.56, 0.33, 0.26], 0, CREAM)
+  into.box([0.36, 0.74, OPEN.front - 0.27], [0.34, 0.14, 0.03], 0, DARK)
+  for (const side of [-1, 1]) {
+    into.box([side * 0.765, 0.28, MIDDLE], [0.05, 0.685, LENGTH], 0, CREAM)
+    into.box([side * 0.79, 0.945, MIDDLE], [0.075, 0.025, LENGTH], 0, CHROME)
+    // A seat, with a back that leans.
+    const x = side * 0.36
+    into.box([x, 0.3, -0.12], [0.58, 0.17, 0.62], 0, CREAM)
+    into.box([x, 0.42, -0.53], [0.56, 0.42, 0.16], 0, CREAM)
+    into.box([x, 0.8, -0.58], [0.5, 0.17, 0.13], 0, CREAM)
+    into.bar([side * 0.74, 0.95, 0.88], [side * 0.64, 1.4, 0.56], 0.045, CHROME)
+    // Lights, bumper horns, the gaps around the door and its handle.
+    disc([side * 0.58, 0.63, 2.125], 0.135, 1)
+    disc([side * 0.58, 0.63, 2.135], 0.11, 1, tint('#fff6dc'))
+    into.box([side * 0.62, 0.56, -2.09], [0.13, 0.2, 0.06], 0, CHROME)
+    into.box([side * 0.62, 0.585, -2.1], [0.1, 0.15, 0.06], 0, tint('#a3150f'))
+    into.box([side * 0.95, 0.95, 0.72], [0.17, 0.12, 0.05], 0, CHROME)
+    into.box([side * 0.86, 0.96, 0.74], [0.16, 0.025, 0.03], 0, CHROME)
+    for (const z of [0.78, -0.55])
+      into.box([side * 0.868, 0.36, z], [0.012, 0.55, 0.012], 0, DARK)
+    into.box([side * 0.88, 0.76, -0.38], [0.025, 0.025, 0.17], 0, CHROME)
+    into.box([side * 0.874, 0.46, 0], [0.012, 0.03, 2], 0, CHROME)
+    for (const z of [AXLES.front, AXLES.back]) {
+      const x = side * (wide(z) + 0.004)
+      const rim = Array.from({ length: 24 }, (_, step): Vec => {
+        const angle = (step / 24) * Math.PI * 2 * side
+        return [x, 0.33 - Math.cos(angle) * 0.375, z + Math.sin(angle) * 0.375]
+      })
+      into.face(rim, DARK)
+    }
+  }
+  into.bar([-0.64, 1.4, 0.56], [0.64, 1.4, 0.56], 0.045, CHROME)
+  // The roof, folded up behind the seats.
+  into.box([0, 0.98, -1.17], [1.4, 0.12, 0.3], 0, CREAM)
+  into.box([0, 1.08, -1.17], [1.3, 0.05, 0.22], 0, CREAM)
+  for (const z of [2.13, -2.11])
+    into.box([0, 0.36, z], [1.55, 0.09, 0.09], 0, CHROME)
+  into.box([0, 0.5, 2.1], [0.72, 0.16, 0.05], 0, DARK)
+  for (let i = -3; i <= 3; i++)
+    into.box([i * 0.1, 0.51, 2.12], [0.02, 0.14, 0.04], 0, CHROME)
+  return into.geometry()
+}

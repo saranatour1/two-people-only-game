@@ -1,0 +1,252 @@
+import { useMutation, useQuery } from 'convex/react'
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { FOLK } from '../../../../convex/lib/people'
+import { board, canStand, standAt, useRide, walker } from '../../world/walker'
+import type { Spot } from '../../world/spot'
+import { CarIcon } from '../../ui/icons'
+import type { Additions, FeatureGame } from '../feature'
+import { bodyOf, theirTime } from '../people/folk'
+import { whereabouts } from '../people/routes'
+import {
+  bodywork,
+  carNow,
+  carOf,
+  doorstep,
+  followOthers,
+  isSeat,
+  own,
+  theirs,
+} from './car'
+import type { SeatId } from './car'
+import { drive, fromCar, mustStopFor } from './drive'
+import { limitFor } from './roads'
+import { bump, door } from './sound'
+import { loose } from '../../outdoors/obstacles'
+
+const Car = lazy(() => import('./scene'))
+
+const NAME = 'Grandma’s car'
+const NOTICE_MS = 7_000
+/** On the way, the server hears about the car this often. */
+const SAVE_EVERY_MS = 5_000
+/** Knocks softer than this make no sound, in metres a second. */
+const SOFT = 1.2
+
+/** Everybody who walks about in town and has to be left alive. */
+function onFoot(game: FeatureGame | null) {
+  const people: Array<{ x: number; z: number }> = Object.keys(FOLK)
+    // Grandma is in nobody's way while she is at home.
+    .filter((id) => id !== 'grandma' || whereabouts(id, theirTime(id)))
+    .map(bodyOf)
+  const others = [game?.partner, ...(game?.neighbours ?? [])]
+  for (const one of others)
+    if (one?.spot?.place === 'town' && !isSeat(one.spot.gesture?.id))
+      people.push(one.spot)
+  return people
+}
+
+export function useDriving(game: FeatureGame | null): Additions | null {
+  const parked = useQuery(
+    api.driving.current,
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const take = useMutation(api.driving.take)
+  const tellPark = useMutation(api.driving.park)
+  const park = useMemo(
+    () =>
+      // The car stays where you left it while the server hears about it.
+      tellPark.withOptimisticUpdate((store, { at }) => {
+        for (const { args } of store.getAllQueries(api.driving.current))
+          store.setQuery(api.driving.current, args, at)
+      }),
+    [tellPark],
+  )
+  const [told, setTold] = useState<string | null>(null)
+  const [isMoving, setMoving] = useState(false)
+  useEffect(() => {
+    if (!told) return
+    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [told])
+
+  const move = useRide()?.move
+  const seat = isSeat(move) ? move : null
+  const there = game?.partner?.spot
+  const theirMove = there?.place === 'town' ? there.gesture?.id : undefined
+  const theirSeat = isSeat(theirMove) ? theirMove : null
+  const latest = useRef(game)
+  latest.current = game
+
+  useEffect(() => {
+    loose.add(bodywork)
+    return () => void loose.delete(bodywork)
+  }, [])
+
+  // Where the car is, as far as this browser is told.
+  const at = theirSeat === 'drive' ? there : parked
+  const isPlaced = useRef(false)
+  useEffect(() => {
+    if (!at || seat === 'drive') return
+    if (isPlaced.current) theirs.push(at, performance.now())
+    else theirs.put(at)
+    isPlaced.current = true
+    // Not when only `seat` changes: the server may not know yet where you parked.
+  }, [at?.x, at?.z, at?.turn])
+
+  const [others, setOthers] = useState<ReadonlyArray<string>>([])
+  useEffect(() => {
+    const now = followOthers(game?.neighbours ?? [])
+    if (now.join() !== others.join()) setOthers(now)
+  })
+
+  useEffect(() => {
+    if (seat !== 'drive') return
+    const save = (leaving: boolean) => {
+      const { x, z, turn } = own
+      park({ at: { x, z, turn }, leaving }).catch(() => undefined)
+    }
+    let saved = { x: own.x, z: own.z }
+    const timer = setInterval(() => {
+      if (Math.hypot(own.x - saved.x, own.z - saved.z) < 2) return
+      saved = { x: own.x, z: own.z }
+      save(false)
+    }, SAVE_EVERY_MS)
+    return () => {
+      clearInterval(timer)
+      save(true)
+    }
+  }, [seat, park])
+
+  const getOut = () => {
+    if (!seat) return
+    const at = doorstep(seat, canStand)
+    if (!at) return setTold('There is no room to open the door.')
+    door()
+    standAt(at)
+  }
+
+  // Nobody stays at the wheel who has just died, or shares a seat.
+  const isFree = game?.doing.state === 'free'
+  const isShared = seat !== null && seat === theirSeat && game?.outfit === 1
+  useEffect(() => {
+    if (seat && (!isFree || isShared))
+      standAt(doorstep(seat, canStand) ?? walker)
+  }, [seat, isFree, isShared])
+
+  if (!game || !parked) return null
+  const { partner, place, house, petAt, run } = game
+
+  const sitDown = (id: SeatId) => {
+    door()
+    if (id === 'ride')
+      return board({
+        move: 'ride',
+        go: () => {
+          const { x, z, turn } = carNow()
+          Object.assign(walker, { x, z, turn })
+        },
+      })
+    const { x, z, turn } = carNow()
+    Object.assign(own, { x, z, turn, speed: 0, steer: 0 })
+    board({
+      move: 'drive',
+      go: ({ right, up }, blocked, seconds) => {
+        const hands = { gas: up, wheel: right }
+        const hard = drive(
+          own,
+          hands,
+          {
+            limit: limitFor(own),
+            stop: mustStopFor(own, onFoot(latest.current), up),
+            blocked,
+          },
+          seconds,
+        )
+        if (hard > SOFT) bump(hard)
+        // So that it is in its place at the moment you get out.
+        theirs.put(own)
+        Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
+      },
+    })
+    setTold(
+      'W drives, S brakes and goes back, A and D steer. Stop to get out with E.',
+    )
+  }
+  const hasPet = petAt?.at === 'out' && petAt.userId === game.me._id
+  const getIn = (id: SeatId) => () => {
+    if (hasPet)
+      return setTold(`Bring ${house.petName} home first. Cars are too loud.`)
+    if (id === 'ride') return sitDown('ride')
+    void run(() => take()).then((isMine) => {
+      // Somebody may have been faster, or you have walked away meanwhile.
+      if (isMine && latest.current?.place === 'town') sitDown('drive')
+    })
+  }
+
+  const spots: Array<Spot> = []
+  if (place === 'town' && isFree && !isMoving) {
+    // It stands still, so where it is now is where it stays.
+    const { x, z } = carNow()
+    const spot = { group: 'car', name: NAME, x, z, y: 1.95, reach: 2.9 }
+    if (seat !== 'drive' && theirSeat !== 'drive')
+      spots.push({
+        ...spot,
+        id: 'car-drive',
+        label: seat ? 'Take the wheel' : 'Drive',
+        run: getIn('drive'),
+      })
+    if (!seat && theirSeat !== 'ride')
+      spots.push({
+        ...spot,
+        id: 'car-ride',
+        label: theirSeat ? `Get in with ${partner?.name}` : 'Passenger seat',
+        run: getIn('ride'),
+      })
+    if (seat)
+      spots.push({ ...spot, id: 'car-out', label: 'Get out', run: getOut })
+  }
+
+  return {
+    spots,
+    alone: seat !== null,
+    scenes: {
+      town: (
+        <>
+          <Car
+            at={carNow}
+            driver={driverOf(seat, theirSeat)}
+            onMoving={setMoving}
+          />
+          {others.map((id) => (
+            <Car key={id} at={() => carOf(id)} driver="other" isTheirs />
+          ))}
+        </>
+      ),
+    },
+    pins:
+      seat || theirSeat === 'drive'
+        ? []
+        : [
+            {
+              id: 'car',
+              name: NAME,
+              detail: 'Parked',
+              Icon: CarIcon,
+              x: parked.x,
+              z: parked.z,
+              y: 5,
+              run: () =>
+                game.go('town', {
+                  turn: parked.turn,
+                  ...(doorstep('drive', canStand) ?? fromCar(parked, 1.3, 0)),
+                }),
+            },
+          ],
+    notice: told,
+  }
+}
+
+/** Who is at the wheel, as seen from this browser. */
+const driverOf = (seat: SeatId | null, theirSeat: SeatId | null) =>
+  seat === 'drive' ? 'me' : theirSeat === 'drive' ? 'other' : null

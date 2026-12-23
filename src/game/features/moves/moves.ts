@@ -50,6 +50,9 @@ export const MOVES = {
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
   /** Both hands on something heavy, such as the armchair. */
   push: { clip: 'Idle', pose: 'push', loops: true, walks: true },
+  // In the car. See features/driving.
+  drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
+  ride: { clip: 'Sit', loops: true, quick: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

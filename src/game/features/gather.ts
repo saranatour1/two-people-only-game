@@ -7,6 +7,8 @@ import type { ReactNode } from 'react'
 /** Everything the features add, put together. */
 export type Gathered = {
   spots: Array<Spot>
+  /** A feature keeps E for itself, so the game's own spots do not count either. */
+  alone: boolean
   scenes: Record<Place, Array<{ name: string; node: ReactNode }>>
   blocks: Record<Place, Array<Block>>
   pins: Array<MapPin>
@@ -46,8 +48,10 @@ export function gather(
 ): Gathered {
   const list = all.map(([, added]) => added)
   const icons = list.flatMap(({ icon }) => icon ?? [])
+  const only = list.find(({ alone }) => alone)
   return {
-    spots: list.flatMap(({ spots }) => spots ?? []),
+    spots: (only ? [only] : list).flatMap(({ spots }) => spots ?? []),
+    alone: only !== undefined,
     scenes: perPlace((place) =>
       all.flatMap(([name, { scenes }]) =>
         scenes?.[place] ? [{ name, node: scenes[place] }] : [],

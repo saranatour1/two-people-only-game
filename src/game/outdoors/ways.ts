@@ -1,6 +1,7 @@
+import { walker } from '../world/walker'
 import type { Point, Town } from './town'
 import { LIMITS } from './places'
-import { parked, touches } from './obstacles'
+import { inLoose, parked, touches } from './obstacles'
 import type { Obstacle } from './obstacles'
 import { PLANTERS, TABLES, away, trainStop } from './streetlife'
 
@@ -110,6 +111,8 @@ export function ways(
       return true
     if (around(things, x, z).some((thing) => touches(thing, { x, z }, ROOM)))
       return true
+    // One that came to stand on top of you lets you out again.
+    if (inLoose({ x, z }, ROOM) && !inLoose(walker, ROOM)) return true
     return around(walls, x, z).some(([ax, az, bx, bz]) => {
       const dx = bx - ax
       const dz = bz - az

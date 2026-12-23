@@ -21,8 +21,9 @@ import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
+import { isSeat } from '../features/driving/car'
 import { covers } from '../features/toes/stub'
-import { solid, step, useSeat, walker } from '../world/walker'
+import { carryOn, solid, step, useRide, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
 import { stepped } from '../features/sound/room'
 import { Scenes } from '../features/scenes'
@@ -66,6 +67,8 @@ type OutdoorsProps = {
 const REACH = 2.4
 /** How far the camera is behind you, and how far while you sit somewhere. */
 const BEHIND = { standing: 5.4, sitting: 3.6 }
+/** From behind a car you need to see more of the street. */
+const IN_CAR = { height: 1.75, further: 1.35, swing: 2.6 }
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -142,6 +145,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const { offer, partner, view } = props
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
+  // Nobody drives with a parcel in their arms. It lies in the back.
+  const riding = useRide() !== null
   return (
     <>
       <Canvas
@@ -167,7 +172,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                 <Person
                   look={props.look}
                   motion={() => ownMotion('town')}
-                  carrying={props.carrying}
+                  carrying={riding ? null : props.carrying}
                   onStep={(now) => stepped('town', now)}
                 />
               </group>
@@ -177,6 +182,9 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           {partner && (
             <PartnerBody
               {...partner}
+              carrying={
+                isSeat(partner.spot.gesture?.id) ? null : partner.carrying
+              }
               tag={view === 'map' ? undefined : partner.tag}
             />
           )}
@@ -423,23 +431,29 @@ function Walk({
     wasIndoors.current = from !== null
     const jumped =
       cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
+    // Goes on while you look at the map, or your partner would lose you.
+    const riding = carryOn(level, view === 'walk', seconds)
     if (!from && (jumped || !planted.current)) {
-      const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
-      walker.x = x
-      walker.z = z
+      if (!riding) {
+        const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
+        walker.x = x
+        walker.z = z
+      }
       now.yaw = walker.turn
       now.tilt = 0.08
     }
     if (view === 'walk') {
       const forward = { x: Math.sin(now.yaw), z: Math.cos(now.yaw) }
-      step(level, forward, seconds)
+      if (!riding) step(level, forward, seconds)
       now.held = Math.max(0, now.held - seconds)
       // The view swings in behind you, unless you walk towards it.
-      if (walker.walking && !now.held) {
+      if ((riding || walker.walking) && !now.held) {
         const gap = turnTo(now.yaw, walker.turn)
-        if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
+        if (riding) now.yaw += gap * Math.min(1, seconds * IN_CAR.swing)
+        else if (Math.abs(gap) < 2.3)
+          now.yaw += gap * Math.min(1, seconds * 1.3)
       }
-      if (!walker.walking && !now.held)
+      if (!riding && !walker.walking && !now.held)
         now.yaw += besideTalk(now.yaw) * Math.min(1, seconds * 3)
       // On a bench you look at what it was put there for.
       if (settle.current) {
@@ -467,15 +481,16 @@ function Walk({
     }
 
     // Behind the player's shoulder, but never inside a house.
-    const head = new Vector3(you.x, 1.55, you.z)
+    const head = new Vector3(you.x, riding ? IN_CAR.height : 1.55, you.z)
+    const far = now.far * (riding ? IN_CAR.further : 1)
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,
       Math.sin(now.tilt),
       -Math.cos(now.yaw) * flat,
     )
-    let reach = now.far
-    for (let r = 0.5; r <= now.far + 0.4; r += 0.2) {
+    let reach = far
+    for (let r = 0.5; r <= far + 0.4; r += 0.2) {
       const [x, z] = [head.x + back.x * r, head.z + back.z * r]
       if (!town.inBuilding(x, z) && !tall.some((block) => covers(block, x, z)))
         continue
