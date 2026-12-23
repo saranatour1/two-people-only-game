@@ -72,6 +72,11 @@ export const PIECES = {
     bin: 'yellow',
     why: 'Tins are packaging. Gelbe Tonne.',
   },
+  foil: {
+    name: 'döner foil',
+    bin: 'yellow',
+    why: 'Foil is packaging. Gelbe Tonne, once it is empty.',
+  },
   filter: {
     name: 'coffee filter',
     bin: 'bio',

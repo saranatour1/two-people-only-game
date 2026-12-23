@@ -124,7 +124,7 @@ export function makeMove(id: MoveId) {
 // Slanted walls: turn a little further each time until the way is free.
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 
-const covers = (block: Block, x: number, z: number) =>
+export const covers = (block: Block, x: number, z: number) =>
   Math.abs(x - block.x) < block.w / 2 + RADIUS &&
   Math.abs(z - block.z) < block.d / 2 + RADIUS
 
