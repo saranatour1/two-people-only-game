@@ -1,6 +1,10 @@
 import { openAudio } from './audio'
+import { dingDong, frontDoor, knocking, slidingDoor } from './sounds/doors'
+import { play } from './sounds/play'
+import { areJoined } from './world/levels'
+import type { Place } from './world/levels'
 
-/** Two small sounds, made on the spot. Browsers allow them after the first key press. */
+/** Made on the spot. Browsers allow them after the first key press. */
 let audio: AudioContext | undefined
 
 function tone(pitch: number, after: number, length: number, volume: number) {
@@ -16,14 +20,14 @@ function tone(pitch: number, after: number, length: number, volume: number) {
   voice.stop(start + length)
 }
 
-export function doorbell() {
-  tone(660, 0, 0.7, 0.12)
-  tone(520, 0.35, 0.9, 0.12)
-}
-
-export function knock() {
-  for (const after of [0, 0.16, 0.32]) tone(130, after, 0.1, 0.3)
-}
+export const doorbell = () => play(dingDong)
+export const knock = () => play(knocking)
 
 /** Something wants you, but not badly. */
 export const ding = () => tone(880, 0, 0.5, 0.07)
+
+/** The door between two places, if there is one. The shop has its own kind. */
+export function throughDoor(from: Place, to: Place) {
+  if (from === to || areJoined(from, to)) return
+  play(from === 'store' || to === 'store' ? slidingDoor : frontDoor)
+}

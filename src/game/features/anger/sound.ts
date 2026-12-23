@@ -1,12 +1,14 @@
 import { openAudio } from '../../audio'
+import { slam } from '../../sounds/doors'
+import { play } from '../../sounds/play'
 
-/** Doors, pillows and curtains, made on the spot like the ones in game/sound.ts. */
+/** Pillows and curtains, made on the spot like the ones in game/sound.ts. */
 let audio: AudioContext | undefined
 
 /** A burst of noise with everything above `pitch` taken out. */
-function thud(pitch: number, length: number, volume: number, after = 0) {
+function thud(pitch: number, length: number, volume: number) {
   audio ??= openAudio()
-  const start = audio.currentTime + after
+  const start = audio.currentTime
   const size = Math.ceil(audio.sampleRate * length)
   const buffer = audio.createBuffer(1, size, audio.sampleRate)
   const samples = buffer.getChannelData(0)
@@ -23,11 +25,6 @@ function thud(pitch: number, length: number, volume: number, after = 0) {
   noise.start(start)
 }
 
-export function bang() {
-  thud(260, 0.5, 1.1)
-  thud(1800, 0.09, 0.35)
-  // The glasses in the cupboard.
-  thud(6000, 0.05, 0.05, 0.12)
-}
+export const bang = () => play(slam)
 export const whump = () => thud(320, 0.18, 0.5)
 export const swish = () => thud(1400, 0.35, 0.08)

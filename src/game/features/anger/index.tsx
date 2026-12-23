@@ -363,7 +363,8 @@ function useAnger(game: FeatureGame | null) {
     if (!(await run(() => slamDoor()))) return
     if (carrying && carrying !== state.gift) game.carry(null)
     if (house.flat !== null)
-      game.go('stairs', onLanding(house.flat, game.outfit))
+      // The slam is all there is to hear.
+      game.go('stairs', onLanding(house.flat, game.outfit), 'silently')
   }
   const hurl = async () => {
     const from = { x: walker.x, z: walker.z }

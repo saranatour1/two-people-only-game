@@ -56,7 +56,12 @@ export type FeatureGame = {
 
   /** Calls the server, one call at a time, and shows its reason if it refuses. */
   run: Run
-  go: (place: Place, at: { x: number; z: number; turn: number }) => void
+  /** You hear the door on the way, unless you go `silently`. */
+  go: (
+    place: Place,
+    at: { x: number; z: number; turn: number },
+    how?: 'silently',
+  ) => void
   carry: (itemId: string | null) => void
   /** Sits or lies down on the nearest free seat of a group, if there is one. */
   sit: (group: string) => void

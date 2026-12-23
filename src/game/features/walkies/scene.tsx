@@ -488,8 +488,8 @@ export function Stranger({ now }: { now: Happening }) {
   const traits = petTraits(look)
   const growls = now.ends === 'growled'
   useEffect(() => {
-    if (growls) growl()
-  }, [growls])
+    if (growls) growl(findPetLook(look).species)
+  }, [growls, look])
   return (
     <PetBody
       look={look}
