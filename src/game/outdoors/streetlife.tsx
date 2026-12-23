@@ -18,7 +18,8 @@ import type { BufferGeometry, Material, Mesh, Texture } from 'three'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
 import { night } from './hour'
-import { carShape } from './car'
+import { KINDS, carPaint, carShape } from './car'
+import type { Ranges } from './car'
 import { underSnow } from './snow'
 import type { Vec } from './builder'
 import { chance, once } from './town'
@@ -115,29 +116,49 @@ const walkable = (x: number, z: number, room = 25) =>
   z > LIMITS.minZ - room &&
   z < LIMITS.maxZ + room
 
+/** Further away than this, in metres, nobody misses the details. */
+const DETAILED = 45
+const eye = new Vector3()
+const middle = new Vector3()
+
+/** Draws the simple car for the shadows, and for a block that is far away. */
+function thrifty(
+  mesh: InstancedMesh,
+  { close, simple }: Ranges,
+  isReachable: boolean,
+) {
+  const draw = ({ start, count }: Ranges['close']) =>
+    mesh.geometry.setDrawRange(start, count)
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    const { center, radius } = mesh.boundingSphere!
+    const away =
+      middle.copy(center).distanceTo(camera.getWorldPosition(eye)) - radius
+    draw(isReachable && away < DETAILED ? close : simple)
+  }
+  mesh.onBeforeShadow = () => draw(simple)
+}
+
 export function Cars({ town }: { town: Town }) {
   const meshes = once(town, 'cars', () => {
-    // Close by they are detailed, and cut into blocks that can be skipped.
-    const near = new Map<string, Array<Put>>()
-    const far: Array<Put> = []
+    // Cut into blocks that can be skipped, small ones where people walk.
+    const blocks = new Map<string, Array<Put>>()
     for (const { x, z, turn, size } of parked(town.cars)) {
-      let list = far
-      if (walkable(x, z)) {
-        const block = `${Math.floor(x / 128)}:${Math.floor(z / 128)}`
-        list = near.get(block) ?? []
-        near.set(block, list)
-      }
+      const kind = chance(x, z, 4) < 0.3 ? 'estate' : 'hatchback'
+      const block = walkable(x, z)
+        ? `${kind}:${Math.floor(x / 128)}:${Math.floor(z / 128)}`
+        : `${kind}:far:${Math.floor(x / 640)}:${Math.floor(z / 640)}`
+      const list = blocks.get(block) ?? []
+      blocks.set(block, list)
       list.push([x, z, turn, size])
     }
-    const paint = new MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.24,
-      metalness: 0.3,
-    })
-    const close = carShape(true)
-    const simple = carShape(false)
-    return [far, ...near.values()].map((spots) => {
-      const mesh = many(spots === far ? simple : close, paint, spots)
+    const paint = carPaint()
+    const shapes = new Map(KINDS.map((kind) => [kind, carShape(kind)]))
+    return [...blocks].map(([block, spots]) => {
+      const { geometry, ranges } = shapes.get(
+        block.split(':')[0] as (typeof KINDS)[number],
+      )!
+      const mesh = many(geometry, paint, spots)
+      thrifty(mesh, ranges, !block.includes('far'))
       spots.forEach(([x, z], at) =>
         mesh.setColorAt(
           at,
