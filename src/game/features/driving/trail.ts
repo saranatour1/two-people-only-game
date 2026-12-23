@@ -1,9 +1,9 @@
 import type { Parking as Pose } from '../../../../convex/lib/driving'
 
-/** The driver says where the car is this often, in milliseconds. */
-const EVERY = 200
+/** Neighbours hear where a car is about this often, in milliseconds. */
+const EVERY = 320
 /** How far behind it is shown, so that there is always somewhere to go next. */
-const BEHIND = 350
+const BEHIND = 620
 /** Further than it drives in a moment: it was somewhere else all along. */
 const JUMP = 12
 const KEPT = 8

@@ -319,6 +319,7 @@ export function Game() {
         online: partner.online,
         doing: partnerDoing,
         spot: partnerHere,
+        now: partnerNow,
       }
     : null
   const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
