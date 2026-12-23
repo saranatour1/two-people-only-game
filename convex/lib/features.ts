@@ -8,6 +8,7 @@ import * as obsessions from '../obsessions'
 import * as people from '../people'
 import * as police from '../police'
 import * as sleep from '../sleep'
+import * as trash from '../trash'
 import * as trouble from '../trouble'
 import * as walkies from '../walkies'
 
@@ -24,6 +25,7 @@ export type FeatureName =
   | 'people'
   | 'police'
   | 'sleep'
+  | 'trash'
   | 'trouble'
   | 'walkies'
 
@@ -65,6 +67,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     people: people.hooks,
     police: police.hooks,
     sleep: sleep.hooks,
+    trash: trash.hooks,
     trouble: trouble.hooks,
     walkies: walkies.hooks,
   }
