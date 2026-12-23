@@ -40,7 +40,14 @@ export const SEATS: ReadonlyArray<Seat> = [
     z: -3.85,
     turn: 0,
     y: 0.56,
-    leave: [{ x: side ? -4.95 : -5.6, z: side ? -3.3 : -2.5 }],
+    leave: side
+      ? [{ x: -4.95, z: -3.3 }]
+      : // Further off, if something for you lies at the foot of the bed.
+        [
+          { x: -5.6, z: -2.5 },
+          { x: -5.6, z: -1.85 },
+          { x: -4.75, z: -2.9 },
+        ],
     side,
   })),
   {

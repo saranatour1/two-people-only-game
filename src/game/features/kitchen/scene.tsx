@@ -583,7 +583,7 @@ function Laid({
             </>
           )}
           {has('glasses') && (
-            <group position={[0.17, 0, -0.14]}>
+            <group position={[0.175, 0, -0.16]}>
               <Glass />
             </group>
           )}

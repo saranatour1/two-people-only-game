@@ -241,7 +241,7 @@ export function InTown({
 
 export function StrangeParcel({ name }: { name: string }) {
   return (
-    <group position={[PARCEL_SPOT.x, 0, PARCEL_SPOT.z]} rotation={[0, 0.7, 0]}>
+    <group position={[PARCEL_SPOT.x, 0, PARCEL_SPOT.z]} rotation={[0, 0.25, 0]}>
       <LabelledBox name={name} />
     </group>
   )

@@ -22,6 +22,7 @@ import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
 import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
+import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
 import {
   DRAWN_BY_FEATURES,
@@ -177,7 +178,14 @@ export default function Stage(props: StageProps) {
   const { scenes, blocks } = props.added
   const added = {
     scenes,
-    blocks: box ? { ...blocks, flat: [...blocks.flat, boxBlock(box)] } : blocks,
+    blocks: {
+      ...blocks,
+      flat: [
+        ...blocks.flat,
+        ...clutterBlocks({ ...props.flat, carrier: props.carrier }),
+        ...(box ? [boxBlock(box)] : []),
+      ],
+    },
   }
   useRoomForBox(playing && place === 'flat' ? box : null)
   // Next to the furniture, instead of after it.

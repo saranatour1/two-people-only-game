@@ -1,4 +1,3 @@
-import { findItem } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
@@ -7,6 +6,7 @@ import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
 import { Lamp } from './lamp'
+import { TOWER, TOYS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, preload } from './real'
@@ -94,9 +94,9 @@ export function Flat({
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
-        at={sofaTaken ? [0.85, 0, 0.75] : [0.98, 0.47, 1.75]}
+        at={sofaTaken ? [0.85, 0, 0.75] : [1, 0.47, 1.86]}
         turn={Math.PI / 2 + 0.2}
-        scale={0.8}
+        scale={0.72}
       />
 
       <group position={[FLAT.bowl.x, 0, -2.2]}>
@@ -131,7 +131,7 @@ export function Flat({
       {Array.from({ length: boxes }, (_, index) => (
         <group
           key={index}
-          position={[6.5, index * 0.32, -3.75]}
+          position={[TOWER.x, index * 0.32, TOWER.z]}
           rotation={[0, index * 0.3, 0]}
         >
           <ClosedBox size={0.36} />
@@ -146,7 +146,7 @@ export function Flat({
             position={[x, 0, z]}
             rotation={[0, (index % 3) * 0.15 - 0.15, 0]}
           >
-            <ClosedBox size={findItem(itemId)?.kind === 'toy' ? 0.5 : 0.4} />
+            <ClosedBox size={parcelSize(itemId)} />
             {amount > 1 && (
               <group position={[0.02, 0.33, 0]} rotation={[0, 0.4, 0]}>
                 <ClosedBox size={0.32} />
@@ -160,17 +160,21 @@ export function Flat({
   )
 }
 
+const TOY_BODIES = [
+  ['tree', CatTree],
+  ['castle', Castle],
+  ['wand', Wand],
+  ['mouse', Mouse],
+] as const
+
 /** The toy the cat really likes stays out, instead of going back in a parcel. */
 function Toys({ loved }: { loved: Array<string> }) {
-  const { x, z } = FLAT.toys
-  return (
-    <group position={[x, 0, z - 0.7]}>
-      {loved.includes('tree') && <CatTree />}
-      {loved.includes('castle') && <Castle />}
-      {loved.includes('wand') && <Wand />}
-      {loved.includes('mouse') && <Mouse />}
+  return TOY_BODIES.filter(([id]) => loved.includes(id)).map(([id, Toy]) => (
+    // On the rug, not in it.
+    <group key={id} position={[TOYS[id].x, 0.02, TOYS[id].z]}>
+      <Toy />
     </group>
-  )
+  ))
 }
 
 function Shell() {
@@ -722,22 +726,8 @@ function Kitchen() {
         <Model name="croissant" at={[-0.46, 0.935, 0.04]} turn={0.5} />
         <Model name="croissant" at={[-0.32, 0.935, 0.1]} turn={-0.6} />
         <Model name="kettle" at={[0.2, 0.9, 0.02]} turn={-0.6} />
-        {/* In the corner beyond the window. */}
-        {(
-          [
-            ['bordeaux', 2.02, -0.2],
-            ['alsace', 2.12, -0.17],
-            ['burgundy', 2.05, -0.08],
-          ] as const
-        ).map(([wine, x, z]) => (
-          <Model
-            key={wine}
-            name="wine"
-            only={`wine_bottles_01_${wine}`}
-            at={[x, 0.9, z]}
-            scale={0.95}
-          />
-        ))}
+        {/* In the corner beyond the window, clear of the draining board. */}
+        <Model name="wine" at={[1.74, 0.9, -0.18]} turn={-0.7} scale={0.85} />
         <Block
           at={[-1.75, 1.95, -0.13]}
           size={[0.86, 0.7, 0.34]}
@@ -969,7 +959,7 @@ function Living() {
         <Lamp position={[0.2, 1.4, 0.2]} intensity={3} dark={9} distance={7} />
       </group>
       <Model name="cabinet" at={[6.7, 0, 2.3]} turn={-Math.PI / 2} />
-      <Model name="plant-small" at={[6.7, 0.68, 3.1]} scale={1.3} />
+      <Model name="plant-small" at={[6.7, 0.68, 3.1]} scale={1.1} />
       <Model name="basket" at={[6.7, 0.68, 1.5]} turn={1.4} />
       <Model name="bowl" at={[6.68, 0.68, 2.3]} />
       <Model name="plant-leafy" at={[6.45, 0, 4.4]} scale={1.2} />
@@ -979,7 +969,7 @@ function Living() {
       <Picture at={[-1.6, 1.95, -4.99]} />
       <Model name="drawers" at={[-0.3, 0, -4.72]} />
       <Model name="plant-small" at={[0.05, 1.13, -4.7]} />
-      <Model name="wine" at={[-0.5, 1.45, -4.72]} scale={0.9} />
+      <Model name="wine" at={[-0.5, 1.45, -4.72]} scale={0.8} />
       {/* The phone on its base. */}
       <Block
         at={[-0.3, 1.145, -4.62]}

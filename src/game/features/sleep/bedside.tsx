@@ -1,13 +1,9 @@
 import type { FindKind } from '../../../../convex/lib/sleep'
-import { BAG_SPOT, GNOMES, PILES } from './places'
+import { BAG_SPOT, IN_PILE, PILES, gnomeAt } from './places'
 import { BottleBag, Found } from './things'
 
-/** Two rows, and then on top of each other a little. */
-const inPile = (index: number): [number, number, number] => [
-  ((index % 3) - 1) * 0.2,
-  0,
-  Math.floor(index / 3) * -0.17 + 0.15,
-]
+/** Nobody puts things down straight. */
+const TURNS = [0.25, -0.2, -0.3, 0.15]
 
 /** What waits in the bedroom, and the bag by the door. */
 export default function Bedside({
@@ -23,17 +19,18 @@ export default function Bedside({
     <>
       {piles.map(({ of, pile }) => (
         <group key={of} position={[PILES[of].x, 0, PILES[of].z]}>
-          {pile.map((kind, index) => (
+          {/* The latest ones. What else there is, the list says. */}
+          {pile.slice(-IN_PILE.length).map((kind, index) => (
             <group
               key={index}
-              position={inPile(index)}
-              rotation={[0, index * 0.7 + 0.5, 0]}
-              // Coins would get lost.
-              scale={kind === 'coins' ? 1.7 : 1}
+              position={[IN_PILE[index].x, 0, IN_PILE[index].z]}
+              rotation={[0, TURNS[index], 0]}
+              // Coins would get lost, and a box takes the room of the others.
+              scale={kind === 'coins' ? 1.7 : kind === 'box' ? 0.75 : 1}
             >
               {kind === 'flower' ? (
                 // Lies there, like someone just put it down.
-                <group position={[0.15, 0.03, 0]} rotation={[0, 0, 1.45]}>
+                <group position={[0.17, 0.03, 0]} rotation={[0, 0, 1.45]}>
                   <Found kind={kind} />
                 </group>
               ) : (
@@ -46,11 +43,7 @@ export default function Bedside({
       {Array.from({ length: gnomes }, (_, index) => (
         <group
           key={index}
-          position={[
-            GNOMES.x + (index % 4) * 0.24,
-            0,
-            GNOMES.z + Math.floor(index / 4) * 0.28,
-          ]}
+          position={[gnomeAt(index).x, 0, gnomeAt(index).z]}
           rotation={[0, 0.5 - index * 0.2, 0]}
         >
           <Found kind="gnome" />

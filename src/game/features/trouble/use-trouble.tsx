@@ -543,7 +543,10 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   }
   added.blocks = {
     town: [{ x: RACK.x, z: RACK.z, w: 0.5, d: 1.7 }],
-    flat: isInHall ? [{ ...CALLER, w: 0.4, d: 0.4 }] : [],
+    flat: [
+      ...(isInHall ? [{ ...CALLER, w: 0.4, d: 0.4 }] : []),
+      ...(parcel && !boxIsOut ? [{ ...PARCEL_SPOT, w: 0.6, d: 0.66 }] : []),
+    ],
   }
 
   /** What there is to do about the bike, once nothing else is wrong. */

@@ -22,7 +22,7 @@ import { BOTTLES as BAG, handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
-import { PILES } from './places'
+import { PILES, blocksOf } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
 import { useHome } from '../../use-home'
@@ -249,21 +249,23 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     { of: outfit, pile },
     { of: outfit ? 0 : 1, pile: theirs?.pile ?? [] },
   ] as const
+  const bedside = {
+    piles,
+    gnomes: state.gnomes,
+    bag: place === 'flat' && bottles > 0,
+  }
   const tired = free && isTired(energy)
 
   return {
     spots,
-    blocks: { town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }] },
+    blocks: {
+      town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }],
+      flat: blocksOf(bedside),
+    },
     pins,
     scenes: {
       town: <Town clusters={clusters} finds={finds} />,
-      flat: (
-        <Bedside
-          piles={piles}
-          gnomes={state.gnomes}
-          bag={place === 'flat' && bottles > 0}
-        />
-      ),
+      flat: <Bedside {...bedside} />,
     },
     icon: tired
       ? {

@@ -112,6 +112,9 @@ export const FLAT_LEVEL: Level = {
     { x: 3.9, z: 3.6, w: 0.85, d: 0.95 }, // easy chair
     { x: 4.75, z: 3.75, w: 0.5, d: 0.45 }, // side table
     { x: 6.7, z: 2.3, w: 0.52, d: 2.45 }, // low shelf
+    { x: 6.78, z: 0.3, w: 0.32, d: 0.42 }, // crate of bottles
+    { x: 6.5, z: 4.42, w: 0.55, d: 0.55 }, // plant in the corner
+    { x: -6.72, z: -0.02, w: 0.3, d: 0.3 }, // floor lamp
   ],
   start: { x: -5.7, z: 3.9, turn: Math.PI / 2 },
   camera: { x: 6.2, z: 3 },
