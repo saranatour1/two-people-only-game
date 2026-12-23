@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -165,6 +165,27 @@ Going to bed while your partner gathers things for you.
 - **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
 - **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
 - **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
+
+### Store
+
+The supermarket you walk into, modelled on the one on Walsroder Straße. The phone and the computer still order from the same catalog.
+
+- **Looking first:** E at a shelf shows the thing, its price and what the pet thought of it last time. Only then does it go in the basket.
+- **One basket for two**, in `households.store`. Whoever comes in first carries it, and both can fill it. It is put away when somebody walks in and nobody stayed with it.
+- **Paying** is only possible at till 1. The browser sends the total it showed, and the server refuses if the basket has changed since. What you paid for waits by your door at home, and the bag is what you carry.
+- **Spending a lot** makes a partner angry, unless they are in the store too.
+- **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
+- **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
+
+### Trash
+
+Mülltrennung: sorting the flat's trash into five bins, the way Soltau does it.
+
+- **Pieces** turn up in front of the trash can, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
+- **The bins** are Papier, Gelber Sack, Bio, Altglas and Restmüll, along the kitchen wall. Carry a piece there, press E and choose. The game says at once whether that was right, and why.
+- **Mistakes** lie on the lid for three minutes, and either player can take them out again. After that Herr Brammer looks, if somebody is there: €2 for each piece, €6 at most, everything back on the floor, and a sign.
+- **Ten in a row** by the two of you together pay €5, and the sign goes away.
+- **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts` and model it in `src/game/features/trash/pieces.tsx`.
 
 ### Trouble
 

@@ -432,6 +432,9 @@ const SEEN: Record<string, ReadonlyArray<string>> = {
     'The courier again. He knows your bell better than his mother’s.',
     'Another parcel. I waved. He did not wave.',
   ],
+  shopping: [
+    'You carry your own shopping now. Good. The courier needs the rest.',
+  ],
   meal: ['I saw what went in that bowl. I would not have eaten it either.'],
   shift: ['Off to work, were you? In those shoes.'],
   box: ['You carried a box home. An empty one. I have questions.'],
