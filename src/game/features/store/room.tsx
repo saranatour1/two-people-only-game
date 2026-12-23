@@ -576,15 +576,17 @@ function PetFood({ species }: { species: string }) {
       />
       {FOODS.map(({ id, price }) => {
         const at = SHELVES.find((shelf) => shelf.id === id)!
+        // Four bowls next to each other, without cutting into the next one.
+        const size = id === 'raw' ? 0.7 : 0.88
         return (
           <group key={id} position={[at.x, 0, at.z]}>
             {[-0.375, -0.125, 0.125, 0.375].map((side) => (
               <group key={side}>
-                <group position={[side, 0.96, 0.17]} scale={0.88}>
+                <group position={[side, 0.96, 0.17]} scale={size}>
                   <Held itemId={id} />
                 </group>
                 {[0.41, 0.16].map((deep) => (
-                  <group key={deep} position={[side, 0.38, deep]} scale={0.88}>
+                  <group key={deep} position={[side, 0.38, deep]} scale={size}>
                     <Held itemId={id} />
                   </group>
                 ))}
@@ -636,7 +638,7 @@ const DISPLAYS: Record<string, () => ReactNode> = {
     </group>
   ),
   castle: () => (
-    <group scale={0.62}>
+    <group position={[0, 0, -0.05]} scale={0.46}>
       <Castle />
     </group>
   ),

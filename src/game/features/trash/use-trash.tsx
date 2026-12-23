@@ -14,12 +14,11 @@ import type { BinId, PieceId } from '../../../../convex/lib/trash'
 import { TrashIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
-import type { Block } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
-import { BIN_PLACES, GLASS, WHEELED, inFront } from './places'
+import { BIN_PLACES, BLOCKS, inFront } from './places'
 import { BinPicker } from './picker'
 import { lid } from './sound'
 import { capital } from '~/lib/format'
@@ -58,11 +57,6 @@ function without(
   }
   return left
 }
-
-const BLOCKS: ReadonlyArray<Block> = [
-  ...WHEELED.map(({ x, z }) => ({ x, z, w: 0.76, d: 0.7 })),
-  { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
-]
 
 export function useTrash(game: FeatureGame | null): Additions | null {
   const now = useNow()

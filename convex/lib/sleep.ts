@@ -127,7 +127,7 @@ export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
 ]
 
 /** The bottle machine, outside the supermarket. */
-export const MACHINE: Point = { x: -326, z: 228.6 }
+export const MACHINE: Point = { x: -326.75, z: 228.51 }
 
 /** The same "random" number from 0 to 1 for the same input, on every computer. */
 function chance(seed: number, salt: number) {

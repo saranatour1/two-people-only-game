@@ -9,7 +9,7 @@ import type { Spot } from '../../world/spot'
 import { makeMove, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { useNews } from '../use-news'
-import { OFFICE } from './places'
+import { BLOCKS, OFFICE } from './places'
 import { FamilySheet } from './sheets'
 import { weddingBells } from './sound'
 import { formatMoney } from '~/lib/format'
@@ -134,6 +134,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
       ),
       town: <TownScene wedding={wedding !== null} />,
     },
+    blocks: { town: BLOCKS },
     sheet: game.isOpen && (
       <FamilySheet game={game} family={family} onGo={goThere} />
     ),

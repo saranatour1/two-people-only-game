@@ -104,7 +104,7 @@ export const FLAT_LEVEL: Level = {
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
     { x: 6.3, z: -4.72, w: 0.72, d: 0.36 }, // bin and a box
-    { x: 3.9, z: -1.7, w: 1.6, d: 1.8, toe: 'dining table' }, // and its chairs
+    { x: 3.9, z: -1.7, w: 1.6, d: 2.16, toe: 'dining table' }, // and its chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
     { x: 2.5, z: 2.3, w: 0.75, d: 0.75, toe: 'coffee table' },
     { x: -0.3, z: -4.72, w: 1.15, d: 0.5 }, // drawers
@@ -181,7 +181,10 @@ export const upstairs = (outfit: 0 | 1) => ({
 
 export const STAIRS_LEVEL: Level = {
   bounds: { minX: -4.9, maxX: 5.8, minZ: -2.2, maxZ: 2.2 },
-  blocks: [{ x: 5, z: -1.1, w: 1.8, d: 2.4 }],
+  blocks: [
+    { x: 5, z: -1.1, w: 1.8, d: 2.4 },
+    { x: -4.6, z: -1.9, w: 0.3, d: 0.3 }, // umbrella stand
+  ],
   start: { x: 0, z: -1.2, turn: 0 },
   camera: { x: 1.5, z: 0 },
 }

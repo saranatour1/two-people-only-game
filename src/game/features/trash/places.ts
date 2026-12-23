@@ -1,5 +1,6 @@
 import { BINS_AT } from '../../../../convex/lib/trash.ts'
 import type { BinId } from '../../../../convex/lib/trash.ts'
+import type { Block } from '../../world/levels'
 
 /** The way the wall faces: across the street. */
 export const TURN = -1.386
@@ -41,6 +42,10 @@ export const GLASS: BinLook = {
   turn: -0.35,
 }
 export const BIN_PLACES = [...WHEELED, GLASS]
+export const BLOCKS: ReadonlyArray<Block> = [
+  ...WHEELED.map(({ x, z }) => ({ x, z, w: 0.76, d: 0.7 })),
+  { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
+]
 
 /** `out` is how far in front of the middle, in metres. */
 export const inFront = ({ x, z, turn }: BinLook, out: number) => ({
