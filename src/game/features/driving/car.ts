@@ -6,7 +6,11 @@ import type { Neighbour } from '../../world/stage'
 import { mover } from '../../world/walker'
 import { fromCar } from './drive'
 import type { Moving } from './drive'
+import { newSeen } from './seen'
+import { newSway, swayed } from './sway'
+import type { Sway } from './sway'
 import { newTrail } from './trail'
+import { gripOn, wayAhead } from './wheel'
 
 /** The two seats, by the move that somebody on them makes. */
 export type SeatId = 'drive' | 'ride'
@@ -24,18 +28,46 @@ export const isSeat = (id: string | undefined): id is SeatId =>
 /** The car while you drive it yourself. It changes every frame, so not state. */
 export const own: Moving = { ...START, speed: 0, steer: 0 }
 /** The car at all other times: parked, or with your partner at the wheel. */
-export const theirs = newTrail(START)
+export const seen = newSeen(START)
+/** Where your partner is this very frame. Set by use-driving. */
+export const partner: { now: () => Neighbour['spot'] | null } = {
+  now: () => null,
+}
+const partnerDrives = () => {
+  const spot = partner.now()
+  return spot?.place === 'town' && spot.gesture?.id === 'drive' ? spot : null
+}
 
-/** Where the car is on your screen, at this moment. */
-export const carNow = (): Parking & { speed: number } =>
-  mover.doing?.id === 'drive' ? own : theirs.at(performance.now())
+/**
+ * The time of this frame. Whoever asks a little later still gets the same, or
+ * people would tremble in their seats.
+ */
+export const frameTime = () => Number(document.timeline.currentTime ?? 0)
+
+/** What moves on a car besides the car. The scene that draws it changes this. */
+export type Body = { steer: number; sway: Sway }
+const newBody = (): Body => ({ steer: 0, sway: newSway() })
+const body = newBody()
+export type Car = Parking & { speed: number; body: Body }
+
+/** Where the car is on your screen, in this frame. */
+export function carNow(): Car {
+  const { x, z, turn, speed } =
+    mover.doing?.id === 'drive' ? own : seen.at(frameTime(), partnerDrives)
+  return { x, z, turn, speed, body }
+}
 
 /** The cars of other flats of the building, while somebody is in them. */
-const others = new Map<string, ReturnType<typeof newTrail>>()
+const others = new Map<
+  string,
+  { trail: ReturnType<typeof newTrail>; body: Body }
+>()
 /** Neighbours are called after their flat, and which of the two they are. */
 const flatOf = (neighbour: string) => neighbour.split('-')[0]
-export const carOf = (neighbour: string) =>
-  (others.get(flatOf(neighbour)) ?? theirs).at(performance.now())
+export function carOf(neighbour: string): Car {
+  const car = others.get(flatOf(neighbour))
+  return car ? { ...car.trail.at(frameTime()), body: car.body } : carNow()
+}
 
 /**
  * Hears where the neighbours are, and says who of them has a car around them.
@@ -53,17 +85,17 @@ export function followOthers(
   }
   for (const flat of others.keys()) if (!cars.has(flat)) others.delete(flat)
   for (const [flat, { spot }] of cars) {
-    const trail = others.get(flat)
-    if (trail) trail.push(spot, performance.now())
-    else others.set(flat, newTrail(spot))
+    const car = others.get(flat)
+    if (car) car.trail.push(spot, performance.now())
+    else others.set(flat, { trail: newTrail(spot), body: newBody() })
   }
   return [...cars.values()].map(({ id }) => id)
 }
 
 /** What the cars are to someone on foot. Nobody bumps into theirs from inside. */
 export function bodywork(): Array<Obstacle> {
-  const cars: Array<Parking> = [...others.values()].map((trail) =>
-    trail.at(performance.now()),
+  const cars: Array<Parking> = [...others.values()].map(({ trail }) =>
+    trail.at(frameTime()),
   )
   if (!isSeat(mover.doing?.id)) cars.push(carNow())
   return cars.map(({ x, z, turn }) => ({ x, z, turn, ...CAR }))
@@ -73,11 +105,20 @@ export function bodywork(): Array<Obstacle> {
 export function seated(id: string | undefined, car = carNow()) {
   if (!isSeat(id)) return null
   const { left, ahead } = SEATS[id]
+  const { steer, sway } = car.body
+  // They lean with the car, around the middle of it and not around themselves.
+  const [aside, up, front] = swayed(sway, [left, 0, ahead])
   return {
-    ...fromCar(car, left, ahead),
+    ...fromCar(car, aside, front),
     turn: car.turn,
+    floor: up,
+    lean: sway,
     speed: 0,
     seat: { y: SEAT_HEIGHT, pose: 'sit' as const },
+    ...(id === 'drive' && {
+      grips: gripOn(car, sway, steer),
+      sees: wayAhead(car, steer),
+    }),
   }
 }
 

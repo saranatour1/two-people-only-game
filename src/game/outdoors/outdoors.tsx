@@ -23,7 +23,7 @@ import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
-import { isSeat } from '../features/driving/car'
+import { carNow, isSeat } from '../features/driving/car'
 import { covers } from '../features/toes/stub'
 import { carryOn, solid, step, useRide, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
@@ -71,7 +71,12 @@ const REACH = 2.4
 /** How far the camera is behind you, and how far while you sit somewhere. */
 const BEHIND = { standing: 5.4, sitting: 3.6 }
 /** From behind a car you need to see more of the street. */
-const IN_CAR = { height: 1.75, further: 1.35, swing: 2.6 }
+const IN_CAR = { height: 1.9, further: 1.35, swing: 2.6 }
+/**
+ * How the view shows how fast you go: it opens up and falls back at full speed,
+ * in degrees and metres, and gets left behind a little while you speed up.
+ */
+const RUSH = { full: 14, fov: 13, back: 0.9, lags: 0.13, most: 0.8, pace: 2 }
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -366,6 +371,8 @@ function Walk({
   const lastNear = useRef<string | null>(null)
   const mapReady = useRef(false)
   const last = useRef({ x: walker.x, z: walker.z })
+  /** The speed that the view has got used to, in metres a second. */
+  const used = useRef(0)
   /** Null until the first picture. */
   const wasIndoors = useRef<boolean | null>(null)
 
@@ -490,7 +497,15 @@ function Walk({
 
     // Behind the player's shoulder, but never inside a house.
     const head = new Vector3(you.x, riding ? IN_CAR.height : 1.55, you.z)
-    const far = now.far * (riding ? IN_CAR.further : 1)
+    const speed = riding && !calm() ? Math.abs(carNow().speed) : 0
+    used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
+    const rush = Math.min(1, used.current / RUSH.full)
+    const lag = MathUtils.clamp(
+      (speed - used.current) * RUSH.lags,
+      -RUSH.most,
+      RUSH.most,
+    )
+    const far = now.far * (riding ? IN_CAR.further : 1) + rush * RUSH.back + lag
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,
@@ -544,7 +559,7 @@ function Walk({
     }
     const distance = camera.position.distanceTo(look.current)
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = MathUtils.lerp(58, 38, t)
+      camera.fov = MathUtils.lerp(58 + rush * RUSH.fov, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
       // The list of places covers the left, or the lower half of a phone, so
       // the town moves over.

@@ -11,14 +11,14 @@ test('a parked car stays where it is', () => {
 
 test('it rolls on evenly, although the news comes late and early', () => {
   const trail = newTrail(START)
-  const late = [0, 60, 10, 80, 30, 0, 70, 20]
+  const late = [0, 60, 10, 100, 30, 0, 90, 20]
   const news = Array.from({ length: 40 }, (_, index) => ({
-    at: 10_000 + index * 200 + late[index % late.length],
-    z: index * 2,
+    at: 10_000 + index * 320 + late[index % late.length],
+    z: index * 3.2,
   }))
   const speeds: Array<number> = []
   let z = 0
-  for (let now = 10_000; now < 17_000; now += 16) {
+  for (let now = 10_000; now < 22_000; now += 16) {
     while (news[0] && news[0].at <= now)
       trail.push({ ...START, z: news.shift()!.z }, now)
     const shown = trail.at(now)
@@ -42,7 +42,7 @@ test('it sets off slowly after a long wait, and arrives', () => {
 test('it turns the short way round', () => {
   const trail = newTrail({ ...START, turn: 3.1 })
   trail.push({ ...START, turn: -3.1 }, 1_000)
-  const { turn } = trail.at(1_250)
+  const { turn } = trail.at(1_450)
   assert.ok(Math.abs(turn) > 3.1)
 })
 
@@ -54,10 +54,10 @@ test('somewhere else altogether, it does not drive there', () => {
 
 test('news that comes much too late does not make it jump', () => {
   const trail = newTrail({ x: 0, z: 0, turn: 0 })
-  // At 10 m/s, told every 200 ms, once with half a second of silence.
-  const news = [0, 200, 400, 600, 800, 1390, 1410, 1600, 1800, 2000]
+  // At 10 m/s, told every 320 ms, once with half a second of silence.
+  const news = [0, 320, 640, 960, 1280, 2230, 2250, 2560, 2880, 3200]
   let before = 0
-  for (let now = 0; now <= 2700; now += 16) {
+  for (let now = 0; now <= 4200; now += 16) {
     while (news.length && news[0] <= now) {
       const at = news.shift()!
       trail.push({ x: 0, z: at / 100, turn: 0 }, now)
@@ -66,5 +66,5 @@ test('news that comes much too late does not make it jump', () => {
     assert.ok(z - before >= 0 && z - before < 0.5, `${z - before} m at ${now}`)
     before = z
   }
-  assert.ok(before > 19.9)
+  assert.ok(before > 31.9)
 })
