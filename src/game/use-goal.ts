@@ -1,3 +1,4 @@
+import { findArrival } from '../../convex/lib/arrivals'
 import { findItem } from '../../convex/lib/catalog'
 import { fullFor } from '../../convex/lib/doner'
 import type { PetPlace } from '../../convex/lib/pet'
@@ -44,6 +45,7 @@ export function useGoal(
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,
     ready: tonight.ready,
     full: fullFor(doner.players?.[me._id]?.ate, now) > 0,
+    fresh: findArrival(house.fresh) ?? null,
     onSofa: seat?.group === 'sofa',
     partnerOnSofa:
       partner?.spot != null &&

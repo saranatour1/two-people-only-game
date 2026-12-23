@@ -3,6 +3,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHousehold, requireResident, requireUser } from './lib/access'
+import { arrivedIn, freshIn } from './lib/arrivals'
 import { boxValidator } from './lib/box'
 import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
@@ -221,6 +222,10 @@ export const current = query({
       boxOnMat: v.boolean(),
       /** Parked features that are not finished yet. */
       begun: v.array(v.string()),
+      /** What the evenings have brought so far. See lib/arrivals.ts. */
+      arrived: v.array(v.string()),
+      /** The last of it, until somebody has tried it. */
+      fresh: v.union(v.null(), v.string()),
       players: v.array(
         v.object({
           _id: v.id('users'),
@@ -270,6 +275,8 @@ export const current = query({
       bell: house.bell ?? null,
       boxOnMat: house.mat !== undefined,
       begun: begunIn(house),
+      arrived: arrivedIn(house),
+      fresh: freshIn(house),
       players: players.map((player) => ({
         _id: player._id,
         name: player.name ?? 'Someone',

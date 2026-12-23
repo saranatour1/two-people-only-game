@@ -1,28 +1,57 @@
+import { isHere } from '../../../convex/lib/arrivals.ts'
+import type { ArrivalId } from '../../../convex/lib/arrivals'
+import { isParked } from '../../../convex/lib/parked.ts'
 import type { Parked } from '../../../convex/lib/parked'
 import type { Place } from '../world/levels'
 import type { Additions, FeatureGame } from './feature'
 
-/** What is left of a parked feature, because the game would miss it. */
-const LEFT: Record<Parked, ReadonlyArray<keyof Additions>> = {
+/** These have parts of their own that wait, and look at `house.arrived` for it. */
+type Partly = 'favours' | 'death'
+type Waits = Exclude<ArrivalId, Partly> | 'benefits'
+
+/**
+ * What shows of a feature that is parked or has not arrived yet, because the
+ * game would miss it.
+ */
+const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   // The window and the armchair are furniture. The hook itself leaves out the rest.
   air: ['spots', 'scenes', 'blocks', 'lookout'],
   benefits: [],
+  doner: ['scenes', 'blocks'],
+  driving: ['scenes', 'blocks'],
+  family: ['scenes', 'blocks'],
   forum: [],
   insurance: [],
   // The reward still arrives, and somebody should say where it came from.
   milestones: ['notice'],
   // Doors and signs of houses that are still there.
   museum: ['scenes', 'blocks'],
+  obsessions: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
+  police: ['scenes', 'blocks'],
   tax: [],
+  tiergarten: ['scenes', 'blocks'],
+  trouble: ['scenes', 'blocks'],
 }
+const canWait = (name: string): name is keyof typeof LEFT =>
+  Object.hasOwn(LEFT, name)
+
+/** The name of a feature that is switched off right now, or null. */
+export const offName = (
+  name: string,
+  house: { arrived: ReadonlyArray<string> } | null,
+) =>
+  canWait(name) &&
+  (isParked(name) || (house !== null && !isHere(house.arrived, name)))
+    ? name
+    : null
 
 /**
- * A parked feature without its buttons, apps and pins. All of them stay while
+ * A feature that is switched off, without its buttons, apps and pins. All of them stay while
  * something of yours is still under way in it, or while you are inside.
  */
 export function park(
-  name: Parked,
+  name: keyof typeof LEFT,
   added: Additions,
   isInside: boolean,
 ): Additions {
@@ -41,12 +70,22 @@ const OUR_PLACES: ReadonlyArray<Place> = [
 export const isInside = ({ place }: Pick<FeatureGame, 'place'>) =>
   !OUR_PLACES.includes(place)
 
-/** Whether a parked feature runs at all. Without it, it asks the server nothing. */
+/** What just arrived stands out on the map until somebody has been there. */
+export const asNew = (added: Additions): Additions => ({
+  ...added,
+  pins: added.pins?.map((pin) => ({ ...pin, detail: 'New', strong: true })),
+})
+
+/** The rest have no queries of their own, or show in every place. */
+const SLEEPY: ReadonlyArray<string> = ['benefits', 'offices']
+
+/** Whether one that is off runs at all. Asleep, it asks the server nothing. */
 export function isAwake(
-  name: Parked,
+  name: keyof typeof LEFT,
   game: Pick<FeatureGame, 'place'> & { house: { begun: Array<string> } },
 ): boolean {
   if (isInside(game) || game.house.begun.includes(name)) return true
+  if (!isParked(name) && !SLEEPY.includes(name)) return true
   // What is left of them shows everywhere, or only in the town.
   if (name === 'air' || name === 'milestones') return true
   return game.place === 'town' && LEFT[name].length > 0

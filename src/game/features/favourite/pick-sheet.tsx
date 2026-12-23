@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { Id } from '../../../../convex/_generated/dataModel'
+import { findArrival } from '../../../../convex/lib/arrivals'
 import { whyText, worth } from '../../../../convex/lib/favourite'
 import type { Deed, Pick } from '../../../../convex/lib/favourite'
 import {
@@ -57,6 +58,7 @@ export function PickSheet({
   const nameOf = (id: string) =>
     house.players.find(({ _id }) => _id === id)?.name ?? 'whoever that was'
   const won = pick.winner === me._id
+  const arrival = findArrival(pick.brings)
   return (
     <Sheet
       title={`${house.petName} picked ${won ? 'you' : nameOf(pick.winner)}`}
@@ -94,6 +96,14 @@ export function PickSheet({
           </li>
         ))}
       </ul>
+      {arrival && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          <strong className="block text-base font-semibold text-foreground">
+            New from now on: {arrival.name}
+          </strong>
+          {arrival.says}
+        </p>
+      )}
       <button
         type="button"
         onClick={onClose}

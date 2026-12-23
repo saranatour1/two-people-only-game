@@ -1,3 +1,4 @@
+import type { Arrival } from '../../convex/lib/arrivals'
 import type { PetPlace } from '../../convex/lib/pet'
 import { FOODS, TOYS } from '../../convex/lib/catalog.ts'
 import type { WishKind } from '../../convex/lib/favourite'
@@ -32,6 +33,8 @@ export type Facts = {
   full: boolean
   onSofa: boolean
   partnerOnSofa: boolean
+  /** What the last evening brought, while nobody has tried it. */
+  fresh: Pick<Arrival, 'name' | 'says' | 'onMap'> | null
 }
 
 export type Goal = {
@@ -92,6 +95,12 @@ export function nextGoal(facts: Facts): Goal {
     return {
       label: `Stroke ${petName}`,
       why: 'It has a favourite spot. And one it hates.',
+    }
+  if (facts.fresh)
+    return {
+      label: `New: ${facts.fresh.name}`,
+      why: facts.fresh.says,
+      ...(facts.fresh.onMap && { opens: 'map' as const }),
     }
   if (!facts.full)
     return {

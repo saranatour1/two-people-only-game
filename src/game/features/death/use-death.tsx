@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { isHere } from '../../../../convex/lib/arrivals'
 import { COIN, COIN_MONEY, saladStage } from '../../../../convex/lib/death'
 import { MAX_HEALTH } from '../../../../convex/lib/health'
 import { defaultLook } from '../../../../convex/lib/look'
@@ -86,7 +87,9 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     // One line for each warning, however often the rest changes.
   }, [warnedAt])
 
-  const stage = state ? saladStage(state.saladAt, now) : 'none'
+  /** Nobody puts out salad or a coin on the first evenings. */
+  const tempts = game !== null && isHere(game.house.arrived, 'death')
+  const stage = state && tempts ? saladStage(state.saladAt, now) : 'none'
   const emptied = view === 'salad' && isOpen && stage === 'none' && !dead
   useEffect(() => {
     // Their partner was faster, so the next bowl does not open by itself.
@@ -151,7 +154,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
         game.open()
       },
     })
-  const coin = state.coinAt <= now
+  const coin = tempts && state.coinAt <= now
   if (place === 'town' && free && coin)
     spots.push({
       id: 'coin',

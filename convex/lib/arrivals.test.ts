@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  ARRIVALS,
+  arrivedIn,
+  freshIn,
+  isHere,
+  nextArrival,
+} from './arrivals.ts'
+
+const ids = ARRIVALS.map(({ id }) => id)
+
+test('every evening brings one thing, until all of them are there', () => {
+  let arrived: Array<string> = []
+  for (const id of ids) {
+    const next = nextArrival({ favourite: { arrived } })
+    assert.equal(next, id)
+    arrived = [...arrived, next!]
+  }
+  assert.equal(nextArrival({ favourite: { arrived } }), undefined)
+  assert.deepEqual(arrivedIn({ favourite: { arrived } }), ids)
+})
+
+test('a new flat has none of them, and everything else', () => {
+  assert.deepEqual(arrivedIn({}), [])
+  assert.equal(isHere([], 'driving'), false)
+  assert.equal(isHere([], 'benefits'), false)
+  assert.equal(isHere(['offices'], 'benefits'), true)
+  for (const name of ['kitchen', 'trash', 'walkies', 'people', 'settle'])
+    assert.equal(isHere([], name), true)
+})
+
+test('what a flat has begun is there, and does not cost it an evening', () => {
+  const house = {
+    driving: { parked: { x: 1, z: 2, turn: 0 } },
+    offices: { permits: ['mia'] },
+  }
+  assert.deepEqual(arrivedIn(house), ['offices', 'driving'])
+  assert.equal(nextArrival(house), 'doner')
+  assert.deepEqual(arrivedIn({ benefits: { papers: { wohngeld: {} } } }), [])
+  const paper = { state: 'waiting' }
+  assert.deepEqual(arrivedIn({ benefits: { papers: { wohngeld: paper } } }), [
+    'offices',
+  ])
+  assert.deepEqual(arrivedIn({ players: { mia: { jailUntil: 5 } } }), [
+    'police',
+  ])
+})
+
+test('empty lists of somebody who moved out are not a beginning', () => {
+  const left = {
+    doner: { players: {} },
+    tiergarten: { rests: {} },
+    police: { players: {}, visit: undefined },
+    family: { ask: undefined },
+    people: { known: {}, favours: {}, asks: {} },
+  }
+  assert.deepEqual(arrivedIn(left), [])
+})
+
+test('talking to people is not doing them a favour', () => {
+  const known = (folk: { helpedAt?: number }) => ({
+    people: { known: { mia: { baker: folk } } },
+  })
+  assert.deepEqual(arrivedIn(known({})), [])
+  assert.deepEqual(arrivedIn(known({ helpedAt: 5 })), ['favours'])
+})
+
+test('something is new until somebody has tried it', () => {
+  const favourite = { arrived: ['doner'], last: { brings: 'doner' } }
+  assert.equal(freshIn({ favourite }), 'doner')
+  assert.equal(freshIn({ favourite, doner: { stamps: 1 } }), null)
+  assert.equal(freshIn({}), null)
+})
