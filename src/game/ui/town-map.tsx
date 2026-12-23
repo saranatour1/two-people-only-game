@@ -1,23 +1,30 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import type { ComponentProps } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
 import { durationOf, jobNamed } from '../../../convex/lib/offices'
+import { usePay } from '../features/family/use-pay'
+import type { Icon, MapPin } from '../features/feature'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
-import { usePay } from '../features/family/use-pay'
-import type { MapPin } from '../features/feature'
-import type { House, Me } from '../types'
-import { beside } from '../world/levels'
+import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
+import type { House, Me } from '../types'
 import { useNow } from '../use-now'
+import { beside } from '../world/levels'
 import { standAt, walker } from '../world/walker'
-import { MapIcon, PersonIcon } from './icons'
-import { Key } from './key'
+import { card } from './hud'
+import {
+  DiceIcon,
+  HomeIcon,
+  PinIcon,
+  ShopIcon,
+  TrainIcon,
+  WorkIcon,
+} from './icons'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
 
@@ -36,28 +43,47 @@ const lengthOf = (shift: { name: string }) => {
     : (SHIFTS.find((one) => one.name === shift.name)?.durationMs ?? 1)
 }
 
-/** Names and buttons over the town, seen from above. */
+const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
+  museum: DiceIcon,
+  station: TrainIcon,
+  market: ShopIcon,
+}
+
+/** Somewhere to go, both in the list and on the picture. */
+type Goal = {
+  id: string
+  name: string
+  detail?: string
+  Icon: Icon
+  at: Point
+  strong?: boolean
+  go: () => void
+}
+
+/** The list of every place in town, and their names on the picture of it. */
 export function TownMap({
   me,
   house,
-  open,
+  from,
   partnerSpot,
   outfit,
   pins,
   run,
-  onOpen,
+  go,
   onHome,
 }: {
   me: Me
   house: House
-  open: boolean
-  /** Where the partner walks, if they are out too. */
+  /** Where you are while you are not in the street yourself. */
+  from: { x: number; z: number } | null
+  /** Where the partner walks, if they are out. */
   partnerSpot: { x: number; z: number } | null
   outfit: 0 | 1
   /** More places, from the features. */
   pins: ReadonlyArray<MapPin>
   run: Run
-  onOpen: (open: boolean) => void
+  /** Puts you down in the street, and closes the map. */
+  go: (at: Stand) => void
   onHome: () => void
 }) {
   const startShift = useMutation(api.house.startShift)
@@ -66,10 +92,12 @@ export function TownMap({
   const [goingTo, setGoingTo] = useState<ShiftId | null>(null)
   const { shift } = me
   const partner = house.players.find((player) => player._id !== me._id)
+  const start = useRef(from)
+  start.current = from
 
   useEffect(() => {
     if (!goingTo) return
-    const from = { x: walker.x, z: walker.z }
+    const { x, z } = start.current ?? walker
     const to = JOBS[goingTo]
     const began = performance.now()
     let frame = 0
@@ -78,15 +106,13 @@ export function TownMap({
         ? 1
         : Math.min(1, (performance.now() - began) / WALK_MS)
       const eased = share * share * (3 - 2 * share)
-      token.current = {
-        x: from.x + (to.x - from.x) * eased,
-        z: from.z + (to.z - from.z) * eased,
-      }
+      token.current = { x: x + (to.x - x) * eased, z: z + (to.z - z) * eased }
       if (share < 1) {
         frame = requestAnimationFrame(() => void walk())
         return
       }
-      if (await run(() => startShift({ shiftId: goingTo })))
+      // From indoors, the shift itself takes you there.
+      if ((await run(() => startShift({ shiftId: goingTo }))) && !start.current)
         standAt({ ...to, turn: 0 })
       token.current = null
       setGoingTo(null)
@@ -98,23 +124,62 @@ export function TownMap({
   const token = useRef<{ x: number; z: number } | null>(null)
   const work = shift ? jobAt(shift) : null
   const you = () => {
-    const { x, z } = token.current ?? work ?? walker
+    const { x, z } = token.current ?? work ?? from ?? walker
     return [x, 1, z] as const
   }
   const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
 
-  if (!open)
-    return (
-      <button
-        type="button"
-        onClick={() => onOpen(true)}
-        className="absolute bottom-5 left-4 z-20 flex h-11 items-center gap-2.5 rounded-xl bg-card pr-2.5 pl-3.5 font-semibold text-card-foreground shadow-md hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent"
-      >
-        <MapIcon className="size-5" />
-        Map
-        <Key>M</Key>
-      </button>
-    )
+  const added = pins.map(
+    ({ id, name, detail, Icon = PinIcon, x, y = 10, z, strong, run }) => ({
+      id: `pin-${id}`,
+      name,
+      detail,
+      Icon,
+      at: [x, y, z] as const,
+      strong,
+      go: run ?? (() => go(beside({ x, z, turn: 0 }, outfit))),
+    }),
+  )
+  const isOffice = (goal: Goal) =>
+    pins.some(({ id, office }) => office && goal.id === `pin-${id}`)
+  const groups: Array<readonly [name: string, goals: ReadonlyArray<Goal>]> = [
+    ['Now', added.filter(({ strong }) => strong)],
+    [
+      'Go to',
+      [
+        {
+          id: 'home',
+          name: 'Home',
+          detail: 'Your flat',
+          Icon: HomeIcon,
+          at: [HOME.x + 3, 15, HOME.z],
+          go: onHome,
+        },
+        ...SIGHTS.map(({ id, name, detail, x, y, z, stand }) => ({
+          id,
+          name,
+          detail,
+          Icon: SIGHT_ICONS[id],
+          at: [x, y, z] as const,
+          go: () => go(beside(stand, outfit)),
+        })),
+        ...added.filter((goal) => !goal.strong && !isOffice(goal)),
+      ],
+    ],
+    [
+      'Work',
+      SHIFTS.map(({ id, name, blurb, pay }) => ({
+        id,
+        name,
+        detail: `${blurb}, ${formatMoney(payOf(pay))}`,
+        Icon: WorkIcon,
+        at: [JOBS[id].x, 13, JOBS[id].z],
+        go: () => setGoingTo(id),
+      })),
+    ],
+    ['Offices', added.filter((goal) => !goal.strong && isOffice(goal))],
+  ]
+  const shown = groups.filter(([, goals]) => goals.length > 0)
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
@@ -123,103 +188,125 @@ export function TownMap({
           {name}
         </Label>
       ))}
-      {!shift &&
-        SIGHTS.map(({ id, name, x, y, z, stand }) => (
-          <Place
-            key={id}
-            id={id}
-            at={[x, y, z]}
-            name={name}
-            stays
-            onClick={() => {
-              standAt(beside(stand, outfit))
-              onOpen(false)
-            }}
-          />
+      {/* The most important first: later ones make room for them. */}
+      {shown
+        .flatMap(([, goals]) => goals)
+        .map((goal) => (
+          <Tag key={goal.id} {...goal} away={Boolean(shift)} />
         ))}
-      {!shift &&
-        pins.map(({ id, name, detail, x, y = 10, z, stays, strong, run }) => (
-          <Place
-            key={id}
-            id={`pin-${id}`}
-            at={[x, y, z]}
-            name={name}
-            detail={detail}
-            stays={stays}
-            strong={strong}
-            onClick={
-              run ??
-              (() => {
-                standAt(beside({ x, z, turn: 0 }, outfit))
-                onOpen(false)
-              })
-            }
-          />
-        ))}
-      {SHIFTS.map((job) => (
-        <Place
-          key={job.id}
-          id={job.id}
-          at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
-          name={job.name}
-          detail={formatMoney(payOf(job.pay))}
-          title={job.blurb}
-          onClick={() => !shift && setGoingTo(job.id)}
-        />
-      ))}
-      <Place
-        id="home"
-        at={[HOME.x + 3, 15, HOME.z]}
-        name="Home"
-        strong
-        autoFocus={!shift}
-        onClick={onHome}
-      />
       {partner && partnerAt && (
         <Token
           name={partner.name}
-          second
+          second={house.players[0]?._id !== partner._id}
+          partner
           at={() => [partnerAt.x + (partner.shift ? 4 : 0), 1, partnerAt.z]}
         />
       )}
       <Token
         name={house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'}
+        second={house.players[0]?._id !== me._id}
         at={you}
       />
-      <p className="absolute right-2 bottom-1 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground">
+      <nav
+        aria-label="Places"
+        data-map-list
+        className={cn(
+          card,
+          'pointer-events-auto absolute top-18.5 bottom-4 left-4 flex w-82.5 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3.5 [@media(max-height:50rem)]:gap-1.5 [@media(max-height:50rem)]:py-2',
+        )}
+      >
+        {shown.map(([name, goals], group) => (
+          <section key={name} aria-label={name}>
+            <h2 className="px-2.5 pb-1 text-[0.8125rem] leading-tight font-semibold text-muted-foreground [@media(max-height:50rem)]:pb-0.5">
+              {name}
+            </h2>
+            <ul>
+              {goals.map((goal, index) => (
+                <li key={goal.id}>
+                  <Row
+                    {...goal}
+                    first={group + index === 0}
+                    away={Boolean(shift)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+      <p className="absolute bottom-2.5 left-90 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground">
         © OpenStreetMap contributors, Overture Maps, Copernicus Sentinel data
         2026
       </p>
-      {shift ? (
+      {shift && (
         <Shift
           pay={shift.pay}
           endsAt={shift.endsAt}
           duration={lengthOf(shift)}
           onQuit={() => void run(() => quitShift())}
         />
-      ) : (
-        <button
-          type="button"
-          onClick={() => onOpen(false)}
-          className="pointer-events-auto absolute bottom-5 left-4 z-20 flex h-11 items-center gap-2.5 rounded-xl bg-card pr-2.5 pl-3.5 font-semibold text-card-foreground shadow-md hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent"
-        >
-          <PersonIcon className="size-5" />
-          Street
-          <Key>M</Key>
-        </button>
       )}
     </div>
+  )
+}
+
+/** At work there is nowhere to go, so the list only tells you what there is. */
+function Row({
+  name,
+  detail,
+  Icon,
+  strong,
+  go,
+  first,
+  away,
+}: Goal & { first: boolean; away: boolean }) {
+  const inside = (
+    <>
+      <Icon
+        className={cn('size-4.75 shrink-0', !(strong && !away) && 'text-primary')}
+      />
+      <span className="shrink-0 font-semibold">{name}</span>
+      {detail && (
+        <span
+          className={cn(
+            'ml-auto truncate text-sm tabular-nums',
+            !(strong && !away) && 'text-muted-foreground',
+          )}
+        >
+          {detail}
+        </span>
+      )}
+    </>
+  )
+  const look =
+    'flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] [@media(max-height:50rem)]:h-8'
+  if (away) return <p className={look}>{inside}</p>
+  return (
+    <button
+      type="button"
+      autoFocus={first}
+      onClick={go}
+      className={cn(
+        look,
+        'focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        strong
+          ? 'bg-primary text-primary-foreground hover:brightness-110 focus-visible:outline-accent'
+          : 'hover:bg-muted',
+      )}
+    >
+      {inside}
+    </button>
   )
 }
 
 type Point = readonly [number, number, number]
 
 /** Follows its place, which may be a person, without being made again. */
-function usePlacePin(id: string, at: Point, stays = false) {
+function usePlacePin(id: string, at: Point, kind?: Pin['kind']) {
   const latest = useRef(at)
   latest.current = at
   const point = useRef(() => latest.current).current
-  return usePin(id, point, stays)
+  return usePin(id, point, kind)
 }
 
 function Label({ at, children }: { at: Point; children: string }) {
@@ -235,45 +322,27 @@ function Label({ at, children }: { at: Point; children: string }) {
   )
 }
 
-function Place({
-  id,
-  at,
-  name,
-  detail,
-  strong = false,
-  stays = false,
-  ...button
-}: {
-  /** Tells it apart from every other place on the map. */
-  id: string
-  at: Point
-  name: string
-  detail?: string
-  strong?: boolean
-  stays?: boolean
-} & ComponentProps<'button'>) {
+/** A name on the picture. Its icon is on the place itself. */
+function Tag({ id, at, name, Icon, strong, go, away }: Goal & { away: boolean }) {
   return (
-    <div
-      ref={usePlacePin(`place-${id}`, at, stays)}
+    <button
+      ref={usePlacePin(`place-${id}`, at, 'tag')}
+      type="button"
+      // The list says the same, in order.
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={away ? undefined : go}
       className={cn(
-        'group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20',
-        strong && 'z-[12]',
+        'invisible absolute top-0 left-0 flex h-9 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap shadow-lg data-left:flex-row-reverse',
+        away ? 'pointer-events-none' : 'pointer-events-auto',
+        strong && !away
+          ? 'bg-primary text-primary-foreground hover:brightness-110'
+          : 'bg-card text-card-foreground hover:bg-muted',
       )}
     >
-      <button
-        type="button"
-        className={cn(
-          'pointer-events-auto absolute bottom-2 left-0 flex h-9 -translate-x-1/2 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shadow-lg after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-7 after:border-transparent group-data-away:after:hidden focus-visible:outline-3 focus-visible:outline-accent',
-          strong
-            ? 'bg-primary text-primary-foreground after:border-t-primary hover:brightness-110'
-            : 'bg-card text-card-foreground after:border-t-card hover:bg-muted hover:after:border-t-muted',
-        )}
-        {...button}
-      >
-        {name}
-        {detail && <span className="font-normal tabular-nums">{detail}</span>}
-      </button>
-    </div>
+      <Icon className="size-4.5" />
+      {name}
+    </button>
   )
 }
 
@@ -281,25 +350,28 @@ function Place({
 function Token({
   at,
   name,
-  second = false,
+  second,
+  partner = false,
 }: {
   at: Pin['at']
   name: string
-  second?: boolean
+  /** Moved in second, which decides the color. */
+  second: boolean
+  partner?: boolean
 }) {
   const latest = useRef(at)
   latest.current = at
   const now = useRef(() => latest.current()).current
   return (
     <span
-      ref={usePin(second ? 'partner' : 'you', now)}
+      ref={usePin(partner ? 'partner' : 'you', now, 'token')}
       role="img"
       aria-label={name}
-      className="invisible absolute top-0 left-0 z-[15]"
+      className="invisible absolute top-0 left-0 z-[5]"
     >
       <span
         className={cn(
-          'grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-3 border-white font-semibold text-white shadow-md',
+          'grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-3 border-white font-semibold text-white shadow-md',
           second ? 'bg-[#a34f28]' : 'bg-primary',
         )}
       >
@@ -325,7 +397,11 @@ function Shift({
   return (
     <section
       aria-label="At work"
-      className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-5 rounded-2xl bg-card px-5 py-3 text-card-foreground shadow-xl"
+      className={cn(
+        card,
+        // In the middle of what the list leaves free.
+        'pointer-events-auto absolute bottom-10 left-[calc(50%+10rem)] flex -translate-x-1/2 items-center gap-5 px-5 py-3',
+      )}
     >
       <p className="text-2xl font-semibold tabular-nums">{formatMoney(pay)}</p>
       <div className="grid gap-1.5">

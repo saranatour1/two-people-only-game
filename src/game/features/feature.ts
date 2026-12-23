@@ -59,14 +59,21 @@ export type FeatureGame = {
   isOpen: boolean
   open: () => void
   close: () => void
+  openMap: () => void
 }
+
+export type Icon = ComponentType<{ className?: string }>
 
 /** A picture to press on the phone, the computer or both. */
 export type App = {
   id: string
   label: string
-  Icon: ComponentType<{ className?: string }>
+  Icon: Icon
   on: 'phone' | 'computer' | 'both'
+  /** Where it goes on the phone. Among the things for every day without it. */
+  group?: 'together' | 'paperwork' | 'you'
+  /** How many new things wait in it. */
+  count?: number
   run: () => void
 }
 
@@ -74,24 +81,37 @@ export type App = {
 export type MapPin = {
   id: string
   name: string
+  /** What it is or what waits there, in a word or two. Only the list shows it. */
   detail?: string
+  Icon?: Icon
+  /** Listed with the offices instead of among the places to go. */
+  office?: boolean
   x: number
   z: number
   /** Height of the label above the street. */
   y?: number
-  /** Waits at the edge of the picture while it is outside. */
-  stays?: boolean
-  /** Stands out from the rest, for the one place to go to now. */
+  /** Comes first in the list and stands out, for a place to go to now. */
   strong?: boolean
   run?: () => void
 }
 
+/** Something to do, or to know about, in the list under the pet. */
 export type FeatureIcon = {
   label: string
-  Icon: ComponentType<{ className?: string }>
+  /** What the next step is, or where. */
+  detail?: string
+  Icon: Icon
   run: () => void
   /** Goes before the others, in red. */
   urgent?: boolean
+}
+
+/** What the bar at the bottom says about something in your hands or your bag. */
+export type InHand = {
+  name: string
+  /** What it is for: what to do with it, or where to take it. */
+  hint?: string
+  Icon?: Icon
 }
 
 /** What a feature adds to the game right now. All of it is optional. */
@@ -104,18 +124,31 @@ export type Additions = {
   blocks?: Partial<Record<Place, ReadonlyArray<Block>>>
   pins?: ReadonlyArray<MapPin>
   apps?: ReadonlyArray<App>
-  /** Only while something is happening. The game shows two at most. */
+  /** Only while something is happening. The game lists four at most. */
   icon?: FeatureIcon | null
+  /** What your partner feels about you, under their name. */
+  mood?: { text: string; run: () => void } | null
+  /**
+   * More about what you hold than its item can say by itself, or something in
+   * your bag while your hands are free.
+   */
+  inHand?: (InHand & { inBag?: boolean; run?: () => void }) | null
+  /** A choice at the bottom, instead of the bar about your hands. */
+  panel?: ReactNode
+  /** Something that cannot wait, such as a call, above the phone. */
+  call?: ReactNode
   /** A dialog or anything else that covers the game. Nobody walks while it shows. */
   sheet?: ReactNode
-  /** One short line at the bottom, for as long as you return it. */
+  /** One short line at the top, for as long as you return it. */
   notice?: string | null
   /** Picks up the phone instead of opening it, while it rings. */
   onPhone?: (() => void) | null
 }
 
-/** Something in somebody's arms. */
-export type Carried = {
+/** Something in somebody's arms, and what the bar at the bottom says about it. */
+export type Carried = InHand & {
+  /** What Q does with it. Null for what you cannot let go of. */
+  putBack?: string | null
   /** How far apart the hands are, in metres. */
   width: number
   /**
