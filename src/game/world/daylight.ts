@@ -11,7 +11,7 @@ const NOON = { up: 0.742, south: 0.67 }
 /** Shadows of a light right on the horizon would never end. */
 const LOWEST = 0.13
 
-const MOON = new Vector3(-0.42, 0.72, 0.55).normalize()
+const MOON = new Vector3(-0.6, 0.48, 0.64).normalize()
 const LOW_SUN = new Color('#ff9a4f')
 const HIGH_SUN = new Color('#ffeed6')
 const MOONLIGHT = new Color('#a9c0ff')
