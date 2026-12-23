@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Object3D } from 'three'
+import type { Object3D, Vector3 } from 'three'
 import type { Place } from '../../../../convex/lib/care'
 import type { WishKind } from '../../../../convex/lib/favourite'
 import { FURNITURE } from '../../world/pet-places'
@@ -21,6 +21,8 @@ type Work = {
 export const hand: {
   /** The pet's model, while it is in the flat. */
   body: Object3D | null
+  /** Where its head is in the room, for people who look at it. */
+  head: Vector3 | null
   /** Where it is, or lands in a moment. What a hand holds on to. */
   at: Scene
   /** Where it holds still, while either of you strokes it. */
@@ -37,6 +39,7 @@ export const hand: {
   doing: Record<Whose, Work>
 } = {
   body: null,
+  head: null,
   at: { x: 0, z: 0, turn: 0 },
   held: null,
   partner: null,
@@ -79,6 +82,7 @@ let feels: Feels = { bond: null, isClose: false, wish: null }
 const watchers = new Set<() => void>()
 
 export const bondNow = () => feels.bond
+export const isClose = () => feels.isClose
 export function setFeels(next: Partial<Feels>) {
   const { bond, isClose, wish } = { ...feels, ...next }
   if (bond === feels.bond && isClose === feels.isClose && wish === feels.wish)

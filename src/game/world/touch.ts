@@ -16,6 +16,8 @@ export type Touch = {
   reach: number
   /** How firmly it lies on the fur, from 0 to 1. */
   press: number
+  /** How much the fingers scratch, from 0 to 1. */
+  scratch: number
 }
 
 const makeTouch = (): Touch => ({
@@ -24,6 +26,7 @@ const makeTouch = (): Touch => ({
   way: new Vector3(0, 0, 1),
   reach: 0,
   press: 0,
+  scratch: 0,
 })
 
 export const touches = { own: makeTouch(), partner: makeTouch() }
@@ -34,4 +37,5 @@ export const HANDS: ReadonlyArray<Touch> = Object.values(touches)
 export function letGo(whose: Whose) {
   touches[whose].reach = 0
   touches[whose].press = 0
+  touches[whose].scratch = 0
 }

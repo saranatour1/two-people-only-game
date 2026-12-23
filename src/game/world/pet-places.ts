@@ -23,7 +23,8 @@ export const SULKING: ReadonlyArray<Scene> = [
   { x: -0.6, z: 0.6, turn: -2.4 },
   { x: 5, z: -0.2, turn: -2.4 },
 ]
-const ON_RUG = { x: FLAT.rug.x, z: FLAT.rug.z, turn: 0.6 }
+/** Where it plays. */
+export const ON_RUG = { x: FLAT.rug.x, z: FLAT.rug.z, turn: 0.6 }
 
 /**
  * In the open box, on the crumpled paper. `size` and `back` are those of its

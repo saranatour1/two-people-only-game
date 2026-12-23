@@ -33,6 +33,11 @@ export function jointsOf({ person }: Pick<Look, 'person'>) {
 }
 /** Arms are this much shorter than a person's. */
 export const ARM = 0.74
+/**
+ * Three fingers, further apart than the bones of a person's four. How far each
+ * is towards the thumb, seen from the wrist, in the centimetres of the bones.
+ */
+export const FINGERS = { Finger1: 3.2, Finger2: 0.1, Finger3: -3 } as const
 
 type Shape = {
   top: number
@@ -302,12 +307,49 @@ function arm(
     )
   }
   const own: Pull = [[hand, 1]]
-  const way = wrist.clone().sub(elbow).normalize()
-  const palm = wrist.clone().addScaledVector(way, PALM)
-  clay.ball(list(palm), [0.056, 0.07, 0.062], 'skin', own)
-  // The thumb looks ahead.
-  const thumb = palm.clone().add(new Vector3(0, 0.008, 0.055))
-  clay.ball(list(thumb), [0.024, 0.026, 0.036], 'skin', own, [0.5, 0, 0])
+  const joints = (finger: string) =>
+    ['', '1', '2'].map((part) => `Bip01_${side}_${finger}${part}`)
+  const roots = Object.keys(FINGERS).map((finger) => jointAt(joints(finger)[0]))
+  // The palm is a cushion between the wrist and the fingers.
+  const knuckles = roots[1]
+  const flat = roots[0].distanceTo(roots[2]) / 2
+  clay.tube(
+    [
+      { at: list(wrist.clone().lerp(knuckles, 0.02)), w: 0.042, d: 0.034 },
+      { at: list(wrist.clone().lerp(knuckles, 0.5)), w: 0.052, d: 0.033 },
+      { at: list(knuckles), w: flat + 0.017, d: 0.026 },
+    ].map(({ at, w, d }) => ({ at, w: d, d: w })),
+    'skin',
+    own,
+  )
+  for (const [finger, thick, tip] of [
+    ['Finger1', 0.0205, 0.02],
+    ['Finger2', 0.021, 0.024],
+    ['Finger3', 0.0195, 0.016],
+    ['Finger0', 0.0215, 0.016],
+  ] as const) {
+    const names = joints(finger)
+    const [first, second, third] = names.map(jointAt)
+    const end = third
+      .clone()
+      .addScaledVector(third.clone().sub(second).normalize(), tip)
+    const start = first.clone().lerp(second, finger === 'Finger0' ? 0 : -0.35)
+    const both = (one: number, share: number): Pull => [
+      [names[one], share],
+      [names[one + 1], 1 - share],
+    ]
+    clay.tube(
+      [
+        { at: list(start), w: thick * 1.04, pull: [[names[0], 1]] as Pull },
+        { at: list(first.clone().lerp(second, 0.5)), w: thick },
+        { at: list(second), w: thick, pull: both(0, 0.5) },
+        { at: list(third), w: thick * 0.97, pull: both(1, 0.5) },
+        { at: list(end), w: thick * 0.9, pull: [[names[2], 1]] as Pull },
+      ],
+      'skin',
+      [[names[0], 1]],
+    )
+  }
 }
 
 function leg(

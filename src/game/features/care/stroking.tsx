@@ -102,7 +102,7 @@ export function Stroking({
     const at = kneelAt(box ? floorWith(box) : FLAT_EITHER_WAY, hand.at, {
       you: atItsSide(),
       partner: hand.partner,
-      away: box ? besideBox(box) : isBig(look) ? 0.6 : 0.52,
+      away: box ? besideBox(box) : isBig(look) ? 0.68 : 0.6,
     })
     standAt(
       at ?? {
@@ -110,7 +110,7 @@ export function Stroking({
         turn: Math.atan2(catSpot.x - walker.x, catSpot.z - walker.z),
       },
     )
-    latest.current.pose('bend')
+    latest.current.pose('kneel')
     return () => latest.current.pose(null)
   }, [kneels, look])
 

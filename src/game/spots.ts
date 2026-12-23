@@ -31,6 +31,7 @@ import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
+import { serve, tease } from './features/care/helping'
 import { OPEN_SHIFTS } from '../../convex/lib/parked'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
@@ -102,14 +103,17 @@ export function useSpots(hands: Hands): Array<Spot> {
   }
 
   /** Does something with what you hold, and empties your hands if it worked. */
-  const use = (move: () => Promise<unknown>) => async () => {
-    if (await run(move)) onCarry(null)
+  const use = (move: () => Promise<unknown>, then?: () => void) => async () => {
+    if (!(await run(move))) return
+    onCarry(null)
+    then?.()
   }
   const pickUp = (move: () => Promise<unknown>) => async () => {
     if (await run(move)) onCarry('box')
   }
 
   const { seat } = hands
+  const withIt = () => tease(Boolean(house.floorBox))
   /** Getting up works from the seat itself, sitting down from beside it. */
   const rest = (
     group: string,
@@ -243,7 +247,7 @@ export function useSpots(hands: Hands): Array<Spot> {
       label: full ? `${house.petName} is full` : 'Serve',
       // Pressing it anyway makes the server say the same.
       off: full,
-      run: use(() => feed({ itemId: item.id })),
+      run: use(() => feed({ itemId: item.id }), serve),
     })
   } else if (item || carrying === 'box') {
     spots.push({
@@ -252,7 +256,9 @@ export function useSpots(hands: Hands): Array<Spot> {
       y: 1.1,
       reach: 1.5,
       label: item ? 'Unbox' : 'Put down',
-      run: use(() => (item ? play({ itemId: item.id }) : playWithBox())),
+      run: item
+        ? use(() => play({ itemId: item.id }), withIt)
+        : use(() => playWithBox()),
     })
   } else if (!carrying && !seat) {
     parcels.forEach(([itemId], index) => {
@@ -304,7 +310,9 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...FLAT.toys,
         y: 1.1,
         label: 'Play',
-        run: () => void run(() => play({ itemId: toy.itemId })),
+        run: async () => {
+          if (await run(() => play({ itemId: toy.itemId }))) withIt()
+        },
       })
   }
   return spots
