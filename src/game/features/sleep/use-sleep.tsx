@@ -6,6 +6,7 @@ import {
   BOTTLE_SPOTS,
   FINDS,
   MACHINE,
+  MAX_BAG,
   bottlesAt,
   count,
   energyLevel,
@@ -17,6 +18,7 @@ import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import type { Additions, FeatureGame, MapPin } from '../feature'
+import { clink } from './clink'
 import { formatCents } from './money'
 import { PILES } from './places'
 import { Asleep, Morning, Tired } from './sheets'
@@ -70,6 +72,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     const game = latest.current
     if (!asleep || !game) return
+    setView('morning')
     game.open()
     if (game.place !== 'flat') game.go('flat', { x: -4.9, z: -2.6, turn: 0 })
     else if (!lying) game.sit('bed')
@@ -177,6 +180,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             void reach(async () => {
               const { picked, dropped } = await collect({ spot: index })
               if (dropped) return 'You yawned and dropped one. Smash.'
+              if (bottles + picked >= MAX_BAG) return 'Your bag is full.'
               return `${picked} ${picked === 1 ? 'bottle' : 'bottles'}`
             }),
         })
@@ -190,6 +194,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
         run: () =>
           void run(async () => {
             const { cents, left } = await cashIn()
+            clink(bottles - left)
+            game.pose('cheer')
             setSaid(
               left > 0
                 ? `${formatCents(cents)}. The machine is full now.`
@@ -218,9 +224,20 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       id: `find-${number}`,
       name: `For ${partner?.name}`,
       x,
-      z,
+      // Beside it, not on top of it.
+      z: z - 1.3,
       y: 6,
     }))
+  if (bottles > 0)
+    pins.push({
+      id: 'machine',
+      name: 'Pfand',
+      detail: formatCents(worth(mine?.bag)),
+      x: MACHINE.x,
+      z: MACHINE.z - 1.8,
+      y: 4,
+      stays: true,
+    })
   const piles = [
     { of: outfit, pile },
     { of: outfit ? 0 : 1, pile: theirs?.pile ?? [] },
@@ -255,6 +272,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       <Asleep
         energy={energy}
         partner={partner}
+        pile={pile}
         lines={meanwhile ?? []}
         onWake={() => void run(() => wake())}
       />

@@ -28,8 +28,17 @@ export default function Bedside({
               key={index}
               position={inPile(index)}
               rotation={[0, index * 0.7 + 0.5, 0]}
+              // Coins would get lost.
+              scale={kind === 'coins' ? 1.7 : 1}
             >
-              <Found kind={kind} />
+              {kind === 'flower' ? (
+                // Lies there, like someone just put it down.
+                <group position={[0.15, 0.03, 0]} rotation={[0, 0, 1.45]}>
+                  <Found kind={kind} />
+                </group>
+              ) : (
+                <Found kind={kind} />
+              )}
             </group>
           ))}
         </group>
@@ -37,7 +46,11 @@ export default function Bedside({
       {Array.from({ length: gnomes }, (_, index) => (
         <group
           key={index}
-          position={[GNOMES.x + index * 0.24, 0, GNOMES.z]}
+          position={[
+            GNOMES.x + (index % 4) * 0.24,
+            0,
+            GNOMES.z + Math.floor(index / 4) * 0.28,
+          ]}
           rotation={[0, 0.5 - index * 0.2, 0]}
         >
           <Found kind="gnome" />

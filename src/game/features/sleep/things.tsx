@@ -1,5 +1,11 @@
 import { useMemo } from 'react'
-import { LatheGeometry, Vector2 } from 'three'
+import {
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  LatheGeometry,
+  Vector2,
+} from 'three'
 import type { BottleId, FindKind } from '../../../../convex/lib/sleep'
 import { Ball, Block, Rod } from '../../world/parts'
 import { ClosedBox } from '../../world/items'
@@ -229,42 +235,98 @@ export function Found({ kind }: { kind: FindKind }) {
   }
 }
 
+/** Half as wide and half as deep, from the floor up, in metres. */
+const SACK = [
+  [0.12, 0.05, 0],
+  [0.165, 0.085, 0.012],
+  [0.18, 0.1, 0.07],
+  [0.182, 0.1, 0.15],
+  [0.186, 0.092, 0.23],
+  [0.192, 0.082, 0.29],
+  [0.19, 0.078, 0.31],
+] as const
+const ROUND = 48
+
+/** A soft sack, open at the top, with creases where the bottles push. */
+function sackShape() {
+  const points: Array<number> = [0, 0, 0]
+  const faces: Array<number> = []
+  SACK.forEach(([wide, deep, high], ring) => {
+    for (let step = 0; step < ROUND; step++) {
+      const angle = (step / ROUND) * Math.PI * 2
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+      // Between a circle and a rectangle.
+      const square = (value: number) =>
+        Math.sign(value) * Math.abs(value) ** 0.6
+      const crease =
+        1 +
+        0.035 * Math.sin(angle * 5 + ring * 0.9) +
+        0.025 * Math.sin(angle * 11 - ring * 1.7)
+      points.push(
+        square(cos) * wide * crease,
+        high + (ring > 3 ? 0.012 * Math.sin(angle * 3 + 1) : 0),
+        square(sin) * deep * crease,
+      )
+      const next = (step + 1) % ROUND
+      const here = 1 + ring * ROUND
+      if (ring === 0) faces.push(0, here + step, here + next)
+      else
+        faces.push(
+          here - ROUND + step,
+          here + step,
+          here - ROUND + next,
+          here - ROUND + next,
+          here + step,
+          here + next,
+        )
+    }
+  })
+  const shape = new BufferGeometry()
+  shape.setAttribute('position', new Float32BufferAttribute(points, 3))
+  shape.setIndex(faces)
+  shape.computeVertexNormals()
+  return shape
+}
+
 /** A blue carrier bag with bottle necks sticking out. */
 export function BottleBag() {
+  const sack = useMemo(sackShape, [])
   return (
     <group>
-      <Block
-        at={[0, 0.16, 0]}
-        size={[0.4, 0.32, 0.22]}
-        color="#2459a8"
-        rough={0.45}
-        round={0.05}
-      />
-      <Block
-        at={[0, 0.315, 0]}
-        size={[0.35, 0.03, 0.17]}
-        color="#15305c"
-        round={0.012}
-      />
+      <mesh geometry={sack} castShadow receiveShadow>
+        <meshStandardMaterial
+          color="#2c4f7f"
+          roughness={0.62}
+          side={DoubleSide}
+        />
+      </mesh>
       {(
         [
-          ['beer', -0.12, 0.03],
-          ['water', -0.04, -0.03],
-          ['beer', 0.05, 0.035],
-          ['water', 0.12, -0.02],
+          ['beer', -0.11, 0.02],
+          ['water', -0.045, -0.025],
+          ['beer', 0.04, 0.025],
+          ['can', 0.09, -0.03],
+          ['water', 0.12, 0.02],
         ] as const
       ).map(([id, x, z], index) => (
         <Bottle
           key={x}
           id={id}
-          at={[x, 0.17, z]}
-          tilt={index % 2 ? 0.1 : -0.1}
+          at={[x, id === 'can' ? 0.17 : 0.09, z]}
+          tilt={index % 2 ? 0.12 : -0.12}
         />
       ))}
+      {/* The handles hang down over the sides. */}
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[0, 0.31, side * 0.105]} castShadow>
-          <torusGeometry args={[0.08, 0.009, 8, 20, Math.PI]} />
-          <meshStandardMaterial color="#f2c230" roughness={0.6} />
+        <mesh
+          key={side}
+          position={[0, 0.285, side * 0.092]}
+          rotation={[side * 0.12, 0, Math.PI]}
+          scale={[1, 1.25, 0.45]}
+          castShadow
+        >
+          <torusGeometry args={[0.075, 0.011, 8, 24, Math.PI]} />
+          <meshStandardMaterial color="#1d3557" roughness={0.75} />
         </mesh>
       ))}
     </group>

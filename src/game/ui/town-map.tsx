@@ -127,13 +127,14 @@ export function TownMap({
           />
         ))}
       {!shift &&
-        pins.map(({ id, name, detail, x, y = 10, z, run }) => (
+        pins.map(({ id, name, detail, x, y = 10, z, stays, run }) => (
           <Place
             key={`${id} ${x} ${z}`}
             id={`pin-${id}`}
             at={[x, y, z]}
             name={name}
             detail={detail}
+            stays={stays}
             onClick={
               run ??
               (() => {

@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
+import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -105,6 +106,13 @@ export async function wakeUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
+  // Someone who is not there goes back to bed when they can.
+  const user = await ctx.db.get('users', userId)
+  if (user && !user.online && user.seenUntil !== undefined)
+    await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
+      userId,
+      seenUntil: user.seenUntil,
+    })
   return true
 }
 
@@ -153,6 +161,7 @@ export const wakePartner = mutation({
       `${name} woke ${theirs} ${minutes < 1 ? 'right away' : minutes === 1 ? 'after a minute' : `after ${minutes} minutes`}.`,
       { kind: 'woken', by: user._id },
     )
+    await annoyPartner(ctx, user._id, { kind: 'woke' })
     return null
   },
 })
@@ -399,20 +408,26 @@ export const meanwhile = query({
     const from = since ?? last?.from
     if (from === undefined) return []
     // Being woken is written down a moment after waking up.
-    const to = since || !last ? Infinity : last.to + 1_000
+    const to = since || !last ? Number.MAX_VALUE : last.to + 1_000
     const events = await ctx.db
       .query('events')
       .withIndex('by_householdId', (q) =>
-        q.eq('householdId', householdId).gt('_creationTime', from),
+        q
+          .eq('householdId', householdId)
+          .gt('_creationTime', from)
+          .lte('_creationTime', to),
       )
+      .order('desc')
       .take(100)
     return events
       .filter(
-        ({ by, kind, _creationTime }) =>
-          by && by !== userId && kind !== 'sleep' && _creationTime <= to,
+        ({ by, kind }) => by && by !== userId && !QUIET.includes(kind ?? ''),
       )
-      .slice(-MAX_LINES)
+      .slice(0, MAX_LINES)
+      .reverse()
       .map(({ _id, text, kind, money }) => ({ _id, text, kind, money }))
   },
 })
 const MAX_LINES = 8
+/** What they brought is in the pile, and their own bed is their business. */
+const QUIET = ['sleep', 'pile', 'find']

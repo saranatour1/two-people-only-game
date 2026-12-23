@@ -223,33 +223,29 @@ const KINDS = Object.keys(FINDS) as Array<FindKind>
 export const FIND_EVERY_MS = 90_000
 export const MAX_FINDS = 6
 export const MAX_PILE = 12
-export const MAX_GNOMES = 3
+export const MAX_GNOMES = 8
 
+/** All in the picture when the map opens, and none under the name of a job. */
 export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: 4.3, z: 35.1 },
-  { x: 50, z: 36.2 },
   { x: -18.7, z: 34.9 },
-  { x: 9.8, z: 133.3 },
   { x: -44.3, z: 77.4 },
   { x: -69.2, z: 72.3 },
-  { x: -29, z: 140.7 },
   { x: -66.5, z: 28 },
   { x: -87.5, z: 64.1 },
   { x: -18.8, z: -49.2 },
   { x: -69.8, z: 1.6 },
   { x: -86.3, z: 14.4 },
-  { x: -47.6, z: 147.5 },
   { x: -107.7, z: 49.9 },
   { x: -66.7, z: -24.1 },
   { x: -109.5, z: 10 },
-  { x: -73.3, z: 120 },
 ]
 
 export type Find = Point & { number: number; kind: FindKind }
 
 /**
- * What lies in town for a sleeper: one more every 90 seconds, up to six a
- * night. Worked out from when they fell asleep, so nothing has to run.
+ * What lies in town for a sleeper: one thing at once and one more every 90
+ * seconds, up to six a night. Worked out from when they fell asleep, so nothing has to run.
  */
 export function findsFor(
   asleepSince: number | undefined | null,
@@ -257,9 +253,9 @@ export function findsFor(
   now: number,
 ): Array<Find> {
   if (!asleepSince) return []
-  const out = Math.floor((now - asleepSince) / FIND_EVERY_MS)
+  const out = 1 + Math.floor((now - asleepSince) / FIND_EVERY_MS)
   const seed = asleepSince / 1000
-  // 17 places and steps of 5: never twice in the same one.
+  // 12 places and steps of 5: never twice in the same one.
   const start = Math.floor(chance(seed, 1) * FIND_SPOTS.length)
   const first = Math.floor(chance(seed, 2) * KINDS.length)
   return Array.from({ length: Math.max(0, Math.min(MAX_FINDS, out)) })

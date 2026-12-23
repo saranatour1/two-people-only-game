@@ -9,6 +9,10 @@ import { formatSignedMoney } from '~/lib/format'
 
 type Lines = FunctionReturnType<typeof api.sleep.meanwhile>
 
+/** A dialog focuses this when it opens, and not its close button. */
+const first = (button: HTMLElement | null) =>
+  button?.setAttribute('autofocus', '')
+
 const width = 'w-[min(380px,calc(100vw-2rem))]'
 
 function Energy({ level }: { level: number }) {
@@ -53,11 +57,13 @@ const Meanwhile = ({ lines }: { lines: Lines }) =>
 export function Asleep({
   energy,
   partner,
+  pile,
   lines,
   onWake,
 }: {
   energy: number
   partner: Partner | null
+  pile: ReadonlyArray<FindKind>
   lines: Lines
   onWake: () => void
 }) {
@@ -65,12 +71,22 @@ export function Asleep({
     <Sheet title="Asleep" className={`${width} mb-8`}>
       <div className="grid gap-4">
         <Energy level={energy} />
-        {partner?.online && partner.doing.state === 'free' && !lines.length && (
-          <p className="text-sm text-muted-foreground">
-            {partner.name} is up and looking for things.
+        {partner?.online &&
+          partner.doing.state === 'free' &&
+          !lines.length &&
+          !pile.length && (
+            <p className="text-sm text-muted-foreground">
+              {partner.name} is up and looking for things.
+            </p>
+          )}
+        <Meanwhile lines={lines} />
+        {pile.length > 0 && (
+          <p className="rounded-xl bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+            {pile.length === 1
+              ? 'Something is waiting by your bed.'
+              : `${pile.length} things are waiting by your bed.`}
           </p>
         )}
-        <Meanwhile lines={lines} />
         <Button className="h-12 text-base" onClick={onWake}>
           Wake up
         </Button>
@@ -96,14 +112,7 @@ export function Morning({
     <Sheet title="Good morning" className={width} onClose={onClose}>
       <div className="grid gap-4">
         <Energy level={energy} />
-        {/* What they brought is in the pile. */}
-        <Meanwhile
-          lines={
-            pile.length > 0
-              ? lines.filter(({ kind }) => kind !== 'find')
-              : lines
-          }
-        />
+        <Meanwhile lines={lines} />
         {pile.length > 0 ? (
           <>
             <ul
@@ -117,12 +126,12 @@ export function Morning({
                 </li>
               ))}
             </ul>
-            <Button className="h-12 text-base" onClick={onOpen}>
+            <Button ref={first} className="h-12 text-base" onClick={onOpen}>
               Take it all
             </Button>
           </>
         ) : (
-          <Button className="h-12 text-base" onClick={onClose}>
+          <Button ref={first} className="h-12 text-base" onClick={onClose}>
             Get up
           </Button>
         )}

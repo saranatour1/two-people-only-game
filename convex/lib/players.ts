@@ -1,5 +1,6 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
+import { wakeUp } from '../sleep'
 import { doingOf } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'
@@ -51,11 +52,13 @@ export async function sendToJail(
   userId: Id<'users'>,
   forMs: number,
 ): Promise<void> {
+  const home = await homeOf(ctx, userId)
+  if (!home) return
   const until = Date.now() + forMs
   await setShift(ctx, userId, undefined)
+  await wakeUp(ctx, { userId, householdId: home.household._id })
   await patchPlayer(ctx, userId, ({ jailUntil }) => ({
     jailUntil: Math.max(jailUntil ?? 0, until),
-    asleepSince: undefined,
   }))
 }
 
