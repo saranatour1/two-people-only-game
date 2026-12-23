@@ -62,6 +62,7 @@ import type * as presence from "../presence.js";
 import type * as sleep from "../sleep.js";
 import type * as stats from "../stats.js";
 import type * as store from "../store.js";
+import type * as toes from "../toes.js";
 import type * as trash from "../trash.js";
 import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
@@ -128,6 +129,7 @@ declare const fullApi: ApiFromModules<{
   sleep: typeof sleep;
   stats: typeof stats;
   store: typeof store;
+  toes: typeof toes;
   trash: typeof trash;
   trouble: typeof trouble;
   users: typeof users;

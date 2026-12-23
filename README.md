@@ -223,6 +223,10 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
 
+### Toes
+
+Running into a table or the bed ends with a sore toe, and so does cutting a corner at walking pace. Walking up to a table does not. What a toe can find has a `toe` in `levels.ts`, and `stub.ts` says when it hurts. It costs one point of health, never enough to die of.
+
 ### Trash
 
 Mülltrennung: carrying the flat's trash down to five bins outside the house, and sorting it the way Soltau does.

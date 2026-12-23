@@ -8,10 +8,18 @@ import {
   jump,
   newMover,
   stop,
+  stubToe,
 } from '../features/moves/movement'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
-import type { Block, Level, Place } from './levels'
+import {
+  AGAIN_MS,
+  RADIUS,
+  RUN_UP,
+  covers,
+  stubbedOn,
+} from '../features/toes/stub'
+import type { Level, Place } from './levels'
 import type { Seat } from './seats'
 
 /**
@@ -45,8 +53,6 @@ export const catSpot: {
   on: null,
 }
 
-const RADIUS = 0.26
-
 // Physical keys, so WASD stays in the same place on every keyboard layout.
 const DIRECTIONS: Record<string, [right: number, up: number]> = {
   KeyW: [0, 1],
@@ -77,6 +83,7 @@ export function standAt({
   turn: number
 }) {
   Object.assign(walker, { x, z, turn, walking: false })
+  runUp = 0
   stop(mover)
   takeSeat(null)
 }
@@ -124,10 +131,6 @@ export function makeMove(id: MoveId) {
 // Slanted walls: turn a little further each time until the way is free.
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 
-export const covers = (block: Block, x: number, z: number) =>
-  Math.abs(x - block.x) < block.w / 2 + RADIUS &&
-  Math.abs(z - block.z) < block.d / 2 + RADIUS
-
 function hits(level: Level, x: number, z: number) {
   const { minX, maxX, minZ, maxZ } = level.bounds
   if (x < minX + RADIUS || x > maxX - RADIUS) return true
@@ -142,6 +145,17 @@ function hits(level: Level, x: number, z: number) {
 /** Says where nobody can stand on a level. */
 export const solid = (level: Level) => (x: number, z: number) =>
   hits(level, x, z)
+
+/** How far you came since something last stopped you. */
+let runUp = 0
+let stubbedAt = -Infinity
+const stubWatchers = new Set<(on: string) => void>()
+
+/** Calls back with the name of the furniture whenever your toe finds some. */
+export function onStub(tell: (on: string) => void) {
+  stubWatchers.add(tell)
+  return () => void stubWatchers.delete(tell)
+}
 
 /** Where you were last. Furniture that came with a feature is part of it. */
 let ground: Level | null = null
@@ -214,6 +228,22 @@ export function step(
     if (!hits(level, walker.x, walker.z + dz)) walker.z += dz
   }
   const moved = Math.hypot(walker.x - from.x, walker.z - from.z)
+  runUp += moved
+  // Sliding along the side of it does not hurt.
+  if (moved < distance * 0.6) {
+    const on = stubbedOn(
+      level.blocks,
+      { x: from.x + way.x * distance, z: from.z + way.z * distance },
+      mover.speed,
+    )
+    const now = performance.now()
+    if (on && runUp > RUN_UP && now - stubbedAt > AGAIN_MS) {
+      stubbedAt = now
+      stubToe(mover)
+      stubWatchers.forEach((tell) => tell(on))
+    }
+    runUp = 0
+  }
   // Nobody runs on the spot against a wall.
   if (moved < distance * 0.1) mover.speed = 0
   return moved

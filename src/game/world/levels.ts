@@ -16,6 +16,8 @@ export type Block = {
   z: number
   w: number
   d: number
+  /** What it is called, if it has legs or corners that a toe can find. */
+  toe?: string
   /** As high as a wall, so the camera in town stays out of it too. */
   tall?: true
 }
@@ -67,7 +69,7 @@ export const FLAT_LEVEL: Level = {
     { x: -6.8, z: 2.6, w: 0.4, d: 0.9 }, // shoe rack
     { x: -6.2, z: 1.2, w: 0.85, d: 0.85 }, // armchair
     { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // wardrobe
-    { x: -6.1, z: -3.9, w: 1.7, d: 2.1 }, // bed
+    { x: -6.1, z: -3.9, w: 1.7, d: 2.1, toe: 'bed' },
     { x: -4.95, z: -4.7, w: 0.45, d: 0.45 }, // nightstand
     { x: -3.85, z: -3.88, w: 0.38, d: 2.2 }, // bookshelf
     { x: -3.2, z: -4.6, w: 0.5, d: 0.5 }, // plant
@@ -76,9 +78,9 @@ export const FLAT_LEVEL: Level = {
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
     { x: 6.3, z: -4.72, w: 0.72, d: 0.36 }, // bin and a box
-    { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
+    { x: 3.9, z: -1.7, w: 1.6, d: 1.8, toe: 'dining table' }, // and its chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
-    { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table
+    { x: 2.5, z: 2.3, w: 0.75, d: 0.75, toe: 'coffee table' },
     { x: -0.3, z: -4.72, w: 1.15, d: 0.5 }, // drawers
     { x: 3.9, z: 3.6, w: 0.85, d: 0.95 }, // easy chair
     { x: 4.75, z: 3.75, w: 0.5, d: 0.45 }, // side table
