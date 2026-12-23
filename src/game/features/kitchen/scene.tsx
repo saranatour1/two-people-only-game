@@ -10,6 +10,7 @@ import { Ball, Block, Rod } from '../../world/parts'
 import { mover, walker } from '../../world/walker'
 import type { Partner } from '../feature'
 import {
+  BAG_AT,
   CANDLE_AT,
   CUPBOARD,
   CUPBOARD_SHELVES,
@@ -26,6 +27,7 @@ import {
   TABLE,
 } from './places'
 import type { StoreId } from './places'
+import { PaperBag } from '../store/things'
 import { Cooked, Pan } from './cooked'
 import { creak } from './sound'
 import { Stove } from './stove'
@@ -48,6 +50,7 @@ export default function KitchenScene({
   kitchen,
   shelves,
   panIsOut,
+  bagWaits,
   partner,
   here,
   looking,
@@ -57,6 +60,8 @@ export default function KitchenScene({
   shelves: Shelves
   /** Somebody carries the pan around. */
   panIsOut: boolean
+  /** There is shopping by the door. */
+  bagWaits: boolean
   partner: Partner | null
   /** Whether you are in the flat yourself, and not only its picture. */
   here: boolean
@@ -106,6 +111,11 @@ export default function KitchenScene({
           here={here}
           isStirred={() => works('stove')}
         />
+      )}
+      {bagWaits && (
+        <group position={[BAG_AT.x, 0.1, BAG_AT.z]} rotation={[0, 0.5, 0]}>
+          <PaperBag />
+        </group>
       )}
       <Water runs={() => works('sink')} />
       {looking && <CloseUp key={looking} store={looking} />}

@@ -21,6 +21,7 @@ import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
 import * as store from './lib/store'
+import * as tax from './lib/tax'
 import * as tiergarten from './lib/tiergarten'
 import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
@@ -61,6 +62,8 @@ export const deliveryValidator = v.object({
 export const shiftValidator = v.object({
   name: v.string(),
   pay: v.number(),
+  // Before tax. Missing in shifts from before there were tax returns.
+  gross: v.optional(v.number()),
   endsAt: v.number(),
 })
 
@@ -144,6 +147,7 @@ export default defineSchema({
         people: v.optional(people.keeps),
         police: v.optional(police.keeps),
         sleep: v.optional(sleep.keeps),
+        tax: v.optional(tax.keeps),
         tiergarten: v.optional(tiergarten.keeps),
         trash: v.optional(trash.keeps),
         trouble: v.optional(trouble.keeps),
@@ -213,6 +217,7 @@ export default defineSchema({
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
     store: v.optional(store.home),
+    tax: v.optional(tax.home),
     tiergarten: v.optional(tiergarten.home),
     trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),

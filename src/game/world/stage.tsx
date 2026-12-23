@@ -60,6 +60,9 @@ export type Partner = {
   inBed?: boolean
 }
 
+/** Someone from another flat of the building. */
+export type Neighbour = Partner & { id: string }
+
 type StageProps = {
   /** False while the camera shows the whole flat behind the sign-up card. */
   playing: boolean
@@ -85,6 +88,7 @@ type StageProps = {
   look: Look
   carrying: string | null
   partner: Partner | null
+  neighbours: ReadonlyArray<Neighbour>
   spots: () => Array<Spot>
   offer: Offered | null
   next: { x: number; z: number } | null
@@ -255,6 +259,7 @@ export default function Stage(props: StageProps) {
           )}
         </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
+        <Neighbours list={props.neighbours} />
         {offer && (
           <Pin
             element={label}
@@ -484,6 +489,14 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
     </>
   )
 }
+
+/** Each loads by itself, so that nobody vanishes when a new face turns up. */
+export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
+  list.map(({ id, ...body }) => (
+    <Suspense key={id}>
+      <PartnerBody {...body} />
+    </Suspense>
+  ))
 
 /** Shows a new player where to go next, without a word. */
 function Marker({ x, z }: { x: number; z: number }) {

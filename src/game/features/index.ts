@@ -21,6 +21,7 @@ import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
 import { store } from './store'
+import { tax } from './tax'
 import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
@@ -45,6 +46,7 @@ const FEATURES = {
   benefits,
   offices,
   museum,
+  tax,
   insurance,
   people,
   forum,
