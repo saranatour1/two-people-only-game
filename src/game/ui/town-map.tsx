@@ -7,6 +7,7 @@ import { SHIFTS } from '../../../convex/lib/catalog'
 import { durationOf, jobNamed } from '../../../convex/lib/offices'
 import { usePay } from '../features/family/use-pay'
 import type { Icon, MapPin } from '../features/feature'
+import { BasketIcon } from '../features/store/icons'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
@@ -17,14 +18,7 @@ import { useNow } from '../use-now'
 import { beside } from '../world/levels'
 import { standAt, walker } from '../world/walker'
 import { card } from './hud'
-import {
-  DiceIcon,
-  HomeIcon,
-  PinIcon,
-  ShopIcon,
-  TrainIcon,
-  WorkIcon,
-} from './icons'
+import { DiceIcon, HomeIcon, PinIcon, TrainIcon, WorkIcon } from './icons'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
 
@@ -47,7 +41,7 @@ const lengthOf = (shift: { name: string }) => {
 const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
   museum: DiceIcon,
   station: TrainIcon,
-  market: ShopIcon,
+  market: BasketIcon,
 }
 
 /** Somewhere to go, both in the list and on the picture. */

@@ -68,6 +68,7 @@ const OFFENCES: Record<string, OffenceRule> = {
   lying: { weight: 1, text: 'Lying to an officer' },
   wallet: { weight: 2, text: 'Keeping the cash from a lost wallet' },
   parcel: { weight: 2, text: 'Opening somebody else’s parcel' },
+  tax: { weight: 2, text: 'A creative tax return' },
   bike: { weight: 1, text: 'Taking a bike without a receipt' },
 }
 /** For what other features report, which this list may not know. */

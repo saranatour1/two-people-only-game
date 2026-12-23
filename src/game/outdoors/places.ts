@@ -52,6 +52,7 @@ export const SIGHTS = [
   },
   {
     id: 'market',
+    // Not its made-up name, which nobody would look for.
     name: 'Supermarket',
     detail: SUPERMARKET,
     x: -335,

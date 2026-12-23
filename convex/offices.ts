@@ -278,7 +278,7 @@ export const takeJob = mutation({
     const pay = wages(gross, user._id, household)
     const endsAt = now + rules.durationOf(job)
     await patchOffices(ctx, household, without('work'))
-    await setShift(ctx, user._id, { name: job.name, pay, endsAt })
+    await setShift(ctx, user._id, { name: job.name, pay, gross, endsAt })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
       userId: user._id,
       householdId: household._id,

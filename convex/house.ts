@@ -25,6 +25,7 @@ import { setShift } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
 import { worldTotals } from './stats'
+import { addPayslip } from './tax'
 import { addTrash } from './trash'
 
 function raised(
@@ -315,6 +316,7 @@ export const startShift = mutation({
       name: shift.name,
       // What you agreed on when you left counts, whatever you sign meanwhile.
       pay: wages(shift.pay, user._id, household),
+      gross: shift.pay,
       endsAt,
     })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
@@ -364,7 +366,7 @@ export const finishShift = internalMutation({
       return null
     const household = await ctx.db.get('households', householdId)
     if (!household) return null
-    const { pay, name: job } = user.shift
+    const { pay, gross = pay, name: job } = user.shift
     await setShift(ctx, userId, undefined)
     await patchHousehold(ctx, household, { wallet: household.wallet + pay })
     await logEvent(
@@ -373,6 +375,7 @@ export const finishShift = internalMutation({
       `${user.name ?? 'Someone'} came home from work: ${job}.`,
       { kind: 'shift', by: userId, money: pay },
     )
+    await addPayslip(ctx, { userId, householdId }, { gross, net: pay })
     return null
   },
 })
