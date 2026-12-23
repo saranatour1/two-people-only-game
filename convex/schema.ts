@@ -126,6 +126,8 @@ export default defineSchema({
     joinCode: v.string(),
     species: speciesValidator,
     petName: v.string(),
+    // One of PET_LOOKS. Empty in flats from before there was a choice.
+    look: v.optional(v.string()),
     wallet: v.number(),
     wasted: v.number(),
     needs: v.object({ food: needValidator, fun: needValidator }),

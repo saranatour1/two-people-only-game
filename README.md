@@ -1,6 +1,6 @@
 # two-people-only-game
 
-Two people, one cat, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what the cat likes. The flat keeps running while nobody is online.
+Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
 The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. In town, drag to look around and open the map with M.
 
@@ -13,7 +13,7 @@ pnpm run dev
 
 `pnpm run dev` starts the Convex backend and the web app together, then opens on http://localhost:3000. Without a Convex account, the backend runs on your machine.
 
-Open the page in two browsers. One player adopts the cat and copies the invite link, and the other opens it.
+Open the page in two browsers. One player adopts a pet and copies the invite link, and the other opens it.
 
 `pnpm test` runs the tests for the game's rules. It needs Node 22.18 or newer.
 
@@ -45,10 +45,11 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
 - **The flat is furnished with scanned models and materials** from `public/models`, `public/textures` and `public/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
+- **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `public/coats` on a body from `public/models`, with its picture in `public/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
 - **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
-- **Tastes stay secret.** The server decides what the cat likes and never sends unlearned tastes to the browser.
+- **Tastes stay secret.** The server decides what the pet likes and never sends unlearned tastes to the browser.
 - **Rankings** use the Convex Aggregate component, and **worldwide totals** use Sharded Counter, both in `convex/stats.ts`.
 
 Prices, pay and timings are all in `convex/lib/catalog.ts`.

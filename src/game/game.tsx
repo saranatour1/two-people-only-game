@@ -10,6 +10,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
+import { PET_LOOKS } from '../../convex/lib/petLooks'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock } from './sound'
@@ -25,6 +26,7 @@ import { inHall } from './world/levels'
 import type { Place } from './world/levels'
 import type { Spot } from './world/stage'
 import { standAt, useKeys } from './world/walker'
+import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
@@ -39,7 +41,7 @@ const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const WALKED = 'has-walked'
-const TITLE = 'Two people, one cat'
+const TITLE = 'Two people, one pet'
 
 type Sheet = 'shop' | 'diary' | 'wardrobe' | 'leave' | 'name' | 'code'
 
@@ -64,6 +66,7 @@ export function Game() {
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
+  const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
   const [petted, setPetted] = useState(false)
   const [walked, setWalked] = useState(
     () => localStorage.getItem(WALKED) !== null,
@@ -230,6 +233,7 @@ export function Game() {
                 : home
                   ? {
                       petName: home.house.petName,
+                      look: home.house.look,
                       lastReaction: home.house.lastReaction,
                       hungry:
                         !home.house.learned.some(
@@ -242,8 +246,11 @@ export function Game() {
                         NEED_ALARM_LEVEL,
                       petted,
                     }
-                  : DEMO_CAT
+                  : invite?.status === 'open'
+                    ? { ...DEMO_CAT, look: invite.look }
+                    : DEMO_CAT
             }
+            choosing={homeless && sheet === 'name' ? petLook : null}
             carrier={homeless ? (sheet === 'name' ? 'open' : 'closed') : null}
             landing={landing ?? null}
             look={look}
@@ -371,21 +378,20 @@ export function Game() {
               className="h-12 text-base"
               onClick={forgetInvite}
             >
-              {home ? 'Stay home' : 'Adopt your own cat'}
+              {home ? 'Stay home' : 'Adopt your own pet'}
             </Button>
           </div>
         </Card>
       )}
 
       {sheet === 'name' && homeless && (
-        <OneField
-          title="Name your cat"
-          label="Name"
-          button="Adopt"
-          empty="Every cat needs a name."
-          maxLength={20}
+        <Adopt
+          look={petLook}
+          onLook={setPetLook}
           problem={problem}
-          onSubmit={(petName) => void run(() => create({ petName }))}
+          onSubmit={(petName) =>
+            void run(() => create({ petName, look: petLook }))
+          }
           onClose={() => setSheet(null)}
         />
       )}
@@ -419,7 +425,9 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet === 'diary' && <Diary onClose={() => setSheet(null)} />}
+      {home && sheet === 'diary' && (
+        <Diary species={home.house.species} onClose={() => setSheet(null)} />
+      )}
       {home && sheet === 'leave' && (
         <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
       )}
@@ -443,6 +451,7 @@ const NO_ENTRY = {
 
 const DEMO_CAT = {
   petName: 'The cat',
+  look: PET_LOOKS[0].id,
   lastReaction: null,
   hungry: false,
   bored: false,

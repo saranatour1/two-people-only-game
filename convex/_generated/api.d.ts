@@ -31,6 +31,7 @@ import type * as lib_look from "../lib/look.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
 import type * as lib_people from "../lib/people.js";
 import type * as lib_pet from "../lib/pet.js";
+import type * as lib_petLooks from "../lib/petLooks.js";
 import type * as lib_players from "../lib/players.js";
 import type * as lib_police from "../lib/police.js";
 import type * as lib_residents from "../lib/residents.js";
@@ -80,6 +81,7 @@ declare const fullApi: ApiFromModules<{
   "lib/obsessions": typeof lib_obsessions;
   "lib/people": typeof lib_people;
   "lib/pet": typeof lib_pet;
+  "lib/petLooks": typeof lib_petLooks;
   "lib/players": typeof lib_players;
   "lib/police": typeof lib_police;
   "lib/residents": typeof lib_residents;

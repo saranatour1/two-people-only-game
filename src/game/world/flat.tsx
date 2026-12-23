@@ -51,7 +51,6 @@ preload(
     'ceiling-lamp',
     'frame-b',
     'box',
-    'cat',
   ],
   [
     'parquet',

@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react'
+import type { ComponentType } from 'react'
+import type { House } from '../types'
+import {
+  BowlIcon,
+  BoxIcon,
+  CheckIcon,
+  CrossIcon,
+  HeartIcon,
+  PlayIcon,
+} from '../ui/icons'
+
+export type Mood =
+  | 'loved'
+  | 'ate'
+  | 'refused'
+  | 'played'
+  | 'box'
+  | 'hungry'
+  | 'bored'
+  | 'content'
+
+/** What the picture in the bubble shows, and what it means in words. */
+type Thought = { means: string; Icon: ComponentType<{ className?: string }> }
+
+const THOUGHTS: Record<Exclude<Mood, 'content'>, Thought> = {
+  loved: { means: 'loves it', Icon: HeartIcon },
+  ate: { means: 'will eat it', Icon: CheckIcon },
+  refused: { means: 'refuses it', Icon: CrossIcon },
+  played: { means: 'loves this toy', Icon: HeartIcon },
+  box: { means: 'loves the box', Icon: BoxIcon },
+  hungry: { means: 'is hungry', Icon: BowlIcon },
+  bored: { means: 'is bored', Icon: PlayIcon },
+}
+
+const REACTION_MS = 7_000
+export function useMood({
+  lastReaction,
+  hungry,
+  bored,
+}: Pick<House, 'lastReaction'> & { hungry: boolean; bored: boolean }): Mood {
+  // Only reactions that happen while we are watching get acted out.
+  const [seenAt] = useState(lastReaction?.at)
+  const [finishedAt, setFinishedAt] = useState(lastReaction?.at)
+  const at = lastReaction?.at
+  useEffect(() => {
+    if (at === undefined || at === seenAt) return
+    const timer = setTimeout(() => setFinishedAt(at), REACTION_MS)
+    return () => clearTimeout(timer)
+  }, [at, seenAt])
+
+  if (lastReaction && lastReaction.at !== finishedAt) return lastReaction.kind
+  if (hungry) return 'hungry'
+  if (bored) return 'bored'
+  // Once in a box, a pet stays in the box.
+  return lastReaction?.kind === 'box' ? 'box' : 'content'
+}
+
+/** The picture over the pet's head, and what it means in words. */
+export function thought(mood: Mood, petted: boolean, species: string) {
+  if (petted)
+    return { means: species === 'cat' ? 'purrs' : 'loves you', Icon: HeartIcon }
+  return mood === 'content' ? null : THOUGHTS[mood]
+}

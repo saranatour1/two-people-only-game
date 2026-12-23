@@ -11,10 +11,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Two people, one cat' },
+      { title: 'Two people, one pet' },
       {
         name: 'description',
-        content: 'Adopt a cat together. Go broke finding out what it likes.',
+        content:
+          'Adopt a cat or a dog together. Go broke finding out what it likes.',
       },
     ],
     links: [
