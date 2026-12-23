@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import {
@@ -185,14 +186,14 @@ export function Ground({ town }: { town: Town }) {
   const [region, near, surfaces, shades, ripples, ...scans] = useLoader(
     TextureLoader,
     [
-      '/soltau/region.webp',
-      '/soltau/town.webp',
-      '/soltau/surfaces.webp',
-      '/soltau/shade.webp',
-      '/textures/asphalt-normal.webp',
+      asset('/soltau/region.webp'),
+      asset('/soltau/town.webp'),
+      asset('/soltau/surfaces.webp'),
+      asset('/soltau/shade.webp'),
+      asset('/textures/asphalt-normal.webp'),
       ...SURFACES.flatMap(([name]) => [
-        `/textures/${name}-color.webp`,
-        `/textures/${name}-normal.webp`,
+        asset(`/textures/${name}-color.webp`),
+        asset(`/textures/${name}-normal.webp`),
       ]),
     ],
   )

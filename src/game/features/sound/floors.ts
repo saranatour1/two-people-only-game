@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { FLOORS } from '../../../../convex/lib/museum.ts'
 import { serverNow } from '../../clock.ts'
 import { DETAIL } from '../../outdoors/town.ts'
@@ -23,7 +24,7 @@ let sheet: Uint8ClampedArray | null | undefined
 const { span } = DETAIL
 async function load() {
   sheet = null
-  const answer = await fetch('/soltau/surfaces.webp')
+  const answer = await fetch(asset('/soltau/surfaces.webp'))
   const small = await createImageBitmap(await answer.blob(), {
     resizeWidth: span,
     resizeHeight: span,

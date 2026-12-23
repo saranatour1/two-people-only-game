@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useTexture } from '@react-three/drei'
 import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
@@ -198,7 +199,7 @@ const Frames = () => (
 
 /** Soltau, as you see it from up here. The picture is from the game's own town. */
 function Outlook() {
-  const map = useTexture('/soltau/from-museum.webp')
+  const map = useTexture(asset('/soltau/from-museum.webp'))
   map.colorSpace = SRGBColorSpace
   return (
     <mesh

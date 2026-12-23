@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
@@ -1083,7 +1084,7 @@ function Picture({
   at: [number, number, number]
   turn?: number
 }) {
-  const view = useLoader(TextureLoader, '/textures/view.webp')
+  const view = useLoader(TextureLoader, asset('/textures/view.webp'))
   return (
     <group position={at} rotation={[0, turn, 0]}>
       <Model name="frame-b" scale={1.2} />

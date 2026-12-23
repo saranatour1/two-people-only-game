@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import {
   CanvasTexture,
@@ -176,12 +177,12 @@ const scan = (texture: Texture, colour = false) => {
 }
 
 export function Quarters({ town }: { town: Town }) {
-  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
   const maps = useLoader(
     TextureLoader,
     ['brick', 'plaster', 'roof-tiles', 'oak'].flatMap((name) =>
-      ['color', 'normal', 'arm'].map(
-        (kind) => `/textures/${name}-${kind}.webp`,
+      ['color', 'normal', 'arm'].map((kind) =>
+        asset(`/textures/${name}-${kind}.webp`),
       ),
     ),
   )

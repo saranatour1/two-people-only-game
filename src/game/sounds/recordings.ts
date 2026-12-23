@@ -1,4 +1,5 @@
-/** Real animals and doors, from `public/sounds`. Where they are from: CREDITS.md. */
+import { asset } from '~/assets'
+/** Real animals and doors, from `src/assets/sounds`. Where they are from: CREDITS.md. */
 const TAKES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
@@ -25,7 +26,7 @@ export function loadRecordings() {
   // Unlike the speakers, this needs nobody to press something first.
   const decoder = new OfflineAudioContext(1, 1, 44_100)
   for (const file of Object.values(TAKES).flat())
-    void fetch(`/sounds/${file}.mp3`)
+    void fetch(asset(`/sounds/${file}.mp3`))
       .then((answer) => {
         if (!answer.ok) throw new Error(`${file}: ${answer.status}`)
         return answer.arrayBuffer()

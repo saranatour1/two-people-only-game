@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import type { ReactNode } from 'react'
 
 /** The same brown pencil that the people are drawn with. */
@@ -239,7 +240,7 @@ export const Coin = ({
     />
     {side === 'heads' ? (
       <image
-        href={`/looks/${look}.webp`}
+        href={asset(`/looks/${look}.webp`)}
         x="13"
         y="11"
         width="72"

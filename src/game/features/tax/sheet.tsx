@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useMutation, useQuery } from 'convex/react'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
@@ -286,7 +287,7 @@ function Shoebox({
                   onClick={() => setLifted([...lifted, now.id])}
                 >
                   <img
-                    src={`/looks/${house.look}.webp`}
+                    src={asset(`/looks/${house.look}.webp`)}
                     alt=""
                     className="mx-auto h-36 w-52 rounded-[45%] object-cover"
                   />

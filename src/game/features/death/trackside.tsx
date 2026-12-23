@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
@@ -101,11 +102,11 @@ function Track({ z }: { z: number }) {
 /** The station by day, seen from across the rails. */
 export function Trackside({ z }: { z: number }) {
   const [sky, trees, grit, bumps, turf] = useLoader(TextureLoader, [
-    '/soltau/sky.webp',
-    '/soltau/trees.webp',
-    '/textures/asphalt-color.webp',
-    '/textures/asphalt-normal.webp',
-    '/textures/grass-color.webp',
+    asset('/soltau/sky.webp'),
+    asset('/soltau/trees.webp'),
+    asset('/textures/asphalt-color.webp'),
+    asset('/textures/asphalt-normal.webp'),
+    asset('/textures/grass-color.webp'),
   ])
   const maps = useMemo(() => {
     for (const photo of [sky, trees, grit, turf])
