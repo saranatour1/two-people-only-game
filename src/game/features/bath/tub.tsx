@@ -52,7 +52,7 @@ export function Tub() {
         [-1, 1].map((front) => (
           <group
             key={`${right} ${front}`}
-            position={[right * 0.42, 0, front * 0.2]}
+            position={[right * 0.47, 0, front * 0.225]}
           >
             <Ball at={[0, 0.045, 0]} size={0.032} {...BRASS} />
             <Rod

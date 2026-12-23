@@ -22,8 +22,8 @@ export const OFFERS = { x: -325, z: 228.7, turn: 3.024 }
 
 /** Between the drawers and the fridge. */
 export const SPEAKER = { x: 0.46, z: -4.7 }
-/** Cones at home carry on where the bookshelf ends. */
-export const coneAt = (index: number) => ({ x: -3.85, z: -2.5 + index * 0.45 })
+/** Cones at home, in a row along the wall behind the bowl. */
+export const coneAt = (index: number) => ({ x: 6.7, z: -1.2 + index * 0.45 })
 
 /** In front of the bars. */
 export const VISITOR = { x: 0.2, z: 2.75, turn: Math.PI }

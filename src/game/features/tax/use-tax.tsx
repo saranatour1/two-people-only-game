@@ -28,8 +28,9 @@ const TownScene = lazy(() => import('./town-scene'))
 const SEEN = 'tax-year-seen'
 const NOTE_MS = 6_000
 
-const DESK: ReadonlyArray<Block> = [{ ...SHOEBOX, w: 0.56, d: 0.4 }]
-const WITH_QUAST = [...DESK, { x: QUAST.x, z: QUAST.z, w: 0.5, d: 0.5 }]
+const AT_QUAST: ReadonlyArray<Block> = [
+  { x: QUAST.x, z: QUAST.z, w: 0.5, d: 0.5 },
+]
 
 type View = 'return' | 'question' | 'letter'
 
@@ -97,7 +98,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
     spots.push({
       id: 'tax-shoebox',
       x: SHOEBOX.x,
-      z: SHOEBOX.z + 0.45,
+      z: SHOEBOX.z + 0.7,
       y: 0.75,
       reach: 1.1,
       label: isPacked && !holding ? 'Take the envelope' : 'Tax return',
@@ -243,7 +244,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
         ]
       : [],
     icon: icon(),
-    blocks: { flat: question ? WITH_QUAST : DESK },
+    blocks: { flat: question ? AT_QUAST : [] },
     scenes: {
       flat: (
         <HomeScene

@@ -17,7 +17,7 @@ export const PUDDLE_SPOTS = [
 ] as const
 /** Herr Brammer, just inside your front door. */
 export const CALLER = { x: -6.45, z: 3.9, turn: Math.PI / 2 }
-export const PARCEL_SPOT = { x: -5.75, z: 2.75 }
+export const PARCEL_SPOT = { x: -5.75, z: 2.7 }
 
 /** Your bike, against the wall of your house. */
 export const RACK: Stand = { x: 25.7, z: 53.4, turn: 0 }

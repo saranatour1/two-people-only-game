@@ -11,7 +11,7 @@ export const SWING = 1.75
 /** Beside each door, out of its way and next to the clothes. */
 export const STANDS = [
   { x: -5.25, z: 0.2 },
-  { x: -5.25, z: -2.1 },
+  { x: -5.25, z: -1.85 },
 ] as const
 
 /** The open doors. */

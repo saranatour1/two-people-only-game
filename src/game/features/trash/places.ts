@@ -1,5 +1,5 @@
-import { BINS_AT } from '../../../../convex/lib/trash'
-import type { BinId } from '../../../../convex/lib/trash'
+import { BINS_AT } from '../../../../convex/lib/trash.ts'
+import type { BinId } from '../../../../convex/lib/trash.ts'
 
 /** The way the wall faces: across the street. */
 export const TURN = -1.386
@@ -54,10 +54,10 @@ export const GLASS_TOP = 1.5
 
 /** On the floor in front of the bin, further back first. */
 export const PILE: ReadonlyArray<{ x: number; z: number; turn: number }> = [
-  { x: 5.85, z: -4.2, turn: 0.4 },
-  { x: 6.6, z: -4.22, turn: -0.5 },
-  { x: 6.2, z: -4.12, turn: 0.9 },
-  { x: 5.6, z: -3.95, turn: 1.7 },
-  { x: 5.95, z: -3.88, turn: -0.2 },
-  { x: 5.5, z: -4.28, turn: 2.4 },
+  { x: 6.15, z: -4.22, turn: 0.2 },
+  { x: 6.7, z: -4.2, turn: -0.12 },
+  { x: 5.6, z: -4.08, turn: 1.7 },
+  { x: 6.68, z: -3.65, turn: 0.1 },
+  { x: 6.13, z: -3.66, turn: -0.2 },
+  { x: 5.58, z: -3.52, turn: 1.4 },
 ]
