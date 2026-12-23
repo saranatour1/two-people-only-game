@@ -18,7 +18,7 @@ import { attention } from './attention'
 import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
 import type { Mood } from './mood'
-import { YOU } from './bodies'
+import { YOU, isSomebodyMoving } from './bodies'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
@@ -49,6 +49,8 @@ import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
+import { LAZY } from './pace'
+import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
@@ -538,6 +540,8 @@ function Loop({
 /** Low winter sun through the windows, and soft light bounced off the walls. */
 function Light({ indoors }: { indoors: boolean }) {
   const sun = useRef<DirectionalLight>(null)
+  // Breathing and wagging do not show in a shadow that is one frame old.
+  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : LAZY))
   useFrame(() => {
     if (!sun.current || indoors) return
     const { from, color, strength } = daylight().light
