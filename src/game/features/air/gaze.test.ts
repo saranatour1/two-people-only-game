@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { GRANDMAS, LIVING_ROOM } from '../../outdoors/places.ts'
+import { LIVING_ROOM } from '../../outdoors/places.ts'
+import { WINDOW as HERS } from '../people/grandma.ts'
 import { eyesAt, gaze, lookAtPointer, lookTo } from './gaze.ts'
 import { WINDOW, isAtWindow, lookoutAt } from './places.ts'
 
@@ -23,7 +24,7 @@ test('you can lean out of an open one and see the neighbour', () => {
   lookAtPointer('open', 1, 0)
   const eyes = eyesAt('open', gaze)
   assert.ok(outside(eyes) > 0.3)
-  const [x, z] = [GRANDMAS.x - eyes.x, GRANDMAS.z - eyes.z]
+  const [x, z] = [HERS.x - eyes.x, HERS.z - eyes.z]
   const off = (x * eyes.way.x + z * eyes.way.z) / Math.hypot(x, z)
   assert.ok(off > Math.cos(0.5), 'her window is out of the picture')
   // Closing it brings your head back in.

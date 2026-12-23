@@ -13,7 +13,6 @@ export const HOME = { x: 26.6, z: 57.5 }
  * living room, and grandma's bay. The house leaves its own out there.
  */
 export const LIVING_ROOM = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
-export const GRANDMAS = { x: 26, y: 4.55, z: 52.65 }
 
 export const JOBS: Record<ShiftId, { x: number; z: number }> = {
   flyers: { x: -13.5, z: -14 },

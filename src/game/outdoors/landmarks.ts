@@ -1,7 +1,11 @@
 import { shade, tint } from './builder'
 import type { Builder, Tint, Vec } from './builder'
-import { Wall, build, cover, fill, surfaceWindow } from './houses'
-import type { Parts } from './houses'
+import { build } from './houses'
+import { fill } from './facade'
+import { chimney, cover, surfaceWindow } from './roof'
+import { TILE, Wall, pane, shapedPane, under } from './wall'
+import { chance, contains } from './town'
+import type { Parts } from './wall'
 import type { Building, Point, Town } from './town'
 
 /**
@@ -81,34 +85,30 @@ function railing(into: Builder, line: ReadonlyArray<Vec>, paint = STEEL) {
 
 /** The toy museum: a green wooden house, a stair tower and a yellow box. */
 function toyMuseum(parts: Parts, town: Town, house: Building) {
-  const green = tint('#1f6f4e')
-  const trimWhite = tint('#d9dad2')
+  const green = tint('#4a8d74')
+  const pale = tint('#d5d4c8')
+  const front = soldierWall(house)
   build(parts, town, house, 'street', {
     wall: 'plaster',
     paint: green,
-    frame: trimWhite,
+    frame: tint('#ece6d2'),
     floors: 2,
     pitch: 0.8,
     shop: false,
-    roofPaint: tint('#c79a86'),
+    door: false,
+    around: 'band',
+    boards: true,
+    each: 4.4,
+    taken: [{ at: manAt(front), half: 1.45, up: 3.3, top: 6.5 }],
+    roofPaint: tint('#d8ab98'),
   })
-  // The green wall between the house and the street is all upright boards.
   walls(house.ring).forEach((wall) => {
     if (wall.length < 3) return
-    for (let s = 0.11; s < wall.length; s += 0.22)
-      wall.panel(
-        parts.trim,
-        [s - 0.012, s + 0.012],
-        [0.3, 6.1],
-        shade(green, 0.55),
-        { out: 0.012 },
-      )
-    wall.panel(parts.trim, [0, wall.length], [3.05, 3.25], shade(green, 1.5), {
-      out: 0.05,
-    })
+    wall.slab(parts.trim, [0, wall.length], [2.84, 3.02], pale, { deep: 0.07 })
+    wall.slab(parts.trim, [0, wall.length], [3.02, 3.08], pale, { deep: 0.13 })
     for (const s of [0.16, wall.length - 0.16])
-      wall.panel(parts.trim, [s - 0.16, s + 0.16], [0, 6.2], tint('#9aa3a5'), {
-        out: 0.06,
+      wall.slab(parts.trim, [s - 0.16, s + 0.16], [0, 6.2], pale, {
+        deep: 0.055,
       })
   })
 
@@ -118,34 +118,23 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
   const wide = -6.6
   const block = (u: readonly [number, number], v: readonly [number, number]) =>
     rectangle(ground, u, v)
-  // Rough concrete with red creeper climbing up.
+  // Rough concrete behind a net, with red creeper climbing up it.
   const tower = block([6.3, long - 0.2], [wide + 0.5, -0.4])
-  const concrete = tint('#a9a9a4')
+  const concrete = tint('#a3a19a')
   walls(tower).forEach((wall, side) => {
     wall.panel(parts.plaster, [0, wall.length], [0, 9], concrete, { tile: 2.5 })
-    for (let i = 0; i < 520; i++) {
-      const s = ((i * 0.6180339) % 1) * wall.length
-      const y = ((i * 0.7548776 + side * 0.31) % 1) ** 1.3 * 8.4
-      if (Math.sin(s * 1.3 + side) + Math.sin(y * 0.7 + s) < -0.35) continue
-      const size = 0.32 + ((i * 0.417) % 1) * 0.3
-      const angle = i * 2.4
-      const corners = [0, 1, 2, 3].map((corner): Vec => {
-        const way = angle - (corner * Math.PI) / 2
-        return wall.at(
-          s + Math.cos(way) * size,
-          Math.max(0.02, y + Math.sin(way) * size),
-          0.03 + (i % 7) * 0.012 + (corner % 2) * 0.09,
-        )
+    for (const y of [2.4, 4.8, 7.2])
+      wall.panel(parts.trim, [0, wall.length], [y, y + 0.02], tint('#6f6d67'), {
+        out: 0.006,
       })
-      parts.creeper.face(
-        corners,
-        tint(['#b8342c', '#c94a33', '#8f2822', '#7d7440'][i % 4]),
-        (_, corner) => [
-          corner === 0 || corner === 3 ? 0 : 1,
-          corner < 2 ? 0 : 1,
-        ],
-      )
-    }
+    const wire = tint('#6d7274')
+    for (let s = 0.25; s < wall.length; s += 0.5)
+      wall.panel(parts.detail, [s, s + 0.012], [0.2, 8.8], wire, { out: 0.06 })
+    for (let y = 0.5; y < 8.8; y += 0.5)
+      wall.panel(parts.trim, [0.1, wall.length - 0.1], [y, y + 0.012], wire, {
+        out: 0.06,
+      })
+    creeper(parts, wall, side)
   })
   // The box: flat, yellow, and hanging far out over the old house.
   const yellow = tint('#d9cb8d')
@@ -175,29 +164,41 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
     into.face(corners, paint)
     into.face([...corners].reverse(), paint)
   }
-  both([bottom.a, bottom.b, top.b, top.a], yellow)
-  both([bottom.c, bottom.d, top.d, top.c], yellow)
-  both([bottom.b, bottom.c, top.c, top.b], yellow)
-  both([bottom.a, bottom.b, bottom.c, bottom.d], shade(yellow, 0.5))
-  both([top.a, top.b, top.c, top.d], tint('#8f8f8a'))
-  both([bottom.d, bottom.a, top.a, top.d], tint('#26323a'), parts.glass)
   const mix = (a: Vec, b: Vec, t: number): Vec => [
     a[0] + (b[0] - a[0]) * t,
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t,
   ]
+  // Long panels, laid like bricks, with dark gaps between them.
+  const gaps = shade(yellow, 0.4)
+  for (const [from, to, topFrom, topTo, away] of [
+    [bottom.a, bottom.b, top.a, top.b, 1],
+    [bottom.d, bottom.c, top.d, top.c, -1],
+  ] as const) {
+    both([from, to, topTo, topFrom], gaps)
+    const [ox, , oz] = ground.up(0, 0, away * 0.012)
+    const [zx, , zz] = ground.up(0, 0, 0)
+    const spot = (t: number, up: number): Vec => {
+      const [x, y, z] = mix(mix(from, to, t), mix(topFrom, topTo, t), up)
+      return [x + ox - zx, y, z + oz - zz]
+    }
+    const rows = 7
+    for (let row = 0; row < rows; row++)
+      for (let t = -((row * 0.37) % 0.4); t < 1; t += 0.4) {
+        const [t0, t1] = [Math.max(0, t) + 0.001, Math.min(1, t + 0.4) - 0.001]
+        const [y0, y1] = [row / rows + 0.004, (row + 1) / rows - 0.004]
+        if (t1 - t0 < 0.01) continue
+        both(
+          [spot(t0, y0), spot(t1, y0), spot(t1, y1), spot(t0, y1)],
+          shade(yellow, 0.92 + ((row * 7 + Math.round(t * 50)) % 5) * 0.03),
+        )
+      }
+  }
+  both([bottom.b, bottom.c, top.c, top.b], yellow)
+  both([bottom.a, bottom.b, bottom.c, bottom.d], shade(yellow, 0.5))
+  both([top.a, top.b, top.c, top.d], tint('#8f8f8a'))
+  both([bottom.d, bottom.a, top.a, top.d], tint('#26323a'), parts.glass)
   const seam = shade(yellow, 0.62)
-  for (const [from, to, topFrom, topTo] of [
-    [bottom.a, bottom.b, top.a, top.b],
-    [bottom.d, bottom.c, top.d, top.c],
-  ])
-    for (let i = 0; i <= 8; i++)
-      parts.trim.bar(
-        mix(from, topFrom, i / 8),
-        mix(to, topTo, i / 8),
-        i % 8 ? 0.03 : 0.12,
-        seam,
-      )
   for (const t of [0, 0.33, 0.66, 1])
     parts.trim.bar(mix(bottom.d, bottom.a, t), mix(top.d, top.a, t), 0.14, seam)
   parts.trim.bar(bottom.d, bottom.a, 0.14, seam)
@@ -270,12 +271,69 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
   toySoldier(parts, house)
 }
 
-/** The jointed wooden man on the wall, between SPIEL and MUSEUM. */
-function toySoldier(parts: Parts, house: Building) {
-  const wall = walls(house.ring).reduce((best, one) => {
+/** Thin stems that wander upwards, with fewer leaves the higher they get. */
+function creeper(parts: Parts, wall: Wall, side: number) {
+  const stems = Math.round(wall.length * 1.9)
+  for (let stem = 0; stem < stems; stem++) {
+    const own = (salt: number) => chance(stem + side * 31, salt, 4)
+    const height = 2.2 + own(1) ** 1.6 * 6.4
+    const foot = ((stem + 0.2 + own(2) * 0.6) / stems) * wall.length
+    const at = (y: number) =>
+      foot +
+      Math.sin(y * 0.9 + own(3) * 9) * 0.32 +
+      Math.sin(y * 2.7 + own(4) * 9) * 0.1
+    for (let y = 0; y < height; y += 0.45)
+      parts.trim.bar(
+        wall.at(at(y), y, 0.05),
+        wall.at(at(y + 0.45), y + 0.45, 0.05),
+        0.02,
+        tint('#5a3a30'),
+      )
+    for (let i = 0; i < height * 13; i++) {
+      const pick = (salt: number) => chance(i, stem + side * 17, salt)
+      const y = pick(1) ** 1.25 * height
+      const s = at(y) + (pick(2) - 0.5) * (0.85 - (y / height) * 0.45)
+      if (s < 0.1 || s > wall.length - 0.1) continue
+      const size = 0.15 + pick(3) * 0.17
+      const angle = pick(4) * Math.PI * 2
+      const corners = [0, 1, 2, 3].map((corner): Vec => {
+        const way = angle - (corner * Math.PI) / 2
+        return wall.at(
+          s + Math.cos(way) * size,
+          Math.max(0.02, y + Math.sin(way) * size),
+          0.07 + pick(5) * 0.08 + (corner % 2) * 0.07,
+        )
+      })
+      parts.creeper.face(
+        corners,
+        tint(
+          ['#9c3a30', '#a8503a', '#7a2c26', '#74683c', '#8c4434'][
+            Math.floor(pick(6) * 5)
+          ],
+        ),
+        (_, corner) => [
+          corner === 0 || corner === 3 ? 0 : 1,
+          corner < 2 ? 0 : 1,
+        ],
+      )
+    }
+  }
+}
+
+/** The gable that the wooden man hangs on, and the spot behind him. */
+const soldierWall = (house: Building) =>
+  walls(house.ring).reduce((best, one) => {
     const facing = (each: Wall) => -each.nx * Math.min(1, each.length / 6)
     return facing(one) > facing(best) ? one : best
   })
+const manAt = (wall: Wall): Point => {
+  const [x, , z] = wall.at(wall.length * 0.68, 0)
+  return [x, z]
+}
+
+/** The jointed wooden man on the wall, between SPIEL and MUSEUM. */
+function toySoldier(parts: Parts, house: Building) {
+  const wall = soldierWall(house)
   const s = wall.length * 0.68
   const y = 3.7
   const red = tint('#c4492f')
@@ -318,55 +376,108 @@ function arched(
   [width, height]: readonly [number, number],
   door = false,
 ) {
-  const arch = (
-    grow: number,
-    base: number,
-  ): Array<readonly [number, number]> => {
-    const r = width / 2 + grow
-    const spring = sill + height - width / 2
+  const { detail: trim } = parts
+  const spring = sill + height - width / 2
+  const arch = (r: number, base: number) => {
     const points: Array<readonly [number, number]> = [[middle - r, base]]
-    for (let i = 0; i <= 10; i++) {
-      const angle = Math.PI - (Math.PI * i) / 10
+    for (let i = 0; i <= 14; i++) {
+      const angle = Math.PI - (Math.PI * i) / 14
       points.push([middle + Math.cos(angle) * r, spring + Math.sin(angle) * r])
     }
     points.push([middle + r, base])
     return points
   }
-  wall.shape(parts.trim, arch(0.16, sill - (door ? 0 : 0.12)), WHITE, {
-    out: 0.05,
-  })
-  wall.shape(
-    door ? parts.trim : parts.glass,
-    arch(0, sill),
-    door ? tint('#d9d6cc') : tint('#20292e'),
-    { out: 0.07 },
-  )
-  if (door)
-    for (const side of [-1, 1])
-      wall.panel(
-        parts.glass,
+  const inner = arch(width / 2, sill)
+  const outer = arch(width / 2 + 0.17, sill)
+  const deep = 0.075
+  inner.slice(1).forEach((point, index) => {
+    const from = inner[index]
+    const [outFrom, outTo] = [outer[index], outer[index + 1]]
+    wall.shape(trim, [from, outFrom, outTo, point], WHITE, { out: deep })
+    const centre = [(from[0] + point[0]) / 2, (from[1] + point[1]) / 2]
+    const [ds, dy] = [middle - centre[0], Math.min(0, spring - centre[1])]
+    for (const [a, b, way] of [
+      [from, point, 1],
+      [outFrom, outTo, -1],
+    ] as const)
+      trim.facing(
+        wall.way(ds * way, dy * way, 0),
         [
-          middle + side * width * 0.24 - width * 0.17,
-          middle + side * width * 0.24 + width * 0.17,
+          wall.at(...a, 0),
+          wall.at(...a, deep),
+          wall.at(...b, deep),
+          wall.at(...b, 0),
         ],
-        [sill + 0.9, sill + height * 0.72],
-        tint('#20292e'),
-        { out: 0.085 },
+        shade(WHITE, 0.85),
       )
-  wall.panel(
-    parts.trim,
-    [middle - 0.035, middle + 0.035],
-    [sill, sill + height - 0.05],
+  })
+  // The stone at the top, those where the arch starts, and the sill.
+  const top = sill + height
+  wall.slab(
+    trim,
+    [middle - 0.1, middle + 0.1],
+    [top - 0.02, top + 0.26],
     WHITE,
-    { out: 0.09 },
+    {
+      deep: 0.12,
+    },
   )
-  wall.panel(
-    parts.trim,
-    [middle - width / 2, middle + width / 2],
-    [sill + height - width / 2 - 0.05, sill + height - width / 2 + 0.02],
-    WHITE,
-    { out: 0.09 },
-  )
+  for (const side of [-1, 1]) {
+    const s = middle + side * (width / 2 + 0.09)
+    wall.slab(
+      trim,
+      [s - 0.13, s + 0.13],
+      [spring - 0.09, spring + 0.05],
+      WHITE,
+      {
+        deep: 0.11,
+      },
+    )
+  }
+  if (!door)
+    wall.slab(
+      trim,
+      [middle - width / 2 - 0.24, middle + width / 2 + 0.24],
+      [sill - 0.13, sill],
+      shade(WHITE, 0.92),
+      { deep: 0.15 },
+    )
+  const seed = chance(wall.from[0] + middle, wall.from[1] + sill)
+  shapedPane(parts, wall, inner, 'room', seed, 0.012)
+  const bar = (a: number, b: number, c: number, d: number) =>
+    wall.slab(trim, [a, b], [c, d], WHITE, { back: 0.012, deep: 0.035 })
+  const half = width / 2
+  bar(middle - 0.035, middle + 0.035, sill, spring)
+  bar(middle - half, middle + half, spring - 0.05, spring + 0.03)
+  for (const s of [middle - half, middle + half - 0.06])
+    bar(s, s + 0.06, sill, spring)
+  bar(middle - half, middle + half, sill, sill + 0.07)
+  for (const angle of [0.25, 0.5, 0.75].map((turn) => turn * Math.PI))
+    trim.bar(
+      wall.at(middle, spring, 0.03),
+      wall.at(
+        middle + Math.cos(angle) * half,
+        spring + Math.sin(angle) * half,
+        0.03,
+      ),
+      0.032,
+      WHITE,
+    )
+  if (door)
+    for (const side of [-1, 1]) {
+      const s = middle + side * width * 0.25
+      wall.slab(
+        trim,
+        [s - width * 0.22, s + width * 0.22],
+        [sill, sill + 0.95],
+        tint('#cfccc0'),
+        { back: 0.012, deep: 0.03 },
+      )
+    }
+  else {
+    const rail = sill + (spring - sill) * 0.5
+    bar(middle - half, middle + half, rail - 0.02, rail + 0.02)
+  }
 }
 
 function roundWindow(
@@ -382,14 +493,14 @@ function roundWindow(
       return [s + Math.cos(angle) * r, y + Math.sin(angle) * r]
     })
   wall.shape(parts.trim, ring(radius + 0.14), WHITE, { out: 0.05 })
-  wall.shape(parts.glass, ring(radius), tint('#2a343a'), { out: 0.07 })
+  shapedPane(parts, wall, ring(radius), 'room', 0.6, 0.07)
 }
 
 /** Soltau (Han): yellow render, ochre bands, slate roofs, round arches. */
 function station(parts: Parts) {
-  const yellow = tint('#f3e6a9')
-  const ochre = tint('#dcb84f')
-  const slate = tint('#5a5a5e')
+  const yellow = tint('#eddca0')
+  const ochre = tint('#d8bd74')
+  const slate = tint('#6a6462')
   // u runs east along the building, v towards the tracks.
   const site = new Frame([-616, 229.5], [-555.1, 245.7])
   type Wing = {
@@ -454,34 +565,32 @@ function station(parts: Parts) {
   ]
   wingsOf.forEach(({ u, v, eave, crossed, rows, bays }) => {
     const ring = rectangle(site, u, v)
+    const sideways = crossed
+      ? u[1] - u[0] > v[1] - v[0]
+      : u[1] - u[0] < v[1] - v[0]
     walls(ring).forEach((wall, side) => {
-      wall.panel(parts.plaster, [0, wall.length], [0, eave], yellow, {
-        tile: 2.5,
-      })
-      wall.panel(parts.trim, [0, wall.length], [0, 0.4], tint('#8d8778'), {
-        out: 0.05,
-      })
-      wall.panel(
-        parts.trim,
-        [0, wall.length],
-        [eave - 0.42, eave - 0.05],
-        ochre,
-        { out: 0.05 },
+      const gable = crossed ? side % 2 === 0 : side % 2 === 1
+      under(parts, gable ? Infinity : eave, () =>
+        wall.panel(parts.plaster, [0, wall.length], [0, eave], yellow, {
+          tile: TILE.plaster,
+        }),
       )
-      if (eave > 7)
-        wall.panel(parts.trim, [0, wall.length], [4.05, 4.35], ochre, {
-          out: 0.05,
-        })
-      const count = side % 2 ? Math.max(2, Math.round(wall.length / 4)) : bays
-      for (let i = 0; i <= count; i++) {
-        const s = Math.min(
-          wall.length - 0.22,
-          Math.max(0.22, (wall.length * i) / count),
-        )
-        wall.panel(parts.trim, [s - 0.22, s + 0.22], [0.4, eave], ochre, {
-          out: 0.04,
-        })
+      const band = (y0: number, y1: number, paint: Tint, deep: number) =>
+        wall.slab(parts.trim, [0, wall.length], [y0, y1], paint, { deep })
+      band(0, 0.42, tint('#8d8778'), 0.05)
+      if (!gable) {
+        band(eave - 0.34, eave - 0.16, ochre, 0.05)
+        band(eave - 0.16, eave, shade(yellow, 1.1), 0.12)
       }
+      if (eave > 7) {
+        band(4.08, 4.22, ochre, 0.05)
+        band(4.22, 4.3, shade(yellow, 1.1), 0.1)
+      }
+      const count = side % 2 ? Math.max(2, Math.round(wall.length / 4)) : bays
+      for (const s of [0.24, wall.length - 0.24])
+        wall.slab(parts.trim, [s - 0.24, s + 0.24], [0.42, eave], ochre, {
+          deep: 0.045,
+        })
       for (const row of rows)
         for (let i = 0; i < count; i++)
           arched(
@@ -495,27 +604,43 @@ function station(parts: Parts) {
     })
     cover(parts, ring, {
       eave,
-      pitch: 0.46,
+      pitch: 0.5,
       hip: Infinity,
-      sideways: crossed ? u[1] - u[0] > v[1] - v[0] : u[1] - u[0] < v[1] - v[0],
-      overhang: 0.6,
+      sideways,
+      overhang: 0.75,
       paint: slate,
-      gable: { into: parts.plaster, paint: yellow, tile: 2.5 },
+      gable: { into: parts.plaster, paint: yellow, tile: TILE.plaster },
       detail: true,
+      edge: tint('#7b6a58'),
+      blind: true,
+      rafters: true,
+      free: (x, z) =>
+        !wingsOf.some((other) => {
+          if (other.u === u) return false
+          return contains(rectangle(site, other.u, other.v), x, z)
+        }),
     })
     if (crossed)
       for (const side of [0, 2]) {
         const wall = walls(ring)[side]
-        roundWindow(parts, wall, wall.length / 2, eave + 0.75, 0.42)
+        const middle = wall.length / 2
+        if (eave > 7)
+          for (const off of [-0.95, 0, 0.95])
+            arched(parts, wall, middle + off, eave + 0.35, [
+              0.6,
+              off ? 1.05 : 1.35,
+            ])
+        else roundWindow(parts, wall, middle, eave + 0.85, 0.42)
       }
   })
   for (const [u, y] of [
+    [14, 6.2],
     [33.5, 8.2],
-    [41.5, 8.6],
-    [50, 11],
-    [57, 10.6],
+    [41.5, 8.2],
+    [50, 11.2],
+    [57, 10.7],
   ] as const)
-    site.box(parts.brick, [u, y - 2.4, 5], [0.7, 3.4, 0.7], tint('#d8b6a6'))
+    chimney(parts, site.at(u, 5), site.turn, y, tint('#ffd9c4'))
 
   // The platforms, their shelters and the station sign.
   // Level with the rails, or everybody would wade through it.
@@ -566,12 +691,14 @@ function station(parts: Parts) {
 
 /** The supermarket on Walsroder Straße: brick, red tiles and a steel gate. */
 function supermarket(parts: Parts, store: Building) {
-  const red = tint('#ff8f80')
-  const brick = tint('#f5cfc2')
+  const red = tint('#eab8a6')
+  const brick = tint('#ffd6c4')
   const dark = tint('#34383c')
   const eave = 4.5
   walls(store.ring).forEach((wall) => {
-    wall.panel(parts.brick, [0, wall.length], [0, eave], brick)
+    wall.panel(parts.brick, [0, wall.length], [0, eave], brick, {
+      tile: TILE.brick,
+    })
     if (wall.length < 8) return
     const count = Math.floor(wall.length / 6)
     for (let i = 0; i < count; i++) {
@@ -639,7 +766,9 @@ function supermarket(parts: Parts, store: Building) {
   const pavilion = (from: number, to: number) => {
     const ring = rectangle(front, [from, to], [-6, 2.6])
     walls(ring).forEach((wall) =>
-      wall.panel(parts.brick, [0, wall.length], [0, eave], brick),
+      wall.panel(parts.brick, [0, wall.length], [0, eave], brick, {
+        tile: TILE.brick,
+      }),
     )
     cover(parts, ring, {
       eave,
@@ -648,7 +777,7 @@ function supermarket(parts: Parts, store: Building) {
       sideways: to - from > 8.6,
       overhang: 0.35,
       paint: red,
-      gable: { into: parts.brick, paint: brick, tile: 1 },
+      gable: { into: parts.brick, paint: brick, tile: TILE.brick },
       detail: true,
     })
     const face = walls(ring)[2]
@@ -671,9 +800,8 @@ function supermarket(parts: Parts, store: Building) {
           [face.from[0] + face.nx * 0.16, face.from[1] + face.nz * 0.16],
           [face.to[0] + face.nx * 0.16, face.to[1] + face.nz * 0.16],
         ),
-        { s0: s - 0.8, s1: s + 0.8, y0: 0.9, y1: 3, kind: 'shop' },
-        dark,
-        brick,
+        { s0: s - 0.8, s1: s + 0.8, y0: 0.55, y1: 3.75, kind: 'shop' },
+        { frame: dark, wall: brick, around: 'brick' },
         0.2,
       )
   }
@@ -681,7 +809,8 @@ function supermarket(parts: Parts, store: Building) {
   pavilion(32.6, 41)
   // Glass doors, set back in a dark porch.
   front.box(parts.trim, [26.5, 0, 0.3], [12.2, 4.6, 0.5], dark)
-  front.box(parts.glass, [26.5, 0.05, 0.62], [5.4, 2.8, 0.1], tint('#46525a'))
+  const doors = new Wall(front.at(29.2, 0.6), front.at(23.8, 0.6))
+  pane(parts, doors, [0, doors.length], [0.05, 2.85], 'shop', 0.31, 0.02)
   for (const u of [23.8, 25.6, 26.5, 27.4, 29.2])
     front.box(parts.trim, [u, 0, 0.7], [0.09, 2.9, 0.09], shade(dark, 0.7))
   front.box(parts.trim, [26.5, 2.85, 0.7], [5.6, 0.3, 0.12], tint('#c4161c'))
@@ -741,12 +870,7 @@ export function letterings(museum: Building | undefined): Array<Lettering> {
     },
   ]
   if (museum) {
-    const wall = walls(museum.ring).reduce((best, one) =>
-      -one.nx * Math.min(1, one.length / 6) >
-      -best.nx * Math.min(1, best.length / 6)
-        ? one
-        : best,
-    )
+    const wall = soldierWall(museum)
     const s = wall.length * 0.68
     signs.push(
       {
@@ -793,8 +917,9 @@ export function buildLandmarks(parts: Parts, town: Town) {
     // The black timbered house with the long tiled roof next to the museum.
     build(parts, town, gable, 'street', {
       wall: 'timber',
-      paint: tint('#c98d74'),
-      beams: tint('#1d1917'),
+      paint: tint('#ffd9c2'),
+      beams: tint('#2e2723'),
+      gable: tint('#3a3230'),
       floors: 1,
       pitch: 1.25,
       shop: false,
