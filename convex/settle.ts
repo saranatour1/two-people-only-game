@@ -207,15 +207,7 @@ export const current = query({
     if (!userId || !home?.residents?.includes(userId)) return null
     const { round, last, owes } = rules.among(home.settle ?? {}, home.residents)
     return {
-      round: round && {
-        id: round.id,
-        job: round.job,
-        way: round.way,
-        by: round.by,
-        again: round.again ?? false,
-        picked: round.picks[userId] !== undefined,
-        theyPicked: Object.keys(round.picks).some((id) => id !== userId),
-      },
+      round: round && rules.roundFor(round, userId),
       last,
       owes,
     }

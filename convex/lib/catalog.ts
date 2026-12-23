@@ -167,6 +167,8 @@ export const MAX_PENDING_DELIVERIES = 6
 export const STARTING_NEEDS = { food: 45, fun: 50 } as const
 /** Below this, the pet complains and the diary says so. */
 export const NEED_ALARM_LEVEL = 30
+/** What a meal it eats adds. One it loves lasts twice as long. */
+export const MEALS = { loved: 50, ate: 25 } as const
 /** Above this, the pet is full and will not even look at food. */
 export const FULL_LEVEL = 90
 

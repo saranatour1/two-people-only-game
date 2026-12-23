@@ -67,6 +67,7 @@ import type * as lib_residents from "../lib/residents.js";
 import type * as lib_settle from "../lib/settle.js";
 import type * as lib_sleep from "../lib/sleep.js";
 import type * as lib_store from "../lib/store.js";
+import type * as lib_tastes from "../lib/tastes.js";
 import type * as lib_tax from "../lib/tax.js";
 import type * as lib_tiergarten from "../lib/tiergarten.js";
 import type * as lib_townspeople from "../lib/townspeople.js";
@@ -162,6 +163,7 @@ declare const fullApi: ApiFromModules<{
   "lib/settle": typeof lib_settle;
   "lib/sleep": typeof lib_sleep;
   "lib/store": typeof lib_store;
+  "lib/tastes": typeof lib_tastes;
   "lib/tax": typeof lib_tax;
   "lib/tiergarten": typeof lib_tiergarten;
   "lib/townspeople": typeof lib_townspeople;

@@ -70,17 +70,7 @@ export const current = query({
     const userId = await getAuthUserId(ctx)
     const home = await ctx.db.get('households', householdId)
     if (!userId || !home?.residents?.includes(userId)) return null
-    const { favourite = {} } = home
-    return {
-      wish: rules.wishOf(favourite),
-      met: favourite.met ?? 0,
-      ready: rules.isReady(favourite),
-      pickingUntil: favourite.pickingUntil ?? null,
-      mine: favourite.deeds?.[userId] ?? {},
-      last: favourite.last ?? null,
-      streak: favourite.streak ?? 0,
-      wins: favourite.wins ?? {},
-    }
+    return rules.eveningFor(home.favourite ?? {}, userId)
   },
 })
 
