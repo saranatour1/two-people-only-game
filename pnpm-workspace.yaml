@@ -1,0 +1,4 @@
+# Both packages work without their install scripts.
+ignoredBuiltDependencies:
+  - esbuild
+  - protobufjs
