@@ -1,4 +1,3 @@
-import { RoundedBox } from '@react-three/drei'
 import type { ThreeElements } from '@react-three/fiber'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -6,6 +5,7 @@ import { Path, Shape, Vector2 } from 'three'
 import type { Texture } from 'three'
 import { Scanned } from './real'
 import type { Scan } from './real'
+import { RoundedBoxGeometry } from './rounded'
 
 type Look = {
   color: string
@@ -57,18 +57,16 @@ export function Block({
   children?: ReactNode
 }) {
   return (
-    <RoundedBox
-      args={size}
-      radius={Math.min(round, Math.min(...size) / 2.05)}
-      smoothness={round > 0.04 ? 4 : round > 0.012 ? 2 : 1}
-      position={at}
-      rotation={[tilt, turn, 0]}
-      castShadow
-      receiveShadow
-    >
+    <mesh position={at} rotation={[tilt, turn, 0]} castShadow receiveShadow>
+      <RoundedBoxGeometry
+        size={size}
+        radius={Math.min(round, Math.min(...size) / 2.05)}
+        corners={round > 0.04 ? 4 : round > 0.012 ? 2 : 1}
+        steps={round > 0.04 ? 8 : 4}
+      />
       <Surface {...look} />
       {children}
-    </RoundedBox>
+    </mesh>
   )
 }
 
