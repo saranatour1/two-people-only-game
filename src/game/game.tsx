@@ -725,9 +725,10 @@ export function Game() {
         !overTown &&
         !carrying && <WalkKeys />}
       {homeless && !sheet && !deciding && (
-        <div className="absolute top-4 right-4 z-20 flex gap-2">
+        <div className="absolute top-4 right-4 z-20 flex gap-3.5">
           <Button
-            className="h-11 bg-card px-4 text-card-foreground shadow-md hover:bg-muted"
+            className="h-11 px-4"
+            variant="outline"
             onClick={() => setSheet('code')}
           >
             I have a code
@@ -765,7 +766,7 @@ export function Game() {
               : NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
           }
         >
-          <div className="grid gap-2">
+          <div className="grid gap-3.5">
             {invite.status === 'open' && (
               <Button
                 className="h-12 text-base"

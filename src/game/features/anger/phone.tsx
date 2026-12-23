@@ -101,13 +101,13 @@ export function Phone({
         {grudges.length > 0 && (
           <section>
             <h3 className={HEADING}>What {partnerName} did</h3>
-            <ul className="grid gap-1.5">
+            <ul className="grid gap-3">
               {[...grudges].reverse().map((grudge) => (
                 <li key={grudge.id}>
                   <button
                     type="button"
                     onClick={() => onShow(grudge)}
-                    className="flex w-full items-center gap-3 rounded-xl bg-secondary px-3 py-2 text-left text-secondary-foreground hover:brightness-97 focus-visible:outline-3 focus-visible:outline-ring"
+                    className="flex w-full items-center gap-3 press rounded-xl bg-white px-3 py-2 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
                   >
                     <span className="min-w-0 flex-1">
                       {grudgeTitle(grudge, species)}
@@ -126,7 +126,7 @@ export function Phone({
         {acts.length > 0 && (
           <section>
             <h3 className={HEADING}>Let it out</h3>
-            <ul className="grid grid-cols-3 gap-2">
+            <ul className="grid grid-cols-3 gap-3.5">
               {acts.map(({ id, label, Icon, run }) => (
                 <li key={id}>
                   <Tile label={label} Icon={Icon} onClick={run} />
@@ -144,13 +144,13 @@ export function Phone({
         {canSaySorry && (
           <section>
             <h3 className={HEADING}>Say sorry</h3>
-            <div className="grid gap-1.5">
+            <div className="grid gap-3">
               {(Object.keys(SORRIES) as Array<SorryId>).map((id) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => onSorry(id)}
-                  className="rounded-xl border border-border px-3 py-2 text-left hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+                  className="press rounded-xl bg-white px-3 py-2 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
                 >
                   “{SORRIES[id].text}”
                 </button>
@@ -161,7 +161,7 @@ export function Phone({
         {canBuy && (
           <section>
             <h3 className={HEADING}>Bring a gift</h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3.5">
               {(Object.keys(GIFTS) as Array<GiftId>).map((id) => (
                 <Tile
                   key={id}
@@ -205,7 +205,7 @@ function Meter({ name, level }: { name: string; level: number }) {
         <span className="truncate font-semibold">{name}</span>
         <span>{moodOf(level)}</span>
       </p>
-      <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-border">
+      <span className="mt-1.5 block h-3 overflow-hidden rounded-full bg-white shadow-sm">
         <span
           className="block h-full origin-left bg-destructive"
           style={{ transform: `scaleX(${level / 100})` }}
@@ -227,7 +227,7 @@ const Tile = ({
   <button
     type="button"
     onClick={onClick}
-    className="grid h-full w-full justify-items-center gap-1.5 rounded-xl bg-secondary px-2 py-3 text-center text-sm font-medium text-secondary-foreground hover:brightness-97 focus-visible:outline-3 focus-visible:outline-ring"
+    className="grid h-full w-full justify-items-center gap-1.5 press rounded-xl bg-white px-2 py-3 text-center text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
   >
     <Icon className="size-7" />
     {label}

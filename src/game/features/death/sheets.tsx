@@ -197,7 +197,7 @@ export function HealthSheet({
             aria-valuenow={health}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-3 overflow-hidden rounded-full bg-border"
+            className="h-3.5 overflow-hidden rounded-full bg-white shadow-sm"
           >
             <div
               className="h-full origin-left bg-destructive"

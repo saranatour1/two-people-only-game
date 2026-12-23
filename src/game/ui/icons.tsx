@@ -12,7 +12,7 @@ function Icon({
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -26,6 +26,31 @@ function Icon({
 export const ArrowIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 12h15M13 6l6 6-6 6" />
+  </Icon>
+)
+/** In its own colors, like the heart. */
+export const CoinIcon = ({ className = 'size-5' }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <circle
+      cx="12"
+      cy="12"
+      r="10"
+      fill="#ffc93c"
+      stroke="#2a1e20"
+      strokeWidth="2.5"
+    />
+    <path
+      d="M15.5 8.5a4.5 4.5 0 1 0 0 7M6.5 11h6M6.5 13.5h6"
+      fill="none"
+      stroke="#2a1e20"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+export const ChevronIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 9.5l6 6 6-6" />
   </Icon>
 )
 export const HangerIcon = (props: IconProps) => (
@@ -71,7 +96,7 @@ export const HeartIcon = ({ className = 'size-5' }: IconProps) => (
   <svg
     viewBox="0 0 24 24"
     className={className}
-    fill="#b3372b"
+    fill="#cf3527"
     aria-hidden="true"
   >
     <path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.3c0 6.2-8.5 11.2-8.5 11.2z" />

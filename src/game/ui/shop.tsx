@@ -4,7 +4,7 @@ import type { Item } from '../../../convex/lib/catalog'
 import { ITEMS, itemName } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import type { Run } from '../use-action'
-import { CheckIcon, CrossIcon, HeartIcon } from './icons'
+import { CheckIcon, CoinIcon, CrossIcon, HeartIcon } from './icons'
 import { ItemPicture } from './item-picture'
 import { Sheet } from './sheet'
 import { formatMoney } from '~/lib/format'
@@ -33,22 +33,23 @@ export function Shop({
       className="w-[min(1000px,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-4 p-1 sm:grid-cols-5">
         {ITEMS.map((item) => (
           <li key={item.id}>
             <button
               type="button"
               onClick={() => void run(() => order({ itemId: item.id }))}
-              className="flex w-full flex-col rounded-xl bg-muted p-2.5 text-left hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring active:translate-y-px"
+              className="press flex w-full flex-col rounded-2xl bg-white p-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
             >
-              <span className="relative mx-auto block h-[min(8rem,18dvh)] w-full">
+              <span className="relative mx-auto block h-[min(8rem,18dvh)] w-full rounded-xl bg-muted">
                 <ItemPicture itemId={item.id} />
                 <Verdict item={item} house={house} />
               </span>
               <span className="mt-1.5 truncate text-sm">
                 {itemName(item, house.species)}
               </span>
-              <span className="text-lg font-semibold tabular-nums">
+              <span className="mt-1 flex items-center gap-1.5 text-lg font-bold tabular-nums">
+                <CoinIcon className="size-5" />
                 {formatMoney(item.price)}
               </span>
             </button>
@@ -78,7 +79,7 @@ function Verdict({ item, house }: { item: Item; house: House }) {
       role="img"
       aria-label={label}
       title={label}
-      className="absolute top-0 right-0 grid size-7 place-items-center rounded-full bg-card text-sm font-semibold shadow-sm"
+      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card text-sm font-semibold shadow-sm"
     >
       {Icon ? <Icon className="size-4" /> : '?'}
     </span>

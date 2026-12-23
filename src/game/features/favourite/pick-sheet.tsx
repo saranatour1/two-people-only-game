@@ -80,7 +80,7 @@ export function PickSheet({
               <span
                 className={cn(
                   'size-2.5 shrink-0 rounded-full',
-                  player.second ? 'bg-[#a34f28]' : 'bg-primary',
+                  player.second ? 'bg-second' : 'bg-primary',
                 )}
               />
               <span className="truncate">{player.name}</span>
@@ -107,7 +107,7 @@ export function PickSheet({
       <button
         type="button"
         onClick={onClose}
-        className="mt-4 h-11 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="mt-4 press h-11 w-full rounded-xl bg-accent font-bold text-accent-foreground focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
       >
         {won ? 'Of course it did' : 'Tomorrow it will be me'}
       </button>

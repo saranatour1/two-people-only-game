@@ -2,9 +2,9 @@ import { Player } from '@convex-dev/batched-replay'
 import { useQuery } from 'convex/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { between } from './partner-steps'
+import { between, evenly } from './partner-steps'
 import type { Spot } from './partner-steps'
-import { PLAY_BEHIND_MS } from './sending'
+import { PLAY_BEHIND_MS, SLACK_MS } from './sending'
 
 /** How often the page around the partner hears where they are. */
 const TELL_PAGE_MS = 200
@@ -13,14 +13,24 @@ const TELL_PAGE_MS = 200
 export function usePartnerSpot(isWatching: boolean) {
   const answer = useQuery(api.presence.partnerSteps, isWatching ? {} : 'skip')
   // Whoever looks again after a while starts with a new clock.
-  const player = useMemo(
-    () => new Player<Spot>({ interpolate: between, delayMs: PLAY_BEHIND_MS }),
+  const [player, even] = useMemo(
+    () => [new Player<Spot>(), evenly<Spot>()] as const,
     [isWatching],
   )
   const latest = useRef(answer)
   useEffect(() => {
     latest.current = answer
-    if (answer) player.ingest(answer.userId, answer.batches)
+    if (!answer) return
+    // On a slow line a batch waits for the one before, and gets longer.
+    const longest = Math.max(
+      0,
+      ...answer.batches.map(({ start, end }) => end - start),
+    )
+    player.configure({
+      interpolate: between,
+      delayMs: Math.max(PLAY_BEHIND_MS, longest + SLACK_MS),
+    })
+    player.ingest(answer.userId, answer.batches)
   }, [answer, player])
 
   /** For every frame. Does not make anything render. */
@@ -28,8 +38,9 @@ export function usePartnerSpot(isWatching: boolean) {
     if (!latest.current) return null
     const { userId, spot } = latest.current
     player.tick()
-    return spot ?? player.value(userId) ?? null
-  }, [player])
+    if (spot) return even(spot, performance.now())
+    return player.value(userId) ?? null
+  }, [player, even])
 
   const [partnerSpot, setPartnerSpot] = useState<Spot | null>(null)
   useEffect(() => {

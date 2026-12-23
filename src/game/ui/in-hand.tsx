@@ -104,27 +104,27 @@ function InHandBar({
       aria-label={where}
       className={cn(
         card,
-        'absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-38rem)] -translate-x-1/2 items-center gap-3.5 px-3 py-2.5',
+        'absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100vw-32rem)] -translate-x-1/2 items-center gap-3.5 px-3.5 py-3 max-md:bottom-28 max-md:w-max max-md:max-w-[calc(100vw-2rem)]',
       )}
     >
-      <span className="grid size-13 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+      <span className="grid size-15 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-sm">
         {picture ? (
-          <span className="size-12">{picture}</span>
+          <span className="size-13">{picture}</span>
         ) : (
           <Icon className="size-7.5" />
         )}
       </span>
       <div className="grid min-w-0 pr-2.5">
-        <p className="text-[0.8125rem] leading-tight text-muted-foreground">
+        <p className="text-[0.8125rem] leading-tight font-semibold text-muted-foreground">
           {where}
         </p>
-        <p className="text-[1.0625rem] leading-snug font-semibold wrap-break-word">
+        <p className="text-lg leading-snug font-black wrap-break-word">
           {name}
         </p>
         {hint && <p className="text-sm leading-snug">{hint}</p>}
       </div>
       {onShow ? (
-        <BarButton onClick={onShow}>
+        <BarButton strong onClick={onShow}>
           <MapIcon className="size-5" />
           Show me
         </BarButton>

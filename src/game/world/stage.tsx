@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
@@ -56,6 +56,7 @@ import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { carNow, carOf, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
+import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
 import { besideYou } from '../features/walkies/led'
@@ -569,7 +570,7 @@ function Light({ indoors }: { indoors: boolean }) {
 const TAG_GAP = 0.12
 const SITTING = 0.3
 
-/** Glides towards where the partner is, or the last place a neighbour reported. */
+/** Glides towards where somebody is, frame by frame. */
 export function PartnerBody({
   spot,
   live,
@@ -643,13 +644,22 @@ export function PartnerBody({
 export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
   list.map(({ id, ...body }) => (
     <Suspense key={id}>
-      <PartnerBody
-        {...body}
-        car={() => carOf(id)}
-        shownAt={(stranger) => stranger}
-      />
+      <NeighbourBody {...body} id={id} />
     </Suspense>
   ))
+
+/** You only hear their last step, a few times a second. */
+function NeighbourBody({ id, ...body }: Neighbour) {
+  const [even] = useState(() => evenly<Partner['spot']>())
+  return (
+    <PartnerBody
+      {...body}
+      live={() => even(body.spot, performance.now())}
+      car={() => carOf(id)}
+      shownAt={(stranger) => stranger}
+    />
+  )
+}
 
 /** Shows a new player where to go next, without a word. */
 function Marker({ x, z }: { x: number; z: number }) {

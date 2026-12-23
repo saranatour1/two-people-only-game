@@ -9,6 +9,7 @@ import type { Me } from '../types'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
 import { card } from './hud'
+import { CoinIcon } from './icons'
 import { Key } from './key'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney, formatSignedMoney } from '~/lib/format'
@@ -51,8 +52,8 @@ export function AtWork({
   return (
     <div
       data-over-map
-      // In the middle of what the list leaves free, and above the phone.
-      className="pointer-events-auto absolute bottom-22 z-10 left-[calc(50%+10rem)] grid w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-2.5"
+      // In the middle of what the list leaves free, beside the phone.
+      className="pointer-events-auto absolute bottom-11 z-10 left-[calc(50%+10rem)] grid w-108 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-4 max-lg:bottom-30 max-sm:left-1/2"
     >
       <div aria-live="polite">
         {outcome ? (
@@ -80,12 +81,15 @@ export function AtWork({
         aria-label="At work"
         className={cn(card, 'flex items-center gap-5 px-5 py-3')}
       >
-        <p className="text-2xl font-semibold tabular-nums">
+        <p className="flex items-center gap-2 text-2xl font-black tabular-nums">
+          <CoinIcon className="size-7" />
           {formatMoney(pay)}
         </p>
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <p className="truncate text-sm">Done at {formatClock(endsAt)}</p>
-          <div className="h-2 overflow-hidden rounded-full bg-border">
+          <p className="truncate text-sm max-sm:whitespace-normal">
+            Done at {formatClock(endsAt)}
+          </p>
+          <div className="h-3 overflow-hidden rounded-full bg-white shadow-sm">
             <div
               className="h-full origin-left bg-primary"
               style={{ transform: `scaleX(${done})` }}
@@ -127,13 +131,13 @@ function Happening({
       className={cn(card, 'grid gap-3 p-4')}
     >
       <p className="px-1 font-semibold">{says}</p>
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         {([0, 1] as const).map((choice) => (
           <button
             key={choice}
             type="button"
             onClick={() => onAnswer(choice)}
-            className="flex min-h-11 items-center gap-2.5 rounded-xl bg-muted py-1.5 pr-3.5 pl-2.5 text-left text-[0.9375rem] font-semibold hover:bg-border focus-visible:outline-3 focus-visible:outline-ring"
+            className="flex min-h-11 items-center gap-2.5 rounded-xl press bg-accent py-1.5 pr-3.5 pl-2.5 text-left text-[0.9375rem] font-semibold focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
           >
             <Key>{choice + 1}</Key>
             {answers[choice]}

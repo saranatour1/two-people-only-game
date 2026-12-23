@@ -193,7 +193,7 @@ export function Stroking({
           </span>
         </p>
       )}
-      <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-card p-1.5 text-card-foreground shadow-lg">
+      <div className="absolute bottom-6 left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-2xl bg-card p-2 max-sm:bottom-29 max-sm:w-max max-sm:justify-center text-card-foreground shadow-lg">
         <span
           role="meter"
           aria-label={`How much ${game.house.petName} loves you two`}
@@ -204,7 +204,7 @@ export function Stroking({
           className="flex items-center gap-2 px-2.5"
         >
           <HeartIcon className="size-5" />
-          <span className="block h-2 w-20 overflow-hidden rounded-full bg-border">
+          <span className="block h-3 w-20 overflow-hidden rounded-full bg-white shadow-sm">
             <span
               className="block h-full origin-left bg-primary"
               style={{ transform: `scaleX(${affection / 100})` }}
@@ -228,7 +228,7 @@ export function Stroking({
           <button
             type="button"
             onClick={onAnswer}
-            className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 whitespace-nowrap text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-ring"
+            className="flex h-10 shrink-0 items-center gap-2 press mx-1.5 rounded-xl bg-accent px-3 whitespace-nowrap text-base font-semibold text-accent-foreground focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
           >
             <PhoneIcon className="size-5 shrink-0" /> Answer the boss
           </button>
