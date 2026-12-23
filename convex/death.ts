@@ -12,7 +12,7 @@ import { MAX_HEALTH } from './lib/health'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, hurt, letBothDie, patchPlayer } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { energyLevel } from './lib/sleep'
 import { rest } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
@@ -64,7 +64,7 @@ async function die(
   const until = household?.players?.[userId]?.deadUntil
   if (!household || !until) return
   const now = Date.now()
-  const residents = await residentsOf(ctx, householdId)
+  const residents = await usersIn(ctx, householdId)
   const { at } = petPlace(household)
   // Nobody can bring grandma a pet that is lost.
   const taken = at !== 'grandma' && at !== 'lost'
@@ -155,7 +155,7 @@ export const comeBack = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const last = household?.death?.last
     if (!household || last?.id !== id || last.bill !== undefined) return null
-    const residents = (await residentsOf(ctx, householdId)).filter(({ _id }) =>
+    const residents = (await usersIn(ctx, householdId)).filter(({ _id }) =>
       last.who.includes(_id),
     )
     const now = Date.now()

@@ -45,6 +45,9 @@ export const racingFor = () => {
     : null
 }
 
+/** How much of that trembling is left to see, for a pet you can feel sorry for. */
+const TREMBLES = 0.5
+
 const SHAKE_MS = 1_300
 /** From 0 to 1 and back, while it shakes. */
 export function shakeNow() {
@@ -92,7 +95,8 @@ export function petInBath(
       more: {
         wet,
         soap: wash.foam / 100,
-        trembles: Math.max(0, (fear - SCARED_AT) / (100 - SCARED_AT)),
+        trembles:
+          Math.max(0, (fear - SCARED_AT) / (100 - SCARED_AT)) * TREMBLES,
         // It says so before it leaves.
         cries: fear > 72 ? cryAt(serverNow() / 1_000) * 0.7 : 0,
         hand: fear > 72 ? 'hates' : fear > SCARED_AT ? 'wary' : 'likes',
@@ -111,8 +115,10 @@ export function petInBath(
       wet,
       soap: wash.foam / 100,
       races: race !== null,
-      cries: race ? cryAt(seconds!) : 0,
-      trembles: race ? 0 : 0.8,
+      cries: race ? cryAt(seconds!) * 0.4 : 0,
+      // Flat on its belly in its corner, until somebody comes.
+      ...(!race && { does: ['Lie'] as const }),
+      trembles: race ? 0 : 0.4,
       feels: 'cross',
       hand: race ? undefined : 'wary',
     },

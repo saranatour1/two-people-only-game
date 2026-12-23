@@ -39,7 +39,7 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 
 ## How it works
 
-- **Five tables:** `users`, `households`, `whereabouts`, `events` and `posts`, in `convex/schema.ts`. Where a player is and when they were last here is in `whereabouts` and not in `users`, because Convex runs every query again when a row it read changes. For the same reason, queries use `usersIn` and `requireResident`, which leave it out, and mutations use `residentsOf` and `requireHousehold`.
+- **Five tables:** `users`, `households`, `whereabouts`, `events` and `posts`, in `convex/schema.ts`. Where a player is and when they were last here is in `whereabouts` and not in `users`, because Convex runs every query again when a row it read changes, and a mutation too if that happens meanwhile. That is also why those are two rows for each player, see `convex/lib/whereabouts.ts`, and why a check-in touches nothing else once somebody has arrived. For the same reason, queries use `usersIn` and `requireResident`, which leave it out, and mutations use `residentsOf` and `requireHousehold`.
 - **One query for the flat.** `home.current` in `convex/home.ts` answers for all features at once, so a change in the flat is one call for each player. A feature describes its part with `homeView`, is listed in `home.ts`, and reads it with `useHome('sleep', ...)`.
 - **Everyone chooses who they are** before they do anything else: one of 16 blobs, colors, clothes, height, build and glasses. The wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
 - **1,000 new accounts a day** at most, counted from midnight UTC with Convex's Rate Limiter component. Signing in to an account you have is never counted. The number is `signUp` in `convex/users.ts`.
@@ -56,7 +56,7 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **An hour in the game takes five minutes**, so a day takes two hours. Work, hunger, tiredness and whatever happens once a day are measured in `GAME_HOUR` from `convex/lib/clock.ts`. Hunger, tiredness and affection wait while nobody in the flat is playing, see `convex/clock.ts`; shifts go on. What people do with their hands, such as a hug or a ringing phone, is in real time.
 - **The box stays.** An open box on the rug is `households.floorBox` and not part of the pet, so it stands there until somebody takes it away, which only works while the pet is out of it. A cat leaves it for food, its favourite toy, a walk or, once the box is 20 minutes old, a lap, and comes back. A dog sits in it for two minutes and then only now and then. The times are in `convex/lib/box.ts`.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
-- **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
+- **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`. So is the next event, in `convex/events.ts`, for as long as somebody is playing.
 - **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`.
 - **Tastes stay secret.** The server decides what the pet likes and never sends unlearned tastes to the browser.
 - **Rankings** use the Convex Aggregate component, and **worldwide totals** use Sharded Counter, both in `convex/stats.ts`.
@@ -127,9 +127,9 @@ Getting angry at your partner, acting it out and making up.
 
 Washing the pet in the tub beside the kitchen, whether it likes that or not.
 
-- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur really gets wet and foamy where `world/coat.ts` says so, and a rinsed pet shakes itself.
+- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur gets wet where `world/coat.ts` says so. The lather is a second skin over the coat, from `world/suds.ts`, and leaves the face free. A rinsed pet shakes itself.
 - **Fear** goes up with every splash and down with every stroke. Most cats hate water and most dogs do not, but only the server knows how much yours does. It trembles and cries before it has had enough.
-- **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it hides, and somebody has to carry it back. The longer you wait, the calmer it is.
+- **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it lies low in a corner, and somebody has to carry it back. The longer you wait, the calmer it is.
 - **Claws**: it can scratch whoever washes it, whoever is in its way and whoever picks it up too soon. The first scratch hurts and warns. Another one within ten minutes can kill, see Death. The pet is always fine.
 - **All chances and numbers** are in `convex/lib/bath.ts`.
 
@@ -226,7 +226,7 @@ The BKK Heidschnucke, which is made up, and its health insurance cards. They exp
 
 The fridge and the cupboard open from close by, and whatever you see in there you can take. Your partner sees the open door too. Food and dishes are `FOOD` and `DISHES` in `convex/lib/kitchen.ts`, their bodies are in `things.tsx` and their places on the shelves in `places.ts`. A flat that never bought anything has a starter stock.
 
-What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once.
+What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once, and a notice says what went behind the other door. With food in your hands, the fridge and the cupboard offer to put it in or to swap it for something else.
 
 The supermarket sells everything in `FOOD`, in packs, from the same shelves as the pet food (`GROCERIES` in `features/store/places.ts`). It stays in `kitchen.bag`, which waits by the door, until somebody carries it to the fridge or the cupboard.
 

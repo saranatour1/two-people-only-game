@@ -7,7 +7,7 @@ import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
-import { patchWhereabouts, withWhereabouts } from './whereabouts'
+import { forgetSpot, withSpot } from './whereabouts'
 
 // No 0/O, 1/I/L, so a code can be read out loud.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -41,13 +41,16 @@ export async function usersIn(ctx: QueryCtx, householdId: Id<'households'>) {
     .take(MAX_PLAYERS)
 }
 
-/** The same for mutations, with where everyone is. */
+/**
+ * The same with where everyone is, for mutations that need to know. Reading it
+ * makes them collide with every step the partner takes, so ask `usersIn` if not.
+ */
 export async function residentsOf(
   ctx: MutationCtx,
   householdId: Id<'households'>,
 ) {
   const users = await usersIn(ctx, householdId)
-  return await Promise.all(users.map((user) => withWhereabouts(ctx, user)))
+  return await Promise.all(users.map((user) => withSpot(ctx, user)))
 }
 
 /** The next free front door: in the newest building, or in a new one. */
@@ -87,7 +90,7 @@ export async function moveIn(
     householdId: household._id,
     keeps: undefined,
   })
-  const players = await residentsOf(ctx, household._id)
+  const players = await usersIn(ctx, household._id)
   await ctx.db.patch('households', household._id, {
     residents: players.map((player) => player._id),
     lit: players.some((player) => player.online),
@@ -127,8 +130,8 @@ export async function moveOut(
       offences: leaver?.offences,
     },
   })
-  await patchWhereabouts(ctx, user, { spot: undefined })
-  const staying = await residentsOf(ctx, household._id)
+  await forgetSpot(ctx, user._id)
+  const staying = await usersIn(ctx, household._id)
   if (staying.length === 0) {
     await wastedRanking.deleteIfExists(ctx, household)
     await ctx.db.delete('households', household._id)
