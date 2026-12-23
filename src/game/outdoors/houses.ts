@@ -12,6 +12,7 @@ import { OFFICE as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
 import { WINDOW as GRANDMA } from '../features/people/grandma'
 import { STATION as POLICE } from '../features/police/places'
+import { BOX_AT, OFFICE } from '../features/tax/places'
 import { chance } from './town'
 import type { Building, Point, Town } from './town'
 
@@ -99,6 +100,8 @@ type Taken = { at: Point; half: number; up: number; top: number }
 const TAKEN: ReadonlyArray<Taken> = [
   { at: [WORK_DOOR.x, WORK_DOOR.z], half: 2, up: 0, top: 3.7 },
   { at: [REGISTRY.x, REGISTRY.z], half: 1.9, up: 0, top: 3.4 },
+  { at: [OFFICE.x, OFFICE.z], half: 1.7, up: 0, top: 3.6 },
+  { at: [OFFICE.x - BOX_AT, OFFICE.z], half: 0.6, up: 0, top: 1.7 },
   // Only the signs, because the doors under them belong to the houses.
   { at: [POLICE.x, POLICE.z], half: 1.4, up: 2.75, top: 3.4 },
   { at: [PRACTICE.x, PRACTICE.z], half: 2.4, up: 2.75, top: 3.4 },

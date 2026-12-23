@@ -232,6 +232,14 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     isReached: (flat) =>
       papersOf(flat).some(({ state }) => state === 'granted'),
   },
+  {
+    id: 'filed',
+    group: 'Paperwork',
+    name: 'Yours sincerely',
+    how: 'File a tax return',
+    reward: 20,
+    isReached: (_, { kind }) => kind === 'tax',
+  },
 ]
 export const findMilestone = (id: string) =>
   MILESTONES.find((milestone) => milestone.id === id)
