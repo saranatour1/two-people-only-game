@@ -182,10 +182,10 @@ export default function Stage(props: StageProps) {
   // Next to the furniture, instead of after it.
   preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
-  const { bond, isClose } = useFeels()
+  const { bond, isClose, wish } = useFeels()
   const says =
     cat && petHome && place === 'flat' && !isClose
-      ? thought(mood, bond, findPetLook(cat.look).species)
+      ? thought(mood, bond, wish, findPetLook(cat.look).species)
       : null
   const ownSeat = useSeat()
   const partnerSeat =
