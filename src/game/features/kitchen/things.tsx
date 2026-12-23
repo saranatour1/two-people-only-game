@@ -326,6 +326,25 @@ export const Plate = () => (
   </group>
 )
 
+/** What is left on a plate afterwards. */
+export const Dirt = () => (
+  <group position={[0, 0.0205, 0]}>
+    {[
+      [0.02, 0.01, 0.03],
+      [-0.035, 0.02, 0.018],
+      [0.005, -0.04, 0.014],
+    ].map(([x, z, size]) => (
+      <Ball
+        key={x}
+        at={[x, 0, z]}
+        size={[size, 0.0015, size * 0.7]}
+        color="#a8622c"
+        rough={0.5}
+      />
+    ))}
+  </group>
+)
+
 export const Fork = () => (
   <group>
     <Block at={[0, 0.004, 0.035]} size={[0.012, 0.004, 0.11]} {...STEEL} />

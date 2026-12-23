@@ -3,12 +3,10 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
 import {
-  DISHES,
   DISH_IDS,
   FOOD,
   FOOD_IDS,
   PET_FOOD,
-  isDish,
   isFood,
   isThing,
   stockOf,
@@ -16,14 +14,14 @@ import {
 } from '../../../../convex/lib/kitchen'
 import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { standAt } from '../../world/walker'
-import type { Spot } from '../../world/spot'
 import type { Additions, FeatureGame } from '../feature'
 import { BAG } from '../store/use-store'
-import { itemOf, thingIn } from './items'
+import { MEAL, itemOf, thingIn } from './items'
 import { LookIn } from './look-in'
 import { DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
 import type { StoreId } from './places'
 import { putDown } from './sound'
+import { useCooking } from './use-cooking'
 import { RUMMAGE, openedBy } from './view'
 
 const Scene = lazy(() => import('./scene'))
@@ -77,11 +75,13 @@ export function useKitchen(game: FeatureGame | null): Additions {
   // Butter and plates stay at home, whatever it was that took you out.
   const { place, carrying = null } = game ?? {}
   const thing = thingIn(carrying)
+  const staysHome = thing !== null || carrying === MEAL
   useEffect(() => {
-    if (place !== 'flat' && thing) latest.current?.carry(null)
-  }, [place, thing])
+    if (place !== 'flat' && staysHome) latest.current?.carry(null)
+  }, [place, staysHome])
 
   const kitchen = state ?? {}
+  const cooking = useCooking(state ? game : null, kitchen, setTold)
   const partner = game?.partner ?? null
   const shelves = shelvesOf(kitchen, [carrying, partner?.spot?.carrying])
   const table = kitchen.table ?? []
@@ -92,15 +92,16 @@ export function useKitchen(game: FeatureGame | null): Additions {
     scenes: {
       flat: (
         <Scene
+          kitchen={kitchen}
           shelves={shelves}
-          table={table}
+          panIsOut={carrying === MEAL || partner?.spot?.carrying === MEAL}
           partner={partner}
           here={game !== null && place === 'flat'}
           looking={looking}
         />
       ),
     },
-    notice: told,
+    notice: cooking.notice ?? told,
   }
   if (!game || !state || !free || place !== 'flat') return added
 
@@ -157,7 +158,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
     return null
   }
 
-  const spots: Array<Spot> = []
+  const { spots } = cooking
   if (!seat)
     for (const id of ['fridge', 'cupboard'] as const) {
       const { spot, name } = STORES[id]
@@ -213,7 +214,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
         spots.push({
           ...at,
           id: `table-take-${id}`,
-          label: `Take ${(isDish(id) ? DISHES[id].name : nameOf(id)).toLowerCase()}`,
+          label: `Take ${id === 'plates' && kitchen.dirty ? 'dirty ' : ''}${nameOf(id).toLowerCase()}`,
           run: () =>
             void run(async () => {
               await clear({ thing: id })
