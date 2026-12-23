@@ -715,6 +715,15 @@ export function drawBody(look: Look, colors: Palette) {
   return textureOf(canvas)
 }
 
+/** The same for clothes on a hanger. Many hang side by side, so it is small. */
+export function drawClothes(look: Look, colors: Palette) {
+  const whole = drawBody(look, colors)
+  const { canvas, pen } = canvasOf(SIZE / 2, SIZE / 2)
+  pen.drawImage(whole.image as HTMLCanvasElement, 0, 0, SIZE / 2, SIZE / 2)
+  whole.dispose()
+  return textureOf(canvas)
+}
+
 /** The faces that everyone can make, each in a quarter of the picture. */
 export const MOODS = ['plain', 'shut', 'glad', 'sad'] as const
 export type Mood = (typeof MOODS)[number]

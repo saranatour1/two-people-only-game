@@ -1,0 +1,259 @@
+import { useMutation, useQuery } from 'convex/react'
+import { lazy, useEffect, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { findItem, itemName } from '../../../../convex/lib/catalog'
+import {
+  DISHES,
+  DISH_IDS,
+  FOOD,
+  FOOD_IDS,
+  PET_FOOD,
+  isDish,
+  isFood,
+  isThing,
+  stockOf,
+  thingName,
+} from '../../../../convex/lib/kitchen'
+import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
+import { standAt } from '../../world/walker'
+import type { Spot } from '../../world/spot'
+import type { Additions, FeatureGame } from '../feature'
+import { BAG } from '../store/use-store'
+import { itemOf, thingIn } from './items'
+import { LookIn } from './look-in'
+import { DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
+import type { StoreId } from './places'
+import { putDown } from './sound'
+import { RUMMAGE, openedBy } from './view'
+
+const Scene = lazy(() => import('./scene'))
+
+/** How long the door is open while you put something in, and when it lands. */
+const PUT_IN = { lands: 750, shuts: 1_350 }
+const NOTICE_MS = 5_000
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/** What you can see on the shelves: all there is, minus what somebody holds. */
+function shelvesOf(
+  kitchen: Kitchen,
+  held: ReadonlyArray<string | null | undefined>,
+): Record<string, number> {
+  const inHands = held.map(thingIn)
+  const holding = (id: ThingId) => inHands.filter((one) => one === id).length
+  return {
+    ...kitchen.away,
+    ...Object.fromEntries(
+      FOOD_IDS.map((id) => [id, stockOf(kitchen, id) - holding(id)]),
+    ),
+    ...Object.fromEntries(
+      DISH_IDS.map((id) => [
+        id,
+        kitchen.table?.includes(id) || holding(id) ? 0 : 1,
+      ]),
+    ),
+  }
+}
+
+export function useKitchen(game: FeatureGame | null): Additions {
+  const state = useQuery(
+    api.kitchen.current,
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const putAway = useMutation(api.kitchen.putAway)
+  const unpack = useMutation(api.kitchen.unpack)
+  const put = useMutation(api.kitchen.put)
+  const clear = useMutation(api.kitchen.clear)
+  const [store, setStore] = useState<StoreId>('fridge')
+  const [busy, setBusy] = useState(false)
+  const [told, setTold] = useState<string | null>(null)
+  useEffect(() => {
+    if (!told) return
+    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [told])
+  const latest = useRef(game)
+  latest.current = game
+
+  // Butter and plates stay at home, whatever it was that took you out.
+  const { place, carrying = null } = game ?? {}
+  const thing = thingIn(carrying)
+  useEffect(() => {
+    if (place !== 'flat' && thing) latest.current?.carry(null)
+  }, [place, thing])
+
+  const kitchen = state ?? {}
+  const partner = game?.partner ?? null
+  const shelves = shelvesOf(kitchen, [carrying, partner?.spot?.carrying])
+  const table = kitchen.table ?? []
+  const free = game?.doing.state === 'free'
+  const looking =
+    game && state && game.isOpen && free && place === 'flat' ? store : null
+  const added: Additions = {
+    scenes: {
+      flat: (
+        <Scene
+          shelves={shelves}
+          table={table}
+          partner={partner}
+          here={game !== null && place === 'flat'}
+          looking={looking}
+        />
+      ),
+    },
+    notice: told,
+  }
+  if (!game || !state || !free || place !== 'flat') return added
+
+  const { run, carry, pose, seat, house } = game
+  const partnerOpens = openedBy(
+    partner?.spot?.place === 'flat' ? partner.spot : undefined,
+  )
+  if (partnerOpens === 'fridge') added.blocks = { flat: [OPEN_DOOR] }
+
+  const nameOf = (id: string) => {
+    const item = findItem(id)
+    return isThing(id)
+      ? thingName(id)
+      : item
+        ? itemName(item, house.species)
+        : id
+  }
+
+  /** Opens the door, puts it in, and shuts the door again. */
+  const putIn = async (into: StoreId, move: () => Promise<unknown>) => {
+    if (busy) return
+    setBusy(true)
+    standAt(STORES[into].front)
+    pose(RUMMAGE)
+    await pause(PUT_IN.lands)
+    if (await run(move)) {
+      latest.current?.carry(null)
+      putDown('')
+    }
+    await pause(PUT_IN.shuts - PUT_IN.lands)
+    latest.current?.pose(null)
+    setBusy(false)
+  }
+
+  /** What the thing in your hands does at the fridge or the cupboard. */
+  const putInSpot = (into: StoreId) => {
+    const label = `Put in the ${STORES[into].name}`
+    if (thing) {
+      const home = isFood(thing) ? FOOD[thing].at : 'cupboard'
+      return home === into
+        ? { label, run: () => void putIn(into, async () => null) }
+        : null
+    }
+    if (carrying === BAG)
+      return {
+        label: into === 'fridge' ? 'Put the shopping in the fridge' : label,
+        run: () => void putIn(into, () => unpack()),
+      }
+    if (carrying && PET_FOOD[carrying] === into)
+      return {
+        label,
+        run: () => void putIn(into, () => putAway({ itemId: carrying })),
+      }
+    return null
+  }
+
+  const spots: Array<Spot> = []
+  if (!seat)
+    for (const id of ['fridge', 'cupboard'] as const) {
+      const { spot, name } = STORES[id]
+      const own = putInSpot(id)
+      spots.push({
+        id: `kitchen-${id}`,
+        ...spot,
+        reach: 1.15,
+        label: own?.label ?? `Open the ${name}`,
+        run:
+          own?.run ??
+          (() => {
+            if (busy) return
+            setStore(id)
+            game.open()
+          }),
+      })
+    }
+
+  const at = { ...TABLE_SPOT, group: DINING, name: 'Table' }
+  if (seat?.group === DINING)
+    spots.push({
+      ...at,
+      id: 'table-up',
+      x: seat.x,
+      z: seat.z,
+      y: 1.75,
+      label: 'Get up',
+      run: game.getUp,
+    })
+  else if (!seat && thing)
+    spots.push({
+      ...at,
+      id: 'table-put',
+      label: 'Put on the table',
+      run: () =>
+        void run(async () => {
+          await put({ thing })
+          latest.current?.carry(null)
+          putDown(thing)
+        }),
+    })
+  else if (!seat && !carrying) {
+    spots.push({
+      ...at,
+      id: 'table-sit',
+      label: 'Sit',
+      run: () => game.sit(DINING),
+    })
+    // The last thing that got there is the first to leave.
+    for (const id of [...table].reverse())
+      if (isThing(id))
+        spots.push({
+          ...at,
+          id: `table-take-${id}`,
+          label: `Take ${(isDish(id) ? DISHES[id].name : nameOf(id)).toLowerCase()}`,
+          run: () =>
+            void run(async () => {
+              await clear({ thing: id })
+              latest.current?.carry(itemOf(id))
+            }),
+        })
+  }
+
+  const take = (id: string) => {
+    // What came out of here goes back by itself. Anything else has to go first.
+    if (carrying && !thing) {
+      setTold('Your hands are full.')
+      return
+    }
+    if (isThing(id)) {
+      carry(itemOf(id))
+      game.close()
+    } else
+      void run(async () => {
+        await putAway({ itemId: id, back: true })
+        latest.current?.carry(id)
+        latest.current?.close()
+      })
+  }
+
+  return {
+    ...added,
+    spots,
+    sheet: looking && (
+      <LookIn
+        game={game}
+        store={looking}
+        things={Object.entries(PILES).flatMap(([id, pile]) =>
+          pile.store === looking && shelves[id] > 0
+            ? [{ id, name: nameOf(id), count: shelves[id] }]
+            : [],
+        )}
+        onTake={take}
+        onClose={game.close}
+      />
+    ),
+  }
+}

@@ -44,7 +44,13 @@ type Shape = {
   /** How flat it sits. */
   foot: number
 }
-const GUM: Shape = { top: 1.66, w: 0.36, belly: 0.34, head: 2.5, foot: 2.8 }
+export const GUM: Shape = {
+  top: 1.66,
+  w: 0.36,
+  belly: 0.34,
+  head: 2.5,
+  foot: 2.8,
+}
 const SHAPES: Record<PersonId, Shape> = {
   sprout: GUM,
   drop: { top: 1.84, w: 0.39, belly: 0.3, head: 1.6, foot: 2.6 },
@@ -66,16 +72,16 @@ const SHAPES: Record<PersonId, Shape> = {
 const THICK = 0.9
 
 /** How thick clothes are, and how far a hem stands out. */
-const CLOTH = 0.012
+export const CLOTH = 0.012
 /** Skirts and coats: how far they flare out below the waist. */
-const FLARE: Partial<Record<OutfitId, number>> = {
+export const FLARE: Partial<Record<OutfitId, number>> = {
   dress: 0.075,
   raincoat: 0.055,
   cardigan: 0.05,
 }
 
 /** Half its width at a height, without clothes. */
-function widthAt(shape: Shape, y: number) {
+export function widthAt(shape: Shape, y: number) {
   const middle = BOTTOM + (shape.top - BOTTOM) * shape.belly
   const [span, power] =
     y > middle
@@ -198,7 +204,7 @@ export function outlineOf({ person, outfit }: Pick<Look, 'person' | 'outfit'>) {
 }
 
 type Sleeves = 'long' | 'short' | 'none'
-const SLEEVES: Record<OutfitId, Sleeves> = {
+export const SLEEVES: Record<OutfitId, Sleeves> = {
   none: 'none',
   stripes: 'short',
   sweater: 'long',
@@ -212,7 +218,7 @@ const SLEEVES: Record<OutfitId, Sleeves> = {
   apron: 'short',
   scarf: 'none',
 }
-const LEGS: Record<OutfitId, 'long' | 'short' | 'none'> = {
+export const LEGS: Record<OutfitId, 'long' | 'short' | 'none'> = {
   none: 'none',
   stripes: 'short',
   sweater: 'long',
@@ -263,12 +269,14 @@ function arm(
     share < 1
       ? shoulder.clone().lerp(elbow, share)
       : elbow.clone().lerp(wrist, share - 1)
-  /** Around the elbow, both bones pull. */
+  /** Around the elbow, both bones pull, and the hand takes the sleeve along. */
   const pull = (share: number): Pull => {
     const soft = Math.min(1, Math.max(0, (share - 0.72) / 0.56))
+    const late = Math.min(1, Math.max(0, (share - 1.35) / 0.63))
     return [
       [upper, 1 - soft],
-      [lower, soft],
+      [lower, soft * (1 - late)],
+      [hand, soft * late],
     ]
   }
   const along = (from: number, to: number, thick: (at: number) => number) =>
