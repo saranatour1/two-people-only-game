@@ -317,14 +317,14 @@ export function Person({
       seconds,
     )
     const hands = held.current?.hand
-    if (hands)
+    if (hands && back.current)
       limbs.hold(
-        root.current,
+        back.current,
         { ...hands, y: hands.y + (beside ? 0 : lifted) },
         holding.current,
         Boolean(beside),
       )
-    settle()
+    settle(holding.current)
     shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
@@ -333,12 +333,12 @@ export function Person({
       <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
+        {carrying && (
+          <group ref={load} position={[0, 0.6, 0.4]}>
+            <Held itemId={carrying} />
+          </group>
+        )}
       </group>
-      {carrying && (
-        <group ref={load} position={[0, 0.6, 0.4]}>
-          <Held itemId={carrying} />
-        </group>
-      )}
     </group>
   )
 }
