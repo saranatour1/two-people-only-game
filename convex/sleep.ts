@@ -116,6 +116,10 @@ export async function wakeUp(
   return true
 }
 
+/** Makes someone fully rested from `at` on, wherever they got their sleep. */
+export const rest = (ctx: MutationCtx, who: Resident, at: number) =>
+  patchSleeper(ctx, who, { energy: { level: rules.MAX_ENERGY, at } })
+
 export const goToBed = mutation({
   args: {},
   returns: v.null(),
