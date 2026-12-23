@@ -2,6 +2,7 @@ import { asset } from '~/assets'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
+import { preload as preloadFile } from 'react-dom'
 import {
   Box3,
   EquirectangularReflectionMapping,
@@ -137,6 +138,25 @@ export function preload(
   for (const scan of scans) useLoader.preload(TextureLoader, scanUrls(scan))
 }
 
+/** For what is seen first: browsers leave pictures until after everything else. */
+export function hurry(
+  scans: ReadonlyArray<Scan>,
+  pictures: ReadonlyArray<string>,
+) {
+  for (const url of [...scans.flatMap(scanUrls), ...pictures])
+    preloadFile(url, {
+      as: 'image',
+      fetchPriority: 'high',
+      crossOrigin: 'anonymous',
+    })
+  preload([], scans)
+  for (const url of pictures) useLoader.preload(TextureLoader, url)
+}
+
+const lightUrl = (name: string) => asset(`/light/${name}.hdr`)
+export const preloadLight = (name: string) =>
+  useLoader.preload(HDRLoader, lightUrl(name))
+
 /** A scanned material. It expects texture coordinates in metres. */
 export function Scanned({
   scan,
@@ -173,7 +193,7 @@ export function PlaceLight({
   dark?: number
 }) {
   const scene = useThree((state) => state.scene)
-  const light = useLoader(HDRLoader, asset(`/light/${name}.hdr`))
+  const light = useLoader(HDRLoader, lightUrl(name))
   useEffect(() => {
     light.mapping = EquirectangularReflectionMapping
     scene.environment = light
