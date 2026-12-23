@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  COIN,
+  SALAD_HURTS,
+  TRAIN_ARRIVES_MS,
+  TRAIN_EVERY_MS,
+  hospitalBill,
+  nearCoin,
+  obituary,
+  saladKills,
+  saladStage,
+  signal,
+  sleeplessStage,
+  trainKills,
+} from './death.ts'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+test('the hospital asks once a day and always leaves enough for food', () => {
+  const now = 100 * HOUR
+  const bill = (wallet: number, patients = 2, billedAt?: number) =>
+    hospitalBill({ wallet, patients, billedAt, now })
+  assert.equal(bill(100), 20)
+  assert.equal(bill(100, 1), 10)
+  assert.equal(bill(15), 8)
+  assert.equal(bill(7), 0)
+  assert.equal(bill(0), 0)
+  assert.equal(bill(100, 2, now - 23 * HOUR), 0)
+  assert.equal(bill(100, 2, now - 24 * HOUR), 20)
+})
+
+test('potato salad gets older, and the next bowl takes a while', () => {
+  assert.equal(saladStage(1_000, 0), 'none')
+  assert.equal(saladStage(0, 0), 'fresh')
+  assert.equal(saladStage(0, 20 * MINUTE), 'smelly')
+  assert.equal(saladStage(0, 90 * MINUTE), 'alive')
+})
+
+test('a smelly bowl only kills someone who is already weak', () => {
+  assert.equal(saladKills('fresh', 1), false)
+  assert.equal(saladKills('smelly', 100), false)
+  assert.equal(saladKills('smelly', SALAD_HURTS), true)
+  assert.equal(saladKills('alive', 100), true)
+  assert.equal(saladKills('none', 1), false)
+})
+
+test('the light is red before the train comes, and green for longer', () => {
+  assert.deepEqual(signal(TRAIN_EVERY_MS * 7), { red: true, since: 0 })
+  assert.equal(signal(TRAIN_ARRIVES_MS).red, true)
+  assert.equal(signal(TRAIN_EVERY_MS - 1).red, false)
+  const red = Array.from({ length: 45 }, (_, s) => signal(s * 1_000)).filter(
+    (one) => one.red,
+  )
+  assert.ok(red.length < 45 / 2)
+})
+
+test('the train only kills someone who was warned a moment ago', () => {
+  assert.equal(trainKills(undefined, HOUR), false)
+  assert.equal(trainKills(HOUR - MINUTE, HOUR), true)
+  assert.equal(trainKills(0, HOUR), false)
+})
+
+test('no sleep warns twice, and sleeping starts it over', () => {
+  assert.equal(sleeplessStage(undefined, 0), 1)
+  assert.equal(sleeplessStage({ stage: 1, at: 10 }, 5), 2)
+  assert.equal(sleeplessStage({ stage: 2, at: 10 }, 5), 'dead')
+  assert.equal(sleeplessStage({ stage: 2, at: 10 }, 11), 1)
+})
+
+test('the coin is only in reach from beside it', () => {
+  assert.equal(nearCoin(COIN), true)
+  assert.equal(nearCoin({ x: COIN.x + 8, z: COIN.z }), false)
+})
+
+test('the diary mentions a partner only if there is one', () => {
+  assert.match(obituary('train', 'Anna', 'Ben'), /Ben died too/)
+  assert.doesNotMatch(obituary('train', 'Anna', null), /died too/)
+})
