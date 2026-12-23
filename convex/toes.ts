@@ -12,7 +12,7 @@ const HARMLESS = 30
 const TELL_AGAIN_MS = 15 * 60_000
 const LOOK_BACK = 20
 /** What the furniture is called, and nothing else that a browser makes up. */
-const FURNITURE = ['dining table', 'coffee table', 'bed']
+const FURNITURE = ['dining table', 'coffee table', 'bed', 'armchair']
 
 export const stub = mutation({
   args: { on: v.string() },

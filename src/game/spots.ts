@@ -209,7 +209,6 @@ export function useSpots(hands: Hands): Array<Spot> {
     { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
     ...rest('sofa', FIXED.sofa),
     ...rest('bed', FIXED.bed),
-    ...rest('armchair', { x: -5.4, z: 1.1, y: 2.15, name: 'Armchair' }),
     // It stands by the rug, where things in your hands go first.
     ...(carrying
       ? []

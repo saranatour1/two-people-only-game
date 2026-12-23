@@ -10,6 +10,7 @@ import { aim, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
 import { EYES } from './blob/shape'
+import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
 
@@ -152,6 +153,8 @@ export function Person({
   const hopping = useRef(0)
   const target = useRef(new Vector3())
   const grip = useRef(new Vector3())
+  const shade = useMemo(() => makeShade(1.05), [])
+  useEffect(() => shade.dispose, [shade])
 
   useFrame((_, delta) => {
     if (!root.current) return
@@ -227,10 +230,12 @@ export function Person({
       }
     }
     settle()
+    shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={WALKS}>
+      <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
       </group>
