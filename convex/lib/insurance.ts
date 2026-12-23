@@ -258,8 +258,8 @@ export function letterText(until: number, now: number) {
 
 // The doctor
 
-/** The practice is in the plain house on Marktstraße. `turn` faces the street. */
-export const PRACTICE = { x: 28.72, z: 79.5, turn: -1.608 }
+/** The practice is in the brick house on Marktstraße. `turn` faces the street. */
+export const PRACTICE = { x: 29.17, z: 70, turn: -1.398 }
 export const isAtPractice = (spot: { place: string; x: number; z: number }) =>
   spot.place === 'town' &&
   Math.hypot(spot.x - PRACTICE.x, spot.z - PRACTICE.z) < 8

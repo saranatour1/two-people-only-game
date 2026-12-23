@@ -14,7 +14,7 @@ const Lit = ({ map }: { map: Texture }) => (
   />
 )
 
-/** Dr. Husten's practice, in the plainest house of the street. */
+/** Dr. Husten's practice, a few doors down from your own. */
 export default function Practice() {
   return (
     <group
