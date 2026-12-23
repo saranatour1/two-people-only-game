@@ -14,6 +14,7 @@ import {
   isTired,
   worth,
 } from '../../../../convex/lib/sleep'
+import { BottleIcon, BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -94,17 +95,10 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   // The bag is for the street. Indoors it would keep your hands full.
   const bottles = count(mine?.bag)
-  const wasIn = useRef(place)
   useEffect(() => {
     const game = latest.current
     if (!game) return
-    if (place === 'town' && bottles > 0 && !game.carrying) {
-      game.carry(BAG)
-      // Nobody chose to take it, so say what is in their hand.
-      if (wasIn.current && wasIn.current !== 'town')
-        setSaid('You took your Pfand bottles along. The map shows the machine.')
-    }
-    wasIn.current = place
+    if (place === 'town' && bottles > 0 && !game.carrying) game.carry(BAG)
     if ((place === 'flat' || bottles === 0) && game.carrying === BAG)
       game.carry(null)
   }, [place, bottles])
@@ -230,6 +224,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     .map(({ number, x, z }) => ({
       id: `find-${number}`,
       name: `For ${partner?.name}`,
+      detail: 'Something to find',
+      Icon: BoxIcon,
+      strong: true,
       // Beside it, where you do not hide it yourself.
       x: x - 0.8,
       z: z - 1.1,
@@ -238,12 +235,14 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   if (bottles > 0)
     pins.push({
       id: 'machine',
-      name: 'Pfand',
-      detail: formatCents(worth(mine?.bag)),
+      name: 'Pfand machine',
+      detail: `${formatCents(worth(mine?.bag))} to collect`,
+      Icon: BottleIcon,
       x: MACHINE.x,
       z: MACHINE.z - 1.8,
-      y: 4,
       stays: true,
+      y: 4,
+      strong: true,
     })
   const piles = [
     { of: outfit, pile },
@@ -267,7 +266,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     },
     icon: tired
       ? {
-          label: 'Tired',
+          label: 'You are tired',
+          detail: 'Go to bed at home',
           Icon: YawnIcon,
           run: () => {
             setView('tired')
@@ -275,6 +275,16 @@ export function useSleep(game: FeatureGame | null): Additions | null {
           },
         }
       : null,
+    inHand:
+      bottles > 0 && place === 'town' && (!carrying || carrying === BAG)
+        ? {
+            name: `${bottles} ${bottles === 1 ? 'bottle' : 'bottles'}, ${formatCents(worth(mine?.bag))}`,
+            hint: 'Return them at the supermarket.',
+            Icon: BottleIcon,
+            inBag: true,
+            run: game.openMap,
+          }
+        : null,
     notice: said,
     sheet: !game.isOpen ? null : asleep ? (
       <Asleep

@@ -11,6 +11,7 @@ import { useNow } from '../../use-now'
 import { beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
+import { TreeIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
 import { ALONE, THOUGHTS, TOGETHER } from './lines'
 import { AREA, ARRIVAL, BLOCKS, CENTRE, groupOf } from './places'
@@ -134,9 +135,11 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
       {
         id: 'tiergarten',
         name: 'Tiergarten',
+        detail: 'Animals',
+        Icon: TreeIcon,
         ...CENTRE,
-        y: 7,
         stays: true,
+        y: 7,
         run: () => game.go('town', beside(ARRIVAL, outfit)),
       },
     ],

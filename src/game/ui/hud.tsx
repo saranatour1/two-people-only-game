@@ -1,79 +1,80 @@
-import type { ComponentProps } from 'react'
+import { cn } from 'cn'
+import type { ComponentProps, ReactNode } from 'react'
 import {
   DELIVERY_MS,
   FULL_LEVEL,
   NEED_ALARM_LEVEL,
   needLevel,
 } from '../../../convex/lib/catalog'
-import type { FeatureIcon } from '../features/feature'
-import type { House, Me } from '../types'
+import type { Additions, FeatureIcon, Icon, Partner } from '../features/feature'
+import { SUPERMARKET } from '../outdoors/places'
+import type { House } from '../types'
 import { useNow } from '../use-now'
-import {
-  BarsIcon,
-  BoxIcon,
-  BowlIcon,
-  DiaryIcon,
-  DoorIcon,
-  HangerIcon,
-  PhoneIcon,
-  PlayIcon,
-  RunIcon,
-  WorkIcon,
-} from './icons'
-import { Key } from './key'
+import type { Place } from '../world/levels'
+import { BoxIcon, MapIcon, PhoneIcon } from './icons'
 import { InviteButton } from './invite-button'
+import { Key } from './key'
 import { formatLeft, formatMoney } from '~/lib/format'
-import { cn } from 'cn'
 
-const chip =
-  'flex h-11 items-center rounded-xl bg-card text-card-foreground shadow-md'
+/** The same card for everything that lies over the game. */
+export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
+const focusRing = 'focus-visible:outline-3 focus-visible:outline-accent'
 
 export function Hud({
-  me,
   house,
-  jailUntil,
+  partner,
+  place,
   icons,
-  onMoves,
+  mood,
+  mapOpen,
+  phoneOpen,
+  onMap,
   onPhone,
-  onDiary,
-  onWardrobe,
-  onLeave,
+  children,
 }: {
-  me: Me
   house: House
-  /** When a player gets out of jail, or null if they are not in it. */
-  jailUntil: (userId: string) => number | null
-  /** What is happening right now, from the features. */
+  partner: Partner | null
+  /** Where you are yourself. */
+  place: Place
+  /** What there is to do right now, from the features. */
   icons: ReadonlyArray<FeatureIcon>
-  onMoves: () => void
+  mood: Additions['mood']
+  mapOpen: boolean
+  phoneOpen: boolean
+  /** Null where there is no way out, and at work, where the map stays open. */
+  onMap: (() => void) | null
   onPhone: () => void
-  onDiary: () => void
-  onWardrobe: () => void
-  onLeave: () => void
+  /** What lies above the two buttons, such as a call. */
+  children?: ReactNode
 }) {
   const now = useNow()
   return (
     <>
-      <div className="absolute top-4 left-4 z-20 grid justify-items-start gap-2">
-        <div className={cn(chip, 'gap-4 px-4')}>
-          <h1 className="max-w-40 truncate text-base font-semibold">
+      <div className="absolute top-4 left-4 z-20 grid justify-items-start gap-2.5">
+        <div
+          data-over-map
+          className={cn(card, 'flex h-12 items-center gap-4.5 px-4.5')}
+        >
+          <h1 className="max-w-40 truncate text-[1.0625rem] font-semibold">
             {house.petName}
           </h1>
-          <Need
-            label="Food"
-            Icon={BowlIcon}
-            level={needLevel('food', house.needs.food, now)}
-          />
-          <Need
-            label="Fun"
-            Icon={PlayIcon}
-            level={needLevel('fun', house.needs.fun, now)}
-          />
+          <Need label="Food" level={needLevel('food', house.needs.food, now)} />
+          <Need label="Fun" level={needLevel('fun', house.needs.fun, now)} />
+          <p
+            aria-label="Money"
+            className="border-l pl-4.5 text-xl font-semibold tabular-nums"
+          >
+            {formatMoney(house.wallet)}
+          </p>
         </div>
-        {house.deliveries.length > 0 && (
-          <ul aria-label="On the way" className="flex gap-2">
+        {!mapOpen && icons.length > 0 && <ToDo icons={icons} />}
+        {!mapOpen && house.deliveries.length > 0 && (
+          <ul data-over-map aria-label="On the way" className="flex gap-2">
             {house.deliveries.map((parcel) => (
-              <li key={parcel.id} className={cn(chip, 'h-9 gap-2 px-2.5')}>
+              <li
+                key={parcel.id}
+                className={cn(card, 'flex h-9 items-center gap-2 px-2.5')}
+              >
                 <BoxIcon className="size-4" />
                 <Bar
                   share={1 - (parcel.arrivesAt - now) / DELIVERY_MS}
@@ -85,90 +86,200 @@ export function Hud({
         )}
       </div>
 
-      <div className="absolute top-4 right-4 z-20 grid justify-items-end gap-2">
-        <div className="flex gap-2">
-          <p
-            aria-label="Money"
-            className={cn(chip, 'px-4 text-xl font-semibold tabular-nums')}
-          >
-            {formatMoney(house.wallet)}
-          </p>
-          <IconButton label="Moves" onClick={onMoves}>
-            <RunIcon />
-          </IconButton>
-          <IconButton label="Phone" onClick={onPhone}>
-            <PhoneIcon />
-          </IconButton>
-          <IconButton label="Diary" onClick={onDiary}>
-            <DiaryIcon />
-          </IconButton>
-          <IconButton label="Wardrobe" onClick={onWardrobe}>
-            <HangerIcon />
-          </IconButton>
-          <IconButton label="Leave" onClick={onLeave}>
-            <DoorIcon />
-          </IconButton>
-        </div>
-        {house.players.length > 1 ? (
-          <ul aria-label="Living here" className="flex gap-2">
-            {house.players.map((player, index) => {
-              const freeAt = jailUntil(player._id)
-              return (
-                <li
-                  key={player._id}
-                  className={cn(
-                    chip,
-                    'h-9 max-w-56 gap-2 pr-3 pl-1.5 text-sm font-medium',
-                    !player.online && player._id !== me._id && 'opacity-60',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white',
-                      index ? 'bg-[#a34f28]' : 'bg-primary',
-                    )}
-                  >
-                    {player.name.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="truncate">{player.name}</span>
-                  {player.shift && <WorkIcon className="size-4 shrink-0" />}
-                  {freeAt !== null && (
-                    <span
-                      title="In jail"
-                      className="flex items-center gap-1 text-destructive tabular-nums"
-                    >
-                      <BarsIcon className="size-4 shrink-0" />
-                      <span className="sr-only">In jail, free in</span>
-                      {formatLeft(freeAt - now)}
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+      <div data-over-map className="absolute top-4 right-4 z-20">
+        {partner ? (
+          <PartnerCard
+            partner={partner}
+            second={house.players[0]?._id !== partner.id}
+            says={whereIs(partner, place, now)}
+            mood={mood}
+          />
         ) : (
           <InviteButton joinCode={house.joinCode} />
         )}
-        {icons.length > 0 && (
-          <div className="flex gap-2">
-            {icons.map(({ label, Icon, run, urgent }) => (
-              <IconButton
-                key={label}
-                label={label}
-                onClick={run}
-                className={
-                  urgent
-                    ? 'bg-destructive text-white hover:bg-destructive hover:brightness-110'
-                    : undefined
-                }
-              >
-                <Icon className="size-5" />
-              </IconButton>
-            ))}
-          </div>
-        )}
+      </div>
+
+      <div
+        data-over-map
+        className="absolute right-4 bottom-4 z-20 grid justify-items-end gap-3"
+      >
+        {children}
+        <nav aria-label="Map and phone" className="flex gap-2">
+          {onMap && (
+            <BigButton
+              Icon={MapIcon}
+              name={mapOpen ? 'Close map' : 'Map'}
+              shortcut="M"
+              on={mapOpen}
+              onClick={onMap}
+            />
+          )}
+          <BigButton
+            Icon={PhoneIcon}
+            name="Phone"
+            shortcut="P"
+            on={phoneOpen}
+            onClick={onPhone}
+          />
+        </nav>
       </div>
     </>
+  )
+}
+
+/** Everything that waits for you, with the next step in words. */
+function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
+  return (
+    <ul data-over-map aria-label="To do" className={cn(card, 'w-75 p-1.5')}>
+      {icons.map(({ label, detail, Icon, run, urgent }) => (
+        <li key={label}>
+          <button
+            type="button"
+            onClick={run}
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+          >
+            <span
+              className={cn(
+                'grid size-9 shrink-0 place-items-center rounded-lg',
+                urgent
+                  ? 'bg-destructive text-white'
+                  : 'bg-accent text-accent-foreground',
+              )}
+            >
+              <Icon className="size-5" />
+            </span>
+            <span className="grid min-w-0">
+              <span className="truncate text-[0.9375rem] font-semibold">
+                {label}
+              </span>
+              {detail && (
+                <span className="truncate text-sm text-muted-foreground">
+                  {detail}
+                </span>
+              )}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const PLACES: Record<Place, string> = {
+  flat: 'At home',
+  stairs: 'On the stairs',
+  town: 'In town',
+  jail: 'Visiting the jail',
+  store: `At ${SUPERMARKET}`,
+  'permit-office': 'At the Ausländerbehörde',
+  'work-office': 'At the Agentur für Arbeit',
+  museum: 'In the Spielmuseum',
+  'museum-up': 'Upstairs in the Spielmuseum',
+  'museum-top': 'Under the museum roof',
+}
+
+/** What the other one is doing, in a few words. */
+function whereIs(
+  { doing: { state, until }, online, spot }: Partner,
+  place: Place,
+  now: number,
+): string {
+  if (state === 'dead') return 'Dead for now'
+  if (state === 'jail')
+    return until ? `In jail, ${formatLeft(until - now)}` : 'In jail'
+  if (state === 'work') return 'At work'
+  if (state === 'asleep') return 'Asleep'
+  if (!online) return 'Away'
+  if (!spot) return 'Online'
+  return spot.place === place && place !== 'town'
+    ? 'Here with you'
+    : PLACES[spot.place]
+}
+
+function PartnerCard({
+  partner,
+  second,
+  says,
+  mood,
+}: {
+  partner: Partner
+  /** Moved in after you, which decides the color. */
+  second: boolean
+  says: string
+  mood: Additions['mood']
+}) {
+  const angry = mood && partner.online && partner.doing.state === 'free'
+  const inside = (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'grid size-8 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold text-white',
+          second ? 'bg-[#a34f28]' : 'bg-primary',
+        )}
+      >
+        {partner.name.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="grid min-w-0 text-left">
+        <span className="truncate text-[0.9375rem] leading-tight font-semibold">
+          {partner.name}
+        </span>
+        <span
+          className={cn(
+            'truncate text-[0.8125rem] leading-tight tabular-nums',
+            angry ? 'font-semibold text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {angry ? mood.text : says}
+        </span>
+      </span>
+    </>
+  )
+  const look = cn(card, 'flex h-12 max-w-64 items-center gap-2.5 pr-4 pl-2')
+  return angry ? (
+    <button
+      type="button"
+      onClick={mood.run}
+      className={cn(look, 'hover:bg-muted', focusRing)}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={look}>{inside}</div>
+  )
+}
+
+/** Always in the same corner, each with its key. */
+function BigButton({
+  Icon,
+  name,
+  shortcut,
+  on = false,
+  onClick,
+}: {
+  Icon: Icon
+  name: string
+  shortcut: string
+  on?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        card,
+        'flex h-12 items-center gap-2.5 pr-2.5 pl-3.5 font-semibold',
+        on
+          ? 'bg-primary text-primary-foreground hover:brightness-110'
+          : 'hover:bg-muted',
+        focusRing,
+      )}
+    >
+      <Icon className="size-5" />
+      {name}
+      <Key light={on}>{shortcut}</Key>
+    </button>
   )
 }
 
@@ -183,8 +294,8 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        chip,
-        'w-11 justify-center hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent',
+        'grid size-11 place-items-center rounded-xl bg-card text-card-foreground shadow-md hover:bg-muted',
+        focusRing,
         className,
       )}
       {...button}
@@ -192,15 +303,7 @@ export function IconButton({
   )
 }
 
-function Need({
-  label,
-  Icon,
-  level,
-}: {
-  label: string
-  Icon: typeof BowlIcon
-  level: number
-}) {
+function Need({ label, level }: { label: string; level: number }) {
   const low = level <= NEED_ALARM_LEVEL
   const amount = Math.round(level)
   return (
@@ -211,10 +314,13 @@ function Need({
       aria-valuemin={0}
       aria-valuemax={100}
       title={`${label} ${amount}%${level >= FULL_LEVEL ? ', full' : ''}`}
-      className={cn('flex items-center gap-2', low && 'text-destructive')}
+      className={cn(
+        'flex items-center gap-2 text-sm',
+        low && 'font-semibold text-destructive',
+      )}
     >
-      <Icon className="size-5" />
-      <Bar share={level / 100} className="w-24" low={low} />
+      {label}
+      <Bar share={level / 100} className="w-18" low={low} />
     </div>
   )
 }
@@ -264,21 +370,15 @@ export function WalkKeys() {
   )
 }
 
-/** One short line at the bottom, also read out by screen readers. */
-export function Note({
-  text,
-  raised,
-}: {
-  text: string | null
-  /** Goes above the card that shows your shift. */
-  raised: boolean
-}) {
+/** One short line at the top, also read out by screen readers. */
+export function Note({ text }: { text: string | null }) {
   return (
     <p
       role="status"
+      data-over-map={text ? '' : undefined}
       className={cn(
-        'absolute left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-card px-4 py-2.5 font-medium text-card-foreground shadow-lg',
-        raised ? 'bottom-26' : 'bottom-6',
+        // Between the pet and the partner, also on a small laptop.
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-medium text-balance text-background shadow-lg',
         !text && 'sr-only',
       )}
     >

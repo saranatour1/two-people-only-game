@@ -7,6 +7,7 @@ import type { ShotId, Shown } from '../../../../convex/lib/insurance'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useAction } from '../../use-action'
 import { useNow } from '../../use-now'
+import { HeartIcon } from '../../ui/icons'
 import { beside, mailboxOf } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import type { Additions, FeatureGame } from '../feature'
@@ -312,6 +313,8 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
       {
         id: 'kasse-doctor',
         name: rules.DOCTOR,
+        detail: 'Doctor',
+        Icon: HeartIcon,
         x: rules.PRACTICE.x,
         z: rules.PRACTICE.z,
         y: 12,
@@ -324,6 +327,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
         label: 'Kasse',
         Icon: CardIcon,
         on: 'both',
+        group: 'paperwork',
         run: () => show('cards'),
       },
     ],
@@ -331,12 +335,14 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
       hasPost && free
         ? {
             label: 'Post in the mailbox',
+            detail: 'Out on the landing',
             Icon: EnvelopeIcon,
             run: () => show('cards'),
           }
         : photoWanted && free
           ? {
               label: 'A photo for the Kasse',
+              detail: 'The camera is in the flat',
               Icon: CameraIcon,
               run: () => show('cards'),
             }

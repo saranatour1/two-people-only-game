@@ -152,6 +152,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
         ? null
         : {
             label: 'Frau Quast has a question',
+            detail: 'Both of you have to answer',
             Icon: ReceiptIcon,
             urgent: true,
             run: () => show(place === 'flat' ? 'question' : 'return'),
@@ -159,6 +160,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
     if (decided)
       return {
         label: 'A letter from the Finanzamt',
+        detail: 'In your mailbox',
         Icon: EnvelopeIcon,
         run: openReturn,
       }
@@ -167,6 +169,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
         ? null
         : {
             label: 'Post the tax return',
+            detail: 'Take it to the Finanzamt',
             Icon: EnvelopeIcon,
             run: openReturn,
           }
@@ -174,11 +177,17 @@ export function useTax(game: FeatureGame | null): Additions | null {
     if (theySigned)
       return {
         label: `${partner!.name} has signed the tax return`,
+        detail: 'Now it is your turn',
         Icon: ReceiptIcon,
         run: openReturn,
       }
     return mustFile(tax.base) || seen !== thisYear
-      ? { label: 'File a tax return', Icon: ReceiptIcon, run: openReturn }
+      ? {
+          label: 'File a tax return',
+          detail: 'A form for the two of you',
+          Icon: ReceiptIcon,
+          run: openReturn,
+        }
       : null
   }
 
@@ -211,6 +220,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
         label: 'Tax return',
         Icon: ReceiptIcon,
         on: 'both',
+        group: 'paperwork',
         run: openReturn,
       },
     ],
@@ -219,11 +229,12 @@ export function useTax(game: FeatureGame | null): Additions | null {
           {
             id: 'tax-office',
             name: 'Finanzamt',
-            detail: 'Post the tax return',
+            detail: 'Post it here',
+            Icon: EnvelopeIcon,
             x: OFFICE.x,
             z: OFFICE.z,
-            y: 14,
             stays: true,
+            y: 14,
             strong: true,
             run: goPost,
           },

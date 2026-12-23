@@ -1,6 +1,8 @@
 import { lazy } from 'react'
 import type { Feature } from '../feature'
 import { OWNERS } from '../../../../convex/lib/trouble'
+import { BoxIcon } from '../../ui/icons'
+import { BikeIcon } from './icons'
 import { ownerName } from './sheets'
 import { BIKE, parcelFor, useTrouble } from './use-trouble'
 
@@ -13,6 +15,10 @@ export const trouble: Feature = {
   use: useTrouble,
   items: {
     [BIKE]: {
+      name: 'Your bike',
+      hint: 'Lock it at the rack by your front door.',
+      Icon: BikeIcon,
+      putBack: 'Let go',
       width: 0.5,
       beside: { side: 0.3, y: 1.075, z: 0.26 },
       Body: lazy(() => import('./bike')),
@@ -20,7 +26,14 @@ export const trouble: Feature = {
     ...Object.fromEntries(
       OWNERS.map((owner) => [
         parcelFor(owner),
-        { width: 0.44, Body: () => <LabelledBox name={ownerName(owner)} /> },
+        {
+          name: `Parcel for ${ownerName(owner)}`,
+          hint: 'Take it to them. They are on your map.',
+          Icon: BoxIcon,
+          putBack: 'Put it back',
+          width: 0.44,
+          Body: () => <LabelledBox name={ownerName(owner)} />,
+        },
       ]),
     ),
   },

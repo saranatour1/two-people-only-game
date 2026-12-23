@@ -140,3 +140,60 @@ export const MedalIcon = (props: IconProps) => (
     <path d="M9 9.5 6 3h4.5L12 6.5 13.5 3H18l-3 6.5M12 12.5l.8 1.7 1.8.2-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.2z" />
   </Icon>
 )
+export const HomeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20" />
+  </Icon>
+)
+export const FoodIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M7 3v7M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2 1-3 3.5-3 7h3zM17 3v18" />
+  </Icon>
+)
+export const TrainIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6.5 3.5h11v13h-11zM6.5 11h11M9.5 14h.1M14.5 14h.1M8.5 16.5l-2 4M15.5 16.5l2 4" />
+  </Icon>
+)
+export const TreeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />
+  </Icon>
+)
+export const DiceIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4.5 4.5h15v15h-15zM8.5 8.5h.1M15.5 15.5h.1M12 12h.1M15.5 8.5h.1M8.5 15.5h.1" />
+  </Icon>
+)
+export const ShieldIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3l7.5 2.5v6c0 4.5-3 7.7-7.5 9.5-4.5-1.8-7.5-5-7.5-9.5v-6z" />
+  </Icon>
+)
+export const SearchIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5l5 5" />
+  </Icon>
+)
+export const TrashIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6" />
+  </Icon>
+)
+export const BottleIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M10 2.5h4V7c0 1.5 2.5 2 2.5 5v9h-9v-9c0-3 2.5-3.5 2.5-5zM7.5 13h9M7.5 17.5h9" />
+  </Icon>
+)
+export const PinIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 21c4.5-5 6.5-8.2 6.5-11.5a6.5 6.5 0 0 0-13 0C5.5 12.8 7.5 16 12 21z" />
+    <circle cx="12" cy="9.5" r="2.3" />
+  </Icon>
+)
+export const HandsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3.5l6 3v5.5l-6 3-6-3V6.5zM6 6.5l6 3 6-3M12 9.5V15M3.5 14v2.5c0 2.5 2 4 4.5 4h8c2.5 0 4.5-1.5 4.5-4V14" />
+  </Icon>
+)

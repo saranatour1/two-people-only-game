@@ -27,13 +27,13 @@ import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
+import { boxesOver, dodge } from '../ui/boxes'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
 import { besideTalk } from './company'
-import { atEdge, inPicture } from './edge'
-import type { Label, Seen } from './edge'
-import { pins, usePin } from './pins'
+import { pins, placeTag, usePin, waitAtEdge } from './pins'
+import type { Pin, Way } from './pins'
 import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
 import { loadTown, once } from './town'
@@ -47,6 +47,8 @@ type OutdoorsProps = {
    * camera to whatever feature has you looking out.
    */
   view: 'walk' | 'map' | 'window'
+  /** Where you are on the map while you are indoors. Null out in the street. */
+  from: { x: number; z: number } | null
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
   look: Look
@@ -70,6 +72,11 @@ const EDGELESS = {
   maxZ: Infinity,
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** What the list of places covers, with the gap beside it. */
+const LIST_WIDTH = 346
+/** What else the bars at the top and the bottom keep free of waiting names. */
+const BARS = { top: 72, bottom: 40, side: 16 }
 
 /** The short way round from one direction to another. */
 const turnTo = (from: number, to: number) =>
@@ -101,7 +108,7 @@ const Arriving = ({ text = 'Going out…' }: { text?: string }) => (
 
 const WAITING = {
   walk: 'Going out…',
-  map: 'Going out…',
+  map: 'Opening the map…',
   window: 'Looking out…',
 }
 
@@ -155,7 +162,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           ) : (
             <>
               <Walk {...props} view={view} town={town} body={body} />
-              <group ref={body}>
+              <group ref={body} visible={false}>
                 <Person
                   look={props.look}
                   motion={() => ownMotion('town')}
@@ -198,7 +205,7 @@ function Use(offer: Offered) {
   ).current
   return (
     <div
-      ref={usePin('near', at, true)}
+      ref={usePin('near', at, 'offer')}
       className="invisible absolute top-0 left-0 z-[8]"
     >
       <div className="-translate-x-1/2 -translate-y-1/2">
@@ -289,6 +296,7 @@ function Watch({ town }: { town: Town }) {
 function Walk({
   town,
   view,
+  from,
   spots,
   onNear,
   body,
@@ -340,6 +348,8 @@ function Walk({
   const lastNear = useRef<string | null>(null)
   const mapReady = useRef(false)
   const last = useRef({ x: walker.x, z: walker.z })
+  /** Null until the first picture. */
+  const wasIndoors = useRef<boolean | null>(null)
 
   // Drag to look around while walking.
   useEffect(() => {
@@ -405,9 +415,13 @@ function Walk({
     flow.value += seconds
     const now = eye.current
 
+    // Indoors you walk about in another plan, which means nothing here.
+    const you = from ?? walker
+    const cameOut = wasIndoors.current === true && !from
+    wasIndoors.current = from !== null
     const jumped =
-      Math.hypot(walker.x - last.current.x, walker.z - last.current.z) > 6
-    if (jumped || !planted.current) {
+      cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
+    if (!from && (jumped || !planted.current)) {
       const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
       walker.x = x
       walker.z = z
@@ -441,18 +455,17 @@ function Walk({
         onNear(nearest)
       }
     }
-    last.current = { x: walker.x, z: walker.z }
+    last.current = { x: you.x, z: you.z }
     if (
       !planted.current ||
-      Math.hypot(planted.current[0] - walker.x, planted.current[1] - walker.z) >
-        6
+      Math.hypot(planted.current[0] - you.x, planted.current[1] - you.z) > 6
     ) {
-      planted.current = [walker.x, walker.z]
-      forest.around(walker.x, walker.z)
+      planted.current = [you.x, you.z]
+      forest.around(you.x, you.z)
     }
 
     // Behind the player's shoulder, but never inside a house.
-    const head = new Vector3(walker.x, 1.55, walker.z)
+    const head = new Vector3(you.x, 1.55, you.z)
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,
@@ -468,7 +481,8 @@ function Walk({
       break
     }
     // With a wall right behind you, look out of your own eyes.
-    if (body.current) body.current.visible = reach > 1.5 || view === 'map'
+    if (body.current)
+      body.current.visible = !from && (reach > 1.5 || view === 'map')
     const streetEye = head.clone().addScaledVector(back, reach)
     streetEye.y = Math.max(0.35, streetEye.y + 0.25)
     const streetLook = head
@@ -507,7 +521,15 @@ function Walk({
     if (camera instanceof PerspectiveCamera) {
       camera.fov = MathUtils.lerp(58, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
-      camera.updateProjectionMatrix()
+      // The list of places covers the left, so the town moves over.
+      camera.setViewOffset(
+        size.width,
+        size.height,
+        (-LIST_WIDTH / 2) * t,
+        0,
+        size.width,
+        size.height,
+      )
     }
     if (scene.fog instanceof Fog) {
       scene.fog.near = MathUtils.lerp(160, distance * 1.6, t)
@@ -520,9 +542,9 @@ function Walk({
         t > 0.5
           ? look.current
           : new Vector3(
-              walker.x + Math.sin(now.yaw) * 26,
+              you.x + Math.sin(now.yaw) * 26,
               0,
-              walker.z + Math.cos(now.yaw) * 26,
+              you.z + Math.cos(now.yaw) * 26,
             )
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
       shineOn(sun.current, middle, half)
@@ -545,7 +567,7 @@ function Walk({
         zoomSpeed={1.2}
         screenSpacePanning={false}
       />
-      <You view={view} />
+      <You view={view} from={from} />
     </>
   )
 }
@@ -554,51 +576,124 @@ const point = new Vector3()
 
 /** Keeps the labels on the page in front of their places. */
 export function movePins(camera: Camera, width: number, height: number) {
-  const size = { width, height }
-  const labels: Array<Label> = []
-  const outside: Array<{ element: HTMLElement; at: Seen }> = []
-  const put = (element: HTMLElement, label: Label) => {
-    labels.push(label)
-    element.style.visibility = 'visible'
-    element.style.transform = `translate(${label.left}px, ${label.top}px)`
-  }
-  for (const { element, at, stays } of pins.values()) {
-    point.set(...at()).project(camera)
+  const seen = (pin: Pin) => {
+    point.set(...pin.at()).project(camera)
     // Behind the camera everything is mirrored.
-    const behind = point.z >= 1
-    const x = ((point.x * (behind ? -1 : 1) + 1) / 2) * width
-    const y = ((1 - point.y * (behind ? -1 : 1)) / 2) * height
-    if (stays) {
-      const label = inPicture({ x, y, behind }, size)
-      if (label) {
-        delete element.dataset.away
-        put(element, label)
-      } else outside.push({ element, at: { x, y, behind } })
-    } else if (
-      !behind &&
-      x > -30 &&
-      x < width + 30 &&
-      y > -30 &&
-      y < height + 30
-    )
-      put(element, { left: x, top: y })
-    else element.style.visibility = 'hidden'
+    const front = point.z < 1 ? 1 : -1
+    const x = ((point.x * front + 1) / 2) * width
+    const y = ((1 - point.y * front) / 2) * height
+    const inside = front > 0 && x > 0 && x < width && y > 0 && y < height
+    return { x, y, inside, behind: front < 0 }
+  }
+  const put = ({ element }: Pin, x: number, y: number) => {
+    element.style.visibility = 'visible'
+    element.style.transform = `translate(${x}px, ${y}px)`
+  }
+  const all = [...pins.values()]
+  const tags = all.filter(({ kind }) => kind === 'tag')
+  // The page has them in order of importance.
+  tags.sort((one, two) =>
+    one.element.compareDocumentPosition(two.element) &
+    Node.DOCUMENT_POSITION_FOLLOWING
+      ? -1
+      : 1,
+  )
+  /** Where nothing else can go. */
+  const taken = all.length ? boxesOver() : []
+
+  for (const pin of all) {
+    if (pin.kind !== 'offer' && pin.kind !== 'token') continue
+    const { x, y, inside } = seen(pin)
+    if (pin.kind === 'offer') {
+      // Waits at the edge while its place is outside the picture.
+      const left = MathUtils.clamp(x, 80, width - 80)
+      const top = MathUtils.clamp(y, 100, height - 90)
+      const { offsetWidth, offsetHeight } = pin.element
+      const box = {
+        left: left - offsetWidth / 2,
+        top: top - offsetHeight / 2,
+        right: left + offsetWidth / 2,
+        bottom: top + offsetHeight / 2,
+      }
+      const way = dodge(box, taken, { width, height })
+      put(pin, left + way.x, top + way.y)
+      continue
+    }
+    if (!inside) {
+      pin.element.style.visibility = 'hidden'
+      continue
+    }
+    put(pin, x, y)
+    taken.push({ left: x - 20, top: y - 20, right: x + 20, bottom: y + 20 })
+  }
+  const waiting: Array<{ pin: Pin; at: ReturnType<typeof seen> }> = []
+  for (const pin of tags) {
+    const { element } = pin
+    const at = seen(pin)
+    const { x, y, inside } = at
+    element.toggleAttribute('data-away', false)
+    const size = { width: element.offsetWidth, height: element.offsetHeight }
+    const placed = inside
+      ? placeTag({ x, y }, size, taken, sides.get(element))
+      : null
+    if (!placed) {
+      if (pin.stays) waiting.push({ pin, at })
+      else element.style.visibility = 'hidden'
+      continue
+    }
+    sides.set(element, placed.way)
+    element.toggleAttribute('data-left', placed.way.isLeft)
+    put(pin, placed.box.left, placed.box.top)
+    taken.push(placed.box)
   }
   // Last, so that they find room between the others.
-  for (const { element, at } of outside) {
-    const { side, toward, ...label } = atEdge(at, size, labels)
-    element.dataset.away = side
-    element.style.setProperty('--toward', `${toward}deg`)
-    put(element, label)
+  for (const { pin, at } of waiting) {
+    const { element } = pin
+    element.toggleAttribute('data-away', true)
+    const placed = waitAtEdge(
+      at,
+      { width: element.offsetWidth, height: element.offsetHeight },
+      {
+        left: LIST_WIDTH + 8,
+        top: BARS.top,
+        right: width - BARS.side,
+        bottom: height - BARS.bottom,
+      },
+      taken,
+    )
+    if (!placed) {
+      element.style.visibility = 'hidden'
+      continue
+    }
+    // The arrow is on the side it points to.
+    element.toggleAttribute('data-left', Math.abs(placed.toward) < 90)
+    element.style.setProperty('--toward', `${placed.toward}deg`)
+    put(pin, placed.box.left, placed.box.top)
+    taken.push(placed.box)
+  }
+  for (const pin of all) {
+    if (pin.kind) continue
+    const { x, y, inside } = seen(pin)
+    const half = (pin.element.firstElementChild as HTMLElement).offsetWidth / 2
+    const isFree = !taken.some(
+      ({ left, top, right, bottom }) =>
+        x + half > left && x - half < right && y + 10 > top && y - 10 < bottom,
+    )
+    if (inside && isFree) put(pin, x, y)
+    else pin.element.style.visibility = 'hidden'
   }
 }
 
+/** Which side each name is on. */
+const sides = new WeakMap<HTMLElement, Way>()
+
 /** A ring on the pavement, so you can find yourself from above. */
-function You({ view }: { view: 'walk' | 'map' }) {
+function You({ view, from }: Pick<OutdoorsProps, 'view' | 'from'>) {
   const ring = useRef<Group>(null)
   useFrame(({ camera }) => {
     if (!ring.current) return
-    ring.current.position.set(walker.x, 0.1, walker.z)
+    const { x, z } = from ?? walker
+    ring.current.position.set(x, 0.1, z)
     ring.current.scale.setScalar(
       Math.max(1, camera.position.distanceTo(ring.current.position) / 60),
     )

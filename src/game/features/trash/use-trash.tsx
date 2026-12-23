@@ -11,6 +11,7 @@ import {
   pileAt,
 } from '../../../../convex/lib/trash'
 import type { BinId, PieceId } from '../../../../convex/lib/trash'
+import { TrashIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Block } from '../../world/levels'
@@ -19,7 +20,9 @@ import { walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BIN_PLACES, GLASS, WHEELED, inFront } from './places'
+import { BinPicker } from './picker'
 import { lid } from './sound'
+import { capital } from '~/lib/format'
 
 const Scene = lazy(() => import('./scene'))
 const Town = lazy(() => import('./town'))
@@ -59,7 +62,6 @@ const BLOCKS: ReadonlyArray<Block> = [
   ...WHEELED.map(({ x, z }) => ({ x, z, w: 0.76, d: 0.7 })),
   { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
 ]
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 export function useTrash(game: FeatureGame | null): Additions | null {
   const now = useNow()
@@ -141,14 +143,8 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         group: `bin-${bin}`,
         name: BINS[bin].name,
       }
-      if (mine)
-        spots.push({
-          ...at,
-          id: `bin-${bin}`,
-          label: `${BINS[bin].name}, ${BINS[bin].what}`,
-          run: () => drop(mine.piece, bin),
-        })
-      else if (handsFree(carrying))
+      // With a piece in your hands, the picker at the bottom asks.
+      if (!mine && handsFree(carrying))
         wrong.forEach(({ piece, bin: of }, index) => {
           if (of !== bin) return
           spots.push({
@@ -165,10 +161,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     })
 
   const { said } = trash
-  const asks =
-    mine && place === 'town' && isNear(walker)
-      ? `${capital(PIECES[mine.piece].name)}. Which bin?`
-      : null
+  const isAsked = mine && free && place === 'town' && isNear(walker)
   return {
     spots,
     scenes: {
@@ -177,8 +170,35 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     },
     blocks: { town: BLOCKS },
     pins: mine
-      ? [{ id: 'bins', name: 'Bins', ...BINS_AT, y: 5, strong: true }]
+      ? [
+          {
+            id: 'bins',
+            name: 'Bins',
+            detail: 'By your front door',
+            Icon: TrashIcon,
+            ...BINS_AT,
+            y: 5,
+            strong: true,
+          },
+        ]
       : [],
-    notice: told ?? (said && now - said.at < SAID_MS ? said.text : asks),
+    icon:
+      place === 'flat' && free && !mine && lying.length > 0
+        ? {
+            label: 'Take the trash out',
+            detail: `${lying.length} ${lying.length === 1 ? 'piece' : 'pieces'} by the kitchen bin`,
+            Icon: TrashIcon,
+            run: () => setTold('It is by the bin, at the end of the kitchen.'),
+          }
+        : null,
+    panel: isAsked ? (
+      <BinPicker
+        piece={capital(PIECES[mine.piece].name)}
+        left={mine.all ? without(pile, theirs).length : 1}
+        onPick={(bin) => drop(mine.piece, bin)}
+        onClose={() => game.carry(null)}
+      />
+    ) : null,
+    notice: told ?? (said && now - said.at < SAID_MS ? said.text : null),
   }
 }
