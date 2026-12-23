@@ -3,8 +3,11 @@ import type { MutationCtx } from '../_generated/server'
 import * as anger from '../anger'
 import * as care from '../care'
 import * as death from '../death'
+import * as family from '../family'
 import * as forum from '../forum'
+import * as milestones from '../milestones'
 import * as obsessions from '../obsessions'
+import * as benefits from '../benefits'
 import * as people from '../people'
 import * as police from '../police'
 import * as sleep from '../sleep'
@@ -19,8 +22,11 @@ export type FeatureName =
   | 'anger'
   | 'care'
   | 'death'
+  | 'family'
   | 'forum'
+  | 'milestones'
   | 'obsessions'
+  | 'benefits'
   | 'people'
   | 'police'
   | 'sleep'
@@ -60,8 +66,11 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     anger: anger.hooks,
     care: care.hooks,
     death: death.hooks,
+    family: family.hooks,
     forum: forum.hooks,
+    milestones: milestones.hooks,
     obsessions: obsessions.hooks,
+    benefits: benefits.hooks,
     people: people.hooks,
     police: police.hooks,
     sleep: sleep.hooks,
