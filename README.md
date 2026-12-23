@@ -31,6 +31,7 @@ pnpm exec convex dev --once
 
 - Build command: `pnpm run build`
 - Deploy command: `pnpm dlx wrangler@4.177.0 versions upload`
+- Builds for other branches: off, because they would play on the live data
 - Build variables: `VITE_CONVEX_URL`, the `convex.cloud` address that is built into the page, and `NODE_VERSION`, 22
 
 Without the dashboard, this builds the page and puts it live at once:
