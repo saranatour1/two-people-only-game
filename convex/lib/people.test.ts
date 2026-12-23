@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { isWearable } from './look.ts'
+import {
+  EGGS,
+  FED_UP,
+  FOLK,
+  FRIEND,
+  GREET_EVERY_MS,
+  HELP_EVERY_MS,
+  MAX_NAME,
+  MOST,
+  POLITE,
+  SPOIL_AFTER_MS,
+  SPOIL_EVERY_MS,
+  STRANGER,
+  cleanName,
+  forSpecies,
+  greeted,
+  helped,
+  inNames,
+  isSpoiled,
+  moodOf,
+  sawLine,
+  teased,
+  wantsHelp,
+} from './people.ts'
+import { TOWNSPEOPLE } from './townspeople.ts'
+
+const now = 1_000_000_000
+
+test('every townsperson has a look, lines and somewhere to send you', () => {
+  assert.deepEqual(
+    Object.keys(FOLK).toSorted(),
+    TOWNSPEOPLE.map(({ id }) => id).toSorted(),
+  )
+  for (const [id, folk] of Object.entries(FOLK)) {
+    assert.ok(isWearable(folk.look), `${id} wears something that fits`)
+    assert.ok(Object.hasOwn(FOLK, folk.favour.to))
+    assert.notEqual(folk.favour.to, id)
+    const { money, heal, box } = folk.gift
+    assert.ok(money || heal || box, `${id} gives something`)
+  }
+})
+
+test('saying hello helps now and then, and only so far', () => {
+  const once = greeted(STRANGER, now)
+  assert.equal(once.likes, 1)
+  assert.equal(greeted(once, now + GREET_EVERY_MS - 1), once)
+  const twice = greeted(once, now + GREET_EVERY_MS)
+  assert.equal(twice.likes, POLITE)
+  assert.equal(greeted(twice, now + 10 * GREET_EVERY_MS), twice)
+})
+
+test('teasing makes an enemy, favours make a friend', () => {
+  let known = STRANGER
+  for (let i = 0; i < 20; i++) known = teased(known)
+  assert.equal(known.likes, -MOST)
+  assert.equal(moodOf(known), 'fedUp')
+  assert.equal(wantsHelp(known, now), false)
+  // Being friendly gets you out of it again.
+  assert.equal(greeted(known, now).likes, -MOST + 1)
+
+  known = STRANGER
+  for (let i = 0; i < 20; i++) known = helped(known, now)
+  assert.equal(known.likes, MOST)
+  assert.equal(moodOf(known), 'friend')
+  assert.equal(moodOf({ likes: FRIEND - 1 }), 'fine')
+  assert.equal(moodOf({ likes: FED_UP }), 'fedUp')
+})
+
+test('a favour takes a break', () => {
+  const known = helped(STRANGER, now)
+  assert.equal(wantsHelp(known, now + HELP_EVERY_MS - 1), false)
+  assert.equal(wantsHelp(known, now + HELP_EVERY_MS), true)
+})
+
+test('grandma feeds up a pet that stays, but not all day', () => {
+  assert.equal(isSpoiled({}, now), false)
+  assert.equal(isSpoiled({ leftAt: now }, now + SPOIL_AFTER_MS - 1), false)
+  assert.equal(isSpoiled({ leftAt: now }, now + SPOIL_AFTER_MS), true)
+  const again = { leftAt: now, spoiledAt: now - SPOIL_EVERY_MS / 2 }
+  assert.equal(isSpoiled(again, now + SPOIL_AFTER_MS), false)
+})
+
+test('names are tidied, and never empty or endless', () => {
+  assert.equal(cleanName('  Frau \n  Holle '), 'Frau Holle')
+  assert.equal(cleanName('   '), null)
+  assert.equal(cleanName('\u200b'), null)
+  assert.equal(cleanName('\u202eedliH'), null)
+  assert.equal(cleanName('x'.repeat(MAX_NAME + 1)), null)
+})
+
+test('grandma saw the latest thing she understands', () => {
+  assert.equal(sawLine([], false, 0), null)
+  assert.equal(sawLine([undefined, 'need', 'constructor'], false, 0), null)
+  assert.match(sawLine(['need', 'order', 'meal'], false, 0.99)!, /parcel/)
+  assert.match(sawLine(['order'], true, 0)!, /policeman/)
+})
+
+test('a dog is not called a cat', () => {
+  assert.equal(
+    forSpecies('The cat is too thin. All cats are too thin.', 'dog'),
+    'The dog is too thin. All dogs are too thin.',
+  )
+})
+
+test('every easter egg counts on its own', () => {
+  assert.equal(new Set(EGGS.map(({ id }) => id)).size, EGGS.length)
+})
+
+test('townspeople use the names your flat gave them', () => {
+  const changed = {
+    pharmacist: { name: 'Doctor Pumpernickel' },
+    grandma: { name: 'Uwe' },
+    baker: { name: 'Hilde' },
+  }
+  assert.equal(
+    inNames('These rolls go to Dr. Yilmaz.', changed),
+    'These rolls go to Doctor Pumpernickel.',
+  )
+  // Two people can swap names.
+  assert.equal(inNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
+  assert.equal(inNames('Gerlinde’s cousin.', changed), 'Gerlinde’s cousin.')
+  assert.equal(inNames('A letter for Petersen.'), 'A letter for Petersen.')
+})
