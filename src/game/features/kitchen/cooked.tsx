@@ -308,6 +308,8 @@ export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
             color="#f6efdf"
             rough={1}
           />
+        ) : food === 'ham' ? (
+          <Bits color="#e3938f" count={6} wide={0.03} size={0.022} y={0.008} />
         ) : food === 'noodles' ? (
           <Strands color="#ecca78" wide={0.034} />
         ) : (

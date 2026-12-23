@@ -231,7 +231,7 @@ What you hold still counts as in stock, so nothing gets lost with a connection o
 
 The supermarket sells everything in `FOOD`, in packs, from the same shelves as the pet food (`GROCERIES` in `features/store/places.ts`). It stays in `kitchen.bag`, which waits by the door, until somebody carries it to the fridge or the cupboard.
 
-Cooking is in `convex/lib/cooking.ts`: what is in the pan decides the dish (`DISHES_COOKED`), and how long it was on the heat decides how good it gets. It needs 30 seconds and some stirring, burns after 90, and the stove goes off by itself after three minutes. All of that follows from `hotAt`, so nothing has to run in the background. A dish is two portions, one for each side of the dining table. A set table and a candle make it better, and eating together calms you both down. You are full afterwards, just like after a döner. The plates have to be washed at the sink.
+Cooking is in `convex/lib/cooking.ts`: what is in the pan decides the dish (`DISHES_COOKED`), and how long it was on the heat decides how good it gets. A recipe takes one of each of its ingredients and nothing else, and what the game says about that is in `convex/lib/recipes.ts`. A dish needs 30 seconds and three rounds of stirring to be perfect, burns after 90, and the stove goes off by itself after three minutes. All of that follows from `hotAt`, so nothing has to run in the background. A dish is two portions, one for each side of the dining table. A set table and a candle make it better, and eating together calms you both down. You are full afterwards, just like after a döner. The plates have to be washed at the sink.
 
 ### Milestones
 

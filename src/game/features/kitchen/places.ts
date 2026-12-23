@@ -226,11 +226,11 @@ export const PLACES_LAID = [
 export const BAG_AT = { x: -6.4, z: 4.68 }
 /** The pan on its burner, and between the plates. */
 export const PAN_AT: At = [2.21, 0.9, -4.54]
-/** Left of here you stir, right of here you wash up. */
-export const WORK_ENDS = 3.4
 /** The bottom of the sink under the tap, and how far the water falls. */
 export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
 export const SERVED_AT: At = [0.42, 0, 0]
+/** Where you stand to stir, with your right hand in front of the pan. */
+export const COOK_AT = { x: 2.02, z: -3.98, turn: Math.PI }
 export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
 /** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]

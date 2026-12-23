@@ -2,27 +2,28 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  canStir,
+  ENOUGH_STIRS,
+  STIR_MS,
   cookedName,
   dishOf,
-  ideaFor,
+  isRecipe,
   stageOf,
 } from '../../../../convex/lib/cooking'
 import { fullFor } from '../../../../convex/lib/doner'
-import { FOOD, isFood, stockOf } from '../../../../convex/lib/kitchen'
+import { isFood } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
-import { serverNow } from '../../clock'
+import { tipFor, whyNot } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { mover, standAt } from '../../world/walker'
 import type { FeatureGame } from '../feature'
 import { MEAL, thingIn } from './items'
-import { DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
-import { chew, putDown, scrub } from './sound'
+import { COOK_AT, DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
+import { chew, putDown, scrub, stirred } from './sound'
 import { useHome } from '../../use-home'
 
-const STIR_MS = 1_800
-const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
+const SCRUB_MS = 1_800
 const BITES = 4
 const BITE_MS = 1_200
 const SAID_MS = 7_000
@@ -50,6 +51,8 @@ export function useCooking(
   const eat = useMutation(api.kitchen.eat)
   const wash = useMutation(api.kitchen.wash)
   const [busy, setBusy] = useState(false)
+  /** Whether you are at it, and whether you pressed again in the meantime. */
+  const stirring = useRef({ now: false, again: false })
   const latest = useRef(game)
   latest.current = game
 
@@ -70,6 +73,14 @@ export function useCooking(
     const { tell, dish } = latestTell.current
     if (isDone) tell(`${dish}: done. Take the pan off the stove.`)
   }, [isDone])
+  // Only for whoever has the spoon.
+  const isStirred = stage === 'cooking' && (pan?.stirs ?? 0) >= ENOUGH_STIRS
+  useEffect(() => {
+    if (isStirred && stirring.current.now)
+      latestTell.current.tell(
+        'That is enough stirring. Take it off when it is done.',
+      )
+  }, [isStirred])
 
   const notice = said && now - said.at < SAID_MS ? said.text : null
   const spots: Array<Spot> = []
@@ -78,13 +89,24 @@ export function useCooking(
 
   const { run, seat, partner, me } = game
   const food = thingIn(carrying)
-  /** Keeps your hands busy for a while, for both to see. */
-  const work = async (move: 'stir', ms: number) => {
-    setBusy(true)
-    latest.current?.pose(move)
-    await pause(ms)
-    latest.current?.pose(null)
-    setBusy(false)
+  /** Once through the pan, and on for as long as you keep pressing. */
+  const stirOn = async () => {
+    if (stirring.current.now) {
+      stirring.current.again = true
+      return
+    }
+    standAt(COOK_AT)
+    latest.current?.pose('stir')
+    do {
+      stirring.current = { now: true, again: false }
+      stirred()
+      await pause(STIR_MS)
+      // Unless you walked away from it.
+      if (mover.doing?.id !== 'stir') break
+      void run(() => stir())
+    } while (stirring.current.again)
+    stirring.current.now = false
+    if (mover.doing?.id === 'stir') latest.current?.pose(null)
   }
 
   const stove = (id: string, label: string, act: () => void) =>
@@ -99,17 +121,14 @@ export function useCooking(
       },
     })
   const onStove = meal && !meal.served && partner?.spot?.carrying !== MEAL
-  const inPan = pan?.in ?? []
-  /** What to put in next, such as "Add tomato for Nudeln mit Tomatensoße." */
-  const hintFor = (foods: ReadonlyArray<string>) => {
-    const idea = ideaFor(foods, (id) => isFood(id) && stockOf(kitchen, id) > 0)
-    if (!idea) return null
-    const missing = listFormat.format(
-      idea.missing.map((id) => (isFood(id) ? FOOD[id].name.toLowerCase() : id)),
+  /** Why there is no pan to cook in. */
+  const tellOfMeal = () =>
+    meal &&
+    tell(
+      `There is still ${cookedName(meal.dish)} in the pan${meal.served ? ', on the table' : ''}.`,
     )
-    const verb = foods.length > 0 ? 'Add' : 'Put in'
-    return `${verb} ${missing} for ${cookedName(idea.id)}.`
-  }
+  const inPan = pan?.in ?? []
+  const stirs = pan?.stirs ?? 0
   if (seat) {
     // From a chair you reach the table, and nothing else.
   } else if (carrying === MEAL)
@@ -118,39 +137,47 @@ export function useCooking(
       putDown('')
     })
   else if (food && isFood(food)) {
-    if (!meal && (stage === 'cold' || stage === 'cooking'))
+    if (!meal && stage === 'cold')
       stove('add', 'Put in the pan', () => {
+        const reason = whyNot(kitchen, inPan, food)
+        if (reason) {
+          tell(reason)
+          return
+        }
         void run(async () => {
           await addToPan({ food })
           latest.current?.carry(null)
           putDown('')
-          const hint = hintFor([...inPan, food])
-          if (hint) tell(hint)
+          tell(tipFor(kitchen, [...inPan, food]))
         })
       })
+    else if (meal) stove('full', 'Put in the pan', tellOfMeal)
+    else if (stage === 'cooking')
+      stove('late', 'Put in the pan', () =>
+        tell('It is cooking already. Nothing else goes in now.'),
+      )
   } else if (carrying) {
     // Something else to put down first.
   } else if (onStove) {
     stove('take', 'Take the pan', () => game.carry(MEAL))
     stove('scrape', 'Scrape it out', () => void run(() => scrape()))
   } else if (meal) {
-    // The pan is on the table, or in the other one's hands.
+    stove('gone', 'Cook', tellOfMeal)
   } else if (stage === 'cold') {
     if (inPan.length > 0) {
-      stove('on', `Cook ${dish}`, () => void run(() => turnOn()))
+      if (isRecipe(inPan))
+        stove('on', `Cook ${dish}`, () => void run(() => turnOn()))
+      else stove('hint', 'What is missing?', () => tell(tipFor(kitchen, inPan)))
       stove('empty', 'Take it out again', () => void run(() => emptyPan()))
-    } else
-      stove('hint', 'Cook', () =>
-        tell(
-          hintFor([]) ??
-            'Get something from the fridge or the cupboard for the pan.',
-        ),
-      )
+    } else stove('hint', 'Cook', () => tell(tipFor(kitchen, [])))
   } else if (stage === 'cooking')
-    stove('stir', 'Stir', () => {
-      if (pan && canStir(pan, serverNow())) void run(() => stir())
-      void work('stir', STIR_MS)
-    })
+    stove(
+      'stir',
+      stirs > 0 && !isStirred ? `Stir, ${stirs} of ${ENOUGH_STIRS}` : 'Stir',
+      () => {
+        void stirOn()
+      },
+    )
   else
     stove(
       'off',
@@ -221,6 +248,15 @@ export function useCooking(
     })
   }
 
+  const washUp = async () => {
+    setBusy(true)
+    scrub()
+    latest.current?.pose('scrub')
+    await pause(SCRUB_MS)
+    latest.current?.pose(null)
+    await run(() => wash())
+    setBusy(false)
+  }
   if (!seat && food === 'plates' && dirty)
     spots.push({
       ...FIXED.window,
@@ -229,8 +265,7 @@ export function useCooking(
       label: 'Wash up',
       run: () => {
         if (busy) return
-        scrub()
-        void work('stir', STIR_MS).then(() => run(() => wash()))
+        void washUp()
       },
     })
 
