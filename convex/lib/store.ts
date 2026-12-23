@@ -28,5 +28,5 @@ export const totalOf = (basket: ReadonlyArray<string>) =>
 /** Takes one of something out again, the one that went in last. */
 export function without(basket: ReadonlyArray<string>, itemId: string) {
   const at = basket.lastIndexOf(itemId)
-  return at < 0 ? [...basket] : basket.toSpliced(at, 1)
+  return basket.filter((_, index) => index !== at)
 }
