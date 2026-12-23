@@ -188,6 +188,7 @@ export default function Stage(props: StageProps) {
         {offer && (
           <Pin
             element={label}
+            inside
             at={() => [offer.at.x, offer.at.y, offer.at.z]}
           />
         )}
@@ -231,16 +232,25 @@ const NO_CAT = { lastReaction: null, hungry: false, bored: false }
 function Pin({
   element,
   at,
+  inside = false,
 }: {
   element: RefObject<HTMLElement | null>
   at: () => [number, number, number]
+  /** Keeps all of it in the window, also beside a wall. */
+  inside?: boolean
 }) {
   const point = useRef(new Vector3())
   useFrame(({ camera, size }) => {
     if (!element.current) return
     const { x, y } = point.current.set(...at()).project(camera)
-    const left = ((x + 1) / 2) * size.width
-    const top = ((1 - y) / 2) * size.height
+    let left = ((x + 1) / 2) * size.width
+    let top = ((1 - y) / 2) * size.height
+    if (inside) {
+      const wide = element.current.offsetWidth / 2 + 8
+      const high = element.current.offsetHeight / 2 + 8
+      left = Math.max(wide, Math.min(size.width - wide, left))
+      top = Math.max(high, Math.min(size.height - high, top))
+    }
     element.current.style.visibility = 'visible'
     element.current.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`
   })

@@ -91,6 +91,11 @@ A feature can also have `items` to carry and `seats` to sit on, which both brows
 
 Getting angry at your partner, acting it out and making up.
 
+- **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
+- **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
+- **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
+- **Making up** takes a hug that both want, an accepted apology or a gift.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
@@ -106,7 +111,12 @@ Dying together, seeing how it happened and coming back later.
 
 ### Forum
 
-Meckerecke, the forum where everyone writes about what they hate.
+The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
+
+- **Its name** is `FORUM_NAME` in `convex/lib/forum.ts`, with all limits and waiting times.
+- **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
+- **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
+- **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
 
 ### Obsessions
 
