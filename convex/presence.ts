@@ -6,6 +6,7 @@ import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { maybeEvent } from './events'
 import { requireHousehold } from './lib/access'
+import { patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { spotValidator } from './schema'
 
@@ -43,6 +44,10 @@ export const checkIn = mutation({
         userId: user._id,
       })
     }
+    // A shift from before flats kept a copy of its end.
+    const copy = household.players?.[user._id]?.shiftEndsAt
+    if (user.shift && copy !== user.shift.endsAt)
+      await patchPlayer(ctx, user._id, { shiftEndsAt: user.shift.endsAt })
     await maybeEvent(ctx, user, household)
     return null
   },

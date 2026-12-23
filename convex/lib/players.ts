@@ -45,7 +45,7 @@ export async function setShift(
   await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
 }
 
-/** Locks a player up. Their shift ends unpaid. Never shortens an older sentence. */
+/** Locks a player up and wakes them. Their shift ends unpaid. Never shortens an older sentence. */
 export async function sendToJail(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -55,6 +55,7 @@ export async function sendToJail(
   await setShift(ctx, userId, undefined)
   await patchPlayer(ctx, userId, ({ jailUntil }) => ({
     jailUntil: Math.max(jailUntil ?? 0, until),
+    asleepSince: undefined,
   }))
 }
 
@@ -87,8 +88,10 @@ async function someoneIsUp(
   const now = Date.now()
   const residents = await residentsOf(ctx, household._id)
   return residents.some((resident) => {
+    // Asked directly, because work and jail outrank sleep in `doing`.
+    const asleep = household.players?.[resident._id]?.asleepSince
     const { state } = doingOf(resident, household, now)
-    return resident.online && state !== 'asleep' && state !== 'dead'
+    return resident.online && !asleep && state !== 'dead'
   })
 }
 

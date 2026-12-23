@@ -11,7 +11,9 @@ import * as sleep from './lib/sleep'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
 
-// The files above must not import this one, or it loads before they are ready.
+// The files above hold only rules and validators. They must not import this file,
+// lib/players.ts, lib/residents.ts or lib/features.ts, or something loads before
+// it is ready. Helpers that need `ctx` belong in convex/<name>.ts.
 
 export const needValidator = v.object({ level: v.number(), at: v.number() })
 
