@@ -59,23 +59,9 @@ export const spotValidator = v.object({
   z: v.number(),
   turn: v.number(),
   carrying: v.union(v.null(), v.string()),
-  gesture: v.optional(
-    v.union(
-      v.literal('sit'),
-      v.literal('lie'),
-      v.literal('phone'),
-      v.literal('bend'),
-      v.literal('point'),
-      v.literal('wave'),
-      v.literal('holdHands'),
-      v.literal('hug'),
-      // For arguments.
-      v.literal('crossArms'),
-      v.literal('slamDoor'),
-      v.literal('throwPillow'),
-      v.literal('turnAway'),
-    ),
-  ),
+  // A move, such as "wave". The count goes up each time one starts, so that the
+  // same move twice in a row plays twice. The game skips moves it does not know.
+  gesture: v.optional(v.object({ id: v.string(), count: v.number() })),
 })
 
 export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })

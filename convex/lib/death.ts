@@ -7,4 +7,4 @@ export const home = v.object({})
 export const keeps = v.object({})
 
 /** How long both players are gone. */
-export const DEATH_MS = 5 * 60_000
+export const DEATH_MS = 10 * 60_000

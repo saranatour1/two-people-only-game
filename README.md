@@ -15,7 +15,7 @@ pnpm run dev
 
 Open the page in two browsers. One player adopts the cat and copies the invite link, and the other opens it.
 
-`npm test` runs the tests for the game's rules. It needs Node 22.18 or newer.
+`pnpm test` runs the tests for the game's rules. It needs Node 22.18 or newer.
 
 ## Put it online
 

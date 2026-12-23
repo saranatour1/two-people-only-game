@@ -1,5 +1,5 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
@@ -11,6 +11,7 @@ import { spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
 const AWAY_AFTER_MS = 60_000
+const MAX_GESTURE_LENGTH = 20
 
 /** Lights in the windows follow whether anyone in the flat is playing. */
 async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
@@ -72,6 +73,8 @@ export const walk = mutation({
   returns: v.null(),
   handler: async (ctx, { spot }) => {
     const { user } = await requireHousehold(ctx)
+    if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
+      throw new ConvexError('Nobody can move like that.')
     await ctx.db.patch('users', user._id, { spot })
     return null
   },
