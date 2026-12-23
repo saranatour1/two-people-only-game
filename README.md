@@ -35,6 +35,8 @@ This updates the backend, builds the page and publishes it at `https://your-depl
 VITE_CONVEX_URL=https://your-deployment.convex.cloud pnpm run deploy
 ```
 
+Cloudflare builds every merge to `master` itself, with `pnpm run build:cloudflare`, which knows the address of the live game. The Node version comes from `.node-version` and the pnpm version from `package.json`, so nothing has to be set there but the build and the deploy command.
+
 Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to Cloudflare the first time. This deploys only the web app, not the backend.
 
 ## How it works
