@@ -109,10 +109,10 @@ Getting angry at your partner, acting it out and making up.
 
 ### Benefits
 
-Money from the state, under Benefits on the phone or the computer: Kindergeld, Elterngeld, Kinderzuschlag and Wohngeld, each with its real condition made simple.
+Money from the state, under Benefits on the phone or the computer: Wohngeld, with its real condition made simple.
 
-- **Applying** takes a few minutes. The office refuses some forms for a silly reason. An objection always works.
-- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. Amounts, conditions and chances are in the same file.
+- **Applying** takes a few minutes. The office sometimes refuses for a silly reason. An objection always works.
+- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
 
 ### Care
 
@@ -157,13 +157,11 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 
 ### Family
 
-Marrying, tax classes and a child, under Family on the phone.
+Marrying and tax classes, under Family on the phone.
 
-- **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
+- **Questions** always need a yes from the partner: marrying, other tax classes and separating. One is open at a time, and saying no has no consequences.
 - **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
-- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
-- **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
-- **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
 
 ### Forum
 

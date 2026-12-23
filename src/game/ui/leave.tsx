@@ -21,7 +21,6 @@ export function Leave({
   const family = useQuery(api.family.current, { householdId: house._id })
   const [sure, setSure] = useState(false)
   const alone = house.players.length === 1
-  const staying = [house.petName, family?.child?.name].filter(Boolean)
   return (
     <Sheet
       title={sure ? 'Move out?' : 'Leaving?'}
@@ -31,8 +30,8 @@ export function Leave({
       {sure && (
         <p className="mb-4 text-sm">
           {alone
-            ? `The flat is gone, and there is a new home for ${staying.join(' and ')}.`
-            : `${staying.join(', ')} and the money stay. You need a new invite to come back.`}
+            ? `The flat is gone, and there is a new home for ${house.petName}.`
+            : `${house.petName} and the money stay. You need a new invite to come back.`}
           {!alone && family?.married && ' It also ends your marriage.'}
         </p>
       )}
