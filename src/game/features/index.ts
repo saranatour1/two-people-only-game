@@ -4,12 +4,14 @@ import { air } from './air'
 import { anger } from './anger'
 import { benefits } from './benefits'
 import { care } from './care'
+import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
 import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { insurance } from './insurance'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
@@ -38,9 +40,11 @@ const FEATURES = {
   walkies,
   benefits,
   offices,
+  insurance,
   people,
   forum,
   obsessions,
+  closet,
   toes,
   milestones,
 } satisfies Record<string, Feature>
