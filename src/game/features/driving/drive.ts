@@ -162,12 +162,17 @@ export function drive(
   }
   for (let i = 0; i < steps; i++) {
     const metres = distance / steps
+    // Hardly moving, it must not turn against the hands.
+    const scraping =
+      Math.abs(car.speed) < SLOW
+        ? SCRAPING.filter(([turn]) => turn * wheel * gas <= 0)
+        : SCRAPING
     // Straight on, if there is no room to turn.
     const ways = [car.steer, 0].flatMap((steer) => {
       const way = rolled({ ...car, steer }, metres)
       return [
         way,
-        ...SCRAPING.map(([turn, slide]) => ({
+        ...scraping.map(([turn, slide]) => ({
           ...fromCar(way, slide * metres, 0),
           turn: way.turn + turn,
         })),

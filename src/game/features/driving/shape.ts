@@ -112,12 +112,12 @@ export function trimShape() {
   into.box([0, 0.26, 0], [1.6, 0.04, 1.66], 0, tint('#4b4038'))
   // Narrow at the bottom, where the back wheels are.
   into.box([0, 0.3, OPEN.back + 0.03], [WELL * 2, 0.3, 0.06], 0, CREAM)
-  into.box([0, 0.58, OPEN.back + 0.03], [1.56, 0.38, 0.06], 0, CREAM)
+  into.box([0, 0.65, OPEN.back + 0.03], [1.56, 0.31, 0.06], 0, CREAM)
   into.box([0, 0.62, OPEN.front - 0.13], [1.56, 0.33, 0.26], 0, CREAM)
   into.box([0.36, 0.74, OPEN.front - 0.27], [0.34, 0.14, 0.03], 0, DARK)
   for (const side of [-1, 1]) {
-    into.box([side * 0.765, 0.58, MIDDLE], [0.05, 0.385, LENGTH], 0, CREAM)
-    into.box([side * 0.765, 0.28, 0], [0.05, 0.3, 1.66], 0, CREAM)
+    into.box([side * 0.765, 0.65, MIDDLE], [0.05, 0.315, LENGTH], 0, CREAM)
+    into.box([side * 0.765, 0.28, 0], [0.05, 0.38, 1.66], 0, CREAM)
     into.box([side * 0.79, 0.945, MIDDLE], [0.075, 0.025, LENGTH], 0, CHROME)
     // A seat, with a back that leans.
     const x = side * 0.36
