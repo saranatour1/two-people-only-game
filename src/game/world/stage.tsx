@@ -121,11 +121,7 @@ const LEVELS = {
 const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
   (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
 /** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = [
-  'stairs',
-  'jail',
-  ...DRAWN_BY_FEATURES,
-]
+const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', ...DRAWN_BY_FEATURES]
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
