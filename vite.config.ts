@@ -7,22 +7,6 @@ export default defineConfig({
   server: { port: 3000 },
   // As files of their own, small pictures are only downloaded when they are shown.
   build: { assetsInlineLimit: 0 },
-  environments: {
-    client: {
-      build: {
-        rolldownOptions: {
-          // Convex's static hosting lets browsers keep a file for good if it can
-          // tell that there is a hash in the name. One without a digit looks like
-          // a word to it, and one in six had none, so this puts a digit in front.
-          output: {
-            entryFileNames: 'assets/[name]-0[hash].js',
-            chunkFileNames: 'assets/[name]-0[hash].js',
-            assetFileNames: 'assets/[name]-0[hash][extname]',
-          },
-        },
-      },
-    },
-  },
   resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),

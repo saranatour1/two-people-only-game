@@ -19,23 +19,33 @@ Open the page in two browsers. One player adopts a pet and copies the invite lin
 
 ## Put it online
 
-The web app is a static page, so it can be served from Convex or Cloudflare.
+The backend runs on Convex, and Cloudflare Workers serves the web app, which is a static page. Update the backend first, so the page never asks for something that isn't there yet.
 
-**Convex**, for now, through the Static Hosting component:
+**Backend**, to the deployment that `pnpm exec convex dev` is set to:
 
 ```sh
-pnpm run deploy:convex
+pnpm exec convex dev --once
 ```
 
-This updates the backend, builds the page and publishes it at `https://your-deployment.convex.site`. It uses the deployment that `pnpm exec convex dev` is set to.
+**Web app**: Cloudflare builds every merge to `master` and keeps it as a version. To put one live, open the Worker in the Cloudflare dashboard, then Deployments and Promote deployment. This is set under Settings > Builds:
 
-**Cloudflare Workers**, set up in `wrangler.jsonc`. The Convex address is built into the page, so set it when you deploy:
+- Build command: `pnpm run build`
+- Deploy command: `pnpm dlx wrangler@4.177.0 versions upload`
+- Build variables: `VITE_CONVEX_URL`, the `convex.cloud` address that is built into the page, and `NODE_VERSION`, 22
+
+Without the dashboard, this builds the page and puts it live at once:
 
 ```sh
 VITE_CONVEX_URL=https://your-deployment.convex.cloud pnpm run deploy
 ```
 
-Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to Cloudflare the first time. This deploys only the web app, not the backend.
+The rest of the setup is in `wrangler.jsonc`. `cloudflare/missing.ts` answers for files that are gone, and `public/_headers` says what browsers may keep.
+
+**Old links** to the `convex.site` address, where the game used to be, are sent on by `convex/http.ts`. It needs the new address once:
+
+```sh
+pnpm exec convex env set GAME_URL https://your-game.workers.dev
+```
 
 ## How it works
 
@@ -55,7 +65,7 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **The town is Soltau**, about 8 MB, loaded the first time you go out. `src/assets/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. `houses.ts` decides what each house looks like, `facade.ts` and `roof.ts` build it, and `materials.ts` holds the weather on the walls and the rooms behind the windows, which are drawn on the glass and not built. Houses get about one window for each flat, `FLAT` metres apart. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
 - **An hour in the game takes five minutes**, so a day takes two hours. Work, hunger, tiredness and whatever happens once a day are measured in `GAME_HOUR` from `convex/lib/clock.ts`. Hunger, tiredness and affection wait while nobody in the flat is playing, see `convex/clock.ts`; shifts go on. What people do with their hands, such as a hug or a ringing phone, is in real time.
 - **The box stays.** An open box on the rug is `households.floorBox` and not part of the pet, so it stands there until somebody takes it away, which only works while the pet is out of it. A cat leaves it for food, its favourite toy, a walk or, once the box is 20 minutes old, a lap, and comes back. A dog sits in it for two minutes and then only now and then. The times are in `convex/lib/box.ts`.
-- **Files are kept by the browser.** Models, textures, sounds and pictures are in `src/assets`, and the code gets their address from `asset('/models/cat.glb')`. The build puts a hash of the contents in every name, so a second visit asks the server for the page alone, and a new version only downloads what changed. Never put them in `public`: those are asked for on every visit, and each time counts as a function call.
+- **Files are kept by the browser.** Models, textures, sounds and pictures are in `src/assets`, and the code gets their address from `asset('/models/cat.glb')`. The build puts a hash of the contents in every name, so a second visit asks the server for the page alone, and a new version only downloads what changed. Never put them in `public`: those are asked for on every visit.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`. So is the next event, in `convex/events.ts`, for as long as somebody is playing.
 - **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`.

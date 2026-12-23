@@ -25,6 +25,7 @@ import type * as forum from "../forum.js";
 import type * as home from "../home.js";
 import type * as house from "../house.js";
 import type * as households from "../households.js";
+import type * as http from "../http.js";
 import type * as insurance from "../insurance.js";
 import type * as kitchen from "../kitchen.js";
 import type * as lib_access from "../lib/access.js";
@@ -125,6 +126,7 @@ declare const fullApi: ApiFromModules<{
   home: typeof home;
   house: typeof house;
   households: typeof households;
+  http: typeof http;
   insurance: typeof insurance;
   kitchen: typeof kitchen;
   "lib/access": typeof lib_access;
@@ -236,5 +238,4 @@ export declare const components: {
   shardedCounter: import("@convex-dev/sharded-counter/_generated/component.js").ComponentApi<"shardedCounter">;
   batchedReplay: import("@convex-dev/batched-replay/_generated/component.js").ComponentApi<"batchedReplay">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
-  staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
 };
