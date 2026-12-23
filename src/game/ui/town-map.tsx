@@ -108,7 +108,7 @@ export function TownMap({
       }
       // From indoors, the shift itself takes you there.
       if ((await run(() => startShift({ shiftId: goingTo }))) && !start.current)
-        standAt({ ...to, turn: 0 })
+        standAt({ x: to.x, z: to.z, turn: 0 })
       token.current = null
       setGoingTo(null)
     }
@@ -167,7 +167,7 @@ export function TownMap({
         name,
         detail: `${blurb}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
-        at: [JOBS[id].x, 13, JOBS[id].z],
+        at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
         go: () => setGoingTo(id),
       })),
     ],

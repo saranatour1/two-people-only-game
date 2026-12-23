@@ -20,7 +20,7 @@ export const store: Feature = {
     },
     [BAG]: {
       name: 'Your shopping',
-      hint: 'Unpack it at home.',
+      hint: 'Put it in the fridge or the cupboard.',
       Icon: ShopIcon,
       putBack: 'Put it down',
       width: 0.34,

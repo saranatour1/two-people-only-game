@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { BOTTLE_SPOTS, FIND_SPOTS } from '../../../convex/lib/sleep.ts'
+import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
 import { parked, touches } from './obstacles.ts'
+import { JOBS } from './places.ts'
 
-const cars = parked(
-  JSON.parse(readFileSync('public/soltau/town.json', 'utf8')).cars,
-)
+const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
+const cars = parked(town.cars)
 const inCar = (at: { x: number; z: number }, room: number) =>
   cars.find((car) => touches(car, at, room))
 
@@ -23,6 +24,29 @@ test('a car is as solid as it looks, whichever way it stands', () => {
 test('nothing to find lies under a parked car', () => {
   for (const spot of [...BOTTLE_SPOTS, ...FIND_SPOTS])
     assert.equal(inCar(spot, 0.3), undefined)
+})
+
+/** How far a point is from the middle of the nearest track. */
+const toRails = ({ x, z }: { x: number; z: number }) =>
+  Math.min(
+    ...(town.rails as Array<Array<number>>).flatMap((line) =>
+      Array.from({ length: line.length / 2 - 1 }, (_, index) => {
+        const [ax, az, bx, bz] = line
+          .slice(index * 2, index * 2 + 4)
+          .map((value) => value / 10)
+        const [dx, dz] = [bx - ax, bz - az]
+        const along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)
+        const t = Math.min(1, Math.max(0, along))
+        return Math.hypot(ax + dx * t - x, az + dz * t - z)
+      }),
+    ),
+  )
+
+test('jobs and favours have room to stand, off the tracks', () => {
+  for (const [id, at] of Object.entries({ ...JOBS, ...ERRAND_SPOTS })) {
+    assert.equal(inCar(at, 0.9), undefined, id)
+    assert.ok(toRails(at) > 2.5, id)
+  }
 })
 
 test('nobody walks through a parked car on their round', () => {

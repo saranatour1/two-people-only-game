@@ -1,14 +1,22 @@
 import { useMutation, useQuery } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { findItem, itemName } from '../../../../convex/lib/catalog'
+import { wareName, wareOf } from '../../../../convex/lib/store'
 import { SUPERMARKET } from '../../outdoors/places'
 import { beside, inStore, parcelSpot } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BasketIcon } from './icons'
-import { BASKETS, ENTRANCE, EXIT, OUTSIDE, SHELVES, TILL } from './places'
+import {
+  BASKETS,
+  ENTRANCE,
+  EXIT,
+  GROCERIES,
+  OUTSIDE,
+  SHELVES,
+  TILL,
+} from './places'
 import { BasketSheet, LookSheet } from './sheets'
 
 const Room = lazy(() => import('./room'))
@@ -72,7 +80,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
           ...parcelSpot(1),
           y: 1.1,
           reach: 1.6,
-          label: 'Unpack',
+          label: 'Put the shopping down',
           run: () => carry(null),
         },
       ],
@@ -81,13 +89,16 @@ export function useStore(game: FeatureGame | null): Additions | null {
   if (place !== 'store') return null
 
   const spots: Array<Spot> = [
-    ...SHELVES.map(({ id, x, z }) => ({
+    ...[
+      ...SHELVES.map((shelf) => ({ ...shelf, z: shelf.z + 0.75 })),
+      ...GROCERIES,
+    ].map(({ id, x, z }) => ({
       id: `shelf-${id}`,
       x,
-      z: z + 0.75,
+      z,
       y: 1.65,
       reach: 1,
-      label: itemName(findItem(id)!, house.species),
+      label: wareName(wareOf(id)!, house.species),
       run: () => show({ kind: 'look', itemId: id }),
     })),
     {
@@ -119,7 +130,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
       run: () => carry(BASKET),
     })
 
-  const item = view.kind === 'look' ? findItem(view.itemId) : undefined
+  const ware = view.kind === 'look' ? wareOf(view.itemId) : null
   return {
     spots,
     scenes: { store: <Room species={house.species} /> },
@@ -132,9 +143,9 @@ export function useStore(game: FeatureGame | null): Additions | null {
             run: () => show({ kind: 'basket' }),
           }
         : null,
-    sheet: !game.isOpen ? null : item ? (
+    sheet: !game.isOpen ? null : ware ? (
       <LookSheet
-        item={item}
+        ware={ware}
         house={house}
         basket={basket}
         onClose={game.close}

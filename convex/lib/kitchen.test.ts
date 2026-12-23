@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  FOOD,
   FOOD_IDS,
   MAX_LOOSE,
   clear,
@@ -8,6 +9,8 @@ import {
   moved,
   put,
   stockOf,
+  bought,
+  unpacked,
 } from './kitchen.ts'
 import type { Kitchen } from './kitchen.ts'
 
@@ -51,4 +54,14 @@ test('pet food moves from the door to the fridge and back', () => {
     inventory: { tuna: 1, wand: 1 },
     away: { tuna: 1 },
   })
+})
+
+test('shopping comes in packs, and counts once it is out of the bag', () => {
+  const bag = bought(bought({}, ['egg', 'milk']), ['egg'])
+  assert.deepEqual(bag.bag, { egg: 12, milk: 1 })
+  assert.equal(stockOf(bag, 'egg'), FOOD.egg.start)
+  const home = unpacked(bag)
+  assert.equal(stockOf(home, 'egg'), FOOD.egg.start + 12)
+  assert.equal(stockOf(home, 'milk'), FOOD.milk.start + 1)
+  assert.equal(home.bag, undefined)
 })

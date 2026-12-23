@@ -19,7 +19,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { BAG } from '../store/use-store'
 import { MEAL, itemOf, thingIn } from './items'
 import { LookIn } from './look-in'
-import { DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
+import { BAG_AT, DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
 import type { StoreId } from './places'
 import { putDown } from './sound'
 import { useCooking } from './use-cooking'
@@ -86,6 +86,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const partner = game?.partner ?? null
   const shelves = shelvesOf(kitchen, [carrying, partner?.spot?.carrying])
   const table = kitchen.table ?? []
+  const hasBag = Object.keys(kitchen.bag ?? {}).length > 0
   const free = game?.doing.state === 'free'
   const looking =
     game && state && game.isOpen && free && place === 'flat' ? store : null
@@ -96,6 +97,9 @@ export function useKitchen(game: FeatureGame | null): Additions {
         <Scene
           kitchen={kitchen}
           shelves={shelves}
+          bagWaits={
+            hasBag && carrying !== BAG && partner?.spot?.carrying !== BAG
+          }
           panIsOut={carrying === MEAL || partner?.spot?.carrying === MEAL}
           partner={partner}
           here={game !== null && place === 'flat'}
@@ -186,6 +190,15 @@ export function useKitchen(game: FeatureGame | null): Additions {
       })
     }
 
+  if (!seat && !carrying && hasBag && partner?.spot?.carrying !== BAG)
+    spots.push({
+      id: 'kitchen-bag',
+      ...BAG_AT,
+      y: 0.9,
+      label: 'Take the shopping',
+      run: () => carry(BAG),
+    })
+
   const at = { ...TABLE_SPOT, group: DINING, name: 'Table' }
   if (seat?.group === DINING)
     spots.push({
@@ -213,6 +226,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
     spots.push({
       ...at,
       id: 'table-sit',
+      first: true,
       label: 'Sit',
       run: () => game.sit(DINING),
     })

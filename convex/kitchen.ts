@@ -66,7 +66,7 @@ export const unpack = mutation({
     }
     await patchHousehold(ctx, household, {
       inventory: after.inventory,
-      kitchen: { ...kitchen, away: after.away },
+      kitchen: { ...rules.unpacked(kitchen), away: after.away },
     })
     return null
   },
