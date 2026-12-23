@@ -3,6 +3,7 @@ import { api } from '../../../../convex/_generated/api'
 import type { Calls } from '../../../../convex/lib/care'
 import { PHONE, Sheet } from '../../ui/sheet'
 import type { FeatureGame } from '../feature'
+import { showInView } from '../../use-current'
 
 const CHOICES: ReadonlyArray<{ id: Calls; label: string }> = [
   { id: 'never', label: 'Never' },
@@ -21,7 +22,10 @@ export function CallSettings({
   run: FeatureGame['run']
   onClose: () => void
 }) {
-  const setCalls = useMutation(api.care.setCalls)
+  const setCalls = useMutation(api.care.setCalls).withOptimisticUpdate(
+    (store, { calls }) =>
+      showInView(store, 'care', (now) => ({ ...now, calls })),
+  )
   return (
     <Sheet title="Calls" className={PHONE} onClose={onClose}>
       <fieldset className="grid gap-1 pb-2">

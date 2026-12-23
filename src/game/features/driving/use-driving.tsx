@@ -6,6 +6,7 @@ import { board, canStand, standAt, useRide, walker } from '../../world/walker'
 import type { Spot } from '../../world/spot'
 import { CarIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
+import { showAtOnce } from '../../use-current'
 import { bodyOf, theirTime } from '../people/folk'
 import { whereabouts } from '../people/routes'
 import {
@@ -32,7 +33,7 @@ const Car = lazy(() => import('./scene'))
 const NAME = 'Grandma’s car'
 const NOTICE_MS = 7_000
 /** On the way, the server hears about the car this often. */
-const SAVE_EVERY_MS = 5_000
+const SAVE_EVERY_MS = 20_000
 /** Knocks softer than this make no sound, in metres a second. */
 const SOFT = 1.2
 
@@ -59,12 +60,11 @@ export function useDriving(game: FeatureGame | null): Additions | null {
   const park = useMemo(
     () =>
       // The car stays where you left it while the server hears about it.
-      tellPark.withOptimisticUpdate((store, { at }) => {
-        const now = store.getQuery(api.game.current, {})
-        if (!now?.views) return
-        const views = { ...now.views, driving: at }
-        store.setQuery(api.game.current, {}, { ...now, views })
-      }),
+      tellPark.withOptimisticUpdate((store, { at }) =>
+        showAtOnce(store, ({ views }) =>
+          views ? { views: { ...views, driving: at } } : {},
+        ),
+      ),
     [tellPark],
   )
   const [told, setTold] = useState<string | null>(null)
