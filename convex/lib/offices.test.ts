@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { SHIFTS } from './catalog.ts'
 import type { Paper } from './offices.ts'
 import {
   CALLED_FOR_MS,
@@ -80,5 +81,7 @@ test('the board shows different jobs, and changes', () => {
 test('a good answer pays more, and names are unique', () => {
   for (const job of JOBS)
     assert.ok(payFor(job, job.right) > payFor(job, (job.right + 1) % 3))
-  assert.equal(new Set(JOBS.map(({ name }) => name)).size, JOBS.length)
+  // The map finds a job by its name, those in town as well.
+  const names = [...JOBS, ...SHIFTS].map(({ name }) => name)
+  assert.equal(new Set(names).size, names.length)
 })

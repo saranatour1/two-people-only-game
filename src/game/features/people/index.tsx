@@ -210,7 +210,9 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     if (errand && hasIt && errand.to === id)
       spots.push(
         action('give', `Hand over the ${errand.name}`, async () => {
-          if (await ask(id, () => handOver({ to: id }))) game.carry(null)
+          if (!(await ask(id, () => handOver({ to: id })))) return
+          game.carry(null)
+          setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
         }),
       )
     if (id === 'grandma' && place === 'stairs') {
@@ -347,7 +349,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       stays: true,
     })
     if (isPlace && place === 'town' && isFree)
-      spots.push({
+      // First, so that it wins from an easter egg in the same place.
+      spots.unshift({
         id: 'people-errand',
         x,
         z,

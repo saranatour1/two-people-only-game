@@ -11,11 +11,11 @@ export const HOME = { x: 26.6, z: 57.5 }
 /** `y` is how high the label hangs on the map, above others at the same place. */
 export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
   flyers: { x: -13.5, z: -14, y: 13 },
-  // Under the timetable, where the trains let people out.
-  luggage: { x: -582, z: 260.2, y: 26 },
+  // On the platform, clear of the other labels at the station.
+  luggage: { x: -556, z: 262, y: 13 },
   // Beside the counter of Spieß & Töchter.
   spit: { x: -29.9, z: 32.7, y: 22 },
-  shelves: { x: -334, z: 228, y: 26 },
+  shelves: { x: -334, z: 228, y: 20 },
   cafe: { x: -34, z: 55.5, y: 13 },
   guard: { x: -114.5, z: -183, y: 26 },
   night: { x: 47.5, z: 37.5, y: 13 },
