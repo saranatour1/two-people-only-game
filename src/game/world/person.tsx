@@ -127,8 +127,18 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const { figure, limbs, mixer, play, rise, short, arms, wear, settle } =
-    useLook(look)
+  const {
+    figure,
+    limbs,
+    mixer,
+    play,
+    rise,
+    short,
+    arms,
+    wear,
+    loosen,
+    settle,
+  } = useLook(look)
   // So that people beside each other do not blink together.
   const blink = useRef(Math.random() * BLINK.every)
   const back = useRef<Group>(null)
@@ -168,13 +178,13 @@ export function Person({
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
     play(moving, seconds)
+    loosen()
     limbs.before()
     mixer.update(seconds)
     figure.position.y = up.current * short()
     const { doing } = moving
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
-    settle()
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
@@ -189,25 +199,27 @@ export function Person({
       12,
       seconds,
     )
-    if (holding.current < 0.01) return
-    root.current.updateWorldMatrix(true, false)
-    const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
-    for (const { upper, lower, hand, elbow, side } of arms) {
-      grip.current.set(side * reach, 0.78, 0.34)
-      for (const [bone, end, place] of [
-        [upper, lower, elbow],
-        [lower, hand, grip.current],
-      ] as const)
-        aim(
-          bone,
-          end,
-          target.current
-            .copy(place)
-            .setY(place.y + lifted)
-            .applyMatrix4(root.current.matrixWorld),
-          holding.current,
-        )
+    if (holding.current > 0.01) {
+      root.current.updateWorldMatrix(true, false)
+      const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
+      for (const { upper, lower, hand, elbow, side } of arms) {
+        grip.current.set(side * reach, 0.78, 0.34)
+        for (const [bone, end, place] of [
+          [upper, lower, elbow],
+          [lower, hand, grip.current],
+        ] as const)
+          aim(
+            bone,
+            end,
+            target.current
+              .copy(place)
+              .setY(place.y + lifted)
+              .applyMatrix4(root.current.matrixWorld),
+            holding.current,
+          )
+      }
     }
+    settle()
   })
 
   return (
