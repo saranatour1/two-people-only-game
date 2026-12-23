@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
+import { durationOf, jobNamed } from '../../../convex/lib/offices'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
@@ -25,6 +26,14 @@ const jobAt = (shift: { name: string }) => {
   return job ? JOBS[job.id] : HOME
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** How long a shift takes, also one from the Agentur für Arbeit. */
+const lengthOf = (shift: { name: string }) => {
+  const job = jobNamed(shift.name)
+  return job
+    ? durationOf(job)
+    : (SHIFTS.find((one) => one.name === shift.name)?.durationMs ?? 1)
+}
 
 /** Names and buttons over the town, seen from above. */
 export function TownMap({
@@ -183,9 +192,7 @@ export function TownMap({
         <Shift
           pay={shift.pay}
           endsAt={shift.endsAt}
-          duration={
-            SHIFTS.find((job) => job.name === shift.name)?.durationMs ?? 1
-          }
+          duration={lengthOf(shift)}
           onQuit={() => void run(() => quitShift())}
         />
       ) : (

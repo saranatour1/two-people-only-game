@@ -2,7 +2,14 @@ import type { Pace } from '../features/moves/movement'
 
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
 
-export type Place = 'flat' | 'stairs' | 'town' | 'jail' | 'store'
+export type Place =
+  | 'flat'
+  | 'stairs'
+  | 'town'
+  | 'jail'
+  | 'store'
+  | 'permit-office'
+  | 'work-office'
 /** Something solid, with its width along x and its depth along z. */
 export type Block = { x: number; z: number; w: number; d: number }
 export type Level = {
@@ -153,6 +160,28 @@ export const STORE_LEVEL: Level = {
 export const inStore = (outfit: 0 | 1) => ({
   ...STORE_LEVEL.start,
   x: STORE_LEVEL.start.x + outfit * 0.9,
+})
+
+/** Both offices are the same room, because one architect was cheaper. */
+export const OFFICE_LEVEL: Level = {
+  bounds: { minX: -5, maxX: 5, minZ: -3.6, maxZ: 3.6 },
+  blocks: [
+    { x: 2.9, z: -1.95, w: 3, d: 0.8 }, // counter
+    { x: 2.9, z: -2.9, w: 4.2, d: 1.2 }, // behind it
+    { x: -3.6, z: -2.95, w: 1.9, d: 1.1 }, // photo booth, or the job board
+    { x: -0.9, z: -3.3, w: 1.5, d: 0.6 }, // boxes to collect from, or leaflets
+    { x: -4.6, z: -0.4, w: 0.7, d: 2.7 }, // chairs
+    { x: -4.6, z: 1.6, w: 0.5, d: 0.5 }, // number machine
+    { x: 0.4, z: 1.3, w: 1.9, d: 0.9 }, // table
+    { x: 4.6, z: 3.1, w: 0.6, d: 0.6 }, // plant
+  ],
+  start: { x: -3.9, z: 2.8, turn: Math.PI / 2 },
+  camera: { x: 2, z: 1.2 },
+}
+/** Just inside the door of an office. */
+export const inOffice = (outfit: 0 | 1) => ({
+  ...OFFICE_LEVEL.start,
+  x: OFFICE_LEVEL.start.x + outfit * 0.9,
 })
 
 /** Where you stand when the cell door closes behind you. */

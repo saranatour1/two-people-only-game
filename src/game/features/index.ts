@@ -7,6 +7,7 @@ import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
 import { obsessions } from './obsessions'
+import { offices } from './offices'
 import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
@@ -26,6 +27,7 @@ const FEATURES = {
   trouble,
   trash,
   walkies,
+  offices,
   people,
   forum,
   obsessions,

@@ -681,6 +681,8 @@ const ROOMS = {
   stairs: 'The stairs',
   jail: 'A cell',
   store: 'The supermarket',
+  'permit-office': 'The Ausländerbehörde',
+  'work-office': 'The Agentur für Arbeit',
 }
 
 const NO_ENTRY = {

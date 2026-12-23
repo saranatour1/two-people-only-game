@@ -154,7 +154,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
   const answer = () => {
     if (!visit) return
     if (place !== 'flat') go('flat', inHall(game.outfit))
-    if (place === 'town' || place === 'store') return
+    if (place !== 'flat' && place !== 'stairs') return
     if (!visit.opened) void run(() => open({ at: visit.at }))
     game.open()
   }
