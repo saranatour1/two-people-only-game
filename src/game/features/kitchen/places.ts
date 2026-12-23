@@ -1,0 +1,241 @@
+import type { Block } from '../../world/levels'
+import type { Seat } from '../../world/seats'
+
+/** Where everything in the kitchen is, in metres. */
+
+export type At = readonly [x: number, y: number, z: number]
+export type StoreId = 'fridge' | 'cupboard'
+
+/** Something with a door. Its shelves are measured from `at`. */
+type Store = {
+  at: At
+  name: string
+  /** Where you press E. */
+  spot: { x: number; z: number; y: number }
+  /** Where you stand while you look, beside what the camera sees. */
+  stand: { x: number; z: number; turn: number }
+  /** Where you stand to put something in, out of the way of the door. */
+  front: { x: number; z: number; turn: number }
+  eye: At
+  look: At
+}
+export const STORES: Record<StoreId, Store> = {
+  fridge: {
+    at: [1, 0, -4.62],
+    name: 'fridge',
+    spot: { x: 1.14, z: -3.9, y: 2.15 },
+    stand: { x: 1.7, z: -3.82, turn: -2.35 },
+    front: { x: 1.42, z: -3.7, turn: -2.7 },
+    eye: [1.12, 1.72, -2.3],
+    look: [1.04, 1.24, -4.5],
+  },
+  cupboard: {
+    at: [3.27, 1.6, -4.98],
+    name: 'cupboard',
+    spot: { x: 3.27, z: -4.05, y: 2.45 },
+    stand: { x: 3.85, z: -4.02, turn: -2.6 },
+    front: { x: 3.3, z: -3.98, turn: Math.PI },
+    eye: [3.3, 2.16, -3.05],
+    look: [3.3, 1.94, -4.8],
+  },
+}
+
+/** How wide the fridge and the cupboard are inside, and where their shelves are. */
+export const FRIDGE = { wide: 0.7, high: 1.9, deep: 0.7, freezer: 0.62 }
+export const FRIDGE_SHELVES = [0.69, 0.99, 1.27, 1.55] as const
+export const CUPBOARD = { wide: 0.6, high: 0.7, deep: 0.34 }
+export const CUPBOARD_SHELVES = [0.02, 0.255, 0.475] as const
+
+/** Where something stands, and how many of it you can see. */
+type Pile = {
+  store: StoreId
+  at: At
+  /** Where the second, third and so on go, from the first. */
+  more?: ReadonlyArray<At>
+  turn?: number
+  /** Of what your mouse has to hit, all of them together. */
+  size: readonly [width: number, height: number]
+}
+const behind = (count: number, step: number): Array<At> =>
+  Array.from({ length: count }, (_, index) => [0, 0, -step * (index + 1)])
+
+const [LOW, MIDDLE, HIGH, TOP] = FRIDGE_SHELVES
+const [BOTTOM, CENTRE, UPPER] = CUPBOARD_SHELVES
+export const PILES: Record<string, Pile> = {
+  butter: {
+    store: 'fridge',
+    at: [-0.2, TOP, 0.12],
+    more: [[0, 0.051, 0]],
+    size: [0.14, 0.12],
+  },
+  cheese: {
+    store: 'fridge',
+    at: [0, TOP, 0.12],
+    more: [
+      [0, 0.069, 0],
+      [0, 0.138, 0],
+    ],
+    size: [0.18, 0.2],
+  },
+  ham: {
+    store: 'fridge',
+    at: [0.2, TOP, 0.1],
+    more: [[0, 0.035, 0]],
+    size: [0.17, 0.09],
+  },
+  tuna: {
+    store: 'fridge',
+    at: [-0.23, HIGH, 0.12],
+    more: [[0, 0.08, 0], ...behind(1, 0.18)],
+    size: [0.13, 0.14],
+  },
+  pate: {
+    store: 'fridge',
+    at: [-0.08, HIGH, 0.12],
+    more: [
+      [0, 0.055, 0],
+      [0, 0.11, 0],
+    ],
+    size: [0.14, 0.13],
+  },
+  stew: {
+    store: 'fridge',
+    at: [0.06, HIGH, 0.12],
+    more: behind(2, 0.07),
+    size: [0.13, 0.2],
+  },
+  vet: {
+    store: 'fridge',
+    at: [0.16, HIGH, 0.02],
+    more: [[0, 0.09, 0]],
+    size: [0.11, 0.16],
+  },
+  raw: {
+    store: 'fridge',
+    at: [0.25, HIGH, 0.12],
+    more: behind(1, 0.2),
+    size: [0.14, 0.1],
+  },
+  egg: {
+    store: 'fridge',
+    at: [-0.24, MIDDLE + 0.012, 0.16],
+    more: [
+      [0.065, 0, 0],
+      [0.13, 0, 0],
+      [0, 0, -0.065],
+      [0.065, 0, -0.065],
+      [0.13, 0, -0.065],
+    ],
+    size: [0.21, 0.1],
+  },
+  milk: {
+    store: 'fridge',
+    at: [0.1, MIDDLE, 0.12],
+    more: [
+      [0.1, 0, 0],
+      [0.05, 0, -0.1],
+    ],
+    size: [0.2, 0.23],
+  },
+  tomato: {
+    store: 'fridge',
+    at: [-0.18, LOW, 0.14],
+    more: [
+      [0.095, 0, 0.01],
+      [0.045, 0, -0.085],
+      [0.19, 0, -0.01],
+      [0.14, 0, -0.09],
+      [0.05, 0.06, -0.03],
+    ],
+    size: [0.32, 0.14],
+  },
+  plates: { store: 'cupboard', at: [-0.13, BOTTOM, 0.17], size: [0.26, 0.09] },
+  glasses: {
+    store: 'cupboard',
+    at: [0.12, BOTTOM, 0.18],
+    size: [0.18, 0.15],
+  },
+  cutlery: {
+    store: 'cupboard',
+    at: [-0.21, CENTRE, 0.18],
+    size: [0.12, 0.09],
+  },
+  candle: { store: 'cupboard', at: [-0.08, CENTRE, 0.17], size: [0.1, 0.2] },
+  noodles: {
+    store: 'cupboard',
+    at: [0.05, CENTRE, 0.2],
+    more: behind(2, 0.06),
+    size: [0.1, 0.2],
+  },
+  flour: {
+    store: 'cupboard',
+    at: [0.19, CENTRE, 0.19],
+    more: behind(1, 0.09),
+    size: [0.13, 0.18],
+  },
+  bread: {
+    store: 'cupboard',
+    at: [-0.15, UPPER, 0.18],
+    more: behind(1, 0.11),
+    size: [0.27, 0.12],
+  },
+  potato: { store: 'cupboard', at: [0.085, UPPER, 0.2], size: [0.18, 0.12] },
+  onion: {
+    store: 'cupboard',
+    at: [0.22, UPPER, 0.22],
+    more: [
+      [0, 0, -0.09],
+      [-0.04, 0.06, -0.045],
+    ],
+    size: [0.11, 0.14],
+  },
+  kibble: { store: 'cupboard', at: [0.2, BOTTOM, 0.1], size: [0.1, 0.2] },
+}
+/** Bags of pet food are bigger than people's. */
+export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
+  kibble: 0.42,
+  tuna: 0.55,
+  pate: 0.52,
+  stew: 0.66,
+  vet: 0.5,
+  raw: 0.42,
+}
+
+/** The middle of the table top, and the chairs that the table is set for. */
+export const TABLE: At = [3.9, 0.75, -1.7]
+/** Beside the other end of the table, clear of the chairs. */
+export const TABLE_SPOT = { x: 3.9, z: -1.7, y: 1.5, reach: 1.75 }
+export const PLACES_LAID = [
+  { x: 0.42, z: 0.26, turn: 0 },
+  { x: 0.42, z: -0.26, turn: Math.PI },
+] as const
+/** Between the plates, and at the end where nobody sits. */
+export const CANDLE_AT: At = [0.08, 0, 0]
+export const LOOSE: ReadonlyArray<At> = [
+  [0.7, 0, 0],
+  [0.05, 0, 0.26],
+  [0.05, 0, -0.26],
+  [-0.62, 0, 0.16],
+  [-0.62, 0, -0.16],
+  [-0.3, 0, 0.32],
+]
+
+export const DINING = 'dining'
+/** The two chairs at the end with room for plates. */
+export const DINING_SEATS: ReadonlyArray<Seat> = [1, -1].map((side) => ({
+  id: `${DINING}-${side > 0 ? 0 : 1}`,
+  place: 'flat',
+  group: DINING,
+  pose: 'sit',
+  x: 4.3 + side * 0.03,
+  z: -1.7 + side * 0.59,
+  turn: side > 0 ? Math.PI : 0,
+  y: 0,
+  leave: [
+    { x: 5, z: -1.7 + side * 0.9 },
+    { x: 4.3, z: -1.7 + side * 1.3 },
+  ],
+}))
+
+/** What the open door of the fridge takes up. */
+export const OPEN_DOOR: Block = { x: 0.68, z: -3.95, w: 0.1, d: 0.62 }

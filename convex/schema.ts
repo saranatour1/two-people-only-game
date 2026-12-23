@@ -3,12 +3,14 @@ import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
 import * as care from './lib/care'
+import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as family from './lib/family'
 import * as forum from './lib/forum'
 import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
+import * as kitchen from './lib/kitchen'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
 import * as benefits from './lib/benefits'
@@ -178,6 +180,8 @@ export default defineSchema({
     players: v.optional(v.record(v.id('users'), playerValidator)),
     // In the flat when missing. See lib/pet.ts.
     petAt: v.optional(petPlaceValidator),
+    // The time in the game, which only goes on while somebody plays.
+    clock: v.optional(clockValidator),
     // When something may happen next. See events.ts.
     nextEventAt: v.optional(v.number()),
     // Each feature describes its own part in lib/.
@@ -189,6 +193,7 @@ export default defineSchema({
     family: v.optional(family.home),
     forum: v.optional(forum.home),
     insurance: v.optional(insurance.home),
+    kitchen: v.optional(kitchen.home),
     milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
     benefits: v.optional(benefits.home),
