@@ -9,6 +9,7 @@ import {
   canStir,
   dishOf,
   finished,
+  ideaFor,
   stageOf,
 } from './cooking.ts'
 import { isFood } from './kitchen.ts'
@@ -29,6 +30,25 @@ test('anything else is what you make of leftovers', () => {
   assert.equal(dishOf(['flour']), 'leftovers')
   assert.equal(dishOf(['butter']), 'leftovers')
   assert.equal(dishOf(['noodles', 'milk', 'bread']), 'leftovers')
+})
+
+test('it knows what goes with what is in the pan, if you have it', () => {
+  const has =
+    (...foods: Array<string>) =>
+    (food: string) =>
+      foods.includes(food)
+  assert.deepEqual(ideaFor(['noodles'], has('tomato')), {
+    id: 'pasta',
+    missing: ['tomato'],
+  })
+  assert.equal(ideaFor(['noodles'], has('egg')), null)
+  assert.equal(ideaFor(['egg'], has('milk')), null)
+  assert.equal(
+    ideaFor(['noodles', 'bread'], () => true),
+    null,
+  )
+  assert.equal(ideaFor([], has('bread', 'cheese'))?.id, 'toast')
+  assert.equal(ideaFor([], has()), null)
 })
 
 test('every recipe can be cooked with what there is, and is reached', () => {

@@ -159,7 +159,11 @@ function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
           </>
         )
         return (
-          <li key={label}>
+          <li
+            key={label}
+            // In a low window the list would hide half of the room.
+            className="[@media(max-height:44rem)]:nth-[n+3]:hidden"
+          >
             {run ? (
               <button
                 type="button"

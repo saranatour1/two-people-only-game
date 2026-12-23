@@ -5,10 +5,11 @@ import {
   canStir,
   cookedName,
   dishOf,
+  ideaFor,
   stageOf,
 } from '../../../../convex/lib/cooking'
 import { fullFor } from '../../../../convex/lib/doner'
-import { isFood } from '../../../../convex/lib/kitchen'
+import { FOOD, isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
@@ -20,6 +21,7 @@ import { DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
 import { chew, putDown, scrub } from './sound'
 
 const STIR_MS = 1_800
+const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
 const BITES = 4
 const BITE_MS = 1_200
 const SAID_MS = 7_000
@@ -97,6 +99,16 @@ export function useCooking(
     })
   const onStove = meal && !meal.served && partner?.spot?.carrying !== MEAL
   const inPan = pan?.in ?? []
+  /** What to put in next, such as "Add tomato for Nudeln mit Tomatensoße." */
+  const hintFor = (foods: ReadonlyArray<string>) => {
+    const idea = ideaFor(foods, (id) => isFood(id) && stockOf(kitchen, id) > 0)
+    if (!idea) return null
+    const missing = listFormat.format(
+      idea.missing.map((id) => (isFood(id) ? FOOD[id].name.toLowerCase() : id)),
+    )
+    const verb = foods.length > 0 ? 'Add' : 'Put in'
+    return `${verb} ${missing} for ${cookedName(idea.id)}.`
+  }
   if (seat) {
     // From a chair you reach the table, and nothing else.
   } else if (carrying === MEAL)
@@ -111,6 +123,8 @@ export function useCooking(
           await addToPan({ food })
           latest.current?.carry(null)
           putDown('')
+          const hint = hintFor([...inPan, food])
+          if (hint) tell(hint)
         })
       })
   } else if (carrying) {
@@ -126,7 +140,10 @@ export function useCooking(
       stove('empty', 'Take it out again', () => void run(() => emptyPan()))
     } else
       stove('hint', 'Cook', () =>
-        tell('Get something from the fridge or the cupboard for the pan.'),
+        tell(
+          hintFor([]) ??
+            'Get something from the fridge or the cupboard for the pan.',
+        ),
       )
   } else if (stage === 'cooking')
     stove('stir', 'Stir', () => {

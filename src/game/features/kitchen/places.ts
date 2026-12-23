@@ -203,8 +203,21 @@ export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
 
 /** The middle of the table top, and the chairs that the table is set for. */
 export const TABLE: At = [3.9, 0.75, -1.7]
-/** Beside the other end of the table, clear of the chairs. */
-export const TABLE_SPOT = { x: 3.9, z: -1.7, y: 1.5, reach: 1.75 }
+/**
+ * Beside the other end of the table, clear of the chairs. What counts is how far
+ * its edge is, or plates in your hands would go back into the cupboard behind you.
+ */
+export const TABLE_SPOT = {
+  x: 3.9,
+  z: -1.7,
+  y: 1.5,
+  reach: 0.95,
+  away: (you: { x: number; z: number }) =>
+    Math.hypot(
+      Math.max(Math.abs(you.x - 3.9) - 0.8, 0),
+      Math.max(Math.abs(you.z + 1.7) - 0.9, 0),
+    ),
+}
 export const PLACES_LAID = [
   { x: 0.42, z: 0.26, turn: 0 },
   { x: 0.42, z: -0.26, turn: Math.PI },

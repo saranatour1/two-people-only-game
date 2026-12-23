@@ -20,6 +20,7 @@ import {
   needLevel,
 } from './lib/catalog'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { RESCUE_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
 import { residentsOf } from './lib/residents'
@@ -396,6 +397,11 @@ export const needAlarm = internalMutation({
         : `${household.petName} is bored. Something fell off a shelf.`,
       { kind: 'need' },
     )
+    if (name === 'food')
+      await ctx.scheduler.runAfter(RESCUE_AFTER_MS, internal.people.rescue, {
+        householdId,
+        setAt,
+      })
     return null
   },
 })
