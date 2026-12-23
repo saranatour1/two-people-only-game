@@ -265,6 +265,16 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
 
+### Tax
+
+A tax return, Steuererklärung in German, for the two of you. The shoebox at the end of the bookshelf holds a receipt for everything the diary says you paid for.
+
+- **A tax year** is made of shifts and not of days: `finishShift` puts every wage on a payslip with `addPayslip`, and a full year can be filed. What was held back too much comes back. Married players are taxed together, so III and V usually end in a bill.
+- **The form** is for both at once. Receipts go on four piles, a few questions have creative answers, and Frau Quast's eyebrow shows how likely she is to visit. Every change clears the signatures. Whoever is away can be signed for.
+- **Frau Quast** comes to the flat and asks both of you the same questions, without telling anyone what the other said. Two answers that match save the claim. Being caught twice counts as an offence with the police.
+- **The Finanzamt** has moved into another public building, because the real one, on Rühberg, is outside of the map. Its letter comes to your mailbox. Nobody has to file, except who owes something. They get two reminders and then an estimate, and only while somebody plays.
+- **To add a receipt**, give the diary line a `kind` and a negative `money`, and add the kind to `SOURCES` in `convex/lib/tax.ts`. Questions and form fields are there as well.
+
 ### Tiergarten
 
 A small zoo in the grove between the toy museum and the old town, with red deer, wild boars, alpacas, a brown bear, otters, ducks, swans, meerkats and a snowy owl. It is the calm place in the game: sit down, watch, and feel better.
