@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { useId, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import {
   DELIVERY_MS,
@@ -24,7 +25,9 @@ export function Hud({
   house,
   partner,
   place,
-  icons,
+  next,
+  others,
+  prize,
   mood,
   mapOpen,
   phoneOpen,
@@ -36,8 +39,11 @@ export function Hud({
   partner: Partner | null
   /** Where you are yourself. */
   place: Place
-  /** What there is to do right now, from the features. */
-  icons: ReadonlyArray<FeatureIcon>
+  /** The one thing to do now, and what else waits. */
+  next: FeatureIcon | null
+  others: ReadonlyArray<FeatureIcon>
+  /** What all of it is for. */
+  prize: string
   mood: Additions['mood']
   mapOpen: boolean
   phoneOpen: boolean
@@ -67,7 +73,7 @@ export function Hud({
             {formatMoney(house.wallet)}
           </p>
         </div>
-        {!mapOpen && icons.length > 0 && <ToDo icons={icons} />}
+        {!mapOpen && next && <ToDo next={next} others={others} prize={prize} />}
         {!mapOpen && house.deliveries.length > 0 && (
           <ul data-over-map aria-label="On the way" className="flex gap-2">
             {house.deliveries.map((parcel) => (
@@ -127,61 +133,109 @@ export function Hud({
   )
 }
 
-/** Everything that waits for you, with the next step in words. */
-function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
+/** What to do next and what for. The rest is folded away behind it. */
+function ToDo({
+  next,
+  others,
+  prize,
+}: {
+  next: FeatureIcon
+  others: ReadonlyArray<FeatureIcon>
+  prize: string
+}) {
+  const [open, setOpen] = useState(false)
+  const list = useId()
   return (
-    <ul data-over-map aria-label="To do" className={cn(card, 'w-75 p-1.5')}>
-      {icons.map(({ label, detail, Icon, run, urgent }) => {
-        const row =
-          'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left'
-        const inside = (
-          <>
-            <span
-              className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-lg',
-                urgent
-                  ? 'bg-destructive text-white'
-                  : 'bg-accent text-accent-foreground',
-              )}
-            >
-              <Icon className="size-5" />
-            </span>
-            <span className="grid min-w-0">
-              <span className="truncate text-[0.9375rem] font-semibold">
-                {label}
-              </span>
-              {detail && (
-                <span className="truncate text-sm text-muted-foreground">
-                  {detail}
-                </span>
-              )}
-            </span>
-          </>
-        )
-        return (
-          <li
-            key={label}
-            // In a low window the list would hide half of the room.
-            className="[@media(max-height:44rem)]:nth-[n+3]:hidden"
-          >
-            {run ? (
-              <button
-                type="button"
-                onClick={run}
-                className={cn(
-                  row,
-                  'hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring',
-                )}
-              >
-                {inside}
-              </button>
-            ) : (
-              <div className={row}>{inside}</div>
-            )}
+    <section
+      data-over-map
+      aria-label="To do"
+      className={cn(card, 'grid w-75 p-1.5')}
+    >
+      <h2 className="px-2.5 pt-1.5 pb-0.5 text-sm font-medium text-muted-foreground">
+        {prize}
+      </h2>
+      <Task task={next} isNext />
+      {others.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={list}
+          onClick={() => setOpen(!open)}
+          className="h-9 rounded-xl px-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+        >
+          {open
+            ? 'Show less'
+            : others.length === 1
+              ? '1 other thing'
+              : `${others.length} other things`}
+        </button>
+      )}
+      <ul id={list} hidden={!open} className="max-h-[40vh] overflow-y-auto">
+        {others.map((task) => (
+          <li key={task.label}>
+            <Task task={task} />
           </li>
-        )
-      })}
-    </ul>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Task({
+  task: { label, detail, Icon, run, urgent },
+  isNext = false,
+}: {
+  task: FeatureIcon
+  isNext?: boolean
+}) {
+  const row = 'flex w-full gap-3 rounded-xl px-2.5 py-2 text-left'
+  const inside = (
+    <>
+      <span
+        className={cn(
+          'grid size-9 shrink-0 place-items-center rounded-lg',
+          urgent
+            ? 'bg-destructive text-white'
+            : 'bg-accent text-accent-foreground',
+        )}
+      >
+        <Icon className="size-5" />
+      </span>
+      <span className="mr-auto grid min-w-0">
+        <span
+          className={cn(
+            'font-semibold',
+            isNext ? 'text-base leading-snug' : 'truncate text-[0.9375rem]',
+          )}
+        >
+          {label}
+        </span>
+        {detail && (
+          <span
+            className={cn(
+              'text-sm text-muted-foreground',
+              isNext ? 'leading-snug' : 'truncate',
+            )}
+          >
+            {detail}
+          </span>
+        )}
+      </span>
+    </>
+  )
+  return run ? (
+    <button
+      type="button"
+      onClick={run}
+      className={cn(
+        row,
+        'hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring',
+      )}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={row}>{inside}</div>
   )
 }
 

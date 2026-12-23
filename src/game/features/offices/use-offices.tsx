@@ -486,6 +486,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
             detail: called === active ? 'Go to counter 1' : `${NAMES[active]}`,
             Icon: TicketIcon,
             urgent: called === active,
+            leads: true,
             run: () => show({ is: 'folder' }),
           }
         : started && applying && carrying === null && place === PLACE.permit

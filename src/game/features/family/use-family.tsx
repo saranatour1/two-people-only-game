@@ -116,6 +116,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
           label: `${theirName} has a question`,
           detail: 'They wait for your answer',
           Icon: RingsIcon,
+          leads: true,
           run: game.open,
         }
       : null,

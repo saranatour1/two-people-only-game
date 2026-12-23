@@ -27,12 +27,14 @@ import {
   affectionAfter,
   believes,
   callValidator,
+  callsValidator,
   excuseValidator,
   feelingValidator,
   keeps,
   heldAt,
   heldSpot,
   heldValidator,
+  mayCall,
   placeValidator,
   rollTouch,
   sitsOnSofa,
@@ -112,6 +114,9 @@ export const current = query({
       call: v.union(v.null(), callValidator),
       offUntil: v.union(v.null(), v.number()),
       triedUntil: v.union(v.null(), v.number()),
+      calls: callsValidator,
+      /** When you last stroked it. */
+      strokedAt: v.union(v.null(), v.number()),
     }),
   ),
   handler: async (ctx, { householdId }) => {
@@ -128,6 +133,8 @@ export const current = query({
       call: mine?.call ?? null,
       offUntil: mine?.offUntil ?? null,
       triedUntil: mine?.triedUntil ?? null,
+      calls: mine?.calls ?? 'hourly',
+      strokedAt: mine?.strokedAt ?? null,
     }
   },
 })
@@ -437,6 +444,21 @@ export const hangUp = mutation({
   },
 })
 
+/** Sets how often the boss may call you. "Never" also ends the call you are in. */
+export const setCalls = mutation({
+  args: { calls: callsValidator },
+  returns: v.null(),
+  handler: async (ctx, { calls }) => {
+    const { user, household } = await requireHousehold(ctx)
+    await patchMine(ctx, household, user._id, ({ call }) => ({
+      calls,
+      // One that has turned sour still wants its answer.
+      call: calls === 'never' && !call?.caught ? undefined : call,
+    }))
+    return null
+  },
+})
+
 export const callEnds = internalMutation({
   args: {
     householdId: v.id('households'),
@@ -461,12 +483,13 @@ export const hooks: Hooks<'care'> = {
     if (!household) return false
     const now = Date.now()
     const mine = household.care?.players?.[userId]
-    if (mine?.call || (mine?.offUntil ?? 0) > now) return false
+    if (mine?.call || !mayCall(mine ?? {}, now)) return false
     const players = await residentsOf(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
     await patchMine(ctx, household, userId, () => ({
       call: { shiftId: Math.random() < 0.6 ? 'flyers' : 'cafe', until },
+      calledAt: now,
     }))
     await ctx.scheduler.runAt(until, internal.care.callEnds, {
       householdId,
@@ -486,8 +509,8 @@ export const hooks: Hooks<'care'> = {
       const { [userId]: _gone, ...rest } = players ?? {}
       return { players: rest }
     })
-    const { trust, excuses, offUntil, triedUntil } = mine
-    return { trust, excuses, offUntil, triedUntil }
+    const { calls, trust, excuses, offUntil, triedUntil } = mine
+    return { calls, trust, excuses, offUntil, triedUntil }
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept) await patchMine(ctx, { _id: householdId }, userId, () => kept)

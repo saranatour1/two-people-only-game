@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import { GAME_HOUR } from './clock.ts'
 
 /** Where a hand can be on a pet. Each pet loves one place and hates another. */
@@ -26,7 +27,18 @@ const level = v.object({ level: v.number(), at: v.number() })
 type Level = { level: number; at: number }
 
 /** What the boss remembers about a player. */
+/** How often the boss may call you, as you set it on your phone. */
+export const callsValidator = v.union(
+  v.literal('never'),
+  v.literal('hourly'),
+  v.literal('sometimes'),
+  v.literal('often'),
+)
+export type Calls = Infer<typeof callsValidator>
+
 const memory = {
+  /** 'hourly' without it. */
+  calls: v.optional(callsValidator),
   trust: v.optional(v.number()),
   /** The latest excuses, newest last. */
   excuses: v.optional(v.array(v.string())),
@@ -96,6 +108,8 @@ export const home = v.object({
         ...memory,
         strokedAt: v.optional(v.number()),
         call: v.optional(callValidator),
+        /** When the boss last called. */
+        calledAt: v.optional(v.number()),
         /** A day off: the boss does not call before then. */
         offUntil: v.optional(v.number()),
         /** Called the boss without luck. The next try has to wait. */
@@ -236,6 +250,22 @@ export const sitsOnSofa = (spot: Spot | undefined) =>
 // The boss
 
 export const STARTING_TRUST = 60
+/** The least time between two calls. Real minutes, because it is you they annoy. */
+const CALL_GAPS_MS: Record<Exclude<Calls, 'never'>, number> = {
+  hourly: 60 * MINUTE,
+  sometimes: 30 * MINUTE,
+  often: 10 * MINUTE,
+}
+/** Whether the boss may call now. */
+export const mayCall = (
+  {
+    calls = 'hourly',
+    calledAt = 0,
+    offUntil = 0,
+  }: { calls?: Calls; calledAt?: number; offUntil?: number },
+  now: number,
+) =>
+  calls !== 'never' && offUntil <= now && now - calledAt >= CALL_GAPS_MS[calls]
 export const RING_MS = 45 * SECOND
 /** How long you can still say that you are coming. */
 export const CAUGHT_MS = 40 * SECOND

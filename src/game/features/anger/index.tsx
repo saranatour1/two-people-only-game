@@ -650,6 +650,7 @@ function useAnger(game: FeatureGame | null) {
           label: `${name} says sorry`,
           detail: 'They wait for your answer',
           Icon: HeartIcon,
+          leads: true,
           run: game.open,
         }
       : invited

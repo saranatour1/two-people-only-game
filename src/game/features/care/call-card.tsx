@@ -14,11 +14,14 @@ export function CallCard({
   shiftId,
   onAnswer,
   onIgnore,
+  onFewer,
 }: {
   house: House
   shiftId: string
   onAnswer: () => void
   onIgnore: () => void
+  /** Opens the setting for how often they may call. */
+  onFewer: () => void
 }) {
   const payOf = usePay(house)
   const shift = SHIFTS.find(({ id }) => id === shiftId)
@@ -51,6 +54,9 @@ export function CallCard({
           Let it ring
         </Button>
       </div>
+      <Button variant="ghost" className="-my-1.5 h-9" onClick={onFewer}>
+        Fewer calls
+      </Button>
     </section>
   )
 }

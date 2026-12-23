@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { actionsAt, nearestSpot } from '../world/spot.ts'
 import type { Additions, FeatureIcon } from './feature.ts'
-import { gather } from './gather.ts'
+import { gather, toDo } from './gather.ts'
 import type { Spot } from '../world/spot.ts'
 
 const nothing = () => undefined
@@ -21,19 +21,27 @@ test('features that add nothing leave the game as it was', () => {
   assert.deepEqual([sheet, notice], [null, null])
 })
 
-test('four icons at most, and the urgent ones first', () => {
+test('one thing is next, and the rest waits behind it', () => {
   const { icons } = from(
-    { icon: icon('wallet') },
+    { icon: icon('trash') },
     { icon: null },
-    { icon: icon('bike') },
+    { icon: { ...icon('basket'), leads: true } },
     { icon: icon('police', true) },
-    { icon: icon('stamp') },
-    { icon: icon('medal') },
   )
-  assert.deepEqual(
-    icons.map(({ label }) => label),
-    ['police', 'wallet', 'bike', 'stamp'],
-  )
+  const goal = icon('get engaged')
+  const labels = (list: ReadonlyArray<FeatureIcon>) => {
+    const { next, others } = toDo(list, goal)
+    return [next, ...others].map((one) => one?.label)
+  }
+  assert.deepEqual(labels(icons), ['police', 'get engaged', 'trash', 'basket'])
+  assert.deepEqual(labels(icons.slice(0, 2)), [
+    'basket',
+    'get engaged',
+    'trash',
+  ])
+  assert.deepEqual(labels(icons.slice(0, 1)), ['get engaged', 'trash'])
+  assert.equal(toDo(icons.slice(0, 1), null).next?.label, 'trash')
+  assert.deepEqual(toDo([], null), { next: null, others: [] })
 })
 
 test('the first feature with a sheet or a notice wins', () => {
