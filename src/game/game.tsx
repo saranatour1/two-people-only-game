@@ -322,6 +322,10 @@ export function Game() {
         now: partnerNow,
       }
     : null
+  const kitchen = useHome(
+    'kitchen',
+    home ? { householdId: home.house._id } : 'skip',
+  )
   const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
   const added = useFeatures(
     (name) =>
@@ -493,7 +497,7 @@ export function Game() {
     const about = step
       ? [step]
       : petHome && !carrying
-        ? complaints(home.house, parcels, now).filter(
+        ? complaints(home.house, parcels, kitchen?.away ?? {}, now).filter(
             // Out of the flat there is enough to do that is close by.
             ({ urgent }) => place === 'flat' || urgent,
           )
