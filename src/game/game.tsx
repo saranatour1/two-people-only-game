@@ -24,6 +24,7 @@ import { serverNow } from './clock'
 import { useAction } from './use-action'
 import { useCurrent, useMemory } from './use-current'
 import { prizeOf } from './goals'
+import type { Goal } from './goals'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
@@ -48,7 +49,9 @@ import {
 import { allSeats, isFeature, useFeatures } from './features'
 import type { FeatureName } from './features'
 import { toDo } from './features/gather'
-import type { App, FeatureIcon, Partner } from './features/feature'
+import type { App, FeatureIcon, Icon, Partner } from './features/feature'
+import { SofaIcon } from './features/anger/icons'
+import { PawIcon } from './features/walkies/icons'
 import { OUTSIDE } from './features/offices/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
@@ -60,11 +63,13 @@ import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
 import {
   BowlIcon,
-  BoxIcon,
   DiaryIcon,
   DoorIcon,
+  FoodIcon,
   HangerIcon,
-  HeartIcon,
+  LinkIcon,
+  PinIcon,
+  PlayIcon,
   RunIcon,
   ShopIcon,
   WorkIcon,
@@ -86,6 +91,17 @@ const TITLE = 'Two people, one pet'
 const LATE_AFTER_MS = 2_000
 /** With less than this, the list says how to earn some. */
 const SHORT_OF_MONEY = 15
+
+const GOAL_ICONS: Record<Goal['about'], Icon> = {
+  food: BowlIcon,
+  play: PlayIcon,
+  pet: PawIcon,
+  sofa: SofaIcon,
+  cook: FoodIcon,
+  money: WorkIcon,
+  invite: LinkIcon,
+  new: PinIcon,
+}
 
 type Sheet =
   | 'phone'
@@ -338,6 +354,10 @@ export function Game() {
     'kitchen',
     home ? { householdId: home.house._id } : 'skip',
   )
+  const tonight = useHome(
+    'favourite',
+    home ? { householdId: home.house._id } : 'skip',
+  )
   const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
   const added = useFeatures(
     (name) =>
@@ -388,7 +408,7 @@ export function Game() {
     ...added.apps,
     {
       id: 'clothes',
-      label: 'Clothes',
+      label: 'Wardrobe',
       Icon: HangerIcon,
       on: 'phone',
       group: 'you',
@@ -520,10 +540,10 @@ export function Game() {
       label: one.label,
       detail: one.detail,
       Icon: !('need' in one)
-        ? HeartIcon
+        ? PawIcon
         : one.need === 'food'
           ? BowlIcon
-          : BoxIcon,
+          : PlayIcon,
       run: one.shop && (() => setSheet('shop')),
       urgent: 'urgent' in one,
       leads: !('need' in one) || one.need === 'food',
@@ -531,14 +551,14 @@ export function Game() {
     if (petAt?.at === 'grandma')
       icons.push({
         label: `Fetch ${home.house.petName}`,
-        detail: 'With grandma, on your landing',
-        Icon: HeartIcon,
+        detail: 'Grandma has it, on your landing.',
+        Icon: PawIcon,
         leads: true,
       })
     if (partner && home.house.wallet < SHORT_OF_MONEY)
       icons.push({
-        label: 'Money is short',
-        detail: 'Pick a job on the map',
+        label: 'Earn some money',
+        detail: 'Pick a job on the map.',
         Icon: WorkIcon,
         leads: true,
         run: openMap,
@@ -550,7 +570,7 @@ export function Game() {
       ? {
           label: goal.label,
           detail: goal.why,
-          Icon: HeartIcon,
+          Icon: GOAL_ICONS[goal.about],
           run:
             goal.opens === 'map'
               ? openMap
@@ -661,6 +681,7 @@ export function Game() {
             <Outdoors
               view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               from={mapFrom}
+              hasList={!home.me.shift}
               paused={dressing}
               look={look}
               carrying={carrying}
@@ -707,7 +728,7 @@ export function Game() {
           partner={others}
           place={place}
           {...toDo([...ownIcons(), ...added.icons], toward)}
-          prize={prizeOf(home.house.petName)}
+          prize={tonight?.last === null ? prizeOf(home.house.petName) : null}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
@@ -728,6 +749,7 @@ export function Game() {
             place={place}
             carrying={carrying}
             more={added.inHand}
+            hasCall={Boolean(added.call)}
             onPutBack={() => {
               setCarrying(null)
               main.current?.focus()
@@ -757,7 +779,7 @@ export function Game() {
             variant="outline"
             onClick={() => setSheet('code')}
           >
-            I have a code
+            Enter invite code
           </Button>
           <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
             <HangerIcon />
@@ -831,7 +853,7 @@ export function Game() {
         <OneField
           title="Move in"
           label="Code or link"
-          button="Knock"
+          button="Move in"
           empty="Paste the code first."
           problem={problem}
           onSubmit={(pasted) => {
@@ -846,7 +868,6 @@ export function Game() {
           key={sheet}
           on={sheet}
           apps={apps}
-          partnerName={partner?.name ?? null}
           onClose={() => setSheet(null)}
         />
       )}

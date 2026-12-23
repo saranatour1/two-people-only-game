@@ -56,9 +56,15 @@ export function toDo(
     goal ??
     icons.at(0) ??
     null
+  // Two of them can ask for the same, such as earning money.
+  const seen = new Set([next?.label])
   return {
     next,
-    others: [...(goal ? [goal] : []), ...icons].filter((one) => one !== next),
+    others: [...(goal ? [goal] : []), ...icons].filter(({ label }) => {
+      if (seen.has(label)) return false
+      seen.add(label)
+      return true
+    }),
   }
 }
 

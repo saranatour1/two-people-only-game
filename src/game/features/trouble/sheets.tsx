@@ -63,7 +63,7 @@ function Page({
       <div className="grid gap-3 text-sm">{children}</div>
       {onBike && (
         <Button variant="link" className="mt-3 h-9 px-0" onClick={onBike}>
-          About your bike
+          Look for your bike
         </Button>
       )}
     </Sheet>
@@ -127,10 +127,7 @@ export function TroubleSheet({
       if (!now.found)
         return (
           <Page title="A lost wallet" onClose={onClose} onBike={onBike}>
-            <p>
-              Somebody dropped it in town. Go out, open the map and look around
-              “Something on the ground”.
-            </p>
+            <p>Open the map and go to “Something on the ground”.</p>
           </Page>
         )
       return (
@@ -173,14 +170,11 @@ export function TroubleSheet({
             </li>
           </ul>
           <p>
-            At {clock.format(now.endsAt)} it reaches the neighbours, and they
-            send bills.
+            At {clock.format(now.endsAt)} it reaches the neighbours, and you pay
+            for the damage.
           </p>
           <Choosing>
-            <Choice main onClick={onClose}>
-              Get to it
-            </Choice>
-            <Choice onClick={choices.callPlumber}>
+            <Choice main onClick={choices.callPlumber}>
               Call a plumber, {formatMoney(PLUMBER_PRICE)}
             </Choice>
           </Choosing>
@@ -195,13 +189,10 @@ export function TroubleSheet({
               ? 'Your map knows where that is.'
               : carrier
                 ? `${carrier} is carrying it.`
-                : 'It waits by your front door. Deliver it for a tip, or find out what is in it.'}
+                : 'It is by your front door. Deliver it for a tip.'}
           </p>
           {atHome && !carrier && (
             <Choosing>
-              <Choice main onClick={onClose}>
-                Leave it closed
-              </Choice>
               <Choice onClick={choices.openParcel}>Open it</Choice>
             </Choosing>
           )}
@@ -214,7 +205,7 @@ export function TroubleSheet({
           {atHome ? (
             <Choosing>
               <Choice main onClick={() => choices.answerDoor('sorry')}>
-                Say sorry, {formatMoney(APOLOGY_PRICE)} for the stairwell fund
+                Say sorry, {formatMoney(APOLOGY_PRICE)}
               </Choice>
               {!alone && (
                 <Choice onClick={() => choices.answerDoor('partner')}>
@@ -335,10 +326,7 @@ export const LockSheet = ({
   onClose: () => void
 }) => (
   <Page title="A better lock" onClose={onClose}>
-    <p>
-      Heavier than the bike. It stops {LOCK_LASTS} thieves, and then it is
-      tired.
-    </p>
+    <p>It stops {LOCK_LASTS} thieves before it breaks.</p>
     <Choosing>
       <Choice main onClick={onBuy}>
         Buy it, {formatMoney(LOCK_PRICE)}

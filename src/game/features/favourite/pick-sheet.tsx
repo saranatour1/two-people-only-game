@@ -18,6 +18,7 @@ import {
 import { Sheet } from '../../ui/sheet'
 import type { FeatureGame, Icon } from '../feature'
 import { ShowerIcon } from '../bath/icons'
+import { formatCount } from '~/lib/format'
 
 /** What it remembers, as a picture. A wish is in there as something else. */
 const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
@@ -47,11 +48,10 @@ export function PickSheet({
   wins: Record<Id<'users'>, number>
   onClose: () => void
 }) {
-  // Whoever came first is on the left, in the same colour as everywhere.
-  const players = house.players.map(({ _id, name }, index) => ({
+  // Whoever came first is on the left.
+  const players = house.players.map(({ _id, name }) => ({
     id: _id,
     name: _id === me._id ? 'You' : (name ?? 'Your partner'),
-    second: index > 0,
     deeds: pick.deeds[_id] ?? {},
     wins: wins[_id] ?? 0,
   }))
@@ -73,52 +73,35 @@ export function PickSheet({
             key={player.id}
             className={cn(
               'rounded-xl p-3',
-              player.id === pick.winner ? 'bg-muted' : 'border',
+              player.id === pick.winner && 'bg-muted',
             )}
           >
-            <p className="flex items-center gap-2 font-semibold">
-              <span
-                className={cn(
-                  'size-2.5 shrink-0 rounded-full',
-                  player.second ? 'bg-second' : 'bg-primary',
-                )}
-              />
-              <span className="truncate">{player.name}</span>
+            <p className="truncate font-semibold">{player.name}</p>
+            <p className="text-sm text-muted-foreground">
+              Picked {times(player.wins)}
             </p>
             <Memories deeds={player.deeds} />
-            <p
-              className="mt-3 flex items-center gap-1.5 text-sm tabular-nums"
-              aria-label={`Picked ${player.wins} times so far`}
-            >
-              <HeartIcon className="size-4 text-destructive" />
-              {player.wins}
-            </p>
           </li>
         ))}
       </ul>
       {arrival && (
         <p className="mt-4 text-sm text-muted-foreground">
           <strong className="block text-base font-semibold text-foreground">
-            New from now on: {arrival.name}
+            New: {arrival.name}
           </strong>
           {arrival.says}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-4 press h-11 w-full rounded-xl bg-accent font-bold text-accent-foreground focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
-      >
-        {won ? 'Of course it did' : 'Tomorrow it will be me'}
-      </button>
     </Sheet>
   )
 }
 
+const times = (count: number) =>
+  count === 1 ? 'once' : `${formatCount(count)} times`
+
 function Memories({ deeds }: { deeds: Record<string, number> }) {
   const list = Object.entries(PICTURES).filter(([deed]) => deeds[deed])
-  if (list.length === 0)
-    return <p className="mt-2 text-sm text-muted-foreground">Nothing at all</p>
+  if (list.length === 0) return null
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
       {list.map(([deed, { means, Icon }]) => {

@@ -26,56 +26,56 @@ export const ARRIVALS: ReadonlyArray<Arrival> = [
   {
     id: 'offices',
     name: 'The offices',
-    says: 'Better jobs at the Agentur für Arbeit, and a lot of paper at the Ausländerbehörde.',
+    says: 'Get a better job at the Agentur für Arbeit.',
     onMap: true,
   },
   {
     id: 'doner',
     name: 'Döner',
-    says: 'Three shops in town. You will not agree on the best one.',
+    says: 'Three shops in town sell it.',
     onMap: true,
   },
   {
     id: 'tiergarten',
     name: 'The Tiergarten',
-    says: 'Animals, and benches for two. Sit down until nothing is urgent.',
+    says: 'Look at the animals and sit on a bench.',
     onMap: true,
   },
   {
     id: 'trouble',
-    name: 'Trouble',
-    says: 'Bikes get stolen from now on. Yours stands in front of the house.',
+    name: 'Bike thieves',
+    says: 'Lock your bike in front of the house.',
   },
   {
     id: 'favours',
     name: 'Favours',
-    says: 'People in town need something, and pay for it. Walk past them.',
+    says: 'Talk to people in town. They pay for help.',
   },
   {
     id: 'driving',
     name: 'Grandma’s car',
-    says: 'It is in the car park by the Böhme. She has not said that you may.',
+    says: 'Drive it from the car park by the Böhme.',
     onMap: true,
   },
   {
     id: 'obsessions',
     name: 'A hobby each',
-    says: 'Pick something to collect, at the shelf in the living room.',
+    says: 'Pick one at the shelf in the living room.',
   },
   {
     id: 'police',
     name: 'The police',
-    says: 'They have heard about you. Leave the traffic cones where they are.',
+    says: 'They arrest you if you break the rules.',
   },
   {
     id: 'death',
     name: 'Bad ideas',
-    says: 'There is potato salad on the counter. If one of you dies, both do.',
+    says: 'Do not eat the potato salad on the counter.',
   },
   {
     id: 'family',
     name: 'Getting married',
-    says: 'One of you has to ask. The Family app on the phone knows how.',
+    says: 'Ask your partner in the Family app.',
   },
 ]
 

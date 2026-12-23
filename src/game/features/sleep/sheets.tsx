@@ -3,7 +3,6 @@ import type { api } from '../../../../convex/_generated/api'
 import { FINDS } from '../../../../convex/lib/sleep'
 import type { FindKind } from '../../../../convex/lib/sleep'
 import { Sheet } from '../../ui/sheet'
-import type { Partner } from '../feature'
 import { Button } from '~/components/ui/button'
 import { formatSignedMoney } from '~/lib/format'
 
@@ -56,13 +55,11 @@ const Meanwhile = ({ lines }: { lines: Lines }) =>
 /** Stays until you wake up: there is nothing else to do in your sleep. */
 export function Asleep({
   energy,
-  partner,
   pile,
   lines,
   onWake,
 }: {
   energy: number
-  partner: Partner | null
   pile: ReadonlyArray<FindKind>
   lines: Lines
   onWake: () => void
@@ -71,14 +68,6 @@ export function Asleep({
     <Sheet title="Asleep" className={`${width} mb-8`}>
       <div className="grid gap-4">
         <Energy level={energy} />
-        {partner?.online &&
-          partner.doing.state === 'free' &&
-          !lines.length &&
-          !pile.length && (
-            <p className="text-sm text-muted-foreground">
-              {partner.name} is up and looking for things.
-            </p>
-          )}
         <Meanwhile lines={lines} />
         {pile.length > 0 && (
           <p className="rounded-xl bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
@@ -156,8 +145,8 @@ export function Tired({
         <Energy level={energy} />
         <p className="text-sm">
           {onSleep
-            ? 'You will drop things.'
-            : 'You will drop things. Your bed is at home.'}
+            ? 'You drop things when you are this tired.'
+            : 'You drop things when you are this tired. Your bed is at home.'}
         </p>
         {onSleep && (
           <Button className="h-12 text-base" onClick={onSleep}>

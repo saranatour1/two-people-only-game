@@ -9,10 +9,9 @@ import type { Me } from '../types'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
 import { card } from './hud'
-import { CoinIcon } from './icons'
 import { Key } from './key'
 import { Button } from '~/components/ui/button'
-import { formatClock, formatMoney, formatSignedMoney } from '~/lib/format'
+import { formatLeft, formatMoney, formatSignedMoney } from '~/lib/format'
 
 const READING_MS = 5_000
 
@@ -52,8 +51,7 @@ export function AtWork({
   return (
     <div
       data-over-map
-      // In the middle of what the list leaves free, beside the phone.
-      className="pointer-events-auto absolute bottom-11 z-10 left-[calc(50%+10rem)] grid w-108 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-4 max-lg:bottom-30 max-sm:left-1/2"
+      className="pointer-events-auto absolute bottom-11 left-1/2 z-10 grid w-108 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-4 max-lg:bottom-30"
     >
       <div aria-live="polite">
         {outcome ? (
@@ -81,13 +79,10 @@ export function AtWork({
         aria-label="At work"
         className={cn(card, 'flex items-center gap-5 px-5 py-3')}
       >
-        <p className="flex items-center gap-2 text-2xl font-black tabular-nums">
-          <CoinIcon className="size-7" />
-          {formatMoney(pay)}
-        </p>
+        <p className="text-2xl font-black tabular-nums">{formatMoney(pay)}</p>
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <p className="truncate text-sm max-sm:whitespace-normal">
-            Done at {formatClock(endsAt)}
+          <p className="text-sm tabular-nums">
+            {formatLeft(endsAt - now)} left
           </p>
           <div className="h-3 overflow-hidden rounded-full bg-white shadow-sm">
             <div

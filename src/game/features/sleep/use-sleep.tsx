@@ -224,8 +224,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     .slice(0, MAX_PINS)
     .map(({ number, x, z }) => ({
       id: `find-${number}`,
-      name: `For ${partner?.name}`,
-      detail: 'Something to find',
+      name: `Gift for ${partner?.name}`,
       Icon: BoxIcon,
       strong: true,
       // Beside it, where you do not hide it yourself.
@@ -236,7 +235,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   if (bottles > 0)
     pins.push({
       id: 'machine',
-      name: 'Pfand machine',
+      name: 'Bottle machine',
       detail: `${formatCents(worth(mine?.bag))} to collect`,
       Icon: BottleIcon,
       x: MACHINE.x,
@@ -269,8 +268,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     },
     icon: tired
       ? {
-          label: 'You are tired',
-          detail: 'Go to bed at home',
+          label: 'Go to bed',
+          detail: 'You are tired.',
           Icon: YawnIcon,
           run: () => {
             setView('tired')
@@ -292,7 +291,6 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     sheet: !game.isOpen ? null : asleep ? (
       <Asleep
         energy={energy}
-        partner={partner}
         pile={pile}
         lines={meanwhile ?? []}
         onWake={() => void run(() => wake())}

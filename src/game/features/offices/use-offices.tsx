@@ -429,7 +429,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         name: NAMES.work,
         x: OUTSIDE.work.x,
         z: OUTSIDE.work.z,
-        stays: true,
         run: () => go('town', beside(facing('work'), outfit)),
         y: 22,
         detail: 'Jobs',
@@ -441,7 +440,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         name: NAMES.permit,
         x: OUTSIDE.permit.x,
         z: OUTSIDE.permit.z,
-        stays: true,
         run: () => go('town', beside(facing('permit'), outfit)),
         y: 26,
         detail: 'Permit',
@@ -484,7 +482,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
               called === active
                 ? `Number ${ticketAt(active)!.number} is called`
                 : `You have number ${ticketAt(active)!.number}`,
-            detail: called === active ? 'Go to counter 1' : `${NAMES[active]}`,
+            detail: called === active ? 'Go to counter 1.' : NAMES[active],
             Icon: TicketIcon,
             urgent: called === active,
             leads: true,
@@ -492,8 +490,8 @@ export function useOffices(game: FeatureGame | null): Additions | null {
           }
         : started && applying && carrying === null && place === PLACE.permit
           ? {
-              label: 'Your folder',
-              detail: 'What the office wants to see',
+              label: 'Check your folder',
+              detail: 'It shows what the office wants to see.',
               Icon: FolderIcon,
               run: () => show({ is: 'folder' }),
             }

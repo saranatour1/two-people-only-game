@@ -24,7 +24,7 @@ import { Button } from '~/components/ui/button'
 const Mirror = lazy(() => import('../world/mirror'))
 
 const TABS = [
-  { id: 'person', name: 'Blob' },
+  { id: 'person', name: 'Body' },
   { id: 'face', name: 'Face' },
   { id: 'clothes', name: 'Clothes' },
 ] as const
@@ -50,7 +50,7 @@ export function Wardrobe({
   worn,
   run,
   problem,
-  title = worn ? 'Wardrobe' : 'Who are you?',
+  title = 'Wardrobe',
   onWear,
   onClose,
   children,
@@ -87,7 +87,7 @@ export function Wardrobe({
               <Mirror look={look} close={tab === 'face'} />
             ) : (
               <p className="grid h-full place-items-center px-6 text-center text-lg font-semibold text-[#4d473d]">
-                Pick who you want to be
+                Pick a look
               </p>
             )}
           </Suspense>
@@ -125,13 +125,11 @@ export function Wardrobe({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Size
                       title="Height"
-                      ends={['Shorter', 'Taller']}
                       value={look.height}
                       onChange={(height) => change({ height })}
                     />
                     <Size
-                      title="Build"
-                      ends={['Slimmer', 'Broader']}
+                      title="Width"
                       value={look.width}
                       onChange={(width) => change({ width })}
                     />
@@ -218,17 +216,17 @@ export function Wardrobe({
                 if (await run(() => wear(look))) onClose()
               }}
             >
-              {onWear ? 'Save' : worn ? 'Wear it' : 'This is me'}
+              Save look
             </Button>
             <Button
               variant="outline"
               className="h-12 px-5 text-base"
               onClick={() => setLook(randomLook())}
             >
-              Surprise me
+              Random look
             </Button>
             <p role="status" className="ml-2 text-sm font-medium">
-              {hint && !look ? 'Pick someone first.' : problem}
+              {hint && !look ? 'Pick a look first.' : problem}
             </p>
           </div>
         </div>
@@ -391,12 +389,10 @@ export function Colors<Id extends string>({
 
 function Size({
   title,
-  ends,
   value,
   onChange,
 }: {
   title: string
-  ends: [string, string]
   value: number
   onChange: (value: number) => void
 }) {
@@ -412,13 +408,6 @@ function Size({
         onChange={(event) => onChange(event.target.valueAsNumber)}
         className="h-6 w-full cursor-pointer accent-primary"
       />
-      <span
-        aria-hidden="true"
-        className="flex justify-between text-sm text-muted-foreground"
-      >
-        <span>{ends[0]}</span>
-        <span>{ends[1]}</span>
-      </span>
     </label>
   )
 }

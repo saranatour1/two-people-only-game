@@ -189,7 +189,7 @@ export function Boss({
               ? 'You are at work already.'
               : waits
                 ? `I have heard enough. Call again after ${clock.format(triedUntil)}.`
-                : 'Nobody calls their boss without a reason.'
+                : `Call me when ${house.petName} is on your lap. Then you may stay home.`
       }
       onClose={close}
     />
@@ -211,7 +211,7 @@ function Talk({
   children?: ReactNode
 }) {
   return (
-    <Sheet title="The boss" className={PHONE} onClose={onClose}>
+    <Sheet title="Boss" className={PHONE} onClose={onClose}>
       <p
         role="status"
         className="mb-3 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-base"

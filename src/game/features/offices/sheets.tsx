@@ -1,4 +1,3 @@
-import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -11,6 +10,7 @@ import {
   payFor,
 } from '../../../../convex/lib/offices'
 import type { Job, Paper } from '../../../../convex/lib/offices'
+import { CheckIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
 import { formatLeft, formatMinutes, formatMoney } from '~/lib/format'
@@ -40,11 +40,10 @@ export function FolderSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet title="Residence permit" className={width} onClose={onClose}>
+    <Sheet title="Permit" className={width} onClose={onClose}>
       {hasPermit ? (
         <p className="text-sm">
-          You have one. The Agentur für Arbeit now has a job for you that nobody
-          else can do.
+          You have one. The Agentur für Arbeit has a special job for you.
         </p>
       ) : readyIn !== null ? (
         <p className="text-sm">
@@ -65,22 +64,20 @@ export function FolderSheet({
                   <span className="block font-semibold">{name}</span>
                   {!has && <span>{where}</span>}
                 </span>
-                <span
-                  className={cn(
-                    'rounded-md px-2 py-0.5 text-xs font-semibold',
-                    has
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-accent text-accent-foreground',
-                  )}
-                >
-                  {has ? 'In the folder' : 'Missing'}
-                </span>
+                {has && (
+                  <span
+                    role="img"
+                    aria-label="In the folder"
+                    className="text-primary"
+                  >
+                    <CheckIcon />
+                  </span>
+                )}
               </li>
             )
           })}
           <li className="px-1 text-sm">
-            Then hand it in at the counter. The fee is {formatMoney(PERMIT_FEE)}
-            .
+            Hand it all in at the counter for {formatMoney(PERMIT_FEE)}.
           </li>
         </ul>
       )}
@@ -142,7 +139,7 @@ export function FormSheet({
         ))}
         <Status>{problem ?? says}</Status>
         <Button type="submit" className={big}>
-          Into the folder
+          Put it in the folder
         </Button>
       </form>
     </Sheet>
@@ -173,7 +170,7 @@ export function PhotoSheet({
   onClose: () => void
 }) {
   const [turn, setTurn] = useState(0)
-  const [says, setSays] = useState('Look neutral. The booth decides what is.')
+  const [says, setSays] = useState('Press when the face is neutral.')
   useEffect(() => {
     const timer = setInterval(() => setTurn((now) => now + 1), FACE_MS)
     return () => clearInterval(timer)
@@ -245,7 +242,7 @@ export function AnswerSheet({
       <div className="grid gap-4">
         <p className="text-sm">{text}</p>
         <Button className={big} onClick={onClose}>
-          Thank you
+          Close
         </Button>
       </div>
     </Sheet>
@@ -290,7 +287,7 @@ export function JobsSheet({
     )
   return (
     <Sheet
-      title={onTake ? 'What can you do?' : 'Job board'}
+      title={onTake ? 'Pick a job' : 'Job board'}
       className={width}
       onClose={onClose}
     >
@@ -318,7 +315,7 @@ export function JobsSheet({
       </ul>
       {!onTake && (
         <p className="mt-3 text-sm">
-          Take a number and apply at the counter. A good answer pays more.
+          Take a number, then apply at the counter.
         </p>
       )}
     </Sheet>

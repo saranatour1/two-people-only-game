@@ -67,7 +67,7 @@ export function Sheet({
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="press grid size-9 shrink-0 place-items-center rounded-xl bg-destructive text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent"
+              className="press grid size-9 shrink-0 place-items-center rounded-xl bg-card text-card-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent"
             >
               <CrossIcon />
             </button>

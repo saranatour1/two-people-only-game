@@ -245,7 +245,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
         })
   if (place === 'town' && free) {
     if (sealed) {
-      const at = { group: 'station', name: 'Polizei', y: 1.7, reach: 3 }
+      const at = { group: 'station', name: 'Police', y: 1.7, reach: 3 }
       const door = { ...at, x: STATION.x + 0.4, z: STATION.z }
       spots.push(
         {
@@ -385,8 +385,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
     pins: [
       {
         id: 'station',
-        name: 'Polizei',
-        detail: sealed ? `${partner!.name} is here` : 'Police',
+        name: 'Police station',
+        detail: sealed ? `${partner!.name} is here` : undefined,
         Icon: ShieldIcon,
         x: AT_STATION.x,
         z: AT_STATION.z,
@@ -396,23 +396,23 @@ function usePolice(game: FeatureGame | null): Additions | null {
     icon:
       visit && free
         ? {
-            label: 'Police at your door',
-            detail: 'They want to talk to you',
+            label: 'Answer the police',
+            detail: 'They are at your door.',
             Icon: BeaconIcon,
             urgent: true,
             run: answer,
           }
         : sealed && free && place !== 'jail'
           ? {
-              label: `${partner!.name} is in jail`,
-              detail: 'Go to the police station',
+              label: `Visit ${partner!.name} in jail`,
+              detail: 'Go to the police station.',
               Icon: BarsIcon,
               run: () => go('town', AT_STATION),
             }
           : inJail && doing.until
             ? {
                 label: 'You are in jail',
-                detail: `Out in ${formatLeft(doing.until - now)}`,
+                detail: `You get out in ${formatLeft(doing.until - now)}.`,
                 Icon: BarsIcon,
                 run: game.open,
               }

@@ -649,16 +649,16 @@ function useAnger(game: FeatureGame | null) {
     ],
     icon: mine.sorry
       ? {
-          label: `${name} says sorry`,
-          detail: 'They wait for your answer',
+          label: `Answer ${name}`,
+          detail: 'They said sorry.',
           Icon: HeartIcon,
           leads: true,
           run: game.open,
         }
       : invited
         ? {
-            label: 'Watch a play about you',
-            detail: `${name} shows what you did`,
+            label: `Watch ${name}`,
+            detail: 'They act out what you did.',
             Icon: MasksIcon,
             run: () => watch(invited),
             urgent: true,
@@ -666,7 +666,7 @@ function useAnger(game: FeatureGame | null) {
         : angry > 0
           ? {
               label: `You are angry at ${name}`,
-              detail: 'Let it out, or forgive them',
+              detail: 'Let it out, or forgive them.',
               Icon: StormIcon,
               run: game.open,
             }
@@ -674,9 +674,7 @@ function useAnger(game: FeatureGame | null) {
     mood:
       theirAngry > 0
         ? {
-            text: isSilent(theirs, now)
-              ? 'Not talking to you'
-              : 'Angry with you',
+            text: isSilent(theirs, now) ? 'Not talking' : 'Angry',
             run: game.open,
           }
         : null,

@@ -149,8 +149,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
     icon:
       call && !game.isOpen && (!rings || strokes)
         ? {
-            label: 'The boss is calling',
-            detail: 'Pick up the phone',
+            label: 'Answer the boss',
             Icon: PhoneIcon,
             urgent: true,
             run: showBoss,

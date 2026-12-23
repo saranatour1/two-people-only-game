@@ -553,12 +553,15 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const bikeStep = () => ({
     Icon: BikeIcon,
     ...(bike?.back
-      ? { label: 'Lock your bike', detail: 'At the rack by your front door' }
+      ? { label: 'Lock your bike', detail: 'It is by your front door.' }
       : bike?.found
-        ? { label: 'Get your bike back', detail: 'The map shows where it is' }
+        ? { label: 'Get your bike back', detail: 'The map shows where it is.' }
         : bike?.places.length
-          ? { label: 'Find your bike', detail: 'The next clue is on the map' }
-          : { label: 'Your bike is gone', detail: 'Look at the lock outside' }),
+          ? { label: 'Find your bike', detail: 'The next clue is on the map.' }
+          : {
+              label: 'Your bike is gone',
+              detail: 'Look at the lock outside.',
+            }),
   })
   if (now?.kind === 'scam')
     added.apps = [
@@ -610,30 +613,30 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
 
 const ICONS = {
   wallet: {
-    label: 'A lost wallet',
-    detail: 'The map shows where to go',
+    label: 'Return the lost wallet',
+    detail: 'The map shows where to go.',
     Icon: WalletIcon,
   },
   leak: {
-    label: 'The sink leaks',
-    detail: 'Turn the water off, then mop',
+    label: 'Fix the leaking sink',
+    detail: 'Turn the water off, then mop.',
     Icon: DropIcon,
     urgent: true,
   },
   parcel: {
-    label: 'Not your parcel',
-    detail: 'It is by your front door',
+    label: 'Deal with the wrong parcel',
+    detail: 'It is by your front door.',
     Icon: BoxIcon,
   },
   complaint: {
-    label: 'Somebody at the door',
-    detail: 'Go and talk to them',
+    label: 'Answer the door',
+    detail: 'A neighbour wants to complain.',
     Icon: BellIcon,
     urgent: true,
   },
   scam: {
-    label: 'New message',
-    detail: 'From a number you do not know',
+    label: 'Read the new message',
+    detail: 'You do not know the number.',
     Icon: MessageIcon,
   },
 } satisfies Record<Trouble['kind'], object>

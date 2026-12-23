@@ -167,19 +167,18 @@ export function TownMap({
         {
           id: 'home',
           name: 'Home',
-          detail: 'Your flat',
           Icon: HomeIcon,
           at: [HOME.x + 3, 15, HOME.z],
           go: onHome,
         },
         ...SIGHTS.filter(({ id }) => !isParked(id)).map(
-          ({ id, name, detail, x, y, z, stand }) => ({
+          ({ id, name, x, y, z, stand }) => ({
             id,
             name,
-            detail,
             Icon: SIGHT_ICONS[id],
             at: [x, y, z] as const,
-            stays: true,
+            // The one place that you keep going back to.
+            stays: id === 'market',
             go: () => go(beside(stand, outfit)),
           }),
         ),
@@ -220,7 +219,12 @@ export function TownMap({
       {shown
         .flatMap(([, goals]) => goals)
         .map((goal) => (
-          <Tag key={goal.id} {...goal} away={Boolean(shift)} />
+          <Tag
+            key={goal.id}
+            {...goal}
+            stays={goal.stays && !shift}
+            away={Boolean(shift)}
+          />
         ))}
       {partner && partnerAt && (
         <Token
@@ -237,36 +241,36 @@ export function TownMap({
         second={house.players[0]?._id !== me._id}
         at={you}
       />
-      <nav
-        aria-label="Places"
-        data-over-map
+      {/* At work there is nowhere to go. */}
+      {!shift && (
+        <nav
+          aria-label="Places"
+          data-over-map
+          className={cn(
+            card,
+
+            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] [@media(max-height:64rem)]:gap-4',
+          )}
+        >
+          {shown.map(([name, goals], group) => (
+            <section key={name} aria-label={name}>
+              <ul className="grid gap-1.5 [@media(max-height:64rem)]:gap-0.5">
+                {goals.map((goal, index) => (
+                  <li key={goal.id}>
+                    <Row {...goal} first={group + index === 0} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+      )}
+      <p
         className={cn(
-          card,
-          // Nowhere to go at work, and no room for it on a phone.
-          shift && 'max-sm:hidden',
-          'pointer-events-auto absolute top-32 bottom-6 left-4 flex w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] [@media(max-height:64rem)]:gap-1.5 [@media(max-height:64rem)]:py-1.5',
+          'absolute bottom-2.5 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground max-sm:right-52 max-sm:left-4',
+          shift ? 'left-4' : 'left-90',
         )}
       >
-        {shown.map(([name, goals], group) => (
-          <section key={name} aria-label={name}>
-            <h2 className="px-1.5 pb-1 text-sm leading-tight font-black [@media(max-height:64rem)]:pb-0.5">
-              {name}
-            </h2>
-            <ul className="grid gap-1.5 [@media(max-height:64rem)]:gap-0.5">
-              {goals.map((goal, index) => (
-                <li key={goal.id}>
-                  <Row
-                    {...goal}
-                    first={group + index === 0}
-                    away={Boolean(shift)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </nav>
-      <p className="absolute bottom-2.5 left-90 rounded bg-card/80 max-sm:right-52 max-sm:left-4 px-1.5 py-0.5 text-xs text-card-foreground">
         © OpenStreetMap contributors, Overture Maps, Copernicus Sentinel data
         2026
       </p>
@@ -281,7 +285,6 @@ export function TownMap({
   )
 }
 
-/** At work there is nowhere to go, so the list only tells you what there is. */
 function Row({
   name,
   detail,
@@ -290,41 +293,31 @@ function Row({
   strong,
   go,
   first,
-  away,
-}: Goal & { first: boolean; away: boolean }) {
-  const inside = (
-    <>
-      <Badge Icon={Icon} color={color} />
-      <span className="shrink-0 font-bold">{name}</span>
-      {detail && (
-        <span
-          className={cn(
-            'ml-auto truncate text-sm tabular-nums',
-            !(strong && !away) && 'text-muted-foreground',
-          )}
-        >
-          {detail}
-        </span>
-      )}
-    </>
-  )
-  const look =
-    'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8'
-  if (away) return <p className={look}>{inside}</p>
+}: Goal & { first: boolean }) {
   return (
     <button
       type="button"
       autoFocus={first}
       onClick={go}
       className={cn(
-        look,
-        'focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         strong
           ? 'bg-accent text-accent-foreground hover:brightness-105'
           : 'hover:bg-muted',
       )}
     >
-      {inside}
+      <Badge Icon={Icon} color={color} />
+      <span className="shrink-0 font-bold">{name}</span>
+      {detail && (
+        <span
+          className={cn(
+            'ml-auto truncate text-sm tabular-nums',
+            !strong && 'text-muted-foreground',
+          )}
+        >
+          {detail}
+        </span>
+      )}
     </button>
   )
 }

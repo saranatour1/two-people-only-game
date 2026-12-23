@@ -102,7 +102,7 @@ function Choose({
   const { problem, run } = useAction()
   return (
     <Sheet
-      title={current ? 'Something else' : 'Get obsessed'}
+      title={current ? 'Change your hobby' : 'Pick a hobby'}
       className="w-[min(44rem,calc(100vw-2rem))]"
       onClose={current ? onDone : onClose}
     >
@@ -503,7 +503,7 @@ export function BoardSheet({
       )}
       {spares.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 font-semibold">Yours to pin up</h3>
+          <h3 className="mt-5 mb-2 font-semibold">Pin up a spare</h3>
           <ul className="grid grid-cols-3 gap-3.5 p-1 sm:grid-cols-5">
             {spares.map(({ id, name }) => {
               const up = mine?.swap === id

@@ -443,7 +443,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         : bodyOf(goal)
     pins.push({
       id: 'people-favour',
-      name: isPlace ? capital(ERRAND_PLACES[goal].name) : nameOf(goal),
+      name: isPlace
+        ? // On a map nothing needs an article.
+          capital(ERRAND_PLACES[goal].name.replace(/^the /, ''))
+        : nameOf(goal),
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
       Icon: isPlace ? PinIcon : PersonIcon,
       x,
@@ -563,8 +566,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     icon:
       call && isFree
         ? {
-            label: `${nameOf(call.from)} needs a favour`,
-            detail: `Pays ${formatMoney(call.pay)}`,
+            label: `Help ${nameOf(call.from)}`,
+            detail: `They pay ${formatMoney(call.pay)}.`,
             Icon: WorkIcon,
             run: () => {
               setView('ask')

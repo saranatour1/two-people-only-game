@@ -24,7 +24,7 @@ export function Leave({
   const alone = house.players.length === 1
   return (
     <Sheet
-      title={sure ? 'Move out?' : 'Leaving?'}
+      title={sure ? 'Move out?' : 'Leave'}
       className="w-[min(340px,calc(100vw-2rem))]"
       onClose={onClose}
     >

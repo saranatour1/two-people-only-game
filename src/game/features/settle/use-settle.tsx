@@ -197,7 +197,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
     label: isYou
       ? capital(duty(debt.job, petName))
       : `${partner.name} has to ${duty(debt.job, petName)}`,
-    detail: isYou ? `You ${LOST[debt.way]}` : capital(LOST[debt.way]),
+    detail: `${isYou ? 'You' : partner.name} ${LOST[debt.way]}.`,
     Icon: JOB_ICONS[debt.job],
     leads: isYou,
   })
@@ -228,7 +228,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       z: here.z,
       y: 2.05,
       reach: 1.1,
-      label: 'Settle who does a job',
+      label: 'Settle a chore',
       run: game.open,
     })
 
@@ -241,7 +241,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
     apps: [
       {
         id: 'settle',
-        label: 'Who does it',
+        label: 'Chores',
         Icon: DiceIcon,
         on: 'phone',
         group: 'together',

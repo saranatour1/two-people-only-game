@@ -4,7 +4,7 @@ import type { Item } from '../../../convex/lib/catalog'
 import { ITEMS, itemName } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import type { Run } from '../use-action'
-import { CheckIcon, CoinIcon, CrossIcon, HeartIcon } from './icons'
+import { CheckIcon, CrossIcon, HeartIcon } from './icons'
 import { ItemPicture } from './item-picture'
 import { Sheet } from './sheet'
 import { formatMoney } from '~/lib/format'
@@ -48,8 +48,7 @@ export function Shop({
               <span className="mt-1.5 truncate text-sm">
                 {itemName(item, house.species)}
               </span>
-              <span className="mt-1 flex items-center gap-1.5 text-lg font-bold tabular-nums">
-                <CoinIcon className="size-5" />
+              <span className="mt-1 text-lg font-bold tabular-nums">
                 {formatMoney(item.price)}
               </span>
             </button>
@@ -73,15 +72,16 @@ function Verdict({ item, house }: { item: Item; house: House }) {
         ? (['Will eat it', CheckIcon] as const)
         : verdict === 'no'
           ? ([box ? 'Prefers the box' : 'Refuses it', CrossIcon] as const)
-          : (['Not tried yet', null] as const)
+          : [null, null]
+  if (!Icon) return null
   return (
     <span
       role="img"
       aria-label={label}
       title={label}
-      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card text-sm font-semibold shadow-sm"
+      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card shadow-sm"
     >
-      {Icon ? <Icon className="size-4" /> : '?'}
+      <Icon className="size-4" />
     </span>
   )
 }

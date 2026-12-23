@@ -44,6 +44,19 @@ test('one thing is next, and the rest waits behind it', () => {
   assert.deepEqual(toDo([], null), { next: null, others: [] })
 })
 
+test('what two of them ask for is only there once', () => {
+  const work = { ...icon('Earn some money'), leads: true }
+  const { next, others } = toDo(
+    [work, icon('trash'), icon('trash')],
+    icon('Earn some money'),
+  )
+  assert.equal(next, work)
+  assert.deepEqual(
+    others.map(({ label }) => label),
+    ['trash'],
+  )
+})
+
 test('the first feature with a sheet or a notice wins', () => {
   const { sheet, notice } = from(
     { sheet: null, notice: '' },

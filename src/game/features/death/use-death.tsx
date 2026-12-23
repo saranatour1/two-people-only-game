@@ -219,8 +219,8 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     icon:
       free && health <= WEAK
         ? {
-            label: `Health ${health}%`,
-            detail: 'See how to get better',
+            label: 'Get better',
+            detail: `Your health is at ${health}%.`,
             Icon: health <= VERY_WEAK ? PaleHeart : HeartIcon,
             urgent: health <= VERY_WEAK,
             run: () => {

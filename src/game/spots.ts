@@ -336,9 +336,9 @@ export const isKept = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
 const FOOD_IS = {
-  door: 'The food is by the front door',
-  fridge: 'There is food in the fridge',
-  cupboard: 'There is food in the kitchen cupboard',
+  door: 'The food is by the front door.',
+  fridge: 'There is food in the fridge.',
+  cupboard: 'There is food in the kitchen cupboard.',
 }
 
 /** What the pet lacks, for the list of things to do. Nothing while it is out. */
@@ -369,8 +369,8 @@ export function complaints(
       ? [
           {
             need: 'food' as const,
-            label: `${petName} is hungry`,
-            detail: at ? FOOD_IS[at] : 'Buy some food',
+            label: `Feed ${petName}`,
+            detail: at ? FOOD_IS[at] : 'Buy some food.',
             ...(!at && { shop: true as const }),
             ...(food < STARVING && { urgent: true as const }),
           },
@@ -380,8 +380,8 @@ export function complaints(
       ? [
           {
             need: 'fun' as const,
-            label: `${petName} is bored`,
-            detail: 'Put down a box, or go for a walk',
+            label: `Play with ${petName}`,
+            detail: 'Put down a box, or go for a walk.',
           },
         ]
       : []),
@@ -395,7 +395,7 @@ export type Step = {
   x: number
   z: number
   label: string
-  detail: string
+  detail?: string
   /** The shop is what it needs, and that opens from anywhere. */
   shop?: true
 }
@@ -417,11 +417,11 @@ export function nextStep({
   parcels: Array<[string, number]>
   spots: Array<Spot>
 }): Step | null {
-  const at = (id: string, label: string, detail: string): Step | null => {
+  const at = (id: string, label: string, detail?: string): Step | null => {
     const spot = spots.find((one) => one.id === id)
     return spot ? { x: spot.x, z: spot.z, label, detail } : null
   }
-  if (!home) return at('carrier', 'Open the carrier', 'Somebody is in there')
+  if (!home) return at('carrier', 'Open the carrier', 'Your pet is inside.')
   if (place !== 'flat') return null
   const { me, house } = home
   const fed = house.learned.some(
@@ -432,10 +432,7 @@ export function nextStep({
   if (fed && played) return null
   const { petName } = house
   if (carrying)
-    return (
-      at('bowl', `Feed ${petName}`, 'Serve it at the bowl') ??
-      at('rug', `Give it to ${petName}`, 'Put it down on the rug')
-    )
+    return at('bowl', `Feed ${petName}`) ?? at('rug', `Play with ${petName}`)
 
   const isFood = (id: string) => findItem(id)?.kind === 'food'
   const open: Array<Step> = []
@@ -443,16 +440,16 @@ export function nextStep({
     const waiting = parcels.find(([itemId]) => isFood(itemId))
     const coming = house.deliveries.some(({ itemId }) => isFood(itemId))
     const step = waiting
-      ? at(`parcel-${waiting[0]}`, 'The food is here', 'By the front door')
+      ? at(`parcel-${waiting[0]}`, 'Pick up the food', FOOD_IS.door)
       : !coming && house.wallet >= FOODS[0].price
-        ? at('computer', `${petName} is hungry`, 'Buy food at the computer')
+        ? at('computer', 'Buy some food')
         : null
     if (step) open.push(waiting ? step : { ...step, shop: true })
   }
   if (!played) {
     const step =
-      at('boxes', `Play with ${petName}`, 'There is a box in the kitchen') ??
-      at('trash', `Play with ${petName}`, 'Take the box out of the trash')
+      at('boxes', `Play with ${petName}`, 'There is a box in the kitchen.') ??
+      at('trash', `Play with ${petName}`, 'Take the box out of the trash.')
     if (step) open.push(step)
   }
   const both = house.players.filter((player) => player.online && !player.shift)

@@ -59,6 +59,8 @@ type OutdoorsProps = {
   view: 'walk' | 'map' | 'window'
   /** Where you are on the map while you are indoors. Null out in the street. */
   from: { x: number; z: number } | null
+  /** The list of places lies over the map. */
+  hasList: boolean
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
   look: Look
@@ -356,6 +358,7 @@ function Walk({
   town,
   view,
   from,
+  hasList,
   spots,
   onNear,
   body,
@@ -603,13 +606,13 @@ function Walk({
     if (camera instanceof PerspectiveCamera) {
       camera.fov = MathUtils.lerp(58 + rush * RUSH.fov, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
-      // The list of places covers the left, or the lower half of a phone, so
-      // the town moves over.
+      // The list of places covers the left, or the lower half of a phone, and
+      // at work the bar covers the bottom, so the town moves over.
       camera.setViewOffset(
         size.width,
         size.height,
-        (-listWidth(size.width) / 2) * t,
-        listWidth(size.width) ? 0 : size.height * 0.2 * t,
+        hasList ? (-listWidth(size.width) / 2) * t : 0,
+        hasList && listWidth(size.width) ? 0 : size.height * 0.2 * t,
         size.width,
         size.height,
       )

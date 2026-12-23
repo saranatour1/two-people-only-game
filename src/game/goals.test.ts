@@ -49,7 +49,7 @@ test('it sends you for food that you can pay for and have not tried', () => {
   assert.equal(nextGoal(hungry).opens, 'shop')
   assert.equal(nextGoal({ ...hungry, wallet: 0 }).opens, 'map')
   const tuna = { ...hungry, has: (id: string) => id === 'tuna' }
-  assert.match(nextGoal(tuna).why, /tuna/i)
+  assert.match(nextGoal(tuna).why ?? '', /tuna/i)
   const all = FOODS.map(({ id }) => ({ itemId: id, verdict: 'okay' }))
   assert.equal(nextGoal({ ...hungry, learned: all }).opens, 'shop')
 })
@@ -62,7 +62,7 @@ test('with something for it in your hands, that is the next step', () => {
 test('food that it loves comes before anything new', () => {
   const goal = nextGoal({ ...day, wish: 'food', learned: knows })
   assert.equal(goal.label, 'Serve Pixel what it loves')
-  assert.match(goal.why, /tuna/i)
+  assert.match(goal.why ?? '', /tuna/i)
 })
 
 test('a toy that it loves says nothing about food', () => {
@@ -77,7 +77,7 @@ test('a toy that it loves says nothing about food', () => {
     ],
   })
   assert.equal(goal.label, 'Find the food Pixel loves')
-  assert.match(goal.why, /stew/i)
+  assert.match(goal.why ?? '', /stew/i)
 })
 
 test('food that was put away is still food', () => {

@@ -31,7 +31,7 @@ export function BenefitsSheet({
   const { problem, run } = useAction()
   return (
     <Sheet
-      title="Money from the state"
+      title="Benefits"
       aside={
         <p className="text-xl font-semibold tabular-nums">
           {formatMoney(house.wallet)}

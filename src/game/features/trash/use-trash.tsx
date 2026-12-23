@@ -168,7 +168,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
           {
             id: 'bins',
             name: 'Bins',
-            detail: 'By your front door',
             Icon: TrashIcon,
             ...BINS_AT,
             y: 5,
@@ -185,7 +184,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
       !settled?.owes.some(({ job }) => job === 'trash')
         ? {
             label: 'Take the trash out',
-            detail: `${lying.length} ${lying.length === 1 ? 'piece' : 'pieces'} by the kitchen bin`,
+            detail: 'It is by the kitchen bin.',
             Icon: TrashIcon,
             run: () => setTold('It is by the bin, at the end of the kitchen.'),
           }

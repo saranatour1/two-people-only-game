@@ -51,13 +51,13 @@ export function FamilySheet({
       onClose={game.close}
     >
       <div className="grid gap-3">
-        <ul className="grid auto-cols-fr grid-flow-col gap-2">
-          {[{ _id: me._id, name: 'You' }, ...(partner ? [partner] : [])].map(
-            ({ _id, name }) => (
+        {married && partner && (
+          <ul className="grid auto-cols-fr grid-flow-col gap-2">
+            {[{ _id: me._id, name: 'You' }, partner].map(({ _id, name }) => (
               <TaxCard key={_id} name={name} taxClass={classOf(_id)} />
-            ),
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
 
         {ask && partner && (
           <Card strong>
@@ -99,17 +99,17 @@ export function FamilySheet({
           </Card>
         )}
 
-        {!partner && <p>All of this takes two of you.</p>}
+        {!partner && <p>Invite your partner first. Then you can marry.</p>}
         {partner && !ask && !married && !engaged && (
           <Propose name={partner.name} run={run} />
         )}
         {engaged && partner && (
           <Card>
             <p className="mr-auto">
-              You are engaged. Now both of you say it at the registry office.
+              You are engaged. Meet at the registry office to marry.
             </p>
             <Button className="h-11" onClick={onGo}>
-              Go there
+              Go to the registry office
             </Button>
           </Card>
         )}
