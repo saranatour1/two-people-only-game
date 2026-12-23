@@ -9,6 +9,7 @@ import {
   windowOf,
 } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
+import { isParked } from '../../../../convex/lib/parked'
 import { useNow } from '../../use-now'
 import { seatAt } from '../../world/seats'
 import type { Spot } from '../../world/spot'
@@ -38,6 +39,7 @@ const MOVES_MS = 2_300
 /** The knob is turned past other numbers first. Only the last one counts. */
 const SETTLES_MS = 500
 
+const parked = isParked('air')
 const TURNS: ReadonlyArray<{ to: WindowIs; label: string }> = [
   { to: 'open', label: 'Open it wide' },
   { to: 'tilted', label: 'Tilt it' },
@@ -74,11 +76,15 @@ export function useAir(game: FeatureGame | null): Additions | null {
   }, [turned, turnHeating])
   const news = useNews(stored && (stored.said ?? null))
 
-  const air = stored ?? {}
+  // While it is parked, all that can be wrong is a window that somebody left open.
+  const air = parked ? { ...stored, dial: undefined } : (stored ?? {})
   const chair = chairOf(air)
   const window = windowOf(air)
   const dial = turned ?? dialOf(air)
-  const { degrees, fresh } = airAt(air, now)
+  const { degrees, fresh } = airAt(
+    parked && window === 'closed' ? { ...air, measured: undefined } : air,
+    now,
+  )
   const cold = degrees < COLD && game !== null
   const partnerAt = game?.partner?.spot
   const partner = partnerAt?.place === 'flat' ? partnerAt : null
@@ -153,7 +159,8 @@ export function useAir(game: FeatureGame | null): Additions | null {
       name: 'Armchair',
     }
     spots.push({ ...at, id: 'sit', label: 'Sit', run: () => game.sit(group) })
-    if (!carrying)
+    // Out of the way of the window, or back once that is no use.
+    if (!carrying && (!parked || chair === 'aside'))
       spots.push({
         ...at,
         id: 'push',
@@ -178,22 +185,23 @@ export function useAir(game: FeatureGame | null): Additions | null {
       },
     })
     for (const { to, label } of TURNS)
-      if (to !== window)
+      if (to !== window && (!parked || to === 'closed'))
         spots.push({
           ...at,
           id: `window-${to}`,
           label,
           run: () => void run(() => turnWindow({ to })),
         })
-    spots.push({
-      id: 'heating',
-      x: -6.45,
-      z: 1.98,
-      y: 1.1,
-      reach: 0.95,
-      label: 'Heating',
-      run: game.open,
-    })
+    if (!parked)
+      spots.push({
+        id: 'heating',
+        x: -6.45,
+        z: 1.98,
+        y: 1.1,
+        reach: 0.95,
+        label: 'Heating',
+        run: game.open,
+      })
   }
 
   return {
@@ -215,7 +223,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
         window={window}
         onWave={() => makeMove('wave')}
         onTurn={
-          chair === 'aside'
+          chair === 'aside' && (!parked || window !== 'closed')
             ? () =>
                 void run(() =>
                   turnWindow({ to: window === 'open' ? 'closed' : 'open' }),

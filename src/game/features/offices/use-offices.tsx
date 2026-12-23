@@ -415,6 +415,8 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   const active = called ?? waitingAt
   const inTown = place === 'town'
   return {
+    // Papers and a fee that are paid for, until both cards are collected.
+    pending: !everyoneHas && (started || readyIn !== null),
     spots,
     scenes: {
       town: inTown && <Town />,

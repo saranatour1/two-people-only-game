@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
-import { moneyDue } from '../../../../convex/lib/benefits'
+import { isOpenAgain, moneyDue } from '../../../../convex/lib/benefits'
 import { StampIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import type { Feature } from '../feature'
@@ -25,6 +25,10 @@ export const benefits: Feature = {
       ({ state }) => state === 'refused',
     )
     return {
+      // Applied for, refused or still paid. Over only once all of it is fetched.
+      pending: Object.values(known.papers).some(
+        (paper) => !isOpenAgain(paper, now),
+      ),
       notice: news?.text ?? null,
       apps: [
         {

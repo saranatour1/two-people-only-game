@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
+import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
 import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
@@ -160,21 +161,23 @@ export function TownMap({
           at: [HOME.x + 3, 15, HOME.z],
           go: onHome,
         },
-        ...SIGHTS.map(({ id, name, detail, x, y, z, stand }) => ({
-          id,
-          name,
-          detail,
-          Icon: SIGHT_ICONS[id],
-          at: [x, y, z] as const,
-          stays: true,
-          go: () => go(beside(stand, outfit)),
-        })),
+        ...SIGHTS.filter(({ id }) => !isParked(id)).map(
+          ({ id, name, detail, x, y, z, stand }) => ({
+            id,
+            name,
+            detail,
+            Icon: SIGHT_ICONS[id],
+            at: [x, y, z] as const,
+            stays: true,
+            go: () => go(beside(stand, outfit)),
+          }),
+        ),
         ...added.filter((goal) => !goal.strong && !isOffice(goal)),
       ],
     ],
     [
       'Work',
-      SHIFTS.map(({ id, name, durationMs, pay }) => ({
+      OPEN_SHIFTS.map(({ id, name, durationMs, pay }) => ({
         id,
         name,
         detail: `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,

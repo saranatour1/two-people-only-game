@@ -6,6 +6,7 @@ import * as rules from '../../../../convex/lib/insurance'
 import type { ShotId, Shown } from '../../../../convex/lib/insurance'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useAction } from '../../use-action'
+import { isParked } from '../../../../convex/lib/parked'
 import { useNow } from '../../use-now'
 import { HeartIcon } from '../../ui/icons'
 import { beside, mailboxOf } from '../../world/levels'
@@ -64,7 +65,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     before.current = phase
     if (was === null || phase === null) return
     if (phase === 'letter' || phase === 'card') {
-      flap()
+      if (!isParked('insurance')) flap()
       setNote('Something fell into the mailbox, out on the landing.')
     }
     if (was === 'photo' && phase === 'post') {
@@ -301,6 +302,8 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const photoWanted = phase === 'photo' || theirPhase === 'photo'
   const hasPost = phase === 'letter' || phase === 'card'
   return {
+    // The doctor still owes you money.
+    pending: owed > 0,
     spots,
     scenes: {
       flat: photoWanted && <PhotoCorner />,
