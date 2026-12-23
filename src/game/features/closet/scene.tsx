@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MathUtils, Raycaster, Vector2, Vector3 } from 'three'
-import type { Group, Object3D } from 'three'
+import type { Group } from 'three'
 import { CLOTHES_COLORS, OUTFITS } from '../../../../convex/lib/look'
 import type { Look, OutfitId } from '../../../../convex/lib/look'
 import { HELD_AT, makeClothes, makeShoes } from '../../world/blob/clothes'
@@ -111,39 +111,52 @@ function Hanger({
   )
   useEffect(() => () => made.dispose(), [made])
   const body = useComesOut(thing, TURNED, isEmpty ? 0 : OUT)
+  const long = isEmpty ? 0.14 : 0.72
   return (
-    <group ref={body} position={[0, RAIL, z]} userData={{ thing }}>
-      <mesh position={[0, 0.002, 0]}>
-        <torusGeometry args={[0.02, 0.0035, 6, 16, Math.PI * 1.35]} />
-        <meshStandardMaterial color="#b9bdbd" metalness={0.9} roughness={0.3} />
-      </mesh>
-      <Rod
-        at={[0, -HOOK / 2 - 0.008, 0]}
-        radius={0.0035}
-        height={HOOK - 0.02}
-        color="#b9bdbd"
-        metal={0.9}
-        rough={0.3}
-        sides={8}
+    <>
+      <Touch
+        thing={thing}
+        at={[0, RAIL - long / 2, z]}
+        turn={TURNED}
+        size={[0.48, long, 0.05]}
       />
-      {[-1, 1].map((side) => (
+      <group ref={body} position={[0, RAIL, z]}>
+        <mesh position={[0, 0.002, 0]}>
+          <torusGeometry args={[0.02, 0.0035, 6, 16, Math.PI * 1.35]} />
+          <meshStandardMaterial
+            color="#b9bdbd"
+            metalness={0.9}
+            roughness={0.3}
+          />
+        </mesh>
         <Rod
-          key={side}
-          at={[side * 0.09, -HOOK - 0.025, 0]}
-          radius={0.011}
-          height={0.19}
-          rotation={[0, 0, side * (Math.PI / 2 - 0.3)]}
-          color="#a9774a"
-          rough={0.5}
-          sides={10}
+          at={[0, -HOOK / 2 - 0.008, 0]}
+          radius={0.0035}
+          height={HOOK - 0.02}
+          color="#b9bdbd"
+          metal={0.9}
+          rough={0.3}
+          sides={8}
         />
-      ))}
-      <primitive
-        object={made.clothes}
-        position={[0, -HOOK - HELD_AT, 0]}
-        visible={!isEmpty}
-      />
-    </group>
+        {[-1, 1].map((side) => (
+          <Rod
+            key={side}
+            at={[side * 0.09, -HOOK - 0.025, 0]}
+            radius={0.011}
+            height={0.19}
+            rotation={[0, 0, side * (Math.PI / 2 - 0.3)]}
+            color="#a9774a"
+            rough={0.5}
+            sides={10}
+          />
+        ))}
+        <primitive
+          object={made.clothes}
+          position={[0, -HOOK - HELD_AT, 0]}
+          visible={!isEmpty}
+        />
+      </group>
+    </>
   )
 }
 
@@ -164,28 +177,47 @@ function Pair({
   useEffect(() => () => made.dispose(), [made])
   const body = useComesOut(thing, FACING, 0.12)
   return (
-    <group
-      ref={body}
-      position={[0, SHOE_SHELF, z]}
-      userData={{ thing }}
-      visible={!isGone}
-    >
-      <primitive object={made.shoes} />
-    </group>
+    <>
+      {!isGone && (
+        <Touch
+          thing={thing}
+          at={[0, SHOE_SHELF + 0.07, z]}
+          size={[0.24, 0.16, PAIRS_APART]}
+        />
+      )}
+      <group ref={body} position={[0, SHOE_SHELF, z]} visible={!isGone}>
+        <primitive object={made.shoes} />
+      </group>
+    </>
   )
 }
 
-/** The thing that a piece of the picture belongs to. */
-function thingOf(part: Object3D | null): Thing | null {
-  for (let one = part; one; one = one.parent)
-    if (one.userData.thing) return one.userData.thing as Thing
-  return null
-}
-const isShown = (part: Object3D) => {
-  for (let one: Object3D | null = part; one; one = one.parent)
-    if (!one.visible) return false
-  return true
-}
+/**
+ * Where the mouse finds a thing. It is not drawn, and stays where it is while
+ * the thing comes out, so that nothing jumps to and fro under the mouse.
+ */
+const Touch = ({
+  thing,
+  at,
+  turn = 0,
+  size,
+}: {
+  thing: Thing
+  at: [number, number, number]
+  turn?: number
+  size: [number, number, number]
+}) => (
+  <mesh
+    name={TOUCH}
+    visible={false}
+    position={at}
+    rotation={[0, turn, 0]}
+    userData={{ thing }}
+  >
+    <boxGeometry args={size} />
+  </mesh>
+)
+const TOUCH = 'closet-touch'
 
 /** The camera, in front of the closet and whoever stands beside it. */
 const EYE = { x: -1.85, y: 1.6 }
@@ -219,10 +251,10 @@ export function CloseUp({
         new Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2),
         camera,
       )
-      const hit = ray
-        .intersectObject(scene)
-        .find(({ object }) => isShown(object) && object.type !== 'SkinnedMesh')
-      return hit ? thingOf(hit.object) : null
+      const [hit] = ray.intersectObjects(
+        scene.getObjectsByProperty('name', TOUCH),
+      )
+      return (hit?.object.userData.thing as Thing | undefined) ?? null
     }
     return () => {
       closet.thingAt = null

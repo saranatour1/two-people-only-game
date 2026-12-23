@@ -10,8 +10,8 @@ export const CLOSET_SPOT = { x: -6.1, z: CLOSET.z, y: 2.2 } as const
 export const SWING = 1.75
 /** Beside each door, out of its way and next to the clothes. */
 export const STANDS = [
-  { x: -5.35, z: 0.1 },
-  { x: -5.35, z: -2 },
+  { x: -5.25, z: 0.2 },
+  { x: -5.25, z: -2.1 },
 ] as const
 
 /** The open doors. */

@@ -7,7 +7,6 @@ import { DOORS, STANDS, standFor } from './places.ts'
 import { besideOn, changeInto, dyeOf } from './rail.ts'
 
 const LOOK = {
-  gender: null,
   person: 'sprout',
   outfit: 'hoodie',
   skin: null,
