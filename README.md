@@ -164,6 +164,13 @@ Going to bed while your partner gathers things for you.
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.
 
+- **One trouble at a time** is stored in `households.trouble.now` and begins through the `event` hook. It ends when someone deals with it, or at `endsAt`. Missing that costs money only if somebody was online and free a minute before the end, and still is.
+- **The bike** has a trouble of its own, so that other things can go wrong while it is gone. The server keeps the way to it secret and sends only the clues that were found.
+- **Rules, prices and timings** are in `convex/lib/trouble.ts`. To add a trouble, describe it in `troubleValidator`, `LASTS_MS`, `begin` and `nextKind`, and give it a line in `STARTS` and an end in `expire` in `convex/trouble.ts`.
+- **Places in town** are in `places.ts`, each of them checked to be somewhere you can stand.
+- **Wallets and parcels** go back to the townspeople themselves, wherever their day has taken them. Their place, name and look come from the people feature.
+- **Offences** it reports: `wallet` for keeping the cash, `parcel` for opening somebody else's, and `bike` for being seen taking your bike back.
+
 ### Walkies
 
 Walking the pet through town, and strolling with your partner.
