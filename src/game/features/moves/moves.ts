@@ -60,6 +60,8 @@ export const MOVES = {
   crossed: { clip: 'Idle', pose: 'crossed', loops: true },
   windup: { clip: 'Idle', pose: 'windup', loops: true },
   throw: { clip: 'Idle', pose: 'throw', loops: true },
+  /** A fist going up and down: rock, paper, scissors. See features/settle. */
+  shoot: { clip: 'Idle', pose: 'shoot', loops: true },
   /** At the open closet. Your partner's browser opens its doors for it. */
   dress: { clip: 'Idle', loops: true },
   // These need a seat under them. See world/seats.ts.
