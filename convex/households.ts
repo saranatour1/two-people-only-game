@@ -12,7 +12,7 @@ import {
   TOYS,
 } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
-import { lookValidator } from './lib/look'
+import { blobLook, lookValidator } from './lib/look'
 import { findPetLook } from './lib/petLooks'
 import {
   findByCode,
@@ -292,7 +292,7 @@ export const current = query({
         name: player.name ?? 'Someone',
         online: player.online ?? false,
         shift: player.shift ?? null,
-        look: player.look ?? null,
+        look: blobLook(player.look),
       })),
     }
   },

@@ -668,6 +668,12 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate online shops. You cannot smell an online shop.',
     },
   ],
+  shopping: [
+    {
+      by: 'caretaker',
+      text: 'I hate the supermarket on Walsroder Straße. Two tills. One open. Since it was built.',
+    },
+  ],
   delivery: [
     {
       by: 'caretaker',
@@ -781,6 +787,16 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   ],
   sleep: [
     { by: 'baker', text: 'I hate people who sleep in. It was already seven.' },
+  ],
+  trash: [
+    {
+      by: 'caretaker',
+      text: 'I hate receipts in the paper bin. A receipt is not paper. It only looks like paper. That is how it gets you.',
+    },
+    {
+      by: 'grandma',
+      text: 'I hate five bins. We had one stove and everything went in it.',
+    },
   ],
   trouble: [
     {

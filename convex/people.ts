@@ -8,7 +8,7 @@ import { requireHome } from './lib/access'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
-import { isWearable, lookValidator } from './lib/look'
+import { blobLook, isWearable, lookValidator } from './lib/look'
 import {
   EGG_MONEY,
   FOLK,
@@ -151,7 +151,12 @@ export const town = query({
     const { known, changed, eggs, favours, news } = townOf(household)
     return {
       known: known?.[userId] ?? {},
-      changed: changed ?? {},
+      changed: Object.fromEntries(
+        Object.entries(changed ?? {}).map(([id, { name, look }]) => [
+          id,
+          { name, look: blobLook(look) ?? undefined },
+        ]),
+      ),
       eggs: eggs ?? [],
       favour: favours?.[userId] ?? null,
       news: news ?? null,

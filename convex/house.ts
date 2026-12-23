@@ -20,7 +20,9 @@ import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { LEFT_OF_FOOD } from './lib/trash'
 import { worldTotals } from './stats'
+import { addTrash } from './trash'
 
 function raised(
   name: NeedName,
@@ -128,6 +130,8 @@ export const feed = mutation({
       inventory: { ...household.inventory, [itemId]: stock - 1 },
       learned: withLearned(household.learned, itemId),
     }
+    const packaging = LEFT_OF_FOOD[itemId]
+    if (packaging) await addTrash(ctx, household._id, packaging)
     if (!loved && !okay) {
       await patchHousehold(ctx, household, {
         ...used,
@@ -250,6 +254,7 @@ export const playWithBox = mutation({
       needs: { ...household.needs, fun },
       lastReaction: { kind: 'box', itemId: 'box', at: now },
     })
+    await addTrash(ctx, household._id, 'cardboard')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,

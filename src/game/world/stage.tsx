@@ -16,7 +16,7 @@ import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { Finish } from './finish'
-import { FLAT_LEVEL, JAIL_LEVEL, STAIRS_LEVEL } from './levels'
+import { FLAT_LEVEL, JAIL_LEVEL, STAIRS_LEVEL, STORE_LEVEL } from './levels'
 import type { Place } from './levels'
 import { Person, preloadPerson } from './person'
 import { Pet } from './pet'
@@ -98,13 +98,22 @@ const CHOOSING = {
   eye: new Vector3(-0.6, 1.5, 4.9),
   look: new Vector3(-2.95, 0.42, 1.65),
 }
-const LEVELS = { flat: FLAT_LEVEL, stairs: STAIRS_LEVEL, jail: JAIL_LEVEL }
+const LEVELS = {
+  flat: FLAT_LEVEL,
+  stairs: STAIRS_LEVEL,
+  jail: JAIL_LEVEL,
+  store: STORE_LEVEL,
+}
+/** Places without the sun of the flat's windows. */
+const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', 'store']
+/** Rooms that a feature draws, all of them, as its scene for that place. */
+const DRAWN_BY_FEATURES: ReadonlyArray<Place> = ['store']
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
   const { place, playing, partner, cat, offer, added, petHome } = props
   // Next to the furniture, instead of after it.
-  preloadPerson(props.look)
+  preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
   const { bond, isClose } = useFeels()
   const says =
@@ -134,14 +143,14 @@ export default function Stage(props: StageProps) {
         }
       >
         <color attach="background" args={['#2a2c2b']} />
-        <Light indoors={place === 'stairs' || place === 'jail'} />
+        <Light indoors={INDOORS.includes(place)} />
         <Loop {...props} />
         <Finish />
         {place === 'stairs' && props.landing ? (
           <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
         ) : place === 'jail' ? (
           <Jail />
-        ) : (
+        ) : DRAWN_BY_FEATURES.includes(place) ? null : (
           <>
             <Flat
               {...props.flat}
