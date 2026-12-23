@@ -96,6 +96,8 @@ export type MapPin = {
   z: number
   /** Height of the label above the street. */
   y?: number
+  /** Its name waits at the edge of the picture while it is outside. */
+  stays?: boolean
   /** Comes first in the list and stands out, for a place to go to now. */
   strong?: boolean
   run?: () => void

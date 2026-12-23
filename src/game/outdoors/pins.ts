@@ -12,19 +12,26 @@ export type Pin = {
    * else is in the way.
    */
   kind?: 'offer' | 'tag' | 'token'
+  /** A tag that waits at the edge while its point is outside, with an arrow. */
+  stays?: boolean
 }
 export const pins = new Map<string, Pin>()
 
 /** Give the result to `ref`. The point is read again on every frame. */
-export function usePin(id: string, at: Pin['at'], kind?: Pin['kind']) {
+export function usePin(
+  id: string,
+  at: Pin['at'],
+  kind?: Pin['kind'],
+  stays?: boolean,
+) {
   return useCallback(
     (element: HTMLElement | null) => {
-      if (element) pins.set(id, { element, at, kind })
+      if (element) pins.set(id, { element, at, kind, stays })
       return () => {
         pins.delete(id)
       }
     },
-    [id, at, kind],
+    [id, at, kind, stays],
   )
 }
 
@@ -68,5 +75,52 @@ export function placeTag(
     }
     if (!taken.some((other) => meet(around, other))) return { way, box }
   }
+  return null
+}
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.min(high, Math.max(low, value))
+
+/**
+ * Where a tag waits whose point is outside `area`: at the edge closest to it,
+ * clear of the others there. `toward` is which way to go, in degrees clockwise
+ * from the right. Null when that edge is full.
+ */
+export function waitAtEdge(
+  at: { x: number; y: number; behind: boolean },
+  size: { width: number; height: number },
+  area: Box,
+  taken: ReadonlyArray<Box>,
+): { box: Box; toward: number } | null {
+  let { x, y } = at
+  if (at.behind) {
+    // Only the direction counts, so it leads out of the picture.
+    const middle = (area.left + area.right) / 2
+    const centre = (area.top + area.bottom) / 2
+    const far =
+      (area.right + area.bottom) / (Math.hypot(x - middle, y - centre) || 1)
+    x = middle + (x - middle) * far
+    y = centre + (y - centre) * far
+  }
+  const left = clamp(x - size.width / 2, area.left, area.right - size.width)
+  const start = clamp(y - size.height / 2, area.top, area.bottom - size.height)
+  const row = size.height + GAP
+  const rows = Math.ceil((area.bottom - area.top) / row)
+  for (let count = 0; count <= rows; count++)
+    for (const top of [start - count * row, start + count * row]) {
+      const box = {
+        left,
+        top,
+        right: left + size.width,
+        bottom: top + size.height,
+      }
+      if (top < area.top || box.bottom > area.bottom) continue
+      if (taken.some((other) => meet(box, other))) continue
+      const turn = Math.atan2(
+        y - (top + size.height / 2),
+        x - (left + size.width / 2),
+      )
+      return { box, toward: (turn * 180) / Math.PI }
+    }
   return null
 }

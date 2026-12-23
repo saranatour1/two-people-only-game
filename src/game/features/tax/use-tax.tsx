@@ -233,6 +233,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
             Icon: EnvelopeIcon,
             x: OFFICE.x,
             z: OFFICE.z,
+            stays: true,
             y: 14,
             strong: true,
             run: goPost,

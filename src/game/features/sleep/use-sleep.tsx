@@ -240,6 +240,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       Icon: BottleIcon,
       x: MACHINE.x,
       z: MACHINE.z - 1.8,
+      stays: true,
       y: 4,
       strong: true,
     })

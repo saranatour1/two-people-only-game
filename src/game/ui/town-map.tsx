@@ -18,7 +18,14 @@ import { useNow } from '../use-now'
 import { beside } from '../world/levels'
 import { standAt, walker } from '../world/walker'
 import { card } from './hud'
-import { DiceIcon, HomeIcon, PinIcon, TrainIcon, WorkIcon } from './icons'
+import {
+  ArrowIcon,
+  DiceIcon,
+  HomeIcon,
+  PinIcon,
+  TrainIcon,
+  WorkIcon,
+} from './icons'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
 
@@ -52,6 +59,8 @@ type Goal = {
   Icon: Icon
   at: Point
   strong?: boolean
+  /** Waits at the edge of the picture while it is outside. */
+  stays?: boolean
   go: () => void
 }
 
@@ -124,13 +133,25 @@ export function TownMap({
   const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
 
   const added = pins.map(
-    ({ id, name, detail, Icon = PinIcon, x, y = 10, z, strong, run }) => ({
+    ({
+      id,
+      name,
+      detail,
+      Icon = PinIcon,
+      x,
+      y = 10,
+      z,
+      strong,
+      stays,
+      run,
+    }) => ({
       id: `pin-${id}`,
       name,
       detail,
       Icon,
       at: [x, y, z] as const,
       strong,
+      stays,
       go: run ?? (() => go(beside({ x, z, turn: 0 }, outfit))),
     }),
   )
@@ -155,6 +176,7 @@ export function TownMap({
           detail,
           Icon: SIGHT_ICONS[id],
           at: [x, y, z] as const,
+          stays: true,
           go: () => go(beside(stand, outfit)),
         })),
         ...added.filter((goal) => !goal.strong && !isOffice(goal)),
@@ -299,11 +321,16 @@ function Row({
 type Point = readonly [number, number, number]
 
 /** Follows its place, which may be a person, without being made again. */
-function usePlacePin(id: string, at: Point, kind?: Pin['kind']) {
+function usePlacePin(
+  id: string,
+  at: Point,
+  kind?: Pin['kind'],
+  stays?: boolean,
+) {
   const latest = useRef(at)
   latest.current = at
   const point = useRef(() => latest.current).current
-  return usePin(id, point, kind)
+  return usePin(id, point, kind, stays)
 }
 
 function Label({ at, children }: { at: Point; children: string }) {
@@ -319,32 +346,39 @@ function Label({ at, children }: { at: Point; children: string }) {
   )
 }
 
-/** A name on the picture. Its icon is on the place itself. */
+/**
+ * A name on the picture. Its icon is on the place itself, or an arrow points
+ * there from the edge.
+ */
 function Tag({
   id,
   at,
   name,
   Icon,
   strong,
+  stays,
   go,
   away,
 }: Goal & { away: boolean }) {
   return (
     <button
-      ref={usePlacePin(`place-${id}`, at, 'tag')}
+      ref={usePlacePin(`place-${id}`, at, 'tag', stays)}
       type="button"
       // The list says the same, in order.
       tabIndex={-1}
       aria-hidden="true"
       onClick={away ? undefined : go}
       className={cn(
-        'invisible absolute top-0 left-0 flex h-9 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap shadow-lg data-left:flex-row-reverse',
+        'group invisible absolute top-0 left-0 flex h-9 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap shadow-lg data-left:flex-row-reverse',
         away ? 'pointer-events-none' : 'pointer-events-auto',
         strong && !away
           ? 'bg-primary text-primary-foreground hover:brightness-110'
           : 'bg-card text-card-foreground hover:bg-muted',
       )}
     >
+      {stays && (
+        <ArrowIcon className="hidden size-4 rotate-(--toward) group-data-away:block" />
+      )}
       <Icon className="size-4.5" />
       {name}
     </button>

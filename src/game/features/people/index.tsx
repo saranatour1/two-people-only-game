@@ -444,6 +444,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       Icon: isPlace ? PinIcon : PersonIcon,
       x,
       z,
+      stays: true,
       strong: true,
     })
     if (isPlace && place === 'town' && isFree)

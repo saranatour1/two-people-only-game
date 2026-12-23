@@ -32,7 +32,7 @@ import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
 import { besideTalk } from './company'
-import { pins, placeTag, usePin } from './pins'
+import { pins, placeTag, usePin, waitAtEdge } from './pins'
 import type { Pin, Way } from './pins'
 import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
@@ -75,6 +75,8 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What the list of places covers, with the gap beside it. */
 const LIST_WIDTH = 346
+/** What else the bars at the top and the bottom keep free of waiting names. */
+const BARS = { top: 72, bottom: 40, side: 16 }
 
 /** The short way round from one direction to another. */
 const turnTo = (from: number, to: number) =>
@@ -581,7 +583,7 @@ export function movePins(camera: Camera, width: number, height: number) {
     const x = ((point.x * front + 1) / 2) * width
     const y = ((1 - point.y * front) / 2) * height
     const inside = front > 0 && x > 0 && x < width && y > 0 && y < height
-    return { x, y, inside }
+    return { x, y, inside, behind: front < 0 }
   }
   const put = ({ element }: Pin, x: number, y: number) => {
     element.style.visibility = 'visible'
@@ -624,19 +626,48 @@ export function movePins(camera: Camera, width: number, height: number) {
     put(pin, x, y)
     taken.push({ left: x - 20, top: y - 20, right: x + 20, bottom: y + 20 })
   }
+  const waiting: Array<{ pin: Pin; at: ReturnType<typeof seen> }> = []
   for (const pin of tags) {
     const { element } = pin
-    const { x, y, inside } = seen(pin)
+    const at = seen(pin)
+    const { x, y, inside } = at
+    element.toggleAttribute('data-away', false)
     const size = { width: element.offsetWidth, height: element.offsetHeight }
     const placed = inside
       ? placeTag({ x, y }, size, taken, sides.get(element))
       : null
     if (!placed) {
-      element.style.visibility = 'hidden'
+      if (pin.stays) waiting.push({ pin, at })
+      else element.style.visibility = 'hidden'
       continue
     }
     sides.set(element, placed.way)
     element.toggleAttribute('data-left', placed.way.isLeft)
+    put(pin, placed.box.left, placed.box.top)
+    taken.push(placed.box)
+  }
+  // Last, so that they find room between the others.
+  for (const { pin, at } of waiting) {
+    const { element } = pin
+    element.toggleAttribute('data-away', true)
+    const placed = waitAtEdge(
+      at,
+      { width: element.offsetWidth, height: element.offsetHeight },
+      {
+        left: LIST_WIDTH + 8,
+        top: BARS.top,
+        right: width - BARS.side,
+        bottom: height - BARS.bottom,
+      },
+      taken,
+    )
+    if (!placed) {
+      element.style.visibility = 'hidden'
+      continue
+    }
+    // The arrow is on the side it points to.
+    element.toggleAttribute('data-left', Math.abs(placed.toward) < 90)
+    element.style.setProperty('--toward', `${placed.toward}deg`)
     put(pin, placed.box.left, placed.box.top)
     taken.push(placed.box)
   }

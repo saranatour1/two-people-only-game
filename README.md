@@ -83,7 +83,7 @@ export const care: Feature = {
 - **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
 - **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. A `tall` block keeps the camera in town out too. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
 - **`lookout`**: you see the town from inside the flat, with this on top. A scene of the same feature in the town holds the camera, and `lookFrom` in `outdoors/viewer.ts` tells everyone where you look from.
-- **`pins`**: places on the town map, in its list and in the picture. `detail` says in a word or two what waits there, and a `strong` one comes first.
+- **`pins`**: places on the town map, in its list and in the picture. `detail` says in a word or two what waits there, a `strong` one comes first, and the name of one that `stays` waits at the edge of the picture, with an arrow, while the place is outside.
 - **`apps`**: pictures on the phone, the computer or both. `group` says where on the phone, and `count` how many new things wait in it.
 - **`icon`**: a line in the to-do list under the pet, while there is something to do. `detail` says what the next step is, or where. Four show at most, urgent ones first.
 - **`mood`**: what your partner feels about you, in red under their name.
