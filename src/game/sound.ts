@@ -24,3 +24,6 @@ export function doorbell() {
 export function knock() {
   for (const after of [0, 0.16, 0.32]) tone(130, after, 0.1, 0.3)
 }
+
+/** Something wants you, but not badly. */
+export const ding = () => tone(880, 0, 0.5, 0.07)

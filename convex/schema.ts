@@ -66,6 +66,8 @@ export const shiftValidator = v.object({
   // Before tax. Missing in shifts from before there were tax returns.
   gross: v.optional(v.number()),
   endsAt: v.number(),
+  // The last thing that happened there and got an answer. See lib/moments.ts.
+  answered: v.optional(v.number()),
 })
 
 /** Where a player stands and what they hold, so their partner can see them. */

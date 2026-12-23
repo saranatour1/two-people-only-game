@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
-import { durationOf, jobNamed } from '../../../convex/lib/offices'
 import { usePay } from '../features/family/use-pay'
 import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
@@ -14,9 +13,9 @@ import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
-import { useNow } from '../use-now'
 import { beside } from '../world/levels'
 import { standAt, walker } from '../world/walker'
+import { AtWork } from './at-work'
 import { card } from './hud'
 import {
   ArrowIcon,
@@ -26,8 +25,7 @@ import {
   TrainIcon,
   WorkIcon,
 } from './icons'
-import { Button } from '~/components/ui/button'
-import { formatClock, formatMinutes, formatMoney } from '~/lib/format'
+import { formatMinutes, formatMoney } from '~/lib/format'
 
 const WALK_MS = 1_500
 /** Where a shift is done. */
@@ -36,14 +34,6 @@ export const jobAt = (shift: { name: string }) => {
   return job ? JOBS[job.id] : HOME
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** How long a shift takes, also one from the Agentur für Arbeit. */
-const lengthOf = (shift: { name: string }) => {
-  const job = jobNamed(shift.name)
-  return job
-    ? durationOf(job)
-    : (SHIFTS.find((one) => one.name === shift.name)?.durationMs ?? 1)
-}
 
 const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
   museum: DiceIcon,
@@ -255,10 +245,9 @@ export function TownMap({
         2026
       </p>
       {shift && (
-        <Shift
-          pay={shift.pay}
-          endsAt={shift.endsAt}
-          duration={lengthOf(shift)}
+        <AtWork
+          shift={shift}
+          run={run}
           onQuit={() => void run(() => quitShift())}
         />
       )}
@@ -417,45 +406,5 @@ function Token({
         {name.slice(0, 1).toUpperCase()}
       </span>
     </span>
-  )
-}
-
-function Shift({
-  pay,
-  endsAt,
-  duration,
-  onQuit,
-}: {
-  pay: number
-  endsAt: number
-  duration: number
-  onQuit: () => void
-}) {
-  const now = useNow()
-  const done = Math.min(1, Math.max(0, 1 - (endsAt - now) / duration))
-  return (
-    <section
-      aria-label="At work"
-      data-over-map
-      className={cn(
-        card,
-        // In the middle of what the list leaves free.
-        'pointer-events-auto absolute bottom-10 left-[calc(50%+10rem)] flex -translate-x-1/2 items-center gap-5 px-5 py-3',
-      )}
-    >
-      <p className="text-2xl font-semibold tabular-nums">{formatMoney(pay)}</p>
-      <div className="grid gap-1.5">
-        <p className="text-sm">Done at {formatClock(endsAt)}</p>
-        <div className="h-2 w-44 overflow-hidden rounded-full bg-border">
-          <div
-            className="h-full origin-left bg-primary"
-            style={{ transform: `scaleX(${done})` }}
-          />
-        </div>
-      </div>
-      <Button variant="outline" className="h-10" onClick={onQuit}>
-        Leave unpaid
-      </Button>
-    </section>
   )
 }
