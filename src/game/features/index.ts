@@ -1,5 +1,4 @@
 import { isParked } from '../../../convex/lib/parked'
-import type { Place } from '../world/levels'
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
 import { air } from './air'
@@ -22,7 +21,7 @@ import { milestones } from './milestones'
 import { museum } from './museum'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
-import { park } from './park'
+import { isAwake, isInside, park } from './park'
 import { people } from './people'
 import { police } from './police'
 import { settle } from './settle'
@@ -77,15 +76,6 @@ const all = () =>
 export const isFeature = (name: string | null): name is FeatureName =>
   name !== null && Object.hasOwn(FEATURES, name)
 
-/** Whoever is anywhere else, such as in an office, needs a way out of there. */
-const OUR_PLACES: ReadonlyArray<Place> = [
-  'flat',
-  'stairs',
-  'town',
-  'jail',
-  'store',
-]
-
 /**
  * Runs every feature's hook, always all of them and in the same order.
  * `gameFor` gives each its own view of the game.
@@ -96,9 +86,9 @@ export const useFeatures = (
   gather(
     all().map(([name, { use }]) => {
       const game = gameFor(name)
-      const added = use?.(game) ?? {}
-      const inside = game !== null && !OUR_PLACES.includes(game.place)
-      return [name, isParked(name) ? park(name, added, inside) : added] as const
+      if (!isParked(name)) return [name, use?.(game) ?? {}] as const
+      const added = use?.(game && isAwake(name, game) ? game : null) ?? {}
+      return [name, park(name, added, game !== null && isInside(game))] as const
     }),
   )
 
