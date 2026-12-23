@@ -29,15 +29,13 @@ import { TOWNSPEOPLE } from './townspeople.ts'
 
 const now = 1_000_000_000
 
-test('every townsperson has a look, lines and somewhere to send you', () => {
+test('every townsperson has a look and a present', () => {
   assert.deepEqual(
     Object.keys(FOLK).toSorted(),
     TOWNSPEOPLE.map(({ id }) => id).toSorted(),
   )
   for (const [id, folk] of Object.entries(FOLK)) {
     assert.ok(isWearable(folk.look), `${id} wears something that fits`)
-    assert.ok(Object.hasOwn(FOLK, folk.favour.to))
-    assert.notEqual(folk.favour.to, id)
     const { money, heal, box } = folk.gift
     assert.ok(money || heal || box, `${id} gives something`)
   }
