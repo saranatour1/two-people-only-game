@@ -269,12 +269,14 @@ function arm(
     share < 1
       ? shoulder.clone().lerp(elbow, share)
       : elbow.clone().lerp(wrist, share - 1)
-  /** Around the elbow, both bones pull. */
+  /** Around the elbow, both bones pull, and the hand takes the sleeve along. */
   const pull = (share: number): Pull => {
     const soft = Math.min(1, Math.max(0, (share - 0.72) / 0.56))
+    const late = Math.min(1, Math.max(0, (share - 1.35) / 0.63))
     return [
       [upper, 1 - soft],
-      [lower, soft],
+      [lower, soft * (1 - late)],
+      [hand, soft * late],
     ]
   }
   const along = (from: number, to: number, thick: (at: number) => number) =>

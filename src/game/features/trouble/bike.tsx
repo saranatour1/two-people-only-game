@@ -186,10 +186,10 @@ export function Bike() {
   )
 }
 
-/** Walked home between your legs, with both hands on the handlebars. */
+/** Walked home on your right, with a hand on the handlebars. */
 export default function PushedBike() {
   return (
-    <group position={[0, -0.96, -0.32]}>
+    <group position={[-0.57, 0, 0.05]}>
       <Bike />
     </group>
   )
