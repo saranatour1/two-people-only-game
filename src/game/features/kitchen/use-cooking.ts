@@ -121,6 +121,12 @@ export function useCooking(
       },
     })
   const onStove = meal && !meal.served && partner?.spot?.carrying !== MEAL
+  /** Why there is no pan to cook in. */
+  const tellOfMeal = () =>
+    meal &&
+    tell(
+      `There is still ${cookedName(meal.dish)} in the pan${meal.served ? ', on the table' : ''}.`,
+    )
   const inPan = pan?.in ?? []
   const stirs = pan?.stirs ?? 0
   if (seat) {
@@ -145,10 +151,7 @@ export function useCooking(
           tell(tipFor(kitchen, [...inPan, food]))
         })
       })
-    else if (onStove)
-      stove('full', 'Put in the pan', () =>
-        tell(`There is still ${cookedName(meal.dish)} in the pan.`),
-      )
+    else if (meal) stove('full', 'Put in the pan', tellOfMeal)
     else if (stage === 'cooking')
       stove('late', 'Put in the pan', () =>
         tell('It is cooking already. Nothing else goes in now.'),
@@ -159,7 +162,7 @@ export function useCooking(
     stove('take', 'Take the pan', () => game.carry(MEAL))
     stove('scrape', 'Scrape it out', () => void run(() => scrape()))
   } else if (meal) {
-    // The pan is on the table, or in the other one's hands.
+    stove('gone', 'Cook', tellOfMeal)
   } else if (stage === 'cold') {
     if (inPan.length > 0) {
       if (isRecipe(inPan))
