@@ -7,6 +7,7 @@ import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as family from './lib/family'
 import * as forum from './lib/forum'
+import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
@@ -126,6 +127,7 @@ export default defineSchema({
         doner: v.optional(doner.keeps),
         family: v.optional(family.keeps),
         forum: v.optional(forum.keeps),
+        insurance: v.optional(insurance.keeps),
         milestones: v.optional(milestones.keeps),
         obsessions: v.optional(obsessions.keeps),
         benefits: v.optional(benefits.keeps),
@@ -186,6 +188,7 @@ export default defineSchema({
     doner: v.optional(doner.home),
     family: v.optional(family.home),
     forum: v.optional(forum.home),
+    insurance: v.optional(insurance.home),
     milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
     benefits: v.optional(benefits.home),

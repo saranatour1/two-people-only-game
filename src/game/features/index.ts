@@ -11,6 +11,7 @@ import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { insurance } from './insurance'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
@@ -39,6 +40,7 @@ const FEATURES = {
   walkies,
   benefits,
   offices,
+  insurance,
   people,
   forum,
   obsessions,
