@@ -2,6 +2,7 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
+import { boxValidator } from './lib/box'
 import * as care from './lib/care'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
@@ -162,6 +163,8 @@ export default defineSchema({
     learned: v.array(v.string()),
     inventory: v.record(v.string(), v.number()),
     boxes: v.number(),
+    // The open one that the pet sits in. See lib/box.ts.
+    floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
     // Copied from users, so that neighbours can be shown without reading users:

@@ -53,8 +53,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
     if (!game || !isLoaded || place === 'jail') return
     const { carrying } = game
     if (bread) {
-      if (handsFree(carrying))
-        game.carry(itemOf(bread))
+      if (handsFree(carrying)) game.carry(itemOf(bread))
     } else if (isDoner(carrying)) game.carry(null)
   }, [place, madeAt, bread, isLoaded])
 

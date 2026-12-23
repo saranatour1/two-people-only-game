@@ -310,6 +310,7 @@ export function Game() {
     carrying,
     parcels,
     seat,
+    petHome,
     run,
     seatIn,
     onSit: sit,
@@ -422,6 +423,7 @@ export function Game() {
                   [carrying, partnerHere?.carrying].filter((id) => id === 'box')
                     .length,
               ),
+              floorBox: home?.house.floorBox ?? null,
               parcels,
               lovedToys: lovedToys(home?.house),
               bowl: hasFoodOut(home?.house, now) ? 'full' : 'empty',

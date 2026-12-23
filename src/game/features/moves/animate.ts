@@ -6,6 +6,8 @@ import type { Doing, MoveId } from './moves'
 /** How fast each was recorded, in metres a second. */
 const PACES = { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 }
 type Gait = keyof typeof PACES
+/** Blobs bounce along with shorter, quicker steps: see gait.ts. In metres a round. */
+const ROUNDS: Partial<Record<Gait, number>> = { Run: 1.6, Sprint: 2.4 }
 const GAITS = ['Stride', 'Run', 'Sprint', 'Sneak'] as const
 /** Below this you still walk, however fast your legs go. */
 const FASTEST_WALK = 2.3
@@ -19,7 +21,8 @@ const between = (value: number, low: number, high: number) =>
 
 /**
  * Plays the right mix of animations for how someone moves. Call `update` on
- * every frame, before `mixer.update`.
+ * every frame, before `mixer.update`. It says how far through a round the feet
+ * are, how long that round is, and how much of it is running.
  */
 export function animate(
   mixer: AnimationMixer,
@@ -136,9 +139,17 @@ export function animate(
       const step = actions.get(gait)!
       step.time = steps * step.getClip().duration
     }
+    const all = [...weights.values()].reduce((sum, weight) => sum + weight, 0)
+    return {
+      steps,
+      metres: share > 0 ? metres / share : 1,
+      share: (weights.get('Run')! + weights.get('Sprint')!) / all,
+    }
   }
 
   function strideOf(gait: Gait) {
+    const round = ROUNDS[gait]
+    if (round) return round
     return PACES[gait] * size * actions.get(gait)!.getClip().duration
   }
 }

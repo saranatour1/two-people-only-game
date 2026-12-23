@@ -1,57 +1,37 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import {
-  CHILD_COLORS,
-  MAX_JOY,
-  RING,
-  TAKE_HOME,
-  ageOf,
-  joyNow,
-  taxClassOf,
-} from '../../../../convex/lib/family'
-import type { Age, Ask, TaxClass } from '../../../../convex/lib/family'
-import { MAX_NAME } from '../../../../convex/lib/people'
+import { RING, TAKE_HOME, taxClassOf } from '../../../../convex/lib/family'
+import type { Ask, TaxClass } from '../../../../convex/lib/family'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import type { FeatureGame } from '../feature'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
-import { formatLeft, formatMoney } from '~/lib/format'
+import { formatMoney } from '~/lib/format'
 
 type News = NonNullable<FunctionReturnType<typeof api.family.current>>
 
 const CLASS_IS: Record<TaxClass, string> = {
   I: 'single',
-  II: 'alone with a child',
   III: 'married',
   IV: 'married',
   V: 'married',
-}
-const AGES: Record<Age, string> = {
-  small: 'Small',
-  school: 'At school',
-  teen: 'A teenager',
 }
 const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
   signDisplay: 'exceptZero',
 })
 
-/** Rings, tax classes and the child, all in one drawer. */
+/** Rings and tax classes, in one drawer. */
 export function FamilySheet({
   game,
   family,
-  now,
   onGo,
 }: {
   game: FeatureGame
   family: News
-  now: number
   /** To the registry office. */
   onGo: () => void
 }) {
@@ -61,16 +41,9 @@ export function FamilySheet({
   const answer = useMutation(api.family.answer)
   const askToPart = useMutation(api.family.askToPart)
   const partner = house.players.find(({ _id }) => _id !== me._id) ?? null
-  const { ask, married, engaged, child, coming } = family
+  const { ask, married, engaged } = family
   const classOf = (id: string) =>
-    taxClassOf(
-      {
-        married: married ?? undefined,
-        child: child ? ({} as never) : undefined,
-      },
-      id,
-      house.players.length,
-    )
+    taxClassOf({ married: married ?? undefined }, id, house.players.length)
   return (
     <Sheet
       title="Family"
@@ -126,7 +99,7 @@ export function FamilySheet({
           </Card>
         )}
 
-        {!partner && !child && <p>All of this takes two of you.</p>}
+        {!partner && <p>All of this takes two of you.</p>}
         {partner && !ask && !married && !engaged && (
           <Propose name={partner.name} run={run} />
         )}
@@ -142,35 +115,6 @@ export function FamilySheet({
         )}
         {married && partner && !ask && (
           <Classes mine={classOf(me._id)} name={partner.name} run={run} />
-        )}
-
-        {child ? (
-          <Card>
-            <span
-              className="size-11 rounded-full"
-              style={{
-                background: CHILD_COLORS.find(({ id }) => id === child.color)
-                  ?.color,
-              }}
-            />
-            <div className="mr-auto">
-              <p className="font-semibold">{child.name}</p>
-              <p className="text-sm">
-                {AGES[ageOf(child.since, now)]}, {child.granted}{' '}
-                {child.granted === 1 ? 'wish' : 'wishes'} granted
-              </p>
-            </div>
-            <Joy level={joyNow(child, now)} />
-          </Card>
-        ) : coming ? (
-          <Card>
-            <p className="mr-auto">{coming.name} is on the way.</p>
-            <p className="font-semibold tabular-nums">
-              {formatLeft(coming.at - now)}
-            </p>
-          </Card>
-        ) : (
-          married && partner && !ask && <WantChild run={run} />
         )}
 
         {(married || engaged) && partner && !ask && (
@@ -196,8 +140,6 @@ function questionOf(ask: Ask, name: string, me: string) {
       return ask.why === 'love'
         ? `${name} wants to marry you. For love.`
         : `${name} wants to marry you. For the tax class.`
-    case 'child':
-      return `${name} would like a child, and call it ${ask.name}.`
     case 'classes':
       return !ask.top
         ? `${name} wants tax class IV for both of you.`
@@ -310,68 +252,3 @@ function Classes({
     </Card>
   )
 }
-
-function WantChild({ run }: { run: Run }) {
-  const askForChild = useMutation(api.family.askForChild)
-  const [name, setName] = useState('')
-  const [color, setColor] = useState<string>(CHILD_COLORS[0].id)
-  return (
-    <form
-      className="grid gap-3 rounded-xl bg-muted px-4 py-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void run(() => askForChild({ name, color }))
-      }}
-    >
-      <p className="font-semibold">Have a child</p>
-      <div className="grid gap-1.5">
-        <Label htmlFor="child-name">Name</Label>
-        <Input
-          id="child-name"
-          className="h-11 bg-card"
-          value={name}
-          maxLength={MAX_NAME}
-          autoComplete="off"
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
-      <div className="flex gap-2.5" role="radiogroup" aria-label="Color">
-        {CHILD_COLORS.map((one) => (
-          <label key={one.id} className="cursor-pointer">
-            <input
-              type="radio"
-              name="child-color"
-              className="peer sr-only"
-              checked={color === one.id}
-              onChange={() => setColor(one.id)}
-              aria-label={one.name}
-            />
-            <span
-              className="block size-10 rounded-full outline-offset-3 peer-checked:outline-3 peer-checked:outline-primary peer-focus-visible:outline-3 peer-focus-visible:outline-ring"
-              style={{ background: one.color }}
-            />
-          </label>
-        ))}
-      </div>
-      <Button type="submit" className="h-11">
-        Suggest it
-      </Button>
-    </form>
-  )
-}
-
-const Joy = ({ level }: { level: number }) => (
-  <div
-    role="meter"
-    aria-label="Joy"
-    aria-valuemin={0}
-    aria-valuemax={MAX_JOY}
-    aria-valuenow={Math.round(level)}
-    className="h-3 w-24 overflow-hidden rounded-full bg-card"
-  >
-    <div
-      className="h-full rounded-full bg-primary"
-      style={{ width: `${(level / MAX_JOY) * 100}%` }}
-    />
-  </div>
-)
