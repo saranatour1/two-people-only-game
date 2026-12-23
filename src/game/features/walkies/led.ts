@@ -5,7 +5,7 @@ import type { Free } from './steer'
 type Body = { x: number; z: number; turn: number; speed: number }
 
 /** Side by side: how far apart two people are, holding hands. */
-const APART = 0.68
+const APART = 0.72
 const TAKES_MS = 450
 
 /** On the left of whoever leads, or behind them where that is too narrow. */

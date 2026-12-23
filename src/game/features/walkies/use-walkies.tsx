@@ -21,7 +21,7 @@ import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
 import { PawIcon } from './icons'
 import { isOn, pal, pileAt, sitAt } from './pal'
-import { BENCH_SPOTS } from './places'
+import { BENCH_SPOTS, WAITS_AT } from './places'
 import { call } from './sounds'
 import { standable } from './steer'
 import { tell } from './words'
@@ -37,6 +37,9 @@ const Stranger = lazy(() =>
 const Piles = lazy(() => scene().then(({ Piles }) => ({ default: Piles })))
 const Runaway = lazy(() =>
   scene().then(({ Runaway }) => ({ default: Runaway })),
+)
+const Waiting = lazy(() =>
+  scene().then(({ Waiting }) => ({ default: Waiting })),
 )
 const Hands = lazy(() => scene().then(({ Hands }) => ({ default: Hands })))
 const Hook = lazy(() =>
@@ -171,6 +174,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     // Only out there is it known where one can stand.
     [lost?.at, place],
   )
+
+  const isShopping = mine && walk.how === 'lead' && place === 'store'
+  useEffect(() => {
+    if (isShopping) setNote(`${pet} waits outside. No pets in there.`)
+  }, [isShopping, pet])
 
   // Coming in through the door is the end of it, and so are work and bed.
   const isBack = mine && (place === 'flat' || !free)
@@ -440,6 +448,8 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     spots.push(...(isHere ? [buy(true)] : []), buy(false))
   }
 
+  const waits =
+    walk?.how === 'lead' && !mine && partner?.spot?.place === 'store'
   const pins: Array<MapPin> = []
   if (lost && area)
     pins.push({
@@ -450,13 +460,12 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       stays: true,
       strong: true,
     })
-  else if (walk && !mine && partner?.spot?.place === 'town')
+  else if (walk && !mine && (waits || partner?.spot?.place === 'town'))
     pins.push({
       id: 'walkies-out',
       name: pet,
-      detail: `With ${partner.name}`,
-      x: partner.spot.x,
-      z: partner.spot.z,
+      detail: waits ? 'Waits outside' : `With ${partner?.name}`,
+      ...(waits ? WAITS_AT : { x: partner!.spot!.x, z: partner!.spot!.z }),
       y: 5,
     })
 
@@ -481,6 +490,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       town: (
         <>
           {outside}
+          {waits && <Waiting look={house.look} />}
           {happening && mine && onLead && free && (
             <Pull
               key={happening.id}

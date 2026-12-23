@@ -36,5 +36,8 @@ export const BENCH_SPOTS = BENCHES.map((bench, index) => ({
 }))
 export { CAFE }
 
+/** Beside the doors of the supermarket, where pets have to wait. */
+export const WAITS_AT = { x: -327.4, z: 225.4, turn: Math.PI } as const
+
 /** The hook with the lead, beside the front door. */
 export const HOOK = { x: -6.93, y: 1.45, z: 3.12 } as const

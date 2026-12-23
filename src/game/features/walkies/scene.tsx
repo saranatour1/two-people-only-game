@@ -42,6 +42,7 @@ import {
   walkTo,
 } from './steer'
 import type { Walking } from './steer'
+import { WAITS_AT } from './places'
 import { LEAD, Pile } from './things'
 
 type Point = { x: number; z: number }
@@ -233,37 +234,40 @@ const UP = new Vector3(0, 1, 0)
 const link = new Object3D()
 const lean = new Quaternion()
 
-/** Finds the hand of whoever stands there, and lets go of one that has left. */
-function useBone(name: string) {
+/** Where a hand hangs, in metres to the side of whoever it belongs to. */
+const HANGS = 0.3
+
+/** Finds one hand of whoever stands there. */
+function useHand(side: Side) {
   const scene = useThree((state) => state.scene)
   const bone = useRef<Object3D | null>(null)
   const wait = useRef(0)
   const at = useRef(new Vector3())
   useEffect(() => {
     bone.current = null
-  }, [name])
+    wait.current = 0
+  }, [side])
   return useCallback(
-    (by: Point, seconds: number) => {
-      const away = (part: Object3D) => {
-        part.getWorldPosition(at.current)
-        return Math.hypot(at.current.x - by.x, at.current.z - by.z)
-      }
+    (by: Point & { turn: number }, seconds: number) => {
       wait.current -= seconds
       if (wait.current > 0) return bone.current
-      if (bone.current && away(bone.current) > 1.2) bone.current = null
-      if (bone.current) return bone.current
       wait.current = 0.5
-      let best = 1.2
+      // Looked up again and again, on the right side: hand in hand, somebody
+      // else's is just as close.
+      const { x, z } = placeBeside(by, SIDES[side] * HANGS, 0)
+      let best = 0.9
+      bone.current = null
       scene.traverse((part) => {
-        if (part.name !== name) return
-        const far = away(part)
+        if (part.name !== `Bip01_${side}_Hand`) return
+        part.getWorldPosition(at.current)
+        const far = Math.hypot(at.current.x - x, at.current.z - z)
         if (far >= best) return
         best = far
         bone.current = part
       })
       return bone.current
     },
-    [scene, name],
+    [scene, side],
   )
 }
 
@@ -277,7 +281,7 @@ function Rope({
   side: Side
   neck: Object3D | null
 }) {
-  const handOf = useBone(`Bip01_${side}_Hand`)
+  const handOf = useHand(side)
   const mesh = useMemo(() => {
     const rope = new InstancedMesh(
       new CylinderGeometry(0.009, 0.009, 1, 6),
@@ -305,8 +309,8 @@ function Rope({
     if (hand) hand.getWorldPosition(from)
     // Until there is a body with hands.
     else {
-      const { x, z } = placeBeside(by, SIDES[side] * 0.27, 0.1)
-      from.set(x, 0.82, z)
+      const { x, z } = placeBeside(by, SIDES[side] * HANGS, 0.1)
+      from.set(x, 0.56, z)
     }
     neck.getWorldPosition(to)
     const spare = Math.max(0, LENGTH - from.distanceTo(to))
@@ -647,6 +651,14 @@ export function Runaway({
   )
 }
 
+/** Outside the supermarket, until whoever has the lead has paid. */
+export const Waiting = ({ look }: { look: string }) => (
+  <PetBody
+    look={look}
+    motion={() => ({ ...WAITS_AT, speed: 0, does: ['Sit', 'Idle'] })}
+  />
+)
+
 /** Whoever took the hand did so with a key. It does not count as leaving. */
 const HOLD_ON_MS = 900
 /** Further than anybody is behind on a slow connection. */
@@ -678,8 +690,8 @@ export function Hands({
   const told = useRef(-Infinity)
   const grip = useRef(0)
   const pose = leads ? 'hand-left' : 'hand-right'
-  const myHand = useBone(`Bip01_${leads ? 'L' : 'R'}_Hand`)
-  const theirHand = useBone(`Bip01_${leads ? 'R' : 'L'}_Hand`)
+  const myHand = useHand(leads ? 'L' : 'R')
+  const theirHand = useHand(leads ? 'R' : 'L')
   useEffect(() => {
     if (leads) holdHand(true, canStand)
     return () => {
@@ -712,7 +724,7 @@ export function Hands({
       shoulderOf(one).getWorldPosition(mine)
       shoulderOf(other).getWorldPosition(theirs)
       middle.lerpVectors(mine, theirs, 0.5)
-      middle.y = Math.min(mine.y, theirs.y) - 0.47
+      middle.y = Math.min(mine.y, theirs.y) - 0.23
       for (const hand of [one, other]) reach(hand, middle, grip.current)
     }
 
