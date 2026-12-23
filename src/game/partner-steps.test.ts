@@ -2,8 +2,9 @@ import { Player, Sender } from '@convex-dev/batched-replay'
 import type { PlayerBatch } from '@convex-dev/batched-replay'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { between } from './partner-steps.ts'
+import { between, evenly } from './partner-steps.ts'
 import type { Spot } from './partner-steps.ts'
+import { follow } from './features/moves/movement.ts'
 import { PLAY_BEHIND_MS, SEND_EVERY_MS } from './sending.ts'
 
 const here: Spot = { place: 'flat', x: 0, z: 0, turn: 0, carrying: null }
@@ -85,4 +86,28 @@ test('plays a walk back whole and in order, and ends where it ended', async () =
     const step = x - (seen[i - 1] ?? x)
     assert.ok(step >= 0 && step < 0.1, `from ${seen[i - 1]} to ${x}`)
   }
+})
+
+/** A neighbour walks 2.2 metres a second and says where every 400 ms. */
+test('keeps an even pace between places that come now and then', () => {
+  const even = evenly<Spot>()
+  const shown = { x: 0, z: 0, turn: 0, speed: 0 }
+  const FRAME_MS = 20
+  for (let now = 0; now < 6_000; now += FRAME_MS) {
+    const said = { ...here, x: (Math.floor(now / 400) * 400 * 2.2) / 1_000 }
+    const before = shown.x
+    follow(shown, even(said, now), FRAME_MS / 1_000)
+    const pace = (shown.x - before) / (FRAME_MS / 1_000)
+    if (now > 2_000) assert.ok(pace > 1.8 && pace < 2.6, `${pace} m/s`)
+  }
+})
+
+test('says at once what a neighbour does, and where a door leads', () => {
+  const even = evenly<Spot>()
+  even(here, 0)
+  const wave = { id: 'wave', count: 1 }
+  const { x, gesture } = even({ ...here, x: 1, gesture: wave }, 1_000)
+  assert.deepEqual({ x, gesture }, { x: 0, gesture: wave })
+  const street = { ...here, place: 'town', x: 2 } as const
+  assert.deepEqual(even(street, 1_100), street)
 })
