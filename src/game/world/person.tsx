@@ -17,6 +17,7 @@ import { EYES, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
+import type { Touch } from './touch'
 
 type Motion = {
   x: number
@@ -30,6 +31,8 @@ type Motion = {
   speed: number
   crouching: boolean
   doing: Doing | null
+  /** What their right hand is on, if it reaches out for something. */
+  touch?: Touch
 }
 
 /** Blobs are this much smaller than the people their bones were made for. */
@@ -165,6 +168,11 @@ const STRETCHES = 0.03
 /** How far a push of one metre a second tips it, and the most it tips. */
 const TIPS = 1.05
 const FURTHEST = 0.32
+/** How far it leans over to what a hand reaches for, for every metre, and at most. */
+const REACHES = 0.85
+const LOWEST = 0.5
+/** It does not have to for what is this close. */
+const CLOSE = 0.3
 /** How far it leans into a bend. */
 const BANKS = 0.012
 const STEEPEST = 0.2
@@ -272,11 +280,20 @@ export function Person({
       const leans = runs * free * (LEANS + LEANS_MORE * Math.max(0, speed - 4))
       const tips =
         free * MathUtils.clamp(soft.current.lean, -FURTHEST, FURTHEST)
+      const { touch } = now
+      const over = touch
+        ? touch.reach *
+          MathUtils.clamp(
+            (Math.hypot(touch.at.x - x, touch.at.z - z) - CLOSE) * REACHES,
+            0,
+            LOWEST,
+          )
+        : 0
       const tall = 1 + runs * STRETCHES * bounce
       const wide = 1 / Math.sqrt(tall)
       back.current.scale.set(wide, tall, wide)
       back.current.rotation.set(
-        (-Math.PI / 2) * flat.current + leans + tips,
+        (-Math.PI / 2) * flat.current + leans + tips + over,
         0,
         -bank.current - runs * SWAYS * side,
       )
@@ -284,7 +301,7 @@ export function Person({
       back.current.position.set(
         0,
         BACK * flat.current + runs * BOUNCES * bounce,
-        HIPS * flat.current - HIPS * Math.sin(leans),
+        HIPS * flat.current - HIPS * Math.sin(leans + over),
       )
     }
     figure.position.y = up.current * short()
@@ -336,7 +353,8 @@ export function Person({
         holding.current,
         Boolean(beside),
       )
-    settle(holding.current)
+    if (now.touch) limbs.touch(root.current, now.touch)
+    settle(Math.max(holding.current, now.touch?.reach ?? 0))
     shade.lie(raised.current, Math.max(rise(), up.current, flat.current))
   })
 

@@ -5,6 +5,7 @@ import { sitsInBox } from '../../../convex/lib/box'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import { bondNow, hand } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
+import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
 import { REACTS } from './mood'
@@ -23,6 +24,7 @@ import type { Scene } from './pet-places'
 import { PetBody, petTraits } from './pet-body'
 import type { Clip, PetMotion } from './pet-body'
 import type { Seat } from './seats'
+import { HANDS } from './touch'
 import { catSpot } from './walker'
 
 type Height = Point & { y: number }
@@ -35,6 +37,8 @@ type Jump = {
 }
 
 const JUMP_SECONDS = 0.5
+/** The edge of the bathtub, against that of a box. */
+const EDGE = 0.9
 
 const EVERYWHERE = [...FLOOR, ...FURNITURE]
 const MIND_CHANGES_MS = 30_000
@@ -99,6 +103,10 @@ export function Pet(props: {
 }
 
 const NOTHING: ReadonlyArray<never> = []
+/** How much faster it goes where it was told to go. */
+const HURRY = 1.7
+/** Nobody waits longer than this beside an empty bathtub. */
+const COMES_IN_SECONDS = 2
 
 function Living({
   look,
@@ -146,6 +154,8 @@ function Living({
       goal: '',
       /** Along the floor, and up at the end if the target is high. */
       way: [] as Array<Point>,
+      /** How much faster than usual it goes there. */
+      hurry: 1,
       /** Where it went to be left alone. */
       sulks: null as Scene | null,
       jump: null as null | Jump,
@@ -153,13 +163,31 @@ function Living({
   })
 
   const motion = (seconds: number, time: number): PetMotion => {
-    const bond = waiting ? null : bondNow()
+    const floor = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...blocks] }
+    // Whoever is in the bath has no other plans.
+    const inBath = waiting ? null : petInBath(traits.climbs, floor)
+    const wet = waiting ? undefined : wetNow()
+    if (inBath?.race) {
+      const { runs, ...at } = inBath.race
+      Object.assign(now, at, { goal: '', way: [], jump: null })
+      now.target = inBath.scene
+      hand.at = { x: at.x, z: at.z, turn: at.turn }
+      Object.assign(catSpot, at, { top: traits.top, on: null })
+      return {
+        ...at,
+        speed: runs ? traits.speed : 0,
+        does: ['Idle'],
+        ...inBath.more,
+      }
+    }
+    const bond = waiting || inBath ? null : bondNow()
     const usual = !waiting && inBox && staysInBox() ? inBox : elsewhere
     const held = hand.held?.on === 'box' ? inBox : hand.held
     // For the bowl or a toy it leaves any lap, corner or hand, and comes back
     // afterwards.
-    const wanted: Scene =
-      waiting || REACTS.includes(mood)
+    const wanted: Scene = inBath
+      ? inBath.scene
+      : waiting || REACTS.includes(mood)
         ? usual
         : lap && lapSeat
           ? { ...lap, on: lapSeat.group }
@@ -176,17 +204,23 @@ function Living({
     const before = { x: now.x, z: now.z }
 
     if (goal !== now.goal && !now.jump) {
-      const floor = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...blocks] }
       now.goal = goal
       // Off a lap past the knees, the way it came.
-      const { foot: off, box: left } = now.target
+      const { foot: off, box: left, on: from } = now.target
       const foot = nearestFree(floor, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
+      now.hurry = inBath ? HURRY : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         now.way = [start, ...(findPath(floor, start, foot, radius) ?? [foot])]
-        if (now.y > 0.02) jump(now, { ...start, y: 0 }, left)
+        if (wanted.on === 'tub')
+          now.hurry = Math.max(
+            HURRY,
+            lengthOf(now.way) / COMES_IN_SECONDS / traits.speed,
+          )
+        if (now.y > 0.02)
+          jump(now, { ...start, y: 0 }, left ?? (from === 'tub' ? EDGE : 0))
       }
     }
     if (now.jump) {
@@ -203,7 +237,7 @@ function Living({
         Math.sin(share * Math.PI) * over
       if (share === 1) Object.assign(now, to, { jump: null })
     } else {
-      let left = traits.speed * seconds
+      let left = traits.speed * now.hurry * seconds
       while (left > 0 && now.way.length > 0) {
         const [next] = now.way
         const away = Math.hypot(next.x - now.x, next.z - now.z)
@@ -215,13 +249,14 @@ function Living({
       }
       const { x, z, y = 0, box: into } = now.target
       if (!now.way.length && !settled(now, now.target))
-        jump(now, { x, z, y }, into)
+        jump(now, { x, z, y }, into ?? (now.target.on === 'tub' ? EDGE : 0))
     }
 
     const { target } = now
     const high = (target.y ?? 0) > 0
     const arrived = settled(now, target)
     const boxed = arrived && target.on === 'box'
+    const washed = arrived && target.on === 'tub'
     /** Down in there, with only its ears over the edge. */
     const curled =
       boxed &&
@@ -232,7 +267,8 @@ function Living({
     const dz = now.z - before.z
     const walking = Math.hypot(dx, dz) > 0.0001
     if (walking) now.turn = Math.atan2(dx, dz)
-    const hops = arrived && mood === 'played' && !lap && bond !== 'cross'
+    const hops =
+      arrived && mood === 'played' && !lap && bond !== 'cross' && !inBath
     const y = now.y + (hops ? Math.abs(Math.sin(time * 6)) * 0.16 : 0)
     if (!waiting) {
       const lands = now.jump ? now.jump.to.y > 0 : high && arrived
@@ -247,7 +283,9 @@ function Living({
         y,
         turn: arrived ? target.turn : now.turn,
         // Lower, when it lies there.
-        top: traits.top * (arrived && high && (curled || !boxed) ? 0.6 : 1),
+        top:
+          traits.top *
+          (arrived && high && !washed && (curled || !boxed) ? 0.6 : 1),
         on: arrived ? (target.on ?? null) : null,
       })
     }
@@ -257,13 +295,14 @@ function Living({
       y,
       turn: arrived ? target.turn : now.turn,
       speed: walking ? traits.speed : 0,
-      does: !arrived
-        ? ['Idle']
-        : curled || (high && !boxed)
-          ? ['Lie']
-          : bond === 'cross'
-            ? ['Sit']
-            : pose(mood),
+      does:
+        !arrived || inBath
+          ? ['Idle']
+          : curled || (high && !boxed)
+            ? ['Lie']
+            : bond === 'cross'
+              ? ['Sit']
+              : pose(mood),
       feels:
         bond === 'loves' ||
         bond === 'likes' ||
@@ -276,6 +315,12 @@ function Living({
       refuses: mood === 'refused' && !bond,
       snug: boxed,
       hand: bond === 'cross' || bond === null ? undefined : bond,
+      hands: waiting ? undefined : HANDS,
+      wet,
+      shakes: waiting ? 0 : shakeNow(),
+      ...inBath?.more,
+      // Too fast for its usual steps.
+      ...(inBath && walking && now.hurry > HURRY && { races: true }),
     }
   }
 
@@ -287,6 +332,15 @@ function Living({
     />
   )
 }
+
+const lengthOf = (way: ReadonlyArray<Point>) =>
+  way
+    .slice(1)
+    .reduce(
+      (sum, { x, z }, index) =>
+        sum + Math.hypot(x - way[index].x, z - way[index].z),
+      0,
+    )
 
 const nearest = (places: ReadonlyArray<Scene>, from: Point) =>
   furthest(places, from, -1)

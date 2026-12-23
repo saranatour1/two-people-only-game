@@ -17,6 +17,7 @@ import { useNow } from '../../use-now'
 import { FIXED, onLanding } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { canStand, mover, useRide, walker } from '../../world/walker'
+import { useWash } from '../bath/use-bath'
 import { isSeat } from '../driving/car'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
@@ -75,6 +76,7 @@ function useAfter(active: boolean, ms: number, what: () => void) {
 }
 
 export function useWalkies(game: FeatureGame | null): Additions | null {
+  const { wash } = useWash(game)
   const state = useQuery(
     api.walkies.current,
     game ? { householdId: game.house._id } : 'skip',
@@ -298,7 +300,10 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     beside !== null
   const spots: Array<Spot> = []
   if (place === 'flat' && free && !walk) {
-    if (petAt === null || petAt.at === 'flat' || petAt.at === 'lap') {
+    if (
+      !wash &&
+      (petAt === null || petAt.at === 'flat' || petAt.at === 'lap')
+    ) {
       spots.push({
         ...FIXED.door,
         id: 'walkies-lead',

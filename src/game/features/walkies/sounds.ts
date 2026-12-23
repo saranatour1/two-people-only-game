@@ -3,7 +3,7 @@ import { openAudio } from '../../audio'
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
-function voice(
+export function voice(
   type: OscillatorType,
   /** Pitches and when they are reached, in seconds. */
   tune: ReadonlyArray<readonly [at: number, pitch: number]>,

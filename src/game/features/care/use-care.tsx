@@ -10,9 +10,11 @@ import {
 } from '../../../../convex/lib/care'
 import { isBig } from '../../../../convex/lib/petLooks'
 import { PhoneIcon, WorkIcon } from '../../ui/icons'
+import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
 import { petSpot } from '../../world/pet-spot'
 import { catSpot, mover } from '../../world/walker'
+import { useWash } from '../bath/use-bath'
 import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
 import { CallCard } from './call-card'
@@ -23,6 +25,7 @@ import { purr, ring } from './sounds'
 import { Stroking } from './stroking'
 
 const CloseUp = lazy(() => import('./close-up'))
+const Hands = lazy(() => import('./hands'))
 
 /** How long one stroke shows. */
 const STROKE_SHOWS_MS = 2_200
@@ -39,11 +42,20 @@ export function useCare(game: FeatureGame | null): Additions | null {
       api.care.current,
       game ? { householdId: game.house._id } : 'skip',
     ) ?? null
+  const { wash } = useWash(game)
   const [stroking, setStroking] = useState(false)
   const now = useNow()
   const cross = (care?.crossUntil ?? 0) > now
 
   useFeelings(care, cross, game?.house.species === 'cat')
+  const stroke = care?.stroke
+  const partnerId = game?.partner?.id
+  useEffect(() => {
+    if (!stroke?.place || stroke.by !== partnerId) return
+    // One from before you came in is over.
+    if (serverNow() - stroke.at < STROKE_SHOWS_MS)
+      hand.doing.partner.stroke = { place: stroke.place, at: performance.now() }
+  }, [stroke?.at, partnerId])
   const onLap = useLap(
     game,
     cross || (care?.held?.until ?? 0) > now || (care?.lapAgainAt ?? 0) > now,
@@ -70,7 +82,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
   const petIsHere =
     place === 'flat' &&
     (petAt === null || petAt?.at === 'flat' || petAt?.at === 'lap')
-  const strokes = stroking && petIsHere && !carrying
+  const strokes = stroking && petIsHere && !carrying && !wash
   const [openedAt, setOpenedAt] = useState(0)
   const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
   const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
@@ -89,7 +101,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
   if (!game) return null
   return {
     spots:
-      petIsHere && !carrying && !cross
+      petIsHere && !carrying && !cross && !wash
         ? [
             petSpot(game.house.petName, {
               id: 'stroke',
@@ -101,7 +113,16 @@ export function useCare(game: FeatureGame | null): Additions | null {
             }),
           ]
         : [],
-    scenes: strokes ? { flat: <CloseUp /> } : undefined,
+    scenes: petIsHere
+      ? {
+          flat: (
+            <>
+              {strokes && <CloseUp />}
+              <Hands />
+            </>
+          ),
+        }
+      : undefined,
     apps: [
       {
         id: 'boss',

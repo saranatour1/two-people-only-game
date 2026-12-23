@@ -9,6 +9,7 @@ import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
+import { racingFor } from '../features/bath/pet'
 import { useFeels } from '../features/care/hand'
 import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
@@ -53,6 +54,8 @@ import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
 import { besideYou } from '../features/walkies/led'
+import { touches } from './touch'
+import type { Touch } from './touch'
 import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 
 export type Partner = {
@@ -67,6 +70,8 @@ export type Partner = {
   car?: () => ReturnType<typeof carNow>
   /** Where your own screen shows them, if that is not where they are. */
   shownAt?: typeof besideYou
+  /** What their hand is on. */
+  touch?: Touch
 }
 
 /** Someone from another flat of the building. */
@@ -114,6 +119,7 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
   ...seated(mover.doing?.id),
+  touch: touches.own,
 })
 
 /** The seat under someone, if they are resting on one. */
@@ -282,7 +288,9 @@ export default function Stage(props: StageProps) {
             />
           )}
         </Suspense>
-        <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
+        <Suspense>
+          {partner && <PartnerBody {...partner} touch={touches.partner} />}
+        </Suspense>
         <Neighbours list={props.neighbours} />
         {offer && !props.hidden && (
           <Pin
@@ -438,6 +446,11 @@ function Loop({
         clamp(walker.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
+      // Both of you have to see where it runs.
+      if (place === 'flat' && racingFor() !== null && !calm()) {
+        lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)
+        eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)
+      }
       if (choosing) {
         eyeAt = CHOOSING.eye
         lookAt = CHOOSING.look
@@ -508,6 +521,7 @@ export function PartnerBody({
   inBed,
   car = carNow,
   shownAt = besideYou,
+  touch,
 }: Partner) {
   const over = useRef<Group>(null)
   const shown = useRef({ ...spot, speed: 0 })
@@ -535,6 +549,7 @@ export function PartnerBody({
       seat,
       floor,
       ...seated(signal.doing?.id, car()),
+      touch,
     }
   }
   return (

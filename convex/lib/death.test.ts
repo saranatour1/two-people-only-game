@@ -8,11 +8,14 @@ import {
   TRAIN_EVERY_MS,
   doorHurts,
   hospitalBill,
+  hurtsAtMost,
   nearCoin,
   obituary,
   saladKills,
   saladStage,
   saladWarned,
+  scratchKills,
+  scratchWarned,
   signal,
   sleeplessStage,
   trainKills,
@@ -80,6 +83,30 @@ test('a door is a warning, so it never takes the last bit of health', () => {
   assert.equal(doorHurts(1), 0)
 })
 
+test('a scratch only kills someone who was scratched a moment ago', () => {
+  const claws = { health: 100, hurts: 30, kills: 0.5 }
+  const kills = (
+    warnedAt: number | undefined,
+    more: Partial<typeof claws> = {},
+    luck = 0,
+  ) => scratchKills(warnedAt, { ...claws, ...more }, HOUR, () => luck)
+  // The first one never does, however weak they are.
+  assert.equal(kills(undefined, { health: 1 }), false)
+  assert.equal(kills(HOUR - 1_000, { health: 1 }), false)
+  assert.equal(kills(HOUR - 11 * MINUTE, { health: 1 }), false)
+  assert.equal(scratchWarned(HOUR - 11 * MINUTE, HOUR), false)
+  // After that it depends on their health, and on luck.
+  assert.equal(kills(HOUR - MINUTE), true)
+  assert.equal(kills(HOUR - MINUTE, {}, 0.9), false)
+  assert.equal(kills(HOUR - MINUTE, { health: 30 }, 0.9), true)
+})
+
+test('a scratch that is a warning leaves some health', () => {
+  assert.equal(hurtsAtMost(30, 100), 30)
+  assert.equal(hurtsAtMost(30, 12), 11)
+  assert.equal(hurtsAtMost(30, 1), 0)
+})
+
 test('no sleep warns twice, and sleeping starts it over', () => {
   assert.equal(sleeplessStage(undefined, 0), 1)
   assert.equal(sleeplessStage({ stage: 1, at: 10 }, 5), 2)
@@ -95,4 +122,5 @@ test('the coin is only in reach from beside it', () => {
 test('the diary mentions a partner only if there is one', () => {
   assert.match(obituary('train', 'Anna', 'Ben'), /Ben died too/)
   assert.doesNotMatch(obituary('train', 'Anna', null), /died too/)
+  assert.match(obituary('scratch', 'Anna', 'Ben'), /Anna.*bath.*Ben died too/)
 })

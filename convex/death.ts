@@ -125,6 +125,28 @@ async function die(
   )
 }
 
+/**
+ * Claws. The first scratch is a warning, whatever it costs. One soon after it
+ * can be the last thing that happens to both of them.
+ */
+export async function scratched(
+  ctx: MutationCtx,
+  who: Resident,
+  claws: { hurts: number; kills: number },
+): Promise<'hurt' | 'dead'> {
+  const household = await ctx.db.get('households', who.householdId)
+  const now = Date.now()
+  const health = household?.players?.[who.userId]?.health ?? MAX_HEALTH
+  const warned = household?.death?.players?.[who.userId]?.warned?.scratch
+  if (rules.scratchKills(warned, { ...claws, health }, now, Math.random)) {
+    await die(ctx, who, 'scratch')
+    return 'dead'
+  }
+  if (!rules.scratchWarned(warned, now)) await warn(ctx, who, { scratch: now })
+  await hurt(ctx, who.userId, rules.hurtsAtMost(claws.hurts, health))
+  return 'hurt'
+}
+
 /** The end of being dead: the pet comes home, and so does the bill. */
 export const comeBack = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },

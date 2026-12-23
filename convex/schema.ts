@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
 import { boxValidator } from './lib/box'
+import * as bath from './lib/bath'
 import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
@@ -204,6 +205,7 @@ export default defineSchema({
     // Each feature describes its own part in lib/.
     air: v.optional(air.home),
     anger: v.optional(anger.home),
+    bath: v.optional(bath.home),
     care: v.optional(care.home),
     death: v.optional(death.home),
     doner: v.optional(doner.home),

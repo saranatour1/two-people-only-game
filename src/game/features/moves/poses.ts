@@ -8,6 +8,7 @@ import {
 } from 'three'
 import type { Object3D } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import type { Touch } from '../../world/touch'
 
 type Offset = readonly [side: number, up: number, front: number]
 type Pose = {
@@ -212,6 +213,7 @@ const across = new Vector3()
 const goal = new Vector3()
 const bend = new Vector3()
 const grasp = new Matrix4()
+const flat = new Vector3()
 /**
  * Sitting, in metres from the hip. The animation comes from somebody with long
  * thin legs, who crosses them. These hang down side by side.
@@ -231,6 +233,8 @@ const ONTO = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
 const ASIDE = [0.3, -0.12, 0.1] as const
 /** The most that arms stretch to get around something. */
 const STRETCH = 1.8
+/** The same for a hand on a pet, which must not end in the air. */
+const FURTHEST = 2.4
 /** From the wrist to the middle of the hand, in metres. */
 const WRIST = 0.05
 /** How far each joint of a curled finger bends, in radians. */
@@ -344,13 +348,49 @@ export function poser(figure: Object3D) {
     }
   }
 
+  /**
+   * Lays the right hand on something, wherever that is in the room, with the
+   * fingers along it. Call it last.
+   */
+  function touch(root: Object3D, { at, out, reach }: Touch) {
+    if (reach < 0.01) return
+    root.getWorldQuaternion(facing)
+    if (!holds) for (const { one, turn } of lent) turn.copy(one.quaternion)
+    holds = true
+    const [upper, lower, end] = arms.R
+    upper.getWorldPosition(joint)
+    // Straight on, as far as the surface lets them.
+    flat.copy(at).sub(joint).normalize()
+    flat.addScaledVector(out, -flat.dot(out))
+    if (flat.lengthSq() < 0.01) flat.set(0, 0, 1).applyQuaternion(facing)
+    flat.normalize()
+    goal.copy(at).sub(joint).addScaledVector(flat, -WRIST)
+    stretch(arms.R, reach, FURTHEST)
+    bend.set(-ASIDE[0], ASIDE[1], ASIDE[2]).applyQuaternion(facing)
+    fold(arms.R, reach)
+    turnHand(
+      end,
+      lower,
+      (into, [x, y, z]) => into.set(x, y, z),
+      {
+        fingers: [flat.x, flat.y, flat.z],
+        palm: [-out.x, -out.y, -out.z],
+      },
+      reach,
+    )
+  }
+
   /** Makes an arm long enough for `goal`, within reason. */
-  function stretch([upper, lower, end]: Array<Object3D>, share: number) {
+  function stretch(
+    [upper, lower, end]: Array<Object3D>,
+    share: number,
+    most = STRETCH,
+  ) {
     upper.getWorldPosition(joint)
     const length =
       lower.getWorldPosition(from).distanceTo(joint) +
       end.getWorldPosition(to).distanceTo(from)
-    const longer = MathUtils.clamp((goal.length() * 1.12) / length, 1, STRETCH)
+    const longer = MathUtils.clamp((goal.length() * 1.12) / length, 1, most)
     for (const part of [lower, end])
       part.position.multiplyScalar(1 + (longer - 1) * share)
   }
@@ -485,6 +525,7 @@ export function poser(figure: Object3D) {
     before,
     after,
     hold,
+    touch,
     dispose: () => {
       phone.geometry.dispose()
       phone.material.dispose()

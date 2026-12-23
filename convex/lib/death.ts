@@ -14,6 +14,8 @@ export const causeValidator = v.union(
   v.literal('salad'),
   v.literal('train'),
   v.literal('sleepless'),
+  /** By the pet, over a bath. */
+  v.literal('scratch'),
   /** Lost the last bit of health in some other way. */
   v.literal('worn'),
 )
@@ -22,6 +24,7 @@ export type Cause = Infer<typeof causeValidator>
 export const warningsValidator = v.object({
   salad: v.optional(v.number()),
   train: v.optional(v.number()),
+  scratch: v.optional(v.number()),
   /** How far gone they are: 1 sees things, 2 has already walked into one. */
   sleepless: v.optional(v.object({ stage: v.number(), at: v.number() })),
 })
@@ -160,12 +163,36 @@ export const trainKills = (warnedAt: number | undefined, now: number) =>
   trainWarned(warnedAt, now) &&
   now - warnedAt >= READING_MS
 
+// Claws
+
+/** How long a scratch stays a warning. */
+const SCRATCH_WARNING_MS = 10 * MINUTE
+
+export const scratchWarned = (warnedAt: number | undefined, now: number) =>
+  warnedAt !== undefined && now - warnedAt < SCRATCH_WARNING_MS
+
+/**
+ * Whether this scratch is the last one. The first never is, and neither is one
+ * that came before there was time to read what the first one said.
+ */
+export const scratchKills = (
+  warnedAt: number | undefined,
+  { health, hurts, kills }: { health: number; hurts: number; kills: number },
+  now: number,
+  random: () => number,
+) =>
+  warnedAt !== undefined &&
+  scratchWarned(warnedAt, now) &&
+  now - warnedAt >= READING_MS &&
+  (health <= hurts || random() < kills)
+
 // No sleep
 
 const DOOR_HURTS = 20
-/** What a door takes. It never takes the last bit: it is only a warning. */
-export const doorHurts = (health: number) =>
-  Math.max(0, Math.min(DOOR_HURTS, health - 1))
+/** What something takes that is only a warning. It never takes the last bit. */
+export const hurtsAtMost = (hurts: number, health: number) =>
+  Math.max(0, Math.min(hurts, health - 1))
+export const doorHurts = (health: number) => hurtsAtMost(DOOR_HURTS, health)
 
 /**
  * What happens next to someone with no energy left. Warnings from before their
@@ -189,6 +216,7 @@ export function obituary(
     salad: `${name} ate potato salad that had opinions.`,
     train: `${name} went back for a €${COIN_MONEY} coin. The train did not.`,
     sleepless: `${name} fell asleep standing up, and then stopped standing.`,
+    scratch: `${name} tried to finish the bath. The pet finished first.`,
     worn: `${name} said it was only a scratch. It was not.`,
   }[cause]
   return partner ? `${how} ${partner} died too, out of solidarity.` : how

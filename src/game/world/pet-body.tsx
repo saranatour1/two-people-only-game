@@ -22,9 +22,11 @@ import type {
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
+import { feelCoat, feelHands, makeCoat } from './coat'
 import { WALKS, makeShade } from './footing'
 import { growFur } from './fur'
 import { castShadows, useModel } from './real'
+import type { Touch } from './touch'
 
 const CLIPS = ['Idle', 'Walk', 'Sit', 'Eat'] as const
 /**
@@ -53,6 +55,19 @@ export type PetMotion = {
   snug?: boolean
   /** What it thinks of the hand that strokes it. */
   hand?: 'loves' | 'likes' | 'wary' | 'hates'
+  /** The hands themselves, to lean into or away from. */
+  hands?: ReadonlyArray<Touch>
+  /** How wet its coat is, from 0 to 1. */
+  wet?: number
+  /** The same for shampoo. */
+  soap?: number
+  /** Gallops instead of walking. */
+  races?: boolean
+  /** Opens its mouth, from 0 to 1. */
+  cries?: number
+  /** Shakes the water off, or trembles, from 0 to 1. */
+  shakes?: number
+  trembles?: number
 }
 
 type Body = {
@@ -448,6 +463,73 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
   }
 }
 
+/** How far around a hand the body gives way to it, in metres. */
+const NEAR_HAND = 0.3
+/** A gallop: bounds a second, and how far legs and back swing, in radians. */
+const GALLOP = { every: 0.34, legs: 0.62, knees: 0.5, back: 0.2 }
+/** How often a wet pet shakes from side to side in a second, times 2 pi. */
+const SHAKES = 34
+
+/** Everything that a pet does with its body on top of its animations. */
+function reactor(
+  bend: ReturnType<typeof bender>,
+  body: Object3D,
+  traits: Body,
+) {
+  const { lie } = traits
+  const limb = (names: ReadonlyArray<string>, side: string) =>
+    names.slice(0, 2).map((name) => bend.turner(name.replace('*', side)))
+  const legs = SIDES.map(([side, out]) => ({
+    out,
+    front: limb(lie.front, side),
+    hind: limb(lie.hind, side),
+  }))
+  const spine = bend.turner(lie.spine)
+  const neck = bend.turner(lie.neck)
+  // Some models have a mouth that opens.
+  const jaw = body.getObjectByName('jaw') ? bend.turner('jaw') : null
+  const tail = lie.tail.slice(0, 3).map(bend.turner)
+  return {
+    gallop(time: number, share: number) {
+      const beat = (time / GALLOP.every) * Math.PI * 2
+      const back = Math.sin(beat)
+      spine(back * GALLOP.back * share, 0, 0)
+      for (const { out, front, hind } of legs) {
+        // The two of a pair land one just after the other.
+        const lead = out * 0.35
+        const ahead = Math.sin(beat + lead)
+        const behind = Math.sin(beat + Math.PI + lead)
+        front[0](-ahead * GALLOP.legs * share, 0, 0)
+        front[1](
+          Math.max(0, Math.cos(beat + lead)) * GALLOP.knees * share,
+          0,
+          0,
+        )
+        hind[0](-behind * GALLOP.legs * share, 0, 0)
+        hind[1](
+          -Math.max(0, Math.cos(beat + Math.PI + lead)) * GALLOP.knees * share,
+          0,
+          0,
+        )
+      }
+      neck(-back * GALLOP.back * 0.6 * share, 0, 0)
+    },
+    cry(share: number) {
+      neck(-0.25 * share, 0, 0)
+      jaw?.(0.45 * share, 0, 0)
+    },
+    arch: (share: number) => spine(0.16 * share, 0, 0),
+    /** Straight up, with a hook at the end: a cat that is pleased. */
+    raiseTail(share: number) {
+      for (const [index, turn] of tail.entries())
+        turn([0.75, 0.35, 0.15][index] * share, 0, 0)
+    },
+    /** The leg that joins in when you find the right place. */
+    kick: (time: number, share: number) =>
+      legs[0].hind[0](-(0.3 + Math.sin(time * 38) * 0.22) * share, 0, 0),
+  }
+}
+
 function useBody(id: string, model: PetLook['body']) {
   const { scene, animations } = useModel(model)
   const coat = useLoader(TextureLoader, `/coats/${id}.webp`)
@@ -456,6 +538,7 @@ function useBody(id: string, model: PetLook['body']) {
     coat.colorSpace = SRGBColorSpace
     coat.anisotropy = 8
     const body = castShadows(clone(scene))
+    const feel = makeCoat()
     body.traverse((part) => {
       if (!(part instanceof Mesh)) return
       // Its box is measured standing still, not walking or sitting.
@@ -463,10 +546,11 @@ function useBody(id: string, model: PetLook['body']) {
       if ((part.material as MeshStandardMaterial).name === 'Whisker') return
       const material = (part.material as MeshStandardMaterial).clone()
       material.map = coat
+      feelCoat(material, feel)
       part.material = material
     })
     // Only a body that says how its hair lies gets fur.
-    const fur = growFur(body)
+    const fur = growFur(body, feel)
     const mixer = new AnimationMixer(body)
     const clips = Object.fromEntries(
       animations.map((clip) => {
@@ -480,6 +564,8 @@ function useBody(id: string, model: PetLook['body']) {
     const bend = bender(body)
     return {
       body,
+      feel,
+      react: reactor(bend, body, traits),
       fur,
       mixer,
       clips,
@@ -492,6 +578,36 @@ function useBody(id: string, model: PetLook['body']) {
       layDown: layer(bend, traits),
     }
   }, [scene, animations, coat, model])
+}
+
+const NO_HANDS: ReadonlyArray<Touch> = []
+const palm = new Vector3()
+
+/** Where on the body the hands are, each as a share from 0 to 1. */
+function feltBy(
+  hands: ReadonlyArray<Touch> = NO_HANDS,
+  root: Object3D,
+  size: number,
+) {
+  const felt = { press: 0, toward: 0, back: 0, rump: 0, low: 0, under: 0 }
+  for (const { at, out, press } of hands) {
+    if (press < 0.05) continue
+    root.worldToLocal(palm.copy(at)).divideScalar(size)
+    if (Math.abs(palm.x) > NEAR_HAND * 2) continue
+    const above = MathUtils.clamp(out.y, 0, 1)
+    const behind = MathUtils.smoothstep(-palm.z, 0, 0.25)
+    if (press > felt.press) felt.toward = MathUtils.clamp(palm.x / 0.1, -1, 1)
+    felt.press = Math.max(felt.press, press)
+    felt.back = Math.max(felt.back, press * above)
+    felt.rump = Math.max(felt.rump, press * above * behind)
+    felt.low = Math.max(felt.low, press * (out.y < 0.1 ? 1 : 0))
+    // Under the chin, which is all there is below and ahead.
+    felt.under = Math.max(
+      felt.under,
+      press * (out.y < -0.1 && palm.z > 0.12 ? 1 : 0),
+    )
+  }
+  return felt
 }
 
 /**
@@ -533,10 +649,19 @@ function Body({
 }) {
   const traits = BODIES[model]
   const root = useRef<Group>(null)
-  const { body, fur, mixer, clips, bend, head, tail, ears, layDown } = useBody(
-    look,
-    model,
-  )
+  const {
+    body,
+    feel,
+    react,
+    fur,
+    mixer,
+    clips,
+    bend,
+    head,
+    tail,
+    ears,
+    layDown,
+  } = useBody(look, model)
   useEffect(
     () => () =>
       body.traverse((part) => {
@@ -566,6 +691,16 @@ function Body({
     ears: 0,
     lie: 0,
     snug: 0,
+    race: 0,
+    cry: 0,
+    arch: 0,
+    tail: 0,
+    kick: 0,
+    toward: 0,
+    chin: 0,
+    flinch: 0,
+    push: 0,
+    shake: 0,
   })
   const isNew = useRef(true)
 
@@ -599,7 +734,7 @@ function Body({
     const playing = walking
       ? 'Walk'
       : (now.does.find((name) => name === 'Lie' || name in clips) ?? 'Idle')
-    const clip = playing === 'Lie' ? 'Idle' : playing
+    const clip = playing === 'Lie' || (walking && now.races) ? 'Idle' : playing
     for (const [name, action] of Object.entries(clips))
       action.setEffectiveWeight(
         damp(action.getEffectiveWeight(), name === clip ? 1 : 0, 7, step),
@@ -611,6 +746,9 @@ function Body({
     mixer.update(calm && !walking ? 0 : step)
     bend.after()
 
+    feel.wet.value = damp(feel.wet.value, now.wet ?? 0, 4, step)
+    feel.soap.value = damp(feel.soap.value, now.soap ?? 0, 4, step)
+    feelHands(feel, now.hands ?? NO_HANDS)
     const busy = walking || playing === 'Eat'
     const feels = walking ? undefined : now.hand
     const hates = feels === 'hates'
@@ -620,14 +758,20 @@ function Body({
     const lie = soften('lie', playing === 'Lie' ? 1 : 0, 5)
     const snug = soften('snug', now.snug ? 1 : 0, 5)
     // Into the hand, or as far away from it as the neck goes.
+    const touched = feltBy(now.hands, root.current, traits.size)
+    const { toward: aside } = touched
     const side = soften(
       'side',
       now.refuses && !walking
         ? 0.5 + Math.sin(time * 5) * 0.25
         : hates
-          ? -0.75
+          ? touched.press
+            ? -Math.sign(aside || 1) * 0.75
+            : -0.75
           : feels === 'loves'
-            ? Math.sin(time * 1.6) * 0.22
+            ? touched.press
+              ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
+              : Math.sin(time * 1.6) * 0.22
             : busy
               ? 0
               : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
@@ -645,13 +789,60 @@ function Body({
       hates || now.feels === 'cross' ? 1 : feels === 'wary' ? 0.55 : 0,
       12,
     )
-    body.position.y = lift - traits.lie.down * traits.size * lie
+    const isCat = traits.cross > 0
+    const pleased = !walking && (feels === 'loves' || feels === 'likes')
+    const race = soften('race', walking && now.races ? 1 : 0, 14)
+    const cry = soften('cry', now.cries ?? 0, 14)
+    const arch = soften(
+      'arch',
+      pleased && lie < 0.5 ? touched.back * (isCat ? 1 : 0.5) : 0,
+    )
+    const raised = soften(
+      'tail',
+      isCat && pleased && lie < 0.5 ? 0.45 + touched.rump * 0.55 : 0,
+      4,
+    )
+    const kicks = soften('kick', !isCat && feels === 'loves' ? touched.low : 0)
+    const chin = soften('chin', pleased ? touched.under : 0)
+    const flinch = soften('flinch', hates ? touched.press : 0, 12)
+    const push = soften('push', pleased ? touched.press * aside : 0, 5)
+    const shake = soften('shake', now.shakes ?? 0, 10)
+    const shiver = calm ? 0 : (now.trembles ?? 0)
+
+    // Into the hand, or down and out from under it.
+    const away = -Math.sign(aside || 1) * flinch
+    body.position.set(
+      0.018 * push + 0.05 * away + Math.sin(time * 71) * 0.0035 * shiver,
+      lift -
+        traits.lie.down * traits.size * lie -
+        0.035 * flinch -
+        0.02 * shiver +
+        0.05 *
+          race *
+          Math.max(0, Math.sin((time / GALLOP.every) * Math.PI * 2)),
+      0,
+    )
+    body.rotation.set(
+      race * 0.12 * Math.cos((time / GALLOP.every) * Math.PI * 2) +
+        0.05 * arch * touched.rump,
+      0,
+      -0.05 * push - 0.06 * away + Math.sin(time * SHAKES) * 0.26 * shake,
+    )
+    if (race > 0.01) react.gallop(time, race)
+    if (arch > 0.01) react.arch(arch)
+    if (raised > 0.01) react.raiseTail(raised)
+    if (kicks > 0.05) react.kick(time, kicks)
+    if (cry > 0.01) react.cry(cry)
     const round = Math.max(lie, snug)
     if (round > 0.001) {
       root.current.updateWorldMatrix(true, true)
       layDown(at.y + lift, lie, round, snug)
     }
-    head(nod, side, lean)
+    head(
+      nod - 0.3 * chin,
+      side + Math.sin(time * SHAKES + 1) * 0.35 * shake,
+      lean * (touched.press ? Math.sign(aside || 1) : 1),
+    )
     for (const [index, ear] of ears.entries())
       ear(-0.75 * flat, 0, (index % 2 ? 1 : -1) * -0.5 * flat)
     // A cat swishes when it is cross, and before that. A dog holds still.

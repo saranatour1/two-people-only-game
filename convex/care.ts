@@ -44,7 +44,7 @@ import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
-import { petPlace, requirePet } from './lib/pet'
+import { petPlace, requirePet, washOf } from './lib/pet'
 import { isBig } from './lib/petLooks'
 import { residentsOf } from './lib/residents'
 
@@ -104,6 +104,7 @@ export const current = query({
           feels: feelingValidator,
           at: v.number(),
           wary: v.optional(v.boolean()),
+          place: v.optional(placeValidator),
         }),
       ),
       held: v.union(v.null(), heldValidator),
@@ -174,7 +175,7 @@ export const stroke = mutation({
       touch,
       patience,
       affection,
-      stroke: { by: user._id, feels, at: now, ...(wary && { wary }) },
+      stroke: { by: user._id, feels, at: now, place, ...(wary && { wary }) },
       // One that has run out is where it used to be.
       held: held && held.until > now ? { ...held, until: now + HOLD_MS } : held,
       ...(feels === 'enough' && {
@@ -208,7 +209,7 @@ export const climb = mutation({
         holder.online &&
         doingOf(holder, household, now).state === 'free'
       if (sits) return false
-    } else if (petAt.at !== 'flat') return false
+    } else if (petAt.at !== 'flat' || washOf(household, now)) return false
     const content =
       (care?.crossUntil ?? 0) <= now &&
       (care?.lapAgainAt ?? 0) <= now &&

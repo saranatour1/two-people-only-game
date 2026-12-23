@@ -7,10 +7,12 @@ import type { Play } from '../anger/play.ts'
  * partner, who never leaves them alone with it.
  */
 export type Reenactment = Play & {
-  place: 'kitchen' | 'railway' | 'room'
+  place: 'kitchen' | 'railway' | 'room' | 'bath'
   /** When each of them falls over. The train takes whoever stands on the rails. */
   falls: { them: number; you: number }
   train?: number
+  /** When the pet has had enough, and leaves the bathtub. */
+  leaps?: number
 }
 
 /** Stands in for a partner in lines that are left out without one. */
@@ -114,6 +116,32 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 9, text: `Yawning is catching. ${you} caught it.` },
     ],
     falls: { them: 7.4, you: 11 },
+  }),
+  scratch: (them, you) => ({
+    place: 'bath',
+    seconds: 14,
+    set: [],
+    starts: {
+      them: { x: -1.55, z: 0.7, turn: HALF_RIGHT },
+      you: { x: 3.4, z: 0.6, turn: LEFT },
+    },
+    cues: [
+      { at: 0.4, who: 'them', to: [-0.7, 0.35], turn: 1.9 },
+      { at: 1.9, who: 'them', move: 'bend', turn: 1.9 },
+      { at: 4, who: 'them', move: 'argue', turn: HALF_RIGHT },
+      { at: 6, who: 'you', to: [1.2, 0.6], turn: HALF_LEFT },
+      { at: 7.6, who: 'you', move: 'no' },
+      { at: 9, who: 'you', move: 'bend', turn: 0.8 },
+    ],
+    lines: [
+      { at: 0.4, text: 'It was only a bath.' },
+      { at: 2, text: `${them}: “See? It likes it.”` },
+      { at: 4, text: 'It did not like it.' },
+      { at: 7.4, text: `${you}: “Come here, you poor wet thing.”` },
+      { at: 10, text: 'The poor wet thing was not finished.' },
+    ],
+    falls: { them: 5.2, you: 10.6 },
+    leaps: 3.9,
   }),
   worn: (them, you) => ({
     place: 'room',
