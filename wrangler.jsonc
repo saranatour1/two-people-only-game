@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "two-people-only-game",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+  },
+}
