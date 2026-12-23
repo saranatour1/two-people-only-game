@@ -1,4 +1,4 @@
-/** Real animals and doors, from `public/sounds`. Where they are from: CREDITS.md. */
+/** Real animals, doors and a car, from `public/sounds`. Where they are from: CREDITS.md. */
 const TAKES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
@@ -9,6 +9,11 @@ const TAKES = {
   'dog-growl': ['dog-growl'],
   door: ['door'],
   slam: ['slam'],
+  'car-door': ['car-door'],
+  'car-start': ['car-start'],
+  'car-idle': ['car-idle'],
+  'car-revs': ['car-revs'],
+  'car-stop': ['car-stop'],
 } satisfies Record<string, ReadonlyArray<string>>
 export type Recording = keyof typeof TAKES
 
@@ -18,7 +23,7 @@ export const PURR_SECONDS = 4.2
 const loaded = new Map<string, AudioBuffer>()
 let loading = false
 
-/** About 280 KB, once. A sound that has not arrived yet is not heard. */
+/** About 460 KB, once. A sound that has not arrived yet is not heard. */
 export function loadRecordings() {
   if (loading) return
   loading = true

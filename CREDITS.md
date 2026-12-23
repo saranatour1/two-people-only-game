@@ -84,8 +84,15 @@ all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 [Low dog growl](https://freesound.org/s/829986/) by randbsoundbites and
 [door wood apartment interior open close fast slam](https://freesound.org/s/637482/) by kyles.
 Changes: cut into single sounds, deep rumble taken out, and made equally loud.
-`door.mp3` is the last one with the slam turned down. The other sounds are made
-by the game itself.
+`door.mp3` is the last one with the slam turned down.
+
+The car is a Volkswagen from 1974 in
+[Car Engine Start](https://freesound.org/s/734252/) by yfjesse, with a door from
+[Car Door Open & Close](https://freesound.org/s/784747/) by djfigs1, both also
+CC0 1.0. Changes: cut into starting, idling and stopping, and a loop with gas put
+together from single turns of the engine.
+
+The other sounds are made by the game itself.
 
 ## Soltau
 
