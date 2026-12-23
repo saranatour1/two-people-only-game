@@ -10,6 +10,7 @@ import { obsessions } from './obsessions'
 import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
+import { store } from './store'
 import { trash } from './trash'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
@@ -19,6 +20,7 @@ const FEATURES = {
   death,
   police,
   sleep,
+  store,
   care,
   anger,
   trouble,

@@ -24,6 +24,30 @@ function draw(
   return texture
 }
 
+let tiles: CanvasTexture | undefined
+/** Pale square tiles, as in every German supermarket. Two by two to a metre. */
+export const shopTiles = () =>
+  (tiles ??= draw(512, 512, (pen, random) => {
+    pen.fillStyle = '#aaa294'
+    pen.fillRect(0, 0, 512, 512)
+    for (const x of [0, 256])
+      for (const y of [0, 256]) {
+        const light = 214 + random() * 12
+        pen.fillStyle = `rgb(${light}, ${light - 7}, ${light - 24})`
+        pen.fillRect(x + 3, y + 3, 250, 250)
+        for (let speck = 0; speck < 260; speck++) {
+          pen.fillStyle = `rgba(110, 95, 70, ${random() * 0.13})`
+          const size = 2 + random() * 7
+          pen.fillRect(
+            x + 4 + random() * 240,
+            y + 4 + random() * 240,
+            size,
+            size,
+          )
+        }
+      }
+  }))
+
 const signs = new Map<string, CanvasTexture>()
 /** A small printed sign: name plates, bin labels, house numbers. */
 export function sign(text: string, ink = '#222222', paper = '#f3efe4') {
