@@ -76,6 +76,12 @@ export function scream() {
   for (const after of [0, 0.25, 0.5]) thud(after, 3050, 0.03, 0.16)
 }
 
+/** Wood on iron, once for every time round. */
+export function stirred() {
+  audio ??= openAudio()
+  for (const after of [0.1, 0.6, 1.1, 1.6]) brush(after, 1100, 0.05, 0.32)
+}
+
 export function chew() {
   audio ??= openAudio()
   for (const after of [0, 0.14, 0.31]) brush(after, 1400, 0.1, 0.09)

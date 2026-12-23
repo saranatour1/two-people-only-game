@@ -8,6 +8,7 @@ import * as cooking from './lib/cooking'
 import { PEACE, fullFor, isTogether } from './lib/doner'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/kitchen'
+import { tipFor, whyNot } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { jobDone } from './settle'
@@ -136,10 +137,9 @@ export const addToPan = mutation({
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
-      if (stage !== 'cold' && stage !== 'cooking')
-        throw new ConvexError('Too late for that.')
-      if (pan.in.length >= cooking.MAX_IN_PAN)
-        throw new ConvexError('The pan is full.')
+      if (stage !== 'cold') throw new ConvexError('It is cooking already.')
+      const reason = whyNot(kitchen, pan.in, food)
+      if (reason) throw new ConvexError(reason)
       if (rules.stockOf(kitchen, food) < 1)
         throw new ConvexError('That is all gone.')
       return {
@@ -178,9 +178,13 @@ export const turnOn = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, ({ pan }, now) => {
+    await change(ctx, (kitchen, now) => {
+      const { pan } = kitchen
       if (!pan?.in.length) throw new ConvexError('The pan is empty.')
-      return pan.hotAt ? {} : { pan: { ...pan, hotAt: now } }
+      if (pan.hotAt) return {}
+      if (!cooking.isRecipe(pan.in))
+        throw new ConvexError(tipFor(kitchen, pan.in))
+      return { pan: { ...pan, hotAt: now } }
     })
     return null
   },

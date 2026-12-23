@@ -40,7 +40,7 @@ export const FOOD = {
     start: 2,
     price: 2,
     pack: 1,
-    blurb: 'Goes in the pan with nearly everything.',
+    blurb: 'Eggs and noodles are better with it.',
   },
   cheese: {
     name: 'Cheese',
