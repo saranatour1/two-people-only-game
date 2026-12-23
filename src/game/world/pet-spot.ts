@@ -3,7 +3,8 @@ import { catSpot } from './walker'
 
 /**
  * Something to do with the pet at home. Its place is read when it is needed,
- * because the pet walks about on its own.
+ * because the pet walks about on its own. Leave it out while `petAt` is not the
+ * flat: the pet is not drawn then, and its last place stays behind.
  */
 export const petSpot = (
   name: string,

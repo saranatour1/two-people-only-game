@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useDeferredValue, useEffect, useState } from 'react'
 import { MathUtils } from 'three'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import { OpenBox } from './items'
@@ -84,8 +84,10 @@ export function Pet(props: {
   /** Sits here instead of living its life, while you choose. */
   at?: Scene
 }) {
-  // Another look is another pet, which starts from the carrier again.
-  return <Living key={findPetLook(props.look).body} {...props} />
+  // Keeps the last one in view until the next one has arrived.
+  const look = useDeferredValue(props.look)
+  // Another body is another pet, which starts from the carrier again.
+  return <Living key={findPetLook(look).body} {...props} look={look} />
 }
 
 function Living({

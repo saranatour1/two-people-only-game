@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Suspense, useMemo } from 'react'
 import { DoubleSide, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, MeshStandardMaterial, Object3D } from 'three'
 import { findItem } from '../../../convex/lib/catalog'
@@ -89,7 +89,13 @@ export const heldWidth = (itemId: string) =>
 /** What a player holds. Food comes out of its parcel, toys stay in the box. */
 export function Held({ itemId }: { itemId: string }) {
   const own = featureItem(itemId)
-  if (own) return <own.Body />
+  // Its bearer does not vanish while it loads.
+  if (own)
+    return (
+      <Suspense>
+        <own.Body />
+      </Suspense>
+    )
   switch (itemId) {
     case 'kibble':
       return (

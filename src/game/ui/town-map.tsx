@@ -116,6 +116,7 @@ export function TownMap({
         SIGHTS.map(({ id, name, x, y, z, stand }) => (
           <Place
             key={id}
+            id={id}
             at={[x, y, z]}
             name={name}
             stays
@@ -129,6 +130,7 @@ export function TownMap({
         pins.map(({ id, name, detail, x, y = 10, z, run }) => (
           <Place
             key={`${id} ${x} ${z}`}
+            id={`pin-${id}`}
             at={[x, y, z]}
             name={name}
             detail={detail}
@@ -144,6 +146,7 @@ export function TownMap({
       {SHIFTS.map((job) => (
         <Place
           key={job.id}
+          id={job.id}
           at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
           name={job.name}
           detail={formatMoney(job.pay)}
@@ -152,6 +155,7 @@ export function TownMap({
         />
       ))}
       <Place
+        id="home"
         at={[HOME.x + 3, 15, HOME.z]}
         name="Home"
         strong
@@ -219,6 +223,7 @@ function Label({ at, children }: { at: Point; children: string }) {
 }
 
 function Place({
+  id,
   at,
   name,
   detail,
@@ -226,6 +231,8 @@ function Place({
   stays = false,
   ...button
 }: {
+  /** Tells it apart from every other place on the map. */
+  id: string
   at: Point
   name: string
   detail?: string
@@ -234,7 +241,7 @@ function Place({
 } & ComponentProps<'button'>) {
   return (
     <div
-      ref={useFixedPin(`place-${name}`, at, stays)}
+      ref={useFixedPin(`place-${id}`, at, stays)}
       className="group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20"
     >
       <button

@@ -24,8 +24,8 @@ export type Level = {
  */
 export const FIXED = {
   door: { group: 'door', name: 'Front door', x: -6.3, z: 3.9, y: 2.3 },
-  bed: { group: 'bed', name: 'Bed', x: -4.8, z: -3.2, y: 1.15 },
-  sofa: { group: 'sofa', name: 'Sofa', x: 1.7, z: 2.3, y: 1.2 },
+  bed: { group: 'bed', name: 'Bed', x: -4.8, z: -3.2, y: 2.15 },
+  sofa: { group: 'sofa', name: 'Sofa', x: 1.6, z: 2.3, y: 2.15 },
   computer: { group: 'computer', name: 'Computer', x: -1.9, z: -3.4, y: 1.75 },
   phone: { group: 'phone', name: 'Phone', x: -0.3, z: -4.1, y: 1.6 },
   shelf: { group: 'shelf', name: 'Shelf', x: 6.1, z: 2.3, y: 1.2 },

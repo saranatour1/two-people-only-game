@@ -501,8 +501,8 @@ export function Covers({ seats }: { seats: ReadonlyArray<Seat> }) {
     .map(({ id, x, side = 0 }) => (
       <Cloth
         key={id}
-        at={[x, 0.74, -3.49]}
-        size={[0.86, 0.4, 1.56]}
+        at={[x, 0.72, -3.38]}
+        size={[0.86, 0.38, 1.34]}
         color={DUVETS[side]}
         seed={side ? 4 : 9}
         creases={0.03}

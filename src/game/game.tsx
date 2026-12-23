@@ -117,7 +117,8 @@ export function Game() {
   const deciding = Boolean(joinCode) && !alreadyIn
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
-  const doingOf = useDoing(home?.house)
+  const now = useNow()
+  const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
   const seat = useSeat()
@@ -236,7 +237,7 @@ export function Game() {
     standAt(at)
     setPlace(to)
     setMapOpen(false)
-    setNearId(null)
+    if (to !== place) setNearId(null)
   }
   const others: Partner | null = partner
     ? {
@@ -332,6 +333,10 @@ export function Game() {
     open: choosing,
     onOpen: (open: boolean) => setChoosingAt(open ? near.id : null),
   }
+  // Closed for good once you walk away from it, or something covers it.
+  useEffect(() => {
+    if (!choosing) setChoosingAt(null)
+  }, [choosing])
   const hasHome = useRef(false)
   hasHome.current = home !== null
   const latestOffer = useRef(offer)
@@ -368,7 +373,6 @@ export function Game() {
 
   const closeMoves = useCallback(() => setMovesOpen(false), [])
 
-  const now = useNow()
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
   const step =
     walked && playing && !covered
@@ -385,7 +389,7 @@ export function Game() {
         playing
           ? place === 'town'
             ? 'Soltau. Walk with W, A, S, D or the arrow keys, use things with E, open the map with M.'
-            : 'Your flat. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.'
+            : `${place === 'jail' ? 'A cell' : place === 'stairs' ? 'The stairs' : 'Your flat'}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
           : TITLE
       }
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
@@ -441,8 +445,12 @@ export function Game() {
               partnerInRoom && place !== 'town'
                 ? {
                     spot: partnerInRoom,
-                    look: partnerLook,
+                    // Nobody sleeps with their glasses on.
+                    look: inBed
+                      ? { ...partnerLook, glasses: null }
+                      : partnerLook,
                     carrying: partnerInRoom.carrying,
+                    inBed: Boolean(inBed),
                   }
                 : null
             }

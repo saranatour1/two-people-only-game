@@ -11,7 +11,7 @@ import {
 } from '../features/moves/movement'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
-import type { Level, Place } from './levels'
+import type { Block, Level, Place } from './levels'
 import type { Seat } from './seats'
 
 /**
@@ -72,6 +72,8 @@ export function standAt({
 }
 
 export function sitOn(next: Seat) {
+  // Or the key that brought you here would get you straight up again.
+  stopWalking()
   standAt(next)
   takeSeat(next)
   hold(mover, next.pose)
@@ -111,15 +113,18 @@ export function makeMove(id: MoveId) {
 // Slanted walls: turn a little further each time until the way is free.
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 
+const covers = (block: Block, x: number, z: number) =>
+  Math.abs(x - block.x) < block.w / 2 + RADIUS &&
+  Math.abs(z - block.z) < block.d / 2 + RADIUS
+
 function hits(level: Level, x: number, z: number) {
   const { minX, maxX, minZ, maxZ } = level.bounds
   if (x < minX + RADIUS || x > maxX - RADIUS) return true
   if (z < minZ + RADIUS || z > maxZ - RADIUS) return true
   if (level.blocked?.(x, z)) return true
   return level.blocks.some(
-    (block) =>
-      Math.abs(x - block.x) < block.w / 2 + RADIUS &&
-      Math.abs(z - block.z) < block.d / 2 + RADIUS,
+    // Something put down on top of you lets you out.
+    (block) => covers(block, x, z) && !covers(block, walker.x, walker.z),
   )
 }
 
@@ -231,9 +236,10 @@ export function useKeys(
       const pose = gestureFor(event.code)
       if (event.code in DIRECTIONS) {
         if (event.code.startsWith('Arrow')) event.preventDefault()
-        held.add(event.code)
-      } else if (event.code === 'KeyC') mover.crouching = true
-      else if (event.code === 'Space') {
+        if (!seat || !event.repeat) held.add(event.code)
+      } else if (event.code === 'KeyC') {
+        if (!seat || !event.repeat) mover.crouching = true
+      } else if (event.code === 'Space') {
         // On a button, space presses it.
         if (isButton(event.target)) return
         event.preventDefault()

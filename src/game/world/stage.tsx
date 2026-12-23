@@ -34,6 +34,8 @@ export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
   look: Look
   carrying: string | null
+  /** Asleep or away, and put to bed by the game. */
+  inBed?: boolean
 }
 
 type StageProps = {
@@ -166,7 +168,8 @@ export default function Stage(props: StageProps) {
             {props.carrier && <Carrier open={props.carrier === 'open'} />}
           </>
         )}
-        <Scenes list={added.scenes[place]} />
+        {/* The town has its own picture, which draws them there. */}
+        {place !== 'town' && <Scenes list={added.scenes[place]} />}
         {/* A body may still be on its way; the room does not wait for it. */}
         <Suspense>
           {playing && (
@@ -283,6 +286,8 @@ function Loop({
         lookAt = CHOOSING.look
       }
 
+      // Whatever was in reach on the other side of the door is forgotten.
+      if (lastPlace.current !== place) lastNear.current = null
       const id = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
@@ -321,10 +326,16 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, look, carrying }: Partner) {
+export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
+  // Nobody glides across the room to bed, or back out of it.
+  const wasInBed = useRef(inBed)
+  if (wasInBed.current !== inBed) {
+    wasInBed.current = inBed
+    shown.current = { ...spot, speed: 0 }
+  }
   useFrame((_, delta) =>
     follow(shown.current, target.current, Math.min(delta, 0.1)),
   )

@@ -117,7 +117,7 @@ export function useSpots(hands: Hands): Array<Spot> {
           x: seat.x,
           z: seat.z,
           // Above their head, not in front of their face.
-          y: seat.pose === 'lie' ? 1.45 : 1.75,
+          y: seat.pose === 'lie' ? 1.8 : 1.75,
           label: 'Get up',
           run: hands.onGetUp,
         },
@@ -131,8 +131,8 @@ export function useSpots(hands: Hands): Array<Spot> {
 
   if (place === 'jail')
     return [
-      ...rest('bunk-0', { x: 1.2, z: -0.7, y: 1.1, name: 'Bunk' }),
-      ...rest('bunk-1', { x: -1.2, z: -0.7, y: 1.1, name: 'Bunk' }),
+      ...rest('bunk-0', { x: 1.2, z: -0.7, y: 2.1, name: 'Bunk' }),
+      ...rest('bunk-1', { x: -1.2, z: -0.7, y: 2.1, name: 'Bunk' }),
     ]
 
   if (place === 'stairs') {
@@ -199,8 +199,11 @@ export function useSpots(hands: Hands): Array<Spot> {
     { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
     ...rest('sofa', FIXED.sofa),
     ...rest('bed', FIXED.bed),
-    ...rest('armchair', { x: -5.4, z: 1.1, y: 1.2, name: 'Armchair' }),
-    ...rest('easy-chair', { x: 3.6, z: 2.75, y: 1.2, name: 'Chair' }),
+    ...rest('armchair', { x: -5.4, z: 1.1, y: 2.15, name: 'Armchair' }),
+    // It stands by the rug, where things in your hands go first.
+    ...(carrying
+      ? []
+      : rest('easy-chair', { x: 3.75, z: 3.1, y: 2.15, name: 'Chair' })),
   ]
   // A brand new flat waits a moment for its address.
   const { flat: myDoor } = house

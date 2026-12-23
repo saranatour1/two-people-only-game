@@ -114,7 +114,10 @@ export type Feature = {
    * you have no flat, so skip your queries then: `useQuery(..., game ? {} : 'skip')`.
    */
   use?: (game: FeatureGame | null) => Additions | null
-  /** Things to carry that the shop does not sell, for both browsers to draw. */
+  /**
+   * Things to carry that the shop does not sell, for both browsers to draw. Load
+   * a `Body` with `lazy`, like scenes. Lying down, work and jail empty your hands.
+   */
   items?: Record<string, { width: number; Body: ComponentType }>
   /** More places to sit or lie down, for both browsers to know. */
   seats?: ReadonlyArray<Seat>
