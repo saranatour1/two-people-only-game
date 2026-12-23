@@ -1,5 +1,6 @@
 import { tint } from './builder'
 import type { Vec } from './builder'
+import { hasShop } from './houses'
 import { LIMITS } from './places'
 import type { Town } from './town'
 import { Wall } from './wall'
@@ -13,6 +14,25 @@ export const LAMP_GLASS = tint('#f4e6bd')
 const APART = 17
 const UP = 3.55
 const OUT = 0.62
+
+/** What falls out of a lit shop onto the pavement. */
+export type Spill = { x: number; z: number; turn: number; width: number }
+
+/** One for every shop front that you can walk up to. */
+export const shopLight = (town: Town): Array<Spill> =>
+  town.buildings.filter(hasShop).flatMap(({ ring, shops }) =>
+    shops.flatMap((index) => {
+      const wall = new Wall(ring[index], ring[(index + 1) % ring.length])
+      const [x, , z] = wall.at(wall.length / 2, 0)
+      const reached =
+        wall.length > 3 &&
+        x > LIMITS.minX - 30 &&
+        x < LIMITS.maxX + 30 &&
+        z > LIMITS.minZ - 30 &&
+        z < LIMITS.maxZ + 30
+      return reached ? [{ x, z, turn: wall.turn, width: wall.length }] : []
+    }),
+  )
 
 /**
  * Lanterns on the corners of the houses along the streets. Returns where light

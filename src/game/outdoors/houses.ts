@@ -124,6 +124,10 @@ const beside = (wall: Wall, spot: Point) => {
 const near = (wall: Wall, spots: ReadonlyArray<Point>) =>
   spots.flatMap((spot) => beside(wall, spot))
 
+/** Whether there is a shop on the ground floor. Some have closed for good. */
+export const hasShop = ({ shops, kind, centre }: Building) =>
+  kind !== 1 && shops.length > 0 && chance(centre[0], centre[1], 4) < 0.86
+
 export function build(
   parts: Parts,
   town: Town,
@@ -151,8 +155,7 @@ export function build(
           ? 'brick'
           : 'plaster')
   const floors = look.floors ?? (shed ? 1 : floorsOf(building, hall))
-  const shop =
-    look.shop ?? (!shed && building.shops.length > 0 && seed(4) < 0.86)
+  const shop = look.shop ?? hasShop(building)
   const ground = shed ? 2.5 : shop ? 3.6 : hall ? 4.4 : 3
   const eave = ground + (floors - 1) * 2.85 + (shed ? 0 : 0.35) + (hall ? 1 : 0)
   // Between the beams there is plaster, or bricks as in most of the Heide.

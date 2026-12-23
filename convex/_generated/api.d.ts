@@ -51,6 +51,7 @@ import type * as lib_insurance from "../lib/insurance.js";
 import type * as lib_kitchen from "../lib/kitchen.js";
 import type * as lib_look from "../lib/look.js";
 import type * as lib_milestones from "../lib/milestones.js";
+import type * as lib_moments from "../lib/moments.js";
 import type * as lib_museum from "../lib/museum.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
 import type * as lib_offices from "../lib/offices.js";
@@ -88,6 +89,7 @@ import type * as trash from "../trash.js";
 import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
 import type * as walkies from "../walkies.js";
+import type * as work from "../work.js";
 
 import type {
   ApiFromModules,
@@ -139,6 +141,7 @@ declare const fullApi: ApiFromModules<{
   "lib/kitchen": typeof lib_kitchen;
   "lib/look": typeof lib_look;
   "lib/milestones": typeof lib_milestones;
+  "lib/moments": typeof lib_moments;
   "lib/museum": typeof lib_museum;
   "lib/obsessions": typeof lib_obsessions;
   "lib/offices": typeof lib_offices;
@@ -176,6 +179,7 @@ declare const fullApi: ApiFromModules<{
   trouble: typeof trouble;
   users: typeof users;
   walkies: typeof walkies;
+  work: typeof work;
 }>;
 
 /**

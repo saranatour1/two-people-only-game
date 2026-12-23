@@ -6,6 +6,7 @@ import {
   CircleGeometry,
   Color,
   Fog,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   SRGBColorSpace,
@@ -16,6 +17,7 @@ import {
 import type { Mesh, PointLight } from 'three'
 import { daylight } from '../world/daylight'
 import type { Vec } from './builder'
+import type { Spill } from './lanterns'
 import { serverNow } from '../clock'
 import { weatherAt } from '../world/weather'
 import { awake, bare, clouds, lying, night, wet } from './hour'
@@ -160,10 +162,18 @@ export function Sky() {
 const LAMPS = 3
 /** How far a lamp lights up the ground, in metres. */
 const POOL = 6.5
+/** And a shop window the pavement. */
+const SPILL = 4.5
 const WARM = '#ffb562'
 
 /** Lamps on at dusk. All of them light the ground, and the closest everything. */
-export function LampLight({ lamps }: { lamps: ReadonlyArray<Vec> }) {
+export function LampLight({
+  lamps,
+  spills,
+}: {
+  lamps: ReadonlyArray<Vec>
+  spills: ReadonlyArray<Spill>
+}) {
   const pools = useMemo(() => {
     const material = new ShaderMaterial({
       transparent: true,
@@ -172,24 +182,36 @@ export function LampLight({ lamps }: { lamps: ReadonlyArray<Vec> }) {
       toneMapped: false,
       uniforms: { night, warm: { value: new Color(WARM) } },
       vertexShader: `
+        attribute float strength;
         varying vec2 at;
+        varying float strong;
         void main() {
           at = position.xy;
+          strong = strength;
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         }`,
       fragmentShader: `
         varying vec2 at;
+        varying float strong;
         uniform float night;
         uniform vec3 warm;
         void main() {
           float rest = 1.0 - min( 1.0, length( at ) );
-          gl_FragColor = vec4( warm, rest * rest * 0.2 * night );
+          gl_FragColor = vec4( warm, rest * rest * strong * night );
         }`,
     })
+    const circle = new CircleGeometry(1, 24)
+    circle.setAttribute(
+      'strength',
+      new InstancedBufferAttribute(
+        new Float32Array([...lamps.map(() => 0.2), ...spills.map(() => 0.42)]),
+        1,
+      ),
+    )
     const mesh = new InstancedMesh(
-      new CircleGeometry(1, 24),
+      circle,
       material,
-      lamps.length,
+      lamps.length + spills.length,
     )
     const flat = new Matrix4()
       .makeRotationX(-Math.PI / 2)
@@ -197,10 +219,21 @@ export function LampLight({ lamps }: { lamps: ReadonlyArray<Vec> }) {
     lamps.forEach(([x, , z], index) =>
       mesh.setMatrixAt(index, flat.clone().setPosition(x, 0.06, z)),
     )
+    // The half that lies inside the shop is under its floor.
+    spills.forEach(({ x, z, turn, width }, index) =>
+      mesh.setMatrixAt(
+        lamps.length + index,
+        new Matrix4()
+          .makeRotationY(turn)
+          .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
+          .scale(new Vector3(width * 0.7, SPILL, 1))
+          .setPosition(x, 0.07, z),
+      ),
+    )
     mesh.renderOrder = 5
     mesh.computeBoundingSphere()
     return mesh
-  }, [lamps])
+  }, [lamps, spills])
   useEffect(
     () => () => {
       pools.geometry.dispose()

@@ -17,9 +17,10 @@ import { doorbell, knock } from './sound'
 import { Splash } from './splash'
 import { HOME, homeStep } from './outdoors/places'
 import { surname } from './surname'
-import { isKept, nextStep, parcelsOf, useSpots } from './spots'
+import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
-import type { House } from './types'
+import type { House, Me } from './types'
+import { serverNow } from './clock'
 import { useAction } from './use-action'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
@@ -55,6 +56,8 @@ import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
 import {
+  BowlIcon,
+  BoxIcon,
   DiaryIcon,
   DoorIcon,
   HangerIcon,
@@ -70,6 +73,7 @@ import { Shop } from './ui/shop'
 import { TownMap, jobAt } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
+import { formatSignedMoney } from '~/lib/format'
 
 const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
@@ -270,7 +274,7 @@ export function Game() {
       },
       carrying: spot.carrying,
     }))
-  const news = useNews(home?.house, partner?.name)
+  const news = useNews(home?.house, partner?.name, home?.me.shift ?? null)
 
   const parcels = parcelsOf(home?.house, [
     carrying,
@@ -471,29 +475,42 @@ export function Game() {
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
   /** What the game itself has to say, before what the features have. */
-  const ownIcon = (): FeatureIcon | null => {
-    if (!home || !canLeave) return null
-    if (step)
-      return {
-        label: step.label,
-        detail: step.detail,
-        Icon: HeartIcon,
-        run: step.shop && (() => setSheet('shop')),
-      }
+  const ownIcons = (): Array<FeatureIcon> => {
+    if (!home || !canLeave) return []
+    const about = step
+      ? [step]
+      : petHome && !carrying
+        ? complaints(home.house, parcels, now).filter(
+            // Out of the flat there is enough to do that is close by.
+            ({ urgent }) => place === 'flat' || urgent,
+          )
+        : []
+    const icons: Array<FeatureIcon> = about.map((one) => ({
+      label: one.label,
+      detail: one.detail,
+      Icon: !('need' in one)
+        ? HeartIcon
+        : one.need === 'food'
+          ? BowlIcon
+          : BoxIcon,
+      run: one.shop && (() => setSheet('shop')),
+      urgent: 'urgent' in one,
+    }))
+    if (step) return icons
     if (!partner)
-      return {
+      icons.push({
         label: 'Invite your partner',
         detail: 'Jobs need two of you',
         Icon: PersonIcon,
-      }
-    if (home.house.wallet < SHORT_OF_MONEY && !working)
-      return {
+      })
+    else if (home.house.wallet < SHORT_OF_MONEY)
+      icons.push({
         label: 'Money is short',
         detail: 'Pick a job on the map',
         Icon: WorkIcon,
         run: openMap,
-      }
-    return null
+      })
+    return icons
   }
 
   if (isLoading || (isAuthenticated && !ready)) return <Splash />
@@ -640,7 +657,7 @@ export function Game() {
           house={home.house}
           partner={others}
           place={place}
-          icons={toDo([ownIcon() ?? [], added.icons].flat())}
+          icons={toDo([...ownIcons(), ...added.icons])}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
@@ -873,8 +890,12 @@ const lovedToys = (house?: House) =>
     )
     .map(({ itemId }) => itemId) ?? []
 
-/** Things that happen without you: someone moving in, the courier, the bell. */
-function useNews(house: House | undefined, partnerName: string | undefined) {
+/** Things that happen by themselves: someone moving in, the courier, the bell, payday. */
+function useNews(
+  house: House | undefined,
+  partnerName: string | undefined,
+  shift: Me['shift'],
+) {
   const [news, setNews] = useState<string | null>(null)
   const seen = useRef<{
     id: string
@@ -904,6 +925,15 @@ function useNews(house: House | undefined, partnerName: string | undefined) {
     if (parcels < before.parcels) knock()
     // The rest of `house` changes all the time and is not news.
   }, [id, partnerName, parcels, rang])
+
+  const worked = useRef<Me['shift']>(null)
+  useEffect(() => {
+    const before = worked.current
+    worked.current = shift
+    // Whoever leaves early or is locked up gets nothing.
+    if (before && !shift && serverNow() >= before.endsAt)
+      setNews(`${before.name} is done. ${formatSignedMoney(before.pay)}`)
+  }, [shift])
 
   useEffect(() => {
     if (!news) return
