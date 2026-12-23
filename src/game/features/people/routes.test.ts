@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOLK } from '../../../../convex/lib/people.ts'
+import { EGG_SPOTS } from './eggs.ts'
 import { ROUTES, whereabouts } from './routes.ts'
 
 test('everyone has somewhere to be', () => {
@@ -32,4 +33,18 @@ test('they stand still at the ends, and both browsers agree', () => {
   assert.equal(standing.speed, 0)
   assert.ok(Math.hypot(standing.x - path[1][0], standing.z - path[1][1]) < 1e-9)
   assert.deepEqual(whereabouts('baker', 12345.6), whereabouts('baker', 12345.6))
+})
+
+test('the gardener kneels beside his pumpkin, turned to her', () => {
+  const her = EGG_SPOTS.find(({ id }) => id === 'pumpkin')!
+  for (let s = 0; s < 200; s += 0.5) {
+    const { x, z, turn, does } = whereabouts('gardener', s)!
+    const away = Math.hypot(her.x - x, her.z - z)
+    // Never inside her, on his way round either.
+    assert.ok(away > 0.75, `${away} m from her at ${s}`)
+    if (!does) continue
+    assert.ok(away < 1)
+    assert.ok(Math.abs(x + Math.sin(turn) * away - her.x) < 1e-6)
+    assert.ok(Math.abs(z + Math.cos(turn) * away - her.z) < 1e-6)
+  }
 })
