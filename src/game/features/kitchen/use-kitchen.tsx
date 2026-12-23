@@ -15,6 +15,7 @@ import {
 } from '../../../../convex/lib/kitchen'
 import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { standAt } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BAG } from '../store/use-store'
 import { MEAL, itemOf, thingIn } from './items'
@@ -31,6 +32,7 @@ const Scene = lazy(() => import('./scene'))
 /** How long the door is open while you put something in, and when it lands. */
 const PUT_IN = { lands: 750, shuts: 1_350 }
 const NOTICE_MS = 5_000
+const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /** What you can see on the shelves: all there is, minus what somebody holds. */
@@ -133,6 +135,20 @@ export function useKitchen(game: FeatureGame | null): Additions {
         : id
   }
 
+  /** What of the shopping belongs behind the other door, so nobody looks for it here. */
+  const goesElsewhere = (into: StoreId) => {
+    const names = [
+      ...FOOD_IDS.filter((id) => kitchen.bag?.[id] && FOOD[id].at !== into),
+      ...Object.keys(PET_FOOD).filter(
+        (id) => house.inventory[id] && PET_FOOD[id] !== into,
+      ),
+    ].map((id) => nameOf(id).toLowerCase())
+    const other = into === 'fridge' ? 'cupboard' : 'fridge'
+    return names.length > 0
+      ? `In the ${STORES[other].name}: ${listFormat.format(names)}.`
+      : null
+  }
+
   /** Opens the door, puts it in, and shuts the door again. */
   const putIn = async (into: StoreId, move: () => Promise<unknown>) => {
     if (busy) return
@@ -150,7 +166,9 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }
 
   /** What the thing in your hands does at the fridge or the cupboard. */
-  const putInSpot = (into: StoreId) => {
+  const putInSpot = (
+    into: StoreId,
+  ): { label: string; run: () => void } | null => {
     const label = `Put in the ${STORES[into].name}`
     if (thing) {
       const home = isFood(thing) ? FOOD[thing].at : 'cupboard'
@@ -160,8 +178,14 @@ export function useKitchen(game: FeatureGame | null): Additions {
     }
     if (carrying === BAG)
       return {
-        label: into === 'fridge' ? 'Put the shopping in the fridge' : label,
-        run: () => void putIn(into, () => unpack()),
+        label: 'Put the shopping away',
+        run: () => {
+          const elsewhere = goesElsewhere(into)
+          void putIn(into, async () => {
+            await unpack()
+            if (elsewhere) setTold(elsewhere)
+          })
+        },
       }
     if (carrying && PET_FOOD[carrying] === into)
       return {
@@ -175,20 +199,26 @@ export function useKitchen(game: FeatureGame | null): Additions {
   if (!seat)
     for (const id of ['fridge', 'cupboard'] as const) {
       const { spot, name } = STORES[id]
-      const own = putInSpot(id)
-      spots.push({
-        id: `kitchen-${id}`,
+      const at = {
         ...spot,
         reach: 1.15,
-        label: own?.label ?? `Open the ${name}`,
-        run:
-          own?.run ??
-          (() => {
+        group: `kitchen-${id}`,
+        name: name[0].toUpperCase() + name.slice(1),
+      }
+      const own = putInSpot(id)
+      if (own) spots.push({ ...at, ...own, id: `kitchen-${id}-put` })
+      // The shopping goes in first. Anything else can be swapped.
+      if (carrying !== BAG)
+        spots.push({
+          ...at,
+          id: `kitchen-${id}`,
+          label: own ? 'Swap for something else' : `Open the ${name}`,
+          run: () => {
             if (busy) return
             setStore(id)
             game.open()
-          }),
-      })
+          },
+        })
     }
 
   if (!seat && !carrying && hasBag && partner?.spot?.carrying !== BAG)
@@ -247,18 +277,25 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }
 
   const take = (id: string) => {
-    // What came out of here goes back by itself. Anything else has to go first.
-    if (carrying && !thing) {
-      setTold('Your hands are full.')
+    // What came out of here goes back. Anything else has to go first.
+    const petFood = carrying && PET_FOOD[carrying] ? carrying : null
+    if (!handsFree(carrying) && !thing && !petFood) {
+      // The notice does not show over the shelves.
+      game.close()
+      setTold('Your hands are full. Put that down first.')
       return
     }
-    if (isThing(id)) {
+    if (isThing(id) && !petFood) {
       carry(itemOf(id))
       game.close()
     } else
       void run(async () => {
-        await putAway({ itemId: id, back: true })
-        latest.current?.carry(id)
+        if (petFood) {
+          await putAway({ itemId: petFood })
+          latest.current?.carry(null)
+        }
+        if (!isThing(id)) await putAway({ itemId: id, back: true })
+        latest.current?.carry(isThing(id) ? itemOf(id) : id)
         latest.current?.close()
       })
   }
