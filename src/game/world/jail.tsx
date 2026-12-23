@@ -13,8 +13,8 @@ const DOOR = { left: 0.55, right: 1.43 }
 export function Jail() {
   return (
     <group>
-      <Floor at={[0, 0, 0]} size={[4.8, 3.8]} scan="stone" color="#a9a79c" />
-      <Block at={[0, -0.23, 0]} size={[4.96, 0.24, 4]} color="#6f6d64" />
+      <Floor at={[0, 0, 0]} size={[4.84, 3.84]} scan="stone" color="#a9a79c" />
+      <Block at={[0, -0.215, 0]} size={[4.96, 0.24, 4]} color="#6f6d64" />
 
       {/* Paint that can be hosed down to shoulder height, plaster above. */}
       <Wall at={[0, -1.98]} length={4.96} window />

@@ -151,13 +151,13 @@ function Shell() {
     <>
       <Block
         at={[0, -0.05, 0]}
-        size={[16, 0.1, 12]}
+        size={[16.02, 0.1, 12.02]}
         color="#ffffff"
         map={shopTiles()}
         rough={0.45}
         round={0.002}
       />
-      <Block at={[0, -0.23, 0]} size={[16.4, 0.24, 12.2]} color="#6f6d64" />
+      <Block at={[0, -0.215, 0]} size={[16.4, 0.24, 12.2]} color="#6f6d64" />
       <Block
         at={[-0.1, HIGH / 2, -6.1]}
         size={[16.2, HIGH, 0.2]}
@@ -755,13 +755,13 @@ function Drinks() {
         Array.from({ length: high }, (_, level) => (
           <group key={`${x}${level}`} position={[x, 0.1 + level * 0.31, 0]}>
             <Block
-              at={[0, 0.13, 0]}
-              size={[0.5, 0.25, 0.42]}
+              at={[0, 0.154, 0]}
+              size={[0.5, 0.305, 0.42]}
               color={color}
               rough={0.5}
             />
             <Block
-              at={[0, 0.14, 0.212]}
+              at={[0, 0.16, 0.212]}
               size={[0.26, 0.12, 0.004]}
               color="#efe9d8"
               round={0.002}
@@ -777,7 +777,7 @@ const bottles = (): Array<Ware> =>
     [-0.16, 0, 0.16].flatMap((side) =>
       [-0.1, 0.1].map((back): Ware => ({
         shape: 'jar',
-        at: [x + side, 0.1 + (high - 1) * 0.31 + 0.24, -5.55 + back],
+        at: [x + side, 0.1 + (high - 1) * 0.31 + 0.295, -5.55 + back],
         size: [0.07, 0.13, 0.07],
         color: color === '#2459a6' ? '#9cc4dd' : '#4b3218',
       })),
@@ -974,7 +974,7 @@ function Tills() {
       {index === 1 && (
         <Board
           text="Geschlossen"
-          at={[0.02, 0.98, -0.95]}
+          at={[0.02, 0.934, -0.95]}
           width={0.62}
           tilt={-0.5}
           ink="#c4161c"
@@ -985,16 +985,27 @@ function Tills() {
   ))
 }
 
+const CHEAP = { color: '#cda877', scan: 'oak' } as const
 /** A bin in everybody's way, with more of what nobody bought last week. */
 function Offer() {
   return (
     <group position={[-3.6, 0, 3.3]}>
-      <Block
-        at={[0, 0.35, 0]}
-        size={[1.05, 0.7, 1.05]}
-        color="#cda877"
-        scan="oak"
-      />
+      <Block at={[0, 0.25, 0]} size={[1.05, 0.5, 1.05]} {...CHEAP} />
+      {/* The rim keeps the melons in. */}
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Block
+            at={[side * 0.507, 0.6, 0]}
+            size={[0.036, 0.22, 1.05]}
+            {...CHEAP}
+          />
+          <Block
+            at={[0, 0.6, side * 0.507]}
+            size={[1.05, 0.22, 0.036]}
+            {...CHEAP}
+          />
+        </group>
+      ))}
       <Board
         text={`${SUPERMARKET} Angebot`}
         at={[0, 0.42, 0.532]}
@@ -1018,7 +1029,7 @@ function melons(): Array<Ware> {
         shape: 'ball',
         at: [
           -3.6 + ((index % across) - (across - 1) / 2) * 0.32,
-          0.6 + layer * 0.19,
+          0.64 + layer * 0.21,
           3.3 + (Math.floor(index / across) - (across - 1) / 2) * 0.32,
         ],
         size: [0.32, 0.29, 0.34],
