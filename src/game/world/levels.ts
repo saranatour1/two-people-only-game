@@ -67,7 +67,7 @@ export const FLAT_LEVEL: Level = {
   bounds: { minX: -7, maxX: 7, minZ: -5, maxZ: 5 },
   blocks: [
     { x: -6.8, z: 2.6, w: 0.4, d: 0.9 }, // shoe rack
-    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // wardrobe
+    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // closet
     { x: -6.6, z: -2.25, w: 0.45, d: 0.45 }, // plant beside it
     { x: -6.1, z: -3.9, w: 1.7, d: 2.1, toe: 'bed' },
     { x: -4.95, z: -4.7, w: 0.45, d: 0.45 }, // nightstand
@@ -119,6 +119,22 @@ export const beside = (
 /** One landing, four front doors, and the stairs down to the street. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
 export const STAIRS = { x: 5, z: 0.7 } as const
+/**
+ * Your own mailbox, beside the door. Several features put post in it, so spread
+ * this like FIXED: `{ ...mailboxOf(flat), id: 'tax-letter', label, run }`. A
+ * letter sticks out of it for as long as anybody offers something there.
+ */
+export const mailboxOf = (flat: number) =>
+  ({
+    group: 'mailbox',
+    name: 'Mailbox',
+    x: doorX(flat) + MAILBOX,
+    z: -1.7,
+    y: 1.75,
+    reach: 1,
+  }) as const
+/** From the middle of the door to the middle of its mailbox. */
+export const MAILBOX = 1.15
 
 /** In front of your door, coming out of it. */
 export const onLanding = (flat: number, outfit: 0 | 1) => ({

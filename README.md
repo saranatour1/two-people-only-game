@@ -122,6 +122,14 @@ Stroking the pet, having it on your lap and calling in sick because of it.
 - **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.
 - **Getting about**: `src/game/world/path.ts` finds the way round the furniture, and `pet-places.ts` lists where a pet goes. A test checks that even the biggest dog reaches them all.
 
+### Closet
+
+The closet beside the bed. Open it, and wear what hangs in it.
+
+- **Everything in it is an outfit** from `convex/lib/look.ts`, drawn by `clothes.ts` in `src/game/world/blob` without a blob inside. A new outfit hangs there by itself. What you wear is missing from its hanger, and a click on the empty hanger takes it off.
+- **A click puts it on**, for your partner to see as well. Clothes keep the colors you gave them until you reload the page.
+- **The doors** open while somebody stands there in the pose `dress`, which is all that the partner's browser is told. They are in `src/game/world/closet.tsx`, and `places.ts` says where you stand.
+
 ### Death
 
 Dying together, seeing how it happened and coming back later. When one dies, both do, for ten minutes.
@@ -164,6 +172,23 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
 - **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
+
+### Insurance
+
+The BKK Heidschnucke, which is made up, and its health insurance cards. They expire, the next one needs a photo, and Dr. Husten on Marktstraße wants to see it.
+
+- **Everything follows from times** that are stored: when the card expires, when the letter was read, when the photo was sent. `phaseOf` in `convex/lib/insurance.ts` turns them into the next step, so nothing has to run. A card lasts three days, and the first one 40 minutes.
+- **The post** comes to your mailbox on the landing. Other features can use it too: spread `mailboxOf(flat)` from `world/levels.ts` into a spot, and a letter sticks out for as long as the spot is there.
+- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `current` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
+- **How you stand counts.** Whoever laughs, dances or turns around in front of the camera is among the three like that. See `posedAs`.
+- **The doctor** heals for free with a valid card and pays a bonus for one check-up per card. Without one it costs €25, which you get back with a new card within the hour. Nothing else happens to anyone with an expired card.
+- **To add a photo**, add it to `shotValidator` and `SHOTS` in `convex/lib/insurance.ts`, and how it is taken to `SETUPS` in `photo.tsx`.
+
+### Kitchen
+
+The fridge and the cupboard open from close by, and whatever you see in there you can take. Your partner sees the open door too. Food and dishes are `FOOD` and `DISHES` in `convex/lib/kitchen.ts`, their bodies are in `things.tsx` and their places on the shelves in `places.ts`. A flat that never bought anything has a starter stock.
+
+What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once.
 
 ### Milestones
 
