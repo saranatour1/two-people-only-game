@@ -79,13 +79,19 @@ export function daylightAt(hour: number, clouds = 0): Daylight {
   }
 }
 
+/** Radians that the sun moves before the shadows go along, which are kept. */
+const STEP = 0.002
+
 let last: Daylight | undefined
 let lastAt = 0
 /** The light right now. It is the same for both of you. */
 export function daylight() {
   const now = serverNow()
   if (!last || Math.abs(now - lastAt) > 40) {
+    const before = last?.light.from
     last = daylightAt(hourAt(now), weatherAt(now).clouds)
+    if (before && before.angleTo(last.light.from) < STEP)
+      last.light.from = before
     lastAt = now
   }
   return last
