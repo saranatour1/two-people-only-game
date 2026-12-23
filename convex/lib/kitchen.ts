@@ -6,20 +6,107 @@ import { mealValidator, panValidator } from './cooking.ts'
 
 type Store = 'fridge' | 'cupboard'
 
-/** What people eat. `start` is what a flat has when nobody bought anything. */
+type Food = {
+  name: string
+  at: Store
+  /** What a flat has when nobody bought anything. */
+  start: number
+  /** What the supermarket wants for a pack, and how many are in it. */
+  price: number
+  pack: number
+  blurb: string
+}
+/** What people eat. */
 export const FOOD = {
-  egg: { name: 'Egg', at: 'fridge', start: 6 },
-  milk: { name: 'Milk', at: 'fridge', start: 2 },
-  butter: { name: 'Butter', at: 'fridge', start: 2 },
-  cheese: { name: 'Cheese', at: 'fridge', start: 3 },
-  ham: { name: 'Ham', at: 'fridge', start: 2 },
-  tomato: { name: 'Tomato', at: 'fridge', start: 4 },
-  bread: { name: 'Bread', at: 'cupboard', start: 2 },
-  noodles: { name: 'Noodles', at: 'cupboard', start: 2 },
-  flour: { name: 'Flour', at: 'cupboard', start: 2 },
-  potato: { name: 'Potatoes', at: 'cupboard', start: 4 },
-  onion: { name: 'Onion', at: 'cupboard', start: 3 },
-} as const satisfies Record<string, { name: string; at: Store; start: number }>
+  egg: {
+    name: 'Egg',
+    at: 'fridge',
+    start: 6,
+    price: 2,
+    pack: 6,
+    blurb: 'Six in a box. Look for cracks first, like everybody does.',
+  },
+  milk: {
+    name: 'Milk',
+    at: 'fridge',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'From cows that live around the corner.',
+  },
+  butter: {
+    name: 'Butter',
+    at: 'fridge',
+    start: 2,
+    price: 2,
+    pack: 1,
+    blurb: 'Goes in the pan with nearly everything.',
+  },
+  cheese: {
+    name: 'Cheese',
+    at: 'fridge',
+    start: 3,
+    price: 3,
+    pack: 2,
+    blurb: 'Two pieces, with holes.',
+  },
+  ham: {
+    name: 'Ham',
+    at: 'fridge',
+    start: 2,
+    price: 3,
+    pack: 2,
+    blurb: 'Sliced thin, for bread or for the pan.',
+  },
+  tomato: {
+    name: 'Tomato',
+    at: 'fridge',
+    start: 4,
+    price: 2,
+    pack: 4,
+    blurb: 'Four of them. The start of any sauce.',
+  },
+  bread: {
+    name: 'Bread',
+    at: 'cupboard',
+    start: 2,
+    price: 2,
+    pack: 1,
+    blurb: 'Still warm from the oven at the back.',
+  },
+  noodles: {
+    name: 'Noodles',
+    at: 'cupboard',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'Dinner for the days when nobody has an idea.',
+  },
+  flour: {
+    name: 'Flour',
+    at: 'cupboard',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'Type 405. You need it for Pfannkuchen.',
+  },
+  potato: {
+    name: 'Potatoes',
+    at: 'cupboard',
+    start: 4,
+    price: 2,
+    pack: 4,
+    blurb: 'The firm kind, which is right for frying.',
+  },
+  onion: {
+    name: 'Onion',
+    at: 'cupboard',
+    start: 3,
+    price: 1,
+    pack: 3,
+    blurb: 'Three of them. Worth a few tears.',
+  },
+} as const satisfies Record<string, Food>
 export type FoodId = keyof typeof FOOD
 export const FOOD_IDS = Object.keys(FOOD) as Array<FoodId>
 
@@ -58,6 +145,8 @@ export const home = v.object({
    * holds still counts, so nothing is lost with a connection.
    */
   stock: v.optional(v.record(v.string(), v.number())),
+  /** Food from the shop that is still in its bag. */
+  bag: v.optional(v.record(v.string(), v.number())),
   /** Pet food that was put away. The rest waits by the door. */
   away: v.optional(v.record(v.string(), v.number())),
   /** What is on the table, in the order it got there. */
@@ -88,6 +177,21 @@ export const withStock = (
   ...kitchen,
   stock: { ...kitchen.stock, [id]: stockOf(kitchen, id) + by },
 })
+
+/** Puts whole packs in the shopping bag. */
+export function bought(kitchen: Kitchen, ids: ReadonlyArray<FoodId>): Kitchen {
+  const bag = { ...kitchen.bag }
+  for (const id of ids) bag[id] = (bag[id] ?? 0) + FOOD[id].pack
+  return { ...kitchen, bag }
+}
+
+/** Everything out of the bag, into the fridge and the cupboard. */
+export function unpacked({ bag = {}, ...kitchen }: Kitchen): Kitchen {
+  return FOOD_IDS.reduce(
+    (after, id) => (bag[id] ? withStock(after, id, bag[id]) : after),
+    kitchen as Kitchen,
+  )
+}
 
 /** Puts something on the table, or says why not. */
 export function put(kitchen: Kitchen, id: ThingId): Kitchen | string {

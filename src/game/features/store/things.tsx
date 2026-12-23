@@ -1,9 +1,11 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
+import { isFood } from '../../../../convex/lib/kitchen'
 import { SUPERMARKET } from '../../outdoors/places'
 import { Held } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
+import { itemOf } from '../kitchen/items'
 
 const RED = '#ad0c13'
 const SHOWN = 5
@@ -30,7 +32,7 @@ export function Basket() {
           rotation={[0, index * 1.3, 0]}
           scale={0.5}
         >
-          <Held itemId={itemId} />
+          <Held itemId={isFood(itemId) ? itemOf(itemId) : itemId} />
         </group>
       ))}
     </group>

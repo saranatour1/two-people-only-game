@@ -697,6 +697,7 @@ export function Game() {
         <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
       )}
       <Note
+        raised={working}
         text={
           hasEverConnected && !isWebSocketConnected
             ? 'Reconnecting…'

@@ -16,7 +16,23 @@ import {
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
 import { shopTiles, sign } from '../../world/textures'
-import { BASKETS, DOOR, FOOD_SHELF, SHELVES, TOY_SHELF } from './places'
+import { FOOD } from '../../../../convex/lib/kitchen'
+import type { FoodId } from '../../../../convex/lib/kitchen'
+import Thing from '../kitchen/things'
+import {
+  BAKERY,
+  BASKETS,
+  BINS,
+  COOL,
+  COOLER,
+  CRATE,
+  DOOR,
+  DRY,
+  FOOD_SHELF,
+  GREENS,
+  SHELVES,
+  TOY_SHELF,
+} from './places'
 import { Stock, dice, rows } from './stock'
 import type { Ware } from './stock'
 import { EmptyBasket } from './things'
@@ -54,6 +70,8 @@ export default function Room({ species }: { species: string }) {
         <Bread />
         <PetFood species={species} />
         <Toys />
+        <Dry />
+        <Cool />
         <Tills />
         <Drinks />
         <Chests />
@@ -121,14 +139,19 @@ function Board({
 const Price = ({
   euros,
   at,
+  turn,
+  width = 0.6,
 }: {
   euros: number
+  turn?: number
+  width?: number
   at: [number, number, number]
 }) => (
   <Board
     text={formatMoney(euros)}
     at={at}
-    width={0.6}
+    turn={turn}
+    width={width}
     tilt={-0.25}
     ink="#17191a"
     paper="#fdfdfb"
@@ -228,7 +251,7 @@ function Shell() {
         paper="#6b4227"
       />
       <Board
-        text="Eis"
+        text="Milch & Eis"
         at={[0.5, 2.6, -5.97]}
         width={2.2}
         ink="#ffffff"
@@ -283,8 +306,6 @@ function Ring({ at, color }: { at: [number, number, number]; color: string }) {
   )
 }
 
-const CRATE = { z: 0.88, x: 0.6 }
-const BINS = Array.from({ length: 6 }, (_, column) => -4.15 + column * CRATE.z)
 /** The table slopes towards you, so that you see what you get. */
 const SLOPE = -0.42
 
@@ -299,11 +320,11 @@ const FRUIT: ReadonlyArray<{
   { size: [0.2, 0.17, 0.2], colors: ['#7fae48', '#95bd5a'] }, // lettuce
   { size: [0.13, 0.12, 0.13], colors: ['#8db53a', '#a5c04a', '#c9502f'] },
   { size: [0.07, 0.07, 0.24], colors: ['#ee7f25', '#e57420'] }, // carrots
-  { size: [0.14, 0.12, 0.18], colors: ['#5a2f56', '#4c2749'] }, // aubergines
+  { size: [0.12, 0.11, 0.12], colors: ['#c98b3f', '#b97a32', '#d79a4c'] }, // onions
   { size: [0.08, 0.08, 0.26], colors: ['#f2d53c', '#eccb2a'] }, // bananas
   { size: [0.13, 0.12, 0.13], colors: ['#cf2f28', '#e0b32c', '#4f8f36'] },
-  { size: [0.13, 0.11, 0.15], colors: ['#b98d5a', '#a87d4d'] }, // potatoes
   { size: [0.17, 0.16, 0.17], colors: ['#e9e3cf', '#f0ead8'] }, // cauliflower
+  { size: [0.13, 0.11, 0.15], colors: ['#b98d5a', '#a87d4d'] }, // potatoes
 ]
 
 function fruit(): Array<Ware> {
@@ -376,6 +397,14 @@ function Produce() {
           )),
         )}
       </group>
+      {GREENS.map(({ id, bin }) => (
+        <Price
+          key={id}
+          euros={FOOD[id].price}
+          at={[0.67, 0.42, BINS[bin]]}
+          turn={EAST}
+        />
+      ))}
       {[0, 2, 4].map((column) => (
         <group key={column}>
           <Rod
@@ -400,7 +429,8 @@ function Produce() {
 /** Dark shelves with a warm light, behind little doors. */
 function Bread() {
   return (
-    <group position={[-4.2, 0, -5.6]}>
+    <group position={[BAKERY.x, 0, BAKERY.z]}>
+      <Price euros={FOOD.bread.price} at={[0, 0.95, 0.385]} />
       <Block at={[0, 0.2, 0]} size={[3.8, 0.4, 0.8]} color={BLACK} />
       <Block at={[0, 1.15, -0.36]} size={[3.8, 2, 0.06]} color="#3a2c22" />
       {[0.42, 0.95, 1.48].map((y) => (
@@ -637,11 +667,77 @@ function Toys() {
   )
 }
 
+/** Noodles and flour, where the toys end. */
+const Dry = () =>
+  DRY.map(({ id, x }) => (
+    <group key={id} position={[x, 0, TOY_SHELF.z]}>
+      {[-0.36, -0.12, 0.12, 0.36].map((side) => (
+        <group key={side}>
+          <group position={[side, 0.96, 0.2]}>
+            <Thing id={id} />
+          </group>
+          {[0.42, 0.2].map((deep) => (
+            <group key={deep} position={[side, 0.38, deep]}>
+              <Thing id={id} />
+            </group>
+          ))}
+        </group>
+      ))}
+      <Price euros={FOOD[id].price} at={[0, 0.94, 0.335]} />
+      <Price euros={FOOD[id].price} at={[0, 0.36, 0.575]} />
+    </group>
+  ))
+
+/** How many fit next to each other on a board, and how far apart. */
+const COOL_ROWS: Record<
+  (typeof COOL)[number]['id'],
+  { count: number; step: number }
+> = {
+  milk: { count: 4, step: 0.12 },
+  egg: { count: 4, step: 0.11 },
+  butter: { count: 3, step: 0.15 },
+  cheese: { count: 2, step: 0.2 },
+  ham: { count: 4, step: 0.21 },
+}
+const COOL_BOARDS = [0.38, 0.75, 1.12, 1.49]
+
+/** Milk, eggs, butter, cheese and ham, behind the same kind of glass. */
+const Cool = () =>
+  COOL.map(({ id, x }) => {
+    const { count, step } = COOL_ROWS[id]
+    return (
+      <group key={id} position={[x, 0, COOLER.z + 0.12]}>
+        {COOL_BOARDS.map((y) =>
+          Array.from({ length: count }, (_, index) => (
+            <group
+              key={`${y}${index}`}
+              position={[(index - (count - 1) / 2) * step, y, 0]}
+            >
+              <Thing id={id satisfies FoodId} />
+            </group>
+          )),
+        )}
+        {id === 'egg' &&
+          COOL_BOARDS.map((y) => (
+            <Block
+              key={y}
+              at={[0, y + 0.02, 0.005]}
+              size={[0.46, 0.05, 0.12]}
+              color="#a9a496"
+              rough={0.95}
+              round={0.012}
+            />
+          ))}
+        <Price euros={FOOD[id].price} at={[0, 0.27, 0.36]} width={0.44} />
+      </group>
+    )
+  })
+
 const JARS = ['#e3b41f', '#c9871d', '#8a3a1c', '#f0cf4a', '#b8232a', '#5f7f35']
 /** Mustard, honey and jam beside the toys, as far as the shelf goes. */
 const jars = () => {
   const { x, z, width } = TOY_SHELF
-  const from = SHELVES.at(-1)!.x + 0.62
+  const from = DRY[DRY.length - 1].x + 0.5
   const to = x + width / 2 - 0.06
   const jar = { from, to, shape: 'jar', colors: JARS } as const
   return [
@@ -672,16 +768,16 @@ const FROZEN = [
   '#f3f0e6',
 ]
 const DOORS = [-1.65, -0.55, 0.55, 1.65]
-/** Ice cream behind glass, the brightest thing in the shop. */
+/** Ice cream behind the last door, in the brightest thing in the shop. */
 function IceCream() {
   const wares = useMemo(
     () =>
-      DOORS.flatMap((middle, index) =>
+      DOORS.slice(3).flatMap((middle, index) =>
         rows({
           seed: 20 + index,
-          from: 0.5 + middle - 0.47,
-          to: 0.5 + middle + 0.47,
-          levels: [0.38, 0.75, 1.12, 1.49],
+          from: COOLER.x + middle - 0.47,
+          to: COOLER.x + middle + 0.47,
+          levels: COOL_BOARDS,
           z: -5.42,
           deep: 1,
           shape: 'box',
@@ -693,7 +789,7 @@ function IceCream() {
   )
   return (
     <>
-      <group position={[0.5, 0, -5.55]}>
+      <group position={[COOLER.x, 0, COOLER.z]}>
         <Block at={[0, 0.15, 0]} size={[4.44, 0.3, 0.9]} color={BLACK} />
         <Block at={[0, 2, 0]} size={[4.44, 0.24, 0.9]} color={BLACK} />
         <mesh position={[0, 1.1, -0.3]}>
