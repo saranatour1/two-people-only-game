@@ -21,6 +21,8 @@ export type Mover = {
   speed: number
   running: boolean
   crouching: boolean
+  /** Carrying something, so rolling is out. */
+  handsFull: boolean
   doing: Doing | null
   /** The way you were last going, for the moment after you let go. */
   way: Way
@@ -35,6 +37,7 @@ export const newMover = (): Mover => ({
   speed: 0,
   running: false,
   crouching: false,
+  handsFull: false,
   doing: null,
   way: { x: 0, z: 1 },
   busy: 0,
@@ -66,14 +69,10 @@ export function jump(mover: Mover) {
  */
 export function dodge(
   mover: Mover,
-  {
-    going,
-    turn,
-    carrying,
-  }: { going: Way | null; turn: number; carrying: boolean },
+  { going, turn }: { going: Way | null; turn: number },
 ) {
   if (mover.busy > 0) return
-  const rolls = going !== null && !carrying
+  const rolls = going !== null && !mover.handsFull
   const { time, speed } = rolls ? ROLL : HOP
   mover.busy = time
   mover.thrown = {

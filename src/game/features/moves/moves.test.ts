@@ -45,7 +45,7 @@ test('letting go stops you within half a step', () => {
 
 test('a dodge rolls the way you go, whatever the keys say meanwhile', () => {
   const mover = newMover()
-  dodge(mover, { going: { x: 1, z: 0 }, turn: 0, carrying: false })
+  dodge(mover, { going: { x: 1, z: 0 }, turn: 0 })
   assert.equal(mover.doing?.id, 'roll')
   const at = go(mover, NORTH, 0.8)
   assert.ok(at.x > 2.8 && at.x < 3.6)
@@ -55,15 +55,15 @@ test('a dodge rolls the way you go, whatever the keys say meanwhile', () => {
 
 test('a dodge from standing hops back and keeps looking ahead', () => {
   const mover = newMover()
-  dodge(mover, { going: null, turn: 0, carrying: false })
+  dodge(mover, { going: null, turn: 0 })
   assert.equal(mover.doing?.id, 'hop')
   assert.equal(advance(mover, null, INDOORS, FRAME).turn, null)
   assert.ok(go(mover, null, 0.5).z < -1)
 })
 
 test('with your hands full you do not roll', () => {
-  const mover = newMover()
-  dodge(mover, { going: NORTH, turn: 0, carrying: true })
+  const mover = { ...newMover(), handsFull: true }
+  dodge(mover, { going: NORTH, turn: 0 })
   assert.equal(mover.doing?.id, 'hop')
 })
 
@@ -71,7 +71,7 @@ test('a second jump or dodge waits for the first', () => {
   const mover = newMover()
   jump(mover)
   jump(mover)
-  dodge(mover, { going: NORTH, turn: 0, carrying: false })
+  dodge(mover, { going: NORTH, turn: 0 })
   assert.deepEqual(mover.doing, { id: 'jump', count: 1 })
   go(mover, null, 0.9)
   jump(mover)
