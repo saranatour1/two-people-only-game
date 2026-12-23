@@ -6,7 +6,7 @@ import type { WindowIs } from '../../../../convex/lib/air'
 import { setVolume, useVolume } from '../../audio'
 import { knock } from '../../sound'
 import { SoundIcon } from '../../ui/icons'
-import { Sheet } from '../../ui/sheet'
+import { PHONE, Sheet } from '../../ui/sheet'
 import type { Place } from '../../world/levels'
 import type { Additions, FeatureGame } from '../feature'
 import { LISTEN_MS, listen } from './outside'
@@ -40,6 +40,7 @@ export function useSound(game: FeatureGame | null): Additions | null {
         label: 'Sound',
         Icon: SoundIcon,
         on: 'phone',
+        group: 'you',
         run: game.open,
       },
     ],
@@ -50,8 +51,15 @@ export function useSound(game: FeatureGame | null): Additions | null {
 function Volume({ onClose }: { onClose: () => void }) {
   const volume = useVolume()
   const percent = Math.round(volume * 100)
+  // Something to hear it by, once you are done moving it.
+  const trying = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const tryOut = () => {
+    clearTimeout(trying.current)
+    trying.current = setTimeout(knock, 250)
+  }
+  useEffect(() => () => clearTimeout(trying.current), [])
   return (
-    <Sheet title="Sound" className="w-80" onClose={onClose}>
+    <Sheet title="Sound" className={PHONE} onClose={onClose}>
       <label className="grid gap-3 pb-2">
         <span className="flex justify-between text-base font-medium">
           Volume
@@ -64,9 +72,8 @@ function Volume({ onClose }: { onClose: () => void }) {
           step={5}
           value={percent}
           onChange={({ target }) => setVolume(target.valueAsNumber / 100)}
-          // Something to hear it by, once you let go.
-          onPointerUp={knock}
-          onKeyUp={knock}
+          onPointerUp={tryOut}
+          onKeyUp={tryOut}
           className="h-11 w-full accent-primary"
         />
         <span className="text-sm text-muted-foreground">

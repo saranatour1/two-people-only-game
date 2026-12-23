@@ -1,6 +1,7 @@
 import { FLOORS } from '../../../../convex/lib/museum.ts'
 import { DETAIL } from '../../outdoors/town.ts'
 import type { Place } from '../../world/levels.ts'
+import { AREA, offPath } from '../tiergarten/places.ts'
 import type { Floor } from './sounds.ts'
 
 type At = { x: number; z: number }
@@ -44,6 +45,9 @@ export function floorAt(place: Place, { x, z }: At): Floor {
       : 'wood'
   if (WOODEN.includes(place)) return 'wood'
   if (place !== 'town') return 'tiles'
+  const inGarden =
+    x > AREA.minX && x < AREA.maxX && z > AREA.minZ && z < AREA.maxZ
+  if (inGarden) return offPath(x, z) > 0 ? 'grass' : 'stone'
   // Until it is here, everything is a street.
   if (sheet === undefined) void load().catch(() => undefined)
   const across = Math.floor(x - DETAIL.x + span / 2)

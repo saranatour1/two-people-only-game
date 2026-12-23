@@ -204,7 +204,7 @@ export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap((bench) => {
 })
 
 /** How far a point is from the nearest path, or below 0 on one. */
-function offPath(x: number, z: number) {
+export function offPath(x: number, z: number) {
   const way = Math.atan2((z - RING.z) / RING.rz, (x - RING.x) / RING.rx)
   const ring = Math.hypot(
     x - RING.x - Math.cos(way) * RING.rx,
