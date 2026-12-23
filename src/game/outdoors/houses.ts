@@ -1,5 +1,6 @@
 import { Builder, shade, tint } from './builder'
 import type { Tint, Vec } from './builder'
+import { GRANDMAS, LIVING_ROOM } from './places'
 import { chance } from './town'
 import type { Building, Point, Town } from './town'
 
@@ -892,7 +893,14 @@ export function build(
           }
         })
       }
-      return windowRow(wall.length, y0, gap, size, level ? 0.85 : 0.95)
+      return windowRow(wall.length, y0, gap, size, level ? 0.85 : 0.95).filter(
+        ({ s0, s1, y0: low, y1 }) => {
+          const [x, y, z] = wall.at((s0 + s1) / 2, (low + y1) / 2)
+          return ![LIVING_ROOM, GRANDMAS].some(
+            (own) => Math.hypot(own.x - x, own.y - y, own.z - z) < 0.9,
+          )
+        },
+      )
     })
     if (!isShop && !doorDone && building.streets.includes(index) && !hall) {
       const row = holes.filter((hole) => hole.y0 < ground)
