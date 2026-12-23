@@ -188,6 +188,7 @@ export default defineSchema({
   // The forum: a row is a post, a comment or a vote.
   posts: defineTable(forum.postValidator)
     .index('by_type_and_hidden', ['type', 'hidden'])
+    .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
     .index('by_postId', ['postId'])
     .index('by_votedOn_and_author', ['votedOn', 'author']),
 })
