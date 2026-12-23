@@ -29,6 +29,14 @@ const CAR: Rings = [
   [480, 0.22, 0.03],
   [1240, 0.1, 0.02],
 ]
+/** Thin steel. It would like to ring, and the paint does not let it. */
+const SHEET: Rings = [
+  [310, 0.8, 0.07],
+  [527, 0.7, 0.06],
+  [893, 0.5, 0.045],
+  [1460, 0.35, 0.03],
+  [2310, 0.2, 0.02],
+]
 /** A brass bar in a doorbell. Its overtones do not fit, as in any bar. */
 const bar = (pitch: number): Rings => [
   [pitch, 1, 0.55],
@@ -141,19 +149,18 @@ export function slidingDoor(rate: number, dice: Dice) {
   return finish(samples, rate, 0.28)
 }
 
-export function carDoor(rate: number, dice: Dice) {
-  const samples = blank(rate, 0.75)
-  hit(samples, rate, dice, CAR, { at: 0.03, loud: 1, dull: 0.003 })
-  hit(samples, rate, dice, LATCH, { at: 0.042, loud: 0.22 })
-  hit(samples, rate, dice, LATCH, { at: 0.075, loud: 0.12 })
-  rush(samples, rate, dice, {
-    at: 0,
-    long: 0.1,
-    loud: 0.25,
-    pitch: 260,
-    wide: 400,
-  })
-  return finish(samples, rate, 0.55)
+/** A bumper that meets a wall, and everything in the car that is loose. */
+export function crunch(rate: number, dice: Dice) {
+  const samples = blank(rate, 0.8)
+  hit(samples, rate, dice, CAR, { at: 0, loud: 1, dull: 0.002 })
+  hit(samples, rate, dice, SHEET, { at: 0.004, loud: 0.5 })
+  hit(samples, rate, dice, CAR, { at: 0.06, loud: 0.35, dull: 0.004 })
+  for (let part = 0; part < 5; part++)
+    hit(samples, rate, dice, part % 2 ? LATCH : SHEET, {
+      at: 0.05 + part * 0.05 + dice() * 0.03,
+      loud: 0.16 * 0.75 ** part,
+    })
+  return finish(samples, rate, 0.6)
 }
 
 /** Three knuckles, the last a little firmer. */
