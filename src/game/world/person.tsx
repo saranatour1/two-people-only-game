@@ -112,7 +112,10 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   sad: 'sad',
   argue: 'sad',
   crossed: 'sad',
+  toe: 'sad',
 }
+/** Hopping on one foot: how high, in metres, and seconds a hop. */
+const HOPS = { high: 0.09, every: 0.38 }
 /** Seconds between blinks, and how long one takes. */
 const BLINK = { every: 3.4, takes: 0.13 }
 
@@ -136,6 +139,7 @@ export function Person({
   const up = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
+  const hopping = useRef(0)
   const target = useRef(new Vector3())
   const grip = useRef(new Vector3())
 
@@ -172,6 +176,9 @@ export function Person({
     mixer.update(seconds)
     figure.position.y = up.current * short()
     const { doing } = moving
+    hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
+    figure.position.y +=
+      HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
     settle()
