@@ -11,6 +11,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/kitchen'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 
@@ -210,6 +211,7 @@ export const takeOff = mutation({
         return { pan: undefined, meal: cooking.finished(pan, now) }
       },
     )
+    await jobDone(ctx, household._id, user._id, 'cook')
     if (kitchen.meal?.how === 'burnt')
       await logEvent(
         ctx,
@@ -303,7 +305,8 @@ export const wash = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, () => ({ dirty: false }))
+    const { user, household } = await change(ctx, () => ({ dirty: false }))
+    await jobDone(ctx, household._id, user._id, 'dishes')
     return null
   },
 })

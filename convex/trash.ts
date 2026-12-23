@@ -12,6 +12,7 @@ import { inNames } from './lib/people'
 import { residentsOf } from './lib/residents'
 import * as rules from './lib/trash'
 import { payable } from './lib/trouble'
+import { jobDone } from './settle'
 
 export const hooks: Hooks<'trash'> = {}
 
@@ -43,6 +44,8 @@ export const sort = mutation({
     const done = rules.sorted(before, piece, bin, Date.now())
     if (!done) throw new ConvexError('That is gone already.')
     const { trash, right, paid } = done
+    if (trash.pile?.length === 0)
+      await jobDone(ctx, household._id, user._id, 'trash')
     const { checkAt } = trash
     if (checkAt !== undefined && checkAt !== before.checkAt)
       await ctx.scheduler.runAt(checkAt, internal.trash.inspect, {

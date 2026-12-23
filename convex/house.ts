@@ -27,6 +27,7 @@ import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
+import { jobDone } from './settle'
 import { worldTotals } from './stats'
 import { addPayslip } from './tax'
 import { addTrash } from './trash'
@@ -175,6 +176,8 @@ export const feed = mutation({
     })
     await remember(ctx, household._id, user._id, loved ? 'loved' : 'ate')
     await scheduleNeedAlarm(ctx, household._id, 'food', food)
+    // One it refused does not count: they have to try again.
+    await jobDone(ctx, household._id, user._id, 'feed')
     await logEvent(
       ctx,
       household._id,

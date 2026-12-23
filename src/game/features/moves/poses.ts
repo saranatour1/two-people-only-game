@@ -34,8 +34,11 @@ type Pose = {
   far?: true
   /** The left hand goes slowly to and fro. */
   strokes?: true
-  /** The right hand goes round in circles, or from the plate to the mouth. */
-  works?: 'stirs' | 'eats'
+  /**
+   * The right hand goes round in circles, from the plate to the mouth, or up
+   * and down.
+   */
+  works?: 'stirs' | 'eats' | 'pumps'
   /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
   leg?: { knee: Offset; foot: Offset }
 }
@@ -104,6 +107,13 @@ const POSES = {
     nod: 0.15,
     far: true,
     works: 'eats',
+  },
+  shoot: {
+    arm: 'R',
+    elbow: [0.14, -0.2, 0.12],
+    hand: [-0.02, -0.12, 0.4],
+    nod: 0.12,
+    works: 'pumps',
   },
   /** Hands on the pet on your lap, stroking it a little. */
   lap: { ...STROKE, hand: [-0.11, -0.01, 0.38] },
@@ -497,7 +507,9 @@ export function poser(figure: Object3D) {
               target,
               more.works === 'stirs'
                 ? [Math.sin(beat / 170) * 0.05, 0, Math.cos(beat / 170) * 0.05]
-                : [-0.06 * lifted, 0.15 * lifted, -0.08 * lifted],
+                : more.works === 'pumps'
+                  ? [0, 0.2 * Math.abs(Math.sin(beat / 145)), 0]
+                  : [-0.06 * lifted, 0.15 * lifted, -0.08 * lifted],
             ),
           )
         }
