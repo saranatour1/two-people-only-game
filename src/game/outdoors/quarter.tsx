@@ -11,12 +11,13 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 import { SIGNS, build } from './houses'
-import { hangLanterns } from './lanterns'
+import { hangLanterns, shopLight } from './lanterns'
 import { spots, weathered, windowGlass } from './materials'
 import { underSnow } from './snow'
 import { newParts } from './wall'
 import type { Parts } from './wall'
-import { buildLandmarks, letterings } from './landmarks'
+import { night } from './hour'
+import { buildLandmarks, letterings, storeLamps } from './landmarks'
 import type { Lettering } from './landmarks'
 import { LampLight } from './night'
 import { HOME, LIMITS, SUPERMARKET } from './places'
@@ -81,18 +82,26 @@ function letters({ text, at, turn, size }: Lettering) {
     pen.letterSpacing = '40px'
     write(text === 'museum' ? 'MUSEUM' : 'SPIEL', '#d9b56a', 0.8)
   }
+  const map = finish(canvas)
+  // The supermarket and the station light their names at dusk.
+  const lit = text === 'market' || text === 'station'
   const mesh = new Mesh(
     new PlaneGeometry(...size),
     new MeshStandardMaterial({
-      map: finish(canvas),
+      map,
       transparent: true,
       alphaTest: 0.4,
       roughness: 0.6,
-      side: text === 'market' || text === 'station' ? 2 : 0,
-      emissive: new Color(text === 'market' ? '#7a0a10' : '#000000'),
-      emissiveIntensity: 0.35,
+      side: lit ? 2 : 0,
+      emissive: new Color(lit ? '#ffffff' : '#000000'),
+      emissiveMap: lit ? map : null,
     }),
   )
+  if (lit)
+    mesh.onBeforeRender = () => {
+      mesh.material.emissiveIntensity =
+        (text === 'market' ? 0.15 : 0) + night.value
+    }
   mesh.position.set(...at)
   mesh.rotation.y = turn
   mesh.castShadow = text === 'market'
@@ -149,8 +158,13 @@ function meshesFor(town: Town) {
   }
   const lanterns = newParts()
   quarters.set('lanterns', { parts: lanterns, near: true })
-  const lamps = hangLanterns(lanterns, town)
-  return { quarters: [...quarters.values()], museum, lamps }
+  const lamps = [...hangLanterns(lanterns, town), ...storeLamps()]
+  return {
+    quarters: [...quarters.values()],
+    museum,
+    lamps,
+    spills: shopLight(town),
+  }
 }
 
 const scan = (texture: Texture, colour = false) => {
@@ -170,7 +184,7 @@ export function Quarters({ town }: { town: Town }) {
       ),
     ),
   )
-  const { meshes, lamps } = once(town, 'quarters', () => {
+  const { meshes, lamps, spills } = once(town, 'quarters', () => {
     const grain = spots()
     const surface = (
       kind: Parameters<typeof weathered>[0],
@@ -206,7 +220,7 @@ export function Quarters({ town }: { town: Town }) {
         roughness: 0.9,
       }),
     )
-    const { quarters, museum, lamps } = meshesFor(town)
+    const { quarters, museum, lamps, spills } = meshesFor(town)
     const all = { ...materials, creeper }
     const built = quarters.flatMap(({ parts, near }) =>
       (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
@@ -219,14 +233,18 @@ export function Quarters({ town }: { town: Town }) {
         return [mesh]
       }),
     )
-    return { meshes: [...built, ...letterings(museum).map(letters)], lamps }
+    return {
+      meshes: [...built, ...letterings(museum).map(letters)],
+      lamps,
+      spills,
+    }
   })
   return (
     <>
       {meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
-      <LampLight lamps={lamps} />
+      <LampLight lamps={lamps} spills={spills} />
     </>
   )
 }

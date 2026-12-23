@@ -3,6 +3,7 @@ import type { Builder, Tint, Vec } from './builder'
 import { build } from './houses'
 import { fill } from './facade'
 import { chimney, cover, surfaceWindow } from './roof'
+import { LAMP_GLASS } from './lanterns'
 import { TILE, Wall, pane, shapedPane, under } from './wall'
 import { chance, contains } from './town'
 import type { Parts } from './wall'
@@ -689,6 +690,18 @@ function station(parts: Parts) {
   }
 }
 
+/** The front looks north over the car park. */
+const storeFront = () => new Frame([-304.1, 232], [-377.2, 223.4])
+/** Under its canopy, and on two posts by the parked cars. */
+const POSTS = [
+  [13, 9.5],
+  [40, 9.5],
+] as const
+export const storeLamps = (): Array<Vec> => {
+  const front = storeFront()
+  return [front.up(26.5, 4.2, 4), ...POSTS.map(([u, v]) => front.up(u, 4.9, v))]
+}
+
 /** The supermarket on Walsroder Straße: brick, red tiles and a steel gate. */
 function supermarket(parts: Parts, store: Building) {
   const red = tint('#eab8a6')
@@ -760,9 +773,15 @@ function supermarket(parts: Parts, store: Building) {
     () => [0, 0],
   )
 
-  // The front looks north over the car park. u runs from left to right for
-  // somebody walking up to the door, v out towards them.
-  const front = new Frame([-304.1, 232], [-377.2, 223.4])
+  // u runs from left to right for somebody walking up to the door, v out
+  // towards them.
+  const front = storeFront()
+  for (const [u, v] of POSTS) {
+    front.box(parts.trim, [u, 0, v], [0.14, 5.1, 0.14], dark)
+    front.box(parts.trim, [u, 5.1, v], [0.9, 0.08, 0.34], dark)
+    front.box(parts.glass, [u, 5.02, v], [0.8, 0.07, 0.28], LAMP_GLASS)
+  }
+  front.box(parts.glass, [26.5, 4.5, 4], [3.2, 0.07, 0.3], LAMP_GLASS)
   const pavilion = (from: number, to: number) => {
     const ring = rectangle(front, [from, to], [-6, 2.6])
     walls(ring).forEach((wall) =>
@@ -847,7 +866,7 @@ export type Lettering = {
   size: readonly [number, number]
 }
 export function letterings(museum: Building | undefined): Array<Lettering> {
-  const front = new Frame([-304.1, 232], [-377.2, 223.4])
+  const front = storeFront()
   const site = new Frame([-616, 229.5], [-555.1, 245.7])
   const signs: Array<Lettering> = [
     {
