@@ -497,6 +497,12 @@ export function Game() {
       urgent: 'urgent' in one,
     }))
     if (step) return icons
+    if (petAt?.at === 'grandma')
+      icons.push({
+        label: `Fetch ${home.house.petName}`,
+        detail: 'With grandma, on your landing',
+        Icon: HeartIcon,
+      })
     if (!partner)
       icons.push({
         label: 'Invite your partner',

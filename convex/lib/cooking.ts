@@ -88,18 +88,34 @@ const COOKED_IDS = Object.keys(DISHES_COOKED) as Array<CookedId>
 export const isCooked = (id: string): id is CookedId =>
   Object.hasOwn(DISHES_COOKED, id)
 
+/** Recipes that nothing in the pan spoils, and what each of them still needs. */
+const possible = (foods: ReadonlyArray<string>) =>
+  COOKED_IDS.flatMap((id) => {
+    const { needs, allows = [] }: Recipe = DISHES_COOKED[id]
+    const fine = [...needs, ...allows, 'butter']
+    return needs.length > 0 && foods.every((food) => fine.includes(food))
+      ? [{ id, missing: needs.filter((food) => !foods.includes(food)) }]
+      : []
+  })
+
 /** What it will be with what is in it now. */
-export function dishOf(foods: ReadonlyArray<string>): CookedId {
+export const dishOf = (foods: ReadonlyArray<string>): CookedId =>
+  possible(foods).find(({ missing }) => missing.length === 0)?.id ?? 'leftovers'
+
+/** The dish that is closest, if you have at home what it still needs. */
+export function ideaFor(
+  foods: ReadonlyArray<string>,
+  hasIt: (food: string) => boolean,
+): { id: CookedId; missing: ReadonlyArray<string> } | null {
+  if (foods.length > 0 && dishOf(foods) !== 'leftovers') return null
   return (
-    COOKED_IDS.find((id) => {
-      const { needs, allows = [] }: Recipe = DISHES_COOKED[id]
-      const fine = [...needs, ...allows, 'butter']
-      return (
-        needs.length > 0 &&
-        needs.every((food) => foods.includes(food)) &&
-        foods.every((food) => fine.includes(food))
+    possible(foods)
+      .filter(
+        ({ missing }) =>
+          foods.length + missing.length <= MAX_IN_PAN && missing.every(hasIt),
       )
-    }) ?? 'leftovers'
+      .sort((one, other) => one.missing.length - other.missing.length)
+      .at(0) ?? null
   )
 }
 export const cookedName = (id: string) =>

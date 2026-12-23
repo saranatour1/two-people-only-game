@@ -3,7 +3,7 @@ import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import {
@@ -459,6 +459,47 @@ export const leavePet = mutation({
       'Come in, little one. What have they done to you? The cat is too thin.',
       'glad',
     )
+  },
+})
+
+/** Grandma hears a hungry pet through the wall. She feeds it and keeps it. */
+export const rescue = internalMutation({
+  args: { householdId: v.id('households'), setAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, setAt }) => {
+    const household = await ctx.db.get('households', householdId)
+    // Somebody has fed it, nobody is playing, or it is not there to be taken.
+    if (
+      household?.needs.food.at !== setAt ||
+      household.clock?.pausedAt !== undefined ||
+      petPlace(household).at !== 'flat'
+    )
+      return null
+    const { petName } = household
+    const grandma = nameOf(household, 'grandma')
+    const at = Date.now()
+    await setPetPlace(ctx, householdId, { at: 'grandma' })
+    await patchTown(ctx, household, () => ({
+      leftAt: at,
+      // This was the meal. There is no second one for being late.
+      spoiledAt: at,
+      news: {
+        text: `${grandma} has taken ${petName} in. It was starving.`,
+        at,
+      },
+    }))
+    const food = { level: SPOILED_LEVEL, at }
+    await patchHousehold(ctx, household, ({ needs }) => ({
+      needs: { ...needs, food },
+    }))
+    await scheduleNeedAlarm(ctx, householdId, 'food', food)
+    await logEvent(
+      ctx,
+      householdId,
+      `${grandma} heard ${petName} through the wall. It is with her now, and it is eating.`,
+      { kind: 'grandma' },
+    )
+    return null
   },
 })
 

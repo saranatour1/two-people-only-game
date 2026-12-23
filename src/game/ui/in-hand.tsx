@@ -118,7 +118,7 @@ function InHandBar({
         <p className="text-[0.8125rem] leading-tight text-muted-foreground">
           {where}
         </p>
-        <p className="truncate text-[1.0625rem] leading-snug font-semibold">
+        <p className="text-[1.0625rem] leading-snug font-semibold wrap-break-word">
           {name}
         </p>
         {hint && <p className="text-sm leading-snug">{hint}</p>}

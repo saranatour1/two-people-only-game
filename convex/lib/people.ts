@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { NEED_ALARM_LEVEL, NEED_LOSS_PER_HOUR } from './catalog.ts'
 import { GAME_HOUR } from './clock.ts'
 import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
@@ -72,6 +73,9 @@ export const MAX_NAME = 24
 export const SPOIL_AFTER_MS = 10 * MINUTE
 export const SPOIL_EVERY_MS = 8 * GAME_HOUR
 export const SPOILED_LEVEL = 60
+/** How long it may complain of hunger before she comes for it: two hours with nothing. */
+export const RESCUE_AFTER_MS =
+  (NEED_ALARM_LEVEL / NEED_LOSS_PER_HOUR.food + 2) * GAME_HOUR
 
 const bounded = (likes: number) => Math.min(MOST, Math.max(-MOST, likes))
 const isDue = (last: number | undefined, every: number, now: number) =>
