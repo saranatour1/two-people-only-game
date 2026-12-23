@@ -80,6 +80,7 @@ import type * as lib_trouble from "../lib/trouble.js";
 import type * as lib_walkies from "../lib/walkies.js";
 import type * as lib_whereabouts from "../lib/whereabouts.js";
 import type * as milestones from "../milestones.js";
+import type * as move from "../move.js";
 import type * as museum from "../museum.js";
 import type * as neighbours from "../neighbours.js";
 import type * as obsessions from "../obsessions.js";
@@ -181,6 +182,7 @@ declare const fullApi: ApiFromModules<{
   "lib/walkies": typeof lib_walkies;
   "lib/whereabouts": typeof lib_whereabouts;
   milestones: typeof milestones;
+  move: typeof move;
   museum: typeof museum;
   neighbours: typeof neighbours;
   obsessions: typeof obsessions;

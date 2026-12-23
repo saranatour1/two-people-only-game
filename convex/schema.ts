@@ -270,4 +270,7 @@ export default defineSchema({
     flat: v.id('households'),
     by: v.id('users'),
   }).index('by_postId', ['postId']),
+
+  // What was scheduled on the deployment the game moves away from. See move.ts.
+  waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),
 })
