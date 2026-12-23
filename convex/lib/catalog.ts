@@ -109,6 +109,7 @@ export const itemName = (item: Item, species: string) =>
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
+/** You wait these out in real time. A longer one pays a bit more per minute. */
 export const SHIFTS = [
   {
     id: 'flyers',
@@ -120,15 +121,15 @@ export const SHIFTS = [
   {
     id: 'cafe',
     name: 'Café shift',
-    blurb: 'Half an hour',
-    durationMs: 30 * MINUTE,
+    blurb: 'Five minutes',
+    durationMs: 5 * MINUTE,
     pay: 90,
   },
   {
     id: 'night',
     name: 'Night watch',
-    blurb: 'Eight hours',
-    durationMs: 8 * HOUR,
+    blurb: 'Twenty minutes',
+    durationMs: 20 * MINUTE,
     pay: 420,
   },
 ] as const
