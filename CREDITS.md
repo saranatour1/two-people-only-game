@@ -16,10 +16,14 @@ the game runs.
 
 ## People
 
-`public/models/person-a.glb` and `person-b.glb` come from the
+`public/models/person-*.glb`, `public/models/bust-*.glb` and the pictures in
+`public/people` come from the
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
-(Male_Adult_08, Female_Adult_01, with their idle and walk animations),
-converted to glTF.
+(Male_Adult_01 to 06, 08, 10, 12, 14, 16 and 20,
+Female_Adult_01, 02, 03, 05, 06, 08, 11, 13, 14, 15 and 17, and
+Female_Party_02, with their idle and walk animations). Changes: converted to
+glTF, heads that can go on other bodies, and maps of where hair, skin, eyes and
+clothes are, so that the game can color them.
 
 > MIT License
 >

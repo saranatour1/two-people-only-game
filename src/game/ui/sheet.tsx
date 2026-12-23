@@ -15,7 +15,8 @@ export function Sheet({
   title: string
   aside?: ReactNode
   className?: string
-  onClose: () => void
+  /** Without it, the only way out is through. */
+  onClose?: () => void
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -31,10 +32,10 @@ export function Sheet({
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        onClose?.()
       }}
       onClick={(event) => {
-        if (event.target === dialog.current) onClose()
+        if (event.target === dialog.current) onClose?.()
       }}
       className={cn(
         'm-auto max-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/45',
@@ -45,14 +46,16 @@ export function Sheet({
         <header className="flex items-center gap-4 px-5 pt-4 pb-3">
           <h2 className="mr-auto text-lg font-semibold">{title}</h2>
           {aside}
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
-          >
-            <CrossIcon />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={onClose}
+              className="grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+            >
+              <CrossIcon />
+            </button>
+          )}
         </header>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>

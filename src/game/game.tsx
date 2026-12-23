@@ -9,6 +9,7 @@ import {
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../convex/lib/catalog'
+import { defaultLook } from '../../convex/lib/look'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock } from './sound'
@@ -27,10 +28,11 @@ import { standAt, useKeys } from './world/walker'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
-import { DoorIcon } from './ui/icons'
+import { DoorIcon, HangerIcon } from './ui/icons'
 import { Leave } from './ui/leave'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
+import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
 
 const Stage = lazy(() => import('./world/stage'))
@@ -39,7 +41,7 @@ const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one cat'
 
-type Sheet = 'shop' | 'diary' | 'leave' | 'name' | 'code'
+type Sheet = 'shop' | 'diary' | 'wardrobe' | 'leave' | 'name' | 'code'
 
 export function Game() {
   const { isLoading, isAuthenticated } = useConvexAuth()
@@ -74,9 +76,14 @@ export function Game() {
   const alreadyIn = invite?.status === 'yours'
   // An invite waits for an answer, except the one to your own flat.
   const outfit = home && home.house.players[0]?._id !== home.me._id ? 1 : 0
+  const otherOutfit = outfit ? 0 : 1
+  const look = me?.look ?? defaultLook(outfit)
   const deciding = Boolean(joinCode) && !alreadyIn
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
+  // Nobody is given a look: the first thing you do is choose one.
+  const arriving = playing && me !== null && !me?.look
+  const dressing = arriving || (playing && sheet === 'wardrobe')
 
   const forgetInvite = useCallback(
     () => void navigate({ search: {}, replace: true }),
@@ -127,6 +134,7 @@ export function Game() {
 
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
+  const partnerLook = partner?.look ?? defaultLook(otherOutfit)
   const partnerHere =
     partner?.online && !partner.shift && partnerSpot ? partnerSpot : null
   const partnerInRoom = partnerHere?.place === place ? partnerHere : null
@@ -169,7 +177,7 @@ export function Game() {
   const latestNear = useRef(near)
   latestNear.current = near
   useKeys(
-    playing && !sheet ? place : null,
+    playing && !sheet && !arriving ? place : null,
     useRef({
       onUse: () => latestNear.current?.run(),
       onDrop: () => setCarrying(null),
@@ -203,6 +211,7 @@ export function Game() {
         <Suspense fallback={<Splash />}>
           <Stage
             playing={playing}
+            paused={dressing}
             place={place}
             flat={{
               boxes: Math.max(
@@ -237,13 +246,13 @@ export function Game() {
             }
             carrier={homeless ? (sheet === 'name' ? 'open' : 'closed') : null}
             landing={landing ?? null}
-            outfit={outfit}
+            look={look}
             carrying={carrying}
             partner={
               partnerInRoom && place !== 'town'
                 ? {
                     spot: partnerInRoom,
-                    outfit: outfit ? 0 : 1,
+                    look: partnerLook,
                     carrying: partnerInRoom.carrying,
                   }
                 : null
@@ -262,12 +271,13 @@ export function Game() {
           <Suspense fallback={null}>
             <Outdoors
               view={overTown ? 'map' : 'walk'}
-              outfit={outfit}
+              paused={dressing}
+              look={look}
               partner={
                 partnerInRoom
                   ? {
                       spot: partnerInRoom,
-                      outfit: outfit ? 0 : 1,
+                      look: partnerLook,
                       carrying: null,
                     }
                   : null
@@ -297,6 +307,7 @@ export function Game() {
         <Hud
           {...home}
           onDiary={() => setSheet('diary')}
+          onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}
         />
       )}
@@ -309,6 +320,9 @@ export function Game() {
           >
             I have a code
           </Button>
+          <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
+            <HangerIcon />
+          </IconButton>
           <IconButton label="Sign out" onClick={() => void signOut()}>
             <DoorIcon />
           </IconButton>
@@ -392,6 +406,14 @@ export function Game() {
       {home && sheet === 'shop' && (
         <Shop
           house={home.house}
+          run={run}
+          problem={problem}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {dressing && (
+        <Wardrobe
+          worn={me?.look ?? null}
           run={run}
           problem={problem}
           onClose={() => setSheet(null)}

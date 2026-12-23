@@ -12,6 +12,7 @@ import {
   Vector3,
 } from 'three'
 import type { Camera, DirectionalLight, Group } from 'three'
+import type { Look } from '../../../convex/lib/look'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
 import { PartnerBody } from '../world/stage'
@@ -31,7 +32,9 @@ import { freeSpot, ways } from './ways'
 type OutdoorsProps = {
   /** `map` looks down on the same town you walk through. */
   view: 'walk' | 'map'
-  outfit: 0 | 1
+  /** Holds still behind the wardrobe, which has a mirror to draw. */
+  paused: boolean
+  look: Look
   partner: Partner | null
   spots: () => Array<Spot>
   near: Spot | null
@@ -101,6 +104,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
     <>
       <Canvas
         shadows
+        frameloop={props.paused ? 'demand' : 'always'}
         dpr={[1, 1.75]}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -114,11 +118,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Cars town={town} />
           <Walk {...props} town={town} body={body} />
           <group ref={body}>
-            <Person
-              outfit={props.outfit}
-              motion={() => walker}
-              carrying={null}
-            />
+            <Person look={props.look} motion={() => walker} carrying={null} />
           </group>
           {partner && <PartnerBody {...partner} />}
           <Pace />

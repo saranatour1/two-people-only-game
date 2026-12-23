@@ -38,6 +38,7 @@ Wrangler runs through `npx` at a fixed version and asks you to sign in to Cloudf
 ## How it works
 
 - **Three tables:** `users`, `households` and `events`, in `convex/schema.ts`.
+- **Everyone chooses who they are** before they do anything else: gender, one of 24 people, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. To add a person, add them there and in `src/game/world/bodies.ts`, with a model in `public/models` and three pictures in `public/people`.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
