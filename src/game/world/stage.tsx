@@ -306,17 +306,20 @@ export default function Stage(props: StageProps) {
               {...props.flat}
               sofaTaken={seats.some(({ group }) => group === 'sofa')}
             />
-            <TableLamp />
-            <Covers seats={seats} />
-            {box && (
-              <group
-                position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
-                rotation={[0, FLAT.floorBox.turn, 0]}
-                scale={box}
-              >
-                <OpenBox />
-              </group>
-            )}
+            {/* The walls and the floor do not wait for what comes after them. */}
+            <Suspense>
+              <TableLamp />
+              <Covers seats={seats} />
+              {box && (
+                <group
+                  position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
+                  rotation={[0, FLAT.floorBox.turn, 0]}
+                  scale={box}
+                >
+                  <OpenBox />
+                </group>
+              )}
+            </Suspense>
             {/* A pet still on its way must not empty the room. */}
             <Suspense>
               {cat && petHome && (
@@ -339,7 +342,9 @@ export default function Stage(props: StageProps) {
                 <Pet look={props.choosing} mood="content" at={WAITING} />
               )}
             </Suspense>
-            {props.carrier && <Carrier open={props.carrier === 'open'} />}
+            <Suspense>
+              {props.carrier && <Carrier open={props.carrier === 'open'} />}
+            </Suspense>
           </>
         )}
         {/* The town has its own picture, which draws them there. */}

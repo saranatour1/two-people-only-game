@@ -1,6 +1,7 @@
 import { asset } from '~/assets'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
+import { Suspense } from 'react'
 import { TextureLoader } from 'three'
 import { Baked } from './baked'
 import { ClosetBody, ClosetDoors } from './closet'
@@ -10,7 +11,7 @@ import { Lamp } from './lamp'
 import { TOWER, TOYS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
-import { Model, preload } from './real'
+import { Model, hurry, preload, preloadLight } from './real'
 import type { Seat } from './seats'
 import { Window } from './window'
 
@@ -20,6 +21,12 @@ const OAK = '#e8cfae'
 const PAINTED = '#f3efe6'
 const STEEL = '#b9bdbd'
 
+// The walls and floors first: they are there before what stands between them.
+hurry(
+  ['parquet', 'plaster', 'floor-tiles', 'wall-tiles'],
+  [asset('/textures/view.webp')],
+)
+preloadLight('room')
 preload(
   [
     'boots',
@@ -54,16 +61,7 @@ preload(
     'frame-b',
     'box',
   ],
-  [
-    'parquet',
-    'plaster',
-    'floor-tiles',
-    'wall-tiles',
-    'oak',
-    'linen',
-    'teddy',
-    'stone',
-  ],
+  ['oak', 'linen', 'teddy', 'stone'],
 )
 
 export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
@@ -74,17 +72,23 @@ export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   bowl: 'empty' | 'full'
 }
 
-export function Flat({
-  boxes,
-  lovedToys,
-  parcels,
-  bowl,
-  sofaTaken,
-}: Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }) {
+type Contents = Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }
+
+export const Flat = (contents: Contents) => (
+  <group>
+    <Baked>
+      <Shell />
+    </Baked>
+    <Suspense>
+      <Furnished {...contents} />
+    </Suspense>
+  </group>
+)
+
+function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
   return (
-    <group>
+    <>
       <Baked>
-        <Shell />
         <Hall />
         <BedCorner />
         <Desk />
@@ -157,7 +161,7 @@ export function Flat({
         )
       })}
       <Toys loved={lovedToys} />
-    </group>
+    </>
   )
 }
 
