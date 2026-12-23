@@ -17,7 +17,7 @@ import {
 type Spot = { x: number; z: number }
 type Shot = { eye: Vector3; look: Vector3 }
 /** How far beside your head the camera has to look past it. */
-const PAST = 0.62
+const PAST = 0.78
 const HALL_AWAY = 2.75
 
 const VIEWS = {
