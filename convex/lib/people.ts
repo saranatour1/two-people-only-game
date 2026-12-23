@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { asScanned, lookValidator } from './look.ts'
+import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
 
@@ -27,7 +27,7 @@ export const home = v.object({
   changed: v.optional(
     v.record(
       v.string(),
-      v.object({ name: v.string(), look: v.optional(lookValidator) }),
+      v.object({ name: v.string(), look: v.optional(storedLookValidator) }),
     ),
   ),
   eggs: v.optional(v.array(v.string())),
@@ -145,24 +145,24 @@ type Folk = {
   gift: { text: string; money?: number; heal?: number; box?: true }
 }
 
-const looks = (person: Look['person'], change: Partial<Look>): Look => ({
-  ...asScanned(person),
-  ...change,
-})
+const looks = (
+  person: Look['person'],
+  outfit: Look['outfit'],
+  change: Partial<Look>,
+): Look => ({ ...plain(person, outfit), ...change })
 
 /**
- * What the game adds to TOWNSPEOPLE, by their id. People who stand near each
- * other share a few bodies, because each one is a download of its own.
+ * What the game adds to TOWNSPEOPLE, by their id.
  */
 export const FOLK: Record<string, Folk> = {
   grandma: {
-    look: looks('updo', {
+    look: looks('cloud', 'cardigan', {
       gender: 'woman',
-      hair: 'gray',
+      skin: 'lilac',
+      hair: 'white',
       top: 'teal',
-      bottom: 'gray',
       glasses: 'round',
-      height: -3,
+      height: -2,
       width: 2,
     }),
     where: 'at her window',
@@ -182,13 +182,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   baker: {
-    look: looks('receding', {
-      gender: 'man',
-      top: 'white',
-      bottom: 'sand',
-      shoes: 'white',
-      width: 3,
-    }),
+    look: looks('swirl', 'apron', { gender: 'man', hair: 'blonde', width: 3 }),
     where: 'on Marktstraße',
     warm: 'I kept the good crust for you. Tell nobody.',
     cold: 'We are closed. To you.',
@@ -206,7 +200,13 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   caretaker: {
-    look: looks('beard', { gender: 'man', bottom: 'navy', glasses: 'square' }),
+    look: looks('tuft', 'dungarees', {
+      gender: 'man',
+      skin: 'lagoon',
+      hair: 'gray',
+      glasses: 'square',
+      width: 1,
+    }),
     where: 'outside your building',
     warm: 'Your bins are exemplary. I mentioned it at the meeting.',
     cold: 'I know which flat you are in.',
@@ -224,7 +224,13 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   barista: {
-    look: looks('bun', { gender: 'woman', hair: 'wine', top: 'teal' }),
+    look: looks('bow', 'apron', {
+      gender: 'woman',
+      skin: 'cream',
+      hair: 'red',
+      top: 'teal',
+      bottom: 'brown',
+    }),
     where: 'at the café tables',
     warm: 'The usual? You do not have one. Now you do.',
     cold: 'We are out of everything.',
@@ -242,7 +248,14 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   founder: {
-    look: looks('quiff', { gender: 'man', glasses: 'round', shoes: 'white' }),
+    look: looks('moth', 'hoodie', {
+      gender: 'man',
+      skin: 'sky',
+      hair: 'blue',
+      top: 'gray',
+      glasses: 'round',
+      shoes: 'white',
+    }),
     where: 'near the café',
     warm: 'You are early users. Of me.',
     cold: 'My assistant says you are not a fit.',
@@ -260,7 +273,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   collector: {
-    look: looks('curls', { gender: 'woman', skin: 'tan' }),
+    look: looks('star', 'vest', { gender: 'woman', height: -1 }),
     where: 'by the Spielmuseum',
     warm: 'You may look at the binder. With your hands behind your back.',
     cold: 'I am sleeving. Go away.',
@@ -278,7 +291,13 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   tinkerer: {
-    look: looks('silver', { gender: 'man', hair: 'gray', glasses: 'square' }),
+    look: looks('imp', 'sweater', {
+      gender: 'man',
+      skin: 'apricot',
+      hair: 'gray',
+      top: 'olive',
+      glasses: 'square',
+    }),
     where: 'by the station',
     warm: 'Hold this wire. No, the other one. Good friend.',
     cold: 'Bad signal. Cannot hear you.',
@@ -296,9 +315,10 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   dogwalker: {
-    look: looks('bun', {
+    look: looks('flop', 'raincoat', {
       gender: 'woman',
-      hair: 'gray',
+      skin: 'cream',
+      hair: 'brown',
       top: 'red',
       height: 1,
     }),
@@ -319,7 +339,11 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   cyclist: {
-    look: looks('swept', { gender: 'man', glasses: 'sun', width: -2 }),
+    look: looks('drop', 'stripes', {
+      gender: 'man',
+      glasses: 'sun',
+      width: -2,
+    }),
     where: 'by the station',
     warm: 'I rang my bell at you. That was affection.',
     cold: 'On your left. Always on your left.',
@@ -337,11 +361,11 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   pharmacist: {
-    look: looks('receding', {
+    look: looks('honey', 'shirt', {
       gender: 'man',
-      skin: 'olive',
-      hair: 'black',
-      top: 'navy',
+      skin: 'mint',
+      top: 'white',
+      bottom: 'navy',
       glasses: 'square',
       height: 2,
       width: -1,
@@ -363,7 +387,11 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   student: {
-    look: looks('long', { gender: 'nonbinary', hair: 'blue' }),
+    look: looks('beanie', 'scarf', {
+      gender: 'nonbinary',
+      skin: 'candy',
+      hair: 'blue',
+    }),
     where: 'outside the supermarket',
     warm: 'You are in my thesis. In the acknowledgements. Quietly.',
     cold: 'Shh.',
@@ -381,9 +409,8 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   gardener: {
-    look: looks('beard', {
+    look: looks('pear', 'dungarees', {
       gender: 'man',
-      hair: 'brown',
       top: 'olive',
       bottom: 'brown',
       width: 3,
@@ -431,6 +458,9 @@ const SEEN: Record<string, ReadonlyArray<string>> = {
   order: [
     'The courier again. He knows your bell better than his mother’s.',
     'Another parcel. I waved. He did not wave.',
+  ],
+  shopping: [
+    'You carry your own shopping now. Good. The courier needs the rest.',
   ],
   meal: ['I saw what went in that bowl. I would not have eaten it either.'],
   shift: ['Off to work, were you? In those shoes.'],

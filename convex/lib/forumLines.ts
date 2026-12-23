@@ -658,6 +658,12 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate online shops. You cannot smell an online shop.',
     },
   ],
+  shopping: [
+    {
+      by: 'caretaker',
+      text: 'I hate the supermarket on Walsroder Straße. Two tills. One open. Since it was built.',
+    },
+  ],
   delivery: [
     {
       by: 'caretaker',

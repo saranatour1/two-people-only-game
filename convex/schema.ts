@@ -4,11 +4,12 @@ import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
 import * as forum from './lib/forum'
-import { lookValidator } from './lib/look'
+import { storedLookValidator } from './lib/look'
 import * as obsessions from './lib/obsessions'
 import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
+import * as store from './lib/store'
 import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
@@ -58,6 +59,7 @@ export const spotValidator = v.object({
     v.literal('stairs'),
     v.literal('town'),
     v.literal('jail'),
+    v.literal('store'),
   ),
   x: v.number(),
   z: v.number(),
@@ -99,7 +101,7 @@ export default defineSchema({
     shift: v.optional(shiftValidator),
     spot: v.optional(spotValidator),
     // Missing until the player opens the wardrobe. See lib/look.ts.
-    look: v.optional(lookValidator),
+    look: v.optional(storedLookValidator),
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
     seenUntil: v.optional(v.number()),
@@ -171,6 +173,7 @@ export default defineSchema({
     people: v.optional(people.home),
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
+    store: v.optional(store.home),
     trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),
     walkies: v.optional(walkies.home),

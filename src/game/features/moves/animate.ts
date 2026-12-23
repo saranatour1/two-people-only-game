@@ -3,16 +3,9 @@ import type { AnimationAction, AnimationClip, AnimationMixer } from 'three'
 import { moveOf } from './moves'
 import type { Doing, MoveId } from './moves'
 
-export type Build = 'a' | 'b'
-/** The file with every move for people of this build. */
-export const movesModel = (build: Build) => `moves-${build}`
-
 /** How fast each was recorded, in metres a second. */
-const PACES = {
-  a: { Stride: 1.5, Run: 3.07, Sprint: 5.84, Sneak: 1.35 },
-  b: { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 },
-}
-type Gait = keyof (typeof PACES)['a']
+const PACES = { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 }
+type Gait = keyof typeof PACES
 const GAITS = ['Stride', 'Run', 'Sprint', 'Sneak'] as const
 /** Below this you still walk, however fast your legs go. */
 const FASTEST_WALK = 2.3
@@ -32,9 +25,9 @@ export function animate(
   mixer: AnimationMixer,
   idle: AnimationClip,
   clips: ReadonlyArray<AnimationClip>,
-  build: Build,
+  /** How big they are next to whoever recorded the moves. */
+  size: number,
 ) {
-  const paces = PACES[build]
   const actions = new Map<string, AnimationAction>()
   const weights = new Map<string, number>()
   const add = (name: string, clip: AnimationClip) => {
@@ -108,13 +101,13 @@ export function animate(
           action.getClip().duration - (move?.quick ? 0.08 : LEAD_OUT))
     if (move && !over && !move.walks) goal.set(move.clip, 1)
     else {
-      const going = between(speed, 0, paces.Stride * 0.6)
+      const going = between(speed, 0, PACES.Stride * 0.6)
       if (crouching) {
         goal.set('Crouch', 1 - going)
         goal.set('Sneak', going)
       } else {
-        const running = between(speed, FASTEST_WALK, paces.Run)
-        const sprinting = between(speed, paces.Run, paces.Sprint)
+        const running = between(speed, FASTEST_WALK, PACES.Run)
+        const sprinting = between(speed, PACES.Run, PACES.Sprint)
         goal.set('Idle', 1 - going)
         goal.set('Stride', going * (1 - running))
         goal.set('Run', going * running * (1 - sprinting))
@@ -146,6 +139,6 @@ export function animate(
   }
 
   function strideOf(gait: Gait) {
-    return paces[gait] * actions.get(gait)!.getClip().duration
+    return PACES[gait] * size * actions.get(gait)!.getClip().duration
   }
 }
