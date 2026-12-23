@@ -106,9 +106,12 @@ function rush(
   }
 }
 
+/** How long glass doors take, at their own speed. */
+export const SLIDING_SECONDS = 1.15
+
 /** Glass doors of a shop: a motor, wheels in a rail, and a soft stop. */
 export function slidingDoor(rate: number, dice: Dice) {
-  const long = 1.15
+  const long = SLIDING_SECONDS
   const samples = blank(rate, 1.6)
   const rail = resonance(rate)
   rail.tune(620, 700)

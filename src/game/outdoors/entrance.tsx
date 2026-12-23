@@ -8,8 +8,11 @@ import {
   SRGBColorSpace,
 } from 'three'
 import type { Group } from 'three'
+import { SLIDING_SECONDS, slidingDoor } from '../sounds/doors'
+import { play } from '../sounds/play'
 import { isSomebodyAt } from '../world/bodies'
 import { Block } from '../world/parts'
+import { walker } from '../world/walker'
 import { SUPERMARKET } from './places'
 import { DOORWAY, STORE_FRONT } from './storefront'
 
@@ -33,6 +36,14 @@ const SENSOR = { x, z, reach: 2.9 }
 const OPENS = 0.9
 const WAITS = 1.2
 const CLOSES = 1.7
+/** How many metres away you still hear them. */
+const HEARD = 14
+
+function slide(seconds: number) {
+  const near = 1 - Math.hypot(SENSOR.x - walker.x, SENSOR.z - walker.z) / HEARD
+  if (near > 0)
+    play(slidingDoor, { volume: near, speed: SLIDING_SECONDS / seconds })
+}
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
@@ -208,9 +219,12 @@ export function Entrance() {
   useFrame((_, delta) => {
     const now = doors.current
     const seconds = Math.min(delta, 0.1)
+    const opened = now.alone < WAITS
     now.alone = isSomebodyAt(SENSOR, SENSOR.reach) ? 0 : now.alone + seconds
+    const opens = now.alone < WAITS
+    if (opens !== opened) slide(opens ? OPENS : CLOSES)
     now.open = MathUtils.clamp(
-      now.open + (now.alone < WAITS ? seconds / OPENS : -seconds / CLOSES),
+      now.open + (opens ? seconds / OPENS : -seconds / CLOSES),
       0,
       1,
     )

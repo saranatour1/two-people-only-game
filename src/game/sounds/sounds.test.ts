@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import * as doors from './doors.ts'
 import type { Dice } from './shape.ts'
 
+const { SLIDING_SECONDS: _, ...makes } = doors
 const RATE = 44_100
 /** The same throws every time. */
 function loaded(): Dice {
@@ -13,7 +14,7 @@ function loaded(): Dice {
   }
 }
 
-for (const [name, make] of Object.entries(doors))
+for (const [name, make] of Object.entries(makes))
   test(`${name} can be heard, is not too loud and does not click`, () => {
     const samples = make(RATE, loaded())
     const peak = samples.reduce((most, one) => Math.max(most, Math.abs(one)), 0)
