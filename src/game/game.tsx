@@ -391,7 +391,7 @@ export function Game() {
         playing
           ? place === 'town'
             ? 'Soltau. Walk with W, A, S, D or the arrow keys, use things with E, open the map with M.'
-            : `${place === 'jail' ? 'A cell' : place === 'stairs' ? 'The stairs' : 'Your flat'}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
+            : `${ROOMS[place]}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
           : TITLE
       }
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
@@ -674,6 +674,15 @@ export function Game() {
       />
     </main>
   )
+}
+
+const ROOMS = {
+  flat: 'Your flat',
+  stairs: 'The stairs',
+  jail: 'A cell',
+  store: 'The supermarket',
+  'permit-office': 'The Ausländerbehörde',
+  'work-office': 'The Agentur für Arbeit',
 }
 
 const NO_ENTRY = {

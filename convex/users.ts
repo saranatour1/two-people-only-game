@@ -2,7 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireUser } from './lib/access'
-import { isWearable, lookValidator } from './lib/look'
+import { blobLook, isWearable, lookValidator } from './lib/look'
 import { shiftValidator } from './schema'
 
 export const createUser = internalMutation({
@@ -35,7 +35,7 @@ export const me = query({
       _id: user._id,
       householdId: user.householdId ?? null,
       shift: user.shift ?? null,
-      look: user.look ?? null,
+      look: blobLook(user.look),
     }
   },
 })

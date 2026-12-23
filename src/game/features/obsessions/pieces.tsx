@@ -311,7 +311,7 @@ const cards = {
       name="Tax Adviser"
       text="Your opponent looks for a receipt."
       strength={190}
-      art="/people/silver-face.webp"
+      art="/blobs/face-imp.webp"
       paper="#78a68b"
       shiny
     />

@@ -5,11 +5,13 @@ import * as care from './lib/care'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as forum from './lib/forum'
-import { lookValidator } from './lib/look'
+import { storedLookValidator } from './lib/look'
 import * as obsessions from './lib/obsessions'
+import * as offices from './lib/offices'
 import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
+import * as store from './lib/store'
 import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
@@ -59,6 +61,9 @@ export const spotValidator = v.object({
     v.literal('stairs'),
     v.literal('town'),
     v.literal('jail'),
+    v.literal('store'),
+    v.literal('permit-office'),
+    v.literal('work-office'),
   ),
   x: v.number(),
   z: v.number(),
@@ -100,7 +105,7 @@ export default defineSchema({
     shift: v.optional(shiftValidator),
     spot: v.optional(spotValidator),
     // Missing until the player opens the wardrobe. See lib/look.ts.
-    look: v.optional(lookValidator),
+    look: v.optional(storedLookValidator),
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
     seenUntil: v.optional(v.number()),
@@ -116,6 +121,7 @@ export default defineSchema({
         doner: v.optional(doner.keeps),
         forum: v.optional(forum.keeps),
         obsessions: v.optional(obsessions.keeps),
+        offices: v.optional(offices.keeps),
         people: v.optional(people.keeps),
         police: v.optional(police.keeps),
         sleep: v.optional(sleep.keeps),
@@ -171,9 +177,11 @@ export default defineSchema({
     doner: v.optional(doner.home),
     forum: v.optional(forum.home),
     obsessions: v.optional(obsessions.home),
+    offices: v.optional(offices.home),
     people: v.optional(people.home),
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
+    store: v.optional(store.home),
     trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),
     walkies: v.optional(walkies.home),

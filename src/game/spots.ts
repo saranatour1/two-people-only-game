@@ -126,6 +126,10 @@ export function useSpots(hands: Hands): Array<Spot> {
     return [{ ...at, id: `rest-${group}`, group, label, run }]
   }
 
+  // The feature that draws it says what there is to do.
+  if (place === 'store' || place === 'permit-office' || place === 'work-office')
+    return []
+
   if (place === 'jail')
     return [
       ...rest('bunk-0', { x: 1.2, z: -0.7, y: 2.1, name: 'Bunk' }),

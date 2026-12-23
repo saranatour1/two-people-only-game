@@ -2,7 +2,14 @@ import type { Pace } from '../features/moves/movement'
 
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
 
-export type Place = 'flat' | 'stairs' | 'town' | 'jail'
+export type Place =
+  | 'flat'
+  | 'stairs'
+  | 'town'
+  | 'jail'
+  | 'store'
+  | 'permit-office'
+  | 'work-office'
 /** Something solid, with its width along x and its depth along z. */
 export type Block = { x: number; z: number; w: number; d: number }
 export type Level = {
@@ -29,7 +36,7 @@ export const FIXED = {
   computer: { group: 'computer', name: 'Computer', x: -1.9, z: -3.4, y: 1.75 },
   phone: { group: 'phone', name: 'Phone', x: -0.3, z: -4.1, y: 1.6 },
   shelf: { group: 'shelf', name: 'Shelf', x: 6.1, z: 2.3, y: 1.2 },
-  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.25 },
+  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.05 },
   window: { group: 'window', name: 'Window', x: 4.5, z: -4, y: 2.15 },
 } as const
 
@@ -61,8 +68,7 @@ export const FLAT_LEVEL: Level = {
     { x: -1.9, z: -4, w: 0.5, d: 0.5 }, // chair
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
-    { x: 6.2, z: -4.65, w: 0.45, d: 0.45 }, // trash can
-    { x: 6.82, z: -0.58, w: 0.32, d: 1.68 }, // the other bins
+    { x: 6.3, z: -4.72, w: 0.72, d: 0.36 }, // bin and a box
     { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
     { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table
@@ -128,6 +134,55 @@ export const JAIL_LEVEL: Level = {
   start: { x: 0.2, z: 0.9, turn: Math.PI },
   camera: { x: 0.4, z: 0.9 },
 }
+/** The supermarket. The way in is on the left, the tills are towards the camera. */
+export const STORE_LEVEL: Level = {
+  bounds: { minX: -8, maxX: 8, minZ: -6, maxZ: 6 },
+  blocks: [
+    { x: -7.3, z: -1.95, w: 1.4, d: 5.5 }, // fruit and vegetables
+    { x: -7.4, z: 1.75, w: 1, d: 1 }, // flowers
+    { x: -4.2, z: -5.6, w: 3.8, d: 0.8 }, // bread
+    { x: 0.5, z: -5.55, w: 4.4, d: 0.9 }, // ice cream, behind glass
+    { x: 5.8, z: -5.3, w: 3.4, d: 1.3 }, // crates of drinks
+    { x: -0.6, z: -2.9, w: 7, d: 1.1 }, // toys, and jars
+    { x: -0.6, z: 0.3, w: 7, d: 1.1 }, // pet food
+    { x: 6, z: -0.9, w: 1.1, d: 4.6 }, // chest freezers
+    { x: 0.4, z: 3.7, w: 0.75, d: 2.4 }, // till 1
+    { x: -0.4, z: 3.9, w: 0.85, d: 1.3 }, // its cashier
+    { x: 4.4, z: 3.7, w: 0.75, d: 2.4 }, // till 2, closed as always
+    { x: -3.6, z: 3.3, w: 1.1, d: 1.1 }, // special offers
+    { x: -5.3, z: 5.6, w: 0.6, d: 0.5 }, // baskets
+  ],
+  start: { x: -6.7, z: 4, turn: Math.PI / 2 },
+  camera: { x: 4.4, z: 2.8 },
+}
+/** Just inside the sliding doors. */
+export const inStore = (outfit: 0 | 1) => ({
+  ...STORE_LEVEL.start,
+  x: STORE_LEVEL.start.x + outfit * 0.9,
+})
+
+/** Both offices are the same room, because one architect was cheaper. */
+export const OFFICE_LEVEL: Level = {
+  bounds: { minX: -5, maxX: 5, minZ: -3.6, maxZ: 3.6 },
+  blocks: [
+    { x: 2.9, z: -1.95, w: 3, d: 0.8 }, // counter
+    { x: 2.9, z: -2.9, w: 4.2, d: 1.2 }, // behind it
+    { x: -3.6, z: -2.95, w: 1.9, d: 1.1 }, // photo booth, or the job board
+    { x: -0.9, z: -3.3, w: 1.5, d: 0.6 }, // boxes to collect from, or leaflets
+    { x: -4.6, z: -0.4, w: 0.7, d: 2.7 }, // chairs
+    { x: -4.6, z: 1.6, w: 0.5, d: 0.5 }, // number machine
+    { x: 0.4, z: 1.3, w: 1.9, d: 0.9 }, // table
+    { x: 4.6, z: 3.1, w: 0.6, d: 0.6 }, // plant
+  ],
+  start: { x: -3.9, z: 2.8, turn: Math.PI / 2 },
+  camera: { x: 2, z: 1.2 },
+}
+/** Just inside the door of an office. */
+export const inOffice = (outfit: 0 | 1) => ({
+  ...OFFICE_LEVEL.start,
+  x: OFFICE_LEVEL.start.x + outfit * 0.9,
+})
+
 /** Where you stand when the cell door closes behind you. */
 export const inCell = (outfit: 0 | 1) => ({
   ...JAIL_LEVEL.start,
