@@ -65,6 +65,12 @@ export const authorValidator = v.union(
 )
 export type Author = Infer<typeof authorValidator>
 
+/** Who reported something, and from which flat. */
+const reportValidator = v.object({
+  flat: v.id('households'),
+  by: v.id('users'),
+})
+
 const written = {
   author: authorValidator,
   // The name they chose for the forum, not the one they sign in with.
@@ -73,9 +79,8 @@ const written = {
   // When it was written. The first posts are older than the forum itself.
   at: v.number(),
   score: v.number(),
-  // One for each flat and person: neither a pair nor someone who keeps moving
-  // can hide a post alone.
-  reports: v.array(v.object({ flat: v.id('households'), by: v.id('users') })),
+  // Only on rows from before there was a table for reports. See `moveReports`.
+  reports: v.optional(v.array(reportValidator)),
   hidden: v.boolean(),
 }
 

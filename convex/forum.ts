@@ -288,7 +288,7 @@ async function write(
     to?: string
   },
 ) {
-  const fresh = { ...row, reports: [], hidden: false }
+  const fresh = { ...row, hidden: false }
   if (!postId)
     return await ctx.db.insert('posts', { type: 'post', comments: 0, ...fresh })
   const post = await ctx.db.get('posts', postId)
@@ -541,16 +541,57 @@ export const report = mutation({
     )
     // The town's own lines are all known.
     if (townspersonOf(row)) return null
+    await moveReportsOf(ctx, row)
+    const reports = await reportsOn(ctx, id)
+    // Enough flats have agreed before, and somebody has brought it back.
+    if (reports.length >= REPORTS_TO_HIDE) return null
     const mine = { flat: household._id, by: user._id }
-    if (
-      row.reports.some(({ flat, by }) => flat === mine.flat || by === mine.by)
-    )
+    // One for each flat and person: neither a pair nor someone who keeps moving
+    // can hide a post alone.
+    if (reports.some(({ flat, by }) => flat === mine.flat || by === mine.by))
       return null
-    const reports = [...row.reports, mine]
-    await ctx.db.patch('posts', id, {
-      reports,
-      hidden: reports.length === REPORTS_TO_HIDE,
-    })
+    await ctx.db.insert('reports', { postId: id, ...mine })
+    if (reports.length + 1 === REPORTS_TO_HIDE)
+      await ctx.db.patch('posts', id, { hidden: true })
+    return null
+  },
+})
+
+/** Never more than it takes to hide something. */
+const reportsOn = (ctx: QueryCtx, postId: Id<'posts'>) =>
+  ctx.db
+    .query('reports')
+    .withIndex('by_postId', (q) => q.eq('postId', postId))
+    .take(REPORTS_TO_HIDE)
+
+/** Takes the reports off a row from before they had a table of their own. */
+async function moveReportsOf(ctx: MutationCtx, row: Doc<'posts'>) {
+  if (row.type === 'vote' || !row.reports) return 0
+  for (const report of row.reports)
+    await ctx.db.insert('reports', { postId: row._id, ...report })
+  await ctx.db.patch('posts', row._id, { reports: undefined })
+  return row.reports.length
+}
+
+/**
+ * Moves all reports off the posts, bit by bit. Run it once on a deployment from
+ * before the table: `npx convex run forum:moveReports`. A second time does no
+ * harm.
+ */
+export const moveReports = internalMutation({
+  args: { cursor: v.optional(v.string()), moved: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { cursor = null, moved = 0 }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query('posts')
+      .paginate({ numItems: BATCH, cursor })
+    for (const row of page) moved += await moveReportsOf(ctx, row)
+    if (isDone) console.log(`Moved ${moved} reports.`)
+    else
+      await ctx.scheduler.runAfter(0, internal.forum.moveReports, {
+        cursor: continueCursor,
+        moved,
+      })
     return null
   },
 })
@@ -577,7 +618,7 @@ export const remove = mutation({
   },
 })
 
-/** Deletes the votes and comments of something that is gone, bit by bit. */
+/** Deletes the votes, reports and comments of something that is gone, bit by bit. */
 export const clear = internalMutation({
   args: { id: v.id('posts') },
   returns: v.null(),
@@ -590,6 +631,11 @@ export const clear = internalMutation({
       .query('posts')
       .withIndex('by_postId', (q) => q.eq('postId', id))
       .take(BATCH)
+    const reports = await ctx.db
+      .query('reports')
+      .withIndex('by_postId', (q) => q.eq('postId', id))
+      .take(BATCH)
+    for (const { _id } of reports) await ctx.db.delete('reports', _id)
     for (const { _id } of [...votes, ...comments])
       await ctx.db.delete('posts', _id)
     for (const { _id } of comments)

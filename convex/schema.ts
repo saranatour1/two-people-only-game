@@ -263,4 +263,11 @@ export default defineSchema({
     .index('by_postId', ['postId'])
     .index('by_name', ['name'])
     .index('by_votedOn_and_author', ['votedOn', 'author']),
+
+  // Apart from the posts, so that the forum is not read again for each report.
+  reports: defineTable({
+    postId: v.id('posts'),
+    flat: v.id('households'),
+    by: v.id('users'),
+  }).index('by_postId', ['postId']),
 })
