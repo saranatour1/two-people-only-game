@@ -3,7 +3,6 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentRef, Ref, RefObject } from 'react'
 import {
-  EquirectangularReflectionMapping,
   Fog,
   MathUtils,
   PerspectiveCamera,
@@ -14,6 +13,7 @@ import {
 import type { Camera, DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { OUTDOORS } from '../features/moves/movement'
+import { daylight } from '../world/daylight'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
 import { PartnerBody, ownMotion } from '../world/stage'
@@ -29,6 +29,7 @@ import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
+import { Sky } from './night'
 import { besideTalk } from './company'
 import { pins, usePin } from './pins'
 import { Quarters } from './quarter'
@@ -56,9 +57,6 @@ type OutdoorsProps = {
   onNear: (id: string | null) => void
 }
 
-/** Where the sun stands in the photographed sky, so the shadows agree. */
-const SUN = new Vector3(0.5546, 0.742, 0.3767)
-const HAZE = '#a9b4c4'
 const REACH = 2.4
 const EDGELESS = {
   minX: -Infinity,
@@ -138,7 +136,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
       >
         <Suspense fallback={null}>
           <Sky />
-          <PlaceLight name="sky" intensity={1.5} />
+          <PlaceLight name="sky" intensity={1.5} dark={0.3} />
           <Ground town={town} />
           <Quarters town={town} />
           <Streetlife town={town} />
@@ -194,22 +192,6 @@ function Use(offer: Offered) {
   )
 }
 
-function Sky() {
-  const scene = useThree((state) => state.scene)
-  const sky = useLoader(TextureLoader, '/soltau/sky.webp')
-  useEffect(() => {
-    sky.mapping = EquirectangularReflectionMapping
-    sky.colorSpace = SRGBColorSpace
-    scene.background = sky
-    scene.fog = new Fog(HAZE, 200, 5000)
-    return () => {
-      scene.background = null
-      scene.fog = null
-    }
-  }, [scene, sky])
-  return null
-}
-
 /** The real trees around whoever looks at the town. */
 function useForest(town: Town) {
   const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
@@ -223,14 +205,12 @@ const Sun = ({ ref }: { ref: Ref<DirectionalLight> }) => (
   <directionalLight
     ref={ref}
     castShadow
-    intensity={3.6}
-    color="#ffeed6"
     shadow-mapSize={[4096, 4096]}
     shadow-bias={-0.0003}
   />
 )
 
-/** Points the sun at a square of the town, `half` metres to each side. */
+/** Points the sun or the moon at a square of the town, `half` metres to each side. */
 function shineOn(
   sun: DirectionalLight,
   middle: { x: number; z: number },
@@ -240,8 +220,11 @@ function shineOn(
   const x = Math.round(middle.x / grain / 8) * grain * 8
   const z = Math.round(middle.z / grain / 8) * grain * 8
   const { shadow, target, position } = sun
+  const { from, color, strength } = daylight().light
+  sun.color.copy(color)
+  sun.intensity = strength
   target.position.set(x, 0, z)
-  position.set(x, 0, z).addScaledVector(SUN, half * 2.4 + 60)
+  position.set(x, 0, z).addScaledVector(from, half * 2.4 + 60)
   target.updateMatrixWorld()
   if (shadow.camera.right === half) return
   Object.assign(shadow.camera, {

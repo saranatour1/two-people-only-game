@@ -1,4 +1,4 @@
-import { useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import {
   Color,
@@ -17,6 +17,7 @@ import {
 import type { BufferGeometry, Material, Mesh, Texture } from 'three'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
+import { night } from './hour'
 import { carShape } from './car'
 import type { Vec } from './builder'
 import { chance, once } from './town'
@@ -69,6 +70,28 @@ export function Scatter({
     return found
   }, [scene, spots])
   return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+}
+
+/** Lights up the glass of every street lamp at once: they share one material. */
+function LampGlass() {
+  const { scene } = useModel('street-lamp')
+  const glass = useMemo(() => {
+    let found: MeshStandardMaterial | undefined
+    scene.traverse((part) => {
+      const { material } = part as Mesh
+      if (
+        material instanceof MeshStandardMaterial &&
+        material.name.endsWith('glass')
+      )
+        found = material
+    })
+    found?.emissive.set('#ffb562')
+    return found
+  }, [scene])
+  useFrame(() => {
+    if (glass) glass.emissiveIntensity = night.value * 2.6
+  })
+  return null
 }
 
 const PAINTS = [
@@ -477,6 +500,7 @@ export function Streetlife({ town }: { town: Town }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <Scatter name="street-lamp" spots={lamps} />
+      <LampGlass />
       <Scatter name="bench" spots={benches} />
       <Scatter name="cafe-set" spots={TABLES} />
       <Scatter name="planter" spots={PLANTERS} />

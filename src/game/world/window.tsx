@@ -1,11 +1,16 @@
-import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
-import type { Group } from 'three'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { useRef } from 'react'
+import { Color, SRGBColorSpace, TextureLoader } from 'three'
+import type { Group, MeshBasicMaterial } from 'three'
 import type { ReactNode, Ref } from 'react'
+import { daylight } from './daylight'
 import { Block } from './parts'
 
 const WHITE = '#efece4'
 const STEEL = '#b9bdbd'
+const DAY = new Color('#ffffff')
+const DUSK = new Color('#e0a07c')
+const NIGHT = new Color('#2a3450')
 
 /** What is around the glass. */
 export function WindowFrame({
@@ -63,11 +68,16 @@ export function View({
 }) {
   const view = useLoader(TextureLoader, `/textures/${of}.webp`)
   view.colorSpace = SRGBColorSpace
+  const picture = useRef<MeshBasicMaterial>(null)
+  useFrame(() => {
+    const { dark, glow } = daylight()
+    picture.current?.color.copy(DAY).lerp(DUSK, glow).lerp(NIGHT, dark)
+  })
   return (
     // Its top stays below the wall, or you would see it from above.
     <mesh position={[0, height / 2 - 0.95, -0.4]}>
       <planeGeometry args={[width + 1.4, 1.9]} />
-      <meshBasicMaterial map={view} toneMapped={false} />
+      <meshBasicMaterial ref={picture} map={view} toneMapped={false} />
     </mesh>
   )
 }
