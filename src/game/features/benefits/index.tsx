@@ -52,7 +52,6 @@ export const benefits: Feature = {
         <BenefitsSheet
           house={game.house}
           papers={known.papers}
-          childSince={known.childSince}
           due={due}
           now={now}
           onClose={game.close}

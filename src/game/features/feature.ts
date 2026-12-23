@@ -30,6 +30,12 @@ export type Partner = {
   } | null
 }
 
+/** The bag of bottles, which is with you in the street without being asked. */
+export const BOTTLES = 'pfand-bag'
+/** Whether you could take something. The bottles never stand in the way. */
+export const handsFree = (carrying: string | null | undefined) =>
+  !carrying || carrying === BOTTLES
+
 /** What a feature gets to know about the game, and what it can do to it. */
 export type FeatureGame = {
   me: Me

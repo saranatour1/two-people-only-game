@@ -142,8 +142,20 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               carrying={props.carrying}
             />
           </group>
-          {partner && <PartnerBody {...partner} />}
-          <Neighbours list={props.neighbours} />
+          {/* The map has its own mark for them. */}
+          {partner && (
+            <PartnerBody
+              {...partner}
+              tag={view === 'walk' ? partner.tag : undefined}
+            />
+          )}
+          <Neighbours
+            list={
+              view === 'walk'
+                ? props.neighbours
+                : props.neighbours.map((one) => ({ ...one, tag: undefined }))
+            }
+          />
           <Scenes list={props.scenes} />
           <Pace />
           <Arrived onArrive={() => setArrived(true)} />

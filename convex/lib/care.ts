@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import { GAME_HOUR } from './clock.ts'
 
 /** Where a hand can be on a pet. Each pet loves one place and hates another. */
 export const PLACES = ['chin', 'cheeks', 'back', 'belly', 'tail'] as const
@@ -40,12 +41,14 @@ export const callValidator = v.object({
   caught: v.optional(v.boolean()),
 })
 
-/** Where it holds still for a hand. `on` is the furniture under it, if any. */
+/** Where it holds still for a hand. `on` is the furniture or the box under it, if any. */
 export const heldSpot = {
   x: v.number(),
   z: v.number(),
   turn: v.number(),
-  on: v.optional(v.union(v.literal('bed'), v.literal('sofa'))),
+  on: v.optional(
+    v.union(v.literal('bed'), v.literal('sofa'), v.literal('box')),
+  ),
 }
 /** Somewhere in the flat, whatever a browser says. */
 const within = (value: number, most: number) =>
@@ -109,7 +112,6 @@ export const keeps = v.object({
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
-const HOUR = 60 * MINUTE
 
 const between = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value))
@@ -121,7 +123,7 @@ const AFFECTION_LOSS_PER_HOUR = 2
 
 export function affectionAt(stored: Level | undefined, now: number): number {
   if (!stored) return STARTING_AFFECTION
-  const hours = Math.max(0, now - stored.at) / HOUR
+  const hours = Math.max(0, now - stored.at) / GAME_HOUR
   return Math.max(0, stored.level - hours * AFFECTION_LOSS_PER_HOUR)
 }
 
