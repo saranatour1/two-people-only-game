@@ -17,7 +17,7 @@ import type { Block } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
-import { BIN_LOOKS, binAt } from './places'
+import { BIN_PLACES, GLASS, WHEELED, inFront } from './places'
 import { lid } from './sound'
 
 const Scene = lazy(() => import('./scene'))
@@ -41,11 +41,10 @@ function holds(carrying: string | null | undefined) {
   return null
 }
 
-const BLOCKS: ReadonlyArray<Block> = BIN_LOOKS.map((_, index) => ({
-  ...binAt(index),
-  w: 0.76,
-  d: 0.68,
-}))
+const BLOCKS: ReadonlyArray<Block> = [
+  ...WHEELED.map(({ x, z }) => ({ x, z, w: 0.76, d: 0.7 })),
+  { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
+]
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 export function useTrash(game: FeatureGame | null): Additions | null {
@@ -114,9 +113,10 @@ export function useTrash(game: FeatureGame | null): Additions | null {
       run: () => game.carry(null),
     })
   if (place === 'town' && free)
-    BIN_LOOKS.forEach(({ id: bin }, index) => {
+    BIN_PLACES.forEach((place) => {
+      const bin = place.id
       const at = {
-        ...binAt(index, 0.4),
+        ...inFront(place, bin === 'glass' ? 0.9 : 0.4),
         y: 1.45,
         reach: BIN_REACH,
         group: `bin-${bin}`,
@@ -130,11 +130,11 @@ export function useTrash(game: FeatureGame | null): Additions | null {
           run: () => drop(mine.piece, bin),
         })
       else if (!carrying)
-        wrong.forEach(({ piece, bin: of }, place) => {
+        wrong.forEach(({ piece, bin: of }, index) => {
           if (of !== bin) return
           spots.push({
             ...at,
-            id: `out-${place}`,
+            id: `out-${index}`,
             label: `Take out the ${PIECES[piece].name}`,
             run: () =>
               void run(async () => {

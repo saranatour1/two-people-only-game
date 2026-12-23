@@ -18,7 +18,6 @@ const STEEL = '#b9bdbd'
 
 preload(
   [
-    'bin',
     'boots',
     'basket',
     'nightstand',
@@ -121,12 +120,9 @@ export function Flat({
         />
       </group>
 
-      <Model
-        name="bin"
-        only="metal_trash_can_handle_left"
-        at={[6.2, 0, -4.6]}
-      />
-      <group position={[6.22, 0.62, -4.6]} rotation={[0.35, 0.5, 0.3]}>
+      <PedalBin at={[6.1, 0, -4.75]} />
+      {/* Cardboard does not go in there. */}
+      <group position={[6.52, 0, -4.76]} rotation={[0, 0.25, 0]}>
         <ClosedBox size={0.3} />
       </group>
       {Array.from({ length: boxes }, (_, index) => (
@@ -1152,3 +1148,37 @@ function Picture({
     </group>
   )
 }
+
+/** What a German kitchen has: brushed steel, and a pedal for the lid. */
+const PedalBin = ({ at }: { at: [number, number, number] }) => (
+  <group position={at}>
+    <Rod at={[0, 0.03, 0]} radius={0.162} height={0.06} color="#26292a" />
+    <Rod
+      at={[0, 0.33, 0]}
+      radius={0.155}
+      height={0.54}
+      sides={40}
+      color={STEEL}
+      rough={0.35}
+      metal={0.8}
+    />
+    <Rod at={[0, 0.61, 0]} radius={0.16} height={0.03} color="#26292a" />
+    <Rod
+      at={[0, 0.645, 0]}
+      radius={0.158}
+      top={0.12}
+      height={0.045}
+      sides={40}
+      color={STEEL}
+      rough={0.35}
+      metal={0.8}
+    />
+    <Block at={[0, 0.63, -0.16]} size={[0.12, 0.05, 0.04]} color="#26292a" />
+    <Block
+      at={[0, 0.035, 0.185]}
+      size={[0.1, 0.018, 0.08]}
+      color="#26292a"
+      round={0.008}
+    />
+  </group>
+)

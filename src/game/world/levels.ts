@@ -29,7 +29,7 @@ export const FIXED = {
   computer: { group: 'computer', name: 'Computer', x: -1.9, z: -3.4, y: 1.75 },
   phone: { group: 'phone', name: 'Phone', x: -0.3, z: -4.1, y: 1.6 },
   shelf: { group: 'shelf', name: 'Shelf', x: 6.1, z: 2.3, y: 1.2 },
-  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.25 },
+  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.05 },
   window: { group: 'window', name: 'Window', x: 4.5, z: -4, y: 2.15 },
 } as const
 
@@ -61,7 +61,7 @@ export const FLAT_LEVEL: Level = {
     { x: -1.9, z: -4, w: 0.5, d: 0.5 }, // chair
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
-    { x: 6.2, z: -4.65, w: 0.45, d: 0.45 }, // trash can
+    { x: 6.3, z: -4.72, w: 0.72, d: 0.36 }, // bin and a box
     { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
     { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table

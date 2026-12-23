@@ -10,7 +10,7 @@ const MINUTE = 60_000
 
 export const BINS = {
   paper: { name: 'Papier', what: 'paper' },
-  yellow: { name: 'Gelber Sack', what: 'packaging' },
+  yellow: { name: 'Gelbe Tonne', what: 'packaging' },
   bio: { name: 'Bio', what: 'food scraps' },
   glass: { name: 'Altglas', what: 'jars and bottles' },
   rest: { name: 'Restmüll', what: 'the rest' },
@@ -60,17 +60,17 @@ export const PIECES = {
   yoghurt: {
     name: 'yoghurt pot',
     bin: 'yellow',
-    why: 'Plastic packaging goes in the Gelber Sack.',
+    why: 'Plastic packaging goes in the Gelbe Tonne.',
   },
   milk: {
     name: 'milk carton',
     bin: 'yellow',
-    why: 'There is plastic inside the carton. Gelber Sack.',
+    why: 'There is plastic inside the carton. Gelbe Tonne.',
   },
   tin: {
     name: 'empty tin',
     bin: 'yellow',
-    why: 'Tins are packaging. Gelber Sack.',
+    why: 'Tins are packaging. Gelbe Tonne.',
   },
   filter: {
     name: 'coffee filter',

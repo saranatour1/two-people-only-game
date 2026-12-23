@@ -181,8 +181,8 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 
 Mülltrennung: carrying the flat's trash down to five bins outside the house, and sorting it the way Soltau does.
 
-- **Pieces** turn up in front of the trash can in the kitchen, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
-- **The bins** are Papier, Gelber Sack, Bio, Altglas and Restmüll, against the wall by your front door. Take everything down in one go, then press E at the right bin for each piece. The game says at once whether that was right, and why.
+- **Pieces** turn up in front of the bin in the kitchen, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
+- **The bins** are Papier, Gelbe Tonne, Bio and Restmüll, against the wall by your front door, and the Altglas container at the corner. The [waste guide](https://www.ahk-heidekreis.de/service/abfall-abc.html) for Soltau has a yellow bin, not a yellow sack, and collects glass in containers on the street. Take everything down in one go, then press E at the right bin for each piece. The game says at once whether that was right, and why.
 - **Mistakes** lie on the lid for three minutes, and either player can take them out again. After that Herr Brammer looks, if somebody is there: €2 for each piece, €6 at most, everything back up in the flat, and a sign.
 - **Ten in a row** by the two of you together pay €5, and the sign goes away.
 - **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts` and model it in `src/game/features/trash/pieces.tsx`.

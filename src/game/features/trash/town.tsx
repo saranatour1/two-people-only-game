@@ -1,11 +1,12 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BINS, BINS_AT } from '../../../../convex/lib/trash'
-import type { BinId, Wrong } from '../../../../convex/lib/trash'
+import type { Wrong } from '../../../../convex/lib/trash'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { PieceBody } from './pieces'
-import { BIN_LOOKS, LID, TURN, along } from './places'
+import { BIN_PLACES, GLASS_TOP, LID, TURN } from './places'
 
-/** The bins of the house, with whatever is in the wrong one on top. */
+/** The bins outside, with whatever is in the wrong one on top. */
 export default function Town({
   wrong,
   warned,
@@ -14,10 +15,14 @@ export default function Town({
   warned: boolean
 }) {
   return (
-    <group position={[BINS_AT.x, 0, BINS_AT.z]} rotation={[0, TURN, 0]}>
-      {BIN_LOOKS.map(({ id, color }, index) => (
-        <group key={id} position={[along(index), 0, 0]}>
-          <Bin id={id} color={color} />
+    <>
+      {BIN_PLACES.map(({ id, x, z, turn, body, lid }) => (
+        <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
+          {id === 'glass' ? (
+            <Container body={body} lid={lid} />
+          ) : (
+            <Wheeled name={BINS[id].name} body={body} lid={lid} />
+          )}
           {/* It does not fit, as if the bin knew. */}
           {wrong
             .filter(({ bin }) => bin === id)
@@ -25,7 +30,11 @@ export default function Town({
             .map(({ piece }, place) => (
               <group
                 key={place}
-                position={[0, LID + place * 0.1, 0.05]}
+                position={[
+                  0,
+                  (id === 'glass' ? GLASS_TOP : LID) + place * 0.1,
+                  0.05,
+                ]}
                 rotation={[0.12, 0.3 + place * 1.1, 0.1]}
                 scale={1.4}
               >
@@ -34,58 +43,150 @@ export default function Town({
             ))}
         </group>
       ))}
-      {warned && <Warning />}
-    </group>
+      {warned && (
+        <group position={[BINS_AT.x, 0, BINS_AT.z]} rotation={[0, TURN, 0]}>
+          <Warning />
+        </group>
+      )}
+    </>
   )
 }
 
-const BODY = '#43494b'
+/** Narrower at the foot, so that empty ones fit into each other. */
+const tapered = (() => {
+  const [width, height, depth] = [0.55, 0.88, 0.64]
+  const shape = new RoundedBoxGeometry(width, height, depth, 3, 0.05)
+  const at = shape.getAttribute('position')
+  for (let i = 0; i < at.count; i++) {
+    const down = 0.5 - at.getY(i) / height
+    at.setX(i, at.getX(i) * (1 - down * 0.16))
+    // The back stays straight, over the wheels.
+    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) * (1 - down * 0.32))
+  }
+  shape.computeVertexNormals()
+  return shape
+})()
 
-function Bin({ id, color }: { id: BinId; color: string }) {
+type Colors = { body: string; lid: string }
+
+/** A 120 litre Mülltonne. */
+function Wheeled({ name, body, lid }: Colors & { name: string }) {
   return (
     <>
+      <mesh geometry={tapered} position={[0, 0.5, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={body} roughness={0.6} />
+      </mesh>
+      {/* The rim the lorry lifts it by. */}
       <Block
-        at={[0, 0.52, 0]}
-        size={[0.5, 0.88, 0.56]}
-        color={BODY}
+        at={[0, 0.93, 0.01]}
+        size={[0.6, 0.05, 0.7]}
+        color={body}
         rough={0.6}
-        round={0.05}
       />
       <Block
-        at={[0, 0.95, 0]}
-        size={[0.58, 0.1, 0.66]}
-        color={BODY}
-        rough={0.6}
+        at={[0, 0.985, 0.01]}
+        size={[0.6, 0.06, 0.72]}
+        color={lid}
+        rough={0.45}
         round={0.03}
       />
       <Block
-        at={[0, 1.035, 0.01]}
-        size={[0.6, 0.09, 0.7]}
-        color={color}
+        at={[0, 1.03, -0.01]}
+        size={[0.5, 0.1, 0.58]}
+        color={lid}
         rough={0.45}
-        round={0.04}
+        round={0.05}
+      />
+      <Block
+        at={[0, 0.975, 0.38]}
+        size={[0.2, 0.03, 0.05]}
+        color={lid}
+        rough={0.45}
       />
       <Rod
-        at={[0, 1, -0.36]}
+        at={[0, 0.97, -0.41]}
         radius={0.018}
-        height={0.46}
+        height={0.48}
         rotation={[0, 0, Math.PI / 2]}
-        color={BODY}
+        color={body}
       />
-      {[-0.25, 0.25].map((x) => (
-        <Rod
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Block
+            at={[side * 0.22, 0.955, -0.37]}
+            size={[0.04, 0.05, 0.1]}
+            color={body}
+            rough={0.6}
+          />
+          <Rod
+            at={[side * 0.27, 0.1, -0.27]}
+            radius={0.1}
+            height={0.06}
+            rotation={[0, 0, Math.PI / 2]}
+            color="#1b1d1e"
+            rough={0.9}
+          />
+        </group>
+      ))}
+      <mesh position={[0, 0.7, 0.312]} rotation={[-0.11, 0, 0]}>
+        <planeGeometry args={[0.44, 0.11]} />
+        <meshStandardMaterial map={sign(name)} roughness={0.5} />
+      </mesh>
+    </>
+  )
+}
+
+/** White, green and brown glass, each through a hole of its own. */
+const HOLES = ['#f0f1ec', '#3f8f56', '#8a5a2e']
+
+function Container({ body, lid }: Colors) {
+  return (
+    <>
+      <Block
+        at={[0, 0.72, 0]}
+        size={[1.75, 1.3, 1.1]}
+        color={body}
+        rough={0.55}
+        round={0.09}
+      />
+      <Block
+        at={[0, 1.42, 0]}
+        size={[1.6, 0.16, 0.95]}
+        color={lid}
+        rough={0.5}
+        round={0.07}
+      />
+      {[-0.7, 0.7].map((x) => (
+        <Block
           key={x}
-          at={[x, 0.1, -0.24]}
-          radius={0.1}
-          height={0.06}
-          rotation={[0, 0, Math.PI / 2]}
-          color="#1b1d1e"
-          rough={0.9}
+          at={[x, 0.05, 0]}
+          size={[0.16, 0.1, 0.9]}
+          color="#26292a"
         />
       ))}
-      <mesh position={[0, 0.72, 0.2815]}>
-        <planeGeometry args={[0.44, 0.11]} />
-        <meshStandardMaterial map={sign(BINS[id].name)} roughness={0.5} />
+      {HOLES.map((color, index) => (
+        <group key={color} position={[(index - 1) * 0.54, 1.06, 0.55]}>
+          <Rod
+            at={[0, 0, 0]}
+            radius={0.15}
+            height={0.03}
+            rotation={[Math.PI / 2, 0, 0]}
+            color={color}
+            rough={0.5}
+          />
+          <Rod
+            at={[0, 0, 0.012]}
+            radius={0.1}
+            height={0.03}
+            rotation={[Math.PI / 2, 0, 0]}
+            color="#0d0f0f"
+            rough={1}
+          />
+        </group>
+      ))}
+      <mesh position={[0, 0.62, 0.553]}>
+        <planeGeometry args={[1, 0.25]} />
+        <meshStandardMaterial map={sign(BINS.glass.name)} roughness={0.5} />
       </mesh>
     </>
   )
@@ -93,7 +194,7 @@ function Bin({ id, color }: { id: BinId; color: string }) {
 
 /** Between two windows. Herr Brammer has a laminator. */
 const Warning = () => (
-  <group position={[1.4, 1.95, -0.4]}>
+  <group position={[1.22, 1.95, -0.4]}>
     <Block
       at={[0, 0, 0]}
       size={[1.5, 0.74, 0.02]}
