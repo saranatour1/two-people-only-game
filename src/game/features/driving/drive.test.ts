@@ -120,6 +120,19 @@ test('it scrapes past the nose of the car beside it', () => {
     }
 })
 
+test('steering gets it past a post right in front of it', () => {
+  const blocked = (x: number, z: number) => Math.hypot(x, z - 3) < 0.4
+  const straight = parked()
+  go(straight, { gas: 1 }, 5, { blocked })
+  assert.ok(straight.z < 1, `${straight.z}`)
+  for (const wheel of [1, -1]) {
+    const car = parked()
+    go(car, { gas: 1 }, 2, { blocked })
+    go(car, { gas: 1, wheel }, 6, { blocked })
+    assert.ok(car.x * wheel < -2, `${car.x}, ${car.z}`)
+  }
+})
+
 test('something that stands on it lets it out', () => {
   const blocked = (x: number, z: number) => Math.hypot(x, z - 1.8) < 0.5
   const car = parked()

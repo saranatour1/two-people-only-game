@@ -9,11 +9,16 @@ type Point = { x: number; z: number }
 type Body = Point & {
   /** Half of how wide it is, in metres. */
   room: number
+  /** When it last took a step. */
+  moved: number
   /** When it last said so. One that is no longer drawn is not in the way. */
   seen: number
 }
 const bodies = new Map<object, Body>()
 const FORGOTTEN_MS = 400
+/** Metres in a frame. Less than this is standing still. */
+const STILL = 0.002
+const JUST_MS = 150
 /** Metres. */
 const LOST = 4
 
@@ -27,7 +32,11 @@ export const isAt = (
   { x, z }: Point,
   room: number,
   now = performance.now(),
-) => void bodies.set(who, { x, z, room, seen: now })
+) => {
+  const last = bodies.get(who)
+  const walks = !last || Math.hypot(x - last.x, z - last.z) > STILL
+  bodies.set(who, { x, z, room, seen: now, moved: walks ? now : last.moved })
+}
 export const hasGone = (who: object) => void bodies.delete(who)
 
 /** Everybody but one. */
@@ -112,6 +121,17 @@ export const isSomebodyAt = (
     (body) =>
       now - body.seen < FORGOTTEN_MS &&
       Math.hypot(body.x - x, body.z - z) < reach,
+  )
+
+/** Whether anybody that close to a place is walking, or has only just stopped. */
+export const isSomebodyMoving = (
+  { x, z }: Point,
+  reach: number,
+  now = performance.now(),
+) =>
+  [...bodies.values()].some(
+    (body) =>
+      now - body.moved < JUST_MS && Math.hypot(body.x - x, body.z - z) < reach,
   )
 
 /** Everybody else as things that stand there, to plan a way round them. */

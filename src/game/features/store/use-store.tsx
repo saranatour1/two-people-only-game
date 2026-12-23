@@ -150,6 +150,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
         ware={ware}
         house={house}
         basket={basket}
+        onTake={game.run}
         onClose={game.close}
       />
     ) : (

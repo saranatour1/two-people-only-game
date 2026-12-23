@@ -1,27 +1,50 @@
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Builder, tint } from './builder'
 import type { Tint, Vec } from './builder'
+import { lying } from './hour'
+import { underSnow } from './snow'
 
-/** Height of the outline over the length of the car, from nose to tail. */
-const TOP: ReadonlyArray<readonly [number, number]> = [
-  [2.12, 0.6],
-  [2.08, 0.72],
-  [1.9, 0.82],
-  [1.5, 0.9],
-  [1.08, 0.96],
-  [0.75, 1.15],
-  [0.4, 1.34],
-  [0.12, 1.43],
+type Outline = ReadonlyArray<readonly [z: number, top: number]>
+/** Height of the outline from nose to windscreen, the same for every car. */
+const NOSE: Outline = [
+  [2.12, 0.64],
+  [2.1, 0.73],
+  [1.98, 0.81],
+  [1.75, 0.865],
+  [1.4, 0.915],
+  [1.05, 0.96],
+  [0.72, 1.17],
+  [0.4, 1.35],
+  [0.12, 1.435],
   [-0.35, 1.475],
-  [-0.9, 1.46],
-  [-1.35, 1.4],
-  [-1.6, 1.26],
-  [-1.85, 1.04],
-  [-1.98, 0.94],
-  [-2.08, 0.82],
-  [-2.1, 0.6],
 ]
+/** The rest of the way to the tail. */
+const TAILS = {
+  hatchback: [
+    [-0.49, 1.475],
+    [-0.9, 1.455],
+    [-1.35, 1.39],
+    [-1.6, 1.24],
+    [-1.85, 1.02],
+    [-2, 0.93],
+    [-2.08, 0.88],
+    [-2.1, 0.8],
+  ],
+  estate: [
+    [-0.49, 1.478],
+    [-0.9, 1.475],
+    [-1.4, 1.455],
+    [-1.74, 1.41],
+    [-1.84, 1.33],
+    [-2.02, 0.96],
+    [-2.08, 0.9],
+    [-2.1, 0.8],
+  ],
+} satisfies Record<string, Outline>
+export type Kind = keyof typeof TAILS
+export const KINDS = Object.keys(TAILS) as Array<Kind>
+
 /** Half the width, narrower at both ends. */
 export const wide = (z: number) =>
   0.875 -
@@ -29,8 +52,19 @@ export const wide = (z: number) =>
   0.1 * Math.max(0, (-z - 1.3) / 0.8) ** 2.4
 
 const WHITE = tint('#ffffff')
-const GLASS = tint('#12171b')
+const GLASS = tint('#1b2329')
 const BLACK = tint('#141517')
+const RUBBER = tint('#232426')
+const RIM = tint('#9aa0a4')
+const LAMP = tint('#aebbc4')
+const RED = tint('#9c1511')
+const PLATE = tint('#e8e9e6')
+
+/**
+ * What a corner belongs to, as the fourth number of its colour. The shader
+ * paints only steel in the colour of the car, and leaves glass free of snow.
+ */
+const PART = { steel: 1, loose: 0.75, glass: 0.5, plain: 0 }
 
 /**
  * One smooth skin over cross-sections from nose to tail. Each runs from the
@@ -101,36 +135,32 @@ export function bent(
 }
 
 /**
- * An ordinary hatchback, bent out of one skin like pressed steel. The paint is
- * white and gets tinted per car.
+ * An ordinary car, bent out of one skin like pressed steel. The paint is white
+ * and gets tinted per car.
  */
-function skin(detail: boolean) {
-  const stations = TOP.flatMap(([z, y], index) => {
-    // Enough to know a car from far above.
-    if (!detail)
-      return [0, 4, 7, 10, 12, 15].includes(index) ? [[z, y] as const] : []
-    const next = TOP[index + 1]
-    return next
-      ? [
-          [z, y] as const,
-          [
-            (z + next[0]) / 2,
-            (y + next[1]) / 2 + (index > 3 && index < 12 ? 0.008 : 0.004),
-          ] as const,
-        ]
-      : [[z, y] as const]
-  })
-  const sections = stations.map(([z, top]) => {
+function skin(kind: Kind, detail: boolean) {
+  const outline: Outline = [...NOSE, ...TAILS[kind]]
+  const kept = detail
+    ? outline
+    : outline.filter((_, index) => [0, 5, 8, 12, 14, 17].includes(index))
+  const stations = kept.map(([z, top]) => ({ z, top, isShut: false }))
+  // Both ends are shut by drawing the last section together in the middle.
+  const ends = [stations[0], stations[stations.length - 1]].map((end) => ({
+    ...end,
+    isShut: true,
+  }))
+  const all = [ends[0], ...stations, ends[1]]
+  const sections = all.map(({ z, top, isShut }) => {
     const w = wide(z)
     const belt = Math.min(top - 0.02, 0.93 + Math.max(0, -z) * 0.02)
     const cabin = top - belt
     const lean = w - 0.07 - cabin * 0.42
-    const low = z > 1.95 || z < -1.95 ? 0.25 : 0.19
+    const low = Math.abs(z) > 1.95 ? 0.24 : 0.19
     return [
       [w - 0.1, low],
       [w - 0.02, low + 0.1],
-      [w, 0.52],
-      [w - 0.012, 0.7],
+      [w, 0.5],
+      [w - 0.012, Math.min(0.7, belt - 0.05)],
       [w - 0.05, belt - 0.03],
       [w - 0.075, belt],
       [lean + 0.03, top - Math.min(0.07, cabin * 0.3)],
@@ -138,53 +168,68 @@ function skin(detail: boolean) {
       [lean * 0.5, top + 0.012],
       [0, top + 0.02],
     ]
-      .filter((_, row) => detail || [1, 3, 5, 6, 9].includes(row))
-      .map(([x, y]): Vec => [x, y, z])
+      .filter((_, row) => detail || [1, 5, 7, 9].includes(row))
+      .map(([x, y]): Vec => [isShut ? 0 : x, isShut ? Math.min(y, top) : y, z])
   })
+  const isBack = kind === 'estate' ? [-2, -1.85] : [-1.86, -1.38]
   const paintOf = (station: number, row: number): Tint => {
-    const z = (stations[station][0] + stations[station + 1][0]) / 2
-    if (!detail) {
-      const glass =
-        row === 2
-          ? z < 0.7 && z > -1.5
-          : row === 3 && (z > 0.1 ? z < 1 : z < -1.4 && z > -1.8)
-      return glass ? GLASS : WHITE
-    }
-    const side = row === 5
-    const pillar = Math.abs(z + 0.42) < 0.07
-    if (row === 0) return BLACK
-    if (side && z < 0.66 && z > -1.52 && !pillar) return GLASS
-    if (row >= 7 && z < 1.05 && z > 0.16) return GLASS
-    if (row >= 7 && z < -1.38 && z > -1.86) return GLASS
+    const z = (all[station].z + all[station + 1].z) / 2
+    const [side, over] = detail ? [row === 5, row >= 7] : [row === 1, row === 2]
+    if (detail && row === 0) return BLACK
+    const pillar = detail && Math.abs(z + 0.42) < 0.08
+    if (side && z < 0.66 && z > (kind === 'estate' ? -1.8 : -1.52) && !pillar)
+      return GLASS
+    if (over && z < 1.05 && z > 0.16) return GLASS
+    if (over && z < isBack[1] && z > isBack[0]) return GLASS
     return WHITE
   }
-  return bent(sections, paintOf)
+  const geometry = bent(sections, paintOf)
+  // The skin has only these three colours, so they say which part it is.
+  const color = geometry.getAttribute('color')
+  const parts = new Float32Array(color.count * 4)
+  for (let i = 0; i < color.count; i++) {
+    const red = color.getX(i)
+    const part =
+      red > 0.9 ? 'steel' : red === fround(GLASS[0]) ? 'glass' : 'plain'
+    parts.set([red, color.getY(i), color.getZ(i), PART[part]], i * 4)
+  }
+  geometry.setAttribute('color', new BufferAttribute(parts, 4))
+  return geometry
 }
+const { fround } = Math
 
-export function carShape(detail: boolean) {
-  const extra = new Builder()
-  const sides = detail ? 18 : 6
-  const rim = Array.from({ length: sides }, (_, step) => {
-    const angle = (step / sides) * Math.PI * 2
+function wheels(into: Builder, detail: boolean) {
+  const sides = detail ? 16 : 5
+  const ring = Array.from({ length: sides }, (_, step) => {
+    const angle = ((step + 0.5) / sides) * Math.PI * 2
     return [Math.cos(angle), Math.sin(angle)] as const
   })
-  const disc = (x: number, z: number, radius: number, paint: Tint) => {
-    const corners = rim.map(([a, b]): Vec => [
-      x,
-      0.33 + b * radius,
-      z + a * radius,
-    ])
-    extra.face(x > 0 ? corners.reverse() : corners, paint)
-  }
-  extra.box([0, 0.2, 0], [1.5, 0.12, 4], 0, BLACK)
-  for (const side of [-1, 1]) {
+  for (const side of [-1, 1])
     for (const z of [1.32, -1.28]) {
       const face = side * (wide(z) + 0.006)
-      // The dark arch, the tyre and the rim, one in front of the other.
-      disc(face, z, 0.375, BLACK)
+      const disc = (out: number, radius: number, paint: Tint) =>
+        into.facing(
+          [side, 0, 0],
+          ring.map(([a, b]): Vec => [
+            face + side * out,
+            0.33 + b * radius,
+            z + a * radius,
+          ]),
+          paint,
+        )
+      disc(0.012, 0.32, RUBBER)
+      disc(0.02, 0.215, RIM)
       if (!detail) continue
-      disc(face + side * 0.012, z, 0.32, tint('#232426'))
-      disc(face + side * 0.02, z, 0.215, tint('#8f9498'))
+      // The dark arch lies on the skin, and the tyre stands in it.
+      into.facing(
+        [side, 0, 0],
+        ring.map(([a, b]): Vec => {
+          const [y, along] = [Math.max(0.21, 0.33 + b * 0.385), z + a * 0.385]
+          const tucked = Math.max(0, 0.29 - y) * 0.8
+          return [side * (wide(along) + 0.006 - tucked), y, along]
+        }),
+        BLACK,
+      )
       for (let spoke = 0; spoke < 5; spoke++) {
         const angle = (spoke / 5) * Math.PI * 2 + 0.3
         const at = (radius: number, turn: number): Vec => [
@@ -193,60 +238,205 @@ export function carShape(detail: boolean) {
           z + Math.cos(angle + turn) * radius,
         ]
         const gap = [at(0.07, 0), at(0.19, -0.36), at(0.19, 0.36)]
-        extra.face(side > 0 ? gap.reverse() : gap, tint('#1b1d1f'))
+        into.facing([side, 0, 0], gap, BLACK)
       }
-      const tyre = rim.map(([a, b]) => [0.33 + b * 0.32, z + a * 0.32] as const)
-      tyre.forEach(([y, at], step) => {
-        const [nextY, nextAt] = tyre[(step + 1) % sides]
-        extra.face(
+      // The lower half of the tread. The rest is inside the arch.
+      const [out, inner] = [face + side * 0.012, face - side * 0.2]
+      ring.forEach(([a, b], step) => {
+        const [nextA, nextB] = ring[(step + 1) % sides]
+        if (b + nextB > 0.2) return
+        const at = (x: number, across: number, up: number): Vec => [
+          x,
+          0.33 + up * 0.32,
+          z + across * 0.32,
+        ]
+        into.facing(
+          [0, b + nextB, a + nextA],
           [
-            [side * 0.86 + 0.1, y, at],
-            [side * 0.74 - 0.1, y, at],
-            [side * 0.74 - 0.1, nextY, nextAt],
-            [side * 0.86 + 0.1, nextY, nextAt],
+            at(out, a, b),
+            at(inner, a, b),
+            at(inner, nextA, nextB),
+            at(out, nextA, nextB),
           ],
           BLACK,
         )
       })
     }
-    if (!detail) continue
-    extra.box([side * 0.92, 0.93, 0.62], [0.2, 0.13, 0.12], 0, WHITE)
-    extra.box([side * 0.6, 0.6, 2.03], [0.34, 0.13, 0.14], 0, tint('#dfe6ea'))
-    extra.box([side * 0.68, 0.78, -2.03], [0.2, 0.2, 0.12], 0, tint('#8c1512'))
-    // The gap around the front door, and its handle.
-    for (const z of [0.72, -0.42])
-      extra.box(
-        [side * 0.8655, 0.34, z],
-        [0.012, 0.56, 0.012],
-        0,
-        tint('#0c0d0e'),
+}
+
+/** Something flat on the nose (1) or the tail (-1), from `x` to `to`. */
+function plate(
+  into: Builder,
+  end: number,
+  [x, to]: readonly [number, number],
+  [low, high]: readonly [number, number],
+  paint: Tint,
+  out = 0.004,
+) {
+  const z = end * ((end > 0 ? 2.12 : 2.1) + out)
+  into.facing(
+    [0, 0, end],
+    [
+      [x, low, z],
+      [to, low, z],
+      [to, high, z],
+      [x, high, z],
+    ],
+    paint,
+  )
+}
+
+/** The gaps of the doors, just off the skin: how far out, and how high. */
+const GAP = [
+  [0.862, 0.32],
+  [0.879, 0.5],
+  [0.867, 0.7],
+  [0.829, 0.9],
+] as const
+
+/** Lamps around the corners, plates, bumpers, handles and the gaps of doors. */
+function fittings(into: Builder, detail: boolean) {
+  for (const side of [-1, 1]) {
+    for (const [end, near, far, low, high, paint] of [
+      [1, 2.12, 1.98, 0.5, 0.63, LAMP],
+      [-1, -2.1, -2, 0.6, 0.78, RED],
+    ] as const) {
+      const corner = wide(near) - 0.012
+      const inner = end > 0 ? 0.36 : 0.5
+      plate(into, end, [side * inner, side * corner], [low, high], paint)
+      if (!detail) continue
+      const [a, b] = [wide(near) + 0.004, wide(far) + 0.004]
+      into.facing(
+        [side, 0, 0],
+        [
+          [side * a, low, near],
+          [side * b, low, far],
+          [side * b, high, far],
+          [side * a, high, near],
+        ],
+        paint,
       )
-    extra.box(
-      [side * 0.872, 0.76, -0.25],
-      [0.02, 0.025, 0.16],
-      0,
-      tint('#4a4d50'),
+    }
+    if (!detail) continue
+    for (const z of [0.72, -0.42])
+      for (let i = 1; i < GAP.length; i++) {
+        const [[a, low], [b, high]] = [GAP[i - 1], GAP[i]]
+        into.facing(
+          [side, 0, 0],
+          [
+            [side * a, low, z - 0.006],
+            [side * a, low, z + 0.006],
+            [side * b, high, z + 0.006],
+            [side * b, high, z - 0.006],
+          ],
+          BLACK,
+        )
+      }
+    into.box([side * 0.858, 0.77, -0.25], [0.03, 0.025, 0.16], 0, BLACK)
+  }
+  plate(into, 1, [-0.32, 0.32], [0.52, 0.61], BLACK)
+  plate(into, 1, [-0.6, 0.6], [0.26, 0.37], BLACK)
+  plate(into, -1, [-0.66, 0.66], [0.25, 0.38], BLACK)
+  if (!detail) return
+  plate(into, 1, [-0.26, 0.26], [0.39, 0.5], PLATE, 0.008)
+  plate(into, -1, [-0.26, 0.26], [0.45, 0.56], PLATE, 0.008)
+}
+
+function mirrors(into: Builder) {
+  for (const side of [-1, 1])
+    into.box([side * 0.89, 0.93, 0.62], [0.18, 0.11, 0.09], 0, WHITE)
+}
+
+/** Everything but the skin, all of it the same `part`. */
+function extras(build: (into: Builder) => void, part: number) {
+  const into = new Builder()
+  into.mark = part
+  build(into)
+  const geometry = into.geometry()
+  // The skin has the same kind of numbers, or they could not be one mesh.
+  for (const name of ['normal', 'color']) {
+    const from = geometry.getAttribute(name)
+    const { count, itemSize } = from
+    const values = Array.from({ length: count * itemSize }, (_, at) =>
+      from.getComponent(Math.floor(at / itemSize), at % itemSize),
+    )
+    geometry.setAttribute(
+      name,
+      new BufferAttribute(new Float32Array(values), itemSize),
     )
   }
-  if (detail) {
-    extra.box([0, 0.42, 2.11], [0.9, 0.16, 0.03], 0, BLACK)
-    for (const z of [2.135, -2.115])
-      extra.box(
-        [0, z > 0 ? 0.47 : 0.6, z],
-        [0.5, 0.11, 0.015],
-        0,
-        tint('#e8e9e6'),
+  return geometry
+}
+
+/** How many corners of the shape to draw, up close and from further away. */
+export type Ranges = { close: Range; simple: Range }
+type Range = { start: number; count: number }
+
+/**
+ * A car, and behind it in the same mesh another one with hardly any corners,
+ * for the distance and for its shadow. Draw only one of the two.
+ */
+export function carShape(kind: Kind) {
+  const [close, simple] = [true, false].map((detail) => [
+    skin(kind, detail),
+    extras((into) => {
+      wheels(into, detail)
+      fittings(into, detail)
+    }, PART.plain),
+    ...(detail ? [extras(mirrors, PART.loose)] : []),
+  ])
+  const count = (parts: ReadonlyArray<BufferGeometry>) =>
+    parts.reduce((sum, part) => sum + part.getIndex()!.count, 0)
+  const first = count(close)
+  const ranges: Ranges = {
+    close: { start: 0, count: first },
+    simple: { start: first, count: count(simple) },
+  }
+  return { geometry: mergeGeometries([...close, ...simple]), ranges }
+}
+
+/** How thick snow lies on a car, in metres. */
+const THICK = 0.055
+/**
+ * Paint in the colour of each car, on its steel and nowhere else. Snow is thick
+ * on the roof and the bonnet, thin on the glass, and not on lamps and wheels.
+ */
+export function carPaint() {
+  const material = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.24,
+    metalness: 0.3,
+  })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.lying = lying
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float lying;\nvarying float vPart;',
       )
+      .replace(
+        '#include <color_vertex>',
+        `#include <color_vertex>
+        vPart = color.a;
+        #ifdef USE_INSTANCING_COLOR
+          vColor.rgb = color.rgb * mix( vec3( 1.0 ), instanceColor.rgb, step( 0.7, vPart ) );
+        #endif`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        // Not on what is only stuck on, or that would come off.
+        if ( vPart > 0.9 || abs( vPart - ${PART.glass.toFixed(2)} ) < 0.1 )
+          transformed.y += lying * ${THICK} * smoothstep( 0.8, 0.98, normal.y );`,
+      )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying float vPart;',
+    )
   }
-  const body = skin(detail)
-  const rest = extra.geometry()
-  // Both halves need the same kind of numbers before they can be one mesh.
-  for (const name of ['normal', 'color']) {
-    const from = rest.getAttribute(name)
-    const values = new Float32Array(from.count * 3)
-    for (let i = 0; i < from.count; i++)
-      values.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3)
-    rest.setAttribute(name, new BufferAttribute(values, 3))
-  }
-  return mergeGeometries([body, rest])
+  material.customProgramCacheKey = () => 'car'
+  return underSnow(
+    material,
+    'smoothstep( 0.55, 0.95, upward ) * ( vPart > 0.7 ? 1.0 : vPart > 0.3 ? 0.15 + 0.75 * smoothstep( 0.42, 0.62, rough2 ) : 0.0 )',
+  )
 }

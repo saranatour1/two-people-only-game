@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,14 +17,17 @@ import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
 import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
-import { YOU } from '../world/bodies'
+import { YOU, isSomebodyMoving } from '../world/bodies'
+import { Pace, Strain, useDots } from '../world/frames'
+import { LAZY } from '../world/pace'
+import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
-import { isSeat } from '../features/driving/car'
+import { carNow, isSeat } from '../features/driving/car'
 import { covers } from '../features/toes/stub'
 import { carryOn, solid, step, useRide, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
@@ -40,6 +44,7 @@ import { besideTalk } from './company'
 import { pins, placeTag, usePin, waitAtEdge } from './pins'
 import type { Pin, Way } from './pins'
 import { Quarters } from './quarter'
+import { Specks } from './specks'
 import { Streetlife, Cars } from './streetlife'
 import { loadTown, once } from './town'
 import type { Town } from './town'
@@ -71,7 +76,12 @@ const REACH = 2.4
 /** How far the camera is behind you, and how far while you sit somewhere. */
 const BEHIND = { standing: 5.4, sitting: 3.6 }
 /** From behind a car you need to see more of the street. */
-const IN_CAR = { height: 1.75, further: 1.35, swing: 2.6 }
+const IN_CAR = { height: 1.9, further: 1.35, swing: 2.6 }
+/**
+ * How the view shows how fast you go: it opens up and falls back at full speed,
+ * in degrees and metres, and gets left behind a little while you speed up.
+ */
+const RUSH = { full: 14, fov: 13, back: 0.9, lags: 0.13, most: 0.8, pace: 2 }
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -121,19 +131,34 @@ const WAITING = {
   window: 'Looking out…',
 }
 
-/** Frames slower than this, one after the other, mean a slow computer. */
-const SLOW_FRAME = 1 / 30
-const PATIENCE = 45
+/** Seconds that the map lies still before it is drawn less often. */
+const SETTLES = 0.5
+/** Metres in a frame, which nobody sees from up there. */
+const LIES = 0.02
 
-/** Draws fewer pixels on a computer that cannot keep up. */
-function Pace() {
-  const slow = useRef(0)
-  const setDpr = useThree((state) => state.setDpr)
-  useFrame((_, delta) => {
-    slow.current = delta > SLOW_FRAME ? slow.current + 1 : 0
-    if (slow.current === PATIENCE) setDpr(1)
+/**
+ * Half as many pictures while the map lies still, because the people on it are
+ * a few pixels tall.
+ */
+function Asks({
+  view,
+  onStrain,
+}: Pick<OutdoorsProps, 'view'> & { onStrain: () => void }) {
+  const still = useRef(0)
+  const last = useRef(new Vector3())
+  useFrame(({ camera }, delta) => {
+    const lies =
+      view === 'map' && last.current.distanceTo(camera.position) < LIES
+    last.current.copy(camera.position)
+    still.current = lies ? still.current + delta : 0
   })
-  return null
+  const isLazy = () => still.current > SETTLES
+  return (
+    <>
+      <Pace isLazy={isLazy} />
+      <Strain onStrain={onStrain} isLazy={isLazy} />
+    </>
+  )
 }
 
 /** Mounts once every picture and model is there. */
@@ -148,6 +173,7 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const { offer, partner, view } = props
+  const { dpr, giveIn } = useDots('town', 1.75)
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
   // Nobody drives with a parcel in their arms. It lies in the back.
@@ -156,8 +182,9 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
     <>
       <Canvas
         shadows
-        frameloop={props.paused ? 'demand' : 'always'}
-        dpr={[1, 1.75]}
+        // `Asks` draws the pictures. Held still, only what changes is drawn.
+        frameloop={props.paused ? 'demand' : 'never'}
+        dpr={dpr}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
@@ -204,7 +231,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             }
           />
           <Scenes list={props.scenes} />
-          <Pace />
+          <Specks />
+          {!props.paused && <Asks view={view} onStrain={giveIn} />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
@@ -235,7 +263,7 @@ function Use(offer: Offered) {
 
 /** The real trees around whoever looks at the town. */
 function useForest(town: Town) {
-  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
   return once(town, 'forest', () => {
     twigs.colorSpace = SRGBColorSpace
     return nearForest(town, twigs)
@@ -280,10 +308,23 @@ function shineOn(
   shadow.camera.updateProjectionMatrix()
 }
 
+/**
+ * Metres you go before the square of shadows goes along. Until then those of
+ * the houses are kept.
+ */
+const GOES_ALONG = 3
+/** Seconds between two looks at the shadows on a map that lies still. */
+const MAP_SHADOWS = 0.5
+/** What moves this close to you has a shadow you can see well, in metres. */
+const CLOSE_BY = 16
+/** The share of a square of shadows that it can be off before you notice. */
+const OFF = 0.02
+
 /** The town as somebody indoors sees it, who does not move about. */
 function Watch({ town }: { town: Town }) {
   const forest = useForest(town)
   const sun = useRef<DirectionalLight>(null)
+  useShadows(() => LAZY)
   useEffect(() => {
     const { x, z } = watcher()
     forest.around(x, z)
@@ -319,6 +360,7 @@ function Walk({
   onNear,
   body,
   blocks,
+  neighbours,
 }: Omit<OutdoorsProps, 'view'> & {
   view: 'walk' | 'map'
   town: Town
@@ -366,6 +408,13 @@ function Walk({
   const lastNear = useRef<string | null>(null)
   const mapReady = useRef(false)
   const last = useRef({ x: walker.x, z: walker.z })
+  /** The speed that the view has got used to, in metres a second. */
+  const used = useRef(0)
+  /** The square of the map that the shadows were last drawn for. */
+  const shaded = useRef({ x: 0, z: 0, half: 0 })
+  const isMapStill = useRef(false)
+  /** The middle of the shadows in the street. */
+  const lit = useRef(new Vector3(Infinity))
   /** Null until the first picture. */
   const wasIndoors = useRef<boolean | null>(null)
 
@@ -490,7 +539,15 @@ function Walk({
 
     // Behind the player's shoulder, but never inside a house.
     const head = new Vector3(you.x, riding ? IN_CAR.height : 1.55, you.z)
-    const far = now.far * (riding ? IN_CAR.further : 1)
+    const speed = riding && !calm() ? Math.abs(carNow().speed) : 0
+    used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
+    const rush = Math.min(1, used.current / RUSH.full)
+    const lag = MathUtils.clamp(
+      (speed - used.current) * RUSH.lags,
+      -RUSH.most,
+      RUSH.most,
+    )
+    const far = now.far * (riding ? IN_CAR.further : 1) + rush * RUSH.back + lag
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,
@@ -544,7 +601,7 @@ function Walk({
     }
     const distance = camera.position.distanceTo(look.current)
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = MathUtils.lerp(58, 38, t)
+      camera.fov = MathUtils.lerp(58 + rush * RUSH.fov, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
       // The list of places covers the left, or the lower half of a phone, so
       // the town moves over.
@@ -564,20 +621,36 @@ function Walk({
 
     // Sharp shadows around you, wide ones over the town.
     if (sun.current) {
-      const middle =
-        t > 0.5
-          ? look.current
-          : new Vector3(
-              you.x + Math.sin(now.yaw) * 26,
-              0,
-              you.z + Math.cos(now.yaw) * 26,
-            )
+      const ahead = new Vector3(
+        you.x + Math.sin(now.yaw) * 26,
+        0,
+        you.z + Math.cos(now.yaw) * 26,
+      )
+      if (!(lit.current.distanceTo(ahead) < GOES_ALONG)) lit.current.copy(ahead)
+      const middle = t > 0.5 ? look.current : lit.current
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
       shineOn(sun.current, middle, half)
+      const { x, z } = middle
+      const off = Math.max(
+        Math.abs(x - shaded.current.x),
+        Math.abs(z - shaded.current.z),
+        Math.abs(half - shaded.current.half),
+      )
+      isMapStill.current = above && off < half * OFF
+      if (!isMapStill.current) shaded.current = { x, z, half }
     }
     // Moved just now, and otherwise only up to date once the picture is drawn.
     camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
+  })
+  useShadows(() => {
+    if (isMapStill.current) return MAP_SHADOWS
+    const moves =
+      view === 'map' ||
+      Math.abs(carNow().speed) > 0.1 ||
+      neighbours.some(({ spot }) => isSeat(spot.gesture?.id)) ||
+      isSomebodyMoving(walker, CLOSE_BY)
+    return moves ? 0 : LAZY
   })
 
   return (

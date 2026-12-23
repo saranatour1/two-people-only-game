@@ -4,10 +4,18 @@ import { api } from '../../../../convex/_generated/api'
 import type { Item } from '../../../../convex/lib/catalog'
 import { isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
-import { linesOf, totalOf, wareName } from '../../../../convex/lib/store'
+import {
+  MAX_BASKET,
+  linesOf,
+  totalOf,
+  wareName,
+  without,
+} from '../../../../convex/lib/store'
 import type { Ware } from '../../../../convex/lib/store'
+import type { FeatureGame } from '../feature'
 import type { House } from '../../types'
 import { useAction } from '../../use-action'
+import { showInView } from '../../use-current'
 import { ItemPicture } from '../../ui/item-picture'
 import { Sheet } from '../../ui/sheet'
 import { beep, till } from './sounds'
@@ -46,14 +54,22 @@ export function LookSheet({
   ware,
   house,
   basket,
+  onTake,
   onClose,
 }: {
   ware: Ware
   house: House
   basket: ReadonlyArray<string>
+  /** Still says what went wrong when this is closed. */
+  onTake: FeatureGame['run']
   onClose: () => void
 }) {
-  const take = useMutation(api.store.take)
+  const take = useMutation(api.store.take).withOptimisticUpdate(
+    (store, { itemId }) =>
+      showInView(store, 'store', (now) => ({
+        basket: [...now.basket, itemId],
+      })),
+  )
   const word = useWord(house)
   const { problem, run } = useAction()
   const inside = basket.filter((id) => id === ware.id).length
@@ -84,8 +100,10 @@ export function LookSheet({
           <Button
             ref={first}
             className="h-12 text-base"
-            onClick={async () => {
-              if (!(await run(() => take({ itemId: ware.id })))) return
+            onClick={() => {
+              const isFull = basket.length >= MAX_BASKET
+              void (isFull ? run : onTake)(() => take({ itemId: ware.id }))
+              if (isFull) return
               beep()
               onClose()
             }}
@@ -122,7 +140,12 @@ export function BasketSheet({
   onPaid: () => void
   onClose: () => void
 }) {
-  const putBack = useMutation(api.store.putBack)
+  const putBack = useMutation(api.store.putBack).withOptimisticUpdate(
+    (store, { itemId }) =>
+      showInView(store, 'store', (now) => ({
+        basket: without(now.basket, itemId),
+      })),
+  )
   const pay = useMutation(api.store.pay)
   const word = useWord(house)
   const { problem, run } = useAction()

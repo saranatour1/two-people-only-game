@@ -12,7 +12,7 @@ import * as rules from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, washOf } from './lib/pet'
-import { residentsOf } from './lib/residents'
+import { residentsOf, usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
@@ -166,7 +166,7 @@ export const decide = internalMutation({
       lapSince: now,
     })
     const names = Object.fromEntries(
-      (await residentsOf(ctx, householdId)).map(({ _id, name }) => [
+      (await usersIn(ctx, householdId)).map(({ _id, name }) => [
         _id,
         name ?? 'Someone',
       ]),

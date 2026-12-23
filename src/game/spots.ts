@@ -12,6 +12,7 @@ import {
   itemName,
   needLevel,
 } from '../../convex/lib/catalog'
+import { whereFood } from './goals'
 import { surname } from './surname'
 import type { House, Landing, Me } from './types'
 import { formatMoney } from '~/lib/format'
@@ -29,6 +30,7 @@ import {
 } from './world/levels'
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
+import { showAtOnce } from './use-current'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease } from './features/care/helping'
@@ -81,7 +83,14 @@ export function useSpots(hands: Hands): Array<Spot> {
   const play = useMutation(api.house.play)
   const playWithBox = useMutation(api.house.playWithBox)
   const takeBoxFromTrash = useMutation(api.house.takeBoxFromTrash)
-  const pickUpBox = useMutation(api.house.pickUpBox)
+  const pickUpBox = useMutation(api.house.pickUpBox).withOptimisticUpdate(
+    (store) =>
+      showAtOnce(store, ({ house }) =>
+        house
+          ? { house: { ...house, floorBox: null, boxes: house.boxes + 1 } }
+          : {},
+      ),
+  )
   const ring = useMutation(api.neighbours.ring)
   const leaveBox = useMutation(api.neighbours.leaveBox)
   const takeBox = useMutation(api.neighbours.takeBox)
@@ -326,10 +335,18 @@ export const isFull = (house: House, now: number) =>
 export const isKept = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
+const FOOD_IS = {
+  door: 'The food is by the front door',
+  fridge: 'There is food in the fridge',
+  cupboard: 'There is food in the kitchen cupboard',
+}
+
 /** What the pet lacks, for the list of things to do. Nothing while it is out. */
 export function complaints(
   house: House,
   parcels: Array<[string, number]>,
+  /** Pet food that was put away in the kitchen. */
+  away: Readonly<Record<string, number>>,
   now: number,
 ): Array<{
   need: 'food' | 'fun'
@@ -340,20 +357,21 @@ export function complaints(
 }> {
   const { petName, needs } = house
   const food = needLevel('food', needs.food, now)
-  // What it has refused before does not help a hungry pet.
-  const isFood = (itemId: string) =>
-    findItem(itemId)?.kind === 'food' &&
-    !house.learned.some((one) => one.itemId === itemId && one.verdict === 'no')
-  const waits = parcels.some(([itemId]) => isFood(itemId))
-  const comes = house.deliveries.some(({ itemId }) => isFood(itemId))
+  const { learned } = house
+  const at = whereFood({ learned, parcels: parcels.map(([id]) => id), away })
+  const comes = whereFood({
+    learned,
+    parcels: house.deliveries.map(({ itemId }) => itemId),
+    away: {},
+  })
   return [
     ...(food <= NEED_ALARM_LEVEL && !comes
       ? [
           {
             need: 'food' as const,
             label: `${petName} is hungry`,
-            detail: waits ? 'The food is by the front door' : 'Buy some food',
-            ...(!waits && { shop: true as const }),
+            detail: at ? FOOD_IS[at] : 'Buy some food',
+            ...(!at && { shop: true as const }),
             ...(food < STARVING && { urgent: true as const }),
           },
         ]

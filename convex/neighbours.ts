@@ -8,7 +8,7 @@ import { FLATS_PER_BUILDING, MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { patchHousehold } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
-import { freeFlat, residentsOf } from './lib/residents'
+import { freeFlat, usersIn } from './lib/residents'
 import { spotValidator } from './schema'
 import { wastedRanking } from './stats'
 
@@ -128,7 +128,7 @@ export const settle = internalMutation({
     const household = await ctx.db.get('households', householdId)
     if (!household || household.building !== undefined) return null
     await wastedRanking.insertIfDoesNotExist(ctx, household)
-    const players = await residentsOf(ctx, householdId)
+    const players = await usersIn(ctx, householdId)
     await ctx.db.patch('households', householdId, {
       ...(await freeFlat(ctx)),
       residents: players.map((player) => player._id),

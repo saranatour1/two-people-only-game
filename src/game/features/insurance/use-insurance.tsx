@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../../../convex/_generated/api'
@@ -11,6 +11,7 @@ import { useNow } from '../../use-now'
 import { HeartIcon } from '../../ui/icons'
 import { beside, mailboxOf } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { useHome } from '../../use-home'
 import type { Additions, FeatureGame } from '../feature'
 import { CameraIcon, CardIcon, EnvelopeIcon } from './icons'
 import { BELL, OUTSIDE } from './places'
@@ -33,8 +34,8 @@ const NOTE_MS = 6_000
 type View = 'cards' | 'letter' | 'pick' | 'timer' | 'envelope' | 'doctor'
 
 export function useInsurance(game: FeatureGame | null): Additions | null {
-  const state = useQuery(
-    api.insurance.current,
+  const state = useHome(
+    'insurance',
     game ? { householdId: game.house._id } : 'skip',
   )
   const readLetter = useMutation(api.insurance.readLetter)

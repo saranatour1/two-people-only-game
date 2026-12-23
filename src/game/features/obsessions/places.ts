@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 /** The boards on the low cabinet. `top` is the top of the cabinet itself. */
 export const SHELF = {
   z: 2.3,
@@ -38,4 +39,5 @@ export function heldAt(pieceId: string) {
 }
 
 /** Drawn from the 3D models, for the screen and the cork board. */
-export const pictureOf = (pieceId: string) => `/obsessions/${pieceId}.webp`
+export const pictureOf = (pieceId: string) =>
+  asset(`/obsessions/${pieceId}.webp`)

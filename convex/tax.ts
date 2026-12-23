@@ -7,11 +7,12 @@ import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
 import { isParked } from './lib/parked'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
 
@@ -232,7 +233,7 @@ async function partnerOf(
   household: Home,
   userId: Id<'users'>,
 ) {
-  const residents = await residentsOf(ctx, household._id)
+  const residents = await usersIn(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== userId)
   if (!partner) return null
   const { state } = doingOf(partner, household, Date.now())
@@ -510,42 +511,36 @@ async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
 }
 
 /** The tax year of a flat. Never tells what the inspector heard, only hints. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      year: v.number(),
-      months: v.number(),
-      earned: v.record(v.id('users'), rules.earnedValidator),
-      base: rules.baseValidator,
-      together: v.boolean(),
-      answers: rules.answersValidator,
-      piles: v.record(v.string(), rules.pileValidator),
-      signed: v.array(v.id('users')),
-      sent: v.union(
-        v.null(),
-        rules.sentValidator.omit('questions', 'said', 'answered').extend({
-          question: v.union(
-            v.null(),
-            v.object({
-              index: v.number(),
-              of: v.number(),
-              id: v.string(),
-              claim: v.optional(v.string()),
-              said: v.array(v.id('users')),
-              /** What whoever answered first is doing now, for the other. */
-              hint: v.union(v.null(), v.string()),
-            }),
-          ),
-        }),
-      ),
-      news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const flat = await myFlat(ctx, householdId)
-    if (!flat) return null
+export const view = homeView({
+  returns: v.object({
+    year: v.number(),
+    months: v.number(),
+    earned: v.record(v.id('users'), rules.earnedValidator),
+    base: rules.baseValidator,
+    together: v.boolean(),
+    answers: rules.answersValidator,
+    piles: v.record(v.string(), rules.pileValidator),
+    signed: v.array(v.id('users')),
+    sent: v.union(
+      v.null(),
+      rules.sentValidator.omit('questions', 'said', 'answered').extend({
+        question: v.union(
+          v.null(),
+          v.object({
+            index: v.number(),
+            of: v.number(),
+            id: v.string(),
+            claim: v.optional(v.string()),
+            said: v.array(v.id('users')),
+            /** What whoever answered first is doing now, for the other. */
+            hint: v.union(v.null(), v.string()),
+          }),
+        ),
+      }),
+    ),
+    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+  }),
+  of: (flat) => {
     const { tax = {} } = flat
     const { sent, news } = tax
     return {
@@ -561,6 +556,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 function shown({ questions, said = {}, answered: index = 0, ...sent }: Sent) {
   const question = sent.decided ? undefined : questions?.[index]

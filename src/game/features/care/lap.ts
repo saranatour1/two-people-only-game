@@ -2,6 +2,8 @@ import { findPetLook, isBig } from '../../../../convex/lib/petLooks.ts'
 import type { Seat } from '../../world/seats'
 import { DINING } from '../kitchen/places.ts'
 
+/** How high a pet lies on somebody, if the seat does not lift them. */
+const ON_LAP = 0.5
 /** The middle of the sofa, along its length. */
 const SOFA_Z = 2.3
 
@@ -21,7 +23,7 @@ export function lapOf(seat: Seat | null, look: string) {
     return {
       x: seat.x + 0.32,
       z: seat.z - side * 0.46,
-      y: 0.51,
+      y: ON_LAP + seat.y,
       turn: side > 0 ? 0 : Math.PI,
       // Past everybody's feet, and up between the two of you.
       foot: { x: seat.x + 0.67, z: SOFA_Z },
@@ -33,7 +35,7 @@ export function lapOf(seat: Seat | null, look: string) {
   return {
     x: seat.x + ahead.x * 0.37 - Math.sin(turn) * 0.02,
     z: seat.z + ahead.z * 0.37 - Math.cos(turn) * 0.02,
-    y: 0.51,
+    y: ON_LAP + seat.y,
     turn,
     // It jumps over your knees, and not through your shins.
     foot: { x: seat.x + ahead.x * 0.85, z: seat.z + ahead.z * 0.85 },

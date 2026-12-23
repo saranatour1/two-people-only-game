@@ -1,6 +1,7 @@
 import type { Arrival } from '../../convex/lib/arrivals'
 import type { PetPlace } from '../../convex/lib/pet'
 import { FOODS, TOYS } from '../../convex/lib/catalog.ts'
+import { PET_FOOD } from '../../convex/lib/kitchen.ts'
 import type { WishKind } from '../../convex/lib/favourite'
 
 /**
@@ -111,6 +112,30 @@ export function nextGoal(facts: Facts): Goal {
     label: `Keep an eye on ${petName}`,
     why: 'It wants something new any moment. Be the first to see it.',
   }
+}
+
+/**
+ * Where a hungry pet's food is: in a parcel by the door, or put away in the
+ * kitchen. Null if there is none that it would eat.
+ */
+export function whereFood({
+  learned,
+  parcels,
+  away,
+}: {
+  learned: Facts['learned']
+  /** What waits by the door, by id. */
+  parcels: ReadonlyArray<string>
+  /** What was put away in the kitchen, and how much of it. */
+  away: Readonly<Record<string, number>>
+}): 'door' | (typeof PET_FOOD)[string] | null {
+  const eats = (itemId: string) =>
+    FOODS.some(({ id }) => id === itemId) &&
+    // What it has refused before does not help a hungry pet.
+    !learned.some((one) => one.itemId === itemId && one.verdict === 'no')
+  if (parcels.some(eats)) return 'door'
+  const kept = Object.keys(away).find((id) => away[id] > 0 && eats(id))
+  return kept === undefined ? null : PET_FOOD[kept]
 }
 
 /** Something it has never had, until you know what it loves. */

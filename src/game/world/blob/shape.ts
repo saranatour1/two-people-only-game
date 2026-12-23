@@ -4,7 +4,7 @@ import { Clay } from './clay'
 import type { Pull } from './clay'
 
 /**
- * Blobs are built around the skeleton in `public/models/rig-*.glb`, in its size:
+ * Blobs are built around the skeleton in `src/assets/models/rig-*.glb`, in its size:
  * the figure as a whole is made smaller afterwards. All of it is in metres.
  */
 export const BOTTOM = 0.36

@@ -49,7 +49,7 @@ import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { isBig } from './lib/petLooks'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** A stroke that is only nice is forgotten at once. */
@@ -362,7 +362,7 @@ export const excuse = mutation({
         throw new ConvexError('You are off already.')
       if ((mine.triedUntil ?? 0) > now)
         throw new ConvexError('The boss has heard enough for now.')
-      const players = await residentsOf(ctx, household._id)
+      const players = await usersIn(ctx, household._id)
       if (players.length < MAX_PLAYERS)
         throw new ConvexError('Jobs need two of you. Invite someone.')
     }
@@ -495,7 +495,7 @@ export const hooks: Hooks<'care'> = {
     // Not even the boss gets between you and the sofa.
     if (mine?.call || isReady(household.favourite)) return false
     if (!mayCall(mine ?? {}, now)) return false
-    const players = await residentsOf(ctx, householdId)
+    const players = await usersIn(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
     await patchMine(ctx, household, userId, () => ({

@@ -5,6 +5,7 @@ import { MeshStandardMaterial, Object3D } from 'three'
 import type { Group, InstancedMesh } from 'three'
 import { BOTTLES, MACHINE } from '../../../../convex/lib/sleep'
 import type { BottleId, Find } from '../../../../convex/lib/sleep'
+import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { Found, LOOKS, bottleShape } from './things'
@@ -45,7 +46,9 @@ export default function Town({
           </Floating>
         </group>
       ))}
-      <Machine />
+      <Baked>
+        <Machine />
+      </Baked>
     </>
   )
 }

@@ -22,6 +22,7 @@ import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
 import { useAction } from './use-action'
+import { useCurrent, useMemory } from './use-current'
 import { prizeOf } from './goals'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
@@ -82,6 +83,7 @@ const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one pet'
+const LATE_AFTER_MS = 2_000
 /** With less than this, the list says how to earn some. */
 const SHORT_OF_MONEY = 15
 
@@ -100,9 +102,9 @@ const ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function Game() {
   const { isLoading, isAuthenticated } = useConvexAuth()
-  const signedIn = isAuthenticated ? {} : 'skip'
-  const me = useQuery(api.users.me, signedIn)
-  const house = useQuery(api.households.current, signedIn)
+  const known = useCurrent()
+  useMemory(known)
+  const { current, isLive } = known
   const { join: joinCode } = route.useSearch()
   const navigate = route.useNavigate()
   const invite = useQuery(
@@ -128,9 +130,13 @@ export function Game() {
   )
   const main = useRef<HTMLElement>(null)
 
-  const ready = isAuthenticated && me !== undefined && house !== undefined
-  const homeless = ready && me !== null && house === null
-  const home = ready && me && house ? { me, house } : null
+  const me = current?.me ?? null
+  const house = current?.house ?? null
+  const homeless = me !== null && house === null
+  const home = me && house ? { me, house } : null
+  /** The same, once it can be trusted. Whatever you do needs this one. */
+  const liveHome = isLive ? home : null
+  const isLate = useIsLate(home !== null && !isLive)
   const alreadyIn = invite?.status === 'yours'
   // An invite waits for an answer, except the one to your own flat.
   const outfit = home && home.house.players[0]?._id !== home.me._id ? 1 : 0
@@ -201,7 +207,7 @@ export function Game() {
   }, [homeId, working, inJail])
 
   const { partnerSpot, partnerNow, setSeen } = usePresence(
-    home?.house._id,
+    liveHome?.house._id,
     place,
     carrying,
   )
@@ -258,13 +264,15 @@ export function Game() {
     })
   const landing = useQuery(
     api.neighbours.landing,
-    home && place === 'stairs' ? { householdId: home.house._id } : 'skip',
+    liveHome && place === 'stairs'
+      ? { householdId: liveHome.house._id }
+      : 'skip',
   )
   const isOut = place === 'stairs' || place === 'town'
   const neighbours = (
     useQuery(
       api.neighbours.outside,
-      home && isOut ? { householdId: home.house._id } : 'skip',
+      liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
     ) ?? []
   )
     .filter(({ spot }) => spot.place === place)
@@ -280,7 +288,11 @@ export function Game() {
       carrying: spot.carrying,
     }))
   setSeen(partnerHere?.place === place || neighbours.length > 0)
-  const news = useNews(home?.house, partner?.name, home?.me.shift ?? null)
+  const news = useNews(
+    liveHome?.house,
+    partner?.name,
+    liveHome?.me.shift ?? null,
+  )
 
   const parcels = parcelsOf(home?.house, [
     carrying,
@@ -319,13 +331,18 @@ export function Game() {
         online: partner.online,
         doing: partnerDoing,
         spot: partnerHere,
+        now: partnerNow,
       }
     : null
+  const kitchen = useHome(
+    'kitchen',
+    home ? { householdId: home.house._id } : 'skip',
+  )
   const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
   const added = useFeatures(
     (name) =>
-      home && {
-        ...home,
+      liveHome && {
+        ...liveHome,
         partner: others,
         neighbours,
         doing,
@@ -451,7 +468,7 @@ export function Game() {
   latestOffer.current = offer
   useEffect(() => {
     if (playing && !covered && !choosing && !looksOut) main.current?.focus()
-  }, [playing, place, covered, choosing, looksOut])
+  }, [playing, isLive, place, covered, choosing, looksOut])
   // Your body looks at the phone while you do.
   const usesPhone = sheet === 'phone'
   useEffect(() => {
@@ -463,7 +480,9 @@ export function Game() {
     }
   }, [usesPhone])
   useKeys(
-    playing && !covered && !choosing && !arriving && !looksOut ? place : null,
+    playing && isLive && !covered && !choosing && !arriving && !looksOut
+      ? place
+      : null,
     useRef({
       onUse: () => {
         const now = latestOffer.current
@@ -492,7 +511,7 @@ export function Game() {
     const about = step
       ? [step]
       : petHome && !carrying
-        ? complaints(home.house, parcels, now).filter(
+        ? complaints(home.house, parcels, kitchen?.away ?? {}, now).filter(
             // Out of the flat there is enough to do that is close by.
             ({ urgent }) => place === 'flat' || urgent,
           )
@@ -539,12 +558,14 @@ export function Game() {
         }
       : null
 
-  if (isLoading || (isAuthenticated && !ready)) return <Splash />
+  if (!current && (isLoading || (isAuthenticated && !isLive))) return <Splash />
 
   return (
     <main
       ref={main}
       tabIndex={-1}
+      // What you saw last time is only there to look at.
+      inert={home !== null && !isLive}
       aria-label={
         playing
           ? place === 'town'
@@ -747,7 +768,7 @@ export function Game() {
         </div>
       )}
 
-      {!isAuthenticated && (!joinCode || invite) && (
+      {!isAuthenticated && !current && (!joinCode || invite) && (
         <SignIn
           title={
             invite?.status === 'open'
@@ -856,13 +877,26 @@ export function Game() {
         text={
           hasEverConnected && !isWebSocketConnected
             ? 'Reconnecting…'
-            : covered
-              ? null
-              : (problem ?? added.notice ?? news)
+            : isLate
+              ? 'Connecting…'
+              : covered
+                ? null
+                : (problem ?? added.notice ?? news)
         }
       />
     </main>
   )
+}
+
+/** Whether something has taken long enough to say so. */
+function useIsLate(isWaiting: boolean) {
+  const [isLate, setIsLate] = useState(false)
+  useEffect(() => {
+    if (!isWaiting) return setIsLate(false)
+    const timer = setTimeout(() => setIsLate(true), LATE_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [isWaiting])
+  return isLate
 }
 
 /** Where the map shows you while you are indoors. */

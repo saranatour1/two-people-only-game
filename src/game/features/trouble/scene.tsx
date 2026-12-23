@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { DoubleSide, Shape } from 'three'
 import type { Group, Mesh } from 'three'
 import type { Look } from '../../../../convex/lib/look'
+import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod, Surface } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -204,7 +205,13 @@ export function InTown({
       {owner && <Over owner={owner} />}
       <At at={RACK}>
         <Hoop />
-        {bike === 'home' ? <Bike /> : <CutLock />}
+        {bike === 'home' ? (
+          <Baked>
+            <Bike />
+          </Baked>
+        ) : (
+          <CutLock />
+        )}
         {rackCalls && <Marker height={1.5} />}
       </At>
       {bikeAt && (
@@ -213,7 +220,9 @@ export function InTown({
             position={[0, 0, forSale ? 0.1 : 0]}
             rotation={[0, forSale ? Math.PI / 2 : 0, forSale ? 0 : 0.06]}
           >
-            <Bike />
+            <Baked>
+              <Bike />
+            </Baked>
           </group>
           {forSale && (
             <group position={[0, 0, 0.62]}>

@@ -30,7 +30,8 @@ export function useGoal(
   const householdId = home ? { householdId: home.house._id } : 'skip'
   const tonight = useHome('favourite', householdId)
   const doner = useHome('doner', householdId)
-  if (!home || !tonight || !doner) return null
+  const kitchen = useHome('kitchen', householdId)
+  if (!home || !tonight || !doner || !kitchen) return null
   const { me, house } = home
   return nextGoal({
     petName: house.petName,
@@ -39,7 +40,7 @@ export function useGoal(
     petAt,
     learned: house.learned,
     holds: (carrying && findItem(carrying)?.kind) || null,
-    has: (id) => (house.inventory[id] ?? 0) > 0,
+    has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
     hasBox: house.boxes > 0,
     wallet: house.wallet,
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,

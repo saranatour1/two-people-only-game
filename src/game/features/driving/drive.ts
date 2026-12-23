@@ -11,22 +11,22 @@ export const AXLES = { front: 1.32, back: -1.28 }
 export const WHEEL = 0.32
 const BASE = AXLES.front - AXLES.back
 
-/** Metres a second: 50 km/h on the street, and hardly more than a run beside it. */
-export const FASTEST = { street: 13.9, beside: 4 }
+/** Metres a second: 50 km/h on asphalt, 30 on paving, and little on grass. */
+export const FASTEST = { street: 13.9, paved: 8.4, beside: 4 }
 const REVERSE = 3.2
 /** Metres a second, each second. */
-const GAS = 4.2
+const GAS = 5
 const BRAKES = 9
 const ROLLS = 1.6
 /** Slowing down where the street ends. */
 const DRAG = 7
 /** The most the wheels turn, standing still. Fast cars steer less. */
-const LOCK = 0.6
+export const LOCK = 0.52
 const CALM = 5
 /** How much speed it loses along a wall. */
 const SCRAPES = 2.5
-/** How quickly the wheel follows the hands. */
-const GRIP = 7
+/** How quickly the wheel follows the hands, and goes back by itself. */
+const GRIP = { turns: 4.5, returns: 7 }
 /** So short that it never jumps over a lamp post. */
 const STEP = 0.25
 /**
@@ -43,6 +43,14 @@ const SCRAPING = [
   [-0.03, 0.7],
   [0.03, -0.7],
 ] as const
+
+/**
+ * How it gets round a corner that is right in front of it, as long as the hands
+ * steer away from that: metres aside each second, and radians.
+ */
+const NUDGES = { aside: 0.9, turns: 0.35 }
+/** Faster than this, in metres a second, it is a crash. */
+const SLOW = 1
 
 const towards = (value: number, goal: number, most: number) =>
   value < goal ? Math.min(goal, value + most) : Math.max(goal, value - most)
@@ -116,7 +124,8 @@ export function drive(
   seconds: number,
 ): number {
   const lock = LOCK / (1 + (car.speed / CALM) ** 2)
-  car.steer += (wheel * lock - car.steer) * (1 - Math.exp(-GRIP * seconds))
+  const grip = wheel === 0 ? GRIP.returns : GRIP.turns
+  car.steer += (wheel * lock - car.steer) * (1 - Math.exp(-grip * seconds))
   const { speed } = car
   const against = gas * speed < 0
   if (stop || against) car.speed = towards(speed, 0, BRAKES * seconds)
@@ -140,14 +149,30 @@ export function drive(
       hits = 0
     }
   }
+  function nudge() {
+    if (gas === 0 || wheel === 0) return
+    const aside = (-wheel * NUDGES.aside * seconds) / steps
+    // A corner that turns comes forward, so it needs a little room for that.
+    const back = -Math.sign(gas) * Math.abs(aside) * 0.4
+    const turn = (-wheel * Math.sign(gas) * NUDGES.turns * seconds) / steps
+    const past = [car.turn + turn, car.turn]
+      .map((way) => ({ ...fromCar(car, aside, back), turn: way }))
+      .find((way) => hitsAt(way, blocked) <= hits)
+    if (past) Object.assign(car, past)
+  }
   for (let i = 0; i < steps; i++) {
     const metres = distance / steps
+    // Hardly moving, it must not turn against the hands.
+    const scraping =
+      Math.abs(car.speed) < SLOW
+        ? SCRAPING.filter(([turn]) => turn * wheel * gas <= 0)
+        : SCRAPING
     // Straight on, if there is no room to turn.
     const ways = [car.steer, 0].flatMap((steer) => {
       const way = rolled({ ...car, steer }, metres)
       return [
         way,
-        ...SCRAPING.map(([turn, slide]) => ({
+        ...scraping.map(([turn, slide]) => ({
           ...fromCar(way, slide * metres, 0),
           turn: way.turn + turn,
         })),
@@ -163,11 +188,14 @@ export function drive(
       const hard = Math.abs(car.speed)
       // It springs back a little, or stays where it is.
       car.speed = hard > 2 ? -car.speed * 0.12 : 0
+      if (hard < SLOW) nudge()
       return hard
     }
-    // Along a wall costs speed.
-    if (free !== ways[0]) car.speed *= Math.exp((-SCRAPES * seconds) / steps)
     Object.assign(car, free)
+    if (free === ways[0]) continue
+    // Along a wall costs speed.
+    car.speed *= Math.exp((-SCRAPES * seconds) / steps)
+    if (Math.abs(car.speed) < SLOW) nudge()
   }
   return 0
 }

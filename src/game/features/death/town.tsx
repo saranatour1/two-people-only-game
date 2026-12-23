@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { Group, MeshStandardMaterial } from 'three'
 import { COIN, TRAIN_ARRIVES_MS, signal } from '../../../../convex/lib/death'
 import { serverNow } from '../../clock'
+import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { canStand, standAt, walker } from '../../world/walker'
 import {
@@ -91,7 +92,9 @@ export default function Railway({
           }}
           visible={false}
         >
-          <Car last={last} />
+          <Baked>
+            <Car last={last} />
+          </Baked>
         </group>
       ))}
       <group position={[SIGNAL.x, 0, SIGNAL.z]} rotation={[0, Math.PI, 0]}>

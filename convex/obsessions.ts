@@ -35,7 +35,7 @@ import {
   stock,
 } from './lib/obsessions'
 import type { Collector, Piece } from './lib/obsessions'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
 type News = typeof newsValidator.type
@@ -332,7 +332,7 @@ export const takeFind = mutation({
     const find = household.obsessions?.find
     if (find?.id !== id) throw new ConvexError('Someone was faster.')
     const { piece } = find
-    const others = (await residentsOf(ctx, household._id)).filter(
+    const others = (await usersIn(ctx, household._id)).filter(
       ({ _id }) => _id !== user._id,
     )
     const collectors = [user, ...others].filter(({ _id }) =>
@@ -506,7 +506,7 @@ export const listen = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
-    const partner = (await residentsOf(ctx, household._id)).find(
+    const partner = (await usersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
     const collector = partner && collectorIn(household, partner._id)

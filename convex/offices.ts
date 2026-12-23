@@ -1,18 +1,18 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
 import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/offices'
 import { setShift } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 
 type Office = Infer<typeof rules.home>
 
@@ -232,7 +232,7 @@ export const collectPermit = mutation({
     const readyAt = household.offices?.readyAt
     if (readyAt === undefined || readyAt > Date.now())
       throw new ConvexError('The box is empty. Try again later.')
-    const residents = await residentsOf(ctx, household._id)
+    const residents = await usersIn(ctx, household._id)
     await patchOffices(ctx, household, () => ({
       papers: undefined,
       asked: undefined,
@@ -272,7 +272,7 @@ export const takeJob = mutation({
     const hasPermit = household.offices?.permits?.includes(user._id) ?? false
     const job = rules.offersAt(now, hasPermit).find(({ id }) => id === jobId)
     if (!job) throw new ConvexError('That one is gone. Look at the board.')
-    if ((await residentsOf(ctx, household._id)).length < MAX_PLAYERS)
+    if ((await usersIn(ctx, household._id)).length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')
     const gross = rules.payFor(job, answer)
     const pay = wages(gross, user._id, household)
@@ -295,13 +295,10 @@ export const takeJob = mutation({
 })
 
 /** The folder and the numbers, which both players see. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const household = await ctx.db.get('households', householdId)
-    if (!userId || !household?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (household) => {
     return household.offices ?? {}
   },
 })
+export const current = homeQuery(view)

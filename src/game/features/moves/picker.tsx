@@ -1,8 +1,9 @@
+import { asset } from '~/assets'
 import { useEffect } from 'react'
 import { Key } from '../../ui/key'
 import type { MoveId } from './moves'
 
-/** In the order of `public/moves/pictures.webp`. */
+/** In the order of `src/assets/moves/pictures.webp`. */
 const PICTURES = [
   'run',
   'jump',
@@ -50,8 +51,9 @@ function Picture({ of }: { of: (typeof PICTURES)[number] }) {
   return (
     <span
       aria-hidden="true"
-      className="size-14 bg-[url(/moves/pictures.webp)] bg-no-repeat"
+      className="size-14 bg-no-repeat"
       style={{
+        backgroundImage: `url(${asset('/moves/pictures.webp')})`,
         backgroundSize: `${PICTURES.length * 100}% 100%`,
         backgroundPosition: `${(PICTURES.indexOf(of) / (PICTURES.length - 1)) * 100}% 0`,
       }}

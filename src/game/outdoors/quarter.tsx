@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import {
   CanvasTexture,
@@ -10,6 +11,7 @@ import {
   TextureLoader,
 } from 'three'
 import type { Texture } from 'three'
+import { Blocks } from '../world/blocks'
 import { SIGNS, build } from './houses'
 import { hangLanterns, shopLight } from './lanterns'
 import { spots, weathered, windowGlass } from './materials'
@@ -93,6 +95,8 @@ function letters({ text, at, turn, size }: Lettering) {
       alphaTest: 0.4,
       roughness: 0.6,
       side: lit ? 2 : 0,
+      // Flat, so the back never needs to be drawn before the front.
+      forceSinglePass: true,
       emissive: new Color(lit ? '#ffffff' : '#000000'),
       emissiveMap: lit ? map : null,
     }),
@@ -130,9 +134,9 @@ const special = (town: Town) =>
   ])
 
 function meshesFor(town: Town) {
-  const quarters = new Map<string, { parts: Parts; near: boolean }>()
+  const quarters = new Map<string, Parts>()
   const landmarkParts = newParts()
-  quarters.set('landmarks', { parts: landmarkParts, near: true })
+  quarters.set('landmarks', landmarkParts)
   const { done, museum } = buildLandmarks(landmarkParts, town)
   const looks = special(town)
   for (const building of town.buildings) {
@@ -153,11 +157,11 @@ function meshesFor(town: Town) {
     const cell = near ? NEAR : FAR
     const key = `${near}:${Math.floor(x / cell)}:${Math.floor(z / cell)}`
     let quarter = quarters.get(key)
-    if (!quarter) quarters.set(key, (quarter = { parts: newParts(), near }))
-    build(quarter.parts, town, building, detail, looks.get(building))
+    if (!quarter) quarters.set(key, (quarter = newParts()))
+    build(quarter, town, building, detail, looks.get(building))
   }
   const lanterns = newParts()
-  quarters.set('lanterns', { parts: lanterns, near: true })
+  quarters.set('lanterns', lanterns)
   const lamps = [...hangLanterns(lanterns, town), ...storeLamps()]
   return {
     quarters: [...quarters.values()],
@@ -175,12 +179,12 @@ const scan = (texture: Texture, colour = false) => {
 }
 
 export function Quarters({ town }: { town: Town }) {
-  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
   const maps = useLoader(
     TextureLoader,
     ['brick', 'plaster', 'roof-tiles', 'oak'].flatMap((name) =>
-      ['color', 'normal', 'arm'].map(
-        (kind) => `/textures/${name}-${kind}.webp`,
+      ['color', 'normal', 'arm'].map((kind) =>
+        asset(`/textures/${name}-${kind}.webp`),
       ),
     ),
   )
@@ -222,17 +226,16 @@ export function Quarters({ town }: { town: Town }) {
     )
     const { quarters, museum, lamps, spills } = meshesFor(town)
     const all = { ...materials, creeper }
-    const built = quarters.flatMap(({ parts, near }) =>
-      (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
-        if (parts[name].empty) return []
-        const mesh = new Mesh(parts[name].geometry(), all[name])
-        mesh.castShadow = !['glass', 'signs', 'detail'].includes(name)
-        mesh.receiveShadow = true
-        mesh.userData.near = near
-        mesh.matrixAutoUpdate = false
-        return [mesh]
-      }),
-    )
+    const built = (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
+      const pieces = quarters
+        .filter((parts) => !parts[name].empty)
+        .map((parts) => parts[name].geometry())
+      if (!pieces.length) return []
+      const mesh = new Blocks(pieces, all[name])
+      mesh.castShadow = !['glass', 'signs', 'detail'].includes(name)
+      mesh.receiveShadow = true
+      return [mesh]
+    })
     return {
       meshes: [...built, ...letterings(museum).map(letters)],
       lamps,

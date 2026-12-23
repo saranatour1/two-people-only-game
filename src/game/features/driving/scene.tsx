@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
@@ -9,21 +10,27 @@ import {
 } from 'three'
 import type { Group } from 'three'
 import { watcher } from '../../outdoors/viewer'
+import { makeShade } from '../../world/footing'
 import { mover } from '../../world/walker'
 import type { carNow } from './car'
 import { isSeat, own } from './car'
-import { AXLES, WHEEL } from './drive'
+import { AXLES, LOCK, WHEEL } from './drive'
 import { Lights } from './lights'
-import { readStreets } from './roads'
-import { bodyShape, panelShape, trimShape } from './shape'
+import { readStreets, roughAt } from './roads'
+import { ARCH, bodyShape, panelShape, trimShape } from './shape'
 import { hum } from './sound'
+import { rock, swayed } from './sway'
+import { STEERING, wheelTurn } from './wheel'
 
 /** From here on the car counts as standing still, in metres a second. */
 const STILL = 0.25
 /** How far away the engine can be heard, in metres. */
 const EARSHOT = 45
-/** Wheels this far to the side would come through the steel. */
-const MOST_TURN = 0.38
+/** The middle of the leaning body stays put, so everything else goes round it. */
+const STANDS = [0, 0, 0] as const
+/** How dark it is under the car, as wide and as long as that is, in metres. */
+const SHADE = { wide: 2.5, long: 5.3 }
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const PLATE = 'HK·OM 62'
 
 const THEIR_PLATE = 'SFA·H 4'
@@ -47,13 +54,34 @@ function plate(says: string) {
   return picture
 }
 
-const paint = (color: string) =>
-  new MeshStandardMaterial({
+/** Steel with four round openings, so that the front wheels have room to turn. */
+function paint(color: string) {
+  const material = new MeshStandardMaterial({
     color,
     vertexColors: true,
     roughness: 0.24,
     metalness: 0.3,
   })
+  const [front, back] = [AXLES.front, AXLES.back].map((z) => z.toFixed(3))
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSteel;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSteel = position;',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSteel;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        float axle = vSteel.z > 0.0 ? ${front} : ${back};
+        if ( distance( vSteel.yz, vec2( ${ARCH.up.toFixed(3)}, axle ) ) < ${ARCH.radius.toFixed(3)} ) discard;`,
+      )
+  }
+  material.customProgramCacheKey = () => 'steel'
+  return material
+}
 
 function make() {
   return {
@@ -87,16 +115,26 @@ export default function Car({
   /** Belongs to neighbours, who painted it. You do not hear it. */
   isTheirs?: boolean
 }) {
-  const streets = useLoader(TextureLoader, '/soltau/surfaces.webp')
+  const streets = useLoader(TextureLoader, asset('/soltau/surfaces.webp'))
   useEffect(() => readStreets(streets), [streets])
   const parts = useMemo(() => (made ??= make()), [])
   const root = useRef<Group>(null)
+  const steel = useRef<Group>(null)
+  const shade = useMemo(() => {
+    const made = makeShade(SHADE.wide, SHADE.long)
+    // After the streets, which would cover it.
+    made.mesh.renderOrder = 4
+    return made
+  }, [])
+  useEffect(() => {
+    shade.lie(0)
+    return shade.dispose
+  }, [shade])
   const wheels = useRef<Array<Group | null>>([])
   const rims = useRef<Array<Group | null>>([])
   const steering = useRef<Group>(null)
   const last = useRef<ReturnType<typeof carNow> | null>(null)
   const rolled = useRef(0)
-  const steer = useRef(0)
   const moving = useRef(false)
   useEffect(() => () => onMoving?.(false), [onMoving])
 
@@ -113,22 +151,38 @@ export default function Car({
       (car.x - before.x) * Math.sin(car.turn) +
       (car.z - before.z) * Math.cos(car.turn)
     if (Math.abs(metres) < 3) rolled.current += metres / WHEEL
-    let goal = steer.current
+    const { body } = car
+    let goal = body.steer
     if (driver === 'me') goal = own.steer
     else if (!driver) goal = 0
     else if (Math.abs(metres) > 0.01) {
       const turned = Math.sin(before.turn - car.turn)
-      goal = Math.atan((turned * (AXLES.front - AXLES.back)) / metres)
+      goal = MathUtils.clamp(
+        Math.atan((turned * (AXLES.front - AXLES.back)) / metres),
+        -LOCK,
+        LOCK,
+      )
     }
-    steer.current = MathUtils.damp(steer.current, goal, 10, seconds)
-    const turn = MathUtils.clamp(-steer.current, -MOST_TURN, MOST_TURN)
+    body.steer = MathUtils.damp(
+      body.steer,
+      goal,
+      driver === 'me' ? 30 : 7,
+      seconds,
+    )
     wheels.current.forEach((wheel, index) => {
-      if (wheel) wheel.rotation.y = index < 2 ? turn : 0
+      if (wheel) wheel.rotation.y = index < 2 ? -body.steer : 0
     })
+    const { sway } = body
+    const rough = calm() ? 0 : roughAt(car)
+    rock(sway, car, { rough, metres: rolled.current * WHEEL }, seconds)
+    if (steel.current) {
+      steel.current.position.set(...swayed(sway, STANDS))
+      steel.current.rotation.set(sway.pitch, 0, sway.roll, 'YXZ')
+    }
     rims.current.forEach((rim) => {
       if (rim) rim.rotation.x = rolled.current
     })
-    if (steering.current) steering.current.rotation.z = steer.current * 4
+    if (steering.current) steering.current.rotation.z = wheelTurn(body.steer)
 
     const isMoving = Math.abs(car.speed) > STILL
     if (isMoving !== moving.current) {
@@ -145,34 +199,81 @@ export default function Car({
 
   return (
     <group ref={root}>
-      {[parts.body, parts.panels].map((geometry) => (
+      <primitive object={shade.mesh} />
+      <group ref={steel}>
+        {[parts.body, parts.panels].map((geometry) => (
+          <mesh
+            key={geometry.uuid}
+            geometry={geometry}
+            material={isTheirs ? parts.theirPaint : parts.paint}
+            castShadow
+            receiveShadow
+          />
+        ))}
         <mesh
-          key={geometry.uuid}
-          geometry={geometry}
-          material={isTheirs ? parts.theirPaint : parts.paint}
+          geometry={parts.trim}
+          material={parts.rest}
           castShadow
           receiveShadow
         />
-      ))}
-      <mesh
-        geometry={parts.trim}
-        material={parts.rest}
-        castShadow
-        receiveShadow
-      />
-      <Lights driven={driver !== null} shines={!isTheirs} />
-      {/* The windscreen leans back between its two posts. */}
-      <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
-        <planeGeometry args={[1.34, 0.54]} />
-        <meshStandardMaterial
-          color="#dfeef2"
-          transparent
-          opacity={0.16}
-          roughness={0.05}
-          side={2}
-          depthWrite={false}
-        />
-      </mesh>
+        <Lights driven={driver !== null} shines={!isTheirs} />
+        {/* The windscreen leans back between its two posts. */}
+        <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
+          <planeGeometry args={[1.34, 0.54]} />
+          <meshStandardMaterial
+            color="#dfeef2"
+            transparent
+            opacity={0.16}
+            roughness={0.05}
+            side={2}
+            depthWrite={false}
+          />
+        </mesh>
+        <group
+          position={[STEERING.left, STEERING.up, STEERING.ahead]}
+          rotation={[STEERING.tilt, 0, 0]}
+        >
+          <group ref={steering}>
+            <mesh castShadow>
+              <torusGeometry args={[STEERING.radius, 0.015, 10, 36]} />
+              <meshStandardMaterial color="#efe6d2" roughness={0.35} />
+            </mesh>
+            {[0, 2.1, -2.1].map((angle) => (
+              <mesh
+                key={angle}
+                position={[
+                  Math.sin(angle) * 0.085,
+                  -Math.cos(angle) * 0.085,
+                  0,
+                ]}
+                rotation={[0, 0, angle]}
+              >
+                <boxGeometry args={[0.018, 0.17, 0.01]} />
+                <meshStandardMaterial
+                  color="#c9ced0"
+                  metalness={0.8}
+                  roughness={0.3}
+                />
+              </mesh>
+            ))}
+          </group>
+          <mesh position={[0, 0, 0.17]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.34, 10]} />
+            <meshStandardMaterial color="#2a2b2d" roughness={0.6} />
+          </mesh>
+        </group>
+        {[1, -1].map((end) => (
+          <mesh
+            key={end}
+            position={[0, end > 0 ? 0.42 : 0.6, end > 0 ? 2.185 : -2.125]}
+            rotation={[0, end > 0 ? 0 : Math.PI, 0]}
+            material={isTheirs ? parts.theirPlate : parts.plate}
+          >
+            <planeGeometry args={[0.52, 0.114]} />
+          </mesh>
+        ))}
+      </group>
+      {/* The wheels stay on the ground while the rest leans. */}
       {[AXLES.front, AXLES.back].flatMap((z, axle) =>
         [1, -1].map((side, index) => {
           const at = axle * 2 + index
@@ -189,42 +290,6 @@ export default function Car({
           )
         }),
       )}
-      <group position={[0.36, 0.86, 0.42]} rotation={[0.42, 0, 0]}>
-        <group ref={steering}>
-          <mesh castShadow>
-            <torusGeometry args={[0.17, 0.014, 10, 36]} />
-            <meshStandardMaterial color="#efe6d2" roughness={0.35} />
-          </mesh>
-          {[0, 2.1, -2.1].map((angle) => (
-            <mesh
-              key={angle}
-              position={[Math.sin(angle) * 0.085, -Math.cos(angle) * 0.085, 0]}
-              rotation={[0, 0, angle]}
-            >
-              <boxGeometry args={[0.018, 0.17, 0.01]} />
-              <meshStandardMaterial
-                color="#c9ced0"
-                metalness={0.8}
-                roughness={0.3}
-              />
-            </mesh>
-          ))}
-        </group>
-        <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.02, 0.02, 0.26, 10]} />
-          <meshStandardMaterial color="#2a2b2d" roughness={0.6} />
-        </mesh>
-      </group>
-      {[1, -1].map((end) => (
-        <mesh
-          key={end}
-          position={[0, end > 0 ? 0.42 : 0.6, end > 0 ? 2.185 : -2.125]}
-          rotation={[0, end > 0 ? 0 : Math.PI, 0]}
-          material={isTheirs ? parts.theirPlate : parts.plate}
-        >
-          <planeGeometry args={[0.52, 0.114]} />
-        </mesh>
-      ))}
     </group>
   )
 }

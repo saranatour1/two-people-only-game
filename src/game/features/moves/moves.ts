@@ -2,10 +2,10 @@ import type { PoseId } from './poses.ts'
 
 /**
  * Everything a body can do besides standing and going somewhere. To add a move,
- * put its animation in `public/models/moves.glb` and a line in here.
+ * put its animation in `src/assets/models/moves.glb` and a line in here.
  */
 type Move = {
-  /** The animation's name in `public/models/moves.glb`. */
+  /** The animation's name in `src/assets/models/moves.glb`. */
   clip: string
   /** What the arms and head do on top of the animation. See poses.ts. */
   pose?: PoseId

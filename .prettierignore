@@ -9,6 +9,7 @@
 convex/_generated/
 example/convex/_generated/
 convex/README.md
+src/assets/soltau/
 pnpm-lock.yaml
 routeTree.gen.ts
 .agents/skills/

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import {
   BufferAttribute,
@@ -8,23 +8,22 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from 'three'
-import type { Group, Texture } from 'three'
+import type { Group, Texture, WebGLProgramParametersWithUniforms } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 type Piece = Mesh<BufferGeometry, MeshStandardMaterial>
 
 const picture = (texture: Texture | null) => texture?.uuid ?? '-'
 
-/** Two materials that differ only in colour can be drawn together. */
+/**
+ * Two materials that differ only in colour, in how they shine and in how they
+ * glow can be drawn together: all of that is painted on the corners.
+ */
 function likeness(material: MeshStandardMaterial) {
-  const { emissive, emissiveIntensity, roughness, metalness } = material
   return [
+    material.type,
     ...[material.map, material.normalMap, material.roughnessMap].map(picture),
     picture(material.emissiveMap),
-    emissive.getHexString(),
-    emissiveIntensity,
-    roughness,
-    metalness,
     material.transparent ? material.uuid : '',
     material.side,
     material.alphaTest,
@@ -32,6 +31,46 @@ function likeness(material: MeshStandardMaterial) {
 }
 
 const white = new Color('#ffffff')
+
+/** Reads how rough, metallic and glowing it is from the corners. */
+function paintedOn(shader: WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      attribute vec2 surface;
+      attribute vec3 glow;
+      varying vec2 vSurface;
+      varying vec3 vGlow;`,
+    )
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      vSurface = surface;
+      vGlow = glow;`,
+    )
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec2 vSurface;
+      varying vec3 vGlow;`,
+    )
+    .replace(
+      'vec3 totalEmissiveRadiance = emissive;',
+      'vec3 totalEmissiveRadiance = vGlow;',
+    )
+    .replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+      roughnessFactor *= vSurface.x;`,
+    )
+    .replace(
+      '#include <metalnessmap_fragment>',
+      `#include <metalnessmap_fragment>
+      metalnessFactor *= vSurface.y;`,
+    )
+}
 
 /** The mesh as plain numbers in room coordinates, with its colour painted on. */
 function flatten(mesh: Piece, toRoom: Matrix4) {
@@ -51,10 +90,17 @@ function flatten(mesh: Piece, toRoom: Matrix4) {
           to[index * size + part] = from.getComponent(index, part)
     flat.setAttribute(name, new BufferAttribute(to, size))
   }
-  const { color } = mesh.material
-  const colors = new Float32Array(count * 3)
-  for (let index = 0; index < count; index++) color.toArray(colors, index * 3)
-  flat.setAttribute('color', new BufferAttribute(colors, 3))
+  const { color, emissive, emissiveIntensity, roughness, metalness } =
+    mesh.material
+  const paint = (name: string, values: Array<number>) => {
+    const all = new Float32Array(count * values.length)
+    for (let index = 0; index < count; index++)
+      all.set(values, index * values.length)
+    flat.setAttribute(name, new BufferAttribute(all, values.length))
+  }
+  paint('color', color.toArray())
+  paint('surface', [roughness, metalness])
+  paint('glow', emissive.clone().multiplyScalar(emissiveIntensity).toArray())
   const order = source.index
     ? Array.from({ length: source.index.count }, (_, at) =>
         source.index!.getX(at),
@@ -64,11 +110,24 @@ function flatten(mesh: Piece, toRoom: Matrix4) {
   return flat.applyMatrix4(toRoom.multiply(mesh.matrixWorld))
 }
 
+/** Whether something around it joins it with the rest already. */
+const Inside = createContext(false)
+
 /**
  * Furniture that never moves or changes. Hundreds of pieces are joined into
  * one mesh per material, so the graphics card draws the room in a few strokes.
+ * What it stands in may move, such as a door with a handle.
  */
-export function Baked({ children }: { children: ReactNode }) {
+export const Baked = ({ children }: { children: ReactNode }) =>
+  useContext(Inside) ? (
+    children
+  ) : (
+    <Inside value={true}>
+      <Joined>{children}</Joined>
+    </Inside>
+  )
+
+function Joined({ children }: { children: ReactNode }) {
   const pieces = useRef<Group>(null)
   const joined = useRef<Group>(null)
   useLayoutEffect(() => {
@@ -96,6 +155,12 @@ export function Baked({ children }: { children: ReactNode }) {
       const material = meshes[0].material.clone()
       material.color.set(white)
       material.vertexColors = true
+      material.roughness = 1
+      material.metalness = 1
+      material.onBeforeCompile = paintedOn
+      material.customProgramCacheKey = () => 'baked'
+      // Otherwise it looks up how to draw each side on every frame.
+      material.forceSinglePass = true
       const whole = new Mesh(mergeGeometries(flats), material)
       whole.castShadow = meshes[0].castShadow
       whole.receiveShadow = true
@@ -104,7 +169,11 @@ export function Baked({ children }: { children: ReactNode }) {
       meshes.forEach((mesh) => (mesh.visible = false))
     }
     room.add(...made)
+    // None of the pieces moves again, so nobody has to work out where they are.
+    const still = pieces.current
+    still.updateMatrixWorld = () => {}
     return () => {
+      Reflect.deleteProperty(still, 'updateMatrixWorld')
       for (const whole of made) {
         whole.removeFromParent()
         whole.geometry.dispose()

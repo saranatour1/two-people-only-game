@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { CanvasTexture, DoubleSide, MathUtils, PlaneGeometry } from 'three'
 import type { Group } from 'three'
 import type { WindowIs } from '../../../../convex/lib/air'
+import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { Handle, Sash, WindowFrame, sashOf } from '../../world/window'
 import { WINDOW } from './places'
@@ -73,24 +74,26 @@ export function LivingWindow({
 
   return (
     <group>
-      {!fromOutside && <WindowFrame width={width} height={height} />}
-      {/* What stays in the wall when a half of it is open. */}
-      {[
-        [0, height / 2 - 0.02, width, 0.04],
-        [0, -height / 2 + 0.02, width, 0.04],
-        [-width / 2 + 0.02, 0, 0.04, height],
-        [width / 2 - 0.02, 0, 0.04, height],
-        [0, 0, 0.05, height],
-      ].map(([across, up, wide, high]) => (
-        <Block
-          key={`${across} ${up}`}
-          at={[across, up, -0.06]}
-          size={[wide, high, 0.045]}
-          color={WHITE}
-          rough={0.35}
-          round={0.004}
-        />
-      ))}
+      <Baked>
+        {!fromOutside && <WindowFrame width={width} height={height} />}
+        {/* What stays in the wall when a half of it is open. */}
+        {[
+          [0, height / 2 - 0.02, width, 0.04],
+          [0, -height / 2 + 0.02, width, 0.04],
+          [-width / 2 + 0.02, 0, 0.04, height],
+          [width / 2 - 0.02, 0, 0.04, height],
+          [0, 0, 0.05, height],
+        ].map(([across, up, wide, high]) => (
+          <Block
+            key={`${across} ${up}`}
+            at={[across, up, -0.06]}
+            size={[wide, high, 0.045]}
+            color={WHITE}
+            rough={0.35}
+            round={0.004}
+          />
+        ))}
+      </Baked>
       <group position={[-width / 4, -height / 2, 0]}>
         <Sash width={sash} height={height}>
           <Steam sash={sash} height={height} thick={steam} />
@@ -177,11 +180,15 @@ function Curtain({ wind }: { wind: { current: number } }) {
   useEffect(() => () => cloth.dispose(), [cloth])
   const seconds = useRef(0)
   const blown = useRef(0)
+  const hangs = useRef(false)
   useFrame((_, delta) => {
     seconds.current += Math.min(delta, 0.1)
     blown.current = damp(blown.current, wind.current, 2.2, Math.min(delta, 0.1))
     const { position } = cloth.attributes
-    const blows = blown.current
+    // It hangs still behind a closed window.
+    const blows = blown.current < 0.001 ? 0 : blown.current
+    if (!blows && hangs.current) return
+    hangs.current = !blows
     const gust =
       0.62 +
       Math.sin(seconds.current * 1.3) * 0.24 +
@@ -218,6 +225,8 @@ function Curtain({ wind }: { wind: { current: number } }) {
         <meshStandardMaterial
           color="#fbf8f0"
           side={DoubleSide}
+          // One layer, so nothing behind it has to be drawn first.
+          forceSinglePass
           transparent
           opacity={0.72}
           depthWrite={false}

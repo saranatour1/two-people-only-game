@@ -39,10 +39,10 @@ import {
 } from './lib/police'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { ringBell } from './neighbours'
 import { AWAY_AFTER_MS } from './presence'
-import { playerWithWhereabouts } from './lib/whereabouts'
+import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** Worth stealing, but never more than an honest minute with flyers would pay. */
@@ -172,8 +172,9 @@ export const giveUp = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
-    const suspect = await playerWithWhereabouts(ctx, visit.suspect)
-    const lastSeen = (suspect?.seenUntil ?? 0) - AWAY_AFTER_MS
+    const suspect = await ctx.db.get('users', visit.suspect)
+    const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
+    const lastSeen = (seenUntil ?? 0) - AWAY_AFTER_MS
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
@@ -410,7 +411,7 @@ export const lookOut = internalMutation({
   args: { userId: v.id('users'), householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, who) => {
-    const user = await playerWithWhereabouts(ctx, who.userId)
+    const user = await playerWithSpot(ctx, who.userId)
     if (user?.householdId !== who.householdId) return null
     const seen = user.spot?.place === 'stairs'
     const watched = !seen && Math.random() < GRANDMA_CHANCE
@@ -586,7 +587,7 @@ export const bail = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
-    const players = await residentsOf(ctx, household._id)
+    const players = await usersIn(ctx, household._id)
     const partner = players.find(({ _id }) => _id !== user._id)
     const until = partner && household.players?.[partner._id]?.jailUntil
     if (!partner || !until || until <= now)
@@ -659,7 +660,7 @@ export const current = homeQuery(view)
 export const hooks: Hooks<'police'> = {
   // For offences from elsewhere, and for whoever was away the last time.
   event: async (ctx, { householdId }) => {
-    for (const { _id } of await residentsOf(ctx, householdId))
+    for (const { _id } of await usersIn(ctx, householdId))
       if (await startVisit(ctx, { userId: _id, householdId })) return true
     return false
   },

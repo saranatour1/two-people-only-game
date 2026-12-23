@@ -11,10 +11,10 @@ import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { heal, patchPlayer } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
-import { playerWithWhereabouts } from './lib/whereabouts'
+import { seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
@@ -109,11 +109,13 @@ export async function wakeUp(
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
   // Someone who is not there goes back to bed when they can.
-  const user = await playerWithWhereabouts(ctx, userId)
-  if (user && !user.online && user.seenUntil !== undefined)
+  const user = await ctx.db.get('users', userId)
+  if (!user || user.online) return true
+  const seenUntil = await seenUntilOf(ctx, user)
+  if (seenUntil !== undefined)
     await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
       userId,
-      seenUntil: user.seenUntil,
+      seenUntil,
     })
   return true
 }
@@ -164,7 +166,7 @@ export const wakePartner = mutation({
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
-    const partner = (await residentsOf(ctx, household._id)).find(
+    const partner = (await usersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
     if (!partner) return null
@@ -195,8 +197,9 @@ export const bedtime = internalMutation({
   args: { userId: v.id('users'), seenUntil: v.number() },
   returns: v.null(),
   handler: async (ctx, { userId, seenUntil }) => {
-    const user = await playerWithWhereabouts(ctx, userId)
-    if (!user || user.online || user.seenUntil !== seenUntil) return null
+    const user = await ctx.db.get('users', userId)
+    if (!user || user.online) return null
+    if ((await seenUntilOf(ctx, user)) !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (!household) return null
@@ -303,7 +306,7 @@ export const pickUp = mutation({
   returns: v.null(),
   handler: async (ctx, { number }) => {
     const { user, household, name } = await requireHome(ctx)
-    const partner = (await residentsOf(ctx, household._id)).find(
+    const partner = (await usersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
     const theirs = partner && household.sleep?.players?.[partner._id]

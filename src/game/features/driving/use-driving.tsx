@@ -6,6 +6,7 @@ import { board, canStand, standAt, useRide, walker } from '../../world/walker'
 import type { Spot } from '../../world/spot'
 import { CarIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
+import { showAtOnce } from '../../use-current'
 import { bodyOf, theirTime } from '../people/folk'
 import { whereabouts } from '../people/routes'
 import {
@@ -16,7 +17,9 @@ import {
   followOthers,
   isSeat,
   own,
-  theirs,
+  frameTime,
+  partner as driver,
+  seen,
 } from './car'
 import type { SeatId } from './car'
 import { drive, fromCar, mustStopFor } from './drive'
@@ -30,7 +33,7 @@ const Car = lazy(() => import('./scene'))
 const NAME = 'Grandma’s car'
 const NOTICE_MS = 7_000
 /** On the way, the server hears about the car this often. */
-const SAVE_EVERY_MS = 5_000
+const SAVE_EVERY_MS = 20_000
 /** Knocks softer than this make no sound, in metres a second. */
 const SOFT = 1.2
 
@@ -57,11 +60,11 @@ export function useDriving(game: FeatureGame | null): Additions | null {
   const park = useMemo(
     () =>
       // The car stays where you left it while the server hears about it.
-      tellPark.withOptimisticUpdate((store, { at }) => {
-        for (const { args, value } of store.getAllQueries(api.home.current))
-          if (value)
-            store.setQuery(api.home.current, args, { ...value, driving: at })
-      }),
+      tellPark.withOptimisticUpdate((store, { at }) =>
+        showAtOnce(store, ({ views }) =>
+          views ? { views: { ...views, driving: at } } : {},
+        ),
+      ),
     [tellPark],
   )
   const [told, setTold] = useState<string | null>(null)
@@ -85,16 +88,17 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     return () => void loose.delete(bodywork)
   }, [])
 
-  // Where the car is, as far as this browser is told.
-  const at = theirSeat === 'drive' ? there : parked
-  const isPlaced = useRef(false)
   useEffect(() => {
-    if (!at || seat === 'drive') return
-    if (isPlaced.current) theirs.push(at, performance.now())
-    else theirs.put(at)
-    isPlaced.current = true
-    // Not when only `seat` changes: the server may not know yet where you parked.
-  }, [at?.x, at?.z, at?.turn])
+    if (parked) seen.park(parked)
+  }, [parked?.x, parked?.z, parked?.turn])
+  const partnerNow = there ? game?.partner?.now : undefined
+  useEffect(() => {
+    if (!partnerNow) return
+    driver.now = partnerNow
+    return () => {
+      driver.now = () => null
+    }
+  }, [partnerNow])
 
   const [others, setOthers] = useState<ReadonlyArray<string>>([])
   useEffect(() => {
@@ -167,7 +171,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
         )
         if (hard > SOFT) bump(hard)
         // So that it is in its place at the moment you get out.
-        theirs.put(own)
+        seen.put(own, frameTime())
         Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
       },
     })

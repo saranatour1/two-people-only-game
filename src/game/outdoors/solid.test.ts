@@ -19,7 +19,7 @@ import { JOBS, LIMITS } from './places.ts'
 import { GABLES, GATE, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
 import { loadTown } from './town.ts'
 
-const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
+const town = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
 const cars = parked(town.cars)
 
 /**
