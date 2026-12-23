@@ -17,8 +17,6 @@ export type Mood =
   | 'refused'
   | 'played'
   | 'box'
-  /** Still in it, long after. */
-  | 'inBox'
   | 'hungry'
   | 'bored'
   | 'content'
@@ -32,7 +30,6 @@ const THOUGHTS: Record<Exclude<Mood, 'content'>, Thought> = {
   refused: { means: 'refuses it', Icon: CrossIcon },
   played: { means: 'loves this toy', Icon: HeartIcon },
   box: { means: 'loves the box', Icon: BoxIcon },
-  inBox: { means: 'loves the box', Icon: BoxIcon },
   hungry: { means: 'is hungry', Icon: BowlIcon },
   bored: { means: 'is bored', Icon: PlayIcon },
 }
@@ -64,8 +61,7 @@ export function useMood({
   if (lastReaction && lastReaction.at !== finishedAt) return lastReaction.kind
   if (hungry) return 'hungry'
   if (bored) return 'bored'
-  // Once in a box, a pet stays in the box.
-  return lastReaction?.kind === 'box' ? 'inBox' : 'content'
+  return 'content'
 }
 
 /** The picture over the pet's head, and what it means in words. */
