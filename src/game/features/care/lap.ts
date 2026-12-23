@@ -1,5 +1,6 @@
 import { findPetLook, isBig } from '../../../../convex/lib/petLooks.ts'
 import type { Seat } from '../../world/seats'
+import { DINING } from '../kitchen/places.ts'
 
 /** The middle of the sofa, along its length. */
 const SOFA_Z = 2.3
@@ -10,6 +11,8 @@ const SOFA_Z = 2.3
  */
 export function lapOf(seat: Seat | null, look: string) {
   if (!seat || seat.pose !== 'sit' || seat.place !== 'flat') return null
+  // Its head would be in the table.
+  if (seat.group === DINING) return null
   const ahead = { x: Math.sin(seat.turn), z: Math.cos(seat.turn) }
   if (isBig(look)) {
     if (seat.group !== 'sofa') return null

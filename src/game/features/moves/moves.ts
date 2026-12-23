@@ -38,6 +38,8 @@ export const MOVES = {
   text: { clip: 'Idle', pose: 'text', loops: true },
   /** With a hand in the fridge or the cupboard, and the door open. */
   rummage: { clip: 'Idle', pose: 'reach', loops: true },
+  /** Round and round in a pan, or over a plate in the sink. */
+  stir: { clip: 'Idle', pose: 'stir', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   point: { clip: 'Idle', pose: 'point', loops: true },
@@ -67,6 +69,7 @@ export const MOVES = {
   /** An arm around a big dog that lies beside you. */
   'sit-hold-left': { clip: 'Sit', pose: 'holdLeft', loops: true },
   'sit-hold-right': { clip: 'Sit', pose: 'holdRight', loops: true },
+  'sit-eat': { clip: 'Sit', pose: 'eat', loops: true },
   'sit-text': { clip: 'Sit', pose: 'text', loops: true },
   lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>

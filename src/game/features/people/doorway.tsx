@@ -1,7 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
+import { MathUtils } from 'three'
+import type { Group } from 'three'
 import type { Look } from '../../../../convex/lib/look'
-import { Block } from '../../world/parts'
+import { Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
 import { PetBody } from '../../world/pet-body'
 import { sign } from '../../world/textures'
@@ -12,23 +14,40 @@ import { DOORWAY, HER } from './grandma'
 
 const FRAME = '#f1efe8'
 
-/** Grandma in her front door. She heard you coming. */
+/** How narrow the door gets when it swings into her hallway. */
+const AJAR = 0.07
+
+/** Grandma's front door, with her in it once somebody rang. */
 export default function Doorway({
   look,
   name,
+  isOpen,
+  isHome,
   speech,
   pet,
 }: {
   look: Look
   name: string
+  isOpen: boolean
+  isHome: boolean
   speech: Speech | null
   /** The look of the pet she is minding. */
   pet: string | null
 }) {
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
+  const leaf = useRef<Group>(null)
   useFrame((_, delta) => {
-    doing.current = gesture(Math.min(delta, 0.1))
+    const seconds = Math.min(delta, 0.1)
+    doing.current = gesture(seconds)
+    // There is only a picture of a hallway behind it, so it gets narrower.
+    if (leaf.current)
+      leaf.current.scale.x = MathUtils.damp(
+        leaf.current.scale.x,
+        isOpen ? AJAR : 1,
+        7,
+        seconds,
+      )
   })
   return (
     <>
@@ -44,6 +63,44 @@ export default function Doorway({
             roughness={1}
             emissive="#ffb765"
             emissiveIntensity={0.16}
+          />
+        </mesh>
+        <group ref={leaf} position={[-0.46, 0, 0.035]}>
+          <Block
+            at={[0.46, 1.02, 0]}
+            size={[0.92, 2.04, 0.03]}
+            color="#7d4f3a"
+            rough={0.45}
+            round={0.008}
+          />
+          <Rod
+            at={[0.82, 1.05, 0.04]}
+            radius={0.03}
+            height={0.05}
+            rotation={[Math.PI / 2, 0, 0]}
+            color="#c2a25a"
+            metal={0.85}
+            rough={0.3}
+          />
+          {/* The best-used peephole in Lower Saxony. */}
+          <Rod
+            at={[0.46, 1.5, 0.02]}
+            radius={0.02}
+            height={0.02}
+            rotation={[Math.PI / 2, 0, 0]}
+            color="#c2a25a"
+            metal={0.85}
+            rough={0.3}
+          />
+        </group>
+        {/* Light under the door: someone is in. */}
+        <mesh position={[0, 0.013, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.86, 0.26]} />
+          <meshBasicMaterial
+            color="#ffd48a"
+            transparent
+            opacity={isHome ? 0.85 : 0}
+            toneMapped={false}
           />
         </mesh>
         {[-0.5, 0.5].map((edge) => (
@@ -73,23 +130,27 @@ export default function Doorway({
           round={0.006}
         />
       </group>
-      <Person
-        look={look}
-        motion={() => ({
-          ...HER,
-          speed: 0,
-          crouching: false,
-          doing: doing.current,
-        })}
-        carrying={null}
-      />
+      <Suspense>
+        {isOpen && (
+          <Person
+            look={look}
+            motion={() => ({
+              ...HER,
+              speed: 0,
+              crouching: false,
+              doing: doing.current,
+            })}
+            carrying={null}
+          />
+        )}
+      </Suspense>
       {speech && (
         <group position={[HER.x + 1.7, 0, HER.z]}>
           <Bubble speech={speech} y={1.6} />
         </group>
       )}
       <Suspense>
-        {pet && (
+        {isOpen && pet && (
           <PetBody
             look={pet}
             motion={() => ({
