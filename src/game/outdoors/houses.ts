@@ -9,6 +9,7 @@ import type { Parts } from './wall'
 import { SHOPS as DONER } from '../../../convex/lib/doner'
 import { OFFICE as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
+import { WINDOW as GRANDMA } from '../features/people/grandma'
 import { STATION as POLICE } from '../features/police/places'
 import { chance } from './town'
 import type { Building, Point, Town } from './town'
@@ -86,7 +87,7 @@ export const SIGNS = [
 ]
 
 /** Doors that somebody has to find where the game says they are. */
-const KNOWN: ReadonlyArray<Point> = [HOME, ...Object.values(JOBS)].map(
+const KNOWN: ReadonlyArray<Point> = [HOME, POLICE, ...Object.values(JOBS)].map(
   ({ x, z }) => [x, z],
 )
 type Taken = { at: Point; half: number; up: number; top: number }
@@ -94,7 +95,9 @@ type Taken = { at: Point; half: number; up: number; top: number }
 const TAKEN: ReadonlyArray<Taken> = [
   { at: [WORK_DOOR.x, WORK_DOOR.z], half: 2, up: 0, top: 3.7 },
   { at: [REGISTRY.x, REGISTRY.z], half: 1.9, up: 0, top: 3.4 },
-  { at: [POLICE.x, POLICE.z], half: 1.9, up: 0, top: 3.4 },
+  // Only the sign, because the door under it belongs to the house.
+  { at: [POLICE.x, POLICE.z], half: 1.4, up: 2.75, top: 3.4 },
+  { at: [GRANDMA.x, GRANDMA.z], half: 1.1, up: 2.8, top: 5.3 },
   ...Object.values(DONER).map(({ x, z }): Taken => ({
     at: [x, z],
     half: 2.2,
