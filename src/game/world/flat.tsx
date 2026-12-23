@@ -676,7 +676,6 @@ function Kitchen() {
         />
         <Sink />
         <Model name="stove" at={[-1.26, 0, -0.02]} scale={[1.16, 1.04, 1]} />
-        <Model name="pan" at={[-1.12, 0.9, 0.12]} turn={0.5} />
         {Array.from({ length: 7 }, (_, index) => {
           const x = -1.89 + index * 0.63
           // The stove stands in the second gap.

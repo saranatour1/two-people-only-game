@@ -31,6 +31,8 @@ type Pose = {
   phone?: true
   /** The left hand goes slowly to and fro. */
   strokes?: true
+  /** The right hand goes round in circles, or from the plate to the mouth. */
+  works?: 'stirs' | 'eats'
   /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
   leg?: { knee: Offset; foot: Offset }
 }
@@ -81,6 +83,20 @@ const POSES = {
     elbow: [0.06, -0.16, 0.14],
     hand: [-0.04, -0.1, 0.32],
     nod: 0.2,
+  },
+  stir: {
+    arm: 'R',
+    elbow: [0.12, -0.16, 0.12],
+    hand: [-0.02, -0.12, 0.33],
+    nod: 0.3,
+    works: 'stirs',
+  },
+  eat: {
+    arm: 'R',
+    elbow: [0.2, -0.2, 0.14],
+    hand: [-0.04, -0.12, 0.34],
+    nod: 0.15,
+    works: 'eats',
   },
   /** Hands on the pet on your lap, stroking it a little. */
   lap: { ...STROKE, hand: [-0.09, -0.01, 0.25] },
@@ -353,6 +369,18 @@ export function poser(figure: Object3D) {
         if (more.strokes && arm === 'L' && !calm()) {
           const along = Math.sin(performance.now() / 700) * 0.05
           goal.add(toward(target, [along, 0, 0]))
+        }
+        if (more.works && !calm()) {
+          const beat = performance.now()
+          const lifted = Math.max(0, Math.sin(beat / 190))
+          goal.add(
+            toward(
+              target,
+              more.works === 'stirs'
+                ? [Math.sin(beat / 170) * 0.05, 0, Math.cos(beat / 170) * 0.05]
+                : [-0.03 * lifted, 0.2 * lifted, -0.05 * lifted],
+            ),
+          )
         }
         const at = more.atHead ? head : more.atFoot ? leg[2] : null
         if (at) goal.add(at.getWorldPosition(target)).sub(joint)

@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 import { MathUtils, Vector3 } from 'three'
 import type { Group, PerspectiveCamera } from 'three'
 import { isFood, isThing } from '../../../../convex/lib/kitchen'
+import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { Held } from '../../world/items'
-import { Block, Rod } from '../../world/parts'
+import { Ball, Block, Rod } from '../../world/parts'
 import { mover, walker } from '../../world/walker'
 import type { Partner } from '../feature'
 import {
@@ -18,12 +19,17 @@ import {
   PET_FOOD_SCALE,
   PILES,
   PLACES_LAID,
+  SERVED_AT,
   STORES,
+  TAP,
+  WORK_ENDS,
   TABLE,
 } from './places'
 import type { StoreId } from './places'
+import { Cooked, Pan } from './cooked'
 import { creak } from './sound'
-import Thing, { Candle, Fork, Glass, Knife, Plate } from './things'
+import { Stove } from './stove'
+import Thing, { Candle, Dirt, Fork, Glass, Knife, Plate } from './things'
 import { openedBy, view } from './view'
 
 const WHITE = { color: '#eef0ee', rough: 0.3 }
@@ -38,21 +44,25 @@ const OPEN = { fridge: -1.75, cupboard: 1.75 }
 type Shelves = Readonly<Record<string, number>>
 
 /** Fridge, cupboard, and what is on the table. */
-export default function Kitchen({
+export default function KitchenScene({
+  kitchen,
   shelves,
-  table,
+  panIsOut,
   partner,
   here,
   looking,
 }: {
+  kitchen: Kitchen
   /** How many of everything are on the shelves right now. */
   shelves: Shelves
-  table: ReadonlyArray<string>
+  /** Somebody carries the pan around. */
+  panIsOut: boolean
   partner: Partner | null
   /** Whether you are in the flat yourself, and not only its picture. */
   here: boolean
   looking: StoreId | null
 }) {
+  const { pan, meal } = kitchen
   const who = useRef({ partner, here })
   who.current = { partner, here }
   const isOpen = (store: StoreId) => {
@@ -64,6 +74,16 @@ export default function Kitchen({
       openedBy(spot?.place === 'flat' ? spot : undefined) === store
     )
   }
+  /** Whether anybody's hands go round, over the stove or over the sink. */
+  const works = (where: 'stove' | 'sink') => {
+    const { partner, here } = who.current
+    const spot = partner?.spot?.place === 'flat' ? partner.spot : null
+    const at = (x: number) => (x < WORK_ENDS ? 'stove' : 'sink')
+    return (
+      (here && mover.doing?.id === 'stir' && at(walker.x) === where) ||
+      (spot?.gesture?.id === 'stir' && at(spot.x) === where)
+    )
+  }
   return (
     <group>
       <Fridge isOpen={() => isOpen('fridge')}>
@@ -73,13 +93,62 @@ export default function Kitchen({
         <Piles store="cupboard" shelves={shelves} />
       </Cupboard>
       <Laid
-        table={table}
+        kitchen={kitchen}
         toes={() => [
           here ? { ...walker, gesture: mover.doing } : null,
           partner?.spot?.place === 'flat' ? partner.spot : null,
         ]}
       />
+      {!panIsOut && !meal?.served && (
+        <Stove
+          pan={pan}
+          meal={meal}
+          here={here}
+          isStirred={() => works('stove')}
+        />
+      )}
+      <Water runs={() => works('sink')} />
       {looking && <CloseUp key={looking} store={looking} />}
+    </group>
+  )
+}
+
+/** The tap runs into some foam while somebody washes up. */
+function Water({ runs }: { runs: () => boolean }) {
+  const water = useRef<Group>(null)
+  useFrame(() => {
+    if (water.current) water.current.visible = runs()
+  })
+  return (
+    <group ref={water} position={[...TAP.at]} visible={false}>
+      <Rod
+        at={[0, TAP.falls / 2, 0]}
+        radius={0.007}
+        top={0.01}
+        height={TAP.falls}
+        color="#dff1f6"
+        rough={0.1}
+      />
+      <Block
+        at={[0, 0.03, 0.065]}
+        size={[0.41, 0.004, 0.3]}
+        color="#cfe6ec"
+        rough={0.1}
+        round={0.002}
+      />
+      {Array.from({ length: 16 }, (_, index) => (
+        <Ball
+          key={index}
+          at={[
+            Math.sin(index * 2.4) * 0.035 * Math.sqrt(index),
+            0.034,
+            0.065 + Math.cos(index * 2.4) * 0.026 * Math.sqrt(index),
+          ]}
+          size={0.018 + (index % 3) * 0.007}
+          color="#ffffff"
+          rough={0.6}
+        />
+      ))}
     </group>
   )
 }
@@ -456,10 +525,10 @@ const RATTLE = { time: 0.7, high: 0.012 }
 
 /** The table as you two have set it. A toe against its leg shakes it. */
 function Laid({
-  table,
+  kitchen: { table = [], meal, dirty },
   toes,
 }: {
-  table: ReadonlyArray<string>
+  kitchen: Kitchen
   toes: () => ReadonlyArray<Someone>
 }) {
   const has = (id: string) => table.includes(id)
@@ -483,9 +552,16 @@ function Laid({
   })
   return (
     <group ref={things} position={[...TABLE]}>
-      {PLACES_LAID.map(({ x, z, turn }) => (
+      {PLACES_LAID.map(({ x, z, turn }, side) => (
         <group key={z} position={[x, 0, z]} rotation={[0, turn, 0]}>
           {has('plates') && <Plate />}
+          {has('plates') && meal?.served && !meal.eaten?.includes(side) ? (
+            <group position={[0, 0.021, 0]} scale={0.95}>
+              <Cooked {...meal} />
+            </group>
+          ) : (
+            has('plates') && dirty && <Dirt />
+          )}
           {has('cutlery') && (
             <>
               <group position={[-0.155, 0, 0]}>
@@ -503,6 +579,11 @@ function Laid({
           )}
         </group>
       ))}
+      {meal?.served && (
+        <group position={[...SERVED_AT]} rotation={[0, -Math.PI / 2, 0]}>
+          <Pan>{!has('plates') && <Cooked {...meal} />}</Pan>
+        </group>
+      )}
       {has('candle') && (
         <group position={[...CANDLE_AT]}>
           <Candle lit />

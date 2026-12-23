@@ -28,6 +28,7 @@ import type * as lib_anger from "../lib/anger.js";
 import type * as lib_benefits from "../lib/benefits.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
+import type * as lib_cooking from "../lib/cooking.js";
 import type * as lib_death from "../lib/death.js";
 import type * as lib_doing from "../lib/doing.js";
 import type * as lib_doner from "../lib/doner.js";
@@ -101,6 +102,7 @@ declare const fullApi: ApiFromModules<{
   "lib/benefits": typeof lib_benefits;
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
+  "lib/cooking": typeof lib_cooking;
   "lib/death": typeof lib_death;
   "lib/doing": typeof lib_doing;
   "lib/doner": typeof lib_doner;

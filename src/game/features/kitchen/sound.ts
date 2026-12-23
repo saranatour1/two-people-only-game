@@ -61,3 +61,27 @@ export function putDown(id: string) {
       thud(after, 3100 + index * 240, 0.025, 0.09)
   } else thud(0, 170, 0.08, 0.1)
 }
+
+/** Something in hot butter. */
+export function sizzle(volume: number) {
+  audio ??= new AudioContext()
+  brush(0, 5200, volume, 1.5)
+  brush(0.3 + Math.random() * 0.6, 3400, volume * 0.8, 0.12)
+}
+
+/** The smoke alarm. */
+export function scream() {
+  audio ??= new AudioContext()
+  for (const after of [0, 0.25, 0.5]) thud(after, 3050, 0.03, 0.16)
+}
+
+export function chew() {
+  audio ??= new AudioContext()
+  for (const after of [0, 0.14, 0.31]) brush(after, 1400, 0.1, 0.09)
+}
+
+export function scrub() {
+  audio ??= new AudioContext()
+  brush(0, 2300, 0.09, 1.5)
+  for (const after of [0.2, 0.55, 0.9, 1.2]) brush(after, 4200, 0.05, 0.22)
+}
