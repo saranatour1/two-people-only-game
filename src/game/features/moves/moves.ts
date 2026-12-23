@@ -42,6 +42,13 @@ export const MOVES = {
   /** Holding hands with someone beside you, on your left or on your right. */
   'hand-left': { clip: 'Idle', pose: 'handLeft', loops: true, walks: true },
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
+  // Arguing and making up. See features/anger.
+  arms: { clip: 'Idle', pose: 'arms', loops: true },
+  'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },
+  'hug-under': { clip: 'Idle', pose: 'hugUnder', loops: true },
+  crossed: { clip: 'Idle', pose: 'crossed', loops: true },
+  windup: { clip: 'Idle', pose: 'windup', loops: true },
+  throw: { clip: 'Idle', pose: 'throw', loops: true },
   // These need a seat under them. See world/seats.ts.
   sit: { clip: 'Sit', loops: true },
   'sit-phone': { clip: 'Sit', pose: 'phone', loops: true },

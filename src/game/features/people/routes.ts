@@ -16,8 +16,8 @@ type Route = {
 export const ROUTES: Record<string, Route> = {
   baker: {
     path: [
-      [3, 45.6],
-      [13.4, 44.6],
+      [3, 45.8],
+      [13, 45.8],
     ],
     rest: 26,
   },

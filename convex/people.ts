@@ -12,6 +12,7 @@ import { isWearable, lookValidator } from './lib/look'
 import {
   EGG_MONEY,
   FOLK,
+  HELD_AGAINST_MS,
   MAX_NAME,
   SPOILED_LEVEL,
   STRANGER,
@@ -21,6 +22,7 @@ import {
   forSpecies,
   greeted,
   helped,
+  inNames,
   isSpoiled,
   knownValidator,
   moodOf,
@@ -32,6 +34,7 @@ import type { Known } from './lib/people'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, offend } from './lib/players'
 import { TOWNSPEOPLE, findTownsperson } from './lib/townspeople'
+import { soothe } from './obsessions'
 import type * as people from './lib/people'
 
 type Home = Doc<'households'>
@@ -97,13 +100,21 @@ async function befriend(
   const now = (await ctx.db.get('households', household._id))!
   const known = knownTo(now, userId, personId)
   if (known.gifted || moodOf(known) !== 'friend') return
-  const { text, money = 0, heal: health = 0, box } = FOLK[personId].gift
+  const { gift } = FOLK[personId]
+  const { money = 0, heal: health = 0, box } = gift
+  // No room for it yet. They keep it until you bring them something again.
+  if (box && now.boxes >= MAX_BOXES) return
+  const text = inNames(gift.text, townOf(now).changed)
   await remember(ctx, now, userId, personId, { ...known, gifted: true })
-  await patchTown(ctx, now, () => ({ news: { text, at: Date.now() } }))
+  const at = Date.now()
+  // Two people can become a friend with the same favour.
+  await patchTown(ctx, now, ({ news }) => ({
+    news: { text: news?.at === at ? `${news.text} ${text}` : text, at },
+  }))
   if (money || box)
     await patchHousehold(ctx, now, ({ wallet, boxes }) => ({
       wallet: wallet + money,
-      boxes: box ? Math.min(MAX_BOXES, boxes + 1) : boxes,
+      boxes: box ? boxes + 1 : boxes,
     }))
   if (health) await heal(ctx, userId, health)
   await logEvent(ctx, now._id, text, {
@@ -150,8 +161,22 @@ export const town = query({
 
 const reply = v.object({
   says: v.string(),
-  /** Whether they like you more or less than before. */
-  change: v.number(),
+  /** How they say it. */
+  feels: v.union(v.literal('glad'), v.literal('fine'), v.literal('cross')),
+  /** Whether they like you more than before, and let you know it. */
+  liked: v.boolean(),
+})
+
+/** A line in the words of this flat: its pet, and its names for people. */
+const answer = (
+  household: Home,
+  line: string,
+  feels: Infer<typeof reply>['feels'] = 'fine',
+  liked = false,
+): Infer<typeof reply> => ({
+  says: inNames(forSpecies(line, household.species), townOf(household).changed),
+  feels,
+  liked,
 })
 
 const pick = <T>(list: ReadonlyArray<T>) =>
@@ -170,7 +195,11 @@ async function gossip(
     .take(12)
   return sawLine(
     latest.filter(({ by }) => by === userId).map(({ kind }) => kind),
-    Boolean(household.players?.[userId]?.offences?.length),
+    Boolean(
+      household.players?.[userId]?.offences?.some(
+        ({ at }) => Date.now() - at < HELD_AGAINST_MS,
+      ),
+    ),
     Math.random(),
   )
 }
@@ -187,10 +216,6 @@ export const talk = mutation({
     const person = requirePerson(personId)
     const before = knownTo(household, user._id, personId)
     const mood = moodOf(before)
-    const say = (line: string, change = 0) => ({
-      says: forSpecies(line, household.species),
-      change,
-    })
 
     if (how === 'tease') {
       const after = teased(before)
@@ -198,29 +223,33 @@ export const talk = mutation({
         await remember(ctx, household, user._id, personId, after)
       // In Germany this is an actual crime.
       if (mood === 'fedUp') await offend(ctx, user._id, 'insult')
-      return say(mood === 'fedUp' ? person.cold : person.hurt, -1)
+      return answer(
+        household,
+        mood === 'fedUp' ? person.cold : person.hurt,
+        'cross',
+      )
     }
     if (how === 'greet') {
       const after = greeted(before, Date.now())
       if (after !== before)
         await remember(ctx, household, user._id, personId, after)
-      const change = after.likes - before.likes
-      return say(
-        mood === 'friend'
-          ? person.warm
-          : mood === 'fedUp'
-            ? person.cold
-            : pick(HELLOS),
-        change,
+      if (mood === 'fedUp') return answer(household, person.cold, 'cross')
+      return answer(
+        household,
+        mood === 'friend' ? person.warm : pick(HELLOS),
+        'glad',
+        after.likes > before.likes,
       )
     }
-    if (mood === 'fedUp') return say(person.cold)
+    // Being listened to helps, whatever it is about.
+    await soothe(ctx, user._id, personId)
+    if (mood === 'fedUp') return answer(household, person.cold, 'cross')
     // Grandma would rather talk about you.
     const seen =
       personId === 'grandma' && Math.random() < 0.6
         ? await gossip(ctx, household, user._id)
         : null
-    return say(seen ?? pick(person.opinions))
+    return answer(household, seen ?? pick(person.opinions))
   },
 })
 
@@ -240,7 +269,7 @@ export const takeFavour = mutation({
     await patchTown(ctx, household, (town) => ({
       favours: { ...town.favours, [user._id]: personId },
     }))
-    return { says: forSpecies(favour.ask, household.species), change: 0 }
+    return answer(household, favour.ask)
   },
 })
 
@@ -276,7 +305,7 @@ export const handOver = mutation({
     )
     await befriend(ctx, household, user._id, from)
     await befriend(ctx, household, user._id, personId)
-    return { says: forSpecies(thanks, household.species), change: 1 }
+    return answer(household, thanks, 'glad', true)
   },
 })
 
@@ -327,11 +356,16 @@ export const findOne = mutation({
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + EGG_MONEY,
     }))
-    await logEvent(ctx, household._id, `${name} looked closely: ${egg.found}`, {
-      kind: 'egg',
-      by: user._id,
-      money: EGG_MONEY,
-    })
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} looked closely: ${inNames(egg.found, townOf(household).changed)}`,
+      {
+        kind: 'egg',
+        by: user._id,
+        money: EGG_MONEY,
+      },
+    )
     return null
   },
 })
@@ -341,9 +375,9 @@ export const leavePet = mutation({
   returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
-    const { petName, species } = household
+    const { petName } = household
     if (petPlace(household).at !== 'flat')
-      throw new ConvexError(`${petName} is not at home.`)
+      throw new ConvexError(`${petName} cannot come along right now.`)
     await setPetPlace(ctx, household._id, { at: 'grandma' })
     await patchTown(ctx, household, () => ({ leftAt: Date.now() }))
     await logEvent(
@@ -352,13 +386,11 @@ export const leavePet = mutation({
       `${name} left ${petName} with ${nameOf(household, 'grandma')}.`,
       { kind: 'grandma', by: user._id },
     )
-    return {
-      says: forSpecies(
-        'Come in, little one. What have they done to you? The cat is too thin.',
-        species,
-      ),
-      change: 0,
-    }
+    return answer(
+      household,
+      'Come in, little one. What have they done to you? The cat is too thin.',
+      'glad',
+    )
   },
 })
 
@@ -394,12 +426,12 @@ export const fetchPet = mutation({
         : `${name} fetched ${petName} from ${nameOf(household, 'grandma')}.`,
       { kind: 'grandma', by: user._id },
     )
-    return {
-      says: spoiled
+    return answer(
+      household,
+      spoiled
         ? 'I only gave a little something. Four times.'
         : 'Already? We had just started.',
-      change: 0,
-    }
+    )
   },
 })
 

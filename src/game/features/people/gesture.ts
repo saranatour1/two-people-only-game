@@ -5,8 +5,14 @@ import type { Speech } from './folk'
 const GESTURE_SECONDS = 2.6
 
 /** The gesture that goes with what somebody just said. */
-const answerWith = ({ change, says }: Speech): MoveId =>
-  change > 0 ? 'wave' : change < 0 ? 'argue' : says.length % 2 ? 'shrug' : 'no'
+const answerWith = ({ feels, says }: Speech): MoveId =>
+  feels === 'glad'
+    ? 'wave'
+    : feels === 'cross'
+      ? 'argue'
+      : says.length % 2
+        ? 'shrug'
+        : 'no'
 
 /** How long ago they said it, for the gesture to end by itself. */
 export function useGesture(speech: Speech | null) {

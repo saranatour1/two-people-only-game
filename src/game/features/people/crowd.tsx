@@ -3,6 +3,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { Group } from 'three'
 import type { Look } from '../../../../convex/lib/look'
+import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
@@ -100,13 +101,29 @@ function Somebody({
   const over = useRef<Group>(null)
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
-  const facing = useRef(bodyOf(id).turn)
+  const isTalking = speech !== null
   useEffect(() => () => void catchUp(id), [id])
+  useEffect(() => {
+    if (!isTalking) return
+    const spot = {
+      get x() {
+        return bodyOf(id).x
+      },
+      get z() {
+        return bodyOf(id).z
+      },
+    }
+    talkTo(spot)
+    return () => stopTalkingTo(spot)
+  }, [id, isTalking])
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
-    const waits = speech !== null || awayFrom(id) < POLITE_DISTANCE
-    const { x, z, turn, does, round } = liveOn(id, waits, seconds)
-    facing.current = waits ? Math.atan2(walker.x - x, walker.z - z) : turn
+    const body = liveOn(id, {
+      isNear: awayFrom(id) < POLITE_DISTANCE,
+      isTalking,
+    })
+    const { x, z, turn, does, round, waits } = body
+    body.facing = waits ? Math.atan2(walker.x - x, walker.z - z) : turn
     doing.current =
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
@@ -118,12 +135,12 @@ function Somebody({
       <Person
         look={look}
         motion={() => {
-          const { x, z, speed } = bodyOf(id)
+          const { x, z, speed, facing } = bodyOf(id)
           return {
             x,
             z,
             speed,
-            turn: facing.current,
+            turn: facing,
             crouching: false,
             doing: doing.current,
           }
@@ -160,7 +177,7 @@ function Dog({ of }: { of: string }) {
       <PetBody
         look="red-dachshund"
         motion={(seconds) => {
-          const { x, z, turn, speed } = bodyOf(of)
+          const { x, z, turn, speed, facing } = bodyOf(of)
           const beside = { x: Math.cos(turn), z: -Math.sin(turn) }
           follow(
             shown.current,
@@ -173,7 +190,13 @@ function Dog({ of }: { of: string }) {
           )
           const dog = shown.current
           const { position } = lead.geometry.attributes
-          position.setXYZ(0, x + beside.x * 0.25, 0.85, z + beside.z * 0.25)
+          // It stays in her hand when she turns around to you.
+          position.setXYZ(
+            0,
+            x + Math.cos(facing) * 0.27,
+            0.82,
+            z - Math.sin(facing) * 0.27,
+          )
           position.setXYZ(1, dog.x, 0.28, dog.z)
           position.needsUpdate = true
           return {
@@ -266,7 +289,9 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
   useFrame((_, delta) => {
-    doing.current = gesture(Math.min(delta, 0.1))
+    const move = gesture(Math.min(delta, 0.1))
+    // There is no room for more between the window and the sill.
+    doing.current = move && move.id !== 'wave' ? { ...move, id: 'no' } : move
   })
   return (
     <group

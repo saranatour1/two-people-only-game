@@ -25,8 +25,8 @@ const THINGS: Record<ThingId, ReactNode> = {
         <Ball
           key={x}
           at={[x, 0.27, index * 0.03 - 0.02]}
-          size={[0.06, 0.045, 0.05]}
-          color="#b9772f"
+          size={[0.05, 0.075, 0.04]}
+          color="#d6a562"
           rough={0.8}
         />
       ))}

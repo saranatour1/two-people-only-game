@@ -17,7 +17,7 @@ export function Bubble({ speech, y }: { speech: Speech; y: number }) {
         className="relative w-max max-w-64 -translate-y-1/2 rounded-2xl bg-card px-3.5 py-2 text-center text-base font-medium text-balance text-card-foreground shadow-lg"
       >
         {speech.says}
-        {speech.change > 0 && (
+        {speech.liked && (
           <HeartIcon className="absolute -top-2 -right-2 size-6 text-[#d1495b]" />
         )}
       </p>

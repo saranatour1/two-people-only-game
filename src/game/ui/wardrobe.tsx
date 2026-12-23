@@ -226,7 +226,7 @@ export function Wardrobe({
                 if (await run(() => wear({ ...look, gender }))) onClose()
               }}
             >
-              {worn ? 'Wear it' : 'This is me'}
+              {onWear ? 'Save' : worn ? 'Wear it' : 'This is me'}
             </Button>
             <Button
               variant="outline"

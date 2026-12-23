@@ -25,6 +25,7 @@ import type * as lib_doing from "../lib/doing.js";
 import type * as lib_events from "../lib/events.js";
 import type * as lib_features from "../lib/features.js";
 import type * as lib_forum from "../lib/forum.js";
+import type * as lib_forumLines from "../lib/forumLines.js";
 import type * as lib_health from "../lib/health.js";
 import type * as lib_house from "../lib/house.js";
 import type * as lib_look from "../lib/look.js";
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   "lib/events": typeof lib_events;
   "lib/features": typeof lib_features;
   "lib/forum": typeof lib_forum;
+  "lib/forumLines": typeof lib_forumLines;
   "lib/health": typeof lib_health;
   "lib/house": typeof lib_house;
   "lib/look": typeof lib_look;

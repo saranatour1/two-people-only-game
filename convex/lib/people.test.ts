@@ -18,6 +18,7 @@ import {
   forSpecies,
   greeted,
   helped,
+  inNames,
   isSpoiled,
   moodOf,
   sawLine,
@@ -85,6 +86,8 @@ test('grandma feeds up a pet that stays, but not all day', () => {
 test('names are tidied, and never empty or endless', () => {
   assert.equal(cleanName('  Frau \n  Holle '), 'Frau Holle')
   assert.equal(cleanName('   '), null)
+  assert.equal(cleanName('\u200b'), null)
+  assert.equal(cleanName('\u202eedliH'), null)
   assert.equal(cleanName('x'.repeat(MAX_NAME + 1)), null)
 })
 
@@ -104,4 +107,20 @@ test('a dog is not called a cat', () => {
 
 test('every easter egg counts on its own', () => {
   assert.equal(new Set(EGGS.map(({ id }) => id)).size, EGGS.length)
+})
+
+test('townspeople use the names your flat gave them', () => {
+  const changed = {
+    pharmacist: { name: 'Doctor Pumpernickel' },
+    grandma: { name: 'Uwe' },
+    baker: { name: 'Hilde' },
+  }
+  assert.equal(
+    inNames('These rolls go to Dr. Yilmaz.', changed),
+    'These rolls go to Doctor Pumpernickel.',
+  )
+  // Two people can swap names.
+  assert.equal(inNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
+  assert.equal(inNames('Gerlinde’s cousin.', changed), 'Gerlinde’s cousin.')
+  assert.equal(inNames('A letter for Petersen.'), 'A letter for Petersen.')
 })

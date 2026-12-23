@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { asScanned, lookValidator } from './look.ts'
 import type { Look } from './look.ts'
+import { TOWNSPEOPLE } from './townspeople.ts'
 
 /** What a townsperson thinks of one player. */
 export const knownValidator = v.object({
@@ -109,7 +110,10 @@ export const isSpoiled = (
 /** A name as it goes on the label, or null if there is nothing left of it. */
 export function cleanName(name: string): string | null {
   const clean = name.replace(/\s+/g, ' ').trim()
-  return clean && clean.length <= MAX_NAME ? clean : null
+  // Nobody can read a character that cannot be seen.
+  return clean && clean.length <= MAX_NAME && !/\p{C}/u.test(clean)
+    ? clean
+    : null
 }
 
 /** What you carry for someone. Its shape is in `src/game/features/people`. */
@@ -155,7 +159,8 @@ export const FOLK: Record<string, Folk> = {
     look: looks('updo', {
       gender: 'woman',
       hair: 'gray',
-      top: 'purple',
+      top: 'teal',
+      bottom: 'gray',
       glasses: 'round',
       height: -3,
       width: 2,
@@ -438,6 +443,9 @@ const SEEN: Record<string, ReadonlyArray<string>> = {
   ],
 }
 
+/** She brings up the police for this long. After that she has other news. */
+export const HELD_AGAINST_MS = HOUR
+
 /**
  * What grandma has to say about the latest thing a player did, or null when
  * even she missed it. `random` is a number from 0 to 1.
@@ -454,6 +462,28 @@ export function sawLine(
   if (!kind) return null
   return SEEN[kind][Math.floor(random * SEEN[kind].length)]
 }
+
+/** What people call them. Uwe is enough, nobody says where he is from. */
+const CALLED = new Map(
+  TOWNSPEOPLE.map(({ id, name }) => [
+    name.replace(/^(Grandma|Herr|Frau|Dr\.) /, '').split(' ')[0],
+    id,
+  ]),
+)
+const ANYONE = new RegExp(
+  `(?:(?:Grandma|Herr|Frau|Dr\\.) )?\\b(${[...CALLED.keys()].join('|')})\\b`,
+  'g',
+)
+
+/** The same line with the names this flat gave to the townspeople. */
+export const inNames = (
+  line: string,
+  changed: Readonly<Record<string, { name: string }>> = {},
+) =>
+  line.replace(
+    ANYONE,
+    (before, called: string) => changed[CALLED.get(called)!]?.name ?? before,
+  )
 
 /** Everybody in the building calls it by what it is. */
 export const forSpecies = (line: string, species: string) =>

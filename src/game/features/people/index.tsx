@@ -6,6 +6,7 @@ import {
   FOLK,
   STRANGER,
   findEgg,
+  inNames,
   moodOf,
   wantsHelp,
 } from '../../../../convex/lib/people'
@@ -48,7 +49,7 @@ const WIDTHS: Record<ThingId, number> = {
 }
 const itemOf = (thing: ThingId) => `people-${thing}`
 
-type Said = { says: string; change: number }
+type Said = Omit<Speech, 'id' | 'count'>
 
 /** Shows something for a while, and then takes it away again. */
 function useFor<T>(howLong: (value: T) => number) {
@@ -82,13 +83,15 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   // News from before you opened the game is in the diary.
   const newsAt = town?.news?.at
-  const seen = useRef<number | null>(null)
+  const homeId = game?.house._id
+  const seen = useRef<{ homeId?: string; at: number }>({ at: 0 })
   useEffect(() => {
     if (!town) return
     const before = seen.current
-    seen.current = newsAt ?? 0
-    if (before !== null && newsAt && newsAt > before) setNote(town.news!.text)
-  }, [town, newsAt, setNote])
+    seen.current = { homeId, at: newsAt ?? 0 }
+    if (before.homeId === homeId && newsAt && newsAt > before.at)
+      setNote(town.news!.text)
+  }, [town, homeId, newsAt, setNote])
 
   if (!game || !town) return null
   const { place, house, carrying, petAt, run } = game
@@ -111,6 +114,19 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const errand =
     favour && Object.hasOwn(FOLK, favour) ? FOLK[favour].favour : null
   const hasIt = errand !== null && carrying === itemOf(errand.thing)
+
+  /** Picks up the thing, and says where it goes. */
+  const take = (id: string) => {
+    const { thing, name, to } = FOLK[id].favour
+    game.carry(itemOf(thing))
+    const back =
+      errand && favour && favour !== id
+        ? `${nameOf(favour)} takes the ${errand.name} back. `
+        : ''
+    setNote(
+      `${back}Bring the ${name} to ${nameOf(to)}, ${FOLK[to].where}. The map shows the way.`,
+    )
+  }
 
   /** Everything you can do with somebody, under their name. */
   const spotsFor = (
@@ -171,22 +187,20 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       }),
     )
     if (errand && favour === id && !hasIt)
-      spots.push(
-        action('again', `Take the ${errand.name}`, () =>
-          game.carry(itemOf(errand.thing)),
-        ),
-      )
+      spots.push(action('again', `Take the ${errand.name}`, () => take(id)))
     else if (favour !== id && wantsHelp(known, now))
       spots.push(
         action('help', 'Do a favour', async () => {
-          if (await ask(id, () => takeFavour({ personId: id })))
-            game.carry(itemOf(FOLK[id].favour.thing))
+          if (await ask(id, () => takeFavour({ personId: id }))) take(id)
         }),
       )
+    const isFedUp = moodOf(known) === 'fedUp'
     spots.push(
-      action('tease', moodOf(known) === 'fedUp' ? 'Insult' : 'Tease', () => {
+      action('tease', isFedUp ? 'Insult (illegal)' : 'Tease', async () => {
         makeMove('laugh')
-        void ask(id, () => talk({ personId: id, how: 'tease' }))
+        const worked = await ask(id, () => talk({ personId: id, how: 'tease' }))
+        if (worked && isFedUp)
+          setNote('Insults are a crime in Germany. Somebody wrote yours down.')
       }),
       action('style', 'Change their look', () => {
         setStyling(id)
@@ -199,7 +213,12 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const look = (eggId: string) => async () => {
     if (!(await run(() => findOne({ eggId })))) return
     const found = new Set([...town.eggs, eggId]).size
-    setNote(`${findEgg(eggId)!.found} ${found} of ${EGGS.length}`)
+    const text = inNames(findEgg(eggId)!.found, town.changed)
+    setNote(
+      found === EGGS.length
+        ? `${text} That was the last one. You see everything. Grandma is worried about her job.`
+        : `${text} ${found}\u00a0of\u00a0${EGGS.length}`,
+    )
   }
 
   const spots: Array<Spot> = EGG_SPOTS.filter((egg) => egg.place === place).map(
@@ -233,7 +252,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     for (const id of Object.keys(FOLK))
       spots.push(
         ...(id === 'grandma'
-          ? spotsFor(id, { ...WINDOW.below, y: 1.9, reach: 2.2 })
+          ? spotsFor(id, { ...WINDOW.below, y: 0.45, reach: 2.2 })
           : spotsFor(id, {
               get x() {
                 return bodyOf(id).x
@@ -241,7 +260,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               get z() {
                 return bodyOf(id).z
               },
-              y: 1.15,
+              // At their feet, or it covers what their hands do.
+              y: 0.3,
               reach: 2.1,
             })),
       )
@@ -257,6 +277,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
       x,
       z,
+      strong: true,
     })
   }
 
@@ -282,11 +303,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       ),
     },
     blocks: { stairs: [HER_BLOCK] },
-    notice:
-      note ??
-      (hasIt
-        ? `Bring the ${errand.name} to ${nameOf(errand.to)}, ${FOLK[errand.to].where}.`
-        : null),
+    notice: note,
     sheet:
       game.isOpen && styling ? (
         <Suspense>
