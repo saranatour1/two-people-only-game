@@ -4,7 +4,7 @@ import { v } from 'convex/values'
 import { components } from './_generated/api'
 import type { DataModel, Doc } from './_generated/dataModel'
 import { query } from './_generated/server'
-import { requireHousehold } from './lib/access'
+import { requireResident } from './lib/access'
 
 /** Every house, ranked by money wasted. One separate ranking per species. */
 export const wastedRanking = new TableAggregate<{
@@ -32,7 +32,7 @@ export const world = query({
     houses: v.number(),
   }),
   handler: async (ctx) => {
-    const { household } = await requireHousehold(ctx)
+    const { household } = await requireResident(ctx)
     const namespace = household.species
     const [boxesChosen, mealsRefused, above, houses] = await Promise.all([
       worldTotals.count(ctx, 'boxesChosen'),

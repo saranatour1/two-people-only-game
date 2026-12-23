@@ -7,6 +7,7 @@ import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
+import { patchWhereabouts, withWhereabouts } from './whereabouts'
 
 // No 0/O, 1/I/L, so a code can be read out loud.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -32,14 +33,21 @@ export async function findByCode(ctx: QueryCtx, raw: string) {
     .unique()
 }
 
-export async function residentsOf(
-  ctx: QueryCtx,
-  householdId: Id<'households'>,
-) {
+/** Who lives in a flat, for queries: it does not say where they are. */
+export async function usersIn(ctx: QueryCtx, householdId: Id<'households'>) {
   return await ctx.db
     .query('users')
     .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
     .take(MAX_PLAYERS)
+}
+
+/** The same for mutations, with where everyone is. */
+export async function residentsOf(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+) {
+  const users = await usersIn(ctx, householdId)
+  return await Promise.all(users.map((user) => withWhereabouts(ctx, user)))
 }
 
 /** The next free front door: in the newest building, or in a new one. */
@@ -112,7 +120,6 @@ export async function moveOut(
   await ctx.db.patch('users', user._id, {
     householdId: undefined,
     shift: undefined,
-    spot: undefined,
     keeps: {
       ...kept,
       deadUntil: leaver?.deadUntil,
@@ -120,6 +127,7 @@ export async function moveOut(
       offences: leaver?.offences,
     },
   })
+  await patchWhereabouts(ctx, user, { spot: undefined })
   const staying = await residentsOf(ctx, household._id)
   if (staying.length === 0) {
     await wastedRanking.deleteIfExists(ctx, household)

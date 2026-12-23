@@ -3,6 +3,7 @@ import { ConvexError } from 'convex/values'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
+import { withWhereabouts } from './whereabouts'
 
 export async function requireUser(
   ctx: QueryCtx | MutationCtx,
@@ -13,13 +14,22 @@ export async function requireUser(
   return user
 }
 
-/** The caller and the house they live in. The house is never taken from an argument. */
-export async function requireHousehold(ctx: QueryCtx | MutationCtx) {
+/**
+ * The caller and the house they live in, for queries: it does not say where the
+ * caller is. The house is never taken from an argument.
+ */
+export async function requireResident(ctx: QueryCtx | MutationCtx) {
   const user = await requireUser(ctx)
   const household =
     user.householdId && (await ctx.db.get('households', user.householdId))
   if (!household) throw new ConvexError('You do not live in a house yet.')
   return { user, household, name: user.name ?? 'Someone' }
+}
+
+/** The same for mutations, with where the caller is. */
+export async function requireHousehold(ctx: MutationCtx) {
+  const caller = await requireResident(ctx)
+  return { ...caller, user: await withWhereabouts(ctx, caller.user) }
 }
 
 /** Like `requireHousehold`, for things you can only do while you are home and free. */

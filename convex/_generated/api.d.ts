@@ -73,6 +73,7 @@ import type * as lib_townspeople from "../lib/townspeople.js";
 import type * as lib_trash from "../lib/trash.js";
 import type * as lib_trouble from "../lib/trouble.js";
 import type * as lib_walkies from "../lib/walkies.js";
+import type * as lib_whereabouts from "../lib/whereabouts.js";
 import type * as milestones from "../milestones.js";
 import type * as museum from "../museum.js";
 import type * as neighbours from "../neighbours.js";
@@ -168,6 +169,7 @@ declare const fullApi: ApiFromModules<{
   "lib/trash": typeof lib_trash;
   "lib/trouble": typeof lib_trouble;
   "lib/walkies": typeof lib_walkies;
+  "lib/whereabouts": typeof lib_whereabouts;
   milestones: typeof milestones;
   museum: typeof museum;
   neighbours: typeof neighbours;

@@ -200,7 +200,7 @@ export function Game() {
     // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
 
-  const partnerSpot = usePresence(home?.house._id, place, carrying)
+  const { partnerSpot, setSeen } = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
   const partnerTag = partner && {
@@ -275,6 +275,7 @@ export function Game() {
       },
       carrying: spot.carrying,
     }))
+  setSeen(partnerHere?.place === place || neighbours.length > 0)
   const news = useNews(home?.house, partner?.name, home?.me.shift ?? null)
 
   const parcels = parcelsOf(home?.house, [

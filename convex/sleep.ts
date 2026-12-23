@@ -14,6 +14,7 @@ import { heal, patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
+import { playerWithWhereabouts } from './lib/whereabouts'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
 async function patchSleeper(
@@ -107,7 +108,7 @@ export async function wakeUp(
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
   // Someone who is not there goes back to bed when they can.
-  const user = await ctx.db.get('users', userId)
+  const user = await playerWithWhereabouts(ctx, userId)
   if (user && !user.online && user.seenUntil !== undefined)
     await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
       userId,
@@ -193,7 +194,7 @@ export const bedtime = internalMutation({
   args: { userId: v.id('users'), seenUntil: v.number() },
   returns: v.null(),
   handler: async (ctx, { userId, seenUntil }) => {
-    const user = await ctx.db.get('users', userId)
+    const user = await playerWithWhereabouts(ctx, userId)
     if (!user || user.online || user.seenUntil !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))

@@ -6,10 +6,15 @@ import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { maybeEvent } from './events'
-import { requireHousehold } from './lib/access'
+import { requireHousehold, requireUser } from './lib/access'
 import { patchPlayer } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
+import {
+  patchWhereabouts,
+  playerWithWhereabouts,
+  whereaboutsOf,
+} from './lib/whereabouts'
 import { spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
@@ -21,7 +26,7 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   if (!user.householdId) return
   const household = await ctx.db.get('households', user.householdId)
   if (!household) return
-  const players = await residentsOf(ctx, household._id)
+  const players = await usersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
   if (household.lit !== lit)
     await ctx.db.patch('households', household._id, { lit })
@@ -35,7 +40,7 @@ export const checkIn = mutation({
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     const seenUntil = Date.now() + AWAY_AFTER_MS
-    await ctx.db.patch('users', user._id, { seenUntil, online: true })
+    await patchWhereabouts(ctx, user, { seenUntil })
     // Flats from before there were buildings get an address too.
     if (household.building === undefined) {
       await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
@@ -43,6 +48,7 @@ export const checkIn = mutation({
       })
     }
     if (!user.online) {
+      await ctx.db.patch('users', user._id, { online: true })
       await updateLights(ctx, user)
       await ctx.scheduler.runAt(seenUntil, internal.presence.checkOut, {
         userId: user._id,
@@ -63,7 +69,7 @@ export const checkOut = internalMutation({
   args: { userId: v.id('users') },
   returns: v.null(),
   handler: async (ctx, { userId }) => {
-    const user = await ctx.db.get('users', userId)
+    const user = await playerWithWhereabouts(ctx, userId)
     if (!user?.online) return null
     if ((user.seenUntil ?? 0) > Date.now()) {
       await ctx.scheduler.runAt(user.seenUntil!, internal.presence.checkOut, {
@@ -83,20 +89,25 @@ export const checkOut = internalMutation({
   },
 })
 
-/** Sent a few times a second while a player moves, and never while they stand still. */
+/**
+ * Sent a few times a second while somebody can see a player move, about once a
+ * second when nobody can, and never while they stand still.
+ */
 export const walk = mutation({
   args: { spot: spotValidator },
   returns: v.null(),
   handler: async (ctx, { spot }) => {
-    const { user } = await requireHousehold(ctx)
+    const user = await requireUser(ctx)
+    if (!user.householdId)
+      throw new ConvexError('You do not live in a house yet.')
     if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
       throw new ConvexError('Nobody can move like that.')
-    await ctx.db.patch('users', user._id, { spot })
+    await patchWhereabouts(ctx, user, { spot })
     return null
   },
 })
 
-/** Where the other person in your flat is. */
+/** Where the other person in your flat is. The only query that runs with their steps. */
 export const partner = query({
   args: {},
   returns: v.union(v.null(), spotValidator),
@@ -104,7 +115,11 @@ export const partner = query({
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get('users', userId))
     if (!user || !user.householdId) return null
-    const players = await residentsOf(ctx, user.householdId)
-    return players.find((player) => player._id !== userId)?.spot ?? null
+    const other = (await usersIn(ctx, user.householdId)).find(
+      ({ _id }) => _id !== userId,
+    )
+    if (!other) return null
+    // Never the caller's own row, or this would run with every step they take.
+    return (await whereaboutsOf(ctx, other._id))?.spot ?? null
   },
 })

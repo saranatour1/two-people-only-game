@@ -125,12 +125,13 @@ export default defineSchema({
     name: v.optional(v.string()),
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
+    // Old: both are in `whereabouts` now, and leave here at the next check-in.
     spot: v.optional(spotValidator),
+    seenUntil: v.optional(v.number()),
     // Missing until the player opens the wardrobe. See lib/look.ts.
     look: v.optional(storedLookValidator),
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
-    seenUntil: v.optional(v.number()),
     // What moving out does not undo. Waits here until the next flat.
     keeps: v.optional(
       v.object({
@@ -162,6 +163,14 @@ export default defineSchema({
       }),
     ),
   }).index('by_householdId', ['householdId']),
+
+  // One row for each player, with what changes all the time. Apart from `users`,
+  // because every query that reads a row runs again whenever that row changes.
+  whereabouts: defineTable({
+    userId: v.id('users'),
+    spot: v.optional(spotValidator),
+    seenUntil: v.optional(v.number()),
+  }).index('by_userId_and_place', ['userId', 'spot.place']),
 
   households: defineTable({
     joinCode: v.string(),

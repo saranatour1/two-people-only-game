@@ -42,6 +42,7 @@ import { offend, patchPlayer, sendToJail } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { ringBell } from './neighbours'
 import { AWAY_AFTER_MS } from './presence'
+import { playerWithWhereabouts } from './lib/whereabouts'
 
 /** Worth stealing, but never more than an honest minute with flyers would pay. */
 const LOOT = FOODS.filter(({ price }) => price <= 12)
@@ -168,7 +169,7 @@ export const giveUp = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
-    const suspect = await ctx.db.get('users', visit.suspect)
+    const suspect = await playerWithWhereabouts(ctx, visit.suspect)
     const lastSeen = (suspect?.seenUntil ?? 0) - AWAY_AFTER_MS
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
@@ -406,7 +407,7 @@ export const lookOut = internalMutation({
   args: { userId: v.id('users'), householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, who) => {
-    const user = await ctx.db.get('users', who.userId)
+    const user = await playerWithWhereabouts(ctx, who.userId)
     if (user?.householdId !== who.householdId) return null
     const seen = user.spot?.place === 'stairs'
     const watched = !seen && Math.random() < GRANDMA_CHANCE
