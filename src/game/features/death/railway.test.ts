@@ -6,7 +6,14 @@ import {
   TRAIN_EVERY_MS,
   signal,
 } from '../../../../convex/lib/death.ts'
-import { COIN_AT, TRAIN_LENGTH, onTrack, trainFront } from './railway.ts'
+import {
+  COIN_AT,
+  TRAIN_LENGTH,
+  besideRails,
+  onRails,
+  onTrack,
+  trainFront,
+} from './railway.ts'
 
 test('the coin lies on the track', () => {
   const { x, z } = onTrack(COIN_AT)
@@ -25,4 +32,17 @@ test('the light is red for as long as any of the train is on the coin', () => {
       front !== null && front >= COIN_AT && front - TRAIN_LENGTH <= COIN_AT
     if (over) assert.equal(signal(now).red, true, `${now}`)
   }
+})
+
+test('someone at the coin is on the rails, and jumps off them', () => {
+  assert.ok(Math.abs(onRails(COIN)!.metres - COIN_AT) < 0.6)
+  for (const z of [COIN.z - 1, COIN.z + 1]) {
+    const spot = besideRails({ x: COIN.x, z }, () => true)!
+    assert.equal(onRails(spot), null)
+    // To the side they were on already.
+    assert.equal(spot.z < COIN.z, z < COIN.z)
+  }
+  const blocked = besideRails(COIN, (_, z) => z < COIN.z)!
+  assert.ok(blocked.z < COIN.z)
+  assert.equal(onRails({ x: COIN.x, z: COIN.z + 3 }), null)
 })

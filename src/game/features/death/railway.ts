@@ -44,6 +44,44 @@ export function onTrack(metres: number) {
   }
 }
 
+/** Half a car, and half a person. */
+const HITS_WITHIN = 1.65
+
+/** Where on the track someone is, or null while they are not on the rails. */
+export function onRails({ x, z }: { x: number; z: number }) {
+  let start = 0
+  for (const [part, length] of lengths.entries()) {
+    const [ax, az] = TRACK[part]
+    const [bx, bz] = TRACK[part + 1]
+    const [ux, uz] = [(bx - ax) / length, (bz - az) / length]
+    const along = (x - ax) * ux + (z - az) * uz
+    /** Metres to the south of the middle, less than 0 to the north. */
+    const aside = (z - az) * ux - (x - ax) * uz
+    if (along >= 0 && along <= length && Math.abs(aside) < HITS_WITHIN)
+      return { metres: start + along, aside, across: { x: -uz, z: ux } }
+    start += length
+  }
+  return null
+}
+
+/** Somewhere beside the rails, for whoever jumps out of the way. */
+export function besideRails(
+  { x, z }: { x: number; z: number },
+  free: (x: number, z: number) => boolean,
+) {
+  const at = onRails({ x, z })
+  if (!at) return null
+  const { aside, across } = at
+  const near = aside < 0 ? -1 : 1
+  for (const side of [near, -near])
+    for (const out of [2.2, 2.8, 3.4]) {
+      const by = side * out - aside
+      const spot = { x: x + across.x * by, z: z + across.z * by }
+      if (free(spot.x, spot.z)) return spot
+    }
+  return null
+}
+
 /** How far along the coin lies. */
 export const COIN_AT = (() => {
   let best = { away: Infinity, metres: 0 }

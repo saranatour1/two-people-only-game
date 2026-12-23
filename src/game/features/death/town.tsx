@@ -2,35 +2,58 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group, MeshStandardMaterial } from 'three'
 import { COIN, TRAIN_ARRIVES_MS, signal } from '../../../../convex/lib/death'
+import { serverNow } from '../../clock'
 import { Block, Rod } from '../../world/parts'
-import { walker } from '../../world/walker'
-import { TRAIN_LENGTH, onTrack, trainFront } from './railway'
+import { canStand, standAt, walker } from '../../world/walker'
+import {
+  TRAIN_LENGTH,
+  besideRails,
+  onRails,
+  onTrack,
+  trainFront,
+} from './railway'
 import { announcement, horn } from './sound'
 import { Car } from './train'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How far the station can be heard, in metres. */
 const EARSHOT = 90
-/** Beside the track, on the side of the station. */
-const SIGNAL = { x: COIN.x + 1.6, z: COIN.z - 3.4 }
+/** Beside the track, on the side of the station, and not in front of the coin. */
+const SIGNAL = { x: COIN.x + 4.6, z: COIN.z - 2.3 }
 
 /** The line past the station, its light, and what somebody dropped there. */
 export default function Railway({
   coin,
-  clock,
+  onHit,
 }: {
   coin: boolean
-  /** The server's time, because its trains are the ones that count. */
-  clock: () => number
+  /** Once for each train that reaches you. Null while none can. */
+  onHit: (() => void) | null
 }) {
   const cars = useRef<Array<Group | null>>([])
   const red = useRef<MeshStandardMaterial>(null)
   const green = useRef<MeshStandardMaterial>(null)
   const floating = useRef<Group>(null)
   const before = useRef<number | null>(null)
+  const met = useRef(false)
   useFrame(({ clock: { elapsedTime } }) => {
-    const now = clock()
+    // Its trains are the ones that count.
+    const now = serverNow()
     const front = trainFront(now)
+    const here = front === null || !onHit ? null : onRails(walker)
+    if (front === null) met.current = false
+    else if (
+      here &&
+      onHit &&
+      here.metres <= front &&
+      here.metres >= front - TRAIN_LENGTH
+    ) {
+      // Nobody stands inside a train, not even for one picture.
+      const aside = besideRails(walker, canStand)
+      if (aside) standAt({ ...aside, turn: walker.turn })
+      if (!met.current) onHit()
+      met.current = true
+    }
     cars.current.forEach((car, index) => {
       if (!car) return
       car.visible = front !== null

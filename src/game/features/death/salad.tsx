@@ -17,7 +17,7 @@ const PIECES = Array.from({ length: 16 }, (_, index) => {
 /** Potatoes, mayonnaise, and what became of them. */
 const COLORS: Record<Exclude<SaladStage, 'none'>, ReadonlyArray<string>> = {
   fresh: ['#f1dd8c', '#f7efc9', '#ecd277', '#8fae4a'],
-  smelly: ['#c9b878', '#cfc7a2', '#b7a464', '#7d8a4c'],
+  smelly: ['#a8924e', '#b3ab86', '#8d7a3f', '#6f8f86'],
   alive: ['#7f9a5a', '#a9b48a', '#5f7f56', '#c9d0b4'],
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches

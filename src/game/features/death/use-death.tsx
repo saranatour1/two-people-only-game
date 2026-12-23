@@ -5,6 +5,7 @@ import { COIN, COIN_MONEY, saladStage } from '../../../../convex/lib/death'
 import { MAX_HEALTH } from '../../../../convex/lib/health'
 import { defaultLook } from '../../../../convex/lib/look'
 import { HeartIcon } from '../../ui/icons'
+import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
 import { inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -27,38 +28,21 @@ const SLEEPLESS = [
   'You walked into a door and said sorry to it. Go to bed, or this ends badly.',
 ]
 
+/** The heart is red, and so is an urgent button. */
+const PaleHeart = ({ className = '' }: { className?: string }) => (
+  <HeartIcon className={`${className} fill-current`} />
+)
+
 export function useDeath(game: FeatureGame | null): Additions | null {
-  const browserNow = useNow()
+  const now = useNow()
   const home = game ? { householdId: game.house._id } : 'skip'
   const state = useQuery(api.death.current, home)
   const times = useQuery(api.players.current, home)
-  const askClock = useMutation(api.death.clock)
   const eatSalad = useMutation(api.death.eatSalad)
   const binSalad = useMutation(api.death.binSalad)
   const takeCoin = useMutation(api.death.takeCoin)
+  const meetTrain = useMutation(api.death.meetTrain)
   const getUp = useMutation(api.death.getUp)
-
-  // Trains and hospitals go by the server's clock, not by this computer's.
-  const [ahead, setAhead] = useState(0)
-  const homeId = game?.house._id
-  useEffect(() => {
-    if (!homeId) return
-    let gone = false
-    const asked = Date.now()
-    askClock().then(
-      (time) => {
-        if (!gone) setAhead(time - (asked + Date.now()) / 2)
-      },
-      // Then this computer's clock has to do.
-      () => {},
-    )
-    return () => {
-      gone = true
-    }
-  }, [homeId, askClock])
-  const now = browserNow + ahead
-  const clock = useRef(() => Date.now())
-  clock.current = () => Date.now() + ahead
 
   const [said, setSaid] = useState<string | null>(null)
   useEffect(() => {
@@ -95,16 +79,23 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   const sleepless = state?.warned?.sleepless
   const warnedAt = sleepless?.at
   useEffect(() => {
-    if (!sleepless || clock.current() - sleepless.at > NEWS_MS) return
+    if (!sleepless || serverNow() - sleepless.at > NEWS_MS) return
     setSaid(SLEEPLESS[sleepless.stage - 1] ?? null)
     // One line for each warning, however often the rest changes.
   }, [warnedAt])
 
+  const stage = state ? saladStage(state.saladAt, now) : 'none'
+  const emptied = view === 'salad' && isOpen && stage === 'none' && !dead
+  useEffect(() => {
+    // Their partner was faster, so the next bowl does not open by itself.
+    if (emptied) latest.current?.close()
+  }, [emptied])
+
   if (!game || !state) return null
   const { house, place, run } = game
+  const us = game.partner ? 'you both' : 'you'
   const free = !dead && game.doing.state === 'free'
   const health = times?.find(({ _id }) => _id === me)?.health ?? MAX_HEALTH
-  const stage = saladStage(state.saladAt, now)
 
   const eat = async () => {
     await run(async () => {
@@ -123,10 +114,20 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     setTimeout(() => latest.current?.pose(null), BEND_MS)
     await run(async () => {
       const result = await takeCoin()
-      if (result === 'coin') setSaid(formatMoney(COIN_MONEY))
+      if (result === 'coin')
+        setSaid(`You found ${formatMoney(COIN_MONEY)}. Worth it.`)
       if (result === 'warned')
-        setSaid('The rails are singing. Red means red. Next time it hits you.')
+        setSaid(
+          `The rails are singing. Get off them, or the train takes ${us}.`,
+        )
     })
+  }
+
+  const hit = async () => {
+    // Not through `run`: a train does not wait for something else to finish.
+    const result = await meetTrain().catch(() => null)
+    if (result === 'jumped')
+      setSaid(`You jumped, just in time. The next train takes ${us}.`)
   }
 
   const spots: Array<Spot> = []
@@ -141,7 +142,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
       id: 'salad',
       x: 1.7,
       z: -4,
-      y: 1.35,
+      y: 1.75,
       label: 'Potato salad',
       run: () => {
         setView('salad')
@@ -206,14 +207,14 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   return {
     spots,
     scenes: {
-      town: <Railway coin={coin} clock={clock.current} />,
+      town: <Railway coin={coin} onHit={free ? () => void hit() : null} />,
       flat: <Counter stage={stage} />,
     },
     icon:
       free && health <= WEAK
         ? {
             label: `Health ${health}%`,
-            Icon: HeartIcon,
+            Icon: health <= VERY_WEAK ? PaleHeart : HeartIcon,
             urgent: health <= VERY_WEAK,
             run: () => {
               setView('health')

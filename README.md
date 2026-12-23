@@ -107,6 +107,7 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Three ways to die**, each with a warning first: grandma's potato salad on the kitchen counter once it is old, a coin between the rails at the station while the light is red, and going on without sleep long after the energy is gone. Any other loss of all health, through `hurt` in `convex/lib/players.ts`, ends the same way.
 - **The salad** is fresh for 20 minutes, smells until it is 90 minutes old, and is alive after that. Fresh salad heals. Eaten or thrown away, it is back after 15 minutes.
 - **Trains** run every 45 seconds by the server's clock. `signal` in `convex/lib/death.ts` says when the light is red, and `railway.ts` where the train is.
+- **The train is what kills**, not the light. Pressing E on red only warns. The player's own browser calls `meetTrain` when the train reaches them: the first time they jump aside, and within the next ten minutes they die. No warning counts before there was time to read it.
 - **Meanwhile** grandma has the pet and its needs wait. A partner at work is still paid. Whoever was away sees the scene when they are back.
 - **Coming back** costs €10 each, once a day at most, and always leaves enough for pet food. Both are healthy and rested.
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.

@@ -69,6 +69,8 @@ export const keeps = v.object({
   deaths: v.optional(v.number()),
 })
 
+/** A warning counts once there was time to read it. */
+const READING_MS = 2_500
 /** How long both players are gone. */
 export const DEATH_MS = 10 * MINUTE
 
@@ -112,6 +114,14 @@ export function saladStage(saladAt: number, now: number): SaladStage {
   return age < LIVES_AFTER_MS ? 'smelly' : 'alive'
 }
 
+/** Whether they were warned about this bowl, and not only just now. */
+export const saladWarned = (
+  warnedAt: number | undefined,
+  saladAt: number,
+  now: number,
+) =>
+  warnedAt !== undefined && warnedAt >= saladAt && now - warnedAt >= READING_MS
+
 /** Whether this bowl would be the last one. */
 export const saladKills = (stage: SaladStage, health: number) =>
   stage === 'alive' || (stage === 'smelly' && health <= SALAD_HURTS)
@@ -142,12 +152,22 @@ export function signal(now: number): { red: boolean; since: number } {
   return { red: since < RED_MS, since }
 }
 
-export const trainKills = (warnedAt: number | undefined, now: number) =>
+/** Whether a warning is still in their ears, so nobody needs to repeat it. */
+export const trainWarned = (warnedAt: number | undefined, now: number) =>
   warnedAt !== undefined && now - warnedAt < TRAIN_WARNING_MS
+
+export const trainKills = (warnedAt: number | undefined, now: number) =>
+  warnedAt !== undefined &&
+  trainWarned(warnedAt, now) &&
+  now - warnedAt >= READING_MS
 
 // No sleep
 
-export const DOOR_HURTS = 20
+const DOOR_HURTS = 20
+/** What a door takes. It never takes the last bit: it is only a warning. */
+export const doorHurts = (health: number) =>
+  Math.max(0, Math.min(DOOR_HURTS, health - 1))
+
 /**
  * What happens next to someone with no energy left. Warnings from before their
  * energy last changed, by sleep or coffee, are forgotten.

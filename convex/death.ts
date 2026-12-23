@@ -58,6 +58,7 @@ async function die(
   { userId, householdId }: Resident,
   cause: rules.Cause,
 ): Promise<void> {
+  const before = await ctx.db.get('households', householdId)
   await letBothDie(ctx, userId, rules.DEATH_MS)
   const household = await ctx.db.get('households', householdId)
   const until = household?.players?.[userId]?.deadUntil
@@ -66,8 +67,12 @@ async function die(
   const residents = await residentsOf(ctx, householdId)
   const { at } = petPlace(household)
   // Nobody can bring grandma a pet that is lost.
-  const petAway = at !== 'grandma' && at !== 'lost'
-  if (petAway) await setPetPlace(ctx, householdId, { at: 'grandma' })
+  const taken = at !== 'grandma' && at !== 'lost'
+  if (taken) await setPetPlace(ctx, householdId, { at: 'grandma' })
+  // She may still have it because of a death that is not over yet.
+  const unfinished = before?.death?.last
+  const petAway =
+    taken || (unfinished?.bill === undefined && unfinished?.petAway === true)
   const id = crypto.randomUUID()
   // A need that starts in the future does not fall until then.
   const paused = (
@@ -96,8 +101,9 @@ async function die(
     const who = { userId: _id, householdId }
     // Ten minutes in a hospital bed are a good night's sleep.
     await rest(ctx, who, until)
+    const wasDead = (before?.players?.[_id]?.deadUntil ?? 0) > now
     await patchPart(ctx, who, ({ deaths }) => ({
-      deaths: (deaths ?? 0) + 1,
+      deaths: (deaths ?? 0) + (wasDead ? 0 : 1),
       warned: undefined,
     }))
   }
@@ -133,7 +139,10 @@ export const comeBack = internalMutation({
     const now = Date.now()
     // Said here as well, for browsers whose clock is slow.
     for (const { _id } of residents)
-      await patchPlayer(ctx, _id, { deadUntil: undefined })
+      await patchPlayer(ctx, _id, ({ deadUntil }) =>
+        // They may have died again since, in another flat.
+        (deadUntil ?? 0) > last.until ? {} : { deadUntil: undefined },
+      )
     // Unless someone has fetched it, or left it with her themselves since then.
     if (
       last.petAway &&
@@ -141,8 +150,10 @@ export const comeBack = internalMutation({
       household.people?.leftAt === undefined
     )
       await setPetPlace(ctx, householdId, { at: 'flat' })
+    // Someone who fed it at grandma's has set the alarm already.
     for (const name of ['food', 'fun'] as const)
-      await scheduleNeedAlarm(ctx, householdId, name, household.needs[name])
+      if (household.needs[name].at === last.until)
+        await scheduleNeedAlarm(ctx, householdId, name, household.needs[name])
     const bill = rules.hospitalBill({
       wallet: household.wallet,
       patients: residents.length,
@@ -187,8 +198,10 @@ export const eatSalad = mutation({
     const health = household.players?.[user._id]?.health ?? MAX_HEALTH
     const kills = rules.saladKills(stage, health)
     const warnedAt = household.death?.players?.[user._id]?.warned?.salad
-    if (kills && (warnedAt === undefined || warnedAt < saladAt)) {
-      await warn(ctx, who, { salad: now })
+    if (kills && !rules.saladWarned(warnedAt, saladAt, now)) {
+      // Pressing again at once does not start the warning over.
+      if (warnedAt === undefined || warnedAt < saladAt)
+        await warn(ctx, who, { salad: now })
       return 'warned'
     }
     await patchDeath(ctx, household._id, () => ({
@@ -235,7 +248,7 @@ export const binSalad = mutation({
 /** Picks up the coin between the rails. Safe while the light is green. */
 export const takeCoin = mutation({
   args: {},
-  returns: v.union(v.literal('coin'), v.literal('warned'), v.literal('dead')),
+  returns: v.union(v.literal('coin'), v.literal('warned')),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const who = { userId: user._id, householdId: household._id }
@@ -247,11 +260,7 @@ export const takeCoin = mutation({
       throw new ConvexError('Someone was faster.')
     if (rules.signal(now).red) {
       const warned = household.death?.players?.[user._id]?.warned?.train
-      if (rules.trainKills(warned, now)) {
-        await die(ctx, who, 'train')
-        return 'dead'
-      }
-      await warn(ctx, who, { train: now })
+      if (!rules.trainWarned(warned, now)) await warn(ctx, who, { train: now })
       return 'warned'
     }
     await patchDeath(ctx, household._id, () => ({
@@ -270,6 +279,29 @@ export const takeCoin = mutation({
   },
 })
 
+/**
+ * The train has reached someone on the rails. Their own browser says so, because
+ * it draws the train. The first time they get away with it.
+ */
+export const meetTrain = mutation({
+  args: {},
+  returns: v.union(v.literal('jumped'), v.literal('dead')),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    if (user.spot?.place !== 'town')
+      throw new ConvexError('There are no trains here.')
+    const who = { userId: user._id, householdId: household._id }
+    const now = Date.now()
+    const warned = household.death?.players?.[user._id]?.warned?.train
+    if (rules.trainKills(warned, now)) {
+      await die(ctx, who, 'train')
+      return 'dead'
+    }
+    if (!rules.trainWarned(warned, now)) await warn(ctx, who, { train: now })
+    return 'jumped'
+  },
+})
+
 /** Someone who is back has seen how it happened. */
 export const getUp = mutation({
   args: { id: v.string() },
@@ -283,13 +315,6 @@ export const getUp = mutation({
     )
     return null
   },
-})
-
-/** The server's clock. A mutation, because the answer of a query is kept. */
-export const clock = mutation({
-  args: {},
-  returns: v.number(),
-  handler: async () => Date.now(),
 })
 
 /** Everything about dying that this player sees. Never reads `users`. */
@@ -329,7 +354,8 @@ export const hooks: Hooks<'death'> = {
     const energy = household?.sleep?.players?.[userId]?.energy
     if (!household || !energy) return false
     const now = Date.now()
-    const { asleepSince } = household.players?.[userId] ?? {}
+    const { asleepSince, health = MAX_HEALTH } =
+      household.players?.[userId] ?? {}
     if (energyLevel(energy, asleepSince, now) > 0) return false
     const { sleepless } = household.death?.players?.[userId]?.warned ?? {}
     const stage = rules.sleeplessStage(sleepless, energy.at)
@@ -338,7 +364,7 @@ export const hooks: Hooks<'death'> = {
       return true
     }
     await warn(ctx, who, { sleepless: { stage, at: now } })
-    if (stage === 2) await hurt(ctx, userId, rules.DOOR_HURTS)
+    if (stage === 2) await hurt(ctx, userId, rules.doorHurts(health))
     return true
   },
   /** Leaving and coming back does not heal anyone. */

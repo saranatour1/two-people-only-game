@@ -17,6 +17,8 @@ export type Reenactment = Play & {
 const NOBODY = '\0'
 const [RIGHT, LEFT] = [Math.PI / 2, -Math.PI / 2]
 const [HALF_RIGHT, HALF_LEFT] = [0.8, -0.8]
+/** Towards the bowl on the counter, from either side of it. */
+const [BOWL_RIGHT, BOWL_LEFT] = [2.2, -2.1]
 
 export function sceneOf(
   cause: Cause,
@@ -40,16 +42,19 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
     set: [],
     starts: {
       them: { x: -2.6, z: 0.5, turn: RIGHT },
-      you: { x: 3.2, z: 0.5, turn: LEFT },
+      you: { x: 4.3, z: 0.5, turn: LEFT },
     },
     cues: [
-      { at: 0.2, who: 'them', to: [-0.55, 0.45], turn: HALF_RIGHT },
-      { at: 2.4, who: 'them', move: 'bend' },
+      // A hand into the bowl, and then to the mouth.
+      { at: 0.2, who: 'them', to: [-0.4, -0.5], turn: BOWL_RIGHT },
+      { at: 2, who: 'them', move: 'point' },
+      { at: 2.9, who: 'them', move: 'text', turn: HALF_RIGHT },
       { at: 4.2, who: 'them', move: 'cheer', turn: 0.3 },
-      { at: 5.4, who: 'you', to: [1.2, 0.5], turn: HALF_LEFT },
+      { at: 5, who: 'you', to: [1.25, -0.5], turn: HALF_LEFT },
       { at: 6.4, who: 'them', move: 'sad' },
       { at: 8.6, who: 'you', move: 'no' },
-      { at: 10, who: 'you', move: 'bend' },
+      { at: 9.8, who: 'you', move: 'point', turn: BOWL_LEFT },
+      { at: 10.7, who: 'you', move: 'text', turn: HALF_LEFT },
     ],
     lines: [
       { at: 0.2, text: 'Grandma’s potato salad. It had been a while.' },
@@ -66,7 +71,7 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
     set: [],
     starts: {
       them: { x: -2.4, z: 1.6, turn: RIGHT },
-      you: { x: 1.6, z: 1.6, turn: LEFT },
+      you: { x: 1.25, z: 1.6, turn: LEFT },
     },
     cues: [
       { at: 0.3, who: 'them', to: [-0.6, 1.6], turn: Math.PI },
@@ -93,12 +98,12 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
     set: [],
     starts: {
       them: { x: -0.9, z: 0.4, turn: 0.2 },
-      you: { x: 3, z: 0.4, turn: LEFT },
+      you: { x: 4.3, z: 0.4, turn: LEFT },
     },
     cues: [
       { at: 0.6, who: 'them', move: 'stretch' },
       { at: 3.4, who: 'them', move: 'argue', turn: HALF_LEFT },
-      { at: 5, who: 'you', to: [0.9, 0.4], turn: HALF_LEFT },
+      { at: 4.6, who: 'you', to: [0.9, 0.4], turn: HALF_LEFT },
       { at: 6.6, who: 'them', move: 'sad', turn: 0.2 },
       { at: 9, who: 'you', move: 'stretch' },
     ],

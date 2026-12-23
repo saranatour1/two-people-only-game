@@ -5,11 +5,13 @@ import {
   SALAD_HURTS,
   TRAIN_ARRIVES_MS,
   TRAIN_EVERY_MS,
+  doorHurts,
   hospitalBill,
   nearCoin,
   obituary,
   saladKills,
   saladStage,
+  saladWarned,
   signal,
   sleeplessStage,
   trainKills,
@@ -60,6 +62,21 @@ test('the train only kills someone who was warned a moment ago', () => {
   assert.equal(trainKills(undefined, HOUR), false)
   assert.equal(trainKills(HOUR - MINUTE, HOUR), true)
   assert.equal(trainKills(0, HOUR), false)
+})
+
+test('nobody dies before they could read the warning', () => {
+  assert.equal(trainKills(HOUR - 1_000, HOUR), false)
+  assert.equal(saladWarned(HOUR - 1_000, 0, HOUR), false)
+  assert.equal(saladWarned(HOUR - 3_000, 0, HOUR), true)
+  // About the bowl before this one.
+  assert.equal(saladWarned(1, MINUTE, HOUR), false)
+  assert.equal(saladWarned(undefined, 0, HOUR), false)
+})
+
+test('a door is a warning, so it never takes the last bit of health', () => {
+  assert.equal(doorHurts(100), 20)
+  assert.equal(doorHurts(20), 19)
+  assert.equal(doorHurts(1), 0)
 })
 
 test('no sleep warns twice, and sleeping starts it over', () => {

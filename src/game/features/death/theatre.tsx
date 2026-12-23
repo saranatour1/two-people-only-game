@@ -17,8 +17,9 @@ import { TRAIN_LENGTH } from './railway'
 import { Car } from './train'
 
 type Role = 'them' | 'you'
-/** After the fall, before the sheet comes up. */
+/** After the fall, before the sheet comes up. A train has to pass first. */
 const RISES_AFTER = 1.3
+const RISES_AFTER_TRAIN = 2.3
 const TRAIN_SPEED = 27
 const RAILS_Z = -0.4
 
@@ -43,7 +44,7 @@ export default function Theatre({
       aria-label="How it happened"
       dpr={[1, 1.5]}
       gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.15 }}
-      camera={{ position: [0, 1.9, 8], fov: 24, near: 0.5, far: 60 }}
+      camera={{ position: [0, 1.95, 9.3], fov: 24, near: 0.5, far: 60 }}
       onCreated={({ camera }) => camera.lookAt(0, 1, 0)}
     >
       <color
@@ -148,7 +149,13 @@ function Stage({
             key={role}
             from={{ x, z }}
             side={roles.length === 1 ? 0 : role === 'them' ? -1 : 1}
-            since={() => time.current - scene.falls[role] - RISES_AFTER}
+            since={() =>
+              time.current -
+              scene.falls[role] -
+              (scene.train !== undefined && role === 'them'
+                ? RISES_AFTER_TRAIN
+                : RISES_AFTER)
+            }
           />
         )
       })}
@@ -248,7 +255,7 @@ function Set({ scene, time }: { scene: Reenactment; time: () => number }) {
             rough={0.35}
           />
         ))}
-        <group position={[2.7, 0, 1.4]}>
+        <group position={[2.55, 0, 1.3]}>
           <Rod at={[0, 1.1, 0]} radius={0.05} height={2.2} color="#aeb4b5" />
           <Block at={[0, 2.1, 0]} size={[0.36, 0.7, 0.18]} color="#17191b" />
           <Rod
