@@ -1,43 +1,41 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
 import type { Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { House, Landing } from '../types'
-import { Key } from '../ui/key'
+import { allSeats } from '../features'
+import type { Gathered } from '../features/gather'
+import { Scenes } from '../features/scenes'
+import { Offer } from '../ui/offer'
+import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
-import { Carrier, Flat, TableLamp } from './flat'
+import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { Finish } from './finish'
-import { FLAT_LEVEL, STAIRS_LEVEL } from './levels'
+import { FLAT_LEVEL, JAIL_LEVEL, STAIRS_LEVEL } from './levels'
 import type { Place } from './levels'
 import { Person, preloadPerson } from './person'
 import { Pet } from './pet'
 import { PlaceLight } from './real'
+import { Jail } from './jail'
+import { seatAt } from './seats'
+import { nearestSpot } from './spot'
+import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
 import { readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
-import { catSpot, mover, step, walker } from './walker'
-
-/** Something within reach that E does something to. */
-export type Spot = {
-  id: string
-  x: number
-  z: number
-  /** Height of the label above the floor. */
-  y: number
-  label: string
-  reach?: number
-  run: () => void
-}
+import { catSpot, mover, step, useSeat, walker } from './walker'
 
 export type Partner = {
-  spot: { x: number; z: number; turn: number; gesture?: Signal }
+  spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
   look: Look
   carrying: string | null
+  /** Asleep or away, and put to bed by the game. */
+  inBed?: boolean
 }
 
 type StageProps = {
@@ -46,6 +44,9 @@ type StageProps = {
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
   place: Place
+  added: Pick<Gathered, 'scenes' | 'blocks'>
+  /** False while the pet is out, lost or with grandma. */
+  petHome: boolean
   flat: FlatState
   cat:
     | (Pick<House, 'petName' | 'look' | 'lastReaction'> & {
@@ -62,14 +63,27 @@ type StageProps = {
   carrying: string | null
   partner: Partner | null
   spots: () => Array<Spot>
-  near: Spot | null
+  offer: Offered | null
   next: { x: number; z: number } | null
   onNear: (id: string | null) => void
   onWalked: () => void
 }
 
 /** You, as your own screen shows you. */
-export const ownMotion = () => ({ ...mover, ...walker })
+export const ownMotion = (place: Place) => ({
+  ...mover,
+  ...walker,
+  seat: under(place, walker, mover.doing),
+})
+
+const RESTING: ReadonlyArray<string> = ['sit', 'sit-phone', 'sit-text', 'lie']
+/** The seat under someone, if they are resting on one. */
+const under = (
+  place: Place,
+  spot: { x: number; z: number },
+  doing: { id: string } | null | undefined,
+) =>
+  doing && RESTING.includes(doing.id) ? seatAt(allSeats(), place, spot) : null
 
 const EYE = new Vector3(3.9, 4.1, 5.4)
 // The way the camera looks across the floor, so W always walks away from you.
@@ -84,17 +98,23 @@ const CHOOSING = {
   look: new Vector3(-2.95, 0.42, 1.65),
 }
 const REACH = 1.3
+const LEVELS = { flat: FLAT_LEVEL, stairs: STAIRS_LEVEL, jail: JAIL_LEVEL }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
-  const { place, playing, partner, cat, near } = props
+  const { place, playing, partner, cat, offer, added, petHome } = props
   // Next to the furniture, instead of after it.
   preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
   const says =
-    cat && place === 'flat'
+    cat && petHome && place === 'flat'
       ? thought(mood, cat.petted, findPetLook(cat.look).species)
       : null
+  const ownSeat = useSeat()
+  const seats = [
+    ownSeat,
+    partner && under(place, partner.spot, partner.spot.gesture),
+  ].filter((seat) => seat !== null)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   return (
@@ -114,18 +134,28 @@ export default function Stage(props: StageProps) {
         }
       >
         <color attach="background" args={['#2a2c2b']} />
-        <Light indoors={place === 'stairs'} />
+        <Light indoors={place === 'stairs' || place === 'jail'} />
         <Loop {...props} />
         <Finish />
         {place === 'stairs' && props.landing ? (
           <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
+        ) : place === 'jail' ? (
+          <Jail />
         ) : (
           <>
             <Flat {...props.flat} />
             <TableLamp />
+            <Covers seats={seats} />
             {/* A pet still on its way must not empty the room. */}
             <Suspense>
-              {cat && <Pet look={cat.look} mood={mood} petted={cat.petted} />}
+              {cat && petHome && (
+                <Pet
+                  look={cat.look}
+                  mood={mood}
+                  petted={cat.petted}
+                  people={seats}
+                />
+              )}
               {props.choosing && (
                 <Pet
                   look={props.choosing}
@@ -138,18 +168,25 @@ export default function Stage(props: StageProps) {
             {props.carrier && <Carrier open={props.carrier === 'open'} />}
           </>
         )}
+        {/* The town has its own picture, which draws them there. */}
+        {place !== 'town' && <Scenes list={added.scenes[place]} />}
         {/* A body may still be on its way; the room does not wait for it. */}
         <Suspense>
           {playing && (
             <Person
               look={props.look}
-              motion={ownMotion}
+              motion={() => ownMotion(place)}
               carrying={props.carrying}
             />
           )}
         </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
-        {near && <Pin element={label} at={() => [near.x, near.y, near.z]} />}
+        {offer && (
+          <Pin
+            element={label}
+            at={() => [offer.at.x, offer.at.y, offer.at.z]}
+          />
+        )}
         {says && (
           <Pin
             element={bubble}
@@ -172,16 +209,9 @@ export default function Stage(props: StageProps) {
           </p>
         </div>
       )}
-      {near && (
+      {offer && (
         <div ref={label} className="invisible absolute top-0 left-0 z-[8]">
-          <button
-            type="button"
-            onClick={near.run}
-            className="flex items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg"
-          >
-            <Key>E</Key>
-            {near.label}
-          </button>
+          <Offer {...offer} />
         </div>
       )}
     </>
@@ -217,6 +247,7 @@ function Pin({
 function Loop({
   playing,
   place,
+  added,
   choosing,
   spots,
   onNear,
@@ -227,10 +258,18 @@ function Loop({
   const lastNear = useRef<string | null>(null)
   const walked = useRef(0)
   const lastPlace = useRef(place)
+  // Whatever was in reach on the other side of the door is forgotten.
+  useEffect(() => {
+    lastNear.current = null
+  }, [place])
 
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
-    const level = place === 'stairs' ? STAIRS_LEVEL : FLAT_LEVEL
+    const plan = LEVELS[place === 'town' ? 'flat' : place]
+    const more = added.blocks[place]
+    const level = more.length
+      ? { ...plan, blocks: [...plan.blocks, ...more] }
+      : plan
     let eyeAt = OVERVIEW.eye
     let lookAt = OVERVIEW.look
     if (playing) {
@@ -251,16 +290,7 @@ function Loop({
         lookAt = CHOOSING.look
       }
 
-      let nearest: Spot | null = null
-      let best = Infinity
-      for (const spot of spots()) {
-        const distance = Math.hypot(spot.x - walker.x, spot.z - walker.z)
-        if (distance < (spot.reach ?? REACH) && distance < best) {
-          nearest = spot
-          best = distance
-        }
-      }
-      const id = nearest?.id ?? null
+      const id = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
         onNear(id)
@@ -298,17 +328,24 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, look, carrying }: Partner) {
+export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
+  // Nobody glides across the room to bed, or back out of it.
+  const wasInBed = useRef(inBed)
+  if (wasInBed.current !== inBed) {
+    wasInBed.current = inBed
+    shown.current = { ...spot, speed: 0 }
+  }
   useFrame((_, delta) =>
     follow(shown.current, target.current, Math.min(delta, 0.1)),
   )
-  const motion = () => ({
-    ...shown.current,
-    ...readSignal(target.current.gesture),
-  })
+  const motion = () => {
+    const signal = readSignal(target.current.gesture)
+    const seat = under(target.current.place, shown.current, signal.doing)
+    return { ...shown.current, ...signal, seat }
+  }
   return <Person look={look} motion={motion} carrying={carrying} />
 }
 

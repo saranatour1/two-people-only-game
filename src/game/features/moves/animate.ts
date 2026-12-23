@@ -106,7 +106,7 @@ export function animate(
       (!move?.loops &&
         action.time >=
           action.getClip().duration - (move?.quick ? 0.08 : LEAD_OUT))
-    if (move && !over) goal.set(move.clip, 1)
+    if (move && !over && !move.walks) goal.set(move.clip, 1)
     else {
       const going = between(speed, 0, paces.Stride * 0.6)
       if (crouching) {

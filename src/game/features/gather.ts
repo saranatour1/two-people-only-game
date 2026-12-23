@@ -1,0 +1,52 @@
+import type { Additions, App, FeatureIcon, MapPin } from './feature'
+import type { Block, Place } from '../world/levels'
+import type { Spot } from '../world/spot'
+import type { ReactNode } from 'react'
+
+/** Everything the features add, put together. */
+export type Gathered = {
+  spots: Array<Spot>
+  scenes: Record<Place, Array<{ name: string; node: ReactNode }>>
+  blocks: Record<Place, Array<Block>>
+  pins: Array<MapPin>
+  apps: Array<App>
+  icons: Array<FeatureIcon>
+  sheet: ReactNode
+  notice: string | null
+}
+
+const MAX_ICONS = 2
+const PLACES = ['flat', 'stairs', 'town', 'jail'] as const
+
+const perPlace = <T>(of: (place: Place) => Array<T>) =>
+  Object.fromEntries(PLACES.map((place) => [place, of(place)])) as Record<
+    Place,
+    Array<T>
+  >
+
+/** Features come in order of importance, for what only one or two can have. */
+export function gather(
+  all: ReadonlyArray<readonly [name: string, added: Additions]>,
+): Gathered {
+  const list = all.map(([, added]) => added)
+  const icons = list.flatMap(({ icon }) => icon ?? [])
+  return {
+    spots: list.flatMap(({ spots }) => spots ?? []),
+    scenes: perPlace((place) =>
+      all.flatMap(([name, { scenes }]) =>
+        scenes?.[place] ? [{ name, node: scenes[place] }] : [],
+      ),
+    ),
+    blocks: perPlace((place) =>
+      list.flatMap(({ blocks }) => blocks?.[place] ?? []),
+    ),
+    pins: list.flatMap(({ pins }) => pins ?? []),
+    apps: list.flatMap(({ apps }) => apps ?? []),
+    icons: [
+      ...icons.filter(({ urgent }) => urgent),
+      ...icons.filter(({ urgent }) => !urgent),
+    ].slice(0, MAX_ICONS),
+    sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
+    notice: list.find(({ notice }) => notice)?.notice ?? null,
+  }
+}

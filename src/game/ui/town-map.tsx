@@ -8,7 +8,9 @@ import { SHIFTS } from '../../../convex/lib/catalog'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
+import type { MapPin } from '../features/feature'
 import type { House, Me } from '../types'
+import { beside } from '../world/levels'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
 import { standAt, walker } from '../world/walker'
@@ -30,6 +32,8 @@ export function TownMap({
   house,
   open,
   partnerSpot,
+  outfit,
+  pins,
   run,
   onOpen,
   onHome,
@@ -39,6 +43,9 @@ export function TownMap({
   open: boolean
   /** Where the partner walks, if they are out too. */
   partnerSpot: { x: number; z: number } | null
+  outfit: 0 | 1
+  /** More places, from the features. */
+  pins: ReadonlyArray<MapPin>
   run: Run
   onOpen: (open: boolean) => void
   onHome: () => void
@@ -109,18 +116,37 @@ export function TownMap({
         SIGHTS.map(({ id, name, x, y, z, stand }) => (
           <Place
             key={id}
+            id={id}
             at={[x, y, z]}
             name={name}
             stays
             onClick={() => {
-              standAt(stand)
+              standAt(beside(stand, outfit))
               onOpen(false)
             }}
+          />
+        ))}
+      {!shift &&
+        pins.map(({ id, name, detail, x, y = 10, z, run }) => (
+          <Place
+            key={`${id} ${x} ${z}`}
+            id={`pin-${id}`}
+            at={[x, y, z]}
+            name={name}
+            detail={detail}
+            onClick={
+              run ??
+              (() => {
+                standAt(beside({ x, z, turn: 0 }, outfit))
+                onOpen(false)
+              })
+            }
           />
         ))}
       {SHIFTS.map((job) => (
         <Place
           key={job.id}
+          id={job.id}
           at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
           name={job.name}
           detail={formatMoney(job.pay)}
@@ -129,6 +155,7 @@ export function TownMap({
         />
       ))}
       <Place
+        id="home"
         at={[HOME.x + 3, 15, HOME.z]}
         name="Home"
         strong
@@ -196,6 +223,7 @@ function Label({ at, children }: { at: Point; children: string }) {
 }
 
 function Place({
+  id,
   at,
   name,
   detail,
@@ -203,6 +231,8 @@ function Place({
   stays = false,
   ...button
 }: {
+  /** Tells it apart from every other place on the map. */
+  id: string
   at: Point
   name: string
   detail?: string
@@ -211,7 +241,7 @@ function Place({
 } & ComponentProps<'button'>) {
   return (
     <div
-      ref={useFixedPin(`place-${name}`, at, stays)}
+      ref={useFixedPin(`place-${id}`, at, stays)}
       className="group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20"
     >
       <button

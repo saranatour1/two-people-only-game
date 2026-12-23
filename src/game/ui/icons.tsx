@@ -34,6 +34,16 @@ export const RunIcon = (props: IconProps) => (
     <path d="M7 10l3.5-2.5L14 9l-2.5 5 4 2.5-1 4.5M11.5 14L9 18H4.5M14 9l2 2.5h3.5" />
   </Icon>
 )
+export const PhoneIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" />
+  </Icon>
+)
+export const ShopIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 8h14l-1 12.5H6zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5" />
+  </Icon>
+)
 export const BowlIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3 12h18l-2.5 7h-13z" />

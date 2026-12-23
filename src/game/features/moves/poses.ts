@@ -1,0 +1,220 @@
+import {
+  MathUtils,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Quaternion,
+  Vector3,
+} from 'three'
+import type { Object3D } from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+
+type Offset = readonly [side: number, up: number, front: number]
+type Pose = {
+  arm: 'L' | 'R'
+  /**
+   * Where elbow and hand go, in metres from the shoulder. `side` counts
+   * outwards, away from the body, so both arms can share the numbers. The hand
+   * gets there exactly, the elbow as far as the bones allow.
+   */
+  elbow: Offset
+  hand: Offset
+  /** Measures the hand from the head instead. */
+  atHead?: true
+  /** Which way fingers and palm look. Without it the hand follows the arm. */
+  grip?: { fingers: Offset; palm: Offset }
+  /** Holds the head straight, this many radians down. */
+  nod?: number
+  /** Curls all fingers but the first. */
+  points?: true
+  phone?: true
+}
+
+/** What arms and head can do on top of an animation. */
+const POSES = {
+  text: {
+    arm: 'R',
+    elbow: [0.06, -0.26, 0.06],
+    hand: [-0.04, -0.17, 0.28],
+    grip: { fingers: [-1, 0.1, 0.25], palm: [0, 0.75, -0.65] },
+    nod: 0.42,
+    phone: true,
+  },
+  phone: {
+    arm: 'R',
+    elbow: [0.16, -0.2, 0.14],
+    hand: [0.11, -0.03, 0],
+    atHead: true,
+    grip: { fingers: [-0.1, 0.8, 0.5], palm: [-1, 0, -0.15] },
+    nod: 0.05,
+    phone: true,
+  },
+  point: {
+    arm: 'R',
+    elbow: [0.02, -0.02, 0.3],
+    hand: [-0.03, 0, 0.56],
+    grip: { fingers: [-0.03, 0, 1], palm: [-0.4, -1, 0] },
+    points: true,
+  },
+  reach: {
+    arm: 'R',
+    elbow: [0.03, -0.2, 0.2],
+    hand: [-0.02, -0.4, 0.32],
+    nod: 0.2,
+  },
+  handLeft: { arm: 'L', elbow: [0.12, -0.25, 0.02], hand: [0.26, -0.45, 0.08] },
+  handRight: {
+    arm: 'R',
+    elbow: [0.12, -0.25, 0.02],
+    hand: [0.26, -0.45, 0.08],
+  },
+} as const satisfies Record<string, Pose>
+export type PoseId = keyof typeof POSES
+
+const from = new Vector3()
+const to = new Vector3()
+const start = new Vector3()
+const swing = new Quaternion()
+const parent = new Quaternion()
+const own = new Quaternion()
+/** Points a bone at a place in the room, by `share` of the way. */
+export function aim(
+  bone: Object3D,
+  end: Object3D,
+  target: Vector3,
+  share: number,
+) {
+  bone.updateWorldMatrix(true, true)
+  bone.getWorldPosition(start)
+  end.getWorldPosition(from).sub(start).normalize()
+  to.copy(target).sub(start).normalize()
+  swing.setFromUnitVectors(from, to)
+  bone.parent!.getWorldQuaternion(parent).invert()
+  bone.getWorldQuaternion(own).premultiply(swing).premultiply(parent)
+  bone.quaternion.slerp(own, share)
+}
+
+const SIDE = new Vector3(1, 0, 0)
+const target = new Vector3()
+const shoulder = new Vector3()
+const facing = new Quaternion()
+const along = new Vector3()
+const across = new Vector3()
+const goal = new Vector3()
+const bend = new Vector3()
+const grasp = new Matrix4()
+/** How far each joint of a curled finger bends, in radians. */
+const CURL = 1.15
+
+/**
+ * Bends arms and head into a pose. Call `before` ahead of the animation of each
+ * frame and `after` behind it: the animation skips bones that it holds still,
+ * so our own turns have to come off first or they would add up.
+ */
+export function poser(figure: Object3D) {
+  const bone = (name: string) => figure.getObjectByName(`Bip01_${name}`)!
+  const head = bone('Head')
+  const arms = {
+    L: ['L_UpperArm', 'L_Forearm', 'L_Hand'].map(bone),
+    R: ['R_UpperArm', 'R_Forearm', 'R_Hand'].map(bone),
+  }
+  const curled = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map(
+    (joint) => bone(`R_Finger${joint}`),
+  )
+  const bent = [head, ...arms.L, ...arms.R, ...curled]
+  // Nobody has moved yet, so this is how the head sits when it looks ahead.
+  figure.updateWorldMatrix(true, true)
+  const ahead = figure
+    .getWorldQuaternion(new Quaternion())
+    .invert()
+    .multiply(head.getWorldQuaternion(new Quaternion()))
+  const animated = bent.map((one) => one.quaternion.clone())
+  const weights = new Map<PoseId, number>()
+
+  const phone = new Mesh(
+    new RoundedBoxGeometry(7.4, 0.9, 15, 2, 0.4),
+    new MeshStandardMaterial({ color: '#17191b', roughness: 0.25 }),
+  )
+  phone.castShadow = true
+  phone.visible = false
+  // In the palm, across the fingers.
+  phone.position.set(9.2, 2.8, 1.6)
+  arms.R[2].add(phone)
+
+  function before() {
+    if (weights.size)
+      bent.forEach((one, index) => one.quaternion.copy(animated[index]))
+  }
+
+  function after(
+    root: Object3D,
+    pose: PoseId | null,
+    talking: boolean,
+    seconds: number,
+  ) {
+    if (pose && !weights.has(pose)) weights.set(pose, 0)
+    phone.visible = talking
+    if (!weights.size) return
+    bent.forEach((one, index) => animated[index].copy(one.quaternion))
+    root.updateWorldMatrix(true, false)
+    root.getWorldQuaternion(facing)
+    for (const [id, weight] of weights) {
+      const share = MathUtils.damp(weight, id === pose ? 1 : 0, 10, seconds)
+      if (share < 0.01 && id !== pose) {
+        weights.delete(id)
+        continue
+      }
+      weights.set(id, share)
+      const { arm, elbow, hand, ...more }: Pose = POSES[id]
+      const [upper, lower, end] = arms[arm]
+      upper.getWorldPosition(shoulder)
+      const toward = (into: Vector3, [side, up, front]: Offset) =>
+        into.set(arm === 'L' ? side : -side, up, front).applyQuaternion(facing)
+      toward(goal, hand)
+      if (more.atHead) goal.add(head.getWorldPosition(target)).sub(shoulder)
+      // Two bones and the line to the hand make a triangle.
+      lower.getWorldPosition(from)
+      const first = from.distanceTo(shoulder)
+      const second = from.distanceTo(end.getWorldPosition(to))
+      const reach = Math.min(goal.length(), (first + second) * 0.99)
+      goal.setLength(reach)
+      const middle = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
+      toward(bend, elbow)
+      along.copy(goal).normalize()
+      bend
+        .addScaledVector(along, -bend.dot(along))
+        .setLength(Math.sqrt(Math.max(0, first ** 2 - middle ** 2)))
+        .addScaledVector(along, middle)
+      aim(upper, lower, bend.add(shoulder), share)
+      aim(lower, end, goal.add(shoulder), share)
+      if (more.grip) {
+        toward(along, more.grip.fingers).normalize()
+        toward(target, more.grip.palm)
+        across.crossVectors(along, target).normalize()
+        target.crossVectors(across, along)
+        own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
+        lower.getWorldQuaternion(parent).invert()
+        end.quaternion.slerp(own.premultiply(parent), share)
+      }
+      if (more.points) for (const joint of curled) joint.rotateZ(CURL * share)
+      if (more.nod !== undefined) {
+        own
+          .copy(facing)
+          .multiply(swing.setFromAxisAngle(SIDE, more.nod))
+          .multiply(ahead)
+        head.parent!.getWorldQuaternion(parent).invert()
+        head.quaternion.slerp(own.premultiply(parent), share)
+      }
+      if (more.phone) phone.visible = true
+    }
+  }
+
+  return {
+    before,
+    after,
+    dispose: () => {
+      phone.geometry.dispose()
+      phone.material.dispose()
+    },
+  }
+}

@@ -2,8 +2,9 @@ import type { Pace } from '../features/moves/movement'
 
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
 
-export type Place = 'flat' | 'stairs' | 'town'
-type Block = { x: number; z: number; w: number; d: number }
+export type Place = 'flat' | 'stairs' | 'town' | 'jail'
+/** Something solid, with its width along x and its depth along z. */
+export type Block = { x: number; z: number; w: number; d: number }
 export type Level = {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
   blocks: ReadonlyArray<Block>
@@ -16,9 +17,22 @@ export type Level = {
   pace?: Pace
 }
 
+/**
+ * Places in the flat that several features share. A spot that spreads one of
+ * these offers its action together with the others there:
+ * `{ ...FIXED.sofa, id: 'nap', label: 'Nap', run }`.
+ */
+export const FIXED = {
+  door: { group: 'door', name: 'Front door', x: -6.3, z: 3.9, y: 2.3 },
+  bed: { group: 'bed', name: 'Bed', x: -4.8, z: -3.2, y: 2.15 },
+  sofa: { group: 'sofa', name: 'Sofa', x: 1.6, z: 2.3, y: 2.15 },
+  computer: { group: 'computer', name: 'Computer', x: -1.9, z: -3.4, y: 1.75 },
+  phone: { group: 'phone', name: 'Phone', x: -0.3, z: -4.1, y: 1.6 },
+  shelf: { group: 'shelf', name: 'Shelf', x: 6.1, z: 2.3, y: 1.2 },
+  window: { group: 'window', name: 'Window', x: 4.5, z: -4, y: 2.15 },
+} as const
+
 export const FLAT = {
-  door: { x: -6.3, z: 3.9 },
-  computer: { x: -1.9, z: -3.4 },
   trash: { x: 6.2, z: -4.4 },
   boxes: { x: 5.9, z: -3.5 },
   bowl: { x: 6.3, z: -1.9 },
@@ -64,9 +78,32 @@ export const FLAT_LEVEL: Level = {
 export const inHall = (outfit: 0 | 1) =>
   outfit ? { ...FLAT_LEVEL.start, x: -4.9, z: 3.3 } : FLAT_LEVEL.start
 
+/** The same spot, moved a step to the side for the second player. */
+export const beside = (
+  spot: { x: number; z: number; turn: number },
+  outfit: 0 | 1,
+) => ({
+  ...spot,
+  x: spot.x + Math.cos(spot.turn) * 0.9 * outfit,
+  z: spot.z - Math.sin(spot.turn) * 0.9 * outfit,
+})
+
 /** One landing, four front doors, and the stairs down to the street. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
 export const STAIRS = { x: 5, z: 0.7 } as const
+
+/** In front of your door, coming out of it. */
+export const onLanding = (flat: number, outfit: 0 | 1) => ({
+  x: doorX(flat) + (outfit ? 0.4 : -0.4),
+  z: -1.2,
+  turn: 0,
+})
+/** At the top of the stairs, coming in from the street. */
+export const upstairs = (outfit: 0 | 1) => ({
+  x: STAIRS.x - (outfit ? 1.9 : 1),
+  z: 0.9,
+  turn: -Math.PI / 2,
+})
 
 export const STAIRS_LEVEL: Level = {
   bounds: { minX: -4.9, maxX: 5.8, minZ: -2.2, maxZ: 2.2 },
@@ -74,3 +111,20 @@ export const STAIRS_LEVEL: Level = {
   start: { x: 0, z: -1.2, turn: 0 },
   camera: { x: 1.5, z: 0 },
 }
+
+/** A cell with two bunks. The bars are towards the camera. */
+export const JAIL_LEVEL: Level = {
+  bounds: { minX: -2.4, maxX: 2.4, minZ: -1.9, maxZ: 1.8 },
+  blocks: [
+    { x: 1.3, z: -1.45, w: 2.05, d: 0.84 }, // bunk along the back wall
+    { x: -1.95, z: -0.8, w: 0.84, d: 2.05 }, // bunk along the side wall
+    { x: -2.1, z: 1.15, w: 0.55, d: 0.6 }, // toilet with a basin
+  ],
+  start: { x: 0.2, z: 0.9, turn: Math.PI },
+  camera: { x: 0.4, z: 0.2 },
+}
+/** Where you stand when the cell door closes behind you. */
+export const inCell = (outfit: 0 | 1) => ({
+  ...JAIL_LEVEL.start,
+  x: JAIL_LEVEL.start.x + outfit * 0.9,
+})

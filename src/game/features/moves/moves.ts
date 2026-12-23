@@ -1,3 +1,5 @@
+import type { PoseId } from './poses.ts'
+
 /**
  * Everything a body can do besides standing and going somewhere. To add a move,
  * put its animation in `public/models/moves-*.glb` and a line in here.
@@ -5,6 +7,10 @@
 type Move = {
   /** The animation's name in `public/models/moves-a.glb` and `moves-b.glb`. */
   clip: string
+  /** What the arms and head do on top of the animation. See poses.ts. */
+  pose?: PoseId
+  /** Goes on while walking, with the legs doing the walking. */
+  walks?: true
   /** Goes on until the player does something else. */
   loops?: true
   /** Blends in and out in an instant, because the body is already moving. */
@@ -27,8 +33,20 @@ export const MOVES = {
   argue: { clip: 'Argue', loops: true },
   sad: { clip: 'Sad', loops: true },
   stretch: { clip: 'Stretch' },
-  sit: { clip: 'Sit', loops: true },
   phone: { clip: 'Phone', loops: true },
+  /** Looking at the phone instead of talking into it. */
+  text: { clip: 'Idle', pose: 'text', loops: true },
+  /** Down to the floor, to pick something up. */
+  bend: { clip: 'Crouch', pose: 'reach', loops: true },
+  point: { clip: 'Idle', pose: 'point', loops: true },
+  /** Holding hands with someone beside you, on your left or on your right. */
+  'hand-left': { clip: 'Idle', pose: 'handLeft', loops: true, walks: true },
+  'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
+  // These need a seat under them. See world/seats.ts.
+  sit: { clip: 'Sit', loops: true },
+  'sit-phone': { clip: 'Sit', pose: 'phone', loops: true },
+  'sit-text': { clip: 'Sit', pose: 'text', loops: true },
+  lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>
 
 export type MoveId = keyof typeof MOVES

@@ -17,13 +17,18 @@ import { OUTDOORS } from '../features/moves/movement'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
 import { PartnerBody, ownMotion } from '../world/stage'
-import type { Partner, Spot } from '../world/stage'
-import { step, walker } from '../world/walker'
-import { Key } from '../ui/key'
+import type { Partner } from '../world/stage'
+import type { Block } from '../world/levels'
+import { nearestSpot } from '../world/spot'
+import type { Spot } from '../world/spot'
+import { solid, step, walker } from '../world/walker'
+import type { Gathered } from '../features/gather'
+import { Scenes } from '../features/scenes'
+import { Offer } from '../ui/offer'
+import type { Offered } from '../ui/offer'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { pins, usePin } from './pins'
-import { LIMITS } from './places'
 import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
 import { loadTown, once } from './town'
@@ -36,9 +41,12 @@ type OutdoorsProps = {
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
   look: Look
+  carrying: string | null
   partner: Partner | null
+  scenes: Gathered['scenes']['town']
+  blocks: ReadonlyArray<Block>
   spots: () => Array<Spot>
-  near: Spot | null
+  offer: Offered | null
   onNear: (id: string | null) => void
 }
 
@@ -46,6 +54,12 @@ type OutdoorsProps = {
 const SUN = new Vector3(0.5546, 0.742, 0.3767)
 const HAZE = '#a9b4c4'
 const REACH = 2.4
+const EDGELESS = {
+  minX: -Infinity,
+  maxX: Infinity,
+  minZ: -Infinity,
+  maxZ: Infinity,
+}
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const OVERVIEW = {
@@ -98,7 +112,7 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
 }
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
-  const { near, partner, view } = props
+  const { offer, partner, view } = props
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
   return (
@@ -119,23 +133,28 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Cars town={town} />
           <Walk {...props} town={town} body={body} />
           <group ref={body}>
-            <Person look={props.look} motion={ownMotion} carrying={null} />
+            <Person
+              look={props.look}
+              motion={() => ownMotion('town')}
+              carrying={props.carrying}
+            />
           </group>
           {partner && <PartnerBody {...partner} />}
+          <Scenes list={props.scenes} />
           <Pace />
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
       {!arrived && <Arriving />}
-      {near && view === 'walk' && <Use key={near.id} spot={near} />}
+      {offer && view === 'walk' && <Use key={offer.at.id} {...offer} />}
     </>
   )
 }
 
 /** The button on whatever is within reach. */
-function Use({ spot }: { spot: Spot }) {
-  const latest = useRef(spot)
-  latest.current = spot
+function Use(offer: Offered) {
+  const latest = useRef(offer.at)
+  latest.current = offer.at
   const at = useRef(
     () => [latest.current.x, latest.current.y, latest.current.z] as const,
   ).current
@@ -144,14 +163,9 @@ function Use({ spot }: { spot: Spot }) {
       ref={usePin('near', at, true)}
       className="invisible absolute top-0 left-0 z-[8]"
     >
-      <button
-        type="button"
-        onClick={spot.run}
-        className="flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg"
-      >
-        <Key>E</Key>
-        {spot.label}
-      </button>
+      <div className="-translate-x-1/2 -translate-y-1/2">
+        <Offer {...offer} />
+      </div>
     </div>
   )
 }
@@ -179,6 +193,7 @@ function Walk({
   spots,
   onNear,
   body,
+  blocks,
 }: OutdoorsProps & { town: Town; body: RefObject<Group | null> }) {
   const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
   const forest = once(town, 'forest', () => {
@@ -188,14 +203,15 @@ function Walk({
   const blocked = once(town, 'ways', () => ways(town, forest.spots))
   const level = useMemo(
     () => ({
-      bounds: LIMITS,
-      blocks: [],
+      // The town has its own edges, and they are part of `blocked`.
+      bounds: EDGELESS,
+      blocks,
       start: { x: 0, z: 0, turn: 0 },
       camera: { x: 0, z: 0 },
       blocked,
       pace: OUTDOORS,
     }),
-    [blocked],
+    [blocked, blocks],
   )
   const canvas = useThree((state) => state.gl.domElement)
   const sun = useRef<DirectionalLight>(null)
@@ -274,7 +290,7 @@ function Walk({
     const jumped =
       Math.hypot(walker.x - last.current.x, walker.z - last.current.z) > 6
     if (jumped || !planted.current) {
-      const [x, z] = freeSpot(blocked, [walker.x, walker.z])
+      const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
       walker.x = x
       walker.z = z
       now.yaw = walker.turn
@@ -293,15 +309,7 @@ function Walk({
           ) - Math.PI
         if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
       }
-      let nearest: string | null = null
-      let best = Infinity
-      for (const spot of spots()) {
-        const away = Math.hypot(spot.x - walker.x, spot.z - walker.z)
-        if (away < (spot.reach ?? REACH) && away < best) {
-          nearest = spot.id
-          best = away
-        }
-      }
+      const nearest = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest
         onNear(nearest)

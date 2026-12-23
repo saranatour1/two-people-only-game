@@ -16,8 +16,8 @@ export const JOBS: Record<ShiftId, { x: number; z: number }> = {
 
 /** Where you stand on the pavement in front of your door. */
 export const homeStep = (outfit: 0 | 1): Stand => ({
-  x: outfit ? 24.2 : 24,
-  z: outfit ? 59.2 : 57.4,
+  x: outfit ? 23.4 : 24.3,
+  z: 57.4,
   turn: Math.PI,
 })
 

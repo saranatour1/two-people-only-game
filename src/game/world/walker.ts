@@ -1,15 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import {
   INDOORS,
   advance,
   dodge,
   gesture,
+  hold,
   jump,
   newMover,
   stop,
 } from '../features/moves/movement'
+import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
-import type { Level, Place } from './levels'
+import type { Block, Level, Place } from './levels'
+import type { Seat } from './seats'
 
 /**
  * Where this browser's player is. It changes every frame, so it lives outside
@@ -19,6 +22,10 @@ export const walker = { x: 0, z: 0, turn: 0, walking: false }
 /** How they move: running, jumping, waving. */
 export const mover = newMover()
 let dodging = false
+/** What you sit or lie on, and whether you are on your way up from it. */
+let seat: Seat | null = null
+let rising: { then: MoveId | null } | null = null
+const seatWatchers = new Set<() => void>()
 /** Where the pet is right now, so it can be petted while it wanders. */
 export const catSpot = {
   x: 0,
@@ -43,24 +50,87 @@ const DIRECTIONS: Record<string, [right: number, up: number]> = {
 }
 const held = new Set<string>()
 
-export function standAt(spot: { x: number; z: number; turn: number }) {
-  Object.assign(walker, spot, { walking: false })
+function takeSeat(next: Seat | null) {
+  rising = null
+  if (seat === next) return
+  seat = next
+  seatWatchers.forEach((tell) => tell())
+}
+
+export function standAt({
+  x,
+  z,
+  turn,
+}: {
+  x: number
+  z: number
+  turn: number
+}) {
+  Object.assign(walker, { x, z, turn, walking: false })
   stop(mover)
+  takeSeat(null)
+}
+
+export function sitOn(next: Seat) {
+  // Or the key that brought you here would get you straight up again.
+  stopWalking()
+  standAt(next)
+  takeSeat(next)
+  hold(mover, next.pose)
+}
+
+/** Stands up beside the seat, and then does a move if there is one. */
+export function getUp(then: MoveId | null = null) {
+  if (seat) rising = { then }
+}
+
+/** What you are sitting or lying on. */
+export const useSeat = () =>
+  useSyncExternalStore(
+    (tell) => {
+      seatWatchers.add(tell)
+      return () => seatWatchers.delete(tell)
+    },
+    () => seat,
+  )
+
+/** Holds a pose, sitting down if you are. Null goes back to doing nothing. */
+export function strike(id: MoveId | null) {
+  if (!seat) hold(mover, id)
+  else if (!id) hold(mover, seat.pose)
+  else if (seat.pose === 'sit' && (id === 'phone' || id === 'text'))
+    hold(mover, `sit-${id}`)
+  // On your back there is nothing else to do but lie there.
+  else if (seat.pose === 'sit') getUp(id)
+}
+
+/** Waves, claps and so on, getting up first. */
+export function makeMove(id: MoveId) {
+  if (seat) getUp(id)
+  else gesture(mover, id)
 }
 
 // Slanted walls: turn a little further each time until the way is free.
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 
+const covers = (block: Block, x: number, z: number) =>
+  Math.abs(x - block.x) < block.w / 2 + RADIUS &&
+  Math.abs(z - block.z) < block.d / 2 + RADIUS
+
 function hits(level: Level, x: number, z: number) {
   const { minX, maxX, minZ, maxZ } = level.bounds
   if (x < minX + RADIUS || x > maxX - RADIUS) return true
   if (z < minZ + RADIUS || z > maxZ - RADIUS) return true
+  if (level.blocked?.(x, z)) return true
   return level.blocks.some(
-    (block) =>
-      Math.abs(x - block.x) < block.w / 2 + RADIUS &&
-      Math.abs(z - block.z) < block.d / 2 + RADIUS,
+    // Something put down on top of you lets you out.
+    (block) => covers(block, x, z) && !covers(block, walker.x, walker.z),
   )
 }
+
+/** Says where nobody can stand on a level. */
+export const solid = (level: Level) => (x: number, z: number) =>
+  hits(level, x, z)
 
 /** Moves the player for one frame. `away` is the direction the camera looks. */
 export function step(
@@ -78,6 +148,17 @@ export function step(
   const z = away.z * up + away.x * right
   const length = Math.hypot(x, z)
   const wanted = length ? { x: x / length, z: z / length } : null
+  if (seat) {
+    if (wanted || dodging || mover.crouching) getUp()
+    dodging = false
+    if (!rising) return 0
+    const { then } = rising
+    const { leave, turn } = seat
+    const free = leave.find((spot) => !hits(level, spot.x, spot.z))
+    standAt({ ...(free ?? leave[0]), turn })
+    if (then) gesture(mover, then)
+    return 0
+  }
   if (dodging) dodge(mover, { going: wanted, turn: walker.turn })
   dodging = false
   const { way, distance, turn } = advance(
@@ -90,12 +171,12 @@ export function step(
   if (turn !== null) walker.turn = turn
   if (!distance) return 0
   const from = { x: walker.x, z: walker.z }
-  const { blocked } = level
-  if (blocked) {
+  if (level.blocked) {
     const ahead = Math.atan2(way.x, way.z)
     const by = TURNS.find(
       (side) =>
-        !blocked(
+        !hits(
+          level,
           walker.x + Math.sin(ahead + side) * distance,
           walker.z + Math.cos(ahead + side) * distance,
         ),
@@ -124,7 +205,7 @@ const isTyping = (target: EventTarget | null) =>
 const isButton = (target: EventTarget | null) =>
   target instanceof Element && target.closest('button, a') !== null
 
-/** Listens for the keys that move you, E, Q, M and G, unless a form or dialog has them. */
+/** Listens for the keys that move you, E, Q, M, G and P, unless a form or dialog has them. */
 export function useKeys(
   /** Null while there is nobody to walk with. */
   place: Place | null,
@@ -134,6 +215,7 @@ export function useKeys(
     onMap,
     onMoves,
     canMove,
+    onPhone,
   }: {
     onUse: () => void
     onDrop: () => void
@@ -141,6 +223,7 @@ export function useKeys(
     onMoves: () => void
     /** False while you are looking at the map instead. */
     canMove: () => boolean
+    onPhone: () => void
   },
 ) {
   useEffect(() => {
@@ -153,22 +236,26 @@ export function useKeys(
       const pose = gestureFor(event.code)
       if (event.code in DIRECTIONS) {
         if (event.code.startsWith('Arrow')) event.preventDefault()
-        held.add(event.code)
-      } else if (event.code === 'KeyC') mover.crouching = true
-      else if (event.code === 'Space') {
+        if (!seat || !event.repeat) held.add(event.code)
+      } else if (event.code === 'KeyC') {
+        if (!seat || !event.repeat) mover.crouching = true
+      } else if (event.code === 'Space') {
         // On a button, space presses it.
         if (isButton(event.target)) return
         event.preventDefault()
-        if (!event.repeat && canMove()) jump(mover)
+        if (event.repeat || !canMove()) return
+        if (seat) getUp()
+        else jump(mover)
       } else if (!event.repeat && event.code === 'KeyE') {
         event.preventDefault()
         onUse()
       } else if (!event.repeat && event.code === 'KeyQ') onDrop()
       else if (!event.repeat && event.code === 'KeyM') onMap()
+      else if (!event.repeat && event.code === 'KeyP') onPhone()
       else if (event.repeat || !canMove()) return
       else if (event.code === 'KeyF') dodging = true
       else if (event.code === 'KeyG') onMoves()
-      else if (pose) gesture(mover, pose)
+      else if (pose) makeMove(pose)
     }
     const up = (event: KeyboardEvent) => {
       held.delete(event.code)
@@ -185,7 +272,7 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [place, onUse, onDrop, onMap, onMoves, canMove])
+  }, [place, onUse, onDrop, onMap, onMoves, onPhone, canMove])
 }
 
 /** Stops walking, for when a dialog opens while a key is still down. */
