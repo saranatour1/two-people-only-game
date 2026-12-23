@@ -198,6 +198,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       : `${partner.name} has to ${duty(debt.job, petName)}`,
     detail: isYou ? `You ${LOST[debt.way]}` : capital(LOST[debt.way]),
     Icon: JOB_ICONS[debt.job],
+    leads: isYou,
   })
   const yours = owes.find(({ who }) => who === me._id)
   const theirs = owes.find(({ who }) => who === partner.id)

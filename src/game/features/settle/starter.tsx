@@ -106,13 +106,14 @@ function Picture({
       return <Die value={6} color={colors.skin} className="size-18" />
     case 'guess':
       return (
-        <span className="flex">
+        <span className="flex gap-3">
           <Hand
             shape="rock"
             {...colors}
-            className="h-18 w-auto -rotate-90 -scale-y-100"
+            upright
+            className="h-18 w-auto -scale-x-100"
           />
-          <Hand shape="rock" {...colors} className="h-18 w-auto -rotate-90" />
+          <Hand shape="rock" {...colors} upright className="h-18 w-auto" />
         </span>
       )
   }

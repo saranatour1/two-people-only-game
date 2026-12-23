@@ -88,31 +88,42 @@ export function Hand({
   skin,
   sleeve,
   inPalm,
+  upright = false,
   className,
 }: HandColors & {
   shape: HandShape
   /** Something that lies in it. */
   inPalm?: ReactNode
+  /** The fingers point up, and not to the right. */
+  upright?: boolean
   className?: string
 }) {
   const { palm, under, over } = HANDS[shape]
   return (
-    <svg viewBox="-8 0 144 120" className={className} aria-hidden="true">
-      <circle cx="60" cy="60" r={palm + LINE} fill={INK} />
-      <Lines of={[ARM, ...under]} color={INK} more={LINE * 2} />
-      <Lines of={[ARM]} color={skin} />
-      <circle cx="60" cy="60" r={palm} fill={skin} />
-      {/* Beside each other, fingers keep the line between them. */}
-      {under.map((finger, index) => (
-        <g key={index}>
-          {shape === 'rock' && <Outlined of={[finger]} color={skin} />}
-          <Lines of={[finger]} color={skin} />
-        </g>
-      ))}
-      {shape === 'rock' && <circle cx="60" cy="60" r={palm - 1} fill={skin} />}
-      <Outlined of={over} color={skin} />
-      <Outlined of={[SLEEVE]} color={sleeve} />
-      {inPalm}
+    <svg
+      viewBox={upright ? '0 -136 120 144' : '-8 0 144 120'}
+      className={className}
+      aria-hidden="true"
+    >
+      <g transform={upright ? 'rotate(-90)' : undefined}>
+        <circle cx="60" cy="60" r={palm + LINE} fill={INK} />
+        <Lines of={[ARM, ...under]} color={INK} more={LINE * 2} />
+        <Lines of={[ARM]} color={skin} />
+        <circle cx="60" cy="60" r={palm} fill={skin} />
+        {/* Beside each other, fingers keep the line between them. */}
+        {under.map((finger, index) => (
+          <g key={index}>
+            {shape === 'rock' && <Outlined of={[finger]} color={skin} />}
+            <Lines of={[finger]} color={skin} />
+          </g>
+        ))}
+        {shape === 'rock' && (
+          <circle cx="60" cy="60" r={palm - 1} fill={skin} />
+        )}
+        <Outlined of={over} color={skin} />
+        <Outlined of={[SLEEVE]} color={sleeve} />
+        {inPalm}
+      </g>
     </svg>
   )
 }

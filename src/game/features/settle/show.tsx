@@ -244,9 +244,9 @@ function Tumbling({
   const element = useMotion(
     on,
     [
-      { transform: 'translateY(-40%) rotate(-300deg)', easing: 'ease-in' },
+      { transform: 'translateY(-12%) rotate(-300deg)', easing: 'ease-in' },
       { transform: 'translateY(0) rotate(-120deg)', easing: 'ease-out' },
-      { transform: 'translateY(-22%) rotate(-50deg)', easing: 'ease-in' },
+      { transform: 'translateY(-9%) rotate(-50deg)', easing: 'ease-in' },
       { transform: 'translateY(0) rotate(0deg)' },
     ],
     { duration: BEAT_MS * BEATS },
@@ -332,11 +332,9 @@ function Fists({
             shape={open ? 'paper' : 'rock'}
             {...colors}
             inPalm={open && side === hidden && <Treat species={species} />}
-            className={cn(
-              'h-32 w-auto -rotate-90',
-              // The thumbs look at each other.
-              side === 'right' ? 'scale-y-100' : '-scale-y-100',
-            )}
+            upright
+            // The thumbs look at each other.
+            className={cn('h-36 w-auto', side === 'left' && '-scale-x-100')}
           />
         </Side>
       ))}

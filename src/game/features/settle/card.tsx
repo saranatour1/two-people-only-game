@@ -56,7 +56,7 @@ export default function RoundCard({
     <section
       role="alert"
       aria-label={title}
-      className={cn(card, 'grid w-84 gap-3 p-4')}
+      className={cn(card, 'grid w-92 max-w-[calc(100vw-2rem)] gap-3 p-4')}
     >
       <div>
         <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
@@ -124,7 +124,8 @@ function Picture({
         <Hand
           shape="rock"
           {...colors}
-          className={cn(size, '-rotate-90', of === 'left' && '-scale-y-100')}
+          upright
+          className={cn(size, of === 'left' && '-scale-x-100')}
         />
       )
   }

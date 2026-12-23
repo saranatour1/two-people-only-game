@@ -65,10 +65,9 @@ const BLOCKS: ReadonlyArray<Block> = [
 
 export function useTrash(game: FeatureGame | null): Additions | null {
   const now = useNow()
-  const trash = useQuery(
-    api.trash.current,
-    game ? { householdId: game.house._id } : 'skip',
-  )
+  const at = game ? { householdId: game.house._id } : 'skip'
+  const trash = useQuery(api.trash.current, at)
+  const settled = useQuery(api.settle.current, at)
   const sort = useMutation(api.trash.sort)
   const takeOut = useMutation(api.trash.takeOut)
   const [told, setTold] = useState<string | null>(null)
@@ -183,7 +182,12 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         ]
       : [],
     icon:
-      place === 'flat' && free && !mine && lying.length > 0
+      // Once somebody has lost a round over it, the list says who.
+      place === 'flat' &&
+      free &&
+      !mine &&
+      lying.length > 0 &&
+      !settled?.owes.some(({ job }) => job === 'trash')
         ? {
             label: 'Take the trash out',
             detail: `${lying.length} ${lying.length === 1 ? 'piece' : 'pieces'} by the kitchen bin`,

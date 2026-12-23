@@ -216,5 +216,5 @@ export const LOST: Record<Way, string> = {
   hands: 'lost at rock paper scissors',
   coin: 'lost the coin toss',
   dice: 'rolled the lower number',
-  guess: 'lost the game with the two fists',
+  guess: 'lost at two fists',
 }
