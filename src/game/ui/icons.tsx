@@ -22,6 +22,12 @@ function Icon({
   )
 }
 
+/** Points right. */
+export const ArrowIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 12h15M13 6l6 6-6 6" />
+  </Icon>
+)
 export const HangerIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M9.5 6.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8" />
