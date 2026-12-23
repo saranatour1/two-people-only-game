@@ -36,7 +36,7 @@ test('tells doors, gestures and full hands at once, seen or not', () => {
   assert.equal(ask({ spot: again, told: wave }), true)
 })
 
-/** Walks for ten seconds with a look every 200 ms, then stands still. */
+/** Walks for ten seconds with a look every 100 ms, then stands still. */
 function walk(isSeen: boolean) {
   let told: typeof still | null = null
   let before: typeof still | null = null
@@ -63,6 +63,6 @@ test('tells an unseen walk once a second, and where it ends', () => {
   assert.deepEqual(told, spot)
 })
 
-test('tells a seen walk five times a second', () => {
-  assert.equal(walk(true).count, 51)
+test('takes a seen walk down ten times a second', () => {
+  assert.equal(walk(true).count, 101)
 })

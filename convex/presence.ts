@@ -1,8 +1,10 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
+import { BatchedReplay } from '@convex-dev/batched-replay'
 import { ConvexError, v } from 'convex/values'
-import { internal } from './_generated/api'
+import type { Infer } from 'convex/values'
+import { components, internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
-import type { MutationCtx } from './_generated/server'
+import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { maybeEvent } from './events'
@@ -20,6 +22,20 @@ import { spotValidator } from './schema'
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
 export const AWAY_AFTER_MS = 60_000
 const MAX_GESTURE_LENGTH = 20
+/** The last few batches, so that none is missed when two arrive as one. */
+const LATEST_BATCHES = 3
+
+type Spot = Infer<typeof spotValidator>
+
+/**
+ * How everybody walks: a room for each flat, a stream for each player. The
+ * component asks for a stream per tab, but only one tab of yours is walking,
+ * and this way nobody has to watch a list of streams. Old steps go after ten
+ * minutes; `whereabouts` keeps where they ended.
+ */
+const steps = new BatchedReplay<Spot>(components.batchedReplay, {
+  retentionMs: 10 * 60_000,
+})
 
 /** Lights in the windows follow whether anyone in the flat is playing. So does time. */
 async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
@@ -89,37 +105,126 @@ export const checkOut = internalMutation({
   },
 })
 
+/** The player who moves, if they can move like that. */
+async function requireWalker(ctx: MutationCtx, spots: Array<Spot>) {
+  const user = await requireUser(ctx)
+  if (!user.householdId)
+    throw new ConvexError('You do not live in a house yet.')
+  if (spots.some(({ gesture }) => gesture && isTooLong(gesture.id)))
+    throw new ConvexError('Nobody can move like that.')
+  return { user, householdId: user.householdId }
+}
+
+const isTooLong = (gesture: string) => gesture.length > MAX_GESTURE_LENGTH
+
 /**
- * Sent a few times a second while somebody can see a player move, about once a
- * second when nobody can, and never while they stand still.
+ * The steps of the last moment, with when each was taken. Sent two or three
+ * times a second while somebody can see a player move, about once a second when
+ * nobody can, and never while they stand still.
+ */
+export const walked = mutation({
+  args: {
+    samples: v.array(v.object({ t: v.number(), v: spotValidator })),
+    duration: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { samples, duration }) => {
+    const { user, householdId } = await requireWalker(
+      ctx,
+      samples.map((sample) => sample.v),
+    )
+    await steps.append(ctx, {
+      room: householdId,
+      stream: user._id,
+      samples,
+      duration,
+    })
+    // What the rules and the neighbours go by. The component refuses an empty batch.
+    await patchWhereabouts(ctx, user, { spot: samples.at(-1)!.v })
+    return null
+  },
+})
+
+/**
+ * Only where a player is now. Goes ahead of something they do while their steps
+ * are still under way. Pages from before `walked` send every step like this.
  */
 export const walk = mutation({
   args: { spot: spotValidator },
   returns: v.null(),
   handler: async (ctx, { spot }) => {
-    const user = await requireUser(ctx)
-    if (!user.householdId)
-      throw new ConvexError('You do not live in a house yet.')
-    if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
-      throw new ConvexError('Nobody can move like that.')
+    const { user } = await requireWalker(ctx, [spot])
     await patchWhereabouts(ctx, user, { spot })
     return null
   },
 })
 
-/** Where the other person in your flat is. The only query that runs with their steps. */
+/** The other person in the caller's flat. */
+async function partnerOf(ctx: QueryCtx) {
+  const userId = await getAuthUserId(ctx)
+  const user = userId && (await ctx.db.get('users', userId))
+  if (!user || !user.householdId) return null
+  const players = await usersIn(ctx, user.householdId)
+  return players.find(({ _id }) => _id !== userId) ?? null
+}
+
+/**
+ * How the other person in your flat just walked, to play back a moment later.
+ * The only query that runs with their steps, and once for each batch.
+ */
+export const partnerSteps = query({
+  args: {},
+  returns: v.union(
+    v.null(),
+    v.object({
+      userId: v.id('users'),
+      batches: v.array(
+        v.object({
+          _id: v.string(),
+          _creationTime: v.number(),
+          seq: v.number(),
+          start: v.number(),
+          end: v.number(),
+          samples: v.array(v.object({ t: v.number(), v: spotValidator })),
+        }),
+      ),
+      // Where they stand, when they have not moved for a while.
+      spot: v.union(v.null(), spotValidator),
+    }),
+  ),
+  handler: async (ctx) => {
+    const partner = await partnerOf(ctx)
+    if (!partner?.householdId) return null
+    const latest = await steps.latest(ctx, {
+      room: partner.householdId,
+      stream: partner._id,
+      count: LATEST_BATCHES,
+    })
+    const batches = latest.map(
+      ({ _id, _creationTime, seq, start, end, samples }) => ({
+        _id,
+        _creationTime,
+        seq,
+        start,
+        end,
+        samples,
+      }),
+    )
+    // Only then, or this would run twice with every batch.
+    const spot = batches.length
+      ? null
+      : ((await whereaboutsOf(ctx, partner._id))?.spot ?? null)
+    return { userId: partner._id, batches, spot }
+  },
+})
+
+/** Where the other person in your flat is, for pages from before `partnerSteps`. */
 export const partner = query({
   args: {},
   returns: v.union(v.null(), spotValidator),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx)
-    const user = userId && (await ctx.db.get('users', userId))
-    if (!user || !user.householdId) return null
-    const other = (await usersIn(ctx, user.householdId)).find(
-      ({ _id }) => _id !== userId,
-    )
-    if (!other) return null
+    const other = await partnerOf(ctx)
     // Never the caller's own row, or this would run with every step they take.
-    return (await whereaboutsOf(ctx, other._id))?.spot ?? null
+    return other && ((await whereaboutsOf(ctx, other._id))?.spot ?? null)
   },
 })

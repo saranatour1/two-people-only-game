@@ -62,6 +62,8 @@ import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
+  /** Where they are this very frame, for whoever is walking. */
+  live?: () => Partner['spot'] | null
   look: Look
   /** Shown over their head, in the colour of the first or second player. */
   tag?: { name: string; second: boolean }
@@ -522,9 +524,10 @@ function Light({ indoors }: { indoors: boolean }) {
 const TAG_GAP = 0.12
 const SITTING = 0.3
 
-/** Glides towards the last place the partner reported, a few times a second. */
+/** Glides towards where the partner is, or the last place a neighbour reported. */
 export function PartnerBody({
   spot,
+  live,
   look,
   tag,
   carrying,
@@ -544,6 +547,9 @@ export function PartnerBody({
     shown.current = { ...spot, speed: 0 }
   }
   useFrame((_, delta) => {
+    const now = live?.()
+    // Through a door already, while the page still shows this room.
+    if (now?.place === target.current.place) target.current = now
     follow(shown.current, target.current, Math.min(delta, 0.1))
     const { x, z, seat, floor } = motion()
     const high = headHeight(look) + TAG_GAP - (seat ? SITTING : 0)

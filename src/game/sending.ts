@@ -1,22 +1,24 @@
-import type { Place } from './world/levels'
+import type { Spot } from './partner-steps.ts'
 
-/** How often a browser looks whether there is something to tell the server. */
-export const LOOK_EVERY_MS = 200
+/** How often a browser looks whether you moved. */
+export const LOOK_EVERY_MS = 100
+/**
+ * How long steps are collected while somebody sees them. Every batch is a call
+ * for you and one for your partner, who sees you about this much later.
+ */
+export const SEND_EVERY_MS = 300
+/**
+ * How far behind they see you: one batch, and some time for the way. Left to
+ * itself the component starts too close after a step that came alone, and the
+ * next walk stutters until it has caught up.
+ */
+export const PLAY_BEHIND_MS = SEND_EVERY_MS + 150
 /** How long a walk goes on untold while nobody can see it. */
 const UNSEEN_MS = 1_000
 
-type Spot = {
-  place: Place
-  x: number
-  z: number
-  turn: number
-  carrying: string | null
-  gesture?: { id: string; count: number }
-}
-
 /**
- * Whether to tell the server where you are now. Every message is a call for you
- * and one for your partner, so a walk that nobody sees is told less often.
+ * Whether to tell the server where you are now. A walk that nobody sees is told
+ * less often, because then every step is a call for you and for your partner.
  * Stopping, a door, a gesture and what you hold are always told at once.
  */
 export function isWorthTelling({
