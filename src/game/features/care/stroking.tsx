@@ -170,7 +170,7 @@ export function Stroking({
         void send(place)
       }}
       className={cn(
-        'fixed inset-0 m-0 size-full max-h-none max-w-none touch-none overflow-hidden bg-transparent p-0 text-foreground outline-none backdrop:bg-transparent',
+        'fixed inset-0 m-0 size-full max-h-none max-w-none touch-none overflow-hidden select-none bg-transparent p-0 text-foreground outline-none backdrop:bg-transparent',
         over && 'cursor-grab',
       )}
     >
