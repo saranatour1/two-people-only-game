@@ -10,6 +10,7 @@ import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
 import { useFeels } from '../features/care/hand'
+import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { boxesOver, dodge } from '../ui/boxes'
@@ -270,6 +271,7 @@ export default function Stage(props: StageProps) {
               look={props.look}
               motion={() => ownMotion(place)}
               carrying={props.carrying}
+              onStep={(now) => stepped(place, now)}
             />
           )}
         </Suspense>
@@ -517,7 +519,12 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
   }
   return (
     <>
-      <Person look={look} motion={motion} carrying={carrying} />
+      <Person
+        look={look}
+        motion={motion}
+        carrying={carrying}
+        onStep={(now) => stepped(target.current.place, now)}
+      />
       {tag && !inBed && (
         <group ref={over}>
           <NameTag {...tag} />

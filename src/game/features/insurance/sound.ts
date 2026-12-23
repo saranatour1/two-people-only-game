@@ -1,8 +1,10 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 /** A burst of noise, for everything that clacks. */
 function clack(after: number, pitch: number, length: number, volume: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const noise = audio.createBuffer(
     1,

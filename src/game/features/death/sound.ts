@@ -1,3 +1,5 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 function tone(
@@ -7,7 +9,7 @@ function tone(
   volume: number,
   type: OscillatorType = 'sine',
 ) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const voice = audio.createOscillator()
   const loudness = audio.createGain()

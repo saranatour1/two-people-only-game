@@ -1,4 +1,5 @@
 import type { StoreId } from './places'
+import { openAudio } from '../../audio'
 
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
@@ -40,7 +41,7 @@ function brush(after: number, pitch: number, volume: number, length: number) {
 
 /** A fridge lets go of its seal with a smack. A cupboard only knocks. */
 export function creak(store: StoreId, opens: boolean) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   if (store === 'fridge') {
     if (opens) brush(0, 900, 0.07, 0.16)
     thud(opens ? 0.02 : 0.22, 95, 0.14, 0.16)
@@ -49,7 +50,7 @@ export function creak(store: StoreId, opens: boolean) {
 
 /** China, steel or cardboard on wood. */
 export function putDown(id: string) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   if (id === 'plates') {
     thud(0, 1300, 0.05, 0.14)
     thud(0.07, 1520, 0.04, 0.12)
@@ -64,24 +65,24 @@ export function putDown(id: string) {
 
 /** Something in hot butter. */
 export function sizzle(volume: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   brush(0, 5200, volume, 1.5)
   brush(0.3 + Math.random() * 0.6, 3400, volume * 0.8, 0.12)
 }
 
 /** The smoke alarm. */
 export function scream() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   for (const after of [0, 0.25, 0.5]) thud(after, 3050, 0.03, 0.16)
 }
 
 export function chew() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   for (const after of [0, 0.14, 0.31]) brush(after, 1400, 0.1, 0.09)
 }
 
 export function scrub() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   brush(0, 2300, 0.09, 1.5)
   for (const after of [0.2, 0.55, 0.9, 1.2]) brush(after, 4200, 0.05, 0.22)
 }

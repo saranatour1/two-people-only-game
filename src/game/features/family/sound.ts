@@ -1,7 +1,9 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 function bell(pitch: number, after: number, length: number, volume: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   for (const [times, share] of [
     [1, 1],

@@ -1,8 +1,10 @@
+import { openAudio } from '../../audio'
+
 /** Handles, hinges and heavy furniture, made on the spot like game/sound.ts. */
 let audio: AudioContext | undefined
 
 function noise(length: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const size = Math.ceil(audio.sampleRate * length)
   const buffer = audio.createBuffer(1, size, audio.sampleRate)
   const samples = buffer.getChannelData(0)

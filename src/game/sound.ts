@@ -1,8 +1,10 @@
+import { openAudio } from './audio'
+
 /** Two small sounds, made on the spot. Browsers allow them after the first key press. */
 let audio: AudioContext | undefined
 
 function tone(pitch: number, after: number, length: number, volume: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const voice = audio.createOscillator()
   const loudness = audio.createGain()

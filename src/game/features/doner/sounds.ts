@@ -1,3 +1,5 @@
+import { openAudio } from '../../audio'
+
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 let hiss: AudioBuffer | undefined
@@ -10,7 +12,7 @@ function noise(
     volume,
   }: { after?: number; pitch: number; volume: number },
 ) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   if (!hiss) {
     hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
     const samples = hiss.getChannelData(0)

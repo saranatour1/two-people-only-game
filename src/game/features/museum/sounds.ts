@@ -1,3 +1,5 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 function tone(
@@ -16,7 +18,7 @@ function tone(
     into?: AudioNode
   } = {},
 ) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const voice = audio.createOscillator()
   const loudness = audio.createGain()
@@ -81,7 +83,7 @@ const BEAT = 0.42
  * Returns what shuts it up.
  */
 export function musicBox(seconds: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const into = audio.createGain()
   into.connect(audio.destination)
   let at = 0.1

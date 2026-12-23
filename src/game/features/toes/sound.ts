@@ -1,9 +1,11 @@
+import { openAudio } from '../../audio'
+
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
 /** Wood against bone, and then the sound that everybody knows. */
 export function ow() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const { currentTime: now, destination } = audio
   const thud = audio.createOscillator()
   const weight = audio.createGain()

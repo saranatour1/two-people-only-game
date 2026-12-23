@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { serverNow } from '../../clock'
+import { openAudio } from '../../audio'
 
 /** Made on the spot, like the doorbell in sound.ts. */
 let audio: AudioContext | undefined
@@ -21,7 +22,7 @@ function tone(
     to?: number
   },
 ) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const voice = audio.createOscillator()
   const loudness = audio.createGain()
