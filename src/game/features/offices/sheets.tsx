@@ -251,7 +251,11 @@ export function AnswerSheet({
   )
 }
 
-const minutes = (count: number) => `${count} minutes`
+const minutes = new Intl.NumberFormat('en-US', {
+  style: 'unit',
+  unit: 'minute',
+  unitDisplay: 'long',
+})
 
 /** The jobs on the board. At the counter you can take one. */
 export function JobsSheet({
@@ -305,7 +309,7 @@ export function JobsSheet({
               <span className="block font-semibold">{one.name}</span>
               <span className="block">{one.blurb}</span>
               <span className="tabular-nums">
-                {minutes(one.minutes)}, {formatMoney(payOf(one.pay))} to{' '}
+                {minutes.format(one.minutes)}, {formatMoney(payOf(one.pay))} to{' '}
                 {formatMoney(payOf(payFor(one, one.right)))}
               </span>
             </span>
