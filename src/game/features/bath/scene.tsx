@@ -1,20 +1,19 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
-  Color,
+  BufferAttribute,
   DoubleSide,
-  DynamicDrawUsage,
   MathUtils,
   Matrix4,
   PlaneGeometry,
   Quaternion,
+  RingGeometry,
   Vector3,
 } from 'three'
-import type { Group, InstancedMesh, Mesh, Object3D } from 'three'
+import type { Group, InstancedMesh, Mesh } from 'three'
 import type { Tool } from '../../../../convex/lib/bath'
 import { TUB } from '../../world/levels'
-import { skinOf } from '../../world/skin'
-import type { Skin } from '../../world/skin'
+import { makeLather } from '../../world/suds'
 import { touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { catSpot } from '../../world/walker'
@@ -26,7 +25,6 @@ import { Tub } from './tub'
 const matrix = new Matrix4()
 const spot = new Vector3()
 const size = new Vector3()
-const face = new Vector3()
 const still = new Quaternion()
 const lies = new Quaternion().setFromAxisAngle(
   new Vector3(1, 0, 0),
@@ -47,8 +45,8 @@ export default function BathScene({
       <group position={[TUB.x, 0, TUB.z]}>
         <Tub />
         <Water />
+        <Foam />
       </group>
-      <Foam />
       <Drops tools={tools} />
       <Puddles />
       <InHand whose="own" tool={tools.own} />
@@ -91,110 +89,112 @@ function Water() {
   )
 }
 
-/** Bubbles beside each other, on every point of the coat. */
-const HEAP = 3
-const ON_COAT = 420 * HEAP
-const ON_WATER = 260
-const FOAM = ON_COAT + ON_WATER
-/** How far round its nose there is none, in metres. */
-const FACE = 0.13
 /** Different in size and place, and the same in every browser. */
 const scatter = (index: number, of: number) => {
   const value = Math.sin(index * 127.1 + of * 311.7) * 43758.5453
   return value - Math.floor(value)
 }
 
-/** Lather in heaps. It sticks to the coat, wherever the pet goes with it. */
+/** How wide the water is, on either side of its middle, in metres. */
+const WIDE = { x: 0.61, z: 0.32 }
+/** Bubbles that rise from it, how fast, and how far. */
+const BUBBLES = 14
+const RISES = { every: 4.5, high: 0.75 }
+
+/** Lather on the water, and a few bubbles over it. What is on the coat is part of the pet. */
 function Foam() {
-  const heaps = useRef<InstancedMesh>(null)
-  const known = useRef<{ body: Object3D; skin: Skin } | null>(null)
-  const level = useRef(0)
-  useEffect(() => {
-    heaps.current?.instanceMatrix.setUsage(DynamicDrawUsage)
-    const white = new Color()
-    for (let index = 0; index < FOAM; index++)
-      heaps.current?.setColorAt(
-        index,
-        white.setScalar(0.93 + 0.07 * scatter(index, 9)),
+  const lather = useRef<Mesh>(null)
+  const bubbles = useRef<InstancedMesh>(null)
+  const { geometry, material, soap } = useMemo(() => {
+    const soap = { value: 0 }
+    const geometry = new RingGeometry(0.001, 1, 96, 40).rotateX(-Math.PI / 2)
+    geometry.scale(WIDE.x, 1, WIDE.z)
+    const { position } = geometry.attributes
+    const holds = new Float32Array(position.count)
+    for (let index = 0; index < position.count; index++) {
+      const out = Math.hypot(
+        position.getX(index) / WIDE.x,
+        position.getZ(index) / WIDE.z,
       )
+      holds[index] = 1 - MathUtils.smoothstep(out, 0.9, 1)
+    }
+    geometry.setAttribute('holds', new BufferAttribute(holds, 1))
+    geometry.setAttribute('rest', position.clone())
+    const material = makeLather(soap, { least: 0.004, most: 0.034 })
+    return { geometry, material, soap }
   }, [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
   useFrame(({ clock }, delta) => {
-    if (!heaps.current) return
+    if (!lather.current || !bubbles.current) return
     const wash = washNow()
-    level.current = MathUtils.damp(
-      level.current,
-      (wash?.foam ?? 0) / 100,
+    soap.value = MathUtils.damp(
+      soap.value,
+      ((wash?.foam ?? 0) / 100) * (wash?.out ? 0.7 : 1),
       3,
       Math.min(delta, 0.1),
     )
-    heaps.current.visible = level.current > 0.01
-    const { body } = hand
-    if (!heaps.current.visible || !body) return
-    if (known.current?.body !== body)
-      known.current = { body, skin: skinOf(body) }
-    const { skin } = known.current
-    if (!skin) return
-    skin.update()
-    const head = body.getObjectByName('head') ?? body.getObjectByName('Head')
-    head?.getWorldPosition(face)
-    face.x += Math.sin(catSpot.turn) * 0.09
-    face.z += Math.cos(catSpot.turn) * 0.09
-    for (let index = 0; index < ON_COAT; index++) {
-      const one = skin.points.at(Math.floor(index / HEAP))
-      if (!one) {
-        heaps.current.setMatrixAt(index, NOWHERE)
-        continue
-      }
-      const grown = MathUtils.clamp(
-        level.current * 1.5 - scatter(index, 1) * 0.5,
-        0,
-        1,
-      )
-      // Not in its eyes, and hardly under its belly.
-      const holds = one.out.y > -0.35 ? 1 : 0.3
-      const clear = MathUtils.smoothstep(one.at.distanceTo(face), FACE, 0.18)
+    const shows = soap.value > 0.02
+    lather.current.visible = shows
+    lather.current.position.y =
+      WATER + Math.sin(clock.elapsedTime * 1.7) * 0.002
+    bubbles.current.visible = shows
+    if (!shows) return
+    for (let index = 0; index < BUBBLES; index++) {
+      const time = clock.elapsedTime / RISES.every + scatter(index, 1)
+      const share = time % 1
+      const turn = Math.floor(time) * BUBBLES + index
+      const way = scatter(turn, 2) * Math.PI * 2
+      const out = 0.35 + 0.55 * scatter(turn, 3)
+      const sways = Math.sin(time * 9 + index) * 0.03
+      // It grows out of the lather, and is gone before it gets far.
       const wide =
-        grown * holds * clear * (0.007 + 0.021 * scatter(index, 2) ** 2)
-      spot
-        .copy(one.at)
-        .addScaledVector(one.out, wide * 0.3 + 0.004)
-        .add(
-          size
-            .set(scatter(index, 7), scatter(index, 8), scatter(index, 9))
-            .subScalar(0.5)
-            .multiplyScalar(0.03),
-        )
-      size.set(wide, wide * (0.75 + 0.25 * scatter(index, 3)), wide)
-      heaps.current.setMatrixAt(index, matrix.compose(spot, still, size))
-    }
-    const inTub = wash && !wash.out ? level.current : level.current * 0.7
-    for (let index = 0; index < ON_WATER; index++) {
-      const way = scatter(index, 4) * Math.PI * 2
-      const out = Math.sqrt(scatter(index, 5)) * 0.9
-      const wide = inTub * (0.012 + 0.03 * scatter(index, 6))
+        soap.value *
+        (0.01 + 0.016 * scatter(turn, 4)) *
+        MathUtils.smoothstep(share, 0, 0.12) *
+        (share < 0.96 ? 1 : 0)
       spot.set(
-        TUB.x + Math.cos(way) * out * 0.6,
-        WATER + Math.sin(clock.elapsedTime * 1.3 + index) * 0.003,
-        TUB.z + Math.sin(way) * out * 0.31,
+        Math.cos(way) * out * WIDE.x + sways,
+        WATER + 0.02 + share * RISES.high * (0.6 + 0.4 * scatter(turn, 5)),
+        Math.sin(way) * out * WIDE.z,
       )
-      heaps.current.setMatrixAt(
-        ON_COAT + index,
-        matrix.compose(spot, still, size.set(wide, wide * 0.6, wide)),
+      bubbles.current.setMatrixAt(
+        index,
+        matrix.compose(spot, still, size.setScalar(wide)),
       )
     }
-    heaps.current.instanceMatrix.needsUpdate = true
+    bubbles.current.instanceMatrix.needsUpdate = true
   })
   return (
-    <instancedMesh
-      ref={heaps}
-      args={[undefined, undefined, FOAM]}
-      frustumCulled={false}
-      castShadow
-      receiveShadow
-    >
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#ffffff" roughness={0.35} />
-    </instancedMesh>
+    <>
+      <mesh
+        ref={lather}
+        geometry={geometry}
+        material={material}
+        visible={false}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={bubbles}
+        args={[undefined, undefined, BUBBLES]}
+        frustumCulled={false}
+        visible={false}
+      >
+        <sphereGeometry args={[1, 20, 14]} />
+        <meshStandardMaterial
+          color="#eaf7fb"
+          roughness={0.02}
+          transparent
+          opacity={0.38}
+          depthWrite={false}
+        />
+      </instancedMesh>
+    </>
   )
 }
 
@@ -361,9 +361,9 @@ function Puddles() {
     >
       <circleGeometry args={[1, 20]} />
       <meshStandardMaterial
-        color="#4c4640"
+        color="#cfe6ec"
         transparent
-        opacity={0.42}
+        opacity={0.3}
         roughness={0.04}
         depthWrite={false}
       />
@@ -410,17 +410,20 @@ const ShowerHead = () => (
   </group>
 )
 
-/** Bunched up in the hand, with its corners hanging down. */
+/** Over the whole hand, down to the fur, with its corners hanging down. */
 function Towel() {
   const cloth = useMemo(() => {
-    const made = new PlaneGeometry(0.3, 0.26, 18, 18).rotateX(-Math.PI / 2)
+    const made = new PlaneGeometry(0.48, 0.48, 28, 28).rotateX(-Math.PI / 2)
     const { position } = made.attributes
     for (let index = 0; index < position.count; index++) {
       const x = position.getX(index)
       const z = position.getZ(index)
       const out = Math.hypot(x, z)
-      const folds = Math.sin(Math.atan2(z, x) * 7) * 0.014 * (out / 0.12)
-      position.setY(index, 0.055 - out ** 2 * 3.2 + folds)
+      // Flat over the back of the hand, and only then down.
+      const falls = Math.max(0, out - 0.135)
+      const folds = 1 + Math.sin(Math.atan2(z, x) * 9) * 0.25
+      const narrow = out ? (out - falls * (1 - 0.55 * folds)) / out : 1
+      position.setXYZ(index, x * narrow, 0.084 - falls * 0.9, z * narrow)
     }
     made.computeVertexNormals()
     return made

@@ -49,16 +49,14 @@ export const DENT = /* glsl */ `
     * max(pressed(0, transformed), pressed(1, transformed));`
 
 export const WET_HEAD = /* glsl */ `#include <common>
-  uniform float wet;
-  uniform float soap;`
+  uniform float wet;`
 /** Wet hair is darker, and it shines. */
 export const WET_COLOR = /* glsl */ `
   diffuseColor.rgb = mix(
     diffuseColor.rgb,
     pow(diffuseColor.rgb, vec3(1.25)) * 0.62,
     wet
-  );
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86), soap * 0.22);`
+  );`
 export const WET_SHINE = /* glsl */ `#include <roughnessmap_fragment>
   roughnessFactor = mix(roughnessFactor, 0.34, wet);`
 

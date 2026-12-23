@@ -27,6 +27,7 @@ import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
 import { petRadius } from './pet-places'
 import { growFur } from './fur'
+import { growSuds } from './suds'
 import { castShadows, useModel } from './real'
 import type { Touch } from './touch'
 
@@ -468,7 +469,9 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
 /** How far around a hand the body gives way to it, in metres. */
 const NEAR_HAND = 0.3
 /** A gallop: bounds a second, and how far legs and back swing, in radians. */
-const GALLOP = { every: 0.34, legs: 0.62, knees: 0.5, back: 0.2 }
+const GALLOP = { every: 0.36, legs: 0.85, knees: 0.95, back: 0.24 }
+/** Meanwhile neck and tail are long and low, and the face still looks ahead. */
+const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.5 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
 const SHAKES = 34
 
@@ -514,7 +517,17 @@ function reactor(
           0,
         )
       }
-      neck(-back * GALLOP.back * 0.6 * share, 0, 0)
+      neck((STRETCHED.neck - back * GALLOP.back * 0.6) * share, 0, 0)
+      for (const [index, turn] of tail.entries())
+        turn(-STRETCHED.tail * [1, 0.3, 0.1][index] * share, 0, 0)
+    },
+    /** Loose skin on a body that stands: it goes from the neck to the tail. */
+    shake(time: number, share: number) {
+      const at = (late: number) => Math.sin(time * SHAKES - late) * share
+      neck(0, 0, at(0.7) * 0.2)
+      spine(0, 0, at(1.5) * 0.16)
+      for (const [index, turn] of tail.entries())
+        turn(0, at(2.6 + index * 0.5) * 0.22, 0)
     },
     cry(share: number) {
       neck(-0.25 * share, 0, 0)
@@ -553,6 +566,7 @@ function useBody(id: string, model: PetLook['body']) {
     })
     // Only a body that says how its hair lies gets fur.
     const fur = growFur(body, feel)
+    const suds = growSuds(body, feel, BODIES[model].head)
     const mixer = new AnimationMixer(body)
     const clips = Object.fromEntries(
       animations.map((clip) => {
@@ -569,6 +583,7 @@ function useBody(id: string, model: PetLook['body']) {
       feel,
       react: reactor(bend, body, traits),
       fur,
+      suds,
       mixer,
       clips,
       bend,
@@ -660,6 +675,7 @@ function Body({
     feel,
     react,
     fur,
+    suds,
     mixer,
     clips,
     bend,
@@ -757,6 +773,7 @@ function Body({
 
     feel.wet.value = damp(feel.wet.value, now.wet ?? 0, 4, step)
     feel.soap.value = damp(feel.soap.value, now.soap ?? 0, 4, step)
+    if (suds) suds.visible = feel.soap.value > 0.02
     feelHands(feel, now.hands ?? NO_HANDS)
     const busy = walking || playing === 'Eat'
     const feels = walking ? undefined : now.hand
@@ -835,9 +852,10 @@ function Body({
       race * 0.12 * Math.cos((time / GALLOP.every) * Math.PI * 2) +
         0.05 * arch * touched.rump,
       0,
-      -0.05 * push - 0.06 * away + Math.sin(time * SHAKES) * 0.26 * shake,
+      -0.05 * push - 0.06 * away + Math.sin(time * SHAKES) * 0.045 * shake,
     )
     if (race > 0.01) react.gallop(time, race)
+    if (shake > 0.01) react.shake(time, shake)
     if (arch > 0.01) react.arch(arch)
     if (raised > 0.01) react.raiseTail(raised)
     if (kicks > 0.05) react.kick(time, kicks)
@@ -848,9 +866,10 @@ function Body({
       layDown(at.y + lift, lie, round, snug)
     }
     head(
-      nod - 0.3 * chin,
-      side + Math.sin(time * SHAKES + 1) * 0.35 * shake,
-      lean * (touched.press ? Math.sign(aside || 1) : 1),
+      nod - 0.3 * chin + STRETCHED.head * race,
+      side,
+      lean * (touched.press ? Math.sign(aside || 1) : 1) +
+        Math.sin(time * SHAKES) * 0.34 * shake,
     )
     for (const [index, ear] of ears.entries())
       ear(-0.75 * flat, 0, (index % 2 ? 1 : -1) * -0.5 * flat)
