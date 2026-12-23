@@ -180,6 +180,13 @@ export default function Stage(props: StageProps) {
   return (
     <>
       <Canvas
+        // The last picture may stay until something covers it. Labels may not:
+        // they would lie on top of the town.
+        className={
+          props.hidden || props.paused
+            ? 'invisible [&_canvas]:visible'
+            : undefined
+        }
         shadows
         gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.2 }}
         dpr={[1, 2]}
