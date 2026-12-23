@@ -22,7 +22,7 @@ import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { covers } from '../features/toes/stub'
-import { solid, step, walker } from '../world/walker'
+import { solid, step, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
 import { Offer } from '../ui/offer'
@@ -64,6 +64,8 @@ type OutdoorsProps = {
 const SUN = new Vector3(0.5546, 0.742, 0.3767)
 const HAZE = '#a9b4c4'
 const REACH = 2.4
+/** How far the camera is behind you, and how far while you sit somewhere. */
+const BEHIND = { standing: 5.4, sitting: 3.6 }
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -74,6 +76,10 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What the list of places covers, with the gap beside it. */
 const LIST_WIDTH = 346
+
+/** The short way round from one direction to another. */
+const turnTo = (from: number, to: number) =>
+  MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
 
 const OVERVIEW = {
   look: new Vector3(-20, 0, -8),
@@ -325,7 +331,23 @@ function Walk({
   const canvas = useThree((state) => state.gl.domElement)
   const sun = useRef<DirectionalLight>(null)
   const controls = useRef<ComponentRef<typeof MapControls>>(null)
-  const eye = useRef({ yaw: walker.turn, tilt: 0.08, far: 5.4, held: 0 })
+  const eye = useRef({
+    yaw: walker.turn,
+    tilt: 0.08,
+    far: BEHIND.standing,
+    held: 0,
+  })
+  /** Where the view swings to after you sat down or got up. */
+  const settle = useRef<{ yaw: number | null; far: number } | null>(null)
+  const seat = useSeat()
+  const sat = useRef(seat)
+  useEffect(() => {
+    if (sat.current === seat) return
+    sat.current = seat
+    settle.current = seat
+      ? { yaw: seat.turn, far: BEHIND.sitting }
+      : { yaw: null, far: BEHIND.standing }
+  }, [seat])
   const look = useRef(new Vector3(walker.x, 1.5, walker.z))
   /** 0 on the street, 1 above the town. */
   const height = useRef(view === 'map' ? 1 : 0)
@@ -346,6 +368,7 @@ function Walk({
     }
     const move = (event: PointerEvent) => {
       if (!from) return
+      settle.current = null
       const now = eye.current
       now.yaw -= (event.clientX - from.x) * 0.005
       now.tilt = MathUtils.clamp(
@@ -360,6 +383,7 @@ function Walk({
       from = null
     }
     const wheel = (event: WheelEvent) => {
+      settle.current = null
       eye.current.far = MathUtils.clamp(
         eye.current.far + event.deltaY * 0.005,
         2.6,
@@ -417,15 +441,21 @@ function Walk({
       now.held = Math.max(0, now.held - seconds)
       // The view swings in behind you, unless you walk towards it.
       if (walker.walking && !now.held) {
-        const gap =
-          MathUtils.euclideanModulo(
-            walker.turn - now.yaw + Math.PI,
-            Math.PI * 2,
-          ) - Math.PI
+        const gap = turnTo(now.yaw, walker.turn)
         if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
       }
       if (!walker.walking && !now.held)
         now.yaw += besideTalk(now.yaw) * Math.min(1, seconds * 3)
+      // On a bench you look at what it was put there for.
+      if (settle.current) {
+        const { yaw, far } = settle.current
+        const gap = yaw === null ? 0 : turnTo(now.yaw, yaw)
+        const share = Math.min(1, seconds * 2.2)
+        now.yaw += gap * share
+        now.far += (far - now.far) * share
+        if (Math.abs(gap) < 0.01 && Math.abs(far - now.far) < 0.02)
+          settle.current = null
+      }
       const nearest = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest

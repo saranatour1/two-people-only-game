@@ -28,3 +28,6 @@ export const WIDTHS: Record<ThingId, number> = {
   glasses: 0.18,
   candle: 0.09,
 }
+
+/** The pan, with what was cooked in it. */
+export const MEAL = `${PREFIX}meal`

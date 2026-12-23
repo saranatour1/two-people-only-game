@@ -20,6 +20,7 @@ import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
 import { store } from './store'
+import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
 import { trouble } from './trouble'
@@ -39,6 +40,7 @@ const FEATURES = {
   trash,
   doner,
   walkies,
+  tiergarten,
   benefits,
   offices,
   insurance,
