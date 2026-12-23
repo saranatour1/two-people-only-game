@@ -37,3 +37,8 @@ test('the engine drops when it changes up, and never races or stalls', () => {
     assert.ok(turns >= IDLE && turns < 115, `${turns} at ${speed}`)
   }
 })
+
+test('it hums along at 30 km/h instead of straining', () => {
+  const gear = shifts(0, 30 / 3.6, 0).at(-1)!
+  assert.ok(turnsAt(30 / 3.6, gear) < 70)
+})

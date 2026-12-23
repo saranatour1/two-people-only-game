@@ -4,8 +4,8 @@
  */
 const GEARS = [
   { each: 22, up: 4.6, down: 0 },
-  { each: 12, up: 8.4, down: 3.3 },
-  { each: 7.6, up: Infinity, down: 6.8 },
+  { each: 12, up: 7.6, down: 3.3 },
+  { each: 7.6, up: Infinity, down: 6.2 },
 ]
 /** How often it fires while the car stands still. */
 export const IDLE = 37
