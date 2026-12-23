@@ -40,12 +40,14 @@ export const callValidator = v.object({
   caught: v.optional(v.boolean()),
 })
 
-/** Where it holds still for a hand. `on` is the furniture under it, if any. */
+/** Where it holds still for a hand. `on` is the furniture or the box under it, if any. */
 export const heldSpot = {
   x: v.number(),
   z: v.number(),
   turn: v.number(),
-  on: v.optional(v.union(v.literal('bed'), v.literal('sofa'))),
+  on: v.optional(
+    v.union(v.literal('bed'), v.literal('sofa'), v.literal('box')),
+  ),
 }
 /** Somewhere in the flat, whatever a browser says. */
 const within = (value: number, most: number) =>

@@ -4,7 +4,15 @@ import { lapOf } from '../features/care/lap.ts'
 import { FLAT, FLAT_LEVEL } from './levels.ts'
 import { findPath, isClear, isFree, nearestFree } from './path.ts'
 import type { Point } from './path.ts'
-import { FLOOR, FURNITURE, SULKING, petRadius, sceneFor } from './pet-places.ts'
+import {
+  FLOOR,
+  FURNITURE,
+  SULKING,
+  boxBlock,
+  boxScene,
+  petRadius,
+  sceneFor,
+} from './pet-places.ts'
 import { SEATS } from './seats.ts'
 
 const MOODS = [
@@ -54,6 +62,30 @@ for (const climbs of [true, false])
           at = next
         }
       }
+  })
+
+// The boxes of a cat, a Maine Coon and a big dog.
+for (const size of [1, 1.15, 1.65])
+  test(`everybody still gets everywhere with a box of size ${size} on the floor`, () => {
+    const climbs = size < 1.5
+    const radius = petRadius(climbs)
+    const floor = {
+      ...FLAT_LEVEL,
+      blocks: [...FLAT_LEVEL.blocks, boxBlock(size)],
+    }
+    const foot = nearestFree(floor, boxScene(size), radius)
+    const out = Math.hypot(foot.x - boxScene(size).x, foot.z - boxScene(size).z)
+    assert.ok(out < 1, `jumps ${out} m`)
+    for (const place of stops(climbs)) {
+      const to = nearestFree(floor, place, radius)
+      assert.ok(findPath(floor, foot, to, radius), JSON.stringify(place))
+    }
+    // People too, from the front door to every seat, and past the box.
+    const door = FLAT_LEVEL.start
+    for (const { id, leave } of SEATS.filter((seat) => seat.place === 'flat')) {
+      assert.ok(isFree(floor, leave[0], 0.26), id)
+      assert.ok(findPath(floor, door, leave[0], 0.26), id)
+    }
   })
 
 test('it only jumps from right beside the furniture', () => {

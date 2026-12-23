@@ -18,6 +18,7 @@ import type * as house from "../house.js";
 import type * as households from "../households.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_anger from "../lib/anger.js";
+import type * as lib_box from "../lib/box.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_death from "../lib/death.js";
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   "lib/access": typeof lib_access;
   "lib/anger": typeof lib_anger;
+  "lib/box": typeof lib_box;
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
   "lib/death": typeof lib_death;

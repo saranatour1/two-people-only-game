@@ -44,6 +44,8 @@ export const FLAT = {
   boxes: { x: 5.9, z: -3.5 },
   bowl: { x: 6.3, z: -1.9 },
   rug: { x: 3.9, z: 2.3 },
+  /** The open box for the pet, on the side of the rug that nobody needs. */
+  floorBox: { x: 4.5, z: 1.85, turn: 0.35 },
   carrier: { x: -3.4, z: 2.4 },
   toys: { x: -1.6, z: 1.6 },
 } as const
