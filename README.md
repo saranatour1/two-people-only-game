@@ -177,6 +177,16 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
 
+### Trash
+
+Mülltrennung: sorting the flat's trash into five bins, the way Soltau does it.
+
+- **Pieces** turn up in front of the trash can, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
+- **The bins** are Papier, Gelber Sack, Bio, Altglas and Restmüll, along the kitchen wall. Carry a piece there, press E and choose. The game says at once whether that was right, and why.
+- **Mistakes** lie on the lid for three minutes, and either player can take them out again. After that Herr Brammer looks, if somebody is there: €2 for each piece, €6 at most, everything back on the floor, and a sign.
+- **Ten in a row** by the two of you together pay €5, and the sign goes away.
+- **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts` and model it in `src/game/features/trash/pieces.tsx`.
+
 ### Trouble
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.

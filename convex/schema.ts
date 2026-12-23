@@ -10,6 +10,7 @@ import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
 import * as store from './lib/store'
+import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
 
@@ -118,6 +119,7 @@ export default defineSchema({
         people: v.optional(people.keeps),
         police: v.optional(police.keeps),
         sleep: v.optional(sleep.keeps),
+        trash: v.optional(trash.keeps),
         trouble: v.optional(trouble.keeps),
         walkies: v.optional(walkies.keeps),
       }),
@@ -172,6 +174,7 @@ export default defineSchema({
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
     store: v.optional(store.home),
+    trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),
     walkies: v.optional(walkies.home),
   })
