@@ -191,6 +191,16 @@ Going to bed while your partner gathers things for you.
 - **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
 - **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
+### Trash
+
+Mülltrennung: sorting the flat's trash into five bins, the way Soltau does it.
+
+- **Pieces** turn up in front of the trash can, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
+- **The bins** are Papier, Gelber Sack, Bio, Altglas and Restmüll, along the kitchen wall. Carry a piece there, press E and choose. The game says at once whether that was right, and why.
+- **Mistakes** lie on the lid for three minutes, and either player can take them out again. After that Herr Brammer looks, if somebody is there: €2 for each piece, €6 at most, everything back on the floor, and a sign.
+- **Ten in a row** by the two of you together pay €5, and the sign goes away.
+- **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts` and model it in `src/game/features/trash/pieces.tsx`.
+
 ### Trouble
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.

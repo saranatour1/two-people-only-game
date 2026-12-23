@@ -772,6 +772,16 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   sleep: [
     { by: 'baker', text: 'I hate people who sleep in. It was already seven.' },
   ],
+  trash: [
+    {
+      by: 'caretaker',
+      text: 'I hate receipts in the paper bin. A receipt is not paper. It only looks like paper. That is how it gets you.',
+    },
+    {
+      by: 'grandma',
+      text: 'I hate five bins. We had one stove and everything went in it.',
+    },
+  ],
   trouble: [
     {
       by: 'cyclist',

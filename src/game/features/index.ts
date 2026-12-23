@@ -1,6 +1,7 @@
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
 import { anger } from './anger'
+import { benefits } from './benefits'
 import { care } from './care'
 import { death } from './death'
 import { family } from './family'
@@ -9,10 +10,10 @@ import { forum } from './forum'
 import { gather } from './gather'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
-import { benefits } from './benefits'
 import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
+import { trash } from './trash'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
 
@@ -25,6 +26,7 @@ const FEATURES = {
   anger,
   trouble,
   family,
+  trash,
   walkies,
   benefits,
   people,
