@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   INDOORS,
+  OUTDOORS,
   advance,
   dodge,
   follow,
@@ -184,4 +185,19 @@ test('holding hands goes on while walking, a phone call does not', () => {
 
 test('every move fits in what the server passes on', () => {
   for (const id of Object.keys(MOVES)) assert.ok(id.length <= 20, id)
+})
+
+test('turning back stops you first, and a gentle bend does not', () => {
+  const running = () => {
+    const mover = newMover()
+    mover.running = true
+    for (let i = 0; i < 60; i++) advance(mover, { x: 0, z: 1 }, OUTDOORS, 0.016)
+    return mover
+  }
+  const back = running()
+  assert.ok(advance(back, { x: 0, z: -1 }, OUTDOORS, 0.016).distance < 0.03)
+  const bend = running()
+  const { speed } = bend
+  advance(bend, { x: Math.sin(0.1), z: Math.cos(0.1) }, OUTDOORS, 0.016)
+  assert.ok(bend.speed > speed * 0.99)
 })
