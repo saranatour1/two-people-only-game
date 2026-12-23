@@ -32,6 +32,7 @@ import { Scenes } from '../features/scenes'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { boxesOver, dodge } from '../ui/boxes'
+import { Entrance } from './entrance'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
@@ -166,6 +167,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <PlaceLight name="sky" intensity={1.5} dark={0.3} />
           <Ground town={town} />
           <Quarters town={town} />
+          <Entrance />
           <Streetlife town={town} />
           <Cars town={town} />
           {view === 'window' ? (

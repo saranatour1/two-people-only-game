@@ -102,6 +102,18 @@ export function trail(
   )
 }
 
+/** Whether anybody at all is that close to a place. */
+export const isSomebodyAt = (
+  { x, z }: Point,
+  reach: number,
+  now = performance.now(),
+) =>
+  [...bodies.values()].some(
+    (body) =>
+      now - body.seen < FORGOTTEN_MS &&
+      Math.hypot(body.x - x, body.z - z) < reach,
+  )
+
 /** Everybody else as things that stand there, to plan a way round them. */
 export const asBlocks = (who: object, now = performance.now()): Array<Block> =>
   others(who, now).map(({ x, z, room }) => ({ x, z, w: room * 2, d: room * 2 }))
