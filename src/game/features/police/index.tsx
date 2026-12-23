@@ -9,6 +9,7 @@ import {
 } from '../../../../convex/lib/police'
 import { doorX, FIXED, inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { formatLeft } from '~/lib/format'
 import { BarsIcon, ShieldIcon } from '../../ui/icons'
 import { knock } from '../../sound'
 import { serverNow } from '../../clock'
@@ -407,7 +408,14 @@ function usePolice(game: FeatureGame | null): Additions | null {
               Icon: BarsIcon,
               run: () => go('town', AT_STATION),
             }
-          : null,
+          : inJail && doing.until
+            ? {
+                label: 'You are in jail',
+                detail: `Out in ${formatLeft(doing.until - now)}`,
+                Icon: BarsIcon,
+                run: game.open,
+              }
+            : null,
     sheet: !isOpen ? null : visit && free ? (
       <VisitSheet
         visit={visit}

@@ -14,6 +14,7 @@ import { Salad } from './salad'
 import type { Reenactment } from './scenes'
 import { horn, thud } from './sound'
 import { TRAIN_LENGTH } from './railway'
+import { Trackside } from './trackside'
 import { Car } from './train'
 
 type Role = 'them' | 'you'
@@ -47,10 +48,7 @@ export default function Theatre({
       camera={{ position: [0, 1.95, 9.3], fov: 24, near: 0.5, far: 60 }}
       onCreated={({ camera }) => camera.lookAt(0, 1, 0)}
     >
-      <color
-        attach="background"
-        args={[scene.place === 'railway' ? '#a9b4c4' : '#2a2c2b']}
-      />
+      <color attach="background" args={['#2a2c2b']} />
       <Suspense>
         <Stage
           scene={scene}
@@ -117,7 +115,7 @@ function Stage({
     <>
       <PlaceLight
         name={scene.place === 'railway' ? 'sky' : 'room'}
-        intensity={0.55}
+        intensity={scene.place === 'railway' ? 0.65 : 0.55}
       />
       <directionalLight
         position={[-3, 6, 6]}
@@ -234,27 +232,7 @@ function Set({ scene, time }: { scene: Reenactment; time: () => number }) {
   if (scene.place === 'railway')
     return (
       <>
-        <Floor at={[0, 0, 0]} size={[30, 14]} scan="stone" color="#9a968c" />
-        <Block at={[0, 0.9, -7]} size={[40, 1.8, 0.4]} color="#5d7350" />
-        {Array.from({ length: 27 }, (_, index) => (
-          <Block
-            key={index}
-            at={[(index - 13) * 0.65, 0.03, RAILS_Z]}
-            size={[0.24, 0.1, 2.5]}
-            color="#6a5a4c"
-            scan="oak"
-          />
-        ))}
-        {[-0.75, 0.75].map((side) => (
-          <Block
-            key={side}
-            at={[0, 0.13, RAILS_Z + side]}
-            size={[30, 0.12, 0.08]}
-            color="#a39a92"
-            metal={0.8}
-            rough={0.35}
-          />
-        ))}
+        <Trackside z={RAILS_Z} />
         <group position={[2.55, 0, 1.3]}>
           <Rod at={[0, 1.1, 0]} radius={0.05} height={2.2} color="#aeb4b5" />
           <Block at={[0, 2.1, 0]} size={[0.36, 0.7, 0.18]} color="#17191b" />
