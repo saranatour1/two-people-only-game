@@ -1,4 +1,5 @@
 import type { MoveId } from '../moves/moves'
+import { herDay } from './grandma.ts'
 
 type Point = readonly [x: number, z: number]
 type Route = {
@@ -12,7 +13,7 @@ type Route = {
   pace?: number
 }
 
-/** What the townspeople do all day. Grandma has her window. */
+/** What the townspeople do all day. Grandma has a day of her own in grandma.ts. */
 export const ROUTES: Record<string, Route> = {
   baker: {
     path: [
@@ -145,9 +146,14 @@ function along(path: Route['path'], metres: number) {
 
 /**
  * Where someone is at a moment, in seconds. Worked out from the clock alone, so
- * both players meet the same people without anything being sent.
+ * both players meet the same people without anything being sent. Null while
+ * grandma is not in the street.
  */
 export function whereabouts(id: string, seconds: number): Whereabouts | null {
+  if (id === 'grandma') {
+    const her = herDay(seconds)
+    return her.at === 'out' ? her.spot : null
+  }
   if (!Object.hasOwn(ROUTES, id)) return null
   const { path, rest, does = null, pace = PACE } = ROUTES[id]
   const length = lengthOf(path)
