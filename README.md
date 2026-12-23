@@ -106,7 +106,7 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **Its name** is `FORUM_NAME` in `convex/lib/forum.ts`, with all limits and waiting times.
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
-- **Three reports** from different flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
+- **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
 
 ### Obsessions
 

@@ -1,9 +1,10 @@
 import { useQuery } from 'convex/react'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { FORUM_NAME } from '../../../../convex/lib/forum'
 import type { News } from '../../../../convex/lib/forum'
 import type { App, Feature, FeatureGame } from '../feature'
+import type { Drafts } from './compose'
 import { RantIcon } from './icons'
 
 const Forum = lazy(() => import('./forum'))
@@ -42,6 +43,9 @@ function useForum(game: FeatureGame | null) {
   )
   const news = mine?.news
   const notice = useNotice(mine ? mine.news : undefined)
+  // Nobody reads the draft of whoever signed in here before.
+  const meId = game?.me._id
+  const drafts = useMemo<Drafts>(() => new Map(), [meId])
   const [on, setOn] = useState<App['on']>('phone')
 
   // Whoever reads on the phone has it in their hand.
@@ -82,6 +86,7 @@ function useForum(game: FeatureGame | null) {
           householdId={game.house._id}
           name={mine?.name ?? null}
           news={news ?? null}
+          drafts={drafts}
           onClose={game.close}
         />
       </Suspense>

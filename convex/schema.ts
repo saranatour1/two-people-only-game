@@ -190,5 +190,6 @@ export default defineSchema({
     .index('by_type_and_hidden', ['type', 'hidden'])
     .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
     .index('by_postId', ['postId'])
+    .index('by_name', ['name'])
     .index('by_votedOn_and_author', ['votedOn', 'author']),
 })

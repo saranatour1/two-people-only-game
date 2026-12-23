@@ -73,15 +73,22 @@ const written = {
   // When it was written. The first posts are older than the forum itself.
   at: v.number(),
   score: v.number(),
-  // One report for each flat, so a pair cannot hide a post by themselves.
-  reports: v.array(v.id('households')),
+  // One for each flat and person: neither a pair nor someone who keeps moving
+  // can hide a post alone.
+  reports: v.array(v.object({ flat: v.id('households'), by: v.id('users') })),
   hidden: v.boolean(),
 }
 
 /** One row for each post, comment or vote. */
 export const postValidator = v.union(
   v.object({ type: v.literal('post'), comments: v.number(), ...written }),
-  v.object({ type: v.literal('comment'), postId: v.id('posts'), ...written }),
+  v.object({
+    type: v.literal('comment'),
+    postId: v.id('posts'),
+    // The forum name of the player this answers. Only townspeople have it.
+    to: v.optional(v.string()),
+    ...written,
+  }),
   v.object({
     type: v.literal('vote'),
     // The post or comment it is about.
@@ -95,7 +102,7 @@ export const postValidator = v.union(
 const TRICKS =
   /[^\P{Cc}\n]|[\u00ad\u061c\u115f\u1160\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/gu
 const LINK =
-  /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|me|xyz|ru|co|app|dev|info|tv)\b/i
+  /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|xyz|ru|shop)\b/i
 
 type Checked = { text: string } | { problem: string }
 
@@ -121,17 +128,32 @@ const plain = (name: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '')
 
-/** A forum name as it is stored, or why it cannot be. */
-export function checkName(raw: string, signInName: string): Checked {
+/** Latin letters beside those of another alphabet, such as a Cyrillic М in Mina. */
+const mixesAlphabets = (name: string) =>
+  /\p{Script=Latin}/u.test(name) &&
+  /(?=\p{L})\P{Script=Latin}/u.test(name.replace(/\p{Script=Common}/gu, ''))
+
+/** A forum name as it is stored, or why it cannot be. Nobody signs in with it. */
+export function checkName(
+  raw: string,
+  signIn: { own: string; partner?: string },
+): Checked {
   const text = raw.trim().replace(/\s+/g, ' ')
   const { min, max } = FORUM_NAME_LENGTH
   if (text.length < min || text.length > max)
     return { problem: `Pick a name between ${min} and ${max} characters.` }
-  if (/\p{C}/u.test(text) || !/\p{L}/u.test(text))
+  if (
+    /\p{C}/u.test(text) ||
+    text.replace(TRICKS, '') !== text ||
+    !/\p{L}/u.test(text) ||
+    mixesAlphabets(text)
+  )
     return { problem: 'Use plain letters.' }
   if (LINK.test(text)) return { problem: 'No links. Use your own words.' }
-  if (plain(text) === plain(signInName))
+  if (plain(text) === plain(signIn.own))
     return { problem: 'You sign in with that name. Pick a secret one.' }
+  if (signIn.partner && plain(text) === plain(signIn.partner))
+    return { problem: 'Your partner would not like that.' }
   if (TOWNSPEOPLE.some(({ name }) => plain(name) === plain(text)))
     return { problem: 'That is somebody else in town.' }
   return { text }
@@ -148,7 +170,7 @@ export function waitSeconds(
 
 /** Someone who writes this needs a person, not a joke. */
 const SERIOUS =
-  /\b(suicid\w*|kill(ing)? myself|end (it all|my life)|(want|wish|like) to die|wanna die|(hurt|harm|cut)(ing)? myself|self.?harm|selbstmord|suizid\w*|umbringen|will (nur noch )?sterben|nicht mehr leben|ritze mich)\b/i
+  /\b(suicid\w*|kill(ing)? my ?self|end (it all|my life)|(want|wish|like) to die(?! (laughing|of))|wanna die(?! (laughing|of))|(hurt(ing)?|harm(ing)?|cut(ting)?) my ?self|self.?harm\w*|(do not|don.?t) want to (live|be alive)|selbstmord\w*|suizid\w*|umbringen|bringe? mich um|(will|möchte|mag) (nur noch |einfach )?sterben|(nicht|nimmer) mehr leben|ritze mich)\b/i
 export const isSerious = (text: string) => SERIOUS.test(text)
 export const KIND_ANSWER: Answer = {
   by: 'pharmacist',
@@ -177,11 +199,14 @@ export function answerTo(
     random: Random
   },
 ): Answer | undefined {
-  if (isSerious(text)) return said.length === 0 ? KIND_ANSWER : undefined
+  if (isSerious(text))
+    return said.some((line) => line.text === KIND_ANSWER.text)
+      ? undefined
+      : KIND_ANSWER
   const fresh = (answers: ReadonlyArray<Answer>) =>
     answers.filter(({ by }) => !said.some((line) => line.by === by))
   // Where it was written from is only funny once, and not every time.
-  if (from && said.length === 0 && random() < 0.5)
+  if (from && !said.some(({ by }) => by) && random() < 0.5)
     return pick(fresh(from === 'work' ? FROM_WORK : FROM_JAIL), random)
   for (const { words, answers } of TOPICS) {
     const left = words.test(text) ? fresh(answers) : []
@@ -204,6 +229,41 @@ export function comebackBy(
     ),
     random,
   )
+}
+
+/**
+ * What the town says to a player who comments. Often it is whoever spoke last.
+ * Others join in when the topic is theirs, or when that one is done.
+ */
+export function replyTo(
+  text: string,
+  {
+    author,
+    said,
+    random,
+  }: {
+    /** Who from the town wrote the post, if anyone did. */
+    author: string | null
+    said: ReadonlyArray<{ by: string | null; text: string }>
+    random: Random
+  },
+): Line | undefined {
+  if (isSerious(text)) return answerTo(text, { from: null, said, random })
+  const there = [author, ...said.map(({ by }) => by)].flatMap((by) => by ?? [])
+  if (there.length === 0) return undefined
+  const join = () =>
+    answerTo(text, {
+      from: null,
+      said: [...said, { by: author, text: '' }],
+      random,
+    })
+  if (TOPICS.some(({ words }) => words.test(text)) && random() < 0.4)
+    return join()
+  for (const by of new Set(there.reverse())) {
+    const line = comebackBy(by, said, random)
+    if (line) return line
+  }
+  return join()
 }
 
 /** A complaint about something that happened, unless the town just had it. */

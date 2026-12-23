@@ -15,7 +15,6 @@ import type { Hooks } from './lib/features'
 import type { Author, ForumPlayer, News } from './lib/forum'
 import {
   COMMENT_COOLDOWN_MS,
-  KIND_ANSWER,
   MAX_COMMENT_LENGTH,
   MAX_HIDDEN,
   MAX_POST_LENGTH,
@@ -25,10 +24,9 @@ import {
   answerTo,
   checkName,
   checkText,
-  comebackBy,
-  isSerious,
   newsValidator,
   rantAbout,
+  replyTo,
   waitSeconds,
 } from './lib/forum'
 import { FIRST_POSTS } from './lib/forumLines'
@@ -111,6 +109,8 @@ const shownValidator = v.object({
   /** Their id in lib/townspeople.ts, or null for a player. */
   townsperson: v.union(v.null(), v.string()),
   mine: v.boolean(),
+  /** The player a townsperson answers. */
+  to: v.union(v.null(), v.string()),
   myVote: v.union(v.literal(1), v.literal(-1), v.literal(0)),
 })
 
@@ -140,6 +140,7 @@ async function show(
     comments: row.type === 'post' ? row.comments : 0,
     townsperson: townspersonOf(row),
     mine: isBy(row, userId),
+    to: (row.type === 'comment' && row.to) || null,
     myVote: vote?.value ?? 0,
   }
 }
@@ -262,7 +263,8 @@ async function writeAsTown(
     at = Date.now(),
     score = 0,
     postId,
-  }: { at?: number; score?: number; postId?: Id<'posts'> } = {},
+    to,
+  }: { at?: number; score?: number; postId?: Id<'posts'>; to?: string } = {},
 ) {
   return await write(ctx, {
     author: { kind: 'townsperson', id: by },
@@ -271,6 +273,7 @@ async function writeAsTown(
     at,
     score,
     postId,
+    to,
   })
 }
 
@@ -278,9 +281,11 @@ async function write(
   ctx: MutationCtx,
   {
     postId,
+    to,
     ...row
   }: Pick<Written, 'author' | 'name' | 'text' | 'at' | 'score'> & {
     postId?: Id<'posts'>
+    to?: string
   },
 ) {
   const fresh = { ...row, reports: [], hidden: false }
@@ -289,7 +294,7 @@ async function write(
   const post = await ctx.db.get('posts', postId)
   if (post?.type === 'post')
     await ctx.db.patch('posts', postId, { comments: post.comments + 1 })
-  return await ctx.db.insert('posts', { type: 'comment', postId, ...fresh })
+  return await ctx.db.insert('posts', { type: 'comment', postId, to, ...fresh })
 }
 
 /** Tells a player what is new for them. Nobody hears it without a flat. */
@@ -310,8 +315,20 @@ export const setName = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household } = await requireWriter(ctx)
-    const checked = checkName(args.name, user.name ?? '')
+    const partner = (await residentsOf(ctx, household._id)).find(
+      ({ _id }) => _id !== user._id,
+    )
+    const checked = checkName(args.name, {
+      own: user.name ?? '',
+      partner: partner?.name,
+    })
     if ('problem' in checked) throw new ConvexError(checked.problem)
+    const used = await ctx.db
+      .query('posts')
+      .withIndex('by_name', (q) => q.eq('name', checked.text))
+      .first()
+    if (used && used.type !== 'vote' && !isBy(used, user._id))
+      throw new ConvexError('Someone is already angry under that name.')
     await patchForum(ctx, household._id, user._id, () => ({
       name: checked.text,
     }))
@@ -431,16 +448,13 @@ export const comeback = internalMutation({
     if (comment?.type !== 'comment' || comment.hidden) return null
     const post = await ctx.db.get('posts', comment.postId)
     if (post?.type !== 'post' || post.hidden) return null
-    const said = await saidBy(ctx, post._id)
-    const by =
-      [...said].reverse().find((line) => line.by)?.by ?? townspersonOf(post)
-    const line = isSerious(comment.text)
-      ? KIND_ANSWER
-      : isSerious(post.text) || !by
-        ? undefined
-        : comebackBy(by, said, Math.random)
-    if (!line || said.some(({ text }) => text === line.text)) return null
-    await writeAsTown(ctx, line, { postId: post._id })
+    const line = replyTo(comment.text, {
+      author: townspersonOf(post),
+      said: await saidBy(ctx, post._id),
+      random: Math.random,
+    })
+    if (!line) return null
+    await writeAsTown(ctx, line, { postId: post._id, to: comment.name })
     if (comment.author.kind === 'player')
       await tell(ctx, comment.author.id, {
         postId: post._id,
@@ -526,8 +540,13 @@ export const report = mutation({
       hiding(player, id, true),
     )
     // The town's own lines are all known.
-    if (townspersonOf(row) || row.reports.includes(household._id)) return null
-    const reports = [...row.reports, household._id]
+    if (townspersonOf(row)) return null
+    const mine = { flat: household._id, by: user._id }
+    if (
+      row.reports.some(({ flat, by }) => flat === mine.flat || by === mine.by)
+    )
+      return null
+    const reports = [...row.reports, mine]
     await ctx.db.patch('posts', id, {
       reports,
       hidden: reports.length === REPORTS_TO_HIDE,
@@ -540,7 +559,7 @@ export const remove = mutation({
   args: { id: v.id('posts') },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    const { user } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx)
     const row = await ctx.db.get('posts', id)
     if (!row || row.type === 'vote') return null
     if (!isBy(row, user._id)) throw new ConvexError('That is not yours.')
@@ -549,6 +568,9 @@ export const remove = mutation({
       if (post?.type === 'post')
         await ctx.db.patch('posts', post._id, { comments: post.comments - 1 })
     }
+    await patchForum(ctx, household._id, user._id, ({ news }) => ({
+      news: news?.postId === id ? undefined : news,
+    }))
     await ctx.db.delete('posts', id)
     await ctx.scheduler.runAfter(0, internal.forum.clear, { id })
     return null

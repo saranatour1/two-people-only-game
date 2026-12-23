@@ -190,6 +190,57 @@ export const TOPICS: ReadonlyArray<Topic> = [
     ],
   },
   {
+    id: 'sleep',
+    words:
+      /\b(sleep\w*|asleep|awake|wak(e|es|ing)|alarms?|snooz\w*|tired|mornings?|schlaf\w*|wecker|müde|morgens?)\b/i,
+    answers: [
+      { by: 'baker', text: 'I get up at two. What is an alarm?', vote: -1 },
+      { by: 'grandma', text: 'Your light says otherwise.', vote: -1 },
+      {
+        by: 'pharmacist',
+        text: 'I have drops for that. The drops are chamomile. It is all chamomile.',
+        vote: 1,
+      },
+      {
+        by: 'dogwalker',
+        text: 'Six o’clock is not early. Ask him. He is already at the door.',
+        vote: -1,
+      },
+    ],
+  },
+  {
+    id: 'housework',
+    words:
+      /\b(dish(es|washer)?|laundry|socks?|clean(ing|ed)?|vacuum\w*|kitchen|sink|fridge|shower\w*|bath(room)?|toilet|towels?|abwasch|geschirr|spülmaschine|wäsche|socken?|putzen|küche|kühlschrank|dusche|klo)\b/i,
+    answers: [
+      {
+        by: 'caretaker',
+        text: 'The drain in this building has seen things. Use a sieve.',
+        vote: 1,
+      },
+      {
+        by: 'student',
+        text: 'I own one plate. The problem solved itself.',
+        vote: 1,
+      },
+      {
+        by: 'grandma',
+        text: 'Whoever leaves it to soak is never coming back for it.',
+        vote: 1,
+      },
+      {
+        by: 'founder',
+        text: 'My dishwasher sends me a weekly report. We are down 12 percent.',
+        vote: -1,
+      },
+      {
+        by: 'gardener',
+        text: 'Let it grow for a week. Then it is a garden.',
+        vote: -1,
+      },
+    ],
+  },
+  {
     id: 'noise',
     words:
       /\b(nois[ey]\w*|loud|music|neighbou?rs?|upstairs|drill\w*|party|parties|quiet|lärm|laut|nachbar\w*|musik|ruhe)\b/i,
@@ -236,7 +287,7 @@ export const TOPICS: ReadonlyArray<Topic> = [
   },
   {
     id: 'coffee',
-    words: /\b(coffee|caf[eé]s?|latte|espresso|oat|kaffee|hafermilch)\b/i,
+    words: /\b(coffee|latte|espresso|oat|kaffee|hafermilch)\b|\bcaf[eé]/i,
     answers: [
       { by: 'barista', text: 'Say it to my foam.', vote: -1 },
       {
@@ -415,7 +466,7 @@ export const TOPICS: ReadonlyArray<Topic> = [
   {
     id: 'police',
     words:
-      /\b(police|jail|prison|arrest(ed)?|cops?|fines?|stolen|thie(f|ves)|polizei|knast|gefängnis|geklaut|diebe?)\b/i,
+      /\b(police|jail|prison|arrest(ed)?|cops?|fined|fines|stolen|thie(f|ves)|polizei|knast|gefängnis|geklaut|diebe?)\b/i,
     answers: [
       {
         by: 'grandma',

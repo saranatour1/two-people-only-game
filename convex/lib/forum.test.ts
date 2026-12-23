@@ -21,14 +21,17 @@ import {
   checkText,
   comebackBy,
   rantAbout,
+  replyTo,
   waitSeconds,
 } from './forum.ts'
 import { findTownsperson } from './townspeople.ts'
 
 const first = () => 0
 const last = () => 0.999
-const answer = (text: string, said: Array<{ by: string; text: string }> = []) =>
-  answerTo(text, { from: null, said, random: last })
+const answer = (
+  text: string,
+  said: Array<{ by: string | null; text: string }> = [],
+) => answerTo(text, { from: null, said, random: last })
 const topicOf = (line?: Answer) =>
   TOPICS.find(({ answers }) => line && answers.includes(line))?.id
 
@@ -65,9 +68,12 @@ test('text is cleaned, and empty, long or linked text is refused', () => {
 })
 
 test('a forum name is neither your sign-in name nor someone from the town', () => {
-  assert.deepEqual(checkName('  Angry   Bread ', 'sara'), {
-    text: 'Angry Bread',
-  })
+  assert.deepEqual(
+    checkName('  Angry   Bread ', { own: 'sara', partner: 'ben' }),
+    {
+      text: 'Angry Bread',
+    },
+  )
   for (const name of [
     'x',
     'a'.repeat(21),
@@ -76,8 +82,15 @@ test('a forum name is neither your sign-in name nor someone from the town', () =
     'grandma hilde',
     'Mina!',
     'a\u202eb',
+    'Ben',
+    '\u3164\u3164',
+    'sara\u3164',
+    '\u041cina',
   ])
-    assert.ok('problem' in checkName(name, 'sara'), name)
+    assert.ok(
+      'problem' in checkName(name, { own: 'sara', partner: 'ben' }),
+      name,
+    )
 })
 
 test('people wait between two posts', () => {
@@ -116,6 +129,13 @@ test('writing from work or jail is noticed', () => {
 test('nobody jokes about someone who is not well', () => {
   assert.equal(answer('I want to die'), KIND_ANSWER)
   assert.equal(answer('I want to die', [KIND_ANSWER]), undefined)
+  assert.equal(
+    answer('I want to die', [{ by: null, text: 'lol' }]),
+    KIND_ANSWER,
+  )
+  for (const text of ['I am cutting myself', 'Ich bringe mich um'])
+    assert.equal(answer(text), KIND_ANSWER)
+  assert.notEqual(answer('It makes me want to die laughing'), KIND_ANSWER)
   assert.notEqual(answer('My phone is dying'), KIND_ANSWER)
 })
 
@@ -127,6 +147,20 @@ test('a townsperson argues back a few times and never repeats themselves', () =>
     said.push({ by: null, text: 'No' }, line)
   }
   assert.equal(comebackBy('grandma', said, first), undefined)
+})
+
+test('others from the town join in when one is done, but never uninvited', () => {
+  const reply = (said: Array<{ by: string | null; text: string }>) =>
+    replyTo('No', { author: null, said, random: last })
+  assert.equal(reply([{ by: null, text: 'No' }]), undefined)
+  const said = [{ by: 'grandma' as string | null, text: 'Hm.' }]
+  for (let i = 1; i < MAX_ANSWERS_EACH; i++) {
+    const line = reply(said)!
+    assert.equal(line.by, 'grandma')
+    said.push(line)
+  }
+  assert.notEqual(reply(said)?.by, 'grandma')
+  assert.equal(topicOf(answer('My café is shut')), 'coffee')
 })
 
 test('the town complains about what happened, and not about the same twice', () => {

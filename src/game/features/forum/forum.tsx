@@ -15,24 +15,33 @@ import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import type { Run } from '../../use-action'
 import { Compose, NameForm } from './compose'
+import type { Drafts } from './compose'
 import { VoteIcon } from './icons'
 import { Button } from '~/components/ui/button'
-import { formatCount, formatStamp } from '~/lib/format'
+import { formatCount } from '~/lib/format'
 
 type Written = FunctionReturnType<typeof api.forum.posts>['page'][number]
 type Sort = 'new' | 'top'
 const PAGE = 15
+const UNDO_MS = 8_000
+// Shorter than elsewhere, so that names have room.
+const stamp = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'short',
+  timeStyle: 'short',
+})
 
 export default function Forum({
   householdId,
   name,
   news,
+  drafts,
   onClose,
 }: {
   householdId: Id<'households'>
   /** Null until you have written something. */
   name: string | null
   news: News | null
+  drafts: Drafts
   onClose: () => void
 }) {
   const visit = useMutation(api.forum.visit)
@@ -56,7 +65,13 @@ export default function Forum({
     else if (left.current) document.getElementById(left.current)?.focus()
   }, [openId])
 
-  const shared = { householdId, name, run, onHidden: setUndo }
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [undo])
+
+  const shared = { householdId, name, run, drafts, onHidden: setUndo }
   return (
     <Sheet
       title={FORUM_NAME}
@@ -72,7 +87,8 @@ export default function Forum({
           </Button>
         )
       }
-      className="h-[min(46rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))]"
+      // The height twice: what scrolls inside goes by the highest it may be.
+      className="h-[min(46rem,calc(100dvh-2rem))] max-h-[min(46rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
       {renaming && name && (
@@ -83,17 +99,26 @@ export default function Forum({
         <Posts {...shared} onOpen={setOpenId} />
       </div>
       {openId && (
-        <Thread
-          key={openId}
-          {...shared}
-          postId={openId}
-          onBack={() => setOpenId(null)}
-        />
+        // Escape goes back to the list first.
+        <div
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            setOpenId(null)
+          }}
+        >
+          <Thread
+            key={openId}
+            {...shared}
+            postId={openId}
+            onBack={() => setOpenId(null)}
+          />
+        </div>
       )}
       <div
         role="status"
         className={cn(
-          'sticky bottom-0 mt-3 flex items-center gap-3 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-foreground',
+          'sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-12 items-center gap-3 bg-accent px-5 py-2 text-sm font-medium text-accent-foreground',
           !problem && !undo && 'sr-only',
         )}
       >
@@ -120,11 +145,13 @@ type Shared = {
   householdId: Id<'households'>
   name: string | null
   run: Run
+  drafts: Drafts
   onHidden: (id: Id<'posts'>) => void
 }
 
 function Posts({
   householdId,
+  drafts,
   name,
   run,
   onHidden,
@@ -143,6 +170,8 @@ function Posts({
         label="What do you hate?"
         placeholder="I hate …"
         button="Post"
+        drafts={drafts}
+        draft="post"
         maxLength={MAX_POST_LENGTH}
         ideas={SOMETHING_TO_HATE}
         name={name}
@@ -191,6 +220,7 @@ function Posts({
 
 function Thread({
   householdId,
+  drafts,
   postId,
   name,
   run,
@@ -224,6 +254,8 @@ function Thread({
             label="Your comment"
             placeholder="And another thing …"
             button="Comment"
+            drafts={drafts}
+            draft={postId}
             maxLength={MAX_COMMENT_LENGTH}
             name={name}
             run={run}
@@ -282,8 +314,11 @@ function Entry({
           <Face name={row.name} town={row.townsperson !== null} />
           <span className="truncate font-semibold">{row.name}</span>
           {row.mine && <span className="text-muted-foreground">You</span>}
+          {row.to && (
+            <span className="truncate text-muted-foreground">to {row.to}</span>
+          )}
           <time className="ml-auto shrink-0 text-xs text-muted-foreground">
-            {formatStamp(row.at)}
+            {stamp.format(row.at)}
           </time>
         </p>
         {onOpen ? (
