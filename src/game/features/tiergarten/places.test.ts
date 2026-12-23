@@ -184,7 +184,7 @@ test('the animals never walk through each other', () => {
         if (one !== other && one.stroll.species === other.stroll.species)
           assert.ok(
             Math.hypot(one.x - other.x, one.z - other.z) >
-              (one.stroll.species === 'otter' ? 0.9 : 2),
+              (one.stroll.species === 'otter' ? 1.5 : 2),
             `${one.stroll.species} at ${time}`,
           )
   }

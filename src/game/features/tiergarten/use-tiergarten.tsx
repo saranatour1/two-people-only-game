@@ -107,7 +107,7 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
           x,
           z,
           y: 1.25,
-          reach: 1.7,
+          reach: 2,
           label: 'Sit down and relax',
           run: () => game.sit(groupOf(id)),
         })
@@ -134,7 +134,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
       {
         id: 'tiergarten',
         name: 'Tiergarten',
-        detail: 'Animals and benches',
         ...CENTRE,
         y: 7,
         stays: true,

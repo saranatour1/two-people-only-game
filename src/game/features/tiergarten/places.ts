@@ -36,7 +36,7 @@ export const PENS: ReadonlyArray<Pen> = [
     maxX: -179.6,
     minZ: -87.5,
     maxZ: -62.5,
-    sign: { x: -179.4, z: -72.4, turn: EAST },
+    sign: { x: -179.4, z: -70.6, turn: EAST },
   },
   {
     id: 'boar',
@@ -44,7 +44,7 @@ export const PENS: ReadonlyArray<Pen> = [
     maxX: -165,
     minZ: -60,
     maxZ: -45,
-    sign: { x: -171.6, z: -60.2, turn: NORTH },
+    sign: { x: -170.2, z: -60.2, turn: NORTH },
   },
   {
     id: 'alpaca',
@@ -229,7 +229,7 @@ const isInView = (at: At) =>
     const [x, z] = [at.x - bench.x, at.z - bench.z]
     const ahead = x * Math.sin(bench.turn) + z * Math.cos(bench.turn)
     const aside = x * Math.cos(bench.turn) - z * Math.sin(bench.turn)
-    return ahead > -5.6 && ahead < 7 && Math.abs(aside) < 2.2
+    return ahead > -5.6 && ahead < 7 && Math.abs(aside) < 3.2
   })
 
 const isTaken = (at: At) =>

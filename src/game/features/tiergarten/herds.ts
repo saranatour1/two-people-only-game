@@ -52,7 +52,7 @@ export const STROLLS: ReadonlyArray<Stroll> = [
     does: ['Look', 'Idle', 'Look'],
     ahead: 0,
     size: 1.04,
-    coat: '#ffffff',
+    coat: '#e2ddd4',
   },
   {
     species: 'red-deer',
@@ -67,7 +67,7 @@ export const STROLLS: ReadonlyArray<Stroll> = [
     does: ['Idle', 'Look'],
     ahead: 31,
     size: 0.93,
-    coat: '#e4d6c8',
+    coat: '#cfc6ba',
   },
   {
     species: 'red-deer',
@@ -83,7 +83,7 @@ export const STROLLS: ReadonlyArray<Stroll> = [
     does: ['Look', 'Look', 'Idle'],
     ahead: 12,
     size: 0.86,
-    coat: '#fff0dc',
+    coat: '#efe4d2',
   },
   {
     species: 'wild-boar',
@@ -192,9 +192,9 @@ export const STROLLS: ReadonlyArray<Stroll> = [
   {
     species: 'otter',
     path: [
-      [-165, -75.4],
-      [-164.6, -74.5],
-      [-163.9, -75.6],
+      [-165.2, -75.4],
+      [-164.8, -74.5],
+      [-164.2, -75.6],
     ],
     pace: 0.45,
     rest: 9,
@@ -207,9 +207,9 @@ export const STROLLS: ReadonlyArray<Stroll> = [
   {
     species: 'otter',
     path: [
-      [-161.2, -75.4],
-      [-162, -74.4],
-      [-162, -75.8],
+      [-160.8, -75.3],
+      [-161.4, -74.5],
+      [-161.7, -75.7],
     ],
     pace: 0.45,
     rest: 11,
