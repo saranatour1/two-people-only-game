@@ -173,7 +173,7 @@ export function aim(
   bone.quaternion.slerp(own, share)
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const SIDE = new Vector3(1, 0, 0)
 const target = new Vector3()
 const joint = new Vector3()

@@ -1,20 +1,17 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { mutation, query } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import * as rules from './lib/family'
 import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
-import { cleanName } from './lib/people'
-import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 
 export const hooks: Hooks<'family'> = {
-  // A marriage needs both of them. The child stays where its bed is.
+  // A marriage needs both of them.
   movingOut: async (ctx, { householdId }) => {
     await patchFamily(ctx, householdId, () => ({
       ask: undefined,
@@ -23,30 +20,6 @@ export const hooks: Hooks<'family'> = {
       married: undefined,
     }))
     return undefined
-  },
-  event: async (ctx, { userId, householdId }) => {
-    const { family, petName } = (await ctx.db.get('households', householdId))!
-    const child = family?.child
-    if (!child) return false
-    const now = Date.now()
-    const { text, money } = rules.prankFor(
-      rules.joyNow(child, now),
-      Math.random(),
-    )
-    let moved = 0
-    await patchHousehold(ctx, { _id: householdId }, ({ wallet }) => {
-      moved = Math.max(money, -wallet)
-      return { wallet: wallet + moved }
-    })
-    await tell(
-      ctx,
-      householdId,
-      text
-        .replaceAll('{child}', () => child.name)
-        .replaceAll('{pet}', () => petName),
-      { kind: 'child', by: userId, money: moved || undefined },
-    )
-    return true
   },
 }
 
@@ -138,22 +111,6 @@ export const propose = mutation({
   },
 })
 
-export const askForChild = mutation({
-  args: { name: v.string(), color: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { name: raw, color }) => {
-    const name = cleanName(raw)
-    if (!name) throw new ConvexError('It needs a name you can shout.')
-    if (!rules.isChildColor(color)) throw new ConvexError('Pick a color.')
-    const { household } = await ask(ctx, { kind: 'child', name, color })
-    const { married, child, coming } = household.family ?? {}
-    if (child || coming) throw new ConvexError('One is plenty. Ask anybody.')
-    if (!married)
-      throw new ConvexError('The youth office wants to see a certificate.')
-    return null
-  },
-})
-
 /** Asks for III and V, with `mine` for whoever asks, or back to IV and IV. */
 export const askForClasses = mutation({
   args: { mine: v.union(v.literal('III'), v.literal('IV'), v.literal('V')) },
@@ -223,24 +180,6 @@ export const answer = mutation({
           about,
         )
         break
-      case 'child': {
-        const at = now + rules.COMING_MS
-        const { name: called, color } = question
-        await patchFamily(ctx, _id, () => ({
-          coming: { name: called, color, at },
-        }))
-        await ctx.scheduler.runAt(at, internal.family.arrive, {
-          householdId: _id,
-          at,
-        })
-        await tell(
-          ctx,
-          _id,
-          `You two are getting a child. ${called} is on the way, with a suitcase.`,
-          about,
-        )
-        break
-      }
       case 'classes': {
         const { top } = question
         await patchFamily(ctx, _id, ({ married }) => ({
@@ -320,99 +259,7 @@ export const sayYes = mutation({
   },
 })
 
-export const arrive = internalMutation({
-  args: { householdId: v.id('households'), at: v.number() },
-  returns: v.null(),
-  handler: async (ctx, { householdId, at }) => {
-    const household = await ctx.db.get('households', householdId)
-    const coming = household?.family?.coming
-    if (coming?.at !== at) return null
-    await patchFamily(ctx, householdId, () => ({
-      coming: undefined,
-      child: rules.newChild(coming, Date.now(), Math.random),
-    }))
-    await tell(
-      ctx,
-      householdId,
-      `${coming.name} has moved in and picked a corner. ${household!.petName} is thinking about it.`,
-      { kind: 'child' },
-    )
-    return null
-  },
-})
-
-const oneOf = <T>(lines: ReadonlyArray<T>) =>
-  lines[Math.floor(Math.random() * lines.length)]
-
-async function requireChild(ctx: MutationCtx) {
-  const caller = await requireHome(ctx)
-  const child = caller.household.family?.child
-  if (!child) throw new ConvexError('There is no child here.')
-  if (caller.user.spot?.place !== 'flat')
-    throw new ConvexError(`${child.name} is at home.`)
-  return { ...caller, child }
-}
-
-/** Asks what it wants. It answers, in its way. */
-export const listen = mutation({
-  args: {},
-  returns: v.string(),
-  handler: async (ctx) => {
-    const { child } = await requireChild(ctx)
-    const now = Date.now()
-    const age = rules.ageOf(child.since, now)
-    return oneOf(
-      child.wish.from <= now
-        ? rules.HINTS[child.wish.kind][age]
-        : rules.CHAT[age],
-    )
-  },
-})
-
-/** Does something with the child, and hopes that it was the right thing. */
-export const tend = mutation({
-  args: { what: rules.wishValidator },
-  returns: v.object({ says: v.string(), liked: v.boolean() }),
-  handler: async (ctx, { what }) => {
-    const { user, household, name, child } = await requireChild(ctx)
-    const { child: after, came } = rules.tended(
-      child,
-      what,
-      Date.now(),
-      Math.random,
-    )
-    if (came === 'nothing') return { says: rules.CONTENT[what], liked: false }
-    // It only eats the sandwich if it wanted one.
-    if (came === 'granted' && what === 'eat')
-      await pay(ctx, household, rules.SANDWICH)
-    await patchFamily(ctx, household._id, () => ({ child: after }))
-    if (came === 'wrong') return { says: oneOf(rules.WRONG), liked: false }
-    await heal(ctx, user._id, 5)
-    await logEvent(
-      ctx,
-      household._id,
-      {
-        eat: `${name} made ${child.name} a sandwich. The crusts are gone.`,
-        play: `${name} lost to ${child.name}. Three times.`,
-        story: `${name} told ${child.name} a story. Everyone survived.`,
-        help: `${name} helped ${child.name}. They both learned something.`,
-      }[what],
-      {
-        kind: 'child',
-        by: user._id,
-        ...(what === 'eat' && { money: -rules.SANDWICH }),
-      },
-    )
-    return { says: rules.GRANTED[what], liked: true }
-  },
-})
-
-const withoutWish = ({ wish, ...child }: rules.Child) => ({
-  ...child,
-  wishFrom: wish.from,
-})
-
-/** The family of a flat. Never reads `users`, and never tells what it wants. */
+/** The family of a flat. Never reads `users`. */
 export const current = query({
   args: { householdId: v.id('households') },
   returns: v.union(
@@ -433,11 +280,6 @@ export const current = query({
           top: v.optional(v.id('users')),
         }),
       ),
-      coming: v.union(v.null(), v.object({ name: v.string(), at: v.number() })),
-      child: v.union(
-        v.null(),
-        rules.childValidator.omit('wish').extend({ wishFrom: v.number() }),
-      ),
       news: v.union(v.null(), rules.newsValidator),
     }),
   ),
@@ -446,16 +288,13 @@ export const current = query({
     const flat = await ctx.db.get('households', householdId)
     if (!userId || !flat?.residents?.includes(userId)) return null
     const family = flat.family ?? {}
-    const { ask: open, engaged, vow, married, coming, news } = family
-    const { child } = family
+    const { ask: open, engaged, vow, married, news } = family
     return {
       taxClass: rules.taxClassOf(family, userId, flat.residents.length),
       ask: open ?? null,
       engaged: engaged ?? null,
       vow: vow ?? null,
       married: married ?? null,
-      coming: coming ? { name: coming.name, at: coming.at } : null,
-      child: child ? withoutWish(child) : null,
       news: news ?? null,
     }
   },

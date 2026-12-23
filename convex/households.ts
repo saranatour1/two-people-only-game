@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHousehold, requireUser } from './lib/access'
+import { boxValidator } from './lib/box'
 import {
   FOODS,
   MAX_PLAYERS,
@@ -234,6 +235,7 @@ export const current = query({
       ),
       inventory: v.record(v.string(), v.number()),
       boxes: v.number(),
+      floorBox: v.union(v.null(), boxValidator),
       deliveries: v.array(deliveryValidator),
       lastReaction: v.union(v.null(), reactionValidator),
       building: v.union(v.null(), v.number()),
@@ -281,6 +283,7 @@ export const current = query({
       })),
       inventory: house.inventory,
       boxes: house.boxes,
+      floorBox: house.floorBox ?? null,
       deliveries: house.deliveries,
       lastReaction: house.lastReaction ?? null,
       building: house.building ?? null,

@@ -5,7 +5,8 @@ import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
 import { FLOOR } from '../../world/pet-places.ts'
 import { SEATS } from '../../world/seats.ts'
-import { kneelAt } from './kneel.ts'
+import { boxScene } from '../../world/pet-places.ts'
+import { besideBox, floorWith, kneelAt } from './kneel.ts'
 
 const apart = (
   one: { x: number; z: number },
@@ -27,6 +28,18 @@ test('there is room for both of you at every place of the pet', () => {
         assert.ok(Math.abs(at.x + Math.sin(at.turn) * away - pet.x) < 0.001)
       }
     }
+})
+
+test('there is room for both of you beside the box', () => {
+  for (const size of [1, 1.15, 1.65]) {
+    const pet = boxScene(size)
+    const away = besideBox(size)
+    const floor = floorWith(size)
+    const you = { x: pet.x, z: pet.z - 1 }
+    const first = kneelAt(floor, pet, { you, partner: null, away })
+    assert.ok(first)
+    assert.ok(kneelAt(floor, pet, { you, partner: first, away }))
+  }
 })
 
 test('the server knows the seats of the sofa', () => {

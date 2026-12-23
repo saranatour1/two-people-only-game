@@ -150,6 +150,9 @@ export function advance(
       : mover.running
         ? pace.run
         : pace.walk
+  // A sharp turn costs you speed, and turning back costs all of it.
+  if (wanted)
+    mover.speed *= (1 + wanted.x * mover.way.x + wanted.z * mover.way.z) / 2
   mover.speed += (goal - mover.speed) * (1 - Math.exp(-GRIP * seconds))
   if (!goal && mover.speed < 0.05) mover.speed = 0
   if (wanted) mover.way = wanted
