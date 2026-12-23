@@ -172,6 +172,7 @@ Grandma's old convertible, which belongs to the flat. One of you drives it throu
 - **How it drives** is in `drive.ts`: 50 km/h on asphalt and hardly more than a run beside it, which `roads.ts` reads off the picture that the ground is drawn from. It brakes by itself for your partner, the neighbours and the townspeople, so nobody gets hurt.
 - **Only the driver's browser** works out where the car goes. Everybody else hears about it with the driver's own steps, and `trail.ts` makes a smooth ride out of that.
 - **The pet** does not come along. Bring it home before you get in.
+- **The lights** come on by themselves at dusk, while somebody drives, from `lights.tsx`.
 - **Neighbours** drive a green one, which you only see while somebody sits in it.
 - **To add something else that drives**, give `board` in `world/walker.ts` a `Ride`, and add where it stands to `loose` in `outdoors/obstacles.ts` to make it solid.
 

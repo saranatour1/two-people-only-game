@@ -1,5 +1,5 @@
 import { Builder, tint } from '../../outdoors/builder'
-import type { Vec } from '../../outdoors/builder'
+import type { Tint, Vec } from '../../outdoors/builder'
 import { bent, wide } from '../../outdoors/car'
 import { AXLES } from './drive'
 
@@ -67,20 +67,37 @@ export function panelShape() {
   return into.geometry()
 }
 
-/** Everything that is not painted steel: seats, dashboard, lights and frame. */
+/** A round plate that faces ahead. */
+function disc(into: Builder, at: Vec, radius: number, paint: Tint) {
+  const corners = Array.from({ length: 20 }, (_, step): Vec => {
+    const angle = (step / 20) * Math.PI * 2
+    return [
+      at[0] + Math.cos(angle) * radius,
+      at[1] + Math.sin(angle) * radius,
+      at[2],
+    ]
+  })
+  into.face(corners, paint)
+}
+
+/** Where the headlights are, in metres from the middle. */
+export const HEADLIGHTS = { aside: 0.58, y: 0.63, z: 2.135 }
+
+/** The glass of the lights, in front and at the back. */
+export function lampShapes() {
+  const front = new Builder()
+  const back = new Builder()
+  const { aside, y, z } = HEADLIGHTS
+  for (const side of [-1, 1]) {
+    disc(front, [side * aside, y, z], 0.11, tint('#fff6dc'))
+    back.box([side * 0.62, 0.585, -2.1], [0.1, 0.15, 0.06], 0, tint('#a3150f'))
+  }
+  return { front: front.geometry(), back: back.geometry() }
+}
+
+/** Everything that is not painted steel or a light: seats, dashboard, lights and frame. */
 export function trimShape() {
   const into = new Builder()
-  const disc = (at: Vec, radius: number, facing: 1 | -1, paint = CHROME) => {
-    const corners = Array.from({ length: 20 }, (_, step): Vec => {
-      const angle = (step / 20) * Math.PI * 2 * facing
-      return [
-        at[0] + Math.cos(angle) * radius,
-        at[1] + Math.sin(angle) * radius,
-        at[2],
-      ]
-    })
-    into.face(corners, paint)
-  }
   into.box([0, 0.19, 0], [1.5, 0.1, 4], 0, DARK)
   // The cabin.
   into.box([0, 0.26, MIDDLE], [1.6, 0.04, LENGTH], 0, tint('#4b4038'))
@@ -97,10 +114,9 @@ export function trimShape() {
     into.box([x, 0.8, -0.58], [0.5, 0.17, 0.13], 0, CREAM)
     into.bar([side * 0.74, 0.95, 0.88], [side * 0.64, 1.4, 0.56], 0.045, CHROME)
     // Lights, bumper horns, the gaps around the door and its handle.
-    disc([side * 0.58, 0.63, 2.125], 0.135, 1)
-    disc([side * 0.58, 0.63, 2.135], 0.11, 1, tint('#fff6dc'))
+    const { aside, y, z } = HEADLIGHTS
+    disc(into, [side * aside, y, z - 0.01], 0.135, CHROME)
     into.box([side * 0.62, 0.56, -2.09], [0.13, 0.2, 0.06], 0, CHROME)
-    into.box([side * 0.62, 0.585, -2.1], [0.1, 0.15, 0.06], 0, tint('#a3150f'))
     into.box([side * 0.95, 0.95, 0.72], [0.17, 0.12, 0.05], 0, CHROME)
     into.box([side * 0.86, 0.96, 0.74], [0.16, 0.025, 0.03], 0, CHROME)
     for (const z of [0.78, -0.55])
