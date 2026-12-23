@@ -7,12 +7,14 @@ export const LOOK_EVERY_MS = 100
  * for you and one for your partner, who sees you about this much later.
  */
 export const SEND_EVERY_MS = 300
+/** For the way, which takes a little longer one time than the next. */
+export const SLACK_MS = 150
 /**
  * How far behind they see you: one batch, and some time for the way. Left to
  * itself the component starts too close after a step that came alone, and the
  * next walk stutters until it has caught up.
  */
-export const PLAY_BEHIND_MS = SEND_EVERY_MS + 150
+export const PLAY_BEHIND_MS = SEND_EVERY_MS + SLACK_MS
 /** How long a walk goes on untold while nobody can see it. */
 const UNSEEN_MS = 1_000
 
