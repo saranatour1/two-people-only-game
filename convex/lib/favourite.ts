@@ -111,6 +111,24 @@ export const wishOf = ({ met = 0, wish }: Favourite = {}) =>
 /** Whether it is time for the sofa. */
 export const isReady = ({ met = 0 }: Favourite = {}) => met >= WISHES_A_DAY
 
+/**
+ * The evening as one of the two may see it. What the other one did stays a
+ * secret until the pet has picked.
+ */
+export const eveningFor = (
+  favourite: Favourite,
+  userId: GenericId<'users'>,
+) => ({
+  wish: wishOf(favourite),
+  met: favourite.met ?? 0,
+  ready: isReady(favourite),
+  pickingUntil: favourite.pickingUntil ?? null,
+  mine: favourite.deeds?.[userId] ?? {},
+  last: favourite.last ?? null,
+  streak: favourite.streak ?? 0,
+  wins: favourite.wins ?? {},
+})
+
 /** Something else than last time. Not food for a pet that will be full. */
 export function nextWish(
   before: WishKind | null,

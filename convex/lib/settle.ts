@@ -144,6 +144,20 @@ export function outcome(
   }
 }
 
+/** A round as one of the two may see it: that the other has picked, and not what. */
+export const roundFor = (
+  { id, job, way, by, again = false, picks }: Round,
+  userId: UserId,
+) => ({
+  id,
+  job,
+  way,
+  by,
+  again,
+  picked: picks[userId] !== undefined,
+  theyPicked: Object.keys(picks).some((who) => who !== userId),
+})
+
 /** The flat once a job is done, by whoever did it. Null when it changes nothing. */
 export function withoutJob(settle: Settle | undefined, job: Job) {
   const { round, owes = [] } = settle ?? {}

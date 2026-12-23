@@ -6,6 +6,7 @@ import {
   WISHES_A_DAY,
   afterDeed,
   afterPick,
+  eveningFor,
   isReady,
   pick,
   wishOf,
@@ -201,4 +202,15 @@ test('two who race for every wish share them, and the lap', () => {
   }
   assert.ok(Math.abs(wins / evenings - 0.5) < 0.04, String(wins / evenings))
   assert.ok(longest <= 4, String(longest))
+})
+
+test('nobody sees what the other one did before it has picked', () => {
+  const seen = (ben: Deeds) =>
+    eveningFor({ met: 1, deeds: { [ANNA]: { ate: 1 }, [BEN]: ben } }, ANNA)
+  assert.deepEqual(seen(EVERYTHING), seen(AWFUL))
+  assert.deepEqual(seen(AWFUL).mine, { ate: 1 })
+  const deeds = { [ANNA]: { ate: 1 }, [BEN]: AWFUL }
+  const picked = pick({ deeds }, BOTH, 0, seeded())
+  const after = eveningFor(afterPick({}, picked, false, seeded()), ANNA)
+  assert.deepEqual(after.last?.deeds[BEN], AWFUL)
 })
