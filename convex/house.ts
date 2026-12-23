@@ -247,7 +247,7 @@ export const playWithBox = mutation({
     const { user, household } = await requireHome(ctx)
     requirePet(household)
     if (household.boxes < 1)
-      throw new ConvexError('No boxes left. Try the trash can.')
+      throw new ConvexError('No boxes left. Look next to the bin.')
     const now = Date.now()
     const fun = raised('fun', household.needs.fun, 30, now)
     await patchHousehold(ctx, household, {

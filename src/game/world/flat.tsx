@@ -1,9 +1,7 @@
 import { findItem } from '../../../convex/lib/catalog'
-import { BINS } from '../../../convex/lib/trash'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { SRGBColorSpace, TextureLoader } from 'three'
-import { BIN_LOOKS, BIN_X } from '../features/trash/places'
 import { Baked } from './baked'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Wand } from './items'
@@ -11,7 +9,6 @@ import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod } from './parts'
 import { Model, preload } from './real'
 import type { Seat } from './seats'
-import { sign } from './textures'
 
 const WHITE = '#efece4'
 const PLASTER = '#f1e8d8'
@@ -21,7 +18,6 @@ const STEEL = '#b9bdbd'
 
 preload(
   [
-    'bin',
     'boots',
     'basket',
     'nightstand',
@@ -124,12 +120,9 @@ export function Flat({
         />
       </group>
 
-      <Model
-        name="bin"
-        only="metal_trash_can_handle_left"
-        at={[6.2, 0, -4.6]}
-      />
-      <group position={[6.22, 0.62, -4.6]} rotation={[0.35, 0.5, 0.3]}>
+      <PedalBin at={[6.1, 0, -4.75]} />
+      {/* Cardboard does not go in there. */}
+      <group position={[6.52, 0, -4.76]} rotation={[0, 0.25, 0]}>
         <ClosedBox size={0.3} />
       </group>
       {Array.from({ length: boxes }, (_, index) => (
@@ -906,29 +899,7 @@ function Kitchen() {
         />
       </group>
 
-      {/* Nobody here owns just one bin. Sorting is in features/trash. */}
-      {BIN_LOOKS.map(({ id, z, color }) => (
-        <group key={id} position={[BIN_X, 0, z]}>
-          <Block
-            at={[0, 0.2, 0]}
-            size={[0.28, 0.4, 0.29]}
-            color="#5b6164"
-            rough={0.6}
-          />
-          <Block
-            at={[0, 0.42, 0]}
-            size={[0.3, 0.05, 0.31]}
-            color={color}
-            rough={0.5}
-          />
-          {/* On the lid, where you read it from the room. */}
-          <mesh position={[0, 0.4455, 0]} rotation={[-Math.PI / 2, 0, 0.5]}>
-            <planeGeometry args={[0.28, 0.07]} />
-            <meshStandardMaterial map={sign(BINS[id].name)} />
-          </mesh>
-        </group>
-      ))}
-      <group position={[6.78, 0, 0.45]}>
+      <group position={[6.78, 0, 0.3]}>
         <Block
           at={[0, 0.13, 0]}
           size={[0.3, 0.26, 0.4]}
@@ -1177,3 +1148,37 @@ function Picture({
     </group>
   )
 }
+
+/** What a German kitchen has: brushed steel, and a pedal for the lid. */
+const PedalBin = ({ at }: { at: [number, number, number] }) => (
+  <group position={at}>
+    <Rod at={[0, 0.03, 0]} radius={0.162} height={0.06} color="#26292a" />
+    <Rod
+      at={[0, 0.33, 0]}
+      radius={0.155}
+      height={0.54}
+      sides={40}
+      color={STEEL}
+      rough={0.35}
+      metal={0.8}
+    />
+    <Rod at={[0, 0.61, 0]} radius={0.16} height={0.03} color="#26292a" />
+    <Rod
+      at={[0, 0.645, 0]}
+      radius={0.158}
+      top={0.12}
+      height={0.045}
+      sides={40}
+      color={STEEL}
+      rough={0.35}
+      metal={0.8}
+    />
+    <Block at={[0, 0.63, -0.16]} size={[0.12, 0.05, 0.04]} color="#26292a" />
+    <Block
+      at={[0, 0.035, 0.185]}
+      size={[0.1, 0.018, 0.08]}
+      color="#26292a"
+      round={0.008}
+    />
+  </group>
+)
