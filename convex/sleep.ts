@@ -7,7 +7,7 @@ import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
-import type { Hooks } from './lib/features'
+import type { Hooks, Resident } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { heal, patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
@@ -17,10 +17,7 @@ import * as rules from './lib/sleep'
 /** Changes one player's part from what is stored now, and nobody else's. */
 async function patchSleeper(
   ctx: MutationCtx,
-  {
-    userId,
-    householdId,
-  }: { userId: Id<'users'>; householdId: Id<'households'> },
+  { userId, householdId }: Resident,
   change: Partial<Sleeper>,
 ) {
   await patchHousehold(ctx, { _id: householdId }, ({ sleep }) => ({
@@ -83,19 +80,24 @@ async function lieDown(
   })
 }
 
-async function getUp(
+/**
+ * Ends someone's sleep and gives them the rest they got. Every feature that
+ * wakes a player calls this. Returns false if they were not asleep.
+ */
+export async function wakeUp(
   ctx: MutationCtx,
-  userId: Id<'users'>,
-  household: Doc<'households'>,
-) {
+  { userId, householdId }: Resident,
+): Promise<boolean> {
+  const household = await ctx.db.get('households', householdId)
+  const from = household?.players?.[userId]?.asleepSince
+  if (!household || !from) return false
   const now = Date.now()
-  const from = household.players?.[userId]?.asleepSince ?? now
   const energy = energyOf(household, userId, now)
   const before = energyOf(household, userId, from)
   await patchPlayer(ctx, userId, { asleepSince: undefined })
   await patchSleeper(
     ctx,
-    { userId, householdId: household._id },
+    { userId, householdId },
     { energy: { level: energy, at: now }, slept: { from, to: now }, found: [] },
   )
   await heal(
@@ -103,6 +105,7 @@ async function getUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
+  return true
 }
 
 export const goToBed = mutation({
@@ -121,8 +124,7 @@ export const wake = mutation({
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     // Someone else may have been faster.
-    if (household.players?.[user._id]?.asleepSince)
-      await getUp(ctx, user._id, household)
+    await wakeUp(ctx, { userId: user._id, householdId: household._id })
     return null
   },
 })
@@ -143,7 +145,7 @@ export const wakePartner = mutation({
     const theirs = partner.name ?? 'Someone'
     if (!partner.online)
       throw new ConvexError(`${theirs} is fast asleep. Nothing helps.`)
-    await getUp(ctx, partner._id, household)
+    await wakeUp(ctx, { userId: partner._id, householdId: household._id })
     const minutes = Math.floor((Date.now() - since) / 60_000)
     await logEvent(
       ctx,
