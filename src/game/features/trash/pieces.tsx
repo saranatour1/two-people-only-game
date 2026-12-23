@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { DoubleSide, LatheGeometry, Vector2 } from 'three'
 import type { PieceId } from '../../../../convex/lib/trash'
+import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 
@@ -537,4 +538,6 @@ const MUG = [
 ] as const
 
 /** One thing to throw away, standing on the floor. */
-export const PieceBody = ({ id }: { id: PieceId }) => <>{SHAPES[id]()}</>
+export const PieceBody = ({ id }: { id: PieceId }) => (
+  <Baked key={id}>{SHAPES[id]()}</Baked>
+)
