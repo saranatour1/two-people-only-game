@@ -7,7 +7,6 @@ import {
   FULL_LEVEL,
   ITEMS,
   NEED_ALARM_LEVEL,
-  SHIFTS,
   STARTING_NEEDS,
   findItem,
   itemName,
@@ -32,6 +31,7 @@ import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
+import { OPEN_SHIFTS } from '../../convex/lib/parked'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
@@ -193,7 +193,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Go in',
         run: () => go('stairs', upstairs(hands.outfit)),
       },
-      ...SHIFTS.map((job) => ({
+      ...OPEN_SHIFTS.map((job) => ({
         id: `job-${job.id}`,
         x: JOBS[job.id].x,
         z: JOBS[job.id].z,

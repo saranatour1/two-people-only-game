@@ -21,6 +21,7 @@ import {
   needLevel,
 } from './catalog.ts'
 import { GAME_DAY } from './clock.ts'
+import { OPEN_SHIFTS } from './parked.ts'
 import { rollTastes } from './tastes.ts'
 
 /** Whether two people can feed a pet with what they earn, and nothing is free money. */
@@ -41,8 +42,8 @@ const PETS = rolls.flatMap((safe) =>
 const priceOf = (id: string) => findItem(id)!.price
 const cheapest = ({ lovedFood, okayFoods }: (typeof PETS)[number]) =>
   Math.min(...[lovedFood, ...okayFoods].map(priceOf))
-const flyers = SHIFTS.find(({ id }) => id === 'flyers')!
-const cafe = SHIFTS.find(({ id }) => id === 'cafe')!
+const flyers = OPEN_SHIFTS.find(({ id }) => id === 'flyers')!
+const cafe = OPEN_SHIFTS.find(({ id }) => id === 'cafe')!
 
 test('every pet loves one food and one toy, and refuses most of the rest', () => {
   for (const { lovedFood, okayFoods, lovedToy } of PETS) {

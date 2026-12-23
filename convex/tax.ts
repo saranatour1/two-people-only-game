@@ -10,6 +10,7 @@ import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
+import { isParked } from './lib/parked'
 import { residentsOf } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
@@ -105,6 +106,8 @@ export async function addPayslip(
     // What was signed before this shift is not true any more.
     signed: undefined,
   }))
+  // The payslips are kept, but nobody is asked for a form they cannot see.
+  if (isParked('tax')) return
   if (rules.isFull(tax) || !rules.isFull({ months })) return
   await patchTax(ctx, householdId, () => ({
     reminders: undefined,

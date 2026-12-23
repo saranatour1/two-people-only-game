@@ -1,3 +1,4 @@
+import { isParked } from '../../../convex/lib/parked'
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
 import { air } from './air'
@@ -20,6 +21,7 @@ import { milestones } from './milestones'
 import { museum } from './museum'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
+import { isAwake, isInside, park } from './park'
 import { people } from './people'
 import { police } from './police'
 import { settle } from './settle'
@@ -82,7 +84,12 @@ export const useFeatures = (
   gameFor: (name: FeatureName) => FeatureGame | null,
 ) =>
   gather(
-    all().map(([name, { use }]) => [name, use?.(gameFor(name)) ?? {}] as const),
+    all().map(([name, { use }]) => {
+      const game = gameFor(name)
+      if (!isParked(name)) return [name, use?.(game) ?? {}] as const
+      const added = use?.(game && isAwake(name, game) ? game : null) ?? {}
+      return [name, park(name, added, game !== null && isInside(game))] as const
+    }),
   )
 
 let seats: Array<Seat> | undefined
