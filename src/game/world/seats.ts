@@ -44,17 +44,6 @@ export const SEATS: ReadonlyArray<Seat> = [
     side,
   })),
   {
-    id: 'armchair',
-    place: 'flat',
-    group: 'armchair',
-    pose: 'sit',
-    x: -6.05,
-    z: 1.2,
-    turn: Math.PI / 2 - 0.2,
-    y: 0,
-    leave: [{ x: -5.4, z: 1.1 }],
-  },
-  {
     id: 'easy-chair',
     place: 'flat',
     group: 'easy-chair',
