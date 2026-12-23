@@ -18,7 +18,7 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
-import { playerWithWhereabouts } from './lib/whereabouts'
+import { playerWithSpot } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
 type Household = Doc<'households'>
@@ -187,7 +187,7 @@ export const lookAfter = internalMutation({
       await patchWalkies(ctx, householdId, () => ({ walk: undefined }))
       return null
     }
-    const walker = await playerWithWhereabouts(ctx, walk.by)
+    const walker = await playerWithSpot(ctx, walk.by)
     const now = Date.now()
     const isOut =
       walker?.householdId === householdId &&
@@ -286,7 +286,7 @@ async function finish(
 ) {
   if (ends === 'bolted') return await runsOff(ctx, household, walk, now)
   // Being pulled along does not count as walking.
-  const spot = (await playerWithWhereabouts(ctx, walk.by))?.spot
+  const spot = (await playerWithSpot(ctx, walk.by))?.spot
   await patchWalk(ctx, household._id, {
     ...(spot && { last: { x: spot.x, z: spot.z } }),
     now: { ...now, ends, until: Date.now() + rules.ENDING_MS },
@@ -461,7 +461,7 @@ async function runsOff(
   { x, z }: Happening,
 ) {
   const now = Date.now()
-  const walker = await playerWithWhereabouts(ctx, walk.by)
+  const walker = await playerWithSpot(ctx, walk.by)
   const spot = walker?.spot?.place === 'town' ? walker.spot : { x, z }
   const from = { x: spot.x, z: spot.z }
   const hideout = rules.rollHideout(from, null, Math.random)

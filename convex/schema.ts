@@ -164,8 +164,9 @@ export default defineSchema({
     ),
   }).index('by_householdId', ['householdId']),
 
-  // One row for each player, with what changes all the time. Apart from `users`,
-  // because every query that reads a row runs again whenever that row changes.
+  // What changes all the time. Apart from `users`, because every query that reads
+  // a row runs again whenever that row changes. Each player has two rows here,
+  // one with `spot` and one with `seenUntil`, see lib/whereabouts.ts.
   whereabouts: defineTable({
     userId: v.id('users'),
     spot: v.optional(spotValidator),
@@ -195,8 +196,7 @@ export default defineSchema({
     floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
-    // Copied from users, so that neighbours can be shown without reading users:
-    // those change with every step a player takes.
+    // Copied from users, so that the flat can be shown without reading users.
     residents: v.optional(v.array(v.id('users'))),
     lit: v.optional(v.boolean()),
     building: v.optional(v.number()),

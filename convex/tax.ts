@@ -11,7 +11,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
 import { isParked } from './lib/parked'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
 
@@ -232,7 +232,7 @@ async function partnerOf(
   household: Home,
   userId: Id<'users'>,
 ) {
-  const residents = await residentsOf(ctx, household._id)
+  const residents = await usersIn(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== userId)
   if (!partner) return null
   const { state } = doingOf(partner, household, Date.now())

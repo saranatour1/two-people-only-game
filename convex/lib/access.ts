@@ -3,7 +3,7 @@ import { ConvexError } from 'convex/values'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
-import { withWhereabouts } from './whereabouts'
+import { withSpot } from './whereabouts'
 
 export async function requireUser(
   ctx: QueryCtx | MutationCtx,
@@ -29,7 +29,7 @@ export async function requireResident(ctx: QueryCtx | MutationCtx) {
 /** The same for mutations, with where the caller is. */
 export async function requireHousehold(ctx: MutationCtx) {
   const caller = await requireResident(ctx)
-  return { ...caller, user: await withWhereabouts(ctx, caller.user) }
+  return { ...caller, user: await withSpot(ctx, caller.user) }
 }
 
 /** Like `requireHousehold`, for things you can only do while you are home and free. */
