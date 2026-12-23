@@ -332,7 +332,10 @@ export function complaints(
 }> {
   const { petName, needs } = house
   const food = needLevel('food', needs.food, now)
-  const isFood = (itemId: string) => findItem(itemId)?.kind === 'food'
+  // What it has refused before does not help a hungry pet.
+  const isFood = (itemId: string) =>
+    findItem(itemId)?.kind === 'food' &&
+    !house.learned.some((one) => one.itemId === itemId && one.verdict === 'no')
   const waits = parcels.some(([itemId]) => isFood(itemId))
   const comes = house.deliveries.some(({ itemId }) => isFood(itemId))
   return [
