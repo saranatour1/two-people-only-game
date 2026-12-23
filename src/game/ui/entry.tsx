@@ -2,6 +2,7 @@ import {
   useSignInWithUsernamePassword,
   useSignUpWithUsernamePassword,
 } from '@convex-dev/auth/methods/username-password/react'
+import { isRateLimitError } from '@convex-dev/rate-limiter'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
@@ -80,6 +81,9 @@ export function Field({
 }
 
 const KNOWN = 'has-account'
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
+
+type Problem = { field: 'username' | 'password' | 'form'; text: string }
 
 export function SignIn({
   title,
@@ -89,10 +93,7 @@ export function SignIn({
   onSubmit: () => void
 }) {
   const [isNew, setIsNew] = useState(() => localStorage.getItem(KNOWN) === null)
-  const [error, setError] = useState<{
-    field: 'username' | 'password'
-    text: string
-  } | null>(null)
+  const [error, setError] = useState<Problem | null>(null)
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
   const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
   const pending = signingUp || signingIn
@@ -138,6 +139,11 @@ export function SignIn({
           hint={isNew ? '10 characters or more' : undefined}
           error={error?.field === 'password' ? error.text : null}
         />
+        {error?.field === 'form' ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {error.text}
+          </p>
+        ) : null}
         <Button type="submit" className="h-12 text-base">
           {pending ? 'One moment…' : isNew ? 'Move in' : 'Sign in'}
         </Button>
@@ -156,12 +162,16 @@ export function SignIn({
   )
 }
 
-function describe(error: UserError): {
-  field: 'username' | 'password'
-  text: string
-} {
+function describe(error: UserError): Problem {
   const username = (text: string) => ({ field: 'username' as const, text })
   const password = (text: string) => ({ field: 'password' as const, text })
+  if (error.error === 'OTHER_ERROR' && isRateLimitError(error.cause)) {
+    const opens = clock.format(Date.now() + error.cause.data.retryAfter)
+    return {
+      field: 'form',
+      text: `Too many new players today. You can move in from ${opens}.`,
+    }
+  }
   switch (error.error) {
     case 'USERNAME_TAKEN':
       return username('Taken. Is it you? Sign in.')
