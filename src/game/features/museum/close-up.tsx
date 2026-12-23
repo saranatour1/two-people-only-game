@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, type PerspectiveCamera, Vector3 } from 'three'
 import type { Floor } from '../../../../convex/lib/museum'
 import { EYE } from '../../world/levels'
 import { walker } from '../../world/walker'
@@ -15,25 +15,20 @@ import {
 } from './places'
 
 type Spot = { x: number; z: number }
-type Shot = { eye: Vector3; look: Vector3 }
-/** How far beside your head the camera has to look past it. */
-const PAST = 0.78
+/** Whatever is closer to the camera than `past` is not in the picture. */
+type Shot = { eye: Vector3; look: Vector3; past?: number }
 const HALL_AWAY = 2.75
 
 const VIEWS = {
-  /** Dingley Hall, with its two smallest visitors in the middle below. */
-  hall: (you: Spot): Shot => {
-    const share = (you.z - HALL.z) / HALL_AWAY
-    // On whichever side of you it sees the house more from the front.
-    const [left, right] = [-PAST, PAST].map(
-      (side) => (you.x - HALL.x + side) / share,
-    )
-    const aside = Math.abs(left) < Math.abs(right) ? left : right
-    return {
-      eye: new Vector3(HALL.x + aside, 1.3, HALL.z + HALL_AWAY),
-      look: new Vector3(HALL.x, 0.92, HALL.z),
-    }
-  },
+  /**
+   * Dingley Hall, with its two smallest visitors in the middle below. Seen
+   * past the rope and whoever stands there, or you would hide yourselves.
+   */
+  hall: (): Shot => ({
+    eye: new Vector3(HALL.x + 0.35, 1.3, HALL.z + HALL_AWAY),
+    look: new Vector3(HALL.x, 0.92, HALL.z),
+    past: HALL_AWAY - 0.6,
+  }),
   /** From the school benches, over the heads in the first row. */
   slate: (): Shot => ({
     eye: new Vector3(CHALKBOARD.x, 2.05, CHALKBOARD.z + 5.2),
@@ -87,22 +82,34 @@ export function Camera({
   onLeave: () => void
   onBoard: (isThere: boolean) => void
 }) {
-  const camera = useThree((state) => state.camera)
+  const camera = useThree((state) => state.camera) as PerspectiveCamera
   const close = useRef<{ stood: Spot; shot: Shot } | null>(null)
   const now = useRef<Shot | null>(null)
+  const usualPast = useRef(camera.near)
   const last = useRef(floor)
   const wasThere = useRef(false)
   useEffect(() => {
     close.current = view && {
       stood: { x: walker.x, z: walker.z },
-      shot: VIEWS[view](walker),
+      shot: VIEWS[view](),
     }
   }, [view])
+
+  const cut = (past = usualPast.current) => {
+    if (camera.near === past) return
+    camera.near = past
+    camera.updateProjectionMatrix()
+  }
+  // Leaving the museum gives the camera back as it was.
+  useEffect(() => () => cut(), [])
 
   // Runs after the game has put the camera where it usually is.
   useFrame((_, delta) => {
     // The game takes the camera up the stairs itself.
-    if (last.current !== floor) now.current = null
+    if (last.current !== floor) {
+      now.current = null
+      cut()
+    }
     last.current = floor
     if (close.current) {
       const { x, z } = close.current.stood
@@ -128,7 +135,12 @@ export function Camera({
     look.lerp(goal.look, share)
     camera.position.copy(eye)
     camera.lookAt(look)
-    if (!wanted && eye.distanceTo(goal.eye) < 0.05) now.current = null
+    const past = goal.past ?? usualPast.current
+    cut(MathUtils.lerp(camera.near, past, share))
+    if (!wanted && eye.distanceTo(goal.eye) < 0.05) {
+      now.current = null
+      cut()
+    }
   })
   return null
 }

@@ -314,7 +314,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
       look('hall', 'Look into Dingley Hall', {
         x: HALL.x,
         z: HALL.z + 1.15,
-        y: 1.9,
+        y: view === 'hall' ? 1.72 : 1.9,
         reach: 1.6,
       }),
       ...toy('jack', 'Pull the string', { x: JACK.x + 0.4, z: JACK.z, y: 1.9 }),
