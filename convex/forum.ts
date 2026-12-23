@@ -574,25 +574,24 @@ async function moveReportsOf(ctx: MutationCtx, row: Doc<'posts'>) {
 }
 
 /**
- * Moves all reports off the posts, bit by bit. Run it once on a deployment from
- * before the table: `npx convex run forum:moveReports`. A second time does no
- * harm.
+ * Moves the reports off the posts, for a deployment from before the table:
+ * `npx convex run forum:moveReports`. All are moved once it answers with
+ * `next: null`. Until then, run it again with that `next` as the `cursor`. A
+ * second time does no harm.
  */
 export const moveReports = internalMutation({
-  args: { cursor: v.optional(v.string()), moved: v.optional(v.number()) },
-  returns: v.null(),
-  handler: async (ctx, { cursor = null, moved = 0 }) => {
+  args: { cursor: v.optional(v.string()) },
+  returns: v.object({
+    moved: v.number(),
+    next: v.union(v.string(), v.null()),
+  }),
+  handler: async (ctx, { cursor = null }) => {
     const { page, isDone, continueCursor } = await ctx.db
       .query('posts')
       .paginate({ numItems: BATCH, cursor })
+    let moved = 0
     for (const row of page) moved += await moveReportsOf(ctx, row)
-    if (isDone) console.log(`Moved ${moved} reports.`)
-    else
-      await ctx.scheduler.runAfter(0, internal.forum.moveReports, {
-        cursor: continueCursor,
-        moved,
-      })
-    return null
+    return { moved, next: isDone ? null : continueCursor }
   },
 })
 
