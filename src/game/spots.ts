@@ -1,4 +1,5 @@
 import { useMutation } from 'convex/react'
+import { featureItem } from './features'
 import { api } from '../../convex/_generated/api'
 import {
   FOODS,
@@ -11,10 +12,20 @@ import {
 import type { House, Landing, Me } from './types'
 import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
-import { FLAT, STAIRS, inHall, doorX, parcelSpot } from './world/levels'
+import {
+  FIXED,
+  FLAT,
+  STAIRS,
+  doorX,
+  inHall,
+  onLanding,
+  parcelSpot,
+  upstairs,
+} from './world/levels'
 import type { Place } from './world/levels'
-import type { Spot } from './world/stage'
-import { catSpot } from './world/walker'
+import type { Seat } from './world/seats'
+import type { Spot } from './world/spot'
+import { petSpot } from './world/pet-spot'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
@@ -41,10 +52,19 @@ type Hands = {
   outfit: 0 | 1
   carrying: string | null
   parcels: Array<[string, number]>
+  /** What you sit or lie on. */
+  seat: Seat | null
+  /** False while the pet is out, lost or with grandma. */
+  petHome: boolean
   run: Run
+  /** Finds you a seat of a group, or null when none is free. */
+  seatIn: (group: string) => Seat | null
+  onSit: (seat: Seat) => void
+  onGetUp: () => void
   go: (to: Place, at: { x: number; z: number; turn: number }) => void
   onCarry: (itemId: string | null) => void
-  onShop: () => void
+  onComputer: () => void
+  onPhone: () => void
   onPet: () => void
   onCarrier: () => void
 }
@@ -82,6 +102,39 @@ export function useSpots(hands: Hands): Array<Spot> {
     if (await run(move)) onCarry('box')
   }
 
+  const { seat } = hands
+  /** Getting up works from the seat itself, sitting down from beside it. */
+  const rest = (
+    group: string,
+    at: { x: number; z: number; y: number; name?: string; reach?: number },
+  ): Array<Spot> => {
+    if (seat?.group === group)
+      return [
+        {
+          ...at,
+          id: `up-${group}`,
+          group,
+          x: seat.x,
+          z: seat.z,
+          // Above their head, not in front of their face.
+          y: seat.pose === 'lie' ? 1.45 : 1.75,
+          label: 'Get up',
+          run: hands.onGetUp,
+        },
+      ]
+    const free = hands.seatIn(group)
+    if (!free) return []
+    const label = free.pose === 'lie' ? 'Lie down' : 'Sit'
+    const run = () => hands.onSit(free)
+    return [{ ...at, id: `rest-${group}`, group, label, run }]
+  }
+
+  if (place === 'jail')
+    return [
+      ...rest('bunk-0', { x: 1.2, z: -0.7, y: 1.1, name: 'Bunk' }),
+      ...rest('bunk-1', { x: -1.2, z: -0.7, y: 1.1, name: 'Bunk' }),
+    ]
+
   if (place === 'stairs') {
     if (!landing) return []
     const doors = landing.flats.flatMap(({ flat, boxOnMat }): Array<Spot> => {
@@ -109,7 +162,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         y: 1.6,
         label: 'Town',
         run: () => {
-          onCarry(null)
+          if (!isKept(carrying)) onCarry(null)
           go('town', homeStep(hands.outfit))
         },
       },
@@ -124,8 +177,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         y: 1.6,
         reach: 3.2,
         label: 'Go in',
-        run: () =>
-          go('stairs', { x: STAIRS.x - 1, z: 0.9, turn: -Math.PI / 2 }),
+        run: () => go('stairs', upstairs(hands.outfit)),
       },
       ...SHIFTS.map((job) => ({
         id: `job-${job.id}`,
@@ -140,24 +192,27 @@ export function useSpots(hands: Hands): Array<Spot> {
   const spots: Array<Spot> = [
     {
       id: 'computer',
-      ...FLAT.computer,
-      y: 1.75,
-      label: 'Shop',
-      run: hands.onShop,
+      ...FIXED.computer,
+      label: 'Computer',
+      run: hands.onComputer,
     },
+    { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
+    ...rest('sofa', FIXED.sofa),
+    ...rest('bed', FIXED.bed),
+    ...rest('armchair', { x: -5.4, z: 1.1, y: 1.2, name: 'Armchair' }),
+    ...rest('easy-chair', { x: 3.6, z: 2.75, y: 1.2, name: 'Chair' }),
   ]
   // A brand new flat waits a moment for its address.
   const { flat: myDoor } = house
   if (myDoor !== null)
     spots.push({
       id: 'door',
-      ...FLAT.door,
-      y: 2.3,
+      ...FIXED.door,
       label: 'Go out',
       run: () => {
-        // Only a cardboard box is worth taking to the neighbours.
-        if (carrying !== 'box') onCarry(null)
-        go('stairs', { x: doorX(myDoor), z: -1.2, turn: 0 })
+        // Of what the shop sells, only the cardboard is worth taking along.
+        if (carrying !== 'box' && !isKept(carrying)) onCarry(null)
+        go('stairs', onLanding(myDoor, hands.outfit))
       },
     })
   const item = carrying ? findItem(carrying) : undefined
@@ -170,7 +225,7 @@ export function useSpots(hands: Hands): Array<Spot> {
       label: 'Serve',
       run: use(() => feed({ itemId: item.id })),
     })
-  } else if (carrying) {
+  } else if (item || carrying === 'box') {
     spots.push({
       id: 'rug',
       ...FLAT.rug,
@@ -179,7 +234,7 @@ export function useSpots(hands: Hands): Array<Spot> {
       label: item ? 'Unbox' : 'Put down',
       run: use(() => (item ? play({ itemId: item.id }) : playWithBox())),
     })
-  } else {
+  } else if (!carrying && !seat) {
     parcels.forEach(([itemId], index) => {
       const parcel = findItem(itemId)
       spots.push({
@@ -220,23 +275,17 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Play',
         run: () => void run(() => play({ itemId: toy.itemId })),
       })
-    // Read when it is needed, because the cat walks about on its own.
-    spots.push({
-      id: 'cat',
-      get x() {
-        return catSpot.x
-      },
-      get z() {
-        return catSpot.z
-      },
-      y: 0.05,
-      reach: 0.95,
-      label: 'Pet',
-      run: hands.onPet,
-    })
+    if (hands.petHome)
+      spots.push(
+        petSpot(house.petName, { id: 'cat', label: 'Pet', run: hands.onPet }),
+      )
   }
   return spots
 }
+
+/** Things that belong to a feature stay in your hands when you go out. */
+const isKept = (carrying: string | null) =>
+  carrying !== null && featureItem(carrying) !== null
 
 /**
  * The next thing a new pair has not done yet, worked out from the house itself.

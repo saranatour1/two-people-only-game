@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { DoubleSide, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, MeshStandardMaterial, Object3D } from 'three'
 import { findItem } from '../../../convex/lib/catalog'
+import { featureItem } from '../features'
 import { Ball, Block, Rod, Surface } from './parts'
 import { Model, castShadows, useModel } from './real'
 import { sign } from './textures'
@@ -82,10 +83,13 @@ function cutOpen(scene: Object3D) {
 
 /** How far apart the hands are, in metres. */
 export const heldWidth = (itemId: string) =>
-  findItem(itemId)?.kind === 'food' ? 0.27 : 0.46
+  featureItem(itemId)?.width ??
+  (findItem(itemId)?.kind === 'food' ? 0.27 : 0.46)
 
 /** What a player holds. Food comes out of its parcel, toys stay in the box. */
 export function Held({ itemId }: { itemId: string }) {
+  const own = featureItem(itemId)
+  if (own) return <own.Body />
   switch (itemId) {
     case 'kibble':
       return (

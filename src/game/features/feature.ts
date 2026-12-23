@@ -1,0 +1,121 @@
+import type { ComponentType, ReactNode } from 'react'
+import type { Id } from '../../../convex/_generated/dataModel'
+import type { Doing } from '../../../convex/lib/doing'
+import type { Look } from '../../../convex/lib/look'
+import type { PetPlace } from '../../../convex/lib/pet'
+import type { House, Me } from '../types'
+import type { Run } from '../use-action'
+import type { Block, Place } from '../world/levels'
+import type { Seat } from '../world/seats'
+import type { Spot } from '../world/spot'
+import type { MoveId, Signal } from './moves/moves'
+
+/** What someone is doing, and when it ends if that is known. */
+export type State = { state: Doing; until: number | null }
+
+export type Partner = {
+  id: Id<'users'>
+  name: string
+  look: Look
+  online: boolean
+  doing: State
+  /** Where they walk right now. Null while they are away or at work. */
+  spot: {
+    place: Place
+    x: number
+    z: number
+    turn: number
+    carrying: string | null
+    gesture?: Signal
+  } | null
+}
+
+/** What a feature gets to know about the game, and what it can do to it. */
+export type FeatureGame = {
+  me: Me
+  house: House
+  partner: Partner | null
+  /** What you are doing yourself. */
+  doing: State
+  /** Null until the server has answered. */
+  petAt: PetPlace | null
+  place: Place
+  /** 0 for whoever moved in first. Keeps two players off the same spot. */
+  outfit: 0 | 1
+  carrying: string | null
+  seat: Seat | null
+
+  /** Calls the server, one call at a time, and shows its reason if it refuses. */
+  run: Run
+  go: (place: Place, at: { x: number; z: number; turn: number }) => void
+  carry: (itemId: string | null) => void
+  /** Sits or lies down on the nearest free seat of a group, if there is one. */
+  sit: (group: string) => void
+  getUp: () => void
+  /** Holds a pose until you do something else. Null lets go of it. */
+  pose: (id: MoveId | null) => void
+
+  /** Whether your own sheet was asked for. Return it as `sheet` while it is. */
+  isOpen: boolean
+  open: () => void
+  close: () => void
+}
+
+/** A picture to press on the phone, the computer or both. */
+export type App = {
+  id: string
+  label: string
+  Icon: ComponentType<{ className?: string }>
+  on: 'phone' | 'computer' | 'both'
+  run: () => void
+}
+
+/** A place on the town map. Pressing it takes you there, unless it has a `run`. */
+export type MapPin = {
+  id: string
+  name: string
+  detail?: string
+  x: number
+  z: number
+  /** Height of the label above the street. */
+  y?: number
+  run?: () => void
+}
+
+export type FeatureIcon = {
+  label: string
+  Icon: ComponentType<{ className?: string }>
+  run: () => void
+  /** Goes before the others, in red. */
+  urgent?: boolean
+}
+
+/** What a feature adds to the game right now. All of it is optional. */
+export type Additions = {
+  /** Things to press E on, in the place you are. */
+  spots?: ReadonlyArray<Spot>
+  /** 3D objects for each place. Load them with `lazy`, from `scene.tsx`. */
+  scenes?: Partial<Record<Place, ReactNode>>
+  /** Where nobody can walk because of them. */
+  blocks?: Partial<Record<Place, ReadonlyArray<Block>>>
+  pins?: ReadonlyArray<MapPin>
+  apps?: ReadonlyArray<App>
+  /** Only while something is happening. The game shows two at most. */
+  icon?: FeatureIcon | null
+  /** A dialog or anything else that covers the game. Nobody walks while it shows. */
+  sheet?: ReactNode
+  /** One short line at the bottom, for as long as you return it. */
+  notice?: string | null
+}
+
+export type Feature = {
+  /**
+   * A React hook that runs with every drawing of the page. `game` is null while
+   * you have no flat, so skip your queries then: `useQuery(..., game ? {} : 'skip')`.
+   */
+  use?: (game: FeatureGame | null) => Additions | null
+  /** Things to carry that the shop does not sell, for both browsers to draw. */
+  items?: Record<string, { width: number; Body: ComponentType }>
+  /** More places to sit or lie down, for both browsers to know. */
+  seats?: ReadonlyArray<Seat>
+}

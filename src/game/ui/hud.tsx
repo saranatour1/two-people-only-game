@@ -5,6 +5,7 @@ import {
   NEED_ALARM_LEVEL,
   needLevel,
 } from '../../../convex/lib/catalog'
+import type { FeatureIcon } from '../features/feature'
 import type { House, Me } from '../types'
 import { useNow } from '../use-now'
 import {
@@ -13,6 +14,7 @@ import {
   DiaryIcon,
   DoorIcon,
   HangerIcon,
+  PhoneIcon,
   PlayIcon,
   RunIcon,
   WorkIcon,
@@ -28,14 +30,19 @@ const chip =
 export function Hud({
   me,
   house,
+  icons,
   onMoves,
+  onPhone,
   onDiary,
   onWardrobe,
   onLeave,
 }: {
   me: Me
   house: House
+  /** What is happening right now, from the features. */
+  icons: ReadonlyArray<FeatureIcon>
   onMoves: () => void
+  onPhone: () => void
   onDiary: () => void
   onWardrobe: () => void
   onLeave: () => void
@@ -85,6 +92,9 @@ export function Hud({
           <IconButton label="Moves" onClick={onMoves}>
             <RunIcon />
           </IconButton>
+          <IconButton label="Phone" onClick={onPhone}>
+            <PhoneIcon />
+          </IconButton>
           <IconButton label="Diary" onClick={onDiary}>
             <DiaryIcon />
           </IconButton>
@@ -122,6 +132,24 @@ export function Hud({
         ) : (
           <InviteButton joinCode={house.joinCode} />
         )}
+        {icons.length > 0 && (
+          <div className="flex gap-2">
+            {icons.map(({ label, Icon, run, urgent }) => (
+              <IconButton
+                key={label}
+                label={label}
+                onClick={run}
+                className={
+                  urgent
+                    ? 'bg-destructive text-white hover:bg-destructive hover:brightness-110'
+                    : undefined
+                }
+              >
+                <Icon className="size-5" />
+              </IconButton>
+            ))}
+          </div>
+        )}
       </div>
     </>
   )
@@ -129,6 +157,7 @@ export function Hud({
 
 export function IconButton({
   label,
+  className,
   ...button
 }: { label: string } & ComponentProps<'button'>) {
   return (
@@ -139,6 +168,7 @@ export function IconButton({
       className={cn(
         chip,
         'w-11 justify-center hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent',
+        className,
       )}
       {...button}
     />

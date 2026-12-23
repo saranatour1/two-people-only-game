@@ -18,21 +18,38 @@ import { Splash } from './splash'
 import { homeStep } from './outdoors/places'
 import { surname } from './surname'
 import { nextStep, parcelsOf, useSpots } from './spots'
+import type { Seat } from './world/seats'
 import type { House } from './types'
 import { useAction } from './use-action'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
-import { inHall } from './world/levels'
+import { inCell, inHall } from './world/levels'
 import type { Place } from './world/levels'
-import type { Spot } from './world/stage'
+import { SEATS, freeSeat, seatAt } from './world/seats'
+import { actionsAt } from './world/spot'
+import type { Spot } from './world/spot'
 import { MovePicker } from './features/moves/picker'
-import { gesture } from './features/moves/movement'
-import { mover, standAt, useKeys } from './world/walker'
+import {
+  getUp,
+  makeMove,
+  mover,
+  sitOn,
+  standAt,
+  strike,
+  useKeys,
+  useSeat,
+  walker,
+} from './world/walker'
+import { allSeats, isFeature, useFeatures } from './features'
+import type { FeatureName } from './features'
+import type { App, Partner } from './features/feature'
+import { useDoing } from './use-doing'
+import { Apps } from './ui/apps'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
-import { DoorIcon, HangerIcon } from './ui/icons'
+import { DiaryIcon, DoorIcon, HangerIcon, ShopIcon } from './ui/icons'
 import { Leave } from './ui/leave'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
@@ -45,7 +62,18 @@ const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one pet'
 
-type Sheet = 'shop' | 'diary' | 'wardrobe' | 'leave' | 'name' | 'code'
+type Sheet =
+  | 'phone'
+  | 'computer'
+  | 'shop'
+  | 'diary'
+  | 'wardrobe'
+  | 'leave'
+  | 'name'
+  | 'code'
+  | FeatureName
+/** For someone who lies in bed without a browser to say so. */
+const ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function Game() {
   const { isLoading, isAuthenticated } = useConvexAuth()
@@ -69,6 +97,8 @@ export function Game() {
   const [movesOpen, setMovesOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
+  /** The spot whose choice of actions is open. */
+  const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
   const [petted, setPetted] = useState(false)
   const [walked, setWalked] = useState(
@@ -87,6 +117,14 @@ export function Game() {
   const deciding = Boolean(joinCode) && !alreadyIn
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
+  const doingOf = useDoing(home?.house)
+  const doing = doingOf(home?.me._id)
+  const inJail = doing.state === 'jail'
+  const seat = useSeat()
+  const petAt =
+    useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
+    null
+  const petHome = petAt === null || petAt.at === 'flat'
   // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look
   const dressing = arriving || (playing && sheet === 'wardrobe')
@@ -116,22 +154,24 @@ export function Game() {
     setSheet(null)
     // Only when the flat changes, not when the partner list does.
   }, [homeId])
-  // Work happens in town, and ends back in your own hallway.
+  // Work happens in town and jail in a cell. Both end in your own hallway.
   useEffect(() => {
     setMapOpen(false)
-    if (working) {
+    if (inJail) {
+      setSheet(null)
+      standAt(inCell(outfit))
+      setPlace('jail')
+    } else if (working) {
       // After a reload you are nowhere yet, so wait by your own door.
       if (place !== 'town') standAt(homeStep(outfit))
       setPlace('town')
     } else {
-      setPlace((now) => (now === 'town' ? 'flat' : now))
+      setPlace((now) => (now === 'town' || now === 'jail' ? 'flat' : now))
       standAt(inHall(outfit))
     }
     setCarrying(null)
-  }, [working])
-  useEffect(() => {
-    if (playing && !sheet) main.current?.focus()
-  }, [playing, place, sheet])
+    // Moving house does not get anyone out of jail.
+  }, [homeId, working, inJail])
   useEffect(() => {
     if (!petted) return
     const timer = setTimeout(() => setPetted(false), 1_800)
@@ -141,9 +181,42 @@ export function Game() {
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
+  const partnerDoing = doingOf(partner?._id)
   const partnerHere =
-    partner?.online && !partner.shift && partnerSpot ? partnerSpot : null
-  const partnerInRoom = partnerHere?.place === place ? partnerHere : null
+    partner?.online &&
+    !partner.shift &&
+    partnerDoing.state !== 'dead' &&
+    (partnerDoing.state === 'jail') === (partnerSpot?.place === 'jail')
+      ? partnerSpot
+      : null
+  // Whoever closes the game or falls asleep is in bed, on their own side.
+  const inBed =
+    partner &&
+    (partnerDoing.state === 'asleep' ||
+      (partnerDoing.state === 'free' && !partner.online))
+  const partnerInRoom =
+    inBed && place === 'flat'
+      ? {
+          ...SEATS.find(({ id }) => id === `bed-${otherOutfit}`)!,
+          place,
+          ...ASLEEP,
+        }
+      : !inBed && partnerHere?.place === place
+        ? partnerHere
+        : null
+  const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
+  // Both sat down at the same moment: the second player gets up again.
+  useEffect(() => {
+    if (outfit && seat && seat.id === takenId) getUp()
+  }, [outfit, seat, takenId])
+  const seatIn = (group: string) =>
+    freeSeat(allSeats(), {
+      group,
+      place,
+      outfit,
+      at: walker,
+      takenId: takenId ?? null,
+    })
   const landing = useQuery(
     api.neighbours.landing,
     home && place === 'stairs' ? { householdId: home.house._id } : 'skip',
@@ -154,45 +227,142 @@ export function Game() {
     carrying,
     partnerHere?.carrying ?? null,
   ])
-  const spots = useSpots({
+  const sit = (on: Seat) => {
+    // Nobody takes a parcel to bed.
+    if (on.pose === 'lie') setCarrying(null)
+    sitOn(on)
+  }
+  const go = (to: Place, at: { x: number; z: number; turn: number }) => {
+    standAt(at)
+    setPlace(to)
+    setMapOpen(false)
+    setNearId(null)
+  }
+  const others: Partner | null = partner
+    ? {
+        id: partner._id,
+        name: partner.name,
+        look: partnerLook,
+        online: partner.online,
+        doing: partnerDoing,
+        spot: partnerHere,
+      }
+    : null
+  const added = useFeatures(
+    (name) =>
+      home && {
+        ...home,
+        partner: others,
+        doing,
+        petAt,
+        place,
+        outfit,
+        carrying,
+        seat,
+        run,
+        go,
+        carry: setCarrying,
+        sit: (group) => {
+          const free = seatIn(group)
+          if (free) sit(free)
+        },
+        getUp: () => getUp(),
+        pose: strike,
+        isOpen: sheet === name,
+        open: () => setSheet(name),
+        close: () => setSheet((now) => (now === name ? null : now)),
+      },
+  )
+  /** The sheet that shows, if it is one of the game's own. */
+  const ownSheet = isFeature(sheet) ? null : sheet
+  const covered = ownSheet !== null || Boolean(added.sheet)
+  const apps: Array<App> = [
+    {
+      id: 'shop',
+      label: 'Shop',
+      Icon: ShopIcon,
+      on: 'both',
+      run: () => setSheet('shop'),
+    },
+    {
+      id: 'diary',
+      label: 'Diary',
+      Icon: DiaryIcon,
+      on: 'both',
+      run: () => setSheet('diary'),
+    },
+    ...added.apps,
+  ]
+  const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
     place,
     outfit,
     carrying,
     parcels,
+    seat,
+    petHome,
     run,
-    go: (to, at) => {
-      standAt(at)
-      setPlace(to)
-      setMapOpen(false)
-      setNearId(null)
-    },
+    seatIn,
+    onSit: sit,
+    onGetUp: () => getUp(),
+    go,
     onCarry: setCarrying,
-    onShop: () => setSheet('shop'),
+    onComputer: () => setSheet('computer'),
+    onPhone: () => setSheet('phone'),
     onPet: () => setPetted(true),
     onCarrier: () => setSheet('name'),
   })
+  const spots = [...ownSpots, ...added.spots]
   mover.handsFull = carrying !== null
   const latestSpots = useRef(spots)
   latestSpots.current = spots
   const overTown = place === 'town' && (mapOpen || working)
   const near: Spot | null =
-    sheet || overTown
+    covered || overTown
       ? null
       : (spots.find((spot) => spot.id === nearId) ?? null)
-  const latestNear = useRef(near)
-  latestNear.current = near
   const lookingAtMap = useRef(overTown)
   lookingAtMap.current = overTown
+  const actions = near ? actionsAt(spots, near) : []
+  const choosing = near !== null && actions.length > 1 && choosingAt === near.id
+  const offer = near && {
+    at: near,
+    actions,
+    open: choosing,
+    onOpen: (open: boolean) => setChoosingAt(open ? near.id : null),
+  }
+  const hasHome = useRef(false)
+  hasHome.current = home !== null
+  const latestOffer = useRef(offer)
+  latestOffer.current = offer
+  useEffect(() => {
+    if (playing && !covered && !choosing) main.current?.focus()
+  }, [playing, place, covered, choosing])
+  // Your body looks at the phone while you do.
+  const onPhone = sheet === 'phone'
+  useEffect(() => {
+    if (!onPhone) return
+    strike('text')
+    return () => {
+      // Unless the app you opened has given you something else to do.
+      if (mover.doing?.id.endsWith('text')) strike(null)
+    }
+  }, [onPhone])
   useKeys(
-    playing && !sheet && !arriving ? place : null,
+    playing && !covered && !choosing && !arriving ? place : null,
     useRef({
-      onUse: () => latestNear.current?.run(),
+      onUse: () => {
+        const now = latestOffer.current
+        if (!now) return
+        if (now.actions.length > 1) now.onOpen(true)
+        else now.at.run()
+      },
       onDrop: () => setCarrying(null),
       onMap: () => setMapOpen((open) => !open),
       onMoves: () => setMovesOpen((open) => !open),
       canMove: () => !lookingAtMap.current,
+      onPhone: () => hasHome.current && setSheet('phone'),
     }).current,
   )
 
@@ -201,7 +371,7 @@ export function Game() {
   const now = useNow()
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
   const step =
-    walked && playing && !sheet
+    walked && playing && !covered
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
 
@@ -226,6 +396,8 @@ export function Game() {
             playing={playing}
             paused={dressing}
             place={place}
+            added={added}
+            petHome={petHome}
             flat={{
               boxes: Math.max(
                 0,
@@ -275,7 +447,7 @@ export function Game() {
                 : null
             }
             spots={() => latestSpots.current}
-            near={place === 'town' ? null : near}
+            offer={place === 'town' ? null : offer}
             next={step}
             onNear={setNearId}
             onWalked={() => {
@@ -290,17 +462,20 @@ export function Game() {
               view={overTown ? 'map' : 'walk'}
               paused={dressing}
               look={look}
+              carrying={carrying}
+              scenes={added.scenes.town}
+              blocks={added.blocks.town}
               partner={
                 partnerInRoom
                   ? {
                       spot: partnerInRoom,
                       look: partnerLook,
-                      carrying: null,
+                      carrying: partnerInRoom.carrying,
                     }
                   : null
               }
               spots={() => latestSpots.current}
-              near={near}
+              offer={offer}
               onNear={setNearId}
             />
           </Suspense>
@@ -312,6 +487,8 @@ export function Game() {
           {...home}
           open={overTown}
           partnerSpot={partnerInRoom}
+          outfit={outfit}
+          pins={added.pins}
           run={run}
           onOpen={setMapOpen}
           onHome={() => {
@@ -323,26 +500,28 @@ export function Game() {
       {home && !deciding && (
         <Hud
           {...home}
+          icons={added.icons}
           onMoves={() => {
             setMovesOpen((open) => !open)
             main.current?.focus()
           }}
+          onPhone={() => setSheet('phone')}
           onDiary={() => setSheet('diary')}
           onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}
         />
       )}
-      {playing && movesOpen && walked && !sheet && !overTown && (
+      {playing && movesOpen && walked && !covered && !overTown && (
         <MovePicker
           onGesture={(id) => {
-            gesture(mover, id)
+            makeMove(id)
             // Back to the game, so that the keys keep working.
             main.current?.focus()
           }}
           onClose={closeMoves}
         />
       )}
-      {playing && place !== 'town' && !walked && !sheet && <WalkKeys />}
+      {playing && place !== 'town' && !walked && !covered && <WalkKeys />}
       {homeless && !sheet && !deciding && (
         <div className="absolute top-4 right-4 z-20 flex gap-2">
           <Button
@@ -433,6 +612,15 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
+      {home && (sheet === 'phone' || sheet === 'computer') && (
+        <Apps
+          key={sheet}
+          on={sheet}
+          apps={apps}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {home && !ownSheet && !arriving && added.sheet}
       {home && sheet === 'shop' && (
         <Shop
           house={home.house}
@@ -459,9 +647,9 @@ export function Game() {
         text={
           hasEverConnected && !isWebSocketConnected
             ? 'Reconnecting…'
-            : sheet
+            : covered
               ? null
-              : (problem ?? news)
+              : (problem ?? added.notice ?? news)
         }
       />
     </main>

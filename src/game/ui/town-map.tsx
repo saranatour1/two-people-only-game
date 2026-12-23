@@ -8,7 +8,9 @@ import { SHIFTS } from '../../../convex/lib/catalog'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
+import type { MapPin } from '../features/feature'
 import type { House, Me } from '../types'
+import { beside } from '../world/levels'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
 import { standAt, walker } from '../world/walker'
@@ -30,6 +32,8 @@ export function TownMap({
   house,
   open,
   partnerSpot,
+  outfit,
+  pins,
   run,
   onOpen,
   onHome,
@@ -39,6 +43,9 @@ export function TownMap({
   open: boolean
   /** Where the partner walks, if they are out too. */
   partnerSpot: { x: number; z: number } | null
+  outfit: 0 | 1
+  /** More places, from the features. */
+  pins: ReadonlyArray<MapPin>
   run: Run
   onOpen: (open: boolean) => void
   onHome: () => void
@@ -113,9 +120,25 @@ export function TownMap({
             name={name}
             stays
             onClick={() => {
-              standAt(stand)
+              standAt(beside(stand, outfit))
               onOpen(false)
             }}
+          />
+        ))}
+      {!shift &&
+        pins.map(({ id, name, detail, x, y = 10, z, run }) => (
+          <Place
+            key={`${id} ${x} ${z}`}
+            at={[x, y, z]}
+            name={name}
+            detail={detail}
+            onClick={
+              run ??
+              (() => {
+                standAt(beside({ x, z, turn: 0 }, outfit))
+                onOpen(false)
+              })
+            }
           />
         ))}
       {SHIFTS.map((job) => (

@@ -1,0 +1,135 @@
+import type { Place } from './levels'
+
+/** Somewhere to sit or lie down. */
+export type Seat = {
+  id: string
+  place: Place
+  /** Seats in one group share a button, which takes the nearest free one. */
+  group: string
+  pose: 'sit' | 'lie'
+  /** The middle of the body, and the way it faces. Lying, the way the feet point. */
+  x: number
+  z: number
+  turn: number
+  /** How far the body is lifted off the floor, in metres. */
+  y: number
+  /** Where you stand when you get up. The first one that is free counts. */
+  leave: ReadonlyArray<{ x: number; z: number }>
+  /** Belongs to one of the two players, such as a side of the bed. */
+  side?: 0 | 1
+}
+
+export const SEATS: ReadonlyArray<Seat> = [
+  ...([0, 1] as const).map((side): Seat => ({
+    id: `sofa-${side}`,
+    place: 'flat',
+    group: 'sofa',
+    pose: 'sit',
+    x: 1.08,
+    z: side ? 2.62 : 1.98,
+    turn: Math.PI / 2,
+    y: 0,
+    leave: [{ x: 1.72, z: side ? 2.75 : 1.85 }],
+  })),
+  ...([0, 1] as const).map((side): Seat => ({
+    id: `bed-${side}`,
+    place: 'flat',
+    group: 'bed',
+    pose: 'lie',
+    x: side ? -5.69 : -6.51,
+    z: -3.85,
+    turn: 0,
+    y: 0.56,
+    leave: [{ x: side ? -4.95 : -5.6, z: side ? -3.3 : -2.5 }],
+    side,
+  })),
+  {
+    id: 'armchair',
+    place: 'flat',
+    group: 'armchair',
+    pose: 'sit',
+    x: -6.05,
+    z: 1.2,
+    turn: Math.PI / 2 - 0.2,
+    y: 0,
+    leave: [{ x: -5.4, z: 1.1 }],
+  },
+  {
+    id: 'easy-chair',
+    place: 'flat',
+    group: 'easy-chair',
+    pose: 'sit',
+    x: 3.88,
+    z: 3.5,
+    turn: Math.PI + 0.45,
+    y: 0,
+    leave: [{ x: 3.6, z: 2.75 }],
+  },
+  {
+    id: 'bunk-0',
+    place: 'jail',
+    group: 'bunk-0',
+    pose: 'lie',
+    x: 1.42,
+    z: -1.45,
+    turn: -Math.PI / 2,
+    y: 0.5,
+    leave: [{ x: 1.2, z: -0.7 }],
+  },
+  {
+    id: 'bunk-1',
+    place: 'jail',
+    group: 'bunk-1',
+    pose: 'lie',
+    x: -1.95,
+    z: -0.92,
+    turn: 0,
+    y: 0.5,
+    leave: [{ x: -1.2, z: -0.6 }],
+  },
+]
+
+/** Still counts as being on it, while the partner's body glides into place. */
+const NEAR = 0.3
+
+/**
+ * The seat somebody is on. Position alone says so, so the partner's browser
+ * needs to be told nothing extra.
+ */
+export const seatAt = (
+  seats: ReadonlyArray<Seat>,
+  place: Place,
+  { x, z }: { x: number; z: number },
+) =>
+  seats.find(
+    (seat) => seat.place === place && Math.hypot(seat.x - x, seat.z - z) < NEAR,
+  ) ?? null
+
+/** The nearest seat of a group that this player may take, if there is one. */
+export function freeSeat(
+  seats: ReadonlyArray<Seat>,
+  {
+    group,
+    place,
+    outfit,
+    at,
+    takenId,
+  }: {
+    group: string
+    place: Place
+    outfit: 0 | 1
+    at: { x: number; z: number }
+    /** The seat the partner is on. */
+    takenId: string | null
+  },
+): Seat | null {
+  const away = (seat: Seat) => Math.hypot(seat.x - at.x, seat.z - at.z)
+  const free = seats.filter(
+    (seat) =>
+      seat.group === group &&
+      seat.place === place &&
+      seat.id !== takenId &&
+      (seat.side ?? outfit) === outfit,
+  )
+  return free.sort((one, other) => away(one) - away(other))[0] ?? null
+}

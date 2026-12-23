@@ -8,6 +8,7 @@ import { Castle, CatTree, ClosedBox, Mouse, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod } from './parts'
 import { Model, preload } from './real'
+import type { Seat } from './seats'
 import { sign } from './textures'
 
 const WHITE = '#efece4'
@@ -491,6 +492,24 @@ function Hall() {
   )
 }
 
+const DUVETS = ['#d9c4a4', '#7f9399'] as const
+
+/** The duvet over whoever lies in bed, thick enough to go around them. */
+export function Covers({ seats }: { seats: ReadonlyArray<Seat> }) {
+  return seats
+    .filter(({ group }) => group === 'bed')
+    .map(({ id, x, side = 0 }) => (
+      <Cloth
+        key={id}
+        at={[x, 0.74, -3.49]}
+        size={[0.86, 0.4, 1.56]}
+        color={DUVETS[side]}
+        seed={side ? 4 : 9}
+        creases={0.03}
+      />
+    ))
+}
+
 function BedCorner() {
   return (
     <group>
@@ -530,7 +549,7 @@ function BedCorner() {
             <Cloth
               at={[x, 0.6, 0.32]}
               size={[0.84, 0.17, 1.42]}
-              color={side ? '#7f9399' : '#d9c4a4'}
+              color={DUVETS[side]}
               seed={side ? 4 : 9}
               creases={0.026}
             />
@@ -1024,6 +1043,20 @@ function Living() {
       <Model name="drawers" at={[-0.3, 0, -4.72]} />
       <Model name="plant-small" at={[0.05, 1.13, -4.7]} />
       <Model name="wine" at={[-0.7, 1.45, -4.72]} scale={0.9} />
+      {/* The phone on its base. */}
+      <Block
+        at={[-0.3, 1.145, -4.62]}
+        size={[0.11, 0.03, 0.1]}
+        color="#26292a"
+        rough={0.4}
+      />
+      <Block
+        at={[-0.3, 1.23, -4.63]}
+        size={[0.05, 0.17, 0.028]}
+        color="#17191b"
+        rough={0.3}
+        tilt={-0.16}
+      />
       <Model name="easy-chair" at={[3.9, 0.02, 3.55]} turn={Math.PI + 0.45} />
       <Model name="side-table" at={[4.75, 0, 3.75]} turn={0.3} scale={0.9} />
       <Model name="plant-small" at={[4.75, 0.49, 3.75]} turn={1} />

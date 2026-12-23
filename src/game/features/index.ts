@@ -1,0 +1,57 @@
+import type { Seat } from '../world/seats'
+import { SEATS } from '../world/seats'
+import { anger } from './anger'
+import { care } from './care'
+import { death } from './death'
+import type { Feature, FeatureGame } from './feature'
+import { forum } from './forum'
+import { gather } from './gather'
+import { obsessions } from './obsessions'
+import { people } from './people'
+import { police } from './police'
+import { sleep } from './sleep'
+import { trouble } from './trouble'
+import { walkies } from './walkies'
+
+/** The most pressing first: only one sheet and two icons fit at a time. */
+const FEATURES = {
+  death,
+  police,
+  sleep,
+  care,
+  anger,
+  trouble,
+  walkies,
+  people,
+  forum,
+  obsessions,
+} satisfies Record<string, Feature>
+export type FeatureName = keyof typeof FEATURES
+
+const all = () =>
+  Object.entries(FEATURES) as Array<[name: FeatureName, feature: Feature]>
+export const isFeature = (name: string | null): name is FeatureName =>
+  name !== null && Object.hasOwn(FEATURES, name)
+
+/**
+ * Runs every feature's hook, always all of them and in the same order.
+ * `gameFor` gives each its own view of the game.
+ */
+export const useFeatures = (
+  gameFor: (name: FeatureName) => FeatureGame | null,
+) =>
+  gather(
+    all().map(([name, { use }]) => [name, use?.(gameFor(name)) ?? {}] as const),
+  )
+
+let seats: Array<Seat> | undefined
+/** Every seat in the game, with those of the features. */
+export const allSeats = () =>
+  (seats ??= [...SEATS, ...all().flatMap(([, feature]) => feature.seats ?? [])])
+
+/** Something to carry that belongs to a feature and not to the shop. */
+export const featureItem = (itemId: string) => {
+  for (const [, { items }] of all())
+    if (items && Object.hasOwn(items, itemId)) return items[itemId]
+  return null
+}

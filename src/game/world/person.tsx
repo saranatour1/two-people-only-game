@@ -24,7 +24,9 @@ import type { Look } from '../../../convex/lib/look'
 import { BODIES } from './bodies'
 import type { Rgb } from './bodies'
 import { animate, movesModel } from '../features/moves/animate'
+import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
+import { aim, poser } from '../features/moves/poses'
 import { clearance, makeGlasses } from './glasses'
 import { Held, heldWidth } from './items'
 import { castShadows, preload, useModel } from './real'
@@ -34,12 +36,17 @@ type Motion = {
   x: number
   z: number
   turn: number
+  /** The seat under them: how high it is, and whether they lie on it. */
+  seat?: { y: number; pose: 'sit' | 'lie' } | null
   /** Metres a second. */
   speed: number
   crouching: boolean
   doing: Doing | null
 }
 
+/** How high the hips are, and how thick a body is behind its middle, in metres. */
+const HIPS = 0.95
+const BACK = 0.12
 /** What one step of height or width does. */
 const TALLER = 0.022
 const WIDER = 0.03
@@ -236,8 +243,10 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
     }
     /** How far the hips are above where they are when standing, in metres. */
     const rise = () => ((hips.position.y - standing) / 100) * figure.scale.y
+    const limbs = poser(figure)
     return {
       figure,
+      limbs,
       face,
       mixer,
       play,
@@ -349,28 +358,11 @@ function useLook(look: Look) {
     () => () => {
       made.materials.forEach((material) => material.dispose())
       made.cuts.forEach((geometry) => geometry.dispose())
+      made.limbs.dispose()
     },
     [made],
   )
   return made
-}
-
-const from = new Vector3()
-const to = new Vector3()
-const start = new Vector3()
-const swing = new Quaternion()
-const parent = new Quaternion()
-const own = new Quaternion()
-/** Points a bone at a place in the room, by `share` of the way. */
-function aim(bone: Object3D, end: Object3D, target: Vector3, share: number) {
-  bone.updateWorldMatrix(true, true)
-  bone.getWorldPosition(start)
-  end.getWorldPosition(from).sub(start).normalize()
-  to.copy(target).sub(start).normalize()
-  swing.setFromUnitVectors(from, to)
-  bone.parent!.getWorldQuaternion(parent).invert()
-  bone.getWorldQuaternion(own).premultiply(swing).premultiply(parent)
-  bone.quaternion.slerp(own, share)
 }
 
 /** A person, life size. `motion` is read on every frame. */
@@ -384,7 +376,9 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const { figure, mixer, play, rise, arms } = useLook(look)
+  const { figure, limbs, mixer, play, rise, arms } = useLook(look)
+  const back = useRef<Group>(null)
+  const flat = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
   const target = useRef(new Vector3())
@@ -392,9 +386,22 @@ export function Person({
 
   useFrame((_, delta) => {
     if (!root.current) return
-    const { x, z, turn, ...moving } = motion()
+    const { x, z, turn, seat, ...moving } = motion()
     const seconds = Math.min(delta, 0.1)
-    root.current.position.set(x, 0, z)
+    const y = MathUtils.damp(root.current.position.y, seat?.y ?? 0, 9, seconds)
+    root.current.position.set(x, y, z)
+    // Lying down turns them on their back, with the hips where they stood.
+    const lying = seat?.pose === 'lie'
+    flat.current = MathUtils.damp(flat.current, lying ? 1 : 0, 7, seconds)
+    if (flat.current < 0.001) flat.current = 0
+    if (back.current) {
+      back.current.rotation.x = (-Math.PI / 2) * flat.current
+      back.current.position.set(
+        0,
+        BACK * flat.current,
+        figure.scale.y * HIPS * flat.current,
+      )
+    }
     // The short way round, so nobody spins when they turn past north.
     const gap = MathUtils.euclideanModulo(
       turn - root.current.rotation.y + Math.PI,
@@ -403,7 +410,11 @@ export function Person({
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
     play(moving, seconds)
+    limbs.before()
     mixer.update(seconds)
+    const { doing } = moving
+    const pose = doing && !lying ? moveOf(doing.id).pose : null
+    limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
     // What they carry goes down and up with them.
     const lifted = rise()
     load.current?.position.setY(0.96 + lifted)
@@ -437,7 +448,9 @@ export function Person({
 
   return (
     <group ref={root}>
-      <primitive object={figure} />
+      <group ref={back}>
+        <primitive object={figure} />
+      </group>
       {carrying && (
         <group ref={load} position={[0, 0.96, 0.44]}>
           <Held itemId={carrying} />
