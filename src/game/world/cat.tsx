@@ -77,11 +77,14 @@ function useFavourite() {
 const START: [number, number, number] = [FLAT.carrier.x, 0, FLAT.carrier.z]
 const WALK_SPEED = 1.1
 // A touch larger than life, so you can read its mood from across the room.
-const SIZE = 1.5
+const SIZE = 1.35
 // How far one walk cycle of the model carries it, in metres.
-const STRIDE = 0.34
+const STRIDE = 0.32
+/** How close the camera must be, in metres, to see every layer of fur. */
+const NEAR = 4.5
 
-type Clip = 'Idle' | 'Walk' | 'Sit' | 'Meow'
+const CLIPS = ['Idle', 'Walk', 'Sit', 'Eat', 'Ask'] as const
+type Clip = (typeof CLIPS)[number]
 
 const REACTION_MS = 7_000
 const calmMotion = () =>
@@ -117,7 +120,8 @@ export function thought(mood: Mood, petted: boolean) {
 
 /** What the body does once it has arrived. */
 function pose(mood: Mood): Clip {
-  if (mood === 'hungry' || mood === 'bored') return 'Meow'
+  if (mood === 'hungry' || mood === 'bored') return 'Ask'
+  if (mood === 'ate' || mood === 'loved') return 'Eat'
   if (mood === 'content' || mood === 'box') return 'Sit'
   return 'Idle'
 }
@@ -133,10 +137,10 @@ function useCat() {
   const { scene, animations } = useModel('cat')
   return useMemo(() => {
     const body = castShadows(clone(scene))
-    growFur(body)
+    const fur = growFur(body)
     const mixer = new AnimationMixer(body)
     const clips = Object.fromEntries(
-      (['Idle', 'Walk', 'Sit', 'Meow'] as const).map((name) => {
+      CLIPS.map((name) => {
         const clip = animations.find((one) => one.name === name)!
         const action: AnimationAction = mixer.clipAction(clip).play()
         action.setEffectiveWeight(name === 'Sit' ? 1 : 0)
@@ -146,11 +150,11 @@ function useCat() {
     const bone = (name: string) => body.getObjectByName(name) as Bone
     return {
       body,
+      fur,
       mixer,
       clips,
-      neck: [bone('Neck1'), bone('Neck2')],
       head: bone('Head'),
-      tail: [2, 3, 4, 5, 6].map((part) => bone(`Tail${part}`)),
+      tail: [2, 3, 4, 5].map((part) => bone(`Tail${part}`)),
     }
   }, [scene, animations])
 }
@@ -159,10 +163,10 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
   const resting = useFavourite()
   const scene = mood === 'content' ? resting : SCENES[mood]
   const root = useRef<Group>(null)
-  const { body, mixer, clips, neck, head, tail } = useCat()
-  const nod = useRef({ down: 0, side: 0, lean: 0 })
+  const { body, fur, mixer, clips, head, tail } = useCat()
+  const nod = useRef({ side: 0, lean: 0 })
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     if (!root.current) return
     const step = Math.min(delta, 0.1)
     const time = calmMotion() ? 0 : clock.elapsedTime
@@ -178,6 +182,9 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
       at.x += (dx / distance) * stride
       at.z += (dz / distance) * stride
     }
+    // From across the room, half the layers look the same.
+    const near = camera.position.distanceTo(at) < NEAR
+    fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
     catSpot.x = at.x
     catSpot.z = at.z
     catSpot.y = at.y
@@ -200,27 +207,19 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
       (WALK_SPEED * clips.Walk.getClip().duration) / (STRIDE * SIZE)
     mixer.update(calmMotion() && !walking ? 0 : step)
 
-    const eating = !walking && (mood === 'ate' || mood === 'loved')
     const looks = nod.current
-    looks.down = damp(looks.down, eating ? 1 : 0, 6, step)
     looks.side = damp(
       looks.side,
       mood === 'refused'
         ? 0.6 + Math.sin(time * 5) * 0.25
-        : walking
+        : walking || playing === 'Eat'
           ? 0
           : Math.sin(time * 0.6) * 0.3,
       8,
       step,
     )
     looks.lean = damp(looks.lean, petted ? 0.3 : 0, 8, step)
-    for (const bone of neck) bend(bone, looks.down * 0.6)
-    bend(
-      head,
-      looks.down * (0.1 + Math.sin(time * 9) * 0.08),
-      looks.side,
-      looks.lean,
-    )
+    bend(head, 0, looks.side, looks.lean)
     const swish = mood === 'refused' || mood === 'bored' ? 5 : 1.4
     tail.forEach((bone, part) =>
       bend(bone, 0, 0, Math.sin(time * swish - part * 0.6) * 0.14),

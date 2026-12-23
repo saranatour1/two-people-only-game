@@ -6,10 +6,13 @@ pictures, WebP and meshopt compression.
 
 ## Cat
 
-`public/models/cat.glb` is based on "Orange Tabby" by Vinish.Dev
-(https://vinish-models.pages.dev), licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: fewer
-triangles, smaller pictures, compression, wider pupils, and fur added while the game runs.
+`public/models/cat.glb` is based on "Tabby Cat" by Grab3D
+(https://grab3d.com/models/animals/cat/), released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Its makers say
+the shape and pictures were partly made with AI, which some stores ask you to
+declare. Changes: fewer triangles, a ginger coat, a skeleton with five
+movements, whiskers, and a map of how the fur lies. The fur itself grows while
+the game runs.
 
 ## People
 
