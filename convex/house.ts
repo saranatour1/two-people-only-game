@@ -384,7 +384,7 @@ export const finishShift = internalMutation({
     await logEvent(
       ctx,
       householdId,
-      `${user.name ?? 'Someone'} came home from work: ${job}.`,
+      `${user.name ?? 'Someone'} finished work: ${job}.`,
       { kind: 'shift', by: userId, money: pay },
     )
     await addPayslip(ctx, { userId, householdId }, { gross, net: pay })

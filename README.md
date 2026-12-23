@@ -58,7 +58,7 @@ The rest of the setup is in `wrangler.jsonc`. `cloudflare/missing.ts` answers fo
 - **Files are kept by the browser.** Models, textures, sounds and pictures are in `src/assets`, and the code gets their address from `asset('/models/cat.glb')`. The build puts a hash of the contents in every name, so a second visit asks the server for the page alone, and a new version only downloads what changed. Never put them in `public`: those are asked for on every visit.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`. So is the next event, in `convex/events.ts`, for as long as somebody is playing.
-- **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`.
+- **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`. When a shift ends, you stand there and go on through town from there.
 - **Tastes stay secret.** The server decides what the pet likes and never sends unlearned tastes to the browser.
 - **Rankings** use the Convex Aggregate component, and **worldwide totals** use Sharded Counter, both in `convex/stats.ts`.
 
