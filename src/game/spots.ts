@@ -15,6 +15,7 @@ import type { House, Landing, Me } from './types'
 import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
 import {
+  DRAWN_BY_FEATURES,
   FIXED,
   FLAT,
   STAIRS,
@@ -133,8 +134,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   }
 
   // The feature that draws it says what there is to do.
-  if (place === 'store' || place === 'permit-office' || place === 'work-office')
-    return []
+  if (DRAWN_BY_FEATURES.includes(place)) return []
 
   if (place === 'jail')
     return [

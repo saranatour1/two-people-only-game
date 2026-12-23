@@ -717,6 +717,9 @@ const ROOMS = {
   store: 'The supermarket',
   'permit-office': 'The Ausländerbehörde',
   'work-office': 'The Agentur für Arbeit',
+  museum: 'The Spielmuseum',
+  'museum-up': 'The Spielmuseum, upstairs',
+  'museum-top': 'The Spielmuseum, in the yellow box',
 }
 
 const NO_ENTRY = {

@@ -17,8 +17,11 @@ import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
+import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import { Footing } from './footing'
 import {
+  DRAWN_BY_FEATURES,
+  EYE as FROM,
   FLAT,
   FLAT_EITHER_WAY,
   FLAT_LEVEL,
@@ -27,8 +30,9 @@ import {
   STAIRS,
   STAIRS_LEVEL,
   STORE_LEVEL,
+  areJoined,
 } from './levels'
-import type { Place } from './levels'
+import type { Level, Place } from './levels'
 import { daylight } from './daylight'
 import { NameTag } from './name-tag'
 import { Person, headHeight, preloadPerson } from './person'
@@ -98,6 +102,7 @@ export const ownMotion = (place: Place) => ({
   ...mover,
   ...walker,
   seat: under(place, walker, mover.doing),
+  floor: floorUnder(place, walker),
 })
 
 /** The seat under someone, if they are resting on one. */
@@ -107,7 +112,7 @@ const under = (
   doing: { id: string } | null | undefined,
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
-const EYE = new Vector3(3.9, 4.1, 5.4)
+const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 // The way the camera looks across the floor, so W always walks away from you.
 const AWAY = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
@@ -126,21 +131,13 @@ const LEVELS = {
   store: STORE_LEVEL,
   'permit-office': OFFICE_LEVEL,
   'work-office': OFFICE_LEVEL,
+  ...MUSEUM_LEVELS,
 }
+/** How high the floor is under somebody. */
+const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
+  (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
 /** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = [
-  'stairs',
-  'jail',
-  'store',
-  'permit-office',
-  'work-office',
-]
-/** Rooms that a feature draws, all of them, as its scene for that place. */
-const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
-  'store',
-  'permit-office',
-  'work-office',
-]
+const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', ...DRAWN_BY_FEATURES]
 /** The floor of a place. The stairs in the stairwell go down below it. */
 function floorOf(place: Place) {
   const { minX, maxX, minZ, maxZ } =
@@ -199,7 +196,7 @@ export default function Stage(props: StageProps) {
         <Light indoors={INDOORS.includes(place)} />
         <Loop {...props} added={added} />
         <Finish />
-        <Footing {...floorOf(place)} />
+        <Footing place={place} {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
           <Stairwell
             landing={props.landing}
@@ -368,6 +365,7 @@ function Loop({
   const lastNear = useRef<string | null>(null)
   const walked = useRef(0)
   const lastPlace = useRef(place)
+  const last = useRef({ x: walker.x, z: walker.z, floor: 0 })
   // Whatever was in reach on the other side of the door is forgotten.
   useEffect(() => {
     lastNear.current = null
@@ -375,11 +373,21 @@ function Loop({
 
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
-    const plan = LEVELS[place === 'town' ? 'flat' : place]
+    const plan: Level = LEVELS[place === 'town' ? 'flat' : place]
     const more = added.blocks[place]
     const level = more.length
       ? { ...plan, blocks: [...plan.blocks, ...more] }
       : plan
+    // Halfway up the stairs the next floor takes over, and nobody notices.
+    const climbs =
+      lastPlace.current !== place &&
+      areJoined(lastPlace.current, place) &&
+      Math.hypot(walker.x - last.current.x, walker.z - last.current.z) < 0.5
+    if (climbs) {
+      const by = floorUnder(place, walker) - last.current.floor
+      camera.position.y += by
+      look.current.y += by
+    }
     let eyeAt = OVERVIEW.eye
     let lookAt = OVERVIEW.look
     if (playing) {
@@ -391,7 +399,7 @@ function Loop({
         Math.min(limit, Math.max(-limit, value))
       lookAt = new Vector3(
         clamp(walker.x, level.camera.x),
-        0.8,
+        0.8 + floorUnder(place, walker),
         clamp(walker.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
@@ -406,8 +414,13 @@ function Loop({
         onNear(id)
       }
     }
-    const jump = calm() || lastPlace.current !== place
+    const jump = calm() || (lastPlace.current !== place && !climbs)
     lastPlace.current = place
+    last.current = {
+      x: walker.x,
+      z: walker.z,
+      floor: floorUnder(place, walker),
+    }
     const follow = jump ? 1 : 1 - Math.exp(-4 * seconds)
     camera.position.lerp(eyeAt, follow)
     look.current.lerp(lookAt, follow)
@@ -466,14 +479,15 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
   useFrame((_, delta) => {
     follow(shown.current, target.current, Math.min(delta, 0.1))
     const { x, z } = shown.current
-    const { seat } = motion()
-    const lower = seat ? SITTING : 0
-    over.current?.position.set(x, headHeight(look) + TAG_GAP - lower, z)
+    const { seat, floor } = motion()
+    const high = headHeight(look) + TAG_GAP - (seat ? SITTING : 0)
+    over.current?.position.set(x, floor + high, z)
   })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
-    return { ...shown.current, ...signal, seat }
+    const floor = floorUnder(target.current.place, shown.current)
+    return { ...shown.current, ...signal, seat, floor }
   }
   return (
     <>

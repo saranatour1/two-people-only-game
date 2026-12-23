@@ -1,3 +1,5 @@
+import { FLOORS } from '../../../convex/lib/museum.ts'
+import type { Floor } from '../../../convex/lib/museum.ts'
 import type { Pace } from '../features/moves/movement'
 
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
@@ -10,6 +12,16 @@ export type Place =
   | 'store'
   | 'permit-office'
   | 'work-office'
+  | Floor
+/** Rooms that a feature draws, all of them, as its scene for that place. */
+export const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
+  'store',
+  'permit-office',
+  'work-office',
+  ...FLOORS,
+]
+/** Where the camera is in a room, seen from what it looks at. */
+export const EYE = { x: 3.9, y: 4.1, z: 5.4 } as const
 /** Something solid, with its width along x and its depth along z. */
 export type Block = {
   x: number
@@ -29,9 +41,15 @@ export type Level = {
   camera: { x: number; z: number }
   /** Extra places nobody can stand, for a town with slanted walls. */
   blocked?: (x: number, z: number) => boolean
+  /** How high the floor is, where there are stairs to walk on. */
+  height?: (x: number, z: number) => number
   /** Faster than indoors, where there is room to run. */
   pace?: Pace
 }
+
+/** Floors with stairs between them, which you walk through without a door. */
+export const areJoined = (one: Place, other: Place) =>
+  one.startsWith('museum') && other.startsWith('museum')
 
 /**
  * Places in the flat that several features share. A spot that spreads one of

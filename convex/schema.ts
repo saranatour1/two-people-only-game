@@ -11,6 +11,7 @@ import * as family from './lib/family'
 import * as forum from './lib/forum'
 import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
+import * as museum from './lib/museum'
 import * as kitchen from './lib/kitchen'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
@@ -76,6 +77,9 @@ export const spotValidator = v.object({
     v.literal('store'),
     v.literal('permit-office'),
     v.literal('work-office'),
+    v.literal('museum'),
+    v.literal('museum-up'),
+    v.literal('museum-top'),
   ),
   x: v.number(),
   z: v.number(),
@@ -134,6 +138,7 @@ export default defineSchema({
         doner: v.optional(doner.keeps),
         family: v.optional(family.keeps),
         forum: v.optional(forum.keeps),
+        museum: v.optional(museum.keeps),
         insurance: v.optional(insurance.keeps),
         milestones: v.optional(milestones.keeps),
         obsessions: v.optional(obsessions.keeps),
@@ -201,6 +206,7 @@ export default defineSchema({
     doner: v.optional(doner.home),
     family: v.optional(family.home),
     forum: v.optional(forum.home),
+    museum: v.optional(museum.home),
     insurance: v.optional(insurance.home),
     kitchen: v.optional(kitchen.home),
     milestones: v.optional(milestones.home),

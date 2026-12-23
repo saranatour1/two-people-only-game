@@ -1,7 +1,7 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Color, SRGBColorSpace, TextureLoader } from 'three'
-import type { Group, MeshBasicMaterial } from 'three'
+import type { Group, MeshBasicMaterial, Texture } from 'three'
 import type { ReactNode, Ref } from 'react'
 import { daylight } from './daylight'
 import { Block } from './parts'
@@ -56,6 +56,16 @@ export function WindowFrame({
   )
 }
 
+/** A photo of the street or the town, as bright as the hour makes it. */
+export function Outside({ map }: { map: Texture }) {
+  const picture = useRef<MeshBasicMaterial>(null)
+  useFrame(() => {
+    const { dark, glow } = daylight()
+    picture.current?.color.copy(DAY).lerp(DUSK, glow).lerp(NIGHT, dark)
+  })
+  return <meshBasicMaterial ref={picture} map={map} toneMapped={false} />
+}
+
 /** A picture of what is outside, a step behind the glass. */
 export function View({
   of,
@@ -68,16 +78,11 @@ export function View({
 }) {
   const view = useLoader(TextureLoader, `/textures/${of}.webp`)
   view.colorSpace = SRGBColorSpace
-  const picture = useRef<MeshBasicMaterial>(null)
-  useFrame(() => {
-    const { dark, glow } = daylight()
-    picture.current?.color.copy(DAY).lerp(DUSK, glow).lerp(NIGHT, dark)
-  })
   return (
     // Its top stays below the wall, or you would see it from above.
     <mesh position={[0, height / 2 - 0.95, -0.4]}>
       <planeGeometry args={[width + 1.4, 1.9]} />
-      <meshBasicMaterial ref={picture} map={view} toneMapped={false} />
+      <Outside map={view} />
     </mesh>
   )
 }

@@ -93,7 +93,7 @@ const blurring = () =>
 export type Ground = { x: number; z: number; w: number; d: number }
 
 /** Darkens the floor of a place around everything that stands on it. */
-export function Footing({ x, z, w, d }: Ground) {
+export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   const parts = useMemo(() => {
     const size = [Math.round(w / FINE), Math.round(d / FINE)] as const
     const camera = new OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, HIGH)
@@ -152,6 +152,10 @@ export function Footing({ x, z, w, d }: Ground) {
   )
   const wait = useRef(0)
   const clear = useRef(new Color())
+  // Two floors can be of the same size, with other things on them.
+  useEffect(() => {
+    wait.current = 0
+  }, [place])
   useFrame(({ gl, scene }, delta) => {
     wait.current -= delta
     if (wait.current > 0) return
