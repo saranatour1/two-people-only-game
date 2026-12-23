@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { AgXToneMapping, Vector3 } from 'three'
+import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
@@ -587,6 +587,7 @@ export function PartnerBody({
   touch,
 }: Partner) {
   const over = useRef<Group>(null)
+  const lower = useRef(0)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
@@ -602,15 +603,27 @@ export function PartnerBody({
     if (now?.place === target.current.place) target.current = now
     follow(shown.current, target.current, Math.min(delta, 0.1))
     const { x, z, seat, floor } = motion()
-    const high = headHeight(look) + TAG_GAP - (seat ? SITTING : 0)
+    // Down and up with the head, which takes its time.
+    lower.current = MathUtils.damp(
+      lower.current,
+      seat ? SITTING - (seat.pose === 'sit' ? seat.y : 0) : 0,
+      5,
+      delta,
+    )
+    const high = headHeight(look) + TAG_GAP - lower.current
     over.current?.position.set(x, floor + high, z)
   })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
-    const seat = under(target.current.place, shown.current, signal.doing)
-    const floor = floorUnder(target.current.place, shown.current)
+    const { place } = target.current
+    // They find their own way to a chair: see moves/sitting.ts.
+    const chair = under(place, target.current, signal.doing)
+    const sits = chair?.pose === 'sit'
+    const seat = sits ? chair : under(place, shown.current, signal.doing)
+    const floor = floorUnder(place, shown.current)
     return {
       ...shownAt(shown.current),
+      ...(sits && { x: chair.x, z: chair.z, turn: chair.turn }),
       ...signal,
       ...(touch &&
         target.current.place === 'flat' &&

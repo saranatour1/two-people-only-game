@@ -17,6 +17,7 @@ import {
   BoxIcon,
   BowlIcon,
   ChevronIcon,
+  ClockIcon,
   CoinIcon,
   HeartIcon,
   MapIcon,
@@ -25,7 +26,7 @@ import {
 } from './icons'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
-import { formatLeft, formatMoney } from '~/lib/format'
+import { formatGameTime, formatLeft, formatMoney } from '~/lib/format'
 
 /** The same card for everything that lies over the game. */
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
@@ -100,15 +101,25 @@ export function Hud({
                 <Need label="Fun" Icon={PlayIcon} level={fun} />
               </div>
             </div>
-            <p
-              // Pops whenever there is more or less of it.
-              key={house.wallet}
-              aria-label="Money"
-              className="mt-1.5 ml-6 flex h-8 animate-in items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1 text-lg font-black text-background tabular-nums duration-300 zoom-in-125 motion-reduce:animate-none"
-            >
-              <CoinIcon className="size-6.5" />
-              {formatMoney(house.wallet)}
-            </p>
+            <div className="mt-1.5 ml-6 flex gap-2 max-sm:mt-3 max-sm:-ml-13">
+              <p
+                // Pops whenever there is more or less of it.
+                key={house.wallet}
+                aria-label="Money"
+                className="flex h-8 animate-in items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1 text-lg font-black text-background tabular-nums duration-300 zoom-in-125 motion-reduce:animate-none"
+              >
+                <CoinIcon className="size-6.5" />
+                {formatMoney(house.wallet)}
+              </p>
+              <p
+                title="Time in the game"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1.5 text-lg font-black text-background tabular-nums"
+              >
+                <ClockIcon className="size-5.5" />
+                <span className="sr-only">Time in the game</span>
+                {formatGameTime(now)}
+              </p>
+            </div>
           </div>
         </div>
         {!mapOpen && next && <ToDo next={next} others={others} prize={prize} />}
