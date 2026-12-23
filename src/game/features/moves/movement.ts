@@ -61,6 +61,13 @@ export function gesture(mover: Mover, id: MoveId) {
   else begin(mover, id)
 }
 
+/** Holds a pose until the player does something else. Null lets go of it. */
+export function hold(mover: Mover, id: MoveId | null) {
+  if (mover.busy > 0 || mover.doing?.id === id) return
+  if (id) begin(mover, id)
+  else mover.doing = null
+}
+
 export function jump(mover: Mover) {
   if (mover.busy > 0) return
   mover.busy = JUMP.time
@@ -121,7 +128,11 @@ export function advance(
       }
     }
     if (!mover.busy) mover.doing = null
-  } else if (wanted || mover.crouching) mover.doing = null
+  } else if (
+    mover.crouching ||
+    (wanted && mover.doing && !moveOf(mover.doing.id).walks)
+  )
+    mover.doing = null
 
   const goal = !wanted
     ? 0

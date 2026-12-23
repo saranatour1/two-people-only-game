@@ -6,13 +6,14 @@ import {
   dodge,
   follow,
   gesture,
+  hold,
   jump,
   newMover,
   signalOf,
   stop,
 } from './movement.ts'
 import type { Mover } from './movement.ts'
-import { readSignal } from './moves.ts'
+import { MOVES, readSignal } from './moves.ts'
 
 const NORTH = { x: 0, z: 1 }
 const FRAME = 1 / 60
@@ -154,4 +155,21 @@ test('a running partner stays close and keeps a steady rhythm', () => {
   }
   assert.ok(target.z - shown.z < 2)
   assert.ok(Math.min(...speeds) > 4.4 && Math.max(...speeds) < 7.2)
+})
+
+test('holding hands goes on while walking, a phone call does not', () => {
+  const mover = newMover()
+  hold(mover, 'hand-left')
+  go(mover, NORTH, 1)
+  assert.equal(mover.doing?.id, 'hand-left')
+  hold(mover, 'phone')
+  go(mover, NORTH, 0.1)
+  assert.equal(mover.doing, null)
+  hold(mover, 'hand-left')
+  hold(mover, null)
+  assert.equal(mover.doing, null)
+})
+
+test('every move fits in what the server passes on', () => {
+  for (const id of Object.keys(MOVES)) assert.ok(id.length <= 20, id)
 })
