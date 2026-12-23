@@ -1,3 +1,405 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
+import { ConvexError, v } from 'convex/values'
+import { api, internal } from './_generated/api'
+import type { Doc, Id } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
+import { internalMutation, mutation, query } from './_generated/server'
+import { requireHome, requireHousehold } from './lib/access'
+import {
+  CAUGHT_MS,
+  CROSS_MS,
+  DAY_OFF_MS,
+  FINE,
+  LAP_JOY,
+  LAP_LOST,
+  LAP_MS,
+  OWN_CALL_MS,
+  OWN_SICK_PAY,
+  RING_MS,
+  SICK_SHARE,
+  STROKE_MS,
+  TRUST,
+  affectionAfter,
+  believes,
+  callValidator,
+  excuseValidator,
+  feelingValidator,
+  placeValidator,
+  rollTouch,
+  stroked,
+  trustAfter,
+  withExcuse,
+} from './lib/care'
+import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
+import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { logEvent, patchHousehold } from './lib/house'
+import { petPlace, requirePet } from './lib/pet'
+import { residentsOf } from './lib/residents'
 
-export const hooks: Hooks<'care'> = {}
+type Care = NonNullable<Doc<'households'>['care']>
+type Player = NonNullable<Care['players']>[Id<'users'>]
+type Home = Pick<Doc<'households'>, '_id'>
+
+/** Works from what is stored now, so two hands on one pet both count. */
+const patchCare = (
+  ctx: MutationCtx,
+  home: Home,
+  change: (care: Care) => Partial<Care>,
+) =>
+  patchHousehold(ctx, home, ({ care = {} }) => ({
+    care: { ...care, ...change(care) },
+  }))
+
+const patchMine = (
+  ctx: MutationCtx,
+  home: Home,
+  userId: Id<'users'>,
+  change: (mine: Player) => Partial<Player>,
+) =>
+  patchCare(ctx, home, ({ players }) => {
+    const mine = players?.[userId] ?? {}
+    return {
+      players: { ...players, [userId]: { ...mine, ...change(mine) } },
+    }
+  })
+
+const isOnLapOf = (household: Doc<'households'>, userId: Id<'users'>) => {
+  const petAt = petPlace(household)
+  return petAt.at === 'lap' && petAt.userId === userId
+}
+
+/** Everything the browser may know. Never reads `users`, like players.current. */
+export const current = query({
+  args: { householdId: v.id('households') },
+  returns: v.union(
+    v.null(),
+    v.object({
+      affection: v.union(
+        v.null(),
+        v.object({ level: v.number(), at: v.number() }),
+      ),
+      crossUntil: v.union(v.null(), v.number()),
+      stroke: v.union(
+        v.null(),
+        v.object({
+          by: v.id('users'),
+          feels: feelingValidator,
+          at: v.number(),
+        }),
+      ),
+      call: v.union(v.null(), callValidator),
+      offUntil: v.union(v.null(), v.number()),
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return null
+    const mine = home.care?.players?.[userId]
+    return {
+      affection: home.care?.affection ?? null,
+      crossUntil: home.care?.crossUntil ?? null,
+      stroke: home.care?.stroke ?? null,
+      call: mine?.call ?? null,
+      offUntil: mine?.offUntil ?? null,
+    }
+  },
+})
+
+/** One stroke. Null when it came too soon after the last one to count. */
+export const stroke = mutation({
+  args: { place: placeValidator },
+  returns: v.union(v.null(), feelingValidator),
+  handler: async (ctx, { place }) => {
+    const { user, household } = await requireHome(ctx)
+    requirePet(household)
+    const now = Date.now()
+    const { care = {} } = household
+    if ((care.crossUntil ?? 0) > now) return 'enough'
+    const mine = care.players?.[user._id]
+    if (now - (mine?.strokedAt ?? 0) < STROKE_MS) return null
+    const touch = care.touch ?? rollTouch(Math.random)
+    const { feels, patience, affection } = stroked(
+      { ...care, touch },
+      place,
+      now,
+    )
+    await patchCare(ctx, household, () => ({
+      touch,
+      patience,
+      affection,
+      stroke: { by: user._id, feels, at: now },
+      ...(feels === 'enough' && { crossUntil: now + CROSS_MS }),
+    }))
+    await patchMine(ctx, household, user._id, () => ({ strokedAt: now }))
+    // Nobody keeps a lap that keeps on stroking.
+    if (feels === 'enough' && petPlace(household).at === 'lap')
+      await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+    return feels
+  },
+})
+
+/** The pet climbs on the lap of the caller, if it feels like it. */
+export const climb = mutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    const now = Date.now()
+    const { needs, care } = household
+    const petAt = petPlace(household)
+    if (petAt.at === 'lap') {
+      if (petAt.userId === user._id) return false
+      // The other lap may belong to someone who has closed the game.
+      const holder = await ctx.db.get('users', petAt.userId)
+      const sits =
+        holder?.householdId === household._id &&
+        holder.online &&
+        doingOf(holder, household, now).state === 'free'
+      if (sits) return false
+    } else if (petAt.at !== 'flat') return false
+    const content =
+      (care?.crossUntil ?? 0) <= now &&
+      needLevel('food', needs.food, now) > NEED_ALARM_LEVEL &&
+      needLevel('fun', needs.fun, now) > NEED_ALARM_LEVEL
+    if (!content) return false
+    await patchHousehold(ctx, household, {
+      petAt: { at: 'lap', userId: user._id },
+    })
+    await patchCare(ctx, household, ({ affection }) => ({
+      lapSince: now,
+      affection: affectionAfter(affection, LAP_JOY, now),
+    }))
+    const stays = LAP_MS.min + Math.random() * (LAP_MS.max - LAP_MS.min)
+    await ctx.scheduler.runAfter(stays, internal.care.hopOff, {
+      householdId: household._id,
+      lapSince: now,
+    })
+    return true
+  },
+})
+
+/** Takes the pet off a lap. It minds, unless the player was carried off too. */
+async function putDown(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  user: Doc<'users'>,
+  gotUp: boolean,
+) {
+  if (!isOnLapOf(household, user._id)) return
+  const now = Date.now()
+  await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+  const { state } = doingOf(user, household, now)
+  if (!gotUp || state === 'jail' || state === 'dead') return
+  await patchCare(ctx, household, ({ affection }) => ({
+    crossUntil: now + CROSS_MS,
+    affection: affectionAfter(affection, LAP_LOST, now),
+  }))
+  await logEvent(
+    ctx,
+    household._id,
+    `${user.name ?? 'Someone'} got up. ${household.petName} was sitting there.`,
+    { kind: 'care', by: user._id },
+  )
+}
+
+export const leaveLap = mutation({
+  args: { gotUp: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { gotUp }) => {
+    // Not `requireHome`: a shift, a cell and sleep all end it.
+    const { user, household } = await requireHousehold(ctx)
+    await putDown(ctx, household, user, gotUp)
+    return null
+  },
+})
+
+/** It has seen enough of this lap, or the lap has closed the game. */
+export const hopOff = internalMutation({
+  args: { householdId: v.id('households'), lapSince: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, lapSince }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household || household.care?.lapSince !== lapSince) return null
+    if (petPlace(household).at === 'lap')
+      await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+    return null
+  },
+})
+
+/** Says yes to the boss, and goes. */
+export const come = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    const call = household.care?.players?.[user._id]?.call
+    if (!call) throw new ConvexError('The boss has hung up.')
+    await patchMine(ctx, household, user._id, ({ trust }) => ({
+      call: undefined,
+      trust: trustAfter(trust, call.caught ? 0 : TRUST.came),
+    }))
+    await putDown(ctx, household, user, true)
+    await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
+    return null
+  },
+})
+
+/** Tells the boss why not. Returns whether it worked, and what it did to the wallet. */
+export const excuse = mutation({
+  args: { excuse: excuseValidator },
+  returns: v.object({ believed: v.boolean(), money: v.number() }),
+  handler: async (ctx, args) => {
+    const { user, household, name } = await requireHome(ctx)
+    const now = Date.now()
+    const mine = household.care?.players?.[user._id] ?? {}
+    const { call } = mine
+    const onLap = isOnLapOf(household, user._id)
+    if (call?.caught) throw new ConvexError('The boss has heard enough.')
+    if (!call) {
+      if (!onLap) throw new ConvexError('There is nobody on your lap.')
+      if ((mine.offUntil ?? 0) > now)
+        throw new ConvexError('You are off already.')
+      const players = await residentsOf(ctx, household._id)
+      if (players.length < MAX_PLAYERS)
+        throw new ConvexError('Jobs need two of you. Invite someone.')
+    }
+    const believed =
+      Math.random() < believes({ ...mine, excuse: args.excuse, onLap })
+    const lied = args.excuse === 'lap' && !onLap
+    const shift = SHIFTS.find(({ id }) => id === call?.shiftId)
+    const money = !believed
+      ? 0
+      : shift
+        ? Math.round(shift.pay * SICK_SHARE)
+        : OWN_SICK_PAY
+    await patchMine(ctx, household, user._id, ({ trust, excuses }) => ({
+      excuses: withExcuse(excuses, args.excuse),
+      trust: trustAfter(
+        trust,
+        believed ? TRUST.believed : lied ? TRUST.lied : TRUST.caught,
+      ),
+      call:
+        call && !believed
+          ? { ...call, caught: true, until: now + CAUGHT_MS }
+          : undefined,
+      ...(!call
+        ? { offUntil: now + OWN_CALL_MS }
+        : believed && { offUntil: now + DAY_OFF_MS }),
+    }))
+    if (call && !believed)
+      await ctx.scheduler.runAfter(CAUGHT_MS, internal.care.callEnds, {
+        householdId: household._id,
+        userId: user._id,
+        until: now + CAUGHT_MS,
+      })
+    if (!believed) return { believed, money }
+    await patchHousehold(ctx, household, ({ wallet }) => ({
+      wallet: wallet + money,
+    }))
+    await logEvent(
+      ctx,
+      household._id,
+      args.excuse !== 'lap'
+        ? `${name} called in sick. The boss believed it.`
+        : onLap
+          ? `${name} could not go to work. ${household.petName} was on their lap.`
+          : `${name} told the boss that ${household.petName} was on their lap. It was not.`,
+      { kind: 'sick', by: user._id, money },
+    )
+    return { believed, money }
+  },
+})
+
+/** Ends a call without going. After an excuse that failed, that costs a little. */
+async function endCall(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  userId: Id<'users'>,
+  name: string,
+) {
+  const call = household.care?.players?.[userId]?.call
+  if (!call) return
+  const fine = call.caught ? Math.min(FINE, household.wallet) : 0
+  await patchMine(ctx, household, userId, ({ trust }) => ({
+    call: undefined,
+    trust: call.caught ? trust : trustAfter(trust, TRUST.missed),
+  }))
+  if (fine)
+    await patchHousehold(ctx, household, ({ wallet }) => ({
+      wallet: wallet - fine,
+    }))
+  await logEvent(
+    ctx,
+    household._id,
+    call.caught
+      ? `The boss did not believe a word ${name} said.`
+      : `The boss called ${name}. Nobody was in.`,
+    { kind: 'sick', by: userId, ...(fine && { money: -fine }) },
+  )
+}
+
+export const hangUp = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHousehold(ctx)
+    await endCall(ctx, household, user._id, name)
+    return null
+  },
+})
+
+export const callEnds = internalMutation({
+  args: {
+    householdId: v.id('households'),
+    userId: v.id('users'),
+    until: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { householdId, userId, until }) => {
+    const household = await ctx.db.get('households', householdId)
+    // Answered in time, or moved out.
+    if (household?.care?.players?.[userId]?.call?.until !== until) return null
+    const user = await ctx.db.get('users', userId)
+    await endCall(ctx, household, userId, user?.name ?? 'someone')
+    return null
+  },
+})
+
+export const hooks: Hooks<'care'> = {
+  /** The boss is short of people. */
+  event: async (ctx, { userId, householdId }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household) return false
+    const now = Date.now()
+    const mine = household.care?.players?.[userId]
+    if (mine?.call || (mine?.offUntil ?? 0) > now) return false
+    const players = await residentsOf(ctx, householdId)
+    if (players.length < MAX_PLAYERS) return false
+    const until = now + RING_MS
+    await patchMine(ctx, household, userId, () => ({
+      call: { shiftId: Math.random() < 0.6 ? 'flyers' : 'cafe', until },
+    }))
+    await ctx.scheduler.runAt(until, internal.care.callEnds, {
+      householdId,
+      userId,
+      until,
+    })
+    return true
+  },
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await ctx.db.get('households', householdId)
+    const mine = household?.care?.players?.[userId]
+    if (!household || !mine) return undefined
+    await patchCare(ctx, household, ({ players }) => {
+      const { [userId]: _gone, ...rest } = players ?? {}
+      return { players: rest }
+    })
+    const { trust, excuses, offUntil } = mine
+    return { trust, excuses, offUntil }
+  },
+  movedIn: async (ctx, { userId, householdId }, kept) => {
+    if (kept) await patchMine(ctx, { _id: householdId }, userId, () => kept)
+  },
+}

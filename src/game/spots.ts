@@ -25,7 +25,6 @@ import {
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import type { Spot } from './world/spot'
-import { petSpot } from './world/pet-spot'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
@@ -54,8 +53,6 @@ type Hands = {
   parcels: Array<[string, number]>
   /** What you sit or lie on. */
   seat: Seat | null
-  /** False while the pet is out, lost or with grandma. */
-  petHome: boolean
   run: Run
   /** Finds you a seat of a group, or null when none is free. */
   seatIn: (group: string) => Seat | null
@@ -65,7 +62,6 @@ type Hands = {
   onCarry: (itemId: string | null) => void
   onComputer: () => void
   onPhone: () => void
-  onPet: () => void
   onCarrier: () => void
 }
 
@@ -278,10 +274,6 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Play',
         run: () => void run(() => play({ itemId: toy.itemId })),
       })
-    if (hands.petHome)
-      spots.push(
-        petSpot(house.petName, { id: 'cat', label: 'Pet', run: hands.onPet }),
-      )
   }
   return spots
 }

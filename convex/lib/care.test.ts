@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  EXCUSES,
+  PLACES,
+  STARTING_AFFECTION,
+  affectionAfter,
+  affectionAt,
+  believes,
+  patienceAt,
+  rollTouch,
+  stroked,
+  trustAfter,
+  withExcuse,
+} from './care.ts'
+
+const HOUR = 3_600_000
+const touch = { loves: 'chin', hates: 'belly' } as const
+
+test('a flat with nothing stored has a pet that is fairly fond and patient', () => {
+  assert.equal(affectionAt(undefined, 5), STARTING_AFFECTION)
+  assert.equal(patienceAt(undefined, 5), 100)
+})
+
+test('affection fades slowly and stays between 0 and 100', () => {
+  assert.equal(affectionAt({ level: 50, at: 0 }, 5 * HOUR), 40)
+  assert.equal(affectionAt({ level: 50, at: 0 }, 500 * HOUR), 0)
+  assert.equal(affectionAfter({ level: 99, at: 0 }, 9, 0).level, 100)
+  assert.equal(affectionAfter({ level: 3, at: 0 }, -9, 0).level, 0)
+})
+
+test('every pet loves one place and hates another', () => {
+  for (const one of [0, 0.3, 0.999])
+    for (const other of [0, 0.5, 0.999]) {
+      const rolls = [one, other]
+      const { loves, hates } = rollTouch(() => rolls.shift()!)
+      assert.ok(PLACES.includes(loves) && PLACES.includes(hates))
+      assert.notEqual(loves, hates)
+    }
+})
+
+const strokesUntilEnough = (place: 'chin' | 'back' | 'belly') => {
+  let now: Omit<Parameters<typeof stroked>[0], 'touch'> = {}
+  for (let count = 1; count < 200; count++) {
+    const after = stroked({ ...now, touch }, place, 0)
+    now = after
+    if (after.feels === 'enough')
+      return { count, affection: after.affection.level }
+  }
+  throw new Error('It never has enough')
+}
+
+test('it has enough sooner or later, depending on the place', () => {
+  const [loved, liked, hated] = [
+    strokesUntilEnough('chin'),
+    strokesUntilEnough('back'),
+    strokesUntilEnough('belly'),
+  ]
+  assert.ok(loved.count > liked.count && liked.count > hated.count)
+  assert.ok(hated.count >= 2)
+  assert.ok(loved.affection > liked.affection)
+  assert.ok(hated.affection < STARTING_AFFECTION)
+})
+
+test('patience comes back with time', () => {
+  assert.equal(patienceAt({ level: 0, at: 0 }, 90_000), 50)
+  assert.equal(patienceAt({ level: 0, at: 0 }, HOUR), 100)
+})
+
+test('a pet that really is on your lap beats every other excuse', () => {
+  for (const trust of [0, 60, 100]) {
+    const real = believes({ excuse: 'lap', onLap: true, trust })
+    for (const { id } of EXCUSES)
+      assert.ok(real > believes({ excuse: id, onLap: false, trust }), id)
+  }
+})
+
+test('repeating an excuse wears it out, but never all the way', () => {
+  const ask = { excuse: 'train', onLap: false } as const
+  const once = believes({ ...ask, excuses: ['train'] })
+  assert.ok(once < believes(ask))
+  assert.equal(believes({ ...ask, excuses: ['stomach'] }), believes(ask))
+  const worst = Array.from({ length: 6 }, () => 'train')
+  assert.ok(believes({ ...ask, trust: 0, excuses: worst }) > 0)
+  const lap = Array.from({ length: 6 }, () => 'lap')
+  assert.ok(
+    believes({ excuse: 'lap', onLap: true, trust: 0, excuses: lap }) >= 0.7,
+  )
+})
+
+test('the boss remembers only the last few excuses', () => {
+  let excuses: Array<string> | undefined
+  for (let i = 0; i < 20; i++) excuses = withExcuse(excuses, 'train')
+  assert.equal(excuses?.length, 6)
+  assert.equal(trustAfter(undefined, 1000), 100)
+  assert.equal(trustAfter(5, -20), 0)
+})

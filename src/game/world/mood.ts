@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
+import type { Bond } from '../features/care/hand'
 import type { House } from '../types'
 import {
   BowlIcon,
@@ -57,8 +58,10 @@ export function useMood({
 }
 
 /** The picture over the pet's head, and what it means in words. */
-export function thought(mood: Mood, petted: boolean, species: string) {
-  if (petted)
+export function thought(mood: Mood, bond: Bond, species: string) {
+  if (bond === 'petted')
     return { means: species === 'cat' ? 'purrs' : 'loves you', Icon: HeartIcon }
+  if (bond === 'cross')
+    return { means: 'wants to be left alone', Icon: CrossIcon }
   return mood === 'content' ? null : THOUGHTS[mood]
 }

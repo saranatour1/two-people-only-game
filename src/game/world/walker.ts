@@ -27,12 +27,20 @@ let seat: Seat | null = null
 let rising: { then: MoveId | null } | null = null
 const seatWatchers = new Set<() => void>()
 /** Where the pet is right now, so it can be petted while it wanders. */
-export const catSpot = {
+export const catSpot: {
+  x: number
+  y: number
+  z: number
+  top: number
+  on: string | null
+} = {
   x: 0,
   y: 0,
   z: 0,
   /** How far above it the bubble with its thoughts hangs. */
   top: 0.75,
+  /** The furniture it lies on, as a group of seats, such as the bed. */
+  on: null,
 }
 
 const RADIUS = 0.26

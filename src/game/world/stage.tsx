@@ -9,6 +9,7 @@ import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
+import { useBond } from '../features/care/hand'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
@@ -47,12 +48,13 @@ type StageProps = {
   added: Pick<Gathered, 'scenes' | 'blocks'>
   /** False while the pet is out, lost or with grandma. */
   petHome: boolean
+  /** Whose lap it is on, if it is on one. */
+  lap: 'mine' | 'partner' | null
   flat: FlatState
   cat:
     | (Pick<House, 'petName' | 'look' | 'lastReaction'> & {
         hungry: boolean
         bored: boolean
-        petted: boolean
       })
     | null
   /** The look being considered, beside the carrier. */
@@ -106,15 +108,15 @@ export default function Stage(props: StageProps) {
   // Next to the furniture, instead of after it.
   preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
+  const bond = useBond()
   const says =
     cat && petHome && place === 'flat'
-      ? thought(mood, cat.petted, findPetLook(cat.look).species)
+      ? thought(mood, bond, findPetLook(cat.look).species)
       : null
   const ownSeat = useSeat()
-  const seats = [
-    ownSeat,
-    partner && under(place, partner.spot, partner.spot.gesture),
-  ].filter((seat) => seat !== null)
+  const partnerSeat =
+    partner && under(place, partner.spot, partner.spot.gesture)
+  const seats = [ownSeat, partnerSeat].filter((seat) => seat !== null)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   return (
@@ -152,17 +154,19 @@ export default function Stage(props: StageProps) {
                 <Pet
                   look={cat.look}
                   mood={mood}
-                  petted={cat.petted}
                   people={seats}
+                  lap={
+                    props.lap === 'mine'
+                      ? ownSeat
+                      : props.lap && !partner?.inBed
+                        ? partnerSeat
+                        : null
+                  }
+                  blocks={added.blocks.flat}
                 />
               )}
               {props.choosing && (
-                <Pet
-                  look={props.choosing}
-                  mood="content"
-                  petted={false}
-                  at={WAITING}
-                />
+                <Pet look={props.choosing} mood="content" at={WAITING} />
               )}
             </Suspense>
             {props.carrier && <Carrier open={props.carrier === 'open'} />}

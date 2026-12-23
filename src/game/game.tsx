@@ -100,7 +100,6 @@ export function Game() {
   /** The spot whose choice of actions is open. */
   const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
-  const [petted, setPetted] = useState(false)
   const [walked, setWalked] = useState(
     () => localStorage.getItem(WALKED) !== null,
   )
@@ -125,7 +124,7 @@ export function Game() {
   const petAt =
     useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
     null
-  const petHome = petAt === null || petAt.at === 'flat'
+  const petHome = petAt === null || petAt.at === 'flat' || petAt.at === 'lap'
   // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look
   const dressing = arriving || (playing && sheet === 'wardrobe')
@@ -173,11 +172,6 @@ export function Game() {
     setCarrying(null)
     // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
-  useEffect(() => {
-    if (!petted) return
-    const timer = setTimeout(() => setPetted(false), 1_800)
-    return () => clearTimeout(timer)
-  }, [petted])
 
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
@@ -302,7 +296,6 @@ export function Game() {
     carrying,
     parcels,
     seat,
-    petHome,
     run,
     seatIn,
     onSit: sit,
@@ -311,7 +304,6 @@ export function Game() {
     onCarry: setCarrying,
     onComputer: () => setSheet('computer'),
     onPhone: () => setSheet('phone'),
-    onPet: () => setPetted(true),
     onCarrier: () => setSheet('name'),
   })
   const spots = [...ownSpots, ...added.spots]
@@ -402,6 +394,13 @@ export function Game() {
             place={place}
             added={added}
             petHome={petHome}
+            lap={
+              petAt?.at !== 'lap'
+                ? null
+                : petAt.userId === me?._id
+                  ? 'mine'
+                  : 'partner'
+            }
             flat={{
               boxes: Math.max(
                 0,
@@ -430,7 +429,6 @@ export function Game() {
                       bored:
                         needLevel('fun', home.house.needs.fun, now) <=
                         NEED_ALARM_LEVEL,
-                      petted,
                     }
                   : invite?.status === 'open'
                     ? { ...DEMO_CAT, look: invite.look }
@@ -675,7 +673,6 @@ const DEMO_CAT = {
   lastReaction: null,
   hungry: false,
   bored: false,
-  petted: false,
 }
 
 /** A finished bowl is soon empty. A refused one stays, as a reproach. */
