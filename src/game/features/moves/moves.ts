@@ -51,6 +51,8 @@ export const MOVES = {
   /** The same with a hand on the bowl, or with fingers for it to catch. */
   serve: { clip: 'Idle', loops: true, kneels: true, reaches: 'bowl' },
   tease: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
+  /** Busy with something on the ground, such as a pumpkin or a radio. */
+  tend: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
   point: { clip: 'Idle', pose: 'point', loops: true },
   /** Hopping on one foot and holding the other, after it met the furniture. */
   toe: { clip: 'Idle', pose: 'toe', loops: true, quick: true },
