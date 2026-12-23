@@ -12,7 +12,11 @@ const LabelledBox = lazy(async () => ({
 export const trouble: Feature = {
   use: useTrouble,
   items: {
-    [BIKE]: { width: 0.5, Body: lazy(() => import('./bike')) },
+    [BIKE]: {
+      width: 0.5,
+      beside: { side: 0.3, y: 1.075, z: 0.26 },
+      Body: lazy(() => import('./bike')),
+    },
     ...Object.fromEntries(
       OWNERS.map((owner) => [
         parcelFor(owner),
