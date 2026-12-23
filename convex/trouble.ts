@@ -65,12 +65,14 @@ async function tell(
   {
     text,
     diary = text,
+    kind = 'trouble',
     money = 0,
     by,
     change = {},
   }: {
     text: string
     diary?: string
+    kind?: 'trouble' | 'repair'
     /** Taken as far as there is any. */
     money?: number
     by?: Id<'users'>
@@ -89,7 +91,7 @@ async function tell(
     { ...change, said: { text: named(text) + sum, at: Date.now() } },
   )
   await logEvent(ctx, _id, named(diary), {
-    kind: 'trouble',
+    kind,
     by,
     money: moved || undefined,
   })
@@ -220,6 +222,7 @@ export const expire = internalMutation({
           fair
             ? {
                 text: 'The water reached the neighbours. They sent a bill, and it was damp.',
+                kind: 'repair',
                 money: -LEAK_BILL,
                 change,
               }
@@ -445,6 +448,7 @@ export const callPlumber = mutation({
     requireMoney(household, PLUMBER_PRICE)
     await tell(ctx, household, {
       text: `${name} called a plumber. He turned one screw and sighed for ten minutes.`,
+      kind: 'repair',
       money: -PLUMBER_PRICE,
       by: user._id,
       change: { now: undefined },
