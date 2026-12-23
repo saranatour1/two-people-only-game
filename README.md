@@ -115,7 +115,12 @@ The forum on the phone and the computer, where players and townspeople write abo
 
 ### Obsessions
 
-Collecting things you do not need, and showing them off.
+Collecting things you do not need, and showing them off. Each player can get obsessed with traffic cones, trading cards, old devices, AI, garden gnomes or sourdough starters, under Hobby on the phone or the computer. Every obsession has six pieces, and someone in town who shares it and sells them.
+
+- **Pieces** come from the seller, from surprise boxes and from boxes labelled "Zu verschenken" on the pavement, which also hold things for your partner. Two of the same can be sold or swapped with the neighbours, on the cork board on the landing, if both sides collect what they get. Only one of each moves along when a player leaves the flat.
+- **Going without** for 15 minutes makes grumpy: sellers refuse to haggle, and things get ordered by accident. A new piece helps, and so does a partner who asks about it.
+- **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `public/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
+- **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
 
 ### People
 
