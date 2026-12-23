@@ -133,11 +133,14 @@ export function useKeys(
     onDrop,
     onMap,
     onMoves,
+    canMove,
   }: {
     onUse: () => void
     onDrop: () => void
     onMap: () => void
     onMoves: () => void
+    /** False while you are looking at the map instead. */
+    canMove: () => boolean
   },
 ) {
   useEffect(() => {
@@ -146,29 +149,30 @@ export function useKeys(
       if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing)
         return
       if (isTyping(event.target)) return
+      mover.running = event.shiftKey
       const pose = gestureFor(event.code)
       if (event.code in DIRECTIONS) {
         if (event.code.startsWith('Arrow')) event.preventDefault()
         held.add(event.code)
-      } else if (event.key === 'Shift') mover.running = true
-      else if (event.code === 'KeyC') mover.crouching = true
+      } else if (event.code === 'KeyC') mover.crouching = true
       else if (event.code === 'Space') {
         // On a button, space presses it.
         if (isButton(event.target)) return
         event.preventDefault()
-        if (!event.repeat) jump(mover)
-      } else if (!event.repeat && event.code === 'KeyF') dodging = true
-      else if (!event.repeat && pose) gesture(mover, pose)
-      else if (!event.repeat && event.code === 'KeyE') {
+        if (!event.repeat && canMove()) jump(mover)
+      } else if (!event.repeat && event.code === 'KeyE') {
         event.preventDefault()
         onUse()
       } else if (!event.repeat && event.code === 'KeyQ') onDrop()
       else if (!event.repeat && event.code === 'KeyM') onMap()
-      else if (!event.repeat && event.code === 'KeyG') onMoves()
+      else if (event.repeat || !canMove()) return
+      else if (event.code === 'KeyF') dodging = true
+      else if (event.code === 'KeyG') onMoves()
+      else if (pose) gesture(mover, pose)
     }
     const up = (event: KeyboardEvent) => {
       held.delete(event.code)
-      if (event.key === 'Shift') mover.running = false
+      mover.running = event.shiftKey && mover.running
       if (event.code === 'KeyC') mover.crouching = false
     }
     const letGo = stopWalking
@@ -181,7 +185,7 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [place, onUse, onDrop, onMap, onMoves])
+  }, [place, onUse, onDrop, onMap, onMoves, canMove])
 }
 
 /** Stops walking, for when a dialog opens while a key is still down. */

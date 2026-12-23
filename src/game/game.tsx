@@ -183,6 +183,8 @@ export function Game() {
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const latestNear = useRef(near)
   latestNear.current = near
+  const lookingAtMap = useRef(overTown)
+  lookingAtMap.current = overTown
   useKeys(
     playing && !sheet && !arriving ? place : null,
     useRef({
@@ -190,6 +192,7 @@ export function Game() {
       onDrop: () => setCarrying(null),
       onMap: () => setMapOpen((open) => !open),
       onMoves: () => setMovesOpen((open) => !open),
+      canMove: () => !lookingAtMap.current,
     }).current,
   )
 
@@ -320,7 +323,10 @@ export function Game() {
       {home && !deciding && (
         <Hud
           {...home}
-          onMoves={() => setMovesOpen((open) => !open)}
+          onMoves={() => {
+            setMovesOpen((open) => !open)
+            main.current?.focus()
+          }}
           onDiary={() => setSheet('diary')}
           onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}

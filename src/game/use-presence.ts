@@ -24,6 +24,8 @@ export function usePresence(
     if (!householdId) return
     let sent = ''
     let sending = false
+    /** The last move the partner was told about. */
+    let told = 0
     const timer = setInterval(async () => {
       if (sending || document.visibilityState === 'hidden') return
       const round = (value: number) => Math.round(value * 100) / 100
@@ -32,11 +34,12 @@ export function usePresence(
         x: round(walker.x),
         z: round(walker.z),
         turn: round(walker.turn),
-        gesture: signalOf(mover),
+        gesture: signalOf(mover, told),
       }
       const next = JSON.stringify(spot)
       if (next === sent) return
       sending = true
+      told = Math.max(told, spot.gesture?.count ?? 0)
       try {
         await walk({ spot })
         sent = next

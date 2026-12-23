@@ -77,7 +77,7 @@ export function MovePicker({
   return (
     <section
       aria-label="Moves"
-      className="absolute bottom-6 left-1/2 z-20 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap justify-center gap-x-3 rounded-2xl bg-card px-2 py-1.5 text-card-foreground shadow-lg"
+      className="absolute bottom-6 max-[70rem]:bottom-22 left-1/2 z-20 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap justify-center gap-x-3 rounded-2xl bg-card px-2 py-1.5 text-card-foreground shadow-lg"
     >
       <ul className="flex flex-wrap justify-center">
         {KEYS.map(({ picture, label, key }) => (

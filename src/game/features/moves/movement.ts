@@ -1,3 +1,4 @@
+import { CROUCH, moveOf } from './moves.ts'
 import type { Doing, MoveId, Signal } from './moves.ts'
 
 /** Metres a second. */
@@ -24,6 +25,8 @@ export type Mover = {
   /** Carrying something, so rolling is out. */
   handsFull: boolean
   doing: Doing | null
+  /** The latest move, also when it is over. */
+  latest: Doing | null
   /** The way you were last going, for the moment after you let go. */
   way: Way
   /** Seconds left of a jump, roll or hop. */
@@ -39,6 +42,7 @@ export const newMover = (): Mover => ({
   crouching: false,
   handsFull: false,
   doing: null,
+  latest: null,
   way: { x: 0, z: 1 },
   busy: 0,
   thrown: null,
@@ -47,13 +51,13 @@ export const newMover = (): Mover => ({
 
 function begin(mover: Mover, id: MoveId) {
   mover.count += 1
-  mover.doing = { id, count: mover.count }
+  mover.doing = mover.latest = { id, count: mover.count }
 }
 
-/** Starts a gesture, or stops it when it is the one already going. */
+/** Starts a gesture, or stops it when it is one that is still going. */
 export function gesture(mover: Mover, id: MoveId) {
   if (mover.busy > 0) return
-  if (mover.doing?.id === id) mover.doing = null
+  if (mover.doing?.id === id && moveOf(id).loops) mover.doing = null
   else begin(mover, id)
 }
 
@@ -87,7 +91,7 @@ export function stop(mover: Mover) {
   mover.speed = 0
   mover.busy = 0
   mover.thrown = null
-  mover.doing = null
+  mover.doing = mover.latest = null
 }
 
 /**
@@ -101,6 +105,8 @@ export function advance(
   seconds: number,
 ): { way: Way; distance: number; turn: number | null } {
   if (mover.busy > 0) {
+    // The last frame of a dodge may take longer than the dodge has left.
+    const left = Math.min(seconds, mover.busy)
     mover.busy = Math.max(0, mover.busy - seconds)
     if (mover.thrown) {
       const { way, speed } = mover.thrown
@@ -110,7 +116,7 @@ export function advance(
       if (!mover.busy) mover.thrown = mover.doing = null
       return {
         way,
-        distance: speed * seconds,
+        distance: speed * left,
         turn: turns ? Math.atan2(way.x, way.z) : null,
       }
     }
@@ -134,9 +140,19 @@ export function advance(
   }
 }
 
-/** What to tell the partner, or undefined when there is nothing to say. */
-export const signalOf = ({ doing, crouching }: Mover): Signal | undefined =>
-  doing ?? (crouching ? { id: 'crouch', count: 0 } : undefined)
+/**
+ * What to tell the partner, or undefined when there is nothing to say. `told`
+ * is the count of the last move they heard about: on a slow connection a hop
+ * can be over before there was a chance to mention it.
+ */
+export function signalOf(
+  { doing, latest, crouching }: Mover,
+  told = Infinity,
+): Signal | undefined {
+  if (doing) return doing
+  if (latest && latest.count > told && !moveOf(latest.id).loops) return latest
+  return crouching ? { id: CROUCH, count: 0 } : undefined
+}
 
 /**
  * Walks the partner on your screen to the place they last reported, which

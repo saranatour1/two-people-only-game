@@ -110,6 +110,33 @@ test('the partner is told about moves and crouching', () => {
   assert.equal(signalOf(mover), undefined)
 })
 
+test('a wave that is over can be repeated right away', () => {
+  const mover = newMover()
+  gesture(mover, 'wave')
+  gesture(mover, 'wave')
+  assert.deepEqual(mover.doing, { id: 'wave', count: 2 })
+})
+
+test('a dodge takes you equally far on a slow computer', () => {
+  const far = [1 / 144, 1 / 10].map((frame) => {
+    const mover = newMover()
+    dodge(mover, { going: null, turn: 0 })
+    let distance = 0
+    while (mover.busy > 0)
+      distance += advance(mover, null, INDOORS, frame).distance
+    return distance
+  })
+  assert.ok(Math.abs(far[0] - far[1]) < 0.01)
+})
+
+test('the partner hears about a hop that was over too soon', () => {
+  const mover = newMover()
+  dodge(mover, { going: null, turn: 0 })
+  while (mover.busy > 0) advance(mover, null, INDOORS, 0.1)
+  assert.deepEqual(signalOf(mover, 0), { id: 'hop', count: 1 })
+  assert.equal(signalOf(mover, 1), undefined)
+})
+
 test('a move from a newer version of the game is ignored', () => {
   for (const id of ['moonwalk', 'toString', '__proto__'])
     assert.equal(readSignal({ id, count: 1 }).doing, null)
