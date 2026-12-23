@@ -42,6 +42,7 @@ import { besideTalk } from './company'
 import { pins, placeTag, usePin, waitAtEdge } from './pins'
 import type { Pin, Way } from './pins'
 import { Quarters } from './quarter'
+import { Specks } from './specks'
 import { Streetlife, Cars } from './streetlife'
 import { loadTown, once } from './town'
 import type { Town } from './town'
@@ -238,6 +239,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             }
           />
           <Scenes list={props.scenes} />
+          <Specks />
           {!props.paused && <Pace view={view} />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>

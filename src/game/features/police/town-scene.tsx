@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import { SUPERMARKET } from '../../outdoors/places'
+import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
@@ -32,34 +33,36 @@ export default function TownScene({
 function Station() {
   return (
     <group position={[STATION.x, 0, STATION.z]} rotation={[0, STATION.turn, 0]}>
-      <Block
-        at={[0, 2.95, 0.16]}
-        size={[2.5, 0.62, 0.14]}
-        color="#14438f"
-        rough={0.4}
-      />
-      <PoliceSign at={[0, 2.95, 0.235]} size={[2.3, 0.575]} />
-      {/* A blue lamp on an arm beside the door. */}
-      <Rod
-        at={[1, 2.35, 0.24]}
-        radius={0.02}
-        height={0.42}
-        rotation={[Math.PI / 2, 0, 0]}
-        color="#26292a"
-        metal={0.6}
-      />
-      <Rod
-        at={[1, 2.22, 0.42]}
-        radius={0.1}
-        height={0.24}
-        color="#2f6bff"
-        glow={1.4}
-      />
-      <Rod at={[1, 2.36, 0.42]} radius={0.13} height={0.03} color="#26292a" />
-      <mesh position={[-1, 1.62, 0.13]}>
-        <planeGeometry args={[0.72, 0.18]} />
-        <meshStandardMaterial map={sign('Bitte klingeln')} />
-      </mesh>
+      <Baked>
+        <Block
+          at={[0, 2.95, 0.16]}
+          size={[2.5, 0.62, 0.14]}
+          color="#14438f"
+          rough={0.4}
+        />
+        <PoliceSign at={[0, 2.95, 0.235]} size={[2.3, 0.575]} />
+        {/* A blue lamp on an arm beside the door. */}
+        <Rod
+          at={[1, 2.35, 0.24]}
+          radius={0.02}
+          height={0.42}
+          rotation={[Math.PI / 2, 0, 0]}
+          color="#26292a"
+          metal={0.6}
+        />
+        <Rod
+          at={[1, 2.22, 0.42]}
+          radius={0.1}
+          height={0.24}
+          color="#2f6bff"
+          glow={1.4}
+        />
+        <Rod at={[1, 2.36, 0.42]} radius={0.13} height={0.03} color="#26292a" />
+        <mesh position={[-1, 1.62, 0.13]}>
+          <planeGeometry args={[0.72, 0.18]} />
+          <meshStandardMaterial map={sign('Bitte klingeln')} />
+        </mesh>
+      </Baked>
     </group>
   )
 }
@@ -67,39 +70,41 @@ function Station() {
 function Roadworks({ cones }: { cones: number }) {
   return (
     <group position={[ROADWORKS.x, 0, ROADWORKS.z]}>
-      <Block
-        at={[0, 0.02, 0]}
-        size={[1.7, 0.03, 0.9]}
-        color="#3a3026"
-        rough={1}
-        round={0.01}
-      />
-      <Block
-        at={[0.35, 0.12, -0.05]}
-        size={[0.7, 0.26, 0.6]}
-        color="#5a4a38"
-        rough={1}
-        round={0.12}
-      />
-      {/* A red and white barrier behind it. */}
-      {[-1, 1].map((side) => (
+      <Baked>
         <Block
-          key={side}
-          at={[side * 0.95, 0.5, -0.55]}
-          size={[0.06, 1, 0.3]}
-          color="#8f9493"
-          metal={0.4}
+          at={[0, 0.02, 0]}
+          size={[1.7, 0.03, 0.9]}
+          color="#3a3026"
+          rough={1}
+          round={0.01}
         />
-      ))}
-      {Array.from({ length: 9 }, (_, index) => (
         <Block
-          key={index}
-          at={[-0.96 + index * 0.24, 0.88, -0.55]}
-          size={[0.24, 0.24, 0.04]}
-          color={index % 2 ? '#efece4' : '#c0231d'}
-          round={0.002}
+          at={[0.35, 0.12, -0.05]}
+          size={[0.7, 0.26, 0.6]}
+          color="#5a4a38"
+          rough={1}
+          round={0.12}
         />
-      ))}
+        {/* A red and white barrier behind it. */}
+        {[-1, 1].map((side) => (
+          <Block
+            key={side}
+            at={[side * 0.95, 0.5, -0.55]}
+            size={[0.06, 1, 0.3]}
+            color="#8f9493"
+            metal={0.4}
+          />
+        ))}
+        {Array.from({ length: 9 }, (_, index) => (
+          <Block
+            key={index}
+            at={[-0.96 + index * 0.24, 0.88, -0.55]}
+            size={[0.24, 0.24, 0.04]}
+            color={index % 2 ? '#efece4' : '#c0231d'}
+            round={0.002}
+          />
+        ))}
+      </Baked>
       {CONES_LEFT.slice(0, cones).map(({ x, z }) => (
         <group key={x} position={[x, 0, z]}>
           <Cone />
@@ -229,34 +234,36 @@ function paintPet(dog: boolean) {
 function Offers() {
   return (
     <group position={[OFFERS.x, 0, OFFERS.z]} rotation={[0, OFFERS.turn, 0]}>
-      <Block
-        at={[0, 0.4, 0]}
-        size={[1.6, 0.8, 0.7]}
-        color="#a77f52"
-        rough={0.8}
-      />
-      {[-0.52, 0, 0.52].map((x, index) => (
-        <group key={x} position={[x, 0.8, 0]} rotation={[0, index * 0.4, 0]}>
-          <ClosedBox size={0.36} />
-        </group>
-      ))}
-      {Array.from({ length: 6 }, (_, index) => (
-        <Rod
-          key={index}
-          at={[-0.62 + index * 0.25, 0.86, 0.27]}
-          radius={0.045}
-          height={0.11}
-          color={['#2f6f96', '#c0231d', '#d9b23a'][index % 3]}
-          metal={0.3}
-          rough={0.35}
+      <Baked>
+        <Block
+          at={[0, 0.4, 0]}
+          size={[1.6, 0.8, 0.7]}
+          color="#a77f52"
+          rough={0.8}
         />
-      ))}
-      <mesh position={[0, 0.45, 0.352]}>
-        <planeGeometry args={[1.3, 0.325]} />
-        <meshStandardMaterial
-          map={sign(`${SUPERMARKET} Angebot`, '#ffffff', '#cc1820')}
-        />
-      </mesh>
+        {[-0.52, 0, 0.52].map((x, index) => (
+          <group key={x} position={[x, 0.8, 0]} rotation={[0, index * 0.4, 0]}>
+            <ClosedBox size={0.36} />
+          </group>
+        ))}
+        {Array.from({ length: 6 }, (_, index) => (
+          <Rod
+            key={index}
+            at={[-0.62 + index * 0.25, 0.86, 0.27]}
+            radius={0.045}
+            height={0.11}
+            color={['#2f6f96', '#c0231d', '#d9b23a'][index % 3]}
+            metal={0.3}
+            rough={0.35}
+          />
+        ))}
+        <mesh position={[0, 0.45, 0.352]}>
+          <planeGeometry args={[1.3, 0.325]} />
+          <meshStandardMaterial
+            map={sign(`${SUPERMARKET} Angebot`, '#ffffff', '#cc1820')}
+          />
+        </mesh>
+      </Baked>
     </group>
   )
 }
