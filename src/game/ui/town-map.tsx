@@ -3,7 +3,6 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
-import { SHIFTS } from '../../../convex/lib/catalog'
 import type { Look } from '../../../convex/lib/look'
 import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
@@ -11,12 +10,12 @@ import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
-import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
+import { HOME, JOBS, LANDMARKS, SIGHTS, jobAt } from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
 import { beside } from '../world/levels'
-import { standAt, walker } from '../world/walker'
+import { walker } from '../world/walker'
 import { AtWork } from './at-work'
 import { Face } from './face'
 import { card } from './hud'
@@ -31,11 +30,6 @@ import {
 import { formatMinutes, formatMoney } from '~/lib/format'
 
 const WALK_MS = 1_500
-/** Where a shift is done. */
-export const jobAt = (shift: { name: string }) => {
-  const job = SHIFTS.find((one) => one.name === shift.name)
-  return job ? JOBS[job.id] : HOME
-}
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
@@ -117,9 +111,8 @@ export function TownMap({
         frame = requestAnimationFrame(() => void walk())
         return
       }
-      // From indoors, the shift itself takes you there.
-      if ((await run(() => startShift({ shiftId: goingTo }))) && !start.current)
-        standAt({ x: to.x, z: to.z, turn: 0 })
+      // The shift itself takes you there.
+      await run(() => startShift({ shiftId: goingTo }))
       token.current = null
       setGoingTo(null)
     }

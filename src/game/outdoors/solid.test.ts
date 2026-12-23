@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { SHIFTS } from '../../../convex/lib/catalog.ts'
 import { PAVEMENTS } from '../../../convex/lib/obsessions.ts'
 import { BOTTLE_SPOTS, FIND_SPOTS, MACHINE } from '../../../convex/lib/sleep.ts'
 import { SIGNAL } from '../features/death/railway.ts'
@@ -13,9 +14,10 @@ import { OFFERS, POWER_BOX, ROADWORKS } from '../features/police/places.ts'
 import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
 import { BLOCKS as TRASH } from '../features/trash/places.ts'
 import { RACK } from '../features/trouble/places.ts'
+import { beside } from '../world/levels.ts'
 import type { Block } from '../world/levels.ts'
 import { parked, touches } from './obstacles.ts'
-import { JOBS, LIMITS } from './places.ts'
+import { JOBS, LIMITS, jobAt } from './places.ts'
 import { GABLES, GATE, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
 import { loadTown } from './town.ts'
 
@@ -123,6 +125,20 @@ test('the front of the supermarket is as solid as it looks', async () => {
   assert.ok(!isWall(26.5, 1))
   for (const { x, z } of [JOBS.shelves, ERRAND_SPOTS.supermarket])
     assert.equal(inBuilding(x, z), undefined)
+})
+
+test('both of you can walk away from every job', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  // The last one stands for every job from the Agentur für Arbeit.
+  for (const name of [...SHIFTS.map((shift) => shift.name), 'Salt pretzels'])
+    for (const outfit of [0, 1] as const) {
+      const at = beside(jobAt({ name }), outfit)
+      const where = `${name}, ${outfit}`
+      assert.equal(inBuilding(at.x, at.z), undefined, where)
+      assert.ok(!cars.some((car) => touches(car, at, 0.3)), where)
+      assert.equal(all.find((block) => isIn(block, at, 0.3))?.name, undefined)
+    }
 })
 
 test('no car that you can walk to is parked in a wall or in a post', async () => {
