@@ -8,17 +8,46 @@
  * @module
  */
 
+import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
+import type * as care from "../care.js";
+import type * as death from "../death.js";
+import type * as events from "../events.js";
+import type * as forum from "../forum.js";
 import type * as house from "../house.js";
 import type * as households from "../households.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_anger from "../lib/anger.js";
+import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
+import type * as lib_death from "../lib/death.js";
+import type * as lib_doing from "../lib/doing.js";
+import type * as lib_events from "../lib/events.js";
+import type * as lib_features from "../lib/features.js";
+import type * as lib_forum from "../lib/forum.js";
+import type * as lib_health from "../lib/health.js";
 import type * as lib_house from "../lib/house.js";
+import type * as lib_obsessions from "../lib/obsessions.js";
+import type * as lib_people from "../lib/people.js";
+import type * as lib_pet from "../lib/pet.js";
+import type * as lib_players from "../lib/players.js";
+import type * as lib_police from "../lib/police.js";
 import type * as lib_residents from "../lib/residents.js";
+import type * as lib_sleep from "../lib/sleep.js";
+import type * as lib_townspeople from "../lib/townspeople.js";
+import type * as lib_trouble from "../lib/trouble.js";
+import type * as lib_walkies from "../lib/walkies.js";
 import type * as neighbours from "../neighbours.js";
+import type * as obsessions from "../obsessions.js";
+import type * as people from "../people.js";
+import type * as players from "../players.js";
+import type * as police from "../police.js";
 import type * as presence from "../presence.js";
+import type * as sleep from "../sleep.js";
 import type * as stats from "../stats.js";
+import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
+import type * as walkies from "../walkies.js";
 
 import type {
   ApiFromModules,
@@ -27,17 +56,46 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  anger: typeof anger;
   auth: typeof auth;
+  care: typeof care;
+  death: typeof death;
+  events: typeof events;
+  forum: typeof forum;
   house: typeof house;
   households: typeof households;
   "lib/access": typeof lib_access;
+  "lib/anger": typeof lib_anger;
+  "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
+  "lib/death": typeof lib_death;
+  "lib/doing": typeof lib_doing;
+  "lib/events": typeof lib_events;
+  "lib/features": typeof lib_features;
+  "lib/forum": typeof lib_forum;
+  "lib/health": typeof lib_health;
   "lib/house": typeof lib_house;
+  "lib/obsessions": typeof lib_obsessions;
+  "lib/people": typeof lib_people;
+  "lib/pet": typeof lib_pet;
+  "lib/players": typeof lib_players;
+  "lib/police": typeof lib_police;
   "lib/residents": typeof lib_residents;
+  "lib/sleep": typeof lib_sleep;
+  "lib/townspeople": typeof lib_townspeople;
+  "lib/trouble": typeof lib_trouble;
+  "lib/walkies": typeof lib_walkies;
   neighbours: typeof neighbours;
+  obsessions: typeof obsessions;
+  people: typeof people;
+  players: typeof players;
+  police: typeof police;
   presence: typeof presence;
+  sleep: typeof sleep;
   stats: typeof stats;
+  trouble: typeof trouble;
   users: typeof users;
+  walkies: typeof walkies;
 }>;
 
 /**

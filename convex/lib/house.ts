@@ -9,9 +9,9 @@ export async function logEvent(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   text: string,
-  money?: number,
+  about: { kind: string; by?: Id<'users'>; money?: number },
 ) {
-  await ctx.db.insert('events', { householdId, text, money })
+  await ctx.db.insert('events', { householdId, text, ...about })
 }
 
 /**
@@ -33,15 +33,27 @@ export async function scheduleNeedAlarm(
   })
 }
 
-/** The only way to change a house's wasted total, so the ranking always matches. */
+// Players are left out: they change through patchPlayer in lib/players.ts.
+type HouseholdPatch = Partial<
+  Omit<Doc<'households'>, '_id' | '_creationTime' | 'players'>
+>
+
+/**
+ * The only way to change a house's wasted total, so the ranking always matches.
+ * Give it a function when the new value depends on the old one and something
+ * else in the same mutation may have changed the house already.
+ */
 export async function patchHousehold(
   ctx: MutationCtx,
-  before: Doc<'households'>,
-  patch: Partial<Omit<Doc<'households'>, '_id' | '_creationTime'>>,
+  { _id }: Pick<Doc<'households'>, '_id'>,
+  change: HouseholdPatch | ((house: Doc<'households'>) => HouseholdPatch),
 ) {
-  await ctx.db.patch('households', before._id, patch)
+  // Read again, because the caller's copy may be older than the last change.
+  const before = (await ctx.db.get('households', _id))!
+  const patch = typeof change === 'function' ? change(before) : change
+  await ctx.db.patch('households', _id, patch)
   if (patch.wasted !== undefined && patch.wasted !== before.wasted) {
-    const after = (await ctx.db.get('households', before._id))!
+    const after = (await ctx.db.get('households', _id))!
     await wastedRanking.replaceOrInsert(ctx, before, after)
   }
 }

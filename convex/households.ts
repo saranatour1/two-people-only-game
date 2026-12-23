@@ -95,6 +95,7 @@ export const create = mutation({
       ctx,
       householdId,
       `${name} adopted ${petName}, who is already unimpressed.`,
+      { kind: 'home', by: user._id },
     )
     return null
   },
@@ -163,6 +164,7 @@ export const join = mutation({
       ctx,
       household._id,
       `${name} moved in. ${household.petName} sniffed their shoes.`,
+      { kind: 'home', by: user._id },
     )
     return null
   },

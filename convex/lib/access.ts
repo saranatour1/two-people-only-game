@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError } from 'convex/values'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
+import { REFUSALS, doingOf } from './doing'
 
 export async function requireUser(
   ctx: QueryCtx | MutationCtx,
@@ -21,9 +22,10 @@ export async function requireHousehold(ctx: QueryCtx | MutationCtx) {
   return { user, household, name: user.name ?? 'Someone' }
 }
 
-/** Like `requireHousehold`, for things you can only do while you are home. */
+/** Like `requireHousehold`, for things you can only do while you are home and free. */
 export async function requireHome(ctx: MutationCtx) {
   const caller = await requireHousehold(ctx)
-  if (caller.user.shift) throw new ConvexError('You are at work.')
+  const { state } = doingOf(caller.user, caller.household, Date.now())
+  if (state !== 'free') throw new ConvexError(REFUSALS[state])
   return caller
 }

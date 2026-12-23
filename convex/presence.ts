@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
+import { maybeEvent } from './events'
 import { requireHousehold } from './lib/access'
 import { residentsOf } from './lib/residents'
 import { spotValidator } from './schema'
@@ -41,6 +42,7 @@ export const checkIn = mutation({
         userId: user._id,
       })
     }
+    await maybeEvent(ctx, user, household)
     return null
   },
 })
