@@ -109,7 +109,14 @@ Collecting things you do not need, and showing them off.
 
 ### People
 
-The townspeople, and grandma at her window.
+The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
+
+- **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
+- **Only the five closest are drawn**, because each body is a download. People who stand near each other share a few bodies in different colors.
+- **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
+- **Your flat can rename and restyle them.** Nobody else sees that.
+- **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
+- **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police
 

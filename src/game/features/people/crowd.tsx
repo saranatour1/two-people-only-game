@@ -1,0 +1,308 @@
+import { useFrame } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
+import type { Group } from 'three'
+import type { Look } from '../../../../convex/lib/look'
+import { FOLK } from '../../../../convex/lib/people'
+import { Block } from '../../world/parts'
+import { Person, faceHeight } from '../../world/person'
+import { PetBody } from '../../world/pet-body'
+import { walker } from '../../world/walker'
+import { follow } from '../moves/movement'
+import { Bubble } from './bubble'
+import { EGG_SPOTS } from './eggs'
+import { useGesture } from './gesture'
+import { bodyOf, catchUp, liveOn } from './folk'
+import type { Speech } from './folk'
+import { WINDOW } from './grandma'
+import { EGG_SHAPES } from './things'
+
+type Looks = Readonly<Record<string, Look>>
+
+/** Every body costs a download and time to draw, so only the closest exist. */
+const MOST_BODIES = 5
+const APPEAR = 55
+const VANISH = 65
+/** They stop for you when you are this close. */
+const POLITE_DISTANCE = 2.3
+
+const awayFrom = (id: string) => {
+  const { x, z } = bodyOf(id)
+  return Math.hypot(x - walker.x, z - walker.z)
+}
+
+/** Whoever is close enough to be seen, checked a few times a second. */
+function useClosest() {
+  const [ids, setIds] = useState<ReadonlyArray<string>>([])
+  const wait = useRef(0)
+  useFrame((_, delta) => {
+    wait.current -= delta
+    if (wait.current > 0) return
+    wait.current = 0.4
+    const next = Object.keys(FOLK)
+      .map((id) => ({ id, away: awayFrom(id) }))
+      .filter(({ id, away }) => away < (ids.includes(id) ? VANISH : APPEAR))
+      .sort((one, other) => one.away - other.away)
+      .slice(0, MOST_BODIES)
+      .map(({ id }) => id)
+      .sort()
+    if (next.join() !== ids.join()) setIds(next)
+  })
+  return ids
+}
+
+export default function Crowd({
+  looks,
+  speech,
+}: {
+  looks: Looks
+  speech: Speech | null
+}) {
+  const ids = useClosest()
+  return (
+    <>
+      <BayWindow />
+      {ids.map((id) => {
+        const says = speech?.id === id ? speech : null
+        return (
+          // One that is still loading does not take the others away.
+          <Suspense key={id}>
+            {id === 'grandma' ? (
+              <InWindow look={looks[id]} speech={says} />
+            ) : (
+              <Somebody id={id} look={looks[id]} speech={says} />
+            )}
+            {id === 'dogwalker' && <Dog of={id} />}
+          </Suspense>
+        )
+      })}
+      {EGG_SPOTS.map(({ id, place, x, z, turn = 0 }) => {
+        const Shape = EGG_SHAPES[id]
+        return place === 'town' && Shape ? (
+          <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
+            <Shape />
+          </group>
+        ) : null
+      })}
+    </>
+  )
+}
+
+function Somebody({
+  id,
+  look,
+  speech,
+}: {
+  id: string
+  look: Look
+  speech: Speech | null
+}) {
+  const over = useRef<Group>(null)
+  const gesture = useGesture(speech)
+  const doing = useRef<ReturnType<typeof gesture>>(null)
+  const facing = useRef(bodyOf(id).turn)
+  useEffect(() => () => void catchUp(id), [id])
+  useFrame((_, delta) => {
+    const seconds = Math.min(delta, 0.1)
+    const waits = speech !== null || awayFrom(id) < POLITE_DISTANCE
+    const { x, z, turn, does, round } = liveOn(id, waits, seconds)
+    facing.current = waits ? Math.atan2(walker.x - x, walker.z - z) : turn
+    doing.current =
+      gesture(seconds) ??
+      // Gestures of their own have negative numbers, apart from the answers.
+      (does && !waits ? { id: does, count: -1 - round } : null)
+    over.current?.position.set(x, 0, z)
+  })
+  return (
+    <>
+      <Person
+        look={look}
+        motion={() => {
+          const { x, z, speed } = bodyOf(id)
+          return {
+            x,
+            z,
+            speed,
+            turn: facing.current,
+            crouching: false,
+            doing: doing.current,
+          }
+        }}
+        carrying={null}
+      />
+      <group ref={over}>
+        {speech && <Bubble speech={speech} y={faceHeight(look) + 0.4} />}
+      </group>
+    </>
+  )
+}
+
+/** Bismarck. He walks beside her, and a little behind when it suits him. */
+function Dog({ of }: { of: string }) {
+  const shown = useRef({ x: 0, z: 0, turn: 0, speed: 0 })
+  const lead = useMemo(() => {
+    const line = new Line(
+      new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]),
+      new LineBasicMaterial({ color: '#7d1f1c' }),
+    )
+    line.frustumCulled = false
+    return line
+  }, [])
+  useEffect(
+    () => () => {
+      lead.geometry.dispose()
+      lead.material.dispose()
+    },
+    [lead],
+  )
+  return (
+    <>
+      <PetBody
+        look="red-dachshund"
+        motion={(seconds) => {
+          const { x, z, turn, speed } = bodyOf(of)
+          const beside = { x: Math.cos(turn), z: -Math.sin(turn) }
+          follow(
+            shown.current,
+            {
+              x: x + beside.x * 0.75 + Math.sin(turn) * 0.35,
+              z: z + beside.z * 0.75 + Math.cos(turn) * 0.35,
+              turn,
+            },
+            seconds,
+          )
+          const dog = shown.current
+          const { position } = lead.geometry.attributes
+          position.setXYZ(0, x + beside.x * 0.25, 0.85, z + beside.z * 0.25)
+          position.setXYZ(1, dog.x, 0.28, dog.z)
+          position.needsUpdate = true
+          return {
+            ...dog,
+            speed: speed ? Math.max(dog.speed, 0.1) : 0,
+            does: ['Sit', 'Idle'],
+            feels: 'glad',
+          }
+        }}
+      />
+      <primitive object={lead} />
+    </>
+  )
+}
+
+const WOOD = '#efece4'
+
+/** Somewhere for grandma to look out of. */
+function BayWindow() {
+  return (
+    <group
+      position={[WINDOW.x, WINDOW.y, WINDOW.z]}
+      rotation={[0, WINDOW.turn, 0]}
+    >
+      <Block
+        at={[0, 0, 0.3]}
+        size={[1.6, 0.12, 0.8]}
+        color={WOOD}
+        rough={0.6}
+      />
+      <Block
+        at={[0, 2.12, 0.32]}
+        size={[1.7, 0.14, 0.9]}
+        color="#5d626b"
+        rough={0.8}
+      />
+      <Block
+        at={[0, 1.06, 0.03]}
+        size={[1.5, 2, 0.02]}
+        color="#3b2f28"
+        rough={1}
+      />
+      <Block
+        at={[0, 0.5, 0.66]}
+        size={[1.6, 0.92, 0.06]}
+        color={WOOD}
+        rough={0.6}
+      />
+      {[-0.77, 0.77].map((x) => (
+        <group key={x}>
+          <Block
+            at={[x, 0.5, 0.33]}
+            size={[0.06, 0.92, 0.66]}
+            color={WOOD}
+            rough={0.6}
+          />
+          <Block
+            at={[x, 1.5, 0.66]}
+            size={[0.07, 1.15, 0.07]}
+            color={WOOD}
+            rough={0.6}
+          />
+        </group>
+      ))}
+      <Block
+        at={[0, 1, 0.7]}
+        size={[1.7, 0.06, 0.24]}
+        color={WOOD}
+        rough={0.6}
+      />
+      {/* The cushion is for the elbows. She is here for the long run. */}
+      <Block
+        at={[0, 1.07, 0.68]}
+        size={[0.9, 0.11, 0.24]}
+        color="#8c3b4a"
+        scan="teddy"
+        round={0.05}
+      />
+      <pointLight
+        position={[0, 1.9, 0.45]}
+        color="#ffd9a0"
+        intensity={1.6}
+        distance={2.2}
+      />
+    </group>
+  )
+}
+
+function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
+  const gesture = useGesture(speech)
+  const doing = useRef<ReturnType<typeof gesture>>(null)
+  useFrame((_, delta) => {
+    doing.current = gesture(Math.min(delta, 0.1))
+  })
+  return (
+    <group
+      position={[WINDOW.x, WINDOW.y + 0.06, WINDOW.z]}
+      rotation={[0, WINDOW.turn, 0]}
+    >
+      <Person
+        look={look}
+        motion={() => ({
+          x: 0,
+          z: 0.46,
+          // She follows you with her eyes, and the rest of her.
+          turn: Math.max(
+            -1.2,
+            Math.min(
+              1.2,
+              wrapped(
+                Math.atan2(walker.x - WINDOW.x, walker.z - WINDOW.z) -
+                  WINDOW.turn,
+              ),
+            ),
+          ),
+          speed: 0,
+          crouching: false,
+          doing: doing.current,
+        })}
+        carrying={null}
+      />
+      {speech && (
+        <group position={[0, 0, 0.7]}>
+          {/* Below her, where you can read it without looking up. */}
+          <Bubble speech={speech} y={-0.45} />
+        </group>
+      )}
+    </group>
+  )
+}
+
+const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))

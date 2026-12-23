@@ -417,6 +417,8 @@ function Walk({
         shadow.camera.updateProjectionMatrix()
       }
     }
+    // The controls turn it on every frame, even while they are switched off.
+    camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })
 
