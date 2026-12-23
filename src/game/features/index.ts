@@ -9,6 +9,7 @@ import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { kitchen } from './kitchen'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
@@ -39,6 +40,7 @@ const FEATURES = {
   people,
   forum,
   obsessions,
+  kitchen,
   toes,
   milestones,
 } satisfies Record<string, Feature>
