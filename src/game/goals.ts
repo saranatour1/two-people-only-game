@@ -106,8 +106,12 @@ export function nextGoal(facts: Facts): Goal {
 
 /** Something it has never had, until you know what it loves. */
 function feed({ petName, learned, has, wallet }: Facts): Goal {
+  // It can love a toy as well, and that says nothing about food.
   const loves = learned
-    .filter(({ verdict }) => verdict === 'loves')
+    .filter(
+      ({ itemId, verdict }) =>
+        verdict === 'loves' && FOODS.some(({ id }) => id === itemId),
+    )
     .map(({ itemId }) => itemId)
   const known = loves.length > 0
   const label = known
