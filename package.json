@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test 'convex/lib/*.test.ts' 'src/game/**/*.test.ts'",
     "build": "pnpm run typecheck && vite build",
-    "build:cloudflare": "VITE_CONVEX_URL=https://artful-flamingo-235.convex.cloud pnpm run build",
+    "build:cloudflare": "convex deploy --check-build-environment disable --cmd 'pnpm run build'",
     "start": "vite preview",
     "deploy:convex": "convex dev --once && static-hosting upload --build --build-command 'pnpm run build' --dist dist/client",
     "deploy": "pnpm run build && pnpm dlx wrangler@4.177.0 deploy",
