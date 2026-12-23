@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import * as rules from '../../../../convex/lib/offices'
@@ -7,6 +7,7 @@ import { useNow } from '../../use-now'
 import { beside, inOffice } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { useAction } from '../../use-action'
+import { useHome } from '../../use-home'
 import { formatMoney } from '~/lib/format'
 import type { Additions, FeatureGame } from '../feature'
 import { FolderIcon, TicketIcon } from './icons'
@@ -51,8 +52,8 @@ const nameOf = (paper: rules.Paper | undefined) =>
 
 export function useOffices(game: FeatureGame | null): Additions | null {
   const payOf = usePay(game?.house)
-  const state = useQuery(
-    api.offices.current,
+  const state = useHome(
+    'offices',
     game ? { householdId: game.house._id } : 'skip',
   )
   const takeNumber = useMutation(api.offices.takeNumber)

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -13,6 +13,7 @@ import { useNow } from '../../use-now'
 import type { Block } from '../../world/levels'
 import { beside, mailboxOf } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { useHome } from '../../use-home'
 import type { Additions, FeatureGame, FeatureIcon } from '../feature'
 import { useNews } from '../use-news'
 import { EnvelopeIcon, ReceiptIcon } from './icons'
@@ -35,10 +36,7 @@ const AT_QUAST: ReadonlyArray<Block> = [
 type View = 'return' | 'question' | 'letter'
 
 export function useTax(game: FeatureGame | null): Additions | null {
-  const tax = useQuery(
-    api.tax.current,
-    game ? { householdId: game.house._id } : 'skip',
-  )
+  const tax = useHome('tax', game ? { householdId: game.house._id } : 'skip')
   const post = useMutation(api.tax.post)
   const now = useNow()
   const news = useNews(tax === undefined ? undefined : (tax?.news ?? null))

@@ -1,14 +1,14 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
 import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/offices'
 import { setShift } from './lib/players'
@@ -295,13 +295,10 @@ export const takeJob = mutation({
 })
 
 /** The folder and the numbers, which both players see. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const household = await ctx.db.get('households', householdId)
-    if (!userId || !household?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (household) => {
     return household.offices ?? {}
   },
 })
+export const current = homeQuery(view)

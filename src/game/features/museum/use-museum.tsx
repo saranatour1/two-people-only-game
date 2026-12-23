@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { defaultLook } from '../../../../convex/lib/look'
@@ -11,6 +11,7 @@ import { useNow } from '../../use-now'
 import { beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover } from '../../world/walker'
+import { useHome } from '../../use-home'
 import type { Additions, FeatureGame } from '../feature'
 import { readSignal } from '../moves/moves'
 import type { View } from './close-up'
@@ -60,8 +61,8 @@ const EBEL_PAWN =
   '“One of our chess pieces walked out. A black pawn. If you see it in the park, tell it that we are not angry.”'
 
 export function useMuseum(game: FeatureGame | null): Additions | null {
-  const state = useQuery(
-    api.museum.current,
+  const state = useHome(
+    'museum',
     game ? { householdId: game.house._id } : 'skip',
   )
   const enter = useMutation(api.museum.enter)
