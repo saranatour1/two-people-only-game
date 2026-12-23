@@ -644,6 +644,16 @@ export const COMEBACKS: ReadonlyArray<Line> = [
  * of diary event. A feature with events of its own adds its kind here.
  */
 export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
+  lost: [
+    {
+      by: 'grandma',
+      text: 'I hate a lead with nothing on it. Somebody ran past my window with one, shouting a name. The name was asleep behind the bakery.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate searches. If it is lost, it is lost quietly. After ten there are rules.',
+    },
+  ],
   order: [
     {
       by: 'caretaker',
