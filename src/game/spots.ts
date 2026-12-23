@@ -6,6 +6,7 @@ import {
   FOODS,
   FULL_LEVEL,
   ITEMS,
+  NEED_ALARM_LEVEL,
   SHIFTS,
   STARTING_NEEDS,
   findItem,
@@ -316,6 +317,49 @@ export const isFull = (house: House, now: number) =>
 /** Things that belong to a feature stay in your hands when you go out. */
 export const isKept = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
+
+/** What the pet lacks, for the list of things to do. Nothing while it is out. */
+export function complaints(
+  house: House,
+  parcels: Array<[string, number]>,
+  now: number,
+): Array<{
+  need: 'food' | 'fun'
+  label: string
+  detail: string
+  shop?: true
+  urgent?: true
+}> {
+  const { petName, needs } = house
+  const food = needLevel('food', needs.food, now)
+  const isFood = (itemId: string) => findItem(itemId)?.kind === 'food'
+  const waits = parcels.some(([itemId]) => isFood(itemId))
+  const comes = house.deliveries.some(({ itemId }) => isFood(itemId))
+  return [
+    ...(food <= NEED_ALARM_LEVEL && !comes
+      ? [
+          {
+            need: 'food' as const,
+            label: `${petName} is hungry`,
+            detail: waits ? 'The food is by the front door' : 'Buy some food',
+            ...(!waits && { shop: true as const }),
+            ...(food < STARVING && { urgent: true as const }),
+          },
+        ]
+      : []),
+    ...(needLevel('fun', needs.fun, now) <= NEED_ALARM_LEVEL
+      ? [
+          {
+            need: 'fun' as const,
+            label: `${petName} is bored`,
+            detail: 'Put down a box, or go for a walk',
+          },
+        ]
+      : []),
+  ]
+}
+/** Below this, food goes before everything else. */
+const STARVING = 15
 
 /** Something to do next: where to stand, and how the list says it. */
 export type Step = {

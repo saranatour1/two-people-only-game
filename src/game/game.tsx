@@ -17,7 +17,7 @@ import { doorbell, knock } from './sound'
 import { Splash } from './splash'
 import { HOME, homeStep } from './outdoors/places'
 import { surname } from './surname'
-import { isKept, nextStep, parcelsOf, useSpots } from './spots'
+import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
@@ -56,6 +56,8 @@ import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
 import {
+  BowlIcon,
+  BoxIcon,
   DiaryIcon,
   DoorIcon,
   HangerIcon,
@@ -473,29 +475,42 @@ export function Game() {
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
   /** What the game itself has to say, before what the features have. */
-  const ownIcon = (): FeatureIcon | null => {
-    if (!home || !canLeave) return null
-    if (step)
-      return {
-        label: step.label,
-        detail: step.detail,
-        Icon: HeartIcon,
-        run: step.shop && (() => setSheet('shop')),
-      }
+  const ownIcons = (): Array<FeatureIcon> => {
+    if (!home || !canLeave) return []
+    const about = step
+      ? [step]
+      : petHome && !carrying
+        ? complaints(home.house, parcels, now).filter(
+            // Out of the flat there is enough to do that is close by.
+            ({ urgent }) => place === 'flat' || urgent,
+          )
+        : []
+    const icons: Array<FeatureIcon> = about.map((one) => ({
+      label: one.label,
+      detail: one.detail,
+      Icon: !('need' in one)
+        ? HeartIcon
+        : one.need === 'food'
+          ? BowlIcon
+          : BoxIcon,
+      run: one.shop && (() => setSheet('shop')),
+      urgent: 'urgent' in one,
+    }))
+    if (step) return icons
     if (!partner)
-      return {
+      icons.push({
         label: 'Invite your partner',
         detail: 'Jobs need two of you',
         Icon: PersonIcon,
-      }
-    if (home.house.wallet < SHORT_OF_MONEY && !working)
-      return {
+      })
+    else if (home.house.wallet < SHORT_OF_MONEY)
+      icons.push({
         label: 'Money is short',
         detail: 'Pick a job on the map',
         Icon: WorkIcon,
         run: openMap,
-      }
-    return null
+      })
+    return icons
   }
 
   if (isLoading || (isAuthenticated && !ready)) return <Splash />
@@ -642,7 +657,7 @@ export function Game() {
           house={home.house}
           partner={others}
           place={place}
-          icons={toDo([ownIcon() ?? [], added.icons].flat())}
+          icons={toDo([...ownIcons(), ...added.icons])}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
