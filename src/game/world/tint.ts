@@ -51,9 +51,10 @@ const HELPERS = /* glsl */ `
   float partOf(vec2 uv, float square, vec3 channel) {
     return dot(texture2D(parts, vec2((uv.x + square) / 3.0, uv.y)).rgb, channel);
   }
-  // Only the light and dark of the photo carry over to the new color.
+  // Only the light and dark of the photo carry over to the new color, which is
+  // deepened because the sunny rooms wash it out.
   vec3 painted(vec3 color, float light, vec2 shade) {
-    return color * min(3.0, pow((light + 0.004) / (shade.x + 0.004), shade.y));
+    return pow(color, vec3(1.35)) * min(3.0, pow((light + 0.004) / (shade.x + 0.004), shade.y));
   }`
 
 const CHANNELS: Record<string, string> = {
