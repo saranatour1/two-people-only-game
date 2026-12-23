@@ -129,6 +129,7 @@ export const LEVELS: Record<Floor, Level> = {
       { x: TRAINS.x, z: TRAINS.z, w: TRAINS.width, d: TRAINS.depth },
       { x: CAROUSEL.x, z: CAROUSEL.z, w: 1.3, d: 1.3 },
       { x: BOARD.x, z: BOARD.z, w: BOARD.size, d: BOARD.size },
+      { x: BOARD.x + 2.15, z: BOARD.z + 0.65, w: 0.36, d: 0.36 }, // its die
       { x: DOLL.x, z: DOLL.z, w: 0.95, d: 0.95 },
       { x: ROBOTS.x, z: ROBOTS.z, w: 2.2, d: 0.8 },
     ],
