@@ -8,17 +8,20 @@
  * @module
  */
 
+import type * as air from "../air.js";
 import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
 import type * as benefits from "../benefits.js";
 import type * as care from "../care.js";
 import type * as death from "../death.js";
+import type * as devtest from "../devtest.js";
 import type * as events from "../events.js";
 import type * as family from "../family.js";
 import type * as forum from "../forum.js";
 import type * as house from "../house.js";
 import type * as households from "../households.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_air from "../lib/air.js";
 import type * as lib_anger from "../lib/anger.js";
 import type * as lib_benefits from "../lib/benefits.js";
 import type * as lib_care from "../lib/care.js";
@@ -72,17 +75,20 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  air: typeof air;
   anger: typeof anger;
   auth: typeof auth;
   benefits: typeof benefits;
   care: typeof care;
   death: typeof death;
+  devtest: typeof devtest;
   events: typeof events;
   family: typeof family;
   forum: typeof forum;
   house: typeof house;
   households: typeof households;
   "lib/access": typeof lib_access;
+  "lib/air": typeof lib_air;
   "lib/anger": typeof lib_anger;
   "lib/benefits": typeof lib_benefits;
   "lib/care": typeof lib_care;

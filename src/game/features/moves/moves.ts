@@ -42,6 +42,8 @@ export const MOVES = {
   /** Holding hands with someone beside you, on your left or on your right. */
   'hand-left': { clip: 'Idle', pose: 'handLeft', loops: true, walks: true },
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
+  /** Both hands on something heavy, such as the armchair. */
+  push: { clip: 'Idle', pose: 'push', loops: true, walks: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

@@ -88,6 +88,15 @@ export const care: Feature = {
 
 A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. `feature.ts` describes all of it, and what the hook gets to work with.
 
+### Air
+
+Lüften and the heating, at the window in the living room.
+
+- **The armchair** stands in front of the window. Either player can push it out of the way and back. Both of its places are in `places.ts`, with a seat for each.
+- **The window** can be tilted, and opened wide once the armchair is gone. The rest of the flat's windows stay shut. `world/window.tsx` has the parts for both kinds.
+- **The heating** has the numbers of a real thermostat. If you turn it to something else than your partner did, they hear about it, and so does the diary.
+- **How warm and how fresh** it is follows from the last change and the time since, so nothing runs for it. Steamed-up glass means that nobody has aired for a while, and in a cold flat you see your breath. Airing stale air with the heating off is good for both players' health. With the heating on, it costs a few euros. All numbers are in `convex/lib/air.ts`.
+
 ### Anger
 
 Getting angry at your partner, acting it out and making up.

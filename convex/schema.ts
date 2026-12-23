@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import * as air from './lib/air'
 import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
@@ -117,6 +118,7 @@ export default defineSchema({
         deadUntil: v.optional(v.number()),
         jailUntil: v.optional(v.number()),
         offences: v.optional(v.array(offenceValidator)),
+        air: v.optional(air.keeps),
         anger: v.optional(anger.keeps),
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
@@ -175,6 +177,7 @@ export default defineSchema({
     // When something may happen next. See events.ts.
     nextEventAt: v.optional(v.number()),
     // Each feature describes its own part in lib/.
+    air: v.optional(air.home),
     anger: v.optional(anger.home),
     care: v.optional(care.home),
     death: v.optional(death.home),

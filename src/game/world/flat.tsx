@@ -1,7 +1,7 @@
 import { findItem } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { TextureLoader } from 'three'
 import { Baked } from './baked'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
@@ -9,6 +9,7 @@ import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, preload } from './real'
 import type { Seat } from './seats'
+import { Window } from './window'
 
 const WHITE = '#efece4'
 const PLASTER = '#f1e8d8'
@@ -41,7 +42,6 @@ preload(
     'sofa',
     'pillows',
     'coffee-table',
-    'armchair',
     'cabinet',
     'plant-leafy',
     'drawers',
@@ -242,10 +242,8 @@ function Shell() {
       <group position={[4.5, 1.7, -5]}>
         <Window width={1.6} height={1.2} sill={0.11} strap={0.95} />
       </group>
-      <group position={[-7, 1.6, 1.2]} rotation={[0, Math.PI / 2, 0]}>
-        <Window width={1.8} height={1.4} tilted />
-      </group>
-      {/* Radiator under the window, as in every German living room. */}
+      {/* Radiator under the window, as in every German living room. What turns
+          and opens there is in features/air. */}
       <group position={[-6.9, 0.45, 1.2]}>
         {Array.from({ length: 14 }, (_, index) => (
           <Block
@@ -257,14 +255,6 @@ function Shell() {
             round={0.03}
           />
         ))}
-        <Rod
-          at={[0, 0.2, 0.75]}
-          radius={0.028}
-          height={0.09}
-          rotation={[Math.PI / 2, 0, 0]}
-          color="#ffffff"
-          rough={0.3}
-        />
       </group>
     </group>
   )
@@ -295,106 +285,6 @@ function Wall({
 }
 
 /** Tilt-and-turn window: two tall sashes, one handle, a roller shutter above. */
-function Window({
-  width,
-  height,
-  tilted = false,
-  sill = 0.28,
-  strap = height + 0.4,
-}: {
-  width: number
-  height: number
-  tilted?: boolean
-  /** How far the board below it comes into the room. */
-  sill?: number
-  /** How long the strap of the shutter is, from the top of the window. */
-  strap?: number
-}) {
-  const sash = width / 2 - 0.05
-  const view = useLoader(TextureLoader, '/textures/view.webp')
-  view.colorSpace = SRGBColorSpace
-  return (
-    <group>
-      {/* Its top stays below the wall, or you would see it from above. */}
-      <mesh position={[0, height / 2 - 0.95, -0.4]}>
-        <planeGeometry args={[width + 1.4, 1.9]} />
-        <meshBasicMaterial map={view} toneMapped={false} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group
-          key={side}
-          position={[(side * width) / 4, -height / 2, 0]}
-          rotation={[tilted && side === 1 ? 0.13 : 0, 0, 0]}
-        >
-          {[-1, 1].map((edge) => (
-            <Block
-              key={edge}
-              at={[(edge * (sash - 0.07)) / 2, height / 2, 0]}
-              size={[0.07, height, 0.07]}
-              color={WHITE}
-              rough={0.35}
-            />
-          ))}
-          <Block
-            at={[0, 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <Block
-            at={[0, height - 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <mesh position={[0, height / 2, 0]}>
-            <planeGeometry args={[sash - 0.1, height - 0.1]} />
-            <meshStandardMaterial
-              color="#dbeaf0"
-              transparent
-              opacity={0.16}
-              roughness={0.05}
-            />
-          </mesh>
-          {side === 1 && (
-            <Block
-              at={[-sash / 2 + 0.035, height / 2, 0.055]}
-              size={[0.025, 0.13, 0.03]}
-              color={STEEL}
-              rough={0.3}
-              metal={0.8}
-            />
-          )}
-        </group>
-      ))}
-      <Block
-        at={[0, height / 2 + 0.16, 0.03]}
-        size={[width + 0.2, 0.26, 0.1]}
-        color={WHITE}
-        rough={0.6}
-      />
-      <Block
-        at={[0, -height / 2 - 0.03, sill / 2 - 0.02]}
-        size={[width + 0.16, 0.035, sill]}
-        color="#e6e2da"
-        rough={0.25}
-        round={0.01}
-      />
-      <Block
-        at={[width / 2 + 0.16, height / 2 + 0.05 - strap / 2, 0.02]}
-        size={[0.02, strap, 0.008]}
-        color="#b9ad94"
-        round={0.002}
-      />
-      <Block
-        at={[width / 2 + 0.16, height / 2 + 0.15 - strap, 0.03]}
-        size={[0.05, 0.16, 0.03]}
-        color={WHITE}
-      />
-    </group>
-  )
-}
-
 function Hall() {
   return (
     <group>
@@ -1104,15 +994,16 @@ function Living() {
         <Tea piece="cup" at={[-0.24, 0.005, 0.16]} turn={-1.2} />
       </group>
 
-      <Model name="armchair" at={[-6.1, 0, 1.2]} turn={Math.PI / 2 - 0.2} />
+      {/* Thin, because the armchair is pushed over it. */}
       <Block
-        at={[-5.6, 0.012, 1.3]}
-        size={[1.7, 0.024, 2]}
+        at={[-5.65, 0.005, 1.15]}
+        size={[2.2, 0.01, 1.8]}
         color="#b98f72"
         scan="teddy"
-        round={0.01}
+        round={0.004}
       />
-      <group position={[-6.65, 0, 0.3]}>
+      {/* Beside the window, out of the way when it swings open. */}
+      <group position={[-6.72, 0, -0.02]}>
         <Rod
           at={[0, 0.015, 0]}
           radius={0.15}
@@ -1149,7 +1040,7 @@ function Living() {
       <Model name="basket" at={[6.7, 0.68, 1.5]} turn={1.4} />
       <Model name="bowl" at={[6.68, 0.68, 2.3]} />
       <Model name="plant-leafy" at={[6.45, 0, 4.4]} scale={1.2} />
-      <Model name="plant-leafy" at={[-6.5, 0, 0.0]} turn={2} />
+      <Model name="plant-leafy" at={[-6.6, 0, -2.25]} turn={2} />
 
       <Picture at={[-6.99, 1.7, -2.2]} turn={Math.PI / 2} />
       <Picture at={[-1.6, 1.95, -4.99]} />
