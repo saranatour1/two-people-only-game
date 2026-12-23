@@ -26,7 +26,7 @@ import { ARM, bodyOf, faceOf, jointsOf, limbsOf, squeezed } from './shape'
 import type { Clay } from './clay'
 
 /** An outline as thick as a pencil line, from close by and from far away. */
-function inkMaterial() {
+export function inkMaterial() {
   const material = new MeshBasicMaterial({ color: INK, side: BackSide })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(

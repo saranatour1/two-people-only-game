@@ -3,6 +3,7 @@ import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { SRGBColorSpace, TextureLoader } from 'three'
 import { Baked } from './baked'
+import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
@@ -88,6 +89,7 @@ export function Flat({
         <Kitchen />
         <Living />
       </Baked>
+      <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
@@ -602,51 +604,7 @@ function BedCorner() {
         distance={3.5}
       />
 
-      <group position={[-6.65, 0, -0.95]}>
-        <Block
-          at={[0, 1.03, 0]}
-          size={[0.58, 2.06, 1.4]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.006}
-        />
-        {[-0.35, 0.35].map((z) => (
-          <group key={z}>
-            <Block
-              at={[0.3, 1.05, z]}
-              size={[0.022, 1.9, 0.68]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.004}
-            />
-            {/* A raised panel in each half of the door. */}
-            {[0.55, 1.5].map((y) => (
-              <Block
-                key={y}
-                at={[0.312, y, z]}
-                size={[0.014, 0.78, 0.5]}
-                color={PAINTED}
-                rough={0.45}
-                round={0.006}
-              />
-            ))}
-            <Rod
-              at={[0.345, 1.02, z > 0 ? 0.06 : -0.06]}
-              radius={0.009}
-              height={0.16}
-              color="#a38a5c"
-              metal={0.9}
-              rough={0.35}
-            />
-          </group>
-        ))}
-        <Model
-          name="basket"
-          at={[0, 2.06, 0.3]}
-          turn={Math.PI / 2}
-          scale={1.3}
-        />
-      </group>
+      <ClosetBody />
 
       {[-4.43, -3.33].map((z) => (
         <Model key={z} name="shelves" at={[-3.85, 0, z]} />
@@ -1013,7 +971,8 @@ function Living() {
       <Model name="basket" at={[6.7, 0.68, 1.5]} turn={1.4} />
       <Model name="bowl" at={[6.68, 0.68, 2.3]} />
       <Model name="plant-leafy" at={[6.45, 0, 4.4]} scale={1.2} />
-      <Model name="plant-leafy" at={[-6.5, 0, 0.0]} turn={2} />
+      {/* Small enough to keep its leaves out of the closet. */}
+      <Model name="plant-leafy" at={[-6.5, 0, 0.07]} turn={2} scale={0.8} />
 
       <Picture at={[-6.99, 1.7, -2.2]} turn={Math.PI / 2} />
       <Picture at={[-1.6, 1.95, -4.99]} />

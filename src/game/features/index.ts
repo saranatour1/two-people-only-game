@@ -2,6 +2,7 @@ import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
 import { anger } from './anger'
 import { care } from './care'
+import { closet } from './closet'
 import { death } from './death'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
@@ -31,6 +32,7 @@ const FEATURES = {
   people,
   forum,
   obsessions,
+  closet,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
 

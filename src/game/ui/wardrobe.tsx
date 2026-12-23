@@ -249,17 +249,20 @@ export function Wardrobe({
 
 function Choices({
   title,
+  hidesTitle = false,
   className,
   children,
 }: {
   title: string
+  /** Leaves it to screen readers, where the title already shows. */
+  hidesTitle?: boolean
   className: string
   children: (group: string) => ReactNode
 }) {
   const id = useId()
   return (
     <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
-      <p id={id} className="text-sm font-semibold">
+      <p id={id} className={hidesTitle ? 'sr-only' : 'text-sm font-semibold'}>
         {title}
       </p>
       <div className={className}>{children(id)}</div>
@@ -348,19 +351,25 @@ function Pictures<Id extends string>({
   )
 }
 
-function Colors<Id extends string>({
+export function Colors<Id extends string>({
   title,
+  hidesTitle,
   colors,
   chosen,
   onChoose,
 }: {
   title: string
+  hidesTitle?: boolean
   colors: ReadonlyArray<{ id: Id; name: string; color: string }>
   chosen: Id | null
   onChoose: (id: Id | null) => void
 }) {
   return (
-    <Choices title={title} className="flex flex-wrap gap-2">
+    <Choices
+      title={title}
+      hidesTitle={hidesTitle}
+      className="flex flex-wrap gap-2"
+    >
       {(group) => (
         <>
           <Chip
