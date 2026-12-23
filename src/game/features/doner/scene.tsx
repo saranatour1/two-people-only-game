@@ -13,6 +13,7 @@ import type { ShopId } from '../../../../convex/lib/doner'
 import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
+import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
 import { walker } from '../../world/walker'
@@ -111,7 +112,28 @@ function Shop({ id, carvedAt }: { id: ShopId; carvedAt: number }) {
   }, [near, carvedAt])
   return (
     <group position={[x, 0, z]} rotation={[0, turn, 0]}>
-      <Shell id={id} style={style} />
+      <Baked>
+        <Shell id={id} style={style} />
+        {TABLES.map((at) => (
+          <Table key={at.x} {...at} color={style.paint} />
+        ))}
+        <Slogan style={style} />
+        <Rod
+          at={[BIN.x, 0.42, BIN.z]}
+          radius={0.17}
+          top={0.2}
+          height={0.84}
+          color="#4c5354"
+          metal={0.5}
+          rough={0.5}
+        />
+        <Rod
+          at={[BIN.x, 0.845, BIN.z]}
+          radius={0.15}
+          height={0.012}
+          color="#141617"
+        />
+      </Baked>
       {near && (
         <>
           <Spit carvedAt={carvedAt} />
@@ -121,25 +143,6 @@ function Shop({ id, carvedAt }: { id: ShopId; carvedAt: number }) {
           </Suspense>
         </>
       )}
-      {TABLES.map((at) => (
-        <Table key={at.x} {...at} color={style.paint} />
-      ))}
-      <Slogan style={style} />
-      <Rod
-        at={[BIN.x, 0.42, BIN.z]}
-        radius={0.17}
-        top={0.2}
-        height={0.84}
-        color="#4c5354"
-        metal={0.5}
-        rough={0.5}
-      />
-      <Rod
-        at={[BIN.x, 0.845, BIN.z]}
-        radius={0.15}
-        height={0.012}
-        color="#141617"
-      />
     </group>
   )
 }
@@ -373,45 +376,47 @@ function Spit({ carvedAt }: { carvedAt: number }) {
   })
   return (
     <group position={[-1.2, 0, -0.68]}>
-      {/* The grill behind it glows. */}
-      <Block
-        at={[0, 1.55, -0.42]}
-        size={[0.72, 1, 0.1]}
-        color="#9da3a5"
-        metal={0.8}
-        rough={0.35}
-      />
-      {[0, 1, 2, 3].map((row) => (
+      <Baked>
+        {/* The grill behind it glows. */}
         <Block
-          key={row}
-          at={[0, 1.22 + row * 0.21, -0.36]}
-          size={[0.56, 0.13, 0.03]}
-          color="#ff6a1f"
-          glow={1.5}
+          at={[0, 1.55, -0.42]}
+          size={[0.72, 1, 0.1]}
+          color="#9da3a5"
+          metal={0.8}
+          rough={0.35}
         />
-      ))}
-      <Block
-        at={[0, 1.03, -0.05]}
-        size={[0.74, 0.06, 0.7]}
-        color="#b6bcbe"
-        metal={0.85}
-        rough={0.3}
-      />
-      <Block
-        at={[0, 0.65, -0.1]}
-        size={[0.7, 0.7, 0.6]}
-        color="#8d9395"
-        metal={0.7}
-        rough={0.4}
-      />
-      <Rod
-        at={[0, 1.56, 0]}
-        radius={0.012}
-        height={1.04}
-        color="#d5dadc"
-        metal={0.9}
-        rough={0.25}
-      />
+        {[0, 1, 2, 3].map((row) => (
+          <Block
+            key={row}
+            at={[0, 1.22 + row * 0.21, -0.36]}
+            size={[0.56, 0.13, 0.03]}
+            color="#ff6a1f"
+            glow={1.5}
+          />
+        ))}
+        <Block
+          at={[0, 1.03, -0.05]}
+          size={[0.74, 0.06, 0.7]}
+          color="#b6bcbe"
+          metal={0.85}
+          rough={0.3}
+        />
+        <Block
+          at={[0, 0.65, -0.1]}
+          size={[0.7, 0.7, 0.6]}
+          color="#8d9395"
+          metal={0.7}
+          rough={0.4}
+        />
+        <Rod
+          at={[0, 1.56, 0]}
+          radius={0.012}
+          height={1.04}
+          color="#d5dadc"
+          metal={0.9}
+          rough={0.25}
+        />
+      </Baked>{' '}
       <group ref={turning} position={[0, 1.12, 0]}>
         <mesh geometry={meat} castShadow>
           <meshStandardMaterial map={skin} roughness={0.42} />
@@ -450,37 +455,59 @@ const BOWLS = [
 function Salads() {
   return (
     <group position={[0.95, COUNTER + 0.045, 0]}>
-      <Block
-        at={[0, 0.03, 0]}
-        size={[1.56, 0.06, 0.46]}
-        color="#aeb4b6"
-        metal={0.8}
-        rough={0.35}
-      />
-      {BOWLS.map(([first, second], bowl) => (
-        <group key={first} position={[(bowl - 2) * 0.3, 0.06, 0]}>
-          <Block
-            at={[0, 0.025, 0]}
-            size={[0.27, 0.05, 0.4]}
-            color="#dfe3e4"
-            metal={0.7}
-            rough={0.3}
-          />
-          {Array.from({ length: 11 }, (_, index) => (
-            <Ball
-              key={index}
-              at={[
-                ((index % 3) - 1) * 0.075,
-                0.055 + (index % 2) * 0.015,
-                (Math.floor(index / 3) - 1.5) * 0.095,
-              ]}
-              size={[0.052, 0.03, 0.055]}
-              color={index % 2 ? first : second}
-              rough={0.6}
+      <Baked>
+        <Block
+          at={[0, 0.03, 0]}
+          size={[1.56, 0.06, 0.46]}
+          color="#aeb4b6"
+          metal={0.8}
+          rough={0.35}
+        />
+        {BOWLS.map(([first, second], bowl) => (
+          <group key={first} position={[(bowl - 2) * 0.3, 0.06, 0]}>
+            <Block
+              at={[0, 0.025, 0]}
+              size={[0.27, 0.05, 0.4]}
+              color="#dfe3e4"
+              metal={0.7}
+              rough={0.3}
             />
-          ))}
-        </group>
-      ))}
+            {Array.from({ length: 11 }, (_, index) => (
+              <Ball
+                key={index}
+                at={[
+                  ((index % 3) - 1) * 0.075,
+                  0.055 + (index % 2) * 0.015,
+                  (Math.floor(index / 3) - 1.5) * 0.095,
+                ]}
+                size={[0.052, 0.03, 0.055]}
+                color={index % 2 ? first : second}
+                rough={0.6}
+              />
+            ))}
+          </group>
+        ))}
+        {/* Herb, garlic and hot. */}
+        {['#dfe8c8', '#f6f1e4', '#c5321f'].map((color, index) => (
+          <group key={color} position={[-1.32 + index * 0.14, 0, 0.08]}>
+            <Rod
+              at={[0, 0.09, 0]}
+              radius={0.045}
+              height={0.18}
+              color={color}
+              rough={0.35}
+            />
+            <Rod
+              at={[0, 0.21, 0]}
+              radius={0.03}
+              top={0.008}
+              height={0.07}
+              color={color}
+              rough={0.35}
+            />
+          </group>
+        ))}
+      </Baked>{' '}
       <mesh position={[0, 0.17, 0.225]} rotation={[-0.25, 0, 0]}>
         <planeGeometry args={[1.56, 0.26]} />
         <meshStandardMaterial
@@ -490,26 +517,6 @@ function Salads() {
           roughness={0.05}
         />
       </mesh>
-      {/* Herb, garlic and hot. */}
-      {['#dfe8c8', '#f6f1e4', '#c5321f'].map((color, index) => (
-        <group key={color} position={[-1.32 + index * 0.14, 0, 0.08]}>
-          <Rod
-            at={[0, 0.09, 0]}
-            radius={0.045}
-            height={0.18}
-            color={color}
-            rough={0.35}
-          />
-          <Rod
-            at={[0, 0.21, 0]}
-            radius={0.03}
-            top={0.008}
-            height={0.07}
-            color={color}
-            rough={0.35}
-          />
-        </group>
-      ))}
     </group>
   )
 }

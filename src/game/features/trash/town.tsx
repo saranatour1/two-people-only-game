@@ -1,6 +1,7 @@
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BINS, BINS_AT } from '../../../../convex/lib/trash'
 import type { Wrong } from '../../../../convex/lib/trash'
+import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { PieceBody } from './pieces'
@@ -16,13 +17,19 @@ export default function Town({
 }) {
   return (
     <>
-      {BIN_PLACES.map(({ id, x, z, turn, body, lid }) => (
+      <Baked>
+        {BIN_PLACES.map(({ id, x, z, turn, body, lid }) => (
+          <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
+            {id === 'glass' ? (
+              <Container body={body} lid={lid} />
+            ) : (
+              <Wheeled name={BINS[id].name} body={body} lid={lid} />
+            )}
+          </group>
+        ))}
+      </Baked>
+      {BIN_PLACES.map(({ id, x, z, turn }) => (
         <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
-          {id === 'glass' ? (
-            <Container body={body} lid={lid} />
-          ) : (
-            <Wheeled name={BINS[id].name} body={body} lid={lid} />
-          )}
           {/* It does not fit, as if the bin knew. */}
           {wrong
             .filter(({ bin }) => bin === id)

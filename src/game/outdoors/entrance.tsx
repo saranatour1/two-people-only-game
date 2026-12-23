@@ -11,6 +11,7 @@ import type { Group } from 'three'
 import { SLIDING_SECONDS, slidingDoor } from '../sounds/doors'
 import { play } from '../sounds/play'
 import { isSomebodyAt } from '../world/bodies'
+import { Baked } from '../world/baked'
 import { Block } from '../world/parts'
 import { walker } from '../world/walker'
 import { SUPERMARKET } from './places'
@@ -187,21 +188,23 @@ function Framed({
   const line = 0.055
   return (
     <>
-      {[-1, 1].map((side) => (
+      <Baked>
+        {[-1, 1].map((side) => (
+          <Block
+            key={side}
+            at={[(side * (wide - line)) / 2, tall / 2, 0]}
+            size={[line, tall, 0.045]}
+            {...ALUMINIUM}
+          />
+        ))}
+        {/* The rail at the bottom is taller, for trolleys that bump into it. */}
+        <Block at={[0, 0.06, 0]} size={[wide, 0.12, 0.045]} {...ALUMINIUM} />
         <Block
-          key={side}
-          at={[(side * (wide - line)) / 2, tall / 2, 0]}
-          size={[line, tall, 0.045]}
+          at={[0, tall - line / 2, 0]}
+          size={[wide, line, 0.045]}
           {...ALUMINIUM}
         />
-      ))}
-      {/* The rail at the bottom is taller, for trolleys that bump into it. */}
-      <Block at={[0, 0.06, 0]} size={[wide, 0.12, 0.045]} {...ALUMINIUM} />
-      <Block
-        at={[0, tall - line / 2, 0]}
-        size={[wide, line, 0.045]}
-        {...ALUMINIUM}
-      />
+      </Baked>
       <mesh position={[0, tall / 2, 0]} material={look.glass} renderOrder={2}>
         <planeGeometry args={[wide - line, tall - line]} />
       </mesh>
@@ -279,12 +282,6 @@ export function Entrance() {
               />
             </Framed>
           </group>
-          {/* The outer posts. */}
-          <Block
-            at={[side * (HALF + 0.04), DOORWAY.tall / 2, STILL]}
-            size={[0.08, DOORWAY.tall, 0.14]}
-            {...ALUMINIUM}
-          />
           <group position={[(side * HALF) / 2, over, STILL]}>
             <mesh
               position={[0, (DOORWAY.tall - over) / 2, 0]}
@@ -296,46 +293,57 @@ export function Entrance() {
           </group>
         </group>
       ))}
-      <Block
-        at={[0, (over + DOORWAY.tall) / 2, STILL]}
-        size={[0.05, DOORWAY.tall - over, 0.05]}
-        {...ALUMINIUM}
-      />
-      <Block
-        at={[0, MOTOR.y + MOTOR.tall / 2, STILL + 0.05]}
-        size={[HALF * 2, MOTOR.tall, 0.2]}
-        {...ALUMINIUM}
-      />
-      {/* The sensor that sees you coming. */}
-      <Block
-        at={[0, MOTOR.y + 0.09, STILL + 0.175]}
-        size={[0.26, 0.075, 0.06]}
-        {...RUBBER}
-      />
-      <Block
-        at={[0, DOORWAY.tall + 0.17, STILL + 0.06]}
-        size={[HALF * 2 + 0.3, 0.34, 0.24]}
-        color={RED}
-        rough={0.5}
-        round={0.01}
-      />
+      <Baked>
+        {/* The outer posts. */}
+        {[-1, 1].map((side) => (
+          <Block
+            key={side}
+            at={[side * (HALF + 0.04), DOORWAY.tall / 2, STILL]}
+            size={[0.08, DOORWAY.tall, 0.14]}
+            {...ALUMINIUM}
+          />
+        ))}
+        <Block
+          at={[0, (over + DOORWAY.tall) / 2, STILL]}
+          size={[0.05, DOORWAY.tall - over, 0.05]}
+          {...ALUMINIUM}
+        />
+        <Block
+          at={[0, MOTOR.y + MOTOR.tall / 2, STILL + 0.05]}
+          size={[HALF * 2, MOTOR.tall, 0.2]}
+          {...ALUMINIUM}
+        />
+        {/* The sensor that sees you coming. */}
+        <Block
+          at={[0, MOTOR.y + 0.09, STILL + 0.175]}
+          size={[0.26, 0.075, 0.06]}
+          {...RUBBER}
+        />
+        <Block
+          at={[0, DOORWAY.tall + 0.17, STILL + 0.06]}
+          size={[HALF * 2 + 0.3, 0.34, 0.24]}
+          color={RED}
+          rough={0.5}
+          round={0.01}
+        />
+        {/* The rail in the floor, and a grate to knock the snow off your shoes. */}
+        <Block
+          at={[0, 0.01, SLIDES]}
+          size={[HALF * 2, 0.02, 0.16]}
+          {...ALUMINIUM}
+        />
+        <Block
+          at={[0, 0.012, SLIDES + 0.72]}
+          size={[LEAF.wide * 2, 0.024, 1.1]}
+          {...RUBBER}
+        />
+      </Baked>
       <mesh
         position={[0, DOORWAY.tall + 0.17, STILL + 0.183]}
         material={look.name}
       >
         <planeGeometry args={[2.4, 0.3]} />
       </mesh>
-      {/* The rail in the floor, and a grate to knock the snow off your shoes. */}
-      <Block
-        at={[0, 0.01, SLIDES]}
-        size={[HALF * 2, 0.02, 0.16]}
-        {...ALUMINIUM}
-      />
-      <Block
-        at={[0, 0.012, SLIDES + 0.72]}
-        size={[LEAF.wide * 2, 0.024, 1.1]}
-        {...RUBBER}
-      />
     </group>
   )
 }
