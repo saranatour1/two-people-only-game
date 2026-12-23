@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { FOOD_PICTURES } from './food-pictures'
 
 /** Shop pictures, drawn to match what you carry in the flat. */
 export function ItemPicture({ itemId }: { itemId: string }) {
@@ -11,6 +12,7 @@ export function ItemPicture({ itemId }: { itemId: string }) {
 }
 
 const PICTURES: Record<string, ReactNode> = {
+  ...FOOD_PICTURES,
   kibble: (
     <>
       <path d="M34 26h52l5 78H29z" fill="#8a5a33" />
