@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { api } from '../../../convex/_generated/api'
 import type { Item } from '../../../convex/lib/catalog'
-import { ITEMS } from '../../../convex/lib/catalog'
+import { ITEMS, itemName } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import type { Run } from '../use-action'
 import { CheckIcon, CrossIcon, HeartIcon } from './icons'
@@ -45,7 +45,9 @@ export function Shop({
                 <ItemPicture itemId={item.id} />
                 <Verdict item={item} house={house} />
               </span>
-              <span className="mt-1.5 truncate text-sm">{item.name}</span>
+              <span className="mt-1.5 truncate text-sm">
+                {itemName(item, house.species)}
+              </span>
               <span className="text-lg font-semibold tabular-nums">
                 {formatMoney(item.price)}
               </span>

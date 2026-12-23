@@ -4,22 +4,39 @@ The game's models, materials and light come from people who share their work.
 Everything here was made smaller for the web: fewer triangles, smaller
 pictures, WebP and meshopt compression.
 
-## Cat
+## Cats and dogs
 
 `public/models/cat.glb` is based on "Tabby Cat" by Grab3D
 (https://grab3d.com/models/animals/cat/), released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Its makers say
 the shape and pictures were partly made with AI, which some stores ask you to
-declare. Changes: fewer triangles, a ginger coat, a skeleton with five
+declare. Changes: fewer triangles, a ginger coat and
+others in `public/coats`, a skeleton with five
 movements, whiskers, and a map of how the fur lies. The fur itself grows while
 the game runs.
 
+The other pets are also by Grab3D, under the same CC0 1.0 and with the same note
+about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
+[Bicolor Sphynx](https://grab3d.com/models/animals/bicolor-sphynx-cat/),
+[Golden Retriever](https://grab3d.com/models/animals/golden-retriever/),
+[Labrador](https://grab3d.com/models/animals/labrador-retriever/),
+[Dachshund](https://grab3d.com/models/animals/dachshund/),
+[German Shepherd](https://grab3d.com/models/animals/german-shepherd/),
+[Husky](https://grab3d.com/models/animals/husky-dog/) and
+[Dog](https://grab3d.com/models/animals/dog/). Changes: fewer triangles, smaller
+pictures, more coats, sitting and eating movements, and a skeleton for the ones
+that came without.
+
 ## People
 
-`public/models/person-a.glb` and `person-b.glb` come from the
+`public/models/person-*.glb` and the pictures in
+`public/people` come from the
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
-(Male_Adult_08, Female_Adult_01, with their idle and walk animations),
-converted to glTF.
+(Male_Adult_01 to 06, 08, 10, 12, 14, 16 and 20,
+Female_Adult_01, 02, 03, 05, 06, 08, 11, 13, 14, 15 and 17, and
+Female_Party_02, with their idle and walk animations). Changes: converted to
+glTF, heads that can go on other bodies, and maps of where hair, skin, eyes and
+clothes are, so that the game can color them.
 
 > MIT License
 >

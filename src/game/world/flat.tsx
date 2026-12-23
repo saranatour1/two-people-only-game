@@ -51,9 +51,6 @@ preload(
     'ceiling-lamp',
     'frame-b',
     'box',
-    'cat',
-    'person-a',
-    'person-b',
   ],
   [
     'parquet',

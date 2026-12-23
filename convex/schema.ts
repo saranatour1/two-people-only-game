@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import { lookValidator } from './lib/look'
 
 export const needValidator = v.object({ level: v.number(), at: v.number() })
 
@@ -53,6 +54,8 @@ export default defineSchema({
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
     spot: v.optional(spotValidator),
+    // Missing until the player opens the wardrobe. See lib/look.ts.
+    look: v.optional(lookValidator),
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
     seenUntil: v.optional(v.number()),
@@ -62,6 +65,8 @@ export default defineSchema({
     joinCode: v.string(),
     species: speciesValidator,
     petName: v.string(),
+    // One of PET_LOOKS. Empty in flats from before there was a choice.
+    look: v.optional(v.string()),
     wallet: v.number(),
     wasted: v.number(),
     needs: v.object({ food: needValidator, fun: needValidator }),

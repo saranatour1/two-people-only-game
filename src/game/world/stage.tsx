@@ -3,15 +3,18 @@ import { Suspense, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
 import type { Group } from 'three'
+import type { Look } from '../../../convex/lib/look'
+import { findPetLook } from '../../../convex/lib/petLooks'
 import type { House, Landing } from '../types'
 import { Key } from '../ui/key'
-import { Cat, thought, useMood } from './cat'
+import { thought, useMood } from './mood'
 import { Carrier, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { Finish } from './finish'
 import { FLAT_LEVEL, STAIRS_LEVEL } from './levels'
 import type { Place } from './levels'
-import { Person } from './person'
+import { Person, preloadPerson } from './person'
+import { Pet } from './pet'
 import { PlaceLight } from './real'
 import { Stairwell } from './stairwell'
 import { catSpot, step, walker } from './walker'
@@ -30,25 +33,29 @@ export type Spot = {
 
 export type Partner = {
   spot: { x: number; z: number; turn: number }
-  outfit: 0 | 1
+  look: Look
   carrying: string | null
 }
 
 type StageProps = {
   /** False while the camera shows the whole flat behind the sign-up card. */
   playing: boolean
+  /** Holds still behind the wardrobe, which has a mirror to draw. */
+  paused: boolean
   place: Place
   flat: FlatState
   cat:
-    | (Pick<House, 'petName' | 'lastReaction'> & {
+    | (Pick<House, 'petName' | 'look' | 'lastReaction'> & {
         hungry: boolean
         bored: boolean
         petted: boolean
       })
     | null
+  /** The look being considered, beside the carrier. */
+  choosing: string | null
   carrier: 'closed' | 'open' | null
   landing: Landing | null
-  outfit: 0 | 1
+  look: Look
   carrying: string | null
   partner: Partner | null
   spots: () => Array<Spot>
@@ -65,13 +72,23 @@ const OVERVIEW = {
   eye: new Vector3(7.4, 4.6, 8.6),
   look: new Vector3(-1.6, 0.3, 0.2),
 }
+// Close enough to see its face, and to the right of the card.
+const CHOOSING = {
+  eye: new Vector3(-0.6, 1.5, 4.9),
+  look: new Vector3(-2.95, 0.42, 1.65),
+}
 const REACH = 1.3
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
   const { place, playing, partner, cat, near } = props
+  // Next to the furniture, instead of after it.
+  preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
-  const says = cat && place === 'flat' ? thought(mood, cat.petted) : null
+  const says =
+    cat && place === 'flat'
+      ? thought(mood, cat.petted, findPetLook(cat.look).species)
+      : null
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   return (
@@ -86,7 +103,9 @@ export default function Stage(props: StageProps) {
           near: 0.5,
           far: 60,
         }}
-        frameloop={place === 'town' ? 'never' : 'always'}
+        frameloop={
+          place === 'town' ? 'never' : props.paused ? 'demand' : 'always'
+        }
       >
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={place === 'stairs'} />
@@ -98,24 +117,37 @@ export default function Stage(props: StageProps) {
           <>
             <Flat {...props.flat} />
             <TableLamp />
-            {cat && <Cat mood={mood} petted={cat.petted} />}
+            {/* A pet still on its way must not empty the room. */}
+            <Suspense>
+              {cat && <Pet look={cat.look} mood={mood} petted={cat.petted} />}
+              {props.choosing && (
+                <Pet
+                  look={props.choosing}
+                  mood="content"
+                  petted={false}
+                  at={WAITING}
+                />
+              )}
+            </Suspense>
             {props.carrier && <Carrier open={props.carrier === 'open'} />}
           </>
         )}
-        {playing && (
-          <Person
-            outfit={props.outfit}
-            motion={() => walker}
-            carrying={props.carrying}
-          />
-        )}
-        {/* Their body may still be on its way; the room does not wait for it. */}
+        {/* A body may still be on its way; the room does not wait for it. */}
+        <Suspense>
+          {playing && (
+            <Person
+              look={props.look}
+              motion={() => walker}
+              carrying={props.carrying}
+            />
+          )}
+        </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
         {near && <Pin element={label} at={() => [near.x, near.y, near.z]} />}
         {says && (
           <Pin
             element={bubble}
-            at={() => [catSpot.x, catSpot.y + 0.75, catSpot.z]}
+            at={() => [catSpot.x, catSpot.y + catSpot.top, catSpot.z]}
           />
         )}
         {props.next && <Marker {...props.next} />}
@@ -150,6 +182,9 @@ export default function Stage(props: StageProps) {
   )
 }
 
+/** Out of the carrier, in full view, facing whoever is choosing. */
+const WAITING = { x: -2.3, z: 2.1, turn: 0.75 }
+
 const NO_CAT = { lastReaction: null, hungry: false, bored: false }
 
 /** Keeps a piece of the page in front of a point in the room. */
@@ -173,7 +208,14 @@ function Pin({
 }
 
 /** Moves the player and the camera, and works out what is within reach. */
-function Loop({ playing, place, spots, onNear, onWalked }: StageProps) {
+function Loop({
+  playing,
+  place,
+  choosing,
+  spots,
+  onNear,
+  onWalked,
+}: StageProps) {
   const camera = useThree((state) => state.camera)
   const look = useRef(OVERVIEW.look.clone())
   const lastNear = useRef<string | null>(null)
@@ -198,6 +240,10 @@ function Loop({ playing, place, spots, onNear, onWalked }: StageProps) {
         clamp(walker.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
+      if (choosing) {
+        eyeAt = CHOOSING.eye
+        lookAt = CHOOSING.look
+      }
 
       let nearest: Spot | null = null
       let best = Infinity
@@ -246,7 +292,7 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, outfit, carrying }: Partner) {
+export function PartnerBody({ spot, look, carrying }: Partner) {
   const shown = useRef({ ...spot, walking: false })
   const target = useRef(spot)
   target.current = spot
@@ -262,9 +308,7 @@ export function PartnerBody({ spot, outfit, carrying }: Partner) {
     now.turn = target.current.turn
     now.walking = distance > 0.06 && distance <= 3
   })
-  return (
-    <Person outfit={outfit} motion={() => shown.current} carrying={carrying} />
-  )
+  return <Person look={look} motion={() => shown.current} carrying={carrying} />
 }
 
 /** Shows a new player where to go next, without a word. */
