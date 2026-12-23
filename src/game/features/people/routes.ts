@@ -9,9 +9,14 @@ type Route = {
   rest: number
   /** What they do there. */
   does?: MoveId
+  /** What they turn to meanwhile. Without it they look where they were going. */
+  faces?: Point
   /** Metres a second. */
   pace?: number
 }
+
+/** The pumpkin in EGG_SPOTS. */
+const GERLINDE = [-43.6, 74.4] as const
 
 /** What the townspeople do all day. Grandma has a day of her own in grandma.ts. */
 export const ROUTES: Record<string, Route> = {
@@ -65,11 +70,15 @@ export const ROUTES: Record<string, Route> = {
   },
   gardener: {
     path: [
+      // On both sides of her. Whoever visits her comes from the front.
+      [-44.5, 74.4],
       [-46, 70],
       [-41, 73],
+      [-42.7, 74.4],
     ],
     rest: 28,
-    does: 'bend',
+    does: 'tend',
+    faces: GERLINDE,
   },
   collector: {
     path: [
@@ -84,7 +93,7 @@ export const ROUTES: Record<string, Route> = {
       [-590, 252.5],
     ],
     rest: 32,
-    does: 'bend',
+    does: 'tend',
   },
   cyclist: {
     path: [
@@ -156,7 +165,7 @@ export function whereabouts(id: string, seconds: number): Whereabouts | null {
     return her.at === 'out' ? her.spot : null
   }
   if (!Object.hasOwn(ROUTES, id)) return null
-  const { path, rest, does = null, pace = PACE } = ROUTES[id]
+  const { path, rest, does = null, faces, pace = PACE } = ROUTES[id]
   const length = lengthOf(path)
   const walk = length / pace
   const half = walk + rest
@@ -169,7 +178,10 @@ export function whereabouts(id: string, seconds: number): Whereabouts | null {
   return {
     x: at.x,
     z: at.z,
-    turn: at.turn + (back ? Math.PI : 0),
+    turn:
+      faces && !walking
+        ? Math.atan2(faces[0] - at.x, faces[1] - at.z)
+        : at.turn + (back ? Math.PI : 0),
     speed: walking ? pace : 0,
     does: walking ? null : does,
     round,

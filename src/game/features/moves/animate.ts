@@ -10,7 +10,7 @@ type Gait = keyof typeof PACES
 const ROUNDS: Partial<Record<Gait, number>> = { Run: 1.6, Sprint: 2.4 }
 const GAITS = ['Stride', 'Run', 'Sprint', 'Sneak'] as const
 /** Below this you still walk, however fast your legs go. */
-const FASTEST_WALK = 2.3
+const FASTEST_WALK = 2.6
 const FADE = 11
 const QUICK_FADE = 26
 /** Seconds before the end at which a gesture hands back to standing. */

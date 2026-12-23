@@ -4,6 +4,7 @@
  */
 
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
+import { BUILT_ON } from './storefront.ts'
 
 type RawBuilding = [
   outline: Array<number>,
@@ -47,6 +48,7 @@ export type Town = {
   props: Record<string, Array<Point>>
   trees: Array<number>
   cars: Array<number>
+  /** Whose walls are around a point, with what is built on in front of them. */
   inBuilding: (x: number, z: number) => Building | undefined
 }
 
@@ -70,29 +72,46 @@ export function contains(ring: ReadonlyArray<Point>, x: number, z: number) {
   return inside
 }
 
+/** The box around an outline, as least and most x, then z. */
+function extent(ring: ReadonlyArray<Point>) {
+  const xs = ring.map(([x]) => x)
+  const zs = ring.map(([, z]) => z)
+  const box = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...zs),
+    Math.max(...zs),
+  ]
+  const centre: Point = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2]
+  return { box, centre }
+}
+
 const CELL = 16
 const cell = (x: number, z: number) =>
   Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)
 
 function prepare(raw: Raw): Town {
-  const grid = new Map<number, Array<Building>>()
+  type Walled = { ring: ReadonlyArray<Point>; building: Building }
+  const grid = new Map<number, Array<Walled>>()
+  const wallIn = ({ ring, building }: Walled) => {
+    const { box } = extent(ring)
+    for (let x = Math.floor(box[0] / CELL); x <= box[1] / CELL; x++)
+      for (let z = Math.floor(box[2] / CELL); z <= box[3] / CELL; z++) {
+        const key = x * 4096 + z
+        const list = grid.get(key)
+        if (list) list.push({ ring, building })
+        else grid.set(key, [{ ring, building }])
+      }
+  }
   const buildings = raw.buildings.map((one): Building => {
     const [outline, floors, height, roof, kind, shops, streets] = one
     const ring = pairs(outline)
-    const xs = ring.map(([x]) => x)
-    const zs = ring.map(([, z]) => z)
-    const box = [
-      Math.min(...xs),
-      Math.max(...xs),
-      Math.min(...zs),
-      Math.max(...zs),
-    ]
+    const { centre } = extent(ring)
     const area =
       ring.reduce((sum, [x, z], index) => {
         const [nextX, nextZ] = ring[(index + 1) % ring.length]
         return sum + x * nextZ - nextX * z
       }, 0) / 2
-    const centre: Point = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2]
     // Two of the outlines by the station are only roofs over the platforms.
     const open =
       kind === 1 &&
@@ -110,16 +129,14 @@ function prepare(raw: Raw): Town {
       area,
       open,
     }
-    if (open) return building
-    for (let x = Math.floor(box[0] / CELL); x <= box[1] / CELL; x++)
-      for (let z = Math.floor(box[2] / CELL); z <= box[3] / CELL; z++) {
-        const key = x * 4096 + z
-        const list = grid.get(key)
-        if (list) list.push(building)
-        else grid.set(key, [building])
-      }
+    if (!open) wallIn({ ring, building })
     return building
   })
+  for (const ring of BUILT_ON) {
+    const [x, z] = ring[0]
+    const building = buildings.find((one) => contains(one.ring, x, z))
+    if (building) wallIn({ ring, building })
+  }
   return {
     buildings,
     edging: [...raw.edging.map((value) => value / 10), ...KERB],
@@ -134,7 +151,7 @@ function prepare(raw: Raw): Town {
     trees: gardened(raw.trees),
     cars: raw.cars,
     inBuilding: (x, z) =>
-      grid.get(cell(x, z))?.find((one) => contains(one.ring, x, z)),
+      grid.get(cell(x, z))?.find(({ ring }) => contains(ring, x, z))?.building,
   }
 }
 

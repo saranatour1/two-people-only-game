@@ -198,6 +198,9 @@ export function windowGlass(grain: Texture) {
           // Rounded, because it is not quite the same in every corner.
           float seed = floor( vColor.a * 255.0 + 0.5 ) * 0.37;
           bool shop = vColor.b > 0.25 && vColor.b < 0.55;
+          // A shop with its door open, so there is no glass in the way.
+          bool entry = shop && vColor.b > 0.45;
+          if ( entry ) mirror = 0.0;
           bool framed = vColor.b > 0.55;
           vec3 look = normalize( vPlace - cameraPosition );
           vec3 along = vec3( - vFacing.z, 0.0, vFacing.x );
@@ -209,6 +212,10 @@ export function windowGlass(grain: Texture) {
           vec3 high = shop
             ? vec3( size.x + 0.6, size.y + 0.5, 3.2 )
             : vec3( size.x + 0.7 + dice( seed + 1.0 ), size.y + 0.45, 3.0 + dice( seed + 2.0 ) * 1.6 );
+          if ( entry ) {
+            low = vec3( -2.4, 0.0, 0.0 );
+            high = vec3( size.x + 2.4, 3.3, 9.0 );
+          }
           vec3 reach = ( mix( low, high, step( 0.0, ray ) ) - vec3( at, 0.0 ) ) / ( ray + vec3( 1e-5 ) );
           float t = min( reach.x, min( reach.y, reach.z ) );
           vec3 hit = vec3( at, 0.0 ) + ray * t;
@@ -226,7 +233,18 @@ export function windowGlass(grain: Texture) {
                 inside = vec3( 0.3, 0.36, 0.4 );
             }
           }
-          float glow = shop ? 0.75 : 0.34;
+          if ( entry ) {
+            inside = vec3( 0.74, 0.72, 0.67 );
+            if ( t == reach.y && ray.y < 0.0 ) {
+              // Pale tiles, behind a mat for wet shoes.
+              vec2 joint = abs( fract( hit.xz / 0.6 ) - 0.5 );
+              float line = smoothstep( 0.485, 0.495, max( joint.x, joint.y ) ) * ( 1.0 - smoothstep( 0.004, 0.02, soft ) );
+              inside = hit.z < 1.7
+                ? vec3( 0.07 ) * ( 0.8 + 0.4 * step( 0.5, fract( hit.x / 0.05 ) ) )
+                : vec3( 0.62, 0.6, 0.55 ) * ( 1.0 - 0.35 * line );
+            } else if ( t != reach.y && hit.y > 2.3 && hit.y < 2.7 ) inside = vec3( 0.55, 0.02, 0.025 );
+          }
+          float glow = entry ? 1.0 : shop ? 0.75 : 0.34;
           inside *= glow * mix( 1.0, 0.35, clamp( hit.z / high.z, 0.0, 1.0 ) * ( shop ? 0.5 : 1.0 ) );
 
           if ( shop ) {
@@ -251,7 +269,24 @@ export function windowGlass(grain: Texture) {
             // Lamps in the ceiling.
             if ( t == reach.y && ray.y > 0.0 ) {
               vec2 lamp = abs( fract( vec2( hit.x / 1.3, hit.z / 1.1 ) ) - 0.5 );
-              inside += vec3( 2.4, 2.0, 1.5 ) * step( length( lamp ), 0.13 );
+              inside += entry
+                ? vec3( 2.6, 2.5, 2.3 ) * step( abs( fract( hit.x / 1.7 ) - 0.5 ), 0.05 )
+                : vec3( 2.4, 2.0, 1.5 ) * step( length( lamp ), 0.13 );
+            }
+            // Fruit in crates to the left and right of the way in.
+            vec3 stand = vec3( at, 0.0 ) + ray * ( 3.0 / ray.z );
+            float aside = abs( stand.x - size.x * 0.5 );
+            if ( entry && t > 3.0 / ray.z && aside > 1.0 && aside < 3.0 && stand.y < 1.02 ) {
+              float crate = floor( stand.x / 0.5 );
+              vec2 fruit = vec2( stand.x, stand.y - 0.72 ) / 0.1;
+              fruit.x += 0.5 * mod( floor( fruit.y ), 2.0 );
+              vec2 round3 = fract( fruit ) - 0.5;
+              float kind = dice( crate + 3.0 );
+              vec3 peel = kind < 0.3 ? vec3( 0.62, 0.08, 0.05 ) : kind < 0.55 ? vec3( 0.85, 0.42, 0.05 ) : kind < 0.8 ? vec3( 0.25, 0.42, 0.08 ) : vec3( 0.82, 0.68, 0.12 );
+              if ( stand.y < 0.72 )
+                inside = vec3( 0.36, 0.24, 0.14 ) * ( fract( stand.y / 0.18 ) < 0.08 || fract( stand.x / 0.5 ) < 0.03 ? 0.45 : 1.0 );
+              else if ( stand.y < 0.92 || length( round3 ) < 0.5 )
+                inside = peel * ( 1.0 - 1.3 * dot( round3, round3 ) );
             }
             // A table with goods just behind the glass.
             vec3 front = vec3( at, 0.0 ) + ray * ( 0.55 / ray.z );
@@ -260,7 +295,7 @@ export function windowGlass(grain: Texture) {
             float side = abs( fract( front.x / 0.36 ) - 0.5 ) * 0.36;
             float tall = 0.32 + pick * 0.42;
             float shape = pick < 0.35 ? 0.13 * ( 1.0 - 0.6 * smoothstep( 0.32, tall, front.y ) ) : 0.05 + pick * 0.1;
-            if ( front.x > -0.5 && front.x < size.x + 0.5 && t > 0.55 / ray.z ) {
+            if ( ! entry && front.x > -0.5 && front.x < size.x + 0.5 && t > 0.55 / ray.z ) {
               if ( front.y < 0.3 ) inside = vec3( 0.34, 0.25, 0.17 ) * ( front.y > 0.26 ? 1.0 : 0.6 );
               else if ( pick > 0.18 && front.y < tall && side < shape )
                 inside = mix( vec3( 0.7, 0.3, 0.2 ), mix( vec3( 0.86, 0.8, 0.66 ), vec3( 0.24, 0.4, 0.38 ), dice( pick * 9.0 ) ), dice( pick * 21.0 ) ) * ( 0.75 - side * 2.4 );
@@ -295,7 +330,7 @@ export function windowGlass(grain: Texture) {
             }
           }
           diffuseColor.rgb = cloth * hung * 0.62;
-          totalEmissiveRadiance += inside * ( 1.0 - hung ) * ( shop ? 0.42 : 0.26 ) * ( 1.0 - night * 0.96 );
+          totalEmissiveRadiance += inside * ( 1.0 - hung ) * ( entry ? 0.6 : shop ? 0.42 : 0.26 ) * ( 1.0 - night * 0.96 );
           // Shop windows stay lit all night, homes while somebody is up.
           float on = night * ( shop ? 0.4 : step( dice( seed + 14.0 ), awake ) );
           vec3 bulb = mix( vec3( 1.0, 0.62, 0.3 ), vec3( 1.0, 0.8, 0.56 ), dice( seed + 15.0 ) );

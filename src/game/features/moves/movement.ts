@@ -3,8 +3,8 @@ import type { Doing, MoveId, Signal } from './moves.ts'
 
 /** Metres a second. */
 export type Pace = { walk: number; run: number }
-export const INDOORS: Pace = { walk: 2, run: 4.2 }
-export const OUTDOORS: Pace = { walk: 2.2, run: 5.8 }
+export const INDOORS: Pace = { walk: 2.3, run: 4.2 }
+export const OUTDOORS: Pace = { walk: 2.5, run: 5.8 }
 const CROUCHED = 1.2
 
 /** How long each takes in seconds, and how fast it carries you. */

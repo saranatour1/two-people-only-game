@@ -15,6 +15,9 @@ import { BLOCKS as TRASH } from '../features/trash/places.ts'
 import { RACK } from '../features/trouble/places.ts'
 import type { Block } from '../world/levels.ts'
 import { parked, touches } from './obstacles.ts'
+import { JOBS, LIMITS } from './places.ts'
+import { GABLES, GATE, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
+import { loadTown } from './town.ts'
 
 const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
 const cars = parked(town.cars)
@@ -103,4 +106,48 @@ test('nobody walks through any of it on their round', () => {
         `${id} at ${at.x}, ${at.z}`,
       )
     }
+})
+
+test('the front of the supermarket is as solid as it looks', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  const isWall = (u: number, v: number) =>
+    inBuilding(...STORE_FRONT.at(u, v)) !== undefined
+  // Under each window of the two gables, right up to the bricks.
+  for (const [from, to] of GABLES)
+    for (let u = from + 0.1; u < to; u += 0.5) {
+      for (let v = 0; v < 2.6; v += 0.2) assert.ok(isWall(u, v), `${u}, ${v}`)
+      assert.ok(!isWall(u, 2.7), `${u}`)
+    }
+  assert.ok(isWall(26.5, 0.7))
+  assert.ok(!isWall(26.5, 1))
+  for (const { x, z } of [JOBS.shelves, ERRAND_SPOTS.supermarket])
+    assert.equal(inBuilding(x, z), undefined)
+})
+
+test('no car that you can walk to is parked in a wall or in a post', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  const posts = [
+    ...[GATE.from, GATE.to].map((u) => STORE_FRONT.at(u, GATE.out)),
+    ...LAMP_POSTS.map(([u, v]) => STORE_FRONT.at(u, v)),
+  ]
+  const edge = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]
+  const { minX, maxX, minZ, maxZ } = LIMITS
+  for (const car of cars) {
+    const { x, z, turn, wide, long } = car
+    if (x < minX || x > maxX || z < minZ || z > maxZ) continue
+    for (const left of edge)
+      for (const ahead of edge)
+        assert.equal(
+          inBuilding(
+            x + left * wide * Math.cos(turn) + ahead * long * Math.sin(turn),
+            z - left * wide * Math.sin(turn) + ahead * long * Math.cos(turn),
+          ),
+          undefined,
+          `${x}, ${z}`,
+        )
+    for (const [px, pz] of posts)
+      assert.ok(!touches(car, { x: px, z: pz }, 0.2), `${x}, ${z}`)
+  }
 })
