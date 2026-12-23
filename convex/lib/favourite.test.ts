@@ -48,7 +48,7 @@ test('after enough wishes it is time for the sofa', () => {
   for (let i = 0; i < WISHES_A_DAY; i++) {
     const wish = wishOf(favourite)!
     const deed = { food: 'ate', play: 'box', stroke: 'stroked' } as const
-    favourite = does(favourite, ANNA, deed[wish.kind])
+    favourite = does(favourite, ANNA, deed[wish.kind], wish.from)
   }
   assert.equal(isReady(favourite), true)
   assert.equal(wishOf(favourite), null)

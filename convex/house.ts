@@ -15,6 +15,7 @@ import {
   MAX_BOXES,
   MAX_PENDING_DELIVERIES,
   MAX_PLAYERS,
+  MEALS,
   SHIFTS,
   findItem,
   itemName,
@@ -161,7 +162,12 @@ export const feed = mutation({
       )
       return null
     }
-    const food = raised('food', household.needs.food, loved ? 50 : 25, now)
+    const food = raised(
+      'food',
+      household.needs.food,
+      loved ? MEALS.loved : MEALS.ate,
+      now,
+    )
     await patchHousehold(ctx, household, {
       ...used,
       needs: { ...household.needs, food },

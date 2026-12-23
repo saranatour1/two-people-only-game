@@ -1,20 +1,14 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHousehold, requireUser } from './lib/access'
 import { boxValidator } from './lib/box'
-import {
-  FOODS,
-  MAX_PLAYERS,
-  STARTING_NEEDS,
-  STARTING_WALLET,
-  TOYS,
-} from './lib/catalog'
+import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
 import { findPetLook } from './lib/petLooks'
+import { rollTastes } from './lib/tastes'
 import {
   findByCode,
   moveIn,
@@ -30,26 +24,6 @@ import {
   shiftValidator,
   speciesValidator,
 } from './schema'
-
-function pick<T>(list: ReadonlyArray<T>): T {
-  return list[Math.floor(Math.random() * list.length)]
-}
-
-function rollTastes(): Doc<'households'>['tastes'] {
-  // One of the two cheapest foods is always at least okay, so a broke house
-  // can never get stuck with a pet that eats nothing it can afford.
-  const [cheapA, cheapB] = FOODS
-  const safe = pick([cheapA, cheapB]).id
-  const lovedFood = pick(FOODS).id
-  const others = FOODS.map((food) => food.id).filter(
-    (id) => id !== lovedFood && id !== safe,
-  )
-  return {
-    lovedFood,
-    okayFoods: [safe, pick(others)].filter((id) => id !== lovedFood),
-    lovedToy: pick(TOYS).id,
-  }
-}
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -84,7 +58,7 @@ export const create = mutation({
         food: { level: STARTING_NEEDS.food, at: now },
         fun: { level: STARTING_NEEDS.fun, at: now },
       },
-      tastes: rollTastes(),
+      tastes: rollTastes(Math.random),
       learned: [],
       inventory: {},
       boxes: 0,
