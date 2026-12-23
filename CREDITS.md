@@ -84,7 +84,8 @@ shapes are filled in where the map says nothing.
 `region.webp` and `town.webp` contain modified Copernicus Sentinel data 2026
 (Sentinel-2, scene S2A_32UND_20260813_1_L2A), coloured with the map data above.
 
-The buildings, the landmarks, the cars and the train are modelled for this game.
+The buildings, the landmarks, the cars and the train are modelled for this game,
+and `from-museum.webp` is a picture of them.
 Names on shops are invented.
 
 ## Everything else

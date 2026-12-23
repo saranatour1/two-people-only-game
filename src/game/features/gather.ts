@@ -1,3 +1,4 @@
+import { FLOORS } from '../../../convex/lib/museum.ts'
 import type { Additions, App, FeatureIcon, MapPin } from './feature'
 import type { Block, Place } from '../world/levels'
 import type { Spot } from '../world/spot'
@@ -26,6 +27,7 @@ const PLACES = [
   'store',
   'permit-office',
   'work-office',
+  ...FLOORS,
 ] as const
 
 const perPlace = <T>(of: (place: Place) => Array<T>) =>

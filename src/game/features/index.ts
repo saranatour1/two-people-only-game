@@ -14,6 +14,7 @@ import { gather } from './gather'
 import { insurance } from './insurance'
 import { kitchen } from './kitchen'
 import { milestones } from './milestones'
+import { museum } from './museum'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
 import { people } from './people'
@@ -44,6 +45,7 @@ const FEATURES = {
   tiergarten,
   benefits,
   offices,
+  museum,
   tax,
   insurance,
   people,
