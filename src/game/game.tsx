@@ -185,6 +185,10 @@ export function Game() {
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
+  const partnerTag = partner && {
+    name: partner.name,
+    second: otherOutfit === 1,
+  }
   const partnerDoing = doingOf(partner?._id)
   const partnerHere =
     partner?.online &&
@@ -215,7 +219,8 @@ export function Game() {
       : !inBed && partnerHere?.place === place
         ? partnerHere
         : null
-  const partnerInTown = partnerHere?.place === 'town' ? partnerHere : null
+  const partnerInTown =
+    !inBed && partnerHere?.place === 'town' ? partnerHere : null
   const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
   // Both sat down at the same moment: the second player gets up again.
   useEffect(() => {
@@ -254,7 +259,7 @@ export function Game() {
     if (to !== place) setNearId(null)
   }
   const openMap = () => {
-    if (!home || !canLeave) return
+    if (!home || !canLeave || looksOut) return
     stopWalking()
     setChoosingAt(null)
     setMapOpen(true)
@@ -298,6 +303,7 @@ export function Game() {
   /** The sheet that shows, if it is one of the game's own. */
   const ownSheet = isFeature(sheet) ? null : sheet
   const covered = ownSheet !== null || Boolean(added.sheet)
+  const looksOut = place === 'flat' && Boolean(added.lookout)
   const apps: Array<App> = [
     {
       id: 'shop',
@@ -370,7 +376,7 @@ export function Game() {
   const latestSpots = useRef(spots)
   latestSpots.current = spots
   const near: Spot | null =
-    covered || overTown
+    covered || overTown || looksOut
       ? null
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
@@ -395,8 +401,8 @@ export function Game() {
   const latestOffer = useRef(offer)
   latestOffer.current = offer
   useEffect(() => {
-    if (playing && !covered && !choosing) main.current?.focus()
-  }, [playing, place, covered, choosing])
+    if (playing && !covered && !choosing && !looksOut) main.current?.focus()
+  }, [playing, place, covered, choosing, looksOut])
   // Your body looks at the phone while you do.
   const usesPhone = sheet === 'phone'
   useEffect(() => {
@@ -408,7 +414,7 @@ export function Game() {
     }
   }, [usesPhone])
   useKeys(
-    playing && !covered && !choosing && !arriving ? place : null,
+    playing && !covered && !choosing && !arriving && !looksOut ? place : null,
     useRef({
       onUse: () => {
         const now = latestOffer.current
@@ -451,7 +457,7 @@ export function Game() {
         <Suspense fallback={<Splash />}>
           <Stage
             playing={playing}
-            paused={dressing}
+            paused={dressing || looksOut}
             hidden={overTown}
             place={place}
             added={added}
@@ -510,6 +516,7 @@ export function Game() {
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
+                    tag: partnerTag,
                     carrying: partnerInRoom.carrying,
                     inBed: Boolean(inBed),
                   }
@@ -525,10 +532,10 @@ export function Game() {
             }}
           />
         </Suspense>
-        {home && (place === 'town' || overTown) && (
+        {home && (place === 'town' || overTown || looksOut) && (
           <Suspense fallback={null}>
             <Outdoors
-              view={overTown ? 'map' : 'walk'}
+              view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               from={mapFrom}
               paused={dressing}
               look={look}
@@ -536,11 +543,14 @@ export function Game() {
               scenes={added.scenes.town}
               blocks={added.blocks.town}
               partner={
-                partnerInTown && {
-                  spot: partnerInTown,
-                  look: partnerLook,
-                  carrying: partnerInTown.carrying,
-                }
+                partnerInTown
+                  ? {
+                      spot: partnerInTown,
+                      look: partnerLook,
+                      tag: partnerTag,
+                      carrying: partnerInTown.carrying,
+                    }
+                  : null
               }
               spots={() => latestSpots.current}
               offer={offer}
@@ -550,6 +560,7 @@ export function Game() {
         )}
       </SceneBoundary>
 
+      {home && looksOut && added.lookout}
       {home && overTown && (
         <TownMap
           {...home}
@@ -573,7 +584,7 @@ export function Game() {
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
-          onMap={canLeave ? toggleMap : null}
+          onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
         >
           {!covered && added.call}
@@ -583,6 +594,7 @@ export function Game() {
         !deciding &&
         !covered &&
         !overTown &&
+        !looksOut &&
         (added.panel ?? (
           <Hands
             house={home.house}
@@ -595,7 +607,7 @@ export function Game() {
             }}
           />
         ))}
-      {playing && movesOpen && walked && !covered && !overTown && (
+      {playing && movesOpen && walked && !covered && !overTown && !looksOut && (
         <MovePicker
           onGesture={(id) => {
             makeMove(id)

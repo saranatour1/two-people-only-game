@@ -48,7 +48,8 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
 - **The flat is furnished with scanned models and materials** from `public/models`, `public/textures` and `public/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
 - **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `public/coats` on a body from `public/models`, with its picture in `public/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet-body.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
-- **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
+- **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. `houses.ts` decides what each house looks like, `facade.ts` and `roof.ts` build it, and `materials.ts` holds the weather on the walls and the rooms behind the windows, which are drawn on the glass and not built. Houses get about one window for each flat, `FLAT` metres apart. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
+- **An hour in the game takes five minutes**, so a day takes two hours. Work, hunger, tiredness and whatever happens once a day are measured in `GAME_HOUR` from `convex/lib/clock.ts`. Hunger, tiredness and affection wait while nobody in the flat is playing, see `convex/clock.ts`; shifts go on. What people do with their hands, such as a hug or a ringing phone, is in real time.
 - **The box stays.** An open box on the rug is `households.floorBox` and not part of the pet, so it stands there until somebody takes it away, which only works while the pet is out of it. A cat leaves it for food, its favourite toy, a walk or, once the box is 20 minutes old, a lap, and comes back. A dog sits in it for two minutes and then only now and then. The times are in `convex/lib/box.ts`.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
@@ -80,6 +81,7 @@ export const care: Feature = {
 
 - **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
 - **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. A `tall` block keeps the camera in town out too. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
+- **`lookout`**: you see the town from inside the flat, with this on top. A scene of the same feature in the town holds the camera, and `lookFrom` in `outdoors/viewer.ts` tells everyone where you look from.
 - **`pins`**: places on the town map.
 - **`apps`**: pictures on the phone, the computer or both.
 - **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
@@ -95,6 +97,7 @@ Lüften and the heating, at the window in the living room.
 
 - **The armchair** stands in front of the window. Either player can push it out of the way and back. Both of its places are in `places.ts`, with a seat for each.
 - **The window** can be tilted, and opened wide once the armchair is gone. The rest of the flat's windows stay shut. `world/window.tsx` has the parts for both kinds.
+- **Looking out** shows the real street from the first floor, with whoever is there: the townspeople, your partner, and the neighbour in her window. With the window open you can lean out and look along the wall. From the street your partner sees you standing there, and you can wave to each other. `facade.tsx` draws the window from both sides, and `gaze.ts` says how far you can look.
 - **The heating** has the numbers of a real thermostat. If you turn it to something else than your partner did, they hear about it, and so does the diary.
 - **How warm and how fresh** it is follows from the last change and the time since, so nothing runs for it. Steamed-up glass means that nobody has aired for a while, and in a cold flat you see your breath. Airing stale air with the heating off is good for both players' health. With the heating on, it costs a few euros. All numbers are in `convex/lib/air.ts`.
 
@@ -112,7 +115,7 @@ Getting angry at your partner, acting it out and making up.
 Money from the state, under Benefits on the phone or the computer: Wohngeld, with its real condition made simple.
 
 - **Applying** takes a few minutes. The office sometimes refuses for a silly reason. An objection always works.
-- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
+- **Money** arrives once a day in the game and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
 
 ### Care
 
@@ -140,7 +143,7 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Trains** run every 45 seconds by the server's clock. `signal` in `convex/lib/death.ts` says when the light is red, and `railway.ts` where the train is.
 - **The train is what kills**, not the light. Pressing E on red only warns. The player's own browser calls `meetTrain` when the train reaches them: the first time they jump aside, and within the next ten minutes they die. No warning counts before there was time to read it.
 - **Meanwhile** grandma has the pet and its needs wait. A partner at work is still paid. Whoever was away sees the scene when they are back.
-- **Coming back** costs €10 each, once a day at most, and always leaves enough for pet food. Both are healthy and rested.
+- **Coming back** costs €10 each, once a day in the game at most, and always leaves enough for pet food. Both are healthy and rested.
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
 - **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
 
@@ -241,8 +244,8 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 Going to bed while your partner gathers things for you.
 
 - **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
-- **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
-- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Energy** lasts 16 hours in the game, which are 80 minutes, and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
+- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day in the game per flat. The wallet only holds whole euros, so spare cents wait in `change`.
 - **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Store

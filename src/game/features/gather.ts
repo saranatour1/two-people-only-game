@@ -16,6 +16,7 @@ export type Gathered = {
   panel: ReactNode
   call: ReactNode
   sheet: ReactNode
+  lookout: ReactNode
   notice: string | null
   onPhone: (() => void) | null
 }
@@ -64,6 +65,7 @@ export function gather(
     panel: list.find(({ panel }) => panel)?.panel ?? null,
     call: list.find(({ call }) => call)?.call ?? null,
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
+    lookout: list.find(({ lookout }) => lookout)?.lookout ?? null,
     notice: list.find(({ notice }) => notice)?.notice ?? null,
     onPhone: list.find(({ onPhone }) => onPhone)?.onPhone ?? null,
   }

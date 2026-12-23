@@ -12,9 +12,9 @@ import {
 } from '../../../../convex/lib/people'
 import type { ThingId } from '../../../../convex/lib/people'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
+import { useLooksOut } from '../../outdoors/viewer'
 import { PersonIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove } from '../../world/walker'
 import type { Feature, MapPin } from '../feature'
@@ -34,6 +34,7 @@ const Restyle = lazy(() =>
 )
 
 const NOTE_MS = 6_000
+const NOTICES_MS = 3_500
 /** Long enough to read it, whoever is talking. */
 const readingTime = (text: string) => 2_200 + text.length * 55
 
@@ -94,6 +95,16 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     if (before.homeId === homeId && newsAt && newsAt > before.at)
       setNote(town.news!.text)
   }, [town, homeId, newsAt, setNote])
+
+  // Whoever looks out for a moment notices that somebody looks in.
+  const looksOut = useLooksOut()
+  const found = town?.eggs.includes('window')
+  const notice = useRef<() => Promise<void>>(null)
+  useEffect(() => {
+    if (!looksOut || found !== false) return
+    const timer = setTimeout(() => void notice.current?.(), NOTICES_MS)
+    return () => clearTimeout(timer)
+  }, [looksOut, found])
 
   if (!game || !town) return null
   const { place, house, carrying, petAt, run } = game
@@ -223,6 +234,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
+  notice.current = look('window')
+
   const spots: Array<Spot> = EGG_SPOTS.filter((egg) => egg.place === place).map(
     ({ id, x, z, y }) => ({
       id: `people-egg-${id}`,
@@ -234,13 +247,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       run: look(id),
     }),
   )
-  if (place === 'flat')
-    spots.push({
-      ...FIXED.window,
-      id: 'people-egg-window',
-      label: 'Look out',
-      run: look('window'),
-    })
   if (place === 'stairs')
     spots.push(
       ...spotsFor('grandma', {

@@ -7,8 +7,8 @@ import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { FoodIcon } from '../../ui/icons'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
-import { BAG } from '../sleep/use-sleep'
 import { isDoner, itemOf } from './items'
 import type { Bites } from './items'
 import { ARRIVALS, BLOCKS, COUNTERS, TABLE_SPOTS } from './places'
@@ -54,8 +54,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
     if (!game || !isLoaded || place === 'jail') return
     const { carrying } = game
     if (bread) {
-      if (!carrying || (carrying === BAG && place === 'town'))
-        game.carry(itemOf(bread))
+      if (handsFree(carrying)) game.carry(itemOf(bread))
     } else if (isDoner(carrying)) game.carry(null)
   }, [place, madeAt, bread, isLoaded])
 

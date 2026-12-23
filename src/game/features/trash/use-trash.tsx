@@ -17,6 +17,7 @@ import { FIXED } from '../../world/levels'
 import type { Block } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BIN_PLACES, GLASS, WHEELED, inFront } from './places'
 import { BinPicker } from './picker'
@@ -142,8 +143,8 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         group: `bin-${bin}`,
         name: BINS[bin].name,
       }
-      // With something in your hands, the picker at the bottom asks.
-      if (!carrying)
+      // With a piece in your hands, the picker at the bottom asks.
+      if (!mine && handsFree(carrying))
         wrong.forEach(({ piece, bin: of }, index) => {
           if (of !== bin) return
           spots.push({

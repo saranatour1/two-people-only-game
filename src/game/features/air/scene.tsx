@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import { DIAL } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
 import { Block, Rod } from '../../world/parts'
+import { View } from '../../world/window'
 import { Armchair } from './chair'
-import { THERMOSTAT } from './places'
+import { THERMOSTAT, WINDOW } from './places'
 import type { ChairIs } from './places'
 import { LivingWindow } from './window'
 
@@ -27,7 +28,13 @@ export default function Scene({
   const { x, y, z } = THERMOSTAT
   return (
     <>
-      <LivingWindow window={window} steam={steam} />
+      <group
+        position={[WINDOW.x, WINDOW.y, WINDOW.z]}
+        rotation={[0, Math.PI / 2, 0]}
+      >
+        <View of="street" width={WINDOW.width} height={WINDOW.height} />
+        <LivingWindow window={window} steam={steam} />
+      </group>
       <group position={[x, y, z]} rotation={[0, 0, 0]}>
         <group rotation={[0, 0, (-dial / DIAL.length) * Math.PI * 1.5]}>
           <Rod

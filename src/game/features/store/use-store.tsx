@@ -5,6 +5,7 @@ import { findItem, itemName } from '../../../../convex/lib/catalog'
 import { SUPERMARKET } from '../../outdoors/places'
 import { beside, inStore, parcelSpot } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BasketIcon } from './icons'
 import { BASKETS, ENTRANCE, EXIT, OUTSIDE, SHELVES, TILL } from './places'
@@ -14,8 +15,6 @@ const Room = lazy(() => import('./room'))
 
 export const BASKET = 'shopping-basket'
 export const BAG = 'shopping-bag'
-/** The bag for bottles, which comes back by itself in the street. */
-const BOTTLES = 'pfand-bag'
 
 type View = { kind: 'look'; itemId: string } | { kind: 'basket' | 'till' }
 
@@ -58,7 +57,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
                 partner?.spot?.place === 'store' &&
                 partner.spot.carrying === BASKET
               // One basket for both. Other things stay in your hands.
-              if ((!carrying || carrying === BOTTLES) && !taken) carry(BASKET)
+              if (handsFree(carrying) && !taken) carry(BASKET)
               go('store', inStore(outfit))
             }),
         },

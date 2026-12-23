@@ -18,15 +18,19 @@ const { damp } = MathUtils
 
 const WHITE = '#efece4'
 
+/** Around the middle of the hole in the wall, with the room in front of it. */
 export function LivingWindow({
   window: is,
   steam,
+  fromOutside = false,
 }: {
   window: WindowIs
   /** From 0 for clear glass to 1. */
   steam: number
+  /** Without its sill and strap, which are in the room. */
+  fromOutside?: boolean
 }) {
-  const { x, y, z, width, height } = WINDOW
+  const { width, height } = WINDOW
   const sash = sashOf(width)
   const swing = useRef<Group>(null)
   const lean = useRef<Group>(null)
@@ -68,8 +72,8 @@ export function LivingWindow({
   })
 
   return (
-    <group position={[x, y, z]} rotation={[0, Math.PI / 2, 0]}>
-      <WindowFrame width={width} height={height} />
+    <group>
+      {!fromOutside && <WindowFrame width={width} height={height} />}
       {/* What stays in the wall when a half of it is open. */}
       {[
         [0, height / 2 - 0.02, width, 0.04],
@@ -216,6 +220,7 @@ function Curtain({ wind }: { wind: { current: number } }) {
           side={DoubleSide}
           transparent
           opacity={0.72}
+          depthWrite={false}
           roughness={0.95}
         />
       </mesh>

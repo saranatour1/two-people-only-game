@@ -29,6 +29,8 @@ type Pose = {
   /** Curls all fingers but the first. */
   points?: true
   phone?: true
+  /** Reaches around the belly, further than the arm is long. */
+  far?: true
   /** The left hand goes slowly to and fro. */
   strokes?: true
   /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
@@ -47,6 +49,7 @@ const STROKE = {
   elbow: [0.13, -0.24, 0.02],
   grip: { fingers: [-0.55, -0.2, 0.8], palm: [0, -1, -0.2] },
   nod: 0.3,
+  far: true,
   strokes: true,
 } satisfies Omit<Pose, 'hand'>
 
@@ -55,9 +58,10 @@ const POSES = {
   text: {
     arm: 'R',
     elbow: [0.06, -0.26, 0.06],
-    hand: [-0.04, -0.17, 0.28],
+    hand: [-0.13, -0.05, 0.38],
     grip: { fingers: [-1, 0.1, 0.25], palm: [0, 0.75, -0.65] },
     nod: 0.42,
+    far: true,
     phone: true,
   },
   phone: {
@@ -83,10 +87,10 @@ const POSES = {
     nod: 0.2,
   },
   /** Hands on the pet on your lap, stroking it a little. */
-  lap: { ...STROKE, hand: [-0.09, -0.01, 0.25] },
+  lap: { ...STROKE, hand: [-0.11, -0.01, 0.38] },
   /** The same for one that is thicker, and for one that is not as thick. */
-  lapHigh: { ...STROKE, hand: [-0.09, 0.07, 0.25] },
-  lapLow: { ...STROKE, hand: [-0.09, -0.08, 0.25] },
+  lapHigh: { ...STROKE, hand: [-0.11, 0.07, 0.38] },
+  lapLow: { ...STROKE, hand: [-0.11, -0.08, 0.38] },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
@@ -183,6 +187,17 @@ const across = new Vector3()
 const goal = new Vector3()
 const bend = new Vector3()
 const grasp = new Matrix4()
+/**
+ * Sitting, in metres from the hip. The animation comes from somebody with long
+ * thin legs, who crosses them. These hang down side by side.
+ */
+const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
+/** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
+const ON_BELLY = {
+  elbow: [0.14, -0.12, 0.06],
+  hand: [-0.14, -0.06, 0.33],
+  grip: { fingers: [-1, 0.1, 0.35], palm: [-0.35, 0, -1] },
+} as const
 /** Which way fingers and palm look when they hold something between them. */
 const BETWEEN = { fingers: [-0.12, 0.12, 1], palm: [-1, 0, -0.12] } as const
 /** The same for a hand that lies on something. */
@@ -208,18 +223,32 @@ export function poser(figure: Object3D) {
     L: ['L_UpperArm', 'L_Forearm', 'L_Hand'].map(bone),
     R: ['R_UpperArm', 'R_Forearm', 'R_Hand'].map(bone),
   }
-  const leg = ['R_Thigh', 'R_Calf', 'R_Foot'].map(bone)
+  const legs = {
+    L: ['L_Thigh', 'L_Calf', 'L_Foot'].map(bone),
+    R: ['R_Thigh', 'R_Calf', 'R_Foot'].map(bone),
+  }
+  const leg = legs.R
   const curled = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map(
     (joint) => bone(`R_Finger${joint}`),
   )
-  const bent = [head, ...arms.L, ...arms.R, ...curled, ...leg]
+  const bent = [head, ...arms.L, ...arms.R, ...curled, ...legs.L, ...legs.R]
   // Nobody has moved yet, so this is how the head sits when it looks ahead.
   figure.updateWorldMatrix(true, true)
   const ahead = figure
     .getWorldQuaternion(new Quaternion())
     .invert()
     .multiply(head.getWorldQuaternion(new Quaternion()))
+  const level = {
+    L: ahead.clone(),
+    R: ahead.clone(),
+  }
+  for (const side of ['L', 'R'] as const)
+    figure
+      .getWorldQuaternion(level[side])
+      .invert()
+      .multiply(legs[side][2].getWorldQuaternion(new Quaternion()))
   const animated = bent.map((one) => one.quaternion.clone())
+  let isBent = false
   const weights = new Map<PoseId, number>()
 
   const phone = new Mesh(
@@ -280,53 +309,94 @@ export function poser(figure: Object3D) {
       const toward = (into: Vector3, [out, up, front]: Offset) =>
         into.set(out * side, up, front).applyQuaternion(facing)
       upper.getWorldPosition(joint)
-      const length =
-        lower.getWorldPosition(from).distanceTo(joint) +
-        end.getWorldPosition(to).distanceTo(from)
       goal.set(hand.side * side, hand.y, hand.z)
       root.localToWorld(goal).sub(joint)
       goal.sub(toward(along, fingers).normalize().multiplyScalar(WRIST))
-      const longer = MathUtils.clamp(
-        (goal.length() * 1.12) / length,
-        1,
-        STRETCH,
-      )
-      for (const part of [lower, end])
-        part.position.multiplyScalar(1 + (longer - 1) * share)
+      stretch([upper, lower, end], share)
       toward(bend, ASIDE)
       fold([upper, lower, end], share)
-      toward(along, fingers).normalize()
-      toward(target, palm)
-      across.crossVectors(along, target).normalize()
-      target.crossVectors(across, along)
-      own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
-      lower.getWorldQuaternion(parent).invert()
-      end.quaternion.slerp(own.premultiply(parent), share)
+      turnHand(end, lower, toward, { fingers, palm }, share)
     }
   }
 
+  /** Makes an arm long enough for `goal`, within reason. */
+  function stretch([upper, lower, end]: Array<Object3D>, share: number) {
+    upper.getWorldPosition(joint)
+    const length =
+      lower.getWorldPosition(from).distanceTo(joint) +
+      end.getWorldPosition(to).distanceTo(from)
+    const longer = MathUtils.clamp((goal.length() * 1.12) / length, 1, STRETCH)
+    for (const part of [lower, end])
+      part.position.multiplyScalar(1 + (longer - 1) * share)
+  }
+
   function before() {
-    if (holds)
-      for (const { one, turn, at } of lent) {
-        one.quaternion.copy(turn)
-        one.position.copy(at)
-      }
-    if (weights.size)
+    if (holds) for (const { one, turn } of lent) one.quaternion.copy(turn)
+    if (holds || isBent) for (const { one, at } of lent) one.position.copy(at)
+    holds = false
+    if (isBent)
       bent.forEach((one, index) => one.quaternion.copy(animated[index]))
+    isBent = false
+  }
+
+  /** Puts the legs beside each other and the hands on the belly. */
+  function sit(share: number) {
+    for (const [side, out] of [
+      ['L', 1],
+      ['R', -1],
+    ] as const) {
+      const toward = (into: Vector3, [aside, up, front]: Offset) =>
+        into.set(aside * out, up, front).applyQuaternion(facing)
+      const foot = legs[side][2]
+      toward(goal, SEATED.foot)
+      toward(bend, SEATED.knee)
+      fold(legs[side], share)
+      own.copy(facing).multiply(level[side])
+      foot.parent!.getWorldQuaternion(parent).invert()
+      foot.quaternion.slerp(own.premultiply(parent), share)
+
+      const [, lower, end] = arms[side]
+      toward(goal, ON_BELLY.hand)
+      toward(bend, ON_BELLY.elbow)
+      stretch(arms[side], share)
+      fold(arms[side], share)
+      turnHand(end, lower, toward, ON_BELLY.grip, share)
+    }
+  }
+
+  /** Turns a hand so that its fingers and its palm look somewhere. */
+  function turnHand(
+    end: Object3D,
+    lower: Object3D,
+    toward: (into: Vector3, way: Offset) => Vector3,
+    { fingers, palm }: { fingers: Offset; palm: Offset },
+    share: number,
+  ) {
+    toward(along, fingers).normalize()
+    toward(target, palm)
+    across.crossVectors(along, target).normalize()
+    target.crossVectors(across, along)
+    own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
+    lower.getWorldQuaternion(parent).invert()
+    end.quaternion.slerp(own.premultiply(parent), share)
   }
 
   function after(
     root: Object3D,
     pose: PoseId | null,
     talking: boolean,
+    /** How far they have sat down, from 0 to 1. */
+    seated: number,
     seconds: number,
   ) {
     if (pose && !weights.has(pose)) weights.set(pose, 0)
     phone.visible = talking
-    if (!weights.size) return
+    if (!weights.size && seated < 0.01) return
+    isBent = true
     bent.forEach((one, index) => animated[index].copy(one.quaternion))
     root.updateWorldMatrix(true, false)
     root.getWorldQuaternion(facing)
+    if (seated >= 0.01) sit(seated)
     for (const [id, weight] of weights) {
       const share = MathUtils.damp(weight, id === pose ? 1 : 0, 10, seconds)
       if (share < 0.01 && id !== pose) {
@@ -357,16 +427,9 @@ export function poser(figure: Object3D) {
         const at = more.atHead ? head : more.atFoot ? leg[2] : null
         if (at) goal.add(at.getWorldPosition(target)).sub(joint)
         toward(bend, elbow)
+        if (more.far) stretch(arms[arm], share)
         fold(arms[arm], share)
-        if (more.grip) {
-          toward(along, more.grip.fingers).normalize()
-          toward(target, more.grip.palm)
-          across.crossVectors(along, target).normalize()
-          target.crossVectors(across, along)
-          own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
-          lower.getWorldQuaternion(parent).invert()
-          end.quaternion.slerp(own.premultiply(parent), share)
-        }
+        if (more.grip) turnHand(end, lower, toward, more.grip, share)
       }
       if (more.points) for (const joint of curled) joint.rotateZ(CURL * share)
       if (more.nod !== undefined) {

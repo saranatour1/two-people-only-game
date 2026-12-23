@@ -26,10 +26,10 @@ const seat = (chair: ChairIs, leave: { x: number; z: number }): Seat => {
     place: 'flat',
     group: seatGroup(chair),
     pose: 'sit',
-    x: x + Math.sin(turn) * 0.05,
-    z: z + Math.cos(turn) * 0.05,
+    x: x + Math.sin(turn) * 0.14,
+    z: z + Math.cos(turn) * 0.14,
     turn,
-    y: 0,
+    y: 0.08,
     leave: [leave],
   }
 }
@@ -61,3 +61,19 @@ export const blocksOf = (chair: ChairIs, window: WindowIs): Array<Block> => [
   ARMCHAIR[chair],
   ...(window === 'open' ? [SASH] : []),
 ]
+
+/** Where you look out from: at the window, or past the armchair. */
+export const lookoutAt = (chair: ChairIs) => ({
+  ...(chair === 'aside' ? { x: -6.25, z: 1.1 } : { x: -5.85, z: 0.45 }),
+  turn: -Math.PI / 2,
+})
+/** Whether somebody in the flat can be seen from the street. */
+export const isAtWindow = ({
+  x,
+  z,
+  turn,
+}: {
+  x: number
+  z: number
+  turn: number
+}) => Math.hypot(x + 6.2, z - 0.9) < 1.1 && Math.sin(turn) < -0.7

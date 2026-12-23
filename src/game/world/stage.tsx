@@ -30,7 +30,8 @@ import {
   STORE_LEVEL,
 } from './levels'
 import type { Place } from './levels'
-import { Person, preloadPerson } from './person'
+import { NameTag } from './name-tag'
+import { Person, headHeight, preloadPerson } from './person'
 import { nearestFree, isFree } from './path'
 import { Pet } from './pet'
 import { petTraits } from './pet-body'
@@ -49,6 +50,8 @@ import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
   look: Look
+  /** Shown over their head, in the colour of the first or second player. */
+  tag?: { name: string; second: boolean }
   carrying: string | null
   /** Asleep or away, and put to bed by the game. */
   inBed?: boolean
@@ -277,7 +280,7 @@ export default function Stage(props: StageProps) {
         )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
-      {says && cat && (
+      {says && cat && !props.paused && (
         <div
           ref={bubble}
           className="pointer-events-none invisible absolute top-0 left-0 z-[5]"
@@ -447,8 +450,13 @@ function Light({ indoors }: { indoors: boolean }) {
   )
 }
 
+/** Between a head and the name over it, and how much lower heads are in a seat. */
+const TAG_GAP = 0.12
+const SITTING = 0.3
+
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
+export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
+  const over = useRef<Group>(null)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
@@ -458,15 +466,28 @@ export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
     wasInBed.current = inBed
     shown.current = { ...spot, speed: 0 }
   }
-  useFrame((_, delta) =>
-    follow(shown.current, target.current, Math.min(delta, 0.1)),
-  )
+  useFrame((_, delta) => {
+    follow(shown.current, target.current, Math.min(delta, 0.1))
+    const { x, z } = shown.current
+    const { seat } = motion()
+    const lower = seat ? SITTING : 0
+    over.current?.position.set(x, headHeight(look) + TAG_GAP - lower, z)
+  })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
     return { ...shown.current, ...signal, seat }
   }
-  return <Person look={look} motion={motion} carrying={carrying} />
+  return (
+    <>
+      <Person look={look} motion={motion} carrying={carrying} />
+      {tag && !inBed && (
+        <group ref={over}>
+          <NameTag {...tag} />
+        </group>
+      )}
+    </>
+  )
 }
 
 /** Shows a new player where to go next, without a word. */

@@ -13,7 +13,7 @@ import { calm, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
-import { EYES, outlineOf } from './blob/shape'
+import { EYES, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
@@ -47,6 +47,10 @@ export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
   tall: SMALL * (1 + height * TALLER),
   wide: SMALL * (1 + width * WIDER),
 })
+
+/** The top of their head, standing up. */
+export const headHeight = ({ height }: Pick<Look, 'height'>) =>
+  TALLEST * SMALL * (1 + height * TALLER)
 
 const RIG = 'rig'
 const MOVES = 'moves'
@@ -278,7 +282,13 @@ export function Person({
       HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     stumps.after(root.current, gait)
-    limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
+    limbs.after(
+      root.current,
+      pose ?? null,
+      doing?.id === 'phone',
+      up.current,
+      seconds,
+    )
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
@@ -307,14 +317,14 @@ export function Person({
       seconds,
     )
     const hands = held.current?.hand
-    if (hands)
+    if (hands && back.current)
       limbs.hold(
-        root.current,
+        back.current,
         { ...hands, y: hands.y + (beside ? 0 : lifted) },
         holding.current,
         Boolean(beside),
       )
-    settle()
+    settle(holding.current)
     shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
@@ -323,12 +333,12 @@ export function Person({
       <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
+        {carrying && (
+          <group ref={load} position={[0, 0.6, 0.4]}>
+            <Held itemId={carrying} />
+          </group>
+        )}
       </group>
-      {carrying && (
-        <group ref={load} position={[0, 0.6, 0.4]}>
-          <Held itemId={carrying} />
-        </group>
-      )}
     </group>
   )
 }

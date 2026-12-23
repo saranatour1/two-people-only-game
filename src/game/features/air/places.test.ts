@@ -9,6 +9,7 @@ import {
   blocksOf,
   chairOf,
   holdAt,
+  lookoutAt,
   seatGroup,
 } from './places.ts'
 
@@ -69,4 +70,14 @@ test('you pull it backwards and push it forwards, always facing it', () => {
     z: CHAIR.front.z - from.z,
   }
   assert.ok(Math.sin(from.turn) * away.x + Math.cos(from.turn) * away.z > 0.87)
+})
+
+test('there is room to look out, wherever the armchair is', () => {
+  for (const chair of CHAIRS)
+    for (const window of ['closed', 'open'] as const)
+      if (chair === 'aside' || window === 'closed')
+        assert.ok(
+          isFree(room(chair, window), lookoutAt(chair)),
+          `${chair} ${window}`,
+        )
 })

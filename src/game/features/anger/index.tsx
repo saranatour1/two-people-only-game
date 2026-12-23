@@ -24,9 +24,11 @@ import {
   mover,
   solid,
   standAt,
+  stopWalking,
   strike,
   walker,
 } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Feature, FeatureGame } from '../feature'
 import { isResting } from '../moves/moves'
 import type { MoveId } from '../moves/moves'
@@ -55,6 +57,8 @@ const SCENE_MS = 4_500
 const HUG_MS = 3_600
 /** By then the other browser has shown that they hug you too. */
 const HUG_SEEN_MS = 1_500
+/** By then their open arms have arrived here too. */
+const POSE_SEEN_MS = 2_000
 /** How long someone looks at their gift. */
 const GIFT_MS = 2_500
 /** Whatever happened before this is no news, however slow the connection was. */
@@ -236,9 +240,17 @@ function useAnger(game: FeatureGame | null) {
     if (fresh.kind === 'arms' && mine) {
       const { x, z } = partner.spot ?? walker
       if (partner.spot) walker.turn = Math.atan2(x - walker.x, z - walker.z)
-      holdFor(HUG_OFFER_MS, 'arms')
+      // Or the key that brought you here would take it back again.
+      stopWalking()
+      holdFor(HUG_OFFER_MS, 'arms', () => {
+        offering.current = false
+      })
+      offering.current = true
+      setWalkedOff(false)
     }
     if (fresh.kind === 'hug') {
+      offering.current = false
+      stopWalking()
       const stand = fresh.stands[me._id]
       if (!stand || !partner.spot) return
       const from = { x: walker.x, z: walker.z }
@@ -281,6 +293,16 @@ function useAnger(game: FeatureGame | null) {
       later(SHOW_MS, () => setInvited((now) => (now === fresh ? null : now)))
     }
   }, [fresh])
+
+  /** Your arms are open, and whether you walked off before they answered. */
+  const offering = useRef(false)
+  const [walkedOff, setWalkedOff] = useState(false)
+  useEffect(() => {
+    if (!offering.current || mover.doing?.id === 'arms') return
+    offering.current = false
+    setWalkedOff(true)
+    later(SCENE_MS, () => setWalkedOff(false))
+  }, [now])
 
   // A hug takes two: when they walk off, you are not left holding the air.
   const [hugSeen, setHugSeen] = useState(false)
@@ -489,7 +511,7 @@ function useAnger(game: FeatureGame | null) {
           },
         }),
       )
-    else if (!carrying && !seat)
+    else if (handsFree(carrying) && !seat)
       spots.push({
         ...beside,
         id: 'hug',
@@ -497,7 +519,10 @@ function useAnger(game: FeatureGame | null) {
         z: here.z,
         reach: 1.1,
         label: 'Hug',
-        run: () => void run(() => hug()),
+        run: () => {
+          if (carrying) game.carry(null)
+          void run(() => hug())
+        },
       })
   }
 
@@ -654,7 +679,15 @@ function useAnger(game: FeatureGame | null) {
         : null,
     sheet: sheet || null,
     notice:
+      (walkedOff && `You walked off, so ${name} cannot hug you back`) ||
+      // They have thought better of it.
       (fresh &&
+        !(
+          fresh.kind === 'arms' &&
+          fresh.by !== me._id &&
+          !armsOpen &&
+          now - fresh.at > POSE_SEEN_MS
+        ) &&
         tell(
           fresh,
           fresh.by === me._id,
@@ -708,7 +741,7 @@ function tell(
       return mine || place !== 'flat' ? null : `${name} threw a pillow at you`
     case 'arms':
       return mine
-        ? `Waiting for ${name} to hug you back`
+        ? `Stand still until ${name} hugs you back`
         : `${name} wants a hug`
     case 'hug':
       return `You hugged ${name}`

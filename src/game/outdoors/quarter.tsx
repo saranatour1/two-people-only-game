@@ -10,8 +10,10 @@ import {
   TextureLoader,
 } from 'three'
 import type { Texture } from 'three'
-import { SIGNS, build, newParts } from './houses'
-import type { Parts } from './houses'
+import { SIGNS, build } from './houses'
+import { spots, weathered, windowGlass } from './materials'
+import { newParts } from './wall'
+import type { Parts } from './wall'
 import { buildLandmarks, letterings } from './landmarks'
 import type { Lettering } from './landmarks'
 import { HOME, LIMITS, SUPERMARKET } from './places'
@@ -156,38 +158,42 @@ export function Quarters({ town }: { town: Town }) {
   const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
   const maps = useLoader(
     TextureLoader,
-    ['brick', 'plaster', 'roof-tiles'].flatMap((name) =>
+    ['brick', 'plaster', 'roof-tiles', 'oak'].flatMap((name) =>
       ['color', 'normal', 'arm'].map(
         (kind) => `/textures/${name}-${kind}.webp`,
       ),
     ),
   )
   const meshes = once(town, 'quarters', () => {
-    const surface = (first: number, light: number) =>
-      new MeshStandardMaterial({
-        vertexColors: true,
-        color: new Color(light, light, light),
-        map: scan(maps[first], true),
-        normalMap: scan(maps[first + 1]),
-        roughnessMap: scan(maps[first + 2]),
+    const grain = spots()
+    const surface = (
+      kind: Parameters<typeof weathered>[0],
+      first: number,
+      light: number,
+    ) =>
+      weathered(kind, grain, {
+        light,
+        scans: [
+          scan(maps[first], true),
+          scan(maps[first + 1]),
+          scan(maps[first + 2]),
+        ],
       })
+    const trim = weathered('trim', grain, {})
     const materials = {
-      brick: surface(0, 1.35),
-      plaster: surface(3, 1.12),
-      roof: surface(6, 1.15),
-      trim: new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
-      glass: new MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.06,
-        metalness: 0.35,
-        envMapIntensity: 1.7,
-      }),
+      brick: surface('brick', 0, 1.65),
+      plaster: surface('plaster', 3, 1.05),
+      roof: surface('roof', 6, 1.2),
+      wood: surface('wood', 9, 1.1),
+      trim,
+      detail: trim,
+      glass: windowGlass(grain),
       signs: new MeshStandardMaterial({ map: signSheet(), roughness: 0.6 }),
     }
     twigs.colorSpace = SRGBColorSpace
     const creeper = new MeshStandardMaterial({
       vertexColors: true,
-      color: new Color(9, 3, 3.4),
+      color: new Color(5.5, 2.6, 2.6),
       map: twigs,
       alphaTest: 0.4,
       roughness: 0.9,
@@ -198,7 +204,7 @@ export function Quarters({ town }: { town: Town }) {
       (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
         if (parts[name].empty) return []
         const mesh = new Mesh(parts[name].geometry(), all[name])
-        mesh.castShadow = name !== 'glass' && name !== 'signs'
+        mesh.castShadow = !['glass', 'signs', 'detail'].includes(name)
         mesh.receiveShadow = true
         mesh.userData.near = near
         mesh.matrixAutoUpdate = false

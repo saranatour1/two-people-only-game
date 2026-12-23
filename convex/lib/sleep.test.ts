@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import {
   BOTTLE_SPOTS,
   DAILY_CENTS,
-  DAY_MS,
   FIND_EVERY_MS,
   FIND_SPOTS,
   MAX_BAG,
@@ -29,9 +29,9 @@ test('nothing stored means rested', () => {
   assert.equal(energyLevel(undefined, now - HOUR, now), 100)
 })
 
-test('energy runs out in three hours awake and never drops below nothing', () => {
+test('energy lasts sixteen hours in the game and never drops below nothing', () => {
   const energy = { level: 100, at: now }
-  assert.equal(energyLevel(energy, null, now + 1.5 * HOUR), 50)
+  assert.equal(energyLevel(energy, null, now + 8 * GAME_HOUR), 50)
   assert.equal(energyLevel(energy, null, now + 72 * HOUR), 0)
   // A clock that is a little behind does not give anything away.
   assert.equal(energyLevel(energy, null, now - HOUR), 100)
@@ -39,7 +39,7 @@ test('energy runs out in three hours awake and never drops below nothing', () =>
 
 test('ten minutes asleep are enough, from however little was left', () => {
   const energy = { level: 100, at: now }
-  const bed = now + 1.5 * HOUR
+  const bed = now + 8 * GAME_HOUR
   assert.equal(energyLevel(energy, bed, bed), 50)
   assert.equal(energyLevel(energy, bed, bed + 2 * MINUTE), 70)
   assert.equal(energyLevel(energy, bed, bed + 10 * MINUTE), 100)
@@ -95,7 +95,10 @@ test('the machine is full after its daily limit, and keeps nobody’s bottles', 
   const full = { from: now, cents: DAILY_CENTS }
   const none = cashIn({ can: 1 }, { change: 0, paid: full, now: now + HOUR })
   assert.deepEqual([none.cents, none.left.can], [0, 1])
-  const next = cashIn({ can: 1 }, { change: 0, paid: full, now: now + DAY_MS })
+  const next = cashIn(
+    { can: 1 },
+    { change: 0, paid: full, now: now + GAME_DAY },
+  )
   assert.equal(next.cents, 25)
 })
 
@@ -103,12 +106,12 @@ test('finds turn up one by one while someone sleeps, each in its own place', () 
   assert.deepEqual(findsFor(null, [], now), [])
   assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 1)
   assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 2)
-  const all = findsFor(now, [], now + DAY_MS)
+  const all = findsFor(now, [], now + GAME_DAY)
   assert.equal(all.length, MAX_FINDS)
   assert.equal(new Set(all.map(({ x, z }) => `${x} ${z}`)).size, MAX_FINDS)
   assert.equal(new Set(all.map(({ kind }) => kind)).size, MAX_FINDS)
   assert.deepEqual(
-    findsFor(now, [0, 3], now + DAY_MS),
+    findsFor(now, [0, 3], now + GAME_DAY),
     all.filter(({ number }) => number !== 0 && number !== 3),
   )
 })

@@ -18,6 +18,7 @@ import { BottleIcon, BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { BOTTLES as BAG, handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
@@ -28,7 +29,6 @@ import { YawnIcon } from './yawn-icon'
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
 
-export const BAG = 'pfand-bag'
 const NOTICE_MS = 4_000
 /** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
@@ -169,7 +169,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       })
   }
   if (place === 'town' && free) {
-    if (!carrying || carrying === BAG)
+    if (handsFree(carrying))
       for (const { index, x, z } of clusters)
         spots.push({
           id: `bottles-${index}`,
