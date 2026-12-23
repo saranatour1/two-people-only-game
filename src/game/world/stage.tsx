@@ -179,7 +179,11 @@ export default function Stage(props: StageProps) {
         <Finish />
         <Footing {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
-          <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
+          <Stairwell
+            landing={props.landing}
+            petName={cat?.petName ?? ''}
+            post={props.spots().some(({ group }) => group === 'mailbox')}
+          />
         ) : place === 'jail' ? (
           <Jail />
         ) : DRAWN_BY_FEATURES.includes(place) ? null : (
