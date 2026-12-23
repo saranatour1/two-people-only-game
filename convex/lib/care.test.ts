@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { GAME_HOUR } from './clock.ts'
 import {
   EXCUSES,
   PLACES,
@@ -15,7 +16,7 @@ import {
   withExcuse,
 } from './care.ts'
 
-const HOUR = 3_600_000
+const HOUR = GAME_HOUR
 const touch = { loves: 'chin', hates: 'belly' } as const
 
 test('a flat with nothing stored has a pet that is fairly fond and patient', () => {

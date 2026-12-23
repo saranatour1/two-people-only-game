@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { GAME_HOUR } from './clock.ts'
 import {
   COIN,
   SALAD_HURTS,
@@ -21,7 +22,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
 test('the hospital asks once a day and always leaves enough for food', () => {
-  const now = 100 * HOUR
+  const now = 100 * GAME_HOUR
   const bill = (wallet: number, patients = 2, billedAt?: number) =>
     hospitalBill({ wallet, patients, billedAt, now })
   assert.equal(bill(100), 20)
@@ -29,8 +30,8 @@ test('the hospital asks once a day and always leaves enough for food', () => {
   assert.equal(bill(15), 8)
   assert.equal(bill(7), 0)
   assert.equal(bill(0), 0)
-  assert.equal(bill(100, 2, now - 23 * HOUR), 0)
-  assert.equal(bill(100, 2, now - 24 * HOUR), 20)
+  assert.equal(bill(100, 2, now - 23 * GAME_HOUR), 0)
+  assert.equal(bill(100, 2, now - 24 * GAME_HOUR), 20)
 })
 
 test('potato salad gets older, and the next bowl takes a while', () => {
