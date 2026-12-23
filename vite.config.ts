@@ -3,6 +3,10 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// The page is written by the server build and the files by the client build, so
+// both have to give a file the same name.
+const assetFileNames = 'assets/[name]-0[hash][extname]'
+
 export default defineConfig({
   server: { port: 3000 },
   // As files of their own, small pictures are only downloaded when they are shown.
@@ -17,11 +21,12 @@ export default defineConfig({
           output: {
             entryFileNames: 'assets/[name]-0[hash].js',
             chunkFileNames: 'assets/[name]-0[hash].js',
-            assetFileNames: 'assets/[name]-0[hash][extname]',
+            assetFileNames,
           },
         },
       },
     },
+    ssr: { build: { rolldownOptions: { output: { assetFileNames } } } },
   },
   resolve: { tsconfigPaths: true },
   plugins: [
