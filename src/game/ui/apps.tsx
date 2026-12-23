@@ -34,7 +34,7 @@ export function Apps({
     >
       <ul
         className={cn(
-          'grid gap-x-3 gap-y-5 pt-2',
+          'grid gap-x-1 gap-y-5 pt-2',
           on === 'phone' ? 'grid-cols-3' : 'grid-cols-5',
         )}
       >

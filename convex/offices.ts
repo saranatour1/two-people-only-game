@@ -7,6 +7,7 @@ import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
+import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/offices'
@@ -273,7 +274,8 @@ export const takeJob = mutation({
     if (!job) throw new ConvexError('That one is gone. Look at the board.')
     if ((await residentsOf(ctx, household._id)).length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')
-    const pay = rules.payFor(job, answer)
+    const gross = rules.payFor(job, answer)
+    const pay = wages(gross, user._id, household)
     const endsAt = now + rules.durationOf(job)
     await patchOffices(ctx, household, without('work'))
     await setShift(ctx, user._id, { name: job.name, pay, endsAt })
@@ -288,7 +290,7 @@ export const takeJob = mutation({
       `${name} got a job at the Agentur für Arbeit: ${job.name}.`,
       { kind: 'shift', by: user._id },
     )
-    return { liked: pay > job.pay, pay }
+    return { liked: gross > job.pay, pay }
   },
 })
 
