@@ -218,6 +218,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
     spots.push({
       ...at,
       id: 'table-sit',
+      first: true,
       label: 'Sit',
       run: () => game.sit(DINING),
     })
