@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { findArrival } from '../../convex/lib/arrivals.ts'
 import { FOODS } from '../../convex/lib/catalog.ts'
-import { nextGoal } from './goals.ts'
+import { nextGoal, whereFood } from './goals.ts'
 import type { Facts } from './goals.ts'
 
 const day: Facts = {
@@ -78,6 +78,22 @@ test('a toy that it loves says nothing about food', () => {
   })
   assert.equal(goal.label, 'Find the food Pixel loves')
   assert.match(goal.why, /stew/i)
+})
+
+test('food that was put away is still food', () => {
+  const learned = [
+    { itemId: 'tuna', verdict: 'no' },
+    { itemId: 'kibble', verdict: 'okay' },
+  ]
+  const find = (parcels: Array<string>, away: Record<string, number>) =>
+    whereFood({ learned, parcels, away })
+  assert.equal(find([], {}), null)
+  assert.equal(find(['wand'], { pate: 0 }), null)
+  // It has refused that.
+  assert.equal(find(['tuna'], { tuna: 1 }), null)
+  assert.equal(find(['tuna'], { tuna: 1, pate: 3 }), 'fridge')
+  assert.equal(find([], { kibble: 1 }), 'cupboard')
+  assert.equal(find(['kibble'], { pate: 3 }), 'door')
 })
 
 test('a box at home will do instead of a toy', () => {
