@@ -16,8 +16,8 @@ import type { Look } from '../../../convex/lib/look'
 import { OUTDOORS } from '../features/moves/movement'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
-import { PartnerBody, ownMotion } from '../world/stage'
-import type { Partner } from '../world/stage'
+import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
+import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
@@ -45,6 +45,7 @@ type OutdoorsProps = {
   look: Look
   carrying: string | null
   partner: Partner | null
+  neighbours: ReadonlyArray<Neighbour>
   scenes: Gathered['scenes']['town']
   blocks: ReadonlyArray<Block>
   spots: () => Array<Spot>
@@ -142,6 +143,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             />
           </group>
           {partner && <PartnerBody {...partner} />}
+          <Neighbours list={props.neighbours} />
           <Scenes list={props.scenes} />
           <Pace />
           <Arrived onArrive={() => setArrived(true)} />

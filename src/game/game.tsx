@@ -223,6 +223,20 @@ export function Game() {
     api.neighbours.landing,
     home && place === 'stairs' ? { householdId: home.house._id } : 'skip',
   )
+  const isOut = place === 'stairs' || place === 'town'
+  const neighbours = (
+    useQuery(
+      api.neighbours.outside,
+      home && isOut ? { householdId: home.house._id } : 'skip',
+    ) ?? []
+  )
+    .filter(({ spot }) => spot.place === place)
+    .map(({ flat, resident, look, spot }) => ({
+      id: `${flat}-${resident}`,
+      spot,
+      look: look ?? defaultLook(resident ? 1 : 0),
+      carrying: spot.carrying,
+    }))
   const news = useNews(home?.house, partner?.name)
 
   const parcels = parcelsOf(home?.house, [
@@ -462,6 +476,7 @@ export function Game() {
                   }
                 : null
             }
+            neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
             next={step}
@@ -490,6 +505,7 @@ export function Game() {
                     }
                   : null
               }
+              neighbours={neighbours}
               spots={() => latestSpots.current}
               offer={offer}
               onNear={setNearId}
