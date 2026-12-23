@@ -4,6 +4,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Home } from '../../../../convex/lib/museum'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
+import { Outside } from '../../world/window'
 import { Teddy } from './ground'
 import {
   BENCHES,
@@ -205,7 +206,7 @@ function Outlook() {
       rotation={[-LEAN, 0, 0]}
     >
       <planeGeometry args={[WIDE, TALL]} />
-      <meshBasicMaterial map={map} toneMapped={false} />
+      <Outside map={map} />
     </mesh>
   )
 }

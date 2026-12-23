@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
-import type { Group } from 'three'
+import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { House, Landing } from '../types'
@@ -34,6 +34,7 @@ import {
   areJoined,
 } from './levels'
 import type { Level, Place } from './levels'
+import { daylight } from './daylight'
 import { NameTag } from './name-tag'
 import { Person, headHeight, preloadPerson } from './person'
 import { nearestFree, isFree } from './path'
@@ -456,12 +457,22 @@ function Loop({
 
 /** Low winter sun through the windows, and soft light bounced off the walls. */
 function Light({ indoors }: { indoors: boolean }) {
+  const sun = useRef<DirectionalLight>(null)
+  useFrame(() => {
+    if (!sun.current || indoors) return
+    const { from, color, strength } = daylight().light
+    // It wanders along the window, and stays high enough to reach the floor.
+    sun.current.position.set(-7, 5 + from.y * 4.7, from.x * 4)
+    sun.current.color.copy(color)
+    sun.current.intensity = strength
+  })
   return (
     <>
-      <PlaceLight name="room" intensity={0.75} />
+      <PlaceLight name="room" intensity={0.75} dark={indoors ? 0.75 : 0.34} />
       <directionalLight
+        ref={sun}
         position={[-7, 8.5, 1.5]}
-        intensity={indoors ? 1.1 : 3.6}
+        intensity={1.1}
         color="#fff0dc"
         castShadow
         shadow-mapSize={[2048, 2048]}

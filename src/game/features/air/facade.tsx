@@ -9,10 +9,11 @@ import {
   Shape,
   Vector3,
 } from 'three'
-import type { InstancedMesh } from 'three'
+import type { InstancedMesh, MeshBasicMaterial } from 'three'
 import type { WindowIs } from '../../../../convex/lib/air'
 import type { Look } from '../../../../convex/lib/look'
 import { LIVING_ROOM } from '../../outdoors/places'
+import { daylight } from '../../world/daylight'
 import { Block } from '../../world/parts'
 import { Person } from '../../world/person'
 import { readSignal } from '../moves/moves'
@@ -29,6 +30,9 @@ const POST = 0.16
 /** The floor of the flat, from the middle of the window. */
 const FLOOR = -WINDOW.y
 const WOOD = '#dfe4da'
+/** The room behind the window, with a lamp on while somebody is home. */
+const HOME = { day: new Color('#54422e'), night: new Color('#d99a55') }
+const EMPTY = { day: new Color('#171c20'), night: new Color('#07090d') }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Your living room window, from the street or from the room behind it. */
@@ -141,11 +145,16 @@ function Inside() {
 function Bay({ lit }: { lit: boolean }) {
   const middle = -DEEP / 2
   const wide = width + POST * 2
+  const room = useRef<MeshBasicMaterial>(null)
+  useFrame(() => {
+    const { day, night } = lit ? HOME : EMPTY
+    room.current?.color.lerpColors(day, night, daylight().dark)
+  })
   return (
     <group>
       <mesh position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[wide, height]} />
-        <meshBasicMaterial color={lit ? '#54422e' : '#171c20'} />
+        <meshBasicMaterial ref={room} />
       </mesh>
       {[
         // Below it, above it, and a lid against the rain.

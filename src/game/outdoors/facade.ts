@@ -1,5 +1,6 @@
 import { shade, tint } from './builder'
 import type { Builder, Tint } from './builder'
+import { LAMP_GLASS } from './lanterns'
 import { TILE, WHITE, ZINC, pane } from './wall'
 import type { Opening, Parts, Wall } from './wall'
 import { chance } from './town'
@@ -347,7 +348,14 @@ function doorway(
   wall.block(trim, middle, 0, [s1 - s0 + 0.3, y0, 0.32], STONE)
   wall.block(trim, middle, 0, [s1 - s0, y0, DEEP], STONE, -DEEP)
   wall.block(trim, s1 + 0.24, y0 + 1.68, [0.13, 0.24, 0.12], DARK, 0)
-  wall.block(trim, s1 + 0.24, y0 + 1.72, [0.09, 0.14, 0.14], tint('#f4e6bd'), 0)
+  wall.block(
+    parts.glass,
+    s1 + 0.24,
+    y0 + 1.72,
+    [0.09, 0.14, 0.14],
+    LAMP_GLASS,
+    0,
+  )
   wall.block(trim, s1 + 0.25, y0 + 0.96, [0.24, 0.32, 0.09], tint('#b9bdbd'), 0)
   wall.block(trim, s0 - 0.2, y0 + 1.05, [0.1, 0.2, 0.02], ZINC, 0)
   if (canopy && seed > 0.55) {

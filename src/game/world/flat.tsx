@@ -6,6 +6,7 @@ import { Baked } from './baked'
 import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
+import { Lamp } from './lamp'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, preload } from './real'
@@ -505,11 +506,11 @@ function BedCorner() {
         color="#ffe0ac"
         glow={0.75}
       />
-      <pointLight
+      <Lamp
         position={[-4.95, 0.98, -4.45]}
-        color="#ffc27a"
         intensity={1.8}
-        distance={3.5}
+        dark={5}
+        distance={5}
       />
 
       <ClosetBody />
@@ -965,12 +966,7 @@ function Living() {
           color="#ffe0ac"
           glow={0.8}
         />
-        <pointLight
-          position={[0.2, 1.4, 0.2]}
-          color="#ffc27a"
-          intensity={3}
-          distance={4.5}
-        />
+        <Lamp position={[0.2, 1.4, 0.2]} intensity={3} dark={9} distance={7} />
       </group>
       <Model name="cabinet" at={[6.7, 0, 2.3]} turn={-Math.PI / 2} />
       <Model name="plant-small" at={[6.7, 0.68, 3.1]} scale={1.3} />
@@ -1017,12 +1013,7 @@ export function TableLamp() {
   return (
     <group position={[3.9, 1.45, -1.7]}>
       <Model name="ceiling-lamp" />
-      <pointLight
-        position={[0, 0.2, 0]}
-        color="#ffc27a"
-        intensity={3}
-        distance={4}
-      />
+      <Lamp position={[0, 0.2, 0]} intensity={3} dark={10} distance={7} />
     </group>
   )
 }

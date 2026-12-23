@@ -1,9 +1,10 @@
-import { useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
   Box3,
   EquirectangularReflectionMapping,
+  MathUtils,
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
@@ -12,6 +13,7 @@ import type { Mesh, Object3D, Texture } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
+import { daylight } from './daylight'
 
 /** Scanned models, materials and light. Where they come from: CREDITS.md. */
 
@@ -122,23 +124,34 @@ export function Scanned({
   )
 }
 
-/** Light photographed in a real place, for every surface to reflect. */
+/**
+ * Light photographed in a real place, for every surface to reflect. At night
+ * it is as bright as `dark`, if that is given.
+ */
 export function PlaceLight({
   name,
   intensity,
+  dark = intensity,
 }: {
   name: string
   intensity: number
+  dark?: number
 }) {
   const scene = useThree((state) => state.scene)
   const light = useLoader(HDRLoader, `/light/${name}.hdr`)
   useEffect(() => {
     light.mapping = EquirectangularReflectionMapping
     scene.environment = light
-    scene.environmentIntensity = intensity
     return () => {
       scene.environment = null
     }
-  }, [scene, light, intensity])
+  }, [scene, light])
+  useFrame(() => {
+    scene.environmentIntensity = MathUtils.lerp(
+      intensity,
+      dark,
+      daylight().dark,
+    )
+  })
   return null
 }
