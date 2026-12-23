@@ -116,6 +116,16 @@ Getting angry at your partner, acting it out and making up.
 - **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
 - **Making up** takes a hug that both want, an accepted apology or a gift.
 
+### Bath
+
+Washing the pet in the tub beside the kitchen, whether it likes that or not.
+
+- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur really gets wet and foamy where `world/coat.ts` says so, and a rinsed pet shakes itself.
+- **Fear** goes up with every splash and down with every stroke. Most cats hate water and most dogs do not, but only the server knows how much yours does. It trembles and cries before it has had enough.
+- **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it hides, and somebody has to carry it back. The longer you wait, the calmer it is.
+- **Claws**: it can scratch whoever washes it, whoever is in its way and whoever picks it up too soon. The first scratch hurts and warns. Another one within ten minutes can kill, see Death. The pet is always fine.
+- **All chances and numbers** are in `convex/lib/bath.ts`.
+
 ### Benefits
 
 Money from the state, under Benefits on the phone or the computer: Wohngeld, with its real condition made simple.
@@ -127,7 +137,7 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 
 Stroking the pet, having it on your lap and calling in sick because of it.
 
-- **Stroking** brings the camera close. Move the mouse over the pet, or use the buttons. Every pet loves one place and hates another, which only the server knows. Too much of it, and it leaves: its ears and tail warn you first. While a hand is there, `care.held` keeps the pet in one place for both of you.
+- **Stroking** brings the camera close. Move the mouse over the pet, or use the buttons. Your hand follows the fur, which gives way under it, and the pet leans into it, lifts its tail or pulls away. `skin.ts` in `src/game/world` finds the fur under the mouse, and `touches` in `touch.ts` is where both players' hands are. Every pet loves one place and hates another, which only the server knows. Too much of it, and it leaves: its ears and tail warn you first. While a hand is there, `care.held` keeps the pet in one place for both of you.
 - **Your lap** is where a content pet comes when you sit still on the sofa or in a chair. Big dogs lie across the sofa with their front on you. Getting up offends it. `lap.ts` says where they lie and where your hands go, and `Lie` in `pet-body.tsx` folds their legs.
 - **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.
 - **Getting about**: `src/game/world/path.ts` finds the way round the furniture, and `pet-places.ts` lists where a pet goes. A test checks that even the biggest dog reaches them all.
@@ -144,7 +154,7 @@ The closet beside the bed. Open it, and wear what hangs in it.
 
 Dying together, seeing how it happened and coming back later. When one dies, both do, for ten minutes.
 
-- **Three ways to die**, each with a warning first: grandma's potato salad on the kitchen counter once it is old, a coin between the rails at the station while the light is red, and going on without sleep long after the energy is gone. Any other loss of all health, through `hurt` in `convex/lib/players.ts`, ends the same way.
+- **Four ways to die**, each with a warning first: grandma's potato salad on the kitchen counter once it is old, a coin between the rails at the station while the light is red, going on without sleep long after the energy is gone, and the claws of a pet that did not want a bath. Any other loss of all health, through `hurt` in `convex/lib/players.ts`, ends the same way.
 - **The salad** is fresh for 20 minutes, smells until it is 90 minutes old, and is alive after that. Fresh salad heals. Eaten or thrown away, it is back after 15 minutes.
 - **Trains** run every 45 seconds by the server's clock. `signal` in `convex/lib/death.ts` says when the light is red, and `railway.ts` where the train is.
 - **The train is what kills**, not the light. Pressing E on red only warns. The player's own browser calls `meetTrain` when the train reaches them: the first time they jump aside, and within the next ten minutes they die. No warning counts before there was time to read it.

@@ -30,6 +30,15 @@ const STROKE_LENGTH = 90
 /** How long you see that it has had enough. */
 const LEAVES_MS = 1_300
 
+/** Beside its shoulder, on the side where you are, so that all of it is in reach. */
+function atItsSide() {
+  const { x, z, turn } = hand.at
+  const right =
+    (walker.x - x) * Math.cos(turn) - (walker.z - z) * Math.sin(turn)
+  const way = turn + (right < 0 ? -1 : 1) * 1.35
+  return { x: x + Math.sin(way), z: z + Math.cos(way) }
+}
+
 /**
  * The pet from close by. Moving the mouse over it strokes it, and so do the
  * buttons. The picture itself is the flat's, with the camera moved.
@@ -69,8 +78,17 @@ export function Stroking({
     const element = dialog.current!
     stopWalking()
     element.showModal()
-    return () => element.close()
+    return () => {
+      hand.mouse = null
+      element.close()
+    }
   }, [])
+  useEffect(() => {
+    // It has gone from under your hand.
+    if (!cross) return
+    hand.mouse = null
+    hand.doing.own.stroke = null
+  }, [cross])
   useEffect(() => {
     if (!cross) return
     const timer = setTimeout(() => latest.current.onClose(), LEAVES_MS)
@@ -82,9 +100,9 @@ export function Stroking({
     if (!kneels) return
     const { box } = hand.at
     const at = kneelAt(box ? floorWith(box) : FLAT_EITHER_WAY, hand.at, {
-      you: walker,
+      you: atItsSide(),
       partner: hand.partner,
-      away: box ? besideBox(box) : isBig(look) ? 0.72 : 0.52,
+      away: box ? besideBox(box) : isBig(look) ? 0.6 : 0.52,
     })
     standAt(
       at ?? {
@@ -100,6 +118,8 @@ export function Stroking({
     const now = performance.now()
     if (cross || now - sentAt.current < STROKE_MS + 50) return
     sentAt.current = now
+    // The mouse shows where the hand goes. A button does not.
+    if (!hand.mouse) hand.doing.own.stroke = { place, at: now }
     try {
       const feels = await stroke({ place })
       const { cheeks, back } = hand.places
@@ -133,10 +153,12 @@ export function Stroking({
       onKeyDown={({ code, repeat }) => {
         if (code === 'KeyP' && !repeat) onAnswer?.()
       }}
+      onPointerLeave={() => (hand.mouse = null)}
       onPointerMove={({ clientX: x, clientY: y, target }) => {
         const { current: last } = mouse
         const isPet = target === dialog.current
         const place = isPet ? placeAt(x, y) : null
+        hand.mouse = isPet && !cross ? { x, y } : null
         if (place !== over) setOver(place)
         last.length =
           place && place === last.place

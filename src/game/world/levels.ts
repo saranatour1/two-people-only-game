@@ -83,6 +83,12 @@ export const parcelSpot = (index: number) => ({
   z: 4.6,
 })
 
+/**
+ * The bathtub stands beside the kitchen, as in many old flats of Berlin. `h` is
+ * the height of its edge.
+ */
+export const TUB = { x: 0.5, z: -1.9, w: 1.5, d: 0.8, h: 0.5 } as const
+
 export const FLAT_LEVEL: Level = {
   bounds: { minX: -7, maxX: 7, minZ: -5, maxZ: 5 },
   blocks: [
@@ -102,6 +108,7 @@ export const FLAT_LEVEL: Level = {
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
     { x: 2.5, z: 2.3, w: 0.75, d: 0.75, toe: 'coffee table' },
     { x: -0.3, z: -4.72, w: 1.15, d: 0.5 }, // drawers
+    { x: TUB.x, z: TUB.z, w: TUB.w, d: TUB.d, toe: 'bathtub' },
     { x: 3.9, z: 3.6, w: 0.85, d: 0.95 }, // easy chair
     { x: 4.75, z: 3.75, w: 0.5, d: 0.45 }, // side table
     { x: 6.7, z: 2.3, w: 0.52, d: 2.45 }, // low shelf

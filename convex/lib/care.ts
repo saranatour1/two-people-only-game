@@ -85,6 +85,8 @@ export const home = v.object({
       at: v.number(),
       /** Not much longer. */
       wary: v.optional(v.boolean()),
+      /** Where the hand was. */
+      place: v.optional(placeValidator),
     }),
   ),
   players: v.optional(

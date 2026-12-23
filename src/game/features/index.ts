@@ -2,6 +2,7 @@ import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
 import { air } from './air'
 import { anger } from './anger'
+import { bath } from './bath'
 import { benefits } from './benefits'
 import { care } from './care'
 import { closet } from './closet'
@@ -36,6 +37,7 @@ const FEATURES = {
   police,
   sleep,
   store,
+  bath,
   care,
   anger,
   trouble,

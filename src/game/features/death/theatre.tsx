@@ -7,8 +7,11 @@ import type { Look } from '../../../../convex/lib/look'
 import { Block, Floor, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
 import { PetBody } from '../../world/pet-body'
+import type { PetMotion } from '../../world/pet-body'
 import { Model, PlaceLight } from '../../world/real'
+import { Tub } from '../bath/tub'
 import { bodyAt, lineAt } from '../anger/play'
+import { WATER } from '../bath/places'
 import { Ghost } from './ghost'
 import { Salad } from './salad'
 import type { Reenactment } from './scenes'
@@ -157,24 +160,81 @@ function Stage({
           />
         )
       })}
-      {scene.place !== 'railway' && (
-        <PetBody
-          look={pet}
-          motion={() => ({
-            x: 2.35,
-            z: 1.35,
-            turn: -0.9,
-            speed: 0,
-            does: ['Sit'],
-            feels: 'cross',
-            refuses:
-              time.current > scene.falls.them + 1 &&
-              time.current < scene.falls.them + 3,
-          })}
-        />
+      {scene.leaps !== undefined ? (
+        <PetBody look={pet} motion={() => petLeaps(scene, time.current)} />
+      ) : (
+        scene.place !== 'railway' && (
+          <PetBody
+            look={pet}
+            motion={() => ({
+              x: 2.35,
+              z: 1.35,
+              turn: -0.9,
+              speed: 0,
+              does: ['Sit'],
+              feels: 'cross',
+              refuses:
+                time.current > scene.falls.them + 1 &&
+                time.current < scene.falls.them + 3,
+            })}
+          />
+        )
       )}
     </>
   )
+}
+
+/** Where the bathtub is, and where the pet goes from there. */
+const BATH = { x: 0.35, z: -0.6 }
+const CORNER = { x: 2.5, z: 1.25 }
+
+/** Out of the bath at one of them, into its corner, and then at the other. */
+function petLeaps(
+  { leaps = 0, falls, ...scene }: Reenactment,
+  now: number,
+): PetMotion {
+  const you = bodyAt(scene, 'you', falls.you)
+  const them = bodyAt(scene, 'them', falls.them)!
+  const beside = (at: { x: number; z: number }, side: number) => ({
+    x: at.x + side * 0.42,
+    z: at.z + 0.12,
+  })
+  // Where it is by when, and how high it jumps on the way there.
+  const stops = [
+    { at: leaps, ...BATH, y: 0.24, over: 0 },
+    { at: leaps + 0.45, ...beside(them, 1), y: 0, over: 0.75 },
+    { at: leaps + 0.9, ...beside(them, 1), y: 0, over: 0.3 },
+    { at: leaps + 1.8, ...CORNER, y: 0, over: 0 },
+    ...(you
+      ? [
+          { at: falls.you - 0.7, ...CORNER, y: 0, over: 0 },
+          { at: falls.you - 0.25, ...beside(you, 1), y: 0, over: 0.6 },
+          { at: falls.you + 0.3, ...beside(you, 1), y: 0, over: 0.3 },
+          { at: falls.you + 1, ...CORNER, y: 0, over: 0 },
+        ]
+      : []),
+  ]
+  const next = stops.findIndex(({ at }) => at > now)
+  const to = stops.at(next)!
+  const from = next > 0 ? stops[next - 1] : to
+  const share = to.at > from.at ? (now - from.at) / (to.at - from.at) : 1
+  const goes = Math.hypot(to.x - from.x, to.z - from.z) > 0.1
+  const inBath = next === 0
+  return {
+    x: MathUtils.lerp(from.x, to.x, share),
+    z: MathUtils.lerp(from.z, to.z, share),
+    y:
+      MathUtils.lerp(from.y, to.y, share) + Math.sin(share * Math.PI) * to.over,
+    turn: goes ? Math.atan2(to.x - from.x, to.z - from.z) : inBath ? 1.2 : -0.9,
+    speed: goes ? 1.2 : 0,
+    does: inBath ? ['Idle'] : ['Sit'],
+    feels: 'cross',
+    hand: goes ? undefined : 'wary',
+    wet: 1,
+    races: goes,
+    cries: !inBath && from.over + to.over > 0 ? 1 : 0,
+    trembles: inBath ? Math.max(0, now / leaps) : 0,
+  }
 }
 
 /** Up out of the body, and then to each other. */
@@ -307,6 +367,26 @@ function Set({ scene, time }: { scene: Reenactment; time: () => number }) {
           <group position={[0.35, 0.94, -1.05]} scale={1.8}>
             <Salad stage="alive" />
           </group>
+        </>
+      ) : scene.place === 'bath' ? (
+        <>
+          <group position={[BATH.x, 0, BATH.z]}>
+            <Tub />
+            <mesh
+              rotation-x={-Math.PI / 2}
+              position-y={WATER}
+              scale={[0.63, 0.335, 1]}
+            >
+              <circleGeometry args={[1, 48]} />
+              <meshStandardMaterial
+                color="#a9cfd2"
+                transparent
+                opacity={0.7}
+                roughness={0.08}
+              />
+            </mesh>
+          </group>
+          <Model name="plant-tall" at={[-3, 0, -1.1]} />
         </>
       ) : (
         <>

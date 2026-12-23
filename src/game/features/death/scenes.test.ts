@@ -4,7 +4,13 @@ import type { Cause } from '../../../../convex/lib/death.ts'
 import { bodyAt, lineAt } from '../anger/play.ts'
 import { sceneOf } from './scenes.ts'
 
-const CAUSES: ReadonlyArray<Cause> = ['salad', 'train', 'sleepless', 'worn']
+const CAUSES: ReadonlyArray<Cause> = [
+  'salad',
+  'train',
+  'sleepless',
+  'scratch',
+  'worn',
+]
 const names = { them: 'Anna', you: 'Ben' }
 
 test('both fall over before the end, whoever caused it first', () => {
@@ -35,6 +41,11 @@ test('whoever stays for the train stands on the rails', () => {
   const scene = sceneOf('train', names)
   assert.ok(Math.abs(bodyAt(scene, 'them', scene.train!)!.z + 0.4) < 0.1)
   assert.ok(bodyAt(scene, 'you', scene.train!)!.z > 1)
+})
+
+test('the pet leaves the bathtub before anybody falls over', () => {
+  const { leaps, falls } = sceneOf('scratch', names)
+  assert.ok(leaps! < falls.them)
 })
 
 test('someone who lives alone dies alone, and nobody else is mentioned', () => {

@@ -8,6 +8,7 @@ import { isClear } from '../../world/path'
 import { SEATS } from '../../world/seats'
 import { catSpot, walker } from '../../world/walker'
 import { bondNow, hand } from './hand'
+import { partsOf } from './parts'
 
 /** The camera, seen from the pet. */
 const AWAY = 1.75
@@ -15,37 +16,6 @@ const AWAY = 1.75
 const LAP = { further: 0.3, higher: 0.13 }
 const ABOVE = 0.85
 const WAYS = 24
-
-const at = (body: Object3D, ...names: Array<string>) => {
-  for (const name of names) {
-    const bone = body.getObjectByName(name)
-    if (bone) return bone.getWorldPosition(new Vector3())
-  }
-  return body.getWorldPosition(new Vector3())
-}
-
-/** Where its parts are in the room, whatever model it is. */
-function partsOf(body: Object3D): Record<Place, Vector3> {
-  const head = at(body, 'head', 'Head')
-  const chest = at(body, 'chest', 'Chest')
-  const hips = at(body, 'hips', 'Hips')
-  const tail = at(body, 'tail3', 'Tail3', 'tail2')
-  const ahead = head.clone().sub(hips).setY(0).normalize()
-  const middle = chest.clone().lerp(hips, 0.5)
-  return {
-    chin: head
-      .clone()
-      .addScaledVector(ahead, 0.09)
-      .setY(head.y - 0.05),
-    cheeks: head
-      .clone()
-      .addScaledVector(ahead, 0.05)
-      .setY(head.y + 0.03),
-    back: middle.clone().setY(middle.y + 0.08),
-    belly: middle.clone().setY(middle.y - 0.13),
-    tail,
-  }
-}
 
 /** From the side the pet looks to, past people and furniture. */
 function bestWay(body: Object3D) {
@@ -75,7 +45,12 @@ function bestWay(body: Object3D) {
       Math.atan2(Math.sin(way - faces), Math.cos(way - faces)),
     )
     let score = Math.cos(aside - 1.1) * 1.5
-    if (near) score -= Math.max(0, Math.cos(way - you)) * 2.5
+    // From beside your arm, so that neither your back nor the pet hides the hand.
+    if (near)
+      score -=
+        Math.abs(
+          Math.abs(Math.atan2(Math.sin(way - you), Math.cos(way - you))) - 1.5,
+        ) * 1.6
     // Nor of a partner who is stroking it too.
     if (partnerIsNear)
       score -=
@@ -92,8 +67,16 @@ function bestWay(body: Object3D) {
   return best.way
 }
 
+/** Somewhere to look at from a side that is known already. */
+export type View = {
+  at: { x: number; y: number; z: number }
+  way: number
+  away: number
+  above: number
+}
+
 /** Brings the camera close, and works out where on the screen its parts are. */
-export default function CloseUp() {
+export default function CloseUp({ view }: { view?: View }) {
   const camera = useThree((state) => state.camera)
   const canvas = useThree((state) => state.gl.domElement)
   const eye = useRef(camera.position.clone())
@@ -135,6 +118,18 @@ export default function CloseUp() {
       stand.y + ABOVE,
       stand.z + Math.cos(way.current!) * away,
     )
+    if (view) {
+      middle.copy(view.at)
+      goal
+        .copy(view.at)
+        .add(
+          new Vector3(
+            Math.sin(view.way) * view.away,
+            view.above,
+            Math.cos(view.way) * view.away,
+          ),
+        )
+    }
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const share = still ? 1 : 1 - Math.exp(-5 * Math.min(delta, 0.1))
     look.current ??= new Vector3(walker.x, 0.8, walker.z)

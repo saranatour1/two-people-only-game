@@ -3,6 +3,15 @@ import type { Object3D } from 'three'
 import type { Place } from '../../../../convex/lib/care'
 import { FURNITURE } from '../../world/pet-places'
 import type { Scene } from '../../world/pet-places'
+import type { Whose } from '../../world/touch'
+
+/** What a hand does to the pet. */
+type Work = {
+  /** The last stroke over a part of it, and when that began, in browser time. */
+  stroke: { place: Place; at: number } | null
+  /** How far above the fur it stays, in metres, with a shower head in it. */
+  over?: number
+}
 
 /**
  * What passes between the pet in the flat, which moves on every frame, and the
@@ -21,6 +30,10 @@ export const hand: {
   places: Partial<Record<Place, { x: number; y: number }>>
   /** How far from there still counts, in pixels. */
   reach: number
+  /** Where the mouse is, in pixels, while you see the pet from close by. */
+  mouse: { x: number; y: number } | null
+  /** What each of you does to it. */
+  doing: Record<Whose, Work>
 } = {
   body: null,
   at: { x: 0, z: 0, turn: 0 },
@@ -28,6 +41,8 @@ export const hand: {
   partner: null,
   places: {},
   reach: 0,
+  mouse: null,
+  doing: { own: { stroke: null }, partner: { stroke: null } },
 }
 
 /** The part of the pet that is under the mouse. */

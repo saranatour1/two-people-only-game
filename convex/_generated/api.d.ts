@@ -11,6 +11,7 @@
 import type * as air from "../air.js";
 import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
+import type * as bath from "../bath.js";
 import type * as benefits from "../benefits.js";
 import type * as care from "../care.js";
 import type * as clock from "../clock.js";
@@ -27,6 +28,7 @@ import type * as kitchen from "../kitchen.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_air from "../lib/air.js";
 import type * as lib_anger from "../lib/anger.js";
+import type * as lib_bath from "../lib/bath.js";
 import type * as lib_benefits from "../lib/benefits.js";
 import type * as lib_box from "../lib/box.js";
 import type * as lib_care from "../lib/care.js";
@@ -97,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   air: typeof air;
   anger: typeof anger;
   auth: typeof auth;
+  bath: typeof bath;
   benefits: typeof benefits;
   care: typeof care;
   clock: typeof clock;
@@ -113,6 +116,7 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/air": typeof lib_air;
   "lib/anger": typeof lib_anger;
+  "lib/bath": typeof lib_bath;
   "lib/benefits": typeof lib_benefits;
   "lib/box": typeof lib_box;
   "lib/care": typeof lib_care;
