@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -40,7 +40,7 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 ## How it works
 
 - **Four tables:** `users`, `households`, `events` and `posts`, in `convex/schema.ts`.
-- **Everyone chooses who they are** before they do anything else: gender, one of 16 blobs, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
+- **Everyone chooses who they are** before they do anything else: one of 16 blobs, colors, clothes, height, build and glasses. The wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
 - **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
@@ -78,7 +78,7 @@ export const care: Feature = {
 ```
 
 - **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
-- **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
+- **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. A `tall` block keeps the camera in town out too. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
 - **`pins`**: places on the town map.
 - **`apps`**: pictures on the phone, the computer or both.
 - **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
@@ -96,6 +96,13 @@ Getting angry at your partner, acting it out and making up.
 - **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
 - **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
 - **Making up** takes a hug that both want, an accepted apology or a gift.
+
+### Benefits
+
+Money from the state, under Benefits on the phone or the computer: Kindergeld, Elterngeld, Kinderzuschlag and Wohngeld, each with its real condition made simple.
+
+- **Applying** takes a few minutes. The office refuses some forms for a silly reason. An objection always works.
+- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. Amounts, conditions and chances are in the same file.
 
 ### Care
 
@@ -119,6 +126,27 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
 - **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
 
+### Döner
+
+Three döner shops in town. You order at the counter, watch it being carved, and eat standing up.
+
+- **The shops** are Drehmoment, Spieß & Töchter and Gleis Döner at the station. Their names, hosts and places are in `SHOPS` in `convex/lib/doner.ts`. The names and the people are made up.
+- **The order** is a bread, a filling, sauces and onions, plus the one extra that each shop has. The host has an opinion about most of it, from `remark`.
+- **Eating** gives energy and health, and less of both once the döner is cold after ten minutes. Then you are full for 20 minutes. It works at the tables, or on the sofa at home, which leaves foil for the trash.
+- **Together** is better: eat within 90 seconds and close to each other, and you both get a little less angry. If only one of you had garlic, the game mentions it. You can also hand your döner to your partner.
+- **The stamp card** belongs to the flat and counts in all three shops. A full one, ten stamps, makes the next döner free.
+- **To add a shop**, add it to `SHOPS` with its place on a wall, and its colors and host to `STYLES` in `src/game/features/doner/scene.tsx`.
+
+### Family
+
+Marrying, tax classes and a child, under Family on the phone.
+
+- **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
+- **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
+- **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
+- **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
+
 ### Forum
 
 The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
@@ -127,6 +155,26 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
 - **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
+
+### Milestones
+
+Things worth remembering, reached together and paid once, under Milestones on the phone or the computer.
+
+- **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
+- **They move along** with a player, so nobody is paid for the same one twice.
+- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`.
+
+### Museum
+
+The Spielmuseum in Poststraße: three floors of old toys, with stairs that you walk up. The door is in the green wall, under the yellow sign, and one family card lets both of you in for a day. The rooms follow the real museum. The toys are modelled for this game.
+
+- **The floors** are three places, `museum`, `museum-up` and `museum-top`, and lie exactly above each other in `places.ts`. `height` in a level says how high the stairs are, and `floorAt` hands you over to the next floor halfway. All three stay built, so nothing loads on the stairs. Keep as many lamps on each, or the picture stops for a moment.
+- **Dingley Hall** has two dolls that look like you and copy what you do.
+- **Toys** run from the moment someone started them, so both of you see and hear the same.
+- **The board game** on the floor is for the two of you, or against Frau Ebel from the ticket desk. The rules are in `convex/lib/museum.ts`. The server says what happened last, and `board.tsx` acts it out. Kicking out a piece that was nearly home makes your partner angry, see Anger.
+- **The blackboard** in the yellow box keeps what you write on it for your partner.
+- **One chess piece is missing.** It is one of the Easter eggs, see People. Whoever brings it back never pays again.
+- **The view** from up there, `public/soltau/from-museum.webp`, is a picture of the town in this game. Take a new one when the houses across the street change.
 
 ### Obsessions
 
@@ -186,6 +234,10 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **Spending a lot** makes a partner angry, unless they are in the store too.
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
+
+### Toes
+
+Running into a table or the bed ends with a sore toe, and so does cutting a corner at walking pace. Walking up to a table does not. What a toe can find has a `toe` in `levels.ts`, and `stub.ts` says when it hurts. It costs one point of health, never enough to die of.
 
 ### Trash
 

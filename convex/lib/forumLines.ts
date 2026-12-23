@@ -664,6 +664,12 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate the supermarket on Walsroder Straße. Two tills. One open. Since it was built.',
     },
   ],
+  toe: [
+    {
+      by: 'grandma',
+      text: 'I hate running in the house. You hear a thump, then an "ow", then hopping. Every evening. Walk.',
+    },
+  ],
   delivery: [
     {
       by: 'caretaker',
@@ -778,6 +784,20 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   sleep: [
     { by: 'baker', text: 'I hate people who sleep in. It was already seven.' },
   ],
+  doner: [
+    {
+      by: 'student',
+      text: 'I hate what a döner costs now. I remember three fifty. I am twenty-four.',
+    },
+    {
+      by: 'cyclist',
+      text: 'I hate garlic sauce in other people. I overtook someone today and could tell.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate foil in the paper bin. The döner was good. The foil was a disappointment.',
+    },
+  ],
   trash: [
     {
       by: 'caretaker',
@@ -796,6 +816,36 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
     {
       by: 'caretaker',
       text: 'I hate water that is where it should not be. I have a mop and I have a list.',
+    },
+  ],
+  family: [
+    {
+      by: 'grandma',
+      text: 'I hate weddings I hear about afterwards. I own a hat for this.',
+    },
+    {
+      by: 'founder',
+      text: 'I hate tax classes. I have been in class I so long that they should name it after me.',
+    },
+  ],
+  child: [
+    {
+      by: 'student',
+      text: 'I hate being asked “why” nine times in a row. By the ninth, I had no answer left for anything.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate chalk on the pavement. The dinosaur was good. It is still chalk.',
+    },
+  ],
+  benefits: [
+    {
+      by: 'tinkerer',
+      text: 'I hate forms. Box 14 asks for the number from box 15. Box 15 says: see box 14.',
+    },
+    {
+      by: 'dogwalker',
+      text: 'I hate that Bismarck does not count as a dependant. Who do they think he depends on?',
     },
   ],
   walkies: [

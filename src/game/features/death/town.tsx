@@ -6,6 +6,7 @@ import { serverNow } from '../../clock'
 import { Block, Rod } from '../../world/parts'
 import { canStand, standAt, walker } from '../../world/walker'
 import {
+  SIGNAL,
   TRAIN_LENGTH,
   besideRails,
   onRails,
@@ -18,8 +19,6 @@ import { Car } from './train'
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How far the station can be heard, in metres. */
 const EARSHOT = 90
-/** Beside the track, on the side of the station, and not in front of the coin. */
-const SIGNAL = { x: COIN.x + 4.6, z: COIN.z - 2.3 }
 
 /** The line past the station, its light, and what somebody dropped there. */
 export default function Railway({

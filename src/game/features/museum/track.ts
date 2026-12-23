@@ -1,4 +1,5 @@
 import { HOUSE, LANE, RING } from '../../../../convex/lib/museum.ts'
+import type { Move } from '../../../../convex/lib/museum.ts'
 import { BOARD } from './places.ts'
 
 /** The board is seven fields wide and seven deep. */
@@ -62,3 +63,21 @@ export const LANES = [0, 1].map((side) =>
 export const HOUSES = [0, 1].map((side) =>
   HOUSE_CELLS.map((_, piece) => placeOf(side, piece, HOUSE)),
 )
+
+/** What a move does, in words. `own` is where your pieces stand before it. */
+export function describe(
+  { piece, from, to, kicks }: Move,
+  own: ReadonlyArray<number>,
+  them: string,
+) {
+  const kick = kicks ? `kick ${them} out` : null
+  if (from === HOUSE)
+    return kick ? `Bring a piece in and ${kick}` : 'Bring a piece in'
+  const what =
+    to < from
+      ? `go back and ${kick}`
+      : (kick ?? (to >= RING ? 'go home' : `go ${to - from} on`))
+  const others = own.filter((step, index) => index !== piece && step !== HOUSE)
+  if (!others.length) return what[0].toUpperCase() + what.slice(1)
+  return `${from > Math.max(...others) ? 'Front' : 'Back'} piece: ${what}`
+}

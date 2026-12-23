@@ -19,6 +19,7 @@ import { Finish } from './finish'
 import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import {
   DRAWN_BY_FEATURES,
+  EYE as FROM,
   FLAT_LEVEL,
   JAIL_LEVEL,
   OFFICE_LEVEL,
@@ -95,7 +96,7 @@ const under = (
   doing: { id: string } | null | undefined,
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
-const EYE = new Vector3(3.9, 4.1, 5.4)
+const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 // The way the camera looks across the floor, so W always walks away from you.
 const AWAY = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {

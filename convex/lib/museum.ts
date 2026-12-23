@@ -52,7 +52,7 @@ const COMES_IN: ReadonlyArray<number> = [1, 6]
 /** Frau Ebel from the ticket desk plays along when nobody else is there. */
 export const DESK = 'desk'
 export const DESK_NAME = 'Frau Ebel'
-export const DESK_THINKS_MS = 1.9 * SECOND
+export const DESK_THINKS_MS = 2.4 * SECOND
 
 export type Side = 0 | 1
 export type Pieces = ReadonlyArray<ReadonlyArray<number>>
@@ -92,6 +92,9 @@ export const gameValidator = v.object({
   winner: v.optional(v.number()),
 })
 export type Game = typeof gameValidator.type
+/** One step of one game, to tell them apart. */
+export const stepOf = ({ id, count }: Pick<Game, 'id' | 'count'>) =>
+  `${id} ${count}`
 
 /** What a flat stores for the museum. Every field must be optional. */
 export const home = v.object({
@@ -179,7 +182,11 @@ export function movesFor(
 }
 
 /** The board after a move. */
-export const moved = (pieces: Pieces, side: number, { piece, to, kicks }: Move) =>
+export const moved = (
+  pieces: Pieces,
+  side: number,
+  { piece, to, kicks }: Move,
+) =>
   pieces.map((row, of) =>
     row.map((step, index) =>
       of === side

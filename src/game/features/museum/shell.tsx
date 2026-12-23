@@ -195,12 +195,17 @@ function Banister({ length, side }: { length: number; side: number }) {
         />
       ))}
       <group position={[0, STOREY / 2 + 0.93, side]} rotation={[0, 0, slope]}>
-        <Block at={[0, 0, 0]} size={[long, 0.07, 0.08]} color={DARK} round={0.03} />
-      </group>
-      <group position={[0, STOREY / 2 - 0.05, side]} rotation={[0, 0, slope]}>
         <Block
           at={[0, 0, 0]}
-          size={[long, 0.26, 0.05]}
+          size={[long, 0.07, 0.08]}
+          color={DARK}
+          round={0.03}
+        />
+      </group>
+      <group position={[0, STOREY / 2 - 0.1, side]} rotation={[0, 0, slope]}>
+        <Block
+          at={[0, 0, 0]}
+          size={[long, 0.36, 0.05]}
           color={GREEN}
           round={0.01}
         />
@@ -224,7 +229,10 @@ const LONG_B = FLIGHT_B.to - FLIGHT_B.from
 
 /** Up along the back wall. `y` is where its foot is on this floor. */
 export const StairsA = ({ y }: { y: number }) => (
-  <group position={[0, y, FLIGHT_A.z]} rotation={[0, Math.PI, 0]}>
+  <group
+    position={[(FLIGHT_A.from + FLIGHT_A.to) / 2, y, FLIGHT_A.z]}
+    rotation={[0, Math.PI, 0]}
+  >
     <Flight length={LONG_A} width={FLIGHT_A.width} />
     <Banister length={LONG_A} side={-FLIGHT_A.width / 2 + 0.03} />
   </group>
@@ -256,8 +264,18 @@ export function Railing({
       position={[(from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2]}
       rotation={[0, -Math.atan2(to[1] - from[1], to[0] - from[0]), 0]}
     >
-      <Block at={[0, 0.95, 0]} size={[long, 0.07, 0.08]} color={DARK} round={0.03} />
-      <Block at={[0, 0.06, 0]} size={[long, 0.12, 0.07]} color={GREEN} round={0.01} />
+      <Block
+        at={[0, 0.95, 0]}
+        size={[long, 0.07, 0.08]}
+        color={DARK}
+        round={0.03}
+      />
+      <Block
+        at={[0, 0.06, 0]}
+        size={[long, 0.12, 0.07]}
+        color={GREEN}
+        round={0.01}
+      />
       {Array.from({ length: count + 1 }, (_, index) => (
         <Rod
           key={index}

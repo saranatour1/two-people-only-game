@@ -1,0 +1,118 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useRef } from 'react'
+import { MathUtils, Vector3 } from 'three'
+import type { Floor } from '../../../../convex/lib/museum'
+import { EYE } from '../../world/levels'
+import { walker } from '../../world/walker'
+import { AROUND, BOARD, GLASS, HALL, LEVELS } from './places'
+
+type Spot = { x: number; z: number }
+type Shot = { eye: Vector3; look: Vector3 }
+/** How far beside your head the camera has to look past it. */
+const PAST = 0.62
+const HALL_AWAY = 2.75
+
+const VIEWS = {
+  /** Dingley Hall, with its two smallest visitors in the middle below. */
+  hall: (you: Spot): Shot => {
+    const share = (you.z - HALL.z) / HALL_AWAY
+    // On whichever side of you it sees the house more from the front.
+    const [left, right] = [-PAST, PAST].map(
+      (side) => (you.x - HALL.x + side) / share,
+    )
+    const aside = Math.abs(left) < Math.abs(right) ? left : right
+    return {
+      eye: new Vector3(HALL.x + aside, 1.3, HALL.z + HALL_AWAY),
+      look: new Vector3(HALL.x, 0.92, HALL.z),
+    }
+  },
+  window: (): Shot => {
+    const x = (GLASS.from + GLASS.to) / 2
+    return {
+      eye: new Vector3(x, 1.6, GLASS.z + 3.1),
+      look: new Vector3(x, 1.42, GLASS.z),
+    }
+  },
+}
+export type View = keyof typeof VIEWS
+
+/** From where the camera looks in every room, only further away or closer. */
+const over = (look: Vector3, times = 1): Shot => ({
+  look,
+  eye: new Vector3(EYE.x, EYE.y, EYE.z).multiplyScalar(times).add(look),
+})
+/** All of the board, wherever you stand around it. */
+const BOARD_SHOT = over(new Vector3(BOARD.x + 0.25, 0.2, BOARD.z), 1.12)
+/** What the game itself is looking at. */
+function usual(floor: Floor): Shot {
+  const { camera, height } = LEVELS[floor]
+  return over(
+    new Vector3(
+      MathUtils.clamp(walker.x, -camera.x, camera.x),
+      0.8 + height!(walker.x, walker.z),
+      MathUtils.clamp(walker.z, -camera.z, camera.z),
+    ),
+  )
+}
+/** Metres you can shift before you have walked away. */
+const STAYS = 0.2
+
+/**
+ * Takes the camera to a close look until you walk on, and to the whole board
+ * while you play. The rest of the time it leaves it alone.
+ */
+export function Camera({
+  floor,
+  view,
+  plays,
+  onLeave,
+}: {
+  floor: Floor
+  view: View | null
+  plays: boolean
+  onLeave: () => void
+}) {
+  const camera = useThree((state) => state.camera)
+  const close = useRef<{ stood: Spot; shot: Shot } | null>(null)
+  const now = useRef<Shot | null>(null)
+  useEffect(() => {
+    close.current = view && {
+      stood: { x: walker.x, z: walker.z },
+      shot: VIEWS[view](walker),
+    }
+  }, [view])
+  useEffect(() => {
+    now.current = null
+  }, [floor])
+
+  // Runs after the game has put the camera where it usually is.
+  useFrame((_, delta) => {
+    if (close.current) {
+      const { x, z } = close.current.stood
+      if (Math.hypot(walker.x - x, walker.z - z) > STAYS) {
+        close.current = null
+        onLeave()
+      }
+    }
+    const atBoard =
+      plays &&
+      floor === 'museum-up' &&
+      Math.hypot(walker.x - BOARD.x, walker.z - BOARD.z) < AROUND
+    const wanted = close.current?.shot ?? (atBoard ? BOARD_SHOT : null)
+    if (!wanted && !now.current) return
+    const goal = wanted ?? usual(floor)
+    now.current ??= {
+      eye: camera.position.clone(),
+      look: usual(floor).look,
+    }
+    const { eye, look } = now.current
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const share = still ? 1 : 1 - Math.exp(-4 * Math.min(delta, 0.1))
+    eye.lerp(goal.eye, share)
+    look.lerp(goal.look, share)
+    camera.position.copy(eye)
+    camera.lookAt(look)
+    if (!wanted && eye.distanceTo(goal.eye) < 0.05) now.current = null
+  })
+  return null
+}

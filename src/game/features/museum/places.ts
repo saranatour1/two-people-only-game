@@ -13,7 +13,7 @@ const HALFWAY = 1.6
 /** The floors lie exactly above each other, so the stairs run through. */
 const ROOM = { minX: -6.5, minZ: -4.7 }
 /** Along the back wall, from the ground floor up towards the left. */
-export const FLIGHT_A = { from: 2.2, to: -2.2, z: -4.02, width: 1.36 }
+export const FLIGHT_A = { from: 1.8, to: -2.2, z: -4.02, width: 1.36 }
 /** Along the left wall, from the first floor up towards you. */
 export const FLIGHT_B = { from: -1.6, to: 2.8, x: -5.82, width: 1.36 }
 const RAIL = 0.1
@@ -33,11 +33,17 @@ const onB = (x: number, z: number) =>
     ? share(z, FLIGHT_B) * STOREY
     : null
 /** The same steps, seen from the floor they lead up to. */
-const below = (height: number | null) => (height === null ? null : height - STOREY)
+const below = (height: number | null) =>
+  height === null ? null : height - STOREY
 
 /** The railing beside a flight, and the end that you cannot get onto. */
 const railA = (end: number) => [
-  { x: 0, z: FLIGHT_A.z + FLIGHT_A.width / 2, w: 4.4, d: RAIL },
+  {
+    x: (FLIGHT_A.from + FLIGHT_A.to) / 2,
+    z: FLIGHT_A.z + FLIGHT_A.width / 2,
+    w: FLIGHT_A.from - FLIGHT_A.to,
+    d: RAIL,
+  },
   { x: end, z: FLIGHT_A.z, w: RAIL, d: FLIGHT_A.width },
 ]
 const railB = (end: number) => [
@@ -52,21 +58,48 @@ export const DOOR = { x: -6.42, z: 3.1 }
 export const DESK = { x: -4.1, z: 0.9 }
 export const CLERK = { x: -4.95, z: 0.9 }
 export const JACK = { x: -6.4, z: -1.5 }
-export const HALL = { x: 4.65, z: -4.1, width: 3, depth: 0.9, height: 2 }
+export const HALL = { x: 4.85, z: -4.1, width: 3, depth: 0.9, height: 2 }
 export const ARK = { x: 0.9, z: 0.5, width: 3.4, depth: 1.5 }
 export const BEARS = { x: -4.4, z: -4.3, width: 3.4, depth: 0.7 }
 
 export const TRAINS = { x: 4.55, z: -3.75, width: 3.6, depth: 1.7 }
 export const CAROUSEL = { x: 5.4, z: 0.1 }
 export const BOARD = { x: 0.7, z: 0.7, size: 3.5 }
+/** Metres from its middle in which you can play. */
+export const AROUND = BOARD.size / 2 + 1.15
 export const DOLL = { x: -3.5, z: -1.7 }
 export const ROBOTS = { x: -3.6, z: 3.5 }
 
 export const CHALKBOARD = { x: -3, z: -3.6, width: 3 }
+/** A bear at a desk. Strict, but fair. */
+export const TEACHER = { x: -1.05, z: -2.7 }
 export const BENCHES = [-0.9, 0.9].map((z) => ({ x: -3, z }))
 /** The glass front leans out over the street, as it does outside. */
 export const GLASS = { from: -0.7, to: 5.1, z: -3.6 }
 export const CHESS = { x: 3, z: 1.4 }
+
+/**
+ * Lamps, x, y and z, for what deserves one. As many on every floor, because a
+ * new number of them makes the picture stop for a moment.
+ */
+export const LAMPS: Record<Floor, ReadonlyArray<[number, number, number]>> = {
+  // Candlelight in Dingley Hall.
+  museum: [
+    [HALL.x - 0.6, 0.68, HALL.z + 0.45],
+    [HALL.x + 0.6, 1.14, HALL.z + 0.45],
+    [HALL.x - 0.6, 1.6, HALL.z + 0.45],
+  ],
+  'museum-up': [
+    [TRAINS.x - 0.9, 1.6, TRAINS.z + 0.3],
+    [TRAINS.x + 0.9, 1.6, TRAINS.z + 0.3],
+    [DOLL.x + 0.3, 1.6, DOLL.z + 0.4],
+  ],
+  'museum-top': [
+    [CHALKBOARD.x - 0.8, 2.3, CHALKBOARD.z + 0.7],
+    [CHALKBOARD.x + 0.8, 2.3, CHALKBOARD.z + 0.7],
+    [CHESS.x, 1.6, CHESS.z + 0.3],
+  ],
+}
 
 export const LEVELS: Record<Floor, Level> = {
   museum: {
@@ -103,7 +136,8 @@ export const LEVELS: Record<Floor, Level> = {
     blocks: [
       ...railB(FLIGHT_B.from),
       ...BENCHES.map(({ x, z }) => ({ x, z: z - 0.1, w: 1.9, d: 0.95 })),
-      { x: CHESS.x, z: CHESS.z, w: 1.5, d: 1.5 },
+      { x: TEACHER.x, z: TEACHER.z, w: 0.7, d: 0.6 },
+      { x: CHESS.x, z: CHESS.z, w: 1.6, d: 1.6 },
     ],
     start: { x: FLIGHT_B.x, z: 3.4, turn: Math.PI / 2 },
     camera,
@@ -121,29 +155,27 @@ export function floorAt(place: Floor, x: number, z: number): Floor {
 }
 
 /** At the ends of the stairs, for whoever would rather press E. */
-export const FOOT_A = { x: 2.75, z: FLIGHT_A.z, turn: Math.PI / 2 }
+export const FOOT_A = { x: 2.4, z: FLIGHT_A.z, turn: Math.PI / 2 }
 export const HEAD_A = { x: -2.75, z: FLIGHT_A.z, turn: -Math.PI / 2 }
 export const FOOT_B = { x: FLIGHT_B.x, z: -2.1, turn: Math.PI }
 export const HEAD_B = { x: FLIGHT_B.x, z: 3.35, turn: Math.PI / 2 }
 
 /** Two on each school bench, facing the blackboard. */
 export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap(({ x, z }, row) =>
-  [-0.45, 0.45].map(
-    (side): Seat => ({
-      id: `museum-bench-${row}-${side}`,
-      place: 'museum-top',
-      group: 'museum-bench',
-      pose: 'sit',
-      x: x + side,
-      z: z + 0.17,
-      turn: Math.PI,
-      y: 0,
-      leave: [
-        { x: x + Math.sign(side) * 1.35, z: z + 0.1 },
-        { x: x + side, z: z + 0.75 },
-      ],
-    }),
-  ),
+  [-0.45, 0.45].map((side): Seat => ({
+    id: `museum-bench-${row}-${side}`,
+    place: 'museum-top',
+    group: 'museum-bench',
+    pose: 'sit',
+    x: x + side,
+    z: z + 0.17,
+    turn: Math.PI,
+    y: 0,
+    leave: [
+      { x: x + Math.sign(side) * 1.35, z: z + 0.1 },
+      { x: x + side, z: z + 0.75 },
+    ],
+  })),
 )
 
 /** The street door, on the long green wall. `turn` faces the street. */

@@ -8,7 +8,13 @@ function tone(
     volume = 0.05,
     type = 'triangle',
     to = pitch,
-  }: { volume?: number; type?: OscillatorType; to?: number } = {},
+    into,
+  }: {
+    volume?: number
+    type?: OscillatorType
+    to?: number
+    into?: AudioNode
+  } = {},
 ) {
   audio ??= new AudioContext()
   const start = audio.currentTime + after
@@ -19,7 +25,7 @@ function tone(
   voice.frequency.exponentialRampToValueAtTime(to, start + length)
   loudness.gain.setValueAtTime(volume, start)
   loudness.gain.exponentialRampToValueAtTime(0.0001, start + length)
-  voice.connect(loudness).connect(audio.destination)
+  voice.connect(loudness).connect(into ?? audio.destination)
   voice.start(start)
   voice.stop(start + length)
 }
@@ -70,16 +76,23 @@ const AUGUSTIN = [
   [1, 523],
 ] as const
 const BEAT = 0.42
-/** Plays it through a few times, slower and slower as the spring runs down. */
+/**
+ * Plays it through a few times, slower and slower as the spring runs down.
+ * Returns what shuts it up.
+ */
 export function musicBox(seconds: number) {
+  audio ??= new AudioContext()
+  const into = audio.createGain()
+  into.connect(audio.destination)
   let at = 0.1
   for (let note = 0; at < seconds - 1; note++) {
     const [beats, pitch] = AUGUSTIN[note % AUGUSTIN.length]
     const slow = 1 + (at / seconds) ** 3 * 0.9
-    tone(pitch * 2, at, 0.7, { volume: 0.022, type: 'sine' })
-    tone(pitch * 4, at, 0.3, { volume: 0.006, type: 'sine' })
+    tone(pitch * 2, at, 0.7, { volume: 0.022, type: 'sine', into })
+    tone(pitch * 4, at, 0.3, { volume: 0.006, type: 'sine', into })
     at += beats * BEAT * slow
   }
+  return () => into.disconnect()
 }
 export function chalk() {
   for (let index = 0; index < 6; index++)

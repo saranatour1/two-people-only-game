@@ -246,6 +246,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   return {
     spots,
+    blocks: { town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }] },
     pins,
     scenes: {
       town: <Town clusters={clusters} finds={finds} />,

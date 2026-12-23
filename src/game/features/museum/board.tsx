@@ -1,6 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { CanvasTexture, Euler, MathUtils, Quaternion, SRGBColorSpace } from 'three'
+import {
+  CanvasTexture,
+  Euler,
+  MathUtils,
+  Quaternion,
+  SRGBColorSpace,
+} from 'three'
 import type { Group, Mesh, MeshStandardMaterial } from 'three'
 import {
   HOUSE,
@@ -8,6 +14,7 @@ import {
   movesFor,
   newPieces,
   other,
+  stepOf,
 } from '../../../../convex/lib/museum'
 import type { Game, Move } from '../../../../convex/lib/museum'
 import { Baked } from '../../world/baked'
@@ -22,6 +29,8 @@ const TOP = 0.075
 const TUMBLES = 0.95
 const STEP = 0.19
 const FLIES = 0.75
+/** Time to see what happened. */
+const PAUSE = 0.25
 const DIE = 0.34
 const REST = { x: 2.15, z: 0.65 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,7 +79,6 @@ function pips(count: number) {
 type Acting = {
   /** Seconds on the clock of the scene. */
   began: number
-  die: number
   tumbles: boolean
   side: number
   move: Move | null
@@ -80,12 +88,14 @@ type Acting = {
 /**
  * The big board on the floor. The server only says what happened last, and
  * both browsers act that out: the die, the piece that goes, the one that flies.
+ * Whatever happens meanwhile waits until that is over.
  */
 export function BoardGame({
   game,
   colors,
   yours,
   active,
+  onShown,
 }: {
   game: Game | undefined
   /** Of the two sides. */
@@ -93,6 +103,8 @@ export function BoardGame({
   /** Your side, if you are playing. */
   yours: number | null
   active: boolean
+  /** Called with the step that the board has come to. */
+  onShown: (step: string) => void
 }) {
   const faces = useMemo(() => FACES.map(pips), [])
   const pieces = useRef<Array<Group | null>>([])
@@ -100,43 +112,50 @@ export function BoardGame({
   const die = useRef<Mesh>(null)
   const middle = useRef<Mesh>(null)
   const acting = useRef<Acting | null>(null)
-  const seen = useRef<{ id: string; count: number; rolled: boolean } | null>(null)
-  const standing = game?.pieces ?? newPieces()
+  const shown = useRef<Game | null>(null)
+  const waiting = useRef<Array<Game>>([])
+  const told = useRef<string | null>(null)
 
   useFrame(({ clock }) => {
     if (!active) return
     const now = clock.elapsedTime
-    if (game && (seen.current?.id !== game.id || seen.current.count !== game.count)) {
-      const before = seen.current
-      seen.current = {
-        id: game.id,
-        count: game.count,
-        rolled: game.rolled !== undefined,
-      }
-      // What happened before you came is not acted out again.
-      const isNext =
-        before?.id === game.id && before.count + 1 === game.count && game.last
-      acting.current =
-        isNext && !calm()
-          ? { ...game.last!, began: now, tumbles: !before.rolled, hops: 0 }
-          : null
-      if (acting.current?.tumbles) clack()
+    if (game) {
+      const latest = waiting.current.at(-1) ?? shown.current
+      if (!latest || stepOf(latest) !== stepOf(game)) waiting.current.push(game)
     }
+    if (!acting.current) {
+      const next = waiting.current.shift()
+      if (next) {
+        const before = shown.current
+        shown.current = next
+        // What happened before you came is not acted out again.
+        const follows =
+          before?.id === next.id && before.count + 1 === next.count
+        if (follows && next.last && !calm()) {
+          const tumbles = before.rolled === undefined
+          const { side, move } = next.last
+          acting.current = { side, move, tumbles, began: now, hops: 0 }
+          if (tumbles) clack()
+        }
+      } else if (shown.current && told.current !== stepOf(shown.current)) {
+        told.current = stepOf(shown.current)
+        onShown(told.current)
+      }
+    }
+    const playing = shown.current
+    const standing = playing?.pieces ?? newPieces()
 
     const act = acting.current
     const since = act ? now - act.began : 0
     const starts = act?.tumbles ? TUMBLES : 0
     const way = act?.move ? wayOf(act.move.from, act.move.to) : []
-    const arrives = starts + Math.max(0, way.length - 1) * STEP * (way.length === 2 ? 2 : 1)
-    if (act?.move && since > starts) {
-      const hops = Math.min(
-        way.length - 1,
-        Math.floor((since - starts) / STEP),
-      )
-      if (hops > act.hops) {
-        act.hops = hops
-        hop(hops)
-      }
+    // Out of the corner it is one big jump.
+    const pace = way.length === 2 ? STEP * 2 : STEP
+    const arrives = starts + Math.max(0, way.length - 1) * pace
+    const hops = Math.min(way.length - 1, Math.floor((since - starts) / pace))
+    if (act?.move && hops > act.hops) {
+      act.hops = hops
+      hop(hops)
     }
 
     standing.forEach((row, side) =>
@@ -147,17 +166,31 @@ export function BoardGame({
         let up = 0
         let tilt = 0
         const move = act?.move
-        if (move && side === act.side && piece === move.piece && since < arrives) {
-          const share = MathUtils.clamp((since - starts) / (arrives - starts), 0, 1)
+        if (
+          act &&
+          move &&
+          side === act.side &&
+          piece === move.piece &&
+          since < arrives
+        ) {
+          const share = MathUtils.clamp(
+            (since - starts) / (arrives - starts),
+            0,
+            1,
+          )
           const along = share * (way.length - 1)
           const index = Math.min(way.length - 2, Math.floor(along))
           const [a, b] = [way[index], way[index + 1]].map((one) =>
             placeOf(side, piece, one),
           )
           const part = along - index
-          at = { x: MathUtils.lerp(a.x, b.x, part), z: MathUtils.lerp(a.z, b.z, part) }
+          at = {
+            x: MathUtils.lerp(a.x, b.x, part),
+            z: MathUtils.lerp(a.z, b.z, part),
+          }
           up = since < starts ? 0 : Math.sin(part * Math.PI) * 0.14
         } else if (
+          act &&
           move?.kicks &&
           side === other(act.side) &&
           piece === move.kicks.piece &&
@@ -166,11 +199,14 @@ export function BoardGame({
           const share = MathUtils.clamp((since - arrives) / FLIES, 0, 1)
           const a = placeOf(side, piece, move.kicks.from)
           const b = placeOf(side, piece, HOUSE)
-          at = { x: MathUtils.lerp(a.x, b.x, share), z: MathUtils.lerp(a.z, b.z, share) }
+          at = {
+            x: MathUtils.lerp(a.x, b.x, share),
+            z: MathUtils.lerp(a.z, b.z, share),
+          }
           up = Math.sin(share * Math.PI) * 1.1
           tilt = share * Math.PI * 4
-          if (share > 0 && act.hops < 99) {
-            act.hops = 99
+          if (share > 0 && act.hops !== Infinity) {
+            act.hops = Infinity
             boing()
           }
         }
@@ -180,7 +216,7 @@ export function BoardGame({
     )
 
     if (die.current) {
-      const shows = game?.last?.die ?? 6
+      const shows = playing?.last?.die ?? 6
       const turning = act?.tumbles && since < TUMBLES
       const share = turning ? since / TUMBLES : 1
       const left = 1 - share
@@ -196,17 +232,25 @@ export function BoardGame({
       }
     }
 
+    if (act && since > arrives + (act.move?.kicks ? FLIES : 0) + PAUSE)
+      acting.current = null
+
     // The middle takes the colour of whoever is up, and the rings say with what.
-    const over = game?.winner !== undefined
-    if (middle.current && game) {
+    const over = playing?.winner !== undefined
+    if (middle.current && playing) {
       const paint = middle.current.material as MeshStandardMaterial
-      paint.color.set(colors[game.winner ?? game.turn])
-      paint.emissive.set(colors[game.winner ?? game.turn])
+      const whose = act?.side ?? playing.winner ?? playing.turn
+      paint.color.set(colors[whose])
+      paint.emissive.set(colors[whose])
       paint.emissiveIntensity = over ? 0.6 : 0.25 + Math.sin(now * 3) * 0.12
     }
     const choice =
-      game && !over && game.rolled !== undefined && game.turn === yours
-        ? movesFor(game.pieces, game.turn, game.rolled)
+      playing &&
+      !act &&
+      !over &&
+      playing.rolled !== undefined &&
+      playing.turn === yours
+        ? movesFor(playing.pieces, playing.turn, playing.rolled)
         : []
     rings.current.forEach((ring, index) => {
       if (!ring) return
@@ -245,8 +289,20 @@ export function BoardGame({
         ))}
         {FIELDS.map(({ x, z }, index) => (
           <group key={index}>
-            <Rod at={[x, 0.071, z]} radius={0.185} height={0.006} color="#4a3626" sides={32} />
-            <Rod at={[x, 0.073, z]} radius={0.165} height={0.006} color="#fbf4e2" sides={32} />
+            <Rod
+              at={[x, 0.071, z]}
+              radius={0.185}
+              height={0.006}
+              color="#4a3626"
+              sides={32}
+            />
+            <Rod
+              at={[x, 0.073, z]}
+              radius={0.165}
+              height={0.006}
+              color="#fbf4e2"
+              sides={32}
+            />
           </group>
         ))}
       </Baked>

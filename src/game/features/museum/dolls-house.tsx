@@ -66,7 +66,9 @@ const books = (x: number): Array<Piece> => [
       0.024,
       0.06 + ((index * 3) % 4) * 0.007,
       0.02,
-      ['#a33b32', '#2f5d7c', '#c79a3b', '#4d7a4a'][(index * 7 + y * 100) % 4 | 0],
+      ['#a33b32', '#2f5d7c', '#c79a3b', '#4d7a4a'][
+        ((index * 7 + y * 100) % 4) | 0
+      ],
     ]),
   ),
 ]
@@ -323,12 +325,6 @@ export type Copied = {
   doing: () => Doing | null
 }
 
-/** Where to stand the camera to see all of it, and where it looks. */
-export const HALL_VIEW = {
-  eye: [HALL.x - 0.25, 1.3, HALL.z + 3.6],
-  look: [HALL.x, 1.02, HALL.z],
-} as const
-
 export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
   return (
     <group position={[HALL.x, 0, HALL.z]}>
@@ -429,24 +425,29 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
         {/* Do not touch. Everybody does. */}
         {[-1.55, 0, 1.55].map((x) => (
           <group key={x} position={[x, 0, 0.86]}>
-            <Rod at={[0, 0.3, 0]} radius={0.022} height={0.6} color={BRASS} metal={0.7} rough={0.35} sides={12} />
-            <Rod at={[0, 0.015, 0]} radius={0.1} height={0.03} color={BRASS} metal={0.7} rough={0.35} />
+            <Rod
+              at={[0, 0.3, 0]}
+              radius={0.022}
+              height={0.6}
+              color={BRASS}
+              metal={0.7}
+              rough={0.35}
+              sides={12}
+            />
+            <Rod
+              at={[0, 0.015, 0]}
+              radius={0.1}
+              height={0.03}
+              color={BRASS}
+              metal={0.7}
+              rough={0.35}
+            />
           </group>
         ))}
         <Rope from={-1.55} to={0} />
         <Rope from={0} to={1.55} />
       </Baked>
       <Stock wares={WARES} />
-      {/* Candlelight on every floor. */}
-      {[0, 1, 2].map((row) => (
-        <pointLight
-          key={row}
-          position={[row % 2 ? 0.6 : -0.6, floorOf(row) + 0.36, 0.5]}
-          color="#ffdc9e"
-          intensity={0.7}
-          distance={2.2}
-        />
-      ))}
       <Suspense>
         {dolls.map(({ look, doing }, index) => (
           <group

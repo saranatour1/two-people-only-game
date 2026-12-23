@@ -4,7 +4,9 @@ import type { MutationCtx } from '../_generated/server'
 import { wastedRanking } from '../stats'
 import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
+import { newlyReached } from './milestones'
 
+/** Writes a line in the diary. Whatever is worth a milestone is worth a line. */
 export async function logEvent(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -12,6 +14,20 @@ export async function logEvent(
   about: { kind: string; by?: Id<'users'>; money?: number },
 ) {
   await ctx.db.insert('events', { householdId, text, ...about })
+  const house = await ctx.db.get('households', householdId)
+  if (!house) return
+  const reached = newlyReached(
+    house,
+    house.milestones?.reached ?? {},
+    about,
+    Date.now(),
+  )
+  // Later, because the caller may still be counting its own money.
+  if (reached.length > 0)
+    await ctx.scheduler.runAfter(0, internal.milestones.reach, {
+      householdId,
+      ids: reached.map(({ id }) => id),
+    })
 }
 
 /**
