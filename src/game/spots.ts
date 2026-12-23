@@ -3,15 +3,18 @@ import { api } from '../../convex/_generated/api'
 import {
   FOODS,
   ITEMS,
+  SHIFTS,
   STARTING_NEEDS,
   findItem,
 } from '../../convex/lib/catalog'
 import type { House, Landing, Me } from './types'
+import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
 import { FLAT, STAIRS, inHall, doorX, parcelSpot } from './world/levels'
 import type { Place } from './world/levels'
 import type { Spot } from './world/stage'
 import { catSpot } from './world/walker'
+import { HOME, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
 export function parcelsOf(
@@ -54,6 +57,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   const ring = useMutation(api.neighbours.ring)
   const leaveBox = useMutation(api.neighbours.leaveBox)
   const takeBox = useMutation(api.neighbours.takeBox)
+  const startShift = useMutation(api.house.startShift)
 
   const { house, landing, place, carrying, parcels, run, go, onCarry } = hands
   if (!house) {
@@ -105,11 +109,32 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Town',
         run: () => {
           onCarry(null)
-          go('town', inHall(hands.outfit))
+          go('town', homeStep(hands.outfit))
         },
       },
     ]
   }
+
+  if (place === 'town')
+    return [
+      {
+        id: 'home',
+        ...HOME,
+        y: 1.6,
+        reach: 3.2,
+        label: 'Go in',
+        run: () =>
+          go('stairs', { x: STAIRS.x - 1, z: 0.9, turn: -Math.PI / 2 }),
+      },
+      ...SHIFTS.map((job) => ({
+        id: `job-${job.id}`,
+        ...JOBS[job.id],
+        y: 1.5,
+        reach: 3,
+        label: `${job.name}, ${formatMoney(job.pay)}`,
+        run: () => void run(() => startShift({ shiftId: job.id })),
+      })),
+    ]
 
   const spots: Array<Spot> = [
     {

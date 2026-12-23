@@ -8,6 +8,10 @@ export type Level = {
   start: { x: number; z: number; turn: number }
   /** How far the camera may follow a player towards the edges. */
   camera: { x: number; z: number }
+  /** Extra places nobody can stand, for a town with slanted walls. */
+  blocked?: (x: number, z: number) => boolean
+  /** Metres a second. */
+  speed?: number
 }
 
 export const FLAT = {

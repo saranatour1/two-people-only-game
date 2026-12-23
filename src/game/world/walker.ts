@@ -30,6 +30,9 @@ export function standAt(spot: { x: number; z: number; turn: number }) {
   Object.assign(walker, spot, { walking: false })
 }
 
+// Slanted walls: turn a little further each time until the way is free.
+const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
+
 function hits(level: Level, x: number, z: number) {
   const { minX, maxX, minZ, maxZ } = level.bounds
   if (x < minX + RADIUS || x > maxX - RADIUS) return true
@@ -58,26 +61,47 @@ export function step(
   const length = Math.hypot(x, z)
   walker.walking = length > 0
   if (!length) return 0
-  const dx = (x / length) * SPEED * seconds
-  const dz = (z / length) * SPEED * seconds
+  const stride = (level.speed ?? SPEED) * seconds
+  walker.turn = Math.atan2(x, z)
+  const { blocked } = level
+  if (blocked) {
+    const turn = TURNS.find(
+      (by) =>
+        !blocked(
+          walker.x + Math.sin(walker.turn + by) * stride,
+          walker.z + Math.cos(walker.turn + by) * stride,
+        ),
+    )
+    if (turn === undefined) return 0
+    const pace = stride * Math.cos(turn)
+    walker.x += Math.sin(walker.turn + turn) * pace
+    walker.z += Math.cos(walker.turn + turn) * pace
+    return pace
+  }
+  const dx = (x / length) * stride
+  const dz = (z / length) * stride
   // One axis at a time, so you slide along furniture instead of sticking to it.
   if (!hits(level, walker.x + dx, walker.z)) walker.x += dx
   if (!hits(level, walker.x, walker.z + dz)) walker.z += dz
-  walker.turn = Math.atan2(x, z)
-  return Math.hypot(dx, dz)
+  return stride
 }
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest('input, textarea, select, dialog, [contenteditable]') !== null
 
-/** Listens for the walking keys, E and Q, unless a form or dialog has them. */
+/** Listens for the walking keys, E, Q and M, unless a form or dialog has them. */
 export function useKeys(
-  place: Place,
-  { onUse, onDrop }: { onUse: () => void; onDrop: () => void },
+  /** Null while there is nobody to walk with. */
+  place: Place | null,
+  {
+    onUse,
+    onDrop,
+    onMap,
+  }: { onUse: () => void; onDrop: () => void; onMap: () => void },
 ) {
   useEffect(() => {
-    if (place === 'town') return
+    if (!place) return
     const down = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing)
         return
@@ -89,6 +113,7 @@ export function useKeys(
         event.preventDefault()
         onUse()
       } else if (!event.repeat && event.code === 'KeyQ') onDrop()
+      else if (!event.repeat && event.code === 'KeyM') onMap()
     }
     const up = (event: KeyboardEvent) => held.delete(event.code)
     const letGo = () => held.clear()
@@ -101,7 +126,7 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [place, onUse, onDrop])
+  }, [place, onUse, onDrop, onMap])
 }
 
 /** Stops walking, for when a dialog opens while a key is still down. */

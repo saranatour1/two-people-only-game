@@ -1,0 +1,497 @@
+import { MapControls } from '@react-three/drei'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentRef, RefObject } from 'react'
+import {
+  EquirectangularReflectionMapping,
+  Fog,
+  MathUtils,
+  PerspectiveCamera,
+  SRGBColorSpace,
+  TextureLoader,
+  Vector3,
+} from 'three'
+import type { Camera, DirectionalLight, Group } from 'three'
+import { PlaceLight } from '../world/real'
+import { Person } from '../world/person'
+import { PartnerBody } from '../world/stage'
+import type { Partner, Spot } from '../world/stage'
+import { step, walker } from '../world/walker'
+import { Key } from '../ui/key'
+import { Forest, nearForest } from './forest'
+import { Ground, flow } from './ground'
+import { pins, usePin } from './pins'
+import { LIMITS } from './places'
+import { Quarters } from './quarter'
+import { Streetlife, Cars } from './streetlife'
+import { loadTown, once } from './town'
+import type { Town } from './town'
+import { freeSpot, ways } from './ways'
+
+type OutdoorsProps = {
+  /** `map` looks down on the same town you walk through. */
+  view: 'walk' | 'map'
+  outfit: 0 | 1
+  partner: Partner | null
+  spots: () => Array<Spot>
+  near: Spot | null
+  onNear: (id: string | null) => void
+}
+
+/** Where the sun stands in the photographed sky, so the shadows agree. */
+const SUN = new Vector3(0.5546, 0.742, 0.3767)
+const HAZE = '#a9b4c4'
+const REACH = 2.4
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const OVERVIEW = {
+  look: new Vector3(-20, 0, -8),
+  eye: new Vector3(-80, 218, 215),
+}
+
+export default function Outdoors(props: OutdoorsProps) {
+  return (
+    <div className="absolute inset-0 bg-[#a9b4c4]">
+      <Suspense fallback={<Arriving />}>
+        <Scene {...props} town={use(loadTown())} />
+      </Suspense>
+    </div>
+  )
+}
+
+const Arriving = () => (
+  <p
+    role="status"
+    className="absolute inset-0 grid place-items-center text-lg font-semibold text-[#22303a]"
+  >
+    Going out…
+  </p>
+)
+
+/** Frames slower than this, one after the other, mean a slow computer. */
+const SLOW_FRAME = 1 / 30
+const PATIENCE = 45
+
+/** Draws fewer pixels on a computer that cannot keep up. */
+function Pace() {
+  const slow = useRef(0)
+  const setDpr = useThree((state) => state.setDpr)
+  useFrame((_, delta) => {
+    slow.current = delta > SLOW_FRAME ? slow.current + 1 : 0
+    if (slow.current === PATIENCE) setDpr(1)
+  })
+  return null
+}
+
+/** Mounts once every picture and model is there. */
+function Arrived({ onArrive }: { onArrive: () => void }) {
+  const latest = useRef(onArrive)
+  const frames = useRef(0)
+  useFrame(() => {
+    if (++frames.current === 2) latest.current()
+  })
+  return null
+}
+
+function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
+  const { near, partner, view } = props
+  const body = useRef<Group>(null)
+  const [arrived, setArrived] = useState(false)
+  return (
+    <>
+      <Canvas
+        shadows
+        dpr={[1, 1.75]}
+        camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+      >
+        <Suspense fallback={null}>
+          <Sky />
+          <PlaceLight name="sky" intensity={1.5} />
+          <Ground town={town} />
+          <Quarters town={town} />
+          <Streetlife town={town} />
+          <Cars town={town} />
+          <Walk {...props} town={town} body={body} />
+          <group ref={body}>
+            <Person
+              outfit={props.outfit}
+              motion={() => walker}
+              carrying={null}
+            />
+          </group>
+          {partner && <PartnerBody {...partner} />}
+          <Pace />
+          <Arrived onArrive={() => setArrived(true)} />
+        </Suspense>
+      </Canvas>
+      {!arrived && <Arriving />}
+      {near && view === 'walk' && <Use key={near.id} spot={near} />}
+    </>
+  )
+}
+
+/** The button on whatever is within reach. */
+function Use({ spot }: { spot: Spot }) {
+  const latest = useRef(spot)
+  latest.current = spot
+  const at = useRef(
+    () => [latest.current.x, latest.current.y, latest.current.z] as const,
+  ).current
+  return (
+    <div
+      ref={usePin('near', at, true)}
+      className="invisible absolute top-0 left-0 z-[8]"
+    >
+      <button
+        type="button"
+        onClick={spot.run}
+        className="flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg"
+      >
+        <Key>E</Key>
+        {spot.label}
+      </button>
+    </div>
+  )
+}
+
+function Sky() {
+  const scene = useThree((state) => state.scene)
+  const sky = useLoader(TextureLoader, '/soltau/sky.webp')
+  useEffect(() => {
+    sky.mapping = EquirectangularReflectionMapping
+    sky.colorSpace = SRGBColorSpace
+    scene.background = sky
+    scene.fog = new Fog(HAZE, 200, 5000)
+    return () => {
+      scene.background = null
+      scene.fog = null
+    }
+  }, [scene, sky])
+  return null
+}
+
+/** Moves the player, the camera and the sunlight that follows them. */
+function Walk({
+  town,
+  view,
+  spots,
+  onNear,
+  body,
+}: OutdoorsProps & { town: Town; body: RefObject<Group | null> }) {
+  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const forest = once(town, 'forest', () => {
+    twigs.colorSpace = SRGBColorSpace
+    return nearForest(town, twigs)
+  })
+  const blocked = once(town, 'ways', () => ways(town, forest.spots))
+  const level = useMemo(
+    () => ({
+      bounds: LIMITS,
+      blocks: [],
+      start: { x: 0, z: 0, turn: 0 },
+      camera: { x: 0, z: 0 },
+      blocked,
+      speed: 3.2,
+    }),
+    [blocked],
+  )
+  const canvas = useThree((state) => state.gl.domElement)
+  const sun = useRef<DirectionalLight>(null)
+  const controls = useRef<ComponentRef<typeof MapControls>>(null)
+  const eye = useRef({ yaw: walker.turn, tilt: 0.08, far: 5.4, held: 0 })
+  const look = useRef(new Vector3(walker.x, 1.5, walker.z))
+  /** 0 on the street, 1 above the town. */
+  const height = useRef(view === 'map' ? 1 : 0)
+  const planted = useRef<readonly [number, number] | null>(null)
+  const lastNear = useRef<string | null>(null)
+  const mapReady = useRef(false)
+  const last = useRef({ x: walker.x, z: walker.z })
+
+  // Drag to look around while walking.
+  useEffect(() => {
+    if (view !== 'walk') return
+    let from: { x: number; y: number } | null = null
+    const down = (event: PointerEvent) => {
+      from = { x: event.clientX, y: event.clientY }
+      canvas.setPointerCapture(event.pointerId)
+    }
+    const move = (event: PointerEvent) => {
+      if (!from) return
+      const now = eye.current
+      now.yaw -= (event.clientX - from.x) * 0.005
+      now.tilt = MathUtils.clamp(
+        now.tilt + (event.clientY - from.y) * 0.003,
+        -0.22,
+        0.9,
+      )
+      now.held = 1.6
+      from = { x: event.clientX, y: event.clientY }
+    }
+    const up = () => {
+      from = null
+    }
+    const wheel = (event: WheelEvent) => {
+      eye.current.far = MathUtils.clamp(
+        eye.current.far + event.deltaY * 0.005,
+        2.6,
+        12,
+      )
+    }
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', up)
+    canvas.addEventListener('pointercancel', up)
+    canvas.addEventListener('wheel', wheel, { passive: true })
+    return () => {
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', up)
+      canvas.removeEventListener('pointercancel', up)
+      canvas.removeEventListener('wheel', wheel)
+    }
+  }, [canvas, view])
+
+  // The map opens on the old town, wherever it was dragged to last time.
+  const overview = useRef({
+    eye: OVERVIEW.eye.clone(),
+    look: OVERVIEW.look.clone(),
+  })
+  useEffect(() => {
+    if (view !== 'map') return
+    overview.current = {
+      eye: OVERVIEW.eye.clone(),
+      look: OVERVIEW.look.clone(),
+    }
+  }, [view])
+
+  useFrame(({ camera, size, scene }, delta) => {
+    const seconds = Math.min(delta, 0.1)
+    flow.value += seconds
+    const now = eye.current
+
+    const jumped =
+      Math.hypot(walker.x - last.current.x, walker.z - last.current.z) > 6
+    if (jumped || !planted.current) {
+      const [x, z] = freeSpot(blocked, [walker.x, walker.z])
+      walker.x = x
+      walker.z = z
+      now.yaw = walker.turn
+      now.tilt = 0.08
+    }
+    if (view === 'walk') {
+      const forward = { x: Math.sin(now.yaw), z: Math.cos(now.yaw) }
+      step(level, forward, seconds)
+      now.held = Math.max(0, now.held - seconds)
+      // The view swings in behind you, unless you walk towards it.
+      if (walker.walking && !now.held) {
+        const gap =
+          MathUtils.euclideanModulo(
+            walker.turn - now.yaw + Math.PI,
+            Math.PI * 2,
+          ) - Math.PI
+        if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
+      }
+      let nearest: string | null = null
+      let best = Infinity
+      for (const spot of spots()) {
+        const away = Math.hypot(spot.x - walker.x, spot.z - walker.z)
+        if (away < (spot.reach ?? REACH) && away < best) {
+          nearest = spot.id
+          best = away
+        }
+      }
+      if (nearest !== lastNear.current) {
+        lastNear.current = nearest
+        onNear(nearest)
+      }
+    }
+    last.current = { x: walker.x, z: walker.z }
+    if (
+      !planted.current ||
+      Math.hypot(planted.current[0] - walker.x, planted.current[1] - walker.z) >
+        6
+    ) {
+      planted.current = [walker.x, walker.z]
+      forest.around(walker.x, walker.z)
+    }
+
+    // Behind the player's shoulder, but never inside a house.
+    const head = new Vector3(walker.x, 1.55, walker.z)
+    const flat = Math.cos(now.tilt)
+    const back = new Vector3(
+      -Math.sin(now.yaw) * flat,
+      Math.sin(now.tilt),
+      -Math.cos(now.yaw) * flat,
+    )
+    let reach = now.far
+    for (let r = 0.5; r <= now.far + 0.4; r += 0.2) {
+      if (!town.inBuilding(head.x + back.x * r, head.z + back.z * r)) continue
+      reach = Math.max(0.6, r - 0.45)
+      break
+    }
+    // With a wall right behind you, look out of your own eyes.
+    if (body.current) body.current.visible = reach > 1.5 || view === 'map'
+    const streetEye = head.clone().addScaledVector(back, reach)
+    streetEye.y = Math.max(0.35, streetEye.y + 0.25)
+    const streetLook = head
+      .clone()
+      .add(new Vector3(Math.sin(now.yaw), 0.16, Math.cos(now.yaw)))
+
+    const goal = view === 'map' ? 1 : 0
+    height.current =
+      calm() || jumped
+        ? goal
+        : MathUtils.clamp(
+            height.current + Math.sign(goal - height.current) * seconds * 0.8,
+            Math.min(goal, height.current),
+            Math.max(goal, height.current),
+          )
+    const t = MathUtils.smootherstep(height.current, 0, 1)
+    const above = height.current === 1
+    if (controls.current) controls.current.enabled = above
+    if (above && controls.current) {
+      if (!mapReady.current) {
+        mapReady.current = true
+        camera.position.copy(overview.current.eye)
+        controls.current.target.copy(overview.current.look)
+      }
+      controls.current.update()
+      overview.current.eye.copy(camera.position)
+      overview.current.look.copy(controls.current.target)
+      look.current.copy(controls.current.target)
+    } else {
+      mapReady.current = false
+      camera.position.lerpVectors(streetEye, overview.current.eye, t)
+      look.current.lerpVectors(streetLook, overview.current.look, t)
+      camera.lookAt(look.current)
+    }
+    const distance = camera.position.distanceTo(look.current)
+    if (camera instanceof PerspectiveCamera) {
+      camera.fov = MathUtils.lerp(58, 38, t)
+      camera.near = MathUtils.lerp(0.2, 6, t * t)
+      camera.updateProjectionMatrix()
+    }
+    if (scene.fog instanceof Fog) {
+      scene.fog.near = MathUtils.lerp(160, distance * 1.6, t)
+      scene.fog.far = MathUtils.lerp(3200, distance * 9 + 5000, t)
+    }
+
+    // Sharp shadows around you, wide ones over the town.
+    if (sun.current) {
+      const middle =
+        t > 0.5
+          ? look.current
+          : new Vector3(
+              walker.x + Math.sin(now.yaw) * 26,
+              0,
+              walker.z + Math.cos(now.yaw) * 26,
+            )
+      const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
+      const grain = (half * 2) / 4096
+      const x = Math.round(middle.x / grain / 8) * grain * 8
+      const z = Math.round(middle.z / grain / 8) * grain * 8
+      const { shadow, target, position } = sun.current
+      target.position.set(x, 0, z)
+      position.set(x, 0, z).addScaledVector(SUN, half * 2.4 + 60)
+      target.updateMatrixWorld()
+      if (shadow.camera.right !== half) {
+        Object.assign(shadow.camera, {
+          left: -half,
+          right: half,
+          top: half,
+          bottom: -half,
+          near: 1,
+          far: half * 5 + 160,
+        })
+        shadow.normalBias = half * 0.0009
+        shadow.camera.updateProjectionMatrix()
+      }
+    }
+    movePins(camera, size.width, size.height)
+  })
+
+  return (
+    <>
+      <directionalLight
+        ref={sun}
+        castShadow
+        intensity={3.6}
+        color="#ffeed6"
+        shadow-mapSize={[4096, 4096]}
+        shadow-bias={-0.0003}
+      />
+      <Forest town={town} near={forest} />
+      <MapControls
+        ref={controls}
+        enabled={false}
+        minDistance={90}
+        maxDistance={11_000}
+        maxPolarAngle={1.25}
+        zoomSpeed={1.2}
+        screenSpacePanning={false}
+      />
+      <You view={view} />
+    </>
+  )
+}
+
+const point = new Vector3()
+
+/** Keeps the labels on the page in front of their places. */
+export function movePins(camera: Camera, width: number, height: number) {
+  const waiting: Array<{ left: number; top: number }> = []
+  for (const { element, at, stays } of pins.values()) {
+    point.set(...at()).project(camera)
+    // Behind the camera everything is mirrored.
+    const front = point.z < 1 ? 1 : -1
+    const x = ((point.x * front + 1) / 2) * width
+    const y = ((1 - point.y * front) / 2) * height
+    const seen =
+      front > 0 && x > -30 && x < width + 30 && y > -30 && y < height + 30
+    element.style.visibility = seen || stays ? 'visible' : 'hidden'
+    if (!seen && !stays) continue
+    // Places outside the picture wait at its edge.
+    const left = stays ? MathUtils.clamp(x, 80, width - 80) : x
+    let top = stays ? MathUtils.clamp(y, 190, height - 90) : y
+    const away = Math.hypot(left - x, top - y) > 40 || front < 0
+    element.toggleAttribute('data-away', away)
+    if (away) {
+      // Two places in the same direction wait above each other.
+      while (
+        waiting.some(
+          (one) =>
+            Math.abs(one.left - left) < 130 && Math.abs(one.top - top) < 42,
+        )
+      )
+        top -= 44
+      waiting.push({ left, top })
+    }
+    element.style.transform = `translate(${left}px, ${top}px)`
+  }
+}
+
+/** A ring on the pavement, so you can find yourself from above. */
+function You({ view }: { view: 'walk' | 'map' }) {
+  const ring = useRef<Group>(null)
+  useFrame(({ camera }) => {
+    if (!ring.current) return
+    ring.current.position.set(walker.x, 0.1, walker.z)
+    ring.current.scale.setScalar(
+      Math.max(1, camera.position.distanceTo(ring.current.position) / 60),
+    )
+  })
+  return (
+    <group ref={ring} visible={view === 'map'}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={6}>
+        <ringGeometry args={[0.75, 1.05, 40]} />
+        <meshBasicMaterial
+          color="#ffd257"
+          toneMapped={false}
+          depthTest={false}
+          transparent
+        />
+      </mesh>
+    </group>
+  )
+}

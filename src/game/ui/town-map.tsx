@@ -1,39 +1,46 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
+import { usePin } from '../outdoors/pins'
+import type { Pin } from '../outdoors/pins'
+import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
 import type { House, Me } from '../types'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
-import { TownDrawing } from './town-drawing'
+import { standAt, walker } from '../world/walker'
+import { MapIcon, PersonIcon } from './icons'
+import { Key } from './key'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
 
-/** Where things are on the 1600 by 900 drawing. */
-const HOME = { x: 1080, y: 560 }
-const JOBS: Record<ShiftId, { x: number; y: number }> = {
-  flyers: { x: 640, y: 672 },
-  cafe: { x: 745, y: 430 },
-  night: { x: 240, y: 520 },
-}
 const WALK_MS = 1_500
 const jobAt = (shift: { name: string }) => {
   const job = SHIFTS.find((one) => one.name === shift.name)
   return job ? JOBS[job.id] : HOME
 }
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Names and buttons over the town, seen from above. */
 export function TownMap({
   me,
   house,
+  open,
+  partnerSpot,
   run,
+  onOpen,
   onHome,
 }: {
   me: Me
   house: House
+  open: boolean
+  /** Where the partner walks, if they are out too. */
+  partnerSpot: { x: number; z: number } | null
   run: Run
+  onOpen: (open: boolean) => void
   onHome: () => void
 }) {
   const startShift = useMutation(api.house.startShift)
@@ -44,45 +51,106 @@ export function TownMap({
 
   useEffect(() => {
     if (!goingTo) return
-    const timer = setTimeout(async () => {
-      await run(() => startShift({ shiftId: goingTo }))
+    const from = { x: walker.x, z: walker.z }
+    const to = JOBS[goingTo]
+    const began = performance.now()
+    let frame = 0
+    const walk = async () => {
+      const share = calm()
+        ? 1
+        : Math.min(1, (performance.now() - began) / WALK_MS)
+      const eased = share * share * (3 - 2 * share)
+      token.current = {
+        x: from.x + (to.x - from.x) * eased,
+        z: from.z + (to.z - from.z) * eased,
+      }
+      if (share < 1) {
+        frame = requestAnimationFrame(() => void walk())
+        return
+      }
+      if (await run(() => startShift({ shiftId: goingTo })))
+        standAt({ ...to, turn: 0 })
+      token.current = null
       setGoingTo(null)
-    }, WALK_MS)
-    return () => clearTimeout(timer)
+    }
+    void walk()
+    return () => cancelAnimationFrame(frame)
   }, [goingTo, run, startShift])
 
-  const here = shift ? jobAt(shift) : goingTo ? JOBS[goingTo] : HOME
+  const token = useRef<{ x: number; z: number } | null>(null)
+  const work = shift ? jobAt(shift) : null
+  const you = () => {
+    const { x, z } = token.current ?? work ?? walker
+    return [x, 1, z] as const
+  }
+  const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(true)}
+        className="absolute bottom-5 left-4 z-20 flex h-11 items-center gap-2.5 rounded-xl bg-card pr-2.5 pl-3.5 font-semibold text-card-foreground shadow-md hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent"
+      >
+        <MapIcon className="size-5" />
+        Map
+        <Key>M</Key>
+      </button>
+    )
 
   return (
-    <div className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-[#dde3b8] text-[#33291f]">
-      <div className="relative aspect-video w-[min(100vw,177.78dvh)]">
-        <TownDrawing />
-        <Spot {...HOME} name="Home" autoFocus={!shift} onClick={onHome} />
-        {SHIFTS.map((job) => (
-          <Spot
-            key={job.id}
-            {...JOBS[job.id]}
-            name={job.name}
-            detail={`${job.blurb} · ${formatMoney(job.pay)}`}
-            onClick={() => !shift && setGoingTo(job.id)}
+    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+      {LANDMARKS.map(({ name, x, z }) => (
+        <Label key={name} at={[x, 14, z]}>
+          {name}
+        </Label>
+      ))}
+      {!shift &&
+        SIGHTS.map(({ id, name, x, y, z, stand }) => (
+          <Place
+            key={id}
+            at={[x, y, z]}
+            name={name}
+            stays
+            onClick={() => {
+              standAt(stand)
+              onOpen(false)
+            }}
           />
         ))}
-        {partner?.shift && (
-          <Token
-            {...jobAt(partner.shift)}
-            name={partner.name}
-            second
-            shift={26}
-          />
-        )}
-        <Token
-          {...here}
-          name={
-            house.players.find((player) => player._id === me._id)?.name ?? 'You'
-          }
+      {SHIFTS.map((job) => (
+        <Place
+          key={job.id}
+          at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
+          name={job.name}
+          detail={formatMoney(job.pay)}
+          title={job.blurb}
+          onClick={() => !shift && setGoingTo(job.id)}
         />
-      </div>
-      {shift && (
+      ))}
+      <Place
+        at={[HOME.x + 3, 15, HOME.z]}
+        name="Home"
+        strong
+        autoFocus={!shift}
+        onClick={onHome}
+      />
+      {partner && partnerAt && (
+        <Token
+          name={partner.name}
+          second
+          at={() => [partnerAt.x + (partner.shift ? 4 : 0), 1, partnerAt.z]}
+        />
+      )}
+      <Token
+        name={house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'}
+        at={you}
+      />
+      <p className="absolute right-2 bottom-1 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground">
+        © OpenStreetMap contributors, Overture Maps, Copernicus Sentinel data
+        2026
+      </p>
+      {shift ? (
         <Shift
           pay={shift.pay}
           endsAt={shift.endsAt}
@@ -91,73 +159,106 @@ export function TownMap({
           }
           onQuit={() => void run(() => quitShift())}
         />
+      ) : (
+        <button
+          type="button"
+          onClick={() => onOpen(false)}
+          className="pointer-events-auto absolute bottom-5 left-4 z-20 flex h-11 items-center gap-2.5 rounded-xl bg-card pr-2.5 pl-3.5 font-semibold text-card-foreground shadow-md hover:bg-muted focus-visible:outline-3 focus-visible:outline-accent"
+        >
+          <PersonIcon className="size-5" />
+          Street
+          <Key>M</Key>
+        </button>
       )}
     </div>
   )
 }
 
-const place = (x: number, y: number) => ({
-  left: `${x / 16}%`,
-  top: `${y / 9}%`,
-})
+type Point = readonly [number, number, number]
 
-function Spot({
-  x,
-  y,
-  name,
-  detail,
-  ...button
-}: {
-  x: number
-  y: number
-  name: string
-  detail?: string
-} & ComponentProps<'button'>) {
+/** The place itself never moves, so the pin only reads its first position. */
+function useFixedPin(id: string, at: Point, stays = false) {
+  const point = useRef(() => at).current
+  return usePin(id, point, stays)
+}
+
+function Label({ at, children }: { at: Point; children: string }) {
   return (
-    <button
-      type="button"
-      style={place(x, y)}
-      className="absolute z-10 -translate-x-1/2 -translate-y-full rounded-xl border-2 border-[#33291f] bg-[#fff6e0] px-3 py-1.5 text-center leading-tight shadow-md after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-8 after:border-transparent after:border-t-[#33291f] hover:bg-[#f9dc9a] focus-visible:bg-[#f9dc9a] focus-visible:outline-3 focus-visible:outline-[#33291f]"
-      {...button}
+    <span
+      ref={useFixedPin(`label-${children}`, at)}
+      className="invisible absolute top-0 left-0"
     >
-      <span className="block text-sm font-semibold whitespace-nowrap">
-        {name}
+      <span className="block -translate-x-1/2 -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-white [text-shadow:0_0_3px_#10201a,0_1px_5px_#10201a]">
+        {children}
       </span>
-      {detail && (
-        <span className="block text-xs whitespace-nowrap">{detail}</span>
-      )}
-    </button>
+    </span>
   )
 }
 
-/** A player, walking between the places. */
+function Place({
+  at,
+  name,
+  detail,
+  strong = false,
+  stays = false,
+  ...button
+}: {
+  at: Point
+  name: string
+  detail?: string
+  strong?: boolean
+  stays?: boolean
+} & ComponentProps<'button'>) {
+  return (
+    <div
+      ref={useFixedPin(`place-${name}`, at, stays)}
+      className="group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20"
+    >
+      <button
+        type="button"
+        className={cn(
+          'pointer-events-auto absolute bottom-2 left-0 flex h-9 -translate-x-1/2 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shadow-lg after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-7 after:border-transparent group-data-away:after:hidden focus-visible:outline-3 focus-visible:outline-accent',
+          strong
+            ? 'bg-primary text-primary-foreground after:border-t-primary hover:brightness-110'
+            : 'bg-card text-card-foreground after:border-t-card hover:bg-muted hover:after:border-t-muted',
+        )}
+        {...button}
+      >
+        {name}
+        {detail && <span className="font-normal tabular-nums">{detail}</span>}
+      </button>
+    </div>
+  )
+}
+
+/** A player on the map. */
 function Token({
-  x,
-  y,
+  at,
   name,
   second = false,
-  shift = 0,
 }: {
-  x: number
-  y: number
+  at: Pin['at']
   name: string
   second?: boolean
-  shift?: number
 }) {
+  const latest = useRef(at)
+  latest.current = at
+  const now = useRef(() => latest.current()).current
   return (
     <span
+      ref={usePin(second ? 'partner' : 'you', now)}
       role="img"
       aria-label={name}
-      style={{
-        ...place(x + shift, y + 44),
-        transitionDuration: `${WALK_MS}ms`,
-      }}
-      className={cn(
-        'absolute z-20 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-3 border-white font-semibold text-white shadow-md transition-[left,top] ease-in-out motion-reduce:transition-none',
-        second ? 'bg-[#a34f28]' : 'bg-primary',
-      )}
+      className="invisible absolute top-0 left-0 z-[15]"
     >
-      {name.slice(0, 1).toUpperCase()}
+      <span
+        className={cn(
+          'grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-3 border-white font-semibold text-white shadow-md',
+          second ? 'bg-[#a34f28]' : 'bg-primary',
+        )}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
     </span>
   )
 }
@@ -178,7 +279,7 @@ function Shift({
   return (
     <section
       aria-label="At work"
-      className="absolute bottom-5 z-20 flex items-center gap-5 rounded-2xl bg-card px-5 py-3 text-card-foreground shadow-xl"
+      className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-5 rounded-2xl bg-card px-5 py-3 text-card-foreground shadow-xl"
     >
       <p className="text-2xl font-semibold tabular-nums">{formatMoney(pay)}</p>
       <div className="grid gap-1.5">

@@ -74,6 +74,16 @@ export const LinkIcon = (props: IconProps) => (
     <path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7L12 17" />
   </Icon>
 )
+export const PersonIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM5.5 20.5c0-4.4 2.6-7.2 6.5-7.2s6.5 2.8 6.5 7.2" />
+  </Icon>
+)
+export const MapIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9 4L3.5 6.5v13L9 17l6 3 5.5-2.5v-13L15 7zM9 4v13M15 7v13" />
+  </Icon>
+)
 export const WorkIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3.5 8h17v11h-17zM9 8V5h6v3M3.5 13h17" />

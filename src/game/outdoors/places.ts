@@ -1,0 +1,72 @@
+import type { ShiftId } from '../../../convex/lib/catalog'
+
+export type Stand = { x: number; z: number; turn: number }
+
+const SOUTH = 0
+const EAST = Math.PI / 2
+
+/** Your front door is on Marktstraße. */
+export const HOME = { x: 26.6, z: 57.5 }
+
+export const JOBS: Record<ShiftId, { x: number; z: number }> = {
+  flyers: { x: -13.5, z: -14 },
+  cafe: { x: -34, z: 55.5 },
+  night: { x: 47.5, z: 37.5 },
+}
+
+/** Where you stand on the pavement in front of your door. */
+export const homeStep = (outfit: 0 | 1): Stand => ({
+  x: outfit ? 24.2 : 24,
+  z: outfit ? 59.2 : 57.4,
+  turn: Math.PI,
+})
+
+/** The sign on the supermarket. */
+export const SUPERMARKET = 'Rewee'
+
+/** Real places in Soltau, and where you arrive when you go there. */
+export const SIGHTS = [
+  {
+    id: 'museum',
+    name: 'Spielmuseum',
+    x: -103,
+    z: -151,
+    y: 17,
+    stand: { x: -112, z: -177, turn: 0.54 },
+  },
+  {
+    id: 'station',
+    name: 'Bahnhof',
+    x: -575,
+    z: 243,
+    y: 14,
+    stand: { x: -590, z: 259, turn: EAST + 0.52 },
+  },
+  {
+    id: 'market',
+    name: SUPERMARKET,
+    x: -335,
+    z: 240,
+    y: 11,
+    stand: { x: -334, z: 209, turn: SOUTH },
+  },
+] as const satisfies ReadonlyArray<{
+  id: string
+  name: string
+  x: number
+  z: number
+  y: number
+  stand: Stand
+}>
+
+/** Further out: only seen on the map. */
+export const LANDMARKS = [
+  { name: 'Soltau Therme', x: 87, z: -696 },
+  { name: 'Heide Park', x: 2330, z: -4430 },
+  { name: 'Designer Outlet', x: 5768, z: 295 },
+  { name: 'Golfpark', x: -386, z: 2958 },
+  { name: 'Breidings Garten', x: 183, z: 887 },
+] as const
+
+/** How far you can walk. */
+export const LIMITS = { minX: -650, maxX: 105, minZ: -212, maxZ: 292 }

@@ -1,0 +1,211 @@
+import { useLoader } from '@react-three/fiber'
+import {
+  CanvasTexture,
+  Color,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  RepeatWrapping,
+  SRGBColorSpace,
+  TextureLoader,
+} from 'three'
+import type { Texture } from 'three'
+import { SIGNS, build, newParts } from './houses'
+import type { Parts } from './houses'
+import { buildLandmarks, letterings } from './landmarks'
+import type { Lettering } from './landmarks'
+import { HOME, LIMITS, SUPERMARKET } from './places'
+import { once } from './town'
+import type { Building, Town } from './town'
+
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+
+/** The shop names on one sheet, two to a row. */
+function signSheet() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 512
+  const pen = canvas.getContext('2d')!
+  const looks = [
+    ['#26302e', '#f3e9d2'],
+    ['#ece5d6', '#3a2c22'],
+    ['#3b2a22', '#efd9a8'],
+    ['#dfe3dc', '#23443d'],
+  ]
+  pen.textAlign = 'center'
+  pen.textBaseline = 'middle'
+  SIGNS.forEach((name, index) => {
+    const [board, ink] = looks[index % 4]
+    const x = (index % 2) * 512
+    const y = Math.floor(index / 2) * 64
+    pen.fillStyle = board
+    pen.fillRect(x, y, 512, 64)
+    pen.fillStyle = ink
+    pen.font = `600 44px ${FONT}`
+    pen.fillText(name, x + 256, y + 34, 480)
+  })
+  return finish(canvas)
+}
+
+function finish(canvas: HTMLCanvasElement) {
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
+
+function letters({ text, at, turn, size }: Lettering) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = Math.round((1024 * size[1]) / size[0])
+  const pen = canvas.getContext('2d')!
+  const { height } = canvas
+  pen.textAlign = 'center'
+  pen.textBaseline = 'middle'
+  const write = (words: string, paint: string, tall: number, weight = 700) => {
+    pen.font = `${weight} ${height * tall}px ${FONT}`
+    pen.fillStyle = paint
+    pen.fillText(words, 512, height * 0.53, 1000)
+  }
+  if (text === 'market') write(SUPERMARKET, '#cc1820', 0.98, 900)
+  else if (text === 'station') {
+    pen.fillStyle = '#1c2f6b'
+    pen.fillRect(0, 0, 1024, height)
+    write('Soltau (Han)', '#ffffff', 0.56, 600)
+  } else {
+    pen.letterSpacing = '40px'
+    write(text === 'museum' ? 'MUSEUM' : 'SPIEL', '#d9b56a', 0.8)
+  }
+  const mesh = new Mesh(
+    new PlaneGeometry(...size),
+    new MeshStandardMaterial({
+      map: finish(canvas),
+      transparent: true,
+      alphaTest: 0.4,
+      roughness: 0.6,
+      side: text === 'market' || text === 'station' ? 2 : 0,
+      emissive: new Color(text === 'market' ? '#7a0a10' : '#000000'),
+      emissiveIntensity: 0.35,
+    }),
+  )
+  mesh.position.set(...at)
+  mesh.rotation.y = turn
+  mesh.castShadow = text === 'market'
+  return mesh
+}
+
+const NEAR = 128
+const FAR = 640
+
+/** Homes get a third floor and white plaster; you live on Marktstraße. */
+const special = (town: Town) =>
+  new Map<Building | undefined, Parameters<typeof build>[4]>([
+    [
+      town.inBuilding(HOME.x + 3, HOME.z - 3),
+      { wall: 'brick', floors: 3, shop: false, pitch: 1 },
+    ],
+    [
+      town.inBuilding(-28, 55),
+      { wall: 'timber', floors: 2, sign: 0, shop: true },
+    ],
+    [
+      // The old felt works, four floors of brick.
+      town.inBuilding(44, 14),
+      { wall: 'brick', floors: 4, shop: false },
+    ],
+  ])
+
+function meshesFor(town: Town) {
+  const quarters = new Map<string, { parts: Parts; near: boolean }>()
+  const landmarkParts = newParts()
+  quarters.set('landmarks', { parts: landmarkParts, near: true })
+  const { done, museum } = buildLandmarks(landmarkParts, town)
+  const looks = special(town)
+  for (const building of town.buildings) {
+    if (done.has(building)) continue
+    const [x, z] = building.centre
+    const inside = (room: number) =>
+      x > LIMITS.minX - room &&
+      x < LIMITS.maxX + room &&
+      z > LIMITS.minZ - room &&
+      z < LIMITS.maxZ + room
+    const near = inside(30)
+    const detail =
+      near && (building.streets.length > 0 || looks.has(building))
+        ? 'street'
+        : inside(260)
+          ? 'near'
+          : 'far'
+    const cell = near ? NEAR : FAR
+    const key = `${near}:${Math.floor(x / cell)}:${Math.floor(z / cell)}`
+    let quarter = quarters.get(key)
+    if (!quarter) quarters.set(key, (quarter = { parts: newParts(), near }))
+    build(quarter.parts, town, building, detail, looks.get(building))
+  }
+  return { quarters: [...quarters.values()], museum }
+}
+
+const scan = (texture: Texture, colour = false) => {
+  texture.wrapS = texture.wrapT = RepeatWrapping
+  texture.anisotropy = 8
+  if (colour) texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+export function Quarters({ town }: { town: Town }) {
+  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const maps = useLoader(
+    TextureLoader,
+    ['brick', 'plaster', 'roof-tiles'].flatMap((name) =>
+      ['color', 'normal', 'arm'].map(
+        (kind) => `/textures/${name}-${kind}.webp`,
+      ),
+    ),
+  )
+  const meshes = once(town, 'quarters', () => {
+    const surface = (first: number, light: number) =>
+      new MeshStandardMaterial({
+        vertexColors: true,
+        color: new Color(light, light, light),
+        map: scan(maps[first], true),
+        normalMap: scan(maps[first + 1]),
+        roughnessMap: scan(maps[first + 2]),
+      })
+    const materials = {
+      brick: surface(0, 1.35),
+      plaster: surface(3, 1.12),
+      roof: surface(6, 1.15),
+      trim: new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
+      glass: new MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.06,
+        metalness: 0.35,
+        envMapIntensity: 1.7,
+      }),
+      signs: new MeshStandardMaterial({ map: signSheet(), roughness: 0.6 }),
+    }
+    twigs.colorSpace = SRGBColorSpace
+    const creeper = new MeshStandardMaterial({
+      vertexColors: true,
+      color: new Color(9, 3, 3.4),
+      map: twigs,
+      alphaTest: 0.4,
+      roughness: 0.9,
+    })
+    const { quarters, museum } = meshesFor(town)
+    const all = { ...materials, creeper }
+    const built = quarters.flatMap(({ parts, near }) =>
+      (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
+        if (parts[name].empty) return []
+        const mesh = new Mesh(parts[name].geometry(), all[name])
+        mesh.castShadow = name !== 'glass' && name !== 'signs'
+        mesh.receiveShadow = true
+        mesh.userData.near = near
+        mesh.matrixAutoUpdate = false
+        return [mesh]
+      }),
+    )
+    return [...built, ...letterings(museum).map(letters)]
+  })
+  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+}

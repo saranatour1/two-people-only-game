@@ -13,6 +13,7 @@ import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock } from './sound'
 import { Splash } from './splash'
+import { homeStep } from './outdoors/places'
 import { surname } from './surname'
 import { nextStep, parcelsOf, useSpots } from './spots'
 import type { House } from './types'
@@ -33,6 +34,7 @@ import { TownMap } from './ui/town-map'
 import { Button } from '~/components/ui/button'
 
 const Stage = lazy(() => import('./world/stage'))
+const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one cat'
@@ -58,6 +60,7 @@ export function Game() {
   const [place, setPlace] = useState<Place>('flat')
   const [carrying, setCarrying] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
   const [petted, setPetted] = useState(false)
   const [walked, setWalked] = useState(
@@ -102,8 +105,12 @@ export function Game() {
   }, [homeId])
   // Work happens in town, and ends back in your own hallway.
   useEffect(() => {
-    if (working) setPlace('town')
-    else {
+    setMapOpen(false)
+    if (working) {
+      // After a reload you are nowhere yet, so wait by your own door.
+      if (place !== 'town') standAt(homeStep(outfit))
+      setPlace('town')
+    } else {
       setPlace((now) => (now === 'town' ? 'flat' : now))
       standAt(inHall(outfit))
     }
@@ -122,6 +129,7 @@ export function Game() {
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerHere =
     partner?.online && !partner.shift && partnerSpot ? partnerSpot : null
+  const partnerInRoom = partnerHere?.place === place ? partnerHere : null
   const landing = useQuery(
     api.neighbours.landing,
     home && place === 'stairs' ? { householdId: home.house._id } : 'skip',
@@ -143,6 +151,7 @@ export function Game() {
     go: (to, at) => {
       standAt(at)
       setPlace(to)
+      setMapOpen(false)
       setNearId(null)
     },
     onCarry: setCarrying,
@@ -152,16 +161,19 @@ export function Game() {
   })
   const latestSpots = useRef(spots)
   latestSpots.current = spots
-  const near: Spot | null = sheet
-    ? null
-    : (spots.find((spot) => spot.id === nearId) ?? null)
+  const overTown = place === 'town' && (mapOpen || working)
+  const near: Spot | null =
+    sheet || overTown
+      ? null
+      : (spots.find((spot) => spot.id === nearId) ?? null)
   const latestNear = useRef(near)
   latestNear.current = near
   useKeys(
-    playing && !sheet ? place : 'town',
+    playing && !sheet ? place : null,
     useRef({
       onUse: () => latestNear.current?.run(),
       onDrop: () => setCarrying(null),
+      onMap: () => setMapOpen((open) => !open),
     }).current,
   )
 
@@ -180,7 +192,9 @@ export function Game() {
       tabIndex={-1}
       aria-label={
         playing
-          ? 'Your flat. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.'
+          ? place === 'town'
+            ? 'Soltau. Walk with W, A, S, D or the arrow keys, use things with E, open the map with M.'
+            : 'Your flat. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.'
           : TITLE
       }
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
@@ -226,16 +240,16 @@ export function Game() {
             outfit={outfit}
             carrying={carrying}
             partner={
-              partnerHere && partnerHere.place === place
+              partnerInRoom && place !== 'town'
                 ? {
-                    spot: partnerHere,
+                    spot: partnerInRoom,
                     outfit: outfit ? 0 : 1,
-                    carrying: partnerHere.carrying,
+                    carrying: partnerInRoom.carrying,
                   }
                 : null
             }
             spots={() => latestSpots.current}
-            near={near}
+            near={place === 'town' ? null : near}
             next={step}
             onNear={setNearId}
             onWalked={() => {
@@ -244,12 +258,35 @@ export function Game() {
             }}
           />
         </Suspense>
+        {home && place === 'town' && (
+          <Suspense fallback={null}>
+            <Outdoors
+              view={overTown ? 'map' : 'walk'}
+              outfit={outfit}
+              partner={
+                partnerInRoom
+                  ? {
+                      spot: partnerInRoom,
+                      outfit: outfit ? 0 : 1,
+                      carrying: null,
+                    }
+                  : null
+              }
+              spots={() => latestSpots.current}
+              near={near}
+              onNear={setNearId}
+            />
+          </Suspense>
+        )}
       </SceneBoundary>
 
       {home && place === 'town' && (
         <TownMap
           {...home}
+          open={overTown}
+          partnerSpot={partnerInRoom}
           run={run}
+          onOpen={setMapOpen}
           onHome={() => {
             standAt(inHall(outfit))
             setPlace('flat')
