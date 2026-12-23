@@ -11,11 +11,13 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 import { SIGNS, build } from './houses'
+import { hangLanterns } from './lanterns'
 import { spots, weathered, windowGlass } from './materials'
 import { newParts } from './wall'
 import type { Parts } from './wall'
 import { buildLandmarks, letterings } from './landmarks'
 import type { Lettering } from './landmarks'
+import { LampLight } from './night'
 import { HOME, LIMITS, SUPERMARKET } from './places'
 import { once } from './town'
 import type { Building, Town } from './town'
@@ -144,7 +146,10 @@ function meshesFor(town: Town) {
     if (!quarter) quarters.set(key, (quarter = { parts: newParts(), near }))
     build(quarter.parts, town, building, detail, looks.get(building))
   }
-  return { quarters: [...quarters.values()], museum }
+  const lanterns = newParts()
+  quarters.set('lanterns', { parts: lanterns, near: true })
+  const lamps = hangLanterns(lanterns, town)
+  return { quarters: [...quarters.values()], museum, lamps }
 }
 
 const scan = (texture: Texture, colour = false) => {
@@ -164,7 +169,7 @@ export function Quarters({ town }: { town: Town }) {
       ),
     ),
   )
-  const meshes = once(town, 'quarters', () => {
+  const { meshes, lamps } = once(town, 'quarters', () => {
     const grain = spots()
     const surface = (
       kind: Parameters<typeof weathered>[0],
@@ -198,7 +203,7 @@ export function Quarters({ town }: { town: Town }) {
       alphaTest: 0.4,
       roughness: 0.9,
     })
-    const { quarters, museum } = meshesFor(town)
+    const { quarters, museum, lamps } = meshesFor(town)
     const all = { ...materials, creeper }
     const built = quarters.flatMap(({ parts, near }) =>
       (Object.keys(all) as Array<keyof Parts>).flatMap((name) => {
@@ -211,7 +216,14 @@ export function Quarters({ town }: { town: Town }) {
         return [mesh]
       }),
     )
-    return [...built, ...letterings(museum).map(letters)]
+    return { meshes: [...built, ...letterings(museum).map(letters)], lamps }
   })
-  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+  return (
+    <>
+      {meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
+      <LampLight lamps={lamps} />
+    </>
+  )
 }

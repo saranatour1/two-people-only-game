@@ -7,6 +7,7 @@ import {
   RepeatWrapping,
 } from 'three'
 import type { Texture, WebGLProgramParametersWithUniforms } from 'three'
+import { awake, night } from './hour'
 
 /** Soft, seamless spots in four sizes. Rain and dirt are painted with them. */
 export function spots() {
@@ -52,7 +53,7 @@ type Shader = WebGLProgramParametersWithUniforms
 
 /** Tells every pixel where in town it is, and which way its wall faces. */
 function place(shader: Shader, grain: Texture, more: string) {
-  shader.uniforms.grain = { value: grain }
+  Object.assign(shader.uniforms, { grain: { value: grain }, night, awake })
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
@@ -68,6 +69,8 @@ function place(shader: Shader, grain: Texture, more: string) {
     varying vec3 vPlace;
     varying vec3 vFacing;
     uniform sampler2D grain;
+    uniform float night;
+    uniform float awake;
     ${more}`,
   )
 }
@@ -81,7 +84,7 @@ const BOUNCE = `
     float grey = dot( irradiance, vec3( 0.3, 0.55, 0.15 ) );
     irradiance = mix( irradiance, grey * vec3( 1.05, 1.0, 0.94 ), 0.5 ) * cover;
     float down = 0.5 - 0.5 * clamp( vFacing.y, -1.0, 1.0 );
-    irradiance += vec3( 1.0, 0.82, 0.62 ) * down * 1.5 * cover * exp( - max( 0.0, vPlace.y ) * 0.1 );
+    irradiance += vec3( 1.0, 0.82, 0.62 ) * down * 1.5 * ( 1.0 - night * 0.96 ) * cover * exp( - max( 0.0, vPlace.y ) * 0.1 );
   }`
 
 /** What years outside do to each surface. */
@@ -185,6 +188,9 @@ export function windowGlass(grain: Texture) {
         mirror = 1.0;
         if ( vColor.a > 0.97 ) {
           diffuseColor.rgb = vColor.rgb;
+          // Lamps are the only warm white glass.
+          if ( vColor.r > 0.85 && vColor.b < 0.6 )
+            totalEmissiveRadiance += vec3( 3.4, 2.1, 0.95 ) * night;
         } else {
           vec2 size = vColor.rg * 8.0;
           vec2 at = vUv * size;
@@ -288,7 +294,11 @@ export function windowGlass(grain: Texture) {
             }
           }
           diffuseColor.rgb = cloth * hung * 0.62;
-          totalEmissiveRadiance += inside * ( 1.0 - hung ) * ( shop ? 0.42 : 0.26 );
+          totalEmissiveRadiance += inside * ( 1.0 - hung ) * ( shop ? 0.42 : 0.26 ) * ( 1.0 - night * 0.96 );
+          // Shop windows stay lit all night, homes while somebody is up.
+          float on = night * ( shop ? 0.4 : step( dice( seed + 14.0 ), awake ) );
+          vec3 bulb = mix( vec3( 1.0, 0.62, 0.3 ), vec3( 1.0, 0.8, 0.56 ), dice( seed + 15.0 ) );
+          totalEmissiveRadiance += on * bulb * ( inside * ( 1.0 - hung ) * 3.0 + cloth * hung * 0.8 );
 
           // Roller shutters, let down a little or almost all the way.
           float shut = shop ? 0.0 : dice( seed + 10.0 );
@@ -340,7 +350,7 @@ export function windowGlass(grain: Texture) {
           float roofs = 0.6 * exp( - max( 0.0, vPlace.y - 2.0 ) * 0.2 ) * ( 0.45 + blur.r );
           float sky = smoothstep( roofs - 0.03, roofs + 0.03, back.y );
           vec3 town2 = mix( vec3( 0.34, 0.24, 0.19 ), vec3( 0.42, 0.39, 0.34 ), smoothstep( 0.4, 0.6, blur.g ) );
-          radiance = mix( town2 * ( 0.6 + back.y ), radiance, sky );
+          radiance = mix( town2 * ( 0.6 + back.y ) * ( 1.0 - night * 0.94 ), radiance, sky );
         }`,
       )
   }
