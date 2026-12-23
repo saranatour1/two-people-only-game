@@ -4,6 +4,7 @@ import { wakeUp } from '../sleep'
 import { doingOf } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'
+import { petPlaceWithout } from './pet'
 import { residentsOf } from './residents'
 
 export type Player = NonNullable<Doc<'households'>['players']>[Id<'users'>]
@@ -46,15 +47,32 @@ export async function setShift(
   await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
 }
 
-/** Locks a player up and wakes them. Their shift ends unpaid. Never shortens an older sentence. */
+/**
+ * Locks a player up and wakes them. Their shift ends unpaid, and a pet that was
+ * with them goes home. Never shortens an older sentence. Someone without a flat
+ * takes the sentence along to their next one.
+ */
 export async function sendToJail(
   ctx: MutationCtx,
   userId: Id<'users'>,
   forMs: number,
 ): Promise<void> {
-  const home = await homeOf(ctx, userId)
-  if (!home) return
   const until = Date.now() + forMs
+  const home = await homeOf(ctx, userId)
+  if (!home) {
+    const user = await ctx.db.get('users', userId)
+    if (user)
+      await ctx.db.patch('users', userId, {
+        keeps: {
+          ...user.keeps,
+          jailUntil: Math.max(user.keeps?.jailUntil ?? 0, until),
+        },
+      })
+    return
+  }
+  await ctx.db.patch('households', home.household._id, {
+    petAt: petPlaceWithout(home.household.petAt, userId),
+  })
   await setShift(ctx, userId, undefined)
   await wakeUp(ctx, { userId, householdId: home.household._id })
   await patchPlayer(ctx, userId, ({ jailUntil }) => ({

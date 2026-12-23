@@ -9,6 +9,7 @@ import type { FeatureIcon } from '../features/feature'
 import type { House, Me } from '../types'
 import { useNow } from '../use-now'
 import {
+  BarsIcon,
   BoxIcon,
   BowlIcon,
   DiaryIcon,
@@ -21,7 +22,7 @@ import {
 } from './icons'
 import { Key } from './key'
 import { InviteButton } from './invite-button'
-import { formatMoney } from '~/lib/format'
+import { formatLeft, formatMoney } from '~/lib/format'
 import { cn } from 'cn'
 
 const chip =
@@ -30,6 +31,7 @@ const chip =
 export function Hud({
   me,
   house,
+  jailUntil,
   icons,
   onMoves,
   onPhone,
@@ -39,6 +41,8 @@ export function Hud({
 }: {
   me: Me
   house: House
+  /** When a player gets out of jail, or null if they are not in it. */
+  jailUntil: (userId: string) => number | null
   /** What is happening right now, from the features. */
   icons: ReadonlyArray<FeatureIcon>
   onMoves: () => void
@@ -107,27 +111,40 @@ export function Hud({
         </div>
         {house.players.length > 1 ? (
           <ul aria-label="Living here" className="flex gap-2">
-            {house.players.map((player, index) => (
-              <li
-                key={player._id}
-                className={cn(
-                  chip,
-                  'h-9 max-w-44 gap-2 pr-3 pl-1.5 text-sm font-medium',
-                  !player.online && player._id !== me._id && 'opacity-60',
-                )}
-              >
-                <span
+            {house.players.map((player, index) => {
+              const freeAt = jailUntil(player._id)
+              return (
+                <li
+                  key={player._id}
                   className={cn(
-                    'grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white',
-                    index ? 'bg-[#a34f28]' : 'bg-primary',
+                    chip,
+                    'h-9 max-w-56 gap-2 pr-3 pl-1.5 text-sm font-medium',
+                    !player.online && player._id !== me._id && 'opacity-60',
                   )}
                 >
-                  {player.name.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="truncate">{player.name}</span>
-                {player.shift && <WorkIcon className="size-4 shrink-0" />}
-              </li>
-            ))}
+                  <span
+                    className={cn(
+                      'grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white',
+                      index ? 'bg-[#a34f28]' : 'bg-primary',
+                    )}
+                  >
+                    {player.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="truncate">{player.name}</span>
+                  {player.shift && <WorkIcon className="size-4 shrink-0" />}
+                  {freeAt !== null && (
+                    <span
+                      title="In jail"
+                      className="flex items-center gap-1 text-destructive tabular-nums"
+                    >
+                      <BarsIcon className="size-4 shrink-0" />
+                      <span className="sr-only">In jail, free in</span>
+                      {formatLeft(freeAt - now)}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <InviteButton joinCode={house.joinCode} />
