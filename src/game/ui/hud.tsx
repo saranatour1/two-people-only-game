@@ -265,12 +265,20 @@ export function WalkKeys() {
 }
 
 /** One short line at the bottom, also read out by screen readers. */
-export function Note({ text }: { text: string | null }) {
+export function Note({
+  text,
+  raised,
+}: {
+  text: string | null
+  /** Goes above the card that shows your shift. */
+  raised: boolean
+}) {
   return (
     <p
       role="status"
       className={cn(
-        'absolute bottom-6 left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-card px-4 py-2.5 font-medium text-card-foreground shadow-lg',
+        'absolute left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-card px-4 py-2.5 font-medium text-card-foreground shadow-lg',
+        raised ? 'bottom-26' : 'bottom-6',
         !text && 'sr-only',
       )}
     >
