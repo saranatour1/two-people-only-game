@@ -75,7 +75,7 @@ export const PIECES = {
   foil: {
     name: 'döner foil',
     bin: 'yellow',
-    why: 'Foil is packaging. Gelber Sack, once it is empty.',
+    why: 'Foil is packaging. Gelbe Tonne, once it is empty.',
   },
   filter: {
     name: 'coffee filter',

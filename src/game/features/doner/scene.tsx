@@ -10,7 +10,7 @@ import {
   idsOf,
 } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
-import { asScanned } from '../../../../convex/lib/look'
+import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
 import { Ball, Block, Rod } from '../../world/parts'
@@ -19,9 +19,11 @@ import { walker } from '../../world/walker'
 import { BIN, BOARD, FRONT, TABLES } from './places'
 import { carve } from './sounds'
 
+/** What a host stands on, or only the top of them would show. */
+const BOX = 0.42
 /** How long the host is busy with the knife. */
 const CARVING_MS = 3_200
-/** Their body is a download, so nobody stands there until you come close. */
+/** Every body costs time to draw, so nobody stands there until you come close. */
 const APPEAR = 45
 const VANISH = 55
 const GREETS = 7
@@ -40,7 +42,7 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#123f3d',
     stripe: '#e3a72f',
     tile: '#e3a72f',
-    look: { ...asScanned('bob'), top: 'mustard', bottom: 'navy' },
+    look: { ...plain('swirl', 'apron'), top: 'mustard', bottom: 'navy' },
   },
   daughters: {
     paint: '#a5302d',
@@ -48,9 +50,9 @@ const STYLES: Record<ShopId, Style> = {
     stripe: '#f1e7d2',
     tile: '#e8b04a',
     look: {
-      ...asScanned('bun'),
-      top: 'red',
-      bottom: 'black',
+      ...plain('bow', 'apron'),
+      top: 'white',
+      bottom: 'red',
       glasses: 'round',
     },
   },
@@ -59,7 +61,7 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#172a47',
     stripe: '#f1e7d2',
     tile: '#7fa6cf',
-    look: { ...asScanned('quiff'), top: 'blue', bottom: 'gray' },
+    look: { ...plain('beanie', 'apron'), top: 'blue', bottom: 'navy' },
   },
 }
 
@@ -305,7 +307,7 @@ function Menu({ id, dark }: { id: ShopId; dark: string }) {
     [id],
   )
   return (
-    <group position={[0.85, 1.98, -D + 0.1]}>
+    <group position={[0.85, 1.88, -D + 0.1]}>
       <Block at={[0, 0, 0]} size={[1.66, 0.84, 0.03]} color={dark} />
       <mesh position={[0, 0, 0.018]}>
         <planeGeometry args={[1.58, 0.79]} />
@@ -528,7 +530,7 @@ function Host({
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP + 0.06, 0]}>
+    <group position={[0, STEP + BOX, 0]}>
       <Person
         look={look}
         carrying={null}
@@ -565,16 +567,16 @@ const Table = ({ x, z, color }: { x: number; z: number; color: string }) => (
   <group position={[x, 0, z]}>
     <Rod at={[0, 0.02, 0]} radius={0.24} height={0.04} color="#3b3f41" />
     <Rod
-      at={[0, 0.54, 0]}
+      at={[0, 0.44, 0]}
       radius={0.03}
-      height={1.04}
+      height={0.84}
       color="#8a8f91"
       metal={0.8}
       rough={0.35}
     />
-    <Rod at={[0, 1.07, 0]} radius={0.34} height={0.035} color={color} />
+    <Rod at={[0, 0.87, 0]} radius={0.34} height={0.035} color={color} />
     <Block
-      at={[0.12, 1.15, -0.08]}
+      at={[0.12, 0.95, -0.08]}
       size={[0.11, 0.12, 0.08]}
       color="#c6cbcd"
       metal={0.8}
@@ -582,13 +584,13 @@ const Table = ({ x, z, color }: { x: number; z: number; color: string }) => (
       turn={0.4}
     />
     <Block
-      at={[0.12, 1.21, -0.08]}
+      at={[0.12, 1.01, -0.08]}
       size={[0.08, 0.05, 0.03]}
       color="#fbfaf5"
       turn={0.4}
     />
     <Rod
-      at={[-0.13, 1.14, 0.02]}
+      at={[-0.13, 0.94, 0.02]}
       radius={0.028}
       height={0.1}
       color="#c5321f"

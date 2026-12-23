@@ -33,6 +33,7 @@ function blocksOf(id: ShopId): Array<Block> {
       }),
       w: width * cos + depth * sin,
       d: width * sin + depth * cos,
+      tall: true as const,
     })),
     ...TABLES.map((at) => ({ ...inTown(id, at), w: 0.5, d: 0.5 })),
     { ...inTown(id, BIN), w: 0.4, d: 0.4 },

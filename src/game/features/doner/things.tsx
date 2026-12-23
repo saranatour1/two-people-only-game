@@ -12,9 +12,13 @@ const MEAT = ['#8a4f2c', '#a5652f', '#6f3a1c']
 
 /** A döner in your hands, from whole to nearly gone. */
 export function DonerBody({ bread, bites }: { bread: BreadId; bites: Bites }) {
-  if (bread === 'wrap') return <Wrap bites={bites} />
-  if (bread === 'box') return <Carton bites={bites} />
-  return <Pocket bites={bites} />
+  const Bread = BODIES[bread]
+  return (
+    // Close to the chest, where both hands reach it.
+    <group position={[0, 0, -0.08]}>
+      <Bread bites={bites} />
+    </group>
+  )
 }
 
 const GREENS = [
@@ -214,3 +218,5 @@ function Carton({ bites }: { bites: Bites }) {
     </group>
   )
 }
+
+const BODIES = { bread: Pocket, wrap: Wrap, box: Carton }

@@ -11,7 +11,14 @@ export type Place =
   | 'permit-office'
   | 'work-office'
 /** Something solid, with its width along x and its depth along z. */
-export type Block = { x: number; z: number; w: number; d: number }
+export type Block = {
+  x: number
+  z: number
+  w: number
+  d: number
+  /** As high as a wall, so the camera in town stays out of it too. */
+  tall?: true
+}
 export type Level = {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
   blocks: ReadonlyArray<Block>
