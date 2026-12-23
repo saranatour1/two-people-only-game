@@ -278,7 +278,7 @@ export default function Stage(props: StageProps) {
         )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
-      {says && cat && (
+      {says && cat && !props.paused && (
         <div
           ref={bubble}
           className="pointer-events-none invisible absolute top-0 left-0 z-[5]"

@@ -19,10 +19,30 @@ export function Stairwell({
 }) {
   return (
     <group>
-      <Floor at={[-0.4, 0, 0]} size={[9, 4.4]} scan="stone" color="#c4beb2" />
+      <Floor
+        at={[-0.41, 0, -0.01]}
+        size={[9.02, 4.42]}
+        scan="stone"
+        color="#c4beb2"
+      />
       <Floor at={[5, 0, 1.15]} size={[1.8, 2.1]} scan="stone" color="#c4beb2" />
-      <Block at={[-0.4, -0.23, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
-      <Block at={[5, -0.23, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
+      <Block at={[-0.4, -0.215, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
+      <Block at={[5, -0.215, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
+      {/* The walls go on down along the stairs. */}
+      <Block
+        at={[4.99, -0.8, -2.28]}
+        size={[1.82, 1.62, 0.16]}
+        color="#b9c4a6"
+        scan="plaster"
+        round={0.004}
+      />
+      <Block
+        at={[4.06, -0.95, -1.05]}
+        size={[0.08, 1.24, 2.3]}
+        color="#b9c4a6"
+        scan="plaster"
+        round={0.004}
+      />
 
       {/* Washable green to shoulder height, white above. */}
       <Block

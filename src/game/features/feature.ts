@@ -114,6 +114,11 @@ export type Additions = {
   icon?: FeatureIcon | null
   /** A dialog or anything else that covers the game. Nobody walks while it shows. */
   sheet?: ReactNode
+  /**
+   * You look at the town from inside your flat. The town fills the screen, with
+   * this over it, and nobody walks. A scene in the town has the camera.
+   */
+  lookout?: ReactNode
   /** One short line at the bottom, for as long as you return it. */
   notice?: string | null
   /** Picks up the phone instead of opening it, while it rings. */

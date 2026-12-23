@@ -1,6 +1,6 @@
 import type { Place } from '../../world/levels'
 
-/** Where the little things from EGGS lie. The window is in the flat, by FIXED. */
+/** Where the little things from EGGS lie. The window is the one you look out of at home. */
 export const EGG_SPOTS: ReadonlyArray<{
   id: string
   place: Place

@@ -7,7 +7,7 @@ import { Block } from './parts'
 const WHITE = '#efece4'
 const STEEL = '#b9bdbd'
 
-/** What is around the glass. The view is a picture a step behind it. */
+/** What is around the glass. */
 export function WindowFrame({
   width,
   height,
@@ -21,15 +21,8 @@ export function WindowFrame({
   /** How long the strap of the shutter is, from the top of the window. */
   strap?: number
 }) {
-  const view = useLoader(TextureLoader, '/textures/view.webp')
-  view.colorSpace = SRGBColorSpace
   return (
     <group>
-      {/* Its top stays below the wall, or you would see it from above. */}
-      <mesh position={[0, height / 2 - 0.95, -0.4]}>
-        <planeGeometry args={[width + 1.4, 1.9]} />
-        <meshBasicMaterial map={view} toneMapped={false} />
-      </mesh>
       <Block
         at={[0, height / 2 + 0.16, 0.03]}
         size={[width + 0.2, 0.26, 0.1]}
@@ -55,6 +48,27 @@ export function WindowFrame({
         color={WHITE}
       />
     </group>
+  )
+}
+
+/** A picture of what is outside, a step behind the glass. */
+export function View({
+  of,
+  width,
+  height,
+}: {
+  of: string
+  width: number
+  height: number
+}) {
+  const view = useLoader(TextureLoader, `/textures/${of}.webp`)
+  view.colorSpace = SRGBColorSpace
+  return (
+    // Its top stays below the wall, or you would see it from above.
+    <mesh position={[0, height / 2 - 0.95, -0.4]}>
+      <planeGeometry args={[width + 1.4, 1.9]} />
+      <meshBasicMaterial map={view} toneMapped={false} />
+    </mesh>
   )
 }
 
@@ -97,6 +111,8 @@ export function Sash({
         <meshStandardMaterial
           color="#dbeaf0"
           transparent
+          // The streets behind it are drawn later.
+          depthWrite={false}
           opacity={0.16}
           roughness={0.05}
         />
@@ -137,6 +153,7 @@ export function Window({
   const sash = sashOf(width)
   return (
     <group>
+      <View of="view" width={width} height={height} />
       <WindowFrame width={width} height={height} {...around} />
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * width) / 4, -height / 2, 0]}>
