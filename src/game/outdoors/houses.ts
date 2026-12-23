@@ -2,7 +2,7 @@ import { shade, tint } from './builder'
 import type { Tint, Vec } from './builder'
 import { awning, beams, fill, openings, pierce, planks } from './facade'
 import type { Finish } from './facade'
-import { HOME, JOBS } from './places'
+import { HOME, JOBS, LIVING_ROOM } from './places'
 import { chimney, cover, frameOf, roofOver, wings } from './roof'
 import { TILE, WHITE, Wall, pane, under } from './wall'
 import type { Parts } from './wall'
@@ -103,6 +103,7 @@ const TAKEN: ReadonlyArray<Taken> = [
   { at: [POLICE.x, POLICE.z], half: 1.4, up: 2.75, top: 3.4 },
   { at: [PRACTICE.x, PRACTICE.z], half: 2.4, up: 2.75, top: 3.4 },
   { at: [GRANDMA.x, GRANDMA.z], half: 1.1, up: 2.8, top: 5.3 },
+  { at: [LIVING_ROOM.x, LIVING_ROOM.z], half: 1.3, up: 2.8, top: 5.7 },
   ...Object.values(DONER).map(({ x, z }): Taken => ({
     at: [x, z],
     half: 2.2,

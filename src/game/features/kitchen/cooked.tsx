@@ -1,0 +1,364 @@
+import { useQuery } from 'convex/react'
+import type { ReactNode } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { isCooked } from '../../../../convex/lib/cooking'
+import type { CookedId, How } from '../../../../convex/lib/cooking'
+import { isFood } from '../../../../convex/lib/kitchen'
+import type { FoodId } from '../../../../convex/lib/kitchen'
+import { Ball, Block, Rod } from '../../world/parts'
+import { Model } from '../../world/real'
+import Thing, { Dirt, Plate } from './things'
+
+type Paint = (color: string) => string
+const COAL = '#2b2320'
+
+/** The same mess on both screens. */
+const scatter = (count: number, wide: number) =>
+  Array.from({ length: count }, (_, index) => {
+    const turn = index * 2.4
+    const away = wide * Math.sqrt((index + 0.4) / count)
+    return { x: Math.cos(turn) * away, z: Math.sin(turn) * away, turn }
+  })
+
+const FriedEgg = ({
+  paint,
+  x = 0,
+  z = 0,
+}: {
+  paint: Paint
+  x?: number
+  z?: number
+}) => (
+  <group position={[x, 0, z]}>
+    <Ball
+      at={[0, 0.003, 0]}
+      size={[0.047, 0.005, 0.041]}
+      color={paint('#fbf8ee')}
+      rough={0.4}
+    />
+    <Ball
+      at={[0.004, 0.008, 0.002]}
+      size={[0.017, 0.009, 0.017]}
+      color={paint('#f2a71c')}
+      rough={0.25}
+    />
+  </group>
+)
+
+/** A heap of noodles: loops on top of each other. */
+const Strands = ({ color, wide = 0.055 }: { color: string; wide?: number }) =>
+  scatter(11, wide * 0.6).map(({ x, z, turn }, index) => (
+    <mesh
+      key={index}
+      position={[x, 0.007 + (index % 4) * 0.005, z]}
+      rotation={[
+        Math.PI / 2 + Math.sin(turn) * 0.3,
+        Math.cos(turn) * 0.3,
+        turn,
+      ]}
+      castShadow
+    >
+      <torusGeometry
+        args={[wide * (0.42 + (index % 3) * 0.12), 0.0038, 6, 22]}
+      />
+      <meshStandardMaterial color={color} roughness={0.5} />
+    </mesh>
+  ))
+
+const Bits = ({
+  color,
+  count,
+  wide = 0.06,
+  size = 0.009,
+  y = 0.018,
+}: {
+  color: string
+  count: number
+  wide?: number
+  size?: number
+  y?: number
+}) =>
+  scatter(count, wide).map(({ x, z, turn }, index) => (
+    <Block
+      key={index}
+      at={[x, y + (index % 2) * 0.004, z]}
+      size={[size, size * 0.6, size]}
+      color={color}
+      rough={0.6}
+      round={0.002}
+      turn={turn}
+    />
+  ))
+
+const Slice = ({
+  paint,
+  x = 0,
+  turn = 0,
+}: {
+  paint: Paint
+  x?: number
+  turn?: number
+}) => (
+  <group position={[x, 0, 0]} rotation={[0, turn, 0]}>
+    <Block
+      at={[0, 0.009, 0]}
+      size={[0.075, 0.018, 0.085]}
+      color={paint('#a9672f')}
+      rough={0.9}
+      round={0.008}
+    />
+    <Block
+      at={[0, 0.0125, 0]}
+      size={[0.064, 0.014, 0.074]}
+      color={paint('#dfb06a')}
+      rough={0.85}
+      round={0.006}
+    />
+  </group>
+)
+
+const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
+  fried: (paint) => (
+    <>
+      <FriedEgg paint={paint} x={-0.03} z={0.018} />
+      <FriedEgg paint={paint} x={0.032} z={-0.02} />
+      <Bits
+        color={paint('#4f7d35')}
+        count={5}
+        wide={0.05}
+        size={0.005}
+        y={0.012}
+      />
+    </>
+  ),
+  scrambled: (paint) =>
+    scatter(14, 0.055).map(({ x, z, turn }, index) => (
+      <Ball
+        key={index}
+        at={[x, 0.01 + (index % 3) * 0.005, z]}
+        size={[0.018, 0.011, 0.014 + Math.abs(Math.sin(turn)) * 0.006]}
+        color={paint(index % 3 ? '#f3cf5b' : '#f8de86')}
+        rough={0.55}
+      />
+    )),
+  pancakes: (paint) => (
+    <>
+      {[0, 1, 2].map((layer) => (
+        <Rod
+          key={layer}
+          at={[(layer % 2) * 0.006, 0.006 + layer * 0.01, layer * 0.003]}
+          radius={0.07}
+          top={0.067}
+          height={0.009}
+          color={paint(layer === 2 ? '#d9983f' : '#e8b968')}
+          rough={0.8}
+        />
+      ))}
+      <Block
+        at={[0.008, 0.037, 0.004]}
+        size={[0.022, 0.01, 0.022]}
+        color={paint('#f7e39a')}
+        rough={0.3}
+        round={0.003}
+      />
+    </>
+  ),
+  frenchToast: (paint) => (
+    <>
+      <Slice paint={paint} x={-0.028} turn={0.2} />
+      <group position={[0, 0.016, 0]}>
+        <Slice paint={paint} x={0.026} turn={-0.4} />
+      </group>
+      <Bits
+        color={paint('#fdfaf2')}
+        count={14}
+        wide={0.05}
+        size={0.004}
+        y={0.034}
+      />
+    </>
+  ),
+  toast: (paint) => (
+    <>
+      {[-1, 1].map((side) => (
+        <group
+          key={side}
+          position={[side * 0.034, side > 0 ? 0.014 : 0, 0]}
+          rotation={[0, side * 0.25, 0]}
+        >
+          <Slice paint={paint} />
+          <Block
+            at={[0, 0.0215, 0]}
+            size={[0.07, 0.006, 0.08]}
+            color={paint('#f2b93a')}
+            rough={0.3}
+            round={0.003}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  spaetzle: (paint) => (
+    <>
+      <Strands color={paint('#eec25a')} />
+      <Bits color={paint('#b8702c')} count={12} size={0.008} y={0.026} />
+    </>
+  ),
+  pasta: (paint) => (
+    <>
+      <Strands color={paint('#e8bd62')} />
+      <Ball
+        at={[0, 0.02, 0]}
+        size={[0.045, 0.014, 0.042]}
+        color={paint('#c23a20')}
+        rough={0.4}
+      />
+      <Bits
+        color={paint('#3f7a38')}
+        count={4}
+        wide={0.03}
+        size={0.009}
+        y={0.034}
+      />
+    </>
+  ),
+  noodles: (paint) => (
+    <>
+      <Strands color={paint('#efcd7c')} />
+      <Block
+        at={[0.006, 0.03, 0]}
+        size={[0.02, 0.01, 0.018]}
+        color={paint('#f9e7a0')}
+        rough={0.3}
+        round={0.003}
+      />
+    </>
+  ),
+  potatoes: (paint) => (
+    <>
+      {scatter(16, 0.058).map(({ x, z, turn }, index) => (
+        <Rod
+          key={index}
+          at={[x, 0.007 + (index % 3) * 0.006, z]}
+          radius={0.017}
+          height={0.006}
+          rotation={[Math.sin(turn) * 0.35, 0, Math.cos(turn) * 0.35]}
+          color={paint(index % 4 ? '#dda544' : '#b97a2b')}
+          rough={0.6}
+          sides={12}
+        />
+      ))}
+      <Bits color={paint('#e08f86')} count={7} size={0.009} y={0.024} />
+    </>
+  ),
+  leftovers: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.006, 0]}
+        size={[0.068, 0.014, 0.066]}
+        color={paint('#a07845')}
+        rough={0.75}
+      />
+      <Bits color={paint('#cf4a33')} count={5} size={0.012} />
+      <Bits color={paint('#7f9b4a')} count={6} wide={0.045} size={0.01} />
+      <Bits color={paint('#efd27a')} count={4} wide={0.03} size={0.013} />
+    </>
+  ),
+}
+
+/** A dish, about as wide as the pan. */
+export function Cooked({ dish, how }: { dish: string; how: How }) {
+  const paint: Paint = (color) => (how === 'burnt' ? COAL : color)
+  return LOOKS[isCooked(dish) ? dish : 'leftovers'](paint)
+}
+
+const WHOLE: ReadonlyArray<FoodId> = [
+  'cheese',
+  'ham',
+  'tomato',
+  'bread',
+  'potato',
+  'onion',
+  'butter',
+]
+const same: Paint = (color) => color
+
+/** What just went in, before it has become anything. */
+export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
+  return foods.map((food, index) => {
+    if (!isFood(food)) return null
+    const x = foods.length > 1 ? Math.cos(index * 1.57 + 0.4) * 0.038 : 0
+    const z = foods.length > 1 ? Math.sin(index * 1.57 + 0.4) * 0.038 : 0
+    return (
+      <group key={index} position={[x, 0, z]}>
+        {food === 'egg' ? (
+          <FriedEgg paint={same} />
+        ) : food === 'milk' ? (
+          <Rod
+            at={[0, 0.002, 0]}
+            radius={0.05}
+            height={0.004}
+            color="#fbfaf4"
+            rough={0.15}
+          />
+        ) : food === 'flour' ? (
+          <Ball
+            at={[0, 0.002, 0]}
+            size={[0.035, 0.018, 0.035]}
+            color="#f6efdf"
+            rough={1}
+          />
+        ) : food === 'noodles' ? (
+          <Strands color="#ecca78" wide={0.034} />
+        ) : (
+          WHOLE.includes(food) && (
+            <group scale={0.42} rotation={[0, index * 1.7, 0]}>
+              <Thing id={food} />
+            </group>
+          )
+        )}
+      </group>
+    )
+  })
+}
+
+/** How thick the bottom of the pan is. */
+export const PAN_FLOOR = 0.008
+export const Pan = ({ children }: { children?: ReactNode }) => (
+  <group>
+    <Model name="pan" />
+    <group position={[0, PAN_FLOOR, 0]}>{children}</group>
+  </group>
+)
+
+const useOwnKitchen = () => {
+  const household = useQuery(api.households.current, {})
+  return useQuery(
+    api.kitchen.current,
+    household ? { householdId: household._id } : 'skip',
+  )
+}
+
+/** The pan in somebody's hands, with whatever is in it. */
+export function HeldMeal() {
+  const meal = useOwnKitchen()?.meal
+  return (
+    // Up between your hands, with the handle to the side.
+    <group position={[0, 0.08, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <Pan>{meal && <Cooked {...meal} />}</Pan>
+    </group>
+  )
+}
+
+export function HeldPlates() {
+  const dirty = useOwnKitchen()?.dirty
+  return (
+    <>
+      <Plate />
+      <group position={[0, 0.012, 0]}>
+        <Plate />
+        {dirty && <Dirt />}
+      </group>
+    </>
+  )
+}

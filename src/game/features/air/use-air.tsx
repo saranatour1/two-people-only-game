@@ -12,6 +12,7 @@ import type { WindowIs } from '../../../../convex/lib/air'
 import { useNow } from '../../use-now'
 import { seatAt } from '../../world/seats'
 import type { Spot } from '../../world/spot'
+import { makeMove, standAt } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { useNews } from '../use-news'
 import {
@@ -20,12 +21,16 @@ import {
   blocksOf,
   chairOf,
   holdAt,
+  isAtWindow,
+  lookoutAt,
   seatGroup,
 } from './places'
+import { Lookout } from './lookout'
 import { click } from './sound'
 import { Thermostat } from './thermostat'
 
 const Scene = lazy(() => import('./scene'))
+const Facade = lazy(() => import('./facade'))
 const Cold = lazy(() => import('./breath'))
 
 /** Nobody sits down on it, or pushes it again, before it stands. */
@@ -50,6 +55,13 @@ export function useAir(game: FeatureGame | null): Additions | null {
   const turnHeating = useMutation(api.air.turnHeating)
   /** The number you turned it to, until the server has it. */
   const [turned, setTurned] = useState<number | null>(null)
+  const [looking, setLooking] = useState(false)
+  // Something came up, such as a shift.
+  const mayLook = game?.place === 'flat' && game.doing.state === 'free'
+  useEffect(() => {
+    if (!mayLook) setLooking(false)
+  }, [mayLook])
+  const looksOut = looking && mayLook
   const latest = useRef(game)
   latest.current = game
   useEffect(() => {
@@ -71,11 +83,12 @@ export function useAir(game: FeatureGame | null): Additions | null {
   const partnerAt = game?.partner?.spot
   const partner = partnerAt?.place === 'flat' ? partnerAt : null
 
+  const steam = Math.min(1, Math.max(0, (STALE - fresh) / (STALE / 2)))
   const scene = (
     <Scene
       window={window}
       dial={dial}
-      steam={Math.min(1, Math.max(0, (STALE - fresh) / (STALE / 2)))}
+      steam={steam}
       chair={chair}
       mine={game !== null && air.moved?.by === game.me._id}
     >
@@ -93,7 +106,22 @@ export function useAir(game: FeatureGame | null): Additions | null {
   )
   // The flat has a window and an armchair before anybody lives there.
   const room = {
-    scenes: { flat: scene },
+    scenes: {
+      flat: scene,
+      town: (
+        <Facade
+          window={window}
+          steam={steam}
+          looksOut={looksOut}
+          lit={partner !== null}
+          someone={
+            partner && game?.partner && isAtWindow(partner)
+              ? { look: game.partner.look, gesture: partner.gesture }
+              : null
+          }
+        />
+      ),
+    },
     blocks: { flat: blocksOf(chair, window) },
   }
   if (!game || !stored) return room
@@ -137,15 +165,22 @@ export function useAir(game: FeatureGame | null): Additions | null {
       })
   }
   if (free && !seat) {
+    // Beside the armchair, while that stands in front of it.
+    const { x, z } = lookoutAt(chair)
+    const at = { x, z, y: 2.1, group: 'air-window', name: 'Window' }
+    spots.push({
+      ...at,
+      id: 'look-out',
+      label: 'Look out',
+      run: () => {
+        standAt(lookoutAt(chair))
+        setLooking(true)
+      },
+    })
     for (const { to, label } of TURNS)
       if (to !== window)
         spots.push({
-          // Beside the armchair, while that stands in front of it.
-          x: chair === 'front' ? -5.9 : -6.2,
-          z: chair === 'front' ? 0.45 : 1.1,
-          y: 2.1,
-          group: 'air-window',
-          name: 'Window',
+          ...at,
           id: `window-${to}`,
           label,
           run: () => void run(() => turnWindow({ to })),
@@ -173,6 +208,21 @@ export function useAir(game: FeatureGame | null): Additions | null {
           click()
         }}
         onClose={game.close}
+      />
+    ) : null,
+    lookout: looksOut ? (
+      <Lookout
+        window={window}
+        onWave={() => makeMove('wave')}
+        onTurn={
+          chair === 'aside'
+            ? () =>
+                void run(() =>
+                  turnWindow({ to: window === 'open' ? 'closed' : 'open' }),
+                )
+            : null
+        }
+        onClose={() => setLooking(false)}
       />
     ) : null,
     // You know what you did yourself.

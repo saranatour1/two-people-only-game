@@ -3,6 +3,8 @@
  * a point on Marktstraße. The files in `public/soltau` hold decimetres.
  */
 
+import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
+
 type RawBuilding = [
   outline: Array<number>,
   floors: number,
@@ -120,8 +122,8 @@ function prepare(raw: Raw): Town {
   })
   return {
     buildings,
-    edging: raw.edging.map((value) => value / 10),
-    water: raw.water.map(pairs),
+    edging: [...raw.edging.map((value) => value / 10), ...KERB],
+    water: [...raw.water.map(pairs), SHORE],
     rails: raw.rails.map(pairs),
     props: Object.fromEntries(
       Object.entries(raw.props).map(([name, spots]) => [
@@ -129,7 +131,7 @@ function prepare(raw: Raw): Town {
         spots.map(([x, z]): Point => [x / 10, z / 10]),
       ]),
     ),
-    trees: raw.trees,
+    trees: gardened(raw.trees),
     cars: raw.cars,
     inBuilding: (x, z) =>
       grid.get(cell(x, z))?.find((one) => contains(one.ring, x, z)),

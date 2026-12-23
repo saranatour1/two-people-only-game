@@ -14,6 +14,7 @@ const spot = new Vector3()
 const elbow = new Vector3()
 const wrist = new Vector3()
 const palm = new Vector3()
+const held = new Vector3()
 const middle = new Vector3()
 const push = new Vector3()
 const more = new Vector3()
@@ -98,13 +99,17 @@ export function arms(
         lower.quaternion.copy(posed[1])
       }
     },
-    /** `tucked` is how far the body is squeezed up, from 0 to 1. */
-    after(tucked: number) {
+    /**
+     * `tucked` is how far the body is squeezed up, from 0 to 1. `holding` is how
+     * firmly the hands hold something: they stay at it, even when the body sways.
+     */
+    after(tucked: number, holding: number) {
       moved = true
       figure.updateWorldMatrix(true, true)
       for (const { upper, lower, hand, palm: inHand, posed } of both) {
         posed[0].copy(upper.quaternion)
         posed[1].copy(lower.quaternion)
+        hand.getWorldPosition(held)
         // Once for most of it, and once for what turning the arm undid.
         for (let round = 0; round < 2; round++) {
           lower.getWorldPosition(elbow)
@@ -120,7 +125,8 @@ export function arms(
           // The end of the arm has to move further than the middle of it.
           more.multiplyScalar(1.5)
           if (more.lengthSq() > push.lengthSq()) push.copy(more)
-          if (push.lengthSq() > 1e-8) aim(lower, hand, push.add(wrist), 1)
+          push.add(wrist).lerp(held, holding)
+          if (push.distanceToSquared(wrist) > 1e-8) aim(lower, hand, push, 1)
         }
       }
     },

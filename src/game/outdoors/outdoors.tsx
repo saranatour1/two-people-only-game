@@ -1,7 +1,7 @@
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentRef, RefObject } from 'react'
+import type { ComponentRef, Ref, RefObject } from 'react'
 import {
   EquirectangularReflectionMapping,
   Fog,
@@ -22,7 +22,7 @@ import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { covers } from '../features/toes/stub'
-import { solid, step, walker } from '../world/walker'
+import { solid, step, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
 import { Offer } from '../ui/offer'
@@ -35,11 +35,15 @@ import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
 import { loadTown, once } from './town'
 import type { Town } from './town'
+import { watcher } from './viewer'
 import { freeSpot, ways } from './ways'
 
 type OutdoorsProps = {
-  /** `map` looks down on the same town you walk through. */
-  view: 'walk' | 'map'
+  /**
+   * `map` looks down on the same town you walk through. `window` leaves the
+   * camera to whatever feature has you looking out.
+   */
+  view: 'walk' | 'map' | 'window'
   /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
   look: Look
@@ -56,6 +60,8 @@ type OutdoorsProps = {
 const SUN = new Vector3(0.5546, 0.742, 0.3767)
 const HAZE = '#a9b4c4'
 const REACH = 2.4
+/** How far the camera is behind you, and how far while you sit somewhere. */
+const BEHIND = { standing: 5.4, sitting: 3.6 }
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -63,6 +69,10 @@ const EDGELESS = {
   maxZ: Infinity,
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** The short way round from one direction to another. */
+const turnTo = (from: number, to: number) =>
+  MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
 
 const OVERVIEW = {
   look: new Vector3(-20, 0, -8),
@@ -72,21 +82,27 @@ const OVERVIEW = {
 export default function Outdoors(props: OutdoorsProps) {
   return (
     <div className="absolute inset-0 bg-[#a9b4c4]">
-      <Suspense fallback={<Arriving />}>
+      <Suspense fallback={<Arriving text={WAITING[props.view]} />}>
         <Scene {...props} town={use(loadTown())} />
       </Suspense>
     </div>
   )
 }
 
-const Arriving = () => (
+const Arriving = ({ text = 'Going out…' }: { text?: string }) => (
   <p
     role="status"
     className="absolute inset-0 grid place-items-center text-lg font-semibold text-[#22303a]"
   >
-    Going out…
+    {text}
   </p>
 )
+
+const WAITING = {
+  walk: 'Going out…',
+  map: 'Going out…',
+  window: 'Looking out…',
+}
 
 /** Frames slower than this, one after the other, mean a slow computer. */
 const SLOW_FRAME = 1 / 30
@@ -133,19 +149,25 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Quarters town={town} />
           <Streetlife town={town} />
           <Cars town={town} />
-          <Walk {...props} town={town} body={body} />
-          <group ref={body}>
-            <Person
-              look={props.look}
-              motion={() => ownMotion('town')}
-              carrying={props.carrying}
-            />
-          </group>
+          {view === 'window' ? (
+            <Watch town={town} />
+          ) : (
+            <>
+              <Walk {...props} view={view} town={town} body={body} />
+              <group ref={body}>
+                <Person
+                  look={props.look}
+                  motion={() => ownMotion('town')}
+                  carrying={props.carrying}
+                />
+              </group>
+            </>
+          )}
           {/* The map has its own mark for them. */}
           {partner && (
             <PartnerBody
               {...partner}
-              tag={view === 'walk' ? partner.tag : undefined}
+              tag={view === 'map' ? undefined : partner.tag}
             />
           )}
           <Scenes list={props.scenes} />
@@ -153,7 +175,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
-      {!arrived && <Arriving />}
+      {!arrived && <Arriving text={WAITING[view]} />}
       {offer && view === 'walk' && <Use key={offer.at.id} {...offer} />}
     </>
   )
@@ -194,6 +216,82 @@ function Sky() {
   return null
 }
 
+/** The real trees around whoever looks at the town. */
+function useForest(town: Town) {
+  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  return once(town, 'forest', () => {
+    twigs.colorSpace = SRGBColorSpace
+    return nearForest(town, twigs)
+  })
+}
+
+const Sun = ({ ref }: { ref: Ref<DirectionalLight> }) => (
+  <directionalLight
+    ref={ref}
+    castShadow
+    intensity={3.6}
+    color="#ffeed6"
+    shadow-mapSize={[4096, 4096]}
+    shadow-bias={-0.0003}
+  />
+)
+
+/** Points the sun at a square of the town, `half` metres to each side. */
+function shineOn(
+  sun: DirectionalLight,
+  middle: { x: number; z: number },
+  half: number,
+) {
+  const grain = (half * 2) / 4096
+  const x = Math.round(middle.x / grain / 8) * grain * 8
+  const z = Math.round(middle.z / grain / 8) * grain * 8
+  const { shadow, target, position } = sun
+  target.position.set(x, 0, z)
+  position.set(x, 0, z).addScaledVector(SUN, half * 2.4 + 60)
+  target.updateMatrixWorld()
+  if (shadow.camera.right === half) return
+  Object.assign(shadow.camera, {
+    left: -half,
+    right: half,
+    top: half,
+    bottom: -half,
+    near: 1,
+    far: half * 5 + 160,
+  })
+  shadow.normalBias = half * 0.0009
+  shadow.camera.updateProjectionMatrix()
+}
+
+/** The town as somebody indoors sees it, who does not move about. */
+function Watch({ town }: { town: Town }) {
+  const forest = useForest(town)
+  const sun = useRef<DirectionalLight>(null)
+  useEffect(() => {
+    const { x, z } = watcher()
+    forest.around(x, z)
+  }, [forest])
+  useFrame(({ scene }, delta) => {
+    flow.value += Math.min(delta, 0.1)
+    const { x, z, turn } = watcher()
+    if (scene.fog instanceof Fog) {
+      scene.fog.near = 160
+      scene.fog.far = 3200
+    }
+    if (sun.current)
+      shineOn(
+        sun.current,
+        { x: x + Math.sin(turn) * 26, z: z + Math.cos(turn) * 26 },
+        46,
+      )
+  })
+  return (
+    <>
+      <Sun ref={sun} />
+      <Forest town={town} near={forest} />
+    </>
+  )
+}
+
 /** Moves the player, the camera and the sunlight that follows them. */
 function Walk({
   town,
@@ -202,12 +300,12 @@ function Walk({
   onNear,
   body,
   blocks,
-}: OutdoorsProps & { town: Town; body: RefObject<Group | null> }) {
-  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
-  const forest = once(town, 'forest', () => {
-    twigs.colorSpace = SRGBColorSpace
-    return nearForest(town, twigs)
-  })
+}: Omit<OutdoorsProps, 'view'> & {
+  view: 'walk' | 'map'
+  town: Town
+  body: RefObject<Group | null>
+}) {
+  const forest = useForest(town)
   const blocked = once(town, 'ways', () => ways(town, forest.spots))
   const tall = useMemo(() => blocks.filter((block) => block.tall), [blocks])
   const level = useMemo(
@@ -225,7 +323,23 @@ function Walk({
   const canvas = useThree((state) => state.gl.domElement)
   const sun = useRef<DirectionalLight>(null)
   const controls = useRef<ComponentRef<typeof MapControls>>(null)
-  const eye = useRef({ yaw: walker.turn, tilt: 0.08, far: 5.4, held: 0 })
+  const eye = useRef({
+    yaw: walker.turn,
+    tilt: 0.08,
+    far: BEHIND.standing,
+    held: 0,
+  })
+  /** Where the view swings to after you sat down or got up. */
+  const settle = useRef<{ yaw: number | null; far: number } | null>(null)
+  const seat = useSeat()
+  const sat = useRef(seat)
+  useEffect(() => {
+    if (sat.current === seat) return
+    sat.current = seat
+    settle.current = seat
+      ? { yaw: seat.turn, far: BEHIND.sitting }
+      : { yaw: null, far: BEHIND.standing }
+  }, [seat])
   const look = useRef(new Vector3(walker.x, 1.5, walker.z))
   /** 0 on the street, 1 above the town. */
   const height = useRef(view === 'map' ? 1 : 0)
@@ -244,6 +358,7 @@ function Walk({
     }
     const move = (event: PointerEvent) => {
       if (!from) return
+      settle.current = null
       const now = eye.current
       now.yaw -= (event.clientX - from.x) * 0.005
       now.tilt = MathUtils.clamp(
@@ -258,6 +373,7 @@ function Walk({
       from = null
     }
     const wheel = (event: WheelEvent) => {
+      settle.current = null
       eye.current.far = MathUtils.clamp(
         eye.current.far + event.deltaY * 0.005,
         2.6,
@@ -311,15 +427,21 @@ function Walk({
       now.held = Math.max(0, now.held - seconds)
       // The view swings in behind you, unless you walk towards it.
       if (walker.walking && !now.held) {
-        const gap =
-          MathUtils.euclideanModulo(
-            walker.turn - now.yaw + Math.PI,
-            Math.PI * 2,
-          ) - Math.PI
+        const gap = turnTo(now.yaw, walker.turn)
         if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
       }
       if (!walker.walking && !now.held)
         now.yaw += besideTalk(now.yaw) * Math.min(1, seconds * 3)
+      // On a bench you look at what it was put there for.
+      if (settle.current) {
+        const { yaw, far } = settle.current
+        const gap = yaw === null ? 0 : turnTo(now.yaw, yaw)
+        const share = Math.min(1, seconds * 2.2)
+        now.yaw += gap * share
+        now.far += (far - now.far) * share
+        if (Math.abs(gap) < 0.01 && Math.abs(far - now.far) < 0.02)
+          settle.current = null
+      }
       const nearest = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest
@@ -410,28 +532,8 @@ function Walk({
               walker.z + Math.cos(now.yaw) * 26,
             )
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
-      const grain = (half * 2) / 4096
-      const x = Math.round(middle.x / grain / 8) * grain * 8
-      const z = Math.round(middle.z / grain / 8) * grain * 8
-      const { shadow, target, position } = sun.current
-      target.position.set(x, 0, z)
-      position.set(x, 0, z).addScaledVector(SUN, half * 2.4 + 60)
-      target.updateMatrixWorld()
-      if (shadow.camera.right !== half) {
-        Object.assign(shadow.camera, {
-          left: -half,
-          right: half,
-          top: half,
-          bottom: -half,
-          near: 1,
-          far: half * 5 + 160,
-        })
-        shadow.normalBias = half * 0.0009
-        shadow.camera.updateProjectionMatrix()
-      }
+      shineOn(sun.current, middle, half)
     }
-    // Three.js only does this when it draws, which would be one move too late.
-    camera.updateMatrixWorld()
     // Moved just now, and otherwise only up to date once the picture is drawn.
     camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
@@ -439,14 +541,7 @@ function Walk({
 
   return (
     <>
-      <directionalLight
-        ref={sun}
-        castShadow
-        intensity={3.6}
-        color="#ffeed6"
-        shadow-mapSize={[4096, 4096]}
-        shadow-bias={-0.0003}
-      />
+      <Sun ref={sun} />
       <Forest town={town} near={forest} />
       <MapControls
         ref={controls}

@@ -1,3 +1,4 @@
+import { serverNow } from '../../clock'
 import { WINDOW } from './grandma'
 import { whereabouts } from './routes'
 import type { Whereabouts } from './routes'
@@ -26,9 +27,9 @@ type Body = Whereabouts & {
 
 /** The people drawn on this screen. They change every frame, so not state. */
 const bodies = new Map<string, Body>()
-const now = () => Date.now() / 1000
+const now = () => serverNow() / 1000
 
-/** Grandma spends her day above one spot. */
+/** Grandma is above one spot while she is not in the street. */
 function onTime(id: string): Body {
   const place = whereabouts(id, now()) ?? {
     ...WINDOW.below,
@@ -82,6 +83,9 @@ export function liveOn(
   if (catchUp) body.speed *= 1 + HURRY
   return Object.assign(body, { waits })
 }
+
+/** The moment of their day they have got to, which is late if you kept them. */
+export const theirTime = (id: string) => now() - (bodies.get(id)?.late ?? 0)
 
 /** Nobody saw them, so they are back on time. */
 export const catchUp = (id: string) => bodies.delete(id)

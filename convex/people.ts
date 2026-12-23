@@ -154,13 +154,17 @@ export const town = query({
       /** The last one somebody asked you for. It may be too late for it. */
       ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
       news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+      /** When you took the pet back from grandma, and rang at her door. */
+      fetchedAt: v.number(),
+      rangAt: v.number(),
     }),
   ),
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
     const household = await ctx.db.get('households', householdId)
     if (!userId || !household?.residents?.includes(userId)) return null
-    const { known, changed, eggs, favours, asks, news } = townOf(household)
+    const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
+      townOf(household)
     return {
       known: known?.[userId] ?? {},
       changed: Object.fromEntries(
@@ -173,6 +177,8 @@ export const town = query({
       favour: favours?.[userId] ?? null,
       ask: asks?.[userId] ?? null,
       news: news ?? null,
+      fetchedAt: fetchedAt ?? 0,
+      rangAt: rangAt ?? 0,
     }
   },
 })
@@ -421,6 +427,17 @@ export const findOne = mutation({
   },
 })
 
+/** Grandma's bell. The door opens for both of you. */
+export const ring = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireHome(ctx)
+    await patchTown(ctx, household, () => ({ rangAt: Date.now() }))
+    return null
+  },
+})
+
 export const leavePet = mutation({
   args: {},
   returns: reply,
@@ -460,6 +477,7 @@ export const fetchPet = mutation({
       needLevel('food', needs.food, now) < SPOILED_LEVEL
     await patchTown(ctx, household, () => ({
       leftAt: undefined,
+      fetchedAt: now,
       ...(spoiled ? { spoiledAt: now } : {}),
     }))
     if (spoiled) {

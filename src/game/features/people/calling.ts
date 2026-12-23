@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { FOLK } from '../../../../convex/lib/people'
 import { walker } from '../../world/walker'
 import { bodyOf } from './folk'
-import { WINDOW } from './grandma'
 
 /** How close you pass by before somebody speaks up. */
 const EARSHOT = 7
@@ -12,7 +11,7 @@ const QUIET_MS = 45_000
 const AGAIN_MS = 5 * 60_000
 
 const awayFrom = (id: string) => {
-  const { x, z } = id === 'grandma' ? WINDOW.below : bodyOf(id)
+  const { x, z } = bodyOf(id)
   return Math.hypot(x - walker.x, z - walker.z)
 }
 

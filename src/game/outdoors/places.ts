@@ -8,6 +8,12 @@ const EAST = Math.PI / 2
 /** Your front door is on Marktstraße. */
 export const HOME = { x: 26.6, z: 57.5 }
 
+/**
+ * Windows that the game draws itself, on the first floor above your door: your own
+ * living room, and grandma's bay. The house leaves its own out there.
+ */
+export const LIVING_ROOM = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
+
 /** `y` is how high the label hangs on the map, above others at the same place. */
 export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
   flyers: { x: -13.5, z: -14, y: 13 },
