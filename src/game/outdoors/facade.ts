@@ -117,20 +117,27 @@ export function openings(wall: Wall, row: Row): Array<Opening> {
   }
   if (row.door === undefined) return away(holes, row)
   // Beside the windows: between two of them, or at the end of a short wall.
-  const middle =
+  const beside =
+    count > 1
+      ? middles.slice(1).map((middle) => middle - step / 2)
+      : [length * 0.2 + 0.2, length * 0.8 - 0.2]
+  const places =
     typeof row.door === 'number'
-      ? row.door
-      : count > 1
-        ? step * Math.max(1, Math.floor(count / 2))
-        : length * 0.2 + 0.2
-  const door: Opening = {
-    s0: middle - 0.55,
-    s1: middle + 0.55,
-    y0: 0.32,
-    y1: 2.72,
-    kind: 'door',
-  }
-  if (door.s0 < 0.25 || door.s1 > length - 0.25) return away(holes, row)
+      ? [row.door]
+      : beside.sort(
+          (a, b) => Math.abs(a - length / 2) - Math.abs(b - length / 2),
+        )
+  const [door] = away(
+    places.map((middle): Opening => ({
+      s0: middle - 0.55,
+      s1: middle + 0.55,
+      y0: 0.32,
+      y1: 2.72,
+      kind: 'door',
+    })),
+    row,
+  ).filter(({ s0, s1 }) => s0 >= 0.25 && s1 <= length - 0.25)
+  if (!door) return away(holes, row)
   return [
     ...away(holes, row).filter(
       (hole) =>
