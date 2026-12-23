@@ -1,4 +1,5 @@
 import {
+  Euler,
   MathUtils,
   Matrix4,
   Mesh,
@@ -8,7 +9,6 @@ import {
 } from 'three'
 import type { Object3D } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import type { Touch } from '../../world/touch'
 
 type Offset = readonly [side: number, up: number, front: number]
 type Pose = {
@@ -189,6 +189,18 @@ const POSES = {
   },
 } as const satisfies Record<string, Pose>
 export type PoseId = keyof typeof POSES
+/** What a hand lies on, in the room. */
+export type Contact = {
+  at: Vector3
+  /** Away from the surface. */
+  out: Vector3
+  /** How far the arm has reached out, from 0 to 1. */
+  reach: number
+  /** How much the fingers scratch, from 0 to 1. */
+  scratch?: number
+  /** Where the fingers point, if they do not go straight on. */
+  fingers?: Vector3
+}
 
 const from = new Vector3()
 const to = new Vector3()
@@ -224,6 +236,7 @@ const goal = new Vector3()
 const bend = new Vector3()
 const grasp = new Matrix4()
 const flat = new Vector3()
+const angles = new Euler()
 /**
  * Sitting, in metres from the hip. The animation comes from somebody with long
  * thin legs, who crosses them. These hang down side by side.
@@ -241,12 +254,21 @@ const BETWEEN = { fingers: [-0.12, 0.12, 1], palm: [-1, 0, -0.12] } as const
 const ONTO = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
 /** Where the elbows go meanwhile, in metres from the shoulder. */
 const ASIDE = [0.3, -0.12, 0.1] as const
+/** The same for a hand that reaches out by itself: down, and not to the side. */
+const BELOW = [0.14, -0.26, 0.04] as const
+/** How far the joints of a finger bend on something, and when they scratch it. */
+const LAID = [0.1, 0.16, 0.12] as const
+const SCRATCHING = [0.35, 0.75, 0.5] as const
+/** Seconds for one scratch. */
+const SCRATCHES = 0.26
 /** The most that arms stretch to get around something. */
 const STRETCH = 1.8
 /** The same for a hand on a pet, which must not end in the air. */
 const FURTHEST = 2.4
 /** From the wrist to the middle of the hand, in metres. */
 const WRIST = 0.05
+/** From there to where a flat hand lies on something: under its knuckles. */
+const KNUCKLES = 0.065
 /** How far each joint of a curled finger bends, in radians. */
 const CURL = 1.15
 
@@ -267,6 +289,15 @@ export function poser(figure: Object3D) {
     R: ['R_Thigh', 'R_Calf', 'R_Foot'].map(bone),
   }
   const leg = legs.R
+  const fingers = {
+    L: fingersOf('L'),
+    R: fingersOf('R'),
+  }
+  function fingersOf(side: 'L' | 'R') {
+    return ['1', '2', '3'].map((finger) =>
+      ['', '1', '2'].map((joint) => bone(`${side}_Finger${finger}${joint}`)),
+    )
+  }
   const curled = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map(
     (joint) => bone(`R_Finger${joint}`),
   )
@@ -319,12 +350,20 @@ export function poser(figure: Object3D) {
     aim(lower, end, goal.add(joint), share)
   }
 
-  const lent = [...arms.L, ...arms.R].map((one) => ({
+  const lent = [
+    ...arms.L,
+    ...arms.R,
+    ...fingers.L.flat(),
+    ...fingers.R.flat(),
+  ].map((one) => ({
     one,
     turn: one.quaternion.clone(),
     at: one.position.clone(),
   }))
   let holds = false
+  /** How the head was before it looked at something. */
+  const headWas = head.quaternion.clone()
+  let looks = false
 
   /**
    * Puts both hands around something, by `share` of the way. `hand` is where
@@ -359,25 +398,51 @@ export function poser(figure: Object3D) {
   }
 
   /**
-   * Lays the right hand on something, wherever that is in the room, with the
-   * fingers along it. Call it last.
+   * Turns the head towards something, by these angles from straight ahead. The
+   * head stays level when the body leans. Call it behind `after`.
    */
-  function touch(root: Object3D, { at, out, reach }: Touch) {
+  function look(
+    root: Object3D,
+    { yaw, pitch, tilt }: { yaw: number; pitch: number; tilt: number },
+    share: number,
+  ) {
+    if (share < 0.01) return
+    looks = true
+    headWas.copy(head.quaternion)
+    root.getWorldQuaternion(own)
+    own.multiply(swing.setFromEuler(angles.set(pitch, yaw, tilt, 'YXZ')))
+    own.multiply(ahead)
+    head.parent!.getWorldQuaternion(parent).invert()
+    head.quaternion.slerp(own.premultiply(parent), share)
+  }
+
+  /**
+   * Lays a hand on something, wherever that is in the room, with the fingers
+   * along it. Call it last.
+   */
+  function touch(
+    root: Object3D,
+    { at, out, reach, scratch = 0, fingers: points }: Contact,
+    which: 'L' | 'R' = 'R',
+  ) {
     if (reach < 0.01) return
+    const arm = arms[which]
+    const outwards = which === 'L' ? 1 : -1
     root.getWorldQuaternion(facing)
     if (!holds) for (const { one, turn } of lent) turn.copy(one.quaternion)
     holds = true
-    const [upper, lower, end] = arms.R
+    const [upper, lower, end] = arm
     upper.getWorldPosition(joint)
     // Straight on, as far as the surface lets them.
-    flat.copy(at).sub(joint).normalize()
+    if (points) flat.copy(points)
+    else flat.copy(at).sub(joint).normalize()
     flat.addScaledVector(out, -flat.dot(out))
     if (flat.lengthSq() < 0.01) flat.set(0, 0, 1).applyQuaternion(facing)
     flat.normalize()
-    goal.copy(at).sub(joint).addScaledVector(flat, -WRIST)
-    stretch(arms.R, reach, FURTHEST)
-    bend.set(-ASIDE[0], ASIDE[1], ASIDE[2]).applyQuaternion(facing)
-    fold(arms.R, reach)
+    goal.copy(at).sub(joint).addScaledVector(flat, -KNUCKLES)
+    stretch(arm, reach, FURTHEST)
+    bend.set(BELOW[0] * outwards, BELOW[1], BELOW[2]).applyQuaternion(facing)
+    fold([upper, lower, end], reach)
     turnHand(
       end,
       lower,
@@ -388,6 +453,18 @@ export function poser(figure: Object3D) {
       },
       reach,
     )
+    const beat = calm() ? 0 : performance.now() / 1_000 / SCRATCHES
+    fingers[which].forEach((finger, index) => {
+      // One after the other, or it looks like a rake.
+      const pull = 0.5 + 0.5 * Math.sin((beat - index * 0.12) * Math.PI * 2)
+      finger.forEach((part, joint) => {
+        const bends = LAID[joint] + SCRATCHING[joint] * scratch * pull
+        part.quaternion.slerp(
+          swing.setFromEuler(angles.set(0, 0, bends, 'XYZ')),
+          reach,
+        )
+      })
+    })
   }
 
   /** Makes an arm long enough for `goal`, within reason. */
@@ -409,6 +486,8 @@ export function poser(figure: Object3D) {
     if (holds) for (const { one, turn } of lent) one.quaternion.copy(turn)
     if (holds || isBent) for (const { one, at } of lent) one.position.copy(at)
     holds = false
+    if (looks) head.quaternion.copy(headWas)
+    looks = false
     if (isBent)
       bent.forEach((one, index) => one.quaternion.copy(animated[index]))
     isBent = false
@@ -534,9 +613,12 @@ export function poser(figure: Object3D) {
   }
 
   return {
+    /** Where the head is, which is where the eyes are for anyone who asks. */
+    eyes: (into: Vector3) => head.getWorldPosition(into),
     before,
     after,
     hold,
+    look,
     touch,
     dispose: () => {
       phone.geometry.dispose()

@@ -11,7 +11,9 @@ import { bondNow, hand } from './hand'
 import { partsOf } from './parts'
 
 /** The camera, seen from the pet. */
-const AWAY = 1.75
+const AWAY = 1.95
+/** Whoever kneels beside it is taller, and has a face too. */
+const BESIDE_IT = 0.1
 /** Further up and back, for a pet on a lap: whose lap is part of the picture. */
 const LAP = { further: 0.3, higher: 0.13 }
 const ABOVE = 0.85
@@ -45,12 +47,12 @@ function bestWay(body: Object3D) {
       Math.atan2(Math.sin(way - faces), Math.cos(way - faces)),
     )
     let score = Math.cos(aside - 1.1) * 1.5
-    // From beside your arm, so that neither your back nor the pet hides the hand.
+    // From beside your arm, where nothing hides the hand or your face.
     if (near)
       score -=
         Math.abs(
-          Math.abs(Math.atan2(Math.sin(way - you), Math.cos(way - you))) - 1.5,
-        ) * 1.6
+          Math.abs(Math.atan2(Math.sin(way - you), Math.cos(way - you))) - 2.2,
+        ) * 2.2
     // Nor of a partner who is stroking it too.
     if (partnerIsNear)
       score -=
@@ -118,7 +120,7 @@ export default function CloseUp({
     }
     const high = catSpot.on !== null
     const away = AWAY + (high ? LAP.further : 0)
-    if (high) middle.y += LAP.higher
+    middle.y += high ? LAP.higher : BESIDE_IT
     const stand = leaves ? from.current : middle
     const goal = new Vector3(
       stand.x + Math.sin(way.current!) * away,

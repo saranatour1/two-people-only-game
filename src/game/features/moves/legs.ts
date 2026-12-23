@@ -12,11 +12,19 @@ const [SHORTEST, LONGEST] = [0.45, 1.14]
 /** How much longer than the way to the foot a leg is, so that the knee shows. */
 const BENT = 1.015
 
+/**
+ * Kneeling, in metres from between the knees: where each knee and each foot is,
+ * and how far the toes point down behind.
+ */
+const KNEE = { side: 0.135, up: 0.075, ahead: 0.27 }
+const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
+
 const target = new Vector3()
 const hip = new Vector3()
 const knee = new Vector3()
 const down = new Vector3()
 const ahead = new Vector3()
+const sole = new Vector3()
 const facing = new Quaternion()
 const parent = new Quaternion()
 const own = new Quaternion()
@@ -53,6 +61,16 @@ export function legs(figure: Object3D) {
   })
   let moved = false
 
+  /** Remembers what the animation did, so that `before` can put it back. */
+  function keep() {
+    if (moved) return
+    moved = true
+    for (const { thigh, calf, foot, toes, animated } of both)
+      [thigh, calf, foot, toes].forEach((part, i) =>
+        animated[i].copy(part.quaternion),
+      )
+  }
+
   function before() {
     if (!moved) return
     moved = false
@@ -71,14 +89,11 @@ export function legs(figure: Object3D) {
     { share, steps, metres }: { share: number; steps: number; metres: number },
   ) {
     if (share < 0.01) return
-    moved = true
+    keep()
     root.updateWorldMatrix(true, true)
     root.getWorldQuaternion(facing)
     for (const leg of both) {
-      const { thigh, calf, foot, toes, animated, lengths } = leg
-      ;[thigh, calf, foot, toes].forEach((part, i) =>
-        animated[i].copy(part.quaternion),
-      )
+      const { thigh, calf, foot, toes, lengths } = leg
       const step = footAt(steps + leg.late, metres)
       target
         .set(
@@ -125,5 +140,39 @@ export function legs(figure: Object3D) {
     }
   }
 
-  return { before, after }
+  /** Puts the knees on the floor and the feet behind them, by `share`. */
+  function kneel(root: Object3D, share: number) {
+    if (share < 0.01) return
+    keep()
+    root.updateWorldMatrix(true, true)
+    root.getWorldQuaternion(facing)
+    for (const leg of both) {
+      const { thigh, calf, foot, toes } = leg
+      knee.set(leg.side * KNEE.side, KNEE.up, KNEE.ahead)
+      root.localToWorld(knee)
+      target.set(leg.side * FOOT.side, FOOT.up, FOOT.ahead)
+      root.localToWorld(target)
+      // Clay legs are as long as they need to be.
+      thigh.getWorldPosition(hip)
+      const upper = calf.getWorldPosition(down).distanceTo(hip)
+      const lower = foot.getWorldPosition(sole).distanceTo(down)
+      calf.position.multiplyScalar(
+        MathUtils.lerp(1, knee.distanceTo(hip) / upper, share),
+      )
+      foot.position.multiplyScalar(
+        MathUtils.lerp(1, target.distanceTo(knee) / lower, share),
+      )
+      aim(thigh, calf, knee, share)
+      aim(calf, foot, target, share)
+      own
+        .copy(facing)
+        .multiply(tilt.setFromAxisAngle(SIDE, FOOT.pitch))
+        .multiply(leg.flat)
+      calf.getWorldQuaternion(parent).invert()
+      foot.quaternion.slerp(own.premultiply(parent), share)
+      toes.quaternion.slerp(leg.toe, share)
+    }
+  }
+
+  return { before, after, kneel }
 }

@@ -13,6 +13,10 @@ type Move = {
   walks?: true
   /** Goes on until the player does something else. */
   loops?: true
+  /** On both knees, with the body leaning over whatever is there. */
+  kneels?: true
+  /** What the right hand does meanwhile, in front of the knees. */
+  reaches?: 'bowl' | 'floor'
   /** Blends in and out in an instant, because the body is already moving. */
   quick?: true
 }
@@ -42,6 +46,11 @@ export const MOVES = {
   stir: { clip: 'Idle', pose: 'stir', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
+  /** Down on both knees beside the pet. */
+  kneel: { clip: 'Idle', loops: true, kneels: true },
+  /** The same with a hand on the bowl, or with fingers for it to catch. */
+  serve: { clip: 'Idle', loops: true, kneels: true, reaches: 'bowl' },
+  tease: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
   point: { clip: 'Idle', pose: 'point', loops: true },
   /** Hopping on one foot and holding the other, after it met the furniture. */
   toe: { clip: 'Idle', pose: 'toe', loops: true, quick: true },

@@ -10,6 +10,9 @@ const boneAt = (body: Object3D, ...names: Array<string>) => {
   return body.getWorldPosition(new Vector3())
 }
 
+/** Where its head is in the room. */
+export const headOf = (body: Object3D) => boneAt(body, 'head', 'Head')
+
 /** Where its bones are in the room, whatever model it is. */
 function bonesOf(body: Object3D) {
   const head = boneAt(body, 'head', 'Head')
@@ -37,6 +40,12 @@ export function partsOf(body: Object3D): Record<Place, Vector3> {
     belly: middle.clone().setY(middle.y - 0.13),
     tail,
   }
+}
+
+/** In front of its nose, where it can smell a hand that is new to it. */
+export function noseOf(body: Object3D): Vector3 {
+  const { head, ahead } = bonesOf(body)
+  return head.addScaledVector(ahead, 0.24).setY(head.y - 0.03)
 }
 
 /**
@@ -69,13 +78,13 @@ export function strokeAt(
     case 'cheeks':
       return head
         .addScaledVector(ahead, lerp(0.07, -0.05, share))
-        .addScaledVector(side, 0.09)
-        .add(new Vector3(0, 0.01 + 0.03 * share, 0))
+        .addScaledVector(side, 0.075)
+        .add(new Vector3(0, 0.03 + 0.05 * share, 0))
     case 'chin':
       return head
-        .addScaledVector(ahead, 0.1 + scratch * 0.02)
-        .addScaledVector(side, 0.04)
-        .add(new Vector3(0, -0.07, 0))
+        .addScaledVector(ahead, 0.075 + scratch * 0.02)
+        .addScaledVector(side, 0.03)
+        .add(new Vector3(0, -0.105, 0))
     case 'belly':
       return chest
         .lerp(hips, lerp(0.15, 0.85, share))

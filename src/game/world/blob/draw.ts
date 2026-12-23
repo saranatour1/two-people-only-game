@@ -725,15 +725,31 @@ export function drawClothes(look: Look, colors: Palette) {
 }
 
 /** The faces that everyone can make, each in a quarter of the picture. */
-export const MOODS = ['plain', 'shut', 'glad', 'sad'] as const
+export const MOODS = [
+  'plain',
+  'shut',
+  'glad',
+  'sad',
+  /** Heavy lids and a quiet smile, for something soft under your hand. */
+  'tender',
+  /** Raised brows and a small round mouth. */
+  'worried',
+] as const
 export type Mood = (typeof MOODS)[number]
 const FACE_SIZE = 512
 
+/** How the faces lie beside each other in the picture. */
+const [ACROSS, DOWN] = [2, Math.ceil(MOODS.length / 2)]
+export const FACES = { across: ACROSS, down: DOWN }
+
 export function drawFace(look: Look, colors: Palette) {
-  const { canvas, pen } = canvasOf(FACE_SIZE * 2, FACE_SIZE * 2)
+  const { canvas, pen } = canvasOf(FACE_SIZE * ACROSS, FACE_SIZE * DOWN)
   MOODS.forEach((mood, index) => {
     pen.save()
-    pen.translate((index % 2) * FACE_SIZE, Math.floor(index / 2) * FACE_SIZE)
+    pen.translate(
+      (index % ACROSS) * FACE_SIZE,
+      Math.floor(index / ACROSS) * FACE_SIZE,
+    )
     pen.beginPath()
     pen.rect(0, 0, FACE_SIZE, FACE_SIZE)
     pen.clip()
@@ -741,19 +757,31 @@ export function drawFace(look: Look, colors: Palette) {
     pen.restore()
   })
   const texture = textureOf(canvas)
-  texture.repeat.set(0.5, 0.5)
+  texture.repeat.set(1 / ACROSS, 1 / DOWN)
   return texture
 }
 /** Where on the picture that face is. */
 export const placeOf = (mood: Mood): [number, number] => {
   const index = MOODS.indexOf(mood)
-  return [(index % 2) / 2, index < 2 ? 0.5 : 0]
+  return [
+    (index % ACROSS) / ACROSS,
+    1 - (Math.floor(index / ACROSS) + 1) / DOWN,
+  ]
 }
+
+const apartOf = (person: Look['person']) =>
+  OWN[person].eyes === 'wide' ? 0.098 : 0.086
+/** Faces are laid out small, and drawn this much bigger. */
+const BIG = 1.25
+/** Where the eyes are in one picture of a face, from 0 to 1. */
+export const eyesOf = (person: Look['person']) => ({
+  side: (apartOf(person) * BIG) / FACE.w,
+  up: 0.5 - (FACE.middle - EYES) / FACE.h,
+})
 
 function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
   const own = OWN[look.person]
-  // Faces are laid out small, and drawn this much bigger.
-  const big = 1.25
+  const big = BIG
   const wide = (metres: number) => ((metres * big) / FACE.w) * FACE_SIZE
   const tall = (metres: number) => ((metres * big) / FACE.h) * FACE_SIZE
   const at = (x: number, y: number): Dot => [
@@ -775,7 +803,7 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
     color = INK,
     seed = 1,
   ) => inked(pen, bow(at(x, y), wide(w), tall(h)), thick, color, seed)
-  const apart = own.eyes === 'wide' ? 0.098 : 0.086
+  const apart = apartOf(look.person)
   const line = 9
 
   // Rosy cheeks, scribbled.
@@ -805,6 +833,8 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
     if (mood === 'shut') arc(x, 0, 0.026, 0.017, line, INK, 2 + side)
     else if (mood === 'glad') arc(x, -0.012, 0.027, -0.032, line, INK, 2 + side)
     else {
+      // Under the lid only the lower part of the eye is left.
+      const lid = mood === 'tender'
       const [w, h] = {
         dots: [0.0215, 0.029],
         round: [0.027, 0.033],
@@ -812,6 +842,14 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
         sparkle: [0.03, 0.038],
         wide: [0.034, 0.036],
       }[own.eyes]
+      const lidded = h * 0.42
+      if (lid) {
+        pen.save()
+        pen.beginPath()
+        const [left, top] = at(x - 0.06, lidded + 0.006)
+        pen.rect(left, top, wide(0.12), tall(0.12))
+        pen.clip()
+      }
       if (own.eyes === 'wide') {
         egg(x, 0, w, h, '#fffdf6')
         inked(pen, bow(at(x, 0), wide(w), tall(h), 0, Math.PI * 2.05), 6)
@@ -841,8 +879,20 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
             )
         }
       }
+      if (lid) {
+        pen.restore()
+        arc(x, lidded - 0.004, w * 1.1, -0.013, line * 0.8, INK, 2 + side)
+      }
     }
-    if (mood === 'sad')
+    if (mood === 'worried')
+      inked(
+        pen,
+        [at(x - side * 0.022, 0.078), at(x + side * 0.018, 0.064)],
+        6.5,
+        INK,
+        5,
+      )
+    else if (mood === 'sad')
       inked(
         pen,
         [at(x - side * 0.024, 0.066), at(x + side * 0.02, 0.05)],
@@ -856,6 +906,14 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
 
   const low = -0.052
   if (mood === 'sad') arc(0, low - 0.022, 0.02, -0.014, 7.5)
+  else if (mood === 'worried') {
+    egg(0, low - 0.012, 0.0125, 0.0145, '#8c2f3d')
+    inked(
+      pen,
+      bow(at(0, low - 0.012), wide(0.0125), tall(0.0145), 0, Math.PI * 2.05),
+      6,
+    )
+  } else if (mood === 'tender') arc(0, low + 0.002, 0.031, 0.022, 7.5)
   else if (mood === 'glad' || own.mouth === 'open') {
     const open = mood === 'glad' ? 0.036 : 0.027
     const mouth = bow(at(0, low + 0.008), wide(0.03), tall(open))

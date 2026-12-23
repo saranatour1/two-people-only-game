@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh } from 'three'
+import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh, Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { featureItem } from '../features'
@@ -34,6 +34,12 @@ type Motion = {
   doing: Doing | null
   /** What their right hand is on, if it reaches out for something. */
   touch?: Touch
+  /** What their other hand holds on to meanwhile. */
+  rest?: Vector3 | null
+  /** What they look at, in the room. */
+  sees?: Vector3 | null
+  /** What they think of it. Without it, their face goes with what they do. */
+  mood?: Mood | null
 }
 
 /** Blobs are this much smaller than the people their bones were made for. */
@@ -174,6 +180,45 @@ const REACHES = 0.85
 const LOWEST = 0.5
 /** It does not have to for what is this close. */
 const CLOSE = 0.3
+
+/** Kneeling: how far the hips go down, and what it leans around, in metres. */
+const KNEELS = 0.3
+const KNEES_UP = 0.1
+/** How far a kneeling body leans to what it reaches for, and what it can miss. */
+const BOWS = { each: 0.9, close: 0.36, most: 0.3, always: 0.05 }
+/** How far it turns the shoulder of that hand ahead, at most. */
+const TWISTS = 0.42
+/** Getting down and up again takes a swing. */
+const SWINGS = 0.22
+/** Where a hand rests on its own knee, in metres from between the feet. */
+const ON_KNEE = { side: 0.15, up: 0.165, ahead: 0.25 }
+
+/** What a hand does in front of the knees, in metres from between the feet. */
+const AT_WORK = {
+  bowl: { side: -0.06, up: 0.15, ahead: 0.5, sways: 0.015, every: 1.6 },
+  floor: { side: -0.12, up: 0.05, ahead: 0.52, sways: 0.13, every: 1.1 },
+}
+/** How far they lean back under what they carry. */
+const COUNTERS = 0.06
+
+/** How far a head turns, and which part of that is left to the eyes. */
+const TURNS = { yaw: 0.85, down: 0.5, up: 0.4 }
+const EYES_TAKE = 0.35
+/** Nobody looks at what is further round than this. */
+const BEHIND = 2
+/** How quickly a head follows, and how much quicker the eyes are. */
+const [HEAD_PACE, EYE_PACE] = [5, 16]
+/** Heads lean over a little when they like what they see. */
+const TILTS = 0.09
+
+/** Breathing: how much taller, and seconds for one breath. */
+const BREATH = { tall: 0.009, every: 3.6 }
+/** Standing about, the weight goes from one foot to the other. */
+const SHIFTS = { far: 0.016, every: 5.3 }
+
+const seen = new Vector3()
+const rest = { at: new Vector3(), out: new Vector3(0, 1, 0), reach: 0 }
+const pointing = new Vector3()
 /** How far it leans into a bend. */
 const BANKS = 0.012
 const STEEPEST = 0.2
@@ -205,6 +250,7 @@ export function Person({
     short,
     deepAt,
     wear,
+    glance,
     loosen,
     settle,
   } = useLook(look)
@@ -224,6 +270,19 @@ export function Person({
   const holding = useRef(0)
   const hopping = useRef(0)
   const held = useRef<ReturnType<typeof holdAt>>(null)
+  const knelt = useRef(0)
+  /** A hand with something to do that is not on the pet. */
+  const work = useRef({
+    at: new Vector3(),
+    out: new Vector3(0, 1, 0),
+    reach: 0,
+    scratch: 0,
+  })
+  const resting = useRef(0)
+  /** Where the head and the eyes look, from straight ahead. */
+  const gaze = useRef({ yaw: 0, pitch: 0, share: 0, left: 0, up: 0 })
+  // So that people beside each other do not breathe together either.
+  const alive = useRef(blink.current * 7)
   const shade = useMemo(() => makeShade(1.05), [])
   useEffect(() => shade.dispose, [shade])
   useEffect(() => () => void (who && hasGone(who)), [who])
@@ -263,6 +322,28 @@ export function Person({
     loosen()
     limbs.before()
     stumps.before()
+    alive.current += seconds
+    const kneels = Boolean(
+      moving.doing && !lying && moveOf(moving.doing.id).kneels,
+    )
+    knelt.current = MathUtils.damp(knelt.current, kneels ? 1 : 0, 6, seconds)
+    if (knelt.current < 0.001) knelt.current = 0
+    const reaches = kneels && moveOf(moving.doing!.id).reaches
+    const { current: works } = work
+    works.reach = MathUtils.damp(works.reach, reaches ? 1 : 0, 6, seconds)
+    if (works.reach < 0.01) works.reach = 0
+    if (reaches) {
+      const { side, up, ahead, sways, every } = AT_WORK[reaches]
+      const swing = calm()
+        ? 0
+        : Math.sin((alive.current / every) * Math.PI * 2) * sways
+      root.current.updateWorldMatrix(true, false)
+      root.current.localToWorld(
+        works.at.set(side + swing, up + Math.abs(swing) * 0.3, ahead),
+      )
+      works.scratch = reaches === 'floor' ? 1 : 0
+    }
+    const touch = works.reach > (now.touch?.reach ?? 0) ? works : now.touch
     mixer.update(seconds)
     const { speed } = moving
     if (!calm()) wobble(soft.current, (speed - before.current) * TIPS, seconds)
@@ -287,29 +368,52 @@ export function Person({
       const leans = runs * free * (LEANS + LEANS_MORE * Math.max(0, speed - 4))
       const tips =
         free * MathUtils.clamp(soft.current.lean, -FURTHEST, FURTHEST)
-      const { touch } = now
-      const over = touch
-        ? touch.reach *
-          MathUtils.clamp(
-            (Math.hypot(touch.at.x - x, touch.at.z - z) - CLOSE) * REACHES,
-            0,
-            LOWEST,
-          )
-        : 0
-      const tall = 1 + runs * STRETCHES * bounce
+      const down = knelt.current
+      let over = 0
+      let twist = 0
+      let aside = 0
+      if (touch && touch.reach > 0.01) {
+        const away = Math.hypot(touch.at.x - x, touch.at.z - z)
+        const stands = MathUtils.clamp((away - CLOSE) * REACHES, 0, LOWEST)
+        const bows = MathUtils.clamp(
+          (away - BOWS.close) * BOWS.each,
+          0,
+          BOWS.most,
+        )
+        over = touch.reach * MathUtils.lerp(stands, bows, down)
+        // The shoulder and the weight go where the hand goes.
+        const to = Math.atan2(touch.at.x - x, touch.at.z - z)
+        const off = Math.atan2(Math.sin(to - turn), Math.cos(to - turn))
+        twist = touch.reach * MathUtils.clamp(0.3 + off * 0.5, 0, TWISTS)
+        aside = touch.reach * MathUtils.clamp(-off * 0.16, -0.1, 0.1)
+      }
+      over -= COUNTERS * holding.current * (1 - up.current)
+      over += down * BOWS.always + SWINGS * 4 * down * (1 - down)
+      const still = (1 - Math.min(1, speed)) * (1 - flat.current)
+      const time = calm() ? 0 : alive.current
+      const breath = Math.sin((time / BREATH.every) * Math.PI * 2)
+      const shifts =
+        SHIFTS.far *
+        still *
+        (1 - up.current) *
+        (1 - 0.6 * down) *
+        Math.sin((time / SHIFTS.every) * Math.PI * 2)
+      const tall = (1 + runs * STRETCHES * bounce) * (1 + BREATH.tall * breath)
       const wide = 1 / Math.sqrt(tall)
       back.current.scale.set(wide, tall, wide)
       back.current.rotation.set(
         (-Math.PI / 2) * flat.current + leans + tips + over,
-        0,
-        -bank.current - runs * SWAYS * side,
+        twist,
+        -bank.current - runs * SWAYS * side + shifts + aside,
       )
       // Leaning forward, the hips stay above the feet.
       back.current.position.set(
         0,
         BACK * flat.current + runs * BOUNCES * bounce,
-        HIPS * flat.current - HIPS * Math.sin(leans + over),
+        HIPS * flat.current -
+          MathUtils.lerp(HIPS, KNEES_UP, down) * Math.sin(leans + over),
       )
+      back.current.position.y -= KNEELS * down
     }
     figure.position.y = up.current * short()
     const { doing } = moving
@@ -318,6 +422,7 @@ export function Person({
       HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     stumps.after(root.current, gait)
+    stumps.kneel(root.current, knelt.current)
     limbs.after(
       root.current,
       pose ?? null,
@@ -326,9 +431,11 @@ export function Person({
       seconds,
     )
     blink.current = (blink.current + seconds) % BLINK.every
-    const mood = (doing && FACES[doing.id]) ?? 'plain'
-    const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
+    const mood = now.mood ?? (doing && FACES[doing.id]) ?? 'plain'
+    const opens = mood !== 'glad' && mood !== 'shut'
+    const shut = lying || (opens && blink.current < BLINK.takes)
     wear(shut ? 'shut' : mood)
+    watch(now.sees && !lying ? now.sees : null, mood, seconds)
     // What they carry goes down and up with them.
     const lifted = rise() + figure.position.y
     const beside = carrying && featureItem(carrying)?.beside
@@ -360,10 +467,70 @@ export function Person({
         holding.current,
         Boolean(beside),
       )
-    if (now.touch) limbs.touch(root.current, now.touch)
-    settle(Math.max(holding.current, now.touch?.reach ?? 0))
-    shade.lie(raised.current, Math.max(rise(), up.current, flat.current))
+    const reach = touch?.reach ?? 0
+    if (knelt.current > 0.01) {
+      // A hand that has nothing to do rests on the knee.
+      const { side, up, ahead } = ON_KNEE
+      for (const which of ['L', 'R'] as const) {
+        const sideways = which === 'L' ? side : -side
+        root.current.localToWorld(rest.at.set(sideways, up, ahead))
+        pointing
+          .set(-sideways * 1.2, -0.25, 1)
+          .applyQuaternion(root.current.quaternion)
+        rest.reach = knelt.current * (which === 'R' ? 1 - reach : 1)
+        limbs.touch(root.current, { ...rest, fingers: pointing }, which)
+      }
+    }
+    resting.current = MathUtils.damp(
+      resting.current,
+      now.rest ? 1 : 0,
+      6,
+      seconds,
+    )
+    if (now.rest) {
+      rest.reach = resting.current
+      rest.at.copy(now.rest)
+      limbs.touch(root.current, rest, 'L')
+    }
+    if (touch) limbs.touch(root.current, touch)
+    settle(Math.max(holding.current, reach, knelt.current), knelt.current)
+    shade.lie(
+      raised.current,
+      Math.max(rise() * (1 - knelt.current), up.current, flat.current),
+    )
   })
+
+  /** Turns the head and the eyes to a place in the room, or ahead again. */
+  function watch(at: Vector3 | null, mood: Mood, seconds: number) {
+    const { current: is } = gaze
+    let [yaw, pitch] = [0, 0]
+    let sees = false
+    if (at) {
+      limbs.eyes(seen).sub(at).negate()
+      yaw = Math.atan2(seen.x, seen.z) - root.current!.rotation.y
+      yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw))
+      pitch = Math.atan2(-seen.y, Math.hypot(seen.x, seen.z))
+      sees = Math.abs(yaw) < BEHIND
+    }
+    if (!sees) yaw = pitch = 0
+    const share = 1 - EYES_TAKE
+    const head = {
+      yaw: MathUtils.clamp(yaw * share, -TURNS.yaw, TURNS.yaw),
+      pitch: MathUtils.clamp(pitch * share, -TURNS.up, TURNS.down),
+    }
+    is.yaw = MathUtils.damp(is.yaw, head.yaw, HEAD_PACE, seconds)
+    is.pitch = MathUtils.damp(is.pitch, head.pitch, HEAD_PACE, seconds)
+    is.share = MathUtils.damp(is.share, sees ? 1 : 0, HEAD_PACE, seconds)
+    // The eyes get there first, and go back to the middle as the head arrives.
+    const eye = (left: number) =>
+      sees ? MathUtils.clamp(left * 1.6, -1, 1) : 0
+    is.left = MathUtils.damp(is.left, eye(yaw - is.yaw), EYE_PACE, seconds)
+    is.up = MathUtils.damp(is.up, eye(is.pitch - pitch), EYE_PACE, seconds)
+    glance(is.left, is.up)
+    const likes = mood === 'tender' || mood === 'glad'
+    const tilt = likes ? TILTS * Math.sin(alive.current * 0.9) : 0
+    limbs.look(root.current!, { yaw: is.yaw, pitch: is.pitch, tilt }, is.share)
+  }
 
   return (
     <group ref={root} userData={WALKS}>

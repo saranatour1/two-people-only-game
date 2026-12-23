@@ -4,20 +4,24 @@ import {
   Color,
   Float32BufferAttribute,
   Group,
+  MathUtils,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Skeleton,
   SkinnedMesh,
+  Vector2,
   Vector3,
 } from 'three'
 import type { Bone, BufferGeometry, Material, Object3D } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Look } from '../../../../convex/lib/look'
 import {
+  FACES,
   INK,
   crayonTexture,
   drawBody,
   drawFace,
+  eyesOf,
   paletteOf,
   placeOf,
 } from './draw'
@@ -25,6 +29,7 @@ import type { Mood } from './draw'
 import { arms } from './arms'
 import {
   ARM,
+  FINGERS,
   bodyOf,
   faceOf,
   jointsOf,
@@ -33,6 +38,9 @@ import {
   squeezed,
 } from './shape'
 import type { Clay } from './clay'
+
+/** How far a kneeling body is tucked in: enough to see what it kneels on. */
+const KNEELING = 0.55
 
 /** An outline as thick as a pencil line, from close by and from far away. */
 export function inkMaterial() {
@@ -50,6 +58,46 @@ export function inkMaterial() {
   return material
 }
 
+/** How far the eyes go to a side, and how much of the face goes with them. */
+const GLANCE = {
+  bare: { far: 0.045, wide: 0.17, high: 0.2 },
+  /** They stay in their glasses. */
+  framed: { far: 0.018, wide: 0.115, high: 0.13 },
+}
+
+/** Moves both eyes in the picture of the face to where `glance` says. */
+function eyesThatMove(material: MeshStandardMaterial, person: Look['person']) {
+  const { side, up } = eyesOf(person)
+  const uniforms = {
+    glance: { value: new Vector2() },
+    around: { value: new Vector2(GLANCE.bare.wide, GLANCE.bare.high) },
+  }
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec2 glance;
+        uniform vec2 around;
+        const vec2 faces = vec2(${FACES.across.toFixed(1)}, ${FACES.down.toFixed(1)});
+        float nearEye(vec2 at, float side) {
+          vec2 off = (at - vec2(0.5 + side * ${side.toFixed(4)}, ${up.toFixed(4)}) - glance) / around;
+          return 1.0 - smoothstep(0.45, 1.0, length(off));
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `vec2 inFace = fract(vMapUv * faces);
+        float follows = max(nearEye(inFace, -1.0), nearEye(inFace, 1.0));
+        vec4 sampledDiffuseColor = texture2D(map, vMapUv - glance * follows / faces);
+        diffuseColor *= sampledDiffuseColor;`,
+      )
+  }
+  material.customProgramCacheKey = () => `face-${side}`
+  return uniforms
+}
+
 /** A blob on its bones, without colors. */
 export function makeFigure(
   rig: Object3D,
@@ -61,6 +109,12 @@ export function makeFigure(
   for (const side of ['L', 'R'])
     for (const part of ['Forearm', 'Hand'])
       boneOf(`Bip01_${side}_${part}`).position.multiplyScalar(ARM)
+  for (const side of ['L', 'R'])
+    for (const [finger, across] of Object.entries(FINGERS)) {
+      const { position } = boneOf(`Bip01_${side}_${finger}`)
+      // Side by side at the end of the palm.
+      position.set(8.2, 0, side === 'R' ? across : -across)
+    }
   for (const [name, at] of jointsOf(look)) {
     figure.updateWorldMatrix(true, true)
     const bone = boneOf(name)
@@ -92,6 +146,8 @@ export function makeFigure(
       polygonOffsetFactor: -2,
     }),
   }
+  const eyes = eyesThatMove(materials.face, look.person)
+  let glances: (typeof GLANCE)[keyof typeof GLANCE] = GLANCE.bare
   const meshes = new Group()
   figure.add(meshes)
   const geometries: Array<BufferGeometry> = []
@@ -145,6 +201,8 @@ export function makeFigure(
       materials.face.map?.dispose()
       materials.body.map = drawBody(next, colors)
       materials.face.map = drawFace(next, colors)
+      glances = next.glasses ? GLANCE.framed : GLANCE.bare
+      eyes.around.value.set(glances.wide, glances.high)
       materials.body.needsUpdate = materials.face.needsUpdate = true
       const color = new Color()
       clay.slots.forEach((slot, i) => {
@@ -156,13 +214,17 @@ export function makeFigure(
     wear(mood: Mood) {
       materials.face.map?.offset.set(...placeOf(mood))
     },
+    /** Turns the eyes: to its left and up, each from -1 to 1. */
+    glance(left: number, up: number) {
+      eyes.glance.value.set(left, up).multiplyScalar(glances.far)
+    },
     /** Call it before each animation. */
     loosen: free.before,
     /**
      * Tucks the body in while both legs are up, and keeps the arms out of it.
      * Call it when everything else is in place.
      */
-    settle(holding: number) {
+    settle(holding: number, kneeling = 0) {
       const lifted = thighs.map((thigh) => {
         thigh.from.getWorldPosition(from)
         thigh.to.getWorldPosition(to).sub(from).normalize()
@@ -174,7 +236,8 @@ export function makeFigure(
           )
         return 1 + to.dot(from)
       })
-      const share = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
+      const sits = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
+      const share = MathUtils.lerp(sits, KNEELING, kneeling)
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
       free.after(share, holding)
     },

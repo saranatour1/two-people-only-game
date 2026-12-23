@@ -30,6 +30,11 @@ export const bath: {
 
 /** The wash that is going on. */
 export const washNow = () => washAt(bath.state ?? undefined, serverNow())
+/** How scared it is, from 0 to 1. */
+export const fearNow = () => {
+  const wash = washNow()
+  return wash ? fearAt(wash.fear, serverNow()) / 100 : 0
+}
 /** How wet it is, from 0 to 1, also when it was let out like that. */
 export const wetNow = () =>
   (washNow()?.wet ?? dampAt(bath.state?.damp, serverNow())) / 100

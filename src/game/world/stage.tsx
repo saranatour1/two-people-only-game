@@ -9,13 +9,15 @@ import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
-import { racingFor } from '../features/bath/pet'
-import { useFeels } from '../features/care/hand'
+import { fearNow, racingFor } from '../features/bath/pet'
+import { bondNow, hand, useFeels } from '../features/care/hand'
 import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
+import { attention } from './attention'
 import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
+import type { Mood } from './mood'
 import { YOU } from './bodies'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
@@ -35,6 +37,7 @@ import {
   STAIRS,
   STAIRS_LEVEL,
   STORE_LEVEL,
+  TUB,
   areJoined,
 } from './levels'
 import type { Level, Place } from './levels'
@@ -116,10 +119,51 @@ type StageProps = {
   onWalked: () => void
 }
 
+/** What the pet in the flat is up to. Changes outside React, like `walker`. */
+let petMood: Mood = 'content'
+const petNow = () =>
+  hand.head && {
+    head: hand.head,
+    bond: bondNow(),
+    mood: petMood,
+    races: racingFor() !== null,
+    fear: fearNow(),
+  }
+
+/** How far to the left a hand holds on to the tub, and how thick the hand is. */
+const HOLDS = { left: 0.24, over: 0.02 }
+const rims = { own: new Vector3(), partner: new Vector3() }
+/** Where somebody who washes the pet holds on to the edge of the tub. */
+function rimFor(
+  whose: keyof typeof rims,
+  { x, z, turn }: { x: number; z: number; turn: number },
+) {
+  if (catSpot.on !== 'tub' || touches[whose].reach < 0.3) return null
+  const left = {
+    x: x + Math.cos(turn) * HOLDS.left - TUB.x,
+    z: z - Math.sin(turn) * HOLDS.left - TUB.z,
+  }
+  // Straight from there to the middle, as far as the edge.
+  const [w, d] = [TUB.w / 2, TUB.d / 2]
+  const out = Math.hypot(left.x / w, left.z / d)
+  return rims[whose].set(
+    TUB.x + left.x / out,
+    TUB.h + HOLDS.over,
+    TUB.z + left.z / out,
+  )
+}
+
 /** You, as your own screen shows you. */
 export const ownMotion = (place: Place) => ({
   ...mover,
   ...walker,
+  ...(place === 'flat' &&
+    attention(petNow(), {
+      ...walker,
+      doing: mover.doing,
+      touches: touches.own.reach > 0.3,
+    })),
+  rest: place === 'flat' ? rimFor('own', walker) : null,
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
   ...seated(mover.doing?.id),
@@ -193,6 +237,7 @@ export default function Stage(props: StageProps) {
   // Next to the furniture, instead of after it.
   preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
+  petMood = mood
   const { bond, isClose, wish } = useFeels()
   const says =
     cat && petHome && place === 'flat' && !isClose
@@ -562,6 +607,14 @@ export function PartnerBody({
     return {
       ...shownAt(shown.current),
       ...signal,
+      ...(touch &&
+        target.current.place === 'flat' &&
+        attention(petNow(), {
+          ...shown.current,
+          doing: signal.doing,
+          touches: touch.reach > 0.3,
+        })),
+      rest: touch && rimFor('partner', shown.current),
       seat,
       floor,
       ...seated(signal.doing?.id, car()),
