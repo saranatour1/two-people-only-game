@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { mealValidator, panValidator } from './cooking.ts'
 
 /** What is in the fridge and the cupboard, and what is on the table. */
 
@@ -61,6 +62,14 @@ export const home = v.object({
   away: v.optional(v.record(v.string(), v.number())),
   /** What is on the table, in the order it got there. */
   table: v.optional(v.array(v.string())),
+  /** What is in the pan while it is still being cooked. See lib/cooking.ts. */
+  pan: v.optional(panValidator),
+  /** What came out of it, in the same pan. */
+  meal: v.optional(mealValidator),
+  /** Somebody has eaten off the plates. */
+  dirty: v.optional(v.boolean()),
+  /** What came of the last dinner for two, for both to read. */
+  said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 export type Kitchen = Infer<typeof home>
 
@@ -71,7 +80,11 @@ export const stockOf = ({ stock }: Kitchen, id: FoodId) =>
 export const MAX_LOOSE = 6
 const looseOn = (table: ReadonlyArray<string>) => table.filter(isFood).length
 
-const withStock = (kitchen: Kitchen, id: FoodId, by: number): Kitchen => ({
+export const withStock = (
+  kitchen: Kitchen,
+  id: FoodId,
+  by: number,
+): Kitchen => ({
   ...kitchen,
   stock: { ...kitchen.stock, [id]: stockOf(kitchen, id) + by },
 })

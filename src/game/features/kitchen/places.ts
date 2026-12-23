@@ -209,10 +209,18 @@ export const PLACES_LAID = [
   { x: 0.42, z: 0.26, turn: 0 },
   { x: 0.42, z: -0.26, turn: Math.PI },
 ] as const
+/** The pan on its burner, and between the plates. */
+export const PAN_AT: At = [2.21, 0.9, -4.54]
+/** Left of here you stir, right of here you wash up. */
+export const WORK_ENDS = 3.4
+/** The bottom of the sink under the tap, and how far the water falls. */
+export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
+export const SERVED_AT: At = [0.42, 0, 0]
+export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
 /** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]
 export const LOOSE: ReadonlyArray<At> = [
-  [0.7, 0, 0],
+  [-0.3, 0, -0.32],
   [0.05, 0, 0.26],
   [0.05, 0, -0.26],
   [-0.62, 0, 0.16],

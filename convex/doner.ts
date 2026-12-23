@@ -36,6 +36,16 @@ const patchEater = (
     players: { ...players, [userId]: { ...players?.[userId], ...change } },
   }))
 
+/** Somebody had a meal of any kind, and is full for a while. */
+export const hasEaten = (
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  userId: Id<'users'>,
+) =>
+  patchEater(ctx, householdId, userId, {
+    ate: { at: Date.now(), garlic: false },
+  })
+
 export const hooks: Hooks<'doner'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
@@ -56,7 +66,7 @@ export const hooks: Hooks<'doner'> = {
 }
 
 /** The partner, if they are up and close enough to share a table. */
-async function partnerBeside(
+export async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
   user: Doc<'users'>,

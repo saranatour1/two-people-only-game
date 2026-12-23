@@ -192,6 +192,8 @@ The fridge and the cupboard open from close by, and whatever you see in there yo
 
 What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once.
 
+Cooking is in `convex/lib/cooking.ts`: what is in the pan decides the dish (`DISHES_COOKED`), and how long it was on the heat decides how good it gets. It needs 30 seconds and some stirring, burns after 90, and the stove goes off by itself after three minutes. All of that follows from `hotAt`, so nothing has to run in the background. A dish is two portions, one for each side of the dining table. A set table and a candle make it better, and eating together calms you both down. You are full afterwards, just like after a döner. The plates have to be washed at the sink.
+
 ### Milestones
 
 Things worth remembering, reached together and paid once, under Milestones on the phone or the computer.
@@ -221,13 +223,14 @@ The Ausländerbehörde and the Agentur für Arbeit, two rooms with waiting numbe
 
 ### People
 
-The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
+The townspeople, and grandma next door. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
 
 - **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
 - **Only the five closest are drawn**, because each body takes time to draw.
 - **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
 - **Your flat can rename and restyle them.** Nobody else sees that.
 - **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
+- **Her day** is in `grandma.ts` and goes by the game’s hours: she watches the street, runs errands, checks your bins and has her Mittagsruhe. Her front door is shut until somebody rings, and then she is there for both of you and not at her window. While she minds your pet she stays at home.
 - **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police
@@ -258,6 +261,16 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **Spending a lot** makes a partner angry, unless they are in the store too.
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
+
+### Tiergarten
+
+A small zoo in the grove between the toy museum and the old town, with red deer, wild boars, alpacas, a brown bear, otters, ducks, swans, meerkats and a snowy owl. It is the calm place in the game: sit down, watch, and feel better.
+
+- **The benches** are in `BENCHES` in `convex/lib/tiergarten.ts`, each with the animal you see from it. Two people fit on one. Sitting down turns the view towards the animals.
+- **A break** is three minutes. Each one gives energy and health, and takes off a little anger from both when your partner sits beside you. Getting up early keeps the minutes you had. After all three you are relaxed for 20 minutes, and sitting is only nice.
+- **The animals** are in `herds.ts`. Where they are follows from the server's clock, so both players see the same deer do the same thing and nothing is sent. They are only loaded when somebody is near.
+- **The layout** is in `places.ts`: enclosures, paths, pond and signs. It also takes the trees out of the way that stood there, and gives the others a trunk. A test checks that every bench can be reached and that no animal walks through a fence, a tree or another animal.
+- **To add an animal**, put its model in `public/models/zoo`, facing south with its feet on the ground. One that walks needs the movements `Idle` and `Walk`, and its natural speed in `animals.tsx`.
 
 ### Toes
 
