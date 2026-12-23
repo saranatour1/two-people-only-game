@@ -29,6 +29,7 @@ import {
   isGrumpy,
   newsValidator,
   obsessionWith,
+  oneOfEach,
   rollPiece,
   shares,
   stock,
@@ -155,11 +156,25 @@ export const current = query({
 const spare = (collector: Collector | undefined, piece: string | undefined) =>
   piece !== undefined && (collector?.pieces[piece] ?? 0) > 1
 
+/** One fewer of a piece. The last one comes off the board on the landing. */
+const less =
+  (piece: string) =>
+  ({ pieces, swap: up }: Collector) => ({
+    pieces: { ...pieces, [piece]: pieces[piece] - 1 },
+    swap: up === piece && pieces[piece] <= 2 ? undefined : up,
+  })
+
 /** The spare pieces that neighbours put up on the landing. */
 export const board = query({
   args: { householdId: v.id('households') },
   returns: v.array(
-    v.object({ flat: v.number(), piece: v.string(), mine: v.boolean() }),
+    v.object({
+      flat: v.number(),
+      piece: v.string(),
+      /** The obsession they want something for in return. */
+      wants: v.string(),
+      mine: v.boolean(),
+    }),
   ),
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
@@ -174,7 +189,14 @@ export const board = query({
     return flats.flatMap(({ _id, flat, obsessions }) =>
       Object.values(obsessions?.players ?? {}).flatMap((collector) =>
         spare(collector, collector.swap)
-          ? [{ flat: flat!, piece: collector.swap!, mine: _id === householdId }]
+          ? [
+              {
+                flat: flat!,
+                piece: collector.swap!,
+                wants: collector.obsession,
+                mine: _id === householdId,
+              },
+            ]
           : [],
       ),
     )
@@ -225,29 +247,74 @@ export const choose = mutation({
         : `${name} is only a little interested in ${obsession.name}.`,
       { kind: 'obsession', by: user._id },
     )
+    await sortOutBox(ctx, household._id)
     await putOutBox(ctx, household._id)
     return null
   },
 })
 
-/** Somebody puts a box out on the pavement, if there is none already. */
+/** Something out of a box that somebody in this flat collects. */
+function rollFind({ obsessions }: Doc<'households'>) {
+  const collectors = Object.values(obsessions?.players ?? {})
+  const obsession = collectors.length
+    ? findObsession(pick(collectors).obsession)
+    : undefined
+  return obsession && rollPiece(obsession, 'pavement', Math.random).id
+}
+
+/** Somebody puts a box out on the pavement, unless it is too soon. */
 async function putOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
   const household = await ctx.db.get('households', householdId)
-  const collectors = Object.values(household?.obsessions?.players ?? {})
-  if (!household || household.obsessions?.find || !collectors.length) return
-  const obsession = findObsession(pick(collectors).obsession)
-  if (!obsession) return
+  if (!household || household.obsessions?.find) return
+  if ((household.obsessions?.nextFindAt ?? 0) > Date.now()) return
+  const piece = rollFind(household)
+  if (!piece) return
   await patchHousehold(ctx, household, ({ obsessions }) => ({
     obsessions: {
       ...obsessions,
       find: {
         id: crypto.randomUUID(),
-        piece: rollPiece(obsession, 'pavement', Math.random).id,
+        piece,
         place: pick(PAVEMENTS).id,
       },
     },
   }))
 }
+
+/** Changes what is in the box when nobody collects such things any more. */
+async function sortOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
+  await patchHousehold(ctx, { _id: householdId }, (house) => {
+    const { obsessions } = house
+    const { find, players = {}, news } = obsessions ?? {}
+    const wanted = Object.values(players).some(
+      ({ obsession }) => find && obsession === obsessionWith(find.piece)?.id,
+    )
+    const piece = wanted ? find?.piece : rollFind(house)
+    return {
+      obsessions: {
+        ...obsessions,
+        find: find && piece ? { ...find, piece } : undefined,
+        news: Object.keys(players).length ? news : undefined,
+      },
+    }
+  })
+}
+
+/** No box before then, and one as soon as it is time. */
+async function waitForBox(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  until: number,
+) {
+  await patchHousehold(ctx, { _id: householdId }, ({ obsessions }) => ({
+    obsessions: { ...obsessions, nextFindAt: until },
+  }))
+  await ctx.scheduler.runAt(until, internal.obsessions.placeFind, {
+    householdId,
+  })
+}
+const nextGap = () =>
+  FIND_GAP_MS.min + Math.random() * (FIND_GAP_MS.max - FIND_GAP_MS.min)
 
 export const placeFind = internalMutation({
   args: { householdId: v.id('households') },
@@ -299,12 +366,7 @@ export const takeFind = mutation({
       `${name} found this on the pavement${mine ? '' : ` for ${owner.name}`}: ${findPiece(piece)?.name}.`,
       { kind: 'obsession', by: user._id },
     )
-    const { min, max } = FIND_GAP_MS
-    await ctx.scheduler.runAfter(
-      min + Math.random() * (max - min),
-      internal.obsessions.placeFind,
-      { householdId: household._id },
-    )
+    await waitForBox(ctx, household._id, Date.now() + nextGap())
     return null
   },
 })
@@ -318,11 +380,19 @@ export const browse = mutation({
       await requireCollector(ctx)
     const now = Date.now()
     if (now - collector.stockedAt < RESTOCK_MS) return null
-    const fresh = stock(obsession, collector.pieces, Math.random)
-    await patchCollector(ctx, household._id, user._id, ({ offers }) => ({
+    const bargains = collector.offers.filter(
+      ({ until }) => until && until > now,
+    )
+    const fresh = stock(
+      obsession,
+      collector.pieces,
+      Math.random,
+      bargains[0]?.piece,
+    )
+    await patchCollector(ctx, household._id, user._id, () => ({
       stockedAt: now,
       offers: [
-        ...offers.filter(({ until }) => until && until > now),
+        ...bargains,
         ...fresh.map((one) => ({
           ...one,
           id: crypto.randomUUID(),
@@ -421,9 +491,7 @@ export const sell = mutation({
     if (!spare(collector, piece.id))
       throw new ConvexError('You cannot part with your only one.')
     const price = RESALE[piece.rarity]
-    await patchCollector(ctx, household._id, user._id, ({ pieces }) => ({
-      pieces: { ...pieces, [piece.id]: pieces[piece.id] - 1 },
-    }))
+    await patchCollector(ctx, household._id, user._id, less(piece.id))
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + price,
     }))
@@ -503,7 +571,7 @@ export const offerSwap = mutation({
 
 /**
  * Swaps a spare piece for a neighbour's, only one for one and equally rare, so
- * that nothing of value can be given away.
+ * that nothing of value can be given away. Both get something they collect.
  */
 export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
@@ -520,28 +588,32 @@ export const swap = mutation({
               q.eq('building', building).eq('flat', args.flat),
             )
             .first()
-    const other = neighbour?.residents?.find((_id) => {
-      const theirs = collectorIn(neighbour, _id)
-      return theirs?.swap === args.piece && spare(theirs, args.piece)
-    })
-    if (!neighbour || !other) throw new ConvexError('That one is gone.')
+    const offering =
+      neighbour?.residents?.filter((_id) => {
+        const theirs = collectorIn(neighbour, _id)
+        return theirs?.swap === args.piece && spare(theirs, args.piece)
+      }) ?? []
+    if (!neighbour || !offering.length)
+      throw new ConvexError('That one is gone.')
     const [wanted, given] = [requirePiece(args.piece), requirePiece(args.mine)]
     if (!spare(collector, given.id))
       throw new ConvexError('You cannot part with your only one.')
-    if (wanted.rarity !== given.rarity || wanted.id === given.id)
+    const other = offering.find(
+      (_id) =>
+        collectorIn(neighbour, _id)?.obsession === obsessionWith(given.id)?.id,
+    )
+    if (
+      !other ||
+      wanted.rarity !== given.rarity ||
+      wanted.id === given.id ||
+      collector.obsession !== obsessionWith(wanted.id)?.id
+    )
       throw new ConvexError('That is not a fair swap.')
-    const take = async (
-      householdId: Id<'households'>,
-      userId: Id<'users'>,
-      piece: Piece,
-      isSwap: boolean,
-    ) =>
-      await patchCollector(ctx, householdId, userId, ({ pieces, ...now }) => ({
-        pieces: { ...pieces, [piece.id]: pieces[piece.id] - 1 },
-        swap: isSwap ? undefined : now.swap,
-      }))
-    await take(household._id, user._id, given, false)
-    await take(neighbour._id, other, wanted, true)
+    await patchCollector(ctx, household._id, user._id, less(given.id))
+    await patchCollector(ctx, neighbour._id, other, (theirs) => ({
+      ...less(wanted.id)(theirs),
+      swap: undefined,
+    }))
     const them = await ctx.db.get('users', other)
     for (const [home, owner, got, who] of [
       [household, user, wanted, name],
@@ -604,8 +676,13 @@ export const hooks: Hooks<'obsessions'> = {
       until: now + DEAL_MS,
     }
     await patchCollector(ctx, householdId, userId, ({ offers }) => ({
-      // The one before it has run out.
-      offers: [bargain, ...offers.filter(({ until }) => !until)],
+      // The one before it has run out, and nobody asks two prices for one.
+      offers: [
+        bargain,
+        ...offers.filter(
+          ({ until, piece }) => !until && piece !== bargain.piece,
+        ),
+      ],
     }))
     return true
   },
@@ -618,8 +695,16 @@ export const hooks: Hooks<'obsessions'> = {
       const { [userId]: _, ...players } = obsessions?.players ?? {}
       return { obsessions: { ...obsessions, players } }
     })
+    await sortOutBox(ctx, householdId)
     const { obsession, since, fedAt, pieces } = collector
-    return { obsession, since, fedAt, pieces }
+    const { find, nextFindAt } = household.obsessions ?? {}
+    return {
+      obsession,
+      since,
+      fedAt,
+      pieces: oneOfEach(pieces),
+      nextFindAt: find ? Date.now() + nextGap() : nextFindAt,
+    }
   },
 
   movedIn: async (ctx, { userId, householdId }, kept) => {
@@ -641,6 +726,14 @@ export const hooks: Hooks<'obsessions'> = {
         },
       },
     }))
+    const home = await ctx.db.get('households', householdId)
+    const until = kept.nextFindAt ?? 0
+    // A box that is there already may stay.
+    if (
+      !home?.obsessions?.find &&
+      until > Math.max(Date.now(), home?.obsessions?.nextFindAt ?? 0)
+    )
+      await waitForBox(ctx, householdId, until)
     await putOutBox(ctx, householdId)
   },
 }

@@ -247,6 +247,7 @@ function Card({
             <planeGeometry args={[0.192, 0.278]} />
             <meshPhysicalMaterial
               map={print}
+              color="#d9d4cb"
               roughness={shiny ? 0.22 : 0.45}
               metalness={shiny ? 0.35 : 0}
               iridescence={shiny ? 1 : 0}
@@ -1178,8 +1179,8 @@ const gnomes = {
     <Gnome hat="#2f7a46" coat="#b9862e">
       <Rod
         at={[0.085, 0.19, 0.115]}
-        radius={0.0045}
-        top={0.002}
+        radius={0.007}
+        top={0.0035}
         height={0.27}
         rotation={[0.72, 0, -0.12]}
         color="#7b5530"
@@ -1187,7 +1188,7 @@ const gnomes = {
       />
       <Rod
         at={[0.1, 0.2, 0.202]}
-        radius={0.0009}
+        radius={0.0016}
         height={0.18}
         color="#f4f4f0"
         sides={6}

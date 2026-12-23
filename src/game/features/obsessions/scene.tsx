@@ -63,8 +63,9 @@ function Shelves({
         scan="oak"
         round={0.006}
       />
-      <mesh position={[0.147, -0.014, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[0.112, 0.028]} />
+      {/* On the end that you walk past. */}
+      <mesh position={[0, -0.03, LENGTH / 2 + 0.002]}>
+        <planeGeometry args={[0.24, 0.06]} />
         <meshStandardMaterial map={sign(name, '#3b2a08', '#d6ad55')} />
       </mesh>
       {complete && (
@@ -105,10 +106,31 @@ export const FreeBox = memo(
     return (
       <group position={[x, 0, z]} rotation={[0, 0.4, 0]}>
         <OpenBox />
-        <mesh position={[0, 0.2, 0.335]}>
-          <planeGeometry args={[0.36, 0.09]} />
-          <meshStandardMaterial map={sign('Zu verschenken')} />
-        </mesh>
+        <Block
+          at={[0, 0.5, -0.36]}
+          size={[0.035, 1, 0.02]}
+          color={OAK}
+          scan="oak"
+          round={0.004}
+        />
+        <Block
+          at={[0, 0.98, -0.345]}
+          size={[0.82, 0.215, 0.012]}
+          color="#b98d62"
+          rough={0.95}
+          round={0.003}
+        />
+        {/* From both sides, because people come from both. */}
+        {[0, Math.PI].map((turn) => (
+          <mesh
+            key={turn}
+            position={[0, 0.98, turn ? -0.3715 : -0.338]}
+            rotation={[0, turn, 0]}
+          >
+            <planeGeometry args={[0.76, 0.19]} />
+            <meshStandardMaterial map={sign('Zu verschenken')} />
+          </mesh>
+        ))}
         <group ref={inside} position={[0, 0.2, 0.03]} scale={1.1}>
           <PieceBody id={piece} />
         </group>

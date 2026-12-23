@@ -15,6 +15,7 @@ import { findTownsperson } from '../../../../convex/lib/townspeople'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { makeMove, mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { GrumpyIcon, SpiralIcon, TagIcon } from './icons'
 import { BOARD } from './places'
@@ -31,6 +32,7 @@ export type Home = NonNullable<
   FunctionReturnType<typeof api.obsessions.current>
 >
 const NEWS_MS = 7_000
+const SULK_AGAIN_MS = 20_000
 
 export function useObsessions(game: FeatureGame | null): Additions | null {
   const of = game ? { householdId: game.house._id } : 'skip'
@@ -51,12 +53,19 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
   // It shows, until they do something else.
   const free =
     game?.doing.state === 'free' && !game.seat && !game.carrying && !game.isOpen
-  const sulk = useRef(() => {})
-  sulk.current = () => {
-    if (free) game?.pose('sulk')
+  const sulk = useRef((_: boolean) => {})
+  sulk.current = (start) => {
+    if (start && free && !mover.doing && !walker.walking) game.pose('sulk')
+    if (!start && mover.doing?.id === 'sulk') game?.pose(null)
   }
   useEffect(() => {
-    if (grumpy) sulk.current()
+    if (!grumpy) return
+    sulk.current(true)
+    const timer = setInterval(() => sulk.current(true), SULK_AGAIN_MS)
+    return () => {
+      clearInterval(timer)
+      sulk.current(false)
+    }
   }, [grumpy])
 
   if (!game || !home) return null
@@ -74,15 +83,17 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
 
   const spots: Array<Spot> = []
   if (place === 'flat' && !game.seat) {
+    // On its front, clear of what stands on it.
+    const shelf = { ...FIXED.shelf, y: 0.5, reach: 1.7 }
     if (carrying && findPiece(carrying))
       spots.push({
-        ...FIXED.shelf,
+        ...shelf,
         id: 'collection-back',
         label: 'Put on the shelf',
         run: () => game.carry(null),
       })
     spots.push({
-      ...FIXED.shelf,
+      ...shelf,
       id: 'collection',
       label: mine ? 'Collection' : 'Collect something',
       run: openCollection,
@@ -93,7 +104,7 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
       id: 'swap-board',
       x: BOARD.x + 0.5,
       z: BOARD.z,
-      y: 2.15,
+      y: 1.15,
       label: 'Swaps',
       run: () => {
         setAtBoard(true)
@@ -105,7 +116,7 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
       id: 'free-box',
       x: box.x,
       z: box.z,
-      y: 1,
+      y: 1.75,
       label: 'Take it',
       run: async () => {
         if ((await game.run(() => takeFind({ id: find.id }))) && !carrying)
@@ -226,6 +237,9 @@ function useNews(game: FeatureGame | null, home: Home | null, now: number) {
     const before = seen.current
     seen.current = { flat, at, bargain: bargain?.id }
     if (before?.flat !== flat) return
+    // Somebody listened, at last.
+    if (news?.kind === 'talk' && at > before.at && news.by === game?.me._id)
+      makeMove('cheer')
     const text =
       news && at > before.at
         ? newsText(news, game!)

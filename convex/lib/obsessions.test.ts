@@ -11,6 +11,7 @@ import {
   haggle,
   isComplete,
   isGrumpy,
+  oneOfEach,
   rollPiece,
   shares,
   stock,
@@ -79,6 +80,23 @@ test('a bargain is never common, and is something they miss', () => {
   assert.equal(deal(cones, pieces, dice(0)).piece, 'cone-gold')
   const all = { ...pieces, 'cone-gold': 1 }
   assert.notEqual(findPiece(deal(cones, all, dice(0)).piece)!.rarity, 'common')
+})
+
+test('a bargain is always cheaper, and nobody else sells the same', () => {
+  for (const luck of [0, 0.3, 0.75, 0.999]) {
+    const { piece, price } = deal(cones, {}, () => luck)
+    assert.ok(price < PRICES[findPiece(piece)!.rarity].min)
+    const others = stock(cones, {}, () => luck, piece)
+    assert.equal(others.length, 3)
+    assert.ok(others.every((one) => one.piece !== piece))
+  }
+})
+
+test('only one of each moves along', () => {
+  assert.deepEqual(
+    oneOfEach({ 'cone-plain': 3, 'cone-gold': 1, 'cone-eyes': 0 }),
+    { 'cone-plain': 1, 'cone-gold': 1 },
+  )
 })
 
 test('haggling can go well, badly or very badly', () => {

@@ -376,6 +376,11 @@ export function rollPiece(
 
 export const isComplete = (obsession: Obsession, pieces: Collection) =>
   obsession.pieces.every(({ id }) => (pieces[id] ?? 0) > 0)
+/** One of each. The spares stay behind when they move. */
+export const oneOfEach = (pieces: Collection): Collection =>
+  Object.fromEntries(
+    Object.entries(pieces).flatMap(([id, count]) => (count ? [[id, 1]] : [])),
+  )
 export const isGrumpy = (fedAt: number, now: number) =>
   now - fedAt >= GRUMPY_AFTER_MS
 
@@ -384,13 +389,17 @@ const priceOf = ({ rarity }: Piece, random: Random) => {
   return Math.round(min + random() * (max - min))
 }
 
-/** Three different pieces for sale. What they miss comes first, as it does. */
+/**
+ * Three different pieces for sale, but not `except`, which is a bargain already.
+ * What they miss comes first, as it does.
+ */
 export function stock(
   obsession: Obsession,
   pieces: Collection,
   random: Random,
+  except?: string,
 ): Array<{ piece: string; price: number }> {
-  const left = [...obsession.pieces]
+  const left = obsession.pieces.filter(({ id }) => id !== except)
   return Array.from({ length: 3 }, () => {
     const missing = left.filter(({ id }) => !pieces[id])
     const piece = pick(
@@ -402,7 +411,7 @@ export function stock(
   })
 }
 
-/** Something good for less, but not for long. */
+/** Something good for less than it ever costs, but not for long. */
 export function deal(
   obsession: Obsession,
   pieces: Collection,
@@ -411,7 +420,8 @@ export function deal(
   const good = obsession.pieces.filter(({ rarity }) => rarity !== 'common')
   const missing = good.filter(({ id }) => !pieces[id])
   const piece = pick(missing.length ? missing : good, random)
-  return { piece: piece.id, price: Math.round(priceOf(piece, random) * 0.7) }
+  const { min } = PRICES[piece.rarity]
+  return { piece: piece.id, price: Math.round(min * (0.7 + random() * 0.25)) }
 }
 
 /** Never below this share of the price. */
@@ -511,6 +521,8 @@ export const findValidator = v.object({
 export const home = v.object({
   players: v.optional(v.record(v.id('users'), collectorValidator)),
   find: v.optional(findValidator),
+  // No box turns up on a pavement before this.
+  nextFindAt: v.optional(v.number()),
   news: v.optional(newsValidator),
 })
 
@@ -520,4 +532,6 @@ export const keeps = v.object({
   since: v.optional(v.number()),
   fedAt: v.optional(v.number()),
   pieces: v.optional(v.record(v.string(), v.number())),
+  // Moving is no way to get the next box sooner.
+  nextFindAt: v.optional(v.number()),
 })

@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -10,6 +10,8 @@ import {
   SURPRISE_PRICE,
   findObsession,
   findPiece,
+  isComplete,
+  obsessionWith,
 } from '../../../../convex/lib/obsessions'
 import type {
   Collector,
@@ -136,6 +138,9 @@ function Choose({
   )
 }
 
+/** How long an opened surprise box shows what was in it. */
+const REVEAL_MS = 2_500
+
 const RARITY = {
   common: null,
   rare: { label: 'Rare', className: 'bg-primary text-primary-foreground' },
@@ -187,6 +192,21 @@ function Collection({
   const { problem, run } = useAction()
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [answer, setAnswer] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ piece: string } | null>(null)
+  useEffect(() => {
+    if (!opened) return
+    const timer = setTimeout(() => setOpened(null), REVEAL_MS)
+    return () => clearTimeout(timer)
+  }, [opened])
+  // Buying or haggling takes the button away. Whoever uses the keyboard goes
+  // on from the line that says how it went.
+  const status = useRef<HTMLParagraphElement>(null)
+  const acted = useRef(false)
+  useEffect(() => {
+    if (!acted.current || document.activeElement !== document.body) return
+    acted.current = false
+    status.current?.focus()
+  }, [mine])
   // New things arrive while you look.
   useEffect(() => {
     void browse().catch(console.error)
@@ -200,6 +220,7 @@ function Collection({
   const offers = mine.offers.filter(({ until }) => !until || until > now)
   const act = (move: () => Promise<unknown>) => {
     setAnswer(null)
+    acted.current = true
     return run(move)
   }
 
@@ -221,7 +242,7 @@ function Collection({
             <li key={piece.id}>
               <button
                 type="button"
-                aria-label={count ? piece.name : 'Still missing'}
+                aria-label={count ? piece.name : `${piece.name}, missing`}
                 aria-pressed={chosenId === piece.id}
                 onClick={() =>
                   setChosenId(chosenId === piece.id ? null : piece.id)
@@ -250,10 +271,12 @@ function Collection({
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted px-4 py-3">
           <div className="mr-auto min-w-40">
             <p className="flex items-center gap-2 font-semibold">
-              {owned(chosen.id) ? chosen.name : 'Still missing'}
+              {chosen.name}
               <Rarity of={chosen} />
             </p>
-            {owned(chosen.id) > 0 && <p className="text-sm">{chosen.blurb}</p>}
+            <p className="text-sm">
+              {owned(chosen.id) ? chosen.blurb : 'Still missing'}
+            </p>
           </div>
           {owned(chosen.id) > 0 && (
             <Button
@@ -313,6 +336,7 @@ function Collection({
               <div className="mt-1.5 grid gap-1.5">
                 <Button
                   className="h-10 tabular-nums"
+                  aria-label={`Buy ${piece.name}, ${formatMoney(price)}`}
                   onClick={() => void act(() => buy({ offerId: id }))}
                 >
                   Buy, {formatMoney(price)}
@@ -321,6 +345,7 @@ function Collection({
                   <Button
                     variant="outline"
                     className="h-9 text-card-foreground"
+                    aria-label={`Haggle over ${piece.name}`}
                     onClick={() =>
                       void act(async () => {
                         const line = await haggle({ offerId: id })
@@ -336,16 +361,25 @@ function Collection({
           )
         })}
         <li className="flex flex-col rounded-xl bg-muted p-2.5">
-          <ClosedBoxPicture className="mx-auto h-[min(6rem,15dvh)]" />
-          <p className="text-sm font-medium">Surprise box</p>
+          {opened ? (
+            <Picture
+              id={opened.piece}
+              className="h-[min(6rem,15dvh)] transition duration-300 motion-reduce:transition-none starting:scale-50 starting:opacity-0"
+            />
+          ) : (
+            <ClosedBoxPicture className="mx-auto h-[min(6rem,15dvh)]" />
+          )}
+          <p className="truncate text-sm font-medium">
+            {opened ? findPiece(opened.piece)?.name : 'Surprise box'}
+          </p>
           <div className="min-h-6" />
           <Button
             className="mt-1.5 h-10 tabular-nums"
             onClick={() =>
               void act(async () => {
                 const got = await surprise()
-                setChosenId(got)
-                setAnswer(`Inside: ${findPiece(got)?.name}`)
+                setOpened({ piece: got })
+                setAnswer(`Inside: ${findPiece(got)?.name}.`)
               })
             }
           >
@@ -354,8 +388,20 @@ function Collection({
         </li>
       </ul>
       <div className="mt-3 flex items-center gap-4">
-        <p role="status" className="mr-auto min-h-6 text-sm font-medium">
-          {problem ?? answer}
+        <p
+          ref={status}
+          role="status"
+          tabIndex={-1}
+          className="mr-auto min-h-6 rounded-md text-sm font-medium outline-none focus-visible:outline-3 focus-visible:outline-ring"
+        >
+          {problem ??
+            [
+              answer,
+              isComplete(obsession, mine.pieces) &&
+                'That is all of them. Now what?',
+            ]
+              .filter(Boolean)
+              .join(' ')}
         </p>
         <Button variant="outline" className="h-10" onClick={onSwitch}>
           Something else
@@ -405,15 +451,20 @@ export function BoardSheet({
         <p>The neighbours have nothing up right now.</p>
       ) : (
         <ul className="grid gap-2">
-          {others.map(({ flat, piece: id }) => {
+          {others.map(({ flat, piece: id, wants }, index) => {
             const piece = findPiece(id)
             if (!piece) return null
+            const useful = obsessionWith(id)?.id === mine?.obsession
             const fair = spares.filter(
-              (one) => one.rarity === piece.rarity && one.id !== id,
+              (one) =>
+                useful &&
+                one.rarity === piece.rarity &&
+                one.id !== id &&
+                obsessionWith(one.id)?.id === wants,
             )
             return (
               <li
-                key={`${flat}${id}`}
+                key={`${flat}${id}${index}`}
                 className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-2.5"
               >
                 <Picture id={id} className="mx-0 size-20" />
@@ -423,11 +474,16 @@ export function BoardSheet({
                     <Rarity of={piece} />
                   </p>
                   {house.building !== null && (
-                    <p className="text-sm">{surname(house.building, flat)}</p>
+                    <p className="text-sm">
+                      {surname(house.building, flat)} collects{' '}
+                      {findObsession(wants)?.name}
+                    </p>
                   )}
                 </div>
                 {fair.length === 0 && (
-                  <p className="text-sm">You have no fair swap</p>
+                  <p className="text-sm">
+                    {useful ? 'You have no fair swap' : 'Not your thing'}
+                  </p>
                 )}
                 {fair.map((give) => (
                   <Button
