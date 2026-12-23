@@ -1,0 +1,87 @@
+import { WINDOW } from './grandma'
+import { whereabouts } from './routes'
+import type { Whereabouts } from './routes'
+
+/** Something a townsperson just said to you. */
+export type Speech = {
+  id: string
+  says: string
+  feels: 'glad' | 'fine' | 'cross'
+  /** They like you more than before. */
+  liked: boolean
+  /** Tells the same line apart from the last time. */
+  count: number
+}
+
+type Body = Whereabouts & {
+  /** Seconds they are behind with their day, because you stopped them. */
+  late: number
+  /** When they last did anything, in seconds. */
+  at: number
+  /** They waited long enough and go on, whether you still stand there or not. */
+  fedUpWaiting: boolean
+  /** The way they look, which is at you while they wait. */
+  facing: number
+}
+
+/** The people drawn on this screen. They change every frame, so not state. */
+const bodies = new Map<string, Body>()
+const now = () => Date.now() / 1000
+
+/** Grandma spends her day above one spot. */
+function onTime(id: string): Body {
+  const place = whereabouts(id, now()) ?? {
+    ...WINDOW.below,
+    turn: 0,
+    speed: 0,
+    does: null,
+    round: 0,
+  }
+  return {
+    ...place,
+    late: 0,
+    at: now(),
+    fedUpWaiting: false,
+    facing: place.turn,
+  }
+}
+
+/** Where someone is right now, whether or not anybody is there to see it. */
+export const bodyOf = (id: string): Body => bodies.get(id) ?? onTime(id)
+
+/** Seconds they catch up on in one second. */
+const HURRY = 0.5
+
+/** They have things to do. It also keeps them in one place for both players. */
+const PATIENCE = 40
+
+/**
+ * Goes on with their day, or waits for a player who stands there. They always
+ * finish what they were saying. Goes by the clock, not by how fast it draws, or
+ * they would jump on a slow computer.
+ */
+export function liveOn(
+  id: string,
+  { isNear, isTalking }: { isNear: boolean; isTalking: boolean },
+): Body & { waits: boolean } {
+  const body = bodies.get(id) ?? onTime(id)
+  bodies.set(id, body)
+  const seconds = now() - body.at
+  body.at = now()
+  if (body.late >= PATIENCE) body.fedUpWaiting = true
+  if (!isNear) body.fedUpWaiting = false
+  const waits = isTalking || (isNear && !body.fedUpWaiting)
+  if (waits) {
+    body.late += seconds
+    body.speed = 0
+    return Object.assign(body, { waits })
+  }
+  const catchUp = Math.min(body.late, seconds * HURRY)
+  body.late -= catchUp
+  Object.assign(body, whereabouts(id, now() - body.late))
+  if (catchUp) body.speed *= 1 + HURRY
+  return Object.assign(body, { waits })
+}
+
+/** Nobody saw them, so they are back on time. */
+export const catchUp = (id: string) => bodies.delete(id)

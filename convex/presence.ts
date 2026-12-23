@@ -8,6 +8,7 @@ import { maybeEvent } from './events'
 import { requireHousehold } from './lib/access'
 import { patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { BEDTIME_MS } from './lib/sleep'
 import { spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
@@ -69,6 +70,12 @@ export const checkOut = internalMutation({
     }
     await ctx.db.patch('users', userId, { online: false })
     await updateLights(ctx, user)
+    const seenUntil = user.seenUntil ?? Date.now()
+    await ctx.scheduler.runAt(
+      seenUntil - AWAY_AFTER_MS + BEDTIME_MS,
+      internal.sleep.bedtime,
+      { userId, seenUntil },
+    )
     return null
   },
 })

@@ -91,6 +91,11 @@ A feature can also have `items` to carry and `seats` to sit on, which both brows
 
 Getting angry at your partner, acting it out and making up.
 
+- **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
+- **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
+- **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
+- **Making up** takes a hug that both want, an accepted apology or a gift.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
@@ -101,15 +106,32 @@ Dying together, seeing how it happened and coming back later.
 
 ### Forum
 
-Meckerecke, the forum where everyone writes about what they hate.
+The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
+
+- **Its name** is `FORUM_NAME` in `convex/lib/forum.ts`, with all limits and waiting times.
+- **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
+- **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
+- **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
 
 ### Obsessions
 
-Collecting things you do not need, and showing them off.
+Collecting things you do not need, and showing them off. Each player can get obsessed with traffic cones, trading cards, old devices, AI, garden gnomes or sourdough starters, under Hobby on the phone or the computer. Every obsession has six pieces, and someone in town who shares it and sells them.
+
+- **Pieces** come from the seller, from surprise boxes and from boxes labelled "Zu verschenken" on the pavement, which also hold things for your partner. Two of the same can be sold or swapped with the neighbours, on the cork board on the landing, if both sides collect what they get. Only one of each moves along when a player leaves the flat.
+- **Going without** for 15 minutes makes grumpy: sellers refuse to haggle, and things get ordered by accident. A new piece helps, and so does a partner who asks about it.
+- **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `public/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
+- **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
 
 ### People
 
-The townspeople, and grandma at her window.
+The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
+
+- **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
+- **Only the five closest are drawn**, because each body is a download. People who stand near each other share a few bodies in different colors.
+- **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
+- **Your flat can rename and restyle them.** Nobody else sees that.
+- **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
+- **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police
 
@@ -123,6 +145,11 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 ### Sleep
 
 Going to bed while your partner gathers things for you.
+
+- **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
+- **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
+- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Trouble
 
