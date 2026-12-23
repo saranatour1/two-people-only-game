@@ -311,7 +311,7 @@ export function Game() {
         spot: partnerHere,
       }
     : null
-  const goal = useGoal(home, { partner: others, petAt, seat, now })
+  const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
   const added = useFeatures(
     (name) =>
       home && {

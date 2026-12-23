@@ -1,5 +1,6 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import { findItem } from '../../convex/lib/catalog'
 import { GAME_DAY, hourAt } from '../../convex/lib/clock'
 import { fullFor } from '../../convex/lib/doner'
 import type { PetPlace } from '../../convex/lib/pet'
@@ -16,11 +17,13 @@ export function useGoal(
     partner,
     petAt,
     seat,
+    carrying,
     now,
   }: {
     partner: Partner | null
     petAt: PetPlace | null
     seat: Seat | null
+    carrying: string | null
     now: number
   },
 ): Goal | null {
@@ -35,6 +38,7 @@ export function useGoal(
     partner,
     petAt,
     learned: house.learned,
+    holds: (carrying && findItem(carrying)?.kind) || null,
     hasFood: (id) => (house.inventory[id] ?? 0) > 0,
     wallet: house.wallet,
     stroked: now - (care.strokedAt ?? 0) < GAME_DAY / 2,

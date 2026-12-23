@@ -21,6 +21,8 @@ export type Facts = {
   petAt: PetPlace | null
   /** Foods it has been served, and what it thinks of them. */
   learned: ReadonlyArray<{ itemId: string; verdict: string }>
+  /** Pet food or a toy that you hold right now. */
+  holds: 'food' | 'toy' | null
   /** Food in the flat, by id. */
   hasFood: (itemId: string) => boolean
   wallet: number
@@ -52,6 +54,16 @@ export function nextGoal(facts: Facts): Goal {
       label: 'Invite your partner',
       why: `${petName} needs two laps to choose from.`,
     }
+  if (facts.holds)
+    return facts.holds === 'food'
+      ? {
+          label: `Feed ${petName}`,
+          why: 'Serve it at the bowl in the kitchen.',
+        }
+      : {
+          label: `Play with ${petName}`,
+          why: 'Put it down on the rug by the easy chair.',
+        }
   if (petAt?.at === 'lap')
     return petAt.userId === facts.me
       ? {
