@@ -15,9 +15,12 @@ import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
+import { OpenBox } from './items'
 import { Finish } from './finish'
 import { Footing } from './footing'
 import {
+  FLAT,
+  FLAT_EITHER_WAY,
   FLAT_LEVEL,
   JAIL_LEVEL,
   OFFICE_LEVEL,
@@ -27,7 +30,10 @@ import {
 } from './levels'
 import type { Place } from './levels'
 import { Person, preloadPerson } from './person'
+import { nearestFree, isFree } from './path'
 import { Pet } from './pet'
+import { petTraits } from './pet-body'
+import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
 import { Jail } from './jail'
 import { seatAt } from './seats'
@@ -37,7 +43,7 @@ import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
-import { catSpot, mover, step, useSeat, walker } from './walker'
+import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
@@ -142,7 +148,15 @@ function floorOf(place: Place) {
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
-  const { place, playing, partner, cat, offer, added, petHome } = props
+  const { place, playing, partner, cat, offer, petHome } = props
+  // As big as the pet needs it.
+  const box = props.flat.floorBox && cat && petTraits(cat.look).box
+  const { scenes, blocks } = props.added
+  const added = {
+    scenes,
+    blocks: box ? { ...blocks, flat: [...blocks.flat, boxBlock(box)] } : blocks,
+  }
+  useRoomForBox(playing && place === 'flat' ? box : null)
   // Next to the furniture, instead of after it.
   preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
@@ -175,11 +189,15 @@ export default function Stage(props: StageProps) {
       >
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={INDOORS.includes(place)} />
-        <Loop {...props} />
+        <Loop {...props} added={added} />
         <Finish />
         <Footing {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
-          <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
+          <Stairwell
+            landing={props.landing}
+            petName={cat?.petName ?? ''}
+            post={props.spots().some(({ group }) => group === 'mailbox')}
+          />
         ) : place === 'jail' ? (
           <Jail />
         ) : DRAWN_BY_FEATURES.includes(place) ? null : (
@@ -190,6 +208,15 @@ export default function Stage(props: StageProps) {
             />
             <TableLamp />
             <Covers seats={seats} />
+            {box && (
+              <group
+                position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
+                rotation={[0, FLAT.floorBox.turn, 0]}
+                scale={box}
+              >
+                <OpenBox />
+              </group>
+            )}
             {/* A pet still on its way must not empty the room. */}
             <Suspense>
               {cat && petHome && (
@@ -205,6 +232,7 @@ export default function Stage(props: StageProps) {
                         : null
                   }
                   blocks={added.blocks.flat}
+                  box={props.flat.floorBox}
                 />
               )}
               {props.choosing && (
@@ -263,6 +291,22 @@ export default function Stage(props: StageProps) {
       )}
     </>
   )
+}
+
+/** Half of how wide a player is, in metres. */
+const BODY = 0.26
+
+/** Whoever stands where the box goes takes a step back. */
+function useRoomForBox(box: number | null) {
+  useEffect(() => {
+    if (!box) return
+    const { bounds, blocks } = FLAT_EITHER_WAY
+    const block = boxBlock(box)
+    if (isFree({ bounds, blocks: [block] }, walker, BODY)) return
+    const floor = { bounds, blocks: [...blocks, block] }
+    const { x, z } = nearestFree(floor, walker, BODY)
+    standAt({ x, z, turn: Math.atan2(block.x - x, block.z - z) })
+  }, [box])
 }
 
 /** Out of the carrier, in full view, facing whoever is choosing. */

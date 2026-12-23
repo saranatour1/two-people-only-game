@@ -53,9 +53,13 @@ function Flap({
   )
 }
 
-/** Drops every triangle that touches the lid. */
+/** The lid sags between the walls, so it starts lower there. */
+const isLid = ({ x, y, z }: Vector3) =>
+  y > 0.31 || (y > 0.25 && Math.abs(x) < 0.17 && Math.abs(z - 0.033) < 0.235)
+
+/** Drops every triangle that belongs to the lid. */
 function cutOpen(scene: Object3D) {
-  const open = cut(scene, ({ y }) => y <= 0.31)
+  const open = cut(scene, (at) => !isLid(at))
   open.traverse((part) => {
     if (!(part instanceof Mesh)) return
     part.material = (part.material as MeshStandardMaterial).clone()

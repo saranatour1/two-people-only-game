@@ -2,12 +2,15 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
+import { boxValidator } from './lib/box'
 import * as care from './lib/care'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as family from './lib/family'
 import * as forum from './lib/forum'
+import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
+import * as kitchen from './lib/kitchen'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
 import * as benefits from './lib/benefits'
@@ -126,6 +129,7 @@ export default defineSchema({
         doner: v.optional(doner.keeps),
         family: v.optional(family.keeps),
         forum: v.optional(forum.keeps),
+        insurance: v.optional(insurance.keeps),
         milestones: v.optional(milestones.keeps),
         obsessions: v.optional(obsessions.keeps),
         benefits: v.optional(benefits.keeps),
@@ -159,6 +163,8 @@ export default defineSchema({
     learned: v.array(v.string()),
     inventory: v.record(v.string(), v.number()),
     boxes: v.number(),
+    // The open one that the pet sits in. See lib/box.ts.
+    floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
     // Copied from users, so that neighbours can be shown without reading users:
@@ -186,6 +192,8 @@ export default defineSchema({
     doner: v.optional(doner.home),
     family: v.optional(family.home),
     forum: v.optional(forum.home),
+    insurance: v.optional(insurance.home),
+    kitchen: v.optional(kitchen.home),
     milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
     benefits: v.optional(benefits.home),

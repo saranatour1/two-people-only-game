@@ -1,17 +1,24 @@
 import { useDeferredValue, useEffect, useState } from 'react'
 import { MathUtils } from 'three'
 import type { Object3D } from 'three'
+import { sitsInBox } from '../../../convex/lib/box'
 import { findPetLook } from '../../../convex/lib/petLooks'
-import { bondNow, hand, useFeels } from '../features/care/hand'
+import { bondNow, hand } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
-import { OpenBox } from './items'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
 import { REACTS } from './mood'
 import type { Mood } from './mood'
 import { findPath, nearestFree } from './path'
 import type { Point } from './path'
-import { FLOOR, FURNITURE, SULKING, petRadius, sceneFor } from './pet-places'
+import {
+  FLOOR,
+  FURNITURE,
+  SULKING,
+  boxScene,
+  petRadius,
+  sceneFor,
+} from './pet-places'
 import type { Scene } from './pet-places'
 import { PetBody, petTraits } from './pet-body'
 import type { Clip, PetMotion } from './pet-body'
@@ -19,18 +26,32 @@ import type { Seat } from './seats'
 import { catSpot } from './walker'
 
 type Height = Point & { y: number }
+type Jump = {
+  from: Height
+  to: Height
+  /** How high it goes above the way there, to clear an edge. */
+  over: number
+  done: number
+}
 
 const JUMP_SECONDS = 0.5
 
 const EVERYWHERE = [...FLOOR, ...FURNITURE]
 const MIND_CHANGES_MS = 30_000
+/** In the box it sits up now and then, to see what it is missing. */
+const LOOKS_UP_MS = 20_000
 
 /** Nobody gets sat on. */
 const isFree = ({ x, z }: Scene, people: ReadonlyArray<Seat>) =>
   people.every((seat) => Math.hypot(seat.x - x, seat.z - z) > 0.75)
 
-function useFavourite(climbs: boolean, people: ReadonlyArray<Seat>) {
-  const places = climbs ? EVERYWHERE : FLOOR
+function useFavourite(
+  climbs: boolean,
+  people: ReadonlyArray<Seat>,
+  inBox: Scene | null,
+) {
+  const usual = climbs ? EVERYWHERE : FLOOR
+  const places = inBox ? [...usual, inBox] : usual
   // From the clock rather than at random, so both players see the same thing.
   const [turn, setTurn] = useState(() =>
     Math.floor(Date.now() / MIND_CHANGES_MS),
@@ -52,7 +73,7 @@ function pose(mood: Mood): ReadonlyArray<Clip> {
   if (mood === 'hungry') return ['Ask', 'Sit']
   if (mood === 'bored') return ['Ask', 'Idle']
   if (mood === 'ate' || mood === 'loved') return ['Eat']
-  if (['content', 'box', 'inBox'].includes(mood)) return ['Sit']
+  if (mood === 'content' || mood === 'box') return ['Sit']
   return ['Idle']
 }
 
@@ -66,6 +87,8 @@ export function Pet(props: {
   lap?: Seat | null
   /** Things of the features that stand in the way. */
   blocks?: ReadonlyArray<Block>
+  /** The open box on the floor, and since when it has been there. */
+  box?: { since: number } | null
   /** Sits here instead of living its life, while you choose. */
   at?: Scene
 }) {
@@ -83,6 +106,7 @@ function Living({
   people = NOTHING,
   lap: lapSeat = null,
   blocks = NOTHING,
+  box = null,
   at: waiting,
 }: {
   look: string
@@ -90,17 +114,28 @@ function Living({
   people?: ReadonlyArray<Seat>
   lap?: Seat | null
   blocks?: ReadonlyArray<Block>
+  box?: { since: number } | null
   at?: Scene
 }) {
   const traits = petTraits(look)
   const radius = petRadius(traits.climbs)
-  const resting = useFavourite(traits.climbs, people)
+  const { species } = findPetLook(look)
+  const inBox = box && boxScene(traits.box, traits.back)
+  const resting = useFavourite(traits.climbs, people, inBox)
   const lap = lapOf(lapSeat, look)
-  const usual =
+  const elsewhere =
     waiting ?? (mood === 'content' ? resting : sceneFor(mood, traits.reach))
+  /** Hungry or bored, it complains from in there. */
+  const staysInBox = () =>
+    box !== null &&
+    (mood === 'box' ||
+      (!REACTS.includes(mood) && sitsInBox(species, box.since, Date.now())))
   const [now] = useState(() => {
-    // Whoever comes in finds it on the lap, and not on its way there.
-    const at: Scene = waiting ?? lap ?? { ...FLAT.carrier, turn: 0 }
+    // Whoever comes in finds it on the lap or in the box, and not on its way.
+    const at: Scene =
+      waiting ??
+      lap ??
+      (inBox && staysInBox() ? inBox : { ...FLAT.carrier, turn: 0 })
     return {
       x: at.x,
       z: at.z,
@@ -113,12 +148,14 @@ function Living({
       way: [] as Array<Point>,
       /** Where it went to be left alone. */
       sulks: null as Scene | null,
-      jump: null as null | { from: Height; to: Height; done: number },
+      jump: null as null | Jump,
     }
   })
 
   const motion = (seconds: number, time: number): PetMotion => {
     const bond = waiting ? null : bondNow()
+    const usual = !waiting && inBox && staysInBox() ? inBox : elsewhere
+    const held = hand.held?.on === 'box' ? inBox : hand.held
     // For the bowl or a toy it leaves any lap, corner or hand, and comes back
     // afterwards.
     const wanted: Scene =
@@ -128,11 +165,11 @@ function Living({
           ? { ...lap, on: lapSeat.group }
           : bond === 'cross'
             ? (now.sulks ??= furthest(SULKING, now))
-            : hand.held
-              ? !hand.held.y || isFree(hand.held, people)
-                ? hand.held
+            : held
+              ? !held.y || isFree(held, people)
+                ? held
                 : // Somebody sat down there. It waits for the hand beside it.
-                  nearest(FLOOR, hand.held)
+                  nearest(FLOOR, held)
               : usual
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
@@ -142,18 +179,18 @@ function Living({
       const floor = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...blocks] }
       now.goal = goal
       // Off a lap past the knees, the way it came.
-      const { foot: off } = now.target
+      const { foot: off, box: left } = now.target
       const foot = nearestFree(floor, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         now.way = [start, ...(findPath(floor, start, foot, radius) ?? [foot])]
-        if (now.y > 0.02) jump(now, { ...start, y: 0 })
+        if (now.y > 0.02) jump(now, { ...start, y: 0 }, left)
       }
     }
     if (now.jump) {
-      const { from, to } = now.jump
+      const { from, to, over } = now.jump
       const share = Math.min(1, now.jump.done + seconds / JUMP_SECONDS)
       const up = to.y > from.y
       now.jump.done = share
@@ -163,7 +200,7 @@ function Living({
         // High early on the way up and until late on the way down, past the
         // edge of whatever it is and over any knees.
         MathUtils.lerp(from.y, to.y, up ? 1 - (1 - share) ** 2 : share ** 2) +
-        Math.sin(share * Math.PI) * 0.12
+        Math.sin(share * Math.PI) * over
       if (share === 1) Object.assign(now, to, { jump: null })
     } else {
       let left = traits.speed * seconds
@@ -176,13 +213,21 @@ function Living({
         left -= away
         if (share === 1) now.way = now.way.slice(1)
       }
-      const { x, z, y = 0 } = now.target
-      if (!now.way.length && !settled(now, now.target)) jump(now, { x, z, y })
+      const { x, z, y = 0, box: into } = now.target
+      if (!now.way.length && !settled(now, now.target))
+        jump(now, { x, z, y }, into)
     }
 
     const { target } = now
     const high = (target.y ?? 0) > 0
     const arrived = settled(now, target)
+    const boxed = arrived && target.on === 'box'
+    /** Down in there, with only its ears over the edge. */
+    const curled =
+      boxed &&
+      mood === 'content' &&
+      !hand.held &&
+      Math.floor(Date.now() / LOOKS_UP_MS) % 3 > 0
     const dx = now.x - before.x
     const dz = now.z - before.z
     const walking = Math.hypot(dx, dz) > 0.0001
@@ -202,7 +247,7 @@ function Living({
         y,
         turn: arrived ? target.turn : now.turn,
         // Lower, when it lies there.
-        top: traits.top * (arrived && high ? 0.6 : 1),
+        top: traits.top * (arrived && high && (curled || !boxed) ? 0.6 : 1),
         on: arrived ? (target.on ?? null) : null,
       })
     }
@@ -214,7 +259,7 @@ function Living({
       speed: walking ? traits.speed : 0,
       does: !arrived
         ? ['Idle']
-        : high
+        : curled || (high && !boxed)
           ? ['Lie']
           : bond === 'cross'
             ? ['Sit']
@@ -229,28 +274,17 @@ function Living({
             ? 'cross'
             : undefined,
       refuses: mood === 'refused' && !bond,
+      snug: boxed,
       hand: bond === 'cross' || bond === null ? undefined : bond,
     }
   }
 
-  // Whoever sulks leaves the box where it was.
-  const { bond: feels } = useFeels()
-  const boxed =
-    mood === 'box' || (mood === 'inBox' && !lap && feels !== 'cross')
   return (
     <PetBody
       look={look}
       motion={motion}
       onBody={waiting ? undefined : holdBody}
-      // On the crumpled paper at the bottom of the box.
-      lift={boxed ? 0.2 * traits.box : 0}
-    >
-      {boxed && (
-        <group scale={traits.box}>
-          <OpenBox />
-        </group>
-      )}
-    </PetBody>
+    />
   )
 }
 
@@ -272,9 +306,8 @@ const holdBody = (body: Object3D | null) => {
 const settled = (now: Height, { x, z, y = 0 }: Scene) =>
   Math.hypot(x - now.x, z - now.z) < 0.02 && Math.abs(y - now.y) < 0.02
 
-function jump(
-  now: Height & { jump: null | { from: Height; to: Height; done: number } },
-  to: Height,
-) {
-  now.jump = { from: { x: now.x, z: now.z, y: now.y }, to, done: 0 }
+/** Over the edge, if it goes into a box of this size or out of it. */
+function jump(now: Height & { jump: null | Jump }, to: Height, box = 0) {
+  const over = 0.12 + 0.35 * box
+  now.jump = { from: { x: now.x, z: now.z, y: now.y }, to, over, done: 0 }
 }

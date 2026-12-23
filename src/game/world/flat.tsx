@@ -3,6 +3,7 @@ import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
 import { Baked } from './baked'
+import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
@@ -63,7 +64,7 @@ preload(
   ],
 )
 
-export type FlatState = Pick<House, 'boxes'> & {
+export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   /** Item ids of toys the cat actually likes. */
   lovedToys: Array<string>
   /** Parcels still by the door, as [item id, amount]. */
@@ -77,7 +78,7 @@ export function Flat({
   parcels,
   bowl,
   sofaTaken,
-}: FlatState & { sofaTaken: boolean }) {
+}: Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }) {
   return (
     <group>
       <Baked>
@@ -88,6 +89,7 @@ export function Flat({
         <Kitchen />
         <Living />
       </Baked>
+      <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
@@ -510,51 +512,7 @@ function BedCorner() {
         distance={3.5}
       />
 
-      <group position={[-6.65, 0, -0.95]}>
-        <Block
-          at={[0, 1.03, 0]}
-          size={[0.58, 2.06, 1.4]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.006}
-        />
-        {[-0.35, 0.35].map((z) => (
-          <group key={z}>
-            <Block
-              at={[0.3, 1.05, z]}
-              size={[0.022, 1.9, 0.68]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.004}
-            />
-            {/* A raised panel in each half of the door. */}
-            {[0.55, 1.5].map((y) => (
-              <Block
-                key={y}
-                at={[0.312, y, z]}
-                size={[0.014, 0.78, 0.5]}
-                color={PAINTED}
-                rough={0.45}
-                round={0.006}
-              />
-            ))}
-            <Rod
-              at={[0.345, 1.02, z > 0 ? 0.06 : -0.06]}
-              radius={0.009}
-              height={0.16}
-              color="#a38a5c"
-              metal={0.9}
-              rough={0.35}
-            />
-          </group>
-        ))}
-        <Model
-          name="basket"
-          at={[0, 2.06, 0.3]}
-          turn={Math.PI / 2}
-          scale={1.3}
-        />
-      </group>
+      <ClosetBody />
 
       {[-4.43, -3.33].map((z) => (
         <Model key={z} name="shelves" at={[-3.85, 0, z]} />
@@ -660,31 +618,10 @@ function Desk() {
   )
 }
 
+/** Whatever stands still. Things with doors are in features/kitchen. */
 function Kitchen() {
   return (
     <group>
-      <group position={[1, 0, -4.62]}>
-        <Block
-          at={[0, 0.95, 0]}
-          size={[0.7, 1.9, 0.7]}
-          color="#eef0ee"
-          rough={0.3}
-          round={0.03}
-        />
-        <Block
-          at={[0, 0.62, 0.352]}
-          size={[0.68, 0.008, 0.01]}
-          color="#a9adab"
-        />
-        <Rod
-          at={[-0.28, 1.1, 0.38]}
-          radius={0.012}
-          height={0.5}
-          color={STEEL}
-          metal={0.9}
-          rough={0.3}
-        />
-      </group>
       <group position={[3.55, 0, -4.68]}>
         {/* The counter runs either side of the stove. */}
         {[
@@ -795,14 +732,6 @@ function Kitchen() {
         <Block
           at={[-1.75, 1.95, -0.13]}
           size={[0.86, 0.7, 0.34]}
-          color="#9aa69c"
-          rough={0.5}
-          round={0.006}
-        />
-        {/* Up to the window, and not in front of it. */}
-        <Block
-          at={[-0.28, 1.95, -0.13]}
-          size={[0.6, 0.7, 0.34]}
           color="#9aa69c"
           rough={0.5}
           round={0.006}

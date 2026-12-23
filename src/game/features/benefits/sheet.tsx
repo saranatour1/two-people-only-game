@@ -17,14 +17,12 @@ import { formatLeft, formatMoney, formatStamp } from '~/lib/format'
 export function BenefitsSheet({
   house,
   papers,
-  childSince,
   due,
   now,
   onClose,
 }: {
   house: House
   papers: Record<string, Paper | undefined>
-  childSince: number | null
   due: number
   now: number
   onClose: () => void
@@ -54,9 +52,7 @@ export function BenefitsSheet({
         {FORMS.map(({ id, name, english, needs, perDay }) => {
           const paper = papers[id]
           const isOpen = isOpenAgain(paper, now)
-          const refusal = isOpen
-            ? refusalOf(id, { wallet: house.wallet, childSince, now })
-            : null
+          const refusal = isOpen ? refusalOf(id, house.wallet) : null
           return (
             <li
               key={id}

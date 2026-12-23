@@ -22,7 +22,7 @@ import {
 } from './lib/benefits'
 import type { FormId, Paper } from './lib/benefits'
 
-// Papers are about the flat and the child in it, so they stay when one moves.
+// Papers are about the flat, so they stay when one moves.
 export const hooks: Hooks<'benefits'> = {}
 
 type Benefits = Infer<typeof home>
@@ -61,11 +61,7 @@ export const apply = mutation({
     const now = Date.now()
     if (!isOpenAgain(household.benefits?.papers?.[form], now))
       throw new ConvexError('They have that already.')
-    const refusal = refusalOf(form, {
-      wallet: household.wallet,
-      childSince: household.family?.child?.since ?? null,
-      now,
-    })
+    const refusal = refusalOf(form, household.wallet)
     if (refusal) throw new ConvexError(refusal)
     await send(ctx, household._id, form, {
       state: 'sent',
@@ -118,8 +114,7 @@ export const answer = internalMutation({
     const paper = household?.benefits?.papers?.[form]
     if (paper?.state !== 'sent' || paper.answerAt !== answerAt) return null
     const now = Date.now()
-    const childSince = household!.family?.child?.since ?? null
-    const after = answered(form, paper, { childSince, now }, Math.random)
+    const after = answered(form, paper, now, Math.random)
     const { name } = formOf(form)
     const text =
       after.state === 'granted'
@@ -168,7 +163,6 @@ export const current = query({
     v.object({
       papers: v.record(v.string(), paperValidator),
       news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-      childSince: v.union(v.null(), v.number()),
     }),
   ),
   handler: async (ctx, { householdId }) => {
@@ -178,7 +172,6 @@ export const current = query({
     return {
       papers: flat.benefits?.papers ?? {},
       news: flat.benefits?.news ?? null,
-      childSince: flat.family?.child?.since ?? null,
     }
   },
 })
