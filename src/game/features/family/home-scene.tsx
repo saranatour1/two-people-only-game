@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Group } from 'three'
 import type { Age } from '../../../../convex/lib/family'
-import { FLAT_LEVEL } from '../../world/levels'
+import { FLAT_EITHER_WAY } from '../../world/levels'
 import { Ball, Block } from '../../world/parts'
 import { walker } from '../../world/walker'
 import { Bubble } from '../people/bubble'
@@ -50,7 +50,7 @@ export default function HomeScene({
   )
 }
 
-const FLOOR = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, BED] }
+const FLOOR = { ...FLAT_EITHER_WAY, blocks: [...FLAT_EITHER_WAY.blocks, BED] }
 /** It stops for you when you are this close, but not all day. */
 const POLITE = 1.25
 const PATIENCE = 12

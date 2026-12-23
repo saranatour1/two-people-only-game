@@ -1,0 +1,150 @@
+import { useLoader } from '@react-three/fiber'
+import { SRGBColorSpace, TextureLoader } from 'three'
+import type { Group } from 'three'
+import type { ReactNode, Ref } from 'react'
+import { Block } from './parts'
+
+const WHITE = '#efece4'
+const STEEL = '#b9bdbd'
+
+/** What is around the glass. The view is a picture a step behind it. */
+export function WindowFrame({
+  width,
+  height,
+  sill = 0.28,
+  strap = height + 0.4,
+}: {
+  width: number
+  height: number
+  /** How far the board below it comes into the room. */
+  sill?: number
+  /** How long the strap of the shutter is, from the top of the window. */
+  strap?: number
+}) {
+  const view = useLoader(TextureLoader, '/textures/view.webp')
+  view.colorSpace = SRGBColorSpace
+  return (
+    <group>
+      {/* Its top stays below the wall, or you would see it from above. */}
+      <mesh position={[0, height / 2 - 0.95, -0.4]}>
+        <planeGeometry args={[width + 1.4, 1.9]} />
+        <meshBasicMaterial map={view} toneMapped={false} />
+      </mesh>
+      <Block
+        at={[0, height / 2 + 0.16, 0.03]}
+        size={[width + 0.2, 0.26, 0.1]}
+        color={WHITE}
+        rough={0.6}
+      />
+      <Block
+        at={[0, -height / 2 - 0.03, sill / 2 - 0.02]}
+        size={[width + 0.16, 0.035, sill]}
+        color="#e6e2da"
+        rough={0.25}
+        round={0.01}
+      />
+      <Block
+        at={[width / 2 + 0.16, height / 2 + 0.05 - strap / 2, 0.02]}
+        size={[0.02, strap, 0.008]}
+        color="#b9ad94"
+        round={0.002}
+      />
+      <Block
+        at={[width / 2 + 0.16, height / 2 + 0.15 - strap, 0.03]}
+        size={[0.05, 0.16, 0.03]}
+        color={WHITE}
+      />
+    </group>
+  )
+}
+
+/** How wide each half of a window is. */
+export const sashOf = (width: number) => width / 2 - 0.05
+
+/** One half of a window, standing on the middle of its lower edge. */
+export function Sash({
+  width,
+  height,
+  children,
+}: {
+  width: number
+  height: number
+  /** A handle, and anything else on the glass. */
+  children?: ReactNode
+}) {
+  return (
+    <group>
+      {[-1, 1].map((edge) => (
+        <Block
+          key={edge}
+          at={[(edge * (width - 0.07)) / 2, height / 2, 0]}
+          size={[0.07, height, 0.07]}
+          color={WHITE}
+          rough={0.35}
+        />
+      ))}
+      {[0.035, height - 0.035].map((y) => (
+        <Block
+          key={y}
+          at={[0, y, 0]}
+          size={[width, 0.07, 0.07]}
+          color={WHITE}
+          rough={0.35}
+        />
+      ))}
+      <mesh position={[0, height / 2, 0]}>
+        <planeGeometry args={[width - 0.1, height - 0.1]} />
+        <meshStandardMaterial
+          color="#dbeaf0"
+          transparent
+          opacity={0.16}
+          roughness={0.05}
+        />
+      </mesh>
+      {children}
+    </group>
+  )
+}
+
+/** On the edge that opens. It hangs down while the window is closed. */
+export const Handle = ({
+  sash,
+  height,
+  ref,
+}: {
+  sash: number
+  height: number
+  /** To turn it by. */
+  ref?: Ref<Group>
+}) => (
+  <group ref={ref} position={[-sash / 2 + 0.035, height / 2 + 0.04, 0.055]}>
+    <Block
+      at={[0, -0.04, 0]}
+      size={[0.025, 0.13, 0.03]}
+      color={STEEL}
+      rough={0.3}
+      metal={0.8}
+    />
+  </group>
+)
+
+/** A window that stays closed. The one that opens is in features/air. */
+export function Window({
+  width,
+  height,
+  ...around
+}: Parameters<typeof WindowFrame>[0]) {
+  const sash = sashOf(width)
+  return (
+    <group>
+      <WindowFrame width={width} height={height} {...around} />
+      {[-1, 1].map((side) => (
+        <group key={side} position={[(side * width) / 4, -height / 2, 0]}>
+          <Sash width={sash} height={height}>
+            {side === 1 && <Handle sash={sash} height={height} />}
+          </Sash>
+        </group>
+      ))}
+    </group>
+  )
+}
