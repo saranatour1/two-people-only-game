@@ -37,6 +37,8 @@ export type Finish = {
   around: 'brick' | 'band' | 'plain' | 'shutters'
   /** Little panes, as in the timbered houses. */
   small?: boolean
+  /** Whether there is room for a little roof over the front door. */
+  canopy?: boolean
 }
 
 /** About one flat for every six metres of street, with one window each. */
@@ -284,7 +286,7 @@ function doorway(
   parts: Parts,
   wall: Wall,
   { s0, s1, y0, y1 }: Opening,
-  { frame, wall: around }: Finish,
+  { frame, wall: around, canopy = true }: Finish,
   seed: number,
 ) {
   const { detail: trim } = parts
@@ -348,7 +350,7 @@ function doorway(
   wall.block(trim, s1 + 0.24, y0 + 1.72, [0.09, 0.14, 0.14], tint('#f4e6bd'), 0)
   wall.block(trim, s1 + 0.25, y0 + 0.96, [0.24, 0.32, 0.09], tint('#b9bdbd'), 0)
   wall.block(trim, s0 - 0.2, y0 + 1.05, [0.1, 0.2, 0.02], ZINC, 0)
-  if (seed > 0.55) {
+  if (canopy && seed > 0.55) {
     const trim = parts.trim
     const [l, r] = [s0 - 0.3, s1 + 0.3]
     const up = y1 + 0.12

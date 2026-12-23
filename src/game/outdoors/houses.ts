@@ -7,6 +7,7 @@ import { chimney, cover, frameOf, roofOver, wings } from './roof'
 import { TILE, WHITE, Wall, pane, under } from './wall'
 import type { Parts } from './wall'
 import { SHOPS as DONER } from '../../../convex/lib/doner'
+import { PRACTICE } from '../../../convex/lib/insurance'
 import { OFFICE as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
 import { WINDOW as GRANDMA } from '../features/people/grandma'
@@ -87,16 +88,20 @@ export const SIGNS = [
 ]
 
 /** Doors that somebody has to find where the game says they are. */
-const KNOWN: ReadonlyArray<Point> = [HOME, POLICE, ...Object.values(JOBS)].map(
-  ({ x, z }) => [x, z],
-)
+const KNOWN: ReadonlyArray<Point> = [
+  HOME,
+  POLICE,
+  PRACTICE,
+  ...Object.values(JOBS),
+].map(({ x, z }) => [x, z])
 type Taken = { at: Point; half: number; up: number; top: number }
 /** What other parts of the game hang on a wall or put in front of it. */
 const TAKEN: ReadonlyArray<Taken> = [
   { at: [WORK_DOOR.x, WORK_DOOR.z], half: 2, up: 0, top: 3.7 },
   { at: [REGISTRY.x, REGISTRY.z], half: 1.9, up: 0, top: 3.4 },
-  // Only the sign, because the door under it belongs to the house.
+  // Only the signs, because the doors under them belong to the houses.
   { at: [POLICE.x, POLICE.z], half: 1.4, up: 2.75, top: 3.4 },
+  { at: [PRACTICE.x, PRACTICE.z], half: 2.4, up: 2.75, top: 3.4 },
   { at: [GRANDMA.x, GRANDMA.z], half: 1.1, up: 2.8, top: 5.3 },
   ...Object.values(DONER).map(({ x, z }): Taken => ({
     at: [x, z],
@@ -241,6 +246,10 @@ export function build(
           ? true
           : undefined)
       if (wants !== undefined) doorDone = true
+      const clear = [...TAKEN, ...(look.taken ?? [])].flatMap(
+        ({ at, ...room }) =>
+          beside(wall, at).map((along) => ({ along, ...room })),
+      )
       const holes = openings(wall, {
         floors: levels,
         street: faces,
@@ -248,9 +257,7 @@ export function build(
         hall,
         seed: seed(9),
         door: wants,
-        clear: [...TAKEN, ...(look.taken ?? [])].flatMap(({ at, ...room }) =>
-          beside(wall, at).map((along) => ({ along, ...room })),
-        ),
+        clear,
         each: look.each,
       })
       if (!street) {
@@ -267,9 +274,14 @@ export function build(
           parts,
           wall,
           hole,
-          hole.kind === 'shop'
-            ? { ...finish, frame: shade(frame, 0.7) }
-            : finish,
+          {
+            ...finish,
+            frame: hole.kind === 'shop' ? shade(frame, 0.7) : frame,
+            canopy: clear.every(
+              ({ along, half }) =>
+                along + half < hole.s0 - 0.4 || along - half > hole.s1 + 0.4,
+            ),
+          },
           chance(wall.from[0] + at, wall.from[1], hole.y0),
         ),
       )
@@ -277,11 +289,10 @@ export function build(
         planks(parts, wall, () => eave, 0.32, holes, shade(wallPaint, 0.6))
       if (beam) beams(parts, wall, eave, holes, levels, beam)
       if (isShop) {
-        const hidden = TAKEN.some(({ at }) => beside(wall, at).length)
         front(parts, wall, {
           sign: look.sign,
-          named: signs++ < 1 && !hidden,
-          covered: !hidden,
+          named: signs++ < 1 && !clear.length,
+          covered: !clear.length,
           seed: seed(20),
           beam,
         })
