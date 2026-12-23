@@ -94,7 +94,7 @@ export function TownMap({
         return
       }
       if (await run(() => startShift({ shiftId: goingTo })))
-        standAt({ ...to, turn: 0 })
+        standAt({ x: to.x, z: to.z, turn: 0 })
       token.current = null
       setGoingTo(null)
     }
@@ -168,7 +168,7 @@ export function TownMap({
         <Place
           key={job.id}
           id={job.id}
-          at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
+          at={[JOBS[job.id].x, JOBS[job.id].y, JOBS[job.id].z]}
           name={job.name}
           detail={formatMoney(payOf(job.pay))}
           title={job.blurb}
