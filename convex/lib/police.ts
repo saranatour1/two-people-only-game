@@ -70,6 +70,7 @@ const OFFENCES: Record<string, OffenceRule> = {
   parcel: { weight: 2, text: 'Opening somebody else’s parcel' },
   tax: { weight: 2, text: 'A creative tax return' },
   bike: { weight: 1, text: 'Taking a bike without a receipt' },
+  pile: { weight: 1, text: 'Leaving it for others to step in' },
 }
 /** For what other features report, which this list may not know. */
 const UNKNOWN: OffenceRule = { weight: 2, text: 'Something they will not name' }

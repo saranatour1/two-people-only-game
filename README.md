@@ -343,4 +343,13 @@ Lost wallets, stolen bikes, leaking pipes and complaining neighbours.
 
 ### Walkies
 
-Walking the pet through town, and strolling with your partner.
+Walking the pet through town, and strolling with your partner. Every chance, price and time is in `convex/lib/walkies.ts`.
+
+- **A walk** starts at the front door, on a lead or, for a cat, in the carrier. It ends at home, and also with a shift, a closed game, jail, a death, or ten minutes without a step. A longer walk is more fun, up to a point, time in the carrier counts for less, and the diary gets one line.
+- **Where the pet is** is `households.petAt`, as for every feature. What is stored in `households.walkies` counts only while `petAt` agrees, so jail or moving out can take the pet away without asking here. See `walkOf` and `lostOf`.
+- **On the way** the server lets something happen about twice a minute: dogs smell things and leave things behind, cats sit down, and both meet Karlo, Strolch or Bismarck. The same thing never comes twice in a row, and two people hand in hand are left alone more often. What a pet can dig up is limited per day. Both screens show the same. To add something, give it a kind, a duration and a chance in `KINDS`, an end in `timeIsUp`, and words in `words.ts`.
+- **A pile** that nobody picks up is an offence of the kind `pile`. It stays for 20 minutes, and either player can still take it away.
+- **Running off:** pulling hard or a bad meeting can cost you the pet, and your partner will mention it. The map shows roughly where to listen. A dog comes when it is called, and a cat runs on once unless you come crouching. After ten minutes it is back by itself.
+- **Indoors:** no pets. One on the lead waits beside the door of the supermarket, the museum or an office, and whatever it was up to ends there. A new building needs a line in `WAITS_AT` in `places.ts`.
+- **Hiding places** and benches are in `HIDEOUTS` and `places.ts`, each of them checked to be somewhere you can stand.
+- **Strolling:** whoever takes a hand is led until they walk off by themselves or one of you sits down. Where they walk and what the pet does to them is in `led.ts` and `pal.ts`. Hands, a shared bench and a coffee from the café make both of you a little less angry.

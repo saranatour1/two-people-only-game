@@ -52,6 +52,7 @@ import { carNow, carOf, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
+import { besideYou } from '../features/walkies/led'
 import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 
 export type Partner = {
@@ -64,6 +65,8 @@ export type Partner = {
   inBed?: boolean
   /** Where the car is that they sit in, if it is not the one of your flat. */
   car?: () => ReturnType<typeof carNow>
+  /** Where your own screen shows them, if that is not where they are. */
+  shownAt?: typeof besideYou
 }
 
 /** Someone from another flat of the building. */
@@ -504,6 +507,7 @@ export function PartnerBody({
   carrying,
   inBed,
   car = carNow,
+  shownAt = besideYou,
 }: Partner) {
   const over = useRef<Group>(null)
   const shown = useRef({ ...spot, speed: 0 })
@@ -526,7 +530,7 @@ export function PartnerBody({
     const seat = under(target.current.place, shown.current, signal.doing)
     const floor = floorUnder(target.current.place, shown.current)
     return {
-      ...shown.current,
+      ...shownAt(shown.current),
       ...signal,
       seat,
       floor,
@@ -554,7 +558,11 @@ export function PartnerBody({
 export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
   list.map(({ id, ...body }) => (
     <Suspense key={id}>
-      <PartnerBody {...body} car={() => carOf(id)} />
+      <PartnerBody
+        {...body}
+        car={() => carOf(id)}
+        shownAt={(stranger) => stranger}
+      />
     </Suspense>
   ))
 

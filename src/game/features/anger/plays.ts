@@ -174,6 +174,34 @@ export function playAbout(
           { at: 7, text: 'The pillow has forgiven nobody.' },
         ],
       }
+    case 'lost':
+      return {
+        seconds: 14.5,
+        set: [],
+        starts: {
+          them: { x: -1.2, z: 0.2, turn: HALF_RIGHT },
+          you: { x: 3.2, z: -0.4, turn: LEFT },
+          pet: { x: -0.3, z: 0.6, turn: 0.6 },
+        },
+        cues: [
+          { at: 0.4, who: 'them', move: 'text' },
+          { at: 2.8, who: 'pet', to: [3.8, 0.7] },
+          { at: 6, who: 'you', to: [0.9, 0], turn: HALF_LEFT },
+          { at: 8, who: 'them', move: 'point', turn: 0.4 },
+          { at: 9.6, who: 'you', move: 'argue' },
+          { at: 11.4, who: 'them', move: 'shrug', turn: HALF_RIGHT },
+        ],
+        lines: [
+          {
+            at: 0.4,
+            text: `${them} was walking ${pet}. And reading something.`,
+          },
+          { at: 2.8, text: `${pet} had other plans.` },
+          { at: 7.6, text: `${them}: “${pet} is right he…”` },
+          { at: 9.6, text: `${you}: “You had ONE end of it!”` },
+          { at: 11.4, text: `${them}: “I still have it. Look.”` },
+        ],
+      }
     case 'kicked':
       return {
         seconds: 14,

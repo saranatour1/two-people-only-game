@@ -41,6 +41,8 @@ export const GRUDGES = {
   woke: 35,
   slam: 10,
   pillow: 10,
+  /** Let the pet run off. */
+  lost: 30,
   /** Sent their piece back to the start, just before it was home. */
   kicked: 12,
   /** Nothing at all. That is the problem. */
@@ -69,6 +71,7 @@ const grudgeKind = v.union(
   v.literal('woke'),
   v.literal('slam'),
   v.literal('pillow'),
+  v.literal('lost'),
   v.literal('kicked'),
   v.literal('nothing'),
 )
@@ -278,6 +281,8 @@ export function grudgeTitle(
       return `${start('slammed')} the door.`
     case 'pillow':
       return `${start('threw')} a pillow.`
+    case 'lost':
+      return `${start('let')} go of the lead.`
     case 'kicked':
       return `${start('kicked')} ${yours ? 'their' : 'your'} piece off the board, just before it was home.`
     case 'nothing':
