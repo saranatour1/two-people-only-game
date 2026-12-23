@@ -1,5 +1,6 @@
 import { useMutation } from 'convex/react'
 import { featureItem } from './features'
+import { usePay } from './features/family/use-pay'
 import { api } from '../../convex/_generated/api'
 import {
   FOODS,
@@ -26,6 +27,7 @@ import {
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import type { Spot } from './world/spot'
+import { catSpot } from './world/walker'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
@@ -54,6 +56,8 @@ type Hands = {
   parcels: Array<[string, number]>
   /** What you sit or lie on. */
   seat: Seat | null
+  /** False while the pet is out, lost or with grandma. */
+  petHome: boolean
   run: Run
   /** Finds you a seat of a group, or null when none is free. */
   seatIn: (group: string) => Seat | null
@@ -72,10 +76,12 @@ export function useSpots(hands: Hands): Array<Spot> {
   const play = useMutation(api.house.play)
   const playWithBox = useMutation(api.house.playWithBox)
   const takeBoxFromTrash = useMutation(api.house.takeBoxFromTrash)
+  const pickUpBox = useMutation(api.house.pickUpBox)
   const ring = useMutation(api.neighbours.ring)
   const leaveBox = useMutation(api.neighbours.leaveBox)
   const takeBox = useMutation(api.neighbours.takeBox)
   const startShift = useMutation(api.house.startShift)
+  const payOf = usePay(hands.house)
 
   const { house, landing, place, carrying, parcels, run, go, onCarry } = hands
   if (!house) {
@@ -192,7 +198,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...JOBS[job.id],
         y: 1.5,
         reach: 3,
-        label: `${job.name}, ${formatMoney(job.pay)}`,
+        label: `${job.name}, ${formatMoney(payOf(job.pay))}`,
         run: () => void run(() => startShift({ shiftId: job.id })),
       })),
     ]
@@ -207,7 +213,6 @@ export function useSpots(hands: Hands): Array<Spot> {
     { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
     ...rest('sofa', FIXED.sofa),
     ...rest('bed', FIXED.bed),
-    ...rest('armchair', { x: -5.4, z: 1.1, y: 2.15, name: 'Armchair' }),
     // It stands by the rug, where things in your hands go first.
     ...(carrying
       ? []
@@ -239,7 +244,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   } else if (item || carrying === 'box') {
     spots.push({
       id: 'rug',
-      ...FLAT.rug,
+      ...FLAT.floorBox,
       y: 1.1,
       reach: 1.5,
       label: item ? 'Unbox' : 'Put down',
@@ -270,6 +275,18 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...FIXED.trash,
         label: 'Take box',
         run: pickUp(() => takeBoxFromTrash()),
+      })
+    if (house.floorBox)
+      spots.push({
+        id: 'floor-box',
+        ...FLAT.floorBox,
+        y: 0.9,
+        // Nobody takes a box from under a pet.
+        get reach() {
+          return hands.petHome && catSpot.on === 'box' ? 0 : 1.2
+        },
+        label: 'Take box',
+        run: pickUp(() => pickUpBox()),
       })
     const toy = house.learned.find(
       ({ itemId, verdict }) =>

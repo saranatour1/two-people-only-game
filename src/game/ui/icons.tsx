@@ -122,3 +122,21 @@ export const WorkIcon = (props: IconProps) => (
     <path d="M3.5 8h17v11h-17zM9 8V5h6v3M3.5 13h17" />
   </Icon>
 )
+export const RingsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="8.5" cy="14.5" r="5.5" />
+    <circle cx="15.5" cy="14.5" r="5.5" />
+    <path d="M7 5.5 8.5 4 10 5.5 8.5 7.5z" />
+  </Icon>
+)
+export const StampIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9.5 13c1-2.5-1-4-1-6a3.5 3.5 0 0 1 7 0c0 2-2 3.5-1 6M5 13h14v4H5zM5 20.5h14" />
+  </Icon>
+)
+export const MedalIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="15" r="6" />
+    <path d="M9 9.5 6 3h4.5L12 6.5 13.5 3H18l-3 6.5M12 12.5l.8 1.7 1.8.2-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.2z" />
+  </Icon>
+)

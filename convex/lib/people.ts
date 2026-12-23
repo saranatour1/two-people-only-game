@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_HOUR } from './clock.ts'
 import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
@@ -34,6 +35,10 @@ export const home = v.object({
   /** When the pet was left with grandma, and when she last fed it up. */
   leftAt: v.optional(v.number()),
   spoiledAt: v.optional(v.number()),
+  /** When you took it back. She does not leave right after that. */
+  fetchedAt: v.optional(v.number()),
+  /** When somebody last rang at her door or spoke to her there. */
+  rangAt: v.optional(v.number()),
   /** The last thing a townsperson did for this flat, or to it. */
   news: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
@@ -63,7 +68,7 @@ export const MAX_NAME = 24
 
 /** Grandma overfeeds a pet that stays long enough, but not all day long. */
 export const SPOIL_AFTER_MS = 10 * MINUTE
-export const SPOIL_EVERY_MS = 8 * HOUR
+export const SPOIL_EVERY_MS = 8 * GAME_HOUR
 export const SPOILED_LEVEL = 60
 
 const bounded = (likes: number) => Math.min(MOST, Math.max(-MOST, likes))
@@ -157,7 +162,6 @@ const looks = (
 export const FOLK: Record<string, Folk> = {
   grandma: {
     look: looks('cloud', 'cardigan', {
-      gender: 'woman',
       skin: 'lilac',
       hair: 'white',
       top: 'teal',
@@ -165,7 +169,7 @@ export const FOLK: Record<string, Folk> = {
       height: -2,
       width: 2,
     }),
-    where: 'at her window',
+    where: 'on Marktstraße',
     warm: 'There you are. You were four minutes later yesterday.',
     cold: 'I am closing the curtain. I can still see you through it.',
     hurt: 'I wrote that down. With the time.',
@@ -182,7 +186,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   baker: {
-    look: looks('swirl', 'apron', { gender: 'man', hair: 'blonde', width: 3 }),
+    look: looks('swirl', 'apron', { hair: 'blonde', width: 3 }),
     where: 'on Marktstraße',
     warm: 'I kept the good crust for you. Tell nobody.',
     cold: 'We are closed. To you.',
@@ -201,7 +205,6 @@ export const FOLK: Record<string, Folk> = {
   },
   caretaker: {
     look: looks('tuft', 'dungarees', {
-      gender: 'man',
       skin: 'lagoon',
       hair: 'gray',
       glasses: 'square',
@@ -225,7 +228,6 @@ export const FOLK: Record<string, Folk> = {
   },
   barista: {
     look: looks('bow', 'apron', {
-      gender: 'woman',
       skin: 'cream',
       hair: 'red',
       top: 'teal',
@@ -249,7 +251,6 @@ export const FOLK: Record<string, Folk> = {
   },
   founder: {
     look: looks('moth', 'hoodie', {
-      gender: 'man',
       skin: 'sky',
       hair: 'blue',
       top: 'gray',
@@ -273,7 +274,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   collector: {
-    look: looks('star', 'vest', { gender: 'woman', height: -1 }),
+    look: looks('star', 'vest', { height: -1 }),
     where: 'by the Spielmuseum',
     warm: 'You may look at the binder. With your hands behind your back.',
     cold: 'I am sleeving. Go away.',
@@ -292,7 +293,6 @@ export const FOLK: Record<string, Folk> = {
   },
   tinkerer: {
     look: looks('imp', 'sweater', {
-      gender: 'man',
       skin: 'apricot',
       hair: 'gray',
       top: 'olive',
@@ -316,7 +316,6 @@ export const FOLK: Record<string, Folk> = {
   },
   dogwalker: {
     look: looks('flop', 'raincoat', {
-      gender: 'woman',
       skin: 'cream',
       hair: 'brown',
       top: 'red',
@@ -340,7 +339,6 @@ export const FOLK: Record<string, Folk> = {
   },
   cyclist: {
     look: looks('drop', 'stripes', {
-      gender: 'man',
       glasses: 'sun',
       width: -2,
     }),
@@ -362,7 +360,6 @@ export const FOLK: Record<string, Folk> = {
   },
   pharmacist: {
     look: looks('honey', 'shirt', {
-      gender: 'man',
       skin: 'mint',
       top: 'white',
       bottom: 'navy',
@@ -388,7 +385,6 @@ export const FOLK: Record<string, Folk> = {
   },
   student: {
     look: looks('beanie', 'scarf', {
-      gender: 'nonbinary',
       skin: 'candy',
       hair: 'blue',
     }),
@@ -410,7 +406,6 @@ export const FOLK: Record<string, Folk> = {
   },
   gardener: {
     look: looks('pear', 'dungarees', {
-      gender: 'man',
       top: 'olive',
       bottom: 'brown',
       width: 3,

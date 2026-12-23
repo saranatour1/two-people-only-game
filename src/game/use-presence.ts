@@ -28,7 +28,9 @@ export function usePresence(
     /** The last move the partner was told about. */
     let told = 0
     const timer = setInterval(async () => {
-      if (sending || document.visibilityState === 'hidden') return
+      // In the background you still answer a hug and lower your arms. A tab that
+      // was never looked at has nothing to say.
+      if (sending || (!sent && document.visibilityState === 'hidden')) return
       const round = (value: number) => Math.round(value * 100) / 100
       const spot = {
         ...latest.current,

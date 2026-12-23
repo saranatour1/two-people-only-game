@@ -1,11 +1,11 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_DAY } from './clock.ts'
 import type { Offence } from './health.ts'
 
 /** Shared by the server and the client. Every time and price of the police. */
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
-const DAY = 24 * 60 * MINUTE
 
 export const JAIL_MS = 5 * MINUTE
 /** What a well played tune takes off, and how often that works in one night. */
@@ -18,7 +18,7 @@ export const MAX_BAIL = 30
 /** So many points, and the police come. Each offence brings its own weight. */
 export const VISIT_AT_HEAT = 4
 /** After this long, nobody remembers. */
-export const FORGOTTEN_AFTER_MS = DAY
+export const FORGOTTEN_AFTER_MS = GAME_DAY
 /** Time between the last straw and the doorbell. */
 export const TURN_UP_MS = 40 * SECOND
 export const VISIT_MS = 2 * MINUTE

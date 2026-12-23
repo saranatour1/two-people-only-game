@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_DAY, GAME_HOUR } from './clock.ts'
 
 /**
  * Going to bed, and what the partner gathers in the meantime. All money in here
@@ -7,7 +8,6 @@ import type { Infer } from 'convex/values'
  */
 
 const MINUTE = 60_000
-const HOUR = 60 * MINUTE
 
 const bagValidator = v.object({
   can: v.optional(v.number()),
@@ -59,7 +59,8 @@ export type FindKind = Infer<typeof findKind>
 export type Energy = Infer<typeof energyValidator>
 
 export const MAX_ENERGY = 100
-const HOURS_AWAKE = 3
+/** Sixteen hours, as for everybody. */
+export const AWAKE_MS = 16 * GAME_HOUR
 const REST_MS = 10 * MINUTE
 /** At or below this, a player is tired and drops things. */
 export const TIRED_LEVEL = 25
@@ -80,10 +81,7 @@ export function energyLevel(
 ): number {
   if (!energy) return MAX_ENERGY
   const awakeFor = Math.max(0, (asleepSince ?? now) - energy.at)
-  const left = Math.max(
-    0,
-    energy.level - (awakeFor / (HOURS_AWAKE * HOUR)) * MAX_ENERGY,
-  )
+  const left = Math.max(0, energy.level - (awakeFor / AWAKE_MS) * MAX_ENERGY)
   if (!asleepSince) return left
   const rest = (Math.max(0, now - asleepSince) / REST_MS) * MAX_ENERGY
   return Math.min(MAX_ENERGY, left + rest)
@@ -104,7 +102,6 @@ export const MAX_BAG = 30
 export const REFILL_MS = 15 * MINUTE
 /** The machine is full after this much, until a day after the first bottle. */
 export const DAILY_CENTS = 1_500
-export const DAY_MS = 24 * HOUR
 /** How close to something in town you have to be. Browsers report late. */
 export const REACH = 7
 
@@ -119,7 +116,7 @@ export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
   { x: -36.6, z: 68 },
   { x: -13.2, z: -26.4 },
   { x: -19.9, z: 144.2 },
-  { x: -69.3, z: 11.3 },
+  { x: -69.1, z: 11.7 },
   { x: -99, z: 54.7 },
   { x: -90.3, z: 30.6 },
   { x: -49.8, z: -24.3 },
@@ -186,7 +183,7 @@ export function cashIn(
   },
 ) {
   const today =
-    paid && now - paid.from < DAY_MS ? paid : { from: now, cents: 0 }
+    paid && now - paid.from < GAME_DAY ? paid : { from: now, cents: 0 }
   const left = { ...bag }
   let cents = 0
   for (const id of BOTTLE_IDS) {

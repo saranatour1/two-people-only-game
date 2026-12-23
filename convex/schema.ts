@@ -1,16 +1,26 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import * as air from './lib/air'
 import * as anger from './lib/anger'
+import { boxValidator } from './lib/box'
 import * as care from './lib/care'
+import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
+import * as doner from './lib/doner'
+import * as family from './lib/family'
 import * as forum from './lib/forum'
+import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
+import * as kitchen from './lib/kitchen'
+import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
+import * as benefits from './lib/benefits'
 import * as offices from './lib/offices'
 import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
 import * as store from './lib/store'
+import * as tiergarten from './lib/tiergarten'
 import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
@@ -114,15 +124,22 @@ export default defineSchema({
         deadUntil: v.optional(v.number()),
         jailUntil: v.optional(v.number()),
         offences: v.optional(v.array(offenceValidator)),
+        air: v.optional(air.keeps),
         anger: v.optional(anger.keeps),
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
+        doner: v.optional(doner.keeps),
+        family: v.optional(family.keeps),
         forum: v.optional(forum.keeps),
+        insurance: v.optional(insurance.keeps),
+        milestones: v.optional(milestones.keeps),
         obsessions: v.optional(obsessions.keeps),
+        benefits: v.optional(benefits.keeps),
         offices: v.optional(offices.keeps),
         people: v.optional(people.keeps),
         police: v.optional(police.keeps),
         sleep: v.optional(sleep.keeps),
+        tiergarten: v.optional(tiergarten.keeps),
         trash: v.optional(trash.keeps),
         trouble: v.optional(trouble.keeps),
         walkies: v.optional(walkies.keeps),
@@ -149,6 +166,8 @@ export default defineSchema({
     learned: v.array(v.string()),
     inventory: v.record(v.string(), v.number()),
     boxes: v.number(),
+    // The open one that the pet sits in. See lib/box.ts.
+    floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
     // Copied from users, so that neighbours can be shown without reading users:
@@ -166,19 +185,29 @@ export default defineSchema({
     players: v.optional(v.record(v.id('users'), playerValidator)),
     // In the flat when missing. See lib/pet.ts.
     petAt: v.optional(petPlaceValidator),
+    // The time in the game, which only goes on while somebody plays.
+    clock: v.optional(clockValidator),
     // When something may happen next. See events.ts.
     nextEventAt: v.optional(v.number()),
     // Each feature describes its own part in lib/.
+    air: v.optional(air.home),
     anger: v.optional(anger.home),
     care: v.optional(care.home),
     death: v.optional(death.home),
+    doner: v.optional(doner.home),
+    family: v.optional(family.home),
     forum: v.optional(forum.home),
+    insurance: v.optional(insurance.home),
+    kitchen: v.optional(kitchen.home),
+    milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
+    benefits: v.optional(benefits.home),
     offices: v.optional(offices.home),
     people: v.optional(people.home),
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
     store: v.optional(store.home),
+    tiergarten: v.optional(tiergarten.home),
     trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),
     walkies: v.optional(walkies.home),

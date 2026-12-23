@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import {
   AnimationMixer,
+  Box3,
   Euler,
   MathUtils,
   Mesh,
@@ -21,6 +22,7 @@ import type {
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
+import { WALKS, makeShade } from './footing'
 import { growFur } from './fur'
 import { castShadows, useModel } from './real'
 
@@ -47,6 +49,8 @@ export type PetMotion = {
   feels?: 'glad' | 'cross'
   /** Shakes its head at something. */
   refuses?: boolean
+  /** Keeps its tail round itself, where there is no room for it. */
+  snug?: boolean
   /** What it thinks of the hand that strokes it. */
   hand?: 'loves' | 'likes' | 'wary' | 'hates'
 }
@@ -63,6 +67,8 @@ type Body = {
   top: number
   /** Its cardboard box, against the size a cat needs. */
   box: number
+  /** How far back it sits in there, in metres, to be in the middle. */
+  back?: number
   /** Small ones sleep on the bed and the sofa. */
   climbs: boolean
   head: string
@@ -138,6 +144,7 @@ const RETRIEVER: Body = {
   reach: 0.62,
   top: 1.05,
   box: 1.65,
+  back: 0.14,
   climbs: false,
   head: 'head',
   tail: ['tail2', 'tail3', 'tail4'],
@@ -151,7 +158,8 @@ const COON: Body = {
   stride: 0.41,
   reach: 0.52,
   top: 0.95,
-  box: 1.3,
+  box: 1.15,
+  back: 0.09,
   climbs: true,
   head: 'head',
   tail: ['tail1', 'tail2', 'tail3', 'tail4'],
@@ -198,7 +206,7 @@ const BODIES: Record<PetLook['body'], Body> = {
     stride: 0.36,
     reach: 0.44,
     top: 0.8,
-    box: 1.1,
+    box: 1,
   },
   'golden-retriever': RETRIEVER,
   'german-shepherd': {
@@ -229,6 +237,7 @@ const BODIES: Record<PetLook['body'], Body> = {
     reach: 0.62,
     top: 1.05,
     box: 1.65,
+    back: 0.14,
     climbs: false,
     head: 'head',
     tail: ['tail1', 'tail2', 'tail4'],
@@ -251,6 +260,7 @@ const BODIES: Record<PetLook['body'], Body> = {
     reach: 0.44,
     top: 0.72,
     box: 1.15,
+    back: 0.1,
     climbs: true,
     head: 'head',
     tail: ['tail1', 'tail2', 'tail3', 'tail4'],
@@ -361,12 +371,17 @@ function bender(body: Object3D) {
 }
 
 const TOES_DOWN = 1.4
+/** Which way a tail goes round when it has to stay close. See `wrap`. */
+const SNUG = 3
 const SIDES = [
   ['L', 1],
   ['R', -1],
 ] as const
 
-/** Lays a standing body down, by `share` of the way. */
+/**
+ * Lays a standing body down, by `share` of the way, and its tail by `round` of
+ * the way. That one is also for a pet that sits.
+ */
 function layer(bend: ReturnType<typeof bender>, traits: Body) {
   const { lie, size } = traits
   const { thick, curl, wrap, nod, tucks, short } = lie
@@ -385,7 +400,7 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
       ? SIDES.map(([side]) => bend.turner(lie.front.at(-1)!.replace('*', side)))
       : []
   const tail = bend.folder(lie.tail)
-  return (ground: number, share: number) => {
+  return (ground: number, share: number, round: number, snug: number) => {
     spine(0, curl * share, 0)
     neck((nod / 2) * share, (curl / 2) * share, 0)
     for (const { out, front, hind } of legs) {
@@ -421,11 +436,14 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
     tail(
       Array.from({ length: parts }, (_, index) => ({
         height: thick,
-        way: Math.PI - wrap * Math.min(1, (index + 1) / (parts - 1)) ** 0.8,
+        way:
+          Math.PI -
+          MathUtils.lerp(wrap, SNUG, snug) *
+            Math.min(1, (index + 1) / (parts - 1)) ** 0.8,
       })),
       ground,
       size,
-      share,
+      round,
     )
   }
 }
@@ -531,11 +549,24 @@ function Body({
       }),
     [body],
   )
+  const shade = useMemo(() => {
+    const { x, z } = new Box3().setFromObject(body).getSize(new Vector3())
+    const { size } = traits
+    return makeShade(x * size * 1.7, z * size * 1.25)
+  }, [body, traits])
+  useEffect(() => shade.dispose, [shade])
   useEffect(() => {
     onBody?.(body)
     return () => onBody?.(null)
   }, [body, onBody])
-  const looks = useRef({ side: 0, lean: 0, nod: 0, ears: 0, lie: 0 })
+  const looks = useRef({
+    side: 0,
+    lean: 0,
+    nod: 0,
+    ears: 0,
+    lie: 0,
+    snug: 0,
+  })
   const isNew = useRef(true)
 
   useFrame(({ clock, camera }, delta) => {
@@ -555,6 +586,7 @@ function Body({
       root.current.rotation.y = turn
     }
     at.set(x, damp(at.y, y, 9, step), z)
+    shade.lie(at.y)
     // From across the room, half the layers look the same.
     const near = camera.position.distanceTo(at) < NEAR
     fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
@@ -586,6 +618,7 @@ function Body({
     const soften = (key: keyof typeof was, goal: number, pace = 8) =>
       (was[key] = damp(was[key], goal, pace, step))
     const lie = soften('lie', playing === 'Lie' ? 1 : 0, 5)
+    const snug = soften('snug', now.snug ? 1 : 0, 5)
     // Into the hand, or as far away from it as the neck goes.
     const side = soften(
       'side',
@@ -613,9 +646,10 @@ function Body({
       12,
     )
     body.position.y = lift - traits.lie.down * traits.size * lie
-    if (lie > 0.001) {
+    const round = Math.max(lie, snug)
+    if (round > 0.001) {
       root.current.updateWorldMatrix(true, true)
-      layDown(at.y + lift, lie)
+      layDown(at.y + lift, lie, round, snug)
     }
     head(nod, side, lean)
     for (const [index, ear] of ears.entries())
@@ -635,13 +669,14 @@ function Body({
             : lie > 0.5
               ? 0.8
               : 3
-    const width = traits.wag * (swishes ? 2.4 : 1 - lie * 0.4)
+    const width = traits.wag * (swishes ? 2.4 : 1 - round * 0.4)
     for (const [part, turn] of tail.entries())
       turn(0, Math.sin(time * wag - part * 0.5) * width, 0)
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={WALKS}>
+      <primitive object={shade.mesh} />
       {children}
       <primitive object={body} scale={traits.size} position-y={lift} />
     </group>

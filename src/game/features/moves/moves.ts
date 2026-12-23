@@ -36,12 +36,20 @@ export const MOVES = {
   phone: { clip: 'Phone', loops: true },
   /** Looking at the phone instead of talking into it. */
   text: { clip: 'Idle', pose: 'text', loops: true },
+  /** With a hand in the fridge or the cupboard, and the door open. */
+  rummage: { clip: 'Idle', pose: 'reach', loops: true },
+  /** Round and round in a pan, or over a plate in the sink. */
+  stir: { clip: 'Idle', pose: 'stir', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   point: { clip: 'Idle', pose: 'point', loops: true },
+  /** Hopping on one foot and holding the other, after it met the furniture. */
+  toe: { clip: 'Idle', pose: 'toe', loops: true, quick: true },
   /** Holding hands with someone beside you, on your left or on your right. */
   'hand-left': { clip: 'Idle', pose: 'handLeft', loops: true, walks: true },
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
+  /** Both hands on something heavy, such as the armchair. */
+  push: { clip: 'Idle', pose: 'push', loops: true, walks: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },
@@ -49,6 +57,8 @@ export const MOVES = {
   crossed: { clip: 'Idle', pose: 'crossed', loops: true },
   windup: { clip: 'Idle', pose: 'windup', loops: true },
   throw: { clip: 'Idle', pose: 'throw', loops: true },
+  /** At the open closet. Your partner's browser opens its doors for it. */
+  dress: { clip: 'Idle', loops: true },
   // These need a seat under them. See world/seats.ts.
   sit: { clip: 'Sit', loops: true },
   'sit-phone': { clip: 'Sit', pose: 'phone', loops: true },
@@ -59,6 +69,7 @@ export const MOVES = {
   /** An arm around a big dog that lies beside you. */
   'sit-hold-left': { clip: 'Sit', pose: 'holdLeft', loops: true },
   'sit-hold-right': { clip: 'Sit', pose: 'holdRight', loops: true },
+  'sit-eat': { clip: 'Sit', pose: 'eat', loops: true },
   'sit-text': { clip: 'Sit', pose: 'text', loops: true },
   lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>

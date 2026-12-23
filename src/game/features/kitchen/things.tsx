@@ -1,0 +1,490 @@
+import type { ReactNode } from 'react'
+import { DoubleSide } from 'three'
+import type { ThingId } from '../../../../convex/lib/kitchen'
+import { Ball, Block, Rod, Sheet, Surface } from '../../world/parts'
+import { sign } from '../../world/textures'
+
+type At = [number, number, number]
+
+const CHINA = { color: '#f4f1ea', rough: 0.25 }
+const STEEL = { color: '#c9cdcf', metal: 0.9, rough: 0.25 }
+
+/** A printed strip on a pack, on the side that faces the room. */
+function Label({
+  text,
+  at,
+  size,
+  ink = '#ffffff',
+  paper,
+  lies = false,
+}: {
+  text: string
+  at: At
+  size: [number, number]
+  ink?: string
+  paper: string
+  lies?: boolean
+}) {
+  return (
+    <mesh position={at} rotation={[lies ? -Math.PI / 2 : 0, 0, 0]}>
+      <planeGeometry args={size} />
+      <meshStandardMaterial map={sign(text, ink, paper)} roughness={0.6} />
+    </mesh>
+  )
+}
+
+const Egg = () => (
+  <Ball
+    at={[0, 0.038, 0]}
+    size={[0.029, 0.038, 0.029]}
+    color="#d9a87c"
+    rough={0.6}
+  />
+)
+
+const Milk = () => (
+  <group>
+    <Block
+      at={[0, 0.085, 0]}
+      size={[0.08, 0.17, 0.08]}
+      color="#f7f7f4"
+      rough={0.4}
+      round={0.004}
+    />
+    {/* The top folds together to a ridge. */}
+    <mesh position={[0, 0.187, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <cylinderGeometry args={[0.012, 0.056, 0.035, 4]} />
+      <Surface color="#2c6fb0" rough={0.4} />
+    </mesh>
+    <Block
+      at={[0, 0.21, 0]}
+      size={[0.078, 0.018, 0.006]}
+      color="#2c6fb0"
+      rough={0.4}
+      round={0.001}
+    />
+    <Block
+      at={[0, 0.04, 0]}
+      size={[0.082, 0.05, 0.082]}
+      color="#2c6fb0"
+      rough={0.4}
+      round={0.003}
+    />
+    <Label
+      text="MILCH"
+      at={[0, 0.115, 0.0415]}
+      size={[0.07, 0.026]}
+      ink="#2c6fb0"
+      paper="#f7f7f4"
+    />
+  </group>
+)
+
+const Butter = () => (
+  <group>
+    <Block
+      at={[0, 0.025, 0]}
+      size={[0.115, 0.05, 0.075]}
+      color="#e2b95a"
+      rough={0.35}
+      metal={0.35}
+      round={0.006}
+    />
+    <Label
+      text="BUTTER"
+      at={[0, 0.026, 0.0385]}
+      size={[0.09, 0.024]}
+      ink="#7b3f12"
+      paper="#f0d795"
+    />
+  </group>
+)
+
+const WEDGE = [
+  [0, 0],
+  ...[0, 0.2, 0.4, 0.6, 0.8].map(
+    (turn) => [Math.cos(turn) * 0.16, Math.sin(turn) * 0.16] as const,
+  ),
+] as const
+/** A wedge out of a wheel. Its holes are on the cut. */
+const Cheese = () => (
+  <group position={[-0.055, 0, 0.045]} rotation={[0, -0.75, 0]}>
+    <Sheet
+      at={[0, 0, 0]}
+      outline={WEDGE}
+      thick={0.068}
+      lies
+      color="#efc14b"
+      rough={0.55}
+    />
+    {[
+      [0.045, 0.045, 0.008],
+      [0.08, 0.022, 0.011],
+      [0.12, 0.046, 0.009],
+    ].map(([x, y, size]) => (
+      <Ball
+        key={x}
+        at={[x, y, 0]}
+        size={[size, size, 0.002]}
+        color="#c9942c"
+        rough={0.8}
+      />
+    ))}
+  </group>
+)
+
+const Ham = () => (
+  <group>
+    <Block
+      at={[0, 0.008, 0]}
+      size={[0.16, 0.016, 0.12]}
+      color="#f4efe6"
+      rough={0.3}
+      round={0.006}
+    />
+    {[0, 1, 2].map((slice) => (
+      <Block
+        key={slice}
+        at={[-0.018 + slice * 0.02, 0.019 + slice * 0.004, 0.012]}
+        size={[0.095, 0.006, 0.08]}
+        color={slice % 2 ? '#e79a94' : '#eeaaa2'}
+        rough={0.45}
+        round={0.003}
+        turn={slice * 0.12}
+      />
+    ))}
+    <Label
+      text="SCHINKEN"
+      at={[0, 0.0165, -0.045]}
+      size={[0.13, 0.024]}
+      paper="#a8322d"
+      lies
+    />
+  </group>
+)
+
+const Tomato = () => (
+  <group>
+    <Ball
+      at={[0, 0.036, 0]}
+      size={[0.042, 0.036, 0.042]}
+      color="#cf2f23"
+      rough={0.22}
+    />
+    {[0, 1, 2, 3, 4].map((leaf) => (
+      <group key={leaf} rotation={[0, leaf * 1.257, 0]}>
+        <Block
+          at={[0.012, 0.0715, 0]}
+          size={[0.024, 0.002, 0.007]}
+          color="#4f7d35"
+          round={0.001}
+        />
+      </group>
+    ))}
+    <Rod
+      at={[0, 0.077, 0]}
+      radius={0.002}
+      height={0.014}
+      color="#4f7d35"
+      sides={6}
+    />
+  </group>
+)
+
+const Bread = () => (
+  <group>
+    <Ball
+      at={[0, 0.045, 0]}
+      size={[0.13, 0.052, 0.07]}
+      color="#a9672f"
+      rough={0.9}
+    />
+    {[-0.06, 0, 0.06].map((x) => (
+      <Ball
+        key={x}
+        at={[x, 0.052, 0]}
+        size={[0.008, 0.047, 0.055]}
+        color="#e3b981"
+        rough={0.95}
+      />
+    ))}
+  </group>
+)
+
+const Noodles = () => (
+  <group>
+    <Block
+      at={[0, 0.095, 0]}
+      size={[0.085, 0.19, 0.05]}
+      color="#e9bf5c"
+      rough={0.35}
+      round={0.012}
+    />
+    <Block
+      at={[0, 0.1, 0]}
+      size={[0.087, 0.07, 0.052]}
+      color="#1d4e89"
+      rough={0.35}
+      round={0.01}
+    />
+    <Label
+      text="NUDELN"
+      at={[0, 0.1, 0.0265]}
+      size={[0.076, 0.026]}
+      paper="#1d4e89"
+    />
+  </group>
+)
+
+const Flour = () => (
+  <group>
+    <Block
+      at={[0, 0.075, 0]}
+      size={[0.11, 0.15, 0.075]}
+      color="#f3ead8"
+      rough={0.9}
+      round={0.008}
+    />
+    <Block
+      at={[0, 0.156, 0]}
+      size={[0.108, 0.018, 0.03]}
+      color="#e8dcc4"
+      rough={0.9}
+      round={0.005}
+    />
+    <Label
+      text="MEHL"
+      at={[0, 0.08, 0.038]}
+      size={[0.09, 0.034]}
+      paper="#b04a2f"
+    />
+  </group>
+)
+
+const Potatoes = () => (
+  <group>
+    {[
+      [-0.045, 0.033, 0.01, 0.3],
+      [0.045, 0.033, 0.02, 1.2],
+      [0, 0.034, -0.04, 2],
+      [0.005, 0.078, 0, 0.7],
+    ].map(([x, y, z, turn]) => (
+      <group key={turn} position={[x, y, z]} rotation={[0.2, turn, 0.2]}>
+        <Ball
+          at={[0, 0, 0]}
+          size={[0.052, 0.034, 0.038]}
+          color="#b98f55"
+          rough={0.95}
+        />
+      </group>
+    ))}
+  </group>
+)
+
+const Onion = () => (
+  <group>
+    <Ball
+      at={[0, 0.036, 0]}
+      size={[0.042, 0.036, 0.042]}
+      color="#bd7430"
+      rough={0.35}
+    />
+    <Rod
+      at={[0, 0.08, 0]}
+      radius={0.012}
+      top={0.003}
+      height={0.028}
+      color="#a9642a"
+      sides={8}
+    />
+  </group>
+)
+
+export const Plate = () => (
+  <group>
+    <Rod
+      at={[0, 0.006, 0]}
+      radius={0.07}
+      top={0.085}
+      height={0.012}
+      {...CHINA}
+    />
+    <Rod
+      at={[0, 0.013, 0]}
+      radius={0.085}
+      top={0.122}
+      height={0.012}
+      {...CHINA}
+    />
+    <Rod
+      at={[0, 0.0195, 0]}
+      radius={0.082}
+      height={0.001}
+      color="#e9e5dc"
+      rough={0.25}
+    />
+  </group>
+)
+
+/** What is left on a plate afterwards. */
+export const Dirt = () => (
+  <group position={[0, 0.0205, 0]}>
+    {[
+      [0.02, 0.01, 0.03],
+      [-0.035, 0.02, 0.018],
+      [0.005, -0.04, 0.014],
+    ].map(([x, z, size]) => (
+      <Ball
+        key={x}
+        at={[x, 0, z]}
+        size={[size, 0.0015, size * 0.7]}
+        color="#a8622c"
+        rough={0.5}
+      />
+    ))}
+  </group>
+)
+
+export const Fork = () => (
+  <group>
+    <Block at={[0, 0.004, 0.035]} size={[0.012, 0.004, 0.11]} {...STEEL} />
+    <Block at={[0, 0.004, -0.035]} size={[0.022, 0.004, 0.02]} {...STEEL} />
+    {[-0.008, 0, 0.008].map((x) => (
+      <Block
+        key={x}
+        at={[x, 0.004, -0.065]}
+        size={[0.004, 0.003, 0.045]}
+        {...STEEL}
+      />
+    ))}
+  </group>
+)
+
+export const Knife = () => (
+  <group>
+    <Block at={[0, 0.004, 0.05]} size={[0.013, 0.006, 0.08]} {...STEEL} />
+    <Block at={[0.002, 0.004, -0.038]} size={[0.017, 0.003, 0.1]} {...STEEL} />
+  </group>
+)
+
+export const Glass = () => (
+  <group>
+    <mesh position={[0, 0.055, 0]} castShadow>
+      <cylinderGeometry args={[0.036, 0.029, 0.11, 20, 1, true]} />
+      <meshStandardMaterial
+        color="#dcebec"
+        roughness={0.05}
+        metalness={0.1}
+        transparent
+        opacity={0.38}
+        side={DoubleSide}
+      />
+    </mesh>
+    <Rod at={[0, 0.005, 0]} radius={0.028} height={0.01} color="#cfe0e2" />
+  </group>
+)
+
+export function Candle({ lit = false }: { lit?: boolean }) {
+  return (
+    <group>
+      <Rod
+        at={[0, 0.006, 0]}
+        radius={0.045}
+        height={0.012}
+        color="#a07c3b"
+        metal={0.8}
+        rough={0.35}
+      />
+      <Rod
+        at={[0, 0.022, 0]}
+        radius={0.016}
+        height={0.026}
+        color="#a07c3b"
+        metal={0.8}
+        rough={0.35}
+      />
+      <Rod
+        at={[0, 0.105, 0]}
+        radius={0.0115}
+        height={0.15}
+        color="#a8322d"
+        rough={0.5}
+      />
+      <Rod
+        at={[0, 0.184, 0]}
+        radius={0.0015}
+        height={0.012}
+        color="#2a2622"
+        sides={6}
+      />
+      {lit && (
+        <mesh position={[0, 0.206, 0]} scale={[0.007, 0.019, 0.007]}>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshBasicMaterial color="#ffce6b" toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+const CutleryBundle = () => (
+  <group>
+    {[-0.018, 0.012].map((x) => (
+      <group key={x} position={[x, 0.01, 0]} rotation={[0, x * 6, 0]}>
+        <Fork />
+      </group>
+    ))}
+    {[-0.004, 0.026].map((x) => (
+      <group key={x} position={[x, 0.016, 0]} rotation={[0, x * 5, 0]}>
+        <Knife />
+      </group>
+    ))}
+    {/* Wrapped in a napkin. */}
+    <Block
+      at={[0.004, 0.012, 0.045]}
+      size={[0.08, 0.024, 0.07]}
+      color="#7f9399"
+      scan="linen"
+      round={0.01}
+    />
+  </group>
+)
+
+const BODIES: Record<ThingId, () => ReactNode> = {
+  egg: Egg,
+  milk: Milk,
+  butter: Butter,
+  cheese: Cheese,
+  ham: Ham,
+  tomato: Tomato,
+  bread: Bread,
+  noodles: Noodles,
+  flour: Flour,
+  potato: Potatoes,
+  onion: Onion,
+  plates: () => (
+    <>
+      <Plate />
+      <group position={[0, 0.012, 0]}>
+        <Plate />
+      </group>
+    </>
+  ),
+  cutlery: CutleryBundle,
+  glasses: () => (
+    <>
+      {[-0.045, 0.045].map((x) => (
+        <group key={x} position={[x, 0, 0]}>
+          <Glass />
+        </group>
+      ))}
+    </>
+  ),
+  candle: () => <Candle />,
+}
+
+/** Anything from the kitchen, standing on its own origin. */
+export default function Thing({ id }: { id: ThingId }) {
+  const Body = BODIES[id]
+  return <Body />
+}

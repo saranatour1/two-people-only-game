@@ -4,11 +4,11 @@ import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { Group } from 'three'
 import type { Look } from '../../../../convex/lib/look'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
+import { watcher } from '../../outdoors/viewer'
 import { FOLK } from '../../../../convex/lib/people'
-import { Block } from '../../world/parts'
+import { Block, Rod } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
 import { PetBody } from '../../world/pet-body'
-import { walker } from '../../world/walker'
 import { follow } from '../moves/movement'
 import { Bubble } from './bubble'
 import { EGG_SPOTS } from './eggs'
@@ -16,6 +16,7 @@ import { useGesture } from './gesture'
 import { bodyOf, catchUp, liveOn } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
+import type { HerDay } from './grandma'
 import { EGG_SHAPES } from './things'
 
 type Looks = Readonly<Record<string, Look>>
@@ -29,11 +30,14 @@ const POLITE_DISTANCE = 2.3
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
-  return Math.hypot(x - walker.x, z - walker.z)
+  const you = watcher()
+  return Math.hypot(x - you.x, z - you.z)
 }
 
 /** Whoever is close enough to be seen, checked a few times a second. */
-function useClosest() {
+function useClosest(hers: boolean) {
+  const latest = useRef(hers)
+  latest.current = hers
   const [ids, setIds] = useState<ReadonlyArray<string>>([])
   const wait = useRef(0)
   useFrame((_, delta) => {
@@ -41,6 +45,7 @@ function useClosest() {
     if (wait.current > 0) return
     wait.current = 0.4
     const next = Object.keys(FOLK)
+      .filter((id) => id !== 'grandma' || latest.current)
       .map((id) => ({ id, away: awayFrom(id) }))
       .filter(({ id, away }) => away < (ids.includes(id) ? VANISH : APPEAR))
       .sort((one, other) => one.away - other.away)
@@ -55,20 +60,32 @@ function useClosest() {
 export default function Crowd({
   looks,
   speech,
+  her,
+  atDoor,
 }: {
   looks: Looks
   speech: Speech | null
+  her: HerDay
+  /** Somebody rang, so she is not at her window. */
+  atDoor: boolean
 }) {
-  const ids = useClosest()
+  const looksOut = her.at === 'window' && !atDoor
+  const isOut = her.at === 'out'
+  const ids = useClosest(looksOut || isOut).filter(
+    (id) => id !== 'grandma' || looksOut || isOut,
+  )
   return (
     <>
-      <BayWindow />
+      <BayWindow
+        drawn={her.at === 'home'}
+        lit={looksOut || (atDoor && her.at === 'window')}
+      />
       {ids.map((id) => {
         const says = speech?.id === id ? speech : null
         return (
           // One that is still loading does not take the others away.
           <Suspense key={id}>
-            {id === 'grandma' ? (
+            {id === 'grandma' && looksOut ? (
               <InWindow look={looks[id]} speech={says} />
             ) : (
               <Somebody id={id} look={looks[id]} speech={says} />
@@ -123,7 +140,7 @@ function Somebody({
       isTalking,
     })
     const { x, z, turn, does, round, waits } = body
-    body.facing = waits ? Math.atan2(walker.x - x, walker.z - z) : turn
+    body.facing = waits ? Math.atan2(watcher().x - x, watcher().z - z) : turn
     doing.current =
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
@@ -214,8 +231,8 @@ function Dog({ of }: { of: string }) {
 
 const WOOD = '#efece4'
 
-/** Somewhere for grandma to look out of. */
-function BayWindow() {
+/** Somewhere for grandma to look out of, when she has time for it. */
+function BayWindow({ drawn, lit }: { drawn: boolean; lit: boolean }) {
   return (
     <group
       position={[WINDOW.x, WINDOW.y, WINDOW.z]}
@@ -275,13 +292,32 @@ function BayWindow() {
         scan="teddy"
         round={0.05}
       />
+      {drawn && <Curtains />}
       <pointLight
         position={[0, 1.9, 0.45]}
         color="#ffd9a0"
-        intensity={1.6}
+        intensity={lit ? 1.6 : 0}
         distance={2.2}
       />
     </group>
+  )
+}
+
+/** Shut for the Mittagsruhe, in folds from side to side. */
+function Curtains() {
+  return (
+    <>
+      {Array.from({ length: 15 }, (_, index) => (
+        <Rod
+          key={index}
+          at={[-0.7 + index * 0.1, 1.55, 0.5 + (index % 2) * 0.03]}
+          radius={0.056}
+          height={1.1}
+          color={index % 2 ? '#efe7d6' : '#e6dcc8'}
+          rough={0.95}
+        />
+      ))}
+    </>
   )
 }
 
@@ -310,7 +346,7 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
             Math.min(
               1.2,
               wrapped(
-                Math.atan2(walker.x - WINDOW.x, walker.z - WINDOW.z) -
+                Math.atan2(watcher().x - WINDOW.x, watcher().z - WINDOW.z) -
                   WINDOW.turn,
               ),
             ),

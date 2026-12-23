@@ -1,0 +1,321 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
+import { ConvexError, v } from 'convex/values'
+import type { MutationCtx } from './_generated/server'
+import { mutation, query } from './_generated/server'
+import { easeBoth } from './anger'
+import { hasEaten, partnerBeside } from './doner'
+import { requireHome } from './lib/access'
+import * as cooking from './lib/cooking'
+import { PEACE, fullFor, isTogether } from './lib/doner'
+import { logEvent, patchHousehold } from './lib/house'
+import * as rules from './lib/kitchen'
+import { heal } from './lib/players'
+import { residentsOf } from './lib/residents'
+import { refresh } from './sleep'
+import { addTrash } from './trash'
+
+async function requireInFlat(ctx: MutationCtx) {
+  const caller = await requireHome(ctx)
+  if (caller.user.spot?.place !== 'flat')
+    throw new ConvexError('You are not in the flat.')
+  return caller
+}
+
+/** Moves one pet food from the door into the kitchen, or back into a hand. */
+export const putAway = mutation({
+  args: { itemId: v.string(), back: v.optional(v.boolean()) },
+  returns: v.null(),
+  handler: async (ctx, { itemId, back = false }) => {
+    const { household } = await requireInFlat(ctx)
+    const { inventory, kitchen = {} } = household
+    const from = back ? kitchen.away : inventory
+    if (!Object.hasOwn(rules.PET_FOOD, itemId) || !from?.[itemId])
+      throw new ConvexError('That is gone already.')
+    const after = rules.moved(
+      { inventory, away: kitchen.away },
+      itemId,
+      back ? -1 : 1,
+    )
+    await patchHousehold(ctx, household, {
+      inventory: after.inventory,
+      kitchen: { ...kitchen, away: after.away },
+    })
+    return null
+  },
+})
+
+/** Everything from the shopping bag, all at once. */
+export const unpack = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireInFlat(ctx)
+    const { kitchen = {} } = household
+    // Not out of the hands of the other one.
+    const held = (await residentsOf(ctx, household._id)).flatMap(
+      ({ _id, spot }) => (_id !== user._id && spot?.carrying) || [],
+    )
+    let after = {
+      inventory: household.inventory,
+      away: kitchen.away ?? {},
+    }
+    for (const id of Object.keys(rules.PET_FOOD)) {
+      const count =
+        (household.inventory[id] ?? 0) - held.filter((one) => one === id).length
+      if (count > 0) after = rules.moved(after, id, count)
+    }
+    await patchHousehold(ctx, household, {
+      inventory: after.inventory,
+      kitchen: { ...kitchen, away: after.away },
+    })
+    return null
+  },
+})
+
+/** Puts what you hold on the table. */
+export const put = mutation({
+  args: { thing: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { thing }) => {
+    const { user, household, name } = await requireInFlat(ctx)
+    if (!rules.isThing(thing)) throw new ConvexError('Not on the table.')
+    const before = household.kitchen ?? {}
+    const after = rules.put(before, thing)
+    if (typeof after === 'string') throw new ConvexError(after)
+    await patchHousehold(ctx, household, { kitchen: after })
+    if (rules.isSet(after.table) && !rules.isSet(before.table))
+      await logEvent(
+        ctx,
+        household._id,
+        `${name} set the table. For two, with glasses.`,
+        { kind: 'table', by: user._id },
+      )
+    return null
+  },
+})
+
+/** Takes it off the table again. */
+export const clear = mutation({
+  args: { thing: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { thing }) => {
+    const { household } = await requireInFlat(ctx)
+    const after =
+      rules.isThing(thing) && rules.clear(household.kitchen ?? {}, thing)
+    if (!after) throw new ConvexError('That is gone already.')
+    await patchHousehold(ctx, household, { kitchen: after })
+    return null
+  },
+})
+
+/** Things that leave something behind when they go in the pan. */
+const LEAVES: Partial<Record<rules.FoodId, 'eggshells' | 'milk'>> = {
+  egg: 'eggshells',
+  milk: 'milk',
+}
+
+/** One change to the kitchen by somebody who stands in it. */
+async function change(
+  ctx: MutationCtx,
+  what: (kitchen: rules.Kitchen, now: number) => Partial<rules.Kitchen>,
+) {
+  const caller = await requireInFlat(ctx)
+  const kitchen = caller.household.kitchen ?? {}
+  const after = { ...kitchen, ...what(kitchen, Date.now()) }
+  await patchHousehold(ctx, caller.household, { kitchen: after })
+  return { ...caller, kitchen: after }
+}
+
+export const addToPan = mutation({
+  args: { food: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { food }) => {
+    if (!rules.isFood(food)) throw new ConvexError('Not in the pan.')
+    const { household } = await change(ctx, (kitchen, now) => {
+      const pan = kitchen.pan ?? { in: [] }
+      const stage = cooking.stageOf(pan, now)
+      if (kitchen.meal) throw new ConvexError('There is still food in it.')
+      if (stage !== 'cold' && stage !== 'cooking')
+        throw new ConvexError('Too late for that.')
+      if (pan.in.length >= cooking.MAX_IN_PAN)
+        throw new ConvexError('The pan is full.')
+      if (rules.stockOf(kitchen, food) < 1)
+        throw new ConvexError('That is all gone.')
+      return {
+        ...rules.withStock(kitchen, food, -1),
+        pan: { ...pan, in: [...pan.in, food] },
+      }
+    })
+    const left = LEAVES[food]
+    if (left) await addTrash(ctx, household._id, left)
+    return null
+  },
+})
+
+/** Changed your mind before the stove was on. */
+export const emptyPan = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await change(ctx, (kitchen, now) => {
+      if (cooking.stageOf(kitchen.pan, now) !== 'cold')
+        throw new ConvexError('It is hot.')
+      const back = (kitchen.pan?.in ?? []).filter(rules.isFood)
+      return {
+        ...back.reduce(
+          (after, food) => rules.withStock(after, food, 1),
+          kitchen,
+        ),
+        pan: undefined,
+      }
+    })
+    return null
+  },
+})
+
+export const turnOn = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await change(ctx, ({ pan }, now) => {
+      if (!pan?.in.length) throw new ConvexError('The pan is empty.')
+      return pan.hotAt ? {} : { pan: { ...pan, hotAt: now } }
+    })
+    return null
+  },
+})
+
+export const stir = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await change(ctx, ({ pan }, now) =>
+      pan && cooking.canStir(pan, now)
+        ? { pan: { ...pan, stirs: (pan.stirs ?? 0) + 1, stirredAt: now } }
+        : {},
+    )
+    return null
+  },
+})
+
+/** Off the heat, and into somebody's hands. */
+export const takeOff = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name, kitchen } = await change(
+      ctx,
+      ({ pan, meal }, now) => {
+        if (meal || !pan?.hotAt) throw new ConvexError('That is gone already.')
+        return { pan: undefined, meal: cooking.finished(pan, now) }
+      },
+    )
+    if (kitchen.meal?.how === 'burnt')
+      await logEvent(
+        ctx,
+        household._id,
+        `${name} burnt the ${cooking.cookedName(kitchen.meal.dish)}. The smoke alarm agreed.`,
+        { kind: 'cooking', by: user._id },
+      )
+    return null
+  },
+})
+
+/** On the table, or off it again. */
+export const serve = mutation({
+  args: { served: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { served }) => {
+    await change(ctx, ({ meal }) => {
+      if (!meal) throw new ConvexError('That is gone already.')
+      return { meal: { ...meal, served } }
+    })
+    return null
+  },
+})
+
+/** Nobody wants the rest. */
+export const scrape = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await change(ctx, () => ({ meal: undefined }))
+    return null
+  },
+})
+
+/** One of the two portions, at one of the two places. */
+export const eat = mutation({
+  args: { place: v.union(v.literal(0), v.literal(1)) },
+  returns: v.null(),
+  handler: async (ctx, { place }) => {
+    const { user, household, name } = await requireInFlat(ctx)
+    const { kitchen = {}, doner } = household
+    const { meal, table = [], dirty = false } = kitchen
+    const eaten = meal?.eaten ?? []
+    if (!meal?.served) throw new ConvexError('There is nothing on the table.')
+    if (eaten.includes(place)) throw new ConvexError('This plate is empty.')
+    const now = Date.now()
+    if (fullFor(doner?.players?.[user._id]?.ate, now) > 0)
+      throw new ConvexError('You are still full.')
+    const partner = await partnerBeside(ctx, household, user)
+    const together =
+      partner !== null &&
+      eaten.length > 0 &&
+      isTogether(doner?.players?.[partner._id]?.ate, now)
+
+    // The first one to finish has made the plates dirty, and that is fine.
+    const set = rules.isSet(table) && (!dirty || eaten.length > 0)
+    const candle = set && table.includes('candle')
+    const { health, energy } = cooking.DOES[meal.how]
+    const good = meal.how === 'good' || meal.how === 'perfect'
+    const extra = set && good ? cooking.AT_A_SET_TABLE : 0
+    if (health > 0) await heal(ctx, user._id, health + extra)
+    await refresh(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      energy + extra,
+    )
+    await hasEaten(ctx, household._id, user._id)
+    const text =
+      together &&
+      cooking.review([partner.name ?? 'Someone', name], meal, { set, candle })
+    if (together) await easeBoth(ctx, household._id, candle ? 20 : PEACE)
+    await patchHousehold(ctx, household, {
+      kitchen: {
+        ...kitchen,
+        dirty: dirty || table.includes('plates'),
+        meal:
+          eaten.length + 1 < cooking.PORTIONS
+            ? { ...meal, eaten: [...eaten, place] }
+            : undefined,
+        ...(text && { said: { text, at: now } }),
+      },
+    })
+    if (text)
+      await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
+    return null
+  },
+})
+
+/** The plates, at the sink. */
+export const wash = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await change(ctx, () => ({ dirty: false }))
+    return null
+  },
+})
+
+/** The kitchen as both players see it. Never reads `users`. */
+export const current = query({
+  args: { householdId: v.id('households') },
+  returns: v.union(v.null(), rules.home),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return null
+    return home.kitchen ?? {}
+  },
+})

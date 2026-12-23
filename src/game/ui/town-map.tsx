@@ -10,6 +10,7 @@ import { durationOf, jobNamed } from '../../../convex/lib/offices'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
+import { usePay } from '../features/family/use-pay'
 import type { MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
 import type { House, Me } from '../types'
@@ -68,6 +69,7 @@ export function TownMap({
 }) {
   const startShift = useMutation(api.house.startShift)
   const quitShift = useMutation(api.house.quitShift)
+  const payOf = usePay(house)
   const [goingTo, setGoingTo] = useState<ShiftId | null>(null)
   const { shift } = me
   const partner = house.players.find((player) => player._id !== me._id)
@@ -168,7 +170,7 @@ export function TownMap({
           id={job.id}
           at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
           name={job.name}
-          detail={formatMoney(job.pay)}
+          detail={formatMoney(payOf(job.pay))}
           title={job.blurb}
           onClick={() => !shift && setGoingTo(job.id)}
         />

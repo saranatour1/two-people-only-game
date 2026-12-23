@@ -1,17 +1,27 @@
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
+import { air } from './air'
 import { anger } from './anger'
+import { benefits } from './benefits'
 import { care } from './care'
+import { closet } from './closet'
 import { death } from './death'
+import { doner } from './doner'
+import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { insurance } from './insurance'
+import { kitchen } from './kitchen'
+import { milestones } from './milestones'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
 import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
 import { store } from './store'
+import { tiergarten } from './tiergarten'
+import { toes } from './toes'
 import { trash } from './trash'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
@@ -25,12 +35,22 @@ const FEATURES = {
   care,
   anger,
   trouble,
+  family,
+  air,
   trash,
+  doner,
   walkies,
+  tiergarten,
+  benefits,
   offices,
+  insurance,
   people,
   forum,
   obsessions,
+  closet,
+  kitchen,
+  toes,
+  milestones,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
 

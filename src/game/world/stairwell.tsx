@@ -1,7 +1,7 @@
 import { surname } from '../surname'
 import type { Landing } from '../types'
 import { ClosedBox } from './items'
-import { doorX } from './levels'
+import { MAILBOX, doorX } from './levels'
 import { Block, Floor, Rod } from './parts'
 import { sign } from './textures'
 
@@ -10,16 +10,39 @@ const FLATS = [0, 1, 2, 3]
 export function Stairwell({
   landing,
   petName,
+  post,
 }: {
   landing: Landing
   petName: string
+  /** Whether something is in your mailbox. */
+  post: boolean
 }) {
   return (
     <group>
-      <Floor at={[-0.4, 0, 0]} size={[9, 4.4]} scan="stone" color="#c4beb2" />
+      <Floor
+        at={[-0.41, 0, -0.01]}
+        size={[9.02, 4.42]}
+        scan="stone"
+        color="#c4beb2"
+      />
       <Floor at={[5, 0, 1.15]} size={[1.8, 2.1]} scan="stone" color="#c4beb2" />
-      <Block at={[-0.4, -0.23, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
-      <Block at={[5, -0.23, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
+      <Block at={[-0.4, -0.215, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
+      <Block at={[5, -0.215, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
+      {/* The walls go on down along the stairs. */}
+      <Block
+        at={[4.99, -0.8, -2.28]}
+        size={[1.82, 1.62, 0.16]}
+        color="#b9c4a6"
+        scan="plaster"
+        round={0.004}
+      />
+      <Block
+        at={[4.06, -0.95, -1.05]}
+        size={[0.08, 1.24, 2.3]}
+        color="#b9c4a6"
+        scan="plaster"
+        round={0.004}
+      />
 
       {/* Washable green to shoulder height, white above. */}
       <Block
@@ -76,6 +99,7 @@ export function Stairwell({
             mine={mine}
             lit={home?.lit ?? false}
             box={home?.boxOnMat ?? false}
+            post={mine && post}
           />
         )
       })}
@@ -155,12 +179,14 @@ function Door({
   mine,
   lit,
   box,
+  post,
 }: {
   x: number
   plate: string | null
   mine: boolean
   lit: boolean
   box: boolean
+  post: boolean
 }) {
   return (
     <group position={[x, 0, -2.18]}>
@@ -228,6 +254,7 @@ function Door({
           color="#f4f1ea"
         />
       </group>
+      <Mailbox color={mine ? '#1b6268' : '#c9c6bd'} post={post} />
       {plate && (
         <mesh position={[0, 1.72, 0.034]}>
           <planeGeometry args={[0.8, 0.2]} />
@@ -244,6 +271,52 @@ function Door({
       {box && (
         <group position={[0, 0.02, 0.62]} rotation={[0, 0.3, 0]}>
           <ClosedBox size={0.38} />
+        </group>
+      )}
+    </group>
+  )
+}
+
+function Mailbox({ color, post }: { color: string; post: boolean }) {
+  return (
+    <group position={[MAILBOX, 1.05, 0]}>
+      <Block
+        at={[0, 0, 0.05]}
+        size={[0.36, 0.28, 0.12]}
+        color={color}
+        metal={0.25}
+        rough={0.4}
+        round={0.015}
+      />
+      <Block
+        at={[0, 0.08, 0.112]}
+        size={[0.27, 0.035, 0.012]}
+        color="#1d2021"
+        round={0.004}
+      />
+      <Rod
+        at={[0.1, -0.07, 0.112]}
+        radius={0.014}
+        height={0.012}
+        rotation={[Math.PI / 2, 0, 0]}
+        color="#d8dada"
+        metal={0.8}
+      />
+      {/* Halfway in, so that it can be seen from the stairs. */}
+      {post && (
+        <group position={[0.01, 0.12, 0.16]} rotation={[-0.5, 0, 0.06]}>
+          <Block
+            at={[0, 0.03, 0]}
+            size={[0.25, 0.19, 0.01]}
+            color="#fbf8ef"
+            round={0.003}
+          />
+          <Block
+            at={[0.085, 0.09, 0.007]}
+            size={[0.045, 0.05, 0.004]}
+            color="#9a5fb0"
+            round={0.001}
+          />
         </group>
       )}
     </group>

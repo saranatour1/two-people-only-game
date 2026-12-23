@@ -17,6 +17,7 @@ import {
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { BOTTLES as BAG, handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
@@ -27,7 +28,6 @@ import { YawnIcon } from './yawn-icon'
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
 
-export const BAG = 'pfand-bag'
 const NOTICE_MS = 4_000
 /** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
@@ -94,10 +94,17 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   // The bag is for the street. Indoors it would keep your hands full.
   const bottles = count(mine?.bag)
+  const wasIn = useRef(place)
   useEffect(() => {
     const game = latest.current
     if (!game) return
-    if (place === 'town' && bottles > 0 && !game.carrying) game.carry(BAG)
+    if (place === 'town' && bottles > 0 && !game.carrying) {
+      game.carry(BAG)
+      // Nobody chose to take it, so say what is in their hand.
+      if (wasIn.current && wasIn.current !== 'town')
+        setSaid('You took your Pfand bottles along. The map shows the machine.')
+    }
+    wasIn.current = place
     if ((place === 'flat' || bottles === 0) && game.carrying === BAG)
       game.carry(null)
   }, [place, bottles])
@@ -168,7 +175,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       })
   }
   if (place === 'town' && free) {
-    if (!carrying || carrying === BAG)
+    if (handsFree(carrying))
       for (const { index, x, z } of clusters)
         spots.push({
           id: `bottles-${index}`,
@@ -246,6 +253,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   return {
     spots,
+    blocks: { town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }] },
     pins,
     scenes: {
       town: <Town clusters={clusters} finds={finds} />,

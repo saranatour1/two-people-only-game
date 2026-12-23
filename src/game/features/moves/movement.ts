@@ -11,6 +11,7 @@ const CROUCHED = 1.2
 const ROLL = { time: 0.8, speed: 4 }
 const HOP = { time: 0.5, speed: 3 }
 const JUMP = { time: 0.8 }
+const TOE = { time: 1.9 }
 /** How quickly you get up to speed, and stop again. */
 const GRIP = 14
 
@@ -93,6 +94,14 @@ export function dodge(
   begin(mover, rolls ? 'roll' : 'hop')
 }
 
+/** A toe met the furniture. Until that is over, you go nowhere. */
+export function stubToe(mover: Mover) {
+  if (mover.busy > 0) return
+  mover.busy = TOE.time
+  mover.thrown = { way: mover.way, speed: 0 }
+  begin(mover, 'toe')
+}
+
 /** Lets go of everything, for when you are put somewhere else. */
 export function stop(mover: Mover) {
   mover.speed = 0
@@ -141,6 +150,9 @@ export function advance(
       : mover.running
         ? pace.run
         : pace.walk
+  // A sharp turn costs you speed, and turning back costs all of it.
+  if (wanted)
+    mover.speed *= (1 + wanted.x * mover.way.x + wanted.z * mover.way.z) / 2
   mover.speed += (goal - mover.speed) * (1 - Math.exp(-GRIP * seconds))
   if (!goal && mover.speed < 0.05) mover.speed = 0
   if (wanted) mover.way = wanted
