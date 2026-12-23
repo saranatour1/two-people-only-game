@@ -1,5 +1,6 @@
 import { useMutation } from 'convex/react'
 import { featureItem } from './features'
+import { usePay } from './features/family/use-pay'
 import { api } from '../../convex/_generated/api'
 import {
   FOODS,
@@ -80,6 +81,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   const leaveBox = useMutation(api.neighbours.leaveBox)
   const takeBox = useMutation(api.neighbours.takeBox)
   const startShift = useMutation(api.house.startShift)
+  const payOf = usePay(hands.house)
 
   const { house, landing, place, carrying, parcels, run, go, onCarry } = hands
   if (!house) {
@@ -196,7 +198,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...JOBS[job.id],
         y: 1.5,
         reach: 3,
-        label: `${job.name}, ${formatMoney(job.pay)}`,
+        label: `${job.name}, ${formatMoney(payOf(job.pay))}`,
         run: () => void run(() => startShift({ shiftId: job.id })),
       })),
     ]
@@ -211,7 +213,6 @@ export function useSpots(hands: Hands): Array<Spot> {
     { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
     ...rest('sofa', FIXED.sofa),
     ...rest('bed', FIXED.bed),
-    ...rest('armchair', { x: -5.4, z: 1.1, y: 2.15, name: 'Armchair' }),
     // It stands by the rug, where things in your hands go first.
     ...(carrying
       ? []

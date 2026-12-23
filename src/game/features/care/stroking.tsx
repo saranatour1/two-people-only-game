@@ -6,7 +6,7 @@ import { PLACES, STROKE_MS } from '../../../../convex/lib/care'
 import type { Feeling, Place } from '../../../../convex/lib/care'
 import { isBig } from '../../../../convex/lib/petLooks'
 import { CrossIcon, HeartIcon, PhoneIcon } from '../../ui/icons'
-import { FLAT_LEVEL } from '../../world/levels'
+import { FLAT_EITHER_WAY } from '../../world/levels'
 import { catSpot, standAt, stopWalking, walker } from '../../world/walker'
 import type { FeatureGame } from '../feature'
 import { hand, placeAt } from './hand'
@@ -81,7 +81,7 @@ export function Stroking({
   useEffect(() => {
     if (!kneels) return
     const { box } = hand.at
-    const at = kneelAt(box ? floorWith(box) : FLAT_LEVEL, hand.at, {
+    const at = kneelAt(box ? floorWith(box) : FLAT_EITHER_WAY, hand.at, {
       you: walker,
       partner: hand.partner,
       away: box ? besideBox(box) : isBig(look) ? 0.72 : 0.52,

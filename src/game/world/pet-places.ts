@@ -67,7 +67,7 @@ export function sceneFor(mood: Exclude<Mood, 'content'>, reach: number): Scene {
 /** Places a content pet likes. It changes its mind twice a minute. */
 export const FLOOR: ReadonlyArray<Scene> = [
   { x: 4.4, z: 2.2, turn: 0.6 },
-  { x: -5, z: 0.6, turn: 1.2 },
+  { x: -5.1, z: 2.1, turn: 1.2 },
   { x: -0.6, z: 0.6, turn: 0.4 },
   { x: -4.6, z: -2.2, turn: 0.9 },
 ]

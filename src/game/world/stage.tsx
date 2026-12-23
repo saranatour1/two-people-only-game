@@ -17,11 +17,14 @@ import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
+import { Footing } from './footing'
 import {
   FLAT,
+  FLAT_EITHER_WAY,
   FLAT_LEVEL,
   JAIL_LEVEL,
   OFFICE_LEVEL,
+  STAIRS,
   STAIRS_LEVEL,
   STORE_LEVEL,
 } from './levels'
@@ -130,6 +133,18 @@ const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
   'permit-office',
   'work-office',
 ]
+/** The floor of a place. The stairs in the stairwell go down below it. */
+function floorOf(place: Place) {
+  const { minX, maxX, minZ, maxZ } =
+    LEVELS[place === 'town' ? 'flat' : place].bounds
+  const right = place === 'stairs' ? STAIRS.x - 0.9 : maxX
+  return {
+    x: (minX + right) / 2,
+    z: (minZ + maxZ) / 2,
+    w: right - minX,
+    d: maxZ - minZ,
+  }
+}
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
@@ -176,6 +191,7 @@ export default function Stage(props: StageProps) {
         <Light indoors={INDOORS.includes(place)} />
         <Loop {...props} added={added} />
         <Finish />
+        <Footing {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
           <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
         ) : place === 'jail' ? (
@@ -280,7 +296,7 @@ const BODY = 0.26
 function useRoomForBox(box: number | null) {
   useEffect(() => {
     if (!box) return
-    const { bounds, blocks } = FLAT_LEVEL
+    const { bounds, blocks } = FLAT_EITHER_WAY
     const block = boxBlock(box)
     if (isFree({ bounds, blocks: [block] }, walker, BODY)) return
     const floor = { bounds, blocks: [...blocks, block] }

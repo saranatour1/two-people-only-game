@@ -256,11 +256,14 @@ const minutes = (count: number) => `${count} minutes`
 /** The jobs on the board. At the counter you can take one. */
 export function JobsSheet({
   jobs,
+  payOf,
   problem,
   onTake,
   onClose,
 }: {
   jobs: ReadonlyArray<Job>
+  /** What is left of it after tax. */
+  payOf: (pay: number) => number
   problem: string | null
   /** Only at the counter, when it is your turn. */
   onTake: ((job: Job, answer: number) => void) | null
@@ -302,8 +305,8 @@ export function JobsSheet({
               <span className="block font-semibold">{one.name}</span>
               <span className="block">{one.blurb}</span>
               <span className="tabular-nums">
-                {minutes(one.minutes)}, {formatMoney(one.pay)} to{' '}
-                {formatMoney(payFor(one, one.right))}
+                {minutes(one.minutes)}, {formatMoney(payOf(one.pay))} to{' '}
+                {formatMoney(payOf(payFor(one, one.right)))}
               </span>
             </span>
             {onTake && (

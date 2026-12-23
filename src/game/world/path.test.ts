@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { CHAIR_SEATS, blocksOf, seatGroup } from '../features/air/places.ts'
+import type { ChairIs } from '../features/air/places.ts'
 import { lapOf } from '../features/care/lap.ts'
 import { FLAT, FLAT_LEVEL } from './levels.ts'
+import type { Level } from './levels.ts'
 import { findPath, isClear, isFree, nearestFree } from './path.ts'
 import type { Point } from './path.ts'
 import {
@@ -25,11 +28,22 @@ const MOODS = [
   'box',
 ] as const
 
+/** The flat, with the armchair in one of its two places. */
+const flatWith = (chair: ChairIs): Level => ({
+  ...FLAT_LEVEL,
+  blocks: [...FLAT_LEVEL.blocks, ...blocksOf(chair, 'open')],
+})
+const seatsWith = (chair: ChairIs) => [
+  ...SEATS,
+  ...CHAIR_SEATS.filter(({ id }) => id === seatGroup(chair)),
+]
+
 /** Every place a pet stands: the biggest dog, and the smallest cat. */
-const stops = (climbs: boolean): Array<Point> => {
+const stops = (climbs: boolean, chair: ChairIs): Array<Point> => {
+  const flat = flatWith(chair)
   const radius = petRadius(climbs)
   const looks = climbs ? ['ginger-cat', 'maine-coon'] : ['german-shepherd']
-  const laps = SEATS.flatMap((seat) =>
+  const laps = seatsWith(chair).flatMap((seat) =>
     looks.flatMap((look) => lapOf(seat, look) ?? []),
   )
   assert.ok(laps.length > 0)
@@ -38,27 +52,33 @@ const stops = (climbs: boolean): Array<Point> => {
   const high = [...(climbs ? FURNITURE : []), ...laps]
   return [
     FLAT.carrier,
-    ...feet.map((foot) => nearestFree(FLAT_LEVEL, foot, radius)),
+    ...feet.map((foot) => nearestFree(flat, foot, radius)),
     ...FLOOR,
     ...SULKING,
     ...MOODS.map((mood) => sceneFor(mood, climbs ? 0.44 : 0.66)),
-    ...high.map((to) => nearestFree(FLAT_LEVEL, to, radius)),
+    ...high.map((to) => nearestFree(flat, to, radius)),
   ]
 }
 
-for (const climbs of [true, false])
-  test(`a ${climbs ? 'cat' : 'big dog'} finds its way round the furniture to everywhere it goes`, () => {
+for (const [climbs, chair] of [
+  [true, 'front'],
+  [false, 'front'],
+  [true, 'aside'],
+  [false, 'aside'],
+] as const)
+  test(`a ${climbs ? 'cat' : 'big dog'} finds its way round the furniture to everywhere it goes, with the armchair ${chair}`, () => {
     const radius = petRadius(climbs)
-    const all = stops(climbs)
+    const flat = flatWith(chair)
+    const all = stops(climbs, chair)
     for (const from of all)
       for (const to of all) {
-        assert.ok(isFree(FLAT_LEVEL, to, radius), JSON.stringify(to))
-        const path = findPath(FLAT_LEVEL, from, to, radius)
+        assert.ok(isFree(flat, to, radius), JSON.stringify(to))
+        const path = findPath(flat, from, to, radius)
         assert.ok(path, `${JSON.stringify(from)} to ${JSON.stringify(to)}`)
         assert.deepEqual(path.at(-1), to)
         let at: Point = from
         for (const next of path) {
-          assert.ok(isClear(FLAT_LEVEL, at, next, radius - 0.001))
+          assert.ok(isClear(flat, at, next, radius - 0.001))
           at = next
         }
       }
@@ -69,22 +89,23 @@ for (const size of [1, 1.15, 1.65])
   test(`everybody still gets everywhere with a box of size ${size} on the floor`, () => {
     const climbs = size < 1.5
     const radius = petRadius(climbs)
-    const floor = {
-      ...FLAT_LEVEL,
-      blocks: [...FLAT_LEVEL.blocks, boxBlock(size)],
-    }
-    const foot = nearestFree(floor, boxScene(size), radius)
-    const out = Math.hypot(foot.x - boxScene(size).x, foot.z - boxScene(size).z)
-    assert.ok(out < 1, `jumps ${out} m`)
-    for (const place of stops(climbs)) {
-      const to = nearestFree(floor, place, radius)
-      assert.ok(findPath(floor, foot, to, radius), JSON.stringify(place))
-    }
-    // People too, from the front door to every seat, and past the box.
-    const door = FLAT_LEVEL.start
-    for (const { id, leave } of SEATS.filter((seat) => seat.place === 'flat')) {
-      assert.ok(isFree(floor, leave[0], 0.26), id)
-      assert.ok(findPath(floor, door, leave[0], 0.26), id)
+    for (const chair of ['front', 'aside'] as const) {
+      const flat = flatWith(chair)
+      const floor = { ...flat, blocks: [...flat.blocks, boxBlock(size)] }
+      const box = boxScene(size)
+      const foot = nearestFree(floor, box, radius)
+      const out = Math.hypot(foot.x - box.x, foot.z - box.z)
+      assert.ok(out < 1, `jumps ${out} m`)
+      for (const place of stops(climbs, chair)) {
+        const to = nearestFree(floor, place, radius)
+        assert.ok(findPath(floor, foot, to, radius), JSON.stringify(place))
+      }
+      // People too, from the front door to every seat, and past the box.
+      const seats = seatsWith(chair).filter((seat) => seat.place === 'flat')
+      for (const { id, leave } of seats) {
+        assert.ok(isFree(floor, leave[0], 0.26), id)
+        assert.ok(findPath(floor, flat.start, leave[0], 0.26), id)
+      }
     }
   })
 
@@ -108,7 +129,7 @@ test('a wall from side to side cannot be passed', () => {
 })
 
 test('big dogs only fit on the sofa, and nobody lies on a sleeping person', () => {
-  for (const seat of SEATS) {
+  for (const seat of [...SEATS, ...CHAIR_SEATS]) {
     assert.equal(lapOf(seat, 'husky') !== null, seat.group === 'sofa')
     assert.equal(
       lapOf(seat, 'calico-cat') !== null,

@@ -157,7 +157,6 @@ const looks = (
 export const FOLK: Record<string, Folk> = {
   grandma: {
     look: looks('cloud', 'cardigan', {
-      gender: 'woman',
       skin: 'lilac',
       hair: 'white',
       top: 'teal',
@@ -182,7 +181,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   baker: {
-    look: looks('swirl', 'apron', { gender: 'man', hair: 'blonde', width: 3 }),
+    look: looks('swirl', 'apron', { hair: 'blonde', width: 3 }),
     where: 'on Marktstraße',
     warm: 'I kept the good crust for you. Tell nobody.',
     cold: 'We are closed. To you.',
@@ -201,7 +200,6 @@ export const FOLK: Record<string, Folk> = {
   },
   caretaker: {
     look: looks('tuft', 'dungarees', {
-      gender: 'man',
       skin: 'lagoon',
       hair: 'gray',
       glasses: 'square',
@@ -225,7 +223,6 @@ export const FOLK: Record<string, Folk> = {
   },
   barista: {
     look: looks('bow', 'apron', {
-      gender: 'woman',
       skin: 'cream',
       hair: 'red',
       top: 'teal',
@@ -249,7 +246,6 @@ export const FOLK: Record<string, Folk> = {
   },
   founder: {
     look: looks('moth', 'hoodie', {
-      gender: 'man',
       skin: 'sky',
       hair: 'blue',
       top: 'gray',
@@ -273,7 +269,7 @@ export const FOLK: Record<string, Folk> = {
     },
   },
   collector: {
-    look: looks('star', 'vest', { gender: 'woman', height: -1 }),
+    look: looks('star', 'vest', { height: -1 }),
     where: 'by the Spielmuseum',
     warm: 'You may look at the binder. With your hands behind your back.',
     cold: 'I am sleeving. Go away.',
@@ -292,7 +288,6 @@ export const FOLK: Record<string, Folk> = {
   },
   tinkerer: {
     look: looks('imp', 'sweater', {
-      gender: 'man',
       skin: 'apricot',
       hair: 'gray',
       top: 'olive',
@@ -316,7 +311,6 @@ export const FOLK: Record<string, Folk> = {
   },
   dogwalker: {
     look: looks('flop', 'raincoat', {
-      gender: 'woman',
       skin: 'cream',
       hair: 'brown',
       top: 'red',
@@ -340,7 +334,6 @@ export const FOLK: Record<string, Folk> = {
   },
   cyclist: {
     look: looks('drop', 'stripes', {
-      gender: 'man',
       glasses: 'sun',
       width: -2,
     }),
@@ -362,7 +355,6 @@ export const FOLK: Record<string, Folk> = {
   },
   pharmacist: {
     look: looks('honey', 'shirt', {
-      gender: 'man',
       skin: 'mint',
       top: 'white',
       bottom: 'navy',
@@ -388,7 +380,6 @@ export const FOLK: Record<string, Folk> = {
   },
   student: {
     look: looks('beanie', 'scarf', {
-      gender: 'nonbinary',
       skin: 'candy',
       hair: 'blue',
     }),
@@ -410,7 +401,6 @@ export const FOLK: Record<string, Folk> = {
   },
   gardener: {
     look: looks('pear', 'dungarees', {
-      gender: 'man',
       top: 'olive',
       bottom: 'brown',
       width: 3,

@@ -10,6 +10,7 @@ import { aim, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
 import { EYES } from './blob/shape'
+import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
 
@@ -112,7 +113,10 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   sad: 'sad',
   argue: 'sad',
   crossed: 'sad',
+  toe: 'sad',
 }
+/** Hopping on one foot: how high, in metres, and seconds a hop. */
+const HOPS = { high: 0.09, every: 0.38 }
 /** Seconds between blinks, and how long one takes. */
 const BLINK = { every: 3.4, takes: 0.13 }
 
@@ -127,8 +131,18 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const { figure, limbs, mixer, play, rise, short, arms, wear, settle } =
-    useLook(look)
+  const {
+    figure,
+    limbs,
+    mixer,
+    play,
+    rise,
+    short,
+    arms,
+    wear,
+    loosen,
+    settle,
+  } = useLook(look)
   // So that people beside each other do not blink together.
   const blink = useRef(Math.random() * BLINK.every)
   const back = useRef<Group>(null)
@@ -136,8 +150,11 @@ export function Person({
   const up = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
+  const hopping = useRef(0)
   const target = useRef(new Vector3())
   const grip = useRef(new Vector3())
+  const shade = useMemo(() => makeShade(1.05), [])
+  useEffect(() => shade.dispose, [shade])
 
   useFrame((_, delta) => {
     if (!root.current) return
@@ -168,13 +185,16 @@ export function Person({
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
     play(moving, seconds)
+    loosen()
     limbs.before()
     mixer.update(seconds)
     figure.position.y = up.current * short()
     const { doing } = moving
+    hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
+    figure.position.y +=
+      HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
-    settle()
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
@@ -189,29 +209,33 @@ export function Person({
       12,
       seconds,
     )
-    if (holding.current < 0.01) return
-    root.current.updateWorldMatrix(true, false)
-    const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
-    for (const { upper, lower, hand, elbow, side } of arms) {
-      grip.current.set(side * reach, 0.78, 0.34)
-      for (const [bone, end, place] of [
-        [upper, lower, elbow],
-        [lower, hand, grip.current],
-      ] as const)
-        aim(
-          bone,
-          end,
-          target.current
-            .copy(place)
-            .setY(place.y + lifted)
-            .applyMatrix4(root.current.matrixWorld),
-          holding.current,
-        )
+    if (holding.current > 0.01) {
+      root.current.updateWorldMatrix(true, false)
+      const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
+      for (const { upper, lower, hand, elbow, side } of arms) {
+        grip.current.set(side * reach, 0.78, 0.34)
+        for (const [bone, end, place] of [
+          [upper, lower, elbow],
+          [lower, hand, grip.current],
+        ] as const)
+          aim(
+            bone,
+            end,
+            target.current
+              .copy(place)
+              .setY(place.y + lifted)
+              .applyMatrix4(root.current.matrixWorld),
+            holding.current,
+          )
+      }
     }
+    settle()
+    shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={WALKS}>
+      <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
       </group>

@@ -21,6 +21,7 @@ import type { Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
+import { covers } from '../features/toes/stub'
 import { solid, step, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
@@ -202,6 +203,7 @@ function Walk({
     return nearForest(town, twigs)
   })
   const blocked = once(town, 'ways', () => ways(town, forest.spots))
+  const tall = useMemo(() => blocks.filter((block) => block.tall), [blocks])
   const level = useMemo(
     () => ({
       // The town has its own edges, and they are part of `blocked`.
@@ -338,7 +340,9 @@ function Walk({
     )
     let reach = now.far
     for (let r = 0.5; r <= now.far + 0.4; r += 0.2) {
-      if (!town.inBuilding(head.x + back.x * r, head.z + back.z * r)) continue
+      const [x, z] = [head.x + back.x * r, head.z + back.z * r]
+      if (!town.inBuilding(x, z) && !tall.some((block) => covers(block, x, z)))
+        continue
       reach = Math.max(0.6, r - 0.45)
       break
     }
