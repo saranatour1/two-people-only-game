@@ -1,6 +1,6 @@
 import { Suspense, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { asScanned } from '../../../../convex/lib/look'
+import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { FOODS, TOYS } from '../../../../convex/lib/catalog'
 import { SUPERMARKET } from '../../outdoors/places'
@@ -32,7 +32,7 @@ const HIGH = 3.3
 const EAST = Math.PI / 2
 
 const CASHIER: Look = {
-  ...asScanned('bun'),
+  ...plain('bow', 'apron'),
   top: 'red',
   glasses: null,
 }
