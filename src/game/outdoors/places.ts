@@ -21,8 +21,8 @@ export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
   luggage: { x: -556, z: 262, y: 13 },
   // Beside the counter of Spieß & Töchter.
   spit: { x: -29.9, z: 32.7, y: 22 },
-  // At the glass doors, clear of the parked cars.
-  shelves: { x: -331, z: 226.6, y: 20 },
+  // Clear of the entrance, or it would hide the way in, and of the parked cars.
+  shelves: { x: -319.5, z: 226.3, y: 20 },
   cafe: { x: -34, z: 55.5, y: 13 },
   guard: { x: -114.5, z: -183, y: 26 },
   night: { x: 47.5, z: 37.5, y: 13 },
