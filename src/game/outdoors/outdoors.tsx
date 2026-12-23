@@ -157,7 +157,13 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               </group>
             </>
           )}
-          {partner && <PartnerBody {...partner} />}
+          {/* The map has its own mark for them. */}
+          {partner && (
+            <PartnerBody
+              {...partner}
+              tag={view === 'map' ? undefined : partner.tag}
+            />
+          )}
           <Scenes list={props.scenes} />
           <Pace />
           <Arrived onArrive={() => setArrived(true)} />

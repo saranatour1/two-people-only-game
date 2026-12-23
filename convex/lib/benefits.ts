@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_DAY } from './clock.ts'
 
 /**
  * Applying for money from the state. The name and the condition are the real
@@ -7,7 +8,7 @@ import type { Infer } from 'convex/values'
  * it is paid every day.
  */
 const MINUTE = 60_000
-export const DAY = 24 * 60 * MINUTE
+export const DAY = GAME_DAY
 
 export const formValidator = v.literal('wohngeld')
 export type FormId = Infer<typeof formValidator>
