@@ -140,6 +140,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
             label: 'Pay for your basket',
             detail: `${basket.length} in it. Take it to the till`,
             Icon: BasketIcon,
+            leads: true,
             run: () => show({ kind: 'basket' }),
           }
         : null,

@@ -116,6 +116,8 @@ export type FeatureIcon = {
   run?: () => void
   /** Goes before the others, in red. */
   urgent?: boolean
+  /** You are in the middle of it, or somebody waits. Goes before the next goal. */
+  leads?: boolean
 }
 
 /** What the bar at the bottom says about something in your hands or your bag. */
@@ -138,7 +140,7 @@ export type Additions = {
   blocks?: Partial<Record<Place, ReadonlyArray<Block>>>
   pins?: ReadonlyArray<MapPin>
   apps?: ReadonlyArray<App>
-  /** Only while something is happening. The game lists four at most. */
+  /** Only while something is happening. All but the next step are folded away. */
   icon?: FeatureIcon | null
   /** What your partner feels about you, under their name. */
   mood?: { text: string; run: () => void } | null

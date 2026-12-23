@@ -24,7 +24,6 @@ export type Gathered = {
   onPhone: (() => void) | null
 }
 
-const MAX_ICONS = 4
 const PLACES = [
   'flat',
   'stairs',
@@ -42,12 +41,26 @@ const perPlace = <T>(of: (place: Place) => Array<T>) =>
     Array<T>
   >
 
-/** What there is room for in the list of things to do, the pressing ones first. */
-export const toDo = (icons: ReadonlyArray<FeatureIcon>) =>
-  [
-    ...icons.filter(({ urgent }) => urgent),
-    ...icons.filter(({ urgent }) => !urgent),
-  ].slice(0, MAX_ICONS)
+/**
+ * The one thing to do next, and everything else that waits. Trouble comes first,
+ * then what you are in the middle of, then the goal. Chores only lead once there
+ * is no goal left.
+ */
+export function toDo(
+  icons: ReadonlyArray<FeatureIcon>,
+  goal: FeatureIcon | null,
+): { next: FeatureIcon | null; others: Array<FeatureIcon> } {
+  const next =
+    icons.find(({ urgent }) => urgent) ??
+    icons.find(({ leads }) => leads) ??
+    goal ??
+    icons.at(0) ??
+    null
+  return {
+    next,
+    others: [...(goal ? [goal] : []), ...icons].filter((one) => one !== next),
+  }
+}
 
 /** Features come in order of importance, for what only one or a few can have. */
 export function gather(
@@ -68,7 +81,7 @@ export function gather(
     ),
     pins: list.flatMap(({ pins }) => pins ?? []),
     apps: list.flatMap(({ apps }) => apps ?? []),
-    icons: toDo(list.flatMap(({ icon }) => icon ?? [])),
+    icons: list.flatMap(({ icon }) => icon ?? []),
     mood: list.find(({ mood }) => mood)?.mood ?? null,
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
     panel: list.find(({ panel }) => panel)?.panel ?? null,
