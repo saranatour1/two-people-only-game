@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -43,10 +43,11 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **Everyone chooses who they are** before they do anything else: gender, one of 24 people, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. To add a person, add them there and in `src/game/world/bodies.ts`, with a model in `public/models` and three pictures in `public/people`.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
-- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves-a.glb` and `moves-b.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are.
+- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves-a.glb` and `moves-b.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
+- **Seats** are listed in `src/game/world/seats.ts`. Whoever stands on one is sitting or lying there, so nothing more is sent. An offline partner lies in bed.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
 - **The flat is furnished with scanned models and materials** from `public/models`, `public/textures` and `public/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
-- **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `public/coats` on a body from `public/models`, with its picture in `public/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
+- **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `public/coats` on a body from `public/models`, with its picture in `public/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet-body.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
 - **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
@@ -54,3 +55,74 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **Rankings** use the Convex Aggregate component, and **worldwide totals** use Sharded Counter, both in `convex/stats.ts`.
 
 Prices, pay and timings are all in `convex/lib/catalog.ts`.
+
+## Features
+
+Everything beyond the basics is a feature with a folder of its own in `src/game/features`. Its `index.ts` exports a `Feature`, and `src/game/features/index.ts` lists them all, the most pressing first. A feature never edits the game itself. It has one React hook, `use`, which gets the game and returns what to add right now:
+
+```tsx
+export const care: Feature = {
+  use: (game) => {
+    if (!game) return null
+    return {
+      spots: [
+        petSpot(game.house.petName, {
+          id: 'lap',
+          label: 'Take on your lap',
+          run: () => game.sit('sofa'),
+        }),
+      ],
+    }
+  },
+}
+```
+
+- **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
+- **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
+- **`pins`**: places on the town map.
+- **`apps`**: pictures on the phone, the computer or both.
+- **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
+- **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
+- **`notice`**: one short line at the bottom.
+
+A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. `feature.ts` describes all of it, and what the hook gets to work with.
+
+### Anger
+
+Getting angry at your partner, acting it out and making up.
+
+### Care
+
+Stroking the pet, having it on your lap and calling in sick because of it.
+
+### Death
+
+Dying together, seeing how it happened and coming back later.
+
+### Forum
+
+Meckerecke, the forum where everyone writes about what they hate.
+
+### Obsessions
+
+Collecting things you do not need, and showing them off.
+
+### People
+
+The townspeople, and grandma at her window.
+
+### Police
+
+Offences, the police at the door and a night in jail. The cell is `src/game/world/jail.tsx`. Whoever is in jail is taken there, and home again when the time is up.
+
+### Sleep
+
+Going to bed while your partner gathers things for you.
+
+### Trouble
+
+Lost wallets, stolen bikes, leaking pipes and complaining neighbours.
+
+### Walkies
+
+Walking the pet through town, and strolling with your partner.
