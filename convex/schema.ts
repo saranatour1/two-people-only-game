@@ -9,6 +9,7 @@ import * as obsessions from './lib/obsessions'
 import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
+import * as store from './lib/store'
 import * as trouble from './lib/trouble'
 import * as walkies from './lib/walkies'
 
@@ -57,6 +58,7 @@ export const spotValidator = v.object({
     v.literal('stairs'),
     v.literal('town'),
     v.literal('jail'),
+    v.literal('store'),
   ),
   x: v.number(),
   z: v.number(),
@@ -169,6 +171,7 @@ export default defineSchema({
     people: v.optional(people.home),
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),
+    store: v.optional(store.home),
     trouble: v.optional(trouble.home),
     walkies: v.optional(walkies.home),
   })
