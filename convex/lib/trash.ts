@@ -271,5 +271,5 @@ export function report(wrong: ReadonlyArray<Wrong>): string {
   const found = `${withArticle(PIECES[first.piece].name)} in the ${BINS[first.bin].name}`
   return `Herr Brammer went through the bins and found ${found}${
     more > 0 ? `, and ${more} more` : ''
-  }. He carried it back up and put up a sign.`
+  }. Everything is back in your kitchen, and there is a sign.`
 }

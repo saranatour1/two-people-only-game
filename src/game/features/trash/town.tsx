@@ -128,7 +128,7 @@ function Wheeled({ name, body, lid }: Colors & { name: string }) {
           />
         </group>
       ))}
-      <mesh position={[0, 0.7, 0.312]} rotation={[-0.11, 0, 0]}>
+      <mesh position={[0, 0.7, 0.297]} rotation={[0.116, 0, 0]}>
         <planeGeometry args={[0.44, 0.11]} />
         <meshStandardMaterial map={sign(name)} roughness={0.5} />
       </mesh>

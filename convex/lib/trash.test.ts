@@ -111,7 +111,7 @@ test('Herr Brammer gives everything back, and the fine has an end', () => {
 test('the diary says what he found', () => {
   assert.equal(
     report([{ piece: 'eggshells', bin: 'paper' }]),
-    'Herr Brammer went through the bins and found some egg shells in the Papier. He carried it back up and put up a sign.',
+    'Herr Brammer went through the bins and found some egg shells in the Papier. Everything is back in your kitchen, and there is a sign.',
   )
   assert.match(
     report([

@@ -41,6 +41,19 @@ function holds(carrying: string | null | undefined) {
   return null
 }
 
+/** The pile, without what somebody holds on its own. */
+function without(
+  pile: ReadonlyArray<PieceId>,
+  ...hands: ReadonlyArray<ReturnType<typeof holds>>
+) {
+  const left = [...pile]
+  for (const held of hands) {
+    const index = held && !held.all ? left.indexOf(held.piece) : -1
+    if (index >= 0) left.splice(index, 1)
+  }
+  return left
+}
+
 const BLOCKS: ReadonlyArray<Block> = [
   ...WHEELED.map(({ x, z }) => ({ x, z, w: 0.76, d: 0.7 })),
   { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
@@ -64,24 +77,29 @@ export function useTrash(game: FeatureGame | null): Additions | null {
   const latest = useRef(game)
   latest.current = game
 
+  const mine = holds(game?.carrying)
+  const theirs = holds(game?.partner?.spot?.carrying)
+  const pile = trash ? pileAt(trash, now).pile : []
+  // Somebody else may have dealt with it in the meantime.
+  const gone = Boolean(trash && mine && !pile.includes(mine.piece))
+  const [next] = mine?.all ? without(pile, theirs) : []
+  useEffect(() => {
+    if (gone) latest.current?.carry(next ? CRATE + next : null)
+  }, [gone, next])
+
   if (!game || !trash) return null
-  const { run, carrying, partner, place } = game
-  const mine = holds(carrying)
-  const theirs = holds(partner?.spot?.carrying)
-  const { pile } = pileAt(trash, now)
+  const { run, carrying, place } = game
   const wrong = trash.wrong ?? []
   // Whoever has the crate has everything.
-  const single = [mine, theirs].find((held) => held && !held.all)?.piece
-  const lying = mine?.all || theirs?.all ? [] : [...pile]
-  if (single && lying.includes(single)) lying.splice(lying.indexOf(single), 1)
+  const lying = mine?.all || theirs?.all ? [] : without(pile, mine, theirs)
 
   const drop = (piece: PieceId, bin: BinId) =>
     void run(async () => {
       const { right } = await sort({ piece, bin })
-      const left = [...pile]
-      left.splice(left.indexOf(piece), 1)
-      const next = mine?.all ? left[0] : undefined
-      latest.current?.carry(next ? CRATE + next : null)
+      const [after] = mine?.all
+        ? without(pile, { piece, all: false }, theirs)
+        : []
+      latest.current?.carry(after ? CRATE + after : null)
       lid(right)
       // The end of a row is Herr Brammer's to announce.
       setTold(
