@@ -130,6 +130,11 @@ export type InHand = {
 
 /** What a feature adds to the game right now. All of it is optional. */
 export type Additions = {
+  /**
+   * Something of yours is under way here, such as money that you are owed. It
+   * keeps a feature going that is parked. See convex/lib/parked.ts.
+   */
+  pending?: boolean
   /** Things to press E on, in the place you are. */
   spots?: ReadonlyArray<Spot>
   /** Only your own spots count for now, because you sit in a car. */

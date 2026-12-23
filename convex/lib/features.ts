@@ -22,6 +22,7 @@ import * as tiergarten from '../tiergarten'
 import * as trash from '../trash'
 import * as trouble from '../trouble'
 import * as walkies from '../walkies'
+import { isParked } from './parked'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
 /** Hooks get ids, not documents, so nobody works with an old copy of a flat. */
@@ -108,7 +109,9 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
 
 /** Asks the features in random order until one has something to happen. */
 export async function oneEvent(ctx: MutationCtx, who: Resident): Promise<void> {
-  const events = Object.values(features()).flatMap(({ event }) => event ?? [])
+  const events = Object.entries(features()).flatMap(([name, { event }]) =>
+    event && !isParked(name) ? event : [],
+  )
   while (events.length > 0) {
     const [event] = events.splice(Math.floor(Math.random() * events.length), 1)
     if (await event(ctx, who)) return

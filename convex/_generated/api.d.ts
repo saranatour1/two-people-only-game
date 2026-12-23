@@ -57,6 +57,7 @@ import type * as lib_moments from "../lib/moments.js";
 import type * as lib_museum from "../lib/museum.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
 import type * as lib_offices from "../lib/offices.js";
+import type * as lib_parked from "../lib/parked.js";
 import type * as lib_people from "../lib/people.js";
 import type * as lib_pet from "../lib/pet.js";
 import type * as lib_petLooks from "../lib/petLooks.js";
@@ -151,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   "lib/museum": typeof lib_museum;
   "lib/obsessions": typeof lib_obsessions;
   "lib/offices": typeof lib_offices;
+  "lib/parked": typeof lib_parked;
   "lib/people": typeof lib_people;
   "lib/pet": typeof lib_pet;
   "lib/petLooks": typeof lib_petLooks;

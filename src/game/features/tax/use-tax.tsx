@@ -212,6 +212,8 @@ export function useTax(game: FeatureGame | null): Additions | null {
 
   const asked = question && questionOf({ id: question.id, pet: 0 })
   return {
+    // Everything from the envelope to the letter with the money in it.
+    pending: sent !== null,
     notice: note ?? news?.text ?? null,
     spots,
     apps: [
