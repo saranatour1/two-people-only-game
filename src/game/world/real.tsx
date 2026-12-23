@@ -4,7 +4,9 @@ import { useEffect, useMemo } from 'react'
 import {
   Box3,
   EquirectangularReflectionMapping,
+  FrontSide,
   MathUtils,
+  MeshPhysicalMaterial,
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
@@ -22,8 +24,35 @@ const unpack = (loader: GLTFLoader) => {
 }
 const modelUrl = (name: string) => `/models/${name}.glb`
 
-export const useModel = (name: string) =>
-  useLoader(GLTFLoader, modelUrl(name), unpack)
+/** How much you see of the clear things in the scans, and of all others. */
+const CLEAR: Record<string, number> = {
+  wall_clock_glass: 0.12,
+  wine_bottles_01_glass_orange: 0.4,
+}
+const WINE = 0.3
+
+/**
+ * Makes glass and wine something to look through. If they bent the light, as
+ * they were scanned to, every frame would take a second picture of the room.
+ */
+function simplify(scene: Object3D) {
+  scene.traverse((part) => {
+    const { material } = part as Mesh
+    if (!(material instanceof MeshPhysicalMaterial) || !material.transmission)
+      return
+    material.transmission = 0
+    material.opacity = CLEAR[material.name] ?? WINE
+    material.transparent = true
+    material.depthWrite = false
+    material.side = FrontSide
+  })
+}
+
+export function useModel(name: string) {
+  const model = useLoader(GLTFLoader, modelUrl(name), unpack)
+  useMemo(() => simplify(model.scene), [model])
+  return model
+}
 
 export function castShadows(object: Object3D) {
   object.traverse((part) => {

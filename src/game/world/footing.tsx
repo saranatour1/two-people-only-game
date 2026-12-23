@@ -167,19 +167,20 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
     })
     for (const part of hidden) part.visible = false
     const { background, overrideMaterial } = scene
-    const { autoUpdate } = gl.shadowMap
+    const { autoUpdate, needsUpdate } = gl.shadowMap
     const target = gl.getRenderTarget()
     gl.getClearColor(clear.current)
     const alpha = gl.getClearAlpha()
     scene.background = null
     scene.overrideMaterial = seen
-    gl.shadowMap.autoUpdate = false
+    // Or the shadows would be drawn now, without anybody who walks.
+    gl.shadowMap.autoUpdate = gl.shadowMap.needsUpdate = false
     gl.setClearColor(0x000000, 1)
     gl.setRenderTarget(near)
     gl.render(scene, camera)
     scene.background = background
     scene.overrideMaterial = overrideMaterial
-    gl.shadowMap.autoUpdate = autoUpdate
+    Object.assign(gl.shadowMap, { autoUpdate, needsUpdate })
     for (const part of hidden) part.visible = true
 
     const smear = (

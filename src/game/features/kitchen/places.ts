@@ -251,9 +251,9 @@ export const DINING_SEATS: ReadonlyArray<Seat> = [1, -1].map((side) => ({
   group: DINING,
   pose: 'sit',
   x: 4.3 + side * 0.03,
-  z: -1.7 + side * 0.63,
+  z: -1.7 + side * 0.71,
   turn: side > 0 ? Math.PI : 0,
-  y: 0,
+  y: 0.04,
   leave: [
     { x: 5, z: -1.7 + side * 0.9 },
     { x: 4.3, z: -1.7 + side * 1.3 },

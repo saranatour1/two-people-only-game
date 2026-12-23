@@ -104,7 +104,11 @@ export function Baked({ children }: { children: ReactNode }) {
       meshes.forEach((mesh) => (mesh.visible = false))
     }
     room.add(...made)
+    // None of the pieces moves again, so nobody has to work out where they are.
+    const still = pieces.current
+    still.updateMatrixWorld = () => {}
     return () => {
+      Reflect.deleteProperty(still, 'updateMatrixWorld')
       for (const whole of made) {
         whole.removeFromParent()
         whole.geometry.dispose()

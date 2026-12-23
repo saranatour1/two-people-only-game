@@ -50,13 +50,30 @@ export function skinOf(body: Object3D) {
     out: new Vector3(),
   }))
 
+  let isOld = true
+  /** Moves the points to where the body is, if somebody asks for them at all. */
+  function fresh() {
+    if (!isOld) return points
+    isOld = false
+    skin.updateWorldMatrix(true, false)
+    for (const { index, at, out } of points) {
+      at.fromBufferAttribute(position, index)
+      out.fromBufferAttribute(normals, index).multiplyScalar(TIP).add(at)
+      skin.applyBoneTransform(index, at)
+      skin.applyBoneTransform(index, out)
+      at.applyMatrix4(skin.matrixWorld)
+      out.applyMatrix4(skin.matrixWorld).sub(at).normalize()
+    }
+    return points
+  }
+
   /** Averages what is close by, so that a hand glides instead of hopping. */
   function blend(
     farOf: (one: (typeof points)[number]) => number,
     into: { at: Vector3; out: Vector3 },
   ) {
     let nearest = Infinity
-    for (const one of points) nearest = Math.min(nearest, farOf(one))
+    for (const one of fresh()) nearest = Math.min(nearest, farOf(one))
     if (nearest === Infinity) return Infinity
     let sum = 0
     into.at.set(0, 0, 0)
@@ -75,17 +92,12 @@ export function skinOf(body: Object3D) {
   }
 
   return {
-    points,
+    get points() {
+      return fresh()
+    },
+    /** Says that the body has moved. Costs nothing until somebody asks where to. */
     update() {
-      skin.updateWorldMatrix(true, false)
-      for (const { index, at, out } of points) {
-        at.fromBufferAttribute(position, index)
-        out.fromBufferAttribute(normals, index).multiplyScalar(TIP).add(at)
-        skin.applyBoneTransform(index, at)
-        skin.applyBoneTransform(index, out)
-        at.applyMatrix4(skin.matrixWorld)
-        out.applyMatrix4(skin.matrixWorld).sub(at).normalize()
-      }
+      isOld = true
     },
     /** The skin closest to a place in the room. Returns how far it is. */
     near: (place: Vector3, into: { at: Vector3; out: Vector3 }) =>
@@ -93,7 +105,7 @@ export function skinOf(body: Object3D) {
     /** The skin under the mouse. Returns how far beside it the mouse is. */
     under(ray: Ray, into: { at: Vector3; out: Vector3 }) {
       let front = Infinity
-      for (const { at } of points)
+      for (const { at } of fresh())
         front = Math.min(front, at.distanceTo(ray.origin))
       return blend(({ at, out }) => {
         toEye.copy(ray.origin).sub(at)

@@ -51,10 +51,10 @@ export const SEATS: ReadonlyArray<Seat> = (['permit', 'work'] as const).flatMap(
       place: PLACE[office],
       group: 'waiting',
       pose: 'sit',
-      x: CHAIR_X + 0.12,
+      x: CHAIR_X + 0.17,
       z,
       turn: Math.PI / 2,
-      y: 0,
+      y: 0.07,
       leave: [{ x: -3.75, z }],
     })),
 )

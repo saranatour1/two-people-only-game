@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { AgXToneMapping, Vector3 } from 'three'
+import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
@@ -18,7 +18,7 @@ import { attention } from './attention'
 import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
 import type { Mood } from './mood'
-import { YOU } from './bodies'
+import { YOU, isSomebodyMoving } from './bodies'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
@@ -49,12 +49,14 @@ import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
+import { LAZY } from './pace'
+import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
-import { carNow, carOf, seated } from '../features/driving/car'
+import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
 import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
@@ -62,7 +64,15 @@ import type { Signal } from '../features/moves/moves'
 import { besideYou } from '../features/walkies/led'
 import { touches } from './touch'
 import type { Touch } from './touch'
-import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
+import {
+  catSpot,
+  mover,
+  standAt,
+  step,
+  useRide,
+  useSeat,
+  walker,
+} from './walker'
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
@@ -538,6 +548,8 @@ function Loop({
 /** Low winter sun through the windows, and soft light bounced off the walls. */
 function Light({ indoors }: { indoors: boolean }) {
   const sun = useRef<DirectionalLight>(null)
+  // Breathing and wagging do not show in a shadow that is one frame old.
+  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : LAZY))
   useFrame(() => {
     if (!sun.current || indoors) return
     const { from, color, strength } = daylight().light
@@ -583,6 +595,9 @@ export function PartnerBody({
   touch,
 }: Partner) {
   const over = useRef<Group>(null)
+  // Beside you in the car it is plain who that is, and it hides the street.
+  const isBesideYou = isSeat(useRide()?.move) && isSeat(spot.gesture?.id)
+  const lower = useRef(0)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
@@ -598,15 +613,27 @@ export function PartnerBody({
     if (now?.place === target.current.place) target.current = now
     follow(shown.current, target.current, Math.min(delta, 0.1))
     const { x, z, seat, floor } = motion()
-    const high = headHeight(look) + TAG_GAP - (seat ? SITTING : 0)
+    // Down and up with the head, which takes its time.
+    lower.current = MathUtils.damp(
+      lower.current,
+      seat ? SITTING - (seat.pose === 'sit' ? seat.y : 0) : 0,
+      5,
+      delta,
+    )
+    const high = headHeight(look) + TAG_GAP - lower.current
     over.current?.position.set(x, floor + high, z)
   })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
-    const seat = under(target.current.place, shown.current, signal.doing)
-    const floor = floorUnder(target.current.place, shown.current)
+    const { place } = target.current
+    // They find their own way to a chair: see moves/sitting.ts.
+    const chair = under(place, target.current, signal.doing)
+    const sits = chair?.pose === 'sit'
+    const seat = sits ? chair : under(place, shown.current, signal.doing)
+    const floor = floorUnder(place, shown.current)
     return {
       ...shownAt(shown.current),
+      ...(sits && { x: chair.x, z: chair.z, turn: chair.turn }),
       ...signal,
       ...(touch &&
         target.current.place === 'flat' &&
@@ -631,7 +658,7 @@ export function PartnerBody({
         onStep={(now) => stepped(target.current.place, now)}
         who={shown}
       />
-      {tag && !inBed && (
+      {tag && !inBed && !isBesideYou && (
         <group ref={over}>
           <NameTag {...tag} />
         </group>

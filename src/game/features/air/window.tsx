@@ -177,11 +177,15 @@ function Curtain({ wind }: { wind: { current: number } }) {
   useEffect(() => () => cloth.dispose(), [cloth])
   const seconds = useRef(0)
   const blown = useRef(0)
+  const hangs = useRef(false)
   useFrame((_, delta) => {
     seconds.current += Math.min(delta, 0.1)
     blown.current = damp(blown.current, wind.current, 2.2, Math.min(delta, 0.1))
     const { position } = cloth.attributes
-    const blows = blown.current
+    // It hangs still behind a closed window.
+    const blows = blown.current < 0.001 ? 0 : blown.current
+    if (!blows && hangs.current) return
+    hangs.current = !blows
     const gust =
       0.62 +
       Math.sin(seconds.current * 1.3) * 0.24 +

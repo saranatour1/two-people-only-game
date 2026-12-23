@@ -242,6 +242,12 @@ const angles = new Euler()
  * thin legs, who crosses them. These hang down side by side.
  */
 const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
+/** Hands on the thighs, for whoever sits on something with room for them. */
+const ON_THIGHS = {
+  elbow: [0.12, -0.16, 0.08],
+  hand: [-0.19, -0.1, 0.3],
+  grip: { fingers: [-0.35, -0.12, 1], palm: [0.1, -1, -0.1] },
+} as const
 /** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
 const ON_BELLY = {
   elbow: [0.14, -0.12, 0.06],
@@ -493,8 +499,11 @@ export function poser(figure: Object3D) {
     isBent = false
   }
 
-  /** Puts the legs beside each other and the hands on the belly. */
-  function sit(share: number) {
+  /** Puts the legs beside each other, and the hands on them or on the belly. */
+  function sit(
+    share: number,
+    { elbow, hand, grip }: typeof ON_THIGHS | typeof ON_BELLY,
+  ) {
     for (const [side, out] of [
       ['L', 1],
       ['R', -1],
@@ -510,11 +519,11 @@ export function poser(figure: Object3D) {
       foot.quaternion.slerp(own.premultiply(parent), share)
 
       const [, lower, end] = arms[side]
-      toward(goal, ON_BELLY.hand)
-      toward(bend, ON_BELLY.elbow)
+      toward(goal, hand)
+      toward(bend, elbow)
       stretch(arms[side], share)
       fold(arms[side], share)
-      turnHand(end, lower, toward, ON_BELLY.grip, share)
+      turnHand(end, lower, toward, grip, share)
     }
   }
 
@@ -542,6 +551,8 @@ export function poser(figure: Object3D) {
     /** How far they have sat down, from 0 to 1. */
     seated: number,
     seconds: number,
+    /** On a chair or the like, and not in a car. */
+    onChair = false,
   ) {
     if (pose && !weights.has(pose)) weights.set(pose, 0)
     phone.visible = talking
@@ -550,7 +561,7 @@ export function poser(figure: Object3D) {
     bent.forEach((one, index) => animated[index].copy(one.quaternion))
     root.updateWorldMatrix(true, false)
     root.getWorldQuaternion(facing)
-    if (seated >= 0.01) sit(seated)
+    if (seated >= 0.01) sit(seated, onChair ? ON_THIGHS : ON_BELLY)
     for (const [id, weight] of weights) {
       const share = MathUtils.damp(weight, id === pose ? 1 : 0, 10, seconds)
       if (share < 0.01 && id !== pose) {
