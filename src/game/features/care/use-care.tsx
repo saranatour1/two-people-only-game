@@ -49,7 +49,9 @@ export function useCare(game: FeatureGame | null): Additions | null {
   )
 
   const call = care?.call && care.call.until > now ? care.call : null
-  const rings = call && !call.caught && !game?.isOpen ? call.until : null
+  const isDead = game?.doing.state === 'dead'
+  const rings =
+    call && !call.caught && !game?.isOpen && !isDead ? call.until : null
   useEffect(() => {
     if (!rings) return
     ring()
