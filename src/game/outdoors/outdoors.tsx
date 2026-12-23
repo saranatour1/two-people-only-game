@@ -16,8 +16,8 @@ import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
-import { PartnerBody, ownMotion } from '../world/stage'
-import type { Partner } from '../world/stage'
+import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
+import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
@@ -31,6 +31,8 @@ import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
 import { besideTalk } from './company'
+import { atEdge, inPicture } from './edge'
+import type { Label, Seen } from './edge'
 import { pins, usePin } from './pins'
 import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
@@ -50,6 +52,7 @@ type OutdoorsProps = {
   look: Look
   carrying: string | null
   partner: Partner | null
+  neighbours: ReadonlyArray<Neighbour>
   scenes: Gathered['scenes']['town']
   blocks: ReadonlyArray<Block>
   spots: () => Array<Spot>
@@ -168,6 +171,13 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               tag={view === 'map' ? undefined : partner.tag}
             />
           )}
+          <Neighbours
+            list={
+              view === 'walk'
+                ? props.neighbours
+                : props.neighbours.map((one) => ({ ...one, tag: undefined }))
+            }
+          />
           <Scenes list={props.scenes} />
           <Pace />
           <Arrived onArrive={() => setArrived(true)} />
@@ -544,34 +554,42 @@ const point = new Vector3()
 
 /** Keeps the labels on the page in front of their places. */
 export function movePins(camera: Camera, width: number, height: number) {
-  const waiting: Array<{ left: number; top: number }> = []
+  const size = { width, height }
+  const labels: Array<Label> = []
+  const outside: Array<{ element: HTMLElement; at: Seen }> = []
+  const put = (element: HTMLElement, label: Label) => {
+    labels.push(label)
+    element.style.visibility = 'visible'
+    element.style.transform = `translate(${label.left}px, ${label.top}px)`
+  }
   for (const { element, at, stays } of pins.values()) {
     point.set(...at()).project(camera)
     // Behind the camera everything is mirrored.
-    const front = point.z < 1 ? 1 : -1
-    const x = ((point.x * front + 1) / 2) * width
-    const y = ((1 - point.y * front) / 2) * height
-    const seen =
-      front > 0 && x > -30 && x < width + 30 && y > -30 && y < height + 30
-    element.style.visibility = seen || stays ? 'visible' : 'hidden'
-    if (!seen && !stays) continue
-    // Places outside the picture wait at its edge.
-    const left = stays ? MathUtils.clamp(x, 80, width - 80) : x
-    let top = stays ? MathUtils.clamp(y, 190, height - 90) : y
-    const away = Math.hypot(left - x, top - y) > 40 || front < 0
-    element.toggleAttribute('data-away', away)
-    if (away) {
-      // Two places in the same direction wait above each other.
-      while (
-        waiting.some(
-          (one) =>
-            Math.abs(one.left - left) < 130 && Math.abs(one.top - top) < 42,
-        )
-      )
-        top -= 44
-      waiting.push({ left, top })
-    }
-    element.style.transform = `translate(${left}px, ${top}px)`
+    const behind = point.z >= 1
+    const x = ((point.x * (behind ? -1 : 1) + 1) / 2) * width
+    const y = ((1 - point.y * (behind ? -1 : 1)) / 2) * height
+    if (stays) {
+      const label = inPicture({ x, y, behind }, size)
+      if (label) {
+        delete element.dataset.away
+        put(element, label)
+      } else outside.push({ element, at: { x, y, behind } })
+    } else if (
+      !behind &&
+      x > -30 &&
+      x < width + 30 &&
+      y > -30 &&
+      y < height + 30
+    )
+      put(element, { left: x, top: y })
+    else element.style.visibility = 'hidden'
+  }
+  // Last, so that they find room between the others.
+  for (const { element, at } of outside) {
+    const { side, toward, ...label } = atEdge(at, size, labels)
+    element.dataset.away = side
+    element.style.setProperty('--toward', `${toward}deg`)
+    put(element, label)
   }
 }
 

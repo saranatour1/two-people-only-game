@@ -4,10 +4,17 @@ import { mutation, query } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome } from './lib/access'
 import { BIG_SPENDING } from './lib/anger'
-import { findItem, itemName } from './lib/catalog'
 import { logEvent, patchHousehold } from './lib/house'
+import { bought, isFood } from './lib/kitchen'
 import { residentsOf } from './lib/residents'
-import { MAX_BASKET, linesOf, totalOf, without } from './lib/store'
+import {
+  MAX_BASKET,
+  linesOf,
+  totalOf,
+  wareName,
+  wareOf,
+  without,
+} from './lib/store'
 
 /** What is in the basket that you both fill. */
 export const current = query({
@@ -43,7 +50,7 @@ export const take = mutation({
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
-    if (!findItem(itemId)) throw new ConvexError('The shop does not sell that.')
+    if (!wareOf(itemId)) throw new ConvexError('The shop does not sell that.')
     const basket = household.store?.basket ?? []
     if (basket.length >= MAX_BASKET)
       throw new ConvexError('The basket is full. Pay first.')
@@ -82,20 +89,25 @@ export const pay = mutation({
     if (household.wallet < total)
       throw new ConvexError(`You are €${total - household.wallet} short.`)
     const inventory = { ...household.inventory }
-    for (const id of basket) inventory[id] = (inventory[id] ?? 0) + 1
+    for (const id of basket)
+      if (!isFood(id)) inventory[id] = (inventory[id] ?? 0) + 1
+    const food = basket.filter(isFood)
     await patchHousehold(ctx, household, {
       wallet: household.wallet - total,
       inventory,
+      ...(food.length > 0 && {
+        kitchen: bought(household.kitchen ?? {}, food),
+      }),
       store: {},
     })
-    const bought = linesOf(basket).map(
-      ({ item, count }) =>
-        `${count > 1 ? `${count} × ` : ''}${itemName(item, household.species)}`,
+    const receipt = linesOf(basket).map(
+      ({ ware, count }) =>
+        `${count > 1 ? `${count} × ` : ''}${wareName(ware, household.species)}`,
     )
     await logEvent(
       ctx,
       household._id,
-      `${name} went to the supermarket: ${bought.join(', ')}.`,
+      `${name} went to the supermarket: ${receipt.join(', ')}.`,
       { kind: 'shopping', by: user._id, money: -total },
     )
     // Whoever stood next to it when it was paid has nothing to say.
@@ -104,9 +116,9 @@ export const pay = mutation({
       ({ _id, online, spot }) =>
         _id !== user._id && online && spot?.place === 'store',
     )
-    const dear = linesOf(basket).find(({ item }) => item.price >= BIG_SPENDING)
+    const dear = linesOf(basket).find(({ ware }) => ware.price >= BIG_SPENDING)
     if (dear && !together)
-      await annoyPartner(ctx, user._id, { kind: 'spent', itemId: dear.item.id })
+      await annoyPartner(ctx, user._id, { kind: 'spent', itemId: dear.ware.id })
     return null
   },
 })

@@ -14,10 +14,18 @@ export const HOME = { x: 26.6, z: 57.5 }
  */
 export const LIVING_ROOM = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
 
-export const JOBS: Record<ShiftId, { x: number; z: number }> = {
-  flyers: { x: -13.5, z: -14 },
-  cafe: { x: -34, z: 55.5 },
-  night: { x: 47.5, z: 37.5 },
+/** `y` is how high the label hangs on the map, above others at the same place. */
+export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
+  flyers: { x: -13.5, z: -14, y: 13 },
+  // On the platform, clear of the other labels at the station.
+  luggage: { x: -556, z: 262, y: 13 },
+  // Beside the counter of Spieß & Töchter.
+  spit: { x: -29.9, z: 32.7, y: 22 },
+  // Clear of the entrance, or it would hide the way in, and of the parked cars.
+  shelves: { x: -319.5, z: 226.3, y: 20 },
+  cafe: { x: -34, z: 55.5, y: 13 },
+  guard: { x: -114.5, z: -183, y: 26 },
+  night: { x: 47.5, z: 37.5, y: 13 },
 }
 
 /** Where you stand on the pavement in front of your door. */
@@ -50,7 +58,8 @@ export const SIGHTS = [
   },
   {
     id: 'market',
-    name: SUPERMARKET,
+    // Not its made-up name, which nobody would look for.
+    name: 'Supermarket',
     x: -335,
     z: 240,
     y: 11,

@@ -1,7 +1,8 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { useEffect, useRef, useState } from 'react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ComponentType } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { SHIFTS } from '../../../convex/lib/catalog'
@@ -11,12 +12,13 @@ import type { Pin } from '../outdoors/pins'
 import { HOME, JOBS, LANDMARKS, SIGHTS } from '../outdoors/places'
 import { usePay } from '../features/family/use-pay'
 import type { MapPin } from '../features/feature'
+import { BasketIcon } from '../features/store/icons'
 import type { House, Me } from '../types'
 import { beside } from '../world/levels'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
 import { standAt, walker } from '../world/walker'
-import { MapIcon, PersonIcon } from './icons'
+import { ArrowIcon, MapIcon, PersonIcon } from './icons'
 import { Key } from './key'
 import { Button } from '~/components/ui/button'
 import { formatClock, formatMoney } from '~/lib/format'
@@ -34,6 +36,11 @@ const lengthOf = (shift: { name: string }) => {
   return job
     ? durationOf(job)
     : (SHIFTS.find((one) => one.name === shift.name)?.durationMs ?? 1)
+}
+
+/** Says why you cannot go anywhere, the way the server does. */
+const atWork = async () => {
+  throw new ConvexError('You are at work. Go when your shift is over.')
 }
 
 /** Names and buttons over the town, seen from above. */
@@ -87,7 +94,7 @@ export function TownMap({
         return
       }
       if (await run(() => startShift({ shiftId: goingTo })))
-        standAt({ ...to, turn: 0 })
+        standAt({ x: to.x, z: to.z, turn: 0 })
       token.current = null
       setGoingTo(null)
     }
@@ -123,20 +130,21 @@ export function TownMap({
           {name}
         </Label>
       ))}
-      {!shift &&
-        SIGHTS.map(({ id, name, x, y, z, stand }) => (
-          <Place
-            key={id}
-            id={id}
-            at={[x, y, z]}
-            name={name}
-            stays
-            onClick={() => {
-              standAt(beside(stand, outfit))
-              onOpen(false)
-            }}
-          />
-        ))}
+      {SIGHTS.map(({ id, name, x, y, z, stand }) => (
+        <Place
+          key={id}
+          id={id}
+          at={[x, y, z]}
+          name={name}
+          Icon={id === 'market' ? BasketIcon : undefined}
+          stays
+          onClick={() => {
+            if (shift) return void run(atWork)
+            standAt(beside(stand, outfit))
+            onOpen(false)
+          }}
+        />
+      ))}
       {!shift &&
         pins.map(({ id, name, detail, x, y = 10, z, stays, strong, run }) => (
           <Place
@@ -160,7 +168,7 @@ export function TownMap({
         <Place
           key={job.id}
           id={job.id}
-          at={[JOBS[job.id].x, 13, JOBS[job.id].z]}
+          at={[JOBS[job.id].x, JOBS[job.id].y, JOBS[job.id].z]}
           name={job.name}
           detail={formatMoney(payOf(job.pay))}
           title={job.blurb}
@@ -240,6 +248,7 @@ function Place({
   at,
   name,
   detail,
+  Icon,
   strong = false,
   stays = false,
   ...button
@@ -249,7 +258,9 @@ function Place({
   at: Point
   name: string
   detail?: string
+  Icon?: ComponentType<{ className?: string }>
   strong?: boolean
+  /** Waits at the edge of the map while it is outside, with an arrow to it. */
   stays?: boolean
 } & ComponentProps<'button'>) {
   return (
@@ -263,13 +274,17 @@ function Place({
       <button
         type="button"
         className={cn(
-          'pointer-events-auto absolute bottom-2 left-0 flex h-9 -translate-x-1/2 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shadow-lg after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-7 after:border-transparent group-data-away:after:hidden focus-visible:outline-3 focus-visible:outline-accent',
+          'pointer-events-auto absolute bottom-2 left-0 flex h-9 -translate-x-1/2 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shadow-lg after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-7 after:border-transparent group-data-away:after:hidden group-data-[away=left]:-translate-x-16 group-data-[away=right]:right-0 group-data-[away=right]:left-auto group-data-[away=right]:translate-x-16 focus-visible:outline-3 focus-visible:outline-accent',
           strong
             ? 'bg-primary text-primary-foreground after:border-t-primary hover:brightness-110'
             : 'bg-card text-card-foreground after:border-t-card hover:bg-muted hover:after:border-t-muted',
         )}
         {...button}
       >
+        {stays && (
+          <ArrowIcon className="hidden size-4 rotate-(--toward) group-data-away:block group-data-[away=right]:order-last" />
+        )}
+        {Icon && <Icon className="size-4.5 text-[#cc1820]" />}
         {name}
         {detail && <span className="font-normal tabular-nums">{detail}</span>}
       </button>

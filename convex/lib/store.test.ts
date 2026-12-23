@@ -5,7 +5,7 @@ import { linesOf, totalOf, without } from './store.ts'
 test('a basket lists each thing once', () => {
   const lines = linesOf(['tuna', 'kibble', 'tuna'])
   assert.deepEqual(
-    lines.map(({ item, count }) => [item.id, count]),
+    lines.map(({ ware, count }) => [ware.id, count]),
     [
       ['tuna', 2],
       ['kibble', 1],
@@ -15,6 +15,7 @@ test('a basket lists each thing once', () => {
 
 test('the total counts every piece, and nothing the shop does not sell', () => {
   assert.equal(totalOf(['tuna', 'kibble', 'tuna']), 7 + 4 + 7)
+  assert.equal(totalOf(['egg', 'tuna']), 2 + 7)
   assert.equal(totalOf(['unicorn']), 0)
   assert.equal(totalOf([]), 0)
 })
