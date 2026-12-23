@@ -7,6 +7,7 @@ import * as death from '../death'
 import * as doner from '../doner'
 import * as family from '../family'
 import * as forum from '../forum'
+import * as insurance from '../insurance'
 import * as milestones from '../milestones'
 import * as obsessions from '../obsessions'
 import * as benefits from '../benefits'
@@ -30,6 +31,7 @@ export type FeatureName =
   | 'doner'
   | 'family'
   | 'forum'
+  | 'insurance'
   | 'milestones'
   | 'obsessions'
   | 'benefits'
@@ -78,6 +80,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     doner: doner.hooks,
     family: family.hooks,
     forum: forum.hooks,
+    insurance: insurance.hooks,
     milestones: milestones.hooks,
     obsessions: obsessions.hooks,
     benefits: benefits.hooks,

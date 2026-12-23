@@ -3,6 +3,7 @@ import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
 import { Baked } from './baked'
+import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
@@ -88,6 +89,7 @@ export function Flat({
         <Kitchen />
         <Living />
       </Baked>
+      <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
@@ -510,51 +512,7 @@ function BedCorner() {
         distance={3.5}
       />
 
-      <group position={[-6.65, 0, -0.95]}>
-        <Block
-          at={[0, 1.03, 0]}
-          size={[0.58, 2.06, 1.4]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.006}
-        />
-        {[-0.35, 0.35].map((z) => (
-          <group key={z}>
-            <Block
-              at={[0.3, 1.05, z]}
-              size={[0.022, 1.9, 0.68]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.004}
-            />
-            {/* A raised panel in each half of the door. */}
-            {[0.55, 1.5].map((y) => (
-              <Block
-                key={y}
-                at={[0.312, y, z]}
-                size={[0.014, 0.78, 0.5]}
-                color={PAINTED}
-                rough={0.45}
-                round={0.006}
-              />
-            ))}
-            <Rod
-              at={[0.345, 1.02, z > 0 ? 0.06 : -0.06]}
-              radius={0.009}
-              height={0.16}
-              color="#a38a5c"
-              metal={0.9}
-              rough={0.35}
-            />
-          </group>
-        ))}
-        <Model
-          name="basket"
-          at={[0, 2.06, 0.3]}
-          turn={Math.PI / 2}
-          scale={1.3}
-        />
-      </group>
+      <ClosetBody />
 
       {[-4.43, -3.33].map((z) => (
         <Model key={z} name="shelves" at={[-3.85, 0, z]} />
