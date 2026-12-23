@@ -48,8 +48,9 @@ export const ROUTES: Record<string, Route> = {
   dogwalker: {
     path: [
       [20.2, 84],
-      [20.6, 48.5],
-      [17.4, 44],
+      // Between the plants and the hole in the street.
+      [18.3, 48],
+      [16.6, 46.4],
       [-34, 44.4],
     ],
     rest: 12,
@@ -88,7 +89,7 @@ export const ROUTES: Record<string, Route> = {
   cyclist: {
     path: [
       [-606, 247],
-      [-602, 252.4],
+      [-603.1, 251.7],
     ],
     rest: 22,
     does: 'stretch',

@@ -5,7 +5,7 @@ import type { InstancedMesh } from 'three'
 import { REGISTRY } from '../../../../convex/lib/family'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
-import { OFFICE } from './places'
+import { FLOWERS, OFFICE } from './places'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -43,8 +43,10 @@ export default function TownScene({ wedding }: { wedding: boolean }) {
               metal={0.8}
               rough={0.3}
             />
-            <Tub at={[side * 1.45, 0, 0.55]} />
           </group>
+        ))}
+        {FLOWERS.map(({ x, z }) => (
+          <Tub key={x} at={[x, 0, z]} />
         ))}
         {Array.from({ length: 23 }, (_, index) => {
           const share = index / 22

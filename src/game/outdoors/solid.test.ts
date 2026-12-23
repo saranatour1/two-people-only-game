@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { PAVEMENTS } from '../../../convex/lib/obsessions.ts'
+import { BOTTLE_SPOTS, FIND_SPOTS, MACHINE } from '../../../convex/lib/sleep.ts'
+import { SIGNAL } from '../features/death/railway.ts'
+import { BLOCKS as DONER } from '../features/doner/places.ts'
+import { BLOCKS as REGISTRY } from '../features/family/places.ts'
+import { TIMETABLE } from '../features/offices/places.ts'
+import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
+import { ROUTES, whereabouts } from '../features/people/routes.ts'
+import { OFFERS, POWER_BOX, ROADWORKS } from '../features/police/places.ts'
+import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
+import { BLOCKS as TRASH } from '../features/trash/places.ts'
+import { RACK } from '../features/trouble/places.ts'
+import type { Block } from '../world/levels.ts'
+import { parked, touches } from './obstacles.ts'
+
+const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
+const cars = parked(town.cars)
+
+/**
+ * What every feature puts in the streets. Whoever adds something that stands
+ * there adds it here, with the room that it takes up.
+ */
+const FEATURES: Record<string, ReadonlyArray<Block>> = {
+  doner: DONER,
+  registry: REGISTRY,
+  tiergarten: TIERGARTEN,
+  trash: TRASH,
+  machine: [{ ...MACHINE, w: 1.2, d: 0.75 }],
+  offers: [{ ...OFFERS, w: 1.8, d: 0.9 }],
+  roadworks: [{ ...ROADWORKS, w: 2.6, d: 1.2 }],
+  'power box': [{ ...POWER_BOX, w: 0.5, d: 1.2 }],
+  'bike rack': [{ x: RACK.x, z: RACK.z, w: 0.5, d: 1.7 }],
+  signal: [{ ...SIGNAL, w: 0.2, d: 0.2 }],
+  timetable: [{ x: TIMETABLE.x, z: TIMETABLE.z, w: 0.7, d: 1.9 }],
+}
+const all = Object.entries(FEATURES).flatMap(([name, blocks]) =>
+  blocks.map((block) => ({ name, ...block })),
+)
+const isIn = (
+  block: Block,
+  { x, z }: { x: number; z: number },
+  wide = 0,
+  deep = wide,
+) =>
+  Math.abs(block.x - x) < block.w / 2 + wide - 0.01 &&
+  Math.abs(block.z - z) < block.d / 2 + deep - 0.01
+
+test('nothing in the streets stands in something of another feature', () => {
+  const cut = all.flatMap((one, index) =>
+    all
+      .slice(index + 1)
+      .filter(
+        (other) =>
+          other.name !== one.name && isIn(one, other, other.w / 2, other.d / 2),
+      )
+      .map((other) => `${one.name} and ${other.name} at ${one.x}, ${one.z}`),
+  )
+  assert.deepEqual(cut, [])
+})
+
+test('nothing stands in a parked car', () => {
+  for (const { name, x, z, w, d } of all)
+    for (const [right, down] of [
+      [0, 0],
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ])
+      assert.equal(
+        cars.find((car) =>
+          touches(car, { x: x + (right * w) / 2, z: z + (down * d) / 2 }, 0.01),
+        ),
+        undefined,
+        `${name} at ${x}, ${z}`,
+      )
+})
+
+test('nothing lies or waits inside something solid', () => {
+  for (const at of [
+    ...BOTTLE_SPOTS,
+    ...FIND_SPOTS,
+    ...PAVEMENTS,
+    ...Object.values(ERRAND_SPOTS),
+  ])
+    assert.equal(
+      all.find((block) => isIn(block, at, 0.2))?.name,
+      undefined,
+      `${at.x}, ${at.z}`,
+    )
+})
+
+test('nobody walks through any of it on their round', () => {
+  for (const id of Object.keys(ROUTES))
+    for (let s = 0; s < 1_000; s += 0.5) {
+      const at = whereabouts(id, 1_798_000_000 + s)!
+      assert.equal(
+        all.find((block) => isIn(block, at, 0.2))?.name,
+        undefined,
+        `${id} at ${at.x}, ${at.z}`,
+      )
+    }
+})

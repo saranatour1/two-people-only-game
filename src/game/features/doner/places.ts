@@ -1,4 +1,4 @@
-import { SHOPS, SHOP_IDS } from '../../../../convex/lib/doner'
+import { SHOPS, SHOP_IDS } from '../../../../convex/lib/doner.ts'
 import type { ShopId } from '../../../../convex/lib/doner'
 import type { Block } from '../../world/levels'
 
