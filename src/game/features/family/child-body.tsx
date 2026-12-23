@@ -1,8 +1,9 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import { MathUtils } from 'three'
-import type { Group } from 'three'
+import { useLayoutEffect, useRef } from 'react'
+import { BackSide, MathUtils, Mesh, MeshBasicMaterial } from 'three'
+import type { Group, Object3D } from 'three'
 import type { Age } from '../../../../convex/lib/family'
+import { INK } from '../../world/blob/draw'
 import { Ball, Block, Rod } from '../../world/parts'
 import type { Does } from './child-life'
 
@@ -16,6 +17,39 @@ export type ChildMotion = {
 }
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * The same pencil line as around everybody else, only that these parts are
+ * stretched, so it is measured where the camera sees it.
+ */
+const ink = new MeshBasicMaterial({ color: INK, side: BackSide })
+ink.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <project_vertex>',
+    `#include <project_vertex>
+    mvPosition.xyz += normalize(normalMatrix * normal) * 0.0062 * clamp(-mvPosition.z / 4.0, 0.7, 3.0);
+    gl_Position = projectionMatrix * mvPosition;`,
+  )
+}
+ink.customProgramCacheKey = () => 'child-ink'
+
+/** Draws a line around every part, except in the face. */
+function outline(body: Group) {
+  const lines: Array<Mesh> = []
+  const look = (part: Object3D) => {
+    if (part.name === FACE) return
+    part.children.forEach(look)
+    if (part instanceof Mesh) lines.push(part)
+  }
+  look(body)
+  const drawn = lines.map((part) => {
+    const line = new Mesh(part.geometry, ink)
+    part.add(line)
+    return line
+  })
+  return () => drawn.forEach((line) => line.removeFromParent())
+}
+const FACE = 'face'
 
 /** How tall it is, in metres. */
 export const HEIGHTS: Record<Age, number> = {
@@ -107,6 +141,7 @@ export function ChildBody({
     if (eyes.current)
       eyes.current.scale.y = sulks ? 0.45 : time % 4.3 > 4.15 ? 0.1 : 1
   })
+  useLayoutEffect(() => (all.current ? outline(all.current) : undefined), [age])
   return (
     <group ref={all}>
       <group scale={HEIGHTS[age]}>
@@ -125,13 +160,13 @@ export function ChildBody({
             at={[0, 0.36, 0]}
             size={[0.34, 0.31, 0.31]}
             color={color}
-            rough={0.55}
+            rough={1}
           />
           <Ball
             at={[0, 0.62, 0]}
             size={[0.27, 0.31, 0.26]}
             color={color}
-            rough={0.55}
+            rough={1}
           />
           {arms.map((arm, index) => (
             <group
@@ -143,11 +178,11 @@ export function ChildBody({
                 at={[0, -0.1, 0.02]}
                 size={[0.065, 0.14, 0.07]}
                 color={color}
-                rough={0.55}
+                rough={1}
               />
             </group>
           ))}
-          <group ref={eyes} position={[0, 0.66, 0]}>
+          <group ref={eyes} name={FACE} position={[0, 0.66, 0]}>
             {[-1, 1].map((side) => (
               <group key={side} position={[side * 0.1, 0, 0.232]}>
                 <Ball
@@ -165,19 +200,30 @@ export function ChildBody({
               </group>
             ))}
           </group>
-          {[-1, 1].map((side) => (
+          <group name={FACE}>
+            {[-1, 1].map((side) =>
+              // Rosy cheeks, scribbled.
+              [-1.5, -0.5, 0.5, 1.5].map((stroke) => (
+                <Rod
+                  key={`${side} ${stroke}`}
+                  at={[
+                    side * 0.165 + stroke * 0.014,
+                    0.585,
+                    0.203 - side * stroke * 0.009,
+                  ]}
+                  radius={0.0045}
+                  height={0.04}
+                  rotation={[0, 0, -0.35]}
+                  color="#e8706c"
+                />
+              )),
+            )}
             <Ball
-              key={side}
-              at={[side * 0.165, 0.585, 0.19]}
-              size={[0.035, 0.022, 0.015]}
-              color="#e8706c"
+              at={[0, 0.575, 0.247]}
+              size={[0.026, 0.014, 0.012]}
+              color="#7a2f35"
             />
-          ))}
-          <Ball
-            at={[0, 0.575, 0.247]}
-            size={[0.026, 0.014, 0.012]}
-            color="#7a2f35"
-          />
+          </group>
           <Extras age={age} />
         </group>
       </group>

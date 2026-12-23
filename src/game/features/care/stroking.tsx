@@ -83,7 +83,7 @@ export function Stroking({
     const at = kneelAt(FLAT_LEVEL, hand.at, {
       you: walker,
       partner: hand.partner,
-      away: isBig(look) ? 0.8 : 0.62,
+      away: isBig(look) ? 0.72 : 0.52,
     })
     standAt(
       at ?? {

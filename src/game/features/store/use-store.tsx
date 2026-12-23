@@ -1,0 +1,155 @@
+import { useMutation, useQuery } from 'convex/react'
+import { lazy, useEffect, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { findItem, itemName } from '../../../../convex/lib/catalog'
+import { SUPERMARKET } from '../../outdoors/places'
+import { beside, inStore, parcelSpot } from '../../world/levels'
+import type { Spot } from '../../world/spot'
+import type { Additions, FeatureGame } from '../feature'
+import { BasketIcon } from './icons'
+import { BASKETS, ENTRANCE, EXIT, OUTSIDE, SHELVES, TILL } from './places'
+import { BasketSheet, LookSheet } from './sheets'
+
+const Room = lazy(() => import('./room'))
+
+export const BASKET = 'shopping-basket'
+export const BAG = 'shopping-bag'
+/** The bag for bottles, which comes back by itself in the street. */
+const BOTTLES = 'pfand-bag'
+
+type View = { kind: 'look'; itemId: string } | { kind: 'basket' | 'till' }
+
+export function useStore(game: FeatureGame | null): Additions | null {
+  const state = useQuery(
+    api.store.current,
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const enter = useMutation(api.store.enter)
+  const [view, setView] = useState<View>({ kind: 'basket' })
+
+  // Baskets stay in the store, whatever it was that took you out of there.
+  const { place, carrying } = game ?? {}
+  useEffect(() => {
+    if (place !== 'store' && carrying === BASKET) game?.carry(null)
+    // `game` is new with every drawing of the page.
+  }, [place, carrying])
+
+  if (!game || !state || game.doing.state !== 'free') return null
+  const { house, partner, outfit, go, carry, run } = game
+  const { basket } = state
+  const show = (next: View) => {
+    setView(next)
+    game.open()
+  }
+
+  if (place === 'town')
+    return {
+      spots: [
+        {
+          id: 'store-in',
+          ...ENTRANCE,
+          y: 2,
+          reach: 3,
+          label: `Go into ${SUPERMARKET}`,
+          run: () =>
+            void run(async () => {
+              await enter()
+              const taken =
+                partner?.spot?.place === 'store' &&
+                partner.spot.carrying === BASKET
+              // One basket for both. Other things stay in your hands.
+              if ((!carrying || carrying === BOTTLES) && !taken) carry(BASKET)
+              go('store', inStore(outfit))
+            }),
+        },
+      ],
+    }
+
+  if (place === 'flat' && carrying === BAG)
+    return {
+      spots: [
+        {
+          id: 'unpack',
+          ...parcelSpot(1),
+          y: 1.1,
+          reach: 1.6,
+          label: 'Unpack',
+          run: () => carry(null),
+        },
+      ],
+    }
+
+  if (place !== 'store') return null
+
+  const spots: Array<Spot> = [
+    ...SHELVES.map(({ id, x, z }) => ({
+      id: `shelf-${id}`,
+      x,
+      z: z + 0.75,
+      y: 1.65,
+      reach: 1,
+      label: itemName(findItem(id)!, house.species),
+      run: () => show({ kind: 'look', itemId: id }),
+    })),
+    {
+      id: 'till',
+      ...TILL,
+      y: 1.6,
+      reach: 1.5,
+      label: 'Checkout',
+      run: () => show({ kind: 'till' }),
+    },
+    {
+      id: 'store-out',
+      ...EXIT,
+      y: 1.9,
+      reach: 1.2,
+      label: 'Leave',
+      run: () => {
+        if (carrying === BASKET) carry(null)
+        go('town', beside(OUTSIDE, outfit))
+      },
+    },
+  ]
+  if (!carrying && partner?.spot?.carrying !== BASKET)
+    spots.push({
+      id: 'basket',
+      ...BASKETS,
+      y: 1,
+      label: 'Take a basket',
+      run: () => carry(BASKET),
+    })
+
+  const item = view.kind === 'look' ? findItem(view.itemId) : undefined
+  return {
+    spots,
+    scenes: { store: <Room species={house.species} /> },
+    icon:
+      basket.length > 0
+        ? {
+            label: `Basket, ${basket.length} in it`,
+            Icon: BasketIcon,
+            run: () => show({ kind: 'basket' }),
+          }
+        : null,
+    sheet: !game.isOpen ? null : item ? (
+      <LookSheet
+        item={item}
+        house={house}
+        basket={basket}
+        onClose={game.close}
+      />
+    ) : (
+      <BasketSheet
+        house={house}
+        basket={basket}
+        atTill={view.kind === 'till'}
+        onPaid={() => {
+          if (!carrying || carrying === BASKET) carry(BAG)
+          game.close()
+        }}
+        onClose={game.close}
+      />
+    ),
+  }
+}

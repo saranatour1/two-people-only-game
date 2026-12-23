@@ -34,7 +34,7 @@ type Pose = {
 
 const HOLD = {
   elbow: [0.2, -0.14, 0.08],
-  hand: [0.18, -0.2, 0.31],
+  hand: [0.04, 0.03, 0.26],
   grip: { fingers: [0.2, -0.35, 0.9], palm: [0, -1, -0.35] },
   nod: 0.2,
 } satisfies Omit<Pose, 'arm'>
@@ -75,15 +75,15 @@ const POSES = {
   },
   reach: {
     arm: 'R',
-    elbow: [0.03, -0.2, 0.2],
-    hand: [-0.02, -0.4, 0.32],
+    elbow: [0.06, -0.16, 0.14],
+    hand: [-0.04, -0.1, 0.32],
     nod: 0.2,
   },
   /** Hands on the pet on your lap, stroking it a little. */
-  lap: { ...STROKE, hand: [-0.05, -0.19, 0.27] },
+  lap: { ...STROKE, hand: [-0.09, -0.01, 0.25] },
   /** The same for one that is thicker, and for one that is not as thick. */
-  lapHigh: { ...STROKE, hand: [-0.05, -0.1, 0.28] },
-  lapLow: { ...STROKE, hand: [-0.05, -0.27, 0.27] },
+  lapHigh: { ...STROKE, hand: [-0.09, 0.07, 0.25] },
+  lapLow: { ...STROKE, hand: [-0.09, -0.08, 0.25] },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
@@ -109,11 +109,12 @@ const POSES = {
     grip: { fingers: [-1, 0.1, 0.15], palm: [0, 0, -1] },
     nod: 0.12,
   },
+  /** Fists on the belly: these arms are too short to cross. */
   crossed: {
     arm: 'both',
-    elbow: [0.07, -0.25, 0.09],
-    hand: [-0.23, -0.19, 0.21],
-    grip: { fingers: [-1, 0.2, 0], palm: [0, 0, -1] },
+    elbow: [0.22, -0.12, 0.04],
+    hand: [-0.03, -0.12, 0.26],
+    grip: { fingers: [-1, 0, 0.1], palm: [0, 0, -1] },
     nod: 0.1,
   },
   /** A throw: far back over the shoulder, and then forward. */

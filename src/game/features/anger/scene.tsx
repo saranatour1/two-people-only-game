@@ -101,7 +101,7 @@ export default function AngerScene({
   )
 }
 
-const HEAD = 2.18
+const HEAD = 1.78
 
 /** Floats after someone, a little behind, like bad weather does. */
 function Over({
@@ -250,7 +250,7 @@ const AIM = 0.35
 const FLY = 0.65
 
 /** The raised hand of whoever throws, seen from between their feet. */
-const HAND = { right: 0.34, up: 1.55, back: 0.24 }
+const HAND = { right: 0.36, up: 1.1, back: 0.1 }
 
 function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
   const far = Math.hypot(to.x - from.x, to.z - from.z) || 1

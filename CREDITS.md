@@ -27,21 +27,14 @@ about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
 pictures, more coats, sitting and eating movements, and a skeleton for the ones
 that came without.
 
-## People
+## Movements
 
-`public/models/person-*.glb` and the pictures in
-`public/people` come from the
-[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
-(Male_Adult_01 to 06, 08, 10, 12, 14, 16 and 20,
-Female_Adult_01, 02, 03, 05, 06, 08, 11, 13, 14, 15 and 17, and
-Female_Party_02, with their idle and walk animations). Changes: converted to
-glTF, heads that can go on other bodies, and maps of where hair, skin, eyes and
-clothes are, so that the game can color them.
-
-`public/models/moves-a.glb` and `moves-b.glb` hold animations from the same
-library: walking, running, crouching, sitting, phoning and the gestures, cut
-into loops. The jump, roll, hop and sneaking were posed by hand on its skeleton.
-`public/moves/pictures.webp` shows its people doing them.
+The blobs are drawn by the game itself. `public/models/rig.glb`, the skeleton
+inside them, and `public/models/moves.glb` come from the
+[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox):
+standing, walking, running, crouching, sitting, phoning and the gestures.
+Changes: converted to glTF and cut into loops. The jump, roll, hop and sneaking
+were posed by hand on its skeleton.
 
 > MIT License
 >

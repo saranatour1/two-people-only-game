@@ -16,9 +16,9 @@ export function lapOf(seat: Seat | null, look: string) {
     // From the other half of the sofa towards you. Your partner has the rest.
     const side = Math.sign(seat.z - SOFA_Z)
     return {
-      x: seat.x + 0.2,
+      x: seat.x + 0.32,
       z: seat.z - side * 0.46,
-      y: 0.53,
+      y: 0.51,
       turn: side > 0 ? 0 : Math.PI,
       // Past everybody's feet, and up between the two of you.
       foot: { x: seat.x + 0.67, z: SOFA_Z },
@@ -28,9 +28,9 @@ export function lapOf(seat: Seat | null, look: string) {
   // its face and its tail are away from you.
   const turn = seat.turn - 1.25
   return {
-    x: seat.x + ahead.x * 0.25 - Math.sin(turn) * 0.02,
-    z: seat.z + ahead.z * 0.25 - Math.cos(turn) * 0.02,
-    y: 0.56,
+    x: seat.x + ahead.x * 0.37 - Math.sin(turn) * 0.02,
+    z: seat.z + ahead.z * 0.37 - Math.cos(turn) * 0.02,
+    y: 0.51,
     turn,
     // It jumps over your knees, and not through your shins.
     foot: { x: seat.x + ahead.x * 0.85, z: seat.z + ahead.z * 0.85 },
