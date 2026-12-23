@@ -6,7 +6,6 @@ import { api } from '../../../convex/_generated/api'
 import {
   CLOTHES_COLORS,
   EYE_COLORS,
-  GENDERS,
   GLASSES,
   HAIR_COLORS,
   MAX_SIZE,
@@ -68,7 +67,6 @@ export function Wardrobe({
   const dress = useMutation(api.users.dress)
   const wear = onWear ?? ((look: Look) => dress({ look }))
   const [look, setLook] = useState(worn)
-  const [gender, setGender] = useState(worn?.gender ?? null)
   const [hint, setHint] = useState(false)
   const [tab, setTab] = useState<Tab>('person')
   const change = (part: Partial<Look>) =>
@@ -109,21 +107,6 @@ export function Wardrobe({
             )}
             <div className="-m-1.5 min-h-0 flex-1 overflow-y-auto p-1.5">
               <Tabs.Panel value="person" className={panel}>
-                <Choices title="Gender" className="flex flex-wrap gap-2">
-                  {(group) =>
-                    [...GENDERS, { id: null, name: 'Rather not say' }].map(
-                      ({ id, name }) => (
-                        <Chip
-                          key={name}
-                          group={group}
-                          name={name}
-                          checked={gender === id}
-                          onChoose={() => setGender(id)}
-                        />
-                      ),
-                    )
-                  }
-                </Choices>
                 <Pictures
                   title="Looks"
                   kind="face"
@@ -225,7 +208,7 @@ export function Wardrobe({
               className="h-12 px-8 text-base"
               onClick={async () => {
                 if (!look) return setHint(true)
-                if (await run(() => wear({ ...look, gender }))) onClose()
+                if (await run(() => wear(look))) onClose()
               }}
             >
               {onWear ? 'Save' : worn ? 'Wear it' : 'This is me'}
@@ -249,17 +232,20 @@ export function Wardrobe({
 
 function Choices({
   title,
+  hidesTitle = false,
   className,
   children,
 }: {
   title: string
+  /** Leaves it to screen readers, where the title already shows. */
+  hidesTitle?: boolean
   className: string
   children: (group: string) => ReactNode
 }) {
   const id = useId()
   return (
     <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
-      <p id={id} className="text-sm font-semibold">
+      <p id={id} className={hidesTitle ? 'sr-only' : 'text-sm font-semibold'}>
         {title}
       </p>
       <div className={className}>{children(id)}</div>
@@ -348,19 +334,25 @@ function Pictures<Id extends string>({
   )
 }
 
-function Colors<Id extends string>({
+export function Colors<Id extends string>({
   title,
+  hidesTitle,
   colors,
   chosen,
   onChoose,
 }: {
   title: string
+  hidesTitle?: boolean
   colors: ReadonlyArray<{ id: Id; name: string; color: string }>
   chosen: Id | null
   onChoose: (id: Id | null) => void
 }) {
   return (
-    <Choices title={title} className="flex flex-wrap gap-2">
+    <Choices
+      title={title}
+      hidesTitle={hidesTitle}
+      className="flex flex-wrap gap-2"
+    >
       {(group) => (
         <>
           <Chip

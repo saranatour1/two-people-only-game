@@ -14,7 +14,7 @@ import {
 import type { GiftId, Grudge, Scene } from '../../../../convex/lib/anger'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
-import { FIXED, FLAT_LEVEL, onLanding } from '../../world/levels'
+import { FIXED, FLAT_EITHER_WAY, onLanding } from '../../world/levels'
 import type { Place } from '../../world/levels'
 import type { Seat } from '../../world/seats'
 import type { Spot } from '../../world/spot'
@@ -347,7 +347,11 @@ function useAnger(game: FeatureGame | null) {
   }
   const hurl = async () => {
     const from = { x: walker.x, z: walker.z }
-    const to = landing({ ...from, turn: walker.turn }, here, solid(FLAT_LEVEL))
+    const to = landing(
+      { ...from, turn: walker.turn },
+      here,
+      solid(FLAT_EITHER_WAY),
+    )
     if (here) walker.turn = Math.atan2(here.x - from.x, here.z - from.z)
     game.pose('windup')
     const thrown = await run(() => throwPillow({ from, to }))

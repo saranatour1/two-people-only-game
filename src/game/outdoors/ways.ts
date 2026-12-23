@@ -1,6 +1,8 @@
 import type { Point, Town } from './town'
 import { LIMITS } from './places'
-import { TABLES, trainStop } from './streetlife'
+import { parked, touches } from './obstacles'
+import type { Obstacle } from './obstacles'
+import { PLANTERS, TABLES, away, trainStop } from './streetlife'
 
 const ROOM = 0.3
 const RING = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
@@ -8,7 +10,23 @@ const RING = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
   return [Math.cos(angle) * ROOM, Math.sin(angle) * ROOM] as const
 })
 
-/** Says where nobody can walk: houses, water, trunks, lamps and tables. */
+/** Half the size of what stands around in town. */
+const TABLE = { wide: 0.36, long: 0.86 }
+const BENCH = { wide: 0.58, long: 0.25 }
+const PLANTER = { wide: 0.46, long: 0.21 }
+/** The benches behind glass at the station, and the posts of its signs. */
+const SHELTERS: ReadonlyArray<Obstacle> = [
+  [-577.3, 255.3],
+  [-563.8, 258.9],
+].map(([x, z]) => ({ x, z, turn: -0.26, wide: 2.4, long: 0.3 }))
+const SIGN_POSTS = [
+  [-602.3, 251.8],
+  [-600.3, 252.3],
+  [-572.3, 259.8],
+  [-570.4, 260.3],
+] as const
+
+/** Says where nobody can walk: houses, water, trunks, cars and furniture. */
 export function ways(
   town: Town,
   trunks: ReadonlyArray<readonly [number, number, number]>,
@@ -23,8 +41,25 @@ export function ways(
   }
   trunks.forEach(([x, z]) => post(x, z, 0.3))
   town.props.street_lamp?.forEach(([x, z]) => post(x, z, 0.15))
-  town.props.bench?.forEach(([x, z]) => post(x, z, 0.5))
-  TABLES.forEach(([x, z]) => post(x, z, 0.75))
+  town.props.waste_basket?.forEach(([x, z]) => post(x, z, 0.2))
+  SIGN_POSTS.forEach(([x, z]) => post(x, z, 0.05))
+
+  const things = new Map<number, Array<Obstacle>>()
+  for (const thing of [
+    ...parked(town.cars),
+    ...SHELTERS,
+    ...TABLES.map(([x, z, turn]) => ({ x, z, turn, ...TABLE })),
+    ...PLANTERS.map(([x, z, turn]) => ({ x, z, turn, ...PLANTER })),
+    ...(town.props.bench ?? []).map(([x, z]) => ({
+      x,
+      z,
+      turn: away(town, [x, z]),
+      ...BENCH,
+    })),
+  ]) {
+    const at = key(thing.x, thing.z)
+    things.set(at, [...(things.get(at) ?? []), thing])
+  }
 
   // The stone edges of the river stop at every bridge, so they are enough.
   const walls = new Map<
@@ -72,6 +107,8 @@ export function ways(
         ([px, pz, r]) => Math.hypot(px - x, pz - z) < r + ROOM,
       )
     )
+      return true
+    if (around(things, x, z).some((thing) => touches(thing, { x, z }, ROOM)))
       return true
     return around(walls, x, z).some(([ax, az, bx, bz]) => {
       const dx = bx - ax

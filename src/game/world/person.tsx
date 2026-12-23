@@ -1,15 +1,18 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { AnimationMixer, MathUtils, Vector3 } from 'three'
-import type { Group } from 'three'
+import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh } from 'three'
+import type { Group, Object3D } from 'three'
 import type { Look } from '../../../convex/lib/look'
+import { featureItem } from '../features'
 import { animate } from '../features/moves/animate'
 import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
-import { aim, poser } from '../features/moves/poses'
+import { poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
-import { EYES, TALLEST } from './blob/shape'
+import { holdAt } from './blob/hold'
+import { EYES, TALLEST, outlineOf } from './blob/shape'
+import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
 
@@ -37,6 +40,11 @@ const WIDER = 0.045
 /** Where the eyes are, in metres above the floor. */
 export const faceHeight = ({ height }: Pick<Look, 'height'>) =>
   EYES * SMALL * (1 + height * TALLER)
+/** How much a blob is stretched, up and sideways. */
+export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
+  tall: SMALL * (1 + height * TALLER),
+  wide: SMALL * (1 + width * WIDER),
+})
 
 /** The top of their head, standing up. */
 export const headHeight = ({ height }: Pick<Look, 'height'>) =>
@@ -59,22 +67,15 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
     const play = animate(mixer, idle, moves, SMALL)
     const hips = figure.getObjectByName('Bip01')!
     const standing = hips.position.y
-    const arms = [1, -1].map((side) => {
-      const bone = (name: string) =>
-        figure.getObjectByName(`Bip01_${side > 0 ? 'L' : 'R'}_${name}`)!
-      return {
-        upper: bone('UpperArm'),
-        lower: bone('Forearm'),
-        hand: bone('Hand'),
-        elbow: new Vector3(side * 0.36, 0.66, 0.08),
-        side,
-      }
-    })
+    const outline = outlineOf({ person, outfit })
+    /** How far they reach forward at a height, in metres. */
+    const deepAt = (y: number) =>
+      outline(y / figure.scale.y, 0).deep * figure.scale.x
     /** How far the hips are above where they are when standing, in metres. */
     const rise = () => ((hips.position.y - standing) / 100) * figure.scale.y
     /** What they are short of the height that seats are made for, in metres. */
     const short = () => (hips.position.y / 100) * (1 - figure.scale.y)
-    return { ...blob, limbs: poser(figure), mixer, play, rise, short, arms }
+    return { ...blob, limbs: poser(figure), mixer, play, rise, short, deepAt }
   }, [scene, animations, moves, person, outfit])
 }
 
@@ -86,8 +87,7 @@ function useLook(look: Look) {
     // `look` is a new object on every update, with the same things in it.
   }, [made, skin, eyes, hair, top, bottom, shoes, glasses])
   useLayoutEffect(() => {
-    const tall = SMALL * (1 + height * TALLER)
-    const wide = SMALL * (1 + width * WIDER)
+    const { tall, wide } = scaleOf({ height, width })
     made.figure.scale.set(wide, tall, wide)
   }, [made, height, width])
   useEffect(
@@ -98,6 +98,26 @@ function useLook(look: Look) {
     [made],
   )
   return made
+}
+
+const all = new Box3()
+const one = new Box3()
+const home = new Matrix4()
+/** How big something is, seen from where it is held. Null while it loads. */
+function sizeOf(thing: Object3D) {
+  thing.updateWorldMatrix(true, true)
+  home.copy(thing.matrixWorld).invert()
+  all.makeEmpty()
+  thing.traverseVisible((part) => {
+    if (!(part instanceof Mesh)) return
+    const { geometry } = part
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    one.copy(geometry.boundingBox).applyMatrix4(part.matrixWorld)
+    all.union(one.applyMatrix4(home))
+  })
+  if (all.isEmpty()) return null
+  const { min, max } = all
+  return { low: min.y, high: max.y, back: -min.z, front: max.z }
 }
 
 /** What people look like while they do something. The rest leaves them calm. */
@@ -116,7 +136,10 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   sad: 'sad',
   argue: 'sad',
   crossed: 'sad',
+  toe: 'sad',
 }
+/** Hopping on one foot: how high, in metres, and seconds a hop. */
+const HOPS = { high: 0.09, every: 0.38 }
 /** Seconds between blinks, and how long one takes. */
 const BLINK = { every: 3.4, takes: 0.13 }
 
@@ -131,8 +154,18 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const { figure, limbs, mixer, play, rise, short, arms, wear, settle } =
-    useLook(look)
+  const {
+    figure,
+    limbs,
+    mixer,
+    play,
+    rise,
+    short,
+    deepAt,
+    wear,
+    loosen,
+    settle,
+  } = useLook(look)
   // So that people beside each other do not blink together.
   const blink = useRef(Math.random() * BLINK.every)
   const back = useRef<Group>(null)
@@ -140,8 +173,10 @@ export function Person({
   const up = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
-  const target = useRef(new Vector3())
-  const grip = useRef(new Vector3())
+  const hopping = useRef(0)
+  const held = useRef<ReturnType<typeof holdAt>>(null)
+  const shade = useMemo(() => makeShade(1.05), [])
+  useEffect(() => shade.dispose, [shade])
 
   useFrame((_, delta) => {
     if (!root.current) return
@@ -172,20 +207,36 @@ export function Person({
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
     play(moving, seconds)
+    loosen()
     limbs.before()
     mixer.update(seconds)
     figure.position.y = up.current * short()
     const { doing } = moving
+    hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
+    figure.position.y +=
+      HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
-    settle()
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
     wear(shut ? 'shut' : mood)
     // What they carry goes down and up with them.
     const lifted = rise() + figure.position.y
-    load.current?.position.setY(0.7 + lifted)
+    const beside = carrying && featureItem(carrying)?.beside
+    if (load.current && carrying) {
+      const size = beside ? null : sizeOf(load.current)
+      if (beside) {
+        held.current = { load: { y: 0, z: 0 }, hand: beside }
+        load.current.position.set(0, -y, 0)
+      } else if (size) {
+        const tall = figure.scale.y / SMALL
+        const width = heldWidth(carrying)
+        held.current = holdAt(size, width, deepAt, tall, up.current)
+        const { y: high, z: ahead } = held.current.load
+        load.current.position.set(0, high + lifted, ahead)
+      }
+    }
 
     holding.current = MathUtils.damp(
       holding.current,
@@ -193,34 +244,26 @@ export function Person({
       12,
       seconds,
     )
-    if (holding.current < 0.01) return
-    root.current.updateWorldMatrix(true, false)
-    const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
-    for (const { upper, lower, hand, elbow, side } of arms) {
-      grip.current.set(side * reach, 0.78, 0.34)
-      for (const [bone, end, place] of [
-        [upper, lower, elbow],
-        [lower, hand, grip.current],
-      ] as const)
-        aim(
-          bone,
-          end,
-          target.current
-            .copy(place)
-            .setY(place.y + lifted)
-            .applyMatrix4(root.current.matrixWorld),
-          holding.current,
-        )
-    }
+    const hands = held.current?.hand
+    if (hands)
+      limbs.hold(
+        root.current,
+        { ...hands, y: hands.y + (beside ? 0 : lifted) },
+        holding.current,
+        Boolean(beside),
+      )
+    settle()
+    shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={WALKS}>
+      <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
       </group>
       {carrying && (
-        <group ref={load} position={[0, 0.7, 0.42]}>
+        <group ref={load} position={[0, 0.6, 0.4]}>
           <Held itemId={carrying} />
         </group>
       )}

@@ -120,6 +120,18 @@ export type Additions = {
   onPhone?: (() => void) | null
 }
 
+/** Something in somebody's arms. */
+export type Carried = {
+  /** How far apart the hands are, in metres. */
+  width: number
+  /**
+   * For what is too big for that and stands on the floor instead. Where the
+   * right hand goes: how far to the side, up and ahead, in metres.
+   */
+  beside?: { side: number; y: number; z: number }
+  Body: ComponentType
+}
+
 export type Feature = {
   /**
    * A React hook that runs with every drawing of the page. `game` is null while
@@ -130,7 +142,7 @@ export type Feature = {
    * Things to carry that the shop does not sell, for both browsers to draw. Load
    * a `Body` with `lazy`, like scenes. Lying down, work and jail empty your hands.
    */
-  items?: Record<string, { width: number; Body: ComponentType }>
+  items?: Record<string, Carried>
   /** More places to sit or lie down, for both browsers to know. */
   seats?: ReadonlyArray<Seat>
 }

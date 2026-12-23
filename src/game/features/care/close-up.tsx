@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import type { Object3D } from 'three'
 import type { Place } from '../../../../convex/lib/care'
-import { FLAT_LEVEL } from '../../world/levels'
+import { FLAT_EITHER_WAY } from '../../world/levels'
 import { isClear } from '../../world/path'
 import { SEATS } from '../../world/seats'
 import { catSpot, walker } from '../../world/walker'
@@ -86,7 +86,7 @@ function bestWay(body: Object3D) {
     if (seat) score -= Math.max(0, -Math.cos(way - seat.turn)) * 2.5
     // The walls behind it stand. The others are cut away.
     if (eye.x < -6.8 || eye.z < -4.8) score -= 3
-    if (!isClear(FLAT_LEVEL, eye, pet, 0.05)) score -= 0.5
+    if (!isClear(FLAT_EITHER_WAY, eye, pet, 0.05)) score -= 0.5
     if (score > best.score) best = { score, way }
   }
   return best.way

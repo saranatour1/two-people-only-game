@@ -22,11 +22,20 @@ import {
   placeOf,
 } from './draw'
 import type { Mood } from './draw'
-import { ARM, bodyOf, faceOf, jointsOf, limbsOf, squeezed } from './shape'
+import { arms } from './arms'
+import {
+  ARM,
+  bodyOf,
+  faceOf,
+  jointsOf,
+  limbsOf,
+  spreadAt,
+  squeezed,
+} from './shape'
 import type { Clay } from './clay'
 
 /** An outline as thick as a pencil line, from close by and from far away. */
-function inkMaterial() {
+export function inkMaterial() {
   const material = new MeshBasicMaterial({ color: INK, side: BackSide })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
@@ -106,7 +115,7 @@ export function makeFigure(
   const low = body.attributes.position.clone() as BufferAttribute
   for (let i = 0; i < low.count; i++) {
     const y = low.getY(i)
-    const wider = 1 + 0.07 * Math.max(0, Math.min(1, (1 - y) / 0.25))
+    const wider = spreadAt(y)
     low.setXYZ(i, low.getX(i) * wider, squeezed(y), low.getZ(i) * wider)
   }
   body.morphAttributes.position = [low]
@@ -125,6 +134,7 @@ export function makeFigure(
     to: boneOf(`Bip01_${side}_Calf`),
   }))
   const [from, to] = [new Vector3(), new Vector3()]
+  const free = arms(figure, skeleton, look)
 
   return {
     figure,
@@ -146,7 +156,12 @@ export function makeFigure(
     wear(mood: Mood) {
       materials.face.map?.offset.set(...placeOf(mood))
     },
-    /** Tucks the body in while both legs are up. Call it after each animation. */
+    /** Call it before each animation. */
+    loosen: free.before,
+    /**
+     * Tucks the body in while both legs are up, and keeps the arms out of it.
+     * Call it when everything else is in place.
+     */
     settle() {
       const lifted = thighs.map((thigh) => {
         thigh.from.getWorldPosition(from)
@@ -161,6 +176,7 @@ export function makeFigure(
       })
       const share = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
+      free.after(share)
     },
     dispose() {
       geometries.forEach((geometry) => geometry.dispose())

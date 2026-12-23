@@ -1,14 +1,16 @@
 import { findItem } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { TextureLoader } from 'three'
 import { Baked } from './baked'
+import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
-import { Castle, CatTree, ClosedBox, Mouse, Wand } from './items'
+import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
-import { Ball, Block, Floor, Rod } from './parts'
+import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, preload } from './real'
 import type { Seat } from './seats'
+import { Window } from './window'
 
 const WHITE = '#efece4'
 const PLASTER = '#f1e8d8'
@@ -41,7 +43,6 @@ preload(
     'sofa',
     'pillows',
     'coffee-table',
-    'armchair',
     'cabinet',
     'plant-leafy',
     'drawers',
@@ -88,6 +89,7 @@ export function Flat({
         <Kitchen />
         <Living />
       </Baked>
+      <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
@@ -203,12 +205,12 @@ function Shell() {
         round={0.002}
       />
       {/* Tiles between the counter and the wall cupboards. */}
-      <Block
-        at={[3.55, 1.26, -4.99]}
-        size={[4.4, 0.7, 0.012]}
+      <Sheet
+        at={[3.55, 1.26, -5]}
+        outline={TILED}
+        thick={0.016}
         color="#ffffff"
         scan="wall-tiles"
-        round={0.002}
       />
 
       <Block
@@ -240,12 +242,10 @@ function Shell() {
       />
 
       <group position={[4.5, 1.7, -5]}>
-        <Window width={1.6} height={1.2} />
+        <Window width={1.6} height={1.2} sill={0.11} strap={0.95} />
       </group>
-      <group position={[-7, 1.6, 1.2]} rotation={[0, Math.PI / 2, 0]}>
-        <Window width={1.8} height={1.4} tilted />
-      </group>
-      {/* Radiator under the window, as in every German living room. */}
+      {/* Radiator under the window, as in every German living room. What turns
+          and opens there is in features/air. */}
       <group position={[-6.9, 0.45, 1.2]}>
         {Array.from({ length: 14 }, (_, index) => (
           <Block
@@ -257,18 +257,22 @@ function Shell() {
             round={0.03}
           />
         ))}
-        <Rod
-          at={[0, 0.2, 0.75]}
-          radius={0.028}
-          height={0.09}
-          rotation={[Math.PI / 2, 0, 0]}
-          color="#ffffff"
-          rough={0.3}
-        />
       </group>
     </group>
   )
 }
+
+/** Around the kitchen window, which starts just above the counter. */
+const TILED = [
+  [-2.2, -0.35],
+  [2.2, -0.35],
+  [2.2, 0.35],
+  [1.75, 0.35],
+  [1.75, -0.2],
+  [0.15, -0.2],
+  [0.15, 0.35],
+  [-2.2, 0.35],
+] as const
 
 function Wall({
   at,
@@ -283,100 +287,6 @@ function Wall({
 }
 
 /** Tilt-and-turn window: two tall sashes, one handle, a roller shutter above. */
-function Window({
-  width,
-  height,
-  tilted = false,
-}: {
-  width: number
-  height: number
-  tilted?: boolean
-}) {
-  const sash = width / 2 - 0.05
-  const view = useLoader(TextureLoader, '/textures/view.webp')
-  view.colorSpace = SRGBColorSpace
-  return (
-    <group>
-      {/* Its top stays below the wall, or you would see it from above. */}
-      <mesh position={[0, height / 2 - 0.95, -0.4]}>
-        <planeGeometry args={[width + 1.4, 1.9]} />
-        <meshBasicMaterial map={view} toneMapped={false} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group
-          key={side}
-          position={[(side * width) / 4, -height / 2, 0]}
-          rotation={[tilted && side === 1 ? 0.13 : 0, 0, 0]}
-        >
-          {[-1, 1].map((edge) => (
-            <Block
-              key={edge}
-              at={[(edge * (sash - 0.07)) / 2, height / 2, 0]}
-              size={[0.07, height, 0.07]}
-              color={WHITE}
-              rough={0.35}
-            />
-          ))}
-          <Block
-            at={[0, 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <Block
-            at={[0, height - 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <mesh position={[0, height / 2, 0]}>
-            <planeGeometry args={[sash - 0.1, height - 0.1]} />
-            <meshStandardMaterial
-              color="#dbeaf0"
-              transparent
-              opacity={0.16}
-              roughness={0.05}
-            />
-          </mesh>
-          {side === 1 && (
-            <Block
-              at={[-sash / 2 + 0.035, height / 2, 0.055]}
-              size={[0.025, 0.13, 0.03]}
-              color={STEEL}
-              rough={0.3}
-              metal={0.8}
-            />
-          )}
-        </group>
-      ))}
-      <Block
-        at={[0, height / 2 + 0.16, 0.03]}
-        size={[width + 0.2, 0.26, 0.1]}
-        color={WHITE}
-        rough={0.6}
-      />
-      <Block
-        at={[0, -height / 2 - 0.03, 0.12]}
-        size={[width + 0.16, 0.035, 0.28]}
-        color="#e6e2da"
-        rough={0.25}
-        round={0.01}
-      />
-      <Block
-        at={[width / 2 + 0.16, -0.35, 0.02]}
-        size={[0.02, height + 0.4, 0.008]}
-        color="#b9ad94"
-        round={0.002}
-      />
-      <Block
-        at={[width / 2 + 0.16, -height / 2 - 0.25, 0.03]}
-        size={[0.05, 0.16, 0.03]}
-        color={WHITE}
-      />
-    </group>
-  )
-}
-
 function Hall() {
   return (
     <group>
@@ -602,51 +512,7 @@ function BedCorner() {
         distance={3.5}
       />
 
-      <group position={[-6.65, 0, -0.95]}>
-        <Block
-          at={[0, 1.03, 0]}
-          size={[0.58, 2.06, 1.4]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.006}
-        />
-        {[-0.35, 0.35].map((z) => (
-          <group key={z}>
-            <Block
-              at={[0.3, 1.05, z]}
-              size={[0.022, 1.9, 0.68]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.004}
-            />
-            {/* A raised panel in each half of the door. */}
-            {[0.55, 1.5].map((y) => (
-              <Block
-                key={y}
-                at={[0.312, y, z]}
-                size={[0.014, 0.78, 0.5]}
-                color={PAINTED}
-                rough={0.45}
-                round={0.006}
-              />
-            ))}
-            <Rod
-              at={[0.345, 1.02, z > 0 ? 0.06 : -0.06]}
-              radius={0.009}
-              height={0.16}
-              color="#a38a5c"
-              metal={0.9}
-              rough={0.35}
-            />
-          </group>
-        ))}
-        <Model
-          name="basket"
-          at={[0, 2.06, 0.3]}
-          turn={Math.PI / 2}
-          scale={1.3}
-        />
-      </group>
+      <ClosetBody />
 
       {[-4.43, -3.33].map((z) => (
         <Model key={z} name="shelves" at={[-3.85, 0, z]} />
@@ -752,59 +618,63 @@ function Desk() {
   )
 }
 
+/** Whatever stands still. Things with doors are in features/kitchen. */
 function Kitchen() {
   return (
     <group>
-      <group position={[1, 0, -4.62]}>
-        <Block
-          at={[0, 0.95, 0]}
-          size={[0.7, 1.9, 0.7]}
-          color="#eef0ee"
-          rough={0.3}
-          round={0.03}
-        />
-        <Block
-          at={[0, 0.62, 0.352]}
-          size={[0.68, 0.008, 0.01]}
-          color="#a9adab"
-        />
-        <Rod
-          at={[-0.28, 1.1, 0.38]}
-          radius={0.012}
-          height={0.5}
-          color={STEEL}
-          metal={0.9}
-          rough={0.3}
-        />
-      </group>
       <group position={[3.55, 0, -4.68]}>
         {/* The counter runs either side of the stove. */}
         {[
           [-1.89, 0.62],
           [0.63, 3.14],
         ].map(([x, width]) => (
-          <group key={x}>
-            <Block
-              at={[x, 0.06, -0.03]}
-              size={[width, 0.12, 0.5]}
-              color="#4a4a46"
-            />
-            <Block
-              at={[x, 0.48, 0]}
-              size={[width, 0.76, 0.58]}
-              color={PAINTED}
-              rough={0.5}
-              round={0.006}
-            />
-            <Block
-              at={[x, 0.88, 0.01]}
-              size={[width + 0.02, 0.04, 0.64]}
-              color={OAK}
-              scan="oak"
-              round={0.006}
-            />
-          </group>
+          <Block
+            key={x}
+            at={[x, 0.06, -0.03]}
+            size={[width, 0.12, 0.5]}
+            color="#4a4a46"
+          />
         ))}
+        {/* The cupboard under the sink is lower, to leave room for it. */}
+        {[
+          [-1.89, 0.62, 0.86],
+          [-0.15, 1.58, 0.86],
+          [0.91, 0.54, 0.68],
+          [1.69, 1.02, 0.86],
+        ].map(([x, width, top]) => (
+          <Block
+            key={x}
+            at={[x, (0.1 + top) / 2, 0]}
+            size={[width, top - 0.1, 0.58]}
+            color={PAINTED}
+            rough={0.5}
+            round={0.006}
+          />
+        ))}
+        <Block
+          at={[0.91, 0.77, 0.28]}
+          size={[0.54, 0.18, 0.02]}
+          color={PAINTED}
+          rough={0.5}
+          round={0.006}
+        />
+        <Block
+          at={[-1.89, 0.88, 0.01]}
+          size={[0.64, 0.04, 0.64]}
+          color={OAK}
+          scan="oak"
+          round={0.006}
+        />
+        <Sheet
+          at={[0.63, 0.86, 0]}
+          outline={WORKTOP}
+          hole={WORKTOP_HOLE}
+          thick={0.04}
+          lies
+          color={OAK}
+          scan="oak"
+        />
+        <Sink />
         <Model name="stove" at={[-1.26, 0, -0.02]} scale={[1.16, 1.04, 1]} />
         <Model name="pan" at={[-1.12, 0.9, 0.12]} turn={0.5} />
         {Array.from({ length: 7 }, (_, index) => {
@@ -839,46 +709,29 @@ function Kitchen() {
             </group>
           )
         })}
-        {/* Sink and tap, under the window. */}
-        <Block
-          at={[0.95, 0.912, 0.02]}
-          size={[0.62, 0.012, 0.42]}
-          color="#9fa5a5"
-          rough={0.3}
-          metal={0.9}
-        />
-        <Rod
-          at={[0.95, 1.02, -0.2]}
-          radius={0.016}
-          height={0.24}
-          color={STEEL}
-          metal={0.9}
-          rough={0.2}
-        />
-        <Rod
-          at={[0.95, 1.14, -0.11]}
-          radius={0.013}
-          height={0.2}
-          rotation={[Math.PI / 2, 0, 0]}
-          color={STEEL}
-          metal={0.9}
-          rough={0.2}
-        />
         <Model name="cutting-board" at={[-0.4, 0.9, 0.06]} turn={0.2} />
         <Model name="croissant" at={[-0.46, 0.935, 0.04]} turn={0.5} />
         <Model name="croissant" at={[-0.32, 0.935, 0.1]} turn={-0.6} />
-        <Model name="kettle" at={[0.25, 0.9, -0.05]} turn={-0.6} />
-        <Model name="wine" at={[1.45, 0.9, -0.16]} scale={0.95} />
+        <Model name="kettle" at={[0.2, 0.9, 0.02]} turn={-0.6} />
+        {/* In the corner beyond the window. */}
+        {(
+          [
+            ['bordeaux', 2.02, -0.2],
+            ['alsace', 2.12, -0.17],
+            ['burgundy', 2.05, -0.08],
+          ] as const
+        ).map(([wine, x, z]) => (
+          <Model
+            key={wine}
+            name="wine"
+            only={`wine_bottles_01_${wine}`}
+            at={[x, 0.9, z]}
+            scale={0.95}
+          />
+        ))}
         <Block
           at={[-1.75, 1.95, -0.13]}
           size={[0.86, 0.7, 0.34]}
-          color="#9aa69c"
-          rough={0.5}
-          round={0.006}
-        />
-        <Block
-          at={[0.02, 1.95, -0.13]}
-          size={[1.2, 0.7, 0.34]}
           color="#9aa69c"
           rough={0.5}
           round={0.006}
@@ -936,19 +789,114 @@ function Kitchen() {
         )}
         <Model name="bowl" at={[-0.28, 0.75, 0]} scale={1.1} />
         {[
-          [-0.32, 0.79, 0.03],
-          [-0.23, 0.79, -0.04],
-          [-0.27, 0.84, 0.01],
+          [-0.33, 0.772, 0.03],
+          [-0.24, 0.772, -0.05],
+          [-0.24, 0.772, 0.05],
         ].map((at) => (
           <Model
-            key={at[0]}
+            key={`${at[0]}${at[2]}`}
             name="apple"
             at={[at[0], at[1], at[2]]}
             turn={at[0] * 40}
             scale={0.8}
           />
         ))}
-        <Model name="tea-set" at={[0.3, 0.75, 0.05]} scale={0.7} />
+      </group>
+    </group>
+  )
+}
+
+const rectangle = (left: number, right: number, low: number, high: number) =>
+  [
+    [left, low],
+    [right, low],
+    [right, high],
+    [left, high],
+  ] as const
+/** Seen from above, so what is further back counts as higher. */
+const WORKTOP = rectangle(-1.58, 1.58, -0.33, 0.31)
+const WORKTOP_HOLE = rectangle(0.04, 0.52, -0.21, 0.16)
+const RIM = rectangle(-0.28, 0.72, -0.27, 0.24)
+const BASIN = rectangle(-0.21, 0.21, -0.18, 0.13)
+
+/** A steel sink with a board to drain on, let into the counter. */
+function Sink() {
+  const steel = { color: '#c2c8c9', rough: 0.36, metal: 0.55 }
+  const deep = 0.17
+  return (
+    <group position={[0.91, 0.9, 0]}>
+      <Sheet
+        at={[0, 0, 0]}
+        outline={RIM}
+        hole={BASIN}
+        thick={0.006}
+        lies
+        {...steel}
+      />
+      {[-0.215, 0.215].map((x) => (
+        <Block
+          key={x}
+          at={[x, 0.003 - deep / 2, 0.025]}
+          size={[0.01, deep, 0.33]}
+          round={0.002}
+          {...steel}
+        />
+      ))}
+      {[-0.135, 0.185].map((z) => (
+        <Block
+          key={z}
+          at={[0, 0.003 - deep / 2, z]}
+          size={[0.44, deep, 0.01]}
+          round={0.002}
+          {...steel}
+        />
+      ))}
+      <Block
+        at={[0, -deep, 0.025]}
+        size={[0.44, 0.01, 0.33]}
+        round={0.002}
+        {...steel}
+      />
+      <Rod
+        at={[0, 0.006 - deep, 0.025]}
+        radius={0.04}
+        height={0.006}
+        color="#5c6262"
+        rough={0.4}
+        metal={0.9}
+      />
+      {Array.from({ length: 7 }, (_, index) => (
+        <Rod
+          key={index}
+          at={[0.3 + index * 0.058, 0.004, 0.02]}
+          radius={0.005}
+          height={0.38}
+          rotation={[Math.PI / 2, 0, 0]}
+          sides={8}
+          {...steel}
+        />
+      ))}
+      {/* The tap stands behind it and bends over. */}
+      <group position={[0, 0.006, -0.19]}>
+        <Rod at={[0, 0.012, 0]} radius={0.026} height={0.024} {...steel} />
+        <Rod at={[0, 0.1, 0]} radius={0.013} height={0.2} {...steel} />
+        <mesh
+          position={[0, 0.2, 0.075]}
+          rotation={[0, Math.PI / 2, 0]}
+          castShadow
+          receiveShadow
+        >
+          <torusGeometry args={[0.075, 0.013, 12, 24, Math.PI]} />
+          <Surface {...steel} />
+        </mesh>
+        <Rod at={[0, 0.18, 0.15]} radius={0.014} height={0.04} {...steel} />
+        <Rod
+          at={[0.045, 0.05, 0]}
+          radius={0.007}
+          height={0.08}
+          rotation={[0, 0, Math.PI / 2 - 0.35]}
+          {...steel}
+        />
       </group>
     </group>
   )
@@ -958,25 +906,33 @@ function Living() {
   return (
     <group>
       <Block
-        at={[3.1, 0.014, 2.3]}
-        size={[3.6, 0.028, 2.8]}
+        at={[3.2, 0.01, 2.5]}
+        size={[3.4, 0.02, 3.2]}
         color="#e9dcc4"
         scan="teddy"
-        round={0.012}
+        round={0.009}
       />
       <Model name="sofa" at={[1, 0, 2.3]} turn={Math.PI / 2} scale={1.2} />
       <Model name="coffee-table" at={[2.5, 0.02, 2.3]} scale={0.68} />
-      <Model name="tea-set" at={[2.5, 0.35, 2.35]} turn={0.7} scale={0.6} />
+      {/* Tea for two. What people put down here goes on the free side. */}
+      <group position={[2.5, 0.352, 2.3]}>
+        <Tea piece="pot" at={[0.08, 0, -0.2]} turn={0.9} />
+        <Tea piece="saucer" at={[-0.2, 0, -0.17]} />
+        <Tea piece="cup" at={[-0.2, 0.005, -0.17]} turn={-1.9} />
+        <Tea piece="saucer" at={[-0.24, 0, 0.16]} />
+        <Tea piece="cup" at={[-0.24, 0.005, 0.16]} turn={-1.2} />
+      </group>
 
-      <Model name="armchair" at={[-6.1, 0, 1.2]} turn={Math.PI / 2 - 0.2} />
+      {/* Thin, because the armchair is pushed over it. */}
       <Block
-        at={[-5.6, 0.012, 1.3]}
-        size={[1.7, 0.024, 2]}
+        at={[-5.65, 0.005, 1.15]}
+        size={[2.2, 0.01, 1.8]}
         color="#b98f72"
         scan="teddy"
-        round={0.01}
+        round={0.004}
       />
-      <group position={[-6.65, 0, 0.3]}>
+      {/* Beside the window, out of the way when it swings open. */}
+      <group position={[-6.72, 0, -0.02]}>
         <Rod
           at={[0, 0.015, 0]}
           radius={0.15}
@@ -1013,13 +969,13 @@ function Living() {
       <Model name="basket" at={[6.7, 0.68, 1.5]} turn={1.4} />
       <Model name="bowl" at={[6.68, 0.68, 2.3]} />
       <Model name="plant-leafy" at={[6.45, 0, 4.4]} scale={1.2} />
-      <Model name="plant-leafy" at={[-6.5, 0, 0.0]} turn={2} />
+      <Model name="plant-leafy" at={[-6.6, 0, -2.25]} turn={2} />
 
       <Picture at={[-6.99, 1.7, -2.2]} turn={Math.PI / 2} />
       <Picture at={[-1.6, 1.95, -4.99]} />
       <Model name="drawers" at={[-0.3, 0, -4.72]} />
       <Model name="plant-small" at={[0.05, 1.13, -4.7]} />
-      <Model name="wine" at={[-0.7, 1.45, -4.72]} scale={0.9} />
+      <Model name="wine" at={[-0.5, 1.45, -4.72]} scale={0.9} />
       {/* The phone on its base. */}
       <Block
         at={[-0.3, 1.145, -4.62]}
@@ -1035,8 +991,8 @@ function Living() {
         tilt={-0.16}
       />
       <Model name="easy-chair" at={[3.9, 0.02, 3.55]} turn={Math.PI + 0.45} />
-      <Model name="side-table" at={[4.75, 0, 3.75]} turn={0.3} scale={0.9} />
-      <Model name="plant-small" at={[4.75, 0.49, 3.75]} turn={1} />
+      <Model name="side-table" at={[4.62, 0.02, 3.5]} turn={0.3} scale={0.9} />
+      <Model name="plant-small" at={[4.62, 0.51, 3.5]} turn={1} />
       <Block
         at={[-2, 0.012, 1.2]}
         size={[3.4, 0.024, 2.6]}
