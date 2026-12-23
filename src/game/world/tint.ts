@@ -18,7 +18,14 @@ export const piece = (shade?: Shade): Piece => ({
 /** Null brings back the photographed color. */
 export function paint({ color, on }: Piece, to: string | null) {
   on.value = to ? 1 : 0
-  if (to) color.value.set(to)
+  if (to) color.value.copy(deepened(to))
+}
+
+/** Sunny rooms wash colors out, the dark ones most. */
+export function deepened(color: string) {
+  const deep = new Color(color)
+  const light = 0.2126 * deep.r + 0.7152 * deep.g + 0.0722 * deep.b
+  return deep.multiplyScalar(0.45 + 0.55 * light)
 }
 
 /** How much more or less of each color skin gives back than in the photo. */
@@ -51,10 +58,9 @@ const HELPERS = /* glsl */ `
   float partOf(vec2 uv, float square, vec3 channel) {
     return dot(texture2D(parts, vec2((uv.x + square) / 3.0, uv.y)).rgb, channel);
   }
-  // Only the light and dark of the photo carry over to the new color, which is
-  // deepened because the sunny rooms wash it out.
+  // Only the light and dark of the photo carry over to the new color.
   vec3 painted(vec3 color, float light, vec2 shade) {
-    return pow(color, vec3(1.35)) * min(3.0, pow((light + 0.004) / (shade.x + 0.004), shade.y));
+    return color * min(3.0, pow((light + 0.004) / (shade.x + 0.004), shade.y));
   }`
 
 const CHANNELS: Record<string, string> = {
@@ -84,7 +90,11 @@ export function paintable(
     /** Without it, the first piece is everything. */
     parts?: Texture
     pieces: Partial<Record<Where, Piece>>
-    skin?: { where: 'face' | 'skin'; is: Skin }
+    skin?: {
+      where: 'face' | 'skin'
+      is: Skin
+      /** Hides the rest. */ only?: true
+    }
   },
 ) {
   const copy = material.clone()
@@ -138,6 +148,7 @@ export function paintable(
         );`
             : ''
         }
+        ${skin?.only ? `if (${share(skin.where)} < 0.5) discard;` : ''}
         ${names
           .map(
             (where) => `
@@ -156,6 +167,12 @@ export function paintable(
       )
   }
   copy.customProgramCacheKey = () =>
-    ['paintable', parts ? 'parts' : 'whole', skin?.where, ...names].join()
+    [
+      'paintable',
+      parts ? 'parts' : 'whole',
+      skin?.where,
+      skin?.only,
+      ...names,
+    ].join()
   return copy
 }

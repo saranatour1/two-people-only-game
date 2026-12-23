@@ -27,6 +27,23 @@ const FRAMES: Record<
 /** How far out and how far back the ears are. */
 const EAR = { out: 0.072, back: 0.1 }
 
+/** From the middle to each lens, with room for a nose in between. */
+const lensAt = (kind: Kind, eyes: number) =>
+  Math.max(eyes, FRAMES[kind].w + NOSE)
+const NOSE = 0.0085
+
+/** How far in front of the eyes the lenses clear a face made of `points`. */
+export function clearance(kind: Kind, eyes: number, points: Array<Vector3>) {
+  const { w, h } = FRAMES[kind]
+  const at = lensAt(kind, eyes)
+  let front = 0.02
+  for (const { x, y, z } of points)
+    if (Math.abs(Math.abs(x) - at) < w + 0.002 && Math.abs(y) < h + 0.002)
+      front = Math.max(front, z + 0.002)
+  // Hair in front of the face goes over the glasses.
+  return Math.min(front, 0.036)
+}
+
 /** An oval that goes towards a rectangle as `round` goes up. */
 function outline({ w, h, round }: (typeof FRAMES)[Kind]) {
   return Array.from({ length: 40 }, (_, index) => {
@@ -39,11 +56,12 @@ function outline({ w, h, round }: (typeof FRAMES)[Kind]) {
 
 /**
  * Glasses in metres. They sit between the eyes and look along +z.
- * `apart` is the distance from the middle to each eye.
+ * `eyes` is the distance from the middle to each eye.
  */
-export function makeGlasses(kind: Kind, apart: number) {
+export function makeGlasses(kind: Kind, eyes: number) {
   const frame = FRAMES[kind]
   const { w, wire } = frame
+  const apart = lensAt(kind, eyes)
   const metal = kind === 'round'
   const material = new MeshStandardMaterial({
     color: frame.color,

@@ -2,10 +2,10 @@ import { useFrame, useLoader } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   AnimationMixer,
+  BufferGeometry,
   Color,
   MathUtils,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
   Skeleton,
   TextureLoader,
@@ -23,10 +23,10 @@ import {
 import type { Look } from '../../../convex/lib/look'
 import { BODIES } from './bodies'
 import type { Rgb } from './bodies'
-import { makeGlasses } from './glasses'
+import { clearance, makeGlasses } from './glasses'
 import { Held, heldWidth } from './items'
 import { castShadows, preload, useModel } from './real'
-import { paint, paintable, piece, skinOf } from './tint'
+import { deepened, paint, paintable, piece, skinOf } from './tint'
 import { SPEED } from './walker'
 
 type Motion = { x: number; z: number; turn: number; walking: boolean }
@@ -48,8 +48,7 @@ const buildOf = (person: Look['person']) =>
 
 /** Fetches everything a look needs side by side, before it is asked for. */
 export function preloadPerson({ person, outfit }: Look) {
-  const build = buildOf(person)
-  preload([modelOf(person), modelOf(outfit), `bust-${build}`], [])
+  preload([modelOf(person), modelOf(outfit)], [])
   for (const one of [person, outfit])
     useLoader.preload(TextureLoader, partsUrl(one))
 }
@@ -77,16 +76,44 @@ function putOn(figure: Object3D, part: SkinnedMesh) {
   part.bind(new Skeleton(bones, part.skeleton.boneInverses), part.bindMatrix)
 }
 
+const NECK = 'neck'
+
+/** The part of a head's geometry that does not turn with it: neck and chest. */
+function belowHead({ geometry, skeleton }: SkinnedMesh) {
+  const head = new Set<number>()
+  skeleton.bones[boneAt(skeleton, 'Bip01_Head')].traverse((bone) =>
+    head.add(skeleton.bones.indexOf(bone as Bone)),
+  )
+  const { skinIndex, skinWeight } = geometry.attributes
+  const turns = (vertex: number) => {
+    let share = 0
+    for (let i = 0; i < 4; i++)
+      if (head.has(skinIndex.getComponent(vertex, i)))
+        share += skinWeight.getComponent(vertex, i)
+    return share > 0.5
+  }
+  const all = geometry.index!.array
+  const kept: Array<number> = []
+  for (let i = 0; i < all.length; i += 3) {
+    const face = [all[i], all[i + 1], all[i + 2]]
+    if (!face.some(turns)) kept.push(...face)
+  }
+  const neck = new BufferGeometry()
+  for (const [name, attribute] of Object.entries(geometry.attributes))
+    neck.setAttribute(name, attribute)
+  return neck.setIndex(kept)
+}
+
+const boneAt = ({ bones }: Skeleton, name: string) =>
+  bones.findIndex((bone) => bone.name === name)
+
 /** Everything about a person that takes new geometry: who, and whose clothes. */
 function useBody(person: Look['person'], outfit: Look['outfit']) {
   const build = buildOf(person)
   const { scene, animations } = useModel(modelOf(person))
   const { scene: wardrobe } = useModel(modelOf(outfit))
-  const { scene: bust } = useModel(`bust-${build}`)
-  const [headParts, bodyParts] = useLoader(TextureLoader, [
-    partsUrl(person),
-    partsUrl(outfit),
-  ])
+  const headParts = useLoader(TextureLoader, partsUrl(person))
+  const bodyParts = useLoader(TextureLoader, partsUrl(outfit))
   return useMemo(() => {
     const [own, worn] = [BODIES[person], BODIES[outfit]]
     // Laid out like the pictures inside the models, which are not flipped.
@@ -99,8 +126,12 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
       bottom: piece(worn.bottom),
       shoes: piece(worn.shoes),
     }
-    const skin = { head: skinOf(own.face), body: skinOf(worn.hands) }
-    const bare = new MeshStandardMaterial({ roughness: 0.6 })
+    const skin = {
+      head: skinOf(own.face),
+      body: skinOf(worn.hands),
+      neck: skinOf(worn.chest),
+    }
+    const cuts: Array<BufferGeometry> = []
 
     const figure = clone(scene)
     const swapped = outfit !== person
@@ -110,17 +141,20 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
         // Tucks the neck in, to go under a collar it was not made for.
         else part.morphTargetInfluences?.fill(1)
       }
-      for (const part of skinnedParts(clone(wardrobe)))
-        if (kindOf(part) === 'body') putOn(figure, part)
-      // Skin for wherever this neckline is lower than their own.
-      for (const part of skinnedParts(clone(bust))) {
-        part.material = bare
+      for (const part of skinnedParts(clone(wardrobe))) {
+        const kind = kindOf(part)
+        if (kind === 'head') {
+          // Clothes only close around the neck they were made for.
+          part.geometry = belowHead(part)
+          part.name = NECK
+          cuts.push(part.geometry)
+        } else if (kind !== 'body') continue
         putOn(figure, part)
       }
     }
     castShadows(figure)
 
-    const materials = new Map<Material, Material>([[bare, bare]])
+    const materials = new Map<Material, Material>()
     const painted = (material: Material) => {
       const known = materials.get(material)
       if (known) return known
@@ -145,12 +179,21 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
     for (const part of skinnedParts(figure)) {
       // Loose strands are flat cards, and their shadows look like cut paper.
       if (!['head', 'body', ''].includes(kindOf(part))) part.castShadow = false
-      part.material = painted(part.material as Material)
+      const material = part.material as Material
+      if (part.name === NECK) {
+        const neck = paintable(material, {
+          parts: bodyParts,
+          pieces: {},
+          skin: { where: 'face', is: skin.neck, only: true },
+        })
+        materials.set(neck, neck)
+        part.material = neck
+      } else part.material = painted(material)
       // Its box is measured standing still, so it would vanish mid-stride.
       part.frustumCulled = false
     }
 
-    const eyes = eyesOf(figure)
+    const face = faceOf(figure)
     const mixer = new AnimationMixer(figure)
     const [idle, walk] = ['Idle', 'Walk'].map((name) =>
       mixer.clipAction(animations.find((clip) => clip.name === name)!).play(),
@@ -172,7 +215,7 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
     /** Skin that is the same shade on a face and on someone else's arms. */
     const setSkin = (color: string | null) => {
       const face = new Color(...own.face)
-      const tone = color ? new Color(color) : face
+      const tone = color ? deepened(color) : face
       const change = (from: Rgb, to: Rgb) =>
         new Color(
           ((tone.r / face.r) * to[0]) / from[0],
@@ -181,23 +224,22 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
         )
       skin.head.tone.value.copy(change(own.face, own.face))
       skin.body.tone.value.copy(change(worn.hands, own.hands))
-      bare.color.copy(change([1, 1, 1], own.chest))
+      skin.neck.tone.value.copy(change(worn.chest, own.chest))
     }
-    return { figure, eyes, mixer, idle, walk, arms, pieces, materials, setSkin }
-  }, [
-    scene,
-    animations,
-    wardrobe,
-    bust,
-    headParts,
-    bodyParts,
-    person,
-    outfit,
-    build,
-  ])
+    return {
+      figure,
+      face,
+      mixer,
+      idle,
+      walk,
+      arms,
+      pieces,
+      materials,
+      cuts,
+      setSkin,
+    }
+  }, [scene, animations, wardrobe, headParts, bodyParts, person, outfit, build])
 }
-
-type Eyes = { left: Vector3; right: Vector3; facing: Quaternion }
 
 /** Eye bones point their x to the front, y to the ground and z to the left. */
 const UPRIGHT = new Quaternion().setFromRotationMatrix(
@@ -208,31 +250,50 @@ const UPRIGHT = new Quaternion().setFromRotationMatrix(
   ),
 )
 
-/** Where the eyes are in the head, before any animation turns them. */
-function eyesOf(figure: Object3D): Eyes {
+/** The face as glasses see it, in metres from between the eyes. */
+function faceOf(figure: Object3D) {
+  // Before any animation turns them.
   const [left, right] = ['L', 'R'].map((side) =>
     figure.getObjectByName(`Bip01_${side}Eye`)!,
   )
-  return {
-    left: left.position.clone(),
-    right: right.position.clone(),
-    facing: left.quaternion.clone().multiply(UPRIGHT),
-  }
+  const facing = left.quaternion.clone().multiply(UPRIGHT)
+  const between = left.position.clone().lerp(right.position, 0.5)
+  const { geometry, skeleton, bindMatrix } = skinnedParts(figure).find(
+    (part) => kindOf(part) === 'head',
+  )!
+  const toHead = skeleton.boneInverses[boneAt(skeleton, 'Bip01_Head')]
+    .clone()
+    .multiply(bindMatrix)
+  const unturn = facing.clone().invert()
+  const { position } = geometry.attributes
+  const points = Array.from({ length: position.count }, (_, vertex) =>
+    new Vector3()
+      .fromBufferAttribute(position, vertex)
+      .applyMatrix4(toHead)
+      .sub(between)
+      .applyQuaternion(unturn)
+      .divideScalar(100),
+  )
+  const eyes = left.position.distanceTo(right.position) / 200
+  return { facing, between, eyes, points }
 }
 
-function useGlasses(figure: Object3D, eyes: Eyes, kind: Look['glasses']) {
+function useGlasses(
+  figure: Object3D,
+  face: ReturnType<typeof faceOf>,
+  kind: Look['glasses'],
+) {
   useLayoutEffect(() => {
     if (!kind) return
-    const { left, right, facing } = eyes
-    const glasses = makeGlasses(kind, left.distanceTo(right) / 200)
+    const { facing, between, eyes, points } = face
+    const glasses = makeGlasses(kind, eyes)
     // Bones are in centimetres.
     glasses.scale.setScalar(100)
     glasses.quaternion.copy(facing)
     glasses.position
-      .set(0, -0.3, 2.3)
+      .set(0, -0.3, clearance(kind, eyes, points) * 100)
       .applyQuaternion(facing)
-      .add(left)
-      .addScaledVector(right.clone().sub(left), 0.5)
+      .add(between)
     figure.getObjectByName('Bip01_Head')!.add(glasses)
     return () => {
       glasses.removeFromParent()
@@ -243,7 +304,7 @@ function useGlasses(figure: Object3D, eyes: Eyes, kind: Look['glasses']) {
         ;(mesh.material as Material).dispose()
       })
     }
-  }, [figure, eyes, kind])
+  }, [figure, face, kind])
 }
 
 function useLook(look: Look) {
@@ -263,9 +324,12 @@ function useLook(look: Look) {
     const wide = tall * (1 + width * WIDER)
     figure.scale.set(wide, tall, wide)
   }, [made, skin, eyes, hair, top, bottom, shoes, height, width])
-  useGlasses(made.figure, made.eyes, look.glasses)
+  useGlasses(made.figure, made.face, look.glasses)
   useEffect(
-    () => () => made.materials.forEach((material) => material.dispose()),
+    () => () => {
+      made.materials.forEach((material) => material.dispose())
+      made.cuts.forEach((geometry) => geometry.dispose())
+    },
     [made],
   )
   return made

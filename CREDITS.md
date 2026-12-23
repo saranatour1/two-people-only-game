@@ -16,7 +16,7 @@ the game runs.
 
 ## People
 
-`public/models/person-*.glb`, `public/models/bust-*.glb` and the pictures in
+`public/models/person-*.glb` and the pictures in
 `public/people` come from the
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
 (Male_Adult_01 to 06, 08, 10, 12, 14, 16 and 20,

@@ -109,14 +109,16 @@ export default function Stage(props: StageProps) {
             {props.carrier && <Carrier open={props.carrier === 'open'} />}
           </>
         )}
-        {playing && (
-          <Person
-            look={props.look}
-            motion={() => walker}
-            carrying={props.carrying}
-          />
-        )}
-        {/* Their body may still be on its way; the room does not wait for it. */}
+        {/* A body may still be on its way; the room does not wait for it. */}
+        <Suspense>
+          {playing && (
+            <Person
+              look={props.look}
+              motion={() => walker}
+              carrying={props.carrying}
+            />
+          )}
+        </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
         {near && <Pin element={label} at={() => [near.x, near.y, near.z]} />}
         {says && (

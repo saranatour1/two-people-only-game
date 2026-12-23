@@ -34,6 +34,16 @@ export function Sheet({
         event.preventDefault()
         onClose?.()
       }}
+      // Browsers let Escape through in the end, even past onCancel.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !onClose) event.preventDefault()
+      }}
+      onClose={() => {
+        const element = dialog.current
+        if (!element || element.open) return
+        if (onClose) onClose()
+        else element.showModal()
+      }}
       onClick={(event) => {
         if (event.target === dialog.current) onClose?.()
       }}
