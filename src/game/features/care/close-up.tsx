@@ -76,9 +76,16 @@ export type View = {
 }
 
 /** Brings the camera close, and works out where on the screen its parts are. */
-export default function CloseUp({ view }: { view?: View }) {
+export default function CloseUp({
+  view: viewFor,
+}: {
+  /** A function for one that depends on the size of the window. */
+  view?: View | ((width: number, height: number) => View)
+}) {
   const camera = useThree((state) => state.camera)
   const canvas = useThree((state) => state.gl.domElement)
+  const { width, height } = useThree((state) => state.size)
+  const view = typeof viewFor === 'function' ? viewFor(width, height) : viewFor
   const eye = useRef(camera.position.clone())
   const look = useRef<Vector3 | null>(null)
   const way = useRef<number | null>(null)
