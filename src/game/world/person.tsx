@@ -20,6 +20,7 @@ import { holdAt } from './blob/hold'
 import { EYES, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
+import { LAZY, isDue } from './pace'
 import { preload, useModel } from './real'
 import type { Touch } from './touch'
 
@@ -60,6 +61,9 @@ const BACK = 0.2
 /** What one step of height or width does. */
 const TALLER = 0.035
 const WIDER = 0.045
+
+/** Metres from the camera, from where half as many steps look the same. */
+const FAR = 22
 
 /** Where the eyes are, in metres above the floor. */
 export const faceHeight = ({ height }: Pick<Look, 'height'>) =>
@@ -308,11 +312,21 @@ export function Person({
   useEffect(() => shade.dispose, [shade])
   useEffect(() => () => void (who && hasGone(who)), [who])
 
-  useFrame((_, delta) => {
+  /** Seconds since they last moved, a different part of a frame for each. */
+  const waits = useRef(blink.current % LAZY)
+  /** In something that moves, which they have to keep up with. */
+  const rides = useRef(false)
+
+  useFrame(({ camera }, delta) => {
     if (!root.current) return
+    waits.current += delta
+    const isFar = root.current.position.distanceTo(camera.position) > FAR
+    if (isFar && !rides.current && !isDue(waits.current, LAZY)) return
     const now = motion()
+    rides.current = Boolean(now.lean)
     const { seat, floor = 0, ...moving } = now
-    const seconds = Math.min(delta, 0.1)
+    const seconds = Math.min(waits.current, 0.1)
+    waits.current = 0
     const chair = isChair(seat) ? seat : null
     // On their way to a seat or away from it, and for as long as they sit.
     const way = sits.go(chair, now, last.current, seconds, calm())

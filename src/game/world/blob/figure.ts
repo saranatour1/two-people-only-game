@@ -130,7 +130,9 @@ export function makeFigure(
   const boneAt = (name: string) => bones.findIndex((bone) => bone.name === name)
   const jointAt = (name: string) => boneOf(name).getWorldPosition(new Vector3())
 
-  const ink = inkMaterial()
+  // One for each, as they are made of different things: three would have to
+  // look up how to draw a shared one again on every frame.
+  const inks = { body: inkMaterial(), limbs: inkMaterial() }
   const materials = {
     body: new MeshStandardMaterial({ roughness: 1 }),
     limbs: new MeshStandardMaterial({
@@ -151,12 +153,14 @@ export function makeFigure(
   const meshes = new Group()
   figure.add(meshes)
   const geometries: Array<BufferGeometry> = []
+  const isInk = (material: Material) =>
+    material === inks.body || material === inks.limbs
   const add = (geometry: BufferGeometry, material: Material) => {
     const mesh = new SkinnedMesh(geometry, material)
     // Its box is measured standing still, so it would vanish mid-stride.
     mesh.frustumCulled = false
-    mesh.castShadow = material !== ink && material !== materials.face
-    mesh.receiveShadow = material !== ink
+    mesh.castShadow = !isInk(material) && material !== materials.face
+    mesh.receiveShadow = !isInk(material)
     meshes.add(mesh)
     mesh.bind(skeleton)
     return mesh
@@ -175,14 +179,14 @@ export function makeFigure(
     low.setXYZ(i, low.getX(i) * wider, squeezed(y), low.getZ(i) * wider)
   }
   body.morphAttributes.position = [low]
-  const bodies = [add(body, materials.body), add(body, ink)]
+  const bodies = [add(body, materials.body), add(body, inks.body)]
 
   const clay = limbsOf(look, jointAt)
   const limbs = geometryOf(clay)
   const tints = new Float32BufferAttribute(clay.slots.length * 3, 3)
   limbs.setAttribute('color', tints)
   add(limbs, materials.limbs)
-  add(limbs, ink)
+  add(limbs, inks.limbs)
   add(geometryOf(faceOf(look)), materials.face).renderOrder = 1
 
   const thighs = ['L', 'R'].map((side) => ({
@@ -245,7 +249,10 @@ export function makeFigure(
       geometries.forEach((geometry) => geometry.dispose())
       materials.body.map?.dispose()
       materials.face.map?.dispose()
-      for (const material of [...Object.values(materials), ink])
+      for (const material of [
+        ...Object.values(materials),
+        ...Object.values(inks),
+      ])
         material.dispose()
       skeleton.dispose()
     },
