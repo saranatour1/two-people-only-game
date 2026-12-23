@@ -78,7 +78,7 @@ export const care: Feature = {
 ```
 
 - **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
-- **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
+- **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. A `tall` block keeps the camera in town out too. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
 - **`pins`**: places on the town map.
 - **`apps`**: pictures on the phone, the computer or both.
 - **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
@@ -133,6 +133,17 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Coming back** costs €10 each, once a day at most, and always leaves enough for pet food. Both are healthy and rested.
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
 - **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
+
+### Döner
+
+Three döner shops in town. You order at the counter, watch it being carved, and eat standing up.
+
+- **The shops** are Drehmoment, Spieß & Töchter and Gleis Döner at the station. Their names, hosts and places are in `SHOPS` in `convex/lib/doner.ts`. The names and the people are made up.
+- **The order** is a bread, a filling, sauces and onions, plus the one extra that each shop has. The host has an opinion about most of it, from `remark`.
+- **Eating** gives energy and health, and less of both once the döner is cold after ten minutes. Then you are full for 20 minutes. It works at the tables, or on the sofa at home, which leaves foil for the trash.
+- **Together** is better: eat within 90 seconds and close to each other, and you both get a little less angry. If only one of you had garlic, the game mentions it. You can also hand your döner to your partner.
+- **The stamp card** belongs to the flat and counts in all three shops. A full one, ten stamps, makes the next döner free.
+- **To add a shop**, add it to `SHOPS` with its place on a wall, and its colors and host to `STYLES` in `src/game/features/doner/scene.tsx`.
 
 ### Family
 
@@ -219,6 +230,10 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **Spending a lot** makes a partner angry, unless they are in the store too.
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
+
+### Toes
+
+Running into a table or the bed ends with a sore toe, and so does cutting a corner at walking pace. Walking up to a table does not. What a toe can find has a `toe` in `levels.ts`, and `stub.ts` says when it hurts. It costs one point of health, never enough to die of.
 
 ### Trash
 

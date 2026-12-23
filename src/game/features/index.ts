@@ -5,6 +5,7 @@ import { benefits } from './benefits'
 import { care } from './care'
 import { closet } from './closet'
 import { death } from './death'
+import { doner } from './doner'
 import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
@@ -16,6 +17,7 @@ import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
 import { store } from './store'
+import { toes } from './toes'
 import { trash } from './trash'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
@@ -31,6 +33,7 @@ const FEATURES = {
   trouble,
   family,
   trash,
+  doner,
   walkies,
   benefits,
   offices,
@@ -38,6 +41,7 @@ const FEATURES = {
   forum,
   obsessions,
   closet,
+  toes,
   milestones,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
