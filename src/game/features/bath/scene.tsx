@@ -12,6 +12,7 @@ import {
 } from 'three'
 import type { Group, InstancedMesh, Mesh } from 'three'
 import type { Tool } from '../../../../convex/lib/bath'
+import { Baked } from '../../world/baked'
 import { TUB } from '../../world/levels'
 import { makeLather } from '../../world/suds'
 import { touches } from '../../world/touch'
@@ -43,7 +44,9 @@ export default function BathScene({
   return (
     <>
       <group position={[TUB.x, 0, TUB.z]}>
-        <Tub />
+        <Baked>
+          <Tub />
+        </Baked>
         <Water />
         <Foam />
       </group>

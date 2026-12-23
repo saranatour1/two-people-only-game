@@ -30,6 +30,7 @@ import {
 } from './world/levels'
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
+import { showAtOnce } from './use-current'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease } from './features/care/helping'
@@ -82,7 +83,14 @@ export function useSpots(hands: Hands): Array<Spot> {
   const play = useMutation(api.house.play)
   const playWithBox = useMutation(api.house.playWithBox)
   const takeBoxFromTrash = useMutation(api.house.takeBoxFromTrash)
-  const pickUpBox = useMutation(api.house.pickUpBox)
+  const pickUpBox = useMutation(api.house.pickUpBox).withOptimisticUpdate(
+    (store) =>
+      showAtOnce(store, ({ house }) =>
+        house
+          ? { house: { ...house, floorBox: null, boxes: house.boxes + 1 } }
+          : {},
+      ),
+  )
   const ring = useMutation(api.neighbours.ring)
   const leaveBox = useMutation(api.neighbours.leaveBox)
   const takeBox = useMutation(api.neighbours.takeBox)

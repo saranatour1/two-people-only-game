@@ -5,7 +5,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { query } from '../_generated/server'
 
-type Home = Doc<'households'> & { residents: Array<Id<'users'>> }
+export type Home = Doc<'households'> & { residents: Array<Id<'users'>> }
 
 /** What one feature shows a resident of what their flat has stored. */
 export type HomeView<Shape extends Validator<any, 'required', any>> = {
@@ -26,9 +26,13 @@ export async function homeOf(
 ): Promise<{ home: Home; userId: Id<'users'> } | null> {
   const userId = await getAuthUserId(ctx)
   const home = await ctx.db.get('households', householdId)
-  if (!userId || !home?.residents?.includes(userId)) return null
-  return { home: { ...home, residents: home.residents }, userId }
+  return userId && home && isHomeOf(home, userId) ? { home, userId } : null
 }
+
+export const isHomeOf = (
+  home: Doc<'households'>,
+  userId: Id<'users'>,
+): home is Home => home.residents?.includes(userId) ?? false
 
 /**
  * One view as a query of its own, for pages from before `home.current`. The game

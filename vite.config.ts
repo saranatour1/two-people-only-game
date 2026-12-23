@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   server: { port: 3000 },
+  // What the browser wrote down for another version is not read. See memory.ts.
+  define: { 'import.meta.env.VITE_BUILD': JSON.stringify(String(Date.now())) },
   // As files of their own, small pictures are only downloaded when they are shown.
   build: { assetsInlineLimit: 0 },
   resolve: { tsconfigPaths: true },

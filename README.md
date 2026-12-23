@@ -19,22 +19,16 @@ Open the page in two browsers. One player adopts a pet and copies the invite lin
 
 ## Put it online
 
-The backend runs on Convex, and Cloudflare Workers serves the web app, which is a static page. Update the backend first, so the page never asks for something that isn't there yet.
+The backend runs on Convex, and Cloudflare Workers serves the web app, which is a static page. Cloudflare builds every merge to `master` and puts both online. This is set there under Settings > Build:
 
-**Backend**, to the deployment that `pnpm exec convex dev` is set to:
+- Build command: `pnpm run build:cloudflare`. It deploys the backend first and then builds the web app with its address.
+- Deploy command: `pnpm dlx wrangler@4.177.0 deploy`
+- Build variable: `CONVEX_DEPLOY_KEY`, as a secret. It says which Convex deployment the game runs on.
+- Builds of other branches: off. They would deploy to the live game as well, because the build command turns off the check that takes every branch but `main` for a preview.
 
-```sh
-pnpm exec convex dev --once
-```
+The Node version comes from `.node-version` and the pnpm version from `package.json`.
 
-**Web app**: Cloudflare builds every merge to `master` and keeps it as a version. To put one live, open the Worker in the Cloudflare dashboard, then Deployments and Promote deployment. This is set under Settings > Builds:
-
-- Build command: `pnpm run build`
-- Deploy command: `pnpm dlx wrangler@4.177.0 versions upload`
-- Builds for other branches: off, because they would play on the live data
-- Build variables: `VITE_CONVEX_URL`, the `convex.cloud` address that is built into the page, and `NODE_VERSION`, 22
-
-Without the dashboard, this builds the page and puts it live at once:
+Without the dashboard, this builds the page for a backend that is online already and puts it live. Wrangler asks you to sign in to Cloudflare the first time:
 
 ```sh
 VITE_CONVEX_URL=https://your-deployment.convex.cloud pnpm run deploy
@@ -42,16 +36,11 @@ VITE_CONVEX_URL=https://your-deployment.convex.cloud pnpm run deploy
 
 The rest of the setup is in `wrangler.jsonc`. `cloudflare/missing.ts` answers for files that are gone, and `public/_headers` says what browsers may keep.
 
-**Old links** to the `convex.site` address, where the game used to be, are sent on by `convex/http.ts`. It needs the new address once:
-
-```sh
-pnpm exec convex env set GAME_URL https://your-game.workers.dev
-```
-
 ## How it works
 
 - **Five tables:** `users`, `households`, `whereabouts`, `events` and `posts`, in `convex/schema.ts`. Where a player is and when they were last here is in `whereabouts` and not in `users`, because Convex runs every query again when a row it read changes, and a mutation too if that happens meanwhile. That is also why those are two rows for each player, see `convex/lib/whereabouts.ts`, and why a check-in touches nothing else once somebody has arrived. For the same reason, queries use `usersIn` and `requireResident`, which leave it out, and mutations use `residentsOf` and `requireHousehold`.
-- **One query for the flat.** `home.current` in `convex/home.ts` answers for all features at once, so a change in the flat is one call for each player. A feature describes its part with `homeView`, is listed in `home.ts`, and reads it with `useHome('sleep', ...)`.
+- **One query for you and your flat.** `game.current` in `convex/game.ts` answers for the player, the flat and all features at once, so a change in the flat is one call for each player. A feature describes its part with `homeView`, is listed in `convex/home.ts`, and reads it with `useHome('sleep', ...)`.
+- **The game opens from memory.** The browser keeps the last answer and shows it on the next visit until the server has answered, see `src/game/use-current.ts`. Until then the page is `inert`, and features, check-ins and keys wait for `isLive`, so nobody acts on old money or food. Signing out or a new version forgets it. What a click changes for certain shows before the server answers, with `showAtOnce` in the same file, but never money, food or luck.
 - **Everyone chooses who they are** before they do anything else: one of 16 blobs, colors, clothes, height, build and glasses. The wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `src/assets/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `src/assets/blobs`. Pets are not blobs.
 - **1,000 new accounts a day** at most, counted from midnight UTC with Convex's Rate Limiter component. Signing in to an account you have is never counted. The number is `signUp` in `convex/users.ts`.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
@@ -61,7 +50,7 @@ pnpm exec convex env set GAME_URL https://your-game.workers.dev
 - **Seats** are listed in `src/game/world/seats.ts`. Whoever stands on one is sitting or lying there, so nothing more is sent. An offline partner lies in bed.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and each other on the stairs and in town, with the name on their door and never their own. What happens inside a flat stays there. See `convex/neighbours.ts`.
 - **Everything on the screen looks like one game.** The colors, outlines and the `press` class for buttons that go down are in `src/styles/app.css`. Yellow is what to press next. `shadow-sm` to `shadow-2xl` draw an ink outline, so they need a gap around them. `src/game/ui/face.tsx` draws the portraits of the players.
-- **The flat is furnished with scanned models and materials** from `src/assets/models`, `src/assets/textures` and `src/assets/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
+- **The flat is furnished with scanned models and materials** from `src/assets/models`, `src/assets/textures` and `src/assets/light`, loaded by `src/game/world/real.tsx`. The walls and floors load first and show before the furniture is there. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
 - **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `src/assets/coats` on a body from `src/assets/models`, with its picture in `src/assets/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet-body.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
 - **The town is Soltau**, about 8 MB, loaded the first time you go out. `src/assets/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. `houses.ts` decides what each house looks like, `facade.ts` and `roof.ts` build it, and `materials.ts` holds the weather on the walls and the rooms behind the windows, which are drawn on the glass and not built. Houses get about one window for each flat, `FLAT` metres apart. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
 - **An hour in the game takes five minutes**, so a day takes two hours. Work, hunger, tiredness and whatever happens once a day are measured in `GAME_HOUR` from `convex/lib/clock.ts`. Hunger, tiredness and affection wait while nobody in the flat is playing, see `convex/clock.ts`; shifts go on. What people do with their hands, such as a hug or a ringing phone, is in real time.
@@ -221,7 +210,7 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **Its name** is `FORUM_NAME` in `convex/lib/forum.ts`, with all limits and waiting times.
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
-- **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
+- **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard. The reports themselves are in the `reports` table. Posts from before it still carry theirs until `npx convex run forum:moveReports` has run on that deployment and answered `next: null`.
 
 ### Insurance
 

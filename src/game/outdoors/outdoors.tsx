@@ -18,7 +18,8 @@ import { daylight } from '../world/daylight'
 import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
 import { YOU, isSomebodyMoving } from '../world/bodies'
-import { LAZY, isDue } from '../world/pace'
+import { Pace, Strain, useDots } from '../world/frames'
+import { LAZY } from '../world/pace'
 import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
@@ -130,50 +131,34 @@ const WAITING = {
   window: 'Looking out…',
 }
 
-/** Frames slower than this, one after the other, mean a slow computer. */
-const SLOW_FRAME = 1 / 30
-const PATIENCE = 45
-
 /** Seconds that the map lies still before it is drawn less often. */
 const SETTLES = 0.5
 /** Metres in a frame, which nobody sees from up there. */
 const LIES = 0.02
 
 /**
- * Asks for every picture: one a frame, or half as many while the map lies still
- * and the people on it are a few pixels tall. Draws fewer pixels on a computer
- * that cannot keep up.
+ * Half as many pictures while the map lies still, because the people on it are
+ * a few pixels tall.
  */
-function Pace({ view }: Pick<OutdoorsProps, 'view'>) {
-  const slow = useRef(0)
+function Asks({
+  view,
+  onStrain,
+}: Pick<OutdoorsProps, 'view'> & { onStrain: () => void }) {
   const still = useRef(0)
   const last = useRef(new Vector3())
-  const { setDpr, invalidate } = useThree()
-  useEffect(() => {
-    invalidate()
-    let asked = 0
-    let frame = requestAnimationFrame(function ask(now) {
-      frame = requestAnimationFrame(ask)
-      if (still.current <= SETTLES || !isDue((now - asked) / 1_000, LAZY))
-        return
-      asked = now
-      invalidate()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [invalidate])
   useFrame(({ camera }, delta) => {
     const lies =
       view === 'map' && last.current.distanceTo(camera.position) < LIES
     last.current.copy(camera.position)
-    const isLazy = still.current > SETTLES
     still.current = lies ? still.current + delta : 0
-    // Slow on purpose says nothing about the computer.
-    slow.current = delta > SLOW_FRAME && !isLazy ? slow.current + 1 : 0
-    if (slow.current === PATIENCE) setDpr(1)
-    // The next one follows straight away. Otherwise it waits to be asked for.
-    if (still.current <= SETTLES) invalidate()
   })
-  return null
+  const isLazy = () => still.current > SETTLES
+  return (
+    <>
+      <Pace isLazy={isLazy} />
+      <Strain onStrain={onStrain} isLazy={isLazy} />
+    </>
+  )
 }
 
 /** Mounts once every picture and model is there. */
@@ -188,6 +173,7 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const { offer, partner, view } = props
+  const { dpr, giveIn } = useDots('town', 1.75)
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
   // Nobody drives with a parcel in their arms. It lies in the back.
@@ -196,9 +182,9 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
     <>
       <Canvas
         shadows
-        // See `Pace`, which does the asking.
-        frameloop="demand"
-        dpr={[1, 1.75]}
+        // `Asks` draws the pictures. Held still, only what changes is drawn.
+        frameloop={props.paused ? 'demand' : 'never'}
+        dpr={dpr}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
@@ -246,7 +232,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           />
           <Scenes list={props.scenes} />
           <Specks />
-          {!props.paused && <Pace view={view} />}
+          {!props.paused && <Asks view={view} onStrain={giveIn} />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>

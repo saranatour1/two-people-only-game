@@ -23,6 +23,7 @@ import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
+import { Pace, Strain, useDots } from './frames'
 import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
@@ -258,6 +259,8 @@ export default function Stage(props: StageProps) {
   const partnerSeat =
     partner && under(place, partner.spot, partner.spot.gesture)
   const seats = [ownSeat, partnerSeat].filter((seat) => seat !== null)
+  const isDrawn = place !== 'town' && !props.hidden
+  const { dpr, isFast, giveIn } = useDots('room', 2)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   return (
@@ -272,25 +275,22 @@ export default function Stage(props: StageProps) {
         }
         shadows
         gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.2 }}
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{
           position: OVERVIEW.eye.toArray(),
           fov: 35,
           near: 0.5,
           far: 60,
         }}
-        frameloop={
-          place === 'town' || props.hidden
-            ? 'never'
-            : props.paused
-              ? 'demand'
-              : 'always'
-        }
+        // `Pace` draws the pictures. Held still, only what changes is drawn.
+        frameloop={isDrawn && props.paused ? 'demand' : 'never'}
       >
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={INDOORS.includes(place)} />
         <Loop {...props} added={added} />
-        <Finish />
+        {isFast && <Finish />}
+        <Strain onStrain={giveIn} />
+        {isDrawn && !props.paused && <Pace />}
         <Footing place={place} {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
           <Stairwell
@@ -306,17 +306,20 @@ export default function Stage(props: StageProps) {
               {...props.flat}
               sofaTaken={seats.some(({ group }) => group === 'sofa')}
             />
-            <TableLamp />
-            <Covers seats={seats} />
-            {box && (
-              <group
-                position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
-                rotation={[0, FLAT.floorBox.turn, 0]}
-                scale={box}
-              >
-                <OpenBox />
-              </group>
-            )}
+            {/* The walls and the floor do not wait for what comes after them. */}
+            <Suspense>
+              <TableLamp />
+              <Covers seats={seats} />
+              {box && (
+                <group
+                  position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
+                  rotation={[0, FLAT.floorBox.turn, 0]}
+                  scale={box}
+                >
+                  <OpenBox />
+                </group>
+              )}
+            </Suspense>
             {/* A pet still on its way must not empty the room. */}
             <Suspense>
               {cat && petHome && (
@@ -339,7 +342,9 @@ export default function Stage(props: StageProps) {
                 <Pet look={props.choosing} mood="content" at={WAITING} />
               )}
             </Suspense>
-            {props.carrier && <Carrier open={props.carrier === 'open'} />}
+            <Suspense>
+              {props.carrier && <Carrier open={props.carrier === 'open'} />}
+            </Suspense>
           </>
         )}
         {/* The town has its own picture, which draws them there. */}

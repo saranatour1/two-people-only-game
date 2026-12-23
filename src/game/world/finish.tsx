@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
   DepthTexture,
   HalfFloatType,
@@ -9,28 +9,6 @@ import {
   WebGLRenderTarget,
 } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-
-/** Frames slower than this, a second and a half long, mean a slow computer. */
-const SLOW_FRAME = 1 / 32
-const PATIENCE = 45
-
-/**
- * The soft darkness where things touch. It costs a second look at the whole
- * room each frame, so a slow computer plays without it.
- */
-export function Finish() {
-  const [fast, setFast] = useState(true)
-  const slow = useRef(0)
-  const setDpr = useThree((state) => state.setDpr)
-  useFrame((_, delta) => {
-    if (!fast) return
-    slow.current = delta > SLOW_FRAME ? slow.current + 1 : 0
-    if (slow.current < PATIENCE) return
-    setDpr(1)
-    setFast(false)
-  })
-  return fast ? <ContactShade /> : null
-}
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -130,7 +108,11 @@ const finishShader = () =>
       }`,
   })
 
-function ContactShade() {
+/**
+ * The soft darkness where things touch. It costs a second look at the whole
+ * room each frame, so a slow computer plays without it.
+ */
+export function Finish() {
   const { size, viewport } = useThree()
   const parts = useMemo(() => {
     const picture = new WebGLRenderTarget(1, 1, {

@@ -1,3 +1,4 @@
+import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { HOOK } from './places'
 
@@ -107,32 +108,34 @@ export const LEAD = '#b3322c'
 /** The lead on its hook, while nobody is out with it. */
 export const Hook = () => (
   <group position={[HOOK.x, HOOK.y, HOOK.z]}>
-    <Block
-      at={[0, 0, 0]}
-      size={[0.03, 0.09, 0.2]}
-      color="#a87d4d"
-      rough={0.6}
-    />
-    <Rod
-      at={[0.05, -0.01, 0]}
-      radius={0.008}
-      height={0.08}
-      rotation={[0, 0, Math.PI / 2]}
-      color="#4a5254"
-      metal={0.8}
-    />
-    {[0.13, 0.17, 0.21].map((size, index) => (
-      <mesh
-        key={size}
-        position={[0.035 + index * 0.018, -size, 0]}
-        rotation={[0, Math.PI / 2 + index * 0.12, 0]}
-        scale={[0.45, 1, 1]}
-        castShadow
-      >
-        <torusGeometry args={[size, 0.008, 8, 40]} />
-        <meshStandardMaterial color={LEAD} roughness={0.7} />
-      </mesh>
-    ))}
+    <Baked>
+      <Block
+        at={[0, 0, 0]}
+        size={[0.03, 0.09, 0.2]}
+        color="#a87d4d"
+        rough={0.6}
+      />
+      <Rod
+        at={[0.05, -0.01, 0]}
+        radius={0.008}
+        height={0.08}
+        rotation={[0, 0, Math.PI / 2]}
+        color="#4a5254"
+        metal={0.8}
+      />
+      {[0.13, 0.17, 0.21].map((size, index) => (
+        <mesh
+          key={size}
+          position={[0.035 + index * 0.018, -size, 0]}
+          rotation={[0, Math.PI / 2 + index * 0.12, 0]}
+          scale={[0.45, 1, 1]}
+          castShadow
+        >
+          <torusGeometry args={[size, 0.008, 8, 40]} />
+          <meshStandardMaterial color={LEAD} roughness={0.7} />
+        </mesh>
+      ))}
+    </Baked>
   </group>
 )
 

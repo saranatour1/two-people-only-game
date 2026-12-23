@@ -1,13 +1,13 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/museum'
 import { residentsOf, usersIn } from './lib/residents'
@@ -46,19 +46,13 @@ async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
 const foundPawn = (household: Doc<'households'>) =>
   household.people?.eggs?.includes(rules.PAWN) ?? false
 
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({ ...rules.home.fields, foundPawn: v.boolean() }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({ ...rules.home.fields, foundPawn: v.boolean() }),
+  of: (home) => {
     return { ...home.museum, foundPawn: foundPawn(home) }
   },
 })
+export const current = homeQuery(view)
 
 /** Walks in. The first one of the day buys a card for you both. */
 export const enter = mutation({

@@ -6,12 +6,8 @@ import batchedReplay from '@convex-dev/batched-replay/convex.config.js'
 import rateLimiter from '@convex-dev/rate-limiter/convex.config.js'
 import shardedCounter from '@convex-dev/sharded-counter/convex.config.js'
 import { defineApp } from 'convex/server'
-import { v } from 'convex/values'
 
-const app = defineApp({
-  // Where the game is, for old links to the convex.site address. See http.ts.
-  env: { GAME_URL: v.optional(v.string()) },
-})
+const app = defineApp()
 app.use(auth)
 app.use(authPassword)
 app.use(authUsername)

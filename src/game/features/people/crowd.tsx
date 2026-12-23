@@ -20,6 +20,7 @@ import { bodyOf, catchUp, liveOn } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
 import type { HerDay } from './grandma'
+import { Baked } from '../../world/baked'
 import { EGG_SHAPES, Thing } from './things'
 
 type Looks = Readonly<Record<string, Look>>
@@ -128,7 +129,9 @@ export default function Crowd({
         const Shape = EGG_SHAPES[id]
         return place === 'town' && Shape ? (
           <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
-            <Shape />
+            <Baked>
+              <Shape />
+            </Baked>
           </group>
         ) : null
       })}

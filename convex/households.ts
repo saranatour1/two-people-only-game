@@ -1,6 +1,9 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
+import type { Doc } from './_generated/dataModel'
+import type { QueryCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from './lib/access'
@@ -185,56 +188,98 @@ export const clearDiary = internalMutation({
   },
 })
 
-/** Everything on screen, minus the pet's secret tastes. Null without a house. */
-export const current = query({
-  args: {},
-  returns: v.union(
-    v.null(),
+export const houseValidator = v.object({
+  _id: v.id('households'),
+  joinCode: v.string(),
+  species: speciesValidator,
+  look: v.string(),
+  petName: v.string(),
+  wallet: v.number(),
+  wasted: v.number(),
+  needs: v.object({ food: needValidator, fun: needValidator }),
+  learned: v.array(
     v.object({
-      _id: v.id('households'),
-      joinCode: v.string(),
-      species: speciesValidator,
-      look: v.string(),
-      petName: v.string(),
-      wallet: v.number(),
-      wasted: v.number(),
-      needs: v.object({ food: needValidator, fun: needValidator }),
-      learned: v.array(
-        v.object({
-          itemId: v.string(),
-          verdict: v.union(
-            v.literal('loves'),
-            v.literal('okay'),
-            v.literal('no'),
-          ),
-        }),
-      ),
-      inventory: v.record(v.string(), v.number()),
-      boxes: v.number(),
-      floorBox: v.union(v.null(), boxValidator),
-      deliveries: v.array(deliveryValidator),
-      lastReaction: v.union(v.null(), reactionValidator),
-      building: v.union(v.null(), v.number()),
-      flat: v.union(v.null(), v.number()),
-      bell: v.union(v.null(), bellValidator),
-      boxOnMat: v.boolean(),
-      /** Parked features that are not finished yet. */
-      begun: v.array(v.string()),
-      /** What the evenings have brought so far. See lib/arrivals.ts. */
-      arrived: v.array(v.string()),
-      /** The last of it, until somebody has tried it. */
-      fresh: v.union(v.null(), v.string()),
-      players: v.array(
-        v.object({
-          _id: v.id('users'),
-          name: v.string(),
-          online: v.boolean(),
-          shift: v.union(v.null(), shiftValidator),
-          look: v.union(v.null(), lookValidator),
-        }),
-      ),
+      itemId: v.string(),
+      verdict: v.union(v.literal('loves'), v.literal('okay'), v.literal('no')),
     }),
   ),
+  inventory: v.record(v.string(), v.number()),
+  boxes: v.number(),
+  floorBox: v.union(v.null(), boxValidator),
+  deliveries: v.array(deliveryValidator),
+  lastReaction: v.union(v.null(), reactionValidator),
+  building: v.union(v.null(), v.number()),
+  flat: v.union(v.null(), v.number()),
+  bell: v.union(v.null(), bellValidator),
+  boxOnMat: v.boolean(),
+  /** Parked features that are not finished yet. */
+  begun: v.array(v.string()),
+  /** What the evenings have brought so far. See lib/arrivals.ts. */
+  arrived: v.array(v.string()),
+  /** The last of it, until somebody has tried it. */
+  fresh: v.union(v.null(), v.string()),
+  players: v.array(
+    v.object({
+      _id: v.id('users'),
+      name: v.string(),
+      online: v.boolean(),
+      shift: v.union(v.null(), shiftValidator),
+      look: v.union(v.null(), lookValidator),
+    }),
+  ),
+})
+
+/** The flat itself, minus the pet's secret tastes. */
+export async function houseOf(
+  ctx: QueryCtx,
+  house: Doc<'households'>,
+): Promise<Infer<typeof houseValidator>> {
+  const players = await usersIn(ctx, house._id)
+  const { lovedFood, okayFoods, lovedToy } = house.tastes
+  return {
+    _id: house._id,
+    joinCode: house.joinCode,
+    species: house.species,
+    look: findPetLook(house.look).id,
+    petName: house.petName,
+    wallet: house.wallet,
+    wasted: house.wasted,
+    needs: house.needs,
+    learned: house.learned.map((itemId) => ({
+      itemId,
+      verdict:
+        itemId === lovedFood || itemId === lovedToy
+          ? ('loves' as const)
+          : okayFoods.includes(itemId)
+            ? ('okay' as const)
+            : ('no' as const),
+    })),
+    inventory: house.inventory,
+    boxes: house.boxes,
+    floorBox: house.floorBox ?? null,
+    deliveries: house.deliveries,
+    lastReaction: house.lastReaction ?? null,
+    building: house.building ?? null,
+    flat: house.flat ?? null,
+    bell: house.bell ?? null,
+    boxOnMat: house.mat !== undefined,
+    begun: begunIn(house),
+    arrived: arrivedIn(house),
+    fresh: freshIn(house),
+    players: players.map((player) => ({
+      _id: player._id,
+      name: player.name ?? 'Someone',
+      online: player.online ?? false,
+      shift: player.shift ?? null,
+      look: blobLook(player.look),
+    })),
+  }
+}
+
+/** Null without a house. For pages from before `game.current`. */
+export const current = query({
+  args: {},
+  returns: v.union(v.null(), houseValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get('users', userId))
@@ -242,47 +287,7 @@ export const current = query({
       user &&
       user.householdId &&
       (await ctx.db.get('households', user.householdId))
-    if (!house) return null
-    const players = await usersIn(ctx, house._id)
-    const { lovedFood, okayFoods, lovedToy } = house.tastes
-    return {
-      _id: house._id,
-      joinCode: house.joinCode,
-      species: house.species,
-      look: findPetLook(house.look).id,
-      petName: house.petName,
-      wallet: house.wallet,
-      wasted: house.wasted,
-      needs: house.needs,
-      learned: house.learned.map((itemId) => ({
-        itemId,
-        verdict:
-          itemId === lovedFood || itemId === lovedToy
-            ? ('loves' as const)
-            : okayFoods.includes(itemId)
-              ? ('okay' as const)
-              : ('no' as const),
-      })),
-      inventory: house.inventory,
-      boxes: house.boxes,
-      floorBox: house.floorBox ?? null,
-      deliveries: house.deliveries,
-      lastReaction: house.lastReaction ?? null,
-      building: house.building ?? null,
-      flat: house.flat ?? null,
-      bell: house.bell ?? null,
-      boxOnMat: house.mat !== undefined,
-      begun: begunIn(house),
-      arrived: arrivedIn(house),
-      fresh: freshIn(house),
-      players: players.map((player) => ({
-        _id: player._id,
-        name: player.name ?? 'Someone',
-        online: player.online ?? false,
-        shift: player.shift ?? null,
-        look: blobLook(player.look),
-      })),
-    }
+    return house ? await houseOf(ctx, house) : null
   },
 })
 
