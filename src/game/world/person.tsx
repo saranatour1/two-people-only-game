@@ -282,7 +282,13 @@ export function Person({
       HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     stumps.after(root.current, gait)
-    limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
+    limbs.after(
+      root.current,
+      pose ?? null,
+      doing?.id === 'phone',
+      up.current,
+      seconds,
+    )
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
