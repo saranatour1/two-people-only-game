@@ -6,7 +6,7 @@ import { NEED_ALARM_LEVEL, needLevel } from './lib/catalog'
 import { GAME_HOUR, afterPause, closer } from './lib/clock'
 import { patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { setShift } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { AWAKE_MS } from './lib/sleep'
 
 const NEEDS: ReadonlyArray<NeedName> = ['food', 'fun']
@@ -70,7 +70,7 @@ async function hurryShifts(
   householdId: Id<'households'>,
   now: number,
 ) {
-  for (const { _id: userId, shift } of await residentsOf(ctx, householdId)) {
+  for (const { _id: userId, shift } of await usersIn(ctx, householdId)) {
     if (!shift || shift.endsAt <= now) continue
     const endsAt = closer(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
     await setShift(ctx, userId, { ...shift, endsAt })
@@ -82,7 +82,7 @@ async function hurryShifts(
   }
 }
 
-/** Called with every check-in: time goes on where it stopped. */
+/** Called when a player arrives: time goes on where it stopped. */
 export async function runClock(
   ctx: MutationCtx,
   { _id, clock }: Pick<Doc<'households'>, '_id' | 'clock'>,

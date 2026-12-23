@@ -5,7 +5,7 @@ import { doingOf } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'
 import { petPlaceWithout } from './pet'
-import { residentsOf } from './residents'
+import { usersIn } from './residents'
 
 export type Player = NonNullable<Doc<'households'>['players']>[Id<'users'>]
 
@@ -93,7 +93,7 @@ export async function letBothDie(
   if (!home) return
   const until = Date.now() + forMs
   await setShift(ctx, causedBy, undefined)
-  for (const { _id } of await residentsOf(ctx, home.household._id)) {
+  for (const { _id } of await usersIn(ctx, home.household._id)) {
     await wakeUp(ctx, { userId: _id, householdId: home.household._id })
     await patchPlayer(ctx, _id, ({ deadUntil }) => ({
       deadUntil: Math.max(deadUntil ?? 0, until),
@@ -108,7 +108,7 @@ async function someoneIsUp(
   household: Doc<'households'>,
 ): Promise<boolean> {
   const now = Date.now()
-  const residents = await residentsOf(ctx, household._id)
+  const residents = await usersIn(ctx, household._id)
   return residents.some((resident) => {
     // Asked directly, because work and jail outrank sleep in `doing`.
     const asleep = household.players?.[resident._id]?.asleepSince

@@ -3,20 +3,16 @@ import { BatchedReplay } from '@convex-dev/batched-replay'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
-import { maybeEvent } from './events'
-import { requireHousehold, requireUser } from './lib/access'
+import { awaitEvent } from './events'
+import { requireUser } from './lib/access'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
-import {
-  patchWhereabouts,
-  playerWithWhereabouts,
-  whereaboutsOf,
-} from './lib/whereabouts'
+import { putSpot, putVisit, seenUntilOf, spotOf } from './lib/whereabouts'
 import { spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
@@ -49,20 +45,52 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   if (!lit) await pauseClock(ctx, household._id)
 }
 
+/**
+ * Whatever a flat needs once when a player turns up in it: an address, the
+ * clock, the next event. Nothing, as long as nobody is playing there.
+ */
+export async function arrive(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  { wasEmpty }: { wasEmpty: boolean },
+): Promise<void> {
+  const user = await ctx.db.get('users', userId)
+  const household =
+    user?.householdId && (await ctx.db.get('households', user.householdId))
+  if (!user || !household?.lit) return
+  // A new flat gets its address here and not when it is made, or it would get two
+  // at once. Scheduled, because many new flats compete for the same address and
+  // the same end of the ranking, and scheduled work is retried.
+  if (household.building === undefined) {
+    await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
+      householdId: household._id,
+    })
+  }
+  // A shift from before flats kept a copy of its end.
+  const copy = household.players?.[userId]?.shiftEndsAt
+  if (user.shift && copy !== user.shift.endsAt)
+    await patchPlayer(ctx, userId, { shiftEndsAt: user.shift.endsAt })
+  await runClock(ctx, household)
+  await awaitEvent(ctx, household, wasEmpty)
+}
+
+/**
+ * Says that a player is still here. Between the first one and the last one it
+ * touches nothing but the player's own row, so that it never runs into what
+ * happens in the flat meanwhile.
+ */
 export const checkIn = mutation({
   args: {},
   // The server's time, for browsers whose clock is wrong.
   returns: v.number(),
   handler: async (ctx) => {
-    const { user, household } = await requireHousehold(ctx)
+    const user = await requireUser(ctx)
+    if (!user.householdId)
+      throw new ConvexError('You do not live in a house yet.')
     const seenUntil = Date.now() + AWAY_AFTER_MS
-    await patchWhereabouts(ctx, user, { seenUntil })
-    // Flats from before there were buildings get an address too.
-    if (household.building === undefined) {
-      await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
-        householdId: household._id,
-      })
-    }
+    const { isFirst } = await putVisit(ctx, user, seenUntil)
+    if (user.online && !isFirst) return Date.now()
+    const household = await ctx.db.get('households', user.householdId)
     if (!user.online) {
       await ctx.db.patch('users', user._id, { online: true })
       await updateLights(ctx, user)
@@ -70,12 +98,7 @@ export const checkIn = mutation({
         userId: user._id,
       })
     }
-    // A shift from before flats kept a copy of its end.
-    const copy = household.players?.[user._id]?.shiftEndsAt
-    if (user.shift && copy !== user.shift.endsAt)
-      await patchPlayer(ctx, user._id, { shiftEndsAt: user.shift.endsAt })
-    await runClock(ctx, household)
-    await maybeEvent(ctx, user, household)
+    await arrive(ctx, user._id, { wasEmpty: isFirst || !household?.lit })
     return Date.now()
   },
 })
@@ -85,17 +108,17 @@ export const checkOut = internalMutation({
   args: { userId: v.id('users') },
   returns: v.null(),
   handler: async (ctx, { userId }) => {
-    const user = await playerWithWhereabouts(ctx, userId)
+    const user = await ctx.db.get('users', userId)
     if (!user?.online) return null
-    if ((user.seenUntil ?? 0) > Date.now()) {
-      await ctx.scheduler.runAt(user.seenUntil!, internal.presence.checkOut, {
+    const seenUntil = (await seenUntilOf(ctx, user)) ?? Date.now()
+    if (seenUntil > Date.now()) {
+      await ctx.scheduler.runAt(seenUntil, internal.presence.checkOut, {
         userId,
       })
       return null
     }
     await ctx.db.patch('users', userId, { online: false })
     await updateLights(ctx, user)
-    const seenUntil = user.seenUntil ?? Date.now()
     await ctx.scheduler.runAt(
       seenUntil - AWAY_AFTER_MS + BEDTIME_MS,
       internal.sleep.bedtime,
@@ -140,7 +163,7 @@ export const walked = mutation({
       duration,
     })
     // What the rules and the neighbours go by. The component refuses an empty batch.
-    await patchWhereabouts(ctx, user, { spot: samples.at(-1)!.v })
+    await putSpot(ctx, user, samples.at(-1)!.v)
     return null
   },
 })
@@ -154,7 +177,7 @@ export const walk = mutation({
   returns: v.null(),
   handler: async (ctx, { spot }) => {
     const { user } = await requireWalker(ctx, [spot])
-    await patchWhereabouts(ctx, user, { spot })
+    await putSpot(ctx, user, spot)
     return null
   },
 })
@@ -213,7 +236,7 @@ export const partnerSteps = query({
     // Only then, or this would run twice with every batch.
     const spot = batches.length
       ? null
-      : ((await whereaboutsOf(ctx, partner._id))?.spot ?? null)
+      : ((await spotOf(ctx, partner._id)) ?? null)
     return { userId: partner._id, batches, spot }
   },
 })
@@ -225,6 +248,6 @@ export const partner = query({
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
     // Never the caller's own row, or this would run with every step they take.
-    return other && ((await whereaboutsOf(ctx, other._id))?.spot ?? null)
+    return other && ((await spotOf(ctx, other._id)) ?? null)
   },
 })

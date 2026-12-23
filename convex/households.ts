@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
+import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from './lib/access'
 import { arrivedIn, freshIn } from './lib/arrivals'
 import { boxValidator } from './lib/box'
@@ -14,7 +15,6 @@ import {
   findByCode,
   moveIn,
   moveOut,
-  residentsOf,
   unusedJoinCode,
   usersIn,
 } from './lib/residents'
@@ -70,11 +70,7 @@ export const create = mutation({
     })
     const household = (await ctx.db.get('households', householdId))!
     const name = await moveIn(ctx, user, household)
-    // Afterwards, because many new flats at once would compete for the same
-    // address and the same end of the ranking. Scheduled work is retried.
-    await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
-      householdId,
-    })
+    await arrive(ctx, user._id, { wasEmpty: true })
     await scheduleNeedAlarm(ctx, householdId, 'food', household.needs.food)
     await scheduleNeedAlarm(ctx, householdId, 'fun', household.needs.fun)
     await logEvent(
@@ -138,7 +134,7 @@ export const join = mutation({
     if (!household)
       throw new ConvexError('That invite does not work. Ask for a new one.')
     if (user.householdId === household._id) return null
-    const players = await residentsOf(ctx, household._id)
+    const players = await usersIn(ctx, household._id)
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live there.')
     if (user.householdId) {
@@ -148,6 +144,8 @@ export const join = mutation({
       if (old) await moveOut(ctx, user, old)
     }
     const name = await moveIn(ctx, user, household)
+    // Whoever was already playing does not arrive with their next check-in.
+    await arrive(ctx, user._id, { wasEmpty: true })
     await logEvent(
       ctx,
       household._id,

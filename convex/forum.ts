@@ -31,7 +31,7 @@ import {
 } from './lib/forum'
 import { FIRST_POSTS } from './lib/forumLines'
 import { patchHousehold } from './lib/house'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { findTownsperson } from './lib/townspeople'
 
 const MINUTE = 60_000
@@ -315,7 +315,7 @@ export const setName = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household } = await requireWriter(ctx)
-    const partner = (await residentsOf(ctx, household._id)).find(
+    const partner = (await usersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
     const checked = checkName(args.name, {
@@ -636,7 +636,7 @@ export const hooks: Hooks<'forum'> = {
       forum: { ...forum, rantedAt: now },
     }))
     const from = findTownsperson(line.by)?.name ?? 'Someone'
-    for (const { _id } of await residentsOf(ctx, householdId))
+    for (const { _id } of await usersIn(ctx, householdId))
       await tell(ctx, _id, { postId, from, what: 'rant' })
     return true
   },

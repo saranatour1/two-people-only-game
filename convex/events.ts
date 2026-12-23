@@ -1,11 +1,12 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation } from './_generated/server'
 import { doingOf } from './lib/doing'
-import { eventStep, nextEventTime } from './lib/events'
+import { ASK_AGAIN_MS, nextEventTime } from './lib/events'
 import { oneEvent } from './lib/features'
+import { usersIn } from './lib/residents'
 
 /** Lets one feature do something to a player. */
 export const happen = internalMutation({
@@ -18,36 +19,58 @@ export const happen = internalMutation({
 })
 
 /**
- * Called with every check-in, so a flat where nobody plays runs nothing. Takes
- * the player and the flat as they were before the check-in.
+ * Sets the time of the next event. One that was set before finds that its time
+ * is no longer the one in the flat, and does nothing.
  */
-export async function maybeEvent(
-  ctx: MutationCtx,
-  user: Doc<'users'>,
-  household: Doc<'households'>,
-): Promise<void> {
-  const now = Date.now()
-  const { nextEventAt } = household
-  const step = eventStep({
-    nextEventAt,
-    wasEmpty: !user.online && !household.lit,
-    free: doingOf(user, household, now).state === 'free',
-    now,
-  })
-  if (step === 'wait') return
-  // Before the event itself: if both players check in at once, the second one
-  // is run again and finds that it is no longer time.
-  await ctx.db.patch('households', household._id, {
-    nextEventAt: Math.max(nextEventAt ?? 0, nextEventTime(now, Math.random())),
-  })
-  if (step === 'postpone') return
-  try {
-    // On its own, so that a broken event is undone and the check-in is not.
-    await ctx.runMutation(internal.events.happen, {
-      userId: user._id,
-      householdId: household._id,
-    })
-  } catch (error) {
-    console.error('An event went wrong', error)
-  }
+async function scheduleEvent(ctx: MutationCtx, householdId: Id<'households'>) {
+  const at = nextEventTime(Date.now(), Math.random())
+  await ctx.db.patch('households', householdId, { nextEventAt: at })
+  await ctx.scheduler.runAt(at, internal.events.due, { householdId, at })
 }
+
+/**
+ * Called when a player arrives. A new flat, and one that nobody was playing in,
+ * get a few quiet minutes first. Otherwise the next event is on its way.
+ */
+export async function awaitEvent(
+  ctx: MutationCtx,
+  { _id, nextEventAt }: Pick<Doc<'households'>, '_id' | 'nextEventAt'>,
+  wasEmpty: boolean,
+): Promise<void> {
+  if (wasEmpty || nextEventAt === undefined) await scheduleEvent(ctx, _id)
+}
+
+/** It is time for an event. A flat where nobody plays runs nothing. */
+export const due = internalMutation({
+  args: { householdId: v.id('households'), at: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, at }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (household?.nextEventAt !== at) return null
+    const here = (await usersIn(ctx, householdId)).filter((one) => one.online)
+    // Whoever comes back starts it again.
+    if (here.length === 0) return null
+    const now = Date.now()
+    const free = here.filter(
+      (one) => doingOf(one, household, now).state === 'free',
+    )
+    if (free.length === 0) {
+      await ctx.scheduler.runAfter(ASK_AGAIN_MS, internal.events.due, {
+        householdId,
+        at,
+      })
+      return null
+    }
+    await scheduleEvent(ctx, householdId)
+    try {
+      // On its own, so that a broken event is undone and the next one still comes.
+      await ctx.runMutation(internal.events.happen, {
+        userId: free[Math.floor(Math.random() * free.length)]._id,
+        householdId,
+      })
+    } catch (error) {
+      console.error('An event went wrong', error)
+    }
+    return null
+  },
+})

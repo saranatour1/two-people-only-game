@@ -9,7 +9,7 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { offend } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { inNames } from './lib/people'
 import { findTownsperson } from './lib/townspeople'
 import {
@@ -169,7 +169,7 @@ async function start(
 /** Whether anyone is around who could have done something about it. */
 async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
   const now = Date.now()
-  return (await residentsOf(ctx, household._id)).some(
+  return (await usersIn(ctx, household._id)).some(
     (one) => one.online && doingOf(one, household, now).state === 'free',
   )
 }
@@ -510,7 +510,7 @@ export const answerDoor = mutation({
     )
     const { answer } = args
     const { petName } = household
-    const residents = await residentsOf(ctx, household._id)
+    const residents = await usersIn(ctx, household._id)
     const partner = residents.find((one) => one._id !== user._id)?.name
     if (answer === 'partner' && residents.length < MAX_PLAYERS)
       throw new ConvexError('You live alone. He knows.')

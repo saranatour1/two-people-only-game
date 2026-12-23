@@ -7,7 +7,7 @@ import * as rules from './lib/family'
 import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'family'> = {
@@ -52,7 +52,7 @@ async function requirePartner(
   household: Doc<'households'>,
   userId: Id<'users'>,
 ) {
-  const residents = await residentsOf(ctx, household._id)
+  const residents = await usersIn(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== userId)
   if (!partner) throw new ConvexError('That takes two of you.')
   return { partner, theirName: partner.name ?? 'Your partner' }

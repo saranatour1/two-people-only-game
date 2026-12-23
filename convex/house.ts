@@ -25,7 +25,7 @@ import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { RESCUE_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
 import { jobDone } from './settle'
 import { worldTotals } from './stats'
@@ -319,7 +319,7 @@ export const startShift = mutation({
   returns: v.null(),
   handler: async (ctx, { shiftId }) => {
     const { user, household, name } = await requireHome(ctx)
-    const players = await residentsOf(ctx, household._id)
+    const players = await usersIn(ctx, household._id)
     if (players.length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')
     const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!

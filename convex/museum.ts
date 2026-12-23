@@ -10,7 +10,7 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/museum'
-import { residentsOf } from './lib/residents'
+import { residentsOf, usersIn } from './lib/residents'
 
 const patchMuseum = (
   ctx: MutationCtx,
@@ -178,7 +178,7 @@ async function finish(
   household: Doc<'households'>,
   { players, winner }: rules.Game,
 ) {
-  const residents = await residentsOf(ctx, household._id)
+  const residents = await usersIn(ctx, household._id)
   const nameOf = (who: string) =>
     who === rules.DESK
       ? rules.DESK_NAME

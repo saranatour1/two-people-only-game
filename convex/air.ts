@@ -6,7 +6,7 @@ import * as rules from './lib/air'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { heal } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/residents'
 import { payable } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -66,7 +66,7 @@ export const turnWindow = mutation({
     })
     // Good air is for everybody who lives in it.
     if (aired.done)
-      for (const { _id } of await residentsOf(ctx, household._id))
+      for (const { _id } of await usersIn(ctx, household._id))
         await heal(ctx, _id, rules.AIRING_HEALS)
     return null
   },
