@@ -6,7 +6,10 @@ import { HOME, JOBS } from './places'
 import { chimney, cover, frameOf, roofOver, wings } from './roof'
 import { TILE, WHITE, Wall, pane, under } from './wall'
 import type { Parts } from './wall'
+import { SHOPS as DONER } from '../../../convex/lib/doner'
+import { OFFICE as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
+import { STATION as POLICE } from '../features/police/places'
 import { chance } from './town'
 import type { Building, Point, Town } from './town'
 
@@ -87,9 +90,18 @@ const KNOWN: ReadonlyArray<Point> = [HOME, ...Object.values(JOBS)].map(
   ({ x, z }) => [x, z],
 )
 type Taken = { at: Point; half: number; up: number; top: number }
-/** Doors that other parts of the game hang on a wall: work and the museum. */
+/** What other parts of the game hang on a wall or put in front of it. */
 const TAKEN: ReadonlyArray<Taken> = [
   { at: [WORK_DOOR.x, WORK_DOOR.z], half: 2, up: 0, top: 3.7 },
+  { at: [REGISTRY.x, REGISTRY.z], half: 1.9, up: 0, top: 3.4 },
+  { at: [POLICE.x, POLICE.z], half: 1.9, up: 0, top: 3.4 },
+  ...Object.values(DONER).map(({ x, z }): Taken => ({
+    at: [x, z],
+    half: 2.2,
+    up: 0,
+    top: 3.4,
+  })),
+  // The way into the museum.
   { at: [-90.8, -152.2], half: 1.7, up: 0, top: 3 },
 ]
 
@@ -262,7 +274,14 @@ export function build(
         planks(parts, wall, () => eave, 0.32, holes, shade(wallPaint, 0.6))
       if (beam) beams(parts, wall, eave, holes, levels, beam)
       if (isShop) {
-        front(parts, wall, look.sign, signs++ < 1, seed(20), beam)
+        const hidden = TAKEN.some(({ at }) => beside(wall, at).length)
+        front(parts, wall, {
+          sign: look.sign,
+          named: signs++ < 1 && !hidden,
+          covered: !hidden,
+          seed: seed(20),
+          beam,
+        })
         return
       }
       // A plinth keeps the wall from growing straight out of the pavement.
@@ -394,10 +413,20 @@ export function build(
 function front(
   parts: Parts,
   wall: Wall,
-  sign: number | undefined,
-  named: boolean,
-  seed: number,
-  beam?: Tint,
+  {
+    sign,
+    named,
+    covered,
+    seed,
+    beam,
+  }: {
+    sign: number | undefined
+    named: boolean
+    /** Whether there is room for an awning. */
+    covered: boolean
+    seed: number
+    beam: Tint | undefined
+  },
 ) {
   if (wall.length < 3) return
   const others = SIGNS.length - 1
@@ -431,7 +460,7 @@ function front(
       0.078,
     )
   const pick = chance(...wall.from, 21)
-  if (pick > 0.62) awning(parts, wall, Math.floor(pick * 40))
+  if (covered && pick > 0.62) awning(parts, wall, Math.floor(pick * 40))
 }
 
 /** An up-and-over door of ribbed metal. */

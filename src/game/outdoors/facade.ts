@@ -113,7 +113,7 @@ export function openings(wall: Wall, row: Row): Array<Opening> {
         parts.push(shows(wanted + doorway + 0.25, to))
       return parts
     }).flat()
-    return [...upper, ...front]
+    return away([...upper, ...front], row)
   }
   if (row.door === undefined) return away(holes, row)
   // Beside the windows: between two of them, or at the end of a short wall.
