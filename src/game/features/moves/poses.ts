@@ -90,8 +90,8 @@ const POSES = {
   },
   stir: {
     arm: 'R',
-    elbow: [0.12, -0.16, 0.12],
-    hand: [-0.06, -0.06, 0.44],
+    elbow: [0.2, -0.06, 0.16],
+    hand: [-0.16, 0.1, 0.46],
     nod: 0.3,
     far: true,
     works: 'stirs',
