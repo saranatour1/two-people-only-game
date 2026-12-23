@@ -1,0 +1,163 @@
+/**
+ * The shop, the jobs and the pet's needs. Shared by the server and the client,
+ * so it must stay free of secrets: the pet's tastes live in the database.
+ * All prices are whole euros.
+ */
+
+export type Food = {
+  id: string
+  kind: 'food'
+  name: string
+  blurb: string
+  price: number
+}
+export type Toy = {
+  id: string
+  kind: 'toy'
+  name: string
+  blurb: string
+  price: number
+}
+export type Item = Food | Toy
+
+export const FOODS: ReadonlyArray<Food> = [
+  {
+    id: 'kibble',
+    kind: 'food',
+    name: 'Corner shop kibble',
+    blurb: 'Brown. Crunchy. Probably fine.',
+    price: 4,
+  },
+  {
+    id: 'tuna',
+    kind: 'food',
+    name: 'Tinned tuna',
+    blurb: 'A classic, they say.',
+    price: 7,
+  },
+  {
+    id: 'stew',
+    kind: 'food',
+    name: 'Chicken stew pouch',
+    blurb: 'Now with visible chicken.',
+    price: 12,
+  },
+  {
+    id: 'pate',
+    kind: 'food',
+    name: 'Salmon pâté',
+    blurb: '4.9 stars. The reviewers do not own cats.',
+    price: 18,
+  },
+  {
+    id: 'raw',
+    kind: 'food',
+    name: 'Organic raw bowl',
+    blurb: 'Hand-massaged and single-origin.',
+    price: 29,
+  },
+  {
+    id: 'vet',
+    kind: 'food',
+    name: "Dr. Whisker's formula",
+    blurb: 'No cat has refused it, says Dr. Whisker.',
+    price: 42,
+  },
+]
+
+export const TOYS: ReadonlyArray<Toy> = [
+  {
+    id: 'wand',
+    kind: 'toy',
+    name: 'Feather wand',
+    blurb: 'The feathers were ethically startled.',
+    price: 14,
+  },
+  {
+    id: 'mouse',
+    kind: 'toy',
+    name: 'Robot mouse',
+    blurb: 'Has an app. Needs an account.',
+    price: 38,
+  },
+  {
+    id: 'tree',
+    kind: 'toy',
+    name: 'Five-storey cat tree',
+    blurb: 'Taller than your flat allows.',
+    price: 95,
+  },
+  {
+    id: 'castle',
+    kind: 'toy',
+    name: 'Velvet cat castle',
+    blurb: 'Ships in a very nice box.',
+    price: 160,
+  },
+]
+
+export const ITEMS: ReadonlyArray<Item> = [...FOODS, ...TOYS]
+
+export function findItem(id: string): Item | undefined {
+  return ITEMS.find((item) => item.id === id)
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+export const SHIFTS = [
+  {
+    id: 'flyers',
+    name: 'Hand out flyers',
+    blurb: 'One minute',
+    durationMs: MINUTE,
+    pay: 10,
+  },
+  {
+    id: 'cafe',
+    name: 'Café shift',
+    blurb: 'Half an hour',
+    durationMs: 30 * MINUTE,
+    pay: 90,
+  },
+  {
+    id: 'night',
+    name: 'Night watch',
+    blurb: 'Eight hours',
+    durationMs: 8 * HOUR,
+    pay: 420,
+  },
+] as const
+
+export type ShiftId = (typeof SHIFTS)[number]['id']
+
+export const DELIVERY_MS = 20_000
+export const STARTING_WALLET = 60
+export const MAX_PLAYERS = 2
+export const FLATS_PER_BUILDING = 4
+export const MAX_BOXES = 3
+export const MAX_PENDING_DELIVERIES = 6
+
+/** A new cat arrives a bit hungry and a bit bored. */
+export const STARTING_NEEDS = { food: 45, fun: 50 } as const
+/** Below this, the pet complains and the diary says so. */
+export const NEED_ALARM_LEVEL = 30
+/** Above this, the pet is full and will not even look at food. */
+export const FULL_LEVEL = 90
+
+export const NEED_LOSS_PER_HOUR = { food: 10, fun: 16 } as const
+export type NeedName = keyof typeof NEED_LOSS_PER_HOUR
+
+/** A need as stored: its level at a moment. Everything later is calculated. */
+export type Need = { level: number; at: number }
+
+export function needLevel(name: NeedName, need: Need, now: number): number {
+  const hours = Math.max(0, now - need.at) / HOUR
+  return Math.max(0, need.level - hours * NEED_LOSS_PER_HOUR[name])
+}
+
+/** How long until the need reaches the alarm level, or null if it already has. */
+export function msUntilAlarm(name: NeedName, need: Need): number | null {
+  if (need.level <= NEED_ALARM_LEVEL) return null
+  return ((need.level - NEED_ALARM_LEVEL) / NEED_LOSS_PER_HOUR[name]) * HOUR
+}

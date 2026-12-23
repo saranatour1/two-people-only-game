@@ -1,0 +1,139 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
+import { ConvexError, v } from 'convex/values'
+import type { Doc } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
+import { internalMutation, mutation, query } from './_generated/server'
+import { requireHome } from './lib/access'
+import { FLATS_PER_BUILDING, MAX_BOXES } from './lib/catalog'
+import { patchHousehold } from './lib/house'
+import { freeFlat, residentsOf } from './lib/residents'
+import { wastedRanking } from './stats'
+
+const RING_COOLDOWN_MS = 60_000
+
+/**
+ * The doors on your landing. Neighbours only ever see a flat number, whether
+ * someone is in, and whether a box is on the mat. The caller passes their own
+ * flat, so this never reads `users` and does not run again when somebody walks.
+ */
+export const landing = query({
+  args: { householdId: v.id('households') },
+  returns: v.union(
+    v.null(),
+    v.object({
+      building: v.number(),
+      myFlat: v.number(),
+      flats: v.array(
+        v.object({ flat: v.number(), lit: v.boolean(), boxOnMat: v.boolean() }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return null
+    const { building, flat: myFlat } = home
+    if (building === undefined || myFlat === undefined) return null
+    const flats = await ctx.db
+      .query('households')
+      .withIndex('by_building_and_flat', (q) => q.eq('building', building))
+      .take(FLATS_PER_BUILDING)
+    return {
+      building,
+      myFlat,
+      flats: flats.map((flat) => ({
+        flat: flat.flat!,
+        lit: flat.lit ?? false,
+        boxOnMat: flat.mat !== undefined,
+      })),
+    }
+  },
+})
+
+/** Gives a new flat its front door and its place in the ranking. */
+export const settle = internalMutation({
+  args: { householdId: v.id('households') },
+  returns: v.null(),
+  handler: async (ctx, { householdId }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household || household.building !== undefined) return null
+    await wastedRanking.insertIfDoesNotExist(ctx, household)
+    const players = await residentsOf(ctx, householdId)
+    await ctx.db.patch('households', householdId, {
+      ...(await freeFlat(ctx)),
+      residents: players.map((player) => player._id),
+    })
+    return null
+  },
+})
+
+/** Someone else's flat in the caller's own building, never in any other. */
+async function requireNeighbour(
+  ctx: MutationCtx,
+  home: Doc<'households'>,
+  flat: number,
+) {
+  const neighbour =
+    home.building === undefined || flat === home.flat
+      ? null
+      : await ctx.db
+          .query('households')
+          .withIndex('by_building_and_flat', (q) =>
+            q.eq('building', home.building).eq('flat', flat),
+          )
+          .first()
+  if (!neighbour) throw new ConvexError('Nobody lives there yet.')
+  return neighbour
+}
+
+export const ring = mutation({
+  args: { flat: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { flat }) => {
+    const { household } = await requireHome(ctx)
+    const neighbour = await requireNeighbour(ctx, household, flat)
+    const now = Date.now()
+    if (
+      now - (household.rangAt ?? 0) < RING_COOLDOWN_MS ||
+      now - (neighbour.bell?.at ?? 0) < RING_COOLDOWN_MS
+    ) {
+      throw new ConvexError('Give them a minute.')
+    }
+    await ctx.db.patch('households', household._id, { rangAt: now })
+    await ctx.db.patch('households', neighbour._id, {
+      bell: { fromFlat: household.flat!, at: now },
+    })
+    return null
+  },
+})
+
+/** Gives a neighbour one of your cardboard boxes. Nothing worth money can be given. */
+export const leaveBox = mutation({
+  args: { flat: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { flat }) => {
+    const { household } = await requireHome(ctx)
+    const neighbour = await requireNeighbour(ctx, household, flat)
+    if (household.boxes < 1) throw new ConvexError('You have no box.')
+    if (neighbour.mat) throw new ConvexError('There is a box there already.')
+    await patchHousehold(ctx, household, { boxes: household.boxes - 1 })
+    await patchHousehold(ctx, neighbour, { mat: { fromFlat: household.flat! } })
+    return null
+  },
+})
+
+export const takeBox = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireHome(ctx)
+    if (!household.mat) throw new ConvexError('Your partner was faster.')
+    if (household.boxes >= MAX_BOXES)
+      throw new ConvexError('That is enough cardboard for one home.')
+    await patchHousehold(ctx, household, {
+      mat: undefined,
+      boxes: household.boxes + 1,
+    })
+    return null
+  },
+})

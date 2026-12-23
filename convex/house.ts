@@ -1,0 +1,336 @@
+import { ConvexError, v } from 'convex/values'
+import { internal } from './_generated/api'
+import { internalMutation, mutation } from './_generated/server'
+import { requireHome, requireHousehold } from './lib/access'
+import type { NeedName } from './lib/catalog'
+import {
+  DELIVERY_MS,
+  FULL_LEVEL,
+  MAX_BOXES,
+  MAX_PENDING_DELIVERIES,
+  MAX_PLAYERS,
+  SHIFTS,
+  findItem,
+  needLevel,
+} from './lib/catalog'
+import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { residentsOf } from './lib/residents'
+import { worldTotals } from './stats'
+
+function raised(
+  name: NeedName,
+  need: { level: number; at: number },
+  by: number,
+  now: number,
+) {
+  return { level: Math.min(100, needLevel(name, need, now) + by), at: now }
+}
+
+function withLearned(learned: Array<string>, itemId: string) {
+  return learned.includes(itemId) ? learned : [...learned, itemId]
+}
+
+/** Buys an item. The money goes now, the parcel arrives later. */
+export const order = mutation({
+  args: { itemId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { itemId }) => {
+    const { household, name } = await requireHome(ctx)
+    const item = findItem(itemId)
+    if (!item) throw new ConvexError('The shop does not sell that.')
+    if (household.wallet < item.price) {
+      throw new ConvexError(`You are €${item.price - household.wallet} short.`)
+    }
+    if (household.deliveries.length >= MAX_PENDING_DELIVERIES) {
+      throw new ConvexError(
+        'The courier is already carrying enough. Wait for a delivery.',
+      )
+    }
+    const delivery = {
+      id: crypto.randomUUID(),
+      itemId,
+      arrivesAt: Date.now() + DELIVERY_MS,
+    }
+    await patchHousehold(ctx, household, {
+      wallet: household.wallet - item.price,
+      deliveries: [...household.deliveries, delivery],
+    })
+    await ctx.scheduler.runAt(delivery.arrivesAt, internal.house.deliver, {
+      householdId: household._id,
+      deliveryId: delivery.id,
+    })
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} ordered: ${item.name}.`,
+      -item.price,
+    )
+    return null
+  },
+})
+
+export const deliver = internalMutation({
+  args: { householdId: v.id('households'), deliveryId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, deliveryId }) => {
+    const household = await ctx.db.get('households', householdId)
+    const delivery = household?.deliveries.find(
+      (parcel) => parcel.id === deliveryId,
+    )
+    if (!household || !delivery) return null
+    const { itemId } = delivery
+    await patchHousehold(ctx, household, {
+      deliveries: household.deliveries.filter(
+        (parcel) => parcel.id !== deliveryId,
+      ),
+      inventory: {
+        ...household.inventory,
+        [itemId]: (household.inventory[itemId] ?? 0) + 1,
+      },
+    })
+    await logEvent(
+      ctx,
+      householdId,
+      `Delivered: ${findItem(itemId)?.name ?? 'a mystery parcel'}.`,
+    )
+    return null
+  },
+})
+
+export const feed = mutation({
+  args: { itemId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { itemId }) => {
+    const { household, name } = await requireHome(ctx)
+    const item = findItem(itemId)
+    const stock = household.inventory[itemId] ?? 0
+    if (!item || item.kind !== 'food' || stock < 1) {
+      throw new ConvexError('There is none of that in the pantry.')
+    }
+    const now = Date.now()
+    const { petName, tastes } = household
+    if (needLevel('food', household.needs.food, now) >= FULL_LEVEL) {
+      throw new ConvexError(`${petName} is full. Save it for later.`)
+    }
+    const loved = tastes.lovedFood === itemId
+    const okay = tastes.okayFoods.includes(itemId)
+    const used = {
+      inventory: { ...household.inventory, [itemId]: stock - 1 },
+      learned: withLearned(household.learned, itemId),
+    }
+    if (!loved && !okay) {
+      await patchHousehold(ctx, household, {
+        ...used,
+        wasted: household.wasted + item.price,
+        lastReaction: { kind: 'refused', itemId, at: now },
+      })
+      await worldTotals.inc(ctx, 'mealsRefused')
+      await logEvent(
+        ctx,
+        household._id,
+        `${name} served ${item.name}. ${petName} looked at it, then at ${name}, then left. €${item.price} wasted.`,
+      )
+      return null
+    }
+    const food = raised('food', household.needs.food, loved ? 50 : 25, now)
+    await patchHousehold(ctx, household, {
+      ...used,
+      needs: { ...household.needs, food },
+      lastReaction: { kind: loved ? 'loved' : 'ate', itemId, at: now },
+    })
+    await scheduleNeedAlarm(ctx, household._id, 'food', food)
+    await logEvent(
+      ctx,
+      household._id,
+      loved
+        ? `${petName} inhaled the ${item.name}. This is the one.`
+        : `${petName} ate the ${item.name} without breaking eye contact.`,
+    )
+    return null
+  },
+})
+
+/** Unboxes a toy. Unless it is the one toy the pet loves, the box wins. */
+export const play = mutation({
+  args: { itemId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { itemId }) => {
+    const { household, name } = await requireHome(ctx)
+    const item = findItem(itemId)
+    const stock = household.inventory[itemId] ?? 0
+    if (!item || item.kind !== 'toy' || stock < 1) {
+      throw new ConvexError('You do not have that toy.')
+    }
+    const now = Date.now()
+    const { petName } = household
+    const learned = withLearned(household.learned, itemId)
+    if (household.tastes.lovedToy === itemId) {
+      const fun = raised('fun', household.needs.fun, 45, now)
+      // A loved toy stays in the house and can be used again.
+      await patchHousehold(ctx, household, {
+        learned,
+        needs: { ...household.needs, fun },
+        lastReaction: { kind: 'played', itemId, at: now },
+      })
+      await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
+      await logEvent(
+        ctx,
+        household._id,
+        `${petName} actually played with the ${item.name}. Tell everyone.`,
+      )
+      return null
+    }
+    const fun = raised('fun', household.needs.fun, 30, now)
+    await patchHousehold(ctx, household, {
+      learned,
+      inventory: { ...household.inventory, [itemId]: stock - 1 },
+      wasted: household.wasted + item.price,
+      needs: { ...household.needs, fun },
+      lastReaction: { kind: 'box', itemId, at: now },
+    })
+    await worldTotals.inc(ctx, 'boxesChosen')
+    await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} unboxed the ${item.name}. ${petName} loves the box. €${item.price} wasted.`,
+    )
+    return null
+  },
+})
+
+export const takeBoxFromTrash = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household, name } = await requireHome(ctx)
+    if (household.boxes >= MAX_BOXES) {
+      throw new ConvexError('That is enough cardboard for one home.')
+    }
+    await patchHousehold(ctx, household, { boxes: household.boxes + 1 })
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} rescued a cardboard box from the trash. Free.`,
+    )
+    return null
+  },
+})
+
+export const playWithBox = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireHome(ctx)
+    if (household.boxes < 1)
+      throw new ConvexError('No boxes left. Try the trash can.')
+    const now = Date.now()
+    const fun = raised('fun', household.needs.fun, 30, now)
+    await patchHousehold(ctx, household, {
+      boxes: household.boxes - 1,
+      needs: { ...household.needs, fun },
+      lastReaction: { kind: 'box', itemId: 'box', at: now },
+    })
+    await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
+    await logEvent(
+      ctx,
+      household._id,
+      `${household.petName} sat in the free box until it gave up being a box.`,
+    )
+    return null
+  },
+})
+
+export const startShift = mutation({
+  args: {
+    shiftId: v.union(
+      v.literal('flyers'),
+      v.literal('cafe'),
+      v.literal('night'),
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, { shiftId }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const players = await residentsOf(ctx, household._id)
+    if (players.length < MAX_PLAYERS)
+      throw new ConvexError('Jobs need two of you. Invite someone.')
+    const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
+    const endsAt = Date.now() + shift.durationMs
+    await ctx.db.patch('users', user._id, {
+      shift: { name: shift.name, pay: shift.pay, endsAt },
+    })
+    await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
+      userId: user._id,
+      householdId: household._id,
+      endsAt,
+    })
+    await logEvent(ctx, household._id, `${name} went to work: ${shift.name}.`)
+    return null
+  },
+})
+
+/** Walks out of a shift early, unpaid. */
+export const quitShift = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHousehold(ctx)
+    if (!user.shift) return null
+    await ctx.db.patch('users', user._id, { shift: undefined })
+    await logEvent(ctx, household._id, `${name} left work early. Unpaid.`)
+    return null
+  },
+})
+
+export const finishShift = internalMutation({
+  args: {
+    userId: v.id('users'),
+    householdId: v.id('households'),
+    endsAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { userId, householdId, endsAt }) => {
+    const user = await ctx.db.get('users', userId)
+    // Moving out ends a shift early, so a leftover alarm must not pay anyone.
+    if (
+      !user?.shift ||
+      user.shift.endsAt !== endsAt ||
+      user.householdId !== householdId
+    )
+      return null
+    const household = await ctx.db.get('households', householdId)
+    if (!household) return null
+    const { pay, name: job } = user.shift
+    await ctx.db.patch('users', userId, { shift: undefined })
+    await patchHousehold(ctx, household, { wallet: household.wallet + pay })
+    await logEvent(
+      ctx,
+      householdId,
+      `${user.name ?? 'Someone'} came home from work: ${job}.`,
+      pay,
+    )
+    return null
+  },
+})
+
+export const needAlarm = internalMutation({
+  args: {
+    householdId: v.id('households'),
+    name: v.union(v.literal('food'), v.literal('fun')),
+    setAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { householdId, name, setAt }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household || household.needs[name].at !== setAt) return null
+    await logEvent(
+      ctx,
+      householdId,
+      name === 'food'
+        ? `${household.petName} is hungry and is telling the whole street.`
+        : `${household.petName} is bored. Something fell off a shelf.`,
+    )
+    return null
+  },
+})

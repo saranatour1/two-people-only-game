@@ -1,0 +1,60 @@
+import { useMutation, useQuery } from 'convex/react'
+import { useEffect, useRef } from 'react'
+import { api } from '../../convex/_generated/api'
+import type { Place } from './world/levels'
+import { walker } from './world/walker'
+
+const SEND_EVERY_MS = 200
+const CHECK_IN_EVERY_MS = 25_000
+
+/** Tells the partner where you are while you move, and reads where they are. */
+export function usePresence(
+  householdId: string | undefined,
+  place: Place,
+  carrying: string | null,
+) {
+  const walk = useMutation(api.presence.walk)
+  const checkIn = useMutation(api.presence.checkIn)
+  const partner = useQuery(api.presence.partner, householdId ? {} : 'skip')
+  const latest = useRef({ place, carrying })
+  latest.current = { place, carrying }
+
+  useEffect(() => {
+    if (!householdId) return
+    let sent = ''
+    let sending = false
+    const timer = setInterval(async () => {
+      if (sending || document.visibilityState === 'hidden') return
+      const round = (value: number) => Math.round(value * 100) / 100
+      const spot = {
+        ...latest.current,
+        x: round(walker.x),
+        z: round(walker.z),
+        turn: round(walker.turn),
+      }
+      const next = JSON.stringify(spot)
+      if (next === sent) return
+      sending = true
+      try {
+        await walk({ spot })
+        sent = next
+      } catch {
+        // Moved out, or offline. The next change tries again.
+        sent = next
+      } finally {
+        sending = false
+      }
+    }, SEND_EVERY_MS)
+    return () => clearInterval(timer)
+  }, [householdId, walk])
+
+  useEffect(() => {
+    if (!householdId) return
+    const hello = () => void checkIn().catch(() => undefined)
+    hello()
+    const timer = setInterval(hello, CHECK_IN_EVERY_MS)
+    return () => clearInterval(timer)
+  }, [householdId, checkIn])
+
+  return partner ?? null
+}
