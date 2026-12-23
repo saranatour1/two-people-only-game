@@ -1,3 +1,433 @@
-import type { Hooks } from './lib/features'
+import { getAuthUserId } from '@convex-dev/auth/server'
+import { ConvexError, v } from 'convex/values'
+import { internal } from './_generated/api'
+import type { Doc, Id } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
+import { internalMutation, mutation, query } from './_generated/server'
+import { annoyPartner } from './anger'
+import { requireHome, requireHousehold } from './lib/access'
+import { MAX_BOXES } from './lib/catalog'
+import { doingOf } from './lib/doing'
+import type { Hooks, Resident } from './lib/features'
+import { logEvent, patchHousehold } from './lib/house'
+import { heal, patchPlayer } from './lib/players'
+import { residentsOf } from './lib/residents'
+import type { Sleeper } from './lib/sleep'
+import * as rules from './lib/sleep'
 
-export const hooks: Hooks<'sleep'> = {}
+/** Changes one player's part from what is stored now, and nobody else's. */
+async function patchSleeper(
+  ctx: MutationCtx,
+  { userId, householdId }: Resident,
+  change: Partial<Sleeper>,
+) {
+  await patchHousehold(ctx, { _id: householdId }, ({ sleep }) => ({
+    sleep: {
+      ...sleep,
+      players: {
+        ...sleep?.players,
+        [userId]: { ...sleep?.players?.[userId], ...change },
+      },
+    },
+  }))
+}
+
+const energyOf = (
+  household: Doc<'households'>,
+  userId: Id<'users'>,
+  now: number,
+) =>
+  rules.energyLevel(
+    household.sleep?.players?.[userId]?.energy,
+    household.players?.[userId]?.asleepSince,
+    now,
+  )
+
+export const hooks: Hooks<'sleep'> = {
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household) return undefined
+    const energy = energyOf(household, userId, Date.now())
+    await patchHousehold(ctx, household, ({ sleep }) => {
+      const { [userId]: _, ...players } = sleep?.players ?? {}
+      return { sleep: { ...sleep, players } }
+    })
+    return { energy }
+  },
+  movedIn: async (ctx, who, kept) => {
+    await patchSleeper(ctx, who, {
+      energy: { level: kept?.energy ?? rules.MAX_ENERGY, at: Date.now() },
+    })
+  },
+}
+
+async function lieDown(
+  ctx: MutationCtx,
+  user: Doc<'users'>,
+  household: Doc<'households'>,
+) {
+  const who = { userId: user._id, householdId: household._id }
+  const now = Date.now()
+  // Energy from before it was stored starts counting here.
+  const { energy } = household.sleep?.players?.[user._id] ?? {}
+  await patchPlayer(ctx, user._id, { asleepSince: now })
+  await patchSleeper(ctx, who, {
+    energy: energy ?? { level: rules.MAX_ENERGY, at: now },
+    found: [],
+  })
+  await logEvent(ctx, household._id, `${user.name ?? 'Someone'} fell asleep.`, {
+    kind: 'sleep',
+    by: user._id,
+  })
+}
+
+/**
+ * Ends someone's sleep and gives them the rest they got. Every feature that
+ * wakes a player calls this. Returns false if they were not asleep.
+ */
+export async function wakeUp(
+  ctx: MutationCtx,
+  { userId, householdId }: Resident,
+): Promise<boolean> {
+  const household = await ctx.db.get('households', householdId)
+  const from = household?.players?.[userId]?.asleepSince
+  if (!household || !from) return false
+  const now = Date.now()
+  const energy = energyOf(household, userId, now)
+  const before = energyOf(household, userId, from)
+  await patchPlayer(ctx, userId, { asleepSince: undefined })
+  await patchSleeper(
+    ctx,
+    { userId, householdId },
+    { energy: { level: energy, at: now }, slept: { from, to: now }, found: [] },
+  )
+  await heal(
+    ctx,
+    userId,
+    Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
+  )
+  // Someone who is not there goes back to bed when they can.
+  const user = await ctx.db.get('users', userId)
+  if (user && !user.online && user.seenUntil !== undefined)
+    await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
+      userId,
+      seenUntil: user.seenUntil,
+    })
+  return true
+}
+
+export const goToBed = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    await lieDown(ctx, user, household)
+    return null
+  },
+})
+
+export const wake = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHousehold(ctx)
+    // Someone else may have been faster.
+    await wakeUp(ctx, { userId: user._id, householdId: household._id })
+    return null
+  },
+})
+
+/** Not popular with whoever is asleep. */
+export const wakePartner = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx)
+    const partner = (await residentsOf(ctx, household._id)).find(
+      ({ _id }) => _id !== user._id,
+    )
+    if (!partner) return null
+    const since = household.players?.[partner._id]?.asleepSince
+    if (doingOf(partner, household, Date.now()).state !== 'asleep' || !since)
+      return null
+    const theirs = partner.name ?? 'Someone'
+    if (!partner.online)
+      throw new ConvexError(`${theirs} is fast asleep. Nothing helps.`)
+    await wakeUp(ctx, { userId: partner._id, householdId: household._id })
+    const minutes = Math.floor((Date.now() - since) / 60_000)
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} woke ${theirs} ${minutes < 1 ? 'right away' : minutes === 1 ? 'after a minute' : `after ${minutes} minutes`}.`,
+      { kind: 'woken', by: user._id },
+    )
+    await annoyPartner(ctx, user._id, { kind: 'woke' })
+    return null
+  },
+})
+
+/**
+ * Puts someone to bed who closed the game. `seenUntil` belongs to the visit that
+ * ended: whoever came back since then has a later one.
+ */
+export const bedtime = internalMutation({
+  args: { userId: v.id('users'), seenUntil: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { userId, seenUntil }) => {
+    const user = await ctx.db.get('users', userId)
+    if (!user || user.online || user.seenUntil !== seenUntil) return null
+    const household =
+      user.householdId && (await ctx.db.get('households', user.householdId))
+    if (!household) return null
+    const now = Date.now()
+    const { state, until } = doingOf(user, household, now)
+    if (state === 'free') await lieDown(ctx, user, household)
+    // Work, jail and death come first, and all of them end.
+    else if (until !== null)
+      await ctx.scheduler.runAt(
+        Math.max(until, now) + 60_000,
+        internal.sleep.bedtime,
+        { userId, seenUntil },
+      )
+    return null
+  },
+})
+
+/** Home, free, and close enough to something in town. */
+async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
+  const caller = await requireHome(ctx)
+  const { spot } = caller.user
+  if (spot?.place !== 'town' || !rules.isNear(spot, at))
+    throw new ConvexError('Get a bit closer.')
+  return caller
+}
+
+export const collect = mutation({
+  args: { spot: v.number() },
+  returns: v.object({ picked: v.number(), dropped: v.number() }),
+  handler: async (ctx, args) => {
+    const at = rules.BOTTLE_SPOTS[args.spot]
+    if (!at) throw new ConvexError('There is nothing there.')
+    const { user, household } = await requireNear(ctx, at)
+    const now = Date.now()
+    const { sleep } = household
+    const key = String(args.spot)
+    const bottles = rules.bottlesAt(args.spot, sleep?.emptyUntil?.[key], now)
+    if (bottles.length === 0) throw new ConvexError('Someone was faster.')
+    const { bag } = sleep?.players?.[user._id] ?? {}
+    if (rules.count(bag) >= rules.MAX_BAG)
+      throw new ConvexError('Your bag is full. Off to the machine.')
+    const clumsy =
+      rules.isTired(energyOf(household, user._id, now)) &&
+      Math.random() < rules.DROP_CHANCE
+    const picked = clumsy ? bottles.slice(1) : bottles
+    const next = rules.intoBag(bag, picked)
+    await patchHousehold(ctx, household, {
+      sleep: {
+        ...sleep,
+        emptyUntil: { ...sleep?.emptyUntil, [key]: now + rules.REFILL_MS },
+      },
+    })
+    await patchSleeper(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      { bag: next },
+    )
+    return {
+      picked: rules.count(next) - rules.count(bag),
+      dropped: bottles.length - picked.length,
+    }
+  },
+})
+
+export const cashIn = mutation({
+  args: {},
+  returns: v.object({ cents: v.number(), left: v.number() }),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireNear(ctx, rules.MACHINE)
+    const { sleep } = household
+    const { bag } = sleep?.players?.[user._id] ?? {}
+    const had = rules.count(bag)
+    if (had === 0) throw new ConvexError('Your bag is empty.')
+    const { left, cents, euros, change, paid } = rules.cashIn(bag, {
+      change: sleep?.change,
+      paid: sleep?.paid,
+      now: Date.now(),
+    })
+    if (cents === 0)
+      throw new ConvexError('The machine is full. Try again tomorrow.')
+    await patchHousehold(ctx, household, {
+      wallet: household.wallet + euros,
+      sleep: { ...sleep, change, paid },
+    })
+    await patchSleeper(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      { bag: left },
+    )
+    const returned = had - rules.count(left)
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} returned ${returned} ${returned === 1 ? 'bottle' : 'bottles'}.`,
+      { kind: 'pfand', by: user._id, ...(euros > 0 && { money: euros }) },
+    )
+    return { cents, left: rules.count(left) }
+  },
+})
+
+/** Picks up something for the partner, who is asleep. */
+export const pickUp = mutation({
+  args: { number: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { number }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const partner = (await residentsOf(ctx, household._id)).find(
+      ({ _id }) => _id !== user._id,
+    )
+    const theirs = partner && household.sleep?.players?.[partner._id]
+    const find =
+      partner &&
+      rules
+        .findsFor(
+          household.players?.[partner._id]?.asleepSince,
+          theirs?.found,
+          Date.now(),
+        )
+        .find((one) => one.number === number)
+    if (!partner || !find) throw new ConvexError('It is gone.')
+    await requireNear(ctx, find)
+    const pile = theirs?.pile ?? []
+    if (pile.length >= rules.MAX_PILE)
+      throw new ConvexError('The pile by the bed is big enough.')
+    await patchSleeper(
+      ctx,
+      { userId: partner._id, householdId: household._id },
+      { found: [...(theirs?.found ?? []), number], pile: [...pile, find.kind] },
+    )
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} brought ${partner.name ?? 'Someone'} ${rules.FINDS[find.kind].name.replace(/^./, (first) => first.toLowerCase())}.`,
+      { kind: 'find', by: user._id },
+    )
+    return null
+  },
+})
+
+export const openPile = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    const { sleep } = household
+    const pile = sleep?.players?.[user._id]?.pile ?? []
+    if (pile.length === 0) return null
+    const many = (kind: rules.FindKind) =>
+      pile.filter((one) => one === kind).length
+    const now = Date.now()
+    await patchHousehold(ctx, household, {
+      wallet: household.wallet + many('coins') * 2,
+      boxes: Math.max(
+        household.boxes,
+        Math.min(MAX_BOXES, household.boxes + many('box')),
+      ),
+      sleep: {
+        ...sleep,
+        gnomes: Math.min(
+          rules.MAX_GNOMES,
+          (sleep?.gnomes ?? 0) + many('gnome'),
+        ),
+      },
+    })
+    const level = Math.min(
+      rules.MAX_ENERGY,
+      energyOf(household, user._id, now) + many('coffee') * 20,
+    )
+    await patchSleeper(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      { pile: [], energy: { level, at: now } },
+    )
+    await heal(ctx, user._id, many('rolls') * 10 + many('flower') * 5)
+    if (many('coins') > 0)
+      await logEvent(ctx, household._id, 'There was money by the bed.', {
+        kind: 'pile',
+        by: user._id,
+        money: many('coins') * 2,
+      })
+    return null
+  },
+})
+
+const amount = v.number()
+
+/** Everything about sleeping that both players see. Never reads `users`. */
+export const current = query({
+  args: { householdId: v.id('households') },
+  returns: v.union(
+    v.null(),
+    v.object({
+      players: v.record(v.id('users'), rules.sleeperValidator),
+      emptyUntil: v.record(v.string(), v.number()),
+      change: amount,
+      gnomes: amount,
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return null
+    const { sleep } = home
+    return {
+      players: sleep?.players ?? {},
+      emptyUntil: sleep?.emptyUntil ?? {},
+      change: sleep?.change ?? 0,
+      gnomes: sleep?.gnomes ?? 0,
+    }
+  },
+})
+
+/** What the partner did during your sleep, or during the last one. */
+export const meanwhile = query({
+  args: { householdId: v.id('households') },
+  returns: v.array(
+    v.object({
+      _id: v.id('events'),
+      text: v.string(),
+      kind: v.optional(v.string()),
+      money: v.optional(v.number()),
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return []
+    const since = home.players?.[userId]?.asleepSince
+    const last = home.sleep?.players?.[userId]?.slept
+    const from = since ?? last?.from
+    if (from === undefined) return []
+    // Being woken is written down a moment after waking up.
+    const to = since || !last ? Number.MAX_VALUE : last.to + 1_000
+    const events = await ctx.db
+      .query('events')
+      .withIndex('by_householdId', (q) =>
+        q
+          .eq('householdId', householdId)
+          .gt('_creationTime', from)
+          .lte('_creationTime', to),
+      )
+      .order('desc')
+      .take(100)
+    return events
+      .filter(
+        ({ by, kind }) => by && by !== userId && !QUIET.includes(kind ?? ''),
+      )
+      .slice(0, MAX_LINES)
+      .reverse()
+      .map(({ _id, text, kind, money }) => ({ _id, text, kind, money }))
+  },
+})
+const MAX_LINES = 8
+/** What they brought is in the pile, and their own bed is their business. */
+const QUIET = ['sleep', 'pile', 'find']

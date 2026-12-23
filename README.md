@@ -121,11 +121,23 @@ The forum on the phone and the computer, where players and townspeople write abo
 
 ### Obsessions
 
-Collecting things you do not need, and showing them off.
+Collecting things you do not need, and showing them off. Each player can get obsessed with traffic cones, trading cards, old devices, AI, garden gnomes or sourdough starters, under Hobby on the phone or the computer. Every obsession has six pieces, and someone in town who shares it and sells them.
+
+- **Pieces** come from the seller, from surprise boxes and from boxes labelled "Zu verschenken" on the pavement, which also hold things for your partner. Two of the same can be sold or swapped with the neighbours, on the cork board on the landing, if both sides collect what they get. Only one of each moves along when a player leaves the flat.
+- **Going without** for 15 minutes makes grumpy: sellers refuse to haggle, and things get ordered by accident. A new piece helps, and so does a partner who asks about it.
+- **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `public/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
+- **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
 
 ### People
 
-The townspeople, and grandma at her window.
+The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
+
+- **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
+- **Only the five closest are drawn**, because each body is a download. People who stand near each other share a few bodies in different colors.
+- **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
+- **Your flat can rename and restyle them.** Nobody else sees that.
+- **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
+- **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police
 
@@ -134,6 +146,11 @@ Offences, the police at the door and a night in jail. The cell is `src/game/worl
 ### Sleep
 
 Going to bed while your partner gathers things for you.
+
+- **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
+- **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
+- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Trouble
 

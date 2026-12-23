@@ -28,6 +28,7 @@ import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
+import { besideTalk } from './company'
 import { pins, usePin } from './pins'
 import { Quarters } from './quarter'
 import { Streetlife, Cars } from './streetlife'
@@ -309,6 +310,8 @@ function Walk({
           ) - Math.PI
         if (Math.abs(gap) < 2.3) now.yaw += gap * Math.min(1, seconds * 1.3)
       }
+      if (!walker.walking && !now.held)
+        now.yaw += besideTalk(now.yaw) * Math.min(1, seconds * 3)
       const nearest = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest
@@ -417,6 +420,8 @@ function Walk({
         shadow.camera.updateProjectionMatrix()
       }
     }
+    // Three.js only does this when it draws, which would be one move too late.
+    camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })
 
