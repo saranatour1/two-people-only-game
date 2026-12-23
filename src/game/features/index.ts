@@ -4,6 +4,7 @@ import { air } from './air'
 import { anger } from './anger'
 import { benefits } from './benefits'
 import { care } from './care'
+import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
 import { family } from './family'
@@ -43,6 +44,7 @@ const FEATURES = {
   people,
   forum,
   obsessions,
+  closet,
   toes,
   milestones,
 } satisfies Record<string, Feature>

@@ -122,6 +122,14 @@ Stroking the pet, having it on your lap and calling in sick because of it.
 - **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.
 - **Getting about**: `src/game/world/path.ts` finds the way round the furniture, and `pet-places.ts` lists where a pet goes. A test checks that even the biggest dog reaches them all.
 
+### Closet
+
+The closet beside the bed. Open it, and wear what hangs in it.
+
+- **Everything in it is an outfit** from `convex/lib/look.ts`, drawn by `clothes.ts` in `src/game/world/blob` without a blob inside. A new outfit hangs there by itself. What you wear is missing from its hanger, and a click on the empty hanger takes it off.
+- **A click puts it on**, for your partner to see as well. Clothes keep the colors you gave them until you reload the page.
+- **The doors** open while somebody stands there in the pose `dress`, which is all that the partner's browser is told. They are in `src/game/world/closet.tsx`, and `places.ts` says where you stand.
+
 ### Death
 
 Dying together, seeing how it happened and coming back later. When one dies, both do, for ten minutes.

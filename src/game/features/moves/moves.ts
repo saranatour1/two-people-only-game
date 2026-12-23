@@ -53,6 +53,8 @@ export const MOVES = {
   crossed: { clip: 'Idle', pose: 'crossed', loops: true },
   windup: { clip: 'Idle', pose: 'windup', loops: true },
   throw: { clip: 'Idle', pose: 'throw', loops: true },
+  /** At the open closet. Your partner's browser opens its doors for it. */
+  dress: { clip: 'Idle', loops: true },
   // These need a seat under them. See world/seats.ts.
   sit: { clip: 'Sit', loops: true },
   'sit-phone': { clip: 'Sit', pose: 'phone', loops: true },
