@@ -57,8 +57,6 @@ export async function sendToJail(
   userId: Id<'users'>,
   forMs: number,
 ): Promise<void> {
-  const home = await homeOf(ctx, userId)
-  if (!home) return
   const until = Date.now() + forMs
   const home = await homeOf(ctx, userId)
   if (!home) {

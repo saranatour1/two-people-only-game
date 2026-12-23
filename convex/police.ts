@@ -134,15 +134,20 @@ export const turnUp = internalMutation({
   },
 })
 
-/** Ends a visit for good: whatever they came for is forgiven or paid for. */
+/**
+ * Ends a visit for good: whatever they came for is forgiven or paid for. What
+ * someone did while they stood there is not.
+ */
 async function settle(
   ctx: MutationCtx,
   household: Pick<Doc<'households'>, '_id'>,
-  { suspect }: Visit,
+  { suspect, at: since }: Visit,
   text: string,
   money = 0,
 ) {
-  await patchPlayer(ctx, suspect, { offences: undefined })
+  await patchPlayer(ctx, suspect, ({ offences }) => ({
+    offences: offences?.filter(({ at }) => at > since),
+  }))
   await patchPolice(ctx, household._id, () => ({ visit: undefined }))
   if (money)
     await patchHousehold(ctx, household, ({ wallet }) => ({
@@ -173,9 +178,10 @@ export const giveUp = internalMutation({
       suspect.online &&
       lastSeen >= at + VISIT_MS &&
       !household.players?.[suspect._id]?.asleepSince &&
-      (state === 'free' || state === 'work')
+      state === 'free'
     if (!there) {
-      // Nobody is punished for closing the game. They try again another day.
+      // Nobody is punished for a door they could not open. The police remember,
+      // and come back another time.
       await patchPolice(ctx, householdId, () => ({ visit: undefined }))
       return null
     }
@@ -200,6 +206,11 @@ export const giveUp = internalMutation({
       `Herr Brammer let the police in. ${name} went along.`,
     )
     await sendToJail(ctx, suspect._id, JAIL_MS)
+    await tell(
+      ctx,
+      { userId: suspect._id, householdId },
+      'Herr Brammer let them in.',
+    )
     return null
   },
 })
@@ -300,6 +311,11 @@ export const cover = mutation({
       const text = `${name} lied to the police without blinking. It worked.`
       await settle(ctx, household, visit, text)
       await tell(ctx, who, 'They believed that.')
+      await tell(
+        ctx,
+        { ...who, userId: visit.suspect },
+        `${name} lied for you. It worked.`,
+      )
       return true
     }
     await changeVisit(ctx, household, visit, {
@@ -578,6 +594,11 @@ export const bail = mutation({
       wallet: wallet - price,
     }))
     await patchPlayer(ctx, partner._id, { jailUntil: undefined })
+    await tell(
+      ctx,
+      { userId: partner._id, householdId: household._id },
+      `${name} paid your bail.`,
+    )
     await logEvent(
       ctx,
       household._id,
@@ -653,10 +674,11 @@ export const hooks: Hooks<'police'> = {
       music: music?.by === userId ? undefined : music,
       players: staying,
     }))
-    return { done: leaver?.done }
+    return { done: leaver?.done, cell: leaver?.cell }
   },
   movedIn: async (ctx, who, kept) => {
-    const done = kept?.done
-    if (done) await patchCrook(ctx, who, () => ({ done }))
+    if (!kept) return
+    const { done, cell } = kept
+    await patchCrook(ctx, who, () => ({ done, cell }))
   },
 }

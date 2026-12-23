@@ -27,7 +27,12 @@ export const coneAt = (index: number) => ({ x: -3.85, z: -2.5 + index * 0.45 })
 
 /** In front of the bars. */
 export const VISITOR = { x: 0.2, z: 2.75, turn: Math.PI }
-export const WAY_OUT = { x: 2, z: 3.2 }
 export const HARMONICA = { x: -0.8, z: 1.35 }
 /** The wall that gets the marks. */
 export const MARKS = { x: -2.1, z: 0.5 }
+
+/** Where the police wait on the landing, with room to squeeze past. */
+export const onMat = (x: number) => [
+  { x: x - 0.38, z: -0.3 },
+  { x: x + 0.38, z: -0.3 },
+]

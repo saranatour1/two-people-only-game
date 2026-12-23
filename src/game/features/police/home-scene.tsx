@@ -35,8 +35,8 @@ export default function HomeScene({
       {visit?.opened && (
         <>
           <OpenDoor />
-          <Officer look={OFFICERS[0]} x={-6.5} z={3.86} turn={1.6} />
-          <Officer look={OFFICERS[1]} x={-6.5} z={4.48} turn={1.75} />
+          <Officer look={OFFICERS[0]} x={-6.3} z={3.86} turn={1.6} />
+          <Officer look={OFFICERS[1]} x={-6.3} z={4.48} turn={1.75} />
         </>
       )}
     </group>

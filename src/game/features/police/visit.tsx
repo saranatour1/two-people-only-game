@@ -16,7 +16,7 @@ function line(visit: Visit, suspectName: string | null) {
   if (suspectName)
     return visit.partner === 'lied'
       ? `So who is that behind you?`
-      : `Is ${suspectName} home?`
+      : `Do you know ${suspectName}?`
   if (visit.failed >= MAX_EXCUSES) return 'That is enough.'
   if (visit.failed > 0) return 'Try that again.'
   return 'Can you explain this?'
@@ -88,10 +88,15 @@ export function VisitSheet({
             </Button>
           </>
         )}
-        {wallet >= visit.fine && (
+        {wallet >= visit.fine ? (
           <Button className={wide} onClick={onPay}>
             Pay {formatMoney(visit.fine)}
           </Button>
+        ) : (
+          <p className="py-1 text-center text-sm">
+            The fine is {formatMoney(visit.fine)}. You have{' '}
+            {formatMoney(wallet)}.
+          </p>
         )}
         {!suspectName && (
           <Button variant="destructive" className={wide} onClick={onComeAlong}>

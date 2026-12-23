@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { lazy, useEffect, useRef } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
   MAX_CONES,
@@ -11,6 +11,7 @@ import { doorX, FIXED, inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { BarsIcon } from '../../ui/icons'
 import { knock } from '../../sound'
+import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
 import { walker } from '../../world/walker'
 import type { Additions, Feature, FeatureGame } from '../feature'
@@ -27,14 +28,15 @@ import {
   SPEAKER,
   STATION,
   VISITOR,
-  WAY_OUT,
   coneAt,
+  onMat,
 } from './places'
 import { alarm, playNotes, scrape, siren, spray, useSong } from './sounds'
 import { VisitSheet } from './visit'
 import { formatMoney } from '~/lib/format'
 
 const HomeScene = lazy(() => import('./home-scene'))
+const LandingScene = lazy(() => import('./landing-scene'))
 const TownScene = lazy(() => import('./town-scene'))
 const CellScene = lazy(() => import('./cell-scene'))
 const HeldCone = lazy(() =>
@@ -101,7 +103,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
   }, [waiting, atHome])
 
   const partner = game?.partner ?? null
-  const inJail = game?.doing.state === 'jail'
+  const doingNow = game?.doing.state
+  const inJail = doingNow === 'jail'
   // The harmonica carries as far as the bars, in both directions.
   const theirs = state?.cells.find(({ userId }) => userId === partner?.id)
   const heard = useRef<number>(undefined)
@@ -117,6 +120,22 @@ function usePolice(game: FeatureGame | null): Additions | null {
     heard.current = tuneAt
     // Only when they have played something new.
   }, [tuneAt])
+
+  // The night is over. Whoever came to visit walks home with them.
+  const [freedAt, setFreedAt] = useState(0)
+  const wasInJail = useRef(inJail)
+  useEffect(() => {
+    if (wasInJail.current && doingNow === 'free') setFreedAt(serverNow())
+    wasInJail.current = inJail
+  }, [inJail, doingNow])
+  const theyAreIn = partner?.doing.state === 'jail'
+  const theyWereIn = useRef(theyAreIn)
+  useEffect(() => {
+    if (theyWereIn.current && !theyAreIn && place === 'jail' && !inJail)
+      game?.go('flat', inHall(game.outfit))
+    theyWereIn.current = theyAreIn
+    // `game` is new with every drawing of the page.
+  }, [theyAreIn, place, inJail])
 
   // Nothing left to talk about, or to play on.
   const isOpen = game?.isOpen ?? false
@@ -134,7 +153,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
 
   const answer = () => {
     if (!visit) return
-    if (place !== 'flat') return go('flat', inHall(game.outfit))
+    if (place !== 'flat') go('flat', inHall(game.outfit))
+    if (place === 'town') return
     if (!visit.opened) void run(() => open({ at: visit.at }))
     game.open()
   }
@@ -163,6 +183,9 @@ function usePolice(game: FeatureGame | null): Additions | null {
     if (visit)
       spots.push({
         ...FIXED.door,
+        // Before the parcels in the same corner.
+        x: -5.7,
+        z: 4.1,
         id: 'police',
         label: visit.opened ? 'Talk to the police' : 'Open',
         run: answer,
@@ -186,6 +209,17 @@ function usePolice(game: FeatureGame | null): Additions | null {
         run: () => carry(null),
       })
   }
+  const outside = visit && !visit.opened && free ? house.flat : null
+  if (place === 'stairs' && outside !== null)
+    spots.push({
+      id: 'police',
+      group: `door-${outside}`,
+      x: doorX(outside),
+      z: -1.5,
+      y: 2.45,
+      label: 'Talk to the police',
+      run: answer,
+    })
   if (place === 'stairs' && landing && !carrying && free)
     for (const { flat } of landing.flats)
       if (flat !== landing.myFlat)
@@ -281,20 +315,19 @@ function usePolice(game: FeatureGame | null): Additions | null {
     )
   if (place === 'jail' && !inJail)
     spots.push(
-      ...(free ? bailOut : []).map((one) => ({
+      ...[
+        ...(free ? bailOut : []),
+        { id: 'visit-over', label: 'Leave', run: () => go('town', AT_STATION) },
+      ].map((one) => ({
         ...one,
+        group: 'visit',
+        name: partner?.name,
         x: VISITOR.x,
         z: 2.5,
         y: 1.4,
-        reach: 1.4,
+        // Anywhere on this side of the bars.
+        reach: 4,
       })),
-      {
-        id: 'visit-over',
-        ...WAY_OUT,
-        y: 1.4,
-        label: 'Leave',
-        run: () => go('town', AT_STATION),
-      },
     )
 
   const suspect = visit?.suspect === me._id
@@ -310,6 +343,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
           playing={Boolean(playing)}
         />
       ),
+      stairs: outside !== null && <LandingScene flat={outside} />,
       town: (
         <TownScene
           painted={painted ? house.look : null}
@@ -326,8 +360,12 @@ function usePolice(game: FeatureGame | null): Additions | null {
           w: 0.2,
           d: 0.2,
         })),
-        ...(visit?.opened ? [{ x: -6.55, z: 4, w: 0.7, d: 1.7 }] : []),
+        ...(visit?.opened ? [{ x: -6.4, z: 4, w: 0.7, d: 1.7 }] : []),
       ],
+      stairs:
+        outside === null
+          ? []
+          : onMat(doorX(outside)).map((at) => ({ ...at, w: 0.4, d: 0.36 })),
       town: [
         { x: ROADWORKS.x, z: ROADWORKS.z, w: 2.6, d: 1.2 },
         { x: POWER_BOX.x, z: POWER_BOX.z, w: 0.5, d: 1.2 },
@@ -371,7 +409,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
         onGiveAway={() => void run(() => giveAway({ at: visit.at }))}
         onClose={game.close}
       />
-    ) : inJail && doing.until ? (
+    ) : inJail && place === 'jail' && doing.until ? (
       <Harmonica
         cell={state.cells.find(({ userId }) => userId === me._id)}
         until={doing.until}
@@ -383,6 +421,10 @@ function usePolice(game: FeatureGame | null): Additions | null {
       news ??
       (visit && !visit.opened && free && now - visit.at < NEWS_MS * 2
         ? 'Police. Open the door.'
-        : null),
+        : now - freedAt < NEWS_MS &&
+            // Bailed out, and already told so.
+            freedAt - (state.news?.at ?? 0) > NEWS_MS
+          ? 'That was the night. The bed at home is softer.'
+          : null),
   }
 }

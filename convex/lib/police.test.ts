@@ -4,11 +4,14 @@ import {
   COOLDOWNS,
   EXCUSES,
   FORGOTTEN_AFTER_MS,
+  JAIL_MS,
   MAX_ANNOYED_FINE,
   MAX_BAIL,
   MAX_FINE,
+  MAX_TUNES,
   MIN_FINE,
   NOTES,
+  TUNE_BONUS_MS,
   VISIT_AT_HEAT,
   bailFor,
   coolingDown,
@@ -110,4 +113,21 @@ test('a new sentence starts the tunes over', () => {
   assert.equal(nextTune(undefined, NOW).round, 0)
   assert.equal(nextTune(cell, NOW).round, 3)
   assert.equal(nextTune(cell, NOW + 60_000).round, 0)
+})
+
+test('a night is five minutes, and neither bail nor tunes make it a joke', () => {
+  assert.equal(JAIL_MS, 5 * 60_000)
+  assert.equal(bailFor(JAIL_MS), 30)
+  assert.ok(MAX_TUNES * TUNE_BONUS_MS <= JAIL_MS / 4)
+})
+
+test('being caught is worse than getting away, and nights worse than days', () => {
+  const weight = (kind: string) => offenceRule(kind).weight
+  assert.ok(weight('caught-shoplifting') >= VISIT_AT_HEAT)
+  assert.ok(weight('caught-shoplifting') > weight('shoplifting'))
+  assert.ok(weight('noise-at-night') > weight('noise'))
+})
+
+test('nobody lives off shoplifting', () => {
+  assert.ok(COOLDOWNS.steal >= 10 * 60_000)
 })

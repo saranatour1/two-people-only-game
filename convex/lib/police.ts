@@ -64,6 +64,7 @@ const OFFENCES: Record<string, OffenceRule> = {
   'noise-at-night': { weight: 3, text: 'Loud music in quiet hours' },
   'cone-theft': { weight: 1, text: 'A missing traffic cone' },
   graffiti: { weight: 2, text: 'A cat on a power box' },
+  insult: { weight: 1, text: 'Insulting a neighbour' },
   lying: { weight: 1, text: 'Lying to an officer' },
 }
 /** For what other features report, which this list may not know. */
@@ -185,19 +186,19 @@ const newsValidator = v.object({ text: v.string(), at: v.number() })
 
 const doneValidator = v.record(v.string(), v.number())
 
+/** The harmonica: how many tunes went well, and the last one played. */
+const cellValidator = v.object({
+  /** The end of the sentence they were played in. A new one starts over. */
+  until: v.number(),
+  tunes: v.number(),
+  notes: v.array(v.number()),
+  at: v.number(),
+})
+
 const playerValidator = v.object({
   done: v.optional(doneValidator),
   news: v.optional(newsValidator),
-  /** The harmonica: how many tunes went well, and the last one played. */
-  cell: v.optional(
-    v.object({
-      /** The end of the sentence they were played in. A new one starts over. */
-      until: v.number(),
-      tunes: v.number(),
-      notes: v.array(v.number()),
-      at: v.number(),
-    }),
-  ),
+  cell: v.optional(cellValidator),
 })
 
 /** Which tune comes next for someone who sits until `jailUntil`. */
@@ -222,4 +223,7 @@ export type PoliceHome = Infer<typeof home>
 export type PolicePlayer = Infer<typeof playerValidator>
 
 /** What a player takes along to their next flat for the police. */
-export const keeps = v.object({ done: v.optional(doneValidator) })
+export const keeps = v.object({
+  done: v.optional(doneValidator),
+  cell: v.optional(cellValidator),
+})

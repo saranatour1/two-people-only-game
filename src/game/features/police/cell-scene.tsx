@@ -1,5 +1,4 @@
 import { Block, Floor, Rod } from '../../world/parts'
-import { sign } from '../../world/textures'
 
 /** Five marks make a bundle, and this many bundles fit in a row. */
 const PER_ROW = 6
@@ -35,21 +34,17 @@ export default function CellScene({ marks }: { marks: number }) {
           />
         ))}
       </group>
-      <mesh position={[2, 0.012, 3.25]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.8, 0.2]} />
-        <meshStandardMaterial map={sign('Ausgang', '#ffffff', '#3d7a52')} />
-      </mesh>
       {Array.from({ length: marks }, (_, index) => {
         const bundle = Math.floor(index / 5)
         const inBundle = index % 5
         const row = Math.floor(bundle / PER_ROW)
-        const z = 1.55 - (bundle % PER_ROW) * 0.3
-        const y = 1.86 + row * 0.22
+        const z = 0.5 - (bundle % PER_ROW) * 0.3
+        const y = 1.52 + row * 0.22
         return inBundle < 4 ? (
           <Block
             key={index}
             at={[-2.388, y, z - inBundle * 0.05]}
-            size={[0.006, 0.13, 0.01]}
+            size={[0.006, 0.14, 0.014]}
             color="#6a6659"
             round={0.001}
           />
@@ -57,7 +52,7 @@ export default function CellScene({ marks }: { marks: number }) {
           <Block
             key={index}
             at={[-2.387, y, z - 0.075]}
-            size={[0.006, 0.23, 0.01]}
+            size={[0.006, 0.24, 0.014]}
             tilt={1.1}
             color="#6a6659"
             round={0.001}
