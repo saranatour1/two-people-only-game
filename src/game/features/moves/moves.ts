@@ -36,6 +36,8 @@ export const MOVES = {
   phone: { clip: 'Phone', loops: true },
   /** Looking at the phone instead of talking into it. */
   text: { clip: 'Idle', pose: 'text', loops: true },
+  /** With a hand in the fridge or the cupboard, and the door open. */
+  rummage: { clip: 'Idle', pose: 'reach', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   point: { clip: 'Idle', pose: 'point', loops: true },

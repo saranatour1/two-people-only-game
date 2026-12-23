@@ -618,31 +618,10 @@ function Desk() {
   )
 }
 
+/** Whatever stands still. Things with doors are in features/kitchen. */
 function Kitchen() {
   return (
     <group>
-      <group position={[1, 0, -4.62]}>
-        <Block
-          at={[0, 0.95, 0]}
-          size={[0.7, 1.9, 0.7]}
-          color="#eef0ee"
-          rough={0.3}
-          round={0.03}
-        />
-        <Block
-          at={[0, 0.62, 0.352]}
-          size={[0.68, 0.008, 0.01]}
-          color="#a9adab"
-        />
-        <Rod
-          at={[-0.28, 1.1, 0.38]}
-          radius={0.012}
-          height={0.5}
-          color={STEEL}
-          metal={0.9}
-          rough={0.3}
-        />
-      </group>
       <group position={[3.55, 0, -4.68]}>
         {/* The counter runs either side of the stove. */}
         {[
@@ -753,14 +732,6 @@ function Kitchen() {
         <Block
           at={[-1.75, 1.95, -0.13]}
           size={[0.86, 0.7, 0.34]}
-          color="#9aa69c"
-          rough={0.5}
-          round={0.006}
-        />
-        {/* Up to the window, and not in front of it. */}
-        <Block
-          at={[-0.28, 1.95, -0.13]}
-          size={[0.6, 0.7, 0.34]}
           color="#9aa69c"
           rough={0.5}
           round={0.006}

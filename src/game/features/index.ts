@@ -12,6 +12,7 @@ import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
 import { insurance } from './insurance'
+import { kitchen } from './kitchen'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
@@ -45,6 +46,7 @@ const FEATURES = {
   forum,
   obsessions,
   closet,
+  kitchen,
   toes,
   milestones,
 } satisfies Record<string, Feature>

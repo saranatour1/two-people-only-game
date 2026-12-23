@@ -9,6 +9,7 @@ import * as family from './lib/family'
 import * as forum from './lib/forum'
 import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
+import * as kitchen from './lib/kitchen'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
 import * as benefits from './lib/benefits'
@@ -189,6 +190,7 @@ export default defineSchema({
     family: v.optional(family.home),
     forum: v.optional(forum.home),
     insurance: v.optional(insurance.home),
+    kitchen: v.optional(kitchen.home),
     milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
     benefits: v.optional(benefits.home),
