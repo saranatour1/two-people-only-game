@@ -2,7 +2,9 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
+import { boxValidator } from './lib/box'
 import * as care from './lib/care'
+import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as family from './lib/family'
@@ -162,6 +164,8 @@ export default defineSchema({
     learned: v.array(v.string()),
     inventory: v.record(v.string(), v.number()),
     boxes: v.number(),
+    // The open one that the pet sits in. See lib/box.ts.
+    floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
     // Copied from users, so that neighbours can be shown without reading users:
@@ -179,6 +183,8 @@ export default defineSchema({
     players: v.optional(v.record(v.id('users'), playerValidator)),
     // In the flat when missing. See lib/pet.ts.
     petAt: v.optional(petPlaceValidator),
+    // The time in the game, which only goes on while somebody plays.
+    clock: v.optional(clockValidator),
     // When something may happen next. See events.ts.
     nextEventAt: v.optional(v.number()),
     // Each feature describes its own part in lib/.

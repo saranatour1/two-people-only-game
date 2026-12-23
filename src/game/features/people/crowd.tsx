@@ -4,11 +4,11 @@ import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { Group } from 'three'
 import type { Look } from '../../../../convex/lib/look'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
+import { watcher } from '../../outdoors/viewer'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
 import { PetBody } from '../../world/pet-body'
-import { walker } from '../../world/walker'
 import { follow } from '../moves/movement'
 import { Bubble } from './bubble'
 import { EGG_SPOTS } from './eggs'
@@ -29,7 +29,8 @@ const POLITE_DISTANCE = 2.3
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
-  return Math.hypot(x - walker.x, z - walker.z)
+  const you = watcher()
+  return Math.hypot(x - you.x, z - you.z)
 }
 
 /** Whoever is close enough to be seen, checked a few times a second. */
@@ -123,7 +124,7 @@ function Somebody({
       isTalking,
     })
     const { x, z, turn, does, round, waits } = body
-    body.facing = waits ? Math.atan2(walker.x - x, walker.z - z) : turn
+    body.facing = waits ? Math.atan2(watcher().x - x, watcher().z - z) : turn
     doing.current =
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
@@ -310,7 +311,7 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
             Math.min(
               1.2,
               wrapped(
-                Math.atan2(walker.x - WINDOW.x, walker.z - WINDOW.z) -
+                Math.atan2(watcher().x - WINDOW.x, watcher().z - WINDOW.z) -
                   WINDOW.turn,
               ),
             ),

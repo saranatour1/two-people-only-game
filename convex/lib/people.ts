@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_HOUR } from './clock.ts'
 import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
@@ -63,7 +64,7 @@ export const MAX_NAME = 24
 
 /** Grandma overfeeds a pet that stays long enough, but not all day long. */
 export const SPOIL_AFTER_MS = 10 * MINUTE
-export const SPOIL_EVERY_MS = 8 * HOUR
+export const SPOIL_EVERY_MS = 8 * GAME_HOUR
 export const SPOILED_LEVEL = 60
 
 const bounded = (likes: number) => Math.min(MOST, Math.max(-MOST, likes))

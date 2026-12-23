@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_DAY } from './clock.ts'
 
 /**
  * Ways to die, the warnings before them, and what coming back costs. Nobody
@@ -8,7 +9,6 @@ import type { Infer } from 'convex/values'
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
-const HOUR = 60 * MINUTE
 
 export const causeValidator = v.union(
   v.literal('salad'),
@@ -78,7 +78,6 @@ export const DEATH_MS = 10 * MINUTE
 
 /** What German hospitals really ask for, for each day and person. */
 const BILL_EACH = 10
-const BILL_EVERY_MS = 24 * HOUR
 /** Enough for the two cheapest foods, one of which every pet eats. */
 const FOR_FOOD = 7
 
@@ -93,7 +92,7 @@ export function hospitalBill({
   billedAt: number | undefined
   now: number
 }): number {
-  if (billedAt !== undefined && now - billedAt < BILL_EVERY_MS) return 0
+  if (billedAt !== undefined && now - billedAt < GAME_DAY) return 0
   return Math.max(0, Math.min(patients * BILL_EACH, wallet - FOR_FOOD))
 }
 

@@ -123,12 +123,6 @@ export const RingsIcon = (props: IconProps) => (
     <path d="M7 5.5 8.5 4 10 5.5 8.5 7.5z" />
   </Icon>
 )
-export const ChildIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M12 6.5c4.5 0 7 3 7 7.5s-2.5 6.5-7 6.5S5 18.5 5 14s2.5-7.5 7-7.5zM12 6.5c0-2 1-3 2.5-3" />
-    <path d="M9.5 13v.5M14.5 13v.5M10 16.5c1.2 1 2.8 1 4 0" />
-  </Icon>
-)
 export const StampIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M9.5 13c1-2.5-1-4-1-6a3.5 3.5 0 0 1 7 0c0 2-2 3.5-1 6M5 13h14v4H5zM5 20.5h14" />

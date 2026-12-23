@@ -42,6 +42,11 @@ export class Builder {
   private uv: Array<number> = []
   private color: Array<number> = []
   private index: Array<number> = []
+  /**
+   * One extra number for each corner, from 0 to 1. Walls keep the height of
+   * their roof in it and windows their own number; see materials.ts.
+   */
+  mark = 1
 
   /** A flat polygon with its corners counter-clockwise as seen from outside. */
   face(
@@ -58,10 +63,22 @@ export class Builder {
       this.position.push(...corner)
       this.normal.push(...normal)
       this.uv.push(...uv(corner, index))
-      this.color.push(...paint)
+      this.color.push(...paint, this.mark)
     })
     for (let i = 2; i < corners.length; i++)
       this.index.push(first, first + i - 1, first + i)
+  }
+
+  /** The same, turned round if its front does not look the way of `out`. */
+  facing(
+    out: Vec,
+    corners: ReadonlyArray<Vec>,
+    paint: Tint,
+    uv?: (corner: Vec, index: number) => readonly [number, number],
+  ) {
+    const [x, y, z] = normalOf(corners[0], corners[1], corners[2])
+    const right = x * out[0] + y * out[1] + z * out[2] >= 0
+    this.face(right ? corners : [...corners].reverse(), paint, uv)
   }
 
   /** A polygon that may have dents, seen from above. */
@@ -159,6 +176,55 @@ export class Builder {
     })
   }
 
+  /** A round bar, or a part of its circle: 0 is sideways and 0.25 is up. */
+  pipe(
+    from: Vec,
+    to: Vec,
+    radius: number | readonly [number, number],
+    paint: Tint,
+    { sides = 6, arc = [0, 1] as readonly [number, number] } = {},
+  ) {
+    const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
+    const length = Math.hypot(...d) || 1
+    const flat = Math.hypot(d[0], d[2])
+    const side: Vec = flat > 0.001 ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0]
+    const up: Vec =
+      flat > 0.001
+        ? [
+            (-d[0] * d[1]) / (flat * length),
+            flat / length,
+            (-d[2] * d[1]) / (flat * length),
+          ]
+        : [0, 0, Math.sign(d[1])]
+    const [r0, r1] = typeof radius === 'number' ? [radius, radius] : radius
+    const first = this.position.length / 3
+    for (let i = 0; i <= sides; i++) {
+      const angle = (arc[0] + ((arc[1] - arc[0]) * i) / sides) * Math.PI * 2
+      const [c, s] = [Math.cos(angle), Math.sin(angle)]
+      const n: Vec = [
+        side[0] * c + up[0] * s,
+        side[1] * c + up[1] * s,
+        side[2] * c + up[2] * s,
+      ]
+      for (const [end, r] of [
+        [from, r0],
+        [to, r1],
+      ] as const) {
+        this.position.push(
+          end[0] + n[0] * r,
+          end[1] + n[1] * r,
+          end[2] + n[2] * r,
+        )
+        this.normal.push(...n)
+        this.uv.push(end === from ? 0 : length, angle * r)
+        this.color.push(...paint, this.mark)
+      }
+      if (i === sides) continue
+      const a = first + i * 2
+      this.index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+    }
+  }
+
   get empty() {
     return this.index.length === 0
   }
@@ -183,7 +249,7 @@ export class Builder {
         Uint8Array.from(this.color, (value) =>
           Math.round(Math.min(1, Math.max(0, value)) * 255),
         ),
-        3,
+        4,
         true,
       ),
     )

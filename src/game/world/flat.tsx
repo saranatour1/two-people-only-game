@@ -64,7 +64,7 @@ preload(
   ],
 )
 
-export type FlatState = Pick<House, 'boxes'> & {
+export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   /** Item ids of toys the cat actually likes. */
   lovedToys: Array<string>
   /** Parcels still by the door, as [item id, amount]. */
@@ -78,7 +78,7 @@ export function Flat({
   parcels,
   bowl,
   sofaTaken,
-}: FlatState & { sofaTaken: boolean }) {
+}: Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }) {
   return (
     <group>
       <Baked>
@@ -182,7 +182,7 @@ function Shell() {
         scan="floor-tiles"
         color="#ffffff"
       />
-      <Block at={[0, -0.23, 0]} size={[14.3, 0.24, 10.3]} color="#4a3a2c" />
+      <Block at={[0, -0.215, 0]} size={[14.3, 0.24, 10.3]} color="#4a3a2c" />
 
       {/* Back wall, built around the kitchen window. */}
       <Wall at={[-1.72, 1.35, -5.08]} size={[10.84, 2.7, 0.16]} />
@@ -527,8 +527,8 @@ function BedCorner() {
           round={0.005}
         />
       ))}
-      <Model name="books" at={[-3.95, 1.55, -4.2]} turn={Math.PI / 2} />
-      <Model name="plant-small" at={[-3.85, 1.55, -3.1]} scale={1.2} />
+      <Model name="books" at={[-3.95, 1.542, -4.2]} turn={Math.PI / 2} />
+      <Model name="plant-small" at={[-3.85, 1.542, -3.1]} scale={1.2} />
       <Model name="clock" at={[-4, 1.75, -4.95]} />
       <Model name="plant-tall" at={[-3.1, 0, -4.5]} scale={1.15} />
     </group>
@@ -543,26 +543,35 @@ const SPINES = [
   '#b8b0a0',
   '#543a55',
 ]
-/** Every shelf is filled unevenly, as [height, z, tall, thick, colour]. */
-const BOOKS = [0.05, 0.41, 0.79, 1.16].flatMap((y, shelf) =>
-  [-4.43, -3.33].flatMap((middle, unit) => {
-    const row: Array<[number, number, number, number, string]> = []
-    let z = middle - 0.46
-    for (let index = shelf * 5 + unit * 11; z < middle + 0.3; index++) {
-      const thickness = 0.022 + ((index * 7) % 5) * 0.007
-      // A gap here and there, where a book is being read.
-      if (index % 9 !== 4)
+/** Where the three compartments of a shelf begin, from its middle. */
+const COMPARTMENTS = [-0.51, -0.159, 0.192]
+const ROOM = 0.318
+/**
+ * Every compartment is filled unevenly, as [height, z, tall, thick, colour].
+ * There are boxes in the lowest row.
+ */
+const BOOKS = [0.413, 0.789, 1.164].flatMap((y, shelf) =>
+  [-4.43, -3.33].flatMap((middle, unit) =>
+    COMPARTMENTS.flatMap((start, compartment) => {
+      const row: Array<[number, number, number, number, string]> = []
+      const first = shelf * 5 + unit * 11 + compartment * 8
+      // Now and then one is being read.
+      const full = ROOM - ((first * 3) % 4) * 0.034
+      let z = 0.002
+      for (let index = first; ; index++) {
+        const thickness = 0.022 + ((index * 7) % 5) * 0.007
+        if (z + thickness > full) return row
         row.push([
           y,
-          z + thickness / 2,
+          middle + start + z + thickness / 2,
           0.19 + ((index * 5) % 7) * 0.014,
           thickness,
           SPINES[(index * 5) % SPINES.length],
         ])
-      z += index % 9 === 4 ? 0.09 : thickness + 0.002
-    }
-    return row
-  }),
+        z += thickness + 0.002
+      }
+    }),
+  ),
 )
 
 function Desk() {

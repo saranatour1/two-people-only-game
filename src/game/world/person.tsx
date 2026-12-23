@@ -7,11 +7,13 @@ import { featureItem } from '../features'
 import { animate } from '../features/moves/animate'
 import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
-import { poser } from '../features/moves/poses'
+import { bodyAt, wobble } from '../features/moves/gait'
+import { legs } from '../features/moves/legs'
+import { calm, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
-import { EYES, outlineOf } from './blob/shape'
+import { EYES, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
@@ -46,6 +48,10 @@ export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
   wide: SMALL * (1 + width * WIDER),
 })
 
+/** The top of their head, standing up. */
+export const headHeight = ({ height }: Pick<Look, 'height'>) =>
+  TALLEST * SMALL * (1 + height * TALLER)
+
 const RIG = 'rig'
 const MOVES = 'moves'
 
@@ -71,7 +77,16 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
     const rise = () => ((hips.position.y - standing) / 100) * figure.scale.y
     /** What they are short of the height that seats are made for, in metres. */
     const short = () => (hips.position.y / 100) * (1 - figure.scale.y)
-    return { ...blob, limbs: poser(figure), mixer, play, rise, short, deepAt }
+    return {
+      ...blob,
+      limbs: poser(figure),
+      stumps: legs(figure),
+      mixer,
+      play,
+      rise,
+      short,
+      deepAt,
+    }
   }, [scene, animations, moves, person, outfit])
 }
 
@@ -139,6 +154,19 @@ const HOPS = { high: 0.09, every: 0.38 }
 /** Seconds between blinks, and how long one takes. */
 const BLINK = { every: 3.4, takes: 0.13 }
 
+/** What running does to a body. Angles are in radians. */
+const LEANS = 0.13
+const LEANS_MORE = 0.02
+const SWAYS = 0.075
+const BOUNCES = 0.02
+const STRETCHES = 0.03
+/** How far a push of one metre a second tips it, and the most it tips. */
+const TIPS = 1.05
+const FURTHEST = 0.32
+/** How far it leans into a bend. */
+const BANKS = 0.012
+const STEEPEST = 0.2
+
 /** Somebody, as big as they are in the game. `motion` is read on every frame. */
 export function Person({
   look,
@@ -153,6 +181,7 @@ export function Person({
   const {
     figure,
     limbs,
+    stumps,
     mixer,
     play,
     rise,
@@ -167,6 +196,10 @@ export function Person({
   const back = useRef<Group>(null)
   const flat = useRef(0)
   const up = useRef(0)
+  /** How fast they were, and what is left of it in a soft body. */
+  const before = useRef(0)
+  const soft = useRef({ lean: 0, pace: 0 })
+  const bank = useRef(0)
   const load = useRef<Group>(null)
   const holding = useRef(0)
   const hopping = useRef(0)
@@ -191,28 +224,71 @@ export function Person({
     const lying = seat?.pose === 'lie'
     flat.current = MathUtils.damp(flat.current, lying ? 1 : 0, 7, seconds)
     if (flat.current < 0.001) flat.current = 0
-    if (back.current) {
-      back.current.rotation.x = (-Math.PI / 2) * flat.current
-      back.current.position.set(0, BACK * flat.current, HIPS * flat.current)
-    }
     // The short way round, so nobody spins when they turn past north.
     const gap = MathUtils.euclideanModulo(
       turn - root.current.rotation.y + Math.PI,
       Math.PI * 2,
     )
-    root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
+    const turned = (gap - Math.PI) * Math.min(1, seconds * 12)
+    root.current.rotation.y += turned
 
-    play(moving, seconds)
+    const gait = play(moving, seconds)
     loosen()
     limbs.before()
+    stumps.before()
     mixer.update(seconds)
+    const { speed } = moving
+    if (!calm()) wobble(soft.current, (speed - before.current) * TIPS, seconds)
+    before.current = speed
+    bank.current = MathUtils.damp(
+      bank.current,
+      seconds
+        ? MathUtils.clamp(
+            (turned / seconds) * speed * BANKS,
+            -STEEPEST,
+            STEEPEST,
+          )
+        : 0,
+      10,
+      seconds,
+    )
+    if (back.current) {
+      const { bounce, side } = bodyAt(gait.steps, gait.metres)
+      const runs = gait.share * (1 - flat.current)
+      // Whatever they carry is right in front of their face.
+      const free = 1 - 0.8 * holding.current
+      const leans = runs * free * (LEANS + LEANS_MORE * Math.max(0, speed - 4))
+      const tips =
+        free * MathUtils.clamp(soft.current.lean, -FURTHEST, FURTHEST)
+      const tall = 1 + runs * STRETCHES * bounce
+      const wide = 1 / Math.sqrt(tall)
+      back.current.scale.set(wide, tall, wide)
+      back.current.rotation.set(
+        (-Math.PI / 2) * flat.current + leans + tips,
+        0,
+        -bank.current - runs * SWAYS * side,
+      )
+      // Leaning forward, the hips stay above the feet.
+      back.current.position.set(
+        0,
+        BACK * flat.current + runs * BOUNCES * bounce,
+        HIPS * flat.current - HIPS * Math.sin(leans),
+      )
+    }
     figure.position.y = up.current * short()
     const { doing } = moving
     hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
     figure.position.y +=
       HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
     const pose = doing && !lying ? moveOf(doing.id).pose : null
-    limbs.after(root.current, pose ?? null, doing?.id === 'phone', seconds)
+    stumps.after(root.current, gait)
+    limbs.after(
+      root.current,
+      pose ?? null,
+      doing?.id === 'phone',
+      up.current,
+      seconds,
+    )
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = (doing && FACES[doing.id]) ?? 'plain'
     const shut = lying || (mood === 'plain' && blink.current < BLINK.takes)
@@ -241,14 +317,14 @@ export function Person({
       seconds,
     )
     const hands = held.current?.hand
-    if (hands)
+    if (hands && back.current)
       limbs.hold(
-        root.current,
+        back.current,
         { ...hands, y: hands.y + (beside ? 0 : lifted) },
         holding.current,
         Boolean(beside),
       )
-    settle()
+    settle(holding.current)
     shade.lie(y, Math.max(rise(), up.current, flat.current))
   })
 
@@ -257,12 +333,12 @@ export function Person({
       <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
+        {carrying && (
+          <group ref={load} position={[0, 0.6, 0.4]}>
+            <Held itemId={carrying} />
+          </group>
+        )}
       </group>
-      {carrying && (
-        <group ref={load} position={[0, 0.6, 0.4]}>
-          <Held itemId={carrying} />
-        </group>
-      )}
     </group>
   )
 }

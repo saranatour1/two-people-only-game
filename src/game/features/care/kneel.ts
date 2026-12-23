@@ -1,11 +1,21 @@
+import { FLAT_EITHER_WAY } from '../../world/levels.ts'
 import type { Level } from '../../world/levels'
 import { isFree } from '../../world/path.ts'
 import type { Point } from '../../world/path'
+import { boxBlock } from '../../world/pet-places.ts'
 
 const WAYS = 24
 const BODY = 0.26
 /** Two people this far apart do not reach through each other. */
 const APART = 0.85
+
+/** The flat with the open box in it, which is as big as the pet needs. */
+export const floorWith = (box: number) => ({
+  bounds: FLAT_EITHER_WAY.bounds,
+  blocks: [...FLAT_EITHER_WAY.blocks, boxBlock(box)],
+})
+/** How far from the middle of the box you kneel, with room for its flaps. */
+export const besideBox = (box: number) => BODY + 0.44 * box
 
 /**
  * Where to kneel beside the pet: within arm's reach, as close to where you

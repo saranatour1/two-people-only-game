@@ -1,8 +1,6 @@
 import { v } from 'convex/values'
 import type { Collection } from './obsessions.ts'
-import { ageOf } from './family.ts'
 import type { Family } from './family.ts'
-import { FORMS } from './benefits.ts'
 import type { Paper } from './benefits.ts'
 import { isComplete, obsessionWith } from './obsessions.ts'
 import { EGGS, FRIEND } from './people.ts'
@@ -214,40 +212,6 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     isReached: ({ family }) => Boolean(family?.married?.top),
   },
   {
-    id: 'child',
-    group: 'Family',
-    name: 'Somebody small',
-    how: 'Become parents',
-    reward: 30,
-    isReached: ({ family }) => Boolean(family?.child),
-  },
-  {
-    id: 'wishes',
-    group: 'Family',
-    name: 'Good listeners',
-    how: 'Guess ten wishes',
-    reward: 40,
-    isReached: ({ family }) => (family?.child?.granted ?? 0) >= 10,
-  },
-  {
-    id: 'school',
-    group: 'Family',
-    name: 'The paper cone',
-    how: 'See your child start school',
-    reward: 25,
-    isReached: ({ family }, _, now) =>
-      Boolean(family?.child && ageOf(family.child.since, now) !== 'small'),
-  },
-  {
-    id: 'teen',
-    group: 'Family',
-    name: 'Whatever',
-    how: 'Live with a teenager',
-    reward: 25,
-    isReached: ({ family }, _, now) =>
-      Boolean(family?.child && ageOf(family.child.since, now) === 'teen'),
-  },
-  {
     id: 'refused',
     group: 'Paperwork',
     name: 'Wrong blue',
@@ -267,15 +231,6 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     reward: 15,
     isReached: (flat) =>
       papersOf(flat).some(({ state }) => state === 'granted'),
-  },
-  {
-    id: 'forms',
-    group: 'Paperwork',
-    name: 'Fluent in German',
-    how: 'Get every form approved',
-    reward: 60,
-    isReached: ({ benefits }) =>
-      FORMS.every(({ id }) => benefits?.papers?.[id]?.state === 'granted'),
   },
 ]
 export const findMilestone = (id: string) =>
