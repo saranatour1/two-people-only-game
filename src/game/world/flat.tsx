@@ -781,8 +781,9 @@ function Kitchen() {
             <Model
               key={`${x}${side}`}
               name="chair"
-              at={[x + side * 0.03, 0, side * 0.66]}
-              turn={(side > 0 ? Math.PI : 0) + x * 0.25}
+              // Further back at the end where people sit, for their bellies.
+              at={[x + side * 0.03, 0, side * (x > 0 ? 0.83 : 0.66)]}
+              turn={(side > 0 ? Math.PI : 0) + (x > 0 ? 0 : -0.1)}
             />
           )),
         )}
