@@ -11,7 +11,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 type Offset = readonly [side: number, up: number, front: number]
 type Pose = {
-  arm: 'L' | 'R'
+  arm: 'L' | 'R' | 'both'
   /**
    * Where elbow and hand go, in metres from the shoulder. `side` counts
    * outwards, away from the body, so both arms can share the numbers. The hand
@@ -62,6 +62,38 @@ const POSES = {
     hand: [-0.02, -0.4, 0.32],
     nod: 0.2,
   },
+  /** Arms open, waiting for someone to step in. */
+  arms: {
+    arm: 'both',
+    elbow: [0.2, -0.16, 0.12],
+    hand: [0.27, -0.14, 0.4],
+    grip: { fingers: [0.35, 0.15, 1], palm: [-0.6, 0.8, 0] },
+  },
+  /** Around someone in front of you: over their shoulders, or under their arms. */
+  hugOver: {
+    arm: 'both',
+    elbow: [0.14, -0.04, 0.24],
+    hand: [-0.09, -0.08, 0.42],
+    grip: { fingers: [-1, 0, 0.15], palm: [0, 0, -1] },
+    nod: 0.12,
+  },
+  hugUnder: {
+    arm: 'both',
+    elbow: [0.17, -0.22, 0.16],
+    hand: [-0.06, -0.26, 0.4],
+    grip: { fingers: [-1, 0.1, 0.15], palm: [0, 0, -1] },
+    nod: 0.12,
+  },
+  crossed: {
+    arm: 'both',
+    elbow: [0.07, -0.25, 0.09],
+    hand: [-0.23, -0.19, 0.21],
+    grip: { fingers: [-1, 0.2, 0], palm: [0, 0, -1] },
+    nod: 0.1,
+  },
+  /** A throw: far back over the shoulder, and then forward. */
+  windup: { arm: 'R', elbow: [0.24, 0.08, -0.12], hand: [0.2, 0.3, -0.22] },
+  throw: { arm: 'R', elbow: [0.06, 0.06, 0.26], hand: [0, -0.02, 0.54] },
   handLeft: { arm: 'L', elbow: [0.12, -0.25, 0.02], hand: [0.26, -0.45, 0.08] },
   handRight: {
     arm: 'R',
@@ -165,36 +197,40 @@ export function poser(figure: Object3D) {
         continue
       }
       weights.set(id, share)
-      const { arm, elbow, hand, ...more }: Pose = POSES[id]
-      const [upper, lower, end] = arms[arm]
-      upper.getWorldPosition(shoulder)
-      const toward = (into: Vector3, [side, up, front]: Offset) =>
-        into.set(arm === 'L' ? side : -side, up, front).applyQuaternion(facing)
-      toward(goal, hand)
-      if (more.atHead) goal.add(head.getWorldPosition(target)).sub(shoulder)
-      // Two bones and the line to the hand make a triangle.
-      lower.getWorldPosition(from)
-      const first = from.distanceTo(shoulder)
-      const second = from.distanceTo(end.getWorldPosition(to))
-      const reach = Math.min(goal.length(), (first + second) * 0.99)
-      goal.setLength(reach)
-      const middle = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
-      toward(bend, elbow)
-      along.copy(goal).normalize()
-      bend
-        .addScaledVector(along, -bend.dot(along))
-        .setLength(Math.sqrt(Math.max(0, first ** 2 - middle ** 2)))
-        .addScaledVector(along, middle)
-      aim(upper, lower, bend.add(shoulder), share)
-      aim(lower, end, goal.add(shoulder), share)
-      if (more.grip) {
-        toward(along, more.grip.fingers).normalize()
-        toward(target, more.grip.palm)
-        across.crossVectors(along, target).normalize()
-        target.crossVectors(across, along)
-        own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
-        lower.getWorldQuaternion(parent).invert()
-        end.quaternion.slerp(own.premultiply(parent), share)
+      const { arm: which, elbow, hand, ...more }: Pose = POSES[id]
+      for (const arm of which === 'both' ? (['L', 'R'] as const) : [which]) {
+        const [upper, lower, end] = arms[arm]
+        upper.getWorldPosition(shoulder)
+        const toward = (into: Vector3, [side, up, front]: Offset) =>
+          into
+            .set(arm === 'L' ? side : -side, up, front)
+            .applyQuaternion(facing)
+        toward(goal, hand)
+        if (more.atHead) goal.add(head.getWorldPosition(target)).sub(shoulder)
+        // Two bones and the line to the hand make a triangle.
+        lower.getWorldPosition(from)
+        const first = from.distanceTo(shoulder)
+        const second = from.distanceTo(end.getWorldPosition(to))
+        const reach = Math.min(goal.length(), (first + second) * 0.99)
+        goal.setLength(reach)
+        const middle = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
+        toward(bend, elbow)
+        along.copy(goal).normalize()
+        bend
+          .addScaledVector(along, -bend.dot(along))
+          .setLength(Math.sqrt(Math.max(0, first ** 2 - middle ** 2)))
+          .addScaledVector(along, middle)
+        aim(upper, lower, bend.add(shoulder), share)
+        aim(lower, end, goal.add(shoulder), share)
+        if (more.grip) {
+          toward(along, more.grip.fingers).normalize()
+          toward(target, more.grip.palm)
+          across.crossVectors(along, target).normalize()
+          target.crossVectors(across, along)
+          own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
+          lower.getWorldQuaternion(parent).invert()
+          end.quaternion.slerp(own.premultiply(parent), share)
+        }
       }
       if (more.points) for (const joint of curled) joint.rotateZ(CURL * share)
       if (more.nod !== undefined) {

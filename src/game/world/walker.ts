@@ -132,12 +132,22 @@ function hits(level: Level, x: number, z: number) {
 export const solid = (level: Level) => (x: number, z: number) =>
   hits(level, x, z)
 
+/** Where you were last. Furniture that came with a feature is part of it. */
+let ground: Level | null = null
+
+/** Whether someone could stand here, right where you are now. */
+export const canStand = (x: number, z: number) =>
+  ground !== null &&
+  !hits(ground, x, z) &&
+  !ground.blocks.some((block) => covers(block, x, z))
+
 /** Moves the player for one frame. `away` is the direction the camera looks. */
 export function step(
   level: Level,
   away: { x: number; z: number },
   seconds: number,
 ) {
+  ground = level
   let right = 0
   let up = 0
   for (const key of held) {
