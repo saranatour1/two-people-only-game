@@ -1,16 +1,12 @@
 import type { PetPlace } from '../../convex/lib/pet'
-import { FOODS } from '../../convex/lib/catalog.ts'
+import { FOODS, TOYS } from '../../convex/lib/catalog.ts'
+import type { WishKind } from '../../convex/lib/favourite'
 
 /**
  * What the game is about: every evening ends on the sofa, where the pet picks a
  * lap. This file is the way there, one step at a time. To lead people somewhere
  * else, change the steps here and nothing else.
  */
-
-/** From this hour on it is evening, until late at night. */
-const EVENING = { from: 19, to: 2 } as const
-export const isEvening = (hour: number) =>
-  hour >= EVENING.from || hour < EVENING.to
 
 /** Everything the next step depends on. */
 export type Facts = {
@@ -23,16 +19,19 @@ export type Facts = {
   learned: ReadonlyArray<{ itemId: string; verdict: string }>
   /** Pet food or a toy that you hold right now. */
   holds: 'food' | 'toy' | null
-  /** Food in the flat, by id. */
-  hasFood: (itemId: string) => boolean
+  /** Food and toys in the flat, by id. */
+  has: (itemId: string) => boolean
+  /** An empty box, for the pet to sit in. */
+  hasBox: boolean
   wallet: number
-  /** You stroked it since this morning. */
-  stroked: boolean
+  /** What it asks for right now. */
+  wish: WishKind | null
+  /** It has had its wishes, and waits for both of you on the sofa. */
+  ready: boolean
   /** You are too full to eat. */
   full: boolean
-  /** The hour of the day in the game. */
-  hour: number
   onSofa: boolean
+  partnerOnSofa: boolean
 }
 
 export type Goal = {
@@ -48,7 +47,7 @@ export const prizeOf = (petName: string) =>
   `Tonight: be the one ${petName} picks`
 
 export function nextGoal(facts: Facts): Goal {
-  const { petName, partner, petAt, learned, wallet, hour } = facts
+  const { petName, partner, petAt } = facts
   if (!partner)
     return {
       label: 'Invite your partner',
@@ -64,47 +63,32 @@ export function nextGoal(facts: Facts): Goal {
           label: `Play with ${petName}`,
           why: 'Put it down on the rug by the easy chair.',
         }
+  if (facts.ready) {
+    if (!facts.onSofa)
+      return {
+        label: 'Sit down on the sofa',
+        why: `Both of you. ${petName} is about to pick a lap.`,
+      }
+    return facts.partnerOnSofa
+      ? { label: 'Sit still', why: `${petName} is thinking about it.` }
+      : {
+          label: `Wait for ${partner.name}`,
+          why: `${petName} wants to see both of you on the sofa.`,
+        }
+  }
   if (petAt?.at === 'lap')
     return petAt.userId === facts.me
       ? {
-          label: `${petName} has picked you`,
+          label: `${petName} is on your lap`,
           why: 'Do not move. Do not even breathe loudly.',
         }
       : {
-          label: `${petName} has picked ${partner.name}`,
-          why: 'Sit down beside them. It gets bored of everybody.',
+          label: `${petName} is on the lap of ${partner.name}`,
+          why: 'Give it a reason to come to you.',
         }
-  if (facts.onSofa)
-    return { label: 'Sit still', why: `${petName} is thinking about it.` }
-  if (isEvening(hour))
-    return {
-      label: 'Sit down on the sofa',
-      why: `It is evening. ${petName} is looking for a lap.`,
-    }
-
-  if (!learned.some(({ verdict }) => verdict === 'loves')) {
-    const untried = FOODS.filter(
-      ({ id }) => !learned.some(({ itemId }) => itemId === id),
-    )
-    const label = `Find the food ${petName} loves`
-    const ready = untried.find(({ id }) => facts.hasFood(id))
-    if (ready)
-      return { label, why: `${ready.name} is at home. Serve it and see.` }
-    const next = untried.at(0)
-    if (next)
-      return next.price <= wallet
-        ? {
-            label,
-            why: `One of them lasts twice as long. Try ${next.name.toLowerCase()}.`,
-            opens: 'shop',
-          }
-        : {
-            label: 'Earn some money',
-            why: `${next.name} costs €${next.price}. It could be the one.`,
-            opens: 'map',
-          }
-  }
-  if (!facts.stroked)
+  if (facts.wish === 'food') return feed(facts)
+  if (facts.wish === 'play') return play(facts)
+  if (facts.wish === 'stroke')
     return {
       label: `Stroke ${petName}`,
       why: 'It has a favourite spot. And one it hates.',
@@ -115,7 +99,68 @@ export function nextGoal(facts: Facts): Goal {
       why: 'The stove knows what goes together. Eat at the table.',
     }
   return {
-    label: `Spoil ${petName} until evening`,
-    why: 'Then it goes to the sofa and picks a lap.',
+    label: `Keep an eye on ${petName}`,
+    why: 'It wants something new any moment. Be the first to see it.',
   }
+}
+
+/** Something it has never had, until you know what it loves. */
+function feed({ petName, learned, has, wallet }: Facts): Goal {
+  const loves = learned
+    .filter(({ verdict }) => verdict === 'loves')
+    .map(({ itemId }) => itemId)
+  const known = loves.length > 0
+  const label = known
+    ? `Serve ${petName} what it loves`
+    : `Find the food ${petName} loves`
+  // The best first. Once you know them all, anything will do.
+  const wanted = FOODS.filter(({ id }) =>
+    known ? loves.includes(id) : !learned.some(({ itemId }) => itemId === id),
+  )
+  const choice = wanted.length > 0 ? wanted : FOODS
+  const ready = choice.find(({ id }) => has(id))
+  if (ready)
+    return {
+      label,
+      why: known
+        ? `${ready.name} is at home. Be the one who serves it.`
+        : `${ready.name} is at home. Serve it and see.`,
+    }
+  const [next] = choice
+  if (next.price > wallet)
+    return {
+      label: 'Earn some money',
+      why: known
+        ? `${next.name} costs €${next.price}.`
+        : `${next.name} costs €${next.price}. It could be the one.`,
+      opens: 'map',
+    }
+  return {
+    label,
+    why: known
+      ? `Buy ${next.name.toLowerCase()} before somebody else does.`
+      : `One of them lasts twice as long. Try ${next.name.toLowerCase()}.`,
+    opens: 'shop',
+  }
+}
+
+/** A toy that does not cost a week's wages, or the box it came in. */
+function play({ petName, has, hasBox, wallet }: Facts): Goal {
+  const label = `Play with ${petName}`
+  if (TOYS.some(({ id }) => has(id)))
+    return { label, why: 'There is a toy at home. Unbox it on the rug.' }
+  if (hasBox)
+    return { label, why: 'There is an empty box at home. Put it on the floor.' }
+  const toy = TOYS[0]
+  return toy.price <= wallet
+    ? {
+        label,
+        why: 'It wants a toy, or just the box it comes in.',
+        opens: 'shop',
+      }
+    : {
+        label: 'Earn some money',
+        why: `${petName} wants to play, and a toy costs €${toy.price}.`,
+        opens: 'map',
+      }
 }

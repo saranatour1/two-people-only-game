@@ -4,6 +4,7 @@ import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { scratched } from './death'
+import { remember } from './favourite'
 import { requireHome } from './lib/access'
 import * as rules from './lib/bath'
 import { affectionAfter, placeValidator, rollTouch } from './lib/care'
@@ -188,6 +189,7 @@ export const wash = mutation({
         },
       }))
       await change(ctx, household, rules.ESCAPE_LOSS)
+      await remember(ctx, household._id, user._id, 'bathed')
       if (!rules.scratchesLeaving(species, Math.random)) return 'panics'
       const end = await scratch(ctx, household, user)
       return end === 'dead' ? 'dead' : 'scratched'
@@ -201,6 +203,7 @@ export const wash = mutation({
         cleanAt: now,
       }))
       await change(ctx, household, again ? 1 : rules.CLEAN_JOY)
+      await remember(ctx, household._id, user._id, 'bathed')
       await logEvent(
         ctx,
         household._id,

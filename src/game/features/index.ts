@@ -10,6 +10,7 @@ import { death } from './death'
 import { doner } from './doner'
 import { driving } from './driving'
 import { family } from './family'
+import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
@@ -39,6 +40,8 @@ const FEATURES = {
   store,
   bath,
   care,
+  // After care, which holds the pet that this one moves about.
+  favourite,
   anger,
   trouble,
   family,

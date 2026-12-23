@@ -112,6 +112,7 @@ Lüften and the heating, at the window in the living room.
 Getting angry at your partner, acting it out and making up.
 
 - **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
+- **The favourite** is what the game is about. The pet makes three wishes, which show over its head, and remembers who did what for it. After that it waits for both of you on the sofa and picks a lap. Any feature can add to its memory with `remember` in `convex/favourite.ts`. What each deed is worth, and how fickle the pet is, is in `convex/lib/favourite.ts`. The step under "Tonight" on the screen comes from `src/game/goals.ts`.
 - **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
 - **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
 - **Making up** takes a hug that both want, an accepted apology or a gift.

@@ -204,6 +204,11 @@ export const PinIcon = (props: IconProps) => (
     <circle cx="12" cy="9.5" r="2.3" />
   </Icon>
 )
+export const HandIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6L3.6 14a1.6 1.6 0 0 1 2.5-2z" />
+  </Icon>
+)
 export const HandsIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3.5l6 3v5.5l-6 3-6-3V6.5zM6 6.5l6 3 6-3M12 9.5V15M3.5 14v2.5c0 2.5 2 4 4.5 4h8c2.5 0 4.5-1.5 4.5-4V14" />
