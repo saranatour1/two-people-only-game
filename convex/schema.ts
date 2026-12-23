@@ -4,6 +4,7 @@ import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
 import * as forum from './lib/forum'
+import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
 import * as obsessions from './lib/obsessions'
 import * as offices from './lib/offices'
@@ -118,6 +119,7 @@ export default defineSchema({
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
         forum: v.optional(forum.keeps),
+        insurance: v.optional(insurance.keeps),
         obsessions: v.optional(obsessions.keeps),
         offices: v.optional(offices.keeps),
         people: v.optional(people.keeps),
@@ -173,6 +175,7 @@ export default defineSchema({
     care: v.optional(care.home),
     death: v.optional(death.home),
     forum: v.optional(forum.home),
+    insurance: v.optional(insurance.home),
     obsessions: v.optional(obsessions.home),
     offices: v.optional(offices.home),
     people: v.optional(people.home),

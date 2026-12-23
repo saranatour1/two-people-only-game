@@ -164,7 +164,11 @@ export default function Stage(props: StageProps) {
         <Loop {...props} />
         <Finish />
         {place === 'stairs' && props.landing ? (
-          <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
+          <Stairwell
+            landing={props.landing}
+            petName={cat?.petName ?? ''}
+            post={props.spots().some(({ group }) => group === 'mailbox')}
+          />
         ) : place === 'jail' ? (
           <Jail />
         ) : DRAWN_BY_FEATURES.includes(place) ? null : (

@@ -37,6 +37,11 @@ const WIDER = 0.045
 /** Where the eyes are, in metres above the floor. */
 export const faceHeight = ({ height }: Pick<Look, 'height'>) =>
   EYES * SMALL * (1 + height * TALLER)
+/** How much a blob is stretched, up and sideways. */
+export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
+  tall: SMALL * (1 + height * TALLER),
+  wide: SMALL * (1 + width * WIDER),
+})
 
 const RIG = 'rig'
 const MOVES = 'moves'
@@ -82,8 +87,7 @@ function useLook(look: Look) {
     // `look` is a new object on every update, with the same things in it.
   }, [made, skin, eyes, hair, top, bottom, shoes, glasses])
   useLayoutEffect(() => {
-    const tall = SMALL * (1 + height * TALLER)
-    const wide = SMALL * (1 + width * WIDER)
+    const { tall, wide } = scaleOf({ height, width })
     made.figure.scale.set(wide, tall, wide)
   }, [made, height, width])
   useEffect(

@@ -128,6 +128,17 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
 - **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
 
+### Insurance
+
+The BKK Heidschnucke, which is made up, and its health insurance cards. They expire, the next one needs a photo, and Dr. Husten on Marktstraße wants to see it.
+
+- **Everything follows from times** that are stored: when the card expires, when the letter was read, when the photo was sent. `phaseOf` in `convex/lib/insurance.ts` turns them into the next step, so nothing has to run. A card lasts three days, and the first one 40 minutes.
+- **The post** comes to your mailbox on the landing. Other features can use it too: spread `mailboxOf(flat)` from `world/levels.ts` into a spot, and a letter sticks out for as long as the spot is there.
+- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `current` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
+- **How you stand counts.** Whoever laughs, dances or turns around in front of the camera is among the three like that. See `posedAs`.
+- **The doctor** heals for free with a valid card and pays a bonus for one check-up per card. Without one it costs €25, which you get back with a new card within the hour. Nothing else happens to anyone with an expired card.
+- **To add a photo**, add it to `shotValidator` and `SHOTS` in `convex/lib/insurance.ts`, and how it is taken to `SETUPS` in `photo.tsx`.
+
 ### Obsessions
 
 Collecting things you do not need, and showing them off. Each player can get obsessed with traffic cones, trading cards, old devices, AI, garden gnomes or sourdough starters, under Hobby on the phone or the computer. Every obsession has six pieces, and someone in town who shares it and sells them.

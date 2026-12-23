@@ -6,6 +6,7 @@ import { death } from './death'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { insurance } from './insurance'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
 import { people } from './people'
@@ -28,6 +29,7 @@ const FEATURES = {
   trash,
   walkies,
   offices,
+  insurance,
   people,
   forum,
   obsessions,
