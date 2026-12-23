@@ -8,6 +8,7 @@ import {
 } from 'three'
 import type { Texture, WebGLProgramParametersWithUniforms } from 'three'
 import { awake, night } from './hour'
+import { underSnow } from './snow'
 
 /** Soft, seamless spots in four sizes. Rain and dirt are painted with them. */
 export function spots() {
@@ -157,7 +158,7 @@ export function weathered(
       )
   }
   material.customProgramCacheKey = () => `weathered-${kind}`
-  return material
+  return underSnow(material)
 }
 
 /**

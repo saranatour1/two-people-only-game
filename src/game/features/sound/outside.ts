@@ -3,6 +3,7 @@ import { hourAt } from '../../../../convex/lib/clock'
 import { serverNow } from '../../clock'
 import type { Place } from '../../world/levels'
 import { walker } from '../../world/walker'
+import { weatherAt } from '../../world/weather'
 import { AREA } from '../tiergarten/places'
 import { birdsong } from '../tiergarten/sounds'
 import { birdsAt, cricketsAt, owlsAt, strokesBetween } from './hours'
@@ -48,6 +49,7 @@ function build(audio: AudioContext) {
     loudness: loudness.gain,
     out: { audio, into: door } satisfies Out,
     wind: hum({ audio, into: door }, 'lowpass', 420),
+    rain: hum({ audio, into: door }, 'bandpass', 2_900),
     fridges: hum({ audio, into: audio.destination }, 'bandpass', 190),
     rubs: CRICKETS.map(() => 0),
     gust: { until: 0, much: 1 },
@@ -78,7 +80,7 @@ export function listen(place: Place, window: WindowIs) {
   const audio = heard()
   if (!audio) return
   around ??= build(audio)
-  const { door, loudness, out, wind, fridges, gust, rubs } = around
+  const { door, loudness, out, wind, rain, fridges, gust, rubs } = around
   const now = audio.currentTime
   const { through, highest } = throughTo(place, window)
   loudness.setTargetAtTime(document.hidden ? 0 : through, now, 0.35)
@@ -93,6 +95,8 @@ export function listen(place: Place, window: WindowIs) {
   const strokes = strokesBetween(around.hour, hour)
   around.hour = hour
   if (document.hidden || through === 0) return
+  const weather = weatherAt(serverNow())
+  rain.setTargetAtTime(0.09 * weather.rain, now, 1.2)
 
   if (now > gust.until) {
     gust.until = now + 2 + Math.random() * 5
@@ -105,10 +109,12 @@ export function listen(place: Place, window: WindowIs) {
   const happens = (times: number) =>
     Math.random() < (times / 60_000) * LISTEN_MS
   // The Tiergarten has birds of its own.
-  if (!(place === 'town' && isInGarden()) && happens(birdsAt(hour)))
+  if (!(place === 'town' && isInGarden()) && happens(birdsAt(hour, weather)))
     birdsong(0.016, aside(out, anywhere()).into)
   if (happens(owlsAt(hour))) owl(aside(out, anywhere()))
-  const awake = cricketsAt(hour) * CRICKETS.length
+  // No cricket sings in the cold or in the rain.
+  const awake =
+    weather.bare || weather.rain > 0 ? 0 : cricketsAt(hour) * CRICKETS.length
   CRICKETS.forEach(({ pitch, side, every }, index) => {
     if (index >= awake || now < rubs[index]) return
     // Now and then one of them stops to think.

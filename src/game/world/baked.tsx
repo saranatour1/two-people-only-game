@@ -8,14 +8,15 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from 'three'
-import type { Group, Material, Texture } from 'three'
+import type { Group, Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+type Piece = Mesh<BufferGeometry, MeshStandardMaterial>
 
 const picture = (texture: Texture | null) => texture?.uuid ?? '-'
 
 /** Two materials that differ only in colour can be drawn together. */
-function likeness(material: Material) {
-  if (!(material instanceof MeshStandardMaterial)) return material.uuid
+function likeness(material: MeshStandardMaterial) {
   const { emissive, emissiveIntensity, roughness, metalness } = material
   return [
     ...[material.map, material.normalMap, material.roughnessMap].map(picture),
@@ -33,7 +34,7 @@ function likeness(material: Material) {
 const white = new Color('#ffffff')
 
 /** The mesh as plain numbers in room coordinates, with its colour painted on. */
-function flatten(mesh: Mesh, toRoom: Matrix4) {
+function flatten(mesh: Piece, toRoom: Matrix4) {
   const source = mesh.geometry
   const count = source.attributes.position.count
   const flat = new BufferGeometry()
@@ -50,8 +51,7 @@ function flatten(mesh: Mesh, toRoom: Matrix4) {
           to[index * size + part] = from.getComponent(index, part)
     flat.setAttribute(name, new BufferAttribute(to, size))
   }
-  const color =
-    mesh.material instanceof MeshStandardMaterial ? mesh.material.color : white
+  const { color } = mesh.material
   const colors = new Float32Array(count * 3)
   for (let index = 0; index < count; index++) color.toArray(colors, index * 3)
   flat.setAttribute('color', new BufferAttribute(colors, 3))
@@ -76,19 +76,25 @@ export function Baked({ children }: { children: ReactNode }) {
     if (!pieces.current || !room) return
     pieces.current.updateWorldMatrix(true, true)
     room.updateWorldMatrix(true, false)
-    const kinds = new Map<string, Array<Mesh>>()
+    const kinds = new Map<string, Array<Piece>>()
     pieces.current.traverse((part) => {
-      if (!(part instanceof Mesh) || Array.isArray(part.material)) return
-      const key = `${likeness(part.material)}${part.castShadow}`
-      kinds.set(key, [...(kinds.get(key) ?? []), part])
+      // What shines by itself, such as the view out of a window, goes on changing.
+      if (
+        !(part instanceof Mesh) ||
+        !(part.material instanceof MeshStandardMaterial)
+      )
+        return
+      const piece = part as Piece
+      const key = `${likeness(piece.material)}${piece.castShadow}`
+      kinds.set(key, [...(kinds.get(key) ?? []), piece])
     })
-    const made: Array<Mesh> = []
+    const made: Array<Piece> = []
     for (const meshes of kinds.values()) {
       const flats = meshes.map((mesh) =>
         flatten(mesh, room.matrixWorld.clone().invert()),
       )
-      const material = (meshes[0].material as Material).clone()
-      if (material instanceof MeshStandardMaterial) material.color.set(white)
+      const material = meshes[0].material.clone()
+      material.color.set(white)
       material.vertexColors = true
       const whole = new Mesh(mergeGeometries(flats), material)
       whole.castShadow = meshes[0].castShadow
@@ -102,7 +108,7 @@ export function Baked({ children }: { children: ReactNode }) {
       for (const whole of made) {
         whole.removeFromParent()
         whole.geometry.dispose()
-        ;(whole.material as Material).dispose()
+        whole.material.dispose()
       }
       for (const meshes of kinds.values())
         meshes.forEach((mesh) => (mesh.visible = true))

@@ -1,6 +1,7 @@
 import { Color, MathUtils, Vector3 } from 'three'
 import { hourAt } from '../../../convex/lib/clock.ts'
 import { serverNow } from '../clock.ts'
+import { weatherAt } from './weather.ts'
 
 const { smoothstep } = MathUtils
 
@@ -29,10 +30,12 @@ export type Daylight = {
   light: { from: Vector3; color: Color; strength: number }
   /** How many homes have a lamp on, from 0 to 1. */
   awake: number
+  /** From a clear sky at 0 to a grey one at 1. */
+  clouds: number
 }
 
-/** The light at an hour of the day. */
-export function daylightAt(hour: number): Daylight {
+/** The light at an hour of the day, under that many clouds. */
+export function daylightAt(hour: number, clouds = 0): Daylight {
   const day = hour >= SUNRISE && hour < SUNSET
   const since = (hour - (day ? SUNRISE : SUNSET) + 24) % 24
   const length = day ? SUNSET - SUNRISE : 24 - SUNSET + SUNRISE
@@ -53,13 +56,14 @@ export function daylightAt(hour: number): Daylight {
     sun,
     moon: MOON,
     dark,
-    glow: 1 - smoothstep(Math.abs(sun.y - 0.03), 0.02, 0.3),
+    glow:
+      (1 - smoothstep(Math.abs(sun.y - 0.03), 0.02, 0.3)) * (1 - 0.8 * clouds),
     light: {
       from: from.normalize(),
       color: sunny
         ? LOW_SUN.clone().lerp(HIGH_SUN, smoothstep(sun.y, 0.05, 0.4))
         : MOONLIGHT,
-      strength: sunny ? bright * 3.6 : moonlit * 0.55,
+      strength: (sunny ? bright * 3.6 : moonlit * 0.55) * (1 - 0.86 * clouds),
     },
     // People switch it on when it gets dark, and go to bed one by one.
     awake:
@@ -71,6 +75,7 @@ export function daylightAt(hour: number): Daylight {
             0.25 * (1 - smoothstep(hour, 0, 1.5)),
             0.4 * smoothstep(hour, 4.8, 6),
           ),
+    clouds,
   }
 }
 
@@ -80,7 +85,7 @@ let lastAt = 0
 export function daylight() {
   const now = serverNow()
   if (!last || Math.abs(now - lastAt) > 40) {
-    last = daylightAt(hourAt(now))
+    last = daylightAt(hourAt(now), weatherAt(now).clouds)
     lastAt = now
   }
   return last

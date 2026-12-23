@@ -99,7 +99,7 @@ function note(
 }
 
 /** What is under somebody's shoes. */
-export type Floor = 'stone' | 'grass' | 'wood' | 'rug' | 'tiles'
+export type Floor = 'stone' | 'grass' | 'snow' | 'wood' | 'rug' | 'tiles'
 
 /** One step. `volume` is 1 for your own at a walk. */
 export function footfall(out: Out, floor: Floor, volume: number) {
@@ -115,6 +115,18 @@ export function footfall(out: Out, floor: Floor, volume: number) {
       rise: 0.03,
     })
     note(out, { pitch: 85, to: 55, volume: 0.04 * loud, length: 0.07 })
+  } else if (floor === 'snow') {
+    // It gives way in two goes, with a creak.
+    for (const after of [0, 0.07])
+      brush(out, {
+        pitch: (after ? 1500 : 2300) * own,
+        sharp: 1.4,
+        volume: 0.075 * loud,
+        length: 0.12,
+        after,
+        rise: 0.025,
+      })
+    note(out, { pitch: 75, to: 50, volume: 0.03 * loud, length: 0.08 })
   } else if (floor === 'rug') {
     brush(out, { pitch: 420, volume: 0.05 * loud, length: 0.09, rise: 0.015 })
     note(out, { pitch: 95, to: 60, volume: 0.05 * loud, length: 0.08 })

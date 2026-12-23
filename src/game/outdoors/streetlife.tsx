@@ -19,6 +19,7 @@ import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
 import { night } from './hour'
 import { carShape } from './car'
+import { underSnow } from './snow'
 import type { Vec } from './builder'
 import { chance, once } from './town'
 import type { Point, Town } from './town'
@@ -41,6 +42,7 @@ function many(
   spots: ReadonlyArray<Put>,
   own = new Matrix4(),
 ) {
+  for (const one of [material].flat()) underSnow(one)
   const mesh = new InstancedMesh(geometry, material, spots.length)
   spots.forEach((spot, index) =>
     mesh.setMatrixAt(index, matrixOf(spot).multiply(own)),
