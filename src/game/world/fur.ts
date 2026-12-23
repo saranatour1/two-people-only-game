@@ -1,30 +1,72 @@
-import { Color, SkinnedMesh, Vector3 } from 'three'
+import { BufferAttribute, SkinnedMesh, Vector3 } from 'three'
 import type { MeshStandardMaterial, Object3D } from 'three'
-import { BufferAttribute } from 'three'
 
-const LAYERS = 11
-/** Length of the longest hairs, in metres. */
-const LENGTH = 0.017
+const LAYERS = 16
+/** The longest hair the model can ask for, in metres. */
+const LONGEST = 0.026
 
-/** Hair is short on the face and paws, long on the back, chest and tail. */
-function hairLength({ y, z }: Vector3) {
-  const { smoothstep } = SMOOTH
-  const face = 1 - smoothstep(z, 0.12, 0.17)
-  const paws = smoothstep(y, 0.02, 0.13)
-  return 0.16 + 0.84 * face * paws
-}
-const SMOOTH = {
-  smoothstep: (value: number, from: number, to: number) => {
-    const share = Math.min(1, Math.max(0, (value - from) / (to - from)))
-    return share * share * (3 - 2 * share)
-  },
+const VERTEX_HEAD = /* glsl */ `#include <common>
+  // Which way the hair lies, and how long it is.
+  attribute vec4 _hair;
+  attribute vec3 rest;
+  uniform float height;
+  varying vec3 vRest;
+  varying float vHair;`
+
+const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
+  vRest = rest;
+  vHair = _hair.w;
+  vec3 lie = normalize((skinMatrix * vec4(_hair.xyz, 0.0)).xyz);
+  float along = height * _hair.w * ${LONGEST};
+  // Hair rises first and then leans over, so it overlaps like a real coat.
+  transformed += normalize(objectNormal) * along * (1.0 - 0.45 * height);
+  transformed += lie * along * height * 1.1;
+  transformed.y -= along * height * 0.15;`
+
+const FRAGMENT_HEAD = /* glsl */ `#include <common>
+  uniform float height;
+  varying vec3 vRest;
+  varying float vHair;
+  float hash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }`
+
+const FRAGMENT_CUT = /* glsl */ `#include <map_fragment>
+  vec3 strand = vRest * 1050.0;
+  float one = hash(floor(strand));
+  float tuft = hash(floor(vRest * 210.0) + 7.0);
+  float reach = 0.25 + 0.5 * one + 0.25 * tuft;
+  vec3 middle = fract(strand) - 0.5;
+  float edge = 0.95 * (1.0 - height / reach) - length(middle);
+  // Hairs thinner than a pixel fade out instead of flickering.
+  float blur = clamp(length(fwidth(strand)) * 0.5, 0.05, 1.0);
+  diffuseColor.a = smoothstep(-blur, blur, edge);
+  if (vHair < 0.02 || height > reach || diffuseColor.a < 0.05) discard;
+  // Little light reaches the roots, and no two hairs have the same colour.
+  float shade = (0.55 + 0.62 * height) * (0.86 + 0.28 * one);
+  diffuseColor.rgb *= mix(1.0, shade, smoothstep(0.08, 0.35, vHair));`
+
+/** Leaves out the triangles that have no hair, such as the nose. */
+function hairyTriangles(index: BufferAttribute, hair: BufferAttribute) {
+  const kept: Array<number> = []
+  for (let at = 0; at < index.count; at += 3) {
+    const corners = [index.getX(at), index.getX(at + 1), index.getX(at + 2)]
+    if (corners.some((corner) => hair.getW(corner) > 0.02))
+      kept.push(...corners)
+  }
+  return kept
 }
 
 /**
  * Grows fur on a skinned model: the skin is drawn again in thin layers, each
  * a little further out, and each layer keeps only the hairs that reach it.
+ * The model's `_hair` attribute says how long the hair is and how it lies.
+ * Returns the layers, from the skin outwards.
  */
 export function growFur(body: Object3D) {
+  const shells: Array<SkinnedMesh> = []
   const skins: Array<SkinnedMesh> = []
   body.traverse((part) => {
     if (
@@ -36,62 +78,32 @@ export function growFur(body: Object3D) {
   for (const skin of skins) {
     const geometry = skin.geometry.clone()
     const count = geometry.attributes.position.count
-    const hair = new Float32Array(count)
     const rest = new Float32Array(count * 3)
     const point = new Vector3()
-    for (let index = 0; index < count; index++) {
-      skin.getVertexPosition(index, point)
-      hair[index] = hairLength(point)
-      point.toArray(rest, index * 3)
-    }
-    geometry.setAttribute('hair', new BufferAttribute(hair, 1))
+    for (let index = 0; index < count; index++)
+      skin.getVertexPosition(index, point).toArray(rest, index * 3)
     geometry.setAttribute('rest', new BufferAttribute(rest, 3))
+    geometry.setIndex(
+      hairyTriangles(
+        geometry.index!,
+        geometry.attributes._hair as BufferAttribute,
+      ),
+    )
 
     for (let layer = 1; layer <= LAYERS; layer++) {
       const height = layer / LAYERS
       const material = (skin.material as MeshStandardMaterial).clone()
-      material.color = new Color().setScalar(0.72 + 0.4 * height)
-      material.roughness = 0.9
+      material.roughness = 1
+      material.normalMap = null
+      material.alphaToCoverage = true
       material.onBeforeCompile = (shader) => {
         shader.uniforms.height = { value: height }
         shader.vertexShader = shader.vertexShader
-          .replace(
-            '#include <common>',
-            `#include <common>
-            attribute float hair;
-            attribute vec3 rest;
-            uniform float height;
-            varying vec3 vRest;`,
-          )
-          .replace(
-            '#include <skinning_vertex>',
-            `#include <skinning_vertex>
-            vRest = rest;
-            transformed += normalize(objectNormal) * hair * height * ${LENGTH};
-            // Hair lies back towards the tail and hangs a little.
-            transformed += vec3(0.0, -0.35, -0.65) * hair * height * height * ${LENGTH};`,
-          )
+          .replace('#include <common>', VERTEX_HEAD)
+          .replace('#include <skinning_vertex>', VERTEX_GROW)
         shader.fragmentShader = shader.fragmentShader
-          .replace(
-            '#include <common>',
-            `#include <common>
-            uniform float height;
-            varying vec3 vRest;
-            float hash(vec3 p) {
-              p = fract(p * 0.3183099 + 0.1);
-              p *= 17.0;
-              return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-            }`,
-          )
-          .replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-            vec3 strand = vRest * vec3(620.0, 620.0, 380.0);
-            float reach = 0.35 + 0.65 * hash(floor(strand));
-            vec3 middle = fract(strand) - 0.5;
-            float thick = 0.85 * (1.0 - height / reach);
-            if (height > reach || dot(middle, middle) > thick * thick) discard;`,
-          )
+          .replace('#include <common>', FRAGMENT_HEAD)
+          .replace('#include <map_fragment>', FRAGMENT_CUT)
       }
       material.customProgramCacheKey = () => 'fur'
       const shell = new SkinnedMesh(geometry, material)
@@ -99,7 +111,9 @@ export function growFur(body: Object3D) {
       shell.frustumCulled = false
       shell.receiveShadow = true
       skin.parent!.add(shell)
+      shells.push(shell)
     }
     skin.frustumCulled = false
   }
+  return shells
 }
