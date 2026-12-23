@@ -52,8 +52,6 @@ preload(
     'frame-b',
     'box',
     'cat',
-    'person-a',
-    'person-b',
   ],
   [
     'parquet',
