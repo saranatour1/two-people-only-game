@@ -11,7 +11,7 @@ import { useWash } from '../bath/use-bath'
 import { hand, setFeels } from '../care/hand'
 import type { Feature, FeatureGame } from '../feature'
 import { PickSheet } from './pick-sheet'
-import { SOFA_VIEW, pacing } from './sofa'
+import { pacing, sofaView } from './sofa'
 import { useHome } from '../../use-home'
 
 const CloseUp = lazy(() => import('../care/close-up'))
@@ -76,7 +76,7 @@ export const favourite: Feature = {
       game.close()
     }
     return {
-      scenes: watches ? { flat: <CloseUp view={SOFA_VIEW} /> } : undefined,
+      scenes: watches ? { flat: <CloseUp view={sofaView} /> } : undefined,
       notice: isPicking ? `${petName} is making up its mind.` : null,
       apps: tonight.last
         ? [
