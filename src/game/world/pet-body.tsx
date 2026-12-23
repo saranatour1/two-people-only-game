@@ -470,8 +470,8 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
 const NEAR_HAND = 0.3
 /** A gallop: bounds a second, and how far legs and back swing, in radians. */
 const GALLOP = { every: 0.36, legs: 0.85, knees: 0.95, back: 0.24 }
-/** Meanwhile neck and tail are long and low, and the face still looks ahead. */
-const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.5 }
+/** Meanwhile the neck is low, the face looks ahead, and the tail flies behind. */
+const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
 const SHAKES = 34
 
@@ -494,7 +494,18 @@ function reactor(
   // Some models have a mouth that opens.
   const jaw = body.getObjectByName('jaw') ? bend.turner('jaw') : null
   const tail = lie.tail.slice(0, 3).map(bend.turner)
+  const [root, , end] = lie.tail.map((name) => body.getObjectByName(name))
+  const [from, to] = [new Vector3(), new Vector3()]
+  /** How far its tail points up while it stands, in radians. */
+  let points = 0
   return {
+    /** Call it as long as the pet does not run. */
+    stands() {
+      if (!root || !end) return
+      from.setFromMatrixPosition(root.matrixWorld)
+      to.setFromMatrixPosition(end.matrixWorld).sub(from)
+      points = Math.atan2(to.y, Math.hypot(to.x, to.z))
+    },
     gallop(time: number, share: number) {
       const beat = (time / GALLOP.every) * Math.PI * 2
       const back = Math.sin(beat)
@@ -518,8 +529,7 @@ function reactor(
         )
       }
       neck((STRETCHED.neck - back * GALLOP.back * 0.6) * share, 0, 0)
-      for (const [index, turn] of tail.entries())
-        turn(-STRETCHED.tail * [1, 0.3, 0.1][index] * share, 0, 0)
+      tail[0]((STRETCHED.tail - points) * share, 0, 0)
     },
     /** Loose skin on a body that stands: it goes from the neck to the tail. */
     shake(time: number, share: number) {
@@ -855,6 +865,7 @@ function Body({
       -0.05 * push - 0.06 * away + Math.sin(time * SHAKES) * 0.045 * shake,
     )
     if (race > 0.01) react.gallop(time, race)
+    else react.stands()
     if (shake > 0.01) react.shake(time, shake)
     if (arch > 0.01) react.arch(arch)
     if (raised > 0.01) react.raiseTail(raised)
