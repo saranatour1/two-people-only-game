@@ -17,7 +17,15 @@ export type Gathered = {
 }
 
 const MAX_ICONS = 2
-const PLACES = ['flat', 'stairs', 'town', 'jail', 'store'] as const
+const PLACES = [
+  'flat',
+  'stairs',
+  'town',
+  'jail',
+  'store',
+  'permit-office',
+  'work-office',
+] as const
 
 const perPlace = <T>(of: (place: Place) => Array<T>) =>
   Object.fromEntries(PLACES.map((place) => [place, of(place)])) as Record<
