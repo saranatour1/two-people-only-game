@@ -1,18 +1,32 @@
-import { Cloth } from '../../world/cloth'
+import { useMemo } from 'react'
+import type { Mesh } from 'three'
 import { Ball, Block, Rod } from '../../world/parts'
+import { castShadows, useModel } from '../../world/real'
 
-/** Lies flat on its own origin. */
+/** The one from the sofa. Lies flat on its own origin. */
 export function Pillow() {
+  const { scene } = useModel('pillows')
+  const pillow = useMemo(() => {
+    const one = castShadows(scene.clone()).getObjectByProperty(
+      'type',
+      'Mesh',
+    ) as Mesh
+    // The model is two pillows, one after the other.
+    one.geometry = one.geometry.clone()
+    one.geometry.setDrawRange(0, FIRST_PILLOW)
+    one.position.set(-0.45, 0.25, -0.08)
+    one.rotation.set(0, 0, 0)
+    one.scale.setScalar(1)
+    return one
+  }, [scene])
   return (
-    <Cloth
-      at={[0, 0.09, 0]}
-      size={[0.46, 0.18, 0.46]}
-      color="#c4552f"
-      seed={6}
-      creases={0.02}
-    />
+    <group position={[0, 0.09, 0]} scale={0.37}>
+      <primitive object={pillow} />
+    </group>
   )
 }
+/** How many corners the first one has in `pillows.glb`. */
+const FIRST_PILLOW = 8550
 
 const STEMS = [
   { x: 0, z: 0, y: 0.47, color: '#d8402f' },

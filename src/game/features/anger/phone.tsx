@@ -25,6 +25,7 @@ export function Phone({
   anger,
   theirAnger,
   grudges,
+  yours,
   sorry,
   acts,
   canSaySorry,
@@ -42,6 +43,8 @@ export function Phone({
   anger: number
   theirAnger: number
   grudges: ReadonlyArray<Grudge>
+  /** The last thing you did, while they are still angry. */
+  yours: Grudge | null
   /** Their apology, waiting for your answer. */
   sorry: SorryId | null
   acts: ReadonlyArray<Act>
@@ -67,6 +70,13 @@ export function Phone({
           <Meter name="You" level={anger} />
           <Meter name={partnerName} level={theirAnger} />
         </div>
+
+        {yours && (
+          <section>
+            <h3 className={HEADING}>Why {partnerName} is angry</h3>
+            <p>{grudgeTitle(yours, species, 'culprit')}</p>
+          </section>
+        )}
 
         {sorry && (
           <section className="grid gap-3 rounded-xl bg-accent p-4 text-accent-foreground">

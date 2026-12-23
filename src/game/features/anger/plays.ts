@@ -12,8 +12,12 @@ const HALF_LEFT = -0.9
 export type Cast = { you: string; them: string; pet: string; species: string }
 
 /** When the door falls shut and the pillow flies, for the props. */
-export const SLAM_AT = 5.6
+export const SLAM_AT = 6.3
+export const RAISE_AT = 2.4
 export const THROW_AT = 3.4
+/** When the bowl is filled, and the box is open. */
+export const SERVE_AT = 4.5
+export const UNPACK_AT = 4.4
 
 /** What they did, told by somebody who is not over it. */
 export function playAbout(
@@ -36,7 +40,8 @@ export function playAbout(
         cues: [
           { at: 0.5, who: 'them', to: [0.45, 0.3], turn: HALF_RIGHT },
           { at: 1.6, who: 'you', turn: HALF_RIGHT },
-          { at: 4, who: 'them', move: 'bend', holds: null },
+          { at: 4, who: 'them', move: 'bend' },
+          { at: SERVE_AT, who: 'them', holds: null },
           { at: 5.2, who: 'them', move: 'cheer', turn: 0.5 },
           { at: 8, who: 'pet', to: [3.6, 0.1] },
           { at: 8.6, who: 'them', move: 'shrug', turn: 0.3 },
@@ -62,7 +67,9 @@ export function playAbout(
         },
         cues: [
           { at: 0.5, who: 'them', to: [0.1, 0.5], turn: HALF_RIGHT },
-          { at: 4, who: 'them', move: 'cheer', holds: null },
+          { at: 3.8, who: 'them', move: 'bend' },
+          { at: UNPACK_AT, who: 'them', holds: null },
+          { at: 5, who: 'them', move: 'cheer' },
           { at: 5.4, who: 'pet', to: [1.2, 0.2], turn: 0.4 },
           { at: 8.6, who: 'them', move: 'sad', turn: 0.3 },
           { at: 9.6, who: 'you', move: 'laugh', turn: 0.4 },
@@ -70,7 +77,7 @@ export function playAbout(
         lines: [
           { at: 0.5, text: `${them}: “It has a five year guarantee.”` },
           { at: 4, text: `${them} unpacked the ${what}.` },
-          { at: 5.6, text: `${pet} came running, for the box.` },
+          { at: 5.6, text: `${pet} came at once. For the box.` },
           { at: 9.6, text: `${price}. The box was free.` },
         ],
       }
@@ -93,7 +100,7 @@ export function playAbout(
         lines: [
           { at: 0.3, text: `${them}: “One click. How much can it be?”` },
           { at: 4.4, text: `${you}: “How much was it?”` },
-          { at: 6.8, text: `${them}: “${price}. But it is ${what}!”` },
+          { at: 6.8, text: `${them}: “${price}. But it is the ${what}!”` },
           { at: 9.6, text: `Nobody ever saw that ${price} again.` },
         ],
       }
@@ -123,7 +130,7 @@ export function playAbout(
       }
     case 'slam':
       return {
-        seconds: 13,
+        seconds: 13.5,
         set: ['door'],
         starts: {
           them: { x: -1.4, z: 0.4, turn: 0.5 },
@@ -133,15 +140,15 @@ export function playAbout(
           { at: 0.3, who: 'them', move: 'argue' },
           { at: 3, who: 'them', to: [2.05, -0.1], move: null },
           { at: 3.4, who: 'you', turn: HALF_RIGHT },
-          { at: SLAM_AT - 0.2, who: 'them', to: [2.05, -1.9] },
+          { at: 5, who: 'them', to: [2.05, -1.9] },
           { at: SLAM_AT, who: 'you', move: 'hop' },
-          { at: 7.4, who: 'you', move: 'crossed', turn: 0.2 },
+          { at: 8, who: 'you', move: 'crossed', turn: 0.2 },
         ],
         lines: [
           { at: 0.3, text: `${them}: “I am NOT shouting!”` },
           { at: 3, text: `${them} left, calmly and maturely.` },
           { at: SLAM_AT, text: 'BANG.' },
-          { at: 8, text: 'Three floors down, a picture fell off the wall.' },
+          { at: 8.6, text: 'Three floors down, a picture fell off the wall.' },
         ],
       }
     case 'pillow':
@@ -154,7 +161,7 @@ export function playAbout(
         },
         cues: [
           { at: 0.4, who: 'you', move: 'wave' },
-          { at: 2.4, who: 'them', move: 'windup', turn: RIGHT },
+          { at: RAISE_AT, who: 'them', move: 'windup', turn: RIGHT },
           { at: THROW_AT, who: 'them', move: 'throw' },
           { at: 4, who: 'you', move: 'hop' },
           { at: 4.6, who: 'them', move: 'sad', turn: 0.4 },
@@ -162,7 +169,7 @@ export function playAbout(
         ],
         lines: [
           { at: 0.4, text: `${you} only said hello.` },
-          { at: 2.4, text: `${them}: “Take THIS!”` },
+          { at: RAISE_AT, text: `${them}: “Take THIS!”` },
           { at: 4.6, text: 'It missed. From three metres.' },
           { at: 7, text: 'The pillow has forgiven nobody.' },
         ],

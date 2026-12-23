@@ -88,8 +88,8 @@ export default function AngerScene({
           )}
           {asleep && (
             <Cloth
-              at={[1.06, 0.6, 2.02]}
-              size={[0.74, 0.32, 1.3]}
+              at={[1.06, 0.64, 2.02]}
+              size={[0.74, 0.42, 1.3]}
               color="#7f9399"
               seed={5}
               creases={0.03}
@@ -249,7 +249,16 @@ function Slam({ seen }: { seen: boolean }) {
 const AIM = 0.35
 const FLY = 0.65
 
+/** The raised hand of whoever throws, seen from between their feet. */
+const HAND = { right: 0.34, up: 1.55, back: 0.24 }
+
 function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
+  const far = Math.hypot(to.x - from.x, to.z - from.z) || 1
+  const way = { x: (to.x - from.x) / far, z: (to.z - from.z) / far }
+  const start = {
+    x: from.x - way.z * HAND.right - way.x * HAND.back,
+    z: from.z + way.x * HAND.right - way.z * HAND.back,
+  }
   const time = useRef(0)
   const stage = useRef<'aim' | 'fly' | 'down'>('aim')
   const pillow = useRef<Group>(null)
@@ -267,9 +276,9 @@ function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
     }
     if (!pillow.current) return
     at.current.set(
-      MathUtils.lerp(from.x, to.x, share),
-      MathUtils.lerp(1.65, 0, share ** 2) + Math.sin(share * Math.PI) * 0.35,
-      MathUtils.lerp(from.z, to.z, share),
+      MathUtils.lerp(start.x, to.x, share),
+      MathUtils.lerp(HAND.up, 0, share ** 2) + Math.sin(share * Math.PI) * 0.35,
+      MathUtils.lerp(start.z, to.z, share),
     )
     pillow.current.position.copy(at.current)
     pillow.current.rotation.set((1 - share) * 7, 0.7, (1 - share) * 3)

@@ -8,10 +8,11 @@ import {
   ARMS_LENGTH,
   CALM,
   GIFTS,
-  HUG_OFFER_MS,
   SORRIES,
   angerNow,
+  armsOpen,
   eased,
+  grudgeValidator,
   giftValidator,
   hugStands,
   moodValidator,
@@ -30,9 +31,15 @@ import { residentsOf } from './lib/residents'
 type Anger = NonNullable<Doc<'households'>['anger']>
 
 export const hooks: Hooks<'anger'> = {
-  // An argument needs both of them, so it ends when one moves out.
-  movingOut: async (ctx, { householdId }) => {
-    await ctx.db.patch('households', householdId, { anger: undefined })
+  // An argument needs both of them, so it ends when one moves out. The flowers
+  // stay, and so does whatever the other one bought.
+  movingOut: async (ctx, { userId, householdId }) => {
+    const { anger } = (await ctx.db.get('households', householdId))!
+    if (!anger) return undefined
+    const { [userId]: _, ...gifts } = anger.gifts ?? {}
+    await ctx.db.patch('households', householdId, {
+      anger: { gifts, vaseAt: anger.vaseAt },
+    })
     return undefined
   },
 }
@@ -140,8 +147,8 @@ export async function annoyPartner(
 }
 
 /**
- * Who is angry at whom. Never reads `users`, like players.current. What the
- * partner holds against you stays between them and their phone.
+ * Who is angry at whom. Never reads `users`, like players.current. Of what the
+ * partner holds against you, you only hear the last thing.
  */
 export const current = query({
   args: { householdId: v.id('households') },
@@ -150,6 +157,7 @@ export const current = query({
     v.object({
       mine: moodValidator,
       theirs: moodValidator.omit('grudges'),
+      theirGrudge: v.union(v.null(), grudgeValidator),
       scene: v.union(v.null(), sceneValidator),
       pillow: v.union(v.null(), v.object({ x: v.number(), z: v.number() })),
       gift: v.union(v.null(), giftValidator),
@@ -163,10 +171,11 @@ export const current = query({
     if (!userId || !home?.residents?.includes(userId)) return null
     const { moods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
     const partnerId = home.residents.find((id) => id !== userId)
-    const { grudges: _, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
+    const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
     return {
       mine: moods?.[userId] ?? CALM,
       theirs,
+      theirGrudge: grudges.at(-1) ?? null,
       scene: scene ?? null,
       pillow: pillow ?? null,
       gift: gifts?.[userId] ?? null,
@@ -219,17 +228,32 @@ export const sulk = mutation({
   },
 })
 
+/** What someone is doing when a noise in the flat reaches them, or null. */
+function notices(
+  player: Doc<'users'>,
+  household: Doc<'households'>,
+  places: ReadonlyArray<string>,
+) {
+  const { state } = doingOf(player, household, Date.now())
+  return player.online &&
+    (state === 'free' || state === 'asleep') &&
+    player.spot &&
+    places.includes(player.spot.place)
+    ? state
+    : null
+}
+
 export const slamDoor = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name, partner } = await actOut(ctx)
     await play(ctx, household._id, { kind: 'slam', by: user._id })
-    const slept =
-      partner.online &&
-      doingOf(partner, household, Date.now()).state === 'asleep'
+    const heard = notices(partner, household, ['flat', 'stairs'])
+    const slept = heard === 'asleep'
     if (slept) await patchPlayer(ctx, partner._id, { asleepSince: undefined })
-    await annoyPartner(ctx, user._id, { kind: slept ? 'woke' : 'slam' })
+    if (heard)
+      await annoyPartner(ctx, user._id, { kind: slept ? 'woke' : 'slam' })
     await logEvent(
       ctx,
       household._id,
@@ -260,13 +284,14 @@ export const throwPillow = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { user, household, name } = await actOut(ctx)
+    const { user, household, name, partner } = await actOut(ctx)
     if (household.anger?.pillow)
       throw new ConvexError('The pillow is still on the floor.')
     const [from, to] = [inRoom(args.from), inRoom(args.to)]
     await play(ctx, household._id, { kind: 'pillow', by: user._id, from, to })
     await patchAnger(ctx, household._id, () => ({ pillow: to }))
-    await annoyPartner(ctx, user._id, { kind: 'pillow' })
+    if (notices(partner, household, ['flat']))
+      await annoyPartner(ctx, user._id, { kind: 'pillow' })
     await logEvent(ctx, household._id, `${name} threw a pillow. It missed.`, {
       kind: 'anger',
       by: user._id,
@@ -334,17 +359,21 @@ export const hug = mutation({
       user,
     )
     const now = Date.now()
-    const scene = household.anger?.scene
-    const open =
-      scene?.kind === 'arms' &&
-      scene.by === partner._id &&
-      now - scene.at < HUG_OFFER_MS
+    const offer = household.anger?.arms
+    const open = armsOpen(
+      offer?.by === partner._id ? offer : undefined,
+      there.gesture?.id,
+      now,
+    )
     // Whoever wants a hug has started talking again.
     await patchMood(ctx, household._id, user._id, (mood) => ({
       ...mood,
       silent: undefined,
     }))
     if (!open) {
+      await patchAnger(ctx, household._id, () => ({
+        arms: { by: user._id, at: now },
+      }))
       await play(ctx, household._id, { kind: 'arms', by: user._id })
       return null
     }
@@ -355,7 +384,10 @@ export const hug = mutation({
       { x: there.x, z: there.z },
       { x: here.x, z: here.z },
     )
-    await patchAnger(ctx, household._id, () => ({ moods: undefined }))
+    await patchAnger(ctx, household._id, () => ({
+      moods: undefined,
+      arms: undefined,
+    }))
     await play(ctx, household._id, {
       kind: 'hug',
       by: user._id,

@@ -2,6 +2,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useMemo, useRef, useState } from 'react'
 import { AgXToneMapping, MathUtils, PlaneGeometry } from 'three'
 import type { Group } from 'three'
+import type { ReactNode } from 'react'
 import type { Grudge } from '../../../../convex/lib/anger'
 import type { Look } from '../../../../convex/lib/look'
 import { Cloth } from '../../world/cloth'
@@ -12,7 +13,14 @@ import { PetBody } from '../../world/pet-body'
 import { PlaceLight } from '../../world/real'
 import { bodyAt, lineAt } from './play'
 import type { Play, Role } from './play'
-import { SLAM_AT, THROW_AT, playAbout } from './plays'
+import {
+  RAISE_AT,
+  SERVE_AT,
+  SLAM_AT,
+  THROW_AT,
+  UNPACK_AT,
+  playAbout,
+} from './plays'
 import { DoorLeaf, Pillow } from './props'
 import { bang, swish, whump } from './sound'
 import { Sheet } from '../../ui/sheet'
@@ -26,6 +34,7 @@ export default function Theatre({
   you,
   them,
   pet,
+  onSorry,
   onClose,
 }: {
   grudge: Grudge
@@ -33,6 +42,8 @@ export default function Theatre({
   you: Actor
   them: Actor
   pet: { name: string; look: string; species: string }
+  /** For a guilty conscience, once it is over. */
+  onSorry?: () => void
   onClose: () => void
 }) {
   const play = useMemo(
@@ -88,10 +99,16 @@ export default function Theatre({
             className="h-11 px-4 text-base"
             onClick={() => {
               setOver(false)
+              setLine(null)
               setNight((nights) => nights + 1)
             }}
           >
             Again
+          </Button>
+        )}
+        {over && onSorry && (
+          <Button className="h-11 px-4 text-base" onClick={onSorry}>
+            Say sorry
           </Button>
         )}
       </div>
@@ -219,12 +236,15 @@ function Stage({
             color="#f4f2ea"
             rough={0.3}
           />
-          <Rod
-            at={[0, 0.096, 0]}
-            radius={0.12}
-            height={0.012}
-            color="#7a4426"
-          />
+          <Later appears={() => time.current > SERVE_AT}>
+            <Rod
+              at={[0, 0.1, 0]}
+              radius={0.13}
+              top={0.09}
+              height={0.05}
+              color="#7a4426"
+            />
+          </Later>
         </group>
       )}
       {play.set.includes('bed') && <Bed />}
@@ -239,7 +259,13 @@ function Stage({
         motion={motion('them')}
         carrying={held.them ?? null}
       />
-      {inBox && <BoxOnStage appears={() => time.current > 4.4} />}
+      {inBox && (
+        <Later appears={() => time.current > UNPACK_AT}>
+          <group position={[1.2, 0, 0.2]} scale={1.35}>
+            <OpenBox />
+          </group>
+        </Later>
+      )}
       {play.starts.pet && (
         <PetBody
           look={pet}
@@ -325,16 +351,19 @@ function Bed() {
   )
 }
 
-function BoxOnStage({ appears }: { appears: () => boolean }) {
-  const box = useRef<Group>(null)
+/** Not on stage before its cue. */
+function Later({
+  appears,
+  children,
+}: {
+  appears: () => boolean
+  children: ReactNode
+}) {
+  const group = useRef<Group>(null)
   useFrame(() => {
-    if (box.current) box.current.visible = appears()
+    if (group.current) group.current.visible = appears()
   })
-  return (
-    <group ref={box} position={[1.2, 0, 0.2]} scale={1.35}>
-      <OpenBox />
-    </group>
-  )
+  return <group ref={group}>{children}</group>
 }
 
 /** A door without a wall, which is all a stage needs. */
@@ -378,7 +407,7 @@ function Doorway({ open }: { open: () => boolean }) {
 
 const FLY = 0.6
 
-/** From their hand to the floor, just beside the point. */
+/** Hangs from their hand, goes up with it, and lands well short of the point. */
 function Thrown({ time }: { time: () => number }) {
   const pillow = useRef<Group>(null)
   const last = useRef(0)
@@ -388,10 +417,20 @@ function Thrown({ time }: { time: () => number }) {
     if (last.current === 0 && share > 0) swish()
     if (last.current < 1 && share === 1) whump()
     last.current = share
+    const raised = MathUtils.smoothstep(time(), RAISE_AT, RAISE_AT + 0.25)
+    if (share === 0) {
+      pillow.current.position.set(
+        MathUtils.lerp(-1.66, -1.72, raised),
+        MathUtils.lerp(0.55, 1.6, raised),
+        MathUtils.lerp(0.34, 0.45, raised),
+      )
+      pillow.current.rotation.set(Math.PI / 2, 0.2, 0)
+      return
+    }
     pillow.current.position.set(
-      MathUtils.lerp(-1.75, 2.5, share),
-      MathUtils.lerp(1.75, 0, share ** 2) + Math.sin(share * Math.PI) * 0.5,
-      MathUtils.lerp(0.15, 0.6, share),
+      MathUtils.lerp(-1.72, 0.7, share),
+      MathUtils.lerp(1.6, 0, share ** 2) + Math.sin(share * Math.PI) * 0.5,
+      MathUtils.lerp(0.45, 0.6, share),
     )
     pillow.current.rotation.set((1 - share) * 6, 0.5, (1 - share) * 4)
   })

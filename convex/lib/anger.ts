@@ -19,6 +19,8 @@ export const BIG_SPENDING = 38
 
 /** How long the other one has to answer open arms. */
 export const HUG_OFFER_MS = 30 * SECOND
+/** How long it takes until the other browser has seen somebody's pose. */
+const POSE_MS = 1.5 * SECOND
 /** How long a replay stays on for the other one to watch. */
 export const SHOW_MS = 2 * MINUTE
 /** Hugs and gifts go no further than this, in metres. */
@@ -154,6 +156,8 @@ export const sceneValidator = v.union(
 export const home = v.object({
   moods: v.optional(v.record(v.id('users'), moodValidator)),
   scene: v.optional(sceneValidator),
+  /** Who opened their arms last. */
+  arms: v.optional(v.object({ by: v.id('users'), at: v.number() })),
   /** Where the thrown pillow lies. */
   pillow: v.optional(pointValidator),
   /** Bought by a player and not given yet. */
@@ -186,6 +190,15 @@ export const isSilent = (
   mood: Pick<Mood, 'level' | 'at' | 'silent'>,
   now: number,
 ) => Boolean(mood.silent) && angerNow(mood, now) > 0
+
+/** Open arms count until they are lowered: whoever walks off takes it back. */
+export const armsOpen = (
+  offer: { at: number } | undefined,
+  pose: string | undefined,
+  now: number,
+) =>
+  offer !== undefined &&
+  now - offer.at < (pose === 'arms' ? HUG_OFFER_MS : POSE_MS)
 
 const bounded = (level: number) => Math.min(MAX_ANGER, Math.max(0, level))
 
@@ -237,24 +250,31 @@ export function hugStands(offers: Point, comes: Point) {
   }
 }
 
-/** What they did, in a few words. */
-export function grudgeTitle({ kind, itemId }: Grudge, species: string): string {
+/** What someone did, in a few words, for the one it happened to or for them. */
+export function grudgeTitle(
+  { kind, itemId }: Pick<Grudge, 'kind' | 'itemId'>,
+  species: string,
+  teller: 'victim' | 'culprit' = 'victim',
+): string {
   const item = itemId ? findItem(itemId) : undefined
-  const what = item ? itemName(item, species) : 'something'
+  const what = item ? `the ${itemName(item, species)}` : 'something'
+  const yours = teller === 'culprit'
+  const start = (verb: string) =>
+    yours ? `You ${verb}` : verb[0].toUpperCase() + verb.slice(1)
   switch (kind) {
     case 'food':
-      return `Served ${what}. It went in the bin.`
+      return `${start('served')} ${what}. It went in the bin.`
     case 'toy':
-      return `Bought ${what}. The box won.`
+      return `${start('bought')} ${what}. The box won.`
     case 'spent':
-      return `Spent €${item?.price ?? 0} on ${what}.`
+      return `${start('spent')} €${item?.price ?? 0} on ${what}.`
     case 'woke':
-      return 'Woke you up.'
+      return `${start('woke')} ${yours ? 'them' : 'you'} up.`
     case 'slam':
-      return 'Slammed the door.'
+      return `${start('slammed')} the door.`
     case 'pillow':
-      return 'Threw a pillow.'
+      return `${start('threw')} a pillow.`
     case 'nothing':
-      return 'You know what they did.'
+      return yours ? 'You know what you did.' : 'You know what they did.'
   }
 }

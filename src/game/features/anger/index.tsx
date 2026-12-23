@@ -1,21 +1,33 @@
 import { useMutation, useQuery } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
+  ARMS_LENGTH,
   FURIOUS,
   HUG_OFFER_MS,
   SHOW_MS,
   angerNow,
+  grudgeTitle,
   isSilent,
 } from '../../../../convex/lib/anger'
-import type { GiftId, Scene } from '../../../../convex/lib/anger'
+import type { GiftId, Grudge, Scene } from '../../../../convex/lib/anger'
 import { PEOPLE, defaultLook } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
 import { FIXED, FLAT_LEVEL, onLanding } from '../../world/levels'
+import type { Place } from '../../world/levels'
 import type { Seat } from '../../world/seats'
 import type { Spot } from '../../world/spot'
-import { mover, solid, standAt, strike, walker } from '../../world/walker'
+import {
+  canStand,
+  makeMove,
+  mover,
+  solid,
+  standAt,
+  strike,
+  walker,
+} from '../../world/walker'
 import type { Feature, FeatureGame } from '../feature'
 import type { MoveId } from '../moves/moves'
 import { HeartIcon } from '../../ui/icons'
@@ -39,6 +51,12 @@ const Theatre = lazy(() => import('./theatre'))
 /** How long a scene is acted out, and its news stays up. */
 const SCENE_MS = 4_500
 const HUG_MS = 3_600
+/** By then the other browser has shown that they hug you too. */
+const HUG_SEEN_MS = 1_500
+/** How long someone looks at their gift. */
+const GIFT_MS = 2_500
+/** Whatever happened before this is no news, however slow the connection was. */
+const NEWS_MS = 60_000
 /** Everyone needs both arms for this. */
 const HUGS: ReadonlyArray<string> = ['hug-over', 'hug-under']
 
@@ -76,21 +94,46 @@ function gift(id: GiftId) {
 }
 
 /** Only what happens while you watch. The past is not acted out again. */
-function useFresh(scene: Scene | null | undefined) {
-  const [fresh, setFresh] = useState<Scene | null>(null)
+function useFresh<News extends { id: string; at: number }>(
+  news: News | null | undefined,
+) {
+  const [fresh, setFresh] = useState<News | null>(null)
   const seen = useRef<string | null>(undefined)
-  const latest = useRef(scene)
-  latest.current = scene
-  const id = scene === undefined ? undefined : (scene?.id ?? null)
+  const latest = useRef(news)
+  latest.current = news
+  const id = news === undefined ? undefined : (news?.id ?? null)
   useEffect(() => {
     const before = seen.current
     seen.current = id
-    if (id === undefined || before === undefined || !latest.current) return
-    setFresh(latest.current)
+    const now = latest.current
+    if (id === undefined || before === undefined || !now) return
+    if (Date.now() - now.at > NEWS_MS) return
+    setFresh(now)
     const timer = setTimeout(() => setFresh(null), SCENE_MS)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      setFresh(null)
+    }
   }, [id])
   return fresh
+}
+
+/** A spot that comes along with you for as long as the partner is in reach. */
+function between(
+  there: { x: number; z: number },
+  rest: Omit<Spot, 'x' | 'z'>,
+): Spot {
+  const near = () =>
+    Math.hypot(walker.x - there.x, walker.z - there.z) < ARMS_LENGTH - 0.1
+  return {
+    ...rest,
+    get x() {
+      return near() ? walker.x : there.x
+    },
+    get z() {
+      return near() ? walker.z : there.z
+    },
+  }
 }
 
 const tallness = ({ person, height }: Look) =>
@@ -116,6 +159,12 @@ function useAnger(game: FeatureGame | null) {
 
   const now = useNow()
   const fresh = useFresh(state === undefined ? undefined : state?.scene)
+  const newGrudge = useFresh(
+    state === undefined ? undefined : (state?.mine.grudges.at(-1) ?? null),
+  )
+  const theirNewGrudge = useFresh(
+    state === undefined ? undefined : state?.theirGrudge,
+  )
   /** The play that is on, and one the partner would like you to see. */
   const [watching, setWatching] = useState<Show | null>(null)
   const [invited, setInvited] = useState<Show | null>(null)
@@ -133,11 +182,35 @@ function useAnger(game: FeatureGame | null) {
       then()
     }, ms)
     timers.current.add(timer)
+    return timer
   }
   /** Lets go of a pose, unless they have moved on to something else. */
   const letGo = (...poses: Array<MoveId>) => {
     if (mover.doing && poses.includes(mover.doing.id)) strike(null)
   }
+  /** Holds a pose for a while. One struck again later has its own while. */
+  const holdFor = (ms: number, pose: MoveId, then?: () => void) => {
+    strike(pose)
+    const held = mover.doing?.count
+    later(ms, () => {
+      if (mover.doing?.id !== pose || mover.doing.count !== held) return
+      strike(null)
+      then?.()
+    })
+  }
+  // A new flatmate knows nothing of the old one's plays, and a closed theatre
+  // does not open again by itself.
+  const partnerId = game?.house.players.find(
+    ({ _id }) => _id !== game.me._id,
+  )?._id
+  const isOpen = game?.isOpen
+  useEffect(() => {
+    setInvited(null)
+    setWatching(null)
+  }, [partnerId])
+  useEffect(() => {
+    if (!isOpen) setWatching(null)
+  }, [isOpen])
 
   // Your own body plays its part in what just happened.
   useEffect(() => {
@@ -147,23 +220,68 @@ function useAnger(game: FeatureGame | null) {
     if (fresh.kind === 'arms' && mine) {
       const { x, z } = partner.spot ?? walker
       if (partner.spot) walker.turn = Math.atan2(x - walker.x, z - walker.z)
-      strike('arms')
-      later(HUG_OFFER_MS, () => letGo('arms'))
+      holdFor(HUG_OFFER_MS, 'arms')
     }
     if (fresh.kind === 'hug') {
       const stand = fresh.stands[me._id]
       if (!stand || !partner.spot) return
-      standAt(stand)
+      const from = { x: walker.x, z: walker.z }
+      // As close as the wall behind you allows.
+      const share = [0, 0.25, 0.5, 0.75].find((part) =>
+        canStand(
+          stand.x + (from.x - stand.x) * part,
+          stand.z + (from.z - stand.z) * part,
+        ),
+      )
+      const { x, z } = share === undefined ? from : stand
+      standAt({
+        x: x + (from.x - x) * (share ?? 0),
+        z: z + (from.z - z) * (share ?? 0),
+        turn: stand.turn,
+      })
       const own = me.look ?? defaultLook(latest.current!.outfit)
       const gap = tallness(own) - tallness(partner.look)
-      strike(gap > 0 || (gap === 0 && !mine) ? 'hug-over' : 'hug-under')
-      later(HUG_MS, () => letGo('hug-over', 'hug-under'))
+      holdFor(
+        HUG_MS,
+        gap > 0 || (gap === 0 && !mine) ? 'hug-over' : 'hug-under',
+        () => mine && stepBack(),
+      )
+      setHugSeen(false)
+      const timer = later(HUG_SEEN_MS, () => setHugSeen(true))
+      return () => clearTimeout(timer)
+    }
+    if (fresh.kind === 'gift' && !mine) {
+      const { carrying, seat, carry } = latest.current!
+      if (carrying || seat) return
+      carry(fresh.gift)
+      later(GIFT_MS, () => {
+        if (latest.current?.carrying !== fresh.gift) return
+        latest.current.carry(null)
+        makeMove('cheer')
+      })
     }
     if (fresh.kind === 'show' && !mine) {
       setInvited(fresh)
       later(SHOW_MS, () => setInvited((now) => (now === fresh ? null : now)))
     }
   }, [fresh])
+
+  // A hug takes two: when they walk off, you are not left holding the air.
+  const [hugSeen, setHugSeen] = useState(false)
+  const theyHug = HUGS.includes(game?.partner?.spot?.gesture?.id ?? '')
+  useEffect(() => {
+    if (!hugSeen || theyHug || !HUGS.includes(mover.doing?.id ?? '')) return
+    strike(null)
+    if (fresh?.by === latest.current?.me._id) stepBack()
+  }, [hugSeen, theyHug])
+  /** A small step, so that nobody talks into the other one's nose. */
+  const stepBack = (steps = 8) => {
+    const x = walker.x - Math.sin(walker.turn) * 0.04
+    const z = walker.z - Math.cos(walker.turn) * 0.04
+    if (!steps || walker.walking || mover.doing || !canStand(x, z)) return
+    Object.assign(walker, { x, z })
+    later(20, () => stepBack(steps - 1))
+  }
 
   // Whoever wants to sit down where the other one sleeps thinks again.
   const sofaTaken =
@@ -175,8 +293,16 @@ function useAnger(game: FeatureGame | null) {
       game.partner.spot.z - SOFA_BED.z,
     ) < 0.1
   const onSofa = game?.seat?.group === 'sofa'
+  const sayTaken = () =>
+    void latest.current?.run(() =>
+      Promise.reject(
+        new ConvexError(`${latest.current?.partner?.name} is asleep there.`),
+      ),
+    )
   useEffect(() => {
-    if (sofaTaken && onSofa) latest.current?.getUp()
+    if (!sofaTaken || !onSofa) return
+    latest.current?.getUp()
+    sayTaken()
   }, [sofaTaken, onSofa])
 
   if (!game || !state) return null
@@ -211,7 +337,7 @@ function useAnger(game: FeatureGame | null) {
     later(900, () => letGo('throw', 'windup'))
   }
   const sleepOnSofa = () => {
-    if (sofaTaken) return
+    if (sofaTaken) return sayTaken()
     game.sit(SOFA_BED.group)
     void run(() => sulk({ how: 'sofa' }))
   }
@@ -263,7 +389,6 @@ function useAnger(game: FeatureGame | null) {
         },
     angry > 0 &&
       atHome &&
-      !sofaTaken &&
       seat?.id !== SOFA_BED.id && {
         id: 'sofa',
         label: 'Sleep on the sofa',
@@ -315,32 +440,43 @@ function useAnger(game: FeatureGame | null) {
       run: () => game.carry(waiting),
     })
   const armsOpen = here?.gesture?.id === 'arms'
-  const hugging =
-    fresh?.kind === 'hug' ||
-    (mover.doing !== null && ['arms', ...HUGS].includes(mover.doing.id))
-  if (here && free && !seat && !hugging && !isResting(here.gesture?.id)) {
-    const beside = {
-      group: 'partner',
-      name: partner!.name,
-      x: here.x,
-      z: here.z,
-      y: 2.05,
-      reach: 1.1,
-    }
-    if (carrying && carrying === state.gift)
-      spots.push({
-        ...beside,
-        id: 'give',
-        label: carrying === 'flowers' ? 'Give flowers' : 'Give chocolates',
-        run: async () => {
-          if (await run(() => giveGift())) game.carry(null)
-        },
-      })
-    else if (!carrying)
+  const hugging = HUGS.includes(mover.doing?.id ?? '')
+  // Yours are open already. Theirs may be too.
+  const waits = mover.doing?.id === 'arms' && !armsOpen
+  if (here && free && !hugging && !waits && !isResting(here.gesture?.id)) {
+    const beside = { group: 'partner', name: partner!.name, y: 2.05 }
+    if (carrying && carrying === state.gift && !seat)
+      spots.push(
+        between(here, {
+          ...beside,
+          id: 'give',
+          label: carrying === 'flowers' ? 'Give flowers' : 'Give chocolates',
+          run: async () => {
+            if (await run(() => giveGift())) game.carry(null)
+          },
+        }),
+      )
+    // They stand there with open arms, so this goes before everything else.
+    if (armsOpen)
+      spots.push(
+        between(here, {
+          ...beside,
+          id: 'hug',
+          label: 'Hug back',
+          run: () => {
+            if (carrying) game.carry(null)
+            void run(() => hug())
+          },
+        }),
+      )
+    else if (!carrying && !seat)
       spots.push({
         ...beside,
         id: 'hug',
-        label: armsOpen ? 'Hug back' : 'Hug',
+        x: here.x,
+        z: here.z,
+        reach: 1.1,
+        label: 'Hug',
         run: () => void run(() => hug()),
       })
   }
@@ -382,6 +518,11 @@ function useAnger(game: FeatureGame | null) {
             look: house.look,
             species: house.species,
           }}
+          onSorry={
+            watching.by !== me._id && theirAngry > 0 && !theirs.sorry
+              ? () => setWatching(null)
+              : undefined
+          }
           onClose={close}
         />
       </Suspense>
@@ -392,6 +533,7 @@ function useAnger(game: FeatureGame | null) {
         anger={angry}
         theirAnger={theirAngry}
         grudges={mine.grudges}
+        yours={theirAngry > 0 ? state.theirGrudge : null}
         sorry={mine.sorry ?? null}
         acts={open.map((one) => ({
           ...one,
@@ -439,7 +581,11 @@ function useAnger(game: FeatureGame | null) {
           scene={fresh}
           pillow={pillow}
           waiting={waiting ?? theirWaiting}
-          flowers={state.flowers}
+          // Not in two places at once.
+          flowers={
+            state.flowers &&
+            !(fresh?.kind === 'gift' && fresh.gift === 'flowers')
+          }
           asleep={seat?.id === SOFA_BED.id || sofaTaken}
         />
       ),
@@ -474,20 +620,54 @@ function useAnger(game: FeatureGame | null) {
             }
           : null,
     sheet: sheet || null,
-    notice: fresh && tell(fresh, fresh.by === me._id, name),
+    notice:
+      (fresh &&
+        tell(
+          fresh,
+          fresh.by === me._id,
+          name,
+          free || game.doing.state === 'asleep' ? place : null,
+        )) ||
+      (newGrudge && accuse(newGrudge, house.species, name)) ||
+      (theirNewGrudge && blame(theirNewGrudge, house.species, name)),
   }
 }
 
 const isResting = (id: string | undefined) =>
   id !== undefined && ['lie', 'sit', 'sit-phone', 'sit-text'].includes(id)
 
+/** Already told by the scene that came with it. */
+const SEEN: ReadonlyArray<Grudge['kind']> = ['slam', 'pillow']
+
+const lowerFirst = (text: string) => text[0].toLowerCase() + text.slice(1)
+
+/** What the partner just did to you. */
+const accuse = (grudge: Grudge, species: string, name: string) =>
+  grudge.kind === 'nothing' || SEEN.includes(grudge.kind)
+    ? null
+    : `${name} ${lowerFirst(grudgeTitle(grudge, species))}`
+
+/** What you just did to them. */
+const blame = (grudge: Grudge, species: string, name: string) =>
+  SEEN.includes(grudge.kind)
+    ? null
+    : `${name} is angry. ${grudgeTitle(grudge, species, 'culprit')}`
+
 /** What just happened, in one line. Null when your own eyes are enough. */
-function tell(scene: Scene, mine: boolean, name: string): string | null {
+function tell(
+  scene: Scene,
+  mine: boolean,
+  name: string,
+  /** Where you are, unless you are too busy to notice. */
+  place: Place | null,
+): string | null {
   switch (scene.kind) {
     case 'sulk':
       return mine ? null : `${name} is waiting for you to ask what is wrong`
     case 'slam':
-      return mine ? null : `${name} slammed the door`
+      return mine || (place !== 'flat' && place !== 'stairs')
+        ? null
+        : `${name} slammed the door`
     case 'silent':
       return mine
         ? `You are not talking to ${name}`
@@ -495,7 +675,7 @@ function tell(scene: Scene, mine: boolean, name: string): string | null {
     case 'sofa':
       return mine ? null : `${name} sleeps on the sofa`
     case 'pillow':
-      return mine ? null : `${name} threw a pillow at you`
+      return mine || place !== 'flat' ? null : `${name} threw a pillow at you`
     case 'arms':
       return mine
         ? `Waiting for ${name} to hug you back`
