@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Object3D } from 'three'
 import type { Place } from '../../../../convex/lib/care'
+import type { WishKind } from '../../../../convex/lib/favourite'
 import { FURNITURE } from '../../world/pet-places'
 import type { Scene } from '../../world/pet-places'
 import type { Whose } from '../../world/touch'
@@ -71,15 +72,18 @@ type Feels = {
   bond: Bond
   /** You see it from close by, where a bubble over its head is in the way. */
   isClose: boolean
+  /** What it asks for right now. */
+  wish: WishKind | null
 }
-let feels: Feels = { bond: null, isClose: false }
+let feels: Feels = { bond: null, isClose: false, wish: null }
 const watchers = new Set<() => void>()
 
 export const bondNow = () => feels.bond
 export function setFeels(next: Partial<Feels>) {
-  const { bond = feels.bond, isClose = feels.isClose } = next
-  if (bond === feels.bond && isClose === feels.isClose) return
-  feels = { bond, isClose }
+  const { bond, isClose, wish } = { ...feels, ...next }
+  if (bond === feels.bond && isClose === feels.isClose && wish === feels.wish)
+    return
+  feels = { bond, isClose, wish }
   watchers.forEach((tell) => tell())
 }
 export const useFeels = () =>

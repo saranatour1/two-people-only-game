@@ -6,6 +6,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { annoyPartner, easeBoth } from './anger'
+import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { affectionAfter } from './lib/care'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
@@ -152,7 +153,10 @@ async function endWalk(
       care: { ...care, affection: affectionAfter(care?.affection, joy, now) },
     }),
   }))
-  if (fun > 0) await scheduleNeedAlarm(ctx, household._id, 'fun', raised)
+  if (fun > 0) {
+    await scheduleNeedAlarm(ctx, household._id, 'fun', raised)
+    await remember(ctx, household._id, walk.by, 'walked')
+  }
   const line = rules.diaryLine(
     walk,
     { walker: walker?.name ?? 'Someone', pet: household.petName },

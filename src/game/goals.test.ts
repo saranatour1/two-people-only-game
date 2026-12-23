@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOODS } from '../../convex/lib/catalog.ts'
-import { isEvening, nextGoal } from './goals.ts'
+import { nextGoal } from './goals.ts'
 import type { Facts } from './goals.ts'
 
 const day: Facts = {
@@ -10,61 +10,73 @@ const day: Facts = {
   partner: { id: 'leo', name: 'Leo' },
   petAt: { at: 'flat' },
   learned: [],
-  hasFood: () => false,
+  holds: null,
+  has: () => false,
+  hasBox: false,
   wallet: 100,
-  stroked: false,
+  wish: null,
+  ready: false,
   full: false,
-  hour: 12,
   onSofa: false,
+  partnerOnSofa: false,
 }
 const knows = [{ itemId: 'tuna', verdict: 'loves' }]
 const labelOf = (change: Partial<Facts>) =>
   nextGoal({ ...day, ...change }).label
 
-test('one step leads to the next, until evening', () => {
+test('the next step is whatever the pet wishes for', () => {
   assert.equal(labelOf({ partner: null }), 'Invite your partner')
-  assert.equal(labelOf({}), 'Find the food Pixel loves')
-  assert.equal(labelOf({ learned: knows }), 'Stroke Pixel')
-  assert.equal(
-    labelOf({ learned: knows, stroked: true }),
-    'Cook something for two',
-  )
-  assert.equal(
-    labelOf({ learned: knows, stroked: true, full: true }),
-    'Spoil Pixel until evening',
-  )
-  assert.equal(labelOf({ hour: 20 }), 'Sit down on the sofa')
-  assert.equal(labelOf({ hour: 20, onSofa: true }), 'Sit still')
+  assert.equal(labelOf({ wish: 'food' }), 'Find the food Pixel loves')
+  assert.equal(labelOf({ wish: 'play' }), 'Play with Pixel')
+  assert.equal(labelOf({ wish: 'stroke' }), 'Stroke Pixel')
+  assert.equal(labelOf({}), 'Cook something for two')
+  assert.equal(labelOf({ full: true }), 'Keep an eye on Pixel')
 })
 
 test('it sends you for food that you can pay for and have not tried', () => {
-  assert.equal(nextGoal(day).opens, 'shop')
-  assert.equal(nextGoal({ ...day, wallet: 0 }).opens, 'map')
-  assert.match(
-    nextGoal({ ...day, hasFood: (id) => id === 'tuna' }).why,
-    /tuna/i,
-  )
+  const hungry = { ...day, wish: 'food' } as const
+  assert.equal(nextGoal(hungry).opens, 'shop')
+  assert.equal(nextGoal({ ...hungry, wallet: 0 }).opens, 'map')
+  const tuna = { ...hungry, has: (id: string) => id === 'tuna' }
+  assert.match(nextGoal(tuna).why, /tuna/i)
   const all = FOODS.map(({ id }) => ({ itemId: id, verdict: 'okay' }))
-  assert.equal(labelOf({ learned: all }), 'Stroke Pixel')
+  assert.equal(nextGoal({ ...hungry, learned: all }).opens, 'shop')
 })
 
-test('a lap is a lap at any hour', () => {
+test('with something for it in your hands, that is the next step', () => {
+  assert.equal(labelOf({ holds: 'food', ready: true }), 'Feed Pixel')
+  assert.equal(labelOf({ holds: 'toy' }), 'Play with Pixel')
+})
+
+test('food that it loves comes before anything new', () => {
+  const goal = nextGoal({ ...day, wish: 'food', learned: knows })
+  assert.equal(goal.label, 'Serve Pixel what it loves')
+  assert.match(goal.why, /tuna/i)
+})
+
+test('a box at home will do instead of a toy', () => {
+  const bored = { ...day, wish: 'play' } as const
+  assert.equal(nextGoal(bored).opens, 'shop')
+  assert.equal(nextGoal({ ...bored, wallet: 0 }).opens, 'map')
+  assert.equal(nextGoal({ ...bored, wallet: 0, hasBox: true }).opens, undefined)
+})
+
+test('a nap on a lap is not the evening on the sofa', () => {
+  const lap = (userId: string) =>
+    ({ at: 'lap', userId: userId as never }) as const
+  assert.equal(labelOf({ petAt: lap('mia') }), 'Pixel is on your lap')
+  assert.equal(labelOf({ petAt: lap('leo') }), 'Pixel is on the lap of Leo')
   assert.equal(
-    labelOf({ petAt: { at: 'lap', userId: 'mia' as never } }),
-    'Pixel has picked you',
-  )
-  assert.equal(
-    labelOf({ petAt: { at: 'lap', userId: 'leo' as never } }),
-    'Pixel has picked Leo',
+    labelOf({ petAt: lap('leo'), ready: true }),
+    'Sit down on the sofa',
   )
 })
 
-test('evening goes past midnight', () => {
-  assert.deepEqual([18, 19, 23, 1, 2].map(isEvening), [
-    false,
-    true,
-    true,
-    true,
-    false,
-  ])
+test('it waits for both of you', () => {
+  assert.equal(labelOf({ ready: true }), 'Sit down on the sofa')
+  assert.equal(labelOf({ ready: true, onSofa: true }), 'Wait for Leo')
+  assert.equal(
+    labelOf({ ready: true, onSofa: true, partnerOnSofa: true }),
+    'Sit still',
+  )
 })

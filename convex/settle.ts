@@ -3,6 +3,7 @@ import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
+import { remember } from './favourite'
 import { requireHousehold } from './lib/access'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, washOf } from './lib/pet'
@@ -17,6 +18,9 @@ export async function jobDone(
   userId: Id<'users'>,
   job: rules.Job,
 ): Promise<void> {
+  // Food and a bath it remembers by themselves.
+  if (job !== 'feed' && job !== 'bath')
+    await remember(ctx, householdId, userId, 'chore')
   const home = await ctx.db.get('households', householdId)
   const settle = home && rules.withoutJob(home.settle, job)
   if (!settle) return

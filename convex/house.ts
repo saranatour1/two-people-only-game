@@ -5,6 +5,7 @@ import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { BIG_SPENDING } from './lib/anger'
+import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { wages } from './lib/family'
 import type { NeedName } from './lib/catalog'
@@ -152,6 +153,7 @@ export const feed = mutation({
       })
       await worldTotals.inc(ctx, 'mealsRefused')
       await annoyPartner(ctx, user._id, { kind: 'food', itemId })
+      await remember(ctx, household._id, user._id, 'refused')
       await logEvent(
         ctx,
         household._id,
@@ -166,6 +168,7 @@ export const feed = mutation({
       needs: { ...household.needs, food },
       lastReaction: { kind: loved ? 'loved' : 'ate', itemId, at: now },
     })
+    await remember(ctx, household._id, user._id, loved ? 'loved' : 'ate')
     await scheduleNeedAlarm(ctx, household._id, 'food', food)
     // One it refused does not count: they have to try again.
     await jobDone(ctx, household._id, user._id, 'feed')
@@ -204,6 +207,7 @@ export const play = mutation({
         needs: { ...household.needs, fun },
         lastReaction: { kind: 'played', itemId, at: now },
       })
+      await remember(ctx, household._id, user._id, 'played')
       await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
       await logEvent(
         ctx,
@@ -224,6 +228,7 @@ export const play = mutation({
     await putBoxDown(ctx, household)
     await worldTotals.inc(ctx, 'boxesChosen')
     await annoyPartner(ctx, user._id, { kind: 'toy', itemId })
+    await remember(ctx, household._id, user._id, 'box')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,
@@ -270,6 +275,7 @@ export const playWithBox = mutation({
       lastReaction: { kind: 'box', itemId: 'box', at: now },
     })
     await putBoxDown(ctx, household)
+    await remember(ctx, household._id, user._id, 'box')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,

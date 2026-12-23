@@ -1,12 +1,13 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
-import { GAME_DAY, hourAt } from '../../convex/lib/clock'
+import { findItem } from '../../convex/lib/catalog'
 import { fullFor } from '../../convex/lib/doner'
 import type { PetPlace } from '../../convex/lib/pet'
 import type { Partner } from './features/feature'
 import { nextGoal } from './goals'
 import type { Goal } from './goals'
 import type { House, Me } from './types'
+import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
 
 /** The next step towards the evening on the sofa. Null until all is loaded. */
@@ -16,18 +17,20 @@ export function useGoal(
     partner,
     petAt,
     seat,
+    carrying,
     now,
   }: {
     partner: Partner | null
     petAt: PetPlace | null
     seat: Seat | null
+    carrying: string | null
     now: number
   },
 ): Goal | null {
   const householdId = home ? { householdId: home.house._id } : 'skip'
-  const care = useQuery(api.care.current, householdId)
+  const tonight = useQuery(api.favourite.current, householdId)
   const doner = useQuery(api.doner.current, householdId)
-  if (!home || !care || !doner) return null
+  if (!home || !tonight || !doner) return null
   const { me, house } = home
   return nextGoal({
     petName: house.petName,
@@ -35,11 +38,16 @@ export function useGoal(
     partner,
     petAt,
     learned: house.learned,
-    hasFood: (id) => (house.inventory[id] ?? 0) > 0,
+    holds: (carrying && findItem(carrying)?.kind) || null,
+    has: (id) => (house.inventory[id] ?? 0) > 0,
+    hasBox: house.boxes > 0,
     wallet: house.wallet,
-    stroked: now - (care.strokedAt ?? 0) < GAME_DAY / 2,
+    wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,
+    ready: tonight.ready,
     full: fullFor(doner.players?.[me._id]?.ate, now) > 0,
-    hour: hourAt(now),
     onSofa: seat?.group === 'sofa',
+    partnerOnSofa:
+      partner?.spot != null &&
+      seatAt(SEATS, partner.spot.place, partner.spot)?.group === 'sofa',
   })
 }

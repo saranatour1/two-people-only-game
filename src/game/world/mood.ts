@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
+import type { WishKind } from '../../../convex/lib/favourite'
 import type { Bond } from '../features/care/hand'
 import type { House } from '../types'
 import {
@@ -7,6 +8,7 @@ import {
   BoxIcon,
   CheckIcon,
   CrossIcon,
+  HandIcon,
   HeartIcon,
   PlayIcon,
 } from '../ui/icons'
@@ -32,6 +34,13 @@ const THOUGHTS: Record<Exclude<Mood, 'content'>, Thought> = {
   box: { means: 'loves the box', Icon: BoxIcon },
   hungry: { means: 'is hungry', Icon: BowlIcon },
   bored: { means: 'is bored', Icon: PlayIcon },
+}
+
+/** What it asks one of you for. See features/favourite. */
+const WISHES: Record<WishKind, Thought> = {
+  food: { means: 'wants something to eat', Icon: BowlIcon },
+  play: { means: 'wants to play', Icon: PlayIcon },
+  stroke: { means: 'wants to be stroked', Icon: HandIcon },
 }
 
 const REACTION_MS = 7_000
@@ -65,12 +74,19 @@ export function useMood({
 }
 
 /** The picture over the pet's head, and what it means in words. */
-export function thought(mood: Mood, bond: Bond, species: string) {
+export function thought(
+  mood: Mood,
+  bond: Bond,
+  wish: WishKind | null,
+  species: string,
+) {
   if (mood !== 'content' && REACTS.includes(mood)) return THOUGHTS[mood]
   if (bond === 'loves' || bond === 'likes')
     return { means: species === 'cat' ? 'purrs' : 'loves you', Icon: HeartIcon }
   if (bond === 'hates') return { means: 'hates that', Icon: CrossIcon }
   if (bond === 'cross')
     return { means: 'wants to be left alone', Icon: CrossIcon }
+  // An empty stomach comes before any whim.
+  if (wish && mood !== 'hungry') return WISHES[wish]
   return mood === 'content' ? null : THOUGHTS[mood]
 }

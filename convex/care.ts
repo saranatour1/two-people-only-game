@@ -5,6 +5,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
+import { bothOnSofa, remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
 import {
@@ -44,11 +45,19 @@ import {
 } from './lib/care'
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
 import { doingOf } from './lib/doing'
+import { isReady } from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { isBig } from './lib/petLooks'
 import { residentsOf } from './lib/residents'
+
+/** A stroke that is only nice is forgotten at once. */
+const REMEMBERED_AS = {
+  loves: 'stroked',
+  hates: 'hated',
+  enough: 'enough',
+} as const
 
 type Care = NonNullable<Doc<'households'>['care']>
 type Player = NonNullable<Care['players']>[Id<'users'>]
@@ -191,6 +200,8 @@ export const stroke = mutation({
       }),
     }))
     await patchMine(ctx, household, user._id, () => ({ strokedAt: now }))
+    if (feels !== 'likes')
+      await remember(ctx, household._id, user._id, REMEMBERED_AS[feels])
     // Nobody keeps a lap that keeps on stroking.
     if (feels === 'enough' && petPlace(household).at === 'lap')
       await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
@@ -226,6 +237,9 @@ export const climb = mutation({
       needLevel('fun', needs.fun, now) > NEED_ALARM_LEVEL
     if (!content) return false
     if (floorBox && prefersBox(species, floorBox.since, now)) return false
+    // Tonight it picks one of you, which is more than a nap. See favourite.gather.
+    if (isReady(household.favourite) && (await bothOnSofa(ctx, household)))
+      return false
     await patchHousehold(ctx, household, {
       petAt: { at: 'lap', userId: user._id },
     })
@@ -259,6 +273,7 @@ async function putDown(
     crossUntil: now + CROSS_MS,
     affection: affectionAfter(affection, LAP_LOST, now),
   }))
+  await remember(ctx, household._id, user._id, 'gotUp')
   await logEvent(
     ctx,
     household._id,
@@ -483,7 +498,9 @@ export const hooks: Hooks<'care'> = {
     if (!household) return false
     const now = Date.now()
     const mine = household.care?.players?.[userId]
-    if (mine?.call || !mayCall(mine ?? {}, now)) return false
+    // Not even the boss gets between you and the sofa.
+    if (mine?.call || isReady(household.favourite)) return false
+    if (!mayCall(mine ?? {}, now)) return false
     const players = await residentsOf(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
