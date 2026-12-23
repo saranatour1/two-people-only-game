@@ -4,6 +4,7 @@ import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
 import * as forum from './lib/forum'
+import { lookValidator } from './lib/look'
 import * as obsessions from './lib/obsessions'
 import * as people from './lib/people'
 import * as police from './lib/police'
@@ -96,6 +97,8 @@ export default defineSchema({
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
     spot: v.optional(spotValidator),
+    // Missing until the player opens the wardrobe. See lib/look.ts.
+    look: v.optional(lookValidator),
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
     seenUntil: v.optional(v.number()),

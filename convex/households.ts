@@ -12,6 +12,7 @@ import {
   TOYS,
 } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
+import { lookValidator } from './lib/look'
 import {
   findByCode,
   moveIn,
@@ -236,6 +237,7 @@ export const current = query({
           name: v.string(),
           online: v.boolean(),
           shift: v.union(v.null(), shiftValidator),
+          look: v.union(v.null(), lookValidator),
         }),
       ),
     }),
@@ -280,6 +282,7 @@ export const current = query({
         name: player.name ?? 'Someone',
         online: player.online ?? false,
         shift: player.shift ?? null,
+        look: player.look ?? null,
       })),
     }
   },

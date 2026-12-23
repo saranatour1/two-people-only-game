@@ -22,6 +22,12 @@ function Icon({
   )
 }
 
+export const HangerIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9.5 6.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8" />
+    <path d="M12 10.5 3.2 16.4A1.4 1.4 0 0 0 4 19h16a1.4 1.4 0 0 0 .8-2.6z" />
+  </Icon>
+)
 export const BowlIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3 12h18l-2.5 7h-13z" />

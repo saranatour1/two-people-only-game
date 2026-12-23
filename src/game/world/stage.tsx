@@ -3,6 +3,7 @@ import { Suspense, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
 import type { Group } from 'three'
+import type { Look } from '../../../convex/lib/look'
 import type { House, Landing } from '../types'
 import { Key } from '../ui/key'
 import { Cat, thought, useMood } from './cat'
@@ -11,7 +12,7 @@ import type { FlatState } from './flat'
 import { Finish } from './finish'
 import { FLAT_LEVEL, STAIRS_LEVEL } from './levels'
 import type { Place } from './levels'
-import { Person } from './person'
+import { Person, preloadPerson } from './person'
 import { PlaceLight } from './real'
 import { Stairwell } from './stairwell'
 import { catSpot, step, walker } from './walker'
@@ -30,13 +31,15 @@ export type Spot = {
 
 export type Partner = {
   spot: { x: number; z: number; turn: number }
-  outfit: 0 | 1
+  look: Look
   carrying: string | null
 }
 
 type StageProps = {
   /** False while the camera shows the whole flat behind the sign-up card. */
   playing: boolean
+  /** Holds still behind the wardrobe, which has a mirror to draw. */
+  paused: boolean
   place: Place
   flat: FlatState
   cat:
@@ -48,7 +51,7 @@ type StageProps = {
     | null
   carrier: 'closed' | 'open' | null
   landing: Landing | null
-  outfit: 0 | 1
+  look: Look
   carrying: string | null
   partner: Partner | null
   spots: () => Array<Spot>
@@ -70,6 +73,8 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
   const { place, playing, partner, cat, near } = props
+  // Next to the furniture, instead of after it.
+  preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
   const says = cat && place === 'flat' ? thought(mood, cat.petted) : null
   const label = useRef<HTMLDivElement>(null)
@@ -86,7 +91,9 @@ export default function Stage(props: StageProps) {
           near: 0.5,
           far: 60,
         }}
-        frameloop={place === 'town' ? 'never' : 'always'}
+        frameloop={
+          place === 'town' ? 'never' : props.paused ? 'demand' : 'always'
+        }
       >
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={place === 'stairs'} />
@@ -102,14 +109,16 @@ export default function Stage(props: StageProps) {
             {props.carrier && <Carrier open={props.carrier === 'open'} />}
           </>
         )}
-        {playing && (
-          <Person
-            outfit={props.outfit}
-            motion={() => walker}
-            carrying={props.carrying}
-          />
-        )}
-        {/* Their body may still be on its way; the room does not wait for it. */}
+        {/* A body may still be on its way; the room does not wait for it. */}
+        <Suspense>
+          {playing && (
+            <Person
+              look={props.look}
+              motion={() => walker}
+              carrying={props.carrying}
+            />
+          )}
+        </Suspense>
         <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
         {near && <Pin element={label} at={() => [near.x, near.y, near.z]} />}
         {says && (
@@ -246,7 +255,7 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, outfit, carrying }: Partner) {
+export function PartnerBody({ spot, look, carrying }: Partner) {
   const shown = useRef({ ...spot, walking: false })
   const target = useRef(spot)
   target.current = spot
@@ -262,9 +271,7 @@ export function PartnerBody({ spot, outfit, carrying }: Partner) {
     now.turn = target.current.turn
     now.walking = distance > 0.06 && distance <= 3
   })
-  return (
-    <Person outfit={outfit} motion={() => shown.current} carrying={carrying} />
-  )
+  return <Person look={look} motion={() => shown.current} carrying={carrying} />
 }
 
 /** Shows a new player where to go next, without a word. */

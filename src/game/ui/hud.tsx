@@ -12,6 +12,7 @@ import {
   BowlIcon,
   DiaryIcon,
   DoorIcon,
+  HangerIcon,
   PlayIcon,
   WorkIcon,
 } from './icons'
@@ -27,11 +28,13 @@ export function Hud({
   me,
   house,
   onDiary,
+  onWardrobe,
   onLeave,
 }: {
   me: Me
   house: House
   onDiary: () => void
+  onWardrobe: () => void
   onLeave: () => void
 }) {
   const now = useNow()
@@ -78,6 +81,9 @@ export function Hud({
           </p>
           <IconButton label="Diary" onClick={onDiary}>
             <DiaryIcon />
+          </IconButton>
+          <IconButton label="Wardrobe" onClick={onWardrobe}>
+            <HangerIcon />
           </IconButton>
           <IconButton label="Leave" onClick={onLeave}>
             <DoorIcon />
