@@ -119,6 +119,11 @@ Offences, the police at the door and a night in jail. The cell is `src/game/worl
 
 Going to bed while your partner gathers things for you.
 
+- **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
+- **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
+- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Finds** turn up in town for whoever is asleep, one every 90 seconds and six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
+
 ### Trouble
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.

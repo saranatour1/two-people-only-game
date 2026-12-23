@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  BOTTLE_SPOTS,
+  DAILY_CENTS,
+  DAY_MS,
+  FIND_EVERY_MS,
+  FIND_SPOTS,
+  MAX_BAG,
+  MAX_FINDS,
+  REFILL_MS,
+  bottlesAt,
+  cashIn,
+  count,
+  energyLevel,
+  findsFor,
+  intoBag,
+  isNear,
+  isTired,
+  worth,
+} from './sleep.ts'
+
+const now = 1_800_000_000_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+test('nothing stored means rested', () => {
+  assert.equal(energyLevel(undefined, undefined, now), 100)
+  assert.equal(energyLevel(undefined, now - HOUR, now), 100)
+})
+
+test('energy runs out in three hours awake and never drops below nothing', () => {
+  const energy = { level: 100, at: now }
+  assert.equal(energyLevel(energy, null, now + 1.5 * HOUR), 50)
+  assert.equal(energyLevel(energy, null, now + 72 * HOUR), 0)
+  // A clock that is a little behind does not give anything away.
+  assert.equal(energyLevel(energy, null, now - HOUR), 100)
+})
+
+test('ten minutes asleep are enough, from however little was left', () => {
+  const energy = { level: 100, at: now }
+  const bed = now + 1.5 * HOUR
+  assert.equal(energyLevel(energy, bed, bed), 50)
+  assert.equal(energyLevel(energy, bed, bed + 2 * MINUTE), 70)
+  assert.equal(energyLevel(energy, bed, bed + 10 * MINUTE), 100)
+  const late = now + 72 * HOUR
+  assert.equal(energyLevel(energy, late, late + 5 * MINUTE), 50)
+  assert.equal(energyLevel(energy, late, late + 10 * MINUTE), 100)
+})
+
+test('tired starts at a quarter', () => {
+  assert.equal(isTired(25), true)
+  assert.equal(isTired(25.1), false)
+})
+
+test('a place has the same one to five bottles until it is emptied', () => {
+  BOTTLE_SPOTS.forEach((_, spot) => {
+    const bottles = bottlesAt(spot, undefined, now)
+    assert.ok(bottles.length >= 1 && bottles.length <= 5)
+    assert.deepEqual(bottlesAt(spot, undefined, now + HOUR), bottles)
+    assert.deepEqual(bottlesAt(spot, now + REFILL_MS, now), [])
+    assert.ok(bottlesAt(spot, now + REFILL_MS, now + REFILL_MS).length > 0)
+  })
+})
+
+test('there are no bottles in places that do not exist', () => {
+  for (const spot of [-1, 0.5, BOTTLE_SPOTS.length, NaN])
+    assert.deepEqual(bottlesAt(spot, undefined, now), [])
+})
+
+test('a bag holds no more than it can', () => {
+  const full = intoBag({ beer: MAX_BAG - 1 }, ['can', 'can'])
+  assert.equal(count(full), MAX_BAG)
+  assert.equal(full.can, 1)
+  assert.equal(count(intoBag(full, ['water'])), MAX_BAG)
+})
+
+test('Pfand pays whole euros and keeps the spare cents', () => {
+  const bag = { can: 3, water: 2, beer: 1 }
+  assert.equal(worth(bag), 113)
+  const first = cashIn(bag, { change: undefined, paid: undefined, now })
+  assert.deepEqual([first.euros, first.change, count(first.left)], [1, 13, 0])
+  const second = cashIn(
+    { can: 3, water: 1 },
+    { change: first.change, paid: first.paid, now: now + MINUTE },
+  )
+  assert.deepEqual([second.euros, second.change], [1, 3])
+  assert.deepEqual(second.paid, { from: now, cents: 203 })
+})
+
+test('the machine is full after its daily limit, and keeps nobody’s bottles', () => {
+  const paid = { from: now, cents: DAILY_CENTS - 30 }
+  const last = cashIn({ can: 2 }, { change: 0, paid, now: now + HOUR })
+  assert.deepEqual([last.cents, last.left.can], [25, 1])
+  const full = { from: now, cents: DAILY_CENTS }
+  const none = cashIn({ can: 1 }, { change: 0, paid: full, now: now + HOUR })
+  assert.deepEqual([none.cents, none.left.can], [0, 1])
+  const next = cashIn({ can: 1 }, { change: 0, paid: full, now: now + DAY_MS })
+  assert.equal(next.cents, 25)
+})
+
+test('finds turn up one by one while someone sleeps, each in its own place', () => {
+  assert.deepEqual(findsFor(null, [], now), [])
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 0)
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 1)
+  const all = findsFor(now, [], now + DAY_MS)
+  assert.equal(all.length, MAX_FINDS)
+  assert.equal(new Set(all.map(({ x, z }) => `${x} ${z}`)).size, MAX_FINDS)
+  assert.equal(new Set(all.map(({ kind }) => kind)).size, MAX_FINDS)
+  assert.deepEqual(
+    findsFor(now, [0, 3], now + DAY_MS),
+    all.filter(({ number }) => number !== 0 && number !== 3),
+  )
+})
+
+test('every place in town is a different one, and near means a few steps', () => {
+  const places = [...BOTTLE_SPOTS, ...FIND_SPOTS]
+  assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 32)
+  assert.ok(isNear({ x: 0, z: 0 }, { x: 5, z: 4 }))
+  assert.ok(!isNear({ x: 0, z: 0 }, { x: 6, z: 6 }))
+})

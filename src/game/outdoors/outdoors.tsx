@@ -417,6 +417,8 @@ function Walk({
         shadow.camera.updateProjectionMatrix()
       }
     }
+    // Or labels are placed the way the map last looked.
+    camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })
 
