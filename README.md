@@ -91,6 +91,11 @@ A feature can also have `items` to carry and `seats` to sit on, which both brows
 
 Getting angry at your partner, acting it out and making up.
 
+- **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
+- **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
+- **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
+- **Making up** takes a hug that both want, an accepted apology or a gift.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
