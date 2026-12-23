@@ -1,10 +1,9 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner, easeBoth } from './anger'
 import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
@@ -19,6 +18,8 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
+import { playerWithWhereabouts } from './lib/whereabouts'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Household = Doc<'households'>
 type Home = Infer<typeof rules.home>
@@ -56,22 +57,15 @@ const between = (least: number, most: number) =>
   least + Math.random() * (most - least)
 
 /** Everything the browser may know. Never reads `users`, like players.current. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      walk: v.union(v.null(), rules.walkValidator),
-      // Where it hides as well: its voice gets louder on the way there.
-      lost: v.union(v.null(), rules.lostValidator),
-      piles: v.array(rules.pileValidator),
-      stroll: rules.strollValidator,
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    walk: v.union(v.null(), rules.walkValidator),
+    // Where it hides as well: its voice gets louder on the way there.
+    lost: v.union(v.null(), rules.lostValidator),
+    piles: v.array(rules.pileValidator),
+    stroll: rules.strollValidator,
+  }),
+  of: (home) => {
     const { petAt, walkies } = home
     return {
       walk: rules.walkOf(petAt, walkies),
@@ -81,6 +75,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /** Puts the pet on the lead of a player, and keeps an eye on them. */
 async function setOut(
@@ -192,7 +187,7 @@ export const lookAfter = internalMutation({
       await patchWalkies(ctx, householdId, () => ({ walk: undefined }))
       return null
     }
-    const walker = await ctx.db.get('users', walk.by)
+    const walker = await playerWithWhereabouts(ctx, walk.by)
     const now = Date.now()
     const isOut =
       walker?.householdId === householdId &&
@@ -291,7 +286,7 @@ async function finish(
 ) {
   if (ends === 'bolted') return await runsOff(ctx, household, walk, now)
   // Being pulled along does not count as walking.
-  const spot = (await ctx.db.get('users', walk.by))?.spot
+  const spot = (await playerWithWhereabouts(ctx, walk.by))?.spot
   await patchWalk(ctx, household._id, {
     ...(spot && { last: { x: spot.x, z: spot.z } }),
     now: { ...now, ends, until: Date.now() + rules.ENDING_MS },
@@ -466,7 +461,7 @@ async function runsOff(
   { x, z }: Happening,
 ) {
   const now = Date.now()
-  const walker = await ctx.db.get('users', walk.by)
+  const walker = await playerWithWhereabouts(ctx, walk.by)
   const spot = walker?.spot?.place === 'town' ? walker.spot : { x, z }
   const from = { x: spot.x, z: spot.z }
   const hideout = rules.rollHideout(from, null, Math.random)

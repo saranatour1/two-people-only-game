@@ -22,6 +22,7 @@ import { GrumpyIcon, SpiralIcon, TagIcon } from './icons'
 import { BOARD } from './places'
 import type { Row } from './scene'
 import { BoardSheet, CollectionSheet } from './sheets'
+import { useHome } from '../../use-home'
 
 const Shelf = lazy(async () => ({ default: (await import('./scene')).Shelf }))
 const FreeBox = lazy(async () => ({
@@ -37,7 +38,7 @@ const SULK_AGAIN_MS = 20_000
 
 export function useObsessions(game: FeatureGame | null): Additions | null {
   const of = game ? { householdId: game.house._id } : 'skip'
-  const home = useQuery(api.obsessions.current, of)
+  const home = useHome('obsessions', of)
   const board = useQuery(
     api.obsessions.board,
     game?.place === 'stairs' ? of : 'skip',

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { FOLK } from '../../../../convex/lib/people'
@@ -23,6 +23,7 @@ import { drive, fromCar, mustStopFor } from './drive'
 import { limitFor } from './roads'
 import { bump, door } from './sound'
 import { loose } from '../../outdoors/obstacles'
+import { useHome } from '../../use-home'
 
 const Car = lazy(() => import('./scene'))
 
@@ -47,8 +48,8 @@ function onFoot(game: FeatureGame | null) {
 }
 
 export function useDriving(game: FeatureGame | null): Additions | null {
-  const parked = useQuery(
-    api.driving.current,
+  const parked = useHome(
+    'driving',
     game ? { householdId: game.house._id } : 'skip',
   )
   const take = useMutation(api.driving.take)
@@ -57,8 +58,9 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     () =>
       // The car stays where you left it while the server hears about it.
       tellPark.withOptimisticUpdate((store, { at }) => {
-        for (const { args } of store.getAllQueries(api.driving.current))
-          store.setQuery(api.driving.current, args, at)
+        for (const { args, value } of store.getAllQueries(api.home.current))
+          if (value)
+            store.setQuery(api.home.current, args, { ...value, driving: at })
       }),
     [tellPark],
   )

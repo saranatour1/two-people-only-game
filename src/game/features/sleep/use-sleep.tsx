@@ -25,6 +25,7 @@ import { formatCents } from './money'
 import { PILES } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
+import { useHome } from '../../use-home'
 
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
@@ -41,7 +42,7 @@ export type SleepState = NonNullable<
 export function useSleep(game: FeatureGame | null): Additions | null {
   const now = useNow()
   const home = game ? { householdId: game.house._id } : 'skip'
-  const state = useQuery(api.sleep.current, home)
+  const state = useHome('sleep', home)
   const goToBed = useMutation(api.sleep.goToBed)
   const wake = useMutation(api.sleep.wake)
   const wakePartner = useMutation(api.sleep.wakePartner)
@@ -49,7 +50,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const cashIn = useMutation(api.sleep.cashIn)
   const pickUp = useMutation(api.sleep.pickUp)
   const openPile = useMutation(api.sleep.openPile)
-  const times = useQuery(api.players.current, home)
+  const times = useHome('players', home)
 
   const asleep = game?.doing.state === 'asleep'
   const [view, setView] = useState<'morning' | 'tired'>('morning')

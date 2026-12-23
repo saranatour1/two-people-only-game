@@ -14,6 +14,8 @@ import { heal, patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
+import { playerWithWhereabouts } from './lib/whereabouts'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
 async function patchSleeper(
@@ -107,7 +109,7 @@ export async function wakeUp(
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
   // Someone who is not there goes back to bed when they can.
-  const user = await ctx.db.get('users', userId)
+  const user = await playerWithWhereabouts(ctx, userId)
   if (user && !user.online && user.seenUntil !== undefined)
     await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
       userId,
@@ -193,7 +195,7 @@ export const bedtime = internalMutation({
   args: { userId: v.id('users'), seenUntil: v.number() },
   returns: v.null(),
   handler: async (ctx, { userId, seenUntil }) => {
-    const user = await ctx.db.get('users', userId)
+    const user = await playerWithWhereabouts(ctx, userId)
     if (!user || user.online || user.seenUntil !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
@@ -382,21 +384,14 @@ export const openPile = mutation({
 const amount = v.number()
 
 /** Everything about sleeping that both players see. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      players: v.record(v.id('users'), rules.sleeperValidator),
-      emptyUntil: v.record(v.string(), v.number()),
-      change: amount,
-      gnomes: amount,
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    players: v.record(v.id('users'), rules.sleeperValidator),
+    emptyUntil: v.record(v.string(), v.number()),
+    change: amount,
+    gnomes: amount,
+  }),
+  of: (home) => {
     const { sleep } = home
     return {
       players: sleep?.players ?? {},
@@ -406,6 +401,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /** What the partner did during your sleep, or during the last one. */
 export const meanwhile = query({

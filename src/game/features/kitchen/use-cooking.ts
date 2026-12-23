@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -19,6 +19,7 @@ import type { FeatureGame } from '../feature'
 import { MEAL, thingIn } from './items'
 import { DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
 import { chew, putDown, scrub } from './sound'
+import { useHome } from '../../use-home'
 
 const STIR_MS = 1_800
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
@@ -35,8 +36,8 @@ export function useCooking(
   tell: (text: string) => void,
 ): { spots: Array<Spot>; notice: string | null } {
   const now = useNow()
-  const doner = useQuery(
-    api.doner.current,
+  const doner = useHome(
+    'doner',
     game ? { householdId: game.house._id } : 'skip',
   )
   const addToPan = useMutation(api.kitchen.addToPan)

@@ -1,7 +1,6 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import * as rules from './lib/air'
 import type { Hooks } from './lib/features'
@@ -9,6 +8,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { payable } from './lib/trouble'
+import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'air'> = {}
 
@@ -107,13 +107,10 @@ export const turnHeating = mutation({
 })
 
 /** Everything about the air that both players see. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (home) => {
     return home.air ?? {}
   },
 })
+export const current = homeQuery(view)

@@ -36,6 +36,7 @@ import {
 } from './lib/obsessions'
 import type { Collector, Piece } from './lib/obsessions'
 import { residentsOf } from './lib/residents'
+import { homeQuery, homeView } from './lib/homeView'
 
 type News = typeof newsValidator.type
 
@@ -134,24 +135,18 @@ async function give(
 }
 
 /** What both residents collect, and what waits outside. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      players: v.record(v.id('users'), collectorValidator),
-      find: v.union(v.null(), findValidator),
-      news: v.union(v.null(), newsValidator),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    players: v.record(v.id('users'), collectorValidator),
+    find: v.union(v.null(), findValidator),
+    news: v.union(v.null(), newsValidator),
+  }),
+  of: (home) => {
     const { players = {}, find = null, news = null } = home.obsessions ?? {}
     return { players, find, news }
   },
 })
+export const current = homeQuery(view)
 
 const spare = (collector: Collector | undefined, piece: string | undefined) =>
   piece !== undefined && (collector?.pieces[piece] ?? 0) > 1

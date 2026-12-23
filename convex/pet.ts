@@ -1,17 +1,12 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
-import { v } from 'convex/values'
-import { query } from './_generated/server'
 import { petPlace } from './lib/pet'
 import { petPlaceValidator } from './schema'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** Where the pet of your flat is. Never reads `users`, like players.current. */
-export const place = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), petPlaceValidator),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: petPlaceValidator,
+  of: (home) => {
     return petPlace(home)
   },
 })
+export const place = homeQuery(view)

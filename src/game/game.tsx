@@ -75,6 +75,7 @@ import { TownMap, jobAt } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
 import { formatSignedMoney } from '~/lib/format'
+import { useHome } from './use-home'
 
 const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
@@ -149,8 +150,7 @@ export function Game() {
     home !== null && ((mapOpen && canLeave) || (place === 'town' && working))
   const seat = useSeat()
   const petAt =
-    useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
-    null
+    useHome('pet', home ? { householdId: home.house._id } : 'skip') ?? null
   const petHome = petAt === null || petAt.at === 'flat' || petAt.at === 'lap'
   // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look
@@ -200,7 +200,7 @@ export function Game() {
     // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
 
-  const partnerSpot = usePresence(home?.house._id, place, carrying)
+  const { partnerSpot, setSeen } = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
   const partnerTag = partner && {
@@ -275,6 +275,7 @@ export function Game() {
       },
       carrying: spot.carrying,
     }))
+  setSeen(partnerHere?.place === place || neighbours.length > 0)
   const news = useNews(home?.house, partner?.name, home?.me.shift ?? null)
 
   const parcels = parcelsOf(home?.house, [

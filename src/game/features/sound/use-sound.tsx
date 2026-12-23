@@ -1,6 +1,4 @@
-import { useQuery } from 'convex/react'
 import { useEffect, useRef } from 'react'
-import { api } from '../../../../convex/_generated/api'
 import { windowOf } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
 import { setVolume, useVolume } from '../../audio'
@@ -10,12 +8,10 @@ import { PHONE, Sheet } from '../../ui/sheet'
 import type { Place } from '../../world/levels'
 import type { Additions, FeatureGame } from '../feature'
 import { LISTEN_MS, listen } from './outside'
+import { useHome } from '../../use-home'
 
 export function useSound(game: FeatureGame | null): Additions | null {
-  const air = useQuery(
-    api.air.current,
-    game ? { householdId: game.house._id } : 'skip',
-  )
+  const air = useHome('air', game ? { householdId: game.house._id } : 'skip')
   const latest = useRef<{ place: Place; window: WindowIs }>({
     place: 'flat',
     window: 'closed',

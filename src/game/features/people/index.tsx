@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -36,6 +36,7 @@ import { bodyOf, theirTime } from './folk'
 import type { Speech } from './folk'
 import { DOOR_OPEN_MS, HER, HER_BLOCK, WINDOW, herDay } from './grandma'
 import { capital, formatMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))
@@ -93,8 +94,8 @@ function useFor<T>(howLong: (value: T) => number) {
 }
 
 const usePeople: NonNullable<Feature['use']> = (game) => {
-  const town = useQuery(
-    api.people.town,
+  const town = useHome(
+    'people',
     game ? { householdId: game.house._id } : 'skip',
   )
   const talk = useMutation(api.people.talk)

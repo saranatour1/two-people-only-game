@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { SHOPS, fullFor, isWarm } from '../../../../convex/lib/doner'
@@ -14,6 +14,7 @@ import type { Bites } from './items'
 import { ARRIVALS, BLOCKS, COUNTERS, TABLE_SPOTS } from './places'
 import { Counter } from './sheet'
 import { munch } from './sounds'
+import { useHome } from '../../use-home'
 
 const Town = lazy(() => import('./scene'))
 
@@ -24,8 +25,8 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 export function useDoner(game: FeatureGame | null): Additions | null {
   const now = useNow()
-  const state = useQuery(
-    api.doner.current,
+  const state = useHome(
+    'doner',
     game ? { householdId: game.house._id } : 'skip',
   )
   const order = useMutation(api.doner.order)

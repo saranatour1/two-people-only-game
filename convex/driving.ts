@@ -1,10 +1,10 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import * as rules from './lib/driving'
 import { patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** Sits down at the wheel, unless somebody already does. */
 export const take = mutation({
@@ -55,13 +55,10 @@ export const park = mutation({
 })
 
 /** Where the car was last parked. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.parkingValidator),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.parkingValidator,
+  of: (home) => {
     return home.driving?.parked ?? rules.START
   },
 })
+export const current = homeQuery(view)

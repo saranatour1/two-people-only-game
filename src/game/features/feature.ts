@@ -189,6 +189,7 @@ export type Feature = {
   /**
    * A React hook that runs with every drawing of the page. `game` is null while
    * you have no flat, so skip your queries then: `useQuery(..., game ? {} : 'skip')`.
+   * What the flat has stored comes from `useHome`, which costs no query of its own.
    */
   use?: (game: FeatureGame | null) => Additions | null
   /**

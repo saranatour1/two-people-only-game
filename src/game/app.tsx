@@ -1,13 +1,11 @@
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
-import { ConvexReactClient } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { makeClient } from './client'
 import { Game } from './game'
 
 export function App() {
-  const [client] = useState(
-    () => new ConvexReactClient(import.meta.env.VITE_CONVEX_URL),
-  )
+  const [client] = useState(() => makeClient(import.meta.env.VITE_CONVEX_URL))
   return (
     <ConvexAuthProvider
       client={client}

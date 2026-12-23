@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
@@ -24,6 +24,7 @@ import type { StoreId } from './places'
 import { putDown } from './sound'
 import { useCooking } from './use-cooking'
 import { RUMMAGE, openedBy } from './view'
+import { useHome } from '../../use-home'
 
 const Scene = lazy(() => import('./scene'))
 
@@ -54,8 +55,8 @@ function shelvesOf(
 }
 
 export function useKitchen(game: FeatureGame | null): Additions {
-  const state = useQuery(
-    api.kitchen.current,
+  const state = useHome(
+    'kitchen',
     game ? { householdId: game.house._id } : 'skip',
   )
   const putAway = useMutation(api.kitchen.putAway)

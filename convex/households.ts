@@ -2,7 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
-import { requireHousehold, requireUser } from './lib/access'
+import { requireHousehold, requireResident, requireUser } from './lib/access'
 import { boxValidator } from './lib/box'
 import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
@@ -15,6 +15,7 @@ import {
   moveOut,
   residentsOf,
   unusedJoinCode,
+  usersIn,
 } from './lib/residents'
 import { rollTastes } from './lib/tastes'
 import {
@@ -110,7 +111,7 @@ export const invite = query({
     const household = await findByCode(ctx, args.joinCode)
     if (!household) return { status: 'missing' as const }
     const userId = await getAuthUserId(ctx)
-    const players = await residentsOf(ctx, household._id)
+    const players = await usersIn(ctx, household._id)
     if (players.some((player) => player._id === userId))
       return { status: 'yours' as const }
     if (players.length >= MAX_PLAYERS) return { status: 'full' as const }
@@ -239,7 +240,7 @@ export const current = query({
       user.householdId &&
       (await ctx.db.get('households', user.householdId))
     if (!house) return null
-    const players = await residentsOf(ctx, house._id)
+    const players = await usersIn(ctx, house._id)
     const { lovedFood, okayFoods, lovedToy } = house.tastes
     return {
       _id: house._id,
@@ -291,7 +292,7 @@ export const diary = query({
     }),
   ),
   handler: async (ctx) => {
-    const { household } = await requireHousehold(ctx)
+    const { household } = await requireResident(ctx)
     const events = await ctx.db
       .query('events')
       .withIndex('by_householdId', (q) => q.eq('householdId', household._id))

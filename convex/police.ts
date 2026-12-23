@@ -1,9 +1,8 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -42,6 +41,8 @@ import { offend, patchPlayer, sendToJail } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { ringBell } from './neighbours'
 import { AWAY_AFTER_MS } from './presence'
+import { playerWithWhereabouts } from './lib/whereabouts'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** Worth stealing, but never more than an honest minute with flyers would pay. */
 const LOOT = FOODS.filter(({ price }) => price <= 12)
@@ -168,7 +169,7 @@ export const giveUp = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
-    const suspect = await ctx.db.get('users', visit.suspect)
+    const suspect = await playerWithWhereabouts(ctx, visit.suspect)
     const lastSeen = (suspect?.seenUntil ?? 0) - AWAY_AFTER_MS
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
@@ -406,7 +407,7 @@ export const lookOut = internalMutation({
   args: { userId: v.id('users'), householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, who) => {
-    const user = await ctx.db.get('users', who.userId)
+    const user = await playerWithWhereabouts(ctx, who.userId)
     if (user?.householdId !== who.householdId) return null
     const seen = user.spot?.place === 'stairs'
     const watched = !seen && Math.random() < GRANDMA_CHANCE
@@ -615,33 +616,26 @@ const nullable = v.union(v.null(), v.number())
  * Everything the police know about your flat. The caller passes it, so this
  * never reads `users` and does not run again when somebody walks.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      visit: v.union(v.null(), visitValidator),
-      musicAt: nullable,
-      cones: v.number(),
-      paintedAt: nullable,
-      marks: v.number(),
-      news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-      /** The harmonica of whoever played it last, for whoever is near. */
-      cells: v.array(
-        v.object({
-          userId: v.id('users'),
-          until: v.number(),
-          tunes: v.number(),
-          notes: v.array(v.number()),
-          at: v.number(),
-        }),
-      ),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    visit: v.union(v.null(), visitValidator),
+    musicAt: nullable,
+    cones: v.number(),
+    paintedAt: nullable,
+    marks: v.number(),
+    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+    /** The harmonica of whoever played it last, for whoever is near. */
+    cells: v.array(
+      v.object({
+        userId: v.id('users'),
+        until: v.number(),
+        tunes: v.number(),
+        notes: v.array(v.number()),
+        at: v.number(),
+      }),
+    ),
+  }),
+  of: (home, userId) => {
     const { visit, music, cones, paintedAt, marks, players } = home.police ?? {}
     return {
       visit: visit ?? null,
@@ -657,6 +651,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 export const hooks: Hooks<'police'> = {
   // For offences from elsewhere, and for whoever was away the last time.

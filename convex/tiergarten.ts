@@ -1,8 +1,7 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
@@ -12,6 +11,7 @@ import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import * as rules from './lib/tiergarten'
 import { refresh } from './sleep'
+import { homeQuery, homeView } from './lib/homeView'
 
 const patchRest = (
   ctx: MutationCtx,
@@ -121,13 +121,10 @@ export const breathe = mutation({
 })
 
 /** Your own break. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), v.object({ minutes: v.number(), at: v.number() })),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({ minutes: v.number(), at: v.number() }),
+  of: (home, userId) => {
     return home.tiergarten?.rests?.[userId] ?? null
   },
 })
+export const current = homeQuery(view)

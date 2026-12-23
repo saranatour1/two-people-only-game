@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -29,6 +29,7 @@ import {
 import { Lookout } from './lookout'
 import { click } from './sound'
 import { Thermostat } from './thermostat'
+import { useHome } from '../../use-home'
 
 const Scene = lazy(() => import('./scene'))
 const Facade = lazy(() => import('./facade'))
@@ -48,10 +49,7 @@ const TURNS: ReadonlyArray<{ to: WindowIs; label: string }> = [
 
 export function useAir(game: FeatureGame | null): Additions | null {
   const now = useNow()
-  const stored = useQuery(
-    api.air.current,
-    game ? { householdId: game.house._id } : 'skip',
-  )
+  const stored = useHome('air', game ? { householdId: game.house._id } : 'skip')
   const moveChair = useMutation(api.air.moveChair)
   const turnWindow = useMutation(api.air.turnWindow)
   const turnHeating = useMutation(api.air.turnHeating)

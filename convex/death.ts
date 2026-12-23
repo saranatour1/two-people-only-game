@@ -1,10 +1,9 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { needLevel } from './lib/catalog'
 import * as rules from './lib/death'
@@ -16,6 +15,7 @@ import { heal, hurt, letBothDie, patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { energyLevel } from './lib/sleep'
 import { rest } from './sleep'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Infer<typeof rules.home>
 type Part = NonNullable<Home['players']>[Id<'users'>]
@@ -340,22 +340,15 @@ export const getUp = mutation({
 })
 
 /** Everything about dying that this player sees. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      last: v.union(v.null(), rules.lastValidator),
-      deaths: v.number(),
-      warned: v.optional(rules.warningsValidator),
-      saladAt: v.number(),
-      coinAt: v.number(),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const household = await ctx.db.get('households', householdId)
-    if (!userId || !household?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    last: v.union(v.null(), rules.lastValidator),
+    deaths: v.number(),
+    warned: v.optional(rules.warningsValidator),
+    saladAt: v.number(),
+    coinAt: v.number(),
+  }),
+  of: (household, userId) => {
     const { last, players, coinAt } = household.death ?? {}
     return {
       last: last ?? null,
@@ -366,6 +359,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 export const hooks: Hooks<'death'> = {
   healthGone: async (ctx, who) => await die(ctx, who, 'worn'),

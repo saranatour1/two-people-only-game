@@ -1,6 +1,4 @@
-import { useQuery } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
 import { findMilestone } from '../../../../convex/lib/milestones'
 import type { Milestone } from '../../../../convex/lib/milestones'
 import { MedalIcon } from '../../ui/icons'
@@ -8,6 +6,7 @@ import type { Feature } from '../feature'
 import { chime } from '../family/sound'
 import { MilestoneSheet } from './sheet'
 import { formatSignedMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 /** After the line about what you did to deserve it. */
 const WAITS_MS = 6_000
@@ -60,8 +59,8 @@ function useFresh(reached: Record<string, number> | null | undefined) {
 /** What the two of you have done with your lives so far. */
 export const milestones: Feature = {
   use: (game) => {
-    const reached = useQuery(
-      api.milestones.current,
+    const reached = useHome(
+      'milestones',
       game ? { householdId: game.house._id } : 'skip',
     )
     const { shown, unseen, look } = useFresh(reached)

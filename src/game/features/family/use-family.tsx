@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { REGISTRY, REGISTRY_FEE, VOW_MS } from '../../../../convex/lib/family'
@@ -13,6 +13,7 @@ import { OFFICE } from './places'
 import { FamilySheet } from './sheets'
 import { weddingBells } from './sound'
 import { formatMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const HomeScene = lazy(() => import('./home-scene'))
 const TownScene = lazy(() => import('./town-scene'))
@@ -24,8 +25,8 @@ const isAtDoor = () =>
   Math.hypot(walker.x - REGISTRY.x, walker.z - REGISTRY.z) < DOOR_REACH
 
 export function useFamily(game: FeatureGame | null): Additions | null {
-  const family = useQuery(
-    api.family.current,
+  const family = useHome(
+    'family',
     game ? { householdId: game.house._id } : 'skip',
   )
   const sayYes = useMutation(api.family.sayYes)

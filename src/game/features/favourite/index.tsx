@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -12,6 +12,7 @@ import { hand, setFeels } from '../care/hand'
 import type { Feature, FeatureGame } from '../feature'
 import { PickSheet } from './pick-sheet'
 import { SOFA_VIEW, pacing } from './sofa'
+import { useHome } from '../../use-home'
 
 const CloseUp = lazy(() => import('../care/close-up'))
 
@@ -34,10 +35,8 @@ export type Tonight = NonNullable<
 export const favourite: Feature = {
   use: (game) => {
     const tonight =
-      useQuery(
-        api.favourite.current,
-        game ? { householdId: game.house._id } : 'skip',
-      ) ?? null
+      useHome('favourite', game ? { householdId: game.house._id } : 'skip') ??
+      null
     const now = useNow()
     const { place, petAt } = game ?? {}
     const { wash } = useWash(game)

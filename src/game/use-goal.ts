@@ -1,5 +1,3 @@
-import { useQuery } from 'convex/react'
-import { api } from '../../convex/_generated/api'
 import { findItem } from '../../convex/lib/catalog'
 import { fullFor } from '../../convex/lib/doner'
 import type { PetPlace } from '../../convex/lib/pet'
@@ -9,6 +7,7 @@ import type { Goal } from './goals'
 import type { House, Me } from './types'
 import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
+import { useHome } from './use-home'
 
 /** The next step towards the evening on the sofa. Null until all is loaded. */
 export function useGoal(
@@ -28,8 +27,8 @@ export function useGoal(
   },
 ): Goal | null {
   const householdId = home ? { householdId: home.house._id } : 'skip'
-  const tonight = useQuery(api.favourite.current, householdId)
-  const doner = useQuery(api.doner.current, householdId)
+  const tonight = useHome('favourite', householdId)
+  const doner = useHome('doner', householdId)
   if (!home || !tonight || !doner) return null
   const { me, house } = home
   return nextGoal({

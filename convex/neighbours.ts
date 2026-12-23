@@ -1,7 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
-import type { MutationCtx } from './_generated/server'
+import type { Doc, Id } from './_generated/dataModel'
+import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { FLATS_PER_BUILDING, MAX_BOXES } from './lib/catalog'
@@ -54,6 +54,24 @@ export const landing = query({
 })
 
 /**
+ * Where someone is, if it is there. Asks for the place, so that a query does not
+ * run again with every step they take anywhere else.
+ */
+const spotIn = async (
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+  place: 'stairs' | 'town',
+) =>
+  (
+    await ctx.db
+      .query('whereabouts')
+      .withIndex('by_userId_and_place', (q) =>
+        q.eq('userId', userId).eq('spot.place', place),
+      )
+      .unique()
+  )?.spot
+
+/**
  * The people from the other flats of your building who are on the stairs or out
  * in town. Never what they do at home, and never their names, because those are
  * also what they sign in with. Runs again with every step they take, so only ask
@@ -87,13 +105,12 @@ export const outside = query({
         .flatMap((household) =>
           (household.residents ?? []).map(async (_id, resident) => {
             const user = await ctx.db.get('users', _id)
-            const spot = user?.spot
-            if (
-              !user?.online ||
-              (spot?.place !== 'stairs' && spot?.place !== 'town') ||
-              doingOf(user, household, now).state !== 'free'
-            )
+            if (!user?.online || doingOf(user, household, now).state !== 'free')
               return []
+            const spot =
+              (await spotIn(ctx, _id, 'town')) ??
+              (await spotIn(ctx, _id, 'stairs'))
+            if (!spot) return []
             const look = blobLook(user.look)
             return [{ flat: household.flat!, resident, look, spot }]
           }),

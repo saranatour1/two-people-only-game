@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -23,6 +23,7 @@ import { BIN_PLACES, GLASS, WHEELED, inFront } from './places'
 import { BinPicker } from './picker'
 import { lid } from './sound'
 import { capital } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const Scene = lazy(() => import('./scene'))
 const Town = lazy(() => import('./town'))
@@ -66,8 +67,8 @@ const BLOCKS: ReadonlyArray<Block> = [
 export function useTrash(game: FeatureGame | null): Additions | null {
   const now = useNow()
   const at = game ? { householdId: game.house._id } : 'skip'
-  const trash = useQuery(api.trash.current, at)
-  const settled = useQuery(api.settle.current, at)
+  const trash = useHome('trash', at)
+  const settled = useHome('settle', at)
   const sort = useMutation(api.trash.sort)
   const takeOut = useMutation(api.trash.takeOut)
   const [told, setTold] = useState<string | null>(null)
