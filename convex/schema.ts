@@ -263,4 +263,6 @@ export default defineSchema({
     .index('by_postId', ['postId'])
     .index('by_name', ['name'])
     .index('by_votedOn_and_author', ['votedOn', 'author']),
+
+  waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),
 })
