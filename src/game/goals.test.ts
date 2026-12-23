@@ -54,6 +54,21 @@ test('food that it loves comes before anything new', () => {
   assert.match(goal.why, /tuna/i)
 })
 
+test('a toy that it loves says nothing about food', () => {
+  const goal = nextGoal({
+    ...day,
+    wish: 'food',
+    has: (id) => id === 'tuna' || id === 'kibble',
+    learned: [
+      { itemId: 'wand', verdict: 'loves' },
+      { itemId: 'tuna', verdict: 'no' },
+      { itemId: 'kibble', verdict: 'okay' },
+    ],
+  })
+  assert.equal(goal.label, 'Find the food Pixel loves')
+  assert.match(goal.why, /stew/i)
+})
+
 test('a box at home will do instead of a toy', () => {
   const bored = { ...day, wish: 'play' } as const
   assert.equal(nextGoal(bored).opens, 'shop')
