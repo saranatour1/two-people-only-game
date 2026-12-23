@@ -129,7 +129,7 @@ export function TownMap({
       {!shift &&
         pins.map(({ id, name, detail, x, y = 10, z, strong, run }) => (
           <Place
-            key={`${id} ${x} ${z}`}
+            key={id}
             id={`pin-${id}`}
             at={[x, y, z]}
             name={name}
@@ -204,16 +204,18 @@ export function TownMap({
 
 type Point = readonly [number, number, number]
 
-/** The place itself never moves, so the pin only reads its first position. */
-function useFixedPin(id: string, at: Point, stays = false) {
-  const point = useRef(() => at).current
+/** Follows its place, which may be a person, without being made again. */
+function usePlacePin(id: string, at: Point, stays = false) {
+  const latest = useRef(at)
+  latest.current = at
+  const point = useRef(() => latest.current).current
   return usePin(id, point, stays)
 }
 
 function Label({ at, children }: { at: Point; children: string }) {
   return (
     <span
-      ref={useFixedPin(`label-${children}`, at)}
+      ref={usePlacePin(`label-${children}`, at)}
       className="invisible absolute top-0 left-0"
     >
       <span className="block -translate-x-1/2 -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-white [text-shadow:0_0_3px_#10201a,0_1px_5px_#10201a]">
@@ -242,7 +244,7 @@ function Place({
 } & ComponentProps<'button'>) {
   return (
     <div
-      ref={useFixedPin(`place-${id}`, at, stays)}
+      ref={usePlacePin(`place-${id}`, at, stays)}
       className={cn(
         'group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20',
         strong && 'z-[12]',
