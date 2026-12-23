@@ -35,17 +35,20 @@ export const FLAT_LEVEL: Level = {
     { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // wardrobe
     { x: -6.1, z: -3.9, w: 1.7, d: 2.1 }, // bed
     { x: -4.95, z: -4.7, w: 0.45, d: 0.45 }, // nightstand
-    { x: -3.85, z: -4.1, w: 0.35, d: 1.6 }, // bookshelf
+    { x: -3.85, z: -3.88, w: 0.38, d: 2.2 }, // bookshelf
     { x: -3.2, z: -4.6, w: 0.5, d: 0.5 }, // plant
     { x: -1.9, z: -4.6, w: 1.6, d: 0.7 }, // desk
-    { x: -1.9, z: -4.05, w: 0.5, d: 0.4 }, // chair
+    { x: -1.9, z: -4, w: 0.5, d: 0.5 }, // chair
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
     { x: 6.2, z: -4.65, w: 0.45, d: 0.45 }, // trash can
-    { x: 3.9, z: -1.7, w: 1.6, d: 1.7 }, // table and chairs
+    { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
-    { x: 2.15, z: 2.3, w: 0.7, d: 0.7 }, // coffee table
-    { x: 6.7, z: 2.3, w: 0.45, d: 1.8 }, // low shelf
+    { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table
+    { x: -0.3, z: -4.72, w: 1.15, d: 0.5 }, // drawers
+    { x: 3.9, z: 3.6, w: 0.85, d: 0.95 }, // easy chair
+    { x: 4.75, z: 3.75, w: 0.5, d: 0.45 }, // side table
+    { x: 6.7, z: 2.3, w: 0.52, d: 2.45 }, // low shelf
   ],
   start: { x: -5.7, z: 3.9, turn: Math.PI / 2 },
   camera: { x: 3.6, z: 2.2 },

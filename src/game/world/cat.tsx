@@ -1,8 +1,9 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
-import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
-import type { Group } from 'three'
+import { AnimationMixer, Euler, MathUtils, Quaternion } from 'three'
+import type { AnimationAction, Bone, Group } from 'three'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { House } from '../types'
 import {
   BowlIcon,
@@ -13,11 +14,10 @@ import {
   PlayIcon,
 } from '../ui/icons'
 import { FLAT } from './levels'
+import { growFur } from './fur'
+import { OpenBox } from './items'
+import { castShadows, useModel } from './real'
 import { catSpot } from './walker'
-
-const FUR = '#e0893a'
-const FUR_DARK = '#b8642a'
-const WHITE = '#fff3e2'
 
 export type Mood =
   | 'loved'
@@ -56,7 +56,7 @@ const SCENES: Record<Exclude<Mood, 'content'>, Scene & Thought> = {
 const FAVOURITES: ReadonlyArray<Scene> = [
   { x: 4.4, z: 2.6, turn: 0.6 },
   { x: -5.2, z: 0.6, turn: 1.2 },
-  { x: -5.7, z: -3.2, y: 0.6, turn: 0.9 },
+  { x: -5.7, z: -3.2, y: 0.68, turn: 0.9 },
   { x: -0.6, z: 0.6, turn: 0.4 },
   { x: 1.05, z: 2.75, y: 0.5, turn: 1.3 },
 ]
@@ -75,17 +75,16 @@ function useFavourite() {
 }
 
 const START: [number, number, number] = [FLAT.carrier.x, 0, FLAT.carrier.z]
-const WALK_SPEED = 1.5
-const SIZE = 0.6
+const WALK_SPEED = 1.1
+// A touch larger than life, so you can read its mood from across the room.
+const SIZE = 1.35
+// How far one walk cycle of the model carries it, in metres.
+const STRIDE = 0.32
+/** How close the camera must be, in metres, to see every layer of fur. */
+const NEAR = 4.5
 
-const TAIL = new CatmullRomCurve3([
-  new Vector3(0, 0, 0.05),
-  new Vector3(0, 0.02, -0.22),
-  new Vector3(0, 0.24, -0.42),
-  new Vector3(0, 0.55, -0.42),
-  new Vector3(0, 0.76, -0.3),
-])
-const TAIL_TIP = TAIL.getPoint(1)
+const CLIPS = ['Idle', 'Walk', 'Sit', 'Eat', 'Ask'] as const
+type Clip = (typeof CLIPS)[number]
 
 const REACTION_MS = 7_000
 const calmMotion = () =>
@@ -119,17 +118,56 @@ export function thought(mood: Mood, petted: boolean) {
   return mood === 'content' ? null : SCENES[mood]
 }
 
+/** What the body does once it has arrived. */
+function pose(mood: Mood): Clip {
+  if (mood === 'hungry' || mood === 'bored') return 'Ask'
+  if (mood === 'ate' || mood === 'loved') return 'Eat'
+  if (mood === 'content' || mood === 'box') return 'Sit'
+  return 'Idle'
+}
+
+const nudge = new Quaternion()
+const angles = new Euler()
+/** Turns a bone a little further than the animation did. */
+function bend(bone: Bone, x: number, y = 0, z = 0) {
+  bone.quaternion.premultiply(nudge.setFromEuler(angles.set(x, y, z)))
+}
+
+function useCat() {
+  const { scene, animations } = useModel('cat')
+  return useMemo(() => {
+    const body = castShadows(clone(scene))
+    const fur = growFur(body)
+    const mixer = new AnimationMixer(body)
+    const clips = Object.fromEntries(
+      CLIPS.map((name) => {
+        const clip = animations.find((one) => one.name === name)!
+        const action: AnimationAction = mixer.clipAction(clip).play()
+        action.setEffectiveWeight(name === 'Sit' ? 1 : 0)
+        return [name, action]
+      }),
+    ) as Record<Clip, AnimationAction>
+    const bone = (name: string) => body.getObjectByName(name) as Bone
+    return {
+      body,
+      fur,
+      mixer,
+      clips,
+      head: bone('Head'),
+      tail: [2, 3, 4, 5].map((part) => bone(`Tail${part}`)),
+    }
+  }, [scene, animations])
+}
+
 export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
   const resting = useFavourite()
   const scene = mood === 'content' ? resting : SCENES[mood]
   const root = useRef<Group>(null)
-  const body = useRef<Group>(null)
-  const head = useRef<Group>(null)
-  const tail = useRef<Group>(null)
-  const legs = useRef<Array<Group | null>>([])
+  const { body, fur, mixer, clips, head, tail } = useCat()
+  const nod = useRef({ side: 0, lean: 0 })
 
-  useFrame(({ clock }, delta) => {
-    if (!root.current || !body.current || !head.current || !tail.current) return
+  useFrame(({ clock, camera }, delta) => {
+    if (!root.current) return
     const step = Math.min(delta, 0.1)
     const time = calmMotion() ? 0 : clock.elapsedTime
     const { damp } = MathUtils
@@ -144,6 +182,9 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
       at.x += (dx / distance) * stride
       at.z += (dz / distance) * stride
     }
+    // From across the room, half the layers look the same.
+    const near = camera.position.distanceTo(at) < NEAR
+    fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
     catSpot.x = at.x
     catSpot.z = at.z
     catSpot.y = at.y
@@ -156,181 +197,44 @@ export function Cat({ mood, petted }: { mood: Mood; petted: boolean }) {
     const rest = distance < 0.9 ? (scene.y ?? 0) : 0
     const hop = mood === 'played' ? Math.abs(Math.sin(time * 6)) * 0.2 : 0
     at.y = damp(at.y, rest + hop, 9, step)
-    legs.current.forEach((leg, index) => {
-      if (!leg) return
-      const swing = walking
-        ? Math.sin(time * 12 + (index % 3 ? Math.PI : 0)) * 0.5
-        : 0
-      leg.rotation.x = damp(leg.rotation.x, swing, 12, step)
-    })
 
-    const breath = 1 + Math.sin(time * 2) * 0.015
-    body.current.scale.set(1, breath, 1)
-    body.current.position.y = damp(
-      body.current.position.y,
-      mood === 'box' ? 0.1 : 0,
-      6,
-      step,
-    )
+    const playing = walking ? 'Walk' : pose(mood)
+    for (const [name, action] of Object.entries(clips))
+      action.setEffectiveWeight(
+        damp(action.getEffectiveWeight(), name === playing ? 1 : 0, 9, step),
+      )
+    clips.Walk.timeScale =
+      (WALK_SPEED * clips.Walk.getClip().duration) / (STRIDE * SIZE)
+    mixer.update(calmMotion() && !walking ? 0 : step)
 
-    const eating = mood === 'ate' || mood === 'loved'
-    const headPitch = eating ? 0.75 + Math.sin(time * 9) * 0.16 : 0
-    const headYaw =
+    const looks = nod.current
+    looks.side = damp(
+      looks.side,
       mood === 'refused'
-        ? -0.7 + Math.sin(time * 5) * 0.25
-        : Math.sin(time * 0.6) * 0.25
-    head.current.rotation.x = damp(head.current.rotation.x, headPitch, 8, step)
-    head.current.rotation.y = damp(head.current.rotation.y, headYaw, 8, step)
-    head.current.rotation.z = damp(
-      head.current.rotation.z,
-      petted ? 0.35 : 0,
+        ? 0.6 + Math.sin(time * 5) * 0.25
+        : walking || playing === 'Eat'
+          ? 0
+          : Math.sin(time * 0.6) * 0.3,
       8,
       step,
     )
-
-    const tailSpeed = mood === 'refused' || mood === 'bored' ? 7 : 1.8
-    tail.current.rotation.y = Math.sin(time * tailSpeed) * 0.5
+    looks.lean = damp(looks.lean, petted ? 0.3 : 0, 8, step)
+    bend(head, 0, looks.side, looks.lean)
+    const swish = mood === 'refused' || mood === 'bored' ? 5 : 1.4
+    tail.forEach((bone, part) =>
+      bend(bone, 0, 0, Math.sin(time * swish - part * 0.6) * 0.14),
+    )
   })
 
   return (
-    <group ref={root} position={START} scale={SIZE}>
+    <group ref={root} position={START}>
       {mood === 'box' && <OpenBox />}
-      <group ref={body}>
-        <mesh position={[0, 0.42, -0.05]} scale={[0.36, 0.34, 0.56]} castShadow>
-          <sphereGeometry args={[1, 32, 24]} />
-          <meshStandardMaterial color={FUR} roughness={0.95} />
-        </mesh>
-        <mesh position={[0, 0.42, 0.34]} scale={[0.24, 0.27, 0.2]}>
-          <sphereGeometry args={[1, 24, 16]} />
-          <meshStandardMaterial color={WHITE} />
-        </mesh>
-        {[-0.28, -0.06, 0.16].map((z) => (
-          <mesh key={z} position={[0, 0.44, z]} scale={[1, 0.95, 1]}>
-            <torusGeometry
-              args={[0.335 - Math.abs(z + 0.05) * 0.16, 0.025, 8, 32, Math.PI]}
-            />
-            <meshStandardMaterial color={FUR_DARK} />
-          </mesh>
-        ))}
-        {[
-          [-0.18, 0.3],
-          [0.18, 0.3],
-          [-0.2, -0.36],
-          [0.2, -0.36],
-        ].map(([x, z], index) => (
-          <group
-            key={`${x}${z}`}
-            ref={(leg) => {
-              legs.current[index] = leg
-            }}
-            position={[x, 0.3, z]}
-          >
-            <mesh position={[0, -0.13, 0]} castShadow>
-              <capsuleGeometry args={[0.085, 0.18, 6, 12]} />
-              <meshStandardMaterial color={FUR} roughness={0.95} />
-            </mesh>
-            <mesh position={[0, -0.24, 0.04]} scale={[0.1, 0.07, 0.13]}>
-              <sphereGeometry args={[1, 12, 12]} />
-              <meshStandardMaterial color={WHITE} />
-            </mesh>
-          </group>
-        ))}
-
-        <group ref={tail} position={[0, 0.5, -0.55]}>
-          <mesh castShadow>
-            <tubeGeometry args={[TAIL, 32, 0.07, 12]} />
-            <meshStandardMaterial color={FUR} roughness={0.95} />
-          </mesh>
-          <mesh position={TAIL_TIP} scale={[0.085, 0.13, 0.085]} castShadow>
-            <sphereGeometry args={[1, 16, 16]} />
-            <meshStandardMaterial color={FUR_DARK} />
-          </mesh>
-        </group>
-
-        <group ref={head} position={[0, 0.78, 0.48]}>
-          <mesh scale={[0.32, 0.28, 0.28]} castShadow>
-            <sphereGeometry args={[1, 32, 24]} />
-            <meshStandardMaterial color={FUR} roughness={0.95} />
-          </mesh>
-          {[-1, 1].map((side) => (
-            <group key={side}>
-              <mesh
-                position={[side * 0.18, 0.27, 0]}
-                rotation={[0, 0, side * -0.25]}
-                castShadow
-              >
-                <coneGeometry args={[0.1, 0.22, 4]} />
-                <meshStandardMaterial color={FUR_DARK} />
-              </mesh>
-              <mesh
-                position={[side * 0.12, 0.04, 0.235]}
-                scale={[0.058, 0.068, 0.04]}
-              >
-                <sphereGeometry args={[1, 16, 16]} />
-                <meshStandardMaterial color="#cfe07a" />
-              </mesh>
-              <mesh
-                position={[side * 0.12, 0.04, 0.268]}
-                scale={[0.02, 0.052, 0.016]}
-              >
-                <sphereGeometry args={[1, 12, 12]} />
-                <meshStandardMaterial color="#12211f" />
-              </mesh>
-              <mesh
-                position={[side * 0.06, -0.09, 0.24]}
-                scale={[0.08, 0.06, 0.06]}
-              >
-                <sphereGeometry args={[1, 16, 12]} />
-                <meshStandardMaterial color={WHITE} />
-              </mesh>
-              {[-0.12, 0.12].map((tilt) => (
-                <mesh
-                  key={tilt}
-                  position={[side * 0.24, -0.08 + tilt * 0.2, 0.24]}
-                  rotation={[0, side * -0.3, tilt * side]}
-                >
-                  <boxGeometry args={[0.26, 0.008, 0.008]} />
-                  <meshStandardMaterial color={WHITE} />
-                </mesh>
-              ))}
-            </group>
-          ))}
-          <mesh position={[0, -0.045, 0.295]} scale={[0.032, 0.024, 0.02]}>
-            <sphereGeometry args={[1, 12, 12]} />
-            <meshStandardMaterial color="#c25b5b" />
-          </mesh>
-        </group>
-      </group>
-    </group>
-  )
-}
-
-/** An open box around the cat, sized so the head and shoulders stick out. */
-function OpenBox() {
-  const material = <meshStandardMaterial color="#c79a63" />
-  return (
-    <group>
-      {[-0.52, 0.52].map((x) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, 0.26, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.04, 0.52, 1.5]} />
-            {material}
-          </mesh>
-          <mesh
-            position={[Math.sign(x) * 0.15, 0.46, 0]}
-            rotation={[0, 0, Math.sign(x) * -0.5]}
-          >
-            <boxGeometry args={[0.34, 0.03, 1.46]} />
-            <meshStandardMaterial color="#b4874f" />
-          </mesh>
-        </group>
-      ))}
-      {[-0.75, 0.75].map((z) => (
-        <mesh key={z} position={[0, 0.26, z]} castShadow receiveShadow>
-          <boxGeometry args={[1.08, 0.52, 0.04]} />
-          {material}
-        </mesh>
-      ))}
+      <primitive
+        object={body}
+        scale={SIZE}
+        // On the crumpled paper at the bottom of the box.
+        position-y={mood === 'box' ? 0.2 : 0}
+      />
     </group>
   )
 }

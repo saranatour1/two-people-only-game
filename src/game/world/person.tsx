@@ -1,18 +1,66 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import { MathUtils } from 'three'
-import type { Group } from 'three'
-import { Held } from './items'
-import { Ball, Block, Rod } from './parts'
+import { useMemo, useRef } from 'react'
+import { AnimationMixer, MathUtils, Quaternion, Vector3 } from 'three'
+import type { Group, Object3D } from 'three'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { Held, heldWidth } from './items'
+import { castShadows, useModel } from './real'
+import { SPEED } from './walker'
 
-const OUTFITS = [
-  { top: '#1f6f73', legs: '#2d3a4d', hair: '#4a2f20', skin: '#e2b08c' },
-  { top: '#c2683c', legs: '#4b4a45', hair: '#c79a4f', skin: '#c98f68' },
+/** `pace` is how fast each walk was recorded, in metres a second. */
+const BODIES = [
+  { model: 'person-a', pace: 1.4 },
+  { model: 'person-b', pace: 1.3 },
 ] as const
 
 type Motion = { x: number; z: number; turn: number; walking: boolean }
 
-/** A person about 1.7 m tall. `motion` is read on every frame. */
+function useBody(outfit: 0 | 1) {
+  const { scene, animations } = useModel(BODIES[outfit].model)
+  return useMemo(() => {
+    const figure = castShadows(clone(scene))
+    // Its box is measured standing still, so it would vanish mid-stride.
+    figure.traverse((part) => (part.frustumCulled = false))
+    const mixer = new AnimationMixer(figure)
+    const [idle, walk] = ['Idle', 'Walk'].map((name) =>
+      mixer.clipAction(animations.find((clip) => clip.name === name)!).play(),
+    )
+    walk.setEffectiveWeight(0)
+    walk.timeScale = SPEED / BODIES[outfit].pace
+    const arms = [1, -1].map((side) => {
+      const bone = (name: string) =>
+        figure.getObjectByName(`Bip01_${side > 0 ? 'L' : 'R'}_${name}`)!
+      return {
+        upper: bone('UpperArm'),
+        lower: bone('Forearm'),
+        hand: bone('Hand'),
+        elbow: new Vector3(side * 0.3, 1.1, 0.02),
+        side,
+      }
+    })
+    return { figure, mixer, idle, walk, arms }
+  }, [scene, animations, outfit])
+}
+
+const from = new Vector3()
+const to = new Vector3()
+const start = new Vector3()
+const swing = new Quaternion()
+const parent = new Quaternion()
+const own = new Quaternion()
+/** Points a bone at a place in the room, by `share` of the way. */
+function aim(bone: Object3D, end: Object3D, target: Vector3, share: number) {
+  bone.updateWorldMatrix(true, true)
+  bone.getWorldPosition(start)
+  end.getWorldPosition(from).sub(start).normalize()
+  to.copy(target).sub(start).normalize()
+  swing.setFromUnitVectors(from, to)
+  bone.parent!.getWorldQuaternion(parent).invert()
+  bone.getWorldQuaternion(own).premultiply(swing).premultiply(parent)
+  bone.quaternion.slerp(own, share)
+}
+
+/** A person, life size. `motion` is read on every frame. */
 export function Person({
   outfit,
   motion,
@@ -23,21 +71,16 @@ export function Person({
   carrying: string | null
 }) {
   const root = useRef<Group>(null)
-  const legs = useRef<Array<Group | null>>([])
-  const arms = useRef<Array<Group | null>>([])
-  const stride = useRef(0)
-  const { top, legs: trousers, hair, skin } = OUTFITS[outfit]
+  const { figure, mixer, idle, walk, arms } = useBody(outfit)
+  const holding = useRef(0)
+  const target = useRef(new Vector3())
+  const grip = useRef(new Vector3())
 
   useFrame((_, delta) => {
     if (!root.current) return
     const { x, z, turn, walking } = motion()
     const seconds = Math.min(delta, 0.1)
-    stride.current += walking ? seconds * 9 : 0
-    root.current.position.set(
-      x,
-      walking ? Math.abs(Math.sin(stride.current)) * 0.03 : 0,
-      z,
-    )
+    root.current.position.set(x, 0, z)
     // The short way round, so nobody spins when they turn past north.
     const gap = MathUtils.euclideanModulo(
       turn - root.current.rotation.y + Math.PI,
@@ -45,88 +88,45 @@ export function Person({
     )
     root.current.rotation.y += (gap - Math.PI) * Math.min(1, seconds * 12)
 
-    const swing = walking ? Math.sin(stride.current) * 0.6 : 0
-    ;[swing, -swing].forEach((angle, side) => {
-      const leg = legs.current[side]
-      const arm = arms.current[side]
-      if (leg)
-        leg.rotation.x = MathUtils.damp(leg.rotation.x, angle, 14, seconds)
-      if (arm)
-        arm.rotation.x = MathUtils.damp(
-          arm.rotation.x,
-          carrying ? -1.15 : -angle * 0.8,
-          14,
-          seconds,
+    const stride = MathUtils.damp(
+      walk.getEffectiveWeight(),
+      walking ? 1 : 0,
+      12,
+      seconds,
+    )
+    walk.setEffectiveWeight(stride)
+    idle.setEffectiveWeight(1 - stride)
+    mixer.update(seconds)
+
+    holding.current = MathUtils.damp(
+      holding.current,
+      carrying ? 1 : 0,
+      12,
+      seconds,
+    )
+    if (holding.current < 0.01) return
+    root.current.updateWorldMatrix(true, false)
+    const reach = carrying ? heldWidth(carrying) / 2 + 0.02 : 0.2
+    for (const { upper, lower, hand, elbow, side } of arms) {
+      grip.current.set(side * reach, 1.06, 0.36)
+      for (const [bone, end, place] of [
+        [upper, lower, elbow],
+        [lower, hand, grip.current],
+      ] as const)
+        aim(
+          bone,
+          end,
+          target.current.copy(place).applyMatrix4(root.current.matrixWorld),
+          holding.current,
         )
-    })
+    }
   })
 
   return (
     <group ref={root}>
-      {[-0.1, 0.1].map((x, side) => (
-        <group
-          key={x}
-          ref={(leg) => {
-            legs.current[side] = leg
-          }}
-          position={[x, 0.82, 0]}
-        >
-          <Rod
-            at={[0, -0.37, 0]}
-            radius={0.065}
-            top={0.085}
-            height={0.72}
-            color={trousers}
-            rough={0.9}
-          />
-          <Block
-            at={[0, -0.77, 0.05]}
-            size={[0.12, 0.09, 0.27]}
-            color="#efe9dd"
-            round={0.04}
-          />
-        </group>
-      ))}
-      <mesh position={[0, 1.1, 0]} scale={[1, 1, 0.68]} castShadow>
-        <capsuleGeometry args={[0.2, 0.36, 8, 20]} />
-        <meshStandardMaterial color={top} roughness={0.95} />
-      </mesh>
-      {[-0.25, 0.25].map((x, side) => (
-        <group
-          key={x}
-          ref={(arm) => {
-            arms.current[side] = arm
-          }}
-          position={[x, 1.34, 0]}
-          rotation={[0, 0, x > 0 ? 0.08 : -0.08]}
-        >
-          <Rod
-            at={[0, -0.24, 0]}
-            radius={0.05}
-            top={0.065}
-            height={0.5}
-            color={top}
-            rough={0.95}
-          />
-          <Ball at={[0, -0.53, 0]} size={0.058} color={skin} />
-        </group>
-      ))}
-      <Rod at={[0, 1.44, 0]} radius={0.06} height={0.12} color={skin} />
-      <Ball at={[0, 1.6, 0]} size={[0.135, 0.16, 0.145]} color={skin} />
-      <Ball
-        at={[0, 1.655, -0.03]}
-        size={[0.152, 0.14, 0.15]}
-        color={hair}
-        rough={0.95}
-      />
-      {outfit === 1 && (
-        <Ball at={[0, 1.7, -0.19]} size={0.07} color={hair} rough={0.95} />
-      )}
-      {[-0.05, 0.05].map((x) => (
-        <Ball key={x} at={[x, 1.6, 0.137]} size={0.014} color="#1d1a18" />
-      ))}
+      <primitive object={figure} />
       {carrying && (
-        <group position={[0, 1.02, 0.42]}>
+        <group position={[0, 0.96, 0.44]}>
           <Held itemId={carrying} />
         </group>
       )}

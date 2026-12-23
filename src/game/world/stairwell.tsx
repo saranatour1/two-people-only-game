@@ -2,8 +2,8 @@ import { surname } from '../surname'
 import type { Landing } from '../types'
 import { ClosedBox } from './items'
 import { doorX } from './levels'
-import { Block, Rod, Surface } from './parts'
-import { sign, terrazzo } from './textures'
+import { Block, Floor, Rod } from './parts'
+import { sign } from './textures'
 
 const FLATS = [0, 1, 2, 3]
 
@@ -16,52 +16,38 @@ export function Stairwell({
 }) {
   return (
     <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[-0.4, 0, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[9, 4.4]} />
-        <Surface color="#ffffff" map={terrazzo()} rough={0.3} />
-      </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[5, 0, 1.15]}
-        receiveShadow
-      >
-        <planeGeometry args={[1.8, 2.1]} />
-        <Surface color="#ffffff" map={terrazzo()} rough={0.3} />
-      </mesh>
-      <Block at={[-0.4, -0.13, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
-      <Block at={[5, -0.13, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
+      <Floor at={[-0.4, 0, 0]} size={[9, 4.4]} scan="stone" color="#c4beb2" />
+      <Floor at={[5, 0, 1.15]} size={[1.8, 2.1]} scan="stone" color="#c4beb2" />
+      <Block at={[-0.4, -0.23, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
+      <Block at={[5, -0.23, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
 
       {/* Washable green to shoulder height, white above. */}
       <Block
         at={[0.4, 0.65, -2.28]}
         size={[11, 1.3, 0.16]}
-        color="#c3ccb2"
-        rough={0.4}
+        color="#b9c4a6"
+        scan="plaster"
         round={0.004}
       />
       <Block
         at={[0.4, 2, -2.28]}
         size={[11, 1.4, 0.16]}
-        color="#f1efe8"
-        rough={0.95}
+        color="#f1ebdf"
+        scan="plaster"
         round={0.004}
       />
       <Block
         at={[-4.98, 0.65, 0]}
         size={[0.16, 1.3, 4.56]}
-        color="#c3ccb2"
-        rough={0.4}
+        color="#b9c4a6"
+        scan="plaster"
         round={0.004}
       />
       <Block
         at={[-4.98, 2, 0]}
         size={[0.16, 1.4, 4.56]}
-        color="#f1efe8"
-        rough={0.95}
+        color="#f1ebdf"
+        scan="plaster"
         round={0.004}
       />
       <Block
@@ -100,8 +86,8 @@ export function Stairwell({
           key={index}
           at={[5, -0.09 - index * 0.17, 0 - index * 0.28]}
           size={[1.7, 0.17, 0.3]}
-          color="#a9a59b"
-          rough={0.4}
+          color="#c4beb2"
+          scan="stone"
           round={0.012}
         />
       ))}
@@ -110,8 +96,8 @@ export function Stairwell({
         radius={0.03}
         height={2.3}
         rotation={[Math.PI / 2, 0, 0]}
-        color="#b98a56"
-        rough={0.4}
+        color="#d8b88c"
+        scan="oak"
       />
       {Array.from({ length: 15 }, (_, index) => (
         <Rod
@@ -251,8 +237,8 @@ function Door({
       <Block
         at={[0, 0.012, 0.62]}
         size={[0.78, 0.02, 0.46]}
-        color={plate ? '#6d5a40' : '#9b978e'}
-        rough={1}
+        color={plate ? '#8a6b48' : '#9b978e'}
+        scan="teddy"
         round={0.006}
       />
       {box && (

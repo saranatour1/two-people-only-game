@@ -1,17 +1,18 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import type { RefObject } from 'react'
-import { PMREMGenerator, Vector3 } from 'three'
+import { AgXToneMapping, Vector3 } from 'three'
 import type { Group } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { House, Landing } from '../types'
 import { Key } from '../ui/key'
 import { Cat, thought, useMood } from './cat'
 import { Carrier, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
+import { Finish } from './finish'
 import { FLAT_LEVEL, STAIRS_LEVEL } from './levels'
 import type { Place } from './levels'
 import { Person } from './person'
+import { PlaceLight } from './real'
 import { Stairwell } from './stairwell'
 import { catSpot, step, walker } from './walker'
 
@@ -57,12 +58,12 @@ type StageProps = {
   onWalked: () => void
 }
 
-const EYE = new Vector3(5.5, 6.5, 7.5)
+const EYE = new Vector3(3.9, 4.1, 5.4)
 // The way the camera looks across the floor, so W always walks away from you.
 const AWAY = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
-  eye: new Vector3(9.4, 6.4, 10.6),
-  look: new Vector3(-1.4, 0.6, 0.6),
+  eye: new Vector3(7.4, 4.6, 8.6),
+  look: new Vector3(-1.6, 0.3, 0.2),
 }
 const REACH = 1.3
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -77,6 +78,7 @@ export default function Stage(props: StageProps) {
     <>
       <Canvas
         shadows
+        gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.2 }}
         dpr={[1, 2]}
         camera={{
           position: OVERVIEW.eye.toArray(),
@@ -86,9 +88,10 @@ export default function Stage(props: StageProps) {
         }}
         frameloop={place === 'town' ? 'never' : 'always'}
       >
-        <color attach="background" args={['#b4c6c1']} />
+        <color attach="background" args={['#2a2c2b']} />
         <Light indoors={place === 'stairs'} />
         <Loop {...props} />
+        <Finish />
         {place === 'stairs' && props.landing ? (
           <Stairwell landing={props.landing} petName={cat?.petName ?? ''} />
         ) : (
@@ -106,12 +109,13 @@ export default function Stage(props: StageProps) {
             carrying={props.carrying}
           />
         )}
-        {partner && <PartnerBody {...partner} />}
+        {/* Their body may still be on its way; the room does not wait for it. */}
+        <Suspense>{partner && <PartnerBody {...partner} />}</Suspense>
         {near && <Pin element={label} at={() => [near.x, near.y, near.z]} />}
         {says && (
           <Pin
             element={bubble}
-            at={() => [catSpot.x, catSpot.y + 1, catSpot.z]}
+            at={() => [catSpot.x, catSpot.y + 0.75, catSpot.z]}
           />
         )}
         {props.next && <Marker {...props.next} />}
@@ -222,25 +226,13 @@ function Loop({ playing, place, spots, onNear, onWalked }: StageProps) {
 
 /** Low winter sun through the windows, and soft light bounced off the walls. */
 function Light({ indoors }: { indoors: boolean }) {
-  const { gl, scene } = useThree()
-  useEffect(() => {
-    const generator = new PMREMGenerator(gl)
-    const room = generator.fromScene(new RoomEnvironment(), 0.04)
-    scene.environment = room.texture
-    scene.environmentIntensity = 0.42
-    return () => {
-      scene.environment = null
-      room.dispose()
-      generator.dispose()
-    }
-  }, [gl, scene])
   return (
     <>
-      <hemisphereLight args={['#dfeaf0', '#8a6d50', 0.45]} />
+      <PlaceLight name="room" intensity={0.75} />
       <directionalLight
-        position={[4, 9, 6.5]}
-        intensity={indoors ? 1.1 : 2.3}
-        color="#ffe6c4"
+        position={[-7, 8.5, 1.5]}
+        intensity={indoors ? 1.1 : 3.6}
+        color="#fff0dc"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-10}
