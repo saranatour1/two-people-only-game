@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useState } from 'react'
 import { PET_LOOKS, findPetLook } from '../../../convex/lib/petLooks'
 import { Card, Field } from './entry'
@@ -81,7 +82,7 @@ export function Adopt({
                   onChange={() => onLook(one.id)}
                 />
                 <img
-                  src={`/looks/${one.id}.webp`}
+                  src={asset(`/looks/${one.id}.webp`)}
                   alt=""
                   className="size-full object-cover"
                 />

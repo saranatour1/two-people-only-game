@@ -1,6 +1,6 @@
 /**
  * Soltau as open data describes it. x runs east, z runs south, in metres from
- * a point on Marktstraße. The files in `public/soltau` hold decimetres.
+ * a point on Marktstraße. The files in `src/assets/soltau` hold decimetres.
  */
 
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
@@ -155,10 +155,12 @@ function prepare(raw: Raw): Town {
   }
 }
 
+// Not with `asset`, which the tests of this file cannot run.
+const TOWN = new URL('../../assets/soltau/town.json', import.meta.url).href
 let loading: Promise<Town> | undefined
 /** Loaded once, the first time somebody goes out. */
 export const loadTown = () =>
-  (loading ??= fetch('/soltau/town.json')
+  (loading ??= fetch(TOWN)
     .then((response) => {
       if (!response.ok) throw new Error('The town did not load.')
       return response.json() as Promise<Raw>

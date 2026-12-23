@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { Suspense, useMemo, useRef, useState } from 'react'
 import {
@@ -127,12 +128,12 @@ function earth(grit: Texture, bumps: Texture) {
 
 function Grounds() {
   const [oak, grain, grit, bumps, turf, blades] = useLoader(TextureLoader, [
-    '/textures/oak-color.webp',
-    '/textures/oak-normal.webp',
-    '/textures/asphalt-color.webp',
-    '/textures/asphalt-normal.webp',
-    '/textures/grass-color.webp',
-    '/textures/grass-normal.webp',
+    asset('/textures/oak-color.webp'),
+    asset('/textures/oak-normal.webp'),
+    asset('/textures/asphalt-color.webp'),
+    asset('/textures/asphalt-normal.webp'),
+    asset('/textures/grass-color.webp'),
+    asset('/textures/grass-normal.webp'),
   ])
   const built = useMemo(build, [])
   const materials = useMemo(() => {

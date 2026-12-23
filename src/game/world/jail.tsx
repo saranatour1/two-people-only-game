@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
@@ -140,7 +141,7 @@ function Wall({
 
 /** Too high for the street: all there is to see is a bit of sky. */
 function Window() {
-  const photo = useLoader(TextureLoader, '/soltau/sky.webp')
+  const photo = useLoader(TextureLoader, asset('/soltau/sky.webp'))
   const sky = useMemo(() => {
     const piece = photo.clone()
     piece.colorSpace = SRGBColorSpace

@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -274,7 +275,7 @@ const cards = {
       name="Damp Tabby"
       text="Shakes itself. Everyone is wet."
       strength={40}
-      art="/looks/brown-tabby.webp"
+      art={asset('/looks/brown-tabby.webp')}
       paper="#7fa8bd"
     />
   ),
@@ -283,7 +284,7 @@ const cards = {
       name="Long Dachshund"
       text="Blocks two doors at once."
       strength={60}
-      art="/looks/red-dachshund.webp"
+      art={asset('/looks/red-dachshund.webp')}
       paper="#c59a63"
     />
   ),
@@ -292,7 +293,7 @@ const cards = {
       name="Loud Husky"
       text="Skips the night for both players."
       strength={70}
-      art="/looks/husky.webp"
+      art={asset('/looks/husky.webp')}
       paper="#8c97a8"
     />
   ),
@@ -301,7 +302,7 @@ const cards = {
       name="Naked Sphynx"
       text="Cannot be stroked. Tries anyway."
       strength={120}
-      art="/looks/sphynx.webp"
+      art={asset('/looks/sphynx.webp')}
       paper="#b58fc4"
       shiny
     />
@@ -311,7 +312,7 @@ const cards = {
       name="Tax Adviser"
       text="Your opponent looks for a receipt."
       strength={190}
-      art="/blobs/face-imp.webp"
+      art={asset('/blobs/face-imp.webp')}
       paper="#78a68b"
       shiny
     />
@@ -321,7 +322,7 @@ const cards = {
       name="Tac Oxedut"
       text=".tnirpsiM"
       strength={999}
-      art="/looks/tuxedo-cat.webp"
+      art={asset('/looks/tuxedo-cat.webp')}
       paper="#dcb04a"
       shiny
       flipped

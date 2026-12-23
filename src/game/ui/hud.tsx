@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { cn } from 'cn'
 import { useId, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
@@ -81,7 +82,7 @@ export function Hud({
             )}
           >
             <img
-              src={`/looks/${house.look}.webp`}
+              src={asset(`/looks/${house.look}.webp`)}
               alt=""
               className="size-full scale-115 object-cover"
             />

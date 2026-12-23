@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
@@ -114,7 +115,7 @@ export default function Car({
   /** Belongs to neighbours, who painted it. You do not hear it. */
   isTheirs?: boolean
 }) {
-  const streets = useLoader(TextureLoader, '/soltau/surfaces.webp')
+  const streets = useLoader(TextureLoader, asset('/soltau/surfaces.webp'))
   useEffect(() => readStreets(streets), [streets])
   const parts = useMemo(() => (made ??= make()), [])
   const root = useRef<Group>(null)

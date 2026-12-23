@@ -2,7 +2,7 @@ import { COIN, TRAIN_ARRIVES_MS, signal } from '../../../../convex/lib/death.ts'
 
 type Point = readonly [x: number, z: number]
 
-/** A track of `public/soltau/town.json`, south of the train that waits. */
+/** A track of `src/assets/soltau/town.json`, south of the train that waits. */
 const TRACK: ReadonlyArray<Point> = [
   [-800.4, 217.1],
   [-795.6, 218.7],

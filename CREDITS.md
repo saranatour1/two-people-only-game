@@ -6,12 +6,12 @@ pictures, WebP and meshopt compression.
 
 ## Cats and dogs
 
-`public/models/cat.glb` is based on "Tabby Cat" by Grab3D
+`src/assets/models/cat.glb` is based on "Tabby Cat" by Grab3D
 (https://grab3d.com/models/animals/cat/), released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Its makers say
 the shape and pictures were partly made with AI, which some stores ask you to
 declare. Changes: fewer triangles, a ginger coat and
-others in `public/coats`, a skeleton with five
+others in `src/assets/coats`, a skeleton with five
 movements, whiskers, and a map of how the fur lies. The fur itself grows while
 the game runs.
 
@@ -27,7 +27,7 @@ about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
 pictures, more coats, sitting and eating movements, and a skeleton for the ones
 that came without.
 
-The animals of the Tiergarten in `public/models/zoo` are by Grab3D as well, under
+The animals of the Tiergarten in `src/assets/models/zoo` are by Grab3D as well, under
 the same CC0 1.0 and with the same note about AI:
 [Red Deer Stag](https://grab3d.com/models/animals/red-deer-stag/),
 [Wild Boar](https://grab3d.com/models/animals/wild-boar/),
@@ -42,8 +42,8 @@ smaller pictures, real sizes, and other names for the movements.
 
 ## Movements
 
-The blobs are drawn by the game itself. `public/models/rig.glb`, the skeleton
-inside them, and `public/models/moves.glb` come from the
+The blobs are drawn by the game itself. `src/assets/models/rig.glb`, the skeleton
+inside them, and `src/assets/models/moves.glb` come from the
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox):
 standing, walking, running, crouching, sitting, phoning and the gestures.
 Changes: converted to glTF and cut into loops. The jump, roll, hop and sneaking
@@ -73,7 +73,7 @@ were posed by hand on its skeleton.
 
 ## Sounds
 
-The recordings in `public/sounds` are from [Freesound](https://freesound.org),
+The recordings in `src/assets/sounds` are from [Freesound](https://freesound.org),
 all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
 [Stereo cat complaint](https://freesound.org/s/582745/) by itinerantmonk108,
 [purring happy cat](https://freesound.org/s/424355/) by Minscer,
@@ -89,7 +89,7 @@ by the game itself.
 
 ## Soltau
 
-`public/soltau/town.json`, `surfaces.webp` and `shade.webp` are made from
+`src/assets/soltau/town.json`, `surfaces.webp` and `shade.webp` are made from
 [Overture Maps](https://overturemaps.org) release 2026-12-16.0, which contains
 data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 The data, and `town.json` as a database made from it, are available under the
@@ -106,7 +106,7 @@ Names on shops are invented.
 
 ## Everything else
 
-The other files in `public/models`, `public/textures` and `public/light`, and
-`sky.webp`, `trees.webp` and `twigs.webp` in `public/soltau`, are
+The other files in `src/assets/models`, `src/assets/textures` and `src/assets/light`, and
+`sky.webp`, `trees.webp` and `twigs.webp` in `src/assets/soltau`, are
 from [Poly Haven](https://polyhaven.com), which releases them under
 [CC0](https://polyhaven.com/license).

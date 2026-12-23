@@ -7,7 +7,7 @@ import { ROUTES, whereabouts } from '../features/people/routes.ts'
 import { parked, touches } from './obstacles.ts'
 import { JOBS } from './places.ts'
 
-const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
+const town = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
 const cars = parked(town.cars)
 const inCar = (at: { x: number; z: number }, room: number) =>
   cars.find((car) => touches(car, at, room))

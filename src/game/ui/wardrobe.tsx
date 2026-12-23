@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { Tabs } from '@base-ui/react/tabs'
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useId, useState } from 'react'
@@ -327,7 +328,7 @@ function Pictures<Id extends string>({
               onChoose={() => onChoose(id)}
             />
             <img
-              src={`/blobs/${kind}-${id}.webp`}
+              src={asset(`/blobs/${kind}-${id}.webp`)}
               alt=""
               width={160}
               height={tall ? 240 : 160}

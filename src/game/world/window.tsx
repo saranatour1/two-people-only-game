@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Color, SRGBColorSpace, TextureLoader } from 'three'
@@ -153,7 +154,7 @@ export function View({
   width: number
   height: number
 }) {
-  const view = useLoader(TextureLoader, `/textures/${of}.webp`)
+  const view = useLoader(TextureLoader, asset(`/textures/${of}.webp`))
   view.colorSpace = SRGBColorSpace
   return (
     // Its top stays below the wall, or you would see it from above.

@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
@@ -276,7 +277,7 @@ function Use(offer: Offered) {
 
 /** The real trees around whoever looks at the town. */
 function useForest(town: Town) {
-  const twigs = useLoader(TextureLoader, '/soltau/twigs.webp')
+  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
   return once(town, 'forest', () => {
     twigs.colorSpace = SRGBColorSpace
     return nearForest(town, twigs)

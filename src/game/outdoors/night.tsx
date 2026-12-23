@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
@@ -116,7 +117,7 @@ const drawSky = () =>
 /** The sky, the haze far away, and how much light comes from all around. */
 export function Sky() {
   const scene = useThree((state) => state.scene)
-  const photo = useLoader(TextureLoader, '/soltau/sky.webp')
+  const photo = useLoader(TextureLoader, asset('/soltau/sky.webp'))
   const material = useMemo(drawSky, [])
   useEffect(() => () => material.dispose(), [material])
   useEffect(() => {

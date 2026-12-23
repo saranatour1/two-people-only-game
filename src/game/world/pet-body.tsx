@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
@@ -559,7 +560,7 @@ function reactor(
 
 function useBody(id: string, model: PetLook['body']) {
   const { scene, animations } = useModel(model)
-  const coat = useLoader(TextureLoader, `/coats/${id}.webp`)
+  const coat = useLoader(TextureLoader, asset(`/coats/${id}.webp`))
   return useMemo(() => {
     coat.flipY = false
     coat.colorSpace = SRGBColorSpace

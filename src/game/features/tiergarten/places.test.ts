@@ -16,7 +16,7 @@ import {
   gardened,
 } from './places.ts'
 
-const RAW = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
+const RAW = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
   .trees as Array<number>
 const TRUNKS = (() => {
   const trees = gardened(RAW)

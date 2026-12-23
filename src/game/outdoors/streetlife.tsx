@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import {
@@ -449,9 +450,9 @@ function greenery() {
 
 export function Streetlife({ town }: { town: Town }) {
   const [twigs, stones, bumps] = useLoader(TextureLoader, [
-    '/soltau/twigs.webp',
-    '/textures/asphalt-color.webp',
-    '/textures/asphalt-normal.webp',
+    asset('/soltau/twigs.webp'),
+    asset('/textures/asphalt-color.webp'),
+    asset('/textures/asphalt-normal.webp'),
   ])
   const { meshes, lamps, benches } = once(town, 'streets', () => {
     const { built, sleepers, gravel } = works(town)

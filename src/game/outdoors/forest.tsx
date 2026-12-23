@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import {
   BufferAttribute,
@@ -293,7 +294,7 @@ export function nearForest(town: Town, twigs: Texture) {
 export type NearForest = ReturnType<typeof nearForest>
 
 export function Forest({ town, near }: { town: Town; near: NearForest }) {
-  const sheet = useLoader(TextureLoader, '/soltau/trees.webp')
+  const sheet = useLoader(TextureLoader, asset('/soltau/trees.webp'))
   const far = once(town, 'cards', () => {
     sheet.colorSpace = SRGBColorSpace
     sheet.anisotropy = 4

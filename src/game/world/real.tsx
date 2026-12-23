@@ -1,3 +1,4 @@
+import { asset } from '~/assets'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
@@ -22,7 +23,7 @@ import { daylight } from './daylight'
 const unpack = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder)
 }
-const modelUrl = (name: string) => `/models/${name}.glb`
+const modelUrl = (name: string) => asset(`/models/${name}.glb`)
 
 /** How much you see of the clear things in the scans, and of all others. */
 const CLEAR: Record<string, number> = {
@@ -64,7 +65,7 @@ export function castShadows(object: Object3D) {
 }
 
 /**
- * A model from `public/models`, in metres and standing on its own origin.
+ * A model from `src/assets/models`, in metres and standing on its own origin.
  * `only` picks one object out of a file that holds several, by name.
  */
 export function Model({
@@ -122,7 +123,9 @@ function repeatPerMetre(textures: Array<Texture>, metres: number) {
 }
 
 const scanUrls = (scan: Scan) =>
-  ['color', 'normal', 'arm'].map((kind) => `/textures/${scan}-${kind}.webp`)
+  ['color', 'normal', 'arm'].map((kind) =>
+    asset(`/textures/${scan}-${kind}.webp`),
+  )
 
 /** Fetches a place's parts side by side, instead of one after the other. */
 export function preload(
@@ -170,7 +173,7 @@ export function PlaceLight({
   dark?: number
 }) {
   const scene = useThree((state) => state.scene)
-  const light = useLoader(HDRLoader, `/light/${name}.hdr`)
+  const light = useLoader(HDRLoader, asset(`/light/${name}.hdr`))
   useEffect(() => {
     light.mapping = EquirectangularReflectionMapping
     scene.environment = light
