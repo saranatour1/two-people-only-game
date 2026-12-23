@@ -1,7 +1,6 @@
 import type {
   CLUES,
   HIDEOUTS,
-  OWNERS,
   WALLET_PLACES,
 } from '../../../../convex/lib/trouble'
 
@@ -16,21 +15,12 @@ export const PUDDLE_SPOTS = [
   { x: 2.2, z: -1.9, size: 0.56 },
   { x: 5.5, z: -0.7, size: 0.46 },
 ] as const
+/** Herr Brammer, just inside your front door. */
+export const CALLER = { x: -6.45, z: 3.9, turn: Math.PI / 2 }
 export const PARCEL_SPOT = { x: -5.75, z: 2.75 }
 
 /** Your bike, against the wall of your house. */
 export const RACK: Stand = { x: 25.7, z: 53.4, turn: 0 }
-
-export const DOORS: Record<(typeof OWNERS)[number], Stand> = {
-  baker: { x: 8, z: 40.1, turn: 1.61 },
-  barista: { x: -40.8, z: 43.6, turn: 0.45 },
-  founder: { x: -28.7, z: 29.3, turn: 0.58 },
-  collector: { x: 18.2, z: 15.5, turn: -2.77 },
-  tinkerer: { x: 2.4, z: 3.7, turn: -1.18 },
-  dogwalker: { x: -6.5, z: 22.6, turn: 0.19 },
-  pharmacist: { x: 26.3, z: 36.4, turn: 0.37 },
-  student: { x: -6.7, z: 100.8, turn: -0.58 },
-}
 
 /** Where a wallet lies, and the place nearby that the map knows. */
 export const WALLETS: Record<
@@ -59,17 +49,17 @@ export const HIDEOUT_SPOTS: Record<(typeof HIDEOUTS)[number], Stand> = {
 }
 
 /** A few steps in front of a place, so that you arrive looking at it. */
-export const before = ({ x, z, turn }: Stand, by = 3) => ({
+export const before = ({ x, z, turn }: Stand, by = 2.4) => ({
   x: x + Math.sin(turn) * by,
   z: z + Math.cos(turn) * by,
 })
 
-/** What each step of the hunt told you. The first is about the lock. */
-export const HINTS = {
-  bell: 'The lock was cut with garden shears. Somebody heard a bell fall off a bike, further into town.',
-  flyer:
-    'Next to it hangs a flyer: “Bike for sale, hardly mine.” There are more of them in town.',
-  basket: 'Your basket was seen on its own, outside a house.',
+/** What you make of each clue. The first is what is left of the lock. */
+export const FINDS = {
+  lock: 'Cut with garden shears. Whoever did it went further into town, and lost something on the way.',
+  bell: 'Your bell. It fell off where somebody took the corner too fast.',
+  flyer: '“Bike for sale, hardly mine.” It is a bad photo of your good bike.',
+  basket: 'Your basket. Somebody left it out with a sign that says “free”.',
 } as const
 export const SALE_HINT =
-  'There is an address on the back. It says “cash only, no questions about the lock”.'
+  'With it is an address, “cash only, no questions about the lock”.'

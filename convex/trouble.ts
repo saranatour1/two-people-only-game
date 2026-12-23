@@ -11,12 +11,14 @@ import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { offend } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { inNames } from './lib/people'
 import { findTownsperson } from './lib/townspeople'
 import {
   APOLOGY_PRICE,
   BIKE_LASTS_MS,
   BIKE_PRICE,
   CONTENTS,
+  LAST_CALL_MS,
   LEAK_BILL,
   LOCK_LASTS,
   LOCK_PRICE,
@@ -75,15 +77,18 @@ async function tell(
     change?: Partial<Home>
   },
 ) {
-  const { wallet } = (await ctx.db.get('households', _id))!
+  const { wallet, people } = (await ctx.db.get('households', _id))!
   const moved = money < 0 ? -payable(wallet, -money) : money
+  // Players may have given the townspeople other names.
+  const named = (line: string) => inNames(line, people?.changed ?? {})
+  const sum = moved ? ` ${moved < 0 ? '−' : '+'}€${Math.abs(moved)}` : ''
   await patchHousehold(ctx, { _id }, { wallet: wallet + moved })
   await patchTrouble(
     ctx,
     { _id },
-    { ...change, said: { text, at: Date.now() } },
+    { ...change, said: { text: named(text) + sum, at: Date.now() } },
   )
-  await logEvent(ctx, _id, diary, {
+  await logEvent(ctx, _id, named(diary), {
     kind: 'trouble',
     by,
     money: moved || undefined,
@@ -94,7 +99,7 @@ const STARTS: Record<TroubleKind, string> = {
   wallet: 'Somebody dropped a wallet in town. The map knows roughly where.',
   leak: 'Water is coming out from under the kitchen sink.',
   parcel: 'The courier left somebody else’s parcel by your door.',
-  complaint: 'Herr Brammer is at the door. He brought a folder.',
+  complaint: 'Herr Brammer is at the door. One of his feet is already inside.',
   scam: 'New message on your phone. It says it is your child.',
   bike: 'Your bike is gone. The lock is still there, in two pieces.',
 }
@@ -127,10 +132,11 @@ async function start(
       text: STARTS[kind],
       change: { now, last: kind },
     })
-    await ctx.scheduler.runAt(now.endsAt, internal.trouble.expire, {
-      householdId: household._id,
-      id,
-    })
+    await ctx.scheduler.runAt(
+      now.endsAt - LAST_CALL_MS,
+      internal.trouble.lastCall,
+      { householdId: household._id, id },
+    )
     return
   }
   const { lock = 0 } = household.trouble ?? {}
@@ -165,15 +171,37 @@ async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
   )
 }
 
-/** Nobody did anything. It costs something only if somebody could have. */
-export const expire = internalMutation({
+/** Notes who is around shortly before the end, and then lets it end. */
+export const lastCall = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
     const household = await ctx.db.get('households', householdId)
     const now = household?.trouble?.now
     if (!household || now?.id !== id) return null
-    const fair = await someoneCould(ctx, household)
+    const wasThere = await someoneCould(ctx, household)
+    await ctx.scheduler.runAt(now.endsAt, internal.trouble.expire, {
+      householdId,
+      id,
+      wasThere,
+    })
+    return null
+  },
+})
+
+/** Nobody did anything. It costs something only if somebody could have. */
+export const expire = internalMutation({
+  args: {
+    householdId: v.id('households'),
+    id: v.string(),
+    wasThere: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { householdId, id, wasThere }) => {
+    const household = await ctx.db.get('households', householdId)
+    const now = household?.trouble?.now
+    if (!household || now?.id !== id) return null
+    const fair = wasThere && (await someoneCould(ctx, household))
     const change = { now: undefined }
     switch (now.kind) {
       case 'wallet':
@@ -212,12 +240,12 @@ export const expire = internalMutation({
           household,
           fair
             ? {
-                text: 'Nobody opened. Herr Brammer left a note, and an invoice for the note.',
+                text: 'Nobody talked to Herr Brammer. He left a note, and an invoice for the note.',
                 money: -NOTE_FINE,
                 change,
               }
             : {
-                text: 'Herr Brammer rang, waited and complained to the door instead.',
+                text: 'Herr Brammer waited, and then complained to the door instead.',
                 change,
               },
         )
@@ -264,7 +292,10 @@ export const current = query({
           places: v.array(v.string()),
           found: v.boolean(),
           back: v.boolean(),
-          at: v.union(v.null(), v.object({ x: v.number(), z: v.number() })),
+          at: v.union(
+            v.null(),
+            v.object({ x: v.number(), z: v.number(), turn: v.number() }),
+          ),
         }),
       ),
       lock: v.number(),
@@ -339,7 +370,7 @@ export const settleWallet = mutation({
     if (args.keep) {
       await offend(ctx, user._id, 'wallet')
       await tell(ctx, household, {
-        text: `${name} kept the cash and posted the wallet back. ${owner} is not fooled.`,
+        text: `${name} kept the cash and put the empty wallet in the post. ${owner} is not fooled.`,
         money: now.cash,
         by: user._id,
         change,
@@ -587,7 +618,7 @@ export const getBikeBack = mutation({
     if (args.pay) {
       requireMoney(household, BIKE_PRICE)
       await tell(ctx, household, {
-        text: `${name} bought your stolen bike back. The seller threw in a smile.`,
+        text: `${name} bought your stolen bike back. The money went into a jar marked “honesty”.`,
         money: -BIKE_PRICE,
         by: user._id,
         change,
@@ -612,13 +643,16 @@ export const getBikeBack = mutation({
  * free: that is often why they let go of it.
  */
 export const putBikeDown = mutation({
-  args: { ...id, x: v.number(), z: v.number() },
+  args: { ...id, x: v.number(), z: v.number(), turn: v.number() },
   returns: v.null(),
-  handler: async (ctx, { id: bikeId, x, z }) => {
+  handler: async (ctx, { id: bikeId, x, z, turn }) => {
     const { household } = await requireHousehold(ctx)
     const bike = household.trouble?.bike
-    if (bike?.id !== bikeId || !bike.back || !isInTown({ x, z })) return null
-    await patchTrouble(ctx, household, { bike: { ...bike, at: { x, z } } })
+    if (bike?.id !== bikeId || !bike.back || !isInTown({ x, z, turn }))
+      return null
+    await patchTrouble(ctx, household, {
+      bike: { ...bike, at: { x, z, turn } },
+    })
     return null
   },
 })

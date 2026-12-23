@@ -1,17 +1,19 @@
 import { useMutation, useQuery } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { LOCK_PRICE } from '../../../../convex/lib/trouble'
+import { FOLK } from '../../../../convex/lib/people'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
-import { FIXED, doorX } from '../../world/levels'
+import { HOME, JOBS } from '../../outdoors/places'
+import { FIXED, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame, MapPin } from '../feature'
+import { bodyOf } from '../people/folk'
 import { BellIcon, BikeIcon, DropIcon, MessageIcon, WalletIcon } from './icons'
 import {
+  CALLER,
   CLUE_SPOTS,
-  DOORS,
   HIDEOUT_SPOTS,
   PARCEL_SPOT,
   PUDDLE_SPOTS,
@@ -20,10 +22,9 @@ import {
   before,
 } from './places'
 import type { Stand } from './places'
-import { BikeSheet, TroubleSheet, ownerName } from './sheets'
+import { BikeSheet, LockSheet, TroubleSheet, ownerName } from './sheets'
 import type { BikeNews, Choices } from './sheets'
 import { BoxIcon } from '../../ui/icons'
-import { formatMoney } from '~/lib/format'
 
 const InTown = lazy(async () => ({ default: (await import('./scene')).InTown }))
 const Leak = lazy(async () => ({ default: (await import('./scene')).Leak }))
@@ -36,18 +37,33 @@ const StrangeParcel = lazy(async () => ({
 
 /** What the two things to carry are called in both browsers. */
 export const BIKE = 'trouble-bike'
-export const PARCEL = 'trouble-parcel'
+export const parcelFor = (owner: string) => `trouble-parcel-${owner}`
+const isParcel = (item: string | null) => /^trouble-parcel/.test(item ?? '')
+/** Tells the question about a better lock apart from a trouble. */
+const LOCK = 'lock'
 
 const SAID_MS = 7_000
 const VALVE_MS = 1_500
 const MOP_MS = 2_500
 /** Close enough to home to lock the bike. */
 const NEAR_HOME = 4
+/** How far the bike is pushed before the server hears where it is. */
+const SAVE_EVERY = 20
 
 const at = <T,>(spots: Record<string, T>, id: string): T | undefined =>
   spots[id]
 const away = (one: { x: number; z: number }, two: { x: number; z: number }) =>
   Math.hypot(one.x - two.x, one.z - two.z)
+
+const standBeside = (you: Stand): Stand => {
+  const { x, z } = beside(you, 1)
+  return { x, z, turn: you.turn }
+}
+
+/** Where the map already has a label. Ours goes under it. */
+const isCrowded = (to: { x: number; z: number }) =>
+  [HOME, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
+const LOW = -5
 
 /** Something new that was said to both, for a few seconds. */
 function useSaid(said: { text: string; at: number } | null | undefined) {
@@ -55,16 +71,24 @@ function useSaid(said: { text: string; at: number } | null | undefined) {
   const seen = useRef<number>(undefined)
   useEffect(() => {
     // Undefined means that the server has not answered yet.
-    if (said === undefined) return
+    if (said === undefined) {
+      // On the way to another flat, whose news is not this one's.
+      seen.current = undefined
+      setText(null)
+      return
+    }
     const before = seen.current
     seen.current = said?.at ?? 0
     // What was said before you came is in the diary.
     if (before === undefined || !said || said.at === before) return
     setText(said.text)
+  }, [said?.at, said === undefined])
+  useEffect(() => {
+    if (!text) return
     const timer = setTimeout(() => setText(null), SAID_MS)
     return () => clearTimeout(timer)
-  }, [said?.at, said === undefined])
-  return text
+  }, [text])
+  return [text, setText] as const
 }
 
 /** Bends down for a while. Walking off, or anything else, means not doing it. */
@@ -102,18 +126,17 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const putBikeDown = useMutation(api.trouble.putBikeDown)
   const lockBike = useMutation(api.trouble.lockBike)
   const buyLock = useMutation(api.trouble.buyLock)
-  const landing = useQuery(
-    api.neighbours.landing,
-    game && news?.now?.kind === 'complaint' && game.place === 'stairs'
-      ? { householdId: game.house._id }
-      : 'skip',
+  // The players may have renamed them. This is the people feature's own query.
+  const town = useQuery(
+    api.people.town,
+    game ? { householdId: game.house._id } : 'skip',
   )
   /** Which of the two the sheet is about, and whether you stand at the bike. */
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,
   )
   const work = useWork(game?.pose)
-  const notice = useSaid(news === null ? null : news?.said)
+  const [notice, say] = useSaid(news?.said)
 
   const now = news?.now ?? null
   const bike = news?.bike ?? null
@@ -130,21 +153,23 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   // It is over, perhaps because your partner was faster: the sheet goes too.
   const shown =
     about?.id === now?.id ? now : about?.id === bike?.id ? bike : null
+  const asksLock = about?.id === LOCK && !bike && !news?.lock
   const isOpen = game?.isOpen ?? false
   const close = game?.close
   useEffect(() => {
-    if (isOpen && !shown) close?.()
-  }, [isOpen, shown, close])
+    if (isOpen && !shown && !asksLock) close?.()
+  }, [isOpen, shown, asksLock, close])
 
   // Hands let go of what is no longer there, or what your partner holds.
   const carrying = game?.carrying ?? null
   const partnerCarries = game?.partner?.spot?.carrying ?? null
   const place = game?.place
   const isTheirs =
-    (carrying === BIKE || carrying === PARCEL) && partnerCarries === carrying
+    (carrying === BIKE || isParcel(carrying)) && partnerCarries === carrying
   const letGo =
     news !== undefined &&
-    ((carrying === PARCEL && now?.kind !== 'parcel') ||
+    ((isParcel(carrying) &&
+      !(now?.kind === 'parcel' && parcelFor(now.owner) === carrying)) ||
       (carrying === BIKE && (!bike?.back || place !== 'town')) ||
       (isTheirs && game?.outfit === 1))
   const carry = game?.carry
@@ -153,21 +178,32 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   }, [letGo, carry])
 
   // Wherever you let go of the bike, whatever the reason, there it stays.
-  const heldAt = useRef<{ x: number; z: number } | null>(null)
+  const heldAt = useRef<Stand | null>(null)
+  const savedAt = useRef<Stand | null>(null)
   const bikeId = bike?.id
   const walking = place === 'town' && game?.doing.state === 'free'
+  // Read together with `place`: an effect may run when you are already home, and
+  // take your hallway for a spot in town. Beside you, not through your legs.
+  const here = standBeside(walker)
   useEffect(() => {
-    const here = { x: walker.x, z: walker.z }
     const last = heldAt.current
+    const save = (spot: Stand) => {
+      savedAt.current = spot
+      if (bikeId) void putBikeDown({ id: bikeId, ...spot }).catch(console.error)
+    }
     if (carrying === BIKE) {
-      if (walking) heldAt.current = here
+      if (!walking) return
+      heldAt.current = here
+      // Now and then on the way too, in case the page is closed.
+      if (!savedAt.current) savedAt.current = here
+      else if (away(here, savedAt.current) > SAVE_EVERY) save(here)
       return
     }
     if (!last) return
     heldAt.current = null
+    savedAt.current = null
     // Being taken to work or to a cell is not where the bike was.
-    const spot = walking && away(here, last) < 9 ? here : last
-    if (bikeId) void putBikeDown({ id: bikeId, ...spot }).catch(console.error)
+    save(walking && away(here, last) < 9 ? here : last)
   })
 
   if (!game || !news) return null
@@ -191,7 +227,18 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       if (!carrying) game.carry(BIKE)
     }
   }
+  const nameOf = (person: string) =>
+    town?.changed[person]?.name ?? ownerName(person)
+  const lookOf = (person: string) =>
+    town?.changed[person]?.look ?? FOLK[person].look
+  const showTheWay = (person: string) =>
+    say(`${nameOf(person)} is on your map.`)
   const choices: Choices = {
+    bringWallet: () => {
+      game.close()
+      if (now?.kind === 'wallet') showTheWay(now.owner)
+    },
+    buyLock: () => choose(() => buyLock()),
     settleWallet: (keep) => choose(() => settleWallet({ id, keep })),
     callPlumber: () => choose(() => callPlumber({ id })),
     openParcel: () => choose(() => settleParcel({ id, open: true })),
@@ -208,11 +255,11 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const parcel = now?.kind === 'parcel' ? now : null
   const somebodyHas = (item: string) =>
     carrying === item || partnerCarries === item
-  /** The door that a found wallet or a parcel belongs to. */
-  const door =
-    (wallet?.found && at(DOORS, wallet.owner)) ||
-    (parcel && somebodyHas(PARCEL) && at(DOORS, parcel.owner)) ||
-    null
+  const box = parcel && parcelFor(parcel.owner)
+  const boxIsOut = box !== null && somebodyHas(box)
+  /** Who a found wallet or a parcel has to go to. They walk about. */
+  const owner =
+    (wallet?.found && wallet.owner) || (boxIsOut && parcel?.owner) || null
   const lostAt = wallet && !wallet.found ? at(WALLETS, wallet.place) : null
 
   const nextPlace = bike?.places.at(-1)
@@ -222,7 +269,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const bikeStands: Stand | null =
     bike?.back && !somebodyHas(BIKE)
       ? bike.at
-        ? { ...bike.at, turn: 0 }
+        ? bike.at
         : (hideout ?? null)
       : bike && !bike.back
         ? (hideout ?? null)
@@ -241,24 +288,35 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
             if (ok) open(wallet!.id)
           }),
       })
-    if (door) {
-      const to = { ...before(door, 0.7), y: 1.6, reach: 2.6 }
+    if (owner) {
+      // Together with everything else you can do with them.
+      const to = {
+        group: `people-${owner}`,
+        name: nameOf(owner),
+        get x() {
+          return bodyOf(owner).x
+        },
+        get z() {
+          return bodyOf(owner).z
+        },
+        y: 0.3,
+        reach: 2.1,
+      }
+      const add = (id: string, label: string, act: () => void) =>
+        // Assigned, because spreading would read where they are only once.
+        spots.push(Object.assign(to, { id, label, run: act }))
       if (wallet)
-        spots.push({
-          ...to,
-          id: 'trouble-return',
-          label: 'Give back the wallet',
-          run: () =>
-            void run(() => settleWallet({ id: wallet.id, keep: false })),
-        })
-      else if (parcel && carrying === PARCEL)
-        spots.push({
-          ...to,
-          id: 'trouble-deliver',
-          label: 'Hand over the parcel',
-          run: () =>
-            void run(() => settleParcel({ id: parcel.id, open: false })),
-        })
+        add(
+          'trouble-return',
+          'Give back the wallet',
+          () => void run(() => settleWallet({ id: wallet.id, keep: false })),
+        )
+      else if (parcel && carrying === box)
+        add(
+          'trouble-deliver',
+          'Hand over the parcel',
+          () => void run(() => settleParcel({ id: parcel.id, open: false })),
+        )
     }
     const rack = { ...before({ ...RACK, turn: -Math.PI / 2 }, 0.8), y: 1.3 }
     if (!bike) {
@@ -266,8 +324,8 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
         spots.push({
           ...rack,
           id: 'trouble-lock',
-          label: `Better lock, ${formatMoney(LOCK_PRICE)}`,
-          run: () => void run(() => buyLock()),
+          label: 'Get a better lock',
+          run: () => open(LOCK),
         })
     } else if (bike.places.length === 0)
       spots.push({
@@ -313,39 +371,67 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
   }
 
+  /** Shows a place on the map, and takes you there with your eyes on it. */
+  const pin = (
+    id: string,
+    name: string,
+    to: { x: number; z: number },
+    from: { x: number; z: number },
+    detail?: string,
+    label = to,
+  ) =>
+    pins.push({
+      id,
+      name,
+      detail,
+      x: label.x,
+      z: label.z,
+      y: isCrowded(label) ? LOW : undefined,
+      strong: true,
+      run: () =>
+        game.go(
+          'town',
+          beside(
+            { ...from, turn: Math.atan2(to.x - from.x, to.z - from.z) },
+            game.outfit,
+          ),
+        ),
+    })
   if (lostAt)
-    pins.push({
-      id: 'trouble-wallet',
-      name: 'Something on the ground',
-      detail: 'about here',
-      y: 2,
-      ...lostAt.near,
-    })
-  if (door)
-    pins.push({
-      id: 'trouble-door',
-      name: ownerName((wallet ?? parcel)!.owner),
-      detail: wallet ? 'wallet' : 'parcel',
-      ...before(door),
-    })
-  if (clue) pins.push({ id: 'trouble-clue', name: 'A clue', ...before(clue) })
+    pin(
+      'trouble-wallet',
+      'Something on the ground',
+      lostAt,
+      lostAt.near,
+      'about here',
+      // Finding it is still up to you.
+      lostAt.near,
+    )
+  if (owner) {
+    const body = bodyOf(owner)
+    pin(
+      'trouble-owner',
+      nameOf(owner),
+      body,
+      before(body, 1.8),
+      wallet ? 'wallet' : 'parcel',
+    )
+  }
+  if (clue) pin('trouble-clue', 'A clue', clue, before(clue))
   if (bikeStands)
-    pins.push({
-      id: 'trouble-bike',
-      name: bike?.back ? 'Your bike' : 'Your bike?',
-      ...(bike?.back
-        ? { x: bikeStands.x, z: bikeStands.z }
-        : before(bikeStands)),
-    })
+    pin(
+      'trouble-bike',
+      bike?.back ? 'Your bike' : 'Your bike?',
+      bikeStands,
+      before(bikeStands),
+    )
   if (bike && !bike.places.length)
-    pins.push({
-      id: 'trouble-rack',
-      name: 'A cut lock',
-      // Low and to the side, so that “Home” does not cover it.
-      x: RACK.x - 7,
-      z: RACK.z - 4,
-      y: 2,
-    })
+    pin(
+      'trouble-rack',
+      'A cut lock',
+      RACK,
+      before({ ...RACK, turn: -Math.PI / 2 }),
+    )
 
   if (now?.kind === 'leak' && free && game.place === 'flat') {
     if (now.open)
@@ -372,19 +458,22 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
     }
   }
-  if (parcel && free && game.place === 'flat' && !somebodyHas(PARCEL)) {
-    const box = { ...PARCEL_SPOT, y: 0.85, group: 'trouble-parcel' }
-    const name = `For ${ownerName(parcel.owner)}`
+  if (parcel && free && game.place === 'flat' && !boxIsOut) {
+    const floor = { ...PARCEL_SPOT, y: 0.85, group: 'trouble-parcel' }
+    const name = `For ${nameOf(parcel.owner)}`
     if (!carrying)
       spots.push({
-        ...box,
+        ...floor,
         name,
         id: 'trouble-take',
         label: 'Take it there',
-        run: () => game.carry(PARCEL),
+        run: () => {
+          game.carry(parcelFor(parcel.owner))
+          showTheWay(parcel.owner)
+        },
       })
     spots.push({
-      ...box,
+      ...floor,
       name,
       id: 'trouble-open',
       label: 'Open it',
@@ -393,28 +482,22 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   }
 
   const caller = now?.kind === 'complaint' ? now : null
-  const callerAt = landing && {
-    x: doorX(landing.myFlat) + (landing.myFlat === 3 ? -1.15 : 1.15),
-    z: -0.75,
-  }
-  if (caller && free) {
-    const talk = {
-      id: 'trouble-door',
-      label: 'Talk to Herr Brammer',
+  // He stands in the way, so he comes before the door behind him.
+  if (caller && free && game.place === 'flat')
+    spots.push({
+      x: CALLER.x + 0.45,
+      z: CALLER.z,
+      y: 0.9,
+      id: 'trouble-caller',
+      label: `Talk to ${nameOf('caretaker')}`,
       run: () => open(caller.id),
-    }
-    if (game.place === 'flat') spots.push({ ...FIXED.door, ...talk })
-    if (game.place === 'stairs' && callerAt)
-      spots.push({ ...callerAt, y: 2.05, ...talk })
-  }
+    })
 
   added.scenes = {
     town: (
       <InTown
         wallet={lostAt ?? null}
-        door={
-          door ? { at: door, name: ownerName((wallet ?? parcel)!.owner) } : null
-        }
+        owner={owner}
         bike={!bike ? 'home' : 'gone'}
         bikeAt={bikeStands}
         forSale={Boolean(bike?.found && !bike.back)}
@@ -427,14 +510,15 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     flat:
       now?.kind === 'leak' ? (
         <Leak open={now.open} puddles={now.puddles} />
-      ) : parcel && !somebodyHas(PARCEL) ? (
-        <StrangeParcel name={ownerName(parcel.owner)} />
+      ) : parcel && !boxIsOut ? (
+        <StrangeParcel name={nameOf(parcel.owner)} />
+      ) : caller ? (
+        <Caretaker look={lookOf('caretaker')} />
       ) : null,
-    stairs: caller && callerAt ? <Caretaker {...callerAt} /> : null,
   }
   added.blocks = {
     town: [{ x: RACK.x, z: RACK.z, w: 0.5, d: 1.7 }],
-    stairs: caller && callerAt ? [{ ...callerAt, w: 0.4, d: 0.4 }] : [],
+    flat: caller ? [{ ...CALLER, w: 0.4, d: 0.4 }] : [],
   }
 
   if (now?.kind === 'scam')
@@ -452,13 +536,18 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       ...iconOf(now),
       run: () => open(known.id),
     }
+  const partnerName = game.partner?.name ?? null
+  if (game.isOpen && asksLock)
+    added.sheet = <LockSheet onBuy={choices.buyLock} onClose={game.close} />
   if (game.isOpen && shown)
     added.sheet =
       shown === now ? (
         <TroubleSheet
           now={now!}
-          atHome={game.place === 'flat' || game.place === 'stairs'}
-          carrying={carrying === PARCEL}
+          owner={now && 'owner' in now ? nameOf(now.owner) : ''}
+          atHome={game.place === 'flat'}
+          carrying={box !== null && carrying === box}
+          carrier={box !== null && partnerCarries === box ? partnerName : null}
           alone={!game.partner}
           petName={house.petName}
           species={house.species}
@@ -471,6 +560,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
           bike={shown as BikeNews}
           atBike={about!.atBike}
           riding={carrying === BIKE}
+          rider={partnerCarries === BIKE ? partnerName : null}
           choices={choices}
           onClose={game.close}
         />

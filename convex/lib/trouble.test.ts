@@ -139,7 +139,7 @@ test('the last one on a list can be picked, and nothing after it', () => {
 })
 
 test('a bike can only be left in town', () => {
-  assert.equal(isInTown({ x: 25, z: 53 }), true)
-  assert.equal(isInTown({ x: 2_000, z: 0 }), false)
-  assert.equal(isInTown({ x: NaN, z: 0 }), false)
+  assert.equal(isInTown({ x: 25, z: 53, turn: 0 }), true)
+  assert.equal(isInTown({ x: 2_000, z: 0, turn: 0 }), false)
+  assert.equal(isInTown({ x: NaN, z: 0, turn: 0 }), false)
 })

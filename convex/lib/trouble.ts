@@ -38,6 +38,12 @@ export type TroubleKind = Trouble['kind'] | 'bike'
 type Of<Kind extends Trouble['kind']> = Extract<Trouble, { kind: Kind }>
 export type Leak = Of<'leak'>
 
+const spotValidator = v.object({
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+})
+
 /** A bike that is not where it belongs. */
 export const bikeValidator = v.object({
   id: v.string(),
@@ -48,7 +54,7 @@ export const bikeValidator = v.object({
   /** Theirs again, and on its way home. */
   back: v.boolean(),
   /** Where it was last put down. The place it was found at when missing. */
-  at: v.optional(v.object({ x: v.number(), z: v.number() })),
+  at: v.optional(spotValidator),
 })
 export type StolenBike = Infer<typeof bikeValidator>
 
@@ -76,6 +82,8 @@ export const LASTS_MS = {
   complaint: 3 * MINUTE,
   scam: 10 * MINUTE,
 } as const satisfies Record<Trouble['kind'], number>
+/** Only who was there this long before the end, and still is, pays for it. */
+export const LAST_CALL_MS = MINUTE
 /** After this the lost property office brings the bike back. */
 export const BIKE_LASTS_MS = 60 * MINUTE
 
@@ -243,5 +251,5 @@ export const playedAlong = (random: number) =>
 export const isSeen = (random: number) => random < 0.4
 
 /** Somewhere in town, for a bike that was put down. */
-export const isInTown = ({ x, z }: { x: number; z: number }) =>
-  x >= -650 && x <= 105 && z >= -212 && z <= 292
+export const isInTown = ({ x, z, turn }: Infer<typeof spotValidator>) =>
+  Number.isFinite(turn) && x >= -650 && x <= 105 && z >= -212 && z <= 292

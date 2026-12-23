@@ -6,14 +6,18 @@ import {
   COMPLAINTS,
   DETAILS,
   PLUMBER_PRICE,
+  LOCK_LASTS,
+  LOCK_PRICE,
   finderReward,
 } from '../../../../convex/lib/trouble'
 import type { Answer, Trouble } from '../../../../convex/lib/trouble'
 import { findTownsperson } from '../../../../convex/lib/townspeople'
 import { Sheet } from '../../ui/sheet'
-import { HINTS, SALE_HINT } from './places'
+import { FINDS, SALE_HINT } from './places'
 import { Button } from '~/components/ui/button'
-import { formatClock, formatMoney } from '~/lib/format'
+import { formatMoney } from '~/lib/format'
+
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
 /** A stolen bike, as far as the players know. */
 export type BikeNews = {
@@ -21,17 +25,19 @@ export type BikeNews = {
   places: Array<string>
   found: boolean
   back: boolean
-  at: { x: number; z: number } | null
+  at: { x: number; z: number; turn: number } | null
 }
 
 /** What the buttons do. Each closes the sheet first, so its answer shows. */
 export type Choices = {
+  bringWallet: () => void
   settleWallet: (keep: boolean) => void
   callPlumber: () => void
   openParcel: () => void
   answerDoor: (answer: Answer) => void
   answerScam: (answer: 'pay' | 'block' | 'play') => void
   getBike: (pay: boolean) => void
+  buyLock: () => void
 }
 
 export const ownerName = (id: string) => findTownsperson(id)?.name ?? 'Someone'
@@ -87,10 +93,14 @@ const Choosing = ({ children }: { children: ReactNode }) => (
 
 type SheetProps = {
   now: Trouble
-  /** At home or on the landing, close enough to open the door. */
+  /** What the owner is called here, if there is one. */
+  owner: string
+  /** In the flat, where the caller and the parcel are. */
   atHome: boolean
   /** Holds the parcel already. */
   carrying: boolean
+  /** The partner, if they hold it. */
+  carrier: string | null
   alone: boolean
   petName: string
   species: string
@@ -101,8 +111,10 @@ type SheetProps = {
 
 export function TroubleSheet({
   now,
+  owner,
   atHome,
   carrying,
+  carrier,
   alone,
   petName,
   species,
@@ -123,7 +135,7 @@ export function TroubleSheet({
         )
       return (
         <Page
-          title={`The wallet of ${ownerName(now.owner)}`}
+          title={`The wallet of ${owner}`}
           onClose={onClose}
           onBike={onBike}
         >
@@ -132,11 +144,11 @@ export function TroubleSheet({
           </p>
           <p>{DETAILS[now.detail]}</p>
           <p>
-            Bring it back for about {formatMoney(finderReward(now.cash))}. The
-            address is on your map.
+            Bring it back for about {formatMoney(finderReward(now.cash))}. Your
+            map knows where {owner} is.
           </p>
           <Choosing>
-            <Choice main onClick={onClose}>
+            <Choice main onClick={choices.bringWallet}>
               Bring it back
             </Choice>
             <Choice onClick={() => choices.settleWallet(true)}>
@@ -161,7 +173,7 @@ export function TroubleSheet({
             </li>
           </ul>
           <p>
-            At {formatClock(now.endsAt)} it reaches the neighbours, and they
+            At {clock.format(now.endsAt)} it reaches the neighbours, and they
             send bills.
           </p>
           <Choosing>
@@ -178,12 +190,14 @@ export function TroubleSheet({
       return (
         <Page title="Not your parcel" onClose={onClose} onBike={onBike}>
           <p>
-            It is for {ownerName(now.owner)}.{' '}
+            It is for {owner}.{' '}
             {carrying
-              ? 'Carry it there. The address is on your map.'
-              : 'It waits by your front door. Take it there for a tip, or find out what is in it.'}
+              ? 'Your map knows where that is.'
+              : carrier
+                ? `${carrier} is carrying it.`
+                : 'It waits by your front door. Deliver it for a tip, or find out what is in it.'}
           </p>
-          {atHome && (
+          {atHome && !carrier && (
             <Choosing>
               <Choice main onClick={onClose}>
                 Leave it closed
@@ -214,7 +228,7 @@ export function TroubleSheet({
             </Choosing>
           ) : (
             <p>
-              He is at your door until {formatClock(now.endsAt)}. Go home and
+              He is at your door until {clock.format(now.endsAt)}. Go home and
               talk to him.
             </p>
           )}
@@ -309,16 +323,36 @@ const Bubble = ({
   </p>
 )
 
-const lastHint = ({ places, found }: BikeNews) => {
-  if (found) return SALE_HINT
-  const last = places.at(-1)
-  return last ? HINTS[last as keyof typeof HINTS] : null
-}
+/** The last thing they found. The very last place is where to go next. */
+const lastFind = ({ places }: BikeNews) =>
+  FINDS[(places.at(-2) ?? 'lock') as keyof typeof FINDS]
+
+export const LockSheet = ({
+  onBuy,
+  onClose,
+}: {
+  onBuy: () => void
+  onClose: () => void
+}) => (
+  <Page title="A better lock" onClose={onClose}>
+    <p>
+      Heavier than the bike. It stops {LOCK_LASTS} thieves, and then it is
+      tired.
+    </p>
+    <Choosing>
+      <Choice main onClick={onBuy}>
+        Buy it, {formatMoney(LOCK_PRICE)}
+      </Choice>
+      <Choice onClick={onClose}>Not now</Choice>
+    </Choosing>
+  </Page>
+)
 
 export function BikeSheet({
   bike,
   atBike,
   riding,
+  rider,
   choices,
   onClose,
 }: {
@@ -326,6 +360,8 @@ export function BikeSheet({
   /** In front of the bike, and not only reading about it. */
   atBike: boolean
   riding: boolean
+  /** The partner, if they are pushing it. */
+  rider: string | null
   choices: Choices
   onClose: () => void
 }) {
@@ -335,7 +371,9 @@ export function BikeSheet({
         <p>
           {riding
             ? 'Push it home and lock it in front of your house.'
-            : 'It stands where you left it. The map knows. Push it home and lock it up.'}
+            : rider
+              ? `${rider} is pushing it home.`
+              : 'It stands where you left it, and it is on your map. Push it home and lock it up.'}
         </p>
       </Page>
     )
@@ -357,13 +395,14 @@ export function BikeSheet({
   return (
     <Page title="Your bike is gone" onClose={onClose}>
       <p>
-        {lastHint(bike) ??
-          'Only the lock is left, in front of your house. Go down and look at it.'}
+        {bike.places.length
+          ? lastFind(bike)
+          : 'Only the lock is left, in front of your house. Take a look at it.'}
       </p>
       {bike.places.length > 0 && (
         <p>
           {bike.found
-            ? '“Your bike?” is on your map.'
+            ? `${SALE_HINT} “Your bike?” is on your map.`
             : 'The next clue is on your map.'}
         </p>
       )}

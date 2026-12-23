@@ -2,15 +2,15 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { DoubleSide, Shape } from 'three'
 import type { Group, Mesh } from 'three'
-import { asScanned } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod, Surface } from '../../world/parts'
 import { Person } from '../../world/person'
 import { Model } from '../../world/real'
 import { sign } from '../../world/textures'
+import { bodyOf } from '../people/folk'
 import { Bike } from './bike'
-import { PARCEL_SPOT, PUDDLE_SPOTS, RACK, SINK } from './places'
+import { CALLER, PARCEL_SPOT, PUDDLE_SPOTS, RACK, SINK } from './places'
 import type { Stand } from './places'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -107,24 +107,17 @@ function Wallet() {
   )
 }
 
-/** A letter box with a name on it, by the door of whoever waits there. */
-function LetterBox({ name }: { name: string }) {
+/** Goes along with whoever is waiting for you. */
+function Over({ owner }: { owner: string }) {
+  const place = useRef<Group>(null)
+  useFrame(() => {
+    const { x, z } = bodyOf(owner)
+    place.current?.position.set(x, 0, z)
+  })
   return (
-    <>
-      <Rod at={[0, 0.5, -0.1]} radius={0.025} height={1} color="#3a3f40" />
-      <Block
-        at={[0, 1.1, -0.1]}
-        size={[0.4, 0.34, 0.2]}
-        color="#e0b81e"
-        rough={0.4}
-        metal={0.2}
-      />
-      <Block at={[0, 1.2, 0.001]} size={[0.28, 0.02, 0.01]} color="#2b2b28" />
-      <mesh position={[0, 1.08, 0.003]}>
-        <planeGeometry args={[0.36, 0.09]} />
-        <meshStandardMaterial map={sign(name)} />
-      </mesh>
-    </>
+    <group ref={place}>
+      <Marker height={2.3} />
+    </group>
   )
 }
 
@@ -180,8 +173,8 @@ const FallenBell = () => (
 
 export type TownTrouble = {
   wallet: { x: number; z: number } | null
-  /** Whose door somebody has to go to. */
-  door: { at: Stand; name: string } | null
+  /** Who somebody has to go to. */
+  owner: string | null
   bike: 'home' | 'gone' | 'carried'
   /** Where it stands when it is neither at home nor in somebody's hands. */
   bikeAt: Stand | null
@@ -193,7 +186,7 @@ export type TownTrouble = {
 
 export function InTown({
   wallet,
-  door,
+  owner,
   bike,
   bikeAt,
   forSale,
@@ -208,12 +201,7 @@ export function InTown({
           <Marker height={1.1} />
         </At>
       )}
-      {door && (
-        <At at={door.at}>
-          <LetterBox name={door.name} />
-          <Marker />
-        </At>
-      )}
+      {owner && <Over owner={owner} />}
       <At at={RACK}>
         <Hoop />
         {bike === 'home' ? <Bike /> : <CutLock />}
@@ -260,19 +248,19 @@ export function StrangeParcel({ name }: { name: string }) {
 }
 
 /** A parcel with somebody else's name on it. */
-export function LabelledBox({ name }: { name?: string }) {
+export function LabelledBox({ name }: { name: string }) {
   return (
     <>
       <ClosedBox size={0.44} />
       <mesh position={[0, 0.17, 0.332]}>
         <planeGeometry args={[0.3, 0.075]} />
-        <meshStandardMaterial map={sign(name ?? 'Not yours')} />
+        <meshStandardMaterial map={sign(name)} />
       </mesh>
     </>
   )
 }
 
-const DROPS = Array.from({ length: 44 }, (_, index) => index / 44)
+const DROPS = Array.from({ length: 90 }, (_, index) => index / 90)
 
 /** Water that comes out from between the cupboard doors. */
 function Spray() {
@@ -294,12 +282,18 @@ function Spray() {
       {DROPS.map((share, index) => (
         <mesh
           key={share}
+          scale={[1, 2.4, 1]}
           ref={(mesh) => {
             drops.current[index] = mesh
           }}
         >
-          <sphereGeometry args={[0.03, 8, 6]} />
-          <meshStandardMaterial color="#bfe0ee" roughness={0.05} />
+          <sphereGeometry args={[0.014, 8, 6]} />
+          <meshStandardMaterial
+            color="#58aee0"
+            roughness={0.05}
+            emissive="#2f7fb0"
+            emissiveIntensity={0.35}
+          />
         </mesh>
       ))}
     </group>
@@ -338,11 +332,11 @@ function Puddle({ index }: { index: number }) {
         >
           <shapeGeometry args={[POOLS[index]]} />
           <meshStandardMaterial
-            color={layer ? '#7d9aa5' : '#3b2c1e'}
+            color={layer ? '#4a9fce' : '#2b3a40'}
             roughness={layer ? 0.02 : 0.4}
-            metalness={layer ? 0.35 : 0}
+            metalness={0}
             transparent
-            opacity={layer ? 0.5 : 0.35}
+            opacity={layer ? 0.55 : 0.35}
             depthWrite={false}
           />
         </mesh>
@@ -368,22 +362,20 @@ export function Leak({
   )
 }
 
-const BRAMMER: Look = {
-  ...asScanned('receding'),
-  gender: 'man',
-  top: 'olive',
-  glasses: 'square',
-}
-
-/** Herr Brammer, on your landing, with things to say. */
-export function Caretaker({ x, z }: { x: number; z: number }) {
+/** Herr Brammer, with one foot in your flat and things to say. */
+export function Caretaker({ look }: { look: Look }) {
   const motion = useRef({
-    x,
-    z,
-    turn: -Math.PI / 2 - 0.5,
+    ...CALLER,
     speed: 0,
     crouching: false,
     doing: { id: 'argue' as const, count: 1 },
   })
-  return <Person look={BRAMMER} motion={() => motion.current} carrying={null} />
+  return (
+    <>
+      <Person look={look} motion={() => motion.current} carrying={null} />
+      <group position={[CALLER.x, 0, CALLER.z]}>
+        <Marker height={2.2} />
+      </group>
+    </>
+  )
 }
