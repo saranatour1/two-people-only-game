@@ -135,11 +135,21 @@ The townspeople, and grandma at her window. Their names and opinions are in `con
 
 ### Police
 
-Offences, the police at the door and a night in jail. The cell is `src/game/world/jail.tsx`. Whoever is in jail is taken there, and home again when the time is up.
+Offences, the police at the door and a night in jail. Every weight, price, chance and time is in `convex/lib/police.ts`.
+
+- **Crimes:** pocket something at the supermarket, ring a neighbour's bell and run, take a traffic cone home, paint your pet on a power box, or play music too loudly. Quiet hours count more. The server decides who gets caught, and each crime has a pause before it can happen again.
+- **Offences** come from `offend` in `convex/lib/players.ts`, which any feature can call. To give a new one its own weight and wording, add it to `OFFENCES`. Offences that are not listed there count as well.
+- **The visit** starts when someone who is playing has done enough. They can make excuses, pay or go along, and their partner can lie for them or tell on them. If nobody does anything, the fine is taken, or it is jail if there is not enough money. If the suspect has closed the game, the police leave and nothing happens.
+- **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 
 ### Sleep
 
 Going to bed while your partner gathers things for you.
+
+- **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
+- **Energy** runs out in three hours awake and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
+- **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Trouble
 

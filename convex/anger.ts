@@ -25,8 +25,8 @@ import type { GrudgeKind, Mood, Scene } from './lib/anger'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
-import { patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { wakeUp } from './sleep'
 
 type Anger = NonNullable<Doc<'households'>['anger']>
 
@@ -251,7 +251,8 @@ export const slamDoor = mutation({
     await play(ctx, household._id, { kind: 'slam', by: user._id })
     const heard = notices(partner, household, ['flat', 'stairs'])
     const slept = heard === 'asleep'
-    if (slept) await patchPlayer(ctx, partner._id, { asleepSince: undefined })
+    if (slept)
+      await wakeUp(ctx, { userId: partner._id, householdId: household._id })
     if (heard)
       await annoyPartner(ctx, user._id, { kind: slept ? 'woke' : 'slam' })
     await logEvent(
