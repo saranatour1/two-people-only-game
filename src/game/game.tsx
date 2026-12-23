@@ -19,7 +19,8 @@ import { HOME, homeStep } from './outdoors/places'
 import { surname } from './surname'
 import { isKept, nextStep, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
-import type { House } from './types'
+import type { House, Me } from './types'
+import { serverNow } from './clock'
 import { useAction } from './use-action'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
@@ -70,6 +71,7 @@ import { Shop } from './ui/shop'
 import { TownMap, jobAt } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
+import { formatSignedMoney } from '~/lib/format'
 
 const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
@@ -270,7 +272,7 @@ export function Game() {
       },
       carrying: spot.carrying,
     }))
-  const news = useNews(home?.house, partner?.name)
+  const news = useNews(home?.house, partner?.name, home?.me.shift ?? null)
 
   const parcels = parcelsOf(home?.house, [
     carrying,
@@ -873,8 +875,12 @@ const lovedToys = (house?: House) =>
     )
     .map(({ itemId }) => itemId) ?? []
 
-/** Things that happen without you: someone moving in, the courier, the bell. */
-function useNews(house: House | undefined, partnerName: string | undefined) {
+/** Things that happen by themselves: someone moving in, the courier, the bell, payday. */
+function useNews(
+  house: House | undefined,
+  partnerName: string | undefined,
+  shift: Me['shift'],
+) {
   const [news, setNews] = useState<string | null>(null)
   const seen = useRef<{
     id: string
@@ -904,6 +910,15 @@ function useNews(house: House | undefined, partnerName: string | undefined) {
     if (parcels < before.parcels) knock()
     // The rest of `house` changes all the time and is not news.
   }, [id, partnerName, parcels, rang])
+
+  const worked = useRef<Me['shift']>(null)
+  useEffect(() => {
+    const before = worked.current
+    worked.current = shift
+    // Whoever leaves early or is locked up gets nothing.
+    if (before && !shift && serverNow() >= before.endsAt)
+      setNews(`${before.name} is done. ${formatSignedMoney(before.pay)}`)
+  }, [shift])
 
   useEffect(() => {
     if (!news) return
