@@ -1,9 +1,8 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -42,6 +41,7 @@ import {
   verdict,
 } from './lib/trouble'
 import type { StolenBike, Trouble, TroubleKind } from './lib/trouble'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = NonNullable<Doc<'households'>['trouble']>
 
@@ -283,33 +283,26 @@ export const bikeReturns = internalMutation({
  * `users` and does not run again when somebody walks. The way to a stolen bike
  * is only sent as far as the players have followed it.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      now: v.union(v.null(), troubleValidator),
-      bike: v.union(
-        v.null(),
-        v.object({
-          id: v.string(),
-          places: v.array(v.string()),
-          found: v.boolean(),
-          back: v.boolean(),
-          at: v.union(
-            v.null(),
-            v.object({ x: v.number(), z: v.number(), turn: v.number() }),
-          ),
-        }),
-      ),
-      lock: v.number(),
-      said: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    now: v.union(v.null(), troubleValidator),
+    bike: v.union(
+      v.null(),
+      v.object({
+        id: v.string(),
+        places: v.array(v.string()),
+        found: v.boolean(),
+        back: v.boolean(),
+        at: v.union(
+          v.null(),
+          v.object({ x: v.number(), z: v.number(), turn: v.number() }),
+        ),
+      }),
+    ),
+    lock: v.number(),
+    said: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+  }),
+  of: (home) => {
     const { now, bike, lock, said } = home.trouble ?? {}
     return {
       now: now ?? null,
@@ -327,6 +320,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 const TOO_LATE = 'That has been dealt with already.'
 

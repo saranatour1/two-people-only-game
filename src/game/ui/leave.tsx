@@ -1,11 +1,12 @@
 import { useAuthActions } from '@convex-dev/auth/react'
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { House } from '../types'
 import type { Run } from '../use-action'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
+import { useHome } from '../use-home'
 
 export function Leave({
   house,
@@ -18,7 +19,7 @@ export function Leave({
 }) {
   const leave = useMutation(api.households.leave)
   const { signOut } = useAuthActions()
-  const family = useQuery(api.family.current, { householdId: house._id })
+  const family = useHome('family', { householdId: house._id })
   const [sure, setSure] = useState(false)
   const alone = house.players.length === 1
   return (

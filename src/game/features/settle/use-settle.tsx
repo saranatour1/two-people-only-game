@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { defaultLook } from '../../../../convex/lib/look'
@@ -20,6 +20,7 @@ import type { Additions, FeatureGame, FeatureIcon } from '../feature'
 import { JOB_ICONS } from './icons'
 import { hint, question } from './words'
 import { capital } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const Show = lazy(() => import('./show'))
 const RoundCard = lazy(() => import('./card'))
@@ -33,9 +34,9 @@ const FACES = 4
 
 export function useSettle(game: FeatureGame | null): Additions | null {
   const at = game ? { householdId: game.house._id } : 'skip'
-  const state = useQuery(api.settle.current, at)
-  const kitchen = useQuery(api.kitchen.current, at)
-  const trash = useQuery(api.trash.current, at)
+  const state = useHome('settle', at)
+  const kitchen = useHome('kitchen', at)
+  const trash = useHome('trash', at)
   const start = useMutation(api.settle.start)
   const pick = useMutation(api.settle.pick)
   const callOff = useMutation(api.settle.callOff)

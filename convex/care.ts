@@ -1,10 +1,9 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { api, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { bothOnSofa, remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
@@ -51,6 +50,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { isBig } from './lib/petLooks'
 import { residentsOf } from './lib/residents'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** A stroke that is only nice is forgotten at once. */
 const REMEMBERED_AS = {
@@ -98,40 +98,33 @@ const isOnBoth = (household: Doc<'households'>, user: Doc<'users'>) =>
   sitsOnSofa(user.spot)
 
 /** Everything the browser may know. Never reads `users`, like players.current. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      affection: v.union(
-        v.null(),
-        v.object({ level: v.number(), at: v.number() }),
-      ),
-      crossUntil: v.union(v.null(), v.number()),
-      stroke: v.union(
-        v.null(),
-        v.object({
-          by: v.id('users'),
-          feels: feelingValidator,
-          at: v.number(),
-          wary: v.optional(v.boolean()),
-          place: v.optional(placeValidator),
-        }),
-      ),
-      held: v.union(v.null(), heldValidator),
-      lapAgainAt: v.union(v.null(), v.number()),
-      call: v.union(v.null(), callValidator),
-      offUntil: v.union(v.null(), v.number()),
-      triedUntil: v.union(v.null(), v.number()),
-      calls: callsValidator,
-      /** When you last stroked it. */
-      strokedAt: v.union(v.null(), v.number()),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    affection: v.union(
+      v.null(),
+      v.object({ level: v.number(), at: v.number() }),
+    ),
+    crossUntil: v.union(v.null(), v.number()),
+    stroke: v.union(
+      v.null(),
+      v.object({
+        by: v.id('users'),
+        feels: feelingValidator,
+        at: v.number(),
+        wary: v.optional(v.boolean()),
+        place: v.optional(placeValidator),
+      }),
+    ),
+    held: v.union(v.null(), heldValidator),
+    lapAgainAt: v.union(v.null(), v.number()),
+    call: v.union(v.null(), callValidator),
+    offUntil: v.union(v.null(), v.number()),
+    triedUntil: v.union(v.null(), v.number()),
+    calls: callsValidator,
+    /** When you last stroked it. */
+    strokedAt: v.union(v.null(), v.number()),
+  }),
+  of: (home, userId) => {
     const mine = home.care?.players?.[userId]
     return {
       affection: home.care?.affection ?? null,
@@ -147,6 +140,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /**
  * A hand reaches for the pet, or is still there. The first one says where it

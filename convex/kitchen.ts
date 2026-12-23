@@ -1,7 +1,6 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
 import { requireHome } from './lib/access'
@@ -14,6 +13,7 @@ import { residentsOf } from './lib/residents'
 import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
+import { homeQuery, homeView } from './lib/homeView'
 
 async function requireInFlat(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
@@ -312,13 +312,10 @@ export const wash = mutation({
 })
 
 /** The kitchen as both players see it. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (home) => {
     return home.kitchen ?? {}
   },
 })
+export const current = homeQuery(view)

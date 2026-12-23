@@ -1,14 +1,14 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import * as rules from './lib/family'
 import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
+import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'family'> = {
   // A marriage needs both of them.
@@ -260,33 +260,26 @@ export const sayYes = mutation({
 })
 
 /** The family of a flat. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      taxClass: rules.taxClassValidator,
-      ask: v.union(v.null(), rules.askValidator),
-      engaged: v.union(
-        v.null(),
-        v.object({ why: rules.whyValidator, at: v.number() }),
-      ),
-      vow: v.union(v.null(), v.object({ by: v.id('users'), at: v.number() })),
-      married: v.union(
-        v.null(),
-        v.object({
-          why: rules.whyValidator,
-          at: v.number(),
-          top: v.optional(v.id('users')),
-        }),
-      ),
-      news: v.union(v.null(), rules.newsValidator),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const flat = await ctx.db.get('households', householdId)
-    if (!userId || !flat?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    taxClass: rules.taxClassValidator,
+    ask: v.union(v.null(), rules.askValidator),
+    engaged: v.union(
+      v.null(),
+      v.object({ why: rules.whyValidator, at: v.number() }),
+    ),
+    vow: v.union(v.null(), v.object({ by: v.id('users'), at: v.number() })),
+    married: v.union(
+      v.null(),
+      v.object({
+        why: rules.whyValidator,
+        at: v.number(),
+        top: v.optional(v.id('users')),
+      }),
+    ),
+    news: v.union(v.null(), rules.newsValidator),
+  }),
+  of: (flat, userId) => {
     const family = flat.family ?? {}
     const { ask: open, engaged, vow, married, news } = family
     return {
@@ -299,3 +292,4 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)

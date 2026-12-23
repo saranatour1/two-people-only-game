@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
 import type { Item } from '../../../../convex/lib/catalog'
 import { isFood, stockOf } from '../../../../convex/lib/kitchen'
@@ -13,6 +13,7 @@ import { Sheet } from '../../ui/sheet'
 import { beep, till } from './sounds'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 /** A dialog focuses this when it opens, and not its close button. */
 const first = (button: HTMLElement | null) =>
@@ -31,8 +32,7 @@ function known(item: Item, house: House) {
 
 /** How much of it you have, or what the pet thinks of it. */
 function useWord(house: House) {
-  const kitchen: Kitchen =
-    useQuery(api.kitchen.current, { householdId: house._id }) ?? {}
+  const kitchen: Kitchen = useHome('kitchen', { householdId: house._id }) ?? {}
   return ({ id, item, pack }: Ware) => {
     if (item) return known(item, house)
     if (!isFood(id)) return null

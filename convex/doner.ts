@@ -1,8 +1,7 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
@@ -13,6 +12,7 @@ import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = NonNullable<Doc<'households'>['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]
@@ -187,13 +187,10 @@ export const give = mutation({
 })
 
 /** Both players' döner and the stamp card. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (home) => {
     return home.doner ?? {}
   },
 })
+export const current = homeQuery(view)

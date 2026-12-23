@@ -1,6 +1,5 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome } from './lib/access'
 import { BIG_SPENDING } from './lib/anger'
@@ -15,18 +14,16 @@ import {
   wareOf,
   without,
 } from './lib/store'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** What is in the basket that you both fill. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), v.object({ basket: v.array(v.string()) })),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({ basket: v.array(v.string()) }),
+  of: (home) => {
     return { basket: home.store?.basket ?? [] }
   },
 })
+export const current = homeQuery(view)
 
 /** Walks in. A basket nobody stayed with has been put away in the meantime. */
 export const enter = mutation({

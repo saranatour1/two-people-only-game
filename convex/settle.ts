@@ -1,8 +1,7 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { remember } from './favourite'
 import { requireHousehold } from './lib/access'
 import { logEvent, patchHousehold } from './lib/house'
@@ -10,6 +9,7 @@ import { petPlace, washOf } from './lib/pet'
 import { residentsOf } from './lib/residents'
 import * as rules from './lib/settle'
 import { pileAt } from './lib/trash'
+import { homeQuery, homeView } from './lib/homeView'
 
 /** Somebody has done a job. Call it where the job ends, whoever had to do it. */
 export async function jobDone(
@@ -180,31 +180,24 @@ export const callOff = mutation({
  * What is being settled, and who has lost what. Never reads `users`. Of a round
  * that goes on you only hear that they have picked, and not what.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      round: v.union(
-        v.null(),
-        v.object({
-          id: v.string(),
-          job: rules.jobValidator,
-          way: rules.wayValidator,
-          by: v.id('users'),
-          again: v.boolean(),
-          picked: v.boolean(),
-          theyPicked: v.boolean(),
-        }),
-      ),
-      last: v.union(v.null(), rules.resultValidator),
-      owes: v.array(rules.debtValidator),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    round: v.union(
+      v.null(),
+      v.object({
+        id: v.string(),
+        job: rules.jobValidator,
+        way: rules.wayValidator,
+        by: v.id('users'),
+        again: v.boolean(),
+        picked: v.boolean(),
+        theyPicked: v.boolean(),
+      }),
+    ),
+    last: v.union(v.null(), rules.resultValidator),
+    owes: v.array(rules.debtValidator),
+  }),
+  of: (home, userId) => {
     const { round, last, owes } = rules.among(home.settle ?? {}, home.residents)
     return {
       round: round && {
@@ -221,3 +214,4 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)

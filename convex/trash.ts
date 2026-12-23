@@ -1,9 +1,8 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
@@ -13,6 +12,7 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/trash'
 import { payable } from './lib/trouble'
 import { jobDone } from './settle'
+import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'trash'> = {}
 
@@ -126,13 +126,10 @@ export const inspect = internalMutation({
 })
 
 /** Everything about the bins that both players see. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), rules.home),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: rules.home,
+  of: (home) => {
     return home.trash ?? {}
   },
 })
+export const current = homeQuery(view)

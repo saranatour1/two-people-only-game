@@ -1,9 +1,9 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
-import { internalMutation, query } from './_generated/server'
+import { internalMutation } from './_generated/server'
 import type { Hooks } from './lib/features'
 import { patchHousehold } from './lib/house'
 import { findMilestone, together } from './lib/milestones'
+import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'milestones'> = {
   // Nobody can take back what you did together, and nobody pays for it twice.
@@ -53,13 +53,10 @@ export const reach = internalMutation({
 })
 
 /** What this flat has reached, by id. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), v.record(v.string(), v.number())),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.record(v.string(), v.number()),
+  of: (home) => {
     return home.milestones?.reached ?? {}
   },
 })
+export const current = homeQuery(view)

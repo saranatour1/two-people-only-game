@@ -1,8 +1,7 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import {
   ARMS_LENGTH,
@@ -27,6 +26,7 @@ import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 import { wakeUp } from './sleep'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Anger = NonNullable<Doc<'households'>['anger']>
 
@@ -170,25 +170,18 @@ export const easeBoth = (
  * Who is angry at whom. Never reads `users`, like players.current. Of what the
  * partner holds against you, you only hear the last thing.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      mine: moodValidator,
-      theirs: moodValidator.omit('grudges'),
-      theirGrudge: v.union(v.null(), grudgeValidator),
-      scene: v.union(v.null(), sceneValidator),
-      pillow: v.union(v.null(), v.object({ x: v.number(), z: v.number() })),
-      gift: v.union(v.null(), giftValidator),
-      theirGift: v.union(v.null(), giftValidator),
-      flowers: v.boolean(),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    mine: moodValidator,
+    theirs: moodValidator.omit('grudges'),
+    theirGrudge: v.union(v.null(), grudgeValidator),
+    scene: v.union(v.null(), sceneValidator),
+    pillow: v.union(v.null(), v.object({ x: v.number(), z: v.number() })),
+    gift: v.union(v.null(), giftValidator),
+    theirGift: v.union(v.null(), giftValidator),
+    flowers: v.boolean(),
+  }),
+  of: (home, userId) => {
     const { moods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
     const partnerId = home.residents.find((id) => id !== userId)
     const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
@@ -204,6 +197,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /** For when they did nothing wrong. That they can remember. */
 export const getAngry = mutation({

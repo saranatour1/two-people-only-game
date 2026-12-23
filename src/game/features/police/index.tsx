@@ -35,6 +35,7 @@ import {
 import { alarm, playNotes, scrape, siren, spray, useSong } from './sounds'
 import { VisitSheet } from './visit'
 import { formatMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const HomeScene = lazy(() => import('./home-scene'))
 const LandingScene = lazy(() => import('./landing-scene'))
@@ -65,8 +66,8 @@ export const police: Feature = {
 
 function usePolice(game: FeatureGame | null): Additions | null {
   const now = useNow()
-  const state = useQuery(
-    api.police.current,
+  const state = useHome(
+    'police',
     game ? { householdId: game.house._id } : 'skip',
   )
   const landing = useQuery(

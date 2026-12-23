@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { FOLK } from '../../../../convex/lib/people'
@@ -26,6 +26,7 @@ import type { Stand } from './places'
 import { BikeSheet, LockSheet, TroubleSheet, ownerName } from './sheets'
 import type { BikeNews, Choices } from './sheets'
 import { BoxIcon, SearchIcon } from '../../ui/icons'
+import { useHome } from '../../use-home'
 
 const InTown = lazy(async () => ({ default: (await import('./scene')).InTown }))
 const Leak = lazy(async () => ({ default: (await import('./scene')).Leak }))
@@ -110,8 +111,8 @@ function useWork(pose: FeatureGame['pose'] | undefined) {
 }
 
 export function useTrouble(game: FeatureGame | null): Additions | null {
-  const news = useQuery(
-    api.trouble.current,
+  const news = useHome(
+    'trouble',
     game ? { householdId: game.house._id } : 'skip',
   )
   const pickUpWallet = useMutation(api.trouble.pickUpWallet)
@@ -128,13 +129,13 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const lockBike = useMutation(api.trouble.lockBike)
   const buyLock = useMutation(api.trouble.buyLock)
   // The players may have renamed them. This is the people feature's own query.
-  const town = useQuery(
-    api.people.town,
+  const town = useHome(
+    'people',
     game ? { householdId: game.house._id } : 'skip',
   )
   // The police stand where Herr Brammer does. This is their own query too.
-  const police = useQuery(
-    api.police.current,
+  const police = useHome(
+    'police',
     game ? { householdId: game.house._id } : 'skip',
   )
   /** Which of the two the sheet is about, and whether you stand at the bike. */

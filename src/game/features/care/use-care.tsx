@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -24,6 +24,7 @@ import type { Bond } from './hand'
 import { holdOf, lapOf } from './lap'
 import { purr, ring } from './sounds'
 import { Stroking } from './stroking'
+import { useHome } from '../../use-home'
 
 const CloseUp = lazy(() => import('./close-up'))
 const Hands = lazy(() => import('./hands'))
@@ -39,10 +40,7 @@ const TRY_AGAIN_MS = 15_000
 
 export function useCare(game: FeatureGame | null): Additions | null {
   const care =
-    useQuery(
-      api.care.current,
-      game ? { householdId: game.house._id } : 'skip',
-    ) ?? null
+    useHome('care', game ? { householdId: game.house._id } : 'skip') ?? null
   const { wash } = useWash(game)
   const [stroking, setStroking] = useState(false)
   const now = useNow()

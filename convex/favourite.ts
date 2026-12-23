@@ -1,9 +1,8 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { LAP_MS, sitsOnSofa } from './lib/care'
 import { FULL_LEVEL, MAX_PLAYERS, needLevel } from './lib/catalog'
@@ -13,6 +12,7 @@ import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, washOf } from './lib/pet'
 import { residentsOf } from './lib/residents'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
 
@@ -49,27 +49,20 @@ export async function remember(
  * Everything the browser may know. What your partner did stays a secret until
  * the pet has picked. Never reads `users`, like players.current.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      wish: v.union(v.null(), rules.wishValidator),
-      met: v.number(),
-      /** It waits for both of you on the sofa. */
-      ready: v.boolean(),
-      pickingUntil: v.union(v.null(), v.number()),
-      /** What you did for it yourself this evening, by the name of the deed. */
-      mine: v.record(v.string(), v.number()),
-      last: v.union(v.null(), rules.pickValidator),
-      streak: v.number(),
-      wins: v.record(v.id('users'), v.number()),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    wish: v.union(v.null(), rules.wishValidator),
+    met: v.number(),
+    /** It waits for both of you on the sofa. */
+    ready: v.boolean(),
+    pickingUntil: v.union(v.null(), v.number()),
+    /** What you did for it yourself this evening, by the name of the deed. */
+    mine: v.record(v.string(), v.number()),
+    last: v.union(v.null(), rules.pickValidator),
+    streak: v.number(),
+    wins: v.record(v.id('users'), v.number()),
+  }),
+  of: (home, userId) => {
     const { favourite = {} } = home
     return {
       wish: rules.wishOf(favourite),
@@ -83,6 +76,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /** Both of you, if you sit on the sofa and have nothing else to do. */
 export async function bothOnSofa(

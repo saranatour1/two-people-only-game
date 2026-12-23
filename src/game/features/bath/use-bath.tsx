@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { stepOf, washAt } from '../../../../convex/lib/bath'
@@ -19,6 +19,7 @@ import { Slashes } from './slashes'
 import { lather, protest, shakeOff, shower, slash, splash } from './sounds'
 import { OVER, Washing } from './washing'
 import type { Outcome } from './washing'
+import { useHome } from '../../use-home'
 
 const BathScene = lazy(() => import('./scene'))
 const CloseUp = lazy(() => import('../care/close-up'))
@@ -41,10 +42,7 @@ const VOLUME = 0.8
 /** The wash that is going on, for features that want something else of the pet. */
 export function useWash(game: FeatureGame | null) {
   const state =
-    useQuery(
-      api.bath.current,
-      game ? { householdId: game.house._id } : 'skip',
-    ) ?? null
+    useHome('bath', game ? { householdId: game.house._id } : 'skip') ?? null
   const now = useNow()
   const { petAt } = game ?? {}
   // It may be over because the pet has gone somewhere without it.

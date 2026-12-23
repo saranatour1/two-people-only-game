@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -16,6 +16,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { ALONE, THOUGHTS, TOGETHER } from './lines'
 import { AREA, ARRIVAL, BLOCKS, CENTRE, groupOf } from './places'
 import { birdsong } from './sounds'
+import { useHome } from '../../use-home'
 
 const Town = lazy(() => import('./scene'))
 
@@ -31,8 +32,8 @@ const isInGarden = ({ x, z }: { x: number; z: number }) =>
 
 export function useTiergarten(game: FeatureGame | null): Additions | null {
   const now = useNow()
-  const rest = useQuery(
-    api.tiergarten.current,
+  const rest = useHome(
+    'tiergarten',
     game ? { householdId: game.house._id } : 'skip',
   )
   const sitDown = useMutation(api.tiergarten.sitDown)

@@ -1,9 +1,8 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import {
@@ -43,6 +42,7 @@ import { heal, offend } from './lib/players'
 import { TOWNSPEOPLE, findTownsperson } from './lib/townspeople'
 import { soothe } from './obsessions'
 import type * as people from './lib/people'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
 type Town = Infer<typeof people.home>
@@ -138,31 +138,24 @@ async function befriend(
  * Who thinks what of you, and how your flat changed the townspeople. The caller
  * passes their own flat, so this never reads `users`, like players.current.
  */
-export const town = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      known: v.record(v.string(), knownValidator),
-      changed: v.record(
-        v.string(),
-        v.object({ name: v.string(), look: v.optional(lookValidator) }),
-      ),
-      eggs: v.array(v.string()),
-      /** The errand you are on. */
-      favour: v.union(v.null(), v.string()),
-      /** The last one somebody asked you for. It may be too late for it. */
-      ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
-      news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-      /** When you took the pet back from grandma, and rang at her door. */
-      fetchedAt: v.number(),
-      rangAt: v.number(),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const household = await ctx.db.get('households', householdId)
-    if (!userId || !household?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    known: v.record(v.string(), knownValidator),
+    changed: v.record(
+      v.string(),
+      v.object({ name: v.string(), look: v.optional(lookValidator) }),
+    ),
+    eggs: v.array(v.string()),
+    /** The errand you are on. */
+    favour: v.union(v.null(), v.string()),
+    /** The last one somebody asked you for. It may be too late for it. */
+    ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
+    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+    /** When you took the pet back from grandma, and rang at her door. */
+    fetchedAt: v.number(),
+    rangAt: v.number(),
+  }),
+  of: (household, userId) => {
     const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
       townOf(household)
     return {
@@ -182,6 +175,7 @@ export const town = query({
     }
   },
 })
+export const town = homeQuery(view)
 
 const reply = v.object({
   says: v.string(),

@@ -75,6 +75,7 @@ import { TownMap, jobAt } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
 import { formatSignedMoney } from '~/lib/format'
+import { useHome } from './use-home'
 
 const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
@@ -149,8 +150,7 @@ export function Game() {
     home !== null && ((mapOpen && canLeave) || (place === 'town' && working))
   const seat = useSeat()
   const petAt =
-    useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
-    null
+    useHome('pet', home ? { householdId: home.house._id } : 'skip') ?? null
   const petHome = petAt === null || petAt.at === 'flat' || petAt.at === 'lap'
   // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look

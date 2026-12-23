@@ -6,6 +6,7 @@ import { Held } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { itemOf } from '../kitchen/items'
+import { useHome } from '../../use-home'
 
 const RED = '#ad0c13'
 const SHOWN = 5
@@ -13,8 +14,8 @@ const SHOWN = 5
 /** Red plastic with slots, and what you both put in it. */
 export function Basket() {
   const household = useQuery(api.households.current, {})
-  const state = useQuery(
-    api.store.current,
+  const state = useHome(
+    'store',
     household ? { householdId: household._id } : 'skip',
   )
   const inside = (state?.basket ?? []).slice(-SHOWN)

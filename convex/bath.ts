@@ -1,8 +1,7 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { scratched } from './death'
 import { remember } from './favourite'
 import { requireHome } from './lib/access'
@@ -12,6 +11,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { jobDone } from './settle'
+import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
 
@@ -73,24 +73,17 @@ async function scratch(
 }
 
 /** Everything the browser may know. Never reads `users`, like players.current. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      now: v.optional(rules.home.fields.now),
-      panic: v.optional(rules.home.fields.panic),
-      hands: v.optional(rules.home.fields.hands),
-      damp: v.optional(rules.home.fields.damp),
-      scratch: v.optional(rules.home.fields.scratch),
-      /** Whether you have run into it in this panic. */
-      bumped: v.boolean(),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    now: v.optional(rules.home.fields.now),
+    panic: v.optional(rules.home.fields.panic),
+    hands: v.optional(rules.home.fields.hands),
+    damp: v.optional(rules.home.fields.damp),
+    scratch: v.optional(rules.home.fields.scratch),
+    /** Whether you have run into it in this panic. */
+    bumped: v.boolean(),
+  }),
+  of: (home, userId) => {
     const { now, panic, hands, damp, scratch, bumped } = home.bath ?? {}
     return {
       now,
@@ -102,6 +95,7 @@ export const current = query({
     }
   },
 })
+export const current = homeQuery(view)
 
 /** Puts the pet in the bathtub. */
 export const start = mutation({

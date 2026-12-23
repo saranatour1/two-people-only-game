@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findPetLook } from '../../../../convex/lib/petLooks'
@@ -27,6 +27,7 @@ import { BENCH_SPOTS, waitsAt } from './places'
 import { call } from './sounds'
 import { standable } from './steer'
 import { tell } from './words'
+import { useHome } from '../../use-home'
 
 const scene = () => import('./scene')
 const Companion = lazy(() =>
@@ -77,13 +78,13 @@ function useAfter(active: boolean, ms: number, what: () => void) {
 
 export function useWalkies(game: FeatureGame | null): Additions | null {
   const { wash } = useWash(game)
-  const state = useQuery(
-    api.walkies.current,
+  const state = useHome(
+    'walkies',
     game ? { householdId: game.house._id } : 'skip',
   )
   // Your flat may have given them another name.
-  const town = useQuery(
-    api.people.town,
+  const town = useHome(
+    'people',
     game ? { householdId: game.house._id } : 'skip',
   )
   const start = useMutation(api.walkies.start)

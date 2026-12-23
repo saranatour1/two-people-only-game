@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { COIN, COIN_MONEY, saladStage } from '../../../../convex/lib/death'
@@ -13,6 +13,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { SIGNAL } from './railway'
 import { Afterlife, HealthSheet, SaladSheet } from './sheets'
 import { formatMoney } from '~/lib/format'
+import { useHome } from '../../use-home'
 
 const Railway = lazy(() => import('./town'))
 const Counter = lazy(() => import('./flat'))
@@ -37,8 +38,8 @@ const PaleHeart = ({ className = '' }: { className?: string }) => (
 export function useDeath(game: FeatureGame | null): Additions | null {
   const now = useNow()
   const home = game ? { householdId: game.house._id } : 'skip'
-  const state = useQuery(api.death.current, home)
-  const times = useQuery(api.players.current, home)
+  const state = useHome('death', home)
+  const times = useHome('players', home)
   const eatSalad = useMutation(api.death.eatSalad)
   const binSalad = useMutation(api.death.binSalad)
   const takeCoin = useMutation(api.death.takeCoin)

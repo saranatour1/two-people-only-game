@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -48,6 +48,7 @@ import {
 import { Phone } from './phone'
 import type { Act } from './phone'
 import type { Temper } from './scene'
+import { useHome } from '../../use-home'
 
 const AngerScene = lazy(() => import('./scene'))
 const Theatre = lazy(() => import('./theatre'))
@@ -160,8 +161,8 @@ function between(
 }
 
 function useAnger(game: FeatureGame | null) {
-  const state = useQuery(
-    api.anger.current,
+  const state = useHome(
+    'anger',
     game ? { householdId: game.house._id } : 'skip',
   )
   const getAngry = useMutation(api.anger.getAngry)
