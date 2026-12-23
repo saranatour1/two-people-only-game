@@ -1,6 +1,4 @@
-import { useQuery } from 'convex/react'
 import type { ReactNode } from 'react'
-import { api } from '../../../../convex/_generated/api'
 import { isCooked } from '../../../../convex/lib/cooking'
 import type { CookedId, How } from '../../../../convex/lib/cooking'
 import { isFood } from '../../../../convex/lib/kitchen'
@@ -8,6 +6,7 @@ import type { FoodId } from '../../../../convex/lib/kitchen'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Model } from '../../world/real'
 import Thing, { Dirt, Plate } from './things'
+import { useCurrent } from '../../use-current'
 import { useHome } from '../../use-home'
 
 type Paint = (color: string) => string
@@ -333,8 +332,8 @@ export const Pan = ({ children }: { children?: ReactNode }) => (
 )
 
 const useOwnKitchen = () => {
-  const household = useQuery(api.households.current, {})
-  return useHome('kitchen', household ? { householdId: household._id } : 'skip')
+  const house = useCurrent().current?.house
+  return useHome('kitchen', house ? { householdId: house._id } : 'skip')
 }
 
 /** The pan in somebody's hands, with whatever is in it. */

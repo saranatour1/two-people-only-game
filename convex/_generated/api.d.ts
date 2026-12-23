@@ -22,6 +22,7 @@ import type * as events from "../events.js";
 import type * as family from "../family.js";
 import type * as favourite from "../favourite.js";
 import type * as forum from "../forum.js";
+import type * as game from "../game.js";
 import type * as home from "../home.js";
 import type * as house from "../house.js";
 import type * as households from "../households.js";
@@ -122,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   family: typeof family;
   favourite: typeof favourite;
   forum: typeof forum;
+  game: typeof game;
   home: typeof home;
   house: typeof house;
   households: typeof households;

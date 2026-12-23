@@ -60,9 +60,10 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     () =>
       // The car stays where you left it while the server hears about it.
       tellPark.withOptimisticUpdate((store, { at }) => {
-        for (const { args, value } of store.getAllQueries(api.home.current))
-          if (value)
-            store.setQuery(api.home.current, args, { ...value, driving: at })
+        const now = store.getQuery(api.game.current, {})
+        if (!now?.views) return
+        const views = { ...now.views, driving: at }
+        store.setQuery(api.game.current, {}, { ...now, views })
       }),
     [tellPark],
   )

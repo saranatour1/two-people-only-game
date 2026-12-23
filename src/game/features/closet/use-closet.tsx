@@ -22,8 +22,13 @@ const TWIRL = 0.6
 export function useCloset(game: FeatureGame | null): Additions | null {
   const dress = useMutation(api.users.dress).withOptimisticUpdate(
     (store, { look }) => {
-      const me = store.getQuery(api.users.me, {})
-      if (me) store.setQuery(api.users.me, {}, { ...me, look })
+      const now = store.getQuery(api.game.current, {})
+      if (now)
+        store.setQuery(
+          api.game.current,
+          {},
+          { ...now, me: { ...now.me, look } },
+        )
     },
   )
   const [dyes, setDyes] = useState<Dyes>({})
