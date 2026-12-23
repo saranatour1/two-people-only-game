@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { api, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
+import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
@@ -27,6 +28,7 @@ import {
   callValidator,
   excuseValidator,
   feelingValidator,
+  keeps,
   heldAt,
   heldSpot,
   heldValidator,
@@ -172,7 +174,8 @@ export const stroke = mutation({
       patience,
       affection,
       stroke: { by: user._id, feels, at: now, ...(wary && { wary }) },
-      held: held && { ...held, until: now + HOLD_MS },
+      // One that has run out is where it used to be.
+      held: held && held.until > now ? { ...held, until: now + HOLD_MS } : held,
       ...(feels === 'enough' && {
         crossUntil: now + CROSS_MS,
         held: undefined,
@@ -469,7 +472,10 @@ export const hooks: Hooks<'care'> = {
     })
     return true
   },
-  movingOut: async (ctx, { userId, householdId }) => {
+  movingOut: async (
+    ctx,
+    { userId, householdId },
+  ): Promise<Infer<typeof keeps> | undefined> => {
     const household = await ctx.db.get('households', householdId)
     const mine = household?.care?.players?.[userId]
     if (!household || !mine) return undefined

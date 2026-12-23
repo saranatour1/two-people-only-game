@@ -67,6 +67,14 @@ export type MoveId = keyof typeof MOVES
 /** `count` tells two waves in a row apart from one. */
 export type Doing = { id: MoveId; count: number }
 
+const RESTING: ReadonlyArray<string> = [
+  'lie',
+  ...Object.keys(MOVES).filter((id) => id === 'sit' || id.startsWith('sit-')),
+]
+/** Whether somebody who does this has a seat under them. */
+export const isResting = (id: string | undefined) =>
+  id !== undefined && RESTING.includes(id)
+
 export const moveOf = (id: MoveId): Move => MOVES[id]
 const isMove = (id: string): id is MoveId => Object.hasOwn(MOVES, id)
 

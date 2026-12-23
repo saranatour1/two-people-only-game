@@ -45,7 +45,7 @@ export const heldSpot = {
   x: v.number(),
   z: v.number(),
   turn: v.number(),
-  on: v.optional(v.string()),
+  on: v.optional(v.union(v.literal('bed'), v.literal('sofa'))),
 }
 /** Somewhere in the flat, whatever a browser says. */
 const within = (value: number, most: number) =>
@@ -104,6 +104,7 @@ export const home = v.object({
 export const keeps = v.object({
   ...memory,
   offUntil: v.optional(v.number()),
+  triedUntil: v.optional(v.number()),
 })
 
 const SECOND = 1_000

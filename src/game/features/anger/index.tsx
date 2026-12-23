@@ -29,6 +29,7 @@ import {
   walker,
 } from '../../world/walker'
 import type { Feature, FeatureGame } from '../feature'
+import { isResting } from '../moves/moves'
 import type { MoveId } from '../moves/moves'
 import { HeartIcon } from '../../ui/icons'
 import { landing } from './aim'
@@ -632,9 +633,6 @@ function useAnger(game: FeatureGame | null) {
       (theirNewGrudge && blame(theirNewGrudge, house.species, name)),
   }
 }
-
-const isResting = (id: string | undefined) =>
-  id !== undefined && ['lie', 'sit', 'sit-phone', 'sit-text'].includes(id)
 
 /** Already told by the scene that came with it. */
 const SEEN: ReadonlyArray<Grudge['kind']> = ['slam', 'pillow']

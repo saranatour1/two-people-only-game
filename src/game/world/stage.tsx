@@ -27,7 +27,7 @@ import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
-import { readSignal } from '../features/moves/moves'
+import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
 import { catSpot, mover, step, useSeat, walker } from './walker'
 
@@ -78,24 +78,12 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
 })
 
-const RESTING: ReadonlyArray<string> = [
-  'sit',
-  'sit-phone',
-  'sit-text',
-  'sit-stroke',
-  'sit-stroke-high',
-  'sit-stroke-low',
-  'sit-hold-left',
-  'sit-hold-right',
-  'lie',
-]
 /** The seat under someone, if they are resting on one. */
 const under = (
   place: Place,
   spot: { x: number; z: number },
   doing: { id: string } | null | undefined,
-) =>
-  doing && RESTING.includes(doing.id) ? seatAt(allSeats(), place, spot) : null
+) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
 const EYE = new Vector3(3.9, 4.1, 5.4)
 // The way the camera looks across the floor, so W always walks away from you.

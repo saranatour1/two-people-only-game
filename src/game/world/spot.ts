@@ -30,12 +30,15 @@ export function actionsAt(
     const all = spots.filter((spot) => spot.group === group)
     return [...all.filter((spot) => spot.first), ...all.filter((s) => !s.first)]
   }
-  const beside = spots.find(
-    (spot) =>
-      spot.group !== undefined &&
-      spot.group !== near.group &&
-      Boolean(spot.first) !== Boolean(near.first) &&
-      Math.hypot(spot.x - you.x, spot.z - you.z) < (spot.reach ?? REACH),
+  const beside = nearestSpot(
+    spots.filter(
+      (spot) =>
+        spot.group !== undefined &&
+        spot.group !== near.group &&
+        Boolean(spot.first) !== Boolean(near.first),
+    ),
+    you,
+    REACH,
   )
   return [near.group, ...(beside?.group ? [beside.group] : [])].flatMap(
     firstFirst,

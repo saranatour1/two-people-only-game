@@ -128,8 +128,11 @@ function Living({
           ? { ...lap, on: lapSeat.group }
           : bond === 'cross'
             ? (now.sulks ??= furthest(SULKING, now))
-            : hand.held && (!hand.held.y || isFree(hand.held, people))
-              ? hand.held
+            : hand.held
+              ? !hand.held.y || isFree(hand.held, people)
+                ? hand.held
+                : // Somebody sat down there. It waits for the hand beside it.
+                  nearest(FLOOR, hand.held)
               : usual
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
@@ -251,11 +254,15 @@ function Living({
   )
 }
 
-const furthest = (places: ReadonlyArray<Scene>, from: Point) =>
+const nearest = (places: ReadonlyArray<Scene>, from: Point) =>
+  furthest(places, from, -1)
+
+const furthest = (places: ReadonlyArray<Scene>, from: Point, way = 1) =>
   [...places].sort(
     (one, other) =>
-      Math.hypot(other.x - from.x, other.z - from.z) -
-      Math.hypot(one.x - from.x, one.z - from.z),
+      way *
+      (Math.hypot(other.x - from.x, other.z - from.z) -
+        Math.hypot(one.x - from.x, one.z - from.z)),
   )[0]
 
 const holdBody = (body: Object3D | null) => {

@@ -11,9 +11,8 @@ import {
 import { isBig } from '../../../../convex/lib/petLooks'
 import { PhoneIcon, WorkIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FURNITURE } from '../../world/pet-places'
 import { petSpot } from '../../world/pet-spot'
-import { mover } from '../../world/walker'
+import { catSpot, mover } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
 import { hand, heldScene, setFeels } from './hand'
@@ -27,6 +26,8 @@ const CloseUp = lazy(() => import('./close-up'))
 /** How long one stroke shows. */
 const STROKE_SHOWS_MS = 2_200
 const HANDS_MS = 500
+/** A view left open without a stroke lets go of the pet after this long. */
+const LETS_GO_MS = 60_000
 const RINGS_EVERY_MS = 2_600
 /** Asks again when it did not feel like it. */
 const TRY_AGAIN_MS = 15_000
@@ -61,7 +62,10 @@ export function useCare(game: FeatureGame | null): Additions | null {
     place === 'flat' &&
     (petAt === null || petAt?.at === 'flat' || petAt?.at === 'lap')
   const strokes = stroking && petIsHere && !carrying
-  useHold(strokes && !cross, cross ? null : care?.held, now)
+  const [openedAt, setOpenedAt] = useState(0)
+  const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
+  const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
+  useHold(isStill, cross ? null : care?.held, now)
   const partnerAt = game?.partner?.spot
   hand.partner = partnerAt?.place === place ? (partnerAt ?? null) : null
   useEffect(() => {
@@ -81,7 +85,10 @@ export function useCare(game: FeatureGame | null): Additions | null {
             petSpot(game.house.petName, {
               id: 'stroke',
               label: 'Stroke',
-              run: () => setStroking(true),
+              run: () => {
+                setOpenedAt(Date.now())
+                setStroking(true)
+              },
             }),
           ]
         : [],
@@ -172,8 +179,8 @@ function useHold(
       x,
       z,
       turn,
-      ...(FURNITURE.some((scene) => scene.on === on) && { on }),
-    }
+      ...((on === 'bed' || on === 'sofa') && { on }),
+    } as const
     hand.held = heldScene(spot)
     // Refused when it has left by now, which the view notices by itself.
     const keep = () => void hold(spot).catch(() => undefined)
@@ -240,20 +247,22 @@ function useLap(game: FeatureGame | null, refuses: boolean) {
     }
   }, [onLap, seatId, leaveLap])
 
-  // Your hands go to the pet as soon as they have nothing else to do.
+  // Your hands go to the pet once it is there and they have nothing else to do.
   const { pose, isOpen } = game ?? {}
   const holds = onLap && seat && house ? holdOf(seat, house.look) : null
+  const group = seat?.group
   const latest = useRef(pose)
   latest.current = pose
   useEffect(() => {
     if (!holds || isOpen) return
     const timer = setInterval(() => {
-      if (mover.doing?.id === 'sit') latest.current?.(holds)
+      if (mover.doing?.id === 'sit' && catSpot.on === group)
+        latest.current?.(holds)
     }, HANDS_MS)
     return () => {
       clearInterval(timer)
       if (mover.doing?.id === holds) latest.current?.(null)
     }
-  }, [holds, isOpen])
+  }, [holds, group, isOpen])
   return (onLap && seatId !== null) || shares
 }

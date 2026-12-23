@@ -192,7 +192,8 @@ const BODIES: Record<PetLook['body'], Body> = {
   'maine-coon': COON,
   sphynx: {
     ...COON,
-    lie: { ...COON_LIES, down: 0.24 },
+    // Without fur, folded paws would vanish under it.
+    lie: { ...COON_LIES, down: 0.24, tucks: false, short: true },
     size: 0.95,
     stride: 0.36,
     reach: 0.44,
