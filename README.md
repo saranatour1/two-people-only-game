@@ -226,7 +226,7 @@ The BKK Heidschnucke, which is made up, and its health insurance cards. They exp
 
 The fridge and the cupboard open from close by, and whatever you see in there you can take. Your partner sees the open door too. Food and dishes are `FOOD` and `DISHES` in `convex/lib/kitchen.ts`, their bodies are in `things.tsx` and their places on the shelves in `places.ts`. A flat that never bought anything has a starter stock.
 
-What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once.
+What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once, and a notice says what went behind the other door. With food in your hands, the fridge and the cupboard offer to put it in or to swap it for something else.
 
 The supermarket sells everything in `FOOD`, in packs, from the same shelves as the pet food (`GROCERIES` in `features/store/places.ts`). It stays in `kitchen.bag`, which waits by the door, until somebody carries it to the fridge or the cupboard.
 

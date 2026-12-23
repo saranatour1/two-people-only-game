@@ -29,7 +29,7 @@ export const kitchen: Feature = {
         {
           name: thingName(id),
           hint: isFood(id)
-            ? 'Put it in the pan on the stove, or on the table.'
+            ? 'Put it in the pan or on the table, then get the next thing.'
             : 'Put it on the table, or back in the cupboard.',
           Icon: FoodIcon,
           putBack: 'Put it back',
