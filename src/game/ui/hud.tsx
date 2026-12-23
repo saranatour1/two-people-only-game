@@ -12,14 +12,25 @@ import { SUPERMARKET } from '../outdoors/places'
 import type { House } from '../types'
 import { useNow } from '../use-now'
 import type { Place } from '../world/levels'
-import { BoxIcon, MapIcon, PhoneIcon } from './icons'
+import { Face } from './face'
+import {
+  BoxIcon,
+  BowlIcon,
+  ChevronIcon,
+  CoinIcon,
+  HeartIcon,
+  MapIcon,
+  PhoneIcon,
+  PlayIcon,
+} from './icons'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
 import { formatLeft, formatMoney } from '~/lib/format'
 
 /** The same card for everything that lies over the game. */
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
-const focusRing = 'focus-visible:outline-3 focus-visible:outline-accent'
+const focusRing =
+  'focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-accent'
 
 export function Hud({
   house,
@@ -54,34 +65,61 @@ export function Hud({
   children?: ReactNode
 }) {
   const now = useNow()
+  const food = needLevel('food', house.needs.food, now)
+  const fun = needLevel('fun', house.needs.fun, now)
   return (
     <>
-      <div className="absolute top-4 left-4 z-20 grid justify-items-start gap-2.5">
-        <div
-          data-over-map
-          className={cn(card, 'flex h-12 items-center gap-4.5 px-4.5')}
-        >
-          <h1 className="max-w-40 truncate text-[1.0625rem] font-semibold">
-            {house.petName}
-          </h1>
-          <Need label="Food" level={needLevel('food', house.needs.food, now)} />
-          <Need label="Fun" level={needLevel('fun', house.needs.fun, now)} />
-          <p
-            aria-label="Money"
-            className="border-l pl-4.5 text-xl font-semibold tabular-nums"
+      <div className="absolute top-4 left-4 z-20 grid justify-items-start gap-4">
+        <div data-over-map className="flex items-start">
+          <Portrait
+            className={cn(
+              'z-10 size-21 max-sm:size-17',
+              Math.min(food, fun) <= NEED_ALARM_LEVEL
+                ? 'bg-destructive'
+                : 'bg-accent',
+            )}
           >
-            {formatMoney(house.wallet)}
-          </p>
+            <img
+              src={`/looks/${house.look}.webp`}
+              alt=""
+              className="size-full scale-115 object-cover"
+            />
+          </Portrait>
+          <div className="-ml-4 grid justify-items-start pt-1">
+            <div
+              className={cn(
+                card,
+                'grid gap-1 rounded-l-none py-1.5 pr-4 pl-7 max-sm:pr-3',
+              )}
+            >
+              <h1 className="max-w-52 truncate text-lg leading-tight font-black max-sm:max-w-32">
+                {house.petName}
+              </h1>
+              <div className="flex gap-3.5 max-sm:gap-2.5">
+                <Need label="Food" Icon={BowlIcon} level={food} />
+                <Need label="Fun" Icon={PlayIcon} level={fun} />
+              </div>
+            </div>
+            <p
+              // Pops whenever there is more or less of it.
+              key={house.wallet}
+              aria-label="Money"
+              className="mt-1.5 ml-6 flex h-8 animate-in items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1 text-lg font-black text-background tabular-nums duration-300 zoom-in-125 motion-reduce:animate-none"
+            >
+              <CoinIcon className="size-6.5" />
+              {formatMoney(house.wallet)}
+            </p>
+          </div>
         </div>
         {!mapOpen && next && <ToDo next={next} others={others} prize={prize} />}
         {!mapOpen && house.deliveries.length > 0 && (
-          <ul data-over-map aria-label="On the way" className="flex gap-2">
+          <ul data-over-map aria-label="On the way" className="flex gap-3">
             {house.deliveries.map((parcel) => (
               <li
                 key={parcel.id}
                 className={cn(card, 'flex h-9 items-center gap-2 px-2.5')}
               >
-                <BoxIcon className="size-4" />
+                <BoxIcon className="size-5" />
                 <Bar
                   share={1 - (parcel.arrivesAt - now) / DELIVERY_MS}
                   className="w-12"
@@ -107,15 +145,17 @@ export function Hud({
 
       <div
         data-over-map
-        className="absolute right-4 bottom-4 z-20 grid justify-items-end gap-3"
+        className="absolute right-4 bottom-5 z-20 grid justify-items-end gap-5"
       >
         {children}
-        <nav aria-label="Map and phone" className="flex gap-2">
+        <nav aria-label="Map and phone" className="flex gap-4">
           {onMap && (
             <BigButton
               Icon={MapIcon}
-              name={mapOpen ? 'Close map' : 'Map'}
+              name="Map"
+              label={mapOpen ? 'Close map' : 'Map'}
               shortcut="M"
+              color="bg-leaf"
               on={mapOpen}
               onClick={onMap}
             />
@@ -124,6 +164,7 @@ export function Hud({
             Icon={PhoneIcon}
             name="Phone"
             shortcut="P"
+            color="bg-sea"
             on={phoneOpen}
             onClick={onPhone}
           />
@@ -149,28 +190,43 @@ function ToDo({
     <section
       data-over-map
       aria-label="To do"
-      className={cn(card, 'grid w-75 p-1.5')}
+      className={cn(
+        card,
+        'grid w-78 max-w-[calc(100vw-2rem)] overflow-hidden max-sm:w-66',
+      )}
     >
-      <h2 className="px-2.5 pt-1.5 pb-0.5 text-sm font-medium text-muted-foreground">
+      <h2 className="flex items-center gap-2 border-b-3 border-foreground bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground">
+        <HeartIcon className="size-4.5 shrink-0 fill-accent" />
         {prize}
       </h2>
-      <Task task={next} isNext />
+      <div
+        // Pops in when it is something new.
+        key={next.label}
+        className="animate-in p-1.5 duration-300 zoom-in-90 motion-reduce:animate-none"
+      >
+        <Task task={next} isNext />
+      </div>
       {others.length > 0 && (
         <button
           type="button"
           aria-expanded={open}
           aria-controls={list}
           onClick={() => setOpen(!open)}
-          className="h-9 rounded-xl px-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+          className="flex h-9 items-center justify-between bg-muted px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
         >
           {open
             ? 'Show less'
             : others.length === 1
               ? '1 other thing'
               : `${others.length} other things`}
+          <ChevronIcon className={cn('size-5', open && 'rotate-180')} />
         </button>
       )}
-      <ul id={list} hidden={!open} className="max-h-[40vh] overflow-y-auto">
+      <ul
+        id={list}
+        hidden={!open}
+        className="max-h-[40vh] overflow-y-auto p-1.5"
+      >
         {others.map((task) => (
           <li key={task.label}>
             <Task task={task} />
@@ -188,24 +244,26 @@ function Task({
   task: FeatureIcon
   isNext?: boolean
 }) {
-  const row = 'flex w-full gap-3 rounded-xl px-2.5 py-2 text-left'
+  const row = 'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left'
   const inside = (
     <>
       <span
         className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-lg',
+          'grid shrink-0 place-items-center rounded-xl shadow-md',
+          isNext ? 'size-11' : 'size-9',
           urgent
             ? 'bg-destructive text-white'
             : 'bg-accent text-accent-foreground',
         )}
       >
-        <Icon className="size-5" />
+        <Icon className={isNext ? 'size-7' : 'size-5.5'} />
       </span>
       <span className="mr-auto grid min-w-0">
         <span
           className={cn(
-            'font-semibold',
-            isNext ? 'text-base leading-snug' : 'truncate text-[0.9375rem]',
+            isNext
+              ? 'text-[1.0625rem] leading-tight font-black'
+              : 'truncate text-[0.9375rem] font-semibold',
           )}
         >
           {label}
@@ -214,7 +272,7 @@ function Task({
           <span
             className={cn(
               'text-sm text-muted-foreground',
-              isNext ? 'leading-snug' : 'truncate',
+              isNext ? 'leading-snug' : 'leading-tight',
             )}
           >
             {detail}
@@ -286,35 +344,40 @@ function PartnerCard({
   const inside = (
     <>
       <span
-        aria-hidden="true"
         className={cn(
-          'grid size-8 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold text-white',
-          second ? 'bg-[#a34f28]' : 'bg-primary',
+          card,
+          'mt-1.5 -mr-4 grid min-w-0 rounded-r-none py-1.5 pr-7 pl-4 text-right max-sm:mt-2.5 max-sm:mr-0 max-sm:rounded-full max-sm:px-3 max-sm:py-0.5',
         )}
       >
-        {partner.name.slice(0, 1).toUpperCase()}
-      </span>
-      <span className="grid min-w-0 text-left">
-        <span className="truncate text-[0.9375rem] leading-tight font-semibold">
+        <span className="truncate text-base leading-tight font-black max-sm:sr-only">
           {partner.name}
         </span>
         <span
           className={cn(
-            'truncate text-[0.8125rem] leading-tight tabular-nums',
-            angry ? 'font-semibold text-destructive' : 'text-muted-foreground',
+            'truncate text-sm leading-tight font-semibold tabular-nums',
+            angry ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
           {angry ? mood.text : says}
         </span>
       </span>
+      <Portrait
+        className={cn(
+          'z-10 size-16 max-sm:size-14',
+          angry ? 'bg-destructive' : second ? 'bg-second' : 'bg-primary',
+        )}
+      >
+        <Face look={partner.look} className="size-full translate-y-1" />
+      </Portrait>
     </>
   )
-  const look = cn(card, 'flex h-12 max-w-64 items-center gap-2.5 pr-4 pl-2')
+  const look =
+    'flex max-w-72 items-start max-sm:max-w-32 max-sm:flex-col-reverse max-sm:items-end'
   return angry ? (
     <button
       type="button"
       onClick={mood.run}
-      className={cn(look, 'hover:bg-muted', focusRing)}
+      className={cn(look, 'rounded-full hover:brightness-105', focusRing)}
     >
       {inside}
     </button>
@@ -323,36 +386,60 @@ function PartnerCard({
   )
 }
 
+/** Someone's picture in a ring of ink. */
+function Portrait({
+  className,
+  children,
+}: {
+  className: string
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        'block shrink-0 overflow-hidden rounded-full shadow-lg',
+        className,
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
 /** Always in the same corner, each with its key. */
 function BigButton({
   Icon,
   name,
+  label = name,
   shortcut,
+  color,
   on = false,
   onClick,
 }: {
   Icon: Icon
   name: string
+  /** For screen readers, if it says more than the name. */
+  label?: string
   shortcut: string
+  color: string
   on?: boolean
   onClick: () => void
 }) {
   return (
     <button
       type="button"
+      aria-label={label}
+      aria-pressed={on}
       onClick={onClick}
       className={cn(
-        card,
-        'flex h-12 items-center gap-2.5 pr-2.5 pl-3.5 font-semibold',
-        on
-          ? 'bg-primary text-primary-foreground hover:brightness-110'
-          : 'hover:bg-muted',
+        'press relative grid size-19 content-center justify-items-center gap-0.5 rounded-3xl text-sm font-bold',
+        on ? 'bg-accent text-accent-foreground' : cn(color, 'text-white'),
         focusRing,
       )}
     >
-      <Icon className="size-5" />
+      <Icon className="size-9" />
       {name}
-      <Key light={on}>{shortcut}</Key>
+      <Key className="absolute -top-2 -left-2 max-sm:hidden">{shortcut}</Key>
     </button>
   )
 }
@@ -368,7 +455,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'grid size-11 place-items-center rounded-xl bg-card text-card-foreground shadow-md hover:bg-muted',
+        'press grid size-11 place-items-center rounded-xl bg-card text-card-foreground',
         focusRing,
         className,
       )}
@@ -377,7 +464,15 @@ export function IconButton({
   )
 }
 
-function Need({ label, level }: { label: string; level: number }) {
+function Need({
+  label,
+  Icon,
+  level,
+}: {
+  label: string
+  Icon: Icon
+  level: number
+}) {
   const low = level <= NEED_ALARM_LEVEL
   const amount = Math.round(level)
   return (
@@ -389,12 +484,12 @@ function Need({ label, level }: { label: string; level: number }) {
       aria-valuemax={100}
       title={`${label} ${amount}%${level >= FULL_LEVEL ? ', full' : ''}`}
       className={cn(
-        'flex items-center gap-2 text-sm',
-        low && 'font-semibold text-destructive',
+        'flex items-center gap-1.5 text-primary',
+        low && 'text-destructive',
       )}
     >
-      {label}
-      <Bar share={level / 100} className="w-18" low={low} />
+      <Icon className="size-5.5 max-sm:size-5" />
+      <Bar share={level / 100} className="w-20 max-sm:w-11" low={low} />
     </div>
   )
 }
@@ -411,13 +506,13 @@ function Bar({
   return (
     <span
       className={cn(
-        'block h-2 overflow-hidden rounded-full bg-border',
+        'block h-3.5 overflow-hidden rounded-full bg-white shadow-sm',
         className,
       )}
     >
       <span
         className={cn(
-          'block h-full origin-left',
+          'block h-full origin-left border-t-4 border-white/35 transition-transform duration-500 motion-reduce:transition-none',
           low ? 'bg-destructive' : 'bg-primary',
         )}
         style={{ transform: `scaleX(${Math.min(1, Math.max(0, share))})` }}
@@ -432,7 +527,7 @@ export function WalkKeys() {
     <div
       role="img"
       aria-label="Walk with W, A, S and D or the arrow keys"
-      className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-1 rounded-2xl bg-card p-3 shadow-lg"
+      className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-2.5 rounded-2xl bg-card p-4 shadow-lg"
     >
       <span />
       <Key>W</Key>
@@ -452,7 +547,7 @@ export function Note({ text }: { text: string | null }) {
       data-over-map={text ? '' : undefined}
       className={cn(
         // Between the pet and the partner, also on a small laptop.
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-medium text-balance text-background shadow-lg',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl border-3 border-accent bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
         !text && 'sr-only',
       )}
     >

@@ -59,17 +59,17 @@ export default function RoundCard({
       className={cn(card, 'grid w-92 max-w-[calc(100vw-2rem)] gap-3 p-4')}
     >
       <div>
-        <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
+        <h2 className="text-lg leading-tight font-black">{title}</h2>
         <p className="text-sm text-muted-foreground">{text}</p>
       </div>
       {isYourTurn && (
-        <div className="flex gap-2">
+        <div className="flex gap-3.5">
           {choices.map((pick, index) => (
             <button
               key={pick}
               type="button"
               onClick={() => onPick(pick)}
-              className="grid flex-1 justify-items-center gap-1.5 rounded-xl bg-muted px-1 pt-2 pb-2 text-[0.9375rem] font-semibold hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
+              className="grid flex-1 justify-items-center gap-1.5 press rounded-xl bg-white px-1 pt-2 pb-2.5 text-[0.9375rem] font-semibold focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
             >
               <Picture of={pick} way={way} house={house} colors={colors} />
               <span className="flex items-center gap-1.5">

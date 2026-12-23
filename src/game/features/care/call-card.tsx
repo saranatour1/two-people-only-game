@@ -32,11 +32,13 @@ export function CallCard({
       className={cn(card, 'grid w-80 gap-3.5 p-4')}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white shadow-md">
           <PhoneIcon className="size-6" />
         </span>
         <div className="min-w-0">
-          <h2 className="font-semibold">The boss is calling</h2>
+          <h2 className="text-lg leading-tight font-black">
+            The boss is calling
+          </h2>
           {shift && (
             <p className="text-sm">
               {shift.name}, {formatMinutes(shift.durationMs)},{' '}
@@ -45,9 +47,9 @@ export function CallCard({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button className="h-11 gap-2.5 text-base" onClick={onAnswer}>
-          <Key light>P</Key>
+          <Key>P</Key>
           Answer
         </Button>
         <Button variant="outline" className="h-11 text-base" onClick={onIgnore}>

@@ -81,6 +81,8 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What the list of places covers, with the gap beside it. */
 const LIST_WIDTH = 346
+/** On a phone the list is below the town instead. */
+const listWidth = (window: number) => (window < 640 ? 0 : LIST_WIDTH)
 /** What else the bars at the top and the bottom keep free of waiting names. */
 const BARS = { top: 72, bottom: 40, side: 16 }
 
@@ -542,12 +544,13 @@ function Walk({
     if (camera instanceof PerspectiveCamera) {
       camera.fov = MathUtils.lerp(58, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
-      // The list of places covers the left, so the town moves over.
+      // The list of places covers the left, or the lower half of a phone, so
+      // the town moves over.
       camera.setViewOffset(
         size.width,
         size.height,
-        (-LIST_WIDTH / 2) * t,
-        0,
+        (-listWidth(size.width) / 2) * t,
+        listWidth(size.width) ? 0 : size.height * 0.2 * t,
         size.width,
         size.height,
       )
@@ -675,10 +678,10 @@ export function movePins(camera: Camera, width: number, height: number) {
       at,
       { width: element.offsetWidth, height: element.offsetHeight },
       {
-        left: LIST_WIDTH + 8,
+        left: listWidth(width) + (listWidth(width) ? 8 : BARS.side),
         top: BARS.top,
         right: width - BARS.side,
-        bottom: height - BARS.bottom,
+        bottom: listWidth(width) ? height - BARS.bottom : height * 0.62 - 124,
       },
       taken,
     )

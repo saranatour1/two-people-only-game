@@ -59,13 +59,13 @@ export default function Starter({
               )
             })}
           </fieldset>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="grid grid-cols-2 gap-4 px-0.5 pb-1">
             {WAYS.map((way) => (
               <li key={way}>
                 <button
                   type="button"
                   onClick={() => onStart(job, way)}
-                  className="grid w-full justify-items-center gap-2 rounded-xl border bg-card px-2 pt-4 pb-3 text-[0.9375rem] font-semibold hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
+                  className="grid w-full justify-items-center gap-2 press rounded-2xl bg-white px-2 pt-4 pb-3 text-[0.9375rem] font-semibold focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
                 >
                   <Picture way={way} house={house} colors={colors} />
                   {WAY_NAMES[way]}

@@ -25,7 +25,7 @@ function Energy({ level }: { level: number }) {
         aria-valuenow={amount}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-3 overflow-hidden rounded-full bg-border"
+        className="h-3.5 overflow-hidden rounded-full bg-white shadow-sm"
       >
         <div
           className="h-full origin-left bg-primary transition-transform duration-1000 ease-linear motion-reduce:transition-none"

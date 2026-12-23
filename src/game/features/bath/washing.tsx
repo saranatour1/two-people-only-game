@@ -178,7 +178,7 @@ export function Washing({
             className="flex items-center gap-2 text-sm"
           >
             {fear > 72 ? 'About to jump' : fear > SCARED_AT ? 'Scared' : 'Calm'}
-            <span className="block h-2 w-20 overflow-hidden rounded-full bg-border">
+            <span className="block h-3 w-20 overflow-hidden rounded-full bg-white shadow-sm">
               <span
                 className={cn(
                   'block h-full origin-left transition-transform duration-500',

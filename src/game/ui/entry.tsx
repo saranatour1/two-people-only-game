@@ -32,9 +32,9 @@ export function Card({
   return (
     <section
       aria-label={title}
-      className="absolute top-1/2 left-[max(1rem,5vw)] z-20 grid max-h-[calc(100dvh-2rem)] w-[min(22.5rem,calc(100vw-2rem))] -translate-y-1/2 gap-5 overflow-y-auto rounded-2xl bg-card p-7 text-card-foreground shadow-2xl"
+      className="absolute top-1/2 left-[max(1rem,5vw)] z-20 grid max-h-[calc(100dvh-2rem)] w-[min(22.5rem,calc(100vw-2rem))] -translate-y-1/2 gap-5 overflow-y-auto rounded-3xl bg-card p-7 text-card-foreground shadow-2xl"
     >
-      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance">
+      <h1 className="text-[2rem] leading-[1.05] font-black tracking-tight text-balance">
         {title}
       </h1>
       {children}

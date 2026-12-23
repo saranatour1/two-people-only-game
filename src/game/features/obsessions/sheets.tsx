@@ -29,7 +29,7 @@ import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
 const tile =
-  'relative flex w-full flex-col rounded-xl bg-muted p-2.5 text-left outline-none hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring'
+  'relative flex w-full flex-col press rounded-2xl bg-white p-2.5 text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring'
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 const Picture = ({
@@ -106,7 +106,7 @@ function Choose({
       className="w-[min(44rem,calc(100vw-2rem))]"
       onClose={current ? onDone : onClose}
     >
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-4 p-1 sm:grid-cols-3">
         {OBSESSIONS.map(({ id, name, pieces }) => (
           <li key={id}>
             <button
@@ -235,7 +235,7 @@ function Collection({
       className="w-[min(54rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-3.5 p-1 sm:grid-cols-6">
         {obsession.pieces.map((piece) => {
           const count = owned(piece.id)
           return (
@@ -247,7 +247,7 @@ function Collection({
                 onClick={() =>
                   setChosenId(chosenId === piece.id ? null : piece.id)
                 }
-                className={cn(tile, chosenId === piece.id && 'bg-secondary')}
+                className={cn(tile, chosenId === piece.id && 'bg-accent')}
               >
                 <Picture
                   id={piece.id}
@@ -504,7 +504,7 @@ export function BoardSheet({
       {spares.length > 0 && (
         <>
           <h3 className="mt-5 mb-2 font-semibold">Yours to pin up</h3>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <ul className="grid grid-cols-3 gap-3.5 p-1 sm:grid-cols-5">
             {spares.map(({ id, name }) => {
               const up = mine?.swap === id
               return (
