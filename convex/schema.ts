@@ -1,6 +1,20 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import * as anger from './lib/anger'
+import * as care from './lib/care'
+import * as death from './lib/death'
+import * as forum from './lib/forum'
 import { lookValidator } from './lib/look'
+import * as obsessions from './lib/obsessions'
+import * as people from './lib/people'
+import * as police from './lib/police'
+import * as sleep from './lib/sleep'
+import * as trouble from './lib/trouble'
+import * as walkies from './lib/walkies'
+
+// The files above hold only rules and validators. They must not import this file,
+// lib/players.ts, lib/residents.ts or lib/features.ts, or something loads before
+// it is ready. Helpers that need `ctx` belong in convex/<name>.ts.
 
 export const needValidator = v.object({ level: v.number(), at: v.number() })
 
@@ -38,7 +52,12 @@ export const shiftValidator = v.object({
 
 /** Where a player stands and what they hold, so their partner can see them. */
 export const spotValidator = v.object({
-  place: v.union(v.literal('flat'), v.literal('stairs'), v.literal('town')),
+  place: v.union(
+    v.literal('flat'),
+    v.literal('stairs'),
+    v.literal('town'),
+    v.literal('jail'),
+  ),
   x: v.number(),
   z: v.number(),
   turn: v.number(),
@@ -49,6 +68,27 @@ export const spotValidator = v.object({
 })
 
 export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })
+
+export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
+
+/** What a flat stores about a player. Nothing stored means healthy and free. */
+export const playerValidator = v.object({
+  deadUntil: v.optional(v.number()),
+  jailUntil: v.optional(v.number()),
+  // A copy of the end of users.shift, for queries that must not read users.
+  shiftEndsAt: v.optional(v.number()),
+  asleepSince: v.optional(v.number()),
+  health: v.optional(v.number()),
+  offences: v.optional(v.array(offenceValidator)),
+})
+
+export const petPlaceValidator = v.union(
+  v.object({ at: v.literal('flat') }),
+  v.object({ at: v.literal('lap'), userId: v.id('users') }),
+  v.object({ at: v.literal('out'), userId: v.id('users') }),
+  v.object({ at: v.literal('lost') }),
+  v.object({ at: v.literal('grandma') }),
+)
 
 export default defineSchema({
   users: defineTable({
@@ -62,6 +102,24 @@ export default defineSchema({
     // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
     seenUntil: v.optional(v.number()),
+    // What moving out does not undo. Waits here until the next flat.
+    keeps: v.optional(
+      v.object({
+        deadUntil: v.optional(v.number()),
+        jailUntil: v.optional(v.number()),
+        offences: v.optional(v.array(offenceValidator)),
+        anger: v.optional(anger.keeps),
+        care: v.optional(care.keeps),
+        death: v.optional(death.keeps),
+        forum: v.optional(forum.keeps),
+        obsessions: v.optional(obsessions.keeps),
+        people: v.optional(people.keeps),
+        police: v.optional(police.keeps),
+        sleep: v.optional(sleep.keeps),
+        trouble: v.optional(trouble.keeps),
+        walkies: v.optional(walkies.keeps),
+      }),
+    ),
   }).index('by_householdId', ['householdId']),
 
   households: defineTable({
@@ -96,6 +154,23 @@ export default defineSchema({
     rangAt: v.optional(v.number()),
     // A cardboard box a neighbour left on the doormat.
     mat: v.optional(v.object({ fromFlat: v.number() })),
+    // Change it with patchPlayer in lib/players.ts, never directly.
+    players: v.optional(v.record(v.id('users'), playerValidator)),
+    // In the flat when missing. See lib/pet.ts.
+    petAt: v.optional(petPlaceValidator),
+    // When something may happen next. See events.ts.
+    nextEventAt: v.optional(v.number()),
+    // Each feature describes its own part in lib/.
+    anger: v.optional(anger.home),
+    care: v.optional(care.home),
+    death: v.optional(death.home),
+    forum: v.optional(forum.home),
+    obsessions: v.optional(obsessions.home),
+    people: v.optional(people.home),
+    police: v.optional(police.home),
+    sleep: v.optional(sleep.home),
+    trouble: v.optional(trouble.home),
+    walkies: v.optional(walkies.home),
   })
     .index('by_joinCode', ['joinCode'])
     .index('by_building_and_flat', ['building', 'flat']),
@@ -105,5 +180,14 @@ export default defineSchema({
     text: v.string(),
     // Negative when money left the wallet, positive when it came in.
     money: v.optional(v.number()),
+    // What sort of thing happened, and who did it.
+    kind: v.optional(v.string()),
+    by: v.optional(v.id('users')),
   }).index('by_householdId', ['householdId']),
+
+  // The forum: a row is a post, a comment or a vote.
+  posts: defineTable(forum.postValidator)
+    .index('by_type_and_hidden', ['type', 'hidden'])
+    .index('by_postId', ['postId'])
+    .index('by_votedOn_and_author', ['votedOn', 'author']),
 })
