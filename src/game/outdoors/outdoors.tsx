@@ -16,7 +16,9 @@ import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
 import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
-import { YOU } from '../world/bodies'
+import { YOU, isSomebodyMoving } from '../world/bodies'
+import { LAZY, isDue } from '../world/pace'
+import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
@@ -130,13 +132,44 @@ const WAITING = {
 const SLOW_FRAME = 1 / 30
 const PATIENCE = 45
 
-/** Draws fewer pixels on a computer that cannot keep up. */
-function Pace() {
+/** Seconds that the map lies still before it is drawn less often. */
+const SETTLES = 0.5
+/** Metres in a frame, which nobody sees from up there. */
+const LIES = 0.02
+
+/**
+ * Asks for every picture: one a frame, or half as many while the map lies still
+ * and the people on it are a few pixels tall. Draws fewer pixels on a computer
+ * that cannot keep up.
+ */
+function Pace({ view }: Pick<OutdoorsProps, 'view'>) {
   const slow = useRef(0)
-  const setDpr = useThree((state) => state.setDpr)
-  useFrame((_, delta) => {
-    slow.current = delta > SLOW_FRAME ? slow.current + 1 : 0
+  const still = useRef(0)
+  const last = useRef(new Vector3())
+  const { setDpr, invalidate } = useThree()
+  useEffect(() => {
+    invalidate()
+    let asked = 0
+    let frame = requestAnimationFrame(function ask(now) {
+      frame = requestAnimationFrame(ask)
+      if (still.current <= SETTLES || !isDue((now - asked) / 1_000, LAZY))
+        return
+      asked = now
+      invalidate()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [invalidate])
+  useFrame(({ camera }, delta) => {
+    const lies =
+      view === 'map' && last.current.distanceTo(camera.position) < LIES
+    last.current.copy(camera.position)
+    const isLazy = still.current > SETTLES
+    still.current = lies ? still.current + delta : 0
+    // Slow on purpose says nothing about the computer.
+    slow.current = delta > SLOW_FRAME && !isLazy ? slow.current + 1 : 0
     if (slow.current === PATIENCE) setDpr(1)
+    // The next one follows straight away. Otherwise it waits to be asked for.
+    if (still.current <= SETTLES) invalidate()
   })
   return null
 }
@@ -161,7 +194,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
     <>
       <Canvas
         shadows
-        frameloop={props.paused ? 'demand' : 'always'}
+        // See `Pace`, which does the asking.
+        frameloop="demand"
         dpr={[1, 1.75]}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -209,7 +243,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             }
           />
           <Scenes list={props.scenes} />
-          <Pace />
+          {!props.paused && <Pace view={view} />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
@@ -285,10 +319,18 @@ function shineOn(
   shadow.camera.updateProjectionMatrix()
 }
 
+/** Seconds between two looks at the shadows on a map that lies still. */
+const MAP_SHADOWS = 0.5
+/** What moves this close to you has a shadow you can see well, in metres. */
+const CLOSE_BY = 16
+/** The share of a square of shadows that it can be off before you notice. */
+const OFF = 0.02
+
 /** The town as somebody indoors sees it, who does not move about. */
 function Watch({ town }: { town: Town }) {
   const forest = useForest(town)
   const sun = useRef<DirectionalLight>(null)
+  useShadows(() => LAZY)
   useEffect(() => {
     const { x, z } = watcher()
     forest.around(x, z)
@@ -324,6 +366,7 @@ function Walk({
   onNear,
   body,
   blocks,
+  neighbours,
 }: Omit<OutdoorsProps, 'view'> & {
   view: 'walk' | 'map'
   town: Town
@@ -373,6 +416,9 @@ function Walk({
   const last = useRef({ x: walker.x, z: walker.z })
   /** The speed that the view has got used to, in metres a second. */
   const used = useRef(0)
+  /** The square of the map that the shadows were last drawn for. */
+  const shaded = useRef({ x: 0, z: 0, half: 0 })
+  const isMapStill = useRef(false)
   /** Null until the first picture. */
   const wasIndoors = useRef<boolean | null>(null)
 
@@ -589,10 +635,27 @@ function Walk({
             )
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
       shineOn(sun.current, middle, half)
+      const { x, z } = middle
+      const off = Math.max(
+        Math.abs(x - shaded.current.x),
+        Math.abs(z - shaded.current.z),
+        Math.abs(half - shaded.current.half),
+      )
+      isMapStill.current = above && off < half * OFF
+      if (!isMapStill.current) shaded.current = { x, z, half }
     }
     // Moved just now, and otherwise only up to date once the picture is drawn.
     camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
+  })
+  useShadows(() => {
+    if (isMapStill.current) return MAP_SHADOWS
+    const moves =
+      view === 'map' ||
+      Math.abs(carNow().speed) > 0.1 ||
+      neighbours.some(({ spot }) => isSeat(spot.gesture?.id)) ||
+      isSomebodyMoving(walker, CLOSE_BY)
+    return moves ? 0 : LAZY
   })
 
   return (
