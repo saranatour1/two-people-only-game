@@ -26,7 +26,7 @@ export const SEATS: ReadonlyArray<Seat> = [
     group: 'sofa',
     pose: 'sit',
     x: 0.98,
-    z: side ? 2.62 : 1.98,
+    z: side ? 2.7 : 1.9,
     turn: Math.PI / 2,
     y: 0.06,
     leave: [{ x: 1.72, z: side ? 2.75 : 1.85 }],
