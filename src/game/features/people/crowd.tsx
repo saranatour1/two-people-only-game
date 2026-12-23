@@ -20,7 +20,7 @@ import { EGG_SHAPES } from './things'
 
 type Looks = Readonly<Record<string, Look>>
 
-/** Every body costs a download and time to draw, so only the closest exist. */
+/** Every body costs time to draw, so only the closest exist. */
 const MOST_BODIES = 5
 const APPEAR = 55
 const VANISH = 65
@@ -193,9 +193,9 @@ function Dog({ of }: { of: string }) {
           // It stays in her hand when she turns around to you.
           position.setXYZ(
             0,
-            x + Math.cos(facing) * 0.27,
-            0.82,
-            z - Math.sin(facing) * 0.27,
+            x + Math.cos(facing) * 0.3,
+            0.56,
+            z - Math.sin(facing) * 0.3,
           )
           position.setXYZ(1, dog.x, 0.28, dog.z)
           position.needsUpdate = true
@@ -295,14 +295,15 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
   })
   return (
     <group
-      position={[WINDOW.x, WINDOW.y + 0.06, WINDOW.z]}
+      // On a box, or only her hair would show above the sill.
+      position={[WINDOW.x, WINDOW.y + 0.42, WINDOW.z]}
       rotation={[0, WINDOW.turn, 0]}
     >
       <Person
         look={look}
         motion={() => ({
           x: 0,
-          z: 0.46,
+          z: 0.3,
           // She follows you with her eyes, and the rest of her.
           turn: Math.max(
             -1.2,
@@ -323,7 +324,7 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
       {speech && (
         <group position={[0, 0, 0.7]}>
           {/* Below her, where you can read it without looking up. */}
-          <Bubble speech={speech} y={-0.45} />
+          <Bubble speech={speech} y={-0.8} />
         </group>
       )}
     </group>

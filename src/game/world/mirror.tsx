@@ -8,7 +8,7 @@ import { Person, faceHeight } from './person'
 import { PlaceLight } from './real'
 
 const STILL = { x: 0, z: 0, turn: 0, speed: 0, crouching: false, doing: null }
-const WHOLE = { look: new Vector3(0, 0.93, 0), far: 4.5 }
+const WHOLE = { look: new Vector3(0, 0.7, 0), far: 3.8 }
 
 /** You, life size, in the light of the flat. Drag to turn around. */
 export default function Mirror({
@@ -27,7 +27,7 @@ export default function Mirror({
       className="cursor-grab touch-none active:cursor-grabbing"
       dpr={[1, 2]}
       gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.35 }}
-      camera={{ position: [0.9, 1.3, 4.4], fov: 29, near: 0.1, far: 20 }}
+      camera={{ position: [0.8, 1.1, 3.7], fov: 29, near: 0.1, far: 20 }}
     >
       <Suspense>
         <PlaceLight name="room" intensity={1} />
@@ -71,7 +71,7 @@ function Eye({ look, close }: { look: Look; close: boolean }) {
     const away = camera.position.clone().sub(target)
     const far = away.length()
     target.lerp(close ? face.current : WHOLE.look, share)
-    away.setLength(far + ((close ? 1.15 : WHOLE.far) - far) * share)
+    away.setLength(far + ((close ? 1.7 : WHOLE.far) - far) * share)
     camera.position.copy(target).add(away)
   })
   return (

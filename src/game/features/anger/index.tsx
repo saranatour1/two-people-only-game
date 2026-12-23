@@ -12,8 +12,7 @@ import {
   isSilent,
 } from '../../../../convex/lib/anger'
 import type { GiftId, Grudge, Scene } from '../../../../convex/lib/anger'
-import { PEOPLE, defaultLook } from '../../../../convex/lib/look'
-import type { Look } from '../../../../convex/lib/look'
+import { defaultLook } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
 import { FIXED, FLAT_LEVEL, onLanding } from '../../world/levels'
 import type { Place } from '../../world/levels'
@@ -137,9 +136,6 @@ function between(
   }
 }
 
-const tallness = ({ person, height }: Look) =>
-  (PEOPLE.find(({ id }) => id === person)?.build === 'a' ? 5 : 0) + height
-
 function useAnger(game: FeatureGame | null) {
   const state = useQuery(
     api.anger.current,
@@ -241,7 +237,7 @@ function useAnger(game: FeatureGame | null) {
         turn: stand.turn,
       })
       const own = me.look ?? defaultLook(latest.current!.outfit)
-      const gap = tallness(own) - tallness(partner.look)
+      const gap = own.height - partner.look.height
       holdFor(
         HUG_MS,
         gap > 0 || (gap === 0 && !mine) ? 'hug-over' : 'hug-under',
