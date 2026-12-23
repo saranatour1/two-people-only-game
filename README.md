@@ -262,6 +262,16 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 - **The room** is `room.tsx`. Shelves are filled by `rows` in `stock.tsx`, which draws hundreds of things at once. Things for sale stand where `places.ts` says, in the order of the catalog.
 - **Another room to walk into** needs a name in `Place` and a `Level` in `levels.ts`, and the same name in `schema.ts`, `gather.ts`, `stage.tsx`, `spots.ts` and `game.tsx`. The feature then draws all of it as its scene for that place.
 
+### Tiergarten
+
+A small zoo in the grove between the toy museum and the old town, with red deer, wild boars, alpacas, a brown bear, otters, ducks, swans, meerkats and a snowy owl. It is the calm place in the game: sit down, watch, and feel better.
+
+- **The benches** are in `BENCHES` in `convex/lib/tiergarten.ts`, each with the animal you see from it. Two people fit on one. Sitting down turns the view towards the animals.
+- **A break** is three minutes. Each one gives energy and health, and takes off a little anger from both when your partner sits beside you. Getting up early keeps the minutes you had. After all three you are relaxed for 20 minutes, and sitting is only nice.
+- **The animals** are in `herds.ts`. Where they are follows from the server's clock, so both players see the same deer do the same thing and nothing is sent. They are only loaded when somebody is near.
+- **The layout** is in `places.ts`: enclosures, paths, pond and signs. It also takes the trees out of the way that stood there, and gives the others a trunk. A test checks that every bench can be reached and that no animal walks through a fence, a tree or another animal.
+- **To add an animal**, put its model in `public/models/zoo`, facing south with its feet on the ground. One that walks needs the movements `Idle` and `Walk`, and its natural speed in `animals.tsx`.
+
 ### Toes
 
 Running into a table or the bed ends with a sore toe, and so does cutting a corner at walking pace. Walking up to a table does not. What a toe can find has a `toe` in `levels.ts`, and `stub.ts` says when it hurts. It costs one point of health, never enough to die of.
