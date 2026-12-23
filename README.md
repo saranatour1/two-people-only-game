@@ -40,7 +40,7 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 ## How it works
 
 - **Four tables:** `users`, `households`, `events` and `posts`, in `convex/schema.ts`.
-- **Everyone chooses who they are** before they do anything else: gender, one of 16 blobs, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
+- **Everyone chooses who they are** before they do anything else: one of 16 blobs, colors, clothes, height, build and glasses. The wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
 - **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
@@ -97,6 +97,13 @@ Getting angry at your partner, acting it out and making up.
 - **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
 - **Making up** takes a hug that both want, an accepted apology or a gift.
 
+### Benefits
+
+Money from the state, under Benefits on the phone or the computer: Kindergeld, Elterngeld, Kinderzuschlag and Wohngeld, each with its real condition made simple.
+
+- **Applying** takes a few minutes. The office refuses some forms for a silly reason. An objection always works.
+- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. Amounts, conditions and chances are in the same file.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
@@ -119,6 +126,16 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
 - **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
 
+### Family
+
+Marrying, tax classes and a child, under Family on the phone.
+
+- **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
+- **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
+- **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
+- **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
+
 ### Forum
 
 The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
@@ -138,6 +155,14 @@ The BKK Heidschnucke, which is made up, and its health insurance cards. They exp
 - **How you stand counts.** Whoever laughs, dances or turns around in front of the camera is among the three like that. See `posedAs`.
 - **The doctor** heals for free with a valid card and pays a bonus for one check-up per card. Without one it costs €25, which you get back with a new card within the hour. Nothing else happens to anyone with an expired card.
 - **To add a photo**, add it to `shotValidator` and `SHOTS` in `convex/lib/insurance.ts`, and how it is taken to `SETUPS` in `photo.tsx`.
+
+### Milestones
+
+Things worth remembering, reached together and paid once, under Milestones on the phone or the computer.
+
+- **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
+- **They move along** with a player, so nobody is paid for the same one twice.
+- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`.
 
 ### Obsessions
 

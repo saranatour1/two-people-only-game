@@ -17,7 +17,7 @@ import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove } from '../../world/walker'
 import type { Feature, MapPin } from '../feature'
-import { EGG_SPOTS } from './eggs'
+import { EGG_SPOTS, LARGE_EGGS } from './eggs'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
 import { HER, HER_BLOCK, WINDOW } from './grandma'
@@ -302,7 +302,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         />
       ),
     },
-    blocks: { stairs: [HER_BLOCK] },
+    blocks: { stairs: [HER_BLOCK], town: LARGE_EGGS },
     notice: note,
     sheet:
       game.isOpen && styling ? (
