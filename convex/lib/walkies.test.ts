@@ -7,6 +7,7 @@ import {
   canDig,
   changed,
   diaryLine,
+  goneEnds,
   hasWalked,
   isIdle,
   isStrolling,
@@ -172,4 +173,11 @@ test('a bench is for two who sit on it', () => {
   assert.ok(!isStrolling(sits))
   assert.ok(isStrolling({ place: 'town', x: 0, z: 0 }))
   assert.ok(!isStrolling(undefined))
+})
+
+test('going indoors leaves only what was there to pick up', () => {
+  assert.equal(goneEnds({ kind: 'sit', at: 0 }, 1_000), 'waited')
+  assert.equal(goneEnds({ kind: 'pile', at: 0 }, 1_000), null)
+  assert.equal(goneEnds({ kind: 'pile', at: 0 }, 10_000), 'left')
+  assert.equal(goneEnds({ kind: 'meet', at: 0 }, 10_000), null)
 })

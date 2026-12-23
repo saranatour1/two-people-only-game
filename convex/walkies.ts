@@ -349,7 +349,7 @@ export const answer = mutation({
       v.literal('carry'),
       v.literal('bag'),
       v.literal('tight'),
-      // They went somewhere else, and the pet came along.
+      // They went somewhere else, or indoors without the pet.
       v.literal('gone'),
     ),
   },
@@ -378,7 +378,6 @@ export const answer = mutation({
     }
     if (kind === 'sit') {
       if (how === 'carry') await end('carried')
-      if (how === 'gone') await end('waited')
       if (
         (how === 'coax' || how === 'pull') &&
         time - triedAt >= rules.TRY_AGAIN_MS
@@ -394,12 +393,14 @@ export const answer = mutation({
           })
       }
     }
-    if (kind === 'pile') {
-      if (how === 'bag') await end('bagged')
-      if (how === 'gone') await end('left')
-    }
+    if (kind === 'pile' && how === 'bag') await end('bagged')
     if (kind === 'meet' && how === 'tight')
       await patchWalk(ctx, household._id, { now: { ...now, tight: true } })
+    if (how === 'gone') {
+      const ends = rules.goneEnds(now, time)
+      if (ends) await end(ends)
+      else await patchWalk(ctx, household._id, { now: undefined })
+    }
     return null
   },
 })

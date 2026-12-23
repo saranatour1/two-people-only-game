@@ -1,4 +1,5 @@
 import { serverNow } from '../../clock'
+import { SQUATS_MS } from '../../../../convex/lib/walkies'
 import type { Happening } from '../../../../convex/lib/walkies'
 import { canStand } from '../../world/walker'
 import { bodyOf } from '../people/folk'
@@ -21,8 +22,6 @@ export function strangerAt(now: Happening) {
   return placeBeside({ x, z, turn }, 0.75, 0.35)
 }
 
-/** How long a dog needs, with everybody looking the other way. */
-export const SQUATS_MS = 4_500
 /** How far from the other one the pet stops, nose to nose. */
 const NOSE = 0.75
 

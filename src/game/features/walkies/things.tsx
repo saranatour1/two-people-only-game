@@ -37,6 +37,15 @@ export function Carrier() {
         rotation={[Math.PI / 2, 0, 0]}
         color={LID}
       />
+      {[-0.085, 0.085].map((end) => (
+        <Rod
+          key={end}
+          at={[0, 0.34, end]}
+          radius={0.013}
+          height={0.05}
+          color={LID}
+        />
+      ))}
       <Block
         at={[0, 0.15, -0.12]}
         size={[0.3, 0.24, 0.2]}

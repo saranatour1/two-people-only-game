@@ -10,7 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { HIDEOUTS, STRANGERS } from '../../../../convex/lib/walkies'
+import { HIDEOUTS, SQUATS_MS, STRANGERS } from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
 import { serverNow } from '../../clock'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
@@ -21,15 +21,7 @@ import type { Partner } from '../feature'
 import { GRIP, follow } from '../moves/movement'
 import { aim } from '../moves/poses'
 import { besideLeader, besideYou, holdHand } from './led'
-import {
-  SQUATS_MS,
-  isOn,
-  noseTo,
-  pal,
-  pileAt,
-  staysAt,
-  strangerAt,
-} from './pal'
+import { isOn, noseTo, pal, pileAt, staysAt, strangerAt } from './pal'
 import { call, growl } from './sounds'
 import {
   isClear,
@@ -42,7 +34,6 @@ import {
   walkTo,
 } from './steer'
 import type { Walking } from './steer'
-import { WAITS_AT } from './places'
 import { LEAD, Pile } from './things'
 
 type Point = { x: number; z: number }
@@ -105,17 +96,19 @@ export function Companion({
 
   const motion = (seconds: number, time: number): PetMotion => {
     const by = leader(seconds)
-    const beside = placeBeside(by, SIDES[side] * -0.1, -0.7)
+    // Nobody can walk to a seat, only up to it.
+    const ground = by.sits ? standable(placeBeside(by, 0, 1), canStand) : by
+    const beside = by.sits ? ground : placeBeside(by, SIDES[side] * -0.1, -0.7)
     pet.current ??= setDown(
       // Just found, or let out where it was.
       Math.hypot(pal.x - by.x, pal.z - by.z) < 16
         ? pal
         : { ...standable(beside, canStand), turn: by.turn },
     )
-    if (!note(pet.current, by))
+    if (!note(pet.current, ground))
       pet.current = setDown({ ...standable(beside, canStand), turn: by.turn })
     const it = pet.current
-    note(it, by)
+    note(it, ground)
 
     const along = nextTo(by, isDog, way.current, it)
     if (along.side) way.current = along.side
@@ -214,7 +207,13 @@ function nextTo(
   side: 1 | -1,
   pet: Walking,
 ): { at: Point; side?: 1 | -1 } {
-  const [out, ahead] = by.sits ? [0.7, 0.9] : isDog ? [0.55, 0.8] : [0.6, -0.2]
+  // At your feet, or wherever there is room in front of the seat.
+  if (by.sits)
+    return {
+      at: standable(placeBeside(by, side * 0.7, 0.9), canStand),
+      side,
+    }
+  const [out, ahead] = isDog ? [0.55, 0.8] : [0.6, -0.2]
   for (const way of [side, side === 1 ? -1 : 1] as const) {
     const at = placeBeside(by, way * out, ahead)
     if (canStand(at.x, at.z) && isClear(by, at, canStand))
@@ -651,11 +650,22 @@ export function Runaway({
   )
 }
 
-/** Outside the supermarket, until whoever has the lead has paid. */
-export const Waiting = ({ look }: { look: string }) => (
+/** Beside a door, until whoever has the lead comes out again. */
+export const Waiting = ({
+  look,
+  at,
+}: {
+  look: string
+  at: Point & { turn: number }
+}) => (
   <PetBody
     look={look}
-    motion={() => ({ ...WAITS_AT, speed: 0, does: ['Sit', 'Idle'] })}
+    motion={() => ({
+      ...standable(at, canStand),
+      turn: at.turn,
+      speed: 0,
+      does: ['Sit', 'Idle'],
+    })}
   />
 )
 

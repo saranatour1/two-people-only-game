@@ -1,3 +1,5 @@
+import { openAudio } from '../../audio'
+
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
@@ -9,7 +11,7 @@ function voice(
   volume: number,
   dull: number,
 ) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const length = tune.at(-1)![0]
   const throat = audio.createOscillator()

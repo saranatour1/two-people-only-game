@@ -182,6 +182,21 @@ export const LASTS_MS: Record<Kind, number> = {
   pile: 50 * SECOND,
   meet: 7 * SECOND,
 }
+/** How long a dog needs, with everybody looking the other way. */
+export const SQUATS_MS = 4.5 * SECOND
+/**
+ * How something ends if the walker leaves in the middle of it. Null if it never
+ * happened: nobody can pick up what was not there yet.
+ */
+export const goneEnds = (
+  { kind, at }: Pick<Happening, 'kind' | 'at'>,
+  now: number,
+): Ends | null =>
+  kind === 'sit'
+    ? 'waited'
+    : kind === 'pile' && now - at > SQUATS_MS
+      ? 'left'
+      : null
 /** How long an ending shows. */
 export const ENDING_MS = 6 * SECOND
 /** Bismarck is interesting once per round. */

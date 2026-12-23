@@ -1,5 +1,9 @@
 import { CAFE } from '../../../../convex/lib/walkies'
+import { isFloor } from '../../../../convex/lib/museum'
+import type { Place } from '../../world/levels'
 import type { Seat } from '../../world/seats'
+import { ENTRANCE } from '../museum/places'
+import { TIMETABLE, WORK_DOOR } from '../offices/places'
 import { placeBeside } from './steer'
 
 /** Benches of the town that stand free, and the way they face. */
@@ -36,8 +40,20 @@ export const BENCH_SPOTS = BENCHES.map((bench, index) => ({
 }))
 export { CAFE }
 
-/** Beside the doors of the supermarket, where pets have to wait. */
-export const WAITS_AT = { x: -327.4, z: 225.4, turn: Math.PI } as const
+type Door = { x: number; z: number; turn: number }
+const besideDoor = (door: Door, side: number, ahead: number): Door => ({
+  ...placeBeside(door, side, ahead),
+  turn: door.turn,
+})
+const AT_MUSEUM = besideDoor(ENTRANCE, 1.8, 1.4)
+const WAITS_AT: Partial<Record<Place, Door>> = {
+  store: { x: -327.4, z: 225.4, turn: Math.PI },
+  'permit-office': besideDoor(TIMETABLE, 1.6, 1.2),
+  'work-office': besideDoor(WORK_DOOR, 1.6, 1.2),
+}
+/** Beside which door in town a pet on the lead has to wait, if it has to. */
+export const waitsAt = (place: Place | null | undefined) =>
+  place && isFloor(place) ? AT_MUSEUM : ((place && WAITS_AT[place]) ?? null)
 
 /** The hook with the lead, beside the front door. */
 export const HOOK = { x: -6.93, y: 1.45, z: 3.12 } as const
