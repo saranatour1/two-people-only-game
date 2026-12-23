@@ -146,6 +146,26 @@ export async function annoyPartner(
   )
 }
 
+/** Takes a little off both of them. Any feature can call it, and says how often. */
+export const easeBoth = (
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  by: number,
+): Promise<void> =>
+  patchAnger(ctx, householdId, ({ moods }) => {
+    const now = Date.now()
+    return {
+      moods:
+        moods &&
+        Object.fromEntries(
+          Object.entries(moods).map(([id, mood]) => [
+            id,
+            angerNow(mood, now) > 0 ? eased(mood, by, now) : mood,
+          ]),
+        ),
+    }
+  })
+
 /**
  * Who is angry at whom. Never reads `users`, like players.current. Of what the
  * partner holds against you, you only hear the last thing.

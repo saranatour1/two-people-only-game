@@ -7,6 +7,7 @@ import { EXCUSES, FINE } from '../../../../convex/lib/care'
 import type { ExcuseId } from '../../../../convex/lib/care'
 import { MAX_PLAYERS, SHIFTS } from '../../../../convex/lib/catalog'
 import { Sheet } from '../../ui/sheet'
+import { usePay } from '../family/use-pay'
 import type { FeatureGame } from '../feature'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
@@ -49,6 +50,7 @@ export function Boss({
   const come = useMutation(api.care.come)
   const excuse = useMutation(api.care.excuse)
   const hangUp = useMutation(api.care.hangUp)
+  const payOf = usePay(house)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const isFree = game.doing.state === 'free'
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -119,7 +121,7 @@ export function Boss({
       >
         {shift && isFree && (
           <Choice onClick={() => void goToWork()}>
-            I am coming ({formatMoney(shift.pay)})
+            I am coming ({formatMoney(payOf(shift.pay))})
           </Choice>
         )}
         <Choice onClick={leave}>
@@ -144,7 +146,7 @@ export function Boss({
         {isFree ? (
           <>
             <Choice onClick={() => void goToWork()}>
-              I am coming ({formatMoney(shift.pay)})
+              I am coming ({formatMoney(payOf(shift.pay))})
             </Choice>
             {EXCUSES.map(({ id, text }) => (
               <Choice key={id} onClick={() => say(id)}>

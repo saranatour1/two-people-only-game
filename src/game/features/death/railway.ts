@@ -26,6 +26,8 @@ const LENGTH = lengths.reduce((sum, length) => sum + length, 0)
 /** Metres a second. */
 const SPEED = 30
 export const TRAIN_LENGTH = 54
+/** Beside the track, on the side of the station, and not in front of the coin. */
+export const SIGNAL = { x: COIN.x + 4.6, z: COIN.z - 2.3 }
 
 /** A point on the track, some metres from its western end. */
 export function onTrack(metres: number) {

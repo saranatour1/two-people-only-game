@@ -643,7 +643,9 @@ function station(parts: Parts) {
     chimney(parts, site.at(u, 5), site.turn, y, tint('#ffd9c4'))
 
   // The platforms, their shelters and the station sign.
+  // Level with the rails, or everybody would wade through it.
   const slab = tint('#8f8c86')
+  const top = 0.05
   const platform = (
     u: readonly [number, number],
     v: readonly [number, number],
@@ -651,13 +653,13 @@ function station(parts: Parts) {
     site.box(
       parts.trim,
       [(u[0] + u[1]) / 2, 0, (v[0] + v[1]) / 2],
-      [u[1] - u[0], 0.38, v[1] - v[0]],
+      [u[1] - u[0], top, v[1] - v[0]],
       slab,
     )
     for (const edge of [v[0] + 0.7, v[1] - 0.7])
       site.box(
         parts.trim,
-        [(u[0] + u[1]) / 2, 0.38, edge],
+        [(u[0] + u[1]) / 2, top, edge],
         [u[1] - u[0], 0.012, 0.14],
         tint('#e8e6de'),
       )
