@@ -18,6 +18,8 @@ export type Block = {
   d: number
   /** What it is called, if it has legs or corners that a toe can find. */
   toe?: string
+  /** As high as a wall, so the camera in town stays out of it too. */
+  tall?: true
 }
 export type Level = {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
