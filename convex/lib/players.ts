@@ -81,8 +81,8 @@ export async function sendToJail(
 }
 
 /**
- * When one dies, both do. They come back healthy. Only the one who caused it
- * loses their shift: a partner at work is still paid.
+ * When one dies, both do. They come back healthy and awake. Only the one who
+ * caused it loses their shift: a partner at work is still paid.
  */
 export async function letBothDie(
   ctx: MutationCtx,
@@ -94,6 +94,7 @@ export async function letBothDie(
   const until = Date.now() + forMs
   await setShift(ctx, causedBy, undefined)
   for (const { _id } of await residentsOf(ctx, home.household._id)) {
+    await wakeUp(ctx, { userId: _id, householdId: home.household._id })
     await patchPlayer(ctx, _id, ({ deadUntil }) => ({
       deadUntil: Math.max(deadUntil ?? 0, until),
       health: undefined,

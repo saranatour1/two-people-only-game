@@ -108,7 +108,16 @@ Stroking the pet, having it on your lap and calling in sick because of it.
 
 ### Death
 
-Dying together, seeing how it happened and coming back later.
+Dying together, seeing how it happened and coming back later. When one dies, both do, for ten minutes.
+
+- **Three ways to die**, each with a warning first: grandma's potato salad on the kitchen counter once it is old, a coin between the rails at the station while the light is red, and going on without sleep long after the energy is gone. Any other loss of all health, through `hurt` in `convex/lib/players.ts`, ends the same way.
+- **The salad** is fresh for 20 minutes, smells until it is 90 minutes old, and is alive after that. Fresh salad heals. Eaten or thrown away, it is back after 15 minutes.
+- **Trains** run every 45 seconds by the server's clock. `signal` in `convex/lib/death.ts` says when the light is red, and `railway.ts` where the train is.
+- **The train is what kills**, not the light. Pressing E on red only warns. The player's own browser calls `meetTrain` when the train reaches them: the first time they jump aside, and within the next ten minutes they die. No warning counts before there was time to read it.
+- **Meanwhile** grandma has the pet and its needs wait. A partner at work is still paid. Whoever was away sees the scene when they are back.
+- **Coming back** costs €10 each, once a day at most, and always leaves enough for pet food. Both are healthy and rested.
+- **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
+- **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
 
 ### Forum
 
@@ -160,6 +169,13 @@ Going to bed while your partner gathers things for you.
 ### Trouble
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.
+
+- **One trouble at a time** is stored in `households.trouble.now` and begins through the `event` hook. It ends when someone deals with it, or at `endsAt`. Missing that costs money only if somebody was online and free a minute before the end, and still is.
+- **The bike** has a trouble of its own, so that other things can go wrong while it is gone. The server keeps the way to it secret and sends only the clues that were found.
+- **Rules, prices and timings** are in `convex/lib/trouble.ts`. To add a trouble, describe it in `troubleValidator`, `LASTS_MS`, `begin` and `nextKind`, and give it a line in `STARTS` and an end in `expire` in `convex/trouble.ts`.
+- **Places in town** are in `places.ts`, each of them checked to be somewhere you can stand.
+- **Wallets and parcels** go back to the townspeople themselves, wherever their day has taken them. Their place, name and look come from the people feature.
+- **Offences** it reports: `wallet` for keeping the cash, `parcel` for opening somebody else's, and `bike` for being seen taking your bike back.
 
 ### Walkies
 
