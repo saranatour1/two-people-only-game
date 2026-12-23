@@ -14,7 +14,6 @@ import {
 import type { Wish } from '../../../../convex/lib/family'
 import { ChildIcon, RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import type { Block } from '../../world/levels'
 import { beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove, walker } from '../../world/walker'
@@ -30,7 +29,6 @@ import { formatMoney } from '~/lib/format'
 const HomeScene = lazy(() => import('./home-scene'))
 const TownScene = lazy(() => import('./town-scene'))
 
-const NOTHING: ReadonlyArray<Block> = []
 const day = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
 const readingTime = (text: string) => 2_400 + text.length * 55
 
@@ -211,7 +209,6 @@ export function useFamily(game: FeatureGame | null): Additions | null {
           }
           hasBed={Boolean(child ?? coming)}
           speech={speech}
-          others={NOTHING}
           certificate={
             married && {
               names: game.house.players.map(({ name }) => name).join(' & '),

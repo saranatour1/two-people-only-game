@@ -4,7 +4,6 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Group } from 'three'
 import type { Age } from '../../../../convex/lib/family'
 import { FLAT_LEVEL } from '../../world/levels'
-import type { Block as Solid } from '../../world/levels'
 import { Ball, Block } from '../../world/parts'
 import { walker } from '../../world/walker'
 import { Bubble } from '../people/bubble'
@@ -33,15 +32,12 @@ export default function HomeScene({
   child,
   hasBed,
   speech,
-  others,
   certificate,
 }: {
   child: ChildLook | null
   /** It is there before the child is. */
   hasBed: boolean
   speech: Speech | null
-  /** What other features put in the way. */
-  others: ReadonlyArray<Solid>
   /** Who is married, and since when. */
   certificate: { names: string; on: string } | null
 }) {
@@ -49,29 +45,18 @@ export default function HomeScene({
     <>
       {certificate && <Certificate {...certificate} />}
       {hasBed && <Bed color={child?.color ?? '#efe9dc'} />}
-      {child && <Child look={child} speech={speech} others={others} />}
+      {child && <Child look={child} speech={speech} />}
     </>
   )
 }
 
+const FLOOR = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, BED] }
 /** It stops for you when you are this close, but not all day. */
 const POLITE = 1.25
 const PATIENCE = 12
 
-function Child({
-  look,
-  speech,
-  others,
-}: {
-  look: ChildLook
-  speech: Speech | null
-  others: ReadonlyArray<Solid>
-}) {
+function Child({ look, speech }: { look: ChildLook; speech: Speech | null }) {
   const over = useRef<Group>(null)
-  const floor = useMemo(
-    () => ({ ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, BED, ...others] }),
-    [others],
-  )
   const goal = () => (look.sulks ? SULKS_AT : placeAt(Date.now() / 1000))
   const walk = useRef(arrivedAt(goal()))
   const waited = useRef(0)
@@ -83,7 +68,7 @@ function Child({
     if (waits) {
       now.walking = false
       now.turn = Math.atan2(walker.x - now.x, walker.z - now.z)
-    } else walkOn(now, goal(), seconds, floor)
+    } else walkOn(now, goal(), seconds, FLOOR)
     childSpot.x = now.x
     childSpot.z = now.z
     over.current?.position.set(now.x, 0, now.z)

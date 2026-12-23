@@ -65,7 +65,7 @@ export function MilestoneSheet({
                           {hidden ? 'You will know when it happens' : how}
                         </p>
                       </div>
-                      <p className="text-right text-sm tabular-nums">
+                      <p className="text-right text-sm whitespace-nowrap tabular-nums">
                         {at === null ? formatMoney(reward) : day.format(at)}
                       </p>
                     </li>

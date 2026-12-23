@@ -67,7 +67,11 @@ export function BenefitsSheet({
                   {name} <span className="text-sm font-normal">{english}</span>
                 </p>
                 <p className="text-sm">
-                  {isOpen ? needs : <Answer paper={paper!} now={now} />}
+                  {isOpen ? (
+                    (refusal ?? needs)
+                  ) : (
+                    <Answer paper={paper!} now={now} />
+                  )}
                 </p>
               </div>
               <p className="font-semibold tabular-nums">
