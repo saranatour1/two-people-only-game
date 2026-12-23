@@ -10,6 +10,7 @@ import type { Doing } from '../features/moves/moves'
 import { bodyAt, wobble } from '../features/moves/gait'
 import { legs } from '../features/moves/legs'
 import { calm, poser } from '../features/moves/poses'
+import type { Contact } from '../features/moves/poses'
 import { sitter } from '../features/moves/sitting'
 import type { Chair } from '../features/moves/sitting'
 import type { Mood } from './blob/draw'
@@ -43,6 +44,10 @@ type Motion = {
   rest?: Vector3 | null
   /** What they look at, in the room. */
   sees?: Vector3 | null
+  /** They sit in something that moves, and turn and lean with it. */
+  lean?: { pitch: number; roll: number }
+  /** What both hands hold on to, such as a steering wheel. */
+  grips?: Record<'L' | 'R', Contact>
   /** What they think of it. Without it, their face goes with what they do. */
   mood?: Mood | null
 }
@@ -342,7 +347,9 @@ export function Person({
       Math.PI * 2,
     )
     const turned = (gap - Math.PI) * Math.min(1, seconds * 12)
-    root.current.rotation.y += turned
+    const { lean } = now
+    if (lean) root.current.rotation.set(lean.pitch, turn, lean.roll, 'YXZ')
+    else root.current.rotation.set(0, root.current.rotation.y + turned, 0)
     last.current = { x, z, turn: root.current.rotation.y }
 
     const gait = play(moving, seconds)
@@ -535,7 +542,14 @@ export function Person({
       limbs.touch(root.current, rest, 'L')
     }
     if (touch) limbs.touch(root.current, touch)
-    settle(Math.max(holding.current, reach, knelt.current), knelt.current)
+    if (now.grips) {
+      limbs.touch(root.current, now.grips.L, 'L')
+      limbs.touch(root.current, now.grips.R, 'R')
+    }
+    settle(
+      Math.max(holding.current, reach, knelt.current, now.grips ? 1 : 0),
+      knelt.current,
+    )
     shade.lie(
       raised.current,
       Math.max(rise() * (1 - knelt.current), up.current, flat.current),

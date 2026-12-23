@@ -29,6 +29,8 @@ export type Partner = {
     carrying: string | null
     gesture?: Signal
   } | null
+  /** The same for every frame, without anything having to render for it. */
+  now: () => Partner['spot']
 }
 
 /** The bag of bottles, which is with you in the street without being asked. */

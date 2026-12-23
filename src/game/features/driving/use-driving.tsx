@@ -16,7 +16,9 @@ import {
   followOthers,
   isSeat,
   own,
-  theirs,
+  frameTime,
+  partner as driver,
+  seen,
 } from './car'
 import type { SeatId } from './car'
 import { drive, fromCar, mustStopFor } from './drive'
@@ -85,16 +87,17 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     return () => void loose.delete(bodywork)
   }, [])
 
-  // Where the car is, as far as this browser is told.
-  const at = theirSeat === 'drive' ? there : parked
-  const isPlaced = useRef(false)
   useEffect(() => {
-    if (!at || seat === 'drive') return
-    if (isPlaced.current) theirs.push(at, performance.now())
-    else theirs.put(at)
-    isPlaced.current = true
-    // Not when only `seat` changes: the server may not know yet where you parked.
-  }, [at?.x, at?.z, at?.turn])
+    if (parked) seen.park(parked)
+  }, [parked?.x, parked?.z, parked?.turn])
+  const partnerNow = there ? game?.partner?.now : undefined
+  useEffect(() => {
+    if (!partnerNow) return
+    driver.now = partnerNow
+    return () => {
+      driver.now = () => null
+    }
+  }, [partnerNow])
 
   const [others, setOthers] = useState<ReadonlyArray<string>>([])
   useEffect(() => {
@@ -167,7 +170,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
         )
         if (hard > SOFT) bump(hard)
         // So that it is in its place at the moment you get out.
-        theirs.put(own)
+        seen.put(own, frameTime())
         Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
       },
     })

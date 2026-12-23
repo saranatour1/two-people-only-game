@@ -3,6 +3,12 @@ import type { Tint, Vec } from '../../outdoors/builder'
 import { bent, wide } from '../../outdoors/car'
 import { AXLES } from './drive'
 
+/** The openings for the wheels: how high their middle is, and how wide they are. */
+export const ARCH = { up: 0.34, radius: 0.385 }
+/** How far from the middle of the car they end, inside. */
+const WELL = 0.52
+const LOW = 0.2
+
 const PAINT = tint('#7fb8ac')
 const CREAM = tint('#e9dcc0')
 const DARK = tint('#1a1b1d')
@@ -98,14 +104,20 @@ export function lampShapes() {
 /** Everything that is not painted steel or a light: seats, dashboard, lights and frame. */
 export function trimShape() {
   const into = new Builder()
-  into.box([0, 0.19, 0], [1.5, 0.1, 4], 0, DARK)
+  into.box([0, 0.19, 0], [WELL * 2, 0.1, 4], 0, DARK)
+  // As wide as the car between the wheels.
+  const [first, last] = [AXLES.back + 0.42, AXLES.front - 0.42]
+  into.box([0, 0.19, (first + last) / 2], [1.5, 0.1, last - first], 0, DARK)
   // The cabin.
-  into.box([0, 0.26, MIDDLE], [1.6, 0.04, LENGTH], 0, tint('#4b4038'))
-  into.box([0, 0.3, OPEN.back + 0.03], [1.56, 0.66, 0.06], 0, CREAM)
+  into.box([0, 0.26, 0], [1.6, 0.04, 1.66], 0, tint('#4b4038'))
+  // Narrow at the bottom, where the back wheels are.
+  into.box([0, 0.3, OPEN.back + 0.03], [WELL * 2, 0.3, 0.06], 0, CREAM)
+  into.box([0, 0.65, OPEN.back + 0.03], [1.56, 0.31, 0.06], 0, CREAM)
   into.box([0, 0.62, OPEN.front - 0.13], [1.56, 0.33, 0.26], 0, CREAM)
   into.box([0.36, 0.74, OPEN.front - 0.27], [0.34, 0.14, 0.03], 0, DARK)
   for (const side of [-1, 1]) {
-    into.box([side * 0.765, 0.28, MIDDLE], [0.05, 0.685, LENGTH], 0, CREAM)
+    into.box([side * 0.765, 0.65, MIDDLE], [0.05, 0.315, LENGTH], 0, CREAM)
+    into.box([side * 0.765, 0.28, 0], [0.05, 0.38, 1.66], 0, CREAM)
     into.box([side * 0.79, 0.945, MIDDLE], [0.075, 0.025, LENGTH], 0, CHROME)
     // A seat, with a back that leans.
     const x = side * 0.36
@@ -124,18 +136,44 @@ export function trimShape() {
     into.box([side * 0.88, 0.76, -0.38], [0.025, 0.025, 0.17], 0, CHROME)
     into.box([side * 0.874, 0.46, 0], [0.012, 0.03, 2], 0, CHROME)
     for (const z of [AXLES.front, AXLES.back]) {
-      const x = side * (wide(z) + 0.004)
-      const rim = Array.from({ length: 24 }, (_, step): Vec => {
+      // Dark inside: a round wall behind the wheel, and a roof over it.
+      const around = (step: number, x: number): Vec => {
         const angle = (step / 24) * Math.PI * 2 * side
-        return [x, 0.33 - Math.cos(angle) * 0.375, z + Math.sin(angle) * 0.375]
-      })
-      into.face(rim, DARK)
+        const { up, radius } = ARCH
+        return [
+          side * x,
+          // No further down than the floor of the car.
+          Math.max(LOW, up - Math.cos(angle) * (radius + 0.004)),
+          z + Math.sin(angle) * (radius + 0.004),
+        ]
+      }
+      // From behind the wheel over the top of it to its front.
+      const steps = Array.from({ length: 17 }, (_, step) => step + 4)
+      into.facing(
+        [side, 0, 0],
+        steps.map((step) => around(step, WELL)),
+        DARK,
+      )
+      const out = wide(z) - 0.012
+      for (const step of steps.slice(0, -1)) {
+        const [, y, ahead] = around(step + 0.5, WELL)
+        into.facing(
+          [0, ARCH.up - y, z - ahead],
+          [
+            around(step, WELL),
+            around(step, out),
+            around(step + 1, out),
+            around(step + 1, WELL),
+          ],
+          DARK,
+        )
+      }
     }
   }
   into.bar([-0.64, 1.4, 0.56], [0.64, 1.4, 0.56], 0.045, CHROME)
   // The roof, folded up behind the seats.
-  into.box([0, 0.98, -1.17], [1.4, 0.12, 0.3], 0, CREAM)
-  into.box([0, 1.08, -1.17], [1.3, 0.05, 0.22], 0, CREAM)
+  into.box([0, 0.95, -1.15], [1.44, 0.1, 0.36], 0, CREAM)
+  into.box([0, 1.04, -1.15], [1.34, 0.05, 0.27], 0, CREAM)
   for (const z of [2.13, -2.11])
     into.box([0, 0.36, z], [1.55, 0.09, 0.09], 0, CHROME)
   into.box([0, 0.5, 2.1], [0.72, 0.16, 0.05], 0, DARK)

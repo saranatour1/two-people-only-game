@@ -56,7 +56,7 @@ import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
-import { carNow, carOf, seated } from '../features/driving/car'
+import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
 import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
@@ -64,7 +64,15 @@ import type { Signal } from '../features/moves/moves'
 import { besideYou } from '../features/walkies/led'
 import { touches } from './touch'
 import type { Touch } from './touch'
-import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
+import {
+  catSpot,
+  mover,
+  standAt,
+  step,
+  useRide,
+  useSeat,
+  walker,
+} from './walker'
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
@@ -587,6 +595,8 @@ export function PartnerBody({
   touch,
 }: Partner) {
   const over = useRef<Group>(null)
+  // Beside you in the car it is plain who that is, and it hides the street.
+  const isBesideYou = isSeat(useRide()?.move) && isSeat(spot.gesture?.id)
   const lower = useRef(0)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
@@ -648,7 +658,7 @@ export function PartnerBody({
         onStep={(now) => stepped(target.current.place, now)}
         who={shown}
       />
-      {tag && !inBed && (
+      {tag && !inBed && !isBesideYou && (
         <group ref={over}>
           <NameTag {...tag} />
         </group>
