@@ -1,5 +1,7 @@
 {
   "include": ["**/*.ts", "**/*.tsx", "public/script*.js"],
+  // Node runs these itself. Checking them would need the types for Node.
+  "exclude": ["**/*.test.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",

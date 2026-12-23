@@ -3,7 +3,10 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
+import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
+import { petPlaceWithout } from './pet'
+import { patchPlayer } from './players'
 
 // No 0/O, 1/I/L, so a code can be read out loud.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -69,28 +72,53 @@ export async function moveIn(
     { userId: user._id },
   )
   const name = username ?? 'Someone'
-  await ctx.db.patch('users', user._id, { name, householdId: household._id })
+  // Read again: someone who just left another flat has things with them.
+  const { keeps } = (await ctx.db.get('users', user._id))!
+  await ctx.db.patch('users', user._id, {
+    name,
+    householdId: household._id,
+    keeps: undefined,
+  })
   const players = await residentsOf(ctx, household._id)
   await ctx.db.patch('households', household._id, {
     residents: players.map((player) => player._id),
     lit: players.some((player) => player.online),
+    // Nothing happens the moment someone moves in.
+    nextEventAt: undefined,
   })
+  await patchPlayer(ctx, user._id, {
+    deadUntil: keeps?.deadUntil,
+    jailUntil: keeps?.jailUntil,
+    offences: keeps?.offences,
+  })
+  await movedIn(ctx, { userId: user._id, householdId: household._id }, keeps)
   return name
 }
 
 /**
  * Takes a player out of their flat. The invite changes, so an old link never
- * lets anyone back in. When the last person leaves, the flat is gone.
+ * lets anyone back in. Death, jail and offences go with them. When the last
+ * person leaves, the flat is gone.
  */
 export async function moveOut(
   ctx: MutationCtx,
   user: Doc<'users'>,
-  household: Doc<'households'>,
+  { _id: householdId }: Pick<Doc<'households'>, '_id'>,
 ) {
+  const kept = await movingOut(ctx, { userId: user._id, householdId })
+  // Read after the features cleaned up, because they may have changed it.
+  const household = (await ctx.db.get('households', householdId))!
+  const { [user._id]: leaver, ...players } = household.players ?? {}
   await ctx.db.patch('users', user._id, {
     householdId: undefined,
     shift: undefined,
     spot: undefined,
+    keeps: {
+      ...kept,
+      deadUntil: leaver?.deadUntil,
+      jailUntil: leaver?.jailUntil,
+      offences: leaver?.offences,
+    },
   })
   const staying = await residentsOf(ctx, household._id)
   if (staying.length === 0) {
@@ -105,10 +133,13 @@ export async function moveOut(
     joinCode: await unusedJoinCode(ctx),
     residents: staying.map((player) => player._id),
     lit: staying.some((player) => player.online),
+    players,
+    petAt: petPlaceWithout(household.petAt, user._id),
   })
   await logEvent(
     ctx,
     household._id,
     `${user.name ?? 'Someone'} moved out. ${household.petName} took their pillow.`,
+    { kind: 'home', by: user._id },
   )
 }
