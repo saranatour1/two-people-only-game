@@ -15,6 +15,7 @@ import {
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
 import { findPetLook } from './lib/petLooks'
+import { begunIn } from './lib/parked'
 import {
   findByCode,
   moveIn,
@@ -243,6 +244,8 @@ export const current = query({
       flat: v.union(v.null(), v.number()),
       bell: v.union(v.null(), bellValidator),
       boxOnMat: v.boolean(),
+      /** Parked features that are not finished yet. */
+      begun: v.array(v.string()),
       players: v.array(
         v.object({
           _id: v.id('users'),
@@ -291,6 +294,7 @@ export const current = query({
       flat: house.flat ?? null,
       bell: house.bell ?? null,
       boxOnMat: house.mat !== undefined,
+      begun: begunIn(house),
       players: players.map((player) => ({
         _id: player._id,
         name: player.name ?? 'Someone',

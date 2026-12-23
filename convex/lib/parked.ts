@@ -1,5 +1,10 @@
 import { SHIFTS } from './catalog.ts'
 import type { ShiftId } from './catalog.ts'
+import type { home as benefits } from './benefits.ts'
+import type { home as insurance } from './insurance.ts'
+import type { home as offices } from './offices.ts'
+import type { home as tax } from './tax.ts'
+import type { Infer } from 'convex/values'
 
 /**
  * Switched off, but not deleted. The game is about the pet and the two of you,
@@ -35,3 +40,40 @@ const PARKED_SHIFTS: ReadonlyArray<ShiftId> = [
 export const OPEN_SHIFTS = SHIFTS.filter(
   ({ id }) => !PARKED_SHIFTS.includes(id),
 )
+
+/** What a flat has stored for the features that can owe it something. */
+type Begun = {
+  residents?: ReadonlyArray<string>
+  benefits?: Infer<typeof benefits>
+  insurance?: Infer<typeof insurance>
+  offices?: Infer<typeof offices>
+  tax?: Infer<typeof tax>
+}
+
+/**
+ * The parked features in which something may still be under way. The browser asks
+ * the server about these and leaves the others alone. Rather one too many: the
+ * feature itself knows the time, and has the last word with `pending`.
+ */
+export function begunIn({
+  residents = [],
+  benefits,
+  insurance,
+  offices = {},
+  tax,
+}: Begun): Array<Parked> {
+  const { asked, papers = [], permits = [], readyAt } = offices
+  const begun: Partial<Record<Parked, boolean>> = {
+    // Over once the last day has been fetched.
+    benefits: Object.values(benefits?.papers ?? {}).some(
+      ({ state, nextAt = 0, endsAt = Infinity }) =>
+        state !== 'granted' || nextAt < endsAt,
+    ),
+    insurance: Object.values(insurance?.players ?? {}).some(({ bill }) => bill),
+    offices:
+      (asked !== undefined || papers.length > 0 || readyAt !== undefined) &&
+      !residents.every((id) => permits.some((one) => one === id)),
+    tax: tax?.sent !== undefined,
+  }
+  return PARKED.filter((name) => isParked(name) && begun[name])
+}
