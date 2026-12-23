@@ -21,16 +21,18 @@ test('features that add nothing leave the game as it was', () => {
   assert.deepEqual([sheet, notice], [null, null])
 })
 
-test('two icons at most, and the urgent ones first', () => {
+test('four icons at most, and the urgent ones first', () => {
   const { icons } = from(
     { icon: icon('wallet') },
     { icon: null },
     { icon: icon('bike') },
     { icon: icon('police', true) },
+    { icon: icon('stamp') },
+    { icon: icon('medal') },
   )
   assert.deepEqual(
     icons.map(({ label }) => label),
-    ['police', 'wallet'],
+    ['police', 'wallet', 'bike', 'stamp'],
   )
 })
 

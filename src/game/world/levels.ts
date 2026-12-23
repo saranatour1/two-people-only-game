@@ -1,10 +1,38 @@
+import { FLOORS } from '../../../convex/lib/museum.ts'
+import type { Floor } from '../../../convex/lib/museum.ts'
 import type { Pace } from '../features/moves/movement'
 
 /** Floor plans in metres. The camera looks from +x and +z towards the origin. */
 
-export type Place = 'flat' | 'stairs' | 'town' | 'jail' | 'store'
+export type Place =
+  | 'flat'
+  | 'stairs'
+  | 'town'
+  | 'jail'
+  | 'store'
+  | 'permit-office'
+  | 'work-office'
+  | Floor
+/** Rooms that a feature draws, all of them, as its scene for that place. */
+export const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
+  'store',
+  'permit-office',
+  'work-office',
+  ...FLOORS,
+]
+/** Where the camera is in a room, seen from what it looks at. */
+export const EYE = { x: 3.9, y: 4.1, z: 5.4 } as const
 /** Something solid, with its width along x and its depth along z. */
-export type Block = { x: number; z: number; w: number; d: number }
+export type Block = {
+  x: number
+  z: number
+  w: number
+  d: number
+  /** What it is called, if it has legs or corners that a toe can find. */
+  toe?: string
+  /** As high as a wall, so the camera in town stays out of it too. */
+  tall?: true
+}
 export type Level = {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
   blocks: ReadonlyArray<Block>
@@ -13,9 +41,15 @@ export type Level = {
   camera: { x: number; z: number }
   /** Extra places nobody can stand, for a town with slanted walls. */
   blocked?: (x: number, z: number) => boolean
+  /** How high the floor is, where there are stairs to walk on. */
+  height?: (x: number, z: number) => number
   /** Faster than indoors, where there is room to run. */
   pace?: Pace
 }
+
+/** Floors with stairs between them, which you walk through without a door. */
+export const areJoined = (one: Place, other: Place) =>
+  one.startsWith('museum') && other.startsWith('museum')
 
 /**
  * Places in the flat that several features share. A spot that spreads one of
@@ -29,7 +63,7 @@ export const FIXED = {
   computer: { group: 'computer', name: 'Computer', x: -1.9, z: -3.4, y: 1.75 },
   phone: { group: 'phone', name: 'Phone', x: -0.3, z: -4.1, y: 1.6 },
   shelf: { group: 'shelf', name: 'Shelf', x: 6.1, z: 2.3, y: 1.2 },
-  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.25 },
+  trash: { group: 'trash', name: 'Trash', x: 6.2, z: -4.4, y: 1.05 },
   window: { group: 'window', name: 'Window', x: 4.5, z: -4, y: 2.15 },
 } as const
 
@@ -37,6 +71,8 @@ export const FLAT = {
   boxes: { x: 5.9, z: -3.5 },
   bowl: { x: 6.3, z: -1.9 },
   rug: { x: 3.9, z: 2.3 },
+  /** The open box for the pet, on the side of the rug that nobody needs. */
+  floorBox: { x: 4.5, z: 1.85, turn: 0.35 },
   carrier: { x: -3.4, z: 2.4 },
   toys: { x: -1.6, z: 1.6 },
 } as const
@@ -51,9 +87,9 @@ export const FLAT_LEVEL: Level = {
   bounds: { minX: -7, maxX: 7, minZ: -5, maxZ: 5 },
   blocks: [
     { x: -6.8, z: 2.6, w: 0.4, d: 0.9 }, // shoe rack
-    { x: -6.2, z: 1.2, w: 0.85, d: 0.85 }, // armchair
-    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // wardrobe
-    { x: -6.1, z: -3.9, w: 1.7, d: 2.1 }, // bed
+    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // closet
+    { x: -6.6, z: -2.25, w: 0.45, d: 0.45 }, // plant beside it
+    { x: -6.1, z: -3.9, w: 1.7, d: 2.1, toe: 'bed' },
     { x: -4.95, z: -4.7, w: 0.45, d: 0.45 }, // nightstand
     { x: -3.85, z: -3.88, w: 0.38, d: 2.2 }, // bookshelf
     { x: -3.2, z: -4.6, w: 0.5, d: 0.5 }, // plant
@@ -61,11 +97,10 @@ export const FLAT_LEVEL: Level = {
     { x: -1.9, z: -4, w: 0.5, d: 0.5 }, // chair
     { x: 1, z: -4.62, w: 0.7, d: 0.7 }, // fridge
     { x: 3.55, z: -4.68, w: 4.4, d: 0.62 }, // counter
-    { x: 6.2, z: -4.65, w: 0.45, d: 0.45 }, // trash can
-    { x: 6.82, z: -0.58, w: 0.32, d: 1.68 }, // the other bins
-    { x: 3.9, z: -1.7, w: 1.6, d: 1.8 }, // table and chairs
+    { x: 6.3, z: -4.72, w: 0.72, d: 0.36 }, // bin and a box
+    { x: 3.9, z: -1.7, w: 1.6, d: 1.8, toe: 'dining table' }, // and its chairs
     { x: 0.9, z: 2.3, w: 0.95, d: 2.2 }, // sofa
-    { x: 2.5, z: 2.3, w: 0.75, d: 0.75 }, // coffee table
+    { x: 2.5, z: 2.3, w: 0.75, d: 0.75, toe: 'coffee table' },
     { x: -0.3, z: -4.72, w: 1.15, d: 0.5 }, // drawers
     { x: 3.9, z: 3.6, w: 0.85, d: 0.95 }, // easy chair
     { x: 4.75, z: 3.75, w: 0.5, d: 0.45 }, // side table
@@ -73,6 +108,18 @@ export const FLAT_LEVEL: Level = {
   ],
   start: { x: -5.7, z: 3.9, turn: Math.PI / 2 },
   camera: { x: 3.6, z: 2.2 },
+}
+
+/** In front of the window, and pushed out of its way. See features/air. */
+export const ARMCHAIR = {
+  front: { x: -6.2, z: 1.2, w: 0.85, d: 0.85 },
+  // Where nobody expects it, and least of all a toe.
+  aside: { x: -4.35, z: 0.95, w: 0.85, d: 0.85, toe: 'armchair' },
+} satisfies Record<string, Block>
+/** The flat for whoever does not know which of the two it is. */
+export const FLAT_EITHER_WAY: Level = {
+  ...FLAT_LEVEL,
+  blocks: [...FLAT_LEVEL.blocks, ...Object.values(ARMCHAIR)],
 }
 
 /** Side by side on the way in, so two people never stand inside each other. */
@@ -92,6 +139,22 @@ export const beside = (
 /** One landing, four front doors, and the stairs down to the street. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
 export const STAIRS = { x: 5, z: 0.7 } as const
+/**
+ * Your own mailbox, beside the door. Several features put post in it, so spread
+ * this like FIXED: `{ ...mailboxOf(flat), id: 'tax-letter', label, run }`. A
+ * letter sticks out of it for as long as anybody offers something there.
+ */
+export const mailboxOf = (flat: number) =>
+  ({
+    group: 'mailbox',
+    name: 'Mailbox',
+    x: doorX(flat) + MAILBOX,
+    z: -1.7,
+    y: 1.75,
+    reach: 1,
+  }) as const
+/** From the middle of the door to the middle of its mailbox. */
+export const MAILBOX = 1.15
 
 /** In front of your door, coming out of it. */
 export const onLanding = (flat: number, outfit: 0 | 1) => ({
@@ -153,6 +216,28 @@ export const STORE_LEVEL: Level = {
 export const inStore = (outfit: 0 | 1) => ({
   ...STORE_LEVEL.start,
   x: STORE_LEVEL.start.x + outfit * 0.9,
+})
+
+/** Both offices are the same room, because one architect was cheaper. */
+export const OFFICE_LEVEL: Level = {
+  bounds: { minX: -5, maxX: 5, minZ: -3.6, maxZ: 3.6 },
+  blocks: [
+    { x: 2.9, z: -1.95, w: 3, d: 0.8 }, // counter
+    { x: 2.9, z: -2.9, w: 4.2, d: 1.2 }, // behind it
+    { x: -3.6, z: -2.95, w: 1.9, d: 1.1 }, // photo booth, or the job board
+    { x: -0.9, z: -3.3, w: 1.5, d: 0.6 }, // boxes to collect from, or leaflets
+    { x: -4.6, z: -0.4, w: 0.7, d: 2.7 }, // chairs
+    { x: -4.6, z: 1.6, w: 0.5, d: 0.5 }, // number machine
+    { x: 0.4, z: 1.3, w: 1.9, d: 0.9 }, // table
+    { x: 4.6, z: 3.1, w: 0.6, d: 0.6 }, // plant
+  ],
+  start: { x: -3.9, z: 2.8, turn: Math.PI / 2 },
+  camera: { x: 2, z: 1.2 },
+}
+/** Just inside the door of an office. */
+export const inOffice = (outfit: 0 | 1) => ({
+  ...OFFICE_LEVEL.start,
+  x: OFFICE_LEVEL.start.x + outfit * 0.9,
 })
 
 /** Where you stand when the cell door closes behind you. */

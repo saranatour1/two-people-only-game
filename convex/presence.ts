@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
+import { pauseClock, runClock } from './clock'
 import { maybeEvent } from './events'
 import { requireHousehold } from './lib/access'
 import { patchPlayer } from './lib/players'
@@ -15,7 +16,7 @@ import { spotValidator } from './schema'
 export const AWAY_AFTER_MS = 60_000
 const MAX_GESTURE_LENGTH = 20
 
-/** Lights in the windows follow whether anyone in the flat is playing. */
+/** Lights in the windows follow whether anyone in the flat is playing. So does time. */
 async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   if (!user.householdId) return
   const household = await ctx.db.get('households', user.householdId)
@@ -24,6 +25,7 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   const lit = players.some((player) => player.online)
   if (household.lit !== lit)
     await ctx.db.patch('households', household._id, { lit })
+  if (!lit) await pauseClock(ctx, household._id)
 }
 
 export const checkIn = mutation({
@@ -50,6 +52,7 @@ export const checkIn = mutation({
     const copy = household.players?.[user._id]?.shiftEndsAt
     if (user.shift && copy !== user.shift.endsAt)
       await patchPlayer(ctx, user._id, { shiftEndsAt: user.shift.endsAt })
+    await runClock(ctx, household)
     await maybeEvent(ctx, user, household)
     return Date.now()
   },

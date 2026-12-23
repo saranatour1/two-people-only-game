@@ -4,6 +4,10 @@ import type { ReactNode } from 'react'
 import { stopWalking } from '../world/walker'
 import { CrossIcon } from './icons'
 
+/** Looks like a phone, and lies right above the button that opens it. */
+export const PHONE =
+  'mr-4 mb-19 max-h-[calc(100dvh-9.25rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-[#17191b] backdrop:bg-transparent'
+
 /** A native dialog: it keeps the focus inside, and Escape closes it. */
 export function Sheet({
   title,
@@ -48,11 +52,11 @@ export function Sheet({
         if (event.target === dialog.current) onClose?.()
       }}
       className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/45',
+        'm-auto max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/45 open:flex',
         className,
       )}
     >
-      <div className="flex max-h-[inherit] flex-col">
+      <div className="flex min-h-0 flex-col">
         <header className="flex items-center gap-4 px-5 pt-4 pb-3">
           <h2 className="mr-auto text-lg font-semibold">{title}</h2>
           {aside}

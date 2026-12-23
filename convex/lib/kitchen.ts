@@ -1,0 +1,232 @@
+import { v } from 'convex/values'
+import type { Infer } from 'convex/values'
+import { mealValidator, panValidator } from './cooking.ts'
+
+/** What is in the fridge and the cupboard, and what is on the table. */
+
+type Store = 'fridge' | 'cupboard'
+
+type Food = {
+  name: string
+  at: Store
+  /** What a flat has when nobody bought anything. */
+  start: number
+  /** What the supermarket wants for a pack, and how many are in it. */
+  price: number
+  pack: number
+  blurb: string
+}
+/** What people eat. */
+export const FOOD = {
+  egg: {
+    name: 'Egg',
+    at: 'fridge',
+    start: 6,
+    price: 2,
+    pack: 6,
+    blurb: 'Six in a box. Look for cracks first, like everybody does.',
+  },
+  milk: {
+    name: 'Milk',
+    at: 'fridge',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'From cows that live around the corner.',
+  },
+  butter: {
+    name: 'Butter',
+    at: 'fridge',
+    start: 2,
+    price: 2,
+    pack: 1,
+    blurb: 'Goes in the pan with nearly everything.',
+  },
+  cheese: {
+    name: 'Cheese',
+    at: 'fridge',
+    start: 3,
+    price: 3,
+    pack: 2,
+    blurb: 'Two pieces, with holes.',
+  },
+  ham: {
+    name: 'Ham',
+    at: 'fridge',
+    start: 2,
+    price: 3,
+    pack: 2,
+    blurb: 'Sliced thin, for bread or for the pan.',
+  },
+  tomato: {
+    name: 'Tomato',
+    at: 'fridge',
+    start: 4,
+    price: 2,
+    pack: 4,
+    blurb: 'Four of them. The start of any sauce.',
+  },
+  bread: {
+    name: 'Bread',
+    at: 'cupboard',
+    start: 2,
+    price: 2,
+    pack: 1,
+    blurb: 'Still warm from the oven at the back.',
+  },
+  noodles: {
+    name: 'Noodles',
+    at: 'cupboard',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'Dinner for the days when nobody has an idea.',
+  },
+  flour: {
+    name: 'Flour',
+    at: 'cupboard',
+    start: 2,
+    price: 1,
+    pack: 1,
+    blurb: 'Type 405. You need it for Pfannkuchen.',
+  },
+  potato: {
+    name: 'Potatoes',
+    at: 'cupboard',
+    start: 4,
+    price: 2,
+    pack: 4,
+    blurb: 'The firm kind, which is right for frying.',
+  },
+  onion: {
+    name: 'Onion',
+    at: 'cupboard',
+    start: 3,
+    price: 1,
+    pack: 3,
+    blurb: 'Three of them. Worth a few tears.',
+  },
+} as const satisfies Record<string, Food>
+export type FoodId = keyof typeof FOOD
+export const FOOD_IDS = Object.keys(FOOD) as Array<FoodId>
+
+/** Always for two, and there is only one of each. They live in the cupboard. */
+export const DISHES = {
+  plates: { name: 'Plates' },
+  cutlery: { name: 'Cutlery' },
+  glasses: { name: 'Glasses' },
+  candle: { name: 'Candle' },
+} as const
+export type DishId = keyof typeof DISHES
+export const DISH_IDS = Object.keys(DISHES) as Array<DishId>
+/** A candle is nice to have. The rest is what makes it a set table. */
+const NEEDED: ReadonlyArray<DishId> = ['plates', 'cutlery', 'glasses']
+
+/** Where pet food from the shop goes. Toys stay in their box by the door. */
+export const PET_FOOD: Readonly<Record<string, Store>> = {
+  kibble: 'cupboard',
+  tuna: 'fridge',
+  stew: 'fridge',
+  pate: 'fridge',
+  raw: 'fridge',
+  vet: 'fridge',
+}
+
+export type ThingId = FoodId | DishId
+export const isFood = (id: string): id is FoodId => Object.hasOwn(FOOD, id)
+export const isDish = (id: string): id is DishId => Object.hasOwn(DISHES, id)
+export const isThing = (id: string): id is ThingId => isFood(id) || isDish(id)
+export const thingName = (id: ThingId) =>
+  isFood(id) ? FOOD[id].name : DISHES[id].name
+
+export const home = v.object({
+  /**
+   * How much food there is, without what is on the table. Whatever somebody
+   * holds still counts, so nothing is lost with a connection.
+   */
+  stock: v.optional(v.record(v.string(), v.number())),
+  /** Food from the shop that is still in its bag. */
+  bag: v.optional(v.record(v.string(), v.number())),
+  /** Pet food that was put away. The rest waits by the door. */
+  away: v.optional(v.record(v.string(), v.number())),
+  /** What is on the table, in the order it got there. */
+  table: v.optional(v.array(v.string())),
+  /** What is in the pan while it is still being cooked. See lib/cooking.ts. */
+  pan: v.optional(panValidator),
+  /** What came out of it, in the same pan. */
+  meal: v.optional(mealValidator),
+  /** Somebody has eaten off the plates. */
+  dirty: v.optional(v.boolean()),
+  /** What came of the last dinner for two, for both to read. */
+  said: v.optional(v.object({ text: v.string(), at: v.number() })),
+})
+export type Kitchen = Infer<typeof home>
+
+export const stockOf = ({ stock }: Kitchen, id: FoodId) =>
+  stock?.[id] ?? FOOD[id].start
+
+/** Food besides the dishes. More does not fit between the plates. */
+export const MAX_LOOSE = 6
+const looseOn = (table: ReadonlyArray<string>) => table.filter(isFood).length
+
+export const withStock = (
+  kitchen: Kitchen,
+  id: FoodId,
+  by: number,
+): Kitchen => ({
+  ...kitchen,
+  stock: { ...kitchen.stock, [id]: stockOf(kitchen, id) + by },
+})
+
+/** Puts whole packs in the shopping bag. */
+export function bought(kitchen: Kitchen, ids: ReadonlyArray<FoodId>): Kitchen {
+  const bag = { ...kitchen.bag }
+  for (const id of ids) bag[id] = (bag[id] ?? 0) + FOOD[id].pack
+  return { ...kitchen, bag }
+}
+
+/** Everything out of the bag, into the fridge and the cupboard. */
+export function unpacked({ bag = {}, ...kitchen }: Kitchen): Kitchen {
+  return FOOD_IDS.reduce(
+    (after, id) => (bag[id] ? withStock(after, id, bag[id]) : after),
+    kitchen as Kitchen,
+  )
+}
+
+/** Puts something on the table, or says why not. */
+export function put(kitchen: Kitchen, id: ThingId): Kitchen | string {
+  const table = kitchen.table ?? []
+  if (table.includes(id)) return 'There is one on the table already.'
+  const next = { ...kitchen, table: [...table, id] }
+  if (!isFood(id)) return next
+  if (looseOn(table) >= MAX_LOOSE) return 'The table is full.'
+  if (stockOf(kitchen, id) < 1) return 'That is all gone.'
+  return withStock(next, id, -1)
+}
+
+/** Takes something off the table again. Null when somebody else was faster. */
+export function clear(kitchen: Kitchen, id: ThingId): Kitchen | null {
+  const table = kitchen.table ?? []
+  if (!table.includes(id)) return null
+  const next = { ...kitchen, table: table.filter((one) => one !== id) }
+  return isFood(id) ? withStock(next, id, 1) : next
+}
+
+export const isSet = (table: ReadonlyArray<string> = []) =>
+  NEEDED.every((id) => table.includes(id))
+
+type Counts = Readonly<Record<string, number>>
+const plus = (counts: Counts, id: string, by: number) => ({
+  ...counts,
+  [id]: Math.max(0, (counts[id] ?? 0) + by),
+})
+
+/** Moves pet food between the door and the kitchen. */
+export const moved = (
+  { inventory, away = {} }: { inventory: Counts; away?: Counts },
+  id: string,
+  count: number,
+) => ({
+  inventory: plus(inventory, id, -count),
+  away: plus(away, id, count),
+})

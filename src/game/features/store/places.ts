@@ -13,6 +13,40 @@ export const TILL = { x: 1.1, z: 3.5 }
 export const FOOD_SHELF = { x: -0.6, z: 0.3, width: 7, step: 1.12 }
 export const TOY_SHELF = { x: -0.6, z: -2.9, width: 7, step: 1.05 }
 
+/** Fruit and vegetables lie in crates along the wall, front row first. */
+export const CRATE = { z: 0.88, x: 0.6 }
+export const BINS = Array.from(
+  { length: 6 },
+  (_, column) => -4.15 + column * CRATE.z,
+)
+/** Behind the first three glass doors. */
+export const COOLER = { x: 0.5, z: -5.55 }
+export const COOL = [
+  { id: 'milk', x: -1.4 },
+  { id: 'egg', x: -0.9 },
+  { id: 'butter', x: -0.3 },
+  { id: 'cheese', x: 0.2 },
+  { id: 'ham', x: 1.05 },
+] as const
+export const DRY = [
+  { id: 'noodles', x: 0.75 },
+  { id: 'flour', x: 1.75 },
+] as const
+export const BAKERY = { x: -4.2, z: -5.6 }
+export const GREENS = [
+  { id: 'tomato', bin: 0 },
+  { id: 'onion', bin: 3 },
+  { id: 'potato', bin: 5 },
+] as const
+
+/** Where you stand to take what people eat. */
+export const GROCERIES = [
+  ...COOL.map(({ id, x }) => ({ id, x, z: COOLER.z + 0.75 })),
+  ...DRY.map(({ id, x }) => ({ id, x, z: TOY_SHELF.z + 0.75 })),
+  { id: 'bread', x: BAKERY.x, z: BAKERY.z + 0.75 },
+  ...GREENS.map(({ id, bin }) => ({ id, x: -6.25, z: BINS[bin] })),
+]
+
 /** Where everything stands, from left to right in the order of the catalog. */
 export const SHELVES = [
   ...FOODS.map(({ id }, index) => ({

@@ -1,9 +1,11 @@
+import { openAudio } from '../../audio'
+
 /** Doors, pillows and curtains, made on the spot like the ones in game/sound.ts. */
 let audio: AudioContext | undefined
 
 /** A burst of noise with everything above `pitch` taken out. */
 function thud(pitch: number, length: number, volume: number, after = 0) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const size = Math.ceil(audio.sampleRate * length)
   const buffer = audio.createBuffer(1, size, audio.sampleRate)

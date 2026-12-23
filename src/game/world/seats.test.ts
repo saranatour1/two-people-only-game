@@ -50,7 +50,7 @@ test('two people never get the same seat', () => {
   assert.equal(first?.id, 'sofa-0')
   const second = freeSeat(SEATS, { ...ask, outfit: 1, takenId: 'sofa-0' })
   assert.equal(second?.id, 'sofa-1')
-  const chair = { ...ask, group: 'armchair', takenId: 'armchair' }
+  const chair = { ...ask, group: 'easy-chair', takenId: 'easy-chair' }
   assert.equal(freeSeat(SEATS, chair), null)
 })
 

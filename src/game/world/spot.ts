@@ -7,9 +7,13 @@ export type Spot = {
   y: number
   label: string
   reach?: number
+  /** How far away it is from you, if it is too large for its middle to count. */
+  away?: (you: { x: number; z: number }) => number
   /** Spots of one group offer their actions together, under its `name`. */
   group?: string
   name?: string
+  /** Cannot be done now. The label says why, and shows no key. */
+  off?: boolean
   /** Comes before the others, such as the pet that is there. */
   first?: boolean
   /**
@@ -56,7 +60,7 @@ export const REACH = 1.3
 /** The closest spot that is within its own reach. */
 export function nearestSpot(
   spots: ReadonlyArray<Spot>,
-  { x, z }: { x: number; z: number },
+  you: { x: number; z: number },
   usualReach: number,
 ): Spot | null {
   const ranks = new Map<string, number>()
@@ -65,7 +69,8 @@ export function nearestSpot(
   let best = Infinity
   let highest = -Infinity
   for (const spot of spots) {
-    const distance = Math.hypot(spot.x - x, spot.z - z)
+    const distance =
+      spot.away?.(you) ?? Math.hypot(spot.x - you.x, spot.z - you.z)
     if (distance >= (spot.reach ?? usualReach)) continue
     const rank = spot.rank ?? ranks.get(spot.group ?? '') ?? 0
     if (rank > highest || (rank === highest && distance < best)) {

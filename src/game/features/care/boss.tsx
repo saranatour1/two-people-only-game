@@ -3,10 +3,11 @@ import { ConvexError } from 'convex/values'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { EXCUSES, FINE } from '../../../../convex/lib/care'
+import { EXCUSES, FINE, SICK_SHARE } from '../../../../convex/lib/care'
 import type { ExcuseId } from '../../../../convex/lib/care'
 import { MAX_PLAYERS, SHIFTS } from '../../../../convex/lib/catalog'
-import { Sheet } from '../../ui/sheet'
+import { PHONE, Sheet } from '../../ui/sheet'
+import { usePay } from '../family/use-pay'
 import type { FeatureGame } from '../feature'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
@@ -49,6 +50,7 @@ export function Boss({
   const come = useMutation(api.care.come)
   const excuse = useMutation(api.care.excuse)
   const hangUp = useMutation(api.care.hangUp)
+  const payOf = usePay(house)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const isFree = game.doing.state === 'free'
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -119,7 +121,7 @@ export function Boss({
       >
         {shift && isFree && (
           <Choice onClick={() => void goToWork()}>
-            I am coming ({formatMoney(shift.pay)})
+            I am coming ({formatMoney(payOf(shift.pay))})
           </Choice>
         )}
         <Choice onClick={leave}>
@@ -143,14 +145,25 @@ export function Boss({
       >
         {isFree ? (
           <>
-            <Choice onClick={() => void goToWork()}>
-              I am coming ({formatMoney(shift.pay)})
-            </Choice>
+            <h3 className={HEADING}>Go to work</h3>
+            <Button
+              className="h-11 justify-between px-4 text-base"
+              onClick={() => void goToWork()}
+            >
+              I am coming
+              <span>{formatMoney(payOf(shift.pay))}</span>
+            </Button>
+            <h3 className={HEADING}>Or stay home with an excuse</h3>
             {EXCUSES.map(({ id, text }) => (
               <Choice key={id} onClick={() => say(id)}>
                 {text(house.species)}
               </Choice>
             ))}
+            <p className="mt-1 text-sm text-muted-foreground">
+              Believed: {formatMoney(Math.round(payOf(shift.pay) * SICK_SHARE))}{' '}
+              sick pay. Caught: go after all
+              {fine > 0 && `, or pay ${formatMoney(fine)}`}.
+            </p>
           </>
         ) : (
           <Choice onClick={leave}>Hang up</Choice>
@@ -183,6 +196,8 @@ export function Boss({
   )
 }
 
+const HEADING = 'mt-1.5 text-sm font-semibold text-muted-foreground first:mt-0'
+
 function Talk({
   says,
   refusal,
@@ -196,14 +211,10 @@ function Talk({
   children?: ReactNode
 }) {
   return (
-    <Sheet
-      title="The boss"
-      className="mr-6 mb-6 w-80 rounded-[2.25rem] border-8 border-[#17191b] backdrop:bg-black/15"
-      onClose={onClose}
-    >
+    <Sheet title="The boss" className={PHONE} onClose={onClose}>
       <p
         role="status"
-        className="mb-4 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-base"
+        className="mb-3 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-base"
       >
         {says}
       </p>
@@ -212,7 +223,7 @@ function Talk({
           {refusal}
         </p>
       )}
-      <div className="grid gap-2">{children}</div>
+      <div className="grid gap-1.5">{children}</div>
     </Sheet>
   )
 }

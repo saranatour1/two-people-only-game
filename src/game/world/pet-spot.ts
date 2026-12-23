@@ -30,7 +30,8 @@ export const petSpot = (
   },
   // Below its feet, so that you see its face.
   get y() {
-    return catSpot.y + 0.05
+    // In a box, that is in front of the box.
+    return catSpot.on === 'box' ? 0 : catSpot.y + 0.05
   },
   reach: 1.2,
   first: true,

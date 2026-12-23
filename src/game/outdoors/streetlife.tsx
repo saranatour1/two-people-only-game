@@ -1,4 +1,4 @@
-import { useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import {
   Color,
@@ -17,11 +17,13 @@ import {
 import type { BufferGeometry, Material, Mesh, Texture } from 'three'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
+import { night } from './hour'
 import { carShape } from './car'
 import type { Vec } from './builder'
 import { chance, once } from './town'
 import type { Point, Town } from './town'
 import { LIMITS } from './places'
+import { parked } from './obstacles'
 
 export type Put = readonly [x: number, z: number, turn: number, size?: number]
 
@@ -70,6 +72,28 @@ export function Scatter({
   return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
 }
 
+/** Lights up the glass of every street lamp at once: they share one material. */
+function LampGlass() {
+  const { scene } = useModel('street-lamp')
+  const glass = useMemo(() => {
+    let found: MeshStandardMaterial | undefined
+    scene.traverse((part) => {
+      const { material } = part as Mesh
+      if (
+        material instanceof MeshStandardMaterial &&
+        material.name.endsWith('glass')
+      )
+        found = material
+    })
+    found?.emissive.set('#ffb562')
+    return found
+  }, [scene])
+  useFrame(() => {
+    if (glass) glass.emissiveIntensity = night.value * 2.6
+  })
+  return null
+}
+
 const PAINTS = [
   '#d9dbdc',
   '#1d1f22',
@@ -94,19 +118,14 @@ export function Cars({ town }: { town: Town }) {
     // Close by they are detailed, and cut into blocks that can be skipped.
     const near = new Map<string, Array<Put>>()
     const far: Array<Put> = []
-    for (let i = 0; i < town.cars.length; i += 3) {
-      const [x, z, turn] = [
-        town.cars[i] / 10,
-        town.cars[i + 1] / 10,
-        town.cars[i + 2] / 100,
-      ]
+    for (const { x, z, turn, size } of parked(town.cars)) {
       let list = far
       if (walkable(x, z)) {
         const block = `${Math.floor(x / 128)}:${Math.floor(z / 128)}`
         list = near.get(block) ?? []
         near.set(block, list)
       }
-      list.push([x, z, -turn, 0.96 + chance(x, z) * 0.1])
+      list.push([x, z, turn, size])
     }
     const paint = new MeshStandardMaterial({
       vertexColors: true,
@@ -130,7 +149,7 @@ export function Cars({ town }: { town: Town }) {
 }
 
 /** Turns something to face away from the wall behind it. */
-function away(town: Town, [x, z]: Point): number {
+export function away(town: Town, [x, z]: Point): number {
   let nx = 0
   let nz = 0
   for (let i = 0; i < 16; i++) {
@@ -161,7 +180,7 @@ export const TABLES: ReadonlyArray<Put> = [
   [-48.6, 60, 0.2],
   [-44, 63, 1.2],
 ]
-const PLANTERS: ReadonlyArray<Put> = [
+export const PLANTERS: ReadonlyArray<Put> = [
   [-36.6, 47.6, 0],
   [-51.6, 51.4, 0.5],
   [-52.4, 63.2, 0.5],
@@ -481,6 +500,7 @@ export function Streetlife({ town }: { town: Town }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <Scatter name="street-lamp" spots={lamps} />
+      <LampGlass />
       <Scatter name="bench" spots={benches} />
       <Scatter name="cafe-set" spots={TABLES} />
       <Scatter name="planter" spots={PLANTERS} />

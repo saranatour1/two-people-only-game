@@ -1,0 +1,141 @@
+import { cn } from 'cn'
+import type { ReactNode } from 'react'
+import { findItem, itemName } from '../../../convex/lib/catalog'
+import { featureItem } from '../features'
+import type { Additions, InHand } from '../features/feature'
+import { isFull } from '../spots'
+import type { House } from '../types'
+import { useNow } from '../use-now'
+import type { Place } from '../world/levels'
+import { BarButton } from './bar-button'
+import { card } from './hud'
+import { BoxIcon, HandsIcon, MapIcon } from './icons'
+import { ItemPicture } from './item-picture'
+import { Key } from './key'
+
+/** The bar at the bottom about whatever you hold, or have in your bag. */
+export function Hands({
+  house,
+  place,
+  carrying,
+  more,
+  onPutBack,
+}: {
+  house: House
+  place: Place
+  carrying: string | null
+  /** What a feature knows about it. */
+  more: Additions['inHand']
+  onPutBack: () => void
+}) {
+  const now = useNow()
+  if (more?.inBag || !carrying)
+    return (
+      more && <InHandBar {...more} onPutBack={onPutBack} onShow={more.run} />
+    )
+
+  if (carrying === 'box')
+    return (
+      <InHandBar
+        name="Cardboard box"
+        hint={
+          place === 'flat'
+            ? `Put it on the floor for ${house.petName}.`
+            : 'Give it to a neighbour.'
+        }
+        Icon={BoxIcon}
+        putBack="Put it back"
+        onPutBack={onPutBack}
+      />
+    )
+  const item = findItem(carrying)
+  if (item)
+    return (
+      <InHandBar
+        name={itemName(item, house.species)}
+        hint={
+          item.kind === 'toy'
+            ? 'Unbox it on the rug.'
+            : isFull(house, now)
+              ? `Save it for when ${house.petName} is hungry.`
+              : 'Serve it at the bowl in the kitchen.'
+        }
+        picture={<ItemPicture itemId={item.id} />}
+        putBack="Put it back"
+        onPutBack={onPutBack}
+      />
+    )
+  const own = featureItem(carrying)
+  return (
+    <InHandBar
+      name={more?.name ?? own?.name ?? 'Your hands are full'}
+      hint={more?.hint ?? own?.hint}
+      Icon={more?.Icon ?? own?.Icon}
+      putBack={own?.putBack === undefined ? 'Put it down' : own.putBack}
+      onPutBack={onPutBack}
+    />
+  )
+}
+
+/** What you hold or have in your bag, what it is for, and how to put it back. */
+function InHandBar({
+  name,
+  hint,
+  Icon = HandsIcon,
+  picture,
+  inBag = false,
+  putBack,
+  onPutBack,
+  onShow,
+}: InHand & {
+  /** Drawn in color, instead of the icon. */
+  picture?: ReactNode
+  inBag?: boolean
+  /** What Q does with it, if it does anything. */
+  putBack?: string | null
+  onPutBack: () => void
+  /** Shows on the map where it goes. */
+  onShow?: () => void
+}) {
+  const where = inBag ? 'In your bag' : 'In your hands'
+  return (
+    <section
+      data-over-map
+      aria-label={where}
+      className={cn(
+        card,
+        'absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-38rem)] -translate-x-1/2 items-center gap-3.5 px-3 py-2.5',
+      )}
+    >
+      <span className="grid size-13 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+        {picture ? (
+          <span className="size-12">{picture}</span>
+        ) : (
+          <Icon className="size-7.5" />
+        )}
+      </span>
+      <div className="grid min-w-0 pr-2.5">
+        <p className="text-[0.8125rem] leading-tight text-muted-foreground">
+          {where}
+        </p>
+        <p className="truncate text-[1.0625rem] leading-snug font-semibold">
+          {name}
+        </p>
+        {hint && <p className="text-sm leading-snug">{hint}</p>}
+      </div>
+      {onShow ? (
+        <BarButton onClick={onShow}>
+          <MapIcon className="size-5" />
+          Show me
+        </BarButton>
+      ) : (
+        putBack && (
+          <BarButton onClick={onPutBack}>
+            <Key>Q</Key>
+            {putBack}
+          </BarButton>
+        )
+      )}
+    </section>
+  )
+}

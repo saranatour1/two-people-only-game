@@ -364,6 +364,37 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
       />
     </>
   ),
+  foil: () => (
+    <group rotation={[0, 0.5, 0]}>
+      {/* Crumpled, with a bit of everything still on it. */}
+      {[
+        [0, 0.045, 0, 0.075],
+        [0.05, 0.035, 0.03, 0.05],
+        [-0.05, 0.03, 0.025, 0.045],
+        [0.01, 0.03, -0.055, 0.05],
+      ].map(([x, y, z, size]) => (
+        <mesh
+          key={x}
+          position={[x, y, z]}
+          rotation={[x * 9, z * 9, 1]}
+          castShadow
+        >
+          <icosahedronGeometry args={[size, 0]} />
+          <meshStandardMaterial
+            color="#d3d7da"
+            metalness={0.85}
+            roughness={0.35}
+            flatShading
+          />
+        </mesh>
+      ))}
+      <Ball
+        at={[0.02, 0.1, 0.03]}
+        size={[0.018, 0.008, 0.014]}
+        color="#7aa63f"
+      />
+    </group>
+  ),
   tin: () => (
     <>
       <Rod

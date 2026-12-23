@@ -5,15 +5,18 @@ import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { FLATS_PER_BUILDING, MAX_BOXES } from './lib/catalog'
+import { doingOf } from './lib/doing'
 import { patchHousehold } from './lib/house'
+import { blobLook, lookValidator } from './lib/look'
 import { freeFlat, residentsOf } from './lib/residents'
+import { spotValidator } from './schema'
 import { wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
 
 /**
- * The doors on your landing. Neighbours only ever see a flat number, whether
- * someone is in, and whether a box is on the mat. The caller passes their own
+ * The doors on your landing: a flat number, whether someone is in, and whether
+ * a box is on the mat. The caller passes their own
  * flat, so this never reads `users` and does not run again when somebody walks.
  */
 export const landing = query({
@@ -47,6 +50,56 @@ export const landing = query({
         boxOnMat: flat.mat !== undefined,
       })),
     }
+  },
+})
+
+/**
+ * The people from the other flats of your building who are on the stairs or out
+ * in town. Never what they do at home, and never their names, because those are
+ * also what they sign in with. Runs again with every step they take, so only ask
+ * while you are out there yourself.
+ */
+export const outside = query({
+  args: { householdId: v.id('households') },
+  returns: v.array(
+    v.object({
+      flat: v.number(),
+      /** Which of the two in that flat. */
+      resident: v.number(),
+      look: v.union(v.null(), lookValidator),
+      spot: spotValidator,
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return []
+    const { building } = home
+    if (building === undefined) return []
+    const flats = await ctx.db
+      .query('households')
+      .withIndex('by_building_and_flat', (q) => q.eq('building', building))
+      .take(FLATS_PER_BUILDING)
+    const now = Date.now()
+    const people = await Promise.all(
+      flats
+        .filter(({ _id }) => _id !== householdId)
+        .flatMap((household) =>
+          (household.residents ?? []).map(async (_id, resident) => {
+            const user = await ctx.db.get('users', _id)
+            const spot = user?.spot
+            if (
+              !user?.online ||
+              (spot?.place !== 'stairs' && spot?.place !== 'town') ||
+              doingOf(user, household, now).state !== 'free'
+            )
+              return []
+            const look = blobLook(user.look)
+            return [{ flat: household.flat!, resident, look, spot }]
+          }),
+        ),
+    )
+    return people.flat()
   },
 })
 

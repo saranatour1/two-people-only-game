@@ -10,6 +10,7 @@ import { useNow } from '../../use-now'
 import { inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import type { Additions, FeatureGame } from '../feature'
+import { SIGNAL } from './railway'
 import { Afterlife, HealthSheet, SaladSheet } from './sheets'
 import { formatMoney } from '~/lib/format'
 
@@ -210,10 +211,12 @@ export function useDeath(game: FeatureGame | null): Additions | null {
       town: <Railway coin={coin} onHit={free ? () => void hit() : null} />,
       flat: <Counter stage={stage} />,
     },
+    blocks: { town: [{ ...SIGNAL, w: 0.2, d: 0.2 }] },
     icon:
       free && health <= WEAK
         ? {
             label: `Health ${health}%`,
+            detail: 'See how to get better',
             Icon: health <= VERY_WEAK ? PaleHeart : HeartIcon,
             urgent: health <= VERY_WEAK,
             run: () => {

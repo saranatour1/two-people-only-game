@@ -654,6 +654,20 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate searches. If it is lost, it is lost quietly. After ten there are rules.',
     },
   ],
+  insurance: [
+    {
+      by: 'caretaker',
+      text: 'I hate the photo on my health insurance card. I was asked to look like myself. I did.',
+    },
+    {
+      by: 'grandma',
+      text: 'I hate waiting rooms. I go every Tuesday, for the company, and the company is terrible.',
+    },
+    {
+      by: 'baker',
+      text: 'I hate it when the Kasse writes that my health matters. I open at five. Come and say it at five.',
+    },
+  ],
   order: [
     {
       by: 'caretaker',
@@ -672,6 +686,12 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
     {
       by: 'caretaker',
       text: 'I hate the supermarket on Walsroder Straße. Two tills. One open. Since it was built.',
+    },
+  ],
+  toe: [
+    {
+      by: 'grandma',
+      text: 'I hate running in the house. You hear a thump, then an "ow", then hopping. Every evening. Walk.',
     },
   ],
   delivery: [
@@ -788,6 +808,36 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   sleep: [
     { by: 'baker', text: 'I hate people who sleep in. It was already seven.' },
   ],
+  doner: [
+    {
+      by: 'student',
+      text: 'I hate what a döner costs now. I remember three fifty. I am twenty-four.',
+    },
+    {
+      by: 'cyclist',
+      text: 'I hate garlic sauce in other people. I overtook someone today and could tell.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate foil in the paper bin. The döner was good. The foil was a disappointment.',
+    },
+  ],
+  tax: [
+    {
+      by: 'founder',
+      text: 'I hate taxes. I moved my office to the sofa for them. Now the sofa has a doorbell.',
+    },
+    {
+      by: 'grandma',
+      text: 'I hate tax returns. Page one asks who I am. If they do not know that, who have I been paying?',
+    },
+  ],
+  repair: [
+    {
+      by: 'caretaker',
+      text: 'I hate plumbers. He turned ONE screw. I have the same screwdriver.',
+    },
+  ],
   trash: [
     {
       by: 'caretaker',
@@ -806,6 +856,26 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
     {
       by: 'caretaker',
       text: 'I hate water that is where it should not be. I have a mop and I have a list.',
+    },
+  ],
+  family: [
+    {
+      by: 'grandma',
+      text: 'I hate weddings I hear about afterwards. I own a hat for this.',
+    },
+    {
+      by: 'founder',
+      text: 'I hate tax classes. I have been in class I so long that they should name it after me.',
+    },
+  ],
+  benefits: [
+    {
+      by: 'tinkerer',
+      text: 'I hate forms. Box 14 asks for the number from box 15. Box 15 says: see box 14.',
+    },
+    {
+      by: 'dogwalker',
+      text: 'I hate that Bismarck does not count as a dependant. Who do they think he depends on?',
     },
   ],
   walkies: [

@@ -1,9 +1,11 @@
+import { openAudio } from '../../audio'
+
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
 /** A phone from before they played songs. */
 export function ring() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const { currentTime: now, destination } = audio
   for (const [start, pitch] of [
     [0, 880],
@@ -26,7 +28,7 @@ export function ring() {
 let purring = 0
 /** A low hum that flutters about 25 times a second, one breath long. */
 export function purr() {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const { currentTime: now, destination } = audio
   if (now < purring) return
   const seconds = 1.6

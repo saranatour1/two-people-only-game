@@ -15,6 +15,7 @@ import { petSpot } from '../../world/pet-spot'
 import { catSpot, mover } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
+import { CallCard } from './call-card'
 import { hand, heldScene, setFeels } from './hand'
 import type { Bond } from './hand'
 import { holdOf, lapOf } from './lap'
@@ -49,15 +50,21 @@ export function useCare(game: FeatureGame | null): Additions | null {
   )
 
   const call = care?.call && care.call.until > now ? care.call : null
-  const isDead = game?.doing.state === 'dead'
+  /** Nobody picks up when they are dead, or already doing what the boss wants. */
+  const isBusy = game?.doing.state === 'dead' || game?.doing.state === 'work'
+  /** The call you let ring. The next one is heard again. */
+  const [ignored, setIgnored] = useState<number | null>(null)
   const rings =
-    call && !call.caught && !game?.isOpen && !isDead ? call.until : null
+    call && !call.caught && call.until !== ignored && !game?.isOpen && !isBusy
+      ? call
+      : null
+  const isRinging = rings !== null
   useEffect(() => {
-    if (!rings) return
+    if (!isRinging) return
     ring()
     const timer = setInterval(ring, RINGS_EVERY_MS)
     return () => clearInterval(timer)
-  }, [rings])
+  }, [isRinging])
 
   const { place, petAt, carrying } = game ?? {}
   const petIsHere =
@@ -104,16 +111,25 @@ export function useCare(game: FeatureGame | null): Additions | null {
         run: game.open,
       },
     ],
+    // The card above the phone says it already, unless the pet is in the way.
     icon:
-      call && !game.isOpen
+      call && !game.isOpen && (!rings || strokes)
         ? {
             label: 'The boss is calling',
+            detail: 'Pick up the phone',
             Icon: PhoneIcon,
             urgent: true,
             run: game.open,
           }
         : null,
-    notice: rings ? 'The boss is calling' : null,
+    call: rings && (
+      <CallCard
+        house={game.house}
+        shiftId={rings.shiftId}
+        onAnswer={game.open}
+        onIgnore={() => setIgnored(rings.until)}
+      />
+    ),
     onPhone: rings ? game.open : null,
     sheet: game.isOpen ? (
       <Boss
@@ -181,7 +197,7 @@ function useHold(
       x,
       z,
       turn,
-      ...((on === 'bed' || on === 'sofa') && { on }),
+      ...((on === 'bed' || on === 'sofa' || on === 'box') && { on }),
     } as const
     hand.held = heldScene(spot)
     // Refused when it has left by now, which the view notices by itself.

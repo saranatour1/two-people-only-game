@@ -6,6 +6,14 @@ import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_BOXES, needLevel } from './lib/catalog'
+import {
+  ERRAND_PLACES,
+  errandOf,
+  findErrand,
+  isErrandPlace,
+  isOpen,
+} from './lib/errands'
+import type { Errand } from './lib/errands'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { blobLook, isWearable, lookValidator } from './lib/look'
@@ -16,7 +24,6 @@ import {
   MAX_NAME,
   SPOILED_LEVEL,
   STRANGER,
-  TIP,
   cleanName,
   findEgg,
   forSpecies,
@@ -72,9 +79,12 @@ const remember = (
     },
   }))
 
-const withoutFavour = (town: Town, userId: Id<'users'>) => {
-  const { [userId]: _done, ...favours } = town.favours ?? {}
-  return favours
+const without = <T>(
+  all: Record<Id<'users'>, T> | undefined,
+  userId: Id<'users'>,
+) => {
+  const { [userId]: _gone, ...rest } = all ?? {}
+  return rest
 }
 
 function requirePerson(personId: string) {
@@ -139,16 +149,22 @@ export const town = query({
         v.object({ name: v.string(), look: v.optional(lookValidator) }),
       ),
       eggs: v.array(v.string()),
-      /** Whose favour you are doing. */
+      /** The errand you are on. */
       favour: v.union(v.null(), v.string()),
+      /** The last one somebody asked you for. It may be too late for it. */
+      ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
       news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+      /** When you took the pet back from grandma, and rang at her door. */
+      fetchedAt: v.number(),
+      rangAt: v.number(),
     }),
   ),
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
     const household = await ctx.db.get('households', householdId)
     if (!userId || !household?.residents?.includes(userId)) return null
-    const { known, changed, eggs, favours, news } = townOf(household)
+    const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
+      townOf(household)
     return {
       known: known?.[userId] ?? {},
       changed: Object.fromEntries(
@@ -159,7 +175,10 @@ export const town = query({
       ),
       eggs: eggs ?? [],
       favour: favours?.[userId] ?? null,
+      ask: asks?.[userId] ?? null,
       news: news ?? null,
+      fetchedAt: fetchedAt ?? 0,
+      rangAt: rangAt ?? 0,
     }
   },
 })
@@ -260,57 +279,90 @@ export const talk = mutation({
 
 const HELLOS = ['Moin.', 'Moin moin.', 'Na?', 'Tach.', 'Moin. Cold today.']
 
-/** Takes something along for somebody. A new favour replaces the last one. */
+/** Says yes to an errand. A new one replaces the last one. */
 export const takeFavour = mutation({
-  args: { personId: v.string() },
+  args: { errandId: v.string() },
   returns: reply,
-  handler: async (ctx, { personId }) => {
+  handler: async (ctx, { errandId }) => {
     const { user, household } = await requireHome(ctx)
-    const { favour, cold } = requirePerson(personId)
-    const known = knownTo(household, user._id, personId)
+    const errand = findErrand(errandId)
+    if (!errand) throw new ConvexError('Nobody has asked for that.')
+    const { cold } = requirePerson(errand.from)
+    const known = knownTo(household, user._id, errand.from)
     if (moodOf(known) === 'fedUp') throw new ConvexError(cold)
     if (!wantsHelp(known, Date.now()))
       throw new ConvexError('Nothing to do right now. Come back later.')
     await patchTown(ctx, household, (town) => ({
-      favours: { ...town.favours, [user._id]: personId },
+      favours: { ...town.favours, [user._id]: errandId },
+      asks: without(town.asks, user._id),
     }))
-    return answer(household, favour.ask)
+    return answer(household, errand.ask)
   },
 })
 
-/** Brings it to the right person. Both of them like you for it. */
-export const handOver = mutation({
-  args: { personId: v.string() },
-  returns: reply,
-  handler: async (ctx, { personId }) => {
-    const { user, household, name } = await requireHome(ctx)
-    const from = townOf(household).favours?.[user._id]
-    if (!from || FOLK[from]?.favour.to !== personId)
-      throw new ConvexError('That is not for them.')
-    const now = Date.now()
-    await patchTown(ctx, household, (town) => ({
-      favours: withoutFavour(town, user._id),
+/** Says no to whoever asked over the phone. Nobody minds. */
+export const declineFavour = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    await patchTown(ctx, household, ({ asks }) => ({
+      asks: without(asks, user._id),
     }))
-    const { thanks, favour } = { ...FOLK[personId], favour: FOLK[from].favour }
+    return null
+  },
+})
+
+/** What the diary says about an errand that is done. */
+function errandLine(
+  household: Home,
+  name: string,
+  { from, to, name: thing }: Errand,
+) {
+  const sender = nameOf(household, from)
+  if (from === to) return `${name} fetched the ${thing} for ${sender}.`
+  return isErrandPlace(to)
+    ? `${name} took the ${thing} to ${ERRAND_PLACES[to].name} for ${sender}.`
+    : `${name} brought ${nameOf(household, to)} the ${thing} from ${sender}.`
+}
+
+/**
+ * Brings it where it belongs: to a person or a place, by its id. Whoever asked
+ * pays and likes you for it, and so does whoever gets it.
+ */
+export const handOver = mutation({
+  args: { to: v.string() },
+  returns: reply,
+  handler: async (ctx, { to }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const errand = findErrand(townOf(household).favours?.[user._id])
+    if (errand?.to !== to) throw new ConvexError('That does not go there.')
+    const { from, pay, there } = errand
+    const now = Date.now()
+    await patchTown(ctx, household, ({ favours }) => ({
+      favours: without(favours, user._id),
+    }))
     const sender = knownTo(household, user._id, from)
     await remember(ctx, household, user._id, from, helped(sender, now))
-    const taker = knownTo(household, user._id, personId)
-    await remember(ctx, household, user._id, personId, {
-      ...taker,
-      likes: helped(taker, now).likes,
-    })
+    const taker = isErrandPlace(to) || to === from ? null : to
+    if (taker) {
+      const known = knownTo(household, user._id, taker)
+      await remember(ctx, household, user._id, taker, {
+        ...known,
+        likes: helped(known, now).likes,
+      })
+    }
     await patchHousehold(ctx, household, ({ wallet }) => ({
-      wallet: wallet + TIP,
+      wallet: wallet + pay,
     }))
-    await logEvent(
-      ctx,
-      household._id,
-      `${name} brought ${nameOf(household, personId)} the ${favour.name} from ${nameOf(household, from)}.`,
-      { kind: 'people', by: user._id, money: TIP },
-    )
+    await logEvent(ctx, household._id, errandLine(household, name, errand), {
+      kind: 'people',
+      by: user._id,
+      money: pay,
+    })
     await befriend(ctx, household, user._id, from)
-    await befriend(ctx, household, user._id, personId)
-    return answer(household, thanks, 'glad', true)
+    if (taker) await befriend(ctx, household, user._id, taker)
+    return answer(household, there?.done ?? FOLK[to].thanks, 'glad', true)
   },
 })
 
@@ -375,6 +427,17 @@ export const findOne = mutation({
   },
 })
 
+/** Grandma's bell. The door opens for both of you. */
+export const ring = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireHome(ctx)
+    await patchTown(ctx, household, () => ({ rangAt: Date.now() }))
+    return null
+  },
+})
+
 export const leavePet = mutation({
   args: {},
   returns: reply,
@@ -414,6 +477,7 @@ export const fetchPet = mutation({
       needLevel('food', needs.food, now) < SPOILED_LEVEL
     await patchTown(ctx, household, () => ({
       leftAt: undefined,
+      fetchedAt: now,
       ...(spoiled ? { spoiledAt: now } : {}),
     }))
     if (spoiled) {
@@ -440,17 +504,45 @@ export const fetchPet = mutation({
   },
 })
 
+/** How often it is a favour, for someone who also has friends or enemies. */
+const ASKS = 0.6
+
+/** Somebody has a small job for a player, and calls them about it. */
+async function askFavour(
+  ctx: MutationCtx,
+  household: Home,
+  userId: Id<'users'>,
+): Promise<boolean> {
+  const now = Date.now()
+  const { known, favours, asks } = townOf(household)
+  const open = asks?.[userId]
+  // One thing at a time.
+  if (favours?.[userId] || (open && isOpen(open, now))) return false
+  const errands = TOWNSPEOPLE.flatMap(({ id }) =>
+    wantsHelp(known?.[userId]?.[id] ?? STRANGER, now)
+      ? (errandOf(id, now) ?? [])
+      : [],
+  )
+  if (errands.length === 0) return false
+  await patchTown(ctx, household, (town) => ({
+    asks: { ...town.asks, [userId]: { errand: pick(errands).id, at: now } },
+  }))
+  return true
+}
+
 export const hooks: Hooks<'people'> = {
-  /** Somebody you know thinks of you, one way or the other. */
+  /** Somebody needs a favour, or thinks of you, one way or the other. */
   event: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household) return false
+    if (Math.random() < ASKS && (await askFavour(ctx, household, userId)))
+      return true
     const known = townOf(household).known?.[userId] ?? {}
     const strong = TOWNSPEOPLE.filter(({ id }) => {
       const mood = moodOf(known[id] ?? STRANGER)
       return Object.hasOwn(FOLK, id) && mood !== 'fine'
     })
-    if (strong.length === 0) return false
+    if (strong.length === 0) return askFavour(ctx, household, userId)
     const { id } = pick(strong)
     const name = nameOf(household, id)
     const isFriend = moodOf(known[id]) === 'friend'
@@ -467,8 +559,11 @@ export const hooks: Hooks<'people'> = {
     const household = (await ctx.db.get('households', householdId))!
     const kept = townOf(household).known?.[userId]
     await patchTown(ctx, household, (town) => {
-      const { [userId]: _left, ...known } = town.known ?? {}
-      return { known, favours: withoutFavour(town, userId) }
+      return {
+        known: without(town.known, userId),
+        favours: without(town.favours, userId),
+        asks: without(town.asks, userId),
+      }
     })
     return kept && { known: kept }
   },

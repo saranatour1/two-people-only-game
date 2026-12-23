@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { stopWalking } from '../world/walker'
@@ -13,7 +14,7 @@ export type Offered = {
 }
 
 const pill =
-  'flex items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg'
+  'flex min-h-10 items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold whitespace-nowrap text-card-foreground shadow-lg'
 
 /** The button on whatever is within reach, and the choice behind it. */
 export function Offer({ at, actions, open, onOpen }: Offered) {
@@ -28,9 +29,9 @@ export function Offer({ at, actions, open, onOpen }: Offered) {
       type="button"
       aria-haspopup={several ? 'menu' : undefined}
       onClick={several ? () => onOpen(true) : only.run}
-      className={pill}
+      className={cn(pill, !several && only.off && 'pl-3.5')}
     >
-      <Key>E</Key>
+      {(several || !only.off) && <Key>E</Key>}
       {several ? at.name : only.label}
     </button>
   )

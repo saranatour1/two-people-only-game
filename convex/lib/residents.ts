@@ -129,10 +129,16 @@ export async function moveOut(
     })
     return
   }
+  const lit = staying.some((player) => player.online)
   await ctx.db.patch('households', household._id, {
     joinCode: await unusedJoinCode(ctx),
     residents: staying.map((player) => player._id),
-    lit: staying.some((player) => player.online),
+    lit,
+    // Time stops for whoever stays, unless they are playing.
+    ...(!lit &&
+      household.clock && {
+        clock: { pausedAt: household.clock.pausedAt ?? Date.now() },
+      }),
     players,
     petAt: petPlaceWithout(household.petAt, user._id),
   })

@@ -202,6 +202,30 @@ export function playAbout(
           { at: 11.4, text: `${them}: “I still have it. Look.”` },
         ],
       }
+    case 'kicked':
+      return {
+        seconds: 14,
+        set: [],
+        starts: {
+          them: { x: 1.3, z: 0, turn: HALF_LEFT },
+          you: { x: -1.3, z: 0, turn: HALF_RIGHT },
+        },
+        cues: [
+          { at: 0.4, who: 'you', move: 'groove', turn: 0.4 },
+          { at: 3, who: 'them', move: 'bend' },
+          { at: 4.8, who: 'them', move: 'cheer', turn: HALF_LEFT },
+          { at: 5.4, who: 'you', move: 'sad' },
+          { at: 8, who: 'them', move: 'shrug' },
+          { at: 9.8, who: 'you', move: 'crossed', turn: -0.4 },
+        ],
+        lines: [
+          { at: 0.4, text: `${you}: “Two more steps and I am home.”` },
+          { at: 3, text: `${them} counted. Then counted again, with joy.` },
+          { at: 4.8, text: `${them}: “One, two, three, OUT!”` },
+          { at: 8, text: `${them}: “It is only a game.”` },
+          { at: 9.8, text: 'It has never been only a game.' },
+        ],
+      }
     case 'nothing':
       return {
         seconds: 15,

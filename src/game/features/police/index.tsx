@@ -9,7 +9,7 @@ import {
 } from '../../../../convex/lib/police'
 import { doorX, FIXED, inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { BarsIcon } from '../../ui/icons'
+import { BarsIcon, ShieldIcon } from '../../ui/icons'
 import { knock } from '../../sound'
 import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
@@ -50,7 +50,15 @@ const PAINTING_MS = 1_400
 
 /** Offences, the police at the door and a night in jail. */
 export const police: Feature = {
-  items: { [CONE]: { width: 0.3, Body: HeldCone } },
+  items: {
+    [CONE]: {
+      name: 'Traffic cone',
+      hint: 'It belongs to the city of Soltau.',
+      putBack: 'Put it down',
+      width: 0.19,
+      Body: HeldCone,
+    },
+  },
   use: usePolice,
 }
 
@@ -154,7 +162,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
   const answer = () => {
     if (!visit) return
     if (place !== 'flat') go('flat', inHall(game.outfit))
-    if (place === 'town' || place === 'store') return
+    if (place !== 'flat' && place !== 'stairs') return
     if (!visit.opened) void run(() => open({ at: visit.at }))
     game.open()
   }
@@ -376,7 +384,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
       {
         id: 'station',
         name: 'Polizei',
-        detail: sealed ? partner!.name : undefined,
+        detail: sealed ? `${partner!.name} is here` : 'Police',
+        Icon: ShieldIcon,
         x: AT_STATION.x,
         z: AT_STATION.z,
         y: 11,
@@ -386,6 +395,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
       visit && free
         ? {
             label: 'Police at your door',
+            detail: 'They want to talk to you',
             Icon: BeaconIcon,
             urgent: true,
             run: answer,
@@ -393,6 +403,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
         : sealed && free && place !== 'jail'
           ? {
               label: `${partner!.name} is in jail`,
+              detail: 'Go to the police station',
               Icon: BarsIcon,
               run: () => go('town', AT_STATION),
             }

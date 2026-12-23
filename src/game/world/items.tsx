@@ -53,32 +53,86 @@ function Flap({
   )
 }
 
-/** Drops every triangle that touches the lid. */
+/** The lid sags between the walls, so it starts lower there. */
+const isLid = ({ x, y, z }: Vector3) =>
+  y > 0.31 || (y > 0.25 && Math.abs(x) < 0.17 && Math.abs(z - 0.033) < 0.235)
+
+/** Drops every triangle that belongs to the lid. */
 function cutOpen(scene: Object3D) {
-  const open = castShadows(scene.clone())
-  open.updateMatrixWorld(true)
-  const point = new Vector3()
+  const open = cut(scene, (at) => !isLid(at))
   open.traverse((part) => {
+    if (!(part instanceof Mesh)) return
+    part.material = (part.material as MeshStandardMaterial).clone()
+    part.material.side = DoubleSide
+  })
+  return open
+}
+
+/** A copy with only the triangles that have a corner where `keeps` says so. */
+function cut(scene: Object3D, keeps: (at: Vector3) => boolean) {
+  const copy = castShadows(scene.clone())
+  copy.updateMatrixWorld(true)
+  const point = new Vector3()
+  copy.traverse((part) => {
     if (!(part instanceof Mesh)) return
     const geometry = (part.geometry as BufferGeometry).clone()
     const index = geometry.index!
     const kept: Array<number> = []
     for (let start = 0; start < index.count; start += 3) {
       const corners = [0, 1, 2].map((corner) => index.getX(start + corner))
-      const lid = corners.every(
-        (corner) =>
+      const stays = corners.some((corner) =>
+        keeps(
           point
             .fromBufferAttribute(geometry.attributes.position, corner)
-            .applyMatrix4(part.matrixWorld).y > 0.31,
+            .applyMatrix4(part.matrixWorld),
+        ),
       )
-      if (!lid) kept.push(...corners)
+      if (stays) kept.push(...corners)
     }
     geometry.setIndex(kept)
     part.geometry = geometry
-    part.material = (part.material as MeshStandardMaterial).clone()
-    part.material.side = DoubleSide
   })
-  return open
+  return copy
+}
+
+/** The tea set was scanned in two rows. Where the middle of each thing is. */
+const TEA = {
+  pot: [-0.347, 0.06],
+  sugar: [-0.097, 0.061],
+  cup: [0.404, 0.061],
+  saucer: [0.403, -0.189],
+} as const
+/** Between the row of plates and everything else, and half as wide as a thing. */
+const ROWS = -0.08
+const HALF = 0.11
+
+/** One piece of the tea set, on its own. */
+export function Tea({
+  piece,
+  at,
+  turn = 0,
+}: {
+  piece: keyof typeof TEA
+  at: [number, number, number]
+  turn?: number
+}) {
+  const { scene } = useModel('tea-set')
+  const [x, z] = TEA[piece]
+  const thing = useMemo(
+    () =>
+      cut(
+        scene,
+        (point) => Math.abs(point.x - x) < HALF && point.z > ROWS === z > ROWS,
+      ),
+    [scene, x, z],
+  )
+  return (
+    <group position={at} rotation={[0, turn, 0]}>
+      <group position={[-x, 0, -z]}>
+        <primitive object={thing} />
+      </group>
+    </group>
+  )
 }
 
 /** How far apart the hands are, in metres. */

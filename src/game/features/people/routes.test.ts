@@ -3,14 +3,13 @@ import { test } from 'node:test'
 import { FOLK } from '../../../../convex/lib/people.ts'
 import { ROUTES, whereabouts } from './routes.ts'
 
-test('everyone but grandma has somewhere to be', () => {
+test('everyone has somewhere to be', () => {
   assert.deepEqual(
     Object.keys(ROUTES).toSorted(),
     Object.keys(FOLK)
       .filter((id) => id !== 'grandma')
       .toSorted(),
   )
-  assert.equal(whereabouts('grandma', 0), null)
 })
 
 test('nobody jumps from one place to another', () => {

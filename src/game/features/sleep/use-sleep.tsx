@@ -14,9 +14,11 @@ import {
   isTired,
   worth,
 } from '../../../../convex/lib/sleep'
+import { BottleIcon, BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
+import { BOTTLES as BAG, handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
@@ -27,7 +29,6 @@ import { YawnIcon } from './yawn-icon'
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
 
-export const BAG = 'pfand-bag'
 const NOTICE_MS = 4_000
 /** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
@@ -168,7 +169,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       })
   }
   if (place === 'town' && free) {
-    if (!carrying || carrying === BAG)
+    if (handsFree(carrying))
       for (const { index, x, z } of clusters)
         spots.push({
           id: `bottles-${index}`,
@@ -223,6 +224,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     .map(({ number, x, z }) => ({
       id: `find-${number}`,
       name: `For ${partner?.name}`,
+      detail: 'Something to find',
+      Icon: BoxIcon,
+      strong: true,
       // Beside it, where you do not hide it yourself.
       x: x - 0.8,
       z: z - 1.1,
@@ -231,12 +235,14 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   if (bottles > 0)
     pins.push({
       id: 'machine',
-      name: 'Pfand',
-      detail: formatCents(worth(mine?.bag)),
+      name: 'Pfand machine',
+      detail: `${formatCents(worth(mine?.bag))} to collect`,
+      Icon: BottleIcon,
       x: MACHINE.x,
       z: MACHINE.z - 1.8,
-      y: 4,
       stays: true,
+      y: 4,
+      strong: true,
     })
   const piles = [
     { of: outfit, pile },
@@ -246,6 +252,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   return {
     spots,
+    blocks: { town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }] },
     pins,
     scenes: {
       town: <Town clusters={clusters} finds={finds} />,
@@ -259,7 +266,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     },
     icon: tired
       ? {
-          label: 'Tired',
+          label: 'You are tired',
+          detail: 'Go to bed at home',
           Icon: YawnIcon,
           run: () => {
             setView('tired')
@@ -267,6 +275,16 @@ export function useSleep(game: FeatureGame | null): Additions | null {
           },
         }
       : null,
+    inHand:
+      bottles > 0 && place === 'town' && (!carrying || carrying === BAG)
+        ? {
+            name: `${bottles} ${bottles === 1 ? 'bottle' : 'bottles'}, ${formatCents(worth(mine?.bag))}`,
+            hint: 'Return them at the supermarket.',
+            Icon: BottleIcon,
+            inBag: true,
+            run: game.openMap,
+          }
+        : null,
     notice: said,
     sheet: !game.isOpen ? null : asleep ? (
       <Asleep

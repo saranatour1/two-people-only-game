@@ -43,6 +43,8 @@ export const GRUDGES = {
   pillow: 10,
   /** Let the pet run off. */
   lost: 30,
+  /** Sent their piece back to the start, just before it was home. */
+  kicked: 12,
   /** Nothing at all. That is the problem. */
   nothing: 30,
 } as const
@@ -70,6 +72,7 @@ const grudgeKind = v.union(
   v.literal('slam'),
   v.literal('pillow'),
   v.literal('lost'),
+  v.literal('kicked'),
   v.literal('nothing'),
 )
 export const giftValidator = v.union(
@@ -194,14 +197,15 @@ export const isSilent = (
   now: number,
 ) => Boolean(mood.silent) && angerNow(mood, now) > 0
 
-/** Open arms count until they are lowered: whoever walks off takes it back. */
+/**
+ * Open arms count for as long as they are seen: whoever walks off takes it back.
+ * `offer` is only for the moment until the pose has arrived.
+ */
 export const armsOpen = (
   offer: { at: number } | undefined,
   pose: string | undefined,
   now: number,
-) =>
-  offer !== undefined &&
-  now - offer.at < (pose === 'arms' ? HUG_OFFER_MS : POSE_MS)
+) => pose === 'arms' || (offer !== undefined && now - offer.at < POSE_MS)
 
 const bounded = (level: number) => Math.min(MAX_ANGER, Math.max(0, level))
 
@@ -279,6 +283,8 @@ export function grudgeTitle(
       return `${start('threw')} a pillow.`
     case 'lost':
       return `${start('let')} go of the lead.`
+    case 'kicked':
+      return `${start('kicked')} ${yours ? 'their' : 'your'} piece off the board, just before it was home.`
     case 'nothing':
       return yours ? 'You know what you did.' : 'You know what they did.'
   }

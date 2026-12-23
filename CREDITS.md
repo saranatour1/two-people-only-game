@@ -27,6 +27,19 @@ about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
 pictures, more coats, sitting and eating movements, and a skeleton for the ones
 that came without.
 
+The animals of the Tiergarten in `public/models/zoo` are by Grab3D as well, under
+the same CC0 1.0 and with the same note about AI:
+[Red Deer Stag](https://grab3d.com/models/animals/red-deer-stag/),
+[Wild Boar](https://grab3d.com/models/animals/wild-boar/),
+[Alpaca](https://grab3d.com/models/animals/alpaca/),
+[Grizzly Bear](https://grab3d.com/models/animals/grizzly-bear/),
+[River Otter](https://grab3d.com/models/animals/river-otter/),
+[Duck](https://grab3d.com/models/animals/duck/),
+[Swan](https://grab3d.com/models/animals/swan/),
+[Meerkat](https://grab3d.com/models/animals/meerkat/) and
+[Snowy Owl](https://grab3d.com/models/animals/snowy-owl/). Changes: fewer triangles,
+smaller pictures, real sizes, and other names for the movements.
+
 ## Movements
 
 The blobs are drawn by the game itself. `public/models/rig.glb`, the skeleton
@@ -71,7 +84,8 @@ shapes are filled in where the map says nothing.
 `region.webp` and `town.webp` contain modified Copernicus Sentinel data 2026
 (Sentinel-2, scene S2A_32UND_20260813_1_L2A), coloured with the map data above.
 
-The buildings, the landmarks, the cars and the train are modelled for this game.
+The buildings, the landmarks, the cars and the train are modelled for this game,
+and `from-museum.webp` is a picture of them.
 Names on shops are invented.
 
 ## Everything else

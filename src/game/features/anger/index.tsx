@@ -14,7 +14,7 @@ import {
 import type { GiftId, Grudge, Scene } from '../../../../convex/lib/anger'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
-import { FIXED, FLAT_LEVEL, onLanding } from '../../world/levels'
+import { FIXED, FLAT_EITHER_WAY, onLanding } from '../../world/levels'
 import type { Place } from '../../world/levels'
 import type { Seat } from '../../world/seats'
 import type { Spot } from '../../world/spot'
@@ -24,9 +24,11 @@ import {
   mover,
   solid,
   standAt,
+  stopWalking,
   strike,
   walker,
 } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Feature, FeatureGame } from '../feature'
 import { isResting } from '../moves/moves'
 import type { MoveId } from '../moves/moves'
@@ -34,6 +36,8 @@ import { HeartIcon } from '../../ui/icons'
 import { landing } from './aim'
 import {
   ArmsIcon,
+  ChocolatesIcon,
+  FlowersIcon,
   MasksIcon,
   PillowIcon,
   SilentIcon,
@@ -53,6 +57,8 @@ const SCENE_MS = 4_500
 const HUG_MS = 3_600
 /** By then the other browser has shown that they hug you too. */
 const HUG_SEEN_MS = 1_500
+/** By then their open arms have arrived here too. */
+const POSE_SEEN_MS = 2_000
 /** How long someone looks at their gift. */
 const GIFT_MS = 2_500
 /** Whatever happened before this is no news, however slow the connection was. */
@@ -79,13 +85,30 @@ const SOFA_BED: Seat = {
 
 type Show = Extract<Scene, { kind: 'show' }>
 
+const PRESENT = {
+  hint: 'Give them to your partner in person.',
+  putBack: 'Put it down',
+}
+
 /** Getting angry at your partner, acting it out and making up. */
 export const anger: Feature = {
   use: useAnger,
   seats: [SOFA_BED],
   items: {
-    flowers: { width: 0.08, Body: gift('flowers') },
-    chocolates: { width: 0.27, Body: gift('chocolates') },
+    flowers: {
+      name: 'Flowers',
+      ...PRESENT,
+      Icon: FlowersIcon,
+      width: 0.08,
+      Body: gift('flowers'),
+    },
+    chocolates: {
+      name: 'Chocolates',
+      ...PRESENT,
+      Icon: ChocolatesIcon,
+      width: 0.27,
+      Body: gift('chocolates'),
+    },
   },
 }
 
@@ -217,9 +240,17 @@ function useAnger(game: FeatureGame | null) {
     if (fresh.kind === 'arms' && mine) {
       const { x, z } = partner.spot ?? walker
       if (partner.spot) walker.turn = Math.atan2(x - walker.x, z - walker.z)
-      holdFor(HUG_OFFER_MS, 'arms')
+      // Or the key that brought you here would take it back again.
+      stopWalking()
+      holdFor(HUG_OFFER_MS, 'arms', () => {
+        offering.current = false
+      })
+      offering.current = true
+      setWalkedOff(false)
     }
     if (fresh.kind === 'hug') {
+      offering.current = false
+      stopWalking()
       const stand = fresh.stands[me._id]
       if (!stand || !partner.spot) return
       const from = { x: walker.x, z: walker.z }
@@ -262,6 +293,16 @@ function useAnger(game: FeatureGame | null) {
       later(SHOW_MS, () => setInvited((now) => (now === fresh ? null : now)))
     }
   }, [fresh])
+
+  /** Your arms are open, and whether you walked off before they answered. */
+  const offering = useRef(false)
+  const [walkedOff, setWalkedOff] = useState(false)
+  useEffect(() => {
+    if (!offering.current || mover.doing?.id === 'arms') return
+    offering.current = false
+    setWalkedOff(true)
+    later(SCENE_MS, () => setWalkedOff(false))
+  }, [now])
 
   // A hug takes two: when they walk off, you are not left holding the air.
   const [hugSeen, setHugSeen] = useState(false)
@@ -325,7 +366,11 @@ function useAnger(game: FeatureGame | null) {
   }
   const hurl = async () => {
     const from = { x: walker.x, z: walker.z }
-    const to = landing({ ...from, turn: walker.turn }, here, solid(FLAT_LEVEL))
+    const to = landing(
+      { ...from, turn: walker.turn },
+      here,
+      solid(FLAT_EITHER_WAY),
+    )
     if (here) walker.turn = Math.atan2(here.x - from.x, here.z - from.z)
     game.pose('windup')
     const thrown = await run(() => throwPillow({ from, to }))
@@ -466,7 +511,7 @@ function useAnger(game: FeatureGame | null) {
           },
         }),
       )
-    else if (!carrying && !seat)
+    else if (handsFree(carrying) && !seat)
       spots.push({
         ...beside,
         id: 'hug',
@@ -474,7 +519,10 @@ function useAnger(game: FeatureGame | null) {
         z: here.z,
         reach: 1.1,
         label: 'Hug',
-        run: () => void run(() => hug()),
+        run: () => {
+          if (carrying) game.carry(null)
+          void run(() => hug())
+        },
       })
   }
 
@@ -593,32 +641,53 @@ function useAnger(game: FeatureGame | null) {
         label: 'Anger',
         Icon: StormIcon,
         on: 'phone' as const,
+        group: 'together' as const,
         run: game.open,
       },
     ],
     icon: mine.sorry
       ? {
           label: `${name} says sorry`,
+          detail: 'They wait for your answer',
           Icon: HeartIcon,
           run: game.open,
         }
       : invited
         ? {
-            label: `See what ${name} says you did`,
+            label: 'Watch a play about you',
+            detail: `${name} shows what you did`,
             Icon: MasksIcon,
             run: () => watch(invited),
             urgent: true,
           }
-        : angry > 0 || theirAngry > 0
+        : angry > 0
           ? {
-              label: angry > 0 ? 'You are angry' : `${name} is angry`,
+              label: `You are angry at ${name}`,
+              detail: 'Let it out, or forgive them',
               Icon: StormIcon,
               run: game.open,
             }
           : null,
+    mood:
+      theirAngry > 0
+        ? {
+            text: isSilent(theirs, now)
+              ? 'Not talking to you'
+              : 'Angry with you',
+            run: game.open,
+          }
+        : null,
     sheet: sheet || null,
     notice:
+      (walkedOff && `You walked off, so ${name} cannot hug you back`) ||
+      // They have thought better of it.
       (fresh &&
+        !(
+          fresh.kind === 'arms' &&
+          fresh.by !== me._id &&
+          !armsOpen &&
+          now - fresh.at > POSE_SEEN_MS
+        ) &&
         tell(
           fresh,
           fresh.by === me._id,
@@ -672,7 +741,7 @@ function tell(
       return mine || place !== 'flat' ? null : `${name} threw a pillow at you`
     case 'arms':
       return mine
-        ? `Waiting for ${name} to hug you back`
+        ? `Stand still until ${name} hugs you back`
         : `${name} wants a hug`
     case 'hug':
       return `You hugged ${name}`

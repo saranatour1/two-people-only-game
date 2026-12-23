@@ -10,7 +10,7 @@ export const SHELF = {
 } as const
 
 /** The cork board on the landing, on the wall at the far end. */
-export const BOARD = { x: -4.88, z: -0.75 } as const
+export const BOARD = { x: -4.88, z: 1.35 } as const
 
 /** How far apart the hands are around a piece, and how far it is lifted. */
 const HELD: Record<string, { width: number; lift?: number }> = {

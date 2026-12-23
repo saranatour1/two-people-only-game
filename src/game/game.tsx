@@ -15,9 +15,9 @@ import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock } from './sound'
 import { Splash } from './splash'
-import { homeStep } from './outdoors/places'
+import { HOME, homeStep } from './outdoors/places'
 import { surname } from './surname'
-import { nextStep, parcelsOf, useSpots } from './spots'
+import { isKept, nextStep, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
 import type { House } from './types'
 import { useAction } from './use-action'
@@ -35,6 +35,7 @@ import {
   mover,
   sitOn,
   standAt,
+  stopWalking,
   strike,
   useKeys,
   useSeat,
@@ -43,16 +44,20 @@ import {
 import { allSeats, isFeature, useFeatures } from './features'
 import type { FeatureName } from './features'
 import type { App, Partner } from './features/feature'
+import { OUTSIDE } from './features/offices/places'
+import { ENTRANCE as MUSEUM } from './features/museum/places'
+import { ENTRANCE } from './features/store/places'
 import { useDoing } from './use-doing'
 import { Apps } from './ui/apps'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
-import { DiaryIcon, DoorIcon, HangerIcon, ShopIcon } from './ui/icons'
+import { DiaryIcon, DoorIcon, HangerIcon, RunIcon, ShopIcon } from './ui/icons'
+import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
 import { Shop } from './ui/shop'
-import { TownMap } from './ui/town-map'
+import { TownMap, jobAt } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
 
@@ -120,6 +125,11 @@ export function Game() {
   const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
+  const mapFrom = home?.me.shift ? jobAt(home.me.shift) : DOORS[place]
+  // The map opens anywhere, but there is only one way out of a cell.
+  const canLeave = doing.state === 'free' && place !== 'jail'
+  const overTown =
+    home !== null && ((mapOpen && canLeave) || (place === 'town' && working))
   const seat = useSeat()
   const petAt =
     useQuery(api.pet.place, home ? { householdId: home.house._id } : 'skip') ??
@@ -176,6 +186,10 @@ export function Game() {
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
+  const partnerTag = partner && {
+    name: partner.name,
+    second: otherOutfit === 1,
+  }
   const partnerDoing = doingOf(partner?._id)
   const partnerHere =
     partner?.online &&
@@ -206,6 +220,8 @@ export function Game() {
       : !inBed && partnerHere?.place === place
         ? partnerHere
         : null
+  const partnerInTown =
+    !inBed && partnerHere?.place === 'town' ? partnerHere : null
   const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
   // Both sat down at the same moment: the second player gets up again.
   useEffect(() => {
@@ -223,6 +239,25 @@ export function Game() {
     api.neighbours.landing,
     home && place === 'stairs' ? { householdId: home.house._id } : 'skip',
   )
+  const isOut = place === 'stairs' || place === 'town'
+  const neighbours = (
+    useQuery(
+      api.neighbours.outside,
+      home && isOut ? { householdId: home.house._id } : 'skip',
+    ) ?? []
+  )
+    .filter(({ spot }) => spot.place === place)
+    .map(({ flat, resident, look, spot }) => ({
+      id: `${flat}-${resident}`,
+      spot,
+      look: look ?? defaultLook(resident ? 1 : 0),
+      tag: {
+        // What it says on their door.
+        name: surname(home?.house.building ?? 0, flat),
+        second: resident === 1,
+      },
+      carrying: spot.carrying,
+    }))
   const news = useNews(home?.house, partner?.name)
 
   const parcels = parcelsOf(home?.house, [
@@ -235,10 +270,19 @@ export function Game() {
     sitOn(on)
   }
   const go = (to: Place, at: { x: number; z: number; turn: number }) => {
+    // Of what the shop sells, nothing comes along into town.
+    if (to === 'town' && place !== 'town' && !isKept(carrying))
+      setCarrying(null)
     standAt(at)
     setPlace(to)
     setMapOpen(false)
     if (to !== place) setNearId(null)
+  }
+  const openMap = () => {
+    if (!home || !canLeave || looksOut) return
+    stopWalking()
+    setChoosingAt(null)
+    setMapOpen(true)
   }
   const others: Partner | null = partner
     ? {
@@ -273,11 +317,13 @@ export function Game() {
         isOpen: sheet === name,
         open: () => setSheet(name),
         close: () => setSheet((now) => (now === name ? null : now)),
+        openMap,
       },
   )
   /** The sheet that shows, if it is one of the game's own. */
   const ownSheet = isFeature(sheet) ? null : sheet
   const covered = ownSheet !== null || Boolean(added.sheet)
+  const looksOut = place === 'flat' && Boolean(added.lookout)
   const apps: Array<App> = [
     {
       id: 'shop',
@@ -294,6 +340,34 @@ export function Game() {
       run: () => setSheet('diary'),
     },
     ...added.apps,
+    {
+      id: 'clothes',
+      label: 'Clothes',
+      Icon: HangerIcon,
+      on: 'phone',
+      group: 'you',
+      run: () => setSheet('wardrobe'),
+    },
+    {
+      id: 'moves',
+      label: 'Moves',
+      Icon: RunIcon,
+      on: 'phone',
+      group: 'you',
+      run: () => {
+        setMapOpen(false)
+        setMovesOpen(true)
+        main.current?.focus()
+      },
+    },
+    {
+      id: 'leave',
+      label: 'Leave',
+      Icon: DoorIcon,
+      on: 'phone',
+      group: 'you',
+      run: () => setSheet('leave'),
+    },
   ]
   const onPhone = added.onPhone ?? (() => setSheet('phone'))
   const latestPhone = useRef(onPhone)
@@ -306,6 +380,7 @@ export function Game() {
     carrying,
     parcels,
     seat,
+    petHome,
     run,
     seatIn,
     onSit: sit,
@@ -320,9 +395,8 @@ export function Game() {
   mover.handsFull = carrying !== null
   const latestSpots = useRef(spots)
   latestSpots.current = spots
-  const overTown = place === 'town' && (mapOpen || working)
   const near: Spot | null =
-    covered || overTown
+    covered || overTown || looksOut
       ? null
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
@@ -341,11 +415,14 @@ export function Game() {
   }, [choosing])
   const hasHome = useRef(false)
   hasHome.current = home !== null
+  const toggleMap = () => (mapOpen ? setMapOpen(false) : openMap())
+  const latestMap = useRef(toggleMap)
+  latestMap.current = toggleMap
   const latestOffer = useRef(offer)
   latestOffer.current = offer
   useEffect(() => {
-    if (playing && !covered && !choosing) main.current?.focus()
-  }, [playing, place, covered, choosing])
+    if (playing && !covered && !choosing && !looksOut) main.current?.focus()
+  }, [playing, place, covered, choosing, looksOut])
   // Your body looks at the phone while you do.
   const usesPhone = sheet === 'phone'
   useEffect(() => {
@@ -357,7 +434,7 @@ export function Game() {
     }
   }, [usesPhone])
   useKeys(
-    playing && !covered && !choosing && !arriving ? place : null,
+    playing && !covered && !choosing && !arriving && !looksOut ? place : null,
     useRef({
       onUse: () => {
         const now = latestOffer.current
@@ -365,8 +442,8 @@ export function Game() {
         if (now.actions.length > 1) now.onOpen(true)
         else now.at.run()
       },
-      onDrop: () => setCarrying(null),
-      onMap: () => setMapOpen((open) => !open),
+      onDrop: () => !lookingAtMap.current && setCarrying(null),
+      onMap: () => latestMap.current(),
       onMoves: () => setMovesOpen((open) => !open),
       canMove: () => !lookingAtMap.current,
       onPhone: () => hasHome.current && latestPhone.current(),
@@ -400,7 +477,8 @@ export function Game() {
         <Suspense fallback={<Splash />}>
           <Stage
             playing={playing}
-            paused={dressing}
+            paused={dressing || looksOut}
+            hidden={overTown}
             place={place}
             added={added}
             petHome={petHome}
@@ -418,6 +496,7 @@ export function Game() {
                   [carrying, partnerHere?.carrying].filter((id) => id === 'box')
                     .length,
               ),
+              floorBox: home?.house.floorBox ?? null,
               parcels,
               lovedToys: lovedToys(home?.house),
               bowl: hasFoodOut(home?.house, now) ? 'full' : 'empty',
@@ -457,11 +536,13 @@ export function Game() {
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
+                    tag: partnerTag,
                     carrying: partnerInRoom.carrying,
                     inBed: Boolean(inBed),
                   }
                 : null
             }
+            neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
             next={step}
@@ -472,24 +553,27 @@ export function Game() {
             }}
           />
         </Suspense>
-        {home && place === 'town' && (
+        {home && (place === 'town' || overTown || looksOut) && (
           <Suspense fallback={null}>
             <Outdoors
-              view={overTown ? 'map' : 'walk'}
+              view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
+              from={mapFrom}
               paused={dressing}
               look={look}
               carrying={carrying}
               scenes={added.scenes.town}
               blocks={added.blocks.town}
               partner={
-                partnerInRoom
+                partnerInTown
                   ? {
-                      spot: partnerInRoom,
+                      spot: partnerInTown,
                       look: partnerLook,
-                      carrying: partnerInRoom.carrying,
+                      tag: partnerTag,
+                      carrying: partnerInTown.carrying,
                     }
                   : null
               }
+              neighbours={neighbours}
               spots={() => latestSpots.current}
               offer={offer}
               onNear={setNearId}
@@ -498,40 +582,54 @@ export function Game() {
         )}
       </SceneBoundary>
 
-      {home && place === 'town' && (
+      {home && looksOut && added.lookout}
+      {home && overTown && (
         <TownMap
           {...home}
-          open={overTown}
-          partnerSpot={partnerInRoom}
+          from={mapFrom}
+          partnerSpot={partnerInTown}
           outfit={outfit}
           pins={added.pins}
           run={run}
-          onOpen={setMapOpen}
-          onHome={() => {
-            standAt(inHall(outfit))
-            setPlace('flat')
-          }}
+          go={(at) => go('town', at)}
+          onHome={() =>
+            place === 'flat' ? setMapOpen(false) : go('flat', inHall(outfit))
+          }
         />
       )}
       {home && !deciding && (
         <Hud
-          {...home}
-          jailUntil={(id) => {
-            const { state, until } = doingOf(id)
-            return state === 'jail' ? until : null
-          }}
+          house={home.house}
+          partner={others}
+          place={place}
           icons={added.icons}
-          onMoves={() => {
-            setMovesOpen((open) => !open)
-            main.current?.focus()
-          }}
+          mood={added.mood}
+          mapOpen={overTown}
+          phoneOpen={sheet === 'phone'}
+          onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
-          onDiary={() => setSheet('diary')}
-          onWardrobe={() => setSheet('wardrobe')}
-          onLeave={() => setSheet('leave')}
-        />
+        >
+          {!covered && added.call}
+        </Hud>
       )}
-      {playing && movesOpen && walked && !covered && !overTown && (
+      {home &&
+        !deciding &&
+        !covered &&
+        !overTown &&
+        !looksOut &&
+        (added.panel ?? (
+          <Hands
+            house={home.house}
+            place={place}
+            carrying={carrying}
+            more={added.inHand}
+            onPutBack={() => {
+              setCarrying(null)
+              main.current?.focus()
+            }}
+          />
+        ))}
+      {playing && movesOpen && walked && !covered && !overTown && !looksOut && (
         <MovePicker
           onGesture={(id) => {
             makeMove(id)
@@ -541,7 +639,12 @@ export function Game() {
           onClose={closeMoves}
         />
       )}
-      {playing && place !== 'town' && !walked && !covered && <WalkKeys />}
+      {playing &&
+        place !== 'town' &&
+        !walked &&
+        !covered &&
+        !overTown &&
+        !carrying && <WalkKeys />}
       {homeless && !sheet && !deciding && (
         <div className="absolute top-4 right-4 z-20 flex gap-2">
           <Button
@@ -637,6 +740,7 @@ export function Game() {
           key={sheet}
           on={sheet}
           apps={apps}
+          partnerName={partner?.name ?? null}
           onClose={() => setSheet(null)}
         />
       )}
@@ -676,11 +780,31 @@ export function Game() {
   )
 }
 
+/** Where the map shows you while you are indoors. */
+const DOORS: Record<Place, { x: number; z: number } | null> = {
+  town: null,
+  flat: HOME,
+  stairs: HOME,
+  jail: HOME,
+  store: ENTRANCE,
+  // The train takes you to this one, so it starts at the station.
+  'permit-office': OUTSIDE.permit,
+  'work-office': OUTSIDE.work,
+  museum: MUSEUM,
+  'museum-up': MUSEUM,
+  'museum-top': MUSEUM,
+}
+
 const ROOMS = {
   flat: 'Your flat',
   stairs: 'The stairs',
   jail: 'A cell',
   store: 'The supermarket',
+  'permit-office': 'The Ausländerbehörde',
+  'work-office': 'The Agentur für Arbeit',
+  museum: 'The Spielmuseum',
+  'museum-up': 'The Spielmuseum, upstairs',
+  'museum-top': 'The Spielmuseum, in the yellow box',
 }
 
 const NO_ENTRY = {

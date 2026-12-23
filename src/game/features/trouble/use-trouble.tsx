@@ -8,6 +8,7 @@ import { HOME, JOBS } from '../../outdoors/places'
 import { FIXED, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
 import { BellIcon, BikeIcon, DropIcon, MessageIcon, WalletIcon } from './icons'
@@ -24,7 +25,7 @@ import {
 import type { Stand } from './places'
 import { BikeSheet, LockSheet, TroubleSheet, ownerName } from './sheets'
 import type { BikeNews, Choices } from './sheets'
-import { BoxIcon } from '../../ui/icons'
+import { BoxIcon, SearchIcon } from '../../ui/icons'
 
 const InTown = lazy(async () => ({ default: (await import('./scene')).InTown }))
 const Leak = lazy(async () => ({ default: (await import('./scene')).Leak }))
@@ -229,7 +230,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const takeBike = async (pay: boolean) => {
     game.close()
     if (bike && (await run(() => getBikeBack({ id: bike.id, pay })))) {
-      if (!carrying) game.carry(BIKE)
+      if (handsFree(carrying)) game.carry(BIKE)
     }
   }
   const nameOf = (person: string) =>
@@ -366,7 +367,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
             if (ok) open(bike.id)
           }),
       })
-    if (bikeStands && bike && !carrying)
+    if (bikeStands && bike && handsFree(carrying))
       spots.push({
         ...(bike.back ? bikeStands : before(bikeStands, 0.8)),
         id: 'trouble-bike',
@@ -382,13 +383,15 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     name: string,
     to: { x: number; z: number },
     from: { x: number; z: number },
-    detail?: string,
+    detail: string,
+    Icon: MapPin['Icon'],
     label = to,
   ) =>
     pins.push({
       id,
       name,
       detail,
+      Icon,
       x: label.x,
       z: label.z,
       y: isCrowded(label) ? LOW : undefined,
@@ -408,7 +411,8 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       'Something on the ground',
       lostAt,
       lostAt.near,
-      'about here',
+      'About here',
+      SearchIcon,
       // Finding it is still up to you.
       lostAt.near,
     )
@@ -419,16 +423,27 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       nameOf(owner),
       body,
       before(body, 1.8),
-      wallet ? 'wallet' : 'parcel',
+      wallet ? 'Lost a wallet' : 'Waits for a parcel',
+      wallet ? WalletIcon : BoxIcon,
     )
   }
-  if (clue) pin('trouble-clue', 'A clue', clue, before(clue))
+  if (clue)
+    pin(
+      'trouble-clue',
+      'Next clue',
+      clue,
+      before(clue),
+      'Your bike',
+      SearchIcon,
+    )
   if (bikeStands)
     pin(
       'trouble-bike',
       bike?.back ? 'Your bike' : 'Your bike?',
       bikeStands,
       before(bikeStands),
+      bike?.back ? 'Bring it home' : 'Take a look',
+      BikeIcon,
     )
   if (bike && !bike.places.length)
     pin(
@@ -436,6 +451,8 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       'A cut lock',
       RACK,
       before({ ...RACK, turn: -Math.PI / 2 }),
+      'Your bike is gone',
+      BikeIcon,
     )
 
   if (now?.kind === 'leak' && free && game.place === 'flat') {
@@ -528,19 +545,31 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     flat: isInHall ? [{ ...CALLER, w: 0.4, d: 0.4 }] : [],
   }
 
+  /** What there is to do about the bike, once nothing else is wrong. */
+  const bikeStep = () => ({
+    Icon: BikeIcon,
+    ...(bike?.back
+      ? { label: 'Lock your bike', detail: 'At the rack by your front door' }
+      : bike?.found
+        ? { label: 'Get your bike back', detail: 'The map shows where it is' }
+        : bike?.places.length
+          ? { label: 'Find your bike', detail: 'The next clue is on the map' }
+          : { label: 'Your bike is gone', detail: 'Look at the lock outside' }),
+  })
   if (now?.kind === 'scam')
     added.apps = [
       {
         id: 'messages',
         label: 'Messages',
         Icon: MessageIcon,
+        count: 1,
         on: 'phone',
         run: () => open(now.id),
       },
     ]
   if (known)
     added.icon = {
-      ...iconOf(now),
+      ...(now ? ICONS[now.kind] : bikeStep()),
       run: () => open(known.id),
     }
   const partnerName = game.partner?.name ?? null
@@ -576,12 +605,31 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
 }
 
 const ICONS = {
-  wallet: { label: 'A lost wallet', Icon: WalletIcon },
-  leak: { label: 'The sink leaks', Icon: DropIcon, urgent: true },
-  parcel: { label: 'Not your parcel', Icon: BoxIcon },
-  complaint: { label: 'Somebody at the door', Icon: BellIcon, urgent: true },
-  scam: { label: 'New message', Icon: MessageIcon },
+  wallet: {
+    label: 'A lost wallet',
+    detail: 'The map shows where to go',
+    Icon: WalletIcon,
+  },
+  leak: {
+    label: 'The sink leaks',
+    detail: 'Turn the water off, then mop',
+    Icon: DropIcon,
+    urgent: true,
+  },
+  parcel: {
+    label: 'Not your parcel',
+    detail: 'It is by your front door',
+    Icon: BoxIcon,
+  },
+  complaint: {
+    label: 'Somebody at the door',
+    detail: 'Go and talk to them',
+    Icon: BellIcon,
+    urgent: true,
+  },
+  scam: {
+    label: 'New message',
+    detail: 'From a number you do not know',
+    Icon: MessageIcon,
+  },
 } satisfies Record<Trouble['kind'], object>
-/** Without a trouble that is going on now, it is about the bike. */
-const iconOf = (now: Trouble | null) =>
-  now ? ICONS[now.kind] : { label: 'Your bike', Icon: BikeIcon }

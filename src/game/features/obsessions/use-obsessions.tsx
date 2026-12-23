@@ -12,6 +12,7 @@ import {
   obsessionWith,
 } from '../../../../convex/lib/obsessions'
 import { findTownsperson } from '../../../../convex/lib/townspeople'
+import { BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -154,22 +155,42 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
       find && box ? { town: [{ x: box.x, z: box.z, w: 0.5, d: 0.6 }] } : {},
     pins:
       find && box
-        ? [{ id: 'free-box', name: 'Zu verschenken', x: box.x, z: box.z }]
+        ? [
+            {
+              id: 'free-box',
+              name: 'Zu verschenken',
+              detail: 'Free to take',
+              Icon: BoxIcon,
+              x: box.x,
+              z: box.z,
+            },
+          ]
         : [],
     apps: [
       {
         id: 'obsession',
         // What they would call it themselves.
         label: 'Hobby',
+        group: 'together',
         Icon: SpiralIcon,
         on: 'both',
         run: openCollection,
       },
     ],
     icon: bargain
-      ? { label: 'Bargain', Icon: TagIcon, run: openCollection }
+      ? {
+          label: 'A bargain for your shelf',
+          detail: 'Look at your collection',
+          Icon: TagIcon,
+          run: openCollection,
+        }
       : grumpy
-        ? { label: 'Grumpy', Icon: GrumpyIcon, run: openCollection }
+        ? {
+            label: 'You are grumpy',
+            detail: 'Your shelf wants something new',
+            Icon: GrumpyIcon,
+            run: openCollection,
+          }
         : null,
     sheet: !game.isOpen ? null : atBoard ? (
       <BoardSheet

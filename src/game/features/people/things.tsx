@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { ThingId } from '../../../../convex/lib/people'
+import type { ThingId } from '../../../../convex/lib/errands'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 
@@ -229,6 +229,245 @@ const THINGS: Record<ThingId, ReactNode> = {
           size={0.016}
           color="#a01722"
           rough={0.2}
+        />
+      ))}
+    </>
+  ),
+  flour: (
+    <>
+      <Block
+        at={[0, 0.14, 0]}
+        size={[0.2, 0.28, 0.12]}
+        color="#efe8d8"
+        rough={0.95}
+        round={0.025}
+      />
+      <Label
+        text="Mehl 405"
+        at={[0, 0.15, 0.063]}
+        width={0.17}
+        ink="#f4efe2"
+        paper="#2f5f8f"
+      />
+      <Block
+        at={[0, 0.285, 0]}
+        size={[0.19, 0.03, 0.05]}
+        color="#e2d9c4"
+        rough={0.95}
+      />
+    </>
+  ),
+  binoculars: (
+    <>
+      {[-0.05, 0.05].map((x) => (
+        <group key={x}>
+          <Rod
+            at={[x, 0.08, 0]}
+            radius={0.043}
+            top={0.03}
+            height={0.16}
+            rotation={[-Math.PI / 2, 0, 0]}
+            color="#26282a"
+            rough={0.6}
+          />
+          <Rod
+            at={[x, 0.08, 0.081]}
+            radius={0.036}
+            height={0.004}
+            rotation={[-Math.PI / 2, 0, 0]}
+            color="#7da0c4"
+            rough={0.1}
+            metal={0.4}
+          />
+        </group>
+      ))}
+      <Block
+        at={[0, 0.085, -0.02]}
+        size={[0.06, 0.03, 0.06]}
+        color="#3a3d40"
+        rough={0.5}
+      />
+    </>
+  ),
+  poster: (
+    <>
+      <Rod
+        at={[0, 0.06, 0]}
+        radius={0.035}
+        height={0.42}
+        rotation={[0, 0, Math.PI / 2]}
+        color="#f4efe2"
+        rough={0.9}
+      />
+      <Rod
+        at={[0, 0.06, 0]}
+        radius={0.037}
+        height={0.03}
+        rotation={[0, 0, Math.PI / 2]}
+        color="#b3262e"
+        rough={0.6}
+      />
+    </>
+  ),
+  milk: (
+    <>
+      <Block
+        at={[0, 0.11, 0]}
+        size={[0.1, 0.22, 0.09]}
+        color="#e9dfc8"
+        rough={0.5}
+        round={0.006}
+      />
+      <Label
+        text="Hafer"
+        at={[0, 0.12, 0.047]}
+        width={0.09}
+        ink="#e9dfc8"
+        paper="#5f7f52"
+      />
+      <Rod
+        at={[0.02, 0.228, 0]}
+        radius={0.017}
+        height={0.018}
+        color="#5f7f52"
+        rough={0.4}
+      />
+    </>
+  ),
+  takeaway: (
+    <>
+      <Block
+        at={[0, 0.13, 0]}
+        size={[0.22, 0.26, 0.13]}
+        color="#f3f1ea"
+        rough={0.8}
+        round={0.012}
+      />
+      <Label
+        text="Döner"
+        at={[0, 0.14, 0.067]}
+        width={0.16}
+        ink="#b3262e"
+        paper="#f3f1ea"
+      />
+      {[-0.05, 0.05].map((x) => (
+        <Rod
+          key={x}
+          at={[x, 0.29, 0]}
+          radius={0.005}
+          height={0.07}
+          color="#f3f1ea"
+        />
+      ))}
+    </>
+  ),
+  parcel: (
+    <>
+      <Block
+        at={[0, 0.11, 0]}
+        size={[0.32, 0.22, 0.24]}
+        color="#b98a55"
+        rough={0.95}
+        round={0.006}
+      />
+      <Block
+        at={[0, 0.11, 0]}
+        size={[0.05, 0.224, 0.244]}
+        color="#d8c49a"
+        rough={0.4}
+        round={0.003}
+      />
+      <Label
+        text="Vorsicht"
+        at={[0, 0.06, 0.1235]}
+        width={0.2}
+        ink="#f4efe2"
+        paper="#b3262e"
+      />
+    </>
+  ),
+  bag: (
+    <>
+      <Ball
+        at={[0, 0.05, 0]}
+        size={[0.05, 0.05, 0.045]}
+        color="#23262b"
+        rough={0.35}
+      />
+      <Rod
+        at={[0, 0.1, 0]}
+        radius={0.008}
+        top={0.024}
+        height={0.05}
+        color="#23262b"
+        rough={0.35}
+      />
+    </>
+  ),
+  saddle: (
+    <>
+      <Ball
+        at={[0, 0.12, -0.06]}
+        size={[0.085, 0.035, 0.08]}
+        color="#2a211c"
+        rough={0.45}
+      />
+      <Ball
+        at={[0, 0.12, 0.06]}
+        size={[0.03, 0.026, 0.12]}
+        color="#2a211c"
+        rough={0.45}
+      />
+      <Rod
+        at={[0, 0.05, -0.03]}
+        radius={0.013}
+        height={0.1}
+        color="#c9ccce"
+        metal={0.9}
+        rough={0.2}
+      />
+    </>
+  ),
+  can: (
+    <>
+      <Rod
+        at={[-0.03, 0.1, 0]}
+        radius={0.085}
+        top={0.075}
+        height={0.2}
+        color="#3f7f5c"
+        rough={0.35}
+      />
+      <Rod
+        at={[0.11, 0.13, 0]}
+        radius={0.014}
+        height={0.2}
+        rotation={[0, 0, -0.8]}
+        color="#3f7f5c"
+        rough={0.35}
+      />
+      <Rod
+        at={[0.185, 0.2, 0]}
+        radius={0.018}
+        top={0.036}
+        height={0.03}
+        rotation={[0, 0, -0.8]}
+        color="#2f6147"
+        rough={0.35}
+      />
+      <Block
+        at={[-0.03, 0.26, 0]}
+        size={[0.15, 0.018, 0.02]}
+        color="#2f6147"
+        rough={0.4}
+      />
+      {[-0.095, 0.035].map((x) => (
+        <Rod
+          key={x}
+          at={[x, 0.23, 0]}
+          radius={0.008}
+          height={0.07}
+          color="#2f6147"
         />
       ))}
     </>

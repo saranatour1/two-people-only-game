@@ -1,13 +1,23 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
+import * as air from '../air'
 import * as anger from '../anger'
 import * as care from '../care'
 import * as death from '../death'
+import * as doner from '../doner'
+import * as family from '../family'
 import * as forum from '../forum'
+import * as museum from '../museum'
+import * as insurance from '../insurance'
+import * as milestones from '../milestones'
 import * as obsessions from '../obsessions'
+import * as benefits from '../benefits'
+import * as offices from '../offices'
 import * as people from '../people'
 import * as police from '../police'
 import * as sleep from '../sleep'
+import * as tax from '../tax'
+import * as tiergarten from '../tiergarten'
 import * as trash from '../trash'
 import * as trouble from '../trouble'
 import * as walkies from '../walkies'
@@ -17,14 +27,24 @@ export type Keeps = NonNullable<Doc<'users'>['keeps']>
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 
 export type FeatureName =
+  | 'air'
   | 'anger'
   | 'care'
   | 'death'
+  | 'doner'
+  | 'family'
   | 'forum'
+  | 'museum'
+  | 'insurance'
+  | 'milestones'
   | 'obsessions'
+  | 'benefits'
+  | 'offices'
   | 'people'
   | 'police'
   | 'sleep'
+  | 'tax'
+  | 'tiergarten'
   | 'trash'
   | 'trouble'
   | 'walkies'
@@ -59,14 +79,24 @@ export type Hooks<Name extends FeatureName> = {
  */
 function features(): { [Name in FeatureName]: Hooks<Name> } {
   return {
+    air: air.hooks,
     anger: anger.hooks,
     care: care.hooks,
     death: death.hooks,
+    doner: doner.hooks,
+    family: family.hooks,
     forum: forum.hooks,
+    museum: museum.hooks,
+    insurance: insurance.hooks,
+    milestones: milestones.hooks,
     obsessions: obsessions.hooks,
+    benefits: benefits.hooks,
+    offices: offices.hooks,
     people: people.hooks,
     police: police.hooks,
     sleep: sleep.hooks,
+    tax: tax.hooks,
+    tiergarten: tiergarten.hooks,
     trash: trash.hooks,
     trouble: trouble.hooks,
     walkies: walkies.hooks,

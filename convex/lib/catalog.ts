@@ -1,3 +1,5 @@
+import { GAME_HOUR, GAME_MINUTE } from './clock.ts'
+
 /**
  * The shop, the jobs and the pet's needs. Shared by the server and the client,
  * so it must stay free of secrets: the pet's tastes live in the database.
@@ -106,29 +108,55 @@ export function findItem(id: string): Item | undefined {
 export const itemName = (item: Item, species: string) =>
   item.name.replace(/\bcat\b/, species)
 
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-
+/** How long they take is in game time, as everybody at work would say it. */
 export const SHIFTS = [
   {
     id: 'flyers',
     name: 'Hand out flyers',
-    blurb: 'One minute',
-    durationMs: MINUTE,
+    blurb: 'Ten minutes',
+    durationMs: 10 * GAME_MINUTE,
     pay: 10,
   },
   {
     id: 'cafe',
     name: 'Café shift',
     blurb: 'Half an hour',
-    durationMs: 30 * MINUTE,
+    durationMs: 30 * GAME_MINUTE,
     pay: 90,
+  },
+  {
+    id: 'luggage',
+    name: 'Carry suitcases',
+    blurb: 'One hour',
+    durationMs: GAME_HOUR,
+    pay: 100,
+  },
+  {
+    id: 'spit',
+    name: 'Shave the spit',
+    blurb: '90 minutes',
+    durationMs: 1.5 * GAME_HOUR,
+    pay: 140,
+  },
+  {
+    id: 'shelves',
+    name: 'Stack shelves',
+    blurb: 'Two hours',
+    durationMs: 2 * GAME_HOUR,
+    pay: 170,
+  },
+  {
+    id: 'guard',
+    name: 'Museum guard',
+    blurb: 'Four hours',
+    durationMs: 4 * GAME_HOUR,
+    pay: 280,
   },
   {
     id: 'night',
     name: 'Night watch',
     blurb: 'Eight hours',
-    durationMs: 8 * HOUR,
+    durationMs: 8 * GAME_HOUR,
     pay: 420,
   },
 ] as const
@@ -156,12 +184,14 @@ export type NeedName = keyof typeof NEED_LOSS_PER_HOUR
 export type Need = { level: number; at: number }
 
 export function needLevel(name: NeedName, need: Need, now: number): number {
-  const hours = Math.max(0, now - need.at) / HOUR
+  const hours = Math.max(0, now - need.at) / GAME_HOUR
   return Math.max(0, need.level - hours * NEED_LOSS_PER_HOUR[name])
 }
 
-/** How long until the need reaches the alarm level, or null if it already has. */
+/** How long after `need.at` it reaches the alarm level, or null if it already has. */
 export function msUntilAlarm(name: NeedName, need: Need): number | null {
   if (need.level <= NEED_ALARM_LEVEL) return null
-  return ((need.level - NEED_ALARM_LEVEL) / NEED_LOSS_PER_HOUR[name]) * HOUR
+  return (
+    ((need.level - NEED_ALARM_LEVEL) / NEED_LOSS_PER_HOUR[name]) * GAME_HOUR
+  )
 }
