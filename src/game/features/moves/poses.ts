@@ -90,6 +90,14 @@ const POSES = {
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
+  /** Both hands flat against something heavy. */
+  push: {
+    arm: 'both',
+    elbow: [0.18, -0.2, 0.14],
+    hand: [0, -0.16, 0.4],
+    grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
+    nod: 0.25,
+  },
   /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',
@@ -165,7 +173,7 @@ export function aim(
   bone.quaternion.slerp(own, share)
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const SIDE = new Vector3(1, 0, 0)
 const target = new Vector3()
 const joint = new Vector3()
@@ -175,6 +183,16 @@ const across = new Vector3()
 const goal = new Vector3()
 const bend = new Vector3()
 const grasp = new Matrix4()
+/** Which way fingers and palm look when they hold something between them. */
+const BETWEEN = { fingers: [-0.12, 0.12, 1], palm: [-1, 0, -0.12] } as const
+/** The same for a hand that lies on something. */
+const ONTO = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
+/** Where the elbows go meanwhile, in metres from the shoulder. */
+const ASIDE = [0.3, -0.12, 0.1] as const
+/** The most that arms stretch to get around something. */
+const STRETCH = 1.8
+/** From the wrist to the middle of the hand, in metres. */
+const WRIST = 0.05
 /** How far each joint of a curled finger bends, in radians. */
 const CURL = 1.15
 
@@ -233,7 +251,66 @@ export function poser(figure: Object3D) {
     aim(lower, end, goal.add(joint), share)
   }
 
+  const lent = [...arms.L, ...arms.R].map((one) => ({
+    one,
+    turn: one.quaternion.clone(),
+    at: one.position.clone(),
+  }))
+  let holds = false
+
+  /**
+   * Puts both hands around something, by `share` of the way. `hand` is where
+   * the left one goes, in metres in `root`. With `single` only the right one
+   * holds it, from above. Call it behind `after`.
+   */
+  function hold(
+    root: Object3D,
+    hand: { side: number; y: number; z: number },
+    share: number,
+    single = false,
+  ) {
+    holds = share > 0.01
+    if (!holds) return
+    for (const { one, turn } of lent) turn.copy(one.quaternion)
+    root.updateWorldMatrix(true, false)
+    root.getWorldQuaternion(facing)
+    const { fingers, palm } = single ? ONTO : BETWEEN
+    for (const side of single ? [-1] : [1, -1]) {
+      const [upper, lower, end] = arms[side > 0 ? 'L' : 'R']
+      const toward = (into: Vector3, [out, up, front]: Offset) =>
+        into.set(out * side, up, front).applyQuaternion(facing)
+      upper.getWorldPosition(joint)
+      const length =
+        lower.getWorldPosition(from).distanceTo(joint) +
+        end.getWorldPosition(to).distanceTo(from)
+      goal.set(hand.side * side, hand.y, hand.z)
+      root.localToWorld(goal).sub(joint)
+      goal.sub(toward(along, fingers).normalize().multiplyScalar(WRIST))
+      const longer = MathUtils.clamp(
+        (goal.length() * 1.12) / length,
+        1,
+        STRETCH,
+      )
+      for (const part of [lower, end])
+        part.position.multiplyScalar(1 + (longer - 1) * share)
+      toward(bend, ASIDE)
+      fold([upper, lower, end], share)
+      toward(along, fingers).normalize()
+      toward(target, palm)
+      across.crossVectors(along, target).normalize()
+      target.crossVectors(across, along)
+      own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
+      lower.getWorldQuaternion(parent).invert()
+      end.quaternion.slerp(own.premultiply(parent), share)
+    }
+  }
+
   function before() {
+    if (holds)
+      for (const { one, turn, at } of lent) {
+        one.quaternion.copy(turn)
+        one.position.copy(at)
+      }
     if (weights.size)
       bent.forEach((one, index) => one.quaternion.copy(animated[index]))
   }
@@ -307,6 +384,7 @@ export function poser(figure: Object3D) {
   return {
     before,
     after,
+    hold,
     dispose: () => {
       phone.geometry.dispose()
       phone.material.dispose()

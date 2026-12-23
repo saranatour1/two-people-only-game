@@ -45,7 +45,10 @@ export function placeAt(x: number, y: number): Place | null {
 
 /** The place that the server keeps, with what is under it. */
 export const heldScene = ({ on, ...at }: Scene): Scene =>
-  FURNITURE.find((scene) => scene.on === on) ?? at
+  // How high it is in there depends on the pet, which adds that itself.
+  on === 'box'
+    ? { ...at, on }
+    : (FURNITURE.find((scene) => scene.on === on) ?? at)
 
 /** How the pet feels about people right now. */
 export type Bond = 'loves' | 'likes' | 'wary' | 'hates' | 'cross' | null

@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as air from "../air.js";
 import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
 import type * as benefits from "../benefits.js";
@@ -19,9 +20,13 @@ import type * as family from "../family.js";
 import type * as forum from "../forum.js";
 import type * as house from "../house.js";
 import type * as households from "../households.js";
+import type * as insurance from "../insurance.js";
+import type * as kitchen from "../kitchen.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_air from "../lib/air.js";
 import type * as lib_anger from "../lib/anger.js";
 import type * as lib_benefits from "../lib/benefits.js";
+import type * as lib_box from "../lib/box.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_death from "../lib/death.js";
@@ -34,6 +39,8 @@ import type * as lib_forum from "../lib/forum.js";
 import type * as lib_forumLines from "../lib/forumLines.js";
 import type * as lib_health from "../lib/health.js";
 import type * as lib_house from "../lib/house.js";
+import type * as lib_insurance from "../lib/insurance.js";
+import type * as lib_kitchen from "../lib/kitchen.js";
 import type * as lib_look from "../lib/look.js";
 import type * as lib_milestones from "../lib/milestones.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
@@ -77,6 +84,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  air: typeof air;
   anger: typeof anger;
   auth: typeof auth;
   benefits: typeof benefits;
@@ -88,9 +96,13 @@ declare const fullApi: ApiFromModules<{
   forum: typeof forum;
   house: typeof house;
   households: typeof households;
+  insurance: typeof insurance;
+  kitchen: typeof kitchen;
   "lib/access": typeof lib_access;
+  "lib/air": typeof lib_air;
   "lib/anger": typeof lib_anger;
   "lib/benefits": typeof lib_benefits;
+  "lib/box": typeof lib_box;
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
   "lib/death": typeof lib_death;
@@ -103,6 +115,8 @@ declare const fullApi: ApiFromModules<{
   "lib/forumLines": typeof lib_forumLines;
   "lib/health": typeof lib_health;
   "lib/house": typeof lib_house;
+  "lib/insurance": typeof lib_insurance;
+  "lib/kitchen": typeof lib_kitchen;
   "lib/look": typeof lib_look;
   "lib/milestones": typeof lib_milestones;
   "lib/obsessions": typeof lib_obsessions;
