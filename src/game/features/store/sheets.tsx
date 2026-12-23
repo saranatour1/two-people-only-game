@@ -1,9 +1,11 @@
 import { cn } from 'cn'
-import { useMutation } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
-import { itemName } from '../../../../convex/lib/catalog'
 import type { Item } from '../../../../convex/lib/catalog'
-import { linesOf, totalOf } from '../../../../convex/lib/store'
+import { isFood, stockOf } from '../../../../convex/lib/kitchen'
+import type { Kitchen } from '../../../../convex/lib/kitchen'
+import { linesOf, totalOf, wareName } from '../../../../convex/lib/store'
+import type { Ware } from '../../../../convex/lib/store'
 import type { House } from '../../types'
 import { useAction } from '../../use-action'
 import { ItemPicture } from '../../ui/item-picture'
@@ -27,29 +29,42 @@ function known(item: Item, house: House) {
     : `${house.petName} refuses it`
 }
 
+/** How much of it you have, or what the pet thinks of it. */
+function useWord(house: House) {
+  const kitchen: Kitchen =
+    useQuery(api.kitchen.current, { householdId: house._id }) ?? {}
+  return ({ id, item, pack }: Ware) => {
+    if (item) return known(item, house)
+    if (!isFood(id)) return null
+    const have = stockOf(kitchen, id) + (kitchen.bag?.[id] ?? 0)
+    return `${pack > 1 ? `Pack of ${pack}. ` : ''}${have || 'None'} at home`
+  }
+}
+
 /** Off the shelf and in your hand: what it is, before it goes in the basket. */
 export function LookSheet({
-  item,
+  ware,
   house,
   basket,
   onClose,
 }: {
-  item: Item
+  ware: Ware
   house: House
   basket: ReadonlyArray<string>
   onClose: () => void
 }) {
   const take = useMutation(api.store.take)
+  const word = useWord(house)
   const { problem, run } = useAction()
-  const inside = basket.filter((id) => id === item.id).length
+  const inside = basket.filter((id) => id === ware.id).length
   const refused =
-    house.learned.find(({ itemId }) => itemId === item.id)?.verdict === 'no'
+    house.learned.find(({ itemId }) => itemId === ware.id)?.verdict === 'no'
   return (
     <Sheet
-      title={itemName(item, house.species)}
+      title={wareName(ware, house.species)}
       aside={
         <p className="text-xl font-semibold tabular-nums">
-          {formatMoney(item.price)}
+          {formatMoney(ware.price)}
         </p>
       }
       className="w-[min(26rem,calc(100vw-2rem))]"
@@ -57,12 +72,12 @@ export function LookSheet({
     >
       <div className="grid gap-4">
         <div className="h-[min(12rem,28dvh)] rounded-xl bg-muted p-3">
-          <ItemPicture itemId={item.id} />
+          <ItemPicture itemId={ware.id} />
         </div>
         <div className="grid gap-1">
-          <p>{item.blurb}</p>
+          <p>{ware.blurb}</p>
           <p className={cn('font-semibold', refused && 'text-destructive')}>
-            {known(item, house)}
+            {word(ware)}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -70,7 +85,7 @@ export function LookSheet({
             ref={first}
             className="h-12 text-base"
             onClick={async () => {
-              if (!(await run(() => take({ itemId: item.id })))) return
+              if (!(await run(() => take({ itemId: ware.id })))) return
               beep()
               onClose()
             }}
@@ -109,6 +124,7 @@ export function BasketSheet({
 }) {
   const putBack = useMutation(api.store.putBack)
   const pay = useMutation(api.store.pay)
+  const word = useWord(house)
   const { problem, run } = useAction()
   const total = totalOf(basket)
   const left = house.wallet - total
@@ -123,15 +139,15 @@ export function BasketSheet({
       ) : (
         <>
           <ul className="grid gap-2">
-            {linesOf(basket).map(({ item, count }) => {
-              const name = itemName(item, house.species)
+            {linesOf(basket).map(({ ware, count }) => {
+              const name = wareName(ware, house.species)
               return (
                 <li
-                  key={item.id}
+                  key={ware.id}
                   className="flex items-center gap-3 rounded-xl bg-muted p-2 pr-3"
                 >
                   <span className="size-14 shrink-0">
-                    <ItemPicture itemId={item.id} />
+                    <ItemPicture itemId={ware.id} />
                   </span>
                   <span className="mr-auto min-w-0">
                     <span className="block truncate font-medium">
@@ -139,17 +155,17 @@ export function BasketSheet({
                       {name}
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      {known(item, house)}
+                      {word(ware)}
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums">
-                    {formatMoney(item.price * count)}
+                    {formatMoney(ware.price * count)}
                   </span>
                   <Button
                     variant="outline"
                     className="h-9"
                     aria-label={`Put back ${name}`}
-                    onClick={() => void run(() => putBack({ itemId: item.id }))}
+                    onClick={() => void run(() => putBack({ itemId: ware.id }))}
                   >
                     Put back
                   </Button>

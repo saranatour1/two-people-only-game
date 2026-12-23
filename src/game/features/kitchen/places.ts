@@ -209,6 +209,8 @@ export const PLACES_LAID = [
   { x: 0.42, z: 0.26, turn: 0 },
   { x: 0.42, z: -0.26, turn: Math.PI },
 ] as const
+/** Shopping that nobody has put away yet waits here. */
+export const BAG_AT = { x: -4.68, z: 4.6 }
 /** The pan on its burner, and between the plates. */
 export const PAN_AT: At = [2.21, 0.9, -4.54]
 /** Left of here you stir, right of here you wash up. */
