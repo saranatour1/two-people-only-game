@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -208,6 +208,18 @@ Things worth remembering, reached together and paid once, under Milestones on th
 - **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
 - **They move along** with a player, so nobody is paid for the same one twice.
 - **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`.
+
+### Museum
+
+The Spielmuseum in Poststraße: three floors of old toys, with stairs that you walk up. The door is in the green wall, under the yellow sign, and one family card lets both of you in for a day. The rooms follow the real museum. The toys are modelled for this game.
+
+- **The floors** are three places, `museum`, `museum-up` and `museum-top`, and lie exactly above each other in `places.ts`. `height` in a level says how high the stairs are, and `floorAt` hands you over to the next floor halfway. All three stay built, so nothing loads on the stairs. Keep as many lamps on each, or the picture stops for a moment.
+- **Dingley Hall** has two dolls that look like you and copy what you do.
+- **Toys** run from the moment someone started them, so both of you see the same.
+- **The board game** on the floor is for the two of you, or against Frau Ebel from the ticket desk. The rules are in `convex/lib/museum.ts`. The server says what happened last, and `board.tsx` acts it out. Kicking out a piece that was nearly home makes your partner angry, see Anger.
+- **The blackboard** in the yellow box keeps what you write on it for your partner.
+- **One chess piece is missing.** It is one of the Easter eggs, see People. The flat that brings it back never pays again.
+- **The view** from up there, `public/soltau/from-museum.webp`, is a picture of the town in this game. Take a new one when the houses across the street change.
 
 ### Obsessions
 

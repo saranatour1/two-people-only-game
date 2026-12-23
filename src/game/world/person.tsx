@@ -24,6 +24,8 @@ type Motion = {
   turn: number
   /** The seat under them: how high it is, and whether they lie on it. */
   seat?: { y: number; pose: 'sit' | 'lie' } | null
+  /** How high the floor is where they stand, on stairs. */
+  floor?: number
   /** Metres a second. */
   speed: number
   crouching: boolean
@@ -196,6 +198,7 @@ export function Person({
   const back = useRef<Group>(null)
   const flat = useRef(0)
   const up = useRef(0)
+  const raised = useRef(0)
   /** How fast they were, and what is left of it in a soft body. */
   const before = useRef(0)
   const soft = useRef({ lean: 0, pace: 0 })
@@ -209,10 +212,10 @@ export function Person({
 
   useFrame((_, delta) => {
     if (!root.current) return
-    const { x, z, turn, seat, ...moving } = motion()
+    const { x, z, turn, seat, floor = 0, ...moving } = motion()
     const seconds = Math.min(delta, 0.1)
-    const y = MathUtils.damp(root.current.position.y, seat?.y ?? 0, 9, seconds)
-    root.current.position.set(x, y, z)
+    raised.current = MathUtils.damp(raised.current, seat?.y ?? 0, 9, seconds)
+    root.current.position.set(x, floor + raised.current, z)
     // Their legs are too short for the furniture, so they dangle.
     up.current = MathUtils.damp(
       up.current,
@@ -300,7 +303,7 @@ export function Person({
       const size = beside ? null : sizeOf(load.current)
       if (beside) {
         held.current = { load: { y: 0, z: 0 }, hand: beside }
-        load.current.position.set(0, -y, 0)
+        load.current.position.set(0, -raised.current, 0)
       } else if (size) {
         const tall = figure.scale.y / SMALL
         const width = heldWidth(carrying)
@@ -325,7 +328,7 @@ export function Person({
         Boolean(beside),
       )
     settle(holding.current)
-    shade.lie(y, Math.max(rise(), up.current, flat.current))
+    shade.lie(raised.current, Math.max(rise(), up.current, flat.current))
   })
 
   return (
