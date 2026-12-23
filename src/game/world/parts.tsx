@@ -1,6 +1,8 @@
 import { RoundedBox } from '@react-three/drei'
 import type { ThreeElements } from '@react-three/fiber'
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
+import { Path, Shape, Vector2 } from 'three'
 import type { Texture } from 'three'
 import { Scanned } from './real'
 import type { Scan } from './real'
@@ -67,6 +69,46 @@ export function Block({
       <Surface {...look} />
       {children}
     </RoundedBox>
+  )
+}
+
+/**
+ * A board of any outline, with a hole in it if it has one. It stands upright
+ * and faces you, or lies flat with its outline seen from above.
+ */
+export function Sheet({
+  at,
+  outline,
+  hole,
+  thick,
+  lies = false,
+  ...look
+}: Look & {
+  /** The middle of its back, or of its underside. */
+  at: [number, number, number]
+  /** Corners, counted against the clock, to the right and up from `at`. */
+  outline: ReadonlyArray<readonly [number, number]>
+  hole?: ReadonlyArray<readonly [number, number]>
+  thick: number
+  lies?: boolean
+}) {
+  const shape = useMemo(() => {
+    const corners = (all: ReadonlyArray<readonly [number, number]>) =>
+      all.map(([x, y]) => new Vector2(x, y))
+    const made = new Shape(corners(outline))
+    if (hole) made.holes.push(new Path(corners(hole)))
+    return made
+  }, [outline, hole])
+  return (
+    <mesh
+      position={at}
+      rotation={[lies ? -Math.PI / 2 : 0, 0, 0]}
+      castShadow
+      receiveShadow
+    >
+      <extrudeGeometry args={[shape, { depth: thick, bevelEnabled: false }]} />
+      <Surface {...look} />
+    </mesh>
   )
 }
 
