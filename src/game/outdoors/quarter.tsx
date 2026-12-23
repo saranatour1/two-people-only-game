@@ -95,6 +95,8 @@ function letters({ text, at, turn, size }: Lettering) {
       alphaTest: 0.4,
       roughness: 0.6,
       side: lit ? 2 : 0,
+      // Flat, so the back never needs to be drawn before the front.
+      forceSinglePass: true,
       emissive: new Color(lit ? '#ffffff' : '#000000'),
       emissiveMap: lit ? map : null,
     }),

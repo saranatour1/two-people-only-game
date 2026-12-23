@@ -12,6 +12,7 @@ import type { ReactNode, Ref } from 'react'
 import { serverNow } from '../clock'
 import { daylight } from './daylight'
 import { weatherAt } from './weather'
+import { Baked } from './baked'
 import { Block } from './parts'
 
 const WHITE = '#efece4'
@@ -181,24 +182,26 @@ export function Sash({
 }) {
   return (
     <group>
-      {[-1, 1].map((edge) => (
-        <Block
-          key={edge}
-          at={[(edge * (width - 0.07)) / 2, height / 2, 0]}
-          size={[0.07, height, 0.07]}
-          color={WHITE}
-          rough={0.35}
-        />
-      ))}
-      {[0.035, height - 0.035].map((y) => (
-        <Block
-          key={y}
-          at={[0, y, 0]}
-          size={[width, 0.07, 0.07]}
-          color={WHITE}
-          rough={0.35}
-        />
-      ))}
+      <Baked>
+        {[-1, 1].map((edge) => (
+          <Block
+            key={edge}
+            at={[(edge * (width - 0.07)) / 2, height / 2, 0]}
+            size={[0.07, height, 0.07]}
+            color={WHITE}
+            rough={0.35}
+          />
+        ))}
+        {[0.035, height - 0.035].map((y) => (
+          <Block
+            key={y}
+            at={[0, y, 0]}
+            size={[width, 0.07, 0.07]}
+            color={WHITE}
+            rough={0.35}
+          />
+        ))}
+      </Baked>
       <mesh position={[0, height / 2, 0]}>
         <planeGeometry args={[width - 0.1, height - 0.1]} />
         <meshStandardMaterial

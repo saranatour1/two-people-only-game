@@ -4,6 +4,7 @@ import { MathUtils } from 'three'
 import type { Group } from 'three'
 import { CLOSET, SWING, WIDTH } from '../features/closet/places'
 import { closet, useIsOpen } from '../features/closet/state'
+import { Baked } from './baked'
 import { Block, Rod } from './parts'
 import { Model } from './real'
 
@@ -149,36 +150,38 @@ export function ClosetDoors() {
         CLOSET.z + (side * WIDTH) / 2 - side * 0.002,
       ]}
     >
-      <group position={[0.012, 0, (-side * wide) / 2]}>
-        <Block
-          at={[0, 0, 0]}
-          size={[0.022, 1.92, wide - 0.004]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.004}
-        />
-        {/* A raised panel in each half, inside and out. */}
-        {[-0.49, 0.46].map((y) =>
-          [-0.012, 0.012].map((x) => (
-            <Block
-              key={`${x}${y}`}
-              at={[x, y, 0]}
-              size={[0.014, 0.78, 0.5]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.006}
-            />
-          )),
-        )}
-        <Rod
-          at={[0.045, -0.02, -side * (wide / 2 - 0.05)]}
-          radius={0.009}
-          height={0.16}
-          color={BRASS}
-          metal={0.9}
-          rough={0.35}
-        />
-      </group>
+      <Baked>
+        <group position={[0.012, 0, (-side * wide) / 2]}>
+          <Block
+            at={[0, 0, 0]}
+            size={[0.022, 1.92, wide - 0.004]}
+            color={PAINTED}
+            rough={0.45}
+            round={0.004}
+          />
+          {/* A raised panel in each half, inside and out. */}
+          {[-0.49, 0.46].map((y) =>
+            [-0.012, 0.012].map((x) => (
+              <Block
+                key={`${x}${y}`}
+                at={[x, y, 0]}
+                size={[0.014, 0.78, 0.5]}
+                color={PAINTED}
+                rough={0.45}
+                round={0.006}
+              />
+            )),
+          )}
+          <Rod
+            at={[0.045, -0.02, -side * (wide / 2 - 0.05)]}
+            radius={0.009}
+            height={0.16}
+            color={BRASS}
+            metal={0.9}
+            rough={0.35}
+          />
+        </group>
+      </Baked>
     </group>
   ))
 }
