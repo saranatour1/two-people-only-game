@@ -65,8 +65,13 @@ export const BEARS = { x: -4.4, z: -4.3, width: 3.4, depth: 0.7 }
 export const TRAINS = { x: 4.55, z: -3.75, width: 3.6, depth: 1.7 }
 export const CAROUSEL = { x: 5.4, z: 0.1 }
 export const BOARD = { x: 0.7, z: 0.7, size: 3.5 }
-/** Metres from its middle in which you can play. */
-export const AROUND = BOARD.size / 2 + 1.15
+/** Metres from its edge in which you can play. */
+export const AROUND = 1.1
+export const fromBoard = ({ x, z }: { x: number; z: number }) =>
+  Math.hypot(
+    Math.max(0, Math.abs(x - BOARD.x) - BOARD.size / 2),
+    Math.max(0, Math.abs(z - BOARD.z) - BOARD.size / 2),
+  )
 export const DOLL = { x: -3.5, z: -1.7 }
 export const ROBOTS = { x: -3.6, z: 3.5 }
 

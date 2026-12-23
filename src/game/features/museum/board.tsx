@@ -210,6 +210,8 @@ export function BoardGame({
             boing()
           }
         }
+        if (!act && playing?.winner === side && !calm())
+          up = Math.abs(Math.sin(now * 5 + piece * 0.8)) * 0.16
         body.position.set(at.x, TOP + up, at.z)
         body.rotation.x = tilt
       }),

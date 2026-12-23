@@ -46,7 +46,7 @@ export const PIECES = 2
 export const HOUSE = -1
 const END = RING + LANE - 1
 /** From here on, being sent back hurts. */
-export const NEARLY_HOME = 14
+export const NEARLY_HOME = 18
 /** With these a piece comes in. A six also rolls again. */
 const COMES_IN: ReadonlyArray<number> = [1, 6]
 /** Frau Ebel from the ticket desk plays along when nobody else is there. */

@@ -20,6 +20,7 @@ export default function Museum({
   view,
   onClimb,
   onLeave,
+  onBoard,
 }: {
   floor: Floor
   museum: Home
@@ -34,6 +35,8 @@ export default function Museum({
   /** You are far enough up or down the stairs for the next floor. */
   onClimb: (floor: Floor, at: { x: number; z: number; turn: number }) => void
   onLeave: () => void
+  /** You came to the board, or left it. */
+  onBoard: (isThere: boolean) => void
 }) {
   const climbed = useRef(floor)
   useFrame(() => {
@@ -44,10 +47,10 @@ export default function Museum({
     }
     if (climbed.current === next) return
     climbed.current = next
-    // Nobody stops in the middle of the stairs for it.
-    const { speed } = mover
+    // Doors stop whatever you are doing. Stairs let you walk and jump on.
+    const going = { ...mover }
     onClimb(next, { x: walker.x, z: walker.z, turn: walker.turn })
-    mover.speed = speed
+    Object.assign(mover, going)
   })
   return (
     <>
@@ -81,6 +84,7 @@ export default function Museum({
         view={view}
         plays={game.yours !== null && game.current?.winner === undefined}
         onLeave={onLeave}
+        onBoard={onBoard}
       />
     </>
   )

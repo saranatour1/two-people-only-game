@@ -6,6 +6,7 @@ import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome } from './lib/access'
+import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/museum'
@@ -129,7 +130,7 @@ export const returnPawn = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} brought the missing chess piece back to the Spielmuseum. You get in for free now, for life.`,
+      `${name} brought the missing chess piece back to the Spielmuseum. Whoever lives here gets in for free now.`,
       { kind: 'museum', by: user._id },
     )
     return null
@@ -205,9 +206,20 @@ export const newGame = mutation({
   handler: async (ctx) => {
     const { user, household } = await requireInside(ctx, 'museum-up')
     const partner = (await residentsOf(ctx, household._id)).find(
-      ({ _id, online, spot }) =>
-        _id !== user._id && online && spot?.place === 'museum-up',
+      (one) =>
+        one._id !== user._id &&
+        one.online &&
+        one.spot?.place === 'museum-up' &&
+        doingOf(one, household, Date.now()).state === 'free',
     )
+    const running = household.museum?.game
+    if (
+      partner &&
+      running?.winner === undefined &&
+      running?.players.includes(user._id) &&
+      running.players.includes(partner._id)
+    )
+      throw new ConvexError('Finish this game first.')
     // Whoever asks for a game lets the other one begin.
     await advance(ctx, household, {
       id: crypto.randomUUID(),

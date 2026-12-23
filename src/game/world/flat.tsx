@@ -1,14 +1,16 @@
 import { findItem } from '../../../convex/lib/catalog'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { TextureLoader } from 'three'
 import { Baked } from './baked'
+import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, preload } from './real'
 import type { Seat } from './seats'
+import { Window } from './window'
 
 const WHITE = '#efece4'
 const PLASTER = '#f1e8d8'
@@ -41,7 +43,6 @@ preload(
     'sofa',
     'pillows',
     'coffee-table',
-    'armchair',
     'cabinet',
     'plant-leafy',
     'drawers',
@@ -63,7 +64,7 @@ preload(
   ],
 )
 
-export type FlatState = Pick<House, 'boxes'> & {
+export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   /** Item ids of toys the cat actually likes. */
   lovedToys: Array<string>
   /** Parcels still by the door, as [item id, amount]. */
@@ -77,7 +78,7 @@ export function Flat({
   parcels,
   bowl,
   sofaTaken,
-}: FlatState & { sofaTaken: boolean }) {
+}: Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }) {
   return (
     <group>
       <Baked>
@@ -88,6 +89,7 @@ export function Flat({
         <Kitchen />
         <Living />
       </Baked>
+      <ClosetDoors />
       {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
@@ -180,7 +182,7 @@ function Shell() {
         scan="floor-tiles"
         color="#ffffff"
       />
-      <Block at={[0, -0.23, 0]} size={[14.3, 0.24, 10.3]} color="#4a3a2c" />
+      <Block at={[0, -0.215, 0]} size={[14.3, 0.24, 10.3]} color="#4a3a2c" />
 
       {/* Back wall, built around the kitchen window. */}
       <Wall at={[-1.72, 1.35, -5.08]} size={[10.84, 2.7, 0.16]} />
@@ -242,10 +244,8 @@ function Shell() {
       <group position={[4.5, 1.7, -5]}>
         <Window width={1.6} height={1.2} sill={0.11} strap={0.95} />
       </group>
-      <group position={[-7, 1.6, 1.2]} rotation={[0, Math.PI / 2, 0]}>
-        <Window width={1.8} height={1.4} tilted />
-      </group>
-      {/* Radiator under the window, as in every German living room. */}
+      {/* Radiator under the window, as in every German living room. What turns
+          and opens there is in features/air. */}
       <group position={[-6.9, 0.45, 1.2]}>
         {Array.from({ length: 14 }, (_, index) => (
           <Block
@@ -257,14 +257,6 @@ function Shell() {
             round={0.03}
           />
         ))}
-        <Rod
-          at={[0, 0.2, 0.75]}
-          radius={0.028}
-          height={0.09}
-          rotation={[Math.PI / 2, 0, 0]}
-          color="#ffffff"
-          rough={0.3}
-        />
       </group>
     </group>
   )
@@ -295,106 +287,6 @@ function Wall({
 }
 
 /** Tilt-and-turn window: two tall sashes, one handle, a roller shutter above. */
-function Window({
-  width,
-  height,
-  tilted = false,
-  sill = 0.28,
-  strap = height + 0.4,
-}: {
-  width: number
-  height: number
-  tilted?: boolean
-  /** How far the board below it comes into the room. */
-  sill?: number
-  /** How long the strap of the shutter is, from the top of the window. */
-  strap?: number
-}) {
-  const sash = width / 2 - 0.05
-  const view = useLoader(TextureLoader, '/textures/view.webp')
-  view.colorSpace = SRGBColorSpace
-  return (
-    <group>
-      {/* Its top stays below the wall, or you would see it from above. */}
-      <mesh position={[0, height / 2 - 0.95, -0.4]}>
-        <planeGeometry args={[width + 1.4, 1.9]} />
-        <meshBasicMaterial map={view} toneMapped={false} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group
-          key={side}
-          position={[(side * width) / 4, -height / 2, 0]}
-          rotation={[tilted && side === 1 ? 0.13 : 0, 0, 0]}
-        >
-          {[-1, 1].map((edge) => (
-            <Block
-              key={edge}
-              at={[(edge * (sash - 0.07)) / 2, height / 2, 0]}
-              size={[0.07, height, 0.07]}
-              color={WHITE}
-              rough={0.35}
-            />
-          ))}
-          <Block
-            at={[0, 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <Block
-            at={[0, height - 0.035, 0]}
-            size={[sash, 0.07, 0.07]}
-            color={WHITE}
-            rough={0.35}
-          />
-          <mesh position={[0, height / 2, 0]}>
-            <planeGeometry args={[sash - 0.1, height - 0.1]} />
-            <meshStandardMaterial
-              color="#dbeaf0"
-              transparent
-              opacity={0.16}
-              roughness={0.05}
-            />
-          </mesh>
-          {side === 1 && (
-            <Block
-              at={[-sash / 2 + 0.035, height / 2, 0.055]}
-              size={[0.025, 0.13, 0.03]}
-              color={STEEL}
-              rough={0.3}
-              metal={0.8}
-            />
-          )}
-        </group>
-      ))}
-      <Block
-        at={[0, height / 2 + 0.16, 0.03]}
-        size={[width + 0.2, 0.26, 0.1]}
-        color={WHITE}
-        rough={0.6}
-      />
-      <Block
-        at={[0, -height / 2 - 0.03, sill / 2 - 0.02]}
-        size={[width + 0.16, 0.035, sill]}
-        color="#e6e2da"
-        rough={0.25}
-        round={0.01}
-      />
-      <Block
-        at={[width / 2 + 0.16, height / 2 + 0.05 - strap / 2, 0.02]}
-        size={[0.02, strap, 0.008]}
-        color="#b9ad94"
-        round={0.002}
-      />
-      <Block
-        at={[width / 2 + 0.16, height / 2 + 0.15 - strap, 0.03]}
-        size={[0.05, 0.16, 0.03]}
-        color={WHITE}
-      />
-    </group>
-  )
-}
-
 function Hall() {
   return (
     <group>
@@ -620,51 +512,7 @@ function BedCorner() {
         distance={3.5}
       />
 
-      <group position={[-6.65, 0, -0.95]}>
-        <Block
-          at={[0, 1.03, 0]}
-          size={[0.58, 2.06, 1.4]}
-          color={PAINTED}
-          rough={0.45}
-          round={0.006}
-        />
-        {[-0.35, 0.35].map((z) => (
-          <group key={z}>
-            <Block
-              at={[0.3, 1.05, z]}
-              size={[0.022, 1.9, 0.68]}
-              color={PAINTED}
-              rough={0.45}
-              round={0.004}
-            />
-            {/* A raised panel in each half of the door. */}
-            {[0.55, 1.5].map((y) => (
-              <Block
-                key={y}
-                at={[0.312, y, z]}
-                size={[0.014, 0.78, 0.5]}
-                color={PAINTED}
-                rough={0.45}
-                round={0.006}
-              />
-            ))}
-            <Rod
-              at={[0.345, 1.02, z > 0 ? 0.06 : -0.06]}
-              radius={0.009}
-              height={0.16}
-              color="#a38a5c"
-              metal={0.9}
-              rough={0.35}
-            />
-          </group>
-        ))}
-        <Model
-          name="basket"
-          at={[0, 2.06, 0.3]}
-          turn={Math.PI / 2}
-          scale={1.3}
-        />
-      </group>
+      <ClosetBody />
 
       {[-4.43, -3.33].map((z) => (
         <Model key={z} name="shelves" at={[-3.85, 0, z]} />
@@ -679,8 +527,8 @@ function BedCorner() {
           round={0.005}
         />
       ))}
-      <Model name="books" at={[-3.95, 1.55, -4.2]} turn={Math.PI / 2} />
-      <Model name="plant-small" at={[-3.85, 1.55, -3.1]} scale={1.2} />
+      <Model name="books" at={[-3.95, 1.542, -4.2]} turn={Math.PI / 2} />
+      <Model name="plant-small" at={[-3.85, 1.542, -3.1]} scale={1.2} />
       <Model name="clock" at={[-4, 1.75, -4.95]} />
       <Model name="plant-tall" at={[-3.1, 0, -4.5]} scale={1.15} />
     </group>
@@ -695,26 +543,35 @@ const SPINES = [
   '#b8b0a0',
   '#543a55',
 ]
-/** Every shelf is filled unevenly, as [height, z, tall, thick, colour]. */
-const BOOKS = [0.05, 0.41, 0.79, 1.16].flatMap((y, shelf) =>
-  [-4.43, -3.33].flatMap((middle, unit) => {
-    const row: Array<[number, number, number, number, string]> = []
-    let z = middle - 0.46
-    for (let index = shelf * 5 + unit * 11; z < middle + 0.3; index++) {
-      const thickness = 0.022 + ((index * 7) % 5) * 0.007
-      // A gap here and there, where a book is being read.
-      if (index % 9 !== 4)
+/** Where the three compartments of a shelf begin, from its middle. */
+const COMPARTMENTS = [-0.51, -0.159, 0.192]
+const ROOM = 0.318
+/**
+ * Every compartment is filled unevenly, as [height, z, tall, thick, colour].
+ * There are boxes in the lowest row.
+ */
+const BOOKS = [0.413, 0.789, 1.164].flatMap((y, shelf) =>
+  [-4.43, -3.33].flatMap((middle, unit) =>
+    COMPARTMENTS.flatMap((start, compartment) => {
+      const row: Array<[number, number, number, number, string]> = []
+      const first = shelf * 5 + unit * 11 + compartment * 8
+      // Now and then one is being read.
+      const full = ROOM - ((first * 3) % 4) * 0.034
+      let z = 0.002
+      for (let index = first; ; index++) {
+        const thickness = 0.022 + ((index * 7) % 5) * 0.007
+        if (z + thickness > full) return row
         row.push([
           y,
-          z + thickness / 2,
+          middle + start + z + thickness / 2,
           0.19 + ((index * 5) % 7) * 0.014,
           thickness,
           SPINES[(index * 5) % SPINES.length],
         ])
-      z += index % 9 === 4 ? 0.09 : thickness + 0.002
-    }
-    return row
-  }),
+        z += thickness + 0.002
+      }
+    }),
+  ),
 )
 
 function Desk() {
@@ -770,31 +627,10 @@ function Desk() {
   )
 }
 
+/** Whatever stands still. Things with doors are in features/kitchen. */
 function Kitchen() {
   return (
     <group>
-      <group position={[1, 0, -4.62]}>
-        <Block
-          at={[0, 0.95, 0]}
-          size={[0.7, 1.9, 0.7]}
-          color="#eef0ee"
-          rough={0.3}
-          round={0.03}
-        />
-        <Block
-          at={[0, 0.62, 0.352]}
-          size={[0.68, 0.008, 0.01]}
-          color="#a9adab"
-        />
-        <Rod
-          at={[-0.28, 1.1, 0.38]}
-          radius={0.012}
-          height={0.5}
-          color={STEEL}
-          metal={0.9}
-          rough={0.3}
-        />
-      </group>
       <group position={[3.55, 0, -4.68]}>
         {/* The counter runs either side of the stove. */}
         {[
@@ -905,14 +741,6 @@ function Kitchen() {
         <Block
           at={[-1.75, 1.95, -0.13]}
           size={[0.86, 0.7, 0.34]}
-          color="#9aa69c"
-          rough={0.5}
-          round={0.006}
-        />
-        {/* Up to the window, and not in front of it. */}
-        <Block
-          at={[-0.28, 1.95, -0.13]}
-          size={[0.6, 0.7, 0.34]}
           color="#9aa69c"
           rough={0.5}
           round={0.006}
@@ -1104,15 +932,16 @@ function Living() {
         <Tea piece="cup" at={[-0.24, 0.005, 0.16]} turn={-1.2} />
       </group>
 
-      <Model name="armchair" at={[-6.1, 0, 1.2]} turn={Math.PI / 2 - 0.2} />
+      {/* Thin, because the armchair is pushed over it. */}
       <Block
-        at={[-5.6, 0.012, 1.3]}
-        size={[1.7, 0.024, 2]}
+        at={[-5.65, 0.005, 1.15]}
+        size={[2.2, 0.01, 1.8]}
         color="#b98f72"
         scan="teddy"
-        round={0.01}
+        round={0.004}
       />
-      <group position={[-6.65, 0, 0.3]}>
+      {/* Beside the window, out of the way when it swings open. */}
+      <group position={[-6.72, 0, -0.02]}>
         <Rod
           at={[0, 0.015, 0]}
           radius={0.15}
@@ -1149,7 +978,7 @@ function Living() {
       <Model name="basket" at={[6.7, 0.68, 1.5]} turn={1.4} />
       <Model name="bowl" at={[6.68, 0.68, 2.3]} />
       <Model name="plant-leafy" at={[6.45, 0, 4.4]} scale={1.2} />
-      <Model name="plant-leafy" at={[-6.5, 0, 0.0]} turn={2} />
+      <Model name="plant-leafy" at={[-6.6, 0, -2.25]} turn={2} />
 
       <Picture at={[-6.99, 1.7, -2.2]} turn={Math.PI / 2} />
       <Picture at={[-1.6, 1.95, -4.99]} />

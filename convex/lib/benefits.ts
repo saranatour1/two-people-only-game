@@ -1,20 +1,16 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_DAY } from './clock.ts'
 
 /**
- * Applying for money from the state. The names and the conditions are the real
- * ones, made simple. An amount is about a quarter of what comes in a month, and
+ * Applying for money from the state. The name and the condition are the real
+ * ones, made simple. The amount is about a quarter of what comes in a month, and
  * it is paid every day.
  */
 const MINUTE = 60_000
-export const DAY = 24 * 60 * MINUTE
+export const DAY = GAME_DAY
 
-export const formValidator = v.union(
-  v.literal('kindergeld'),
-  v.literal('elterngeld'),
-  v.literal('kinderzuschlag'),
-  v.literal('wohngeld'),
-)
+export const formValidator = v.literal('wohngeld')
 export type FormId = Infer<typeof formValidator>
 
 export const FORMS: ReadonlyArray<{
@@ -26,45 +22,11 @@ export const FORMS: ReadonlyArray<{
   perDay: number
   /** How long they need to read two pages. */
   takesMs: number
-  /** Only with a child. */
-  child?: true
   /** Only with less than this in the wallet. */
-  under?: number
+  under: number
   /** How many days it is paid before you have to apply again. */
-  days?: number
-  /** Only until the child has been here for this many days. */
-  untilDay?: number
+  days: number
 }> = [
-  {
-    id: 'kindergeld',
-    name: 'Kindergeld',
-    english: 'Child benefit',
-    needs: 'You have a child.',
-    perDay: 60,
-    takesMs: 3 * MINUTE,
-    child: true,
-  },
-  {
-    id: 'elterngeld',
-    name: 'Elterngeld',
-    english: 'Parental allowance',
-    needs: 'Your child is new here.',
-    perDay: 75,
-    takesMs: 6 * MINUTE,
-    child: true,
-    untilDay: 14,
-  },
-  {
-    id: 'kinderzuschlag',
-    name: 'Kinderzuschlag',
-    english: 'Child supplement',
-    needs: 'You have a child and less than €150.',
-    perDay: 70,
-    takesMs: 6 * MINUTE,
-    child: true,
-    under: 150,
-    days: 6,
-  },
   {
     id: 'wohngeld',
     name: 'Wohngeld',
@@ -109,20 +71,10 @@ export const home = v.object({
 /** What a player takes along to their next flat for benefits. */
 export const keeps = v.object({})
 
-type Situation = { wallet: number; childSince: number | null; now: number }
-
 /** Why a form is not for you, or null when it is. */
-export function refusalOf(
-  id: FormId,
-  { wallet, childSince, now }: Situation,
-): string | null {
-  const { child, under, untilDay } = formOf(id)
-  if (child && childSince === null) return 'You need a child for that.'
-  if (untilDay && childSince !== null && now >= childSince + untilDay * DAY)
-    return 'Your child has lived here too long for that.'
-  if (under !== undefined && wallet >= under)
-    return `You need to have less than €${under}.`
-  return null
+export function refusalOf(id: FormId, wallet: number): string | null {
+  const { under } = formOf(id)
+  return wallet < under ? null : `You need to have less than €${under}.`
 }
 
 const REASONS = [
@@ -140,18 +92,13 @@ export const reasonFor = (random: number) =>
 export function answered(
   id: FormId,
   paper: Paper,
-  { childSince, now }: Pick<Situation, 'childSince' | 'now'>,
+  now: number,
   random: () => number,
 ): Paper {
   const { by, answerAt, objected } = paper
   if (!objected && random() < REFUSE_CHANCE)
     return { by, answerAt, state: 'refused', reason: reasonFor(random()) }
-  const { days, untilDay } = formOf(id)
-  const endsAt = days
-    ? now + days * DAY
-    : untilDay && childSince !== null
-      ? childSince + untilDay * DAY
-      : undefined
+  const endsAt = now + formOf(id).days * DAY
   return { by, answerAt, state: 'granted', nextAt: now, endsAt }
 }
 

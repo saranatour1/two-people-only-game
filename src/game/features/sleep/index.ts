@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import type { Feature } from '../feature'
-import { BAG, useSleep } from './use-sleep'
+import { BOTTLES as BAG } from '../feature'
+import { useSleep } from './use-sleep'
 
 /** Going to bed while your partner gathers things for you. */
 export const sleep: Feature = {

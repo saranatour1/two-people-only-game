@@ -6,6 +6,7 @@ import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation, query } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
+import { prefersBox } from './lib/box'
 import {
   CAUGHT_MS,
   CROSS_MS,
@@ -196,7 +197,7 @@ export const climb = mutation({
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const now = Date.now()
-    const { needs, care } = household
+    const { needs, care, floorBox, species } = household
     const petAt = petPlace(household)
     if (petAt.at === 'lap') {
       if (petAt.userId === user._id) return false
@@ -216,6 +217,7 @@ export const climb = mutation({
       needLevel('food', needs.food, now) > NEED_ALARM_LEVEL &&
       needLevel('fun', needs.fun, now) > NEED_ALARM_LEVEL
     if (!content) return false
+    if (floorBox && prefersBox(species, floorBox.since, now)) return false
     await patchHousehold(ctx, household, {
       petAt: { at: 'lap', userId: user._id },
     })

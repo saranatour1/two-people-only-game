@@ -35,7 +35,7 @@ import {
 import type { Clay } from './clay'
 
 /** An outline as thick as a pencil line, from close by and from far away. */
-function inkMaterial() {
+export function inkMaterial() {
   const material = new MeshBasicMaterial({ color: INK, side: BackSide })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
@@ -162,7 +162,7 @@ export function makeFigure(
      * Tucks the body in while both legs are up, and keeps the arms out of it.
      * Call it when everything else is in place.
      */
-    settle() {
+    settle(holding: number) {
       const lifted = thighs.map((thigh) => {
         thigh.from.getWorldPosition(from)
         thigh.to.getWorldPosition(to).sub(from).normalize()
@@ -176,7 +176,7 @@ export function makeFigure(
       })
       const share = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
-      free.after(share)
+      free.after(share, holding)
     },
     dispose() {
       geometries.forEach((geometry) => geometry.dispose())

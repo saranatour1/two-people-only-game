@@ -1,14 +1,18 @@
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
+import { air } from './air'
 import { anger } from './anger'
 import { benefits } from './benefits'
 import { care } from './care'
+import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
 import { family } from './family'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { insurance } from './insurance'
+import { kitchen } from './kitchen'
 import { milestones } from './milestones'
 import { museum } from './museum'
 import { obsessions } from './obsessions'
@@ -32,15 +36,19 @@ const FEATURES = {
   anger,
   trouble,
   family,
+  air,
   trash,
   doner,
   walkies,
   benefits,
   offices,
   museum,
+  insurance,
   people,
   forum,
   obsessions,
+  closet,
+  kitchen,
   toes,
   milestones,
 } satisfies Record<string, Feature>

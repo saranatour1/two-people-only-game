@@ -71,6 +71,8 @@ export const FLAT = {
   boxes: { x: 5.9, z: -3.5 },
   bowl: { x: 6.3, z: -1.9 },
   rug: { x: 3.9, z: 2.3 },
+  /** The open box for the pet, on the side of the rug that nobody needs. */
+  floorBox: { x: 4.5, z: 1.85, turn: 0.35 },
   carrier: { x: -3.4, z: 2.4 },
   toys: { x: -1.6, z: 1.6 },
 } as const
@@ -85,8 +87,8 @@ export const FLAT_LEVEL: Level = {
   bounds: { minX: -7, maxX: 7, minZ: -5, maxZ: 5 },
   blocks: [
     { x: -6.8, z: 2.6, w: 0.4, d: 0.9 }, // shoe rack
-    { x: -6.2, z: 1.2, w: 0.85, d: 0.85 }, // armchair
-    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // wardrobe
+    { x: -6.65, z: -0.95, w: 0.6, d: 1.4 }, // closet
+    { x: -6.6, z: -2.25, w: 0.45, d: 0.45 }, // plant beside it
     { x: -6.1, z: -3.9, w: 1.7, d: 2.1, toe: 'bed' },
     { x: -4.95, z: -4.7, w: 0.45, d: 0.45 }, // nightstand
     { x: -3.85, z: -3.88, w: 0.38, d: 2.2 }, // bookshelf
@@ -108,6 +110,18 @@ export const FLAT_LEVEL: Level = {
   camera: { x: 3.6, z: 2.2 },
 }
 
+/** In front of the window, and pushed out of its way. See features/air. */
+export const ARMCHAIR = {
+  front: { x: -6.2, z: 1.2, w: 0.85, d: 0.85 },
+  // Where nobody expects it, and least of all a toe.
+  aside: { x: -4.35, z: 0.95, w: 0.85, d: 0.85, toe: 'armchair' },
+} satisfies Record<string, Block>
+/** The flat for whoever does not know which of the two it is. */
+export const FLAT_EITHER_WAY: Level = {
+  ...FLAT_LEVEL,
+  blocks: [...FLAT_LEVEL.blocks, ...Object.values(ARMCHAIR)],
+}
+
 /** Side by side on the way in, so two people never stand inside each other. */
 export const inHall = (outfit: 0 | 1) =>
   outfit ? { ...FLAT_LEVEL.start, x: -4.9, z: 3.3 } : FLAT_LEVEL.start
@@ -125,6 +139,22 @@ export const beside = (
 /** One landing, four front doors, and the stairs down to the street. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
 export const STAIRS = { x: 5, z: 0.7 } as const
+/**
+ * Your own mailbox, beside the door. Several features put post in it, so spread
+ * this like FIXED: `{ ...mailboxOf(flat), id: 'tax-letter', label, run }`. A
+ * letter sticks out of it for as long as anybody offers something there.
+ */
+export const mailboxOf = (flat: number) =>
+  ({
+    group: 'mailbox',
+    name: 'Mailbox',
+    x: doorX(flat) + MAILBOX,
+    z: -1.7,
+    y: 1.75,
+    reach: 1,
+  }) as const
+/** From the middle of the door to the middle of its mailbox. */
+export const MAILBOX = 1.15
 
 /** In front of your door, coming out of it. */
 export const onLanding = (flat: number, outfit: 0 | 1) => ({

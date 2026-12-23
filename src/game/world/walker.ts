@@ -123,6 +123,10 @@ export function strike(id: MoveId | null) {
   else if (seat.pose === 'sit') getUp(id)
 }
 
+/** What a key that is still down does not end. Pressing one does. */
+const EMBRACES: ReadonlyArray<string> = ['arms', 'hug-over', 'hug-under']
+const staysPut = () => seat !== null || EMBRACES.includes(mover.doing?.id ?? '')
+
 /** Waves, claps and so on, getting up first. */
 export function makeMove(id: MoveId) {
   if (seat) getUp(id)
@@ -296,9 +300,9 @@ export function useKeys(
       const pose = gestureFor(event.code)
       if (event.code in DIRECTIONS) {
         if (event.code.startsWith('Arrow')) event.preventDefault()
-        if (!seat || !event.repeat) held.add(event.code)
+        if (!staysPut() || !event.repeat) held.add(event.code)
       } else if (event.code === 'KeyC') {
-        if (!seat || !event.repeat) mover.crouching = true
+        if (!staysPut() || !event.repeat) mover.crouching = true
       } else if (event.code === 'Space') {
         // On a button, space presses it.
         if (isButton(event.target)) return

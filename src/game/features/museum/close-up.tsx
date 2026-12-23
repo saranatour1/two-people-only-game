@@ -4,7 +4,15 @@ import { MathUtils, Vector3 } from 'three'
 import type { Floor } from '../../../../convex/lib/museum'
 import { EYE } from '../../world/levels'
 import { walker } from '../../world/walker'
-import { AROUND, BOARD, GLASS, HALL, LEVELS } from './places'
+import {
+  AROUND,
+  BOARD,
+  CHALKBOARD,
+  GLASS,
+  HALL,
+  LEVELS,
+  fromBoard,
+} from './places'
 
 type Spot = { x: number; z: number }
 type Shot = { eye: Vector3; look: Vector3 }
@@ -26,6 +34,11 @@ const VIEWS = {
       look: new Vector3(HALL.x, 0.92, HALL.z),
     }
   },
+  /** From the school benches, over the heads in the first row. */
+  slate: (): Shot => ({
+    eye: new Vector3(CHALKBOARD.x, 2.05, CHALKBOARD.z + 5.2),
+    look: new Vector3(CHALKBOARD.x + 0.25, 1.8, CHALKBOARD.z),
+  }),
   window: (): Shot => {
     const x = (GLASS.from + GLASS.to) / 2
     return {
@@ -66,27 +79,31 @@ export function Camera({
   view,
   plays,
   onLeave,
+  onBoard,
 }: {
   floor: Floor
   view: View | null
   plays: boolean
   onLeave: () => void
+  onBoard: (isThere: boolean) => void
 }) {
   const camera = useThree((state) => state.camera)
   const close = useRef<{ stood: Spot; shot: Shot } | null>(null)
   const now = useRef<Shot | null>(null)
+  const last = useRef(floor)
+  const wasThere = useRef(false)
   useEffect(() => {
     close.current = view && {
       stood: { x: walker.x, z: walker.z },
       shot: VIEWS[view](walker),
     }
   }, [view])
-  useEffect(() => {
-    now.current = null
-  }, [floor])
 
   // Runs after the game has put the camera where it usually is.
   useFrame((_, delta) => {
+    // The game takes the camera up the stairs itself.
+    if (last.current !== floor) now.current = null
+    last.current = floor
     if (close.current) {
       const { x, z } = close.current.stood
       if (Math.hypot(walker.x - x, walker.z - z) > STAYS) {
@@ -94,11 +111,10 @@ export function Camera({
         onLeave()
       }
     }
-    const atBoard =
-      plays &&
-      floor === 'museum-up' &&
-      Math.hypot(walker.x - BOARD.x, walker.z - BOARD.z) < AROUND
-    const wanted = close.current?.shot ?? (atBoard ? BOARD_SHOT : null)
+    const isThere = floor === 'museum-up' && fromBoard(walker) < AROUND
+    if (isThere !== wasThere.current) onBoard(isThere)
+    wasThere.current = isThere
+    const wanted = close.current?.shot ?? (plays && isThere ? BOARD_SHOT : null)
     if (!wanted && !now.current) return
     const goal = wanted ?? usual(floor)
     now.current ??= {

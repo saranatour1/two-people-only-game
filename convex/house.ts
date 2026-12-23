@@ -1,5 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
+import type { Doc } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { BIG_SPENDING } from './lib/anger'
@@ -32,6 +34,12 @@ function raised(
   now: number,
 ) {
   return { level: Math.min(100, needLevel(name, need, now) + by), at: now }
+}
+
+/** Puts an open box on the floor. One that stood there before is flattened. */
+async function putBoxDown(ctx: MutationCtx, household: Doc<'households'>) {
+  await patchHousehold(ctx, household, { floorBox: { since: Date.now() } })
+  if (household.floorBox) await addTrash(ctx, household._id, 'cardboard')
 }
 
 function withLearned(learned: Array<string>, itemId: string) {
@@ -208,6 +216,7 @@ export const play = mutation({
       needs: { ...household.needs, fun },
       lastReaction: { kind: 'box', itemId, at: now },
     })
+    await putBoxDown(ctx, household)
     await worldTotals.inc(ctx, 'boxesChosen')
     await annoyPartner(ctx, user._id, { kind: 'toy', itemId })
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
@@ -255,14 +264,33 @@ export const playWithBox = mutation({
       needs: { ...household.needs, fun },
       lastReaction: { kind: 'box', itemId: 'box', at: now },
     })
-    await addTrash(ctx, household._id, 'cardboard')
+    await putBoxDown(ctx, household)
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,
       household._id,
-      `${household.petName} sat in the free box until it gave up being a box.`,
+      household.species === 'cat'
+        ? `${household.petName} moved into the free box. There are no plans to leave.`
+        : `${household.petName} sat in the free box and looked very proud of it.`,
       { kind: 'box', by: user._id },
     )
+    return null
+  },
+})
+
+/** Takes the box off the floor, to put it down again or give it away. */
+export const pickUpBox = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireHome(ctx)
+    if (!household.floorBox) throw new ConvexError('Your partner was faster.')
+    if (household.boxes >= MAX_BOXES)
+      throw new ConvexError('That is enough cardboard for one home.')
+    await patchHousehold(ctx, household, {
+      floorBox: undefined,
+      boxes: household.boxes + 1,
+    })
     return null
   },
 })
@@ -359,6 +387,8 @@ export const needAlarm = internalMutation({
   handler: async (ctx, { householdId, name, setAt }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.needs[name].at !== setAt) return null
+    // Nobody is playing, so it is not getting hungrier either.
+    if (household.clock?.pausedAt !== undefined) return null
     await logEvent(
       ctx,
       householdId,

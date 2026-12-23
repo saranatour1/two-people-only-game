@@ -30,6 +30,12 @@ export type Partner = {
   } | null
 }
 
+/** The bag of bottles, which is with you in the street without being asked. */
+export const BOTTLES = 'pfand-bag'
+/** Whether you could take something. The bottles never stand in the way. */
+export const handsFree = (carrying: string | null | undefined) =>
+  !carrying || carrying === BOTTLES
+
 /** What a feature gets to know about the game, and what it can do to it. */
 export type FeatureGame = {
   me: Me
@@ -108,10 +114,27 @@ export type Additions = {
   icon?: FeatureIcon | null
   /** A dialog or anything else that covers the game. Nobody walks while it shows. */
   sheet?: ReactNode
+  /**
+   * You look at the town from inside your flat. The town fills the screen, with
+   * this over it, and nobody walks. A scene in the town has the camera.
+   */
+  lookout?: ReactNode
   /** One short line at the bottom, for as long as you return it. */
   notice?: string | null
   /** Picks up the phone instead of opening it, while it rings. */
   onPhone?: (() => void) | null
+}
+
+/** Something in somebody's arms. */
+export type Carried = {
+  /** How far apart the hands are, in metres. */
+  width: number
+  /**
+   * For what is too big for that and stands on the floor instead. Where the
+   * right hand goes: how far to the side, up and ahead, in metres.
+   */
+  beside?: { side: number; y: number; z: number }
+  Body: ComponentType
 }
 
 export type Feature = {
@@ -124,7 +147,7 @@ export type Feature = {
    * Things to carry that the shop does not sell, for both browsers to draw. Load
    * a `Body` with `lazy`, like scenes. Lying down, work and jail empty your hands.
    */
-  items?: Record<string, { width: number; Body: ComponentType }>
+  items?: Record<string, Carried>
   /** More places to sit or lie down, for both browsers to know. */
   seats?: ReadonlyArray<Seat>
 }
