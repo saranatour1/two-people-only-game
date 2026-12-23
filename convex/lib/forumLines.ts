@@ -812,6 +812,22 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate foil in the paper bin. The döner was good. The foil was a disappointment.',
     },
   ],
+  tax: [
+    {
+      by: 'founder',
+      text: 'I hate taxes. I moved my office to the sofa for them. Now the sofa has a doorbell.',
+    },
+    {
+      by: 'grandma',
+      text: 'I hate tax returns. Page one asks who I am. If they do not know that, who have I been paying?',
+    },
+  ],
+  repair: [
+    {
+      by: 'caretaker',
+      text: 'I hate plumbers. He turned ONE screw. I have the same screwdriver.',
+    },
+  ],
   trash: [
     {
       by: 'caretaker',
