@@ -11,6 +11,7 @@ import { bodyAt, wobble } from '../features/moves/gait'
 import { legs } from '../features/moves/legs'
 import { calm, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
+import { PERSON_ROOM, hasGone, isAt } from './bodies'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
 import { EYES, TALLEST, outlineOf } from './blob/shape'
@@ -183,12 +184,15 @@ export function Person({
   motion,
   carrying,
   onStep,
+  who,
 }: {
   look: Look
   motion: () => Motion
   carrying: string | null
   /** Calls back whenever one of their feet lands. */
   onStep?: (from: Motion) => void
+  /** Something of their own, if others have to walk round them. See bodies.ts. */
+  who?: object
 }) {
   const root = useRef<Group>(null)
   const {
@@ -222,11 +226,14 @@ export function Person({
   const held = useRef<ReturnType<typeof holdAt>>(null)
   const shade = useMemo(() => makeShade(1.05), [])
   useEffect(() => shade.dispose, [shade])
+  useEffect(() => () => void (who && hasGone(who)), [who])
 
   useFrame((_, delta) => {
     if (!root.current) return
     const now = motion()
     const { x, z, turn, seat, floor = 0, ...moving } = now
+    // Nobody walks into a seat, so there is no way round whoever is in it.
+    if (who && !seat) isAt(who, now, PERSON_ROOM)
     const seconds = Math.min(delta, 0.1)
     raised.current = MathUtils.damp(raised.current, seat?.y ?? 0, 9, seconds)
     root.current.position.set(x, floor + raised.current, z)

@@ -14,6 +14,7 @@ import { HIDEOUTS, SQUATS_MS, STRANGERS } from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
 import { serverNow } from '../../clock'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
+import { roundOthers } from '../../world/bodies'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
 import { canStand, mover, strike, walker } from '../../world/walker'
@@ -65,6 +66,8 @@ function useLeader(partner: Spot | null) {
 
 /** Which side of a body that is, for placeBeside. */
 const SIDES: Record<Side, 1 | -1> = { L: 1, R: -1 }
+/** Half of how wide it is, beside somebody. */
+const SLIM = 0.16
 /** More than this between the two, and the pet comes along whatever is going on. */
 const STRETCHED = 2.7
 
@@ -156,7 +159,11 @@ export function Companion({
       }
     } else if (far > STRETCHED) most = Math.max(most, by.speed + 3)
     const comesAlong = by.speed > 0 && !isOn(now)
+    const before = { x: it.x, z: it.z }
     walkTo(it, goal, canStand, most, seconds, comesAlong ? by.speed : 0)
+    // Past everybody's legs, and not through them.
+    const past = roundOthers(pal, SLIM, before, it)
+    if (canStand(past.x, past.z)) Object.assign(it, past)
     const stands = it.speed === 0
     if (looksAt && stands)
       it.turn = Math.atan2(looksAt.x - it.x, looksAt.z - it.z)
@@ -174,7 +181,7 @@ export function Companion({
   }
   return (
     <>
-      <PetBody look={look} motion={motion} onBody={setBody} />
+      <PetBody look={look} motion={motion} onBody={setBody} who={pal} />
       <Rope
         leader={() => leader(0)}
         side={side}
