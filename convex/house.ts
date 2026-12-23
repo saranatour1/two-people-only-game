@@ -4,6 +4,7 @@ import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { BIG_SPENDING } from './lib/anger'
 import { requireHome, requireHousehold } from './lib/access'
+import { wages } from './lib/family'
 import type { NeedName } from './lib/catalog'
 import {
   DELIVERY_MS,
@@ -284,7 +285,8 @@ export const startShift = mutation({
     const endsAt = Date.now() + shift.durationMs
     await setShift(ctx, user._id, {
       name: shift.name,
-      pay: shift.pay,
+      // What you agreed on when you left counts, whatever you sign meanwhile.
+      pay: wages(shift.pay, user._id, household),
       endsAt,
     })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {

@@ -29,6 +29,7 @@ import {
   JobsSheet,
   PhotoSheet,
 } from './sheets'
+import { usePay } from '../family/use-pay'
 import { gong } from './sound'
 
 const Room = lazy(() => import('./room'))
@@ -49,6 +50,7 @@ const nameOf = (paper: rules.Paper | undefined) =>
   rules.PAPERS.find(({ id }) => id === paper)
 
 export function useOffices(game: FeatureGame | null): Additions | null {
+  const payOf = usePay(game?.house)
   const state = useQuery(
     api.offices.current,
     game ? { householdId: game.house._id } : 'skip',
@@ -361,6 +363,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
       return (
         <JobsSheet
           jobs={jobs}
+          payOf={payOf}
           problem={inSheet.problem}
           onTake={
             view.is === 'board'
