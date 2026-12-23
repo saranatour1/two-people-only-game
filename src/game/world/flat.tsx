@@ -64,7 +64,7 @@ preload(
   ],
 )
 
-export type FlatState = Pick<House, 'boxes'> & {
+export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   /** Item ids of toys the cat actually likes. */
   lovedToys: Array<string>
   /** Parcels still by the door, as [item id, amount]. */
@@ -78,7 +78,7 @@ export function Flat({
   parcels,
   bowl,
   sofaTaken,
-}: FlatState & { sofaTaken: boolean }) {
+}: Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }) {
   return (
     <group>
       <Baked>

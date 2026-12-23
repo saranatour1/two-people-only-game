@@ -842,16 +842,6 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate tax classes. I have been in class I so long that they should name it after me.',
     },
   ],
-  child: [
-    {
-      by: 'student',
-      text: 'I hate being asked “why” nine times in a row. By the ninth, I had no answer left for anything.',
-    },
-    {
-      by: 'caretaker',
-      text: 'I hate chalk on the pavement. The dinosaur was good. It is still chalk.',
-    },
-  ],
   benefits: [
     {
       by: 'tinkerer',
