@@ -206,12 +206,12 @@ export function TownMap({
         data-over-map
         className={cn(
           card,
-          'pointer-events-auto absolute top-18.5 bottom-4 left-4 flex w-82.5 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3.5 [@media(max-height:50rem)]:gap-1 [@media(max-height:50rem)]:py-1.5',
+          'pointer-events-auto absolute top-18.5 bottom-4 left-4 flex w-82.5 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3.5 [@media(max-height:64rem)]:gap-1 [@media(max-height:64rem)]:py-1.5',
         )}
       >
         {shown.map(([name, goals], group) => (
           <section key={name} aria-label={name}>
-            <h2 className="px-2.5 pb-1 text-[0.8125rem] leading-tight font-semibold text-muted-foreground [@media(max-height:50rem)]:pb-0.5">
+            <h2 className="px-2.5 pb-1 text-[0.8125rem] leading-tight font-semibold text-muted-foreground [@media(max-height:64rem)]:pb-0.5">
               {name}
             </h2>
             <ul>
@@ -276,7 +276,7 @@ function Row({
     </>
   )
   const look =
-    'flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] [@media(max-height:50rem)]:h-7'
+    'flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-7'
   if (away) return <p className={look}>{inside}</p>
   return (
     <button
