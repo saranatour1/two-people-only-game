@@ -193,7 +193,7 @@ export type Opening = {
 }
 
 /** What is behind a pane. The numbers are read by the glass in materials.ts. */
-const BEHIND = { room: 0.1, shop: 0.4, framed: 0.7 } as const
+const BEHIND = { room: 0.1, shop: 0.4, entry: 0.5, framed: 0.7 } as const
 
 /**
  * A pane with a room behind it. `framed` ones draw their own window frame,

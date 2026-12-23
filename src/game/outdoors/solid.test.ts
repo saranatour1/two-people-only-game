@@ -15,6 +15,9 @@ import { BLOCKS as TRASH } from '../features/trash/places.ts'
 import { RACK } from '../features/trouble/places.ts'
 import type { Block } from '../world/levels.ts'
 import { parked, touches } from './obstacles.ts'
+import { JOBS } from './places.ts'
+import { GABLES, STORE_FRONT } from './storefront.ts'
+import { loadTown } from './town.ts'
 
 const town = JSON.parse(readFileSync('public/soltau/town.json', 'utf8'))
 const cars = parked(town.cars)
@@ -103,4 +106,21 @@ test('nobody walks through any of it on their round', () => {
         `${id} at ${at.x}, ${at.z}`,
       )
     }
+})
+
+test('the front of the supermarket is as solid as it looks', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  const isWall = (u: number, v: number) =>
+    inBuilding(...STORE_FRONT.at(u, v)) !== undefined
+  // Under each window of the two gables, right up to the bricks.
+  for (const [from, to] of GABLES)
+    for (let u = from + 0.1; u < to; u += 0.5) {
+      for (let v = 0; v < 2.6; v += 0.2) assert.ok(isWall(u, v), `${u}, ${v}`)
+      assert.ok(!isWall(u, 2.7), `${u}`)
+    }
+  assert.ok(isWall(26.5, 0.7))
+  assert.ok(!isWall(26.5, 1))
+  for (const { x, z } of [JOBS.shelves, ERRAND_SPOTS.supermarket])
+    assert.equal(inBuilding(x, z), undefined)
 })

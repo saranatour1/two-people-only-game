@@ -3,6 +3,7 @@ import type { Point, Town } from './town'
 import { LIMITS } from './places'
 import { inLoose, parked, touches } from './obstacles'
 import type { Obstacle } from './obstacles'
+import { GATE, LAMP_POSTS, STORE_FRONT } from './storefront'
 import { PLANTERS, TABLES, away, trainStop } from './streetlife'
 
 const ROOM = 0.3
@@ -44,6 +45,9 @@ export function ways(
   town.props.street_lamp?.forEach(([x, z]) => post(x, z, 0.15))
   town.props.waste_basket?.forEach(([x, z]) => post(x, z, 0.2))
   SIGN_POSTS.forEach(([x, z]) => post(x, z, 0.05))
+  for (const u of [GATE.from, GATE.to])
+    post(...STORE_FRONT.at(u, GATE.out), 0.2)
+  LAMP_POSTS.forEach(([u, v]) => post(...STORE_FRONT.at(u, v), 0.08))
 
   const things = new Map<number, Array<Obstacle>>()
   for (const thing of [

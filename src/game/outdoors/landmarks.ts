@@ -2,8 +2,18 @@ import { shade, tint } from './builder'
 import type { Builder, Tint, Vec } from './builder'
 import { build } from './houses'
 import { fill } from './facade'
+import { Frame, rectangle } from './frame'
 import { chimney, cover, surfaceWindow } from './roof'
 import { LAMP_GLASS } from './lanterns'
+import {
+  DOORWAY,
+  GABLES,
+  GABLE_DEPTH,
+  GATE,
+  LAMP_POSTS,
+  PORCH,
+  STORE_FRONT,
+} from './storefront'
 import { TILE, Wall, pane, shapedPane, under } from './wall'
 import { chance, contains } from './town'
 import type { Parts } from './wall'
@@ -16,47 +26,6 @@ import type { Building, Point, Town } from './town'
 
 const STEEL = tint('#3a3f45')
 const WHITE = tint('#f0ede4')
-
-/** The four corners of a rectangle, walked the way outlines are. */
-const rectangle = (
-  frame: Frame,
-  [u0, u1]: readonly [number, number],
-  [v0, v1]: readonly [number, number],
-): Array<Point> => [
-  frame.at(u0, v0),
-  frame.at(u1, v0),
-  frame.at(u1, v1),
-  frame.at(u0, v1),
-]
-
-/** A grid that lies along a building: u along it, v to its right. */
-class Frame {
-  readonly turn: number
-  private readonly cos: number
-  private readonly sin: number
-  constructor(
-    private readonly from: Point,
-    towards: Point,
-  ) {
-    const angle = Math.atan2(towards[1] - from[1], towards[0] - from[0])
-    this.cos = Math.cos(angle)
-    this.sin = Math.sin(angle)
-    this.turn = -angle
-  }
-  at(u: number, v: number): Point {
-    return [
-      this.from[0] + u * this.cos - v * this.sin,
-      this.from[1] + u * this.sin + v * this.cos,
-    ]
-  }
-  up(u: number, y: number, v: number): Vec {
-    const [x, z] = this.at(u, v)
-    return [x, y, z]
-  }
-  box(into: Builder, [u, y, v]: Vec, size: Vec, paint: Tint, turn = 0) {
-    into.box(this.up(u, y, v), size, this.turn + turn, paint)
-  }
-}
 
 const walls = (ring: ReadonlyArray<Point>, base = 0) =>
   ring.map(
@@ -690,17 +659,11 @@ function station(parts: Parts) {
   }
 }
 
-/** The front looks north over the car park. */
-const storeFront = () => new Frame([-304.1, 232], [-377.2, 223.4])
 /** Under its canopy, and on two posts by the parked cars. */
-const POSTS = [
-  [13, 9.5],
-  [40, 9.5],
-] as const
-export const storeLamps = (): Array<Vec> => {
-  const front = storeFront()
-  return [front.up(26.5, 4.2, 4), ...POSTS.map(([u, v]) => front.up(u, 4.9, v))]
-}
+export const storeLamps = (): Array<Vec> => [
+  STORE_FRONT.up(26.5, 4.2, 4),
+  ...LAMP_POSTS.map(([u, v]) => STORE_FRONT.up(u, 4.9, v)),
+]
 
 /** The supermarket on Walsroder Straße: brick, red tiles and a steel gate. */
 function supermarket(parts: Parts, store: Building) {
@@ -773,17 +736,15 @@ function supermarket(parts: Parts, store: Building) {
     () => [0, 0],
   )
 
-  // u runs from left to right for somebody walking up to the door, v out
-  // towards them.
-  const front = storeFront()
-  for (const [u, v] of POSTS) {
+  const front = STORE_FRONT
+  for (const [u, v] of LAMP_POSTS) {
     front.box(parts.trim, [u, 0, v], [0.14, 5.1, 0.14], dark)
     front.box(parts.trim, [u, 5.1, v], [0.9, 0.08, 0.34], dark)
     front.box(parts.glass, [u, 5.02, v], [0.8, 0.07, 0.28], LAMP_GLASS)
   }
   front.box(parts.glass, [26.5, 4.5, 4], [3.2, 0.07, 0.3], LAMP_GLASS)
-  const pavilion = (from: number, to: number) => {
-    const ring = rectangle(front, [from, to], [-6, 2.6])
+  for (const [from, to] of GABLES) {
+    const ring = rectangle(front, [from, to], GABLE_DEPTH)
     walls(ring).forEach((wall) =>
       wall.panel(parts.brick, [0, wall.length], [0, eave], brick, {
         tile: TILE.brick,
@@ -824,22 +785,34 @@ function supermarket(parts: Parts, store: Building) {
         0.2,
       )
   }
-  pavilion(12, 20.4)
-  pavilion(32.6, 41)
-  // Glass doors, set back in a dark porch.
-  front.box(parts.trim, [26.5, 0, 0.3], [12.2, 4.6, 0.5], dark)
-  const doors = new Wall(front.at(29.2, 0.6), front.at(23.8, 0.6))
-  pane(parts, doors, [0, doors.length], [0.05, 2.85], 'shop', 0.31, 0.02)
-  for (const u of [23.8, 25.6, 26.5, 27.4, 29.2])
-    front.box(parts.trim, [u, 0, 0.7], [0.09, 2.9, 0.09], shade(dark, 0.7))
-  front.box(parts.trim, [26.5, 2.85, 0.7], [5.6, 0.3, 0.12], tint('#c4161c'))
+  // A dark porch, clad in tall sheets. What is behind its doors is only drawn on
+  // a pane; the doors themselves move, so they are in entrance.tsx.
+  front.box(
+    parts.trim,
+    [(PORCH.from + PORCH.to) / 2, 0, PORCH.out - 0.25],
+    [PORCH.to - PORCH.from, 4.6, 0.5],
+    dark,
+  )
+  for (let u = PORCH.from + 0.85; u < PORCH.to; u += 0.85)
+    if (u < DOORWAY.from - 0.1 || u > DOORWAY.to + 0.1)
+      front.box(
+        parts.detail,
+        [u, 0, PORCH.out],
+        [0.025, 4.6, 0.01],
+        shade(dark, 0.45),
+      )
+  const inside = new Wall(
+    front.at(DOORWAY.to, DOORWAY.out),
+    front.at(DOORWAY.from, DOORWAY.out),
+  )
+  pane(parts, inside, [0, inside.length], [0, DOORWAY.tall], 'entry', 0.31, 0)
   // The canopy, and the tall steel gate that carries the name.
   for (let u = 21.6; u <= 31.5; u += 0.75)
     parts.trim.bar(front.up(u, 4.7, 0.5), front.up(u, 4.7, 7.4), 0.12, dark)
   for (const v of [0.6, 4, 7.4])
     parts.trim.bar(front.up(21, 4.86, v), front.up(32, 4.86, v), 0.2, dark)
-  for (const u of [21, 32])
-    front.box(parts.trim, [u, 0, 7.6], [0.34, 9.4, 0.34], dark)
+  for (const u of [GATE.from, GATE.to])
+    front.box(parts.trim, [u, 0, GATE.out], [0.34, 9.4, 0.34], dark)
   for (const y of [5.3, 8.5, 9.2])
     parts.trim.bar(front.up(21, y, 7.6), front.up(32, y, 7.6), 0.26, dark)
   for (let u = 21.5; u < 32; u += 0.5)
@@ -866,7 +839,7 @@ export type Lettering = {
   size: readonly [number, number]
 }
 export function letterings(museum: Building | undefined): Array<Lettering> {
-  const front = storeFront()
+  const front = STORE_FRONT
   const site = new Frame([-616, 229.5], [-555.1, 245.7])
   const signs: Array<Lettering> = [
     {
