@@ -6,7 +6,7 @@ import { PhoneIcon } from '../../ui/icons'
 import { Key } from '../../ui/key'
 import { usePay } from '../family/use-pay'
 import { Button } from '~/components/ui/button'
-import { formatMoney } from '~/lib/format'
+import { formatMinutes, formatMoney } from '~/lib/format'
 
 /** Above the phone while it rings, with everything you need to decide. */
 export function CallCard({
@@ -36,7 +36,7 @@ export function CallCard({
           <h2 className="font-semibold">The boss is calling</h2>
           {shift && (
             <p className="text-sm">
-              {shift.name}, {shift.blurb.toLowerCase()},{' '}
+              {shift.name}, {formatMinutes(shift.durationMs)},{' '}
               {formatMoney(payOf(shift.pay))}
             </p>
           )}

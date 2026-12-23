@@ -82,7 +82,13 @@ export function Wardrobe({
       <div className="grid gap-5 md:grid-cols-[20rem_1fr]">
         <div className="h-[34dvh] overflow-hidden rounded-xl bg-[#c9c3b8] md:h-[min(36rem,calc(100dvh-7.5rem))]">
           <Suspense>
-            {look && <Mirror look={look} close={tab === 'face'} />}
+            {look ? (
+              <Mirror look={look} close={tab === 'face'} />
+            ) : (
+              <p className="grid h-full place-items-center px-6 text-center text-lg font-semibold text-[#4d473d]">
+                Pick who you want to be
+              </p>
+            )}
           </Suspense>
         </div>
         <div className="flex min-h-0 flex-col gap-4 md:h-[min(36rem,calc(100dvh-7.5rem))]">

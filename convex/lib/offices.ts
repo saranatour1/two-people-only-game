@@ -1,6 +1,5 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { GAME_MINUTE } from './clock.ts'
 
 /**
  * The Ausländerbehörde and the Agentur für Arbeit: waiting numbers, a folder of
@@ -164,7 +163,7 @@ export type Job = {
   id: string
   name: string
   blurb: string
-  /** Of the time in the game. */
+  /** Real ones, about what the shifts in town pay for as many. */
   minutes: number
   pay: number
   /** Somebody who got through it all themselves is wanted for this. */
@@ -180,7 +179,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'sheep',
     name: 'Count heath sheep',
     blurb: 'They do not stand still.',
-    minutes: 5,
+    minutes: 2,
     pay: 34,
     question: 'You are counting and get sleepy. What do you do?',
     answers: ['Count louder', 'Lie down with them', 'Ask the dog'],
@@ -190,7 +189,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'games',
     name: 'Test board games',
     blurb: 'At the Spielmuseum. All pieces must still be there.',
-    minutes: 5,
+    minutes: 2,
     pay: 32,
     question: 'A child is about to lose. What do you do?',
     answers: ['Read out rule 14', 'Lose first', 'Win quickly'],
@@ -200,7 +199,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'towels',
     name: 'Clear towels off sunbeds',
     blurb: 'At the Therme, before nine in the morning.',
-    minutes: 10,
+    minutes: 4,
     pay: 55,
     question: 'The owner of the towel comes back. What do you say?',
     answers: ['Good morning', 'Nothing, I run', 'It was the wind'],
@@ -210,7 +209,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'trolleys',
     name: 'Collect trolleys',
     blurb: 'One of them is always in the stream.',
-    minutes: 5,
+    minutes: 2,
     pay: 33,
     question: 'You find a euro in a trolley. Whose is it?',
     answers: ['Mine', 'Whoever comes back for it', 'The trolley’s'],
@@ -220,7 +219,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'announcer',
     name: 'Announce trains',
     blurb: 'Mostly the ones that are not coming.',
-    minutes: 10,
+    minutes: 4,
     pay: 58,
     question: 'The train is 40 minutes late. How do you say it?',
     answers: ['With a song', 'Around five minutes', 'We apologise'],
@@ -230,7 +229,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'cardboard',
     name: 'Fold cardboard boxes',
     blurb: 'Two hundred a day. Do not sit in them.',
-    minutes: 15,
+    minutes: 6,
     pay: 78,
     question: 'A cat is asleep in box 114. What do you do?',
     answers: ['Go on with box 115', 'Fold carefully', 'Send it by post'],
@@ -240,7 +239,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'queue',
     name: 'Stand in line for others',
     blurb: 'They have no time. You bring a book.',
-    minutes: 10,
+    minutes: 4,
     pay: 57,
     question: 'Someone asks if this is the end of the line. What do you say?',
     answers: ['There is no line', 'Yes, behind me', 'It feels like it'],
@@ -250,7 +249,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'mattresses',
     name: 'Test mattresses',
     blurb: 'In the shop window. Shoes off.',
-    minutes: 15,
+    minutes: 6,
     pay: 80,
     question: 'A customer wants the one you are lying on. What do you do?',
     answers: ['Snore louder', 'Move over', 'Get up and smooth it'],
@@ -260,7 +259,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'pretzels',
     name: 'Salt pretzels',
     blurb: 'By hand, before anybody is awake.',
-    minutes: 5,
+    minutes: 2,
     pay: 31,
     question: 'The salt has run out. What do you do?',
     answers: ['Tell the baker', 'Sugar looks the same', 'Lick them'],
@@ -270,7 +269,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'lost',
     name: 'Mind the lost property',
     blurb: 'Fourteen black umbrellas. Nobody ever comes.',
-    minutes: 10,
+    minutes: 4,
     pay: 59,
     question: 'Someone has lost a black umbrella. What do you ask?',
     answers: ['Is it raining?', 'Do you want two?', 'What is the handle like?'],
@@ -280,7 +279,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'forms',
     name: 'Help people with forms',
     blurb: 'You have a permit, so you know how.',
-    minutes: 10,
+    minutes: 4,
     pay: 72,
     needsPermit: true,
     question: 'Somebody has filled in field 3. What do you do?',
@@ -291,7 +290,7 @@ export const JOBS: ReadonlyArray<Job> = [
     id: 'letters',
     name: 'Read official letters aloud',
     blurb: 'Slowly, and in a kind voice.',
-    minutes: 15,
+    minutes: 6,
     pay: 102,
     needsPermit: true,
     question: 'The first sentence is two pages long. What do you do?',
@@ -301,7 +300,7 @@ export const JOBS: ReadonlyArray<Job> = [
 ]
 export const findJob = (id: string) => JOBS.find((job) => job.id === id)
 export const jobNamed = (name: string) => JOBS.find((job) => job.name === name)
-export const durationOf = ({ minutes }: Job) => minutes * GAME_MINUTE
+export const durationOf = ({ minutes }: Job) => minutes * MINUTE
 
 /** What a good interview adds. */
 const LIKED = 1.2

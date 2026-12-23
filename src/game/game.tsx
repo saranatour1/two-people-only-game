@@ -43,7 +43,8 @@ import {
 } from './world/walker'
 import { allSeats, isFeature, useFeatures } from './features'
 import type { FeatureName } from './features'
-import type { App, Partner } from './features/feature'
+import { toDo } from './features/gather'
+import type { App, FeatureIcon, Partner } from './features/feature'
 import { OUTSIDE } from './features/offices/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
@@ -53,7 +54,16 @@ import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
-import { DiaryIcon, DoorIcon, HangerIcon, RunIcon, ShopIcon } from './ui/icons'
+import {
+  DiaryIcon,
+  DoorIcon,
+  HangerIcon,
+  HeartIcon,
+  PersonIcon,
+  RunIcon,
+  ShopIcon,
+  WorkIcon,
+} from './ui/icons'
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
 import { Shop } from './ui/shop'
@@ -66,6 +76,8 @@ const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one pet'
+/** With less than this, the list says how to earn some. */
+const SHORT_OF_MONEY = 15
 
 type Sheet =
   | 'phone'
@@ -458,6 +470,31 @@ export function Game() {
     walked && playing && !covered
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
+  /** What the game itself has to say, before what the features have. */
+  const ownIcon = (): FeatureIcon | null => {
+    if (!home || !canLeave) return null
+    if (step)
+      return {
+        label: step.label,
+        detail: step.detail,
+        Icon: HeartIcon,
+        run: step.shop && (() => setSheet('shop')),
+      }
+    if (!partner)
+      return {
+        label: 'Invite your partner',
+        detail: 'Jobs need two of you',
+        Icon: PersonIcon,
+      }
+    if (home.house.wallet < SHORT_OF_MONEY && !working)
+      return {
+        label: 'Money is short',
+        detail: 'Pick a job on the map',
+        Icon: WorkIcon,
+        run: openMap,
+      }
+    return null
+  }
 
   if (isLoading || (isAuthenticated && !ready)) return <Splash />
 
@@ -603,7 +640,7 @@ export function Game() {
           house={home.house}
           partner={others}
           place={place}
-          icons={added.icons}
+          icons={toDo([ownIcon() ?? [], added.icons].flat())}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}

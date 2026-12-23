@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findMilestone } from '../../../../convex/lib/milestones'
 import type { Milestone } from '../../../../convex/lib/milestones'
-import { MedalIcon } from '../../ui/icons'
+import { MedalIcon, WorkIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
 import { chime } from '../family/sound'
 import { MilestoneSheet } from './sheet'
@@ -92,7 +92,14 @@ export const milestones: Feature = {
               Icon: MedalIcon,
               run: game.open,
             }
-          : null,
+          : !reached.wages && game.partner && game.doing.state === 'free'
+            ? {
+                label: 'Earn your first wages',
+                detail: 'Pick a job on the map',
+                Icon: WorkIcon,
+                run: game.openMap,
+              }
+            : null,
       sheet: game.isOpen && (
         <MilestoneSheet reached={reached} fresh={unseen} onClose={close} />
       ),

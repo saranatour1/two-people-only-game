@@ -317,6 +317,16 @@ export const isFull = (house: House, now: number) =>
 export const isKept = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
+/** Something to do next: where to stand, and how the list says it. */
+export type Step = {
+  x: number
+  z: number
+  label: string
+  detail: string
+  /** The shop is what it needs, and that opens from anywhere. */
+  shop?: true
+}
+
 /**
  * The next thing a new pair has not done yet, worked out from the house itself.
  * With two people home, each is sent to something different.
@@ -333,9 +343,12 @@ export function nextStep({
   carrying: string | null
   parcels: Array<[string, number]>
   spots: Array<Spot>
-}): { x: number; z: number } | null {
-  const at = (id: string) => spots.find((spot) => spot.id === id) ?? null
-  if (!home) return at('carrier')
+}): Step | null {
+  const at = (id: string, label: string, detail: string): Step | null => {
+    const spot = spots.find((one) => one.id === id)
+    return spot ? { x: spot.x, z: spot.z, label, detail } : null
+  }
+  if (!home) return at('carrier', 'Open the carrier', 'Somebody is in there')
   if (place !== 'flat') return null
   const { me, house } = home
   const fed = house.learned.some(
@@ -344,22 +357,29 @@ export function nextStep({
   )
   const played = house.needs.fun.level !== STARTING_NEEDS.fun
   if (fed && played) return null
-  if (carrying) return at('bowl') ?? at('rug')
+  const { petName } = house
+  if (carrying)
+    return (
+      at('bowl', `Feed ${petName}`, 'Serve it at the bowl') ??
+      at('rug', `Give it to ${petName}`, 'Put it down on the rug')
+    )
 
   const isFood = (id: string) => findItem(id)?.kind === 'food'
-  const open: Array<{ x: number; z: number }> = []
+  const open: Array<Step> = []
   if (!fed) {
     const waiting = parcels.find(([itemId]) => isFood(itemId))
     const coming = house.deliveries.some(({ itemId }) => isFood(itemId))
     const step = waiting
-      ? at(`parcel-${waiting[0]}`)
+      ? at(`parcel-${waiting[0]}`, 'The food is here', 'By the front door')
       : !coming && house.wallet >= FOODS[0].price
-        ? at('computer')
+        ? at('computer', `${petName} is hungry`, 'Buy food at the computer')
         : null
-    if (step) open.push(step)
+    if (step) open.push(waiting ? step : { ...step, shop: true })
   }
   if (!played) {
-    const step = at('boxes') ?? at('trash')
+    const step =
+      at('boxes', `Play with ${petName}`, 'There is a box in the kitchen') ??
+      at('trash', `Play with ${petName}`, 'Take the box out of the trash')
     if (step) open.push(step)
   }
   const both = house.players.filter((player) => player.online && !player.shift)

@@ -7,12 +7,13 @@ import {
   PERMIT_FEE,
   PHOTO_PRICE,
   askedFor,
+  durationOf,
   payFor,
 } from '../../../../convex/lib/offices'
 import type { Job, Paper } from '../../../../convex/lib/offices'
 import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
-import { formatLeft, formatMoney } from '~/lib/format'
+import { formatLeft, formatMinutes, formatMoney } from '~/lib/format'
 
 const width = 'w-[min(420px,calc(100vw-2rem))]'
 const big = 'h-12 text-base'
@@ -251,8 +252,6 @@ export function AnswerSheet({
   )
 }
 
-const minutes = (count: number) => `${count} minutes`
-
 /** The jobs on the board. At the counter you can take one. */
 export function JobsSheet({
   jobs,
@@ -305,8 +304,8 @@ export function JobsSheet({
               <span className="block font-semibold">{one.name}</span>
               <span className="block">{one.blurb}</span>
               <span className="tabular-nums">
-                {minutes(one.minutes)}, {formatMoney(payOf(one.pay))} to{' '}
-                {formatMoney(payOf(payFor(one, one.right)))}
+                {formatMinutes(durationOf(one))}, {formatMoney(payOf(one.pay))}{' '}
+                to {formatMoney(payOf(payFor(one, one.right)))}
               </span>
             </span>
             {onTake && (
