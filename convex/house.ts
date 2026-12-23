@@ -11,6 +11,7 @@ import {
   MAX_PLAYERS,
   SHIFTS,
   findItem,
+  itemName,
   needLevel,
 } from './lib/catalog'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
@@ -62,7 +63,7 @@ export const order = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} ordered: ${item.name}.`,
+      `${name} ordered: ${itemName(item, household.species)}.`,
       -item.price,
     )
     return null
@@ -79,6 +80,7 @@ export const deliver = internalMutation({
     )
     if (!household || !delivery) return null
     const { itemId } = delivery
+    const item = findItem(itemId)
     await patchHousehold(ctx, household, {
       deliveries: household.deliveries.filter(
         (parcel) => parcel.id !== deliveryId,
@@ -91,7 +93,7 @@ export const deliver = internalMutation({
     await logEvent(
       ctx,
       householdId,
-      `Delivered: ${findItem(itemId)?.name ?? 'a mystery parcel'}.`,
+      `Delivered: ${item ? itemName(item, household.species) : 'a mystery parcel'}.`,
     )
     return null
   },
@@ -128,7 +130,7 @@ export const feed = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${name} served ${item.name}. ${petName} looked at it, then at ${name}, then left. €${item.price} wasted.`,
+        `${name} served ${itemName(item, household.species)}. ${petName} looked at it, then at ${name}, then left. €${item.price} wasted.`,
       )
       return null
     }
@@ -143,8 +145,8 @@ export const feed = mutation({
       ctx,
       household._id,
       loved
-        ? `${petName} inhaled the ${item.name}. This is the one.`
-        : `${petName} ate the ${item.name} without breaking eye contact.`,
+        ? `${petName} inhaled the ${itemName(item, household.species)}. This is the one.`
+        : `${petName} ate the ${itemName(item, household.species)} without breaking eye contact.`,
     )
     return null
   },
@@ -176,7 +178,7 @@ export const play = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${petName} actually played with the ${item.name}. Tell everyone.`,
+        `${petName} actually played with the ${itemName(item, household.species)}. Tell everyone.`,
       )
       return null
     }
@@ -193,7 +195,7 @@ export const play = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} unboxed the ${item.name}. ${petName} loves the box. €${item.price} wasted.`,
+      `${name} unboxed the ${itemName(item, household.species)}. ${petName} loves the box. €${item.price} wasted.`,
     )
     return null
   },

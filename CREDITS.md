@@ -4,15 +4,28 @@ The game's models, materials and light come from people who share their work.
 Everything here was made smaller for the web: fewer triangles, smaller
 pictures, WebP and meshopt compression.
 
-## Cat
+## Cats and dogs
 
 `public/models/cat.glb` is based on "Tabby Cat" by Grab3D
 (https://grab3d.com/models/animals/cat/), released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Its makers say
 the shape and pictures were partly made with AI, which some stores ask you to
-declare. Changes: fewer triangles, a ginger coat, a skeleton with five
+declare. Changes: fewer triangles, a ginger coat and
+others in `public/coats`, a skeleton with five
 movements, whiskers, and a map of how the fur lies. The fur itself grows while
 the game runs.
+
+The other pets are also by Grab3D, under the same CC0 1.0 and with the same note
+about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
+[Bicolor Sphynx](https://grab3d.com/models/animals/bicolor-sphynx-cat/),
+[Golden Retriever](https://grab3d.com/models/animals/golden-retriever/),
+[Labrador](https://grab3d.com/models/animals/labrador-retriever/),
+[Dachshund](https://grab3d.com/models/animals/dachshund/),
+[German Shepherd](https://grab3d.com/models/animals/german-shepherd/),
+[Husky](https://grab3d.com/models/animals/husky-dog/) and
+[Dog](https://grab3d.com/models/animals/dog/). Changes: fewer triangles, smaller
+pictures, more coats, sitting and eating movements, and a skeleton for the ones
+that came without.
 
 ## People
 

@@ -15,6 +15,7 @@ import type * as lib_access from "../lib/access.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_house from "../lib/house.js";
 import type * as lib_look from "../lib/look.js";
+import type * as lib_petLooks from "../lib/petLooks.js";
 import type * as lib_residents from "../lib/residents.js";
 import type * as neighbours from "../neighbours.js";
 import type * as presence from "../presence.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   "lib/catalog": typeof lib_catalog;
   "lib/house": typeof lib_house;
   "lib/look": typeof lib_look;
+  "lib/petLooks": typeof lib_petLooks;
   "lib/residents": typeof lib_residents;
   neighbours: typeof neighbours;
   presence: typeof presence;
