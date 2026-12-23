@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
+import { arrivedIn, findArrival, nextArrival } from './lib/arrivals'
 import { LAP_MS, sitsOnSofa } from './lib/care'
 import { FULL_LEVEL, MAX_PLAYERS, needLevel } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -137,14 +138,21 @@ export const decide = internalMutation({
       }))
       return null
     }
-    const picked = rules.pick(household.favourite, players, now, Math.random)
+    const brings = nextArrival(household)
+    const picked = {
+      ...rules.pick(household.favourite, players, now, Math.random),
+      brings,
+    }
     await patchHousehold(ctx, household, ({ favourite, care }) => ({
-      favourite: rules.afterPick(
-        favourite ?? {},
-        picked,
-        isFull(household, now),
-        Math.random,
-      ),
+      favourite: {
+        ...rules.afterPick(
+          favourite ?? {},
+          picked,
+          isFull(household, now),
+          Math.random,
+        ),
+        arrived: [...arrivedIn(household), ...(brings ? [brings] : [])],
+      },
       petAt: { at: 'lap', userId: picked.winner },
       care: {
         ...care,
@@ -169,15 +177,35 @@ export const decide = internalMutation({
       `${household.petName} picked ${names[picked.winner]}. ${rules.whyText(picked, (id) => names[id])}`,
       { kind: 'favourite', by: picked.winner },
     )
+    const arrival = findArrival(brings)
+    if (arrival)
+      await logEvent(
+        ctx,
+        householdId,
+        `New from now on: ${arrival.name}. ${arrival.says}`,
+        { kind: 'home' },
+      )
     return null
   },
 })
 
 export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
+    const household = await ctx.db.get('households', householdId)
     await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
       favourite: favourite && rules.without(favourite, userId),
     }))
-    return undefined
+    return { arrived: household ? arrivedIn(household) : [] }
+  },
+  // Whoever knows more evenings brings them along.
+  movedIn: async (ctx, { householdId }, kept) => {
+    const { arrived = [] } = kept ?? {}
+    if (arrived.length === 0) return
+    await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
+      favourite: {
+        ...favourite,
+        arrived: [...new Set([...(favourite?.arrived ?? []), ...arrived])],
+      },
+    }))
   },
 }

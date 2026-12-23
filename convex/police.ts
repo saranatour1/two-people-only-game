@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
+import { arrivedIn, isHere } from './lib/arrivals'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
@@ -103,6 +104,8 @@ async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
     return false
   const now = Date.now()
   if (household.police?.visit) return false
+  // Until they arrive, they only remember.
+  if (!isHere(arrivedIn(household), 'police')) return false
   if (doingOf(user, household, now).state !== 'free') return false
   const offences = remembered(household.players?.[user._id]?.offences, now)
   const heat = heatOf(offences, now)

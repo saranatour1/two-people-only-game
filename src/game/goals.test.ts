@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { findArrival } from '../../convex/lib/arrivals.ts'
 import { FOODS } from '../../convex/lib/catalog.ts'
 import { nextGoal } from './goals.ts'
 import type { Facts } from './goals.ts'
@@ -19,6 +20,7 @@ const day: Facts = {
   full: false,
   onSofa: false,
   partnerOnSofa: false,
+  fresh: null,
 }
 const knows = [{ itemId: 'tuna', verdict: 'loves' }]
 const labelOf = (change: Partial<Facts>) =>
@@ -31,6 +33,15 @@ test('the next step is whatever the pet wishes for', () => {
   assert.equal(labelOf({ wish: 'stroke' }), 'Stroke Pixel')
   assert.equal(labelOf({}), 'Cook something for two')
   assert.equal(labelOf({ full: true }), 'Keep an eye on Pixel')
+})
+
+test('what is new waits until the pet wants nothing', () => {
+  const fresh = findArrival('doner')!
+  const goal = nextGoal({ ...day, fresh })
+  assert.equal(goal.label, 'New: Döner')
+  assert.equal(goal.opens, 'map')
+  assert.equal(labelOf({ fresh, wish: 'stroke' }), 'Stroke Pixel')
+  assert.equal(labelOf({ fresh, ready: true }), 'Sit down on the sofa')
 })
 
 test('it sends you for food that you can pay for and have not tried', () => {

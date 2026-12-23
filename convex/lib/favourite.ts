@@ -66,6 +66,8 @@ export const pickValidator = v.object({
   at: v.number(),
   why: whyValidator,
   deeds: v.record(v.id('users'), deedsValidator),
+  /** What arrived in the flat that evening. One of ARRIVALS. */
+  brings: v.optional(v.string()),
 })
 export type Pick = Infer<typeof pickValidator>
 
@@ -82,11 +84,13 @@ export const home = v.object({
   /** How many evenings in a row it has picked the same one. */
   streak: v.optional(v.number()),
   wins: v.optional(v.record(v.id('users'), v.number())),
+  /** What the evenings have brought so far. See lib/arrivals.ts. */
+  arrived: v.optional(v.array(v.string())),
 })
 export type Favourite = Infer<typeof home>
 
-/** What a player takes along to their next flat. This pet stays here. */
-export const keeps = v.object({})
+/** What a player takes along to their next flat. This pet stays here, but not the car. */
+export const keeps = v.object({ arrived: v.optional(v.array(v.string())) })
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
@@ -270,6 +274,7 @@ export function afterPick(
 ): Favourite {
   const { winner, at } = picked
   return {
+    arrived: favourite.arrived,
     met: 0,
     wish: nextWish(null, isFull, at + NEXT_DAY_MS, random),
     last: picked,
@@ -291,6 +296,7 @@ export function without(
   return {
     met: rest.met,
     wish: rest.wish,
+    arrived: rest.arrived,
     deeds: otherDeeds,
     wins: otherWins,
     // It names both of them, whoever won.
