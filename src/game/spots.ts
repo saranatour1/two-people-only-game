@@ -263,8 +263,7 @@ export function useSpots(hands: Hands): Array<Spot> {
     else
       spots.push({
         id: 'trash',
-        ...FLAT.trash,
-        y: 1.25,
+        ...FIXED.trash,
         label: 'Take box',
         run: pickUp(() => takeBoxFromTrash()),
       })
