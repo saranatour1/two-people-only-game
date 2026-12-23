@@ -187,11 +187,13 @@ export function PhotoSheet({
           aria-label={face.says}
           className="mx-auto w-44 rounded-lg border bg-[#dfe3e4]"
         >
-          <path d="M14 110 Q18 88 50 88 Q82 88 86 110Z" fill="#4b6b88" />
-          <ellipse cx="50" cy="54" rx="27" ry="34" fill="#d9a988" />
           <path
-            d="M22 48 Q22 16 50 16 Q78 16 78 48 Q66 32 50 34 Q34 32 22 48Z"
-            fill="#4a3428"
+            d="M50 20 Q82 22 84 66 Q86 90 88 110 H12 Q14 90 16 66 Q18 22 50 20Z"
+            fill="#8fd3b0"
+          />
+          <path
+            d="M50 21 Q46 10 36 9 Q38 20 50 21 Q54 8 66 8 Q63 20 50 21Z"
+            fill="#5b9c6d"
           />
           {[39, 61].map((x) => (
             <ellipse

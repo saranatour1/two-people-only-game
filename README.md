@@ -40,10 +40,10 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 ## How it works
 
 - **Four tables:** `users`, `households`, `events` and `posts`, in `convex/schema.ts`.
-- **Everyone chooses who they are** before they do anything else: gender, one of 24 people, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. To add a person, add them there and in `src/game/world/bodies.ts`, with a model in `public/models` and three pictures in `public/people`.
+- **Everyone chooses who they are** before they do anything else: gender, one of 16 blobs, colors, clothes, height, build and glasses. Any gender goes with any look, and the wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
-- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves-a.glb` and `moves-b.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
+- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
 - **Seats** are listed in `src/game/world/seats.ts`. Whoever stands on one is sitting or lying there, so nothing more is sent. An offline partner lies in bed.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
 - **The flat is furnished with scanned models and materials** from `public/models`, `public/textures` and `public/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
@@ -152,7 +152,7 @@ The Ausländerbehörde and the Agentur für Arbeit, two rooms with waiting numbe
 The townspeople, and grandma at her window. Their names and opinions are in `convex/lib/townspeople.ts`; their looks, favours and presents are in `FOLK` in `convex/lib/people.ts`.
 
 - **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
-- **Only the five closest are drawn**, because each body is a download. People who stand near each other share a few bodies in different colors.
+- **Only the five closest are drawn**, because each body takes time to draw.
 - **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
 - **Your flat can rename and restyle them.** Nobody else sees that.
 - **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.

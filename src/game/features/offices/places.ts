@@ -20,11 +20,11 @@ const inFront = (
   by: number,
 ) => ({ x: x + Math.sin(turn) * by, z: z + Math.cos(turn) * by, turn })
 
-/** Where you are in town after leaving each office. */
+/** Where you are in town after leaving, with room for the camera behind you. */
 export const OUTSIDE: Record<OfficeId, { x: number; z: number; turn: number }> =
   {
-    work: inFront(WORK_DOOR, 1.7),
-    permit: inFront(TIMETABLE, 1.6),
+    work: inFront(WORK_DOOR, 4.5),
+    permit: inFront(TIMETABLE, 3),
   }
 
 export const PLACE = { permit: 'permit-office', work: 'work-office' } as const

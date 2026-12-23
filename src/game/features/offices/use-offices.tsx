@@ -4,7 +4,7 @@ import { api } from '../../../../convex/_generated/api'
 import * as rules from '../../../../convex/lib/offices'
 import type { OfficeId } from '../../../../convex/lib/offices'
 import { useNow } from '../../use-now'
-import { inOffice } from '../../world/levels'
+import { beside, inOffice } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { useAction } from '../../use-action'
 import { formatMoney } from '~/lib/format'
@@ -115,7 +115,15 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         z: DOOR.z,
         y: 2.1,
         label: office === 'permit' ? 'Train to Soltau' : 'Leave',
-        run: () => go('town', OUTSIDE[office]),
+        // Facing away from the station sign, it would stand between you and the camera.
+        run: () =>
+          go(
+            'town',
+            beside(
+              office === 'permit' ? facing('permit') : OUTSIDE.work,
+              outfit,
+            ),
+          ),
       },
     ]
     if (free && (!ticket || rules.ticketState(ticket, now) === 'missed'))
@@ -415,14 +423,18 @@ export function useOffices(game: FeatureGame | null): Additions | null {
       {
         id: 'office-work',
         name: NAMES.work,
-        ...pinAt('work'),
+        x: OUTSIDE.work.x,
+        z: OUTSIDE.work.z,
+        run: () => go('town', beside(facing('work'), outfit)),
         y: 22,
         stays: true,
       },
       {
         id: 'office-permit',
         name: NAMES.permit,
-        ...pinAt('permit'),
+        x: OUTSIDE.permit.x,
+        z: OUTSIDE.permit.z,
+        run: () => go('town', beside(facing('permit'), outfit)),
         y: 26,
         stays: true,
       },
@@ -483,7 +495,8 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   }
 }
 
-const pinAt = (office: OfficeId) => ({
-  x: OUTSIDE[office].x,
-  z: OUTSIDE[office].z,
+/** Coming from the map, you arrive looking at it. */
+const facing = (office: OfficeId) => ({
+  ...OUTSIDE[office],
+  turn: OUTSIDE[office].turn + Math.PI,
 })
