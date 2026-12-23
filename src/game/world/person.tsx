@@ -174,10 +174,13 @@ export function Person({
   look,
   motion,
   carrying,
+  onStep,
 }: {
   look: Look
   motion: () => Motion
   carrying: string | null
+  /** Calls back whenever one of their feet lands. */
+  onStep?: (from: Motion) => void
 }) {
   const root = useRef<Group>(null)
   const {
@@ -199,6 +202,8 @@ export function Person({
   const flat = useRef(0)
   const up = useRef(0)
   const raised = useRef(0)
+  /** The foot they put down last: 0 for the left one, 1 for the right one. */
+  const planted = useRef(0)
   /** How fast they were, and what is left of it in a soft body. */
   const before = useRef(0)
   const soft = useRef({ lean: 0, pace: 0 })
@@ -212,7 +217,8 @@ export function Person({
 
   useFrame((_, delta) => {
     if (!root.current) return
-    const { x, z, turn, seat, floor = 0, ...moving } = motion()
+    const now = motion()
+    const { x, z, turn, seat, floor = 0, ...moving } = now
     const seconds = Math.min(delta, 0.1)
     raised.current = MathUtils.damp(raised.current, seat?.y ?? 0, 9, seconds)
     root.current.position.set(x, floor + raised.current, z)
@@ -236,6 +242,9 @@ export function Person({
     root.current.rotation.y += turned
 
     const gait = play(moving, seconds)
+    const foot = Math.floor(gait.steps * 2)
+    if (foot !== planted.current && moving.speed > 0.5) onStep?.(now)
+    planted.current = foot
     loosen()
     limbs.before()
     stumps.before()

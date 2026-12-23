@@ -24,6 +24,7 @@ import type { Spot } from '../world/spot'
 import { covers } from '../features/toes/stub'
 import { solid, step, useSeat, walker } from '../world/walker'
 import type { Gathered } from '../features/gather'
+import { stepped } from '../features/sound/room'
 import { Scenes } from '../features/scenes'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
@@ -160,6 +161,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                   look={props.look}
                   motion={() => ownMotion('town')}
                   carrying={props.carrying}
+                  onStep={(now) => stepped('town', now)}
                 />
               </group>
             </>

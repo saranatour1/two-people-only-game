@@ -1,8 +1,10 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 /** Bottles going into the machine, one after the other. */
 export function clink(bottles: number) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   for (let bottle = 0; bottle < Math.min(bottles, 12); bottle++) {
     const start = audio.currentTime + bottle * 0.09
     const loudness = audio.createGain()

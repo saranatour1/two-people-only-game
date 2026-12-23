@@ -25,6 +25,7 @@ import { tax } from './tax'
 import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
+import { sound } from './sound'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
 
@@ -55,6 +56,7 @@ const FEATURES = {
   kitchen,
   toes,
   milestones,
+  sound,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
 

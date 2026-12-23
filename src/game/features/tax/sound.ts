@@ -1,8 +1,10 @@
+import { openAudio } from '../../audio'
+
 let audio: AudioContext | undefined
 
 /** A short burst of noise that falls: paper when it is high, a stamp when low. */
 function thud(pitch: number, length: number, volume: number, after = 0) {
-  audio ??= new AudioContext()
+  audio ??= openAudio()
   const start = audio.currentTime + after
   const frames = Math.ceil(audio.sampleRate * length)
   const noise = audio.createBuffer(1, frames, audio.sampleRate)
