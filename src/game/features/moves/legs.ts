@@ -19,6 +19,22 @@ const BENT = 1.015
 const KNEE = { side: 0.135, up: 0.075, ahead: 0.27 }
 const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
 
+/**
+ * Sitting, in metres from the hip: the knee on the edge of the cushion, and how
+ * long the leg is from there. The feet swing a little, in radians, one after
+ * the other.
+ */
+const DANGLES = {
+  knee: { side: 0.015, up: -0.03, ahead: 0.43 },
+  down: 0.31,
+  out: 0.2,
+  swings: 0.09,
+  every: 2.9,
+}
+/** How far the knees of somebody who bends them are ahead of the leg. */
+const BENDS = 0.7
+
+const other = new Vector3()
 const target = new Vector3()
 const hip = new Vector3()
 const knee = new Vector3()
@@ -174,5 +190,81 @@ export function legs(figure: Object3D) {
     }
   }
 
-  return { before, after, kneel }
+  /**
+   * Bends the knees over feet that stand still, or lets the legs hang down from
+   * a seat, or anything in between. `edge` is where they stand in the room.
+   */
+  function sit(
+    root: Object3D,
+    edge: { x: number; z: number },
+    {
+      lift,
+      kick,
+      crouch,
+      floor,
+      time,
+    }: {
+      lift: number
+      kick: number
+      crouch: number
+      /** How high the floor is under them. */
+      floor: number
+      time: number
+    },
+  ) {
+    const share = Math.min(1, Math.max(lift, crouch / 0.02))
+    if (share < 0.01) return
+    keep()
+    root.updateWorldMatrix(true, true)
+    root.getWorldQuaternion(facing)
+    ahead.set(0, 0, 1).applyQuaternion(facing)
+    for (const leg of both) {
+      const { thigh, calf, foot, toes } = leg
+      thigh.getWorldPosition(hip)
+      // Standing: straight up from the shoe, with the knee where there is room.
+      target
+        .set(leg.side * APART, 0, -SHOE.ahead)
+        .applyQuaternion(facing)
+        .add(sole.set(edge.x, floor + SHOE.up, edge.z))
+      knee.lerpVectors(hip, target, 0.5).addScaledVector(ahead, crouch * BENDS)
+      // Sitting: over the edge of the cushion.
+      const beat = (time / DANGLES.every + leg.late * 0.6) * Math.PI * 2
+      const swing = DANGLES.out + kick + DANGLES.swings * Math.sin(beat)
+      const { side, up, ahead: far } = DANGLES.knee
+      down
+        .set(leg.side * side, up, far)
+        .applyQuaternion(facing)
+        .add(hip)
+      knee.lerp(down, lift)
+      other
+        .set(
+          leg.side * 0.01,
+          -Math.cos(swing) * DANGLES.down,
+          Math.sin(swing) * DANGLES.down,
+        )
+        .applyQuaternion(facing)
+        .add(down)
+      target.lerp(other, lift)
+
+      const upper = calf.getWorldPosition(down).distanceTo(hip)
+      const lower = foot.getWorldPosition(sole).distanceTo(down)
+      calf.position.multiplyScalar(
+        MathUtils.lerp(1, knee.distanceTo(hip) / upper, share),
+      )
+      foot.position.multiplyScalar(
+        MathUtils.lerp(1, target.distanceTo(knee) / lower, share),
+      )
+      aim(thigh, calf, knee, share)
+      aim(calf, foot, target, share)
+      own
+        .copy(facing)
+        .multiply(tilt.setFromAxisAngle(SIDE, -lift * swing))
+        .multiply(leg.flat)
+      calf.getWorldQuaternion(parent).invert()
+      foot.quaternion.slerp(own.premultiply(parent), share)
+      toes.quaternion.slerp(leg.toe, share)
+    }
+  }
+
+  return { before, after, kneel, keep, sit }
 }
