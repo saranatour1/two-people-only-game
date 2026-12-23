@@ -28,9 +28,9 @@ export const BENCH_SEATS: ReadonlyArray<Seat> = BENCHES.flatMap(
       place: 'town',
       group: `bench-${index}`,
       pose: 'sit',
-      ...placeBeside(bench, side, 0.06),
+      ...placeBeside(bench, side, 0.11),
       turn: bench.turn,
-      y: 0,
+      y: 0.22,
       leave: [0.95, 1.4, 2].map((ahead) => placeBeside(bench, side, ahead)),
     })),
 )
