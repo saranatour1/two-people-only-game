@@ -28,6 +28,12 @@ export const HangerIcon = (props: IconProps) => (
     <path d="M12 10.5 3.2 16.4A1.4 1.4 0 0 0 4 19h16a1.4 1.4 0 0 0 .8-2.6z" />
   </Icon>
 )
+export const RunIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="15" cy="4.5" r="1.8" />
+    <path d="M7 10l3.5-2.5L14 9l-2.5 5 4 2.5-1 4.5M11.5 14L9 18H4.5M14 9l2 2.5h3.5" />
+  </Icon>
+)
 export const BowlIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3 12h18l-2.5 7h-13z" />

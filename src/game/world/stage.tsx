@@ -17,7 +17,10 @@ import { Person, preloadPerson } from './person'
 import { Pet } from './pet'
 import { PlaceLight } from './real'
 import { Stairwell } from './stairwell'
-import { catSpot, step, walker } from './walker'
+import { follow } from '../features/moves/movement'
+import { readSignal } from '../features/moves/moves'
+import type { Signal } from '../features/moves/moves'
+import { catSpot, mover, step, walker } from './walker'
 
 /** Something within reach that E does something to. */
 export type Spot = {
@@ -32,7 +35,7 @@ export type Spot = {
 }
 
 export type Partner = {
-  spot: { x: number; z: number; turn: number }
+  spot: { x: number; z: number; turn: number; gesture?: Signal }
   look: Look
   carrying: string | null
 }
@@ -64,6 +67,9 @@ type StageProps = {
   onNear: (id: string | null) => void
   onWalked: () => void
 }
+
+/** You, as your own screen shows you. */
+export const ownMotion = () => ({ ...mover, ...walker })
 
 const EYE = new Vector3(3.9, 4.1, 5.4)
 // The way the camera looks across the floor, so W always walks away from you.
@@ -137,7 +143,7 @@ export default function Stage(props: StageProps) {
           {playing && (
             <Person
               look={props.look}
-              motion={() => walker}
+              motion={ownMotion}
               carrying={props.carrying}
             />
           )}
@@ -293,22 +299,17 @@ function Light({ indoors }: { indoors: boolean }) {
 
 /** Glides towards the last place the partner reported, a few times a second. */
 export function PartnerBody({ spot, look, carrying }: Partner) {
-  const shown = useRef({ ...spot, walking: false })
+  const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
-  useFrame((_, delta) => {
-    const now = shown.current
-    const dx = target.current.x - now.x
-    const dz = target.current.z - now.z
-    const distance = Math.hypot(dx, dz)
-    // Further than a few steps means they came through a door.
-    const share = distance > 3 ? 1 : Math.min(1, Math.min(delta, 0.1) * 7)
-    now.x += dx * share
-    now.z += dz * share
-    now.turn = target.current.turn
-    now.walking = distance > 0.06 && distance <= 3
+  useFrame((_, delta) =>
+    follow(shown.current, target.current, Math.min(delta, 0.1)),
+  )
+  const motion = () => ({
+    ...shown.current,
+    ...readSignal(target.current.gesture),
   })
-  return <Person look={look} motion={() => shown.current} carrying={carrying} />
+  return <Person look={look} motion={motion} carrying={carrying} />
 }
 
 /** Shows a new player where to go next, without a word. */

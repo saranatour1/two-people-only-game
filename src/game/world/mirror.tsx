@@ -7,7 +7,7 @@ import type { Look } from '../../../convex/lib/look'
 import { Person, faceHeight } from './person'
 import { PlaceLight } from './real'
 
-const STILL = { x: 0, z: 0, turn: 0, walking: false }
+const STILL = { x: 0, z: 0, turn: 0, speed: 0, crouching: false, doing: null }
 const WHOLE = { look: new Vector3(0, 0.93, 0), far: 4.5 }
 
 /** You, life size, in the light of the flat. Drag to turn around. */

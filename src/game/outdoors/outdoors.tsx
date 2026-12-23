@@ -13,9 +13,10 @@ import {
 } from 'three'
 import type { Camera, DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
+import { OUTDOORS } from '../features/moves/movement'
 import { PlaceLight } from '../world/real'
 import { Person } from '../world/person'
-import { PartnerBody } from '../world/stage'
+import { PartnerBody, ownMotion } from '../world/stage'
 import type { Partner, Spot } from '../world/stage'
 import { step, walker } from '../world/walker'
 import { Key } from '../ui/key'
@@ -118,7 +119,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Cars town={town} />
           <Walk {...props} town={town} body={body} />
           <group ref={body}>
-            <Person look={props.look} motion={() => walker} carrying={null} />
+            <Person look={props.look} motion={ownMotion} carrying={null} />
           </group>
           {partner && <PartnerBody {...partner} />}
           <Pace />
@@ -192,7 +193,7 @@ function Walk({
       start: { x: 0, z: 0, turn: 0 },
       camera: { x: 0, z: 0 },
       blocked,
-      speed: 3.2,
+      pace: OUTDOORS,
     }),
     [blocked],
   )

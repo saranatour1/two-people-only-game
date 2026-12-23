@@ -25,7 +25,9 @@ import { usePresence } from './use-presence'
 import { inHall } from './world/levels'
 import type { Place } from './world/levels'
 import type { Spot } from './world/stage'
-import { standAt, useKeys } from './world/walker'
+import { MovePicker } from './features/moves/picker'
+import { gesture } from './features/moves/movement'
+import { mover, standAt, useKeys } from './world/walker'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
@@ -64,6 +66,7 @@ export function Game() {
   const [place, setPlace] = useState<Place>('flat')
   const [carrying, setCarrying] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [movesOpen, setMovesOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
@@ -170,6 +173,7 @@ export function Game() {
     onPet: () => setPetted(true),
     onCarrier: () => setSheet('name'),
   })
+  mover.handsFull = carrying !== null
   const latestSpots = useRef(spots)
   latestSpots.current = spots
   const overTown = place === 'town' && (mapOpen || working)
@@ -185,8 +189,11 @@ export function Game() {
       onUse: () => latestNear.current?.run(),
       onDrop: () => setCarrying(null),
       onMap: () => setMapOpen((open) => !open),
+      onMoves: () => setMovesOpen((open) => !open),
     }).current,
   )
+
+  const closeMoves = useCallback(() => setMovesOpen(false), [])
 
   const now = useNow()
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
@@ -313,9 +320,20 @@ export function Game() {
       {home && !deciding && (
         <Hud
           {...home}
+          onMoves={() => setMovesOpen((open) => !open)}
           onDiary={() => setSheet('diary')}
           onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}
+        />
+      )}
+      {playing && movesOpen && walked && !sheet && !overTown && (
+        <MovePicker
+          onGesture={(id) => {
+            gesture(mover, id)
+            // Back to the game, so that the keys keep working.
+            main.current?.focus()
+          }}
+          onClose={closeMoves}
         />
       )}
       {playing && place !== 'town' && !walked && !sheet && <WalkKeys />}

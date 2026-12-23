@@ -2,7 +2,8 @@ import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Place } from './world/levels'
-import { walker } from './world/walker'
+import { signalOf } from './features/moves/movement'
+import { mover, walker } from './world/walker'
 
 const SEND_EVERY_MS = 200
 const CHECK_IN_EVERY_MS = 25_000
@@ -31,6 +32,7 @@ export function usePresence(
         x: round(walker.x),
         z: round(walker.z),
         turn: round(walker.turn),
+        gesture: signalOf(mover),
       }
       const next = JSON.stringify(spot)
       if (next === sent) return
