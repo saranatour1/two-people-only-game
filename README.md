@@ -97,6 +97,13 @@ Getting angry at your partner, acting it out and making up.
 - **Plays** replay a grudge on a stage. `plays.ts` says who walks where and says what, one play for each kind of grudge.
 - **Making up** takes a hug that both want, an accepted apology or a gift.
 
+### Benefits
+
+Money from the state, under Benefits on the phone or the computer: Kindergeld, Elterngeld, Kinderzuschlag and Wohngeld, each with its real condition made simple.
+
+- **Applying** takes a few minutes. The office refuses some forms for a silly reason. An objection always works.
+- **Money** arrives once a day and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. Amounts, conditions and chances are in the same file.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
@@ -119,6 +126,16 @@ Dying together, seeing how it happened and coming back later. When one dies, bot
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
 - **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
 
+### Family
+
+Marrying, tax classes and a child, under Family on the phone.
+
+- **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
+- **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
+- **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
+- **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
+
 ### Forum
 
 The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
@@ -127,6 +144,14 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
 - **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard.
+
+### Milestones
+
+Things worth remembering, reached together and paid once, under Milestones on the phone or the computer.
+
+- **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
+- **They move along** with a player, so nobody is paid for the same one twice.
+- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`.
 
 ### Obsessions
 
