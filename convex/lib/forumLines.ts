@@ -798,6 +798,36 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
       text: 'I hate water that is where it should not be. I have a mop and I have a list.',
     },
   ],
+  family: [
+    {
+      by: 'grandma',
+      text: 'I hate weddings I hear about afterwards. I own a hat for this.',
+    },
+    {
+      by: 'founder',
+      text: 'I hate tax classes. I have been in class I so long that they should name it after me.',
+    },
+  ],
+  child: [
+    {
+      by: 'student',
+      text: 'I hate being asked “why” nine times in a row. By the ninth, I had no answer left for anything.',
+    },
+    {
+      by: 'caretaker',
+      text: 'I hate chalk on the pavement. The dinosaur was good. It is still chalk.',
+    },
+  ],
+  benefits: [
+    {
+      by: 'tinkerer',
+      text: 'I hate forms. Box 14 asks for the number from box 15. Box 15 says: see box 14.',
+    },
+    {
+      by: 'dogwalker',
+      text: 'I hate that Bismarck does not count as a dependant. Who do they think he depends on?',
+    },
+  ],
   walkies: [
     {
       by: 'dogwalker',
