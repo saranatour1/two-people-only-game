@@ -417,7 +417,7 @@ function Walk({
         shadow.camera.updateProjectionMatrix()
       }
     }
-    // Or labels are placed the way the map last looked.
+    // Three.js only does this when it draws, which would be one move too late.
     camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })

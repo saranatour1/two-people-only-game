@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation } from './_generated/server'
+import { annoyPartner } from './anger'
+import { BIG_SPENDING } from './lib/anger'
 import { requireHome, requireHousehold } from './lib/access'
 import type { NeedName } from './lib/catalog'
 import {
@@ -68,6 +70,8 @@ export const order = mutation({
       `${name} ordered: ${itemName(item, household.species)}.`,
       { kind: 'order', by: user._id, money: -item.price },
     )
+    if (item.price >= BIG_SPENDING)
+      await annoyPartner(ctx, user._id, { kind: 'spent', itemId })
     return null
   },
 })
@@ -131,6 +135,7 @@ export const feed = mutation({
         lastReaction: { kind: 'refused', itemId, at: now },
       })
       await worldTotals.inc(ctx, 'mealsRefused')
+      await annoyPartner(ctx, user._id, { kind: 'food', itemId })
       await logEvent(
         ctx,
         household._id,
@@ -199,6 +204,7 @@ export const play = mutation({
       lastReaction: { kind: 'box', itemId, at: now },
     })
     await worldTotals.inc(ctx, 'boxesChosen')
+    await annoyPartner(ctx, user._id, { kind: 'toy', itemId })
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,
