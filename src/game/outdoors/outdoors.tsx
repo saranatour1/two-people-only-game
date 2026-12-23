@@ -322,6 +322,11 @@ function shineOn(
   shadow.camera.updateProjectionMatrix()
 }
 
+/**
+ * Metres you go before the square of shadows goes along. Until then those of
+ * the houses are kept.
+ */
+const GOES_ALONG = 3
 /** Seconds between two looks at the shadows on a map that lies still. */
 const MAP_SHADOWS = 0.5
 /** What moves this close to you has a shadow you can see well, in metres. */
@@ -422,6 +427,8 @@ function Walk({
   /** The square of the map that the shadows were last drawn for. */
   const shaded = useRef({ x: 0, z: 0, half: 0 })
   const isMapStill = useRef(false)
+  /** The middle of the shadows in the street. */
+  const lit = useRef(new Vector3(Infinity))
   /** Null until the first picture. */
   const wasIndoors = useRef<boolean | null>(null)
 
@@ -628,14 +635,13 @@ function Walk({
 
     // Sharp shadows around you, wide ones over the town.
     if (sun.current) {
-      const middle =
-        t > 0.5
-          ? look.current
-          : new Vector3(
-              you.x + Math.sin(now.yaw) * 26,
-              0,
-              you.z + Math.cos(now.yaw) * 26,
-            )
+      const ahead = new Vector3(
+        you.x + Math.sin(now.yaw) * 26,
+        0,
+        you.z + Math.cos(now.yaw) * 26,
+      )
+      if (!(lit.current.distanceTo(ahead) < GOES_ALONG)) lit.current.copy(ahead)
+      const middle = t > 0.5 ? look.current : lit.current
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
       shineOn(sun.current, middle, half)
       const { x, z } = middle
