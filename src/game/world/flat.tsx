@@ -1,7 +1,9 @@
 import { findItem } from '../../../convex/lib/catalog'
+import { BINS } from '../../../convex/lib/trash'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { SRGBColorSpace, TextureLoader } from 'three'
+import { BIN_LOOKS, BIN_X } from '../features/trash/places'
 import { Baked } from './baked'
 import { Cloth } from './cloth'
 import { Castle, CatTree, ClosedBox, Mouse, Wand } from './items'
@@ -904,13 +906,9 @@ function Kitchen() {
         />
       </group>
 
-      {/* Paper, packaging, compost: nobody here owns just one bin. */}
-      {[
-        ['Papier', '#2f6da8'],
-        ['Gelber Sack', '#e0b81e'],
-        ['Bio', '#6b4a2f'],
-      ].map(([label, color], index) => (
-        <group key={label} position={[6.82, 0, -0.95 + index * 0.33]}>
+      {/* Nobody here owns just one bin. Sorting is in features/trash. */}
+      {BIN_LOOKS.map(({ id, z, color }) => (
+        <group key={id} position={[BIN_X, 0, z]}>
           <Block
             at={[0, 0.2, 0]}
             size={[0.28, 0.4, 0.29]}
@@ -923,13 +921,14 @@ function Kitchen() {
             color={color}
             rough={0.5}
           />
-          <mesh position={[-0.143, 0.25, 0]} rotation={[0, -Math.PI / 2, 0]}>
-            <planeGeometry args={[0.24, 0.06]} />
-            <meshStandardMaterial map={sign(label)} />
+          {/* On the lid, where you read it from the room. */}
+          <mesh position={[0, 0.4455, 0]} rotation={[-Math.PI / 2, 0, 0.5]}>
+            <planeGeometry args={[0.28, 0.07]} />
+            <meshStandardMaterial map={sign(BINS[id].name)} />
           </mesh>
         </group>
       ))}
-      <group position={[6.78, 0, 0.3]}>
+      <group position={[6.78, 0, 0.45]}>
         <Block
           at={[0, 0.13, 0]}
           size={[0.3, 0.26, 0.4]}
