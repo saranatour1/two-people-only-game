@@ -11,6 +11,7 @@ import { affectionAfter, placeValidator, rollTouch } from './lib/care'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
+import { jobDone } from './settle'
 
 type Home = Doc<'households'>
 
@@ -203,6 +204,7 @@ export const wash = mutation({
         cleanAt: now,
       }))
       await change(ctx, household, again ? 1 : rules.CLEAN_JOY)
+      await jobDone(ctx, household._id, user._id, 'bath')
       await remember(ctx, household._id, user._id, 'bathed')
       await logEvent(
         ctx,

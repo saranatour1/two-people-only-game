@@ -287,6 +287,15 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **The visit** starts when someone who is playing has done enough. They can make excuses, pay or go along, and their partner can lie for them or tell on them. If nobody does anything, the fine is taken, or it is jail if there is not enough money. If the suspect has closed the game, the police leave and nothing happens.
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 
+### Settle
+
+Who has to do a job? Rock paper scissors, a coin, dice or two fists with a treat in one of them decide. Jobs, ways and wording are in `convex/lib/settle.ts`.
+
+- **A round** starts at your partner or on the phone. It waits for whoever is away, and nobody hears what the other one has picked before both have. The server tosses the coin and rolls the dice. After a tie you go again, and either of you can call it off.
+- **The end of it** plays on both screens at once. Whoever was away sees it when they come back, until the job is done. `show.tsx` acts it out and `drawings.tsx` has the hands, in your colors.
+- **The loser** has the job at the top of their to-do list. Nobody forces them. If the other one does it after all, the diary says so.
+- **A new job** goes into `JOBS`, with its icon in `icons.tsx`. Call `jobDone` in `convex/settle.ts` where it is finished.
+
 ### Sleep
 
 Going to bed while your partner gathers things for you.

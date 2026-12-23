@@ -1,0 +1,251 @@
+import { useMutation, useQuery } from 'convex/react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { defaultLook } from '../../../../convex/lib/look'
+import {
+  JOBS,
+  LOST,
+  choicesFor,
+  duty,
+  isOpen,
+} from '../../../../convex/lib/settle'
+import type { Debt, Way } from '../../../../convex/lib/settle'
+import { pileAt } from '../../../../convex/lib/trash'
+import { DiceIcon } from '../../ui/icons'
+import { useNow } from '../../use-now'
+import type { Spot } from '../../world/spot'
+import { makeMove, mover, strike, walker } from '../../world/walker'
+import { handsFree } from '../feature'
+import type { Additions, FeatureGame, FeatureIcon } from '../feature'
+import { JOB_ICONS } from './icons'
+import { hint, question } from './words'
+import { capital } from '~/lib/format'
+
+const Show = lazy(() => import('./show'))
+const RoundCard = lazy(() => import('./card'))
+const Starter = lazy(() => import('./starter'))
+
+/** The last round this browser has shown. */
+const SEEN = 'settled'
+const NOTICE_MS = 4_000
+/** People this close look at each other while they do it, in metres. */
+const FACES = 4
+
+export function useSettle(game: FeatureGame | null): Additions | null {
+  const at = game ? { householdId: game.house._id } : 'skip'
+  const state = useQuery(api.settle.current, at)
+  const kitchen = useQuery(api.kitchen.current, at)
+  const trash = useQuery(api.trash.current, at)
+  const start = useMutation(api.settle.start)
+  const pick = useMutation(api.settle.pick)
+  const callOff = useMutation(api.settle.callOff)
+  const now = useNow()
+  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
+  const [note, setNote] = useState<string | null>(null)
+  /** You want to see a round that waits for somebody who is away. */
+  const [looking, setLooking] = useState(false)
+
+  const round = state?.round ?? null
+  const last = state?.last ?? null
+  useEffect(() => setLooking(false), [round?.id])
+
+  // A round that went away without an end was called off, or the job is done.
+  const before = useRef<string | null>(null)
+  const ownDoing = useRef(false)
+  const roundId = round?.id ?? null
+  const lastId = last?.id
+  useEffect(() => {
+    if (!state) return
+    const gone = before.current
+    before.current = roundId
+    if (gone && gone !== roundId && gone !== lastId && !ownDoing.current)
+      setNote('Nobody has to play for it any more')
+    ownDoing.current = false
+  }, [state === undefined, roundId, lastId])
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [note])
+
+  // Whoever closes the game halfway does not stand there with a fist.
+  useEffect(
+    () => () => {
+      if (mover.doing?.id === 'shoot') strike(null)
+    },
+    [lastId],
+  )
+
+  if (!game || !state || !game.partner) return null
+  const { me, house, partner, place, run } = game
+  const { owes } = state
+  const { petName } = house
+  const look = me.look ?? defaultLook(game.outfit)
+  const you = { id: me._id, name: 'You', look }
+
+  // Whoever was away sees how it ended when they come back, as long as it
+  // still matters.
+  const isNews =
+    last !== null &&
+    last.id !== seen &&
+    (last.loser
+      ? owes.some(({ job, at }) => job === last.job && at === last.at)
+      : round?.again === true)
+  const news = isNews ? last : null
+
+  const jobs = JOBS.filter(
+    (job) =>
+      !owes.some((debt) => debt.job === job) &&
+      isOpen(job, {
+        hasPet: game.petAt?.at === 'flat' || game.petAt?.at === 'lap',
+        cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
+        dirty: kitchen?.dirty ?? false,
+        trash: trash ? pileAt(trash, now).pile.length : 0,
+      }),
+  )
+  const free = game.doing.state === 'free'
+  const here =
+    partner.online &&
+    partner.doing.state === 'free' &&
+    partner.spot?.place === place
+      ? partner.spot
+      : null
+
+  // Bodies
+
+  const poses = free && !game.seat && handsFree(game.carrying)
+  const count = (way: Way) => {
+    if (!poses) return
+    if (here && Math.hypot(here.x - walker.x, here.z - walker.z) < FACES)
+      walker.turn = Math.atan2(here.x - walker.x, here.z - walker.z)
+    if (way === 'hands') game.pose('shoot')
+  }
+  const react = (loser: string | undefined) => {
+    if (mover.doing?.id === 'shoot') strike(null)
+    if (poses && loser) makeMove(loser === me._id ? 'no' : 'cheer')
+  }
+
+  const sheet = news ? (
+    <Suspense>
+      <Show
+        key={news.id}
+        result={news}
+        house={house}
+        you={you}
+        partner={partner}
+        onCount={() => count(news.way)}
+        onShown={() => react(news.loser)}
+        onDone={() => {
+          localStorage.setItem(SEEN, news.id)
+          setSeen(news.id)
+        }}
+      />
+    </Suspense>
+  ) : game.isOpen ? (
+    <Suspense>
+      <Starter
+        jobs={jobs}
+        house={house}
+        look={look}
+        onStart={(job, way) => {
+          game.close()
+          void run(() => start({ job, way }))
+        }}
+        onClose={game.close}
+      />
+    </Suspense>
+  ) : null
+
+  // The round that goes on
+
+  const choices = round && !round.picked ? choicesFor(round, me._id) : []
+  const yourTurn = choices.length > 0
+  const mine = round?.by === me._id
+  const waits = partner.online
+    ? `Waiting for ${partner.name}`
+    : `${partner.name} is away, so it waits`
+  const call =
+    round && !news && (yourTurn || partner.online || looking) ? (
+      <Suspense>
+        <RoundCard
+          key={round.id}
+          title={
+            round.again
+              ? `Again! ${question(round.job, petName)}`
+              : question(round.job, petName)
+          }
+          text={yourTurn ? hint(round.way, mine, partner.name) : waits}
+          way={round.way}
+          choices={choices}
+          house={house}
+          look={look}
+          onPick={(choice) =>
+            void run(() => pick({ roundId: round.id, pick: choice }))
+          }
+          onCallOff={() => {
+            ownDoing.current = true
+            void run(() => callOff({ roundId: round.id }))
+          }}
+        />
+      </Suspense>
+    ) : null
+
+  // The list of things to do
+
+  const hasLost = (debt: Debt, isYou: boolean): FeatureIcon => ({
+    label: isYou
+      ? capital(duty(debt.job, petName))
+      : `${partner.name} has to ${duty(debt.job, petName)}`,
+    detail: isYou ? `You ${LOST[debt.way]}` : capital(LOST[debt.way]),
+    Icon: JOB_ICONS[debt.job],
+    leads: isYou,
+  })
+  const yours = owes.find(({ who }) => who === me._id)
+  const theirs = owes.find(({ who }) => who === partner.id)
+  const icon: FeatureIcon | null = news
+    ? null
+    : yours
+      ? hasLost(yours, true)
+      : round && !call
+        ? {
+            label: question(round.job, petName),
+            detail: waits,
+            Icon: DiceIcon,
+            run: () => setLooking(true),
+          }
+        : theirs
+          ? hasLost(theirs, false)
+          : null
+
+  const spots: Array<Spot> = []
+  if (here && free && !game.seat && !round && jobs.length > 0)
+    spots.push({
+      id: 'settle',
+      group: 'partner',
+      name: partner.name,
+      x: here.x,
+      z: here.z,
+      y: 2.05,
+      reach: 1.1,
+      label: 'Settle who does a job',
+      run: game.open,
+    })
+
+  return {
+    spots,
+    sheet,
+    call,
+    icon,
+    notice: note,
+    apps: [
+      {
+        id: 'settle',
+        label: 'Who does it',
+        Icon: DiceIcon,
+        on: 'phone',
+        group: 'together',
+        run: round ? () => setLooking(true) : game.open,
+      },
+    ],
+  }
+}

@@ -22,6 +22,7 @@ import { obsessions } from './obsessions'
 import { offices } from './offices'
 import { people } from './people'
 import { police } from './police'
+import { settle } from './settle'
 import { sleep } from './sleep'
 import { store } from './store'
 import { tax } from './tax'
@@ -43,6 +44,7 @@ const FEATURES = {
   // After care, which holds the pet that this one moves about.
   favourite,
   anger,
+  settle,
   trouble,
   family,
   air,
