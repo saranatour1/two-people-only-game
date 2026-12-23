@@ -81,6 +81,8 @@ const SCANS = {
   stone: 1.8,
 } as const
 export type Scan = keyof typeof SCANS
+/** The parquet was scanned freshly lacquered; at home people walk on it. */
+const WORN: { [scan in Scan]?: number } = { parquet: 3 }
 
 function repeatPerMetre(textures: Array<Texture>, metres: number) {
   for (const texture of textures) {
@@ -119,6 +121,7 @@ export function Scanned({
       map={map}
       normalMap={normalMap}
       roughnessMap={arm}
+      roughness={WORN[scan] ?? 1}
       {...rest}
     />
   )

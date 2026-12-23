@@ -107,7 +107,7 @@ export const FLAT_LEVEL: Level = {
     { x: 6.7, z: 2.3, w: 0.52, d: 2.45 }, // low shelf
   ],
   start: { x: -5.7, z: 3.9, turn: Math.PI / 2 },
-  camera: { x: 3.6, z: 2.2 },
+  camera: { x: 6.2, z: 3 },
 }
 
 /** In front of the window, and pushed out of its way. See features/air. */
