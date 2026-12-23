@@ -112,16 +112,20 @@ export const STAIRS_LEVEL: Level = {
   camera: { x: 1.5, z: 0 },
 }
 
-/** A cell with two bunks. The bars are towards the camera. */
+const BARS = { x: 0, z: 1.9, w: 4.8, d: 0.1 }
+/** Whether someone in jail is locked up, and not on the visitors' side. */
+export const behindBars = ({ z }: { z: number }) => z < BARS.z
+/** A cell with two bunks. The bars and the visitors are towards the camera. */
 export const JAIL_LEVEL: Level = {
-  bounds: { minX: -2.4, maxX: 2.4, minZ: -1.9, maxZ: 1.8 },
+  bounds: { minX: -2.4, maxX: 2.4, minZ: -1.9, maxZ: 3.7 },
   blocks: [
+    BARS,
     { x: 1.3, z: -1.45, w: 2.05, d: 0.84 }, // bunk along the back wall
     { x: -1.95, z: -0.8, w: 0.84, d: 2.05 }, // bunk along the side wall
     { x: -2.1, z: 1.15, w: 0.55, d: 0.6 }, // toilet with a basin
   ],
   start: { x: 0.2, z: 0.9, turn: Math.PI },
-  camera: { x: 0.4, z: 0.2 },
+  camera: { x: 0.4, z: 0.9 },
 }
 /** Where you stand when the cell door closes behind you. */
 export const inCell = (outfit: 0 | 1) => ({

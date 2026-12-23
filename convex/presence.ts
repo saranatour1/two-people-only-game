@@ -12,7 +12,7 @@ import { BEDTIME_MS } from './lib/sleep'
 import { spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
-const AWAY_AFTER_MS = 60_000
+export const AWAY_AFTER_MS = 60_000
 const MAX_GESTURE_LENGTH = 20
 
 /** Lights in the windows follow whether anyone in the flat is playing. */
@@ -28,7 +28,8 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
 
 export const checkIn = mutation({
   args: {},
-  returns: v.null(),
+  // The server's time, for browsers whose clock is wrong.
+  returns: v.number(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     const seenUntil = Date.now() + AWAY_AFTER_MS
@@ -50,7 +51,7 @@ export const checkIn = mutation({
     if (user.shift && copy !== user.shift.endsAt)
       await patchPlayer(ctx, user._id, { shiftEndsAt: user.shift.endsAt })
     await maybeEvent(ctx, user, household)
-    return null
+    return Date.now()
   },
 })
 

@@ -15,7 +15,14 @@ const stamp = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
+const left = new Intl.DateTimeFormat('en-GB', {
+  minute: '2-digit',
+  second: '2-digit',
+  timeZone: 'UTC',
+})
 
+/** Minutes and seconds to go, for anything shorter than an hour. */
+export const formatLeft = (ms: number) => left.format(Math.max(0, ms))
 export const formatMoney = (euros: number) => money.format(euros)
 export const formatSignedMoney = (euros: number) => signedMoney.format(euros)
 export const formatCount = (value: number) => count.format(value)

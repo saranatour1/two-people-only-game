@@ -9,6 +9,7 @@ import {
   findItem,
   itemName,
 } from '../../convex/lib/catalog'
+import { surname } from './surname'
 import type { House, Landing, Me } from './types'
 import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
@@ -134,7 +135,14 @@ export function useSpots(hands: Hands): Array<Spot> {
   if (place === 'stairs') {
     if (!landing) return []
     const doors = landing.flats.flatMap(({ flat, boxOnMat }): Array<Spot> => {
-      const at = { id: `door-${flat}`, x: doorX(flat), z: -1.5, y: 2.45 }
+      const at = {
+        id: `door-${flat}`,
+        group: `door-${flat}`,
+        name: surname(landing.building, flat),
+        x: doorX(flat),
+        z: -1.5,
+        y: 2.45,
+      }
       if (flat === landing.myFlat) {
         return boxOnMat && !carrying
           ? [{ ...at, label: 'Take box', run: pickUp(() => takeBox()) }]

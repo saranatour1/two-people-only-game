@@ -23,7 +23,7 @@ import type { House } from './types'
 import { useAction } from './use-action'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
-import { inCell, inHall } from './world/levels'
+import { behindBars, inCell, inHall } from './world/levels'
 import type { Place } from './world/levels'
 import { SEATS, freeSeat, seatAt } from './world/seats'
 import { actionsAt } from './world/spot'
@@ -181,18 +181,25 @@ export function Game() {
     partner?.online &&
     !partner.shift &&
     partnerDoing.state !== 'dead' &&
-    (partnerDoing.state === 'jail') === (partnerSpot?.place === 'jail')
+    // A place from before they were locked up or let out. Visitors are free.
+    (partnerDoing.state === 'jail') ===
+      (partnerSpot?.place === 'jail' && behindBars(partnerSpot))
       ? partnerSpot
       : null
+  // Whoever closes the game in a cell lies on a bunk there.
+  const onBunk = partnerDoing.state === 'jail' && !partner?.online
   // Whoever closes the game or falls asleep is in bed, on their own side.
   const inBed =
     partner &&
-    (partnerDoing.state === 'asleep' ||
+    (onBunk ||
+      partnerDoing.state === 'asleep' ||
       (partnerDoing.state === 'free' && !partner.online))
   const partnerInRoom =
-    inBed && place === 'flat'
+    inBed && place === (onBunk ? 'jail' : 'flat')
       ? {
-          ...SEATS.find(({ id }) => id === `bed-${otherOutfit}`)!,
+          ...SEATS.find(
+            ({ id }) => id === (onBunk ? 'bunk-0' : `bed-${otherOutfit}`),
+          )!,
           place,
           ...ASLEEP,
         }
@@ -509,6 +516,10 @@ export function Game() {
       {home && !deciding && (
         <Hud
           {...home}
+          jailUntil={(id) => {
+            const { state, until } = doingOf(id)
+            return state === 'jail' ? until : null
+          }}
           icons={added.icons}
           onMoves={() => {
             setMovesOpen((open) => !open)

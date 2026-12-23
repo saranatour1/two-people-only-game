@@ -261,7 +261,8 @@ function Pin({
       const wide = element.current.offsetWidth / 2 + 8
       const high = element.current.offsetHeight / 2 + 8
       left = Math.max(wide, Math.min(size.width - wide, left))
-      top = Math.max(high, Math.min(size.height - high, top))
+      // Below the bar with the pet and the buttons.
+      top = Math.max(high + 60, Math.min(size.height - high, top))
     }
     element.current.style.visibility = 'visible'
     element.current.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`
