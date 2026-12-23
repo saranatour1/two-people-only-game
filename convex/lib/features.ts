@@ -3,6 +3,7 @@ import type { MutationCtx } from '../_generated/server'
 import * as anger from '../anger'
 import * as care from '../care'
 import * as death from '../death'
+import * as doner from '../doner'
 import * as forum from '../forum'
 import * as obsessions from '../obsessions'
 import * as people from '../people'
@@ -20,6 +21,7 @@ export type FeatureName =
   | 'anger'
   | 'care'
   | 'death'
+  | 'doner'
   | 'forum'
   | 'obsessions'
   | 'people'
@@ -62,6 +64,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     anger: anger.hooks,
     care: care.hooks,
     death: death.hooks,
+    doner: doner.hooks,
     forum: forum.hooks,
     obsessions: obsessions.hooks,
     people: people.hooks,

@@ -3,6 +3,7 @@ import { SEATS } from '../world/seats'
 import { anger } from './anger'
 import { care } from './care'
 import { death } from './death'
+import { doner } from './doner'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
@@ -23,6 +24,7 @@ const FEATURES = {
   anger,
   trouble,
   trash,
+  doner,
   walkies,
   people,
   forum,

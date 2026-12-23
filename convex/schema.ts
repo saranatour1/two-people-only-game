@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 import * as anger from './lib/anger'
 import * as care from './lib/care'
 import * as death from './lib/death'
+import * as doner from './lib/doner'
 import * as forum from './lib/forum'
 import { lookValidator } from './lib/look'
 import * as obsessions from './lib/obsessions'
@@ -112,6 +113,7 @@ export default defineSchema({
         anger: v.optional(anger.keeps),
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
+        doner: v.optional(doner.keeps),
         forum: v.optional(forum.keeps),
         obsessions: v.optional(obsessions.keeps),
         people: v.optional(people.keeps),
@@ -166,6 +168,7 @@ export default defineSchema({
     anger: v.optional(anger.home),
     care: v.optional(care.home),
     death: v.optional(death.home),
+    doner: v.optional(doner.home),
     forum: v.optional(forum.home),
     obsessions: v.optional(obsessions.home),
     people: v.optional(people.home),
