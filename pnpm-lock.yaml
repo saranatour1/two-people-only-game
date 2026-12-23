@@ -17,6 +17,9 @@ importers:
       '@convex-dev/auth':
         specifier: 2.1.0
         version: 2.1.0(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@convex-dev/batched-replay':
+        specifier: 0.1.2
+        version: 0.1.2(convex@1.52.0(react@19.3.1))(react@19.3.1)
       '@convex-dev/sharded-counter':
         specifier: 0.2.4
         version: 0.2.4(convex@1.52.0(react@19.3.1))
@@ -360,6 +363,15 @@ packages:
     peerDependencies:
       convex: ^1.43.0
       react: ^18.3.1 || ^19.0.0
+
+  '@convex-dev/batched-replay@0.1.2':
+    resolution: {integrity: sha512-x51YVRi0khWaQK98qnjD9h9ivlSAkh1KZc1F7YTSNonnpOJmbv+4jnXhFas/J0dOLVwuM6cwvfm79FBMlI2AHg==}
+    peerDependencies:
+      convex: ^1.43.0
+      react: ^18.3.1 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@convex-dev/rate-limiter@0.3.2':
     resolution: {integrity: sha512-+oBPsBfFbzdxiF/9XaaTQmVnvDlvEfg/c69/v8LxTbw4VLuiflIKlfnPQL8OS0azXQQ11hcPWHmU8ytFmHKDXA==}
@@ -3537,6 +3549,12 @@ snapshots:
       - hono
       - typescript
       - zod
+
+  '@convex-dev/batched-replay@0.1.2(convex@1.52.0(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      convex: 1.52.0(react@19.3.1)
+    optionalDependencies:
+      react: 19.3.1
 
   '@convex-dev/rate-limiter@0.3.2(convex@1.52.0(react@19.3.1))(react@19.3.1)':
     dependencies:

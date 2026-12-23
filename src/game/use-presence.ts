@@ -1,9 +1,12 @@
-import { useMutation, useQuery } from 'convex/react'
+import { Sender } from '@convex-dev/batched-replay'
+import { useMutation } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
 import { setServerTime } from './clock'
-import { LOOK_EVERY_MS, isWorthTelling } from './sending'
+import type { Spot } from './partner-steps'
+import { LOOK_EVERY_MS, SEND_EVERY_MS, isWorthTelling } from './sending'
 import { useAway } from './use-away'
+import { usePartnerSpot } from './use-partner-spot'
 import type { Place } from './world/levels'
 import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
@@ -24,62 +27,77 @@ export function usePresence(
   carrying: string | null,
 ) {
   const walk = useMutation(api.presence.walk)
+  const walked = useMutation(api.presence.walked)
   const checkIn = useMutation(api.presence.checkIn)
   // A tab that nobody looks at counts as gone, and does not follow anyone.
   const isAway = useAway()
-  const partner = useQuery(
-    api.presence.partner,
-    householdId && !isAway ? {} : 'skip',
+  const { partnerSpot, partnerNow } = usePartnerSpot(
+    Boolean(householdId) && !isAway,
   )
   const latest = useRef({ place, carrying, isSeen: false })
   latest.current = { ...latest.current, place, carrying }
 
   useEffect(() => {
     if (!householdId) return
-    let sent: ReturnType<typeof spotNow> | null = null
-    let before: ReturnType<typeof spotNow> | null = null
-    let sentAt = 0
-    let sending = 0
+    let told: Spot | null = null
+    let before: Spot | null = null
+    let toldAt = 0
     /** The last move the partner was told about. */
-    let told = 0
-    const round = (value: number) => Math.round(value * 100) / 100
-    const spotNow = () => ({
-      place: latest.current.place,
-      carrying: latest.current.carrying,
-      x: round(walker.x),
-      z: round(walker.z),
-      turn: round(walker.turn),
-      gesture: signalOf(mover, told),
+    let toldMove = 0
+    /** What is on its way to the server, or there. */
+    let known: Spot | null = null
+    const sender = new Sender<Spot>({
+      flushMs: SEND_EVERY_MS,
+      send: (batch) => {
+        known = batch.samples.at(-1)?.v ?? null
+        return walked(batch)
+      },
+      // Moved out, or a bad moment. The sender tries again by itself.
+      onError: () => {
+        known = null
+      },
     })
-    const send = (spot: ReturnType<typeof spotNow>) => {
-      sent = spot
-      sentAt = Date.now()
-      sending++
-      told = Math.max(told, spot.gesture?.count ?? 0)
-      void walk({ spot })
-        // Moved out, or offline. The next change tries again.
-        .catch(() => undefined)
-        .finally(() => sending--)
-    }
+    const round = (value: number) => Math.round(value * 100) / 100
     const look = (isSeen: boolean) => {
       // In the background you still answer a hug and lower your arms. A tab that
       // was never looked at has nothing to say.
-      if (!sent && document.visibilityState === 'hidden') return
-      const spot = spotNow()
-      const sinceMs = Date.now() - sentAt
-      if (isWorthTelling({ spot, told: sent, before, isSeen, sinceMs }))
-        send(spot)
+      if (!told && document.visibilityState === 'hidden') return
+      const spot = {
+        place: latest.current.place,
+        carrying: latest.current.carrying,
+        x: round(walker.x),
+        z: round(walker.z),
+        turn: round(walker.turn),
+        gesture: signalOf(mover, toldMove),
+      }
+      const sinceMs = Date.now() - toldAt
+      if (isWorthTelling({ spot, told, before, isSeen, sinceMs })) {
+        told = spot
+        toldAt = Date.now()
+        toldMove = Math.max(toldMove, spot.gesture?.count ?? 0)
+        sender.push(spot)
+        // Nobody watches these steps one by one, so there is nothing to collect.
+        if (!latest.current.isSeen) void sender.flush()
+      }
       before = spot
     }
-    const timer = setInterval(() => {
-      if (!sending) look(latest.current.isSeen)
-    }, LOOK_EVERY_MS)
-    tellNow = () => look(true)
+    const timer = setInterval(() => look(latest.current.isSeen), LOOK_EVERY_MS)
+    tellNow = () => {
+      look(true)
+      if (told === known) return
+      void sender.flush()
+      // Another batch is still under way, and these steps wait for it.
+      if (told && told !== known) {
+        known = told
+        void walk({ spot: told }).catch(() => undefined)
+      }
+    }
     return () => {
       clearInterval(timer)
+      sender.dispose()
       tellNow = null
     }
-  }, [householdId, walk])
+  }, [householdId, walk, walked])
 
   useEffect(() => {
     if (!householdId || isAway) return
@@ -95,7 +113,9 @@ export function usePresence(
   }, [householdId, checkIn, isAway])
 
   return {
-    partnerSpot: partner ?? null,
+    partnerSpot,
+    /** The same, for every frame. */
+    partnerNow,
     /** Says whether somebody else is there to see you walk. */
     setSeen: (isSeen: boolean) => {
       latest.current.isSeen = isSeen
