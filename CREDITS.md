@@ -71,6 +71,22 @@ were posed by hand on its skeleton.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Sounds
+
+The recordings in `public/sounds` are from [Freesound](https://freesound.org),
+all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+[Stereo cat complaint](https://freesound.org/s/582745/) by itinerantmonk108,
+[purring happy cat](https://freesound.org/s/424355/) by Minscer,
+[Angry Cat](https://freesound.org/s/656619/) by Kinoton,
+[Cat Growling and Hissing](https://freesound.org/s/679954/) by dinoroki,
+[catHisses1](https://freesound.org/s/146963/) by Zabuhailo,
+[Single bark of a dog](https://freesound.org/s/535457/) by exe2be,
+[Low dog growl](https://freesound.org/s/829986/) by randbsoundbites and
+[door wood apartment interior open close fast slam](https://freesound.org/s/637482/) by kyles.
+Changes: cut into single sounds, deep rumble taken out, and made equally loud.
+`door.mp3` is the last one with the slam turned down. The other sounds are made
+by the game itself.
+
 ## Soltau
 
 `public/soltau/town.json`, `surfaces.webp` and `shade.webp` are made from

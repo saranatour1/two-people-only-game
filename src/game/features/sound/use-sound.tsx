@@ -3,6 +3,7 @@ import { windowOf } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
 import { setVolume, useVolume } from '../../audio'
 import { knock } from '../../sound'
+import { loadRecordings } from '../../sounds/recordings'
 import { SoundIcon } from '../../ui/icons'
 import { PHONE, Sheet } from '../../ui/sheet'
 import type { Place } from '../../world/levels'
@@ -20,6 +21,7 @@ export function useSound(game: FeatureGame | null): Additions | null {
     place: game?.place ?? 'flat',
     window: windowOf(air ?? {}),
   }
+  useEffect(loadRecordings, [])
   useEffect(() => {
     const timer = setInterval(
       () => listen(latest.current.place, latest.current.window),

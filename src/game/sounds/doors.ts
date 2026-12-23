@@ -29,13 +29,6 @@ const CAR: Rings = [
   [480, 0.22, 0.03],
   [1240, 0.1, 0.02],
 ]
-/** Glasses in a cupboard that did nothing wrong. */
-const GLASSES: Rings = [
-  [2350, 0.5, 0.12],
-  [3120, 0.45, 0.1],
-  [4480, 0.35, 0.08],
-  [5930, 0.2, 0.06],
-]
 /** A brass bar in a doorbell. Its overtones do not fit, as in any bar. */
 const bar = (pitch: number): Rings => [
   [pitch, 1, 0.55],
@@ -113,53 +106,6 @@ function rush(
   }
 }
 
-/** A hinge that sticks and lets go, many times a second. */
-function hinge(
-  samples: Float32Array,
-  rate: number,
-  dice: Dice,
-  { at, long, loud }: { at: number; long: number; loud: number },
-) {
-  const start = Math.round(at * rate)
-  const count = Math.min(samples.length - start, Math.round(long * rate))
-  const planks = [resonance(rate), resonance(rate), resonance(rate)]
-  planks[0].tune(690, 90)
-  planks[1].tune(1420, 160)
-  planks[2].tune(2380, 260)
-  const mood = wander(dice, rate, 7)
-  let wait = 0
-  for (let index = 0; index < count; index++) {
-    const share = index / count
-    let push = 0
-    wait -= 1
-    if (wait <= 0) {
-      push = 0.6 + dice() * 0.6
-      wait = rate / ((95 + 90 * share + 45 * mood()) * (0.9 + dice() * 0.2))
-    }
-    const out = planks.reduce((sum, plank) => sum + plank.push(push), 0)
-    samples[start + index] += out * loud * Math.sin(Math.PI * share)
-  }
-}
-
-/** The front door: handle, hinge, and back into the lock behind you. */
-export function frontDoor(rate: number, dice: Dice) {
-  const samples = blank(rate, 1.5)
-  hit(samples, rate, dice, LATCH, { at: 0.01, loud: 0.3 })
-  hit(samples, rate, dice, LATCH, { at: 0.1, loud: 0.42 })
-  hit(samples, rate, dice, WOOD, { at: 0.115, loud: 0.12 })
-  hinge(samples, rate, dice, { at: 0.2, long: 0.42, loud: 0.5 })
-  rush(samples, rate, dice, {
-    at: 0.55,
-    long: 0.38,
-    loud: 0.12,
-    pitch: 300,
-    wide: 500,
-  })
-  hit(samples, rate, dice, WOOD, { at: 0.9, loud: 0.8, dull: 0.003 })
-  hit(samples, rate, dice, LATCH, { at: 0.925, loud: 0.5 })
-  return finish(samples, rate, 0.4)
-}
-
 /** Glass doors of a shop: a motor, wheels in a rail, and a soft stop. */
 export function slidingDoor(rate: number, dice: Dice) {
   const long = 1.15
@@ -205,30 +151,6 @@ export function carDoor(rate: number, dice: Dice) {
     wide: 400,
   })
   return finish(samples, rate, 0.55)
-}
-
-/** Somebody has left the discussion. */
-export function slam(rate: number, dice: Dice) {
-  const samples = blank(rate, 1.3)
-  hit(samples, rate, dice, WOOD, { at: 0, loud: 1.4, dull: 0.0008 })
-  hit(samples, rate, dice, CAR, { at: 0.002, loud: 0.9 })
-  hit(samples, rate, dice, LATCH, { at: 0.006, loud: 0.5 })
-  // The frame gives it back, and then the whole room does.
-  hit(samples, rate, dice, WOOD, { at: 0.055, loud: 0.35, dull: 0.003 })
-  rush(samples, rate, dice, {
-    at: 0.01,
-    long: 0.7,
-    loud: 0.22,
-    pitch: 190,
-    wide: 300,
-  })
-  for (let glass = 0; glass < 6; glass++)
-    hit(samples, rate, dice, GLASSES, {
-      at: 0.09 + glass * 0.055 + dice() * 0.03,
-      loud: 0.07 * 0.75 ** glass,
-      dull: 0.0004,
-    })
-  return finish(samples, rate, 0.85)
 }
 
 /** Three knuckles, the last a little firmer. */

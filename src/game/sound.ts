@@ -1,5 +1,5 @@
 import { openAudio } from './audio'
-import { dingDong, frontDoor, knocking, slidingDoor } from './sounds/doors'
+import { dingDong, knocking, slidingDoor } from './sounds/doors'
 import { play } from './sounds/play'
 import { areJoined } from './world/levels'
 import type { Place } from './world/levels'
@@ -29,5 +29,5 @@ export const ding = () => tone(880, 0, 0.5, 0.07)
 /** The door between two places, if there is one. The shop has its own kind. */
 export function throughDoor(from: Place, to: Place) {
   if (from === to || areJoined(from, to)) return
-  play(from === 'store' || to === 'store' ? slidingDoor : frontDoor)
+  play(from === 'store' || to === 'store' ? slidingDoor : 'door')
 }

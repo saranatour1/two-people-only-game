@@ -3,22 +3,6 @@
 /** From 0 up to 1, like `Math.random`. */
 export type Dice = () => number
 
-/** Values and when they are reached, in seconds. */
-export type Curve = ReadonlyArray<readonly [at: number, value: number]>
-
-/** The value of a curve at a time, going smoothly from each point to the next. */
-export function on(curve: Curve, at: number) {
-  if (at <= curve[0][0]) return curve[0][1]
-  for (let index = 1; index < curve.length; index++) {
-    const [end, to] = curve[index]
-    if (at > end) continue
-    const [start, from] = curve[index - 1]
-    const share = (at - start) / (end - start)
-    return from + (to - from) * share * share * (3 - 2 * share)
-  }
-  return curve[curve.length - 1][1]
-}
-
 /**
  * Something that rings at one pitch when it is pushed: a throat, a mouth or a
  * plank. `wide` is how many hertz around the pitch ring along. It leaves deep

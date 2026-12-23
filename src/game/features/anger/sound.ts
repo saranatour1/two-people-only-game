@@ -1,5 +1,4 @@
 import { openAudio } from '../../audio'
-import { slam } from '../../sounds/doors'
 import { play } from '../../sounds/play'
 
 /** Pillows and curtains, made on the spot like the ones in game/sound.ts. */
@@ -25,6 +24,6 @@ function thud(pitch: number, length: number, volume: number) {
   noise.start(start)
 }
 
-export const bang = () => play(slam)
+export const bang = () => play('slam')
 export const whump = () => thud(320, 0.18, 0.5)
 export const swish = () => thud(1400, 0.35, 0.08)

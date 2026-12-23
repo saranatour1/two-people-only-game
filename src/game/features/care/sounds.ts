@@ -1,6 +1,6 @@
 import { openAudio } from '../../audio'
-import { PURR_SECONDS, purr as purrs } from '../../sounds/animals'
 import { play } from '../../sounds/play'
+import { PURR_SECONDS } from '../../sounds/recordings'
 
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
@@ -28,10 +28,10 @@ export function ring() {
 }
 
 let purring = 0
-/** Two breaths of a happy cat. One stroke after the other does not double it. */
+/** Three breaths of a happy cat. One stroke after the other does not double it. */
 export function purr() {
   const { currentTime: now } = openAudio()
   if (now < purring) return
   purring = now + PURR_SECONDS
-  play(purrs, 0.8)
+  play('purr')
 }

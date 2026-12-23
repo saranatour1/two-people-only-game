@@ -1,0 +1,41 @@
+/** Real animals and doors, from `public/sounds`. Where they are from: CREDITS.md. */
+const TAKES = {
+  meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
+  yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
+  purr: ['purr-1', 'purr-2'],
+  growl: ['growl'],
+  hiss: ['hiss'],
+  bark: ['bark'],
+  'dog-growl': ['dog-growl'],
+  door: ['door'],
+  slam: ['slam'],
+} satisfies Record<string, ReadonlyArray<string>>
+export type Recording = keyof typeof TAKES
+
+/** How long both recordings of the purr are. */
+export const PURR_SECONDS = 4.2
+
+const loaded = new Map<string, AudioBuffer>()
+let loading = false
+
+/** About 280 KB, once. A sound that has not arrived yet is not heard. */
+export function loadRecordings() {
+  if (loading) return
+  loading = true
+  // Unlike the speakers, this needs nobody to press something first.
+  const decoder = new OfflineAudioContext(1, 1, 44_100)
+  for (const file of Object.values(TAKES).flat())
+    void fetch(`/sounds/${file}.mp3`)
+      .then((answer) => {
+        if (!answer.ok) throw new Error(`${file}: ${answer.status}`)
+        return answer.arrayBuffer()
+      })
+      .then((bytes) => decoder.decodeAudioData(bytes))
+      .then((buffer) => loaded.set(file, buffer))
+      .catch((problem: unknown) => console.warn('No sound', problem))
+}
+
+export function takeOf(recording: Recording) {
+  const files = TAKES[recording]
+  return loaded.get(files[Math.floor(Math.random() * files.length)])
+}
