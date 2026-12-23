@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { Group } from 'three'
+import type { ThingId } from '../../../../convex/lib/errands'
 import type { Look } from '../../../../convex/lib/look'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { FOLK } from '../../../../convex/lib/people'
@@ -16,7 +17,7 @@ import { useGesture } from './gesture'
 import { bodyOf, catchUp, liveOn } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
-import { EGG_SHAPES } from './things'
+import { EGG_SHAPES, Thing } from './things'
 
 type Looks = Readonly<Record<string, Look>>
 
@@ -55,9 +56,12 @@ function useClosest() {
 export default function Crowd({
   looks,
   speech,
+  waiting,
 }: {
   looks: Looks
   speech: Speech | null
+  /** What you came to fetch for somebody. */
+  waiting: { thing: ThingId; x: number; z: number } | null
 }) {
   const ids = useClosest()
   return (
@@ -77,6 +81,20 @@ export default function Crowd({
           </Suspense>
         )
       })}
+      {waiting && (
+        <group position={[waiting.x, 0, waiting.z]}>
+          {/* On a crate, or it would be lost on the pavement. */}
+          <Block
+            at={[0, 0.2, 0]}
+            size={[0.5, 0.4, 0.4]}
+            color="#a5794a"
+            rough={0.9}
+          />
+          <group position={[0, 0.4, 0]}>
+            <Thing id={waiting.thing} />
+          </group>
+        </group>
+      )}
       {EGG_SPOTS.map(({ id, place, x, z, turn = 0 }) => {
         const Shape = EGG_SHAPES[id]
         return place === 'town' && Shape ? (

@@ -191,7 +191,8 @@ export function useSpots(hands: Hands): Array<Spot> {
       },
       ...SHIFTS.map((job) => ({
         id: `job-${job.id}`,
-        ...JOBS[job.id],
+        x: JOBS[job.id].x,
+        z: JOBS[job.id].z,
         y: 1.5,
         reach: 3,
         label: `${job.name}, ${formatMoney(payOf(job.pay))}`,

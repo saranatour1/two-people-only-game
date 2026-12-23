@@ -269,11 +269,7 @@ export const playWithBox = mutation({
 
 export const startShift = mutation({
   args: {
-    shiftId: v.union(
-      v.literal('flyers'),
-      v.literal('cafe'),
-      v.literal('night'),
-    ),
+    shiftId: v.union(...SHIFTS.map(({ id }) => v.literal(id))),
   },
   returns: v.null(),
   handler: async (ctx, { shiftId }) => {

@@ -2,25 +2,39 @@ import { useMutation, useQuery } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
+  ERRAND_PLACES,
+  errandOf,
+  findErrand,
+  isErrandPlace,
+  isOpen,
+} from '../../../../convex/lib/errands'
+import type { Errand, ThingId } from '../../../../convex/lib/errands'
+import {
   EGGS,
   FOLK,
   STRANGER,
   findEgg,
+  forSpecies,
   inNames,
   moodOf,
   wantsHelp,
 } from '../../../../convex/lib/people'
-import type { ThingId } from '../../../../convex/lib/people'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useNow } from '../../use-now'
+import { WorkIcon } from '../../ui/icons'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove } from '../../world/walker'
 import type { Feature, MapPin } from '../feature'
+import { useNews } from '../use-news'
+import { AskSheet } from './ask-sheet'
+import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
+import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
 import { HER, HER_BLOCK, WINDOW } from './grandma'
+import { formatMoney } from '~/lib/format'
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))
@@ -46,8 +60,18 @@ const WIDTHS: Record<ThingId, number> = {
   drops: 0.13,
   pumpkin: 0.22,
   cake: 0.3,
+  flour: 0.22,
+  binoculars: 0.2,
+  poster: 0.4,
+  milk: 0.12,
+  takeaway: 0.24,
+  parcel: 0.32,
+  bag: 0.1,
+  saddle: 0.2,
+  can: 0.24,
 }
-const itemOf = (thing: ThingId) => `people-${thing}`
+const OURS = 'people-'
+const itemOf = (thing: ThingId) => `${OURS}${thing}`
 
 type Said = Omit<Speech, 'id' | 'count'>
 
@@ -71,6 +95,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   )
   const talk = useMutation(api.people.talk)
   const takeFavour = useMutation(api.people.takeFavour)
+  const declineFavour = useMutation(api.people.declineFavour)
   const handOver = useMutation(api.people.handOver)
   const leavePet = useMutation(api.people.leavePet)
   const fetchPet = useMutation(api.people.fetchPet)
@@ -79,7 +104,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const count = useRef(0)
   const [speech, setSpeech] = useFor<Speech>(({ says }) => readingTime(says))
   const [note, setNote] = useFor<string>(() => NOTE_MS)
-  const [styling, setStyling] = useState<string | null>(null)
+  /** What the sheet is about: a call, or somebody's looks. */
+  const [view, setView] = useState<'ask' | { styling: string } | null>(null)
 
   // News from before you opened the game is in the diary.
   const newsAt = town?.news?.at
@@ -92,6 +118,27 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     if (before.homeId === homeId && newsAt && newsAt > before.at)
       setNote(town.news!.text)
   }, [town, homeId, newsAt, setNote])
+
+  const errand = findErrand(town?.favour)
+  const asked = useNews(town && town.ask)
+  const isFree = game?.doing.state === 'free'
+  useCalling({
+    isListening:
+      game?.place === 'town' && isFree && !game.isOpen && !errand && !speech,
+    now,
+    wants: (id) => wantsHelp(town?.known[id] ?? STRANGER, now),
+    onCall: (id) => {
+      const pay = formatMoney(errandOf(id, now)!.pay)
+      const says = `Have you got a minute? There is ${pay} in it.`
+      setSpeech({
+        id,
+        says,
+        feels: 'glad',
+        liked: false,
+        count: ++count.current,
+      })
+    },
+  })
 
   if (!game || !town) return null
   const { place, house, carrying, petAt, run } = game
@@ -110,22 +157,31 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     return worked
   }
 
-  const { favour } = town
-  const errand =
-    favour && Object.hasOwn(FOLK, favour) ? FOLK[favour].favour : null
-  const hasIt = errand !== null && carrying === itemOf(errand.thing)
+  const hasIt = errand !== undefined && carrying === itemOf(errand.thing)
+  const call =
+    town.ask && isOpen(town.ask, now) && !errand
+      ? findErrand(town.ask.errand)
+      : undefined
 
+  /** Where a person or a place is, in words. */
+  const directions = (to: string) =>
+    isErrandPlace(to)
+      ? `to ${ERRAND_PLACES[to].name}`
+      : `to ${nameOf(to)}, ${FOLK[to].where}`
   /** Picks up the thing, and says where it goes. */
-  const take = (id: string) => {
-    const { thing, name, to } = FOLK[id].favour
+  const take = ({ thing, name, to }: Errand) => {
     game.carry(itemOf(thing))
-    const back =
-      errand && favour && favour !== id
-        ? `${nameOf(favour)} takes the ${errand.name} back. `
-        : ''
-    setNote(
-      `${back}Bring the ${name} to ${nameOf(to)}, ${FOLK[to].where}. The map shows the way.`,
-    )
+    setNote(`Bring the ${name} ${directions(to)}. The map shows the way.`)
+  }
+  /** Starts on something you have said yes to. */
+  const begin = (next: Errand, isHere: boolean) => {
+    if (isHere && !next.at) return take(next)
+    // What you still hold belongs to the errand before.
+    if (carrying?.startsWith(OURS)) game.carry(null)
+    const where = next.at
+      ? ERRAND_PLACES[next.at].where
+      : `from ${nameOf(next.from)}, ${FOLK[next.from].where}`
+    setNote(`Get the ${next.name} ${where}. The map shows the way.`)
   }
 
   /** Everything you can do with somebody, under their name. */
@@ -154,7 +210,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     if (errand && hasIt && errand.to === id)
       spots.push(
         action('give', `Hand over the ${errand.name}`, async () => {
-          if (await ask(id, () => handOver({ personId: id }))) game.carry(null)
+          if (await ask(id, () => handOver({ to: id }))) game.carry(null)
         }),
       )
     if (id === 'grandma' && place === 'stairs') {
@@ -186,12 +242,17 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         void ask(id, () => talk({ personId: id, how: 'greet' }))
       }),
     )
-    if (errand && favour === id && !hasIt)
-      spots.push(action('again', `Take the ${errand.name}`, () => take(id)))
-    else if (favour !== id && wantsHelp(known, now))
+    const next = errandOf(id, now)
+    if (errand?.from === id) {
+      if (!hasIt && !errand.at)
+        spots.push(
+          action('again', `Take the ${errand.name}`, () => take(errand)),
+        )
+    } else if (next && wantsHelp(known, now))
       spots.push(
-        action('help', 'Do a favour', async () => {
-          if (await ask(id, () => takeFavour({ personId: id }))) take(id)
+        action('help', `Do a favour, ${formatMoney(next.pay)}`, async () => {
+          if (await ask(id, () => takeFavour({ errandId: next.id })))
+            begin(next, true)
         }),
       )
     const isFedUp = moodOf(known) === 'fedUp'
@@ -203,7 +264,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           setNote('Insults are a crime in Germany. Somebody wrote yours down.')
       }),
       action('style', 'Change their look', () => {
-        setStyling(id)
+        setView({ styling: id })
         game.open()
       }),
     )
@@ -266,19 +327,86 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             })),
       )
 
-  /** Whoever you have to go to next. */
-  const goal = errand && favour ? (hasIt ? errand.to : favour) : null
+  /** The person or the place you have to go to next. */
+  const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []
-  if (goal && errand) {
-    const { x, z } = goal === 'grandma' ? WINDOW.below : bodyOf(goal)
+  if (errand && goal) {
+    const isPlace = isErrandPlace(goal)
+    const { x, z } = isPlace
+      ? ERRAND_SPOTS[goal]
+      : goal === 'grandma'
+        ? WINDOW.below
+        : bodyOf(goal)
     pins.push({
       id: 'people-favour',
-      name: nameOf(goal),
+      name: isPlace ? capital(ERRAND_PLACES[goal].name) : nameOf(goal),
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
       x,
       z,
       strong: true,
+      stays: true,
     })
+    if (isPlace && place === 'town' && isFree)
+      spots.push({
+        id: 'people-errand',
+        x,
+        z,
+        y: 1.1,
+        reach: 2.2,
+        label:
+          hasIt && errand.there
+            ? errand.there.label
+            : `Take the ${errand.name}`,
+        run: hasIt
+          ? async () => {
+              let answer: Said | undefined
+              const worked = await run(async () => {
+                answer = await handOver({ to: goal })
+              })
+              if (!worked || !answer) return
+              makeMove('bend')
+              game.carry(null)
+              setNote(`${answer.says} ${formatMoney(errand.pay)}`)
+            }
+          : () => take(errand),
+      })
+  }
+  const waiting = errand?.at && !hasIt ? errand : null
+
+  const answerCall = async (yes: boolean) => {
+    if (!call) return
+    game.close()
+    if (!yes) return void run(() => declineFavour())
+    if (await run(() => takeFavour({ errandId: call.id }))) begin(call, false)
+  }
+  const sheet = () => {
+    if (!game.isOpen || !view) return null
+    if (view === 'ask')
+      return (
+        call && (
+          <AskSheet
+            name={nameOf(call.from)}
+            says={inNames(forSpecies(call.ask, house.species), town.changed)}
+            pay={call.pay}
+            onYes={() => void answerCall(true)}
+            onNo={() => void answerCall(false)}
+            onClose={game.close}
+          />
+        )
+      )
+    const id = view.styling
+    return (
+      <Suspense>
+        <Restyle
+          key={id}
+          id={id}
+          name={nameOf(id)}
+          look={lookOf(id)}
+          isChanged={Object.hasOwn(town.changed, id)}
+          onClose={game.close}
+        />
+      </Suspense>
+    )
   }
 
   return {
@@ -291,6 +419,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             Object.keys(FOLK).map((id) => [id, lookOf(id)]),
           )}
           speech={speech}
+          waiting={
+            waiting?.at
+              ? { thing: waiting.thing, ...ERRAND_SPOTS[waiting.at] }
+              : null
+          }
         />
       ),
       stairs: (
@@ -303,22 +436,27 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       ),
     },
     blocks: { stairs: [HER_BLOCK], town: LARGE_EGGS },
-    notice: note,
-    sheet:
-      game.isOpen && styling ? (
-        <Suspense>
-          <Restyle
-            key={styling}
-            id={styling}
-            name={nameOf(styling)}
-            look={lookOf(styling)}
-            isChanged={Object.hasOwn(town.changed, styling)}
-            onClose={game.close}
-          />
-        </Suspense>
-      ) : null,
+    icon:
+      call && isFree
+        ? {
+            label: `${nameOf(call.from)} needs a favour`,
+            Icon: WorkIcon,
+            run: () => {
+              setView('ask')
+              game.open()
+            },
+          }
+        : null,
+    notice:
+      note ??
+      (asked && call
+        ? `${nameOf(call.from)} needs a favour and pays ${formatMoney(call.pay)}.`
+        : null),
+    sheet: sheet(),
   }
 }
+
+const capital = (name: string) => name[0].toUpperCase() + name.slice(1)
 
 /** The townspeople, and grandma at her window. */
 export const people: Feature = {
