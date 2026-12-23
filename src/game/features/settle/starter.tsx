@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Look } from '../../../../convex/lib/look'
-import { WAYS } from '../../../../convex/lib/settle'
+import { WAYS, duty } from '../../../../convex/lib/settle'
 import type { Job, Way } from '../../../../convex/lib/settle'
 import type { House } from '../../types'
 import { Sheet } from '../../ui/sheet'
@@ -8,7 +8,8 @@ import { handsOf } from './colors'
 import { Coin, Die, Hand } from './drawings'
 import type { HandColors } from './drawings'
 import { JOB_ICONS } from './icons'
-import { WAY_NAMES, question } from './words'
+import { WAY_NAMES } from './words'
+import { capital } from '~/lib/format'
 
 /** What it is about, and how to settle it. */
 export default function Starter({
@@ -31,14 +32,14 @@ export default function Starter({
   const job = chosen && jobs.includes(chosen) ? chosen : jobs[0]
   return (
     <Sheet
-      title="Who has to do it?"
+      title="Chores"
       className="w-[min(30rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
       {job ? (
         <div className="grid gap-5">
           <fieldset className="grid gap-1.5">
-            <legend className="sr-only">What it is about</legend>
+            <legend className="sr-only">Chore</legend>
             {jobs.map((one) => {
               const JobIcon = JOB_ICONS[one]
               return (
@@ -54,7 +55,7 @@ export default function Starter({
                     onChange={() => setChosen(one)}
                   />
                   <JobIcon className="size-5.5" />
-                  {question(one, house.petName)}
+                  {capital(duty(one, house.petName))}
                 </label>
               )
             })}
@@ -75,7 +76,10 @@ export default function Starter({
           </ul>
         </div>
       ) : (
-        <p>Everything is done, or already lost by one of you.</p>
+        <p>
+          Nothing to do right now. When there is a chore, a game here decides
+          who does it.
+        </p>
       )}
     </Sheet>
   )

@@ -40,77 +40,72 @@ export type Facts = {
 
 export type Goal = {
   label: string
-  /** Why, or how. One short sentence, or two. */
-  why: string
+  /** What it is about, for its picture. */
+  about: 'food' | 'play' | 'pet' | 'sofa' | 'cook' | 'money' | 'invite' | 'new'
+  /** How, in one short sentence. Left out when something else says it already. */
+  why?: string
   /** What pressing it opens. */
   opens?: 'map' | 'shop'
 }
 
 /** What the two of you are playing for. */
 export const prizeOf = (petName: string) =>
-  `Tonight: be the one ${petName} picks`
+  `Get ${petName} to pick your lap tonight`
 
 export function nextGoal(facts: Facts): Goal {
   const { petName, partner, petAt } = facts
   if (!partner)
     return {
       label: 'Invite your partner',
-      why: `${petName} needs two laps to choose from.`,
+      about: 'invite',
+      why: 'The link is at the top right.',
     }
+  // The bar about your hands says where it goes.
   if (facts.holds)
     return facts.holds === 'food'
-      ? {
-          label: `Feed ${petName}`,
-          why: 'Serve it at the bowl in the kitchen.',
-        }
-      : {
-          label: `Play with ${petName}`,
-          why: 'Put it down on the rug by the easy chair.',
-        }
+      ? { label: `Feed ${petName}`, about: 'food' }
+      : { label: `Play with ${petName}`, about: 'play' }
   if (facts.ready) {
+    const why = `${petName} picks a lap once you both sit there.`
     if (!facts.onSofa)
-      return {
-        label: 'Sit down on the sofa',
-        why: `Both of you. ${petName} is about to pick a lap.`,
-      }
+      return { label: 'Sit down on the sofa', about: 'sofa', why }
     return facts.partnerOnSofa
-      ? { label: 'Sit still', why: `${petName} is thinking about it.` }
-      : {
-          label: `Wait for ${partner.name}`,
-          why: `${petName} wants to see both of you on the sofa.`,
-        }
+      ? { label: 'Sit still', about: 'sofa', why: `${petName} is choosing.` }
+      : { label: `Wait for ${partner.name}`, about: 'sofa', why }
   }
   if (petAt?.at === 'lap')
     return petAt.userId === facts.me
       ? {
           label: `${petName} is on your lap`,
-          why: 'Do not move. Do not even breathe loudly.',
+          about: 'pet',
+          why: 'It jumps off when you get up.',
         }
-      : {
-          label: `${petName} is on the lap of ${partner.name}`,
-          why: 'Give it a reason to come to you.',
-        }
+      : { label: `${petName} is on the lap of ${partner.name}`, about: 'pet' }
   if (facts.wish === 'food') return feed(facts)
   if (facts.wish === 'play') return play(facts)
   if (facts.wish === 'stroke')
     return {
       label: `Stroke ${petName}`,
-      why: 'It has a favourite spot. And one it hates.',
+      about: 'pet',
+      why: 'Find the spot that it likes best.',
     }
   if (facts.fresh)
     return {
       label: `New: ${facts.fresh.name}`,
+      about: 'new',
       why: facts.fresh.says,
       ...(facts.fresh.onMap && { opens: 'map' as const }),
     }
   if (!facts.full)
     return {
       label: 'Cook something for two',
-      why: 'The stove knows what goes together. Eat at the table.',
+      about: 'cook',
+      why: 'Use the stove, then eat at the table.',
     }
   return {
     label: `Keep an eye on ${petName}`,
-    why: 'It wants something new any moment. Be the first to see it.',
+    about: 'pet',
+    why: 'It will want something soon.',
   }
 }
 
@@ -157,48 +152,36 @@ function feed({ petName, learned, has, wallet }: Facts): Goal {
   )
   const choice = wanted.length > 0 ? wanted : FOODS
   const ready = choice.find(({ id }) => has(id))
-  if (ready)
-    return {
-      label,
-      why: known
-        ? `${ready.name} is at home. Be the one who serves it.`
-        : `${ready.name} is at home. Serve it and see.`,
-    }
+  if (ready) return { label, about: 'food', why: `Serve the ${named(ready)}.` }
   const [next] = choice
   if (next.price > wallet)
     return {
       label: 'Earn some money',
-      why: known
-        ? `${next.name} costs €${next.price}.`
-        : `${next.name} costs €${next.price}. It could be the one.`,
+      about: 'money',
+      why: `${next.name} costs €${next.price}.`,
       opens: 'map',
     }
-  return {
-    label,
-    why: known
-      ? `Buy ${next.name.toLowerCase()} before somebody else does.`
-      : `One of them lasts twice as long. Try ${next.name.toLowerCase()}.`,
-    opens: 'shop',
-  }
+  return { label, about: 'food', why: `Buy ${named(next)}.`, opens: 'shop' }
 }
+
+/** In the middle of a sentence. Only a doctor keeps the capital. */
+const named = ({ name }: { name: string }) =>
+  name.startsWith('Dr.') ? name : name[0].toLowerCase() + name.slice(1)
 
 /** A toy that does not cost a week's wages, or the box it came in. */
 function play({ petName, has, hasBox, wallet }: Facts): Goal {
   const label = `Play with ${petName}`
+  const about = 'play'
   if (TOYS.some(({ id }) => has(id)))
-    return { label, why: 'There is a toy at home. Unbox it on the rug.' }
-  if (hasBox)
-    return { label, why: 'There is an empty box at home. Put it on the floor.' }
+    return { label, about, why: 'Unbox the toy on the rug.' }
+  if (hasBox) return { label, about, why: 'Put the empty box on the floor.' }
   const toy = TOYS[0]
   return toy.price <= wallet
-    ? {
-        label,
-        why: 'It wants a toy, or just the box it comes in.',
-        opens: 'shop',
-      }
+    ? { label, about, why: 'Buy a toy.', opens: 'shop' }
     : {
         label: 'Earn some money',
-        why: `${petName} wants to play, and a toy costs €${toy.price}.`,
+        about: 'money',
+        why: `A toy costs €${toy.price}.`,
         opens: 'map',
       }
 }

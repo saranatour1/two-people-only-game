@@ -99,7 +99,7 @@ export function Adopt({
           error={missing ? `Every ${species} needs a name.` : problem}
         />
         <Button type="submit" className="h-12 text-base">
-          Adopt
+          Adopt {species}
         </Button>
         <Button
           variant="link"

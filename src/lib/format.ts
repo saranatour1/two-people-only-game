@@ -12,11 +12,11 @@ const signedMoney = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
 })
 const count = new Intl.NumberFormat('en-US')
-const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 const stamp = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const left = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   second: '2-digit',
@@ -45,5 +45,5 @@ export const formatLeft = (ms: number) => left.format(Math.max(0, ms))
 export const formatMoney = (euros: number) => money.format(euros)
 export const formatSignedMoney = (euros: number) => signedMoney.format(euros)
 export const formatCount = (value: number) => count.format(value)
-export const formatClock = (time: number) => clock.format(time)
 export const formatStamp = (time: number) => stamp.format(time)
+export const formatDay = (time: number) => day.format(time)

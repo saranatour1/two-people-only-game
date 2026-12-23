@@ -19,6 +19,7 @@ export function Hands({
   place,
   carrying,
   more,
+  hasCall,
   onPutBack,
 }: {
   house: House
@@ -26,12 +27,22 @@ export function Hands({
   carrying: string | null
   /** What a feature knows about it. */
   more: Additions['inHand']
+  /** On a phone the call lies where this would be. */
+  hasCall: boolean
   onPutBack: () => void
 }) {
   const now = useNow()
+  const className = hasCall ? 'max-md:hidden' : undefined
   if (more?.inBag || !carrying)
     return (
-      more && <InHandBar {...more} onPutBack={onPutBack} onShow={more.run} />
+      more && (
+        <InHandBar
+          {...more}
+          className={className}
+          onPutBack={onPutBack}
+          onShow={more.run}
+        />
+      )
     )
 
   if (carrying === 'box')
@@ -44,6 +55,7 @@ export function Hands({
             : 'Give it to a neighbour.'
         }
         Icon={BoxIcon}
+        className={className}
         putBack="Put it back"
         onPutBack={onPutBack}
       />
@@ -61,6 +73,7 @@ export function Hands({
               : 'Serve it at the bowl in the kitchen.'
         }
         picture={<ItemPicture itemId={item.id} />}
+        className={className}
         putBack="Put it back"
         onPutBack={onPutBack}
       />
@@ -71,6 +84,7 @@ export function Hands({
       name={more?.name ?? own?.name ?? 'Your hands are full'}
       hint={more?.hint ?? own?.hint}
       Icon={more?.Icon ?? own?.Icon}
+      className={className}
       putBack={own?.putBack === undefined ? 'Put it down' : own.putBack}
       onPutBack={onPutBack}
     />
@@ -84,10 +98,12 @@ function InHandBar({
   Icon = HandsIcon,
   picture,
   inBag = false,
+  className,
   putBack,
   onPutBack,
   onShow,
 }: InHand & {
+  className?: string
   /** Drawn in color, instead of the icon. */
   picture?: ReactNode
   inBag?: boolean
@@ -97,14 +113,14 @@ function InHandBar({
   /** Shows on the map where it goes. */
   onShow?: () => void
 }) {
-  const where = inBag ? 'In your bag' : 'In your hands'
   return (
     <section
       data-over-map
-      aria-label={where}
+      aria-label={inBag ? 'In your bag' : 'In your hands'}
       className={cn(
         card,
         'absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100vw-32rem)] -translate-x-1/2 items-center gap-3.5 px-3.5 py-3 max-md:bottom-28 max-md:w-max max-md:max-w-[calc(100vw-2rem)]',
+        className,
       )}
     >
       <span className="grid size-15 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-sm">
@@ -115,9 +131,6 @@ function InHandBar({
         )}
       </span>
       <div className="grid min-w-0 pr-2.5">
-        <p className="text-[0.8125rem] leading-tight font-semibold text-muted-foreground">
-          {where}
-        </p>
         <p className="text-lg leading-snug font-black wrap-break-word">
           {name}
         </p>

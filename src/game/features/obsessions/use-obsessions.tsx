@@ -180,15 +180,15 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
     ],
     icon: bargain
       ? {
-          label: 'A bargain for your shelf',
-          detail: 'Look at your collection',
+          label: 'Look at a bargain',
+          detail: 'It fits your collection.',
           Icon: TagIcon,
           run: openCollection,
         }
       : grumpy
         ? {
             label: 'You are grumpy',
-            detail: 'Your shelf wants something new',
+            detail: 'Add something new to your collection.',
             Icon: GrumpyIcon,
             run: openCollection,
           }

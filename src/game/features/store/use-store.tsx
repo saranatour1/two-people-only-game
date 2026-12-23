@@ -2,7 +2,6 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { wareName, wareOf } from '../../../../convex/lib/store'
-import { SUPERMARKET } from '../../outdoors/places'
 import { beside, inStore, parcelSpot } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { handsFree } from '../feature'
@@ -58,7 +57,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
           ...ENTRANCE,
           y: 2,
           reach: 3,
-          label: `Go into ${SUPERMARKET}`,
+          label: 'Go into the supermarket',
           run: () =>
             void run(async () => {
               await enter()
@@ -139,7 +138,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
       basket.length > 0
         ? {
             label: 'Pay for your basket',
-            detail: `${basket.length} in it. Take it to the till`,
+            detail: 'Take it to the till.',
             Icon: BasketIcon,
             leads: true,
             run: () => show({ kind: 'basket' }),

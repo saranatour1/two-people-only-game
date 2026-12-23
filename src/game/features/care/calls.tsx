@@ -7,9 +7,9 @@ import { showInView } from '../../use-current'
 
 const CHOICES: ReadonlyArray<{ id: Calls; label: string }> = [
   { id: 'never', label: 'Never' },
-  { id: 'hourly', label: 'Once an hour' },
-  { id: 'sometimes', label: 'Every half hour' },
-  { id: 'often', label: 'Every ten minutes' },
+  { id: 'hourly', label: 'At most once an hour' },
+  { id: 'sometimes', label: 'At most every half hour' },
+  { id: 'often', label: 'At most every ten minutes' },
 ]
 
 /** How often the boss may call you. Your partner has their own. */
@@ -30,7 +30,7 @@ export function CallSettings({
     <Sheet title="Calls" className={PHONE} onClose={onClose}>
       <fieldset className="grid gap-1 pb-2">
         <legend className="mb-2 text-base font-medium">
-          How often may the boss call, at most?
+          How often may the boss call?
         </legend>
         {CHOICES.map(({ id, label }) => (
           <label
@@ -48,9 +48,6 @@ export function CallSettings({
             {label}
           </label>
         ))}
-        <p className="mt-2 text-sm text-muted-foreground">
-          Every job is on the map as well. You miss nothing without the calls.
-        </p>
       </fieldset>
     </Sheet>
   )

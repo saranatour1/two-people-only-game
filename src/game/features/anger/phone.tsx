@@ -60,16 +60,18 @@ export function Phone({
   if (!partnerName)
     return (
       <Sheet title="Anger" className={WIDTH} onClose={onClose}>
-        <p>You live alone. There is nobody to be angry at yet.</p>
+        <p>Invite your partner first. Then you can get angry at them.</p>
       </Sheet>
     )
   return (
-    <Sheet title={`You and ${partnerName}`} className={WIDTH} onClose={onClose}>
+    <Sheet title="Anger" className={WIDTH} onClose={onClose}>
       <div className="grid gap-5">
-        <div className="grid grid-cols-2 gap-3">
-          <Meter name="You" level={anger} />
-          <Meter name={partnerName} level={theirAnger} />
-        </div>
+        {(anger > 0 || theirAnger > 0) && (
+          <div className="grid grid-cols-2 gap-5">
+            <Meter name="You" level={anger} />
+            <Meter name={partnerName} level={theirAnger} />
+          </div>
+        )}
 
         {yours && (
           <section>

@@ -45,12 +45,10 @@ export function Card({
 export function Field({
   label,
   error,
-  hint,
   ...input
 }: {
   label: string
   error?: string | null
-  hint?: string
 } & ComponentProps<'input'>) {
   const id = useId()
   return (
@@ -60,7 +58,7 @@ export function Field({
         id={id}
         className="h-12 text-base md:text-base"
         aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
+        aria-describedby={error ? `${id}-note` : undefined}
         {...input}
       />
       {error ? (
@@ -70,10 +68,6 @@ export function Field({
           className="text-sm font-medium text-destructive"
         >
           {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-note`} className="text-sm text-muted-foreground">
-          {hint}
         </p>
       ) : null}
     </div>
@@ -136,7 +130,7 @@ export function SignIn({
           name="password"
           type="password"
           autoComplete={isNew ? 'new-password' : 'current-password'}
-          hint={isNew ? '10 characters or more' : undefined}
+          placeholder={isNew ? '10 characters or more' : undefined}
           error={error?.field === 'password' ? error.text : null}
         />
         {error?.field === 'form' ? (
@@ -145,7 +139,7 @@ export function SignIn({
           </p>
         ) : null}
         <Button type="submit" className="h-12 text-base">
-          {pending ? 'One moment…' : isNew ? 'Move in' : 'Sign in'}
+          {pending ? 'One moment…' : isNew ? 'Create account' : 'Sign in'}
         </Button>
       </form>
       <Button
@@ -156,7 +150,7 @@ export function SignIn({
           setError(null)
         }}
       >
-        {isNew ? 'I have an account' : "I'm new"}
+        {isNew ? 'Sign in instead' : 'Create an account instead'}
       </Button>
     </Card>
   )

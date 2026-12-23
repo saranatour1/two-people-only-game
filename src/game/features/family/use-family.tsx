@@ -102,8 +102,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
       ? [
           {
             id: 'family-registry',
-            name: 'Standesamt',
-            detail: 'Registry office',
+            name: 'Registry office',
             Icon: RingsIcon,
             x: OFFICE.x,
             z: OFFICE.z,
@@ -114,8 +113,8 @@ export function useFamily(game: FeatureGame | null): Additions | null {
       : [],
     icon: theirAsk
       ? {
-          label: `${theirName} has a question`,
-          detail: 'They wait for your answer',
+          label: `Answer ${theirName}`,
+          detail: 'They have a question for you.',
           Icon: RingsIcon,
           leads: true,
           run: game.open,

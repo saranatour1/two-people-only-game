@@ -112,7 +112,7 @@ export function Afterlife({
               setNight((nights) => nights + 1)
             }}
           >
-            Again
+            Watch again
           </Button>
         )}
         {!dead && (
@@ -188,7 +188,7 @@ export function HealthSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet title="Not feeling well" className={narrow} onClose={onClose}>
+    <Sheet title="Health" className={narrow} onClose={onClose}>
       <div className="grid gap-4">
         <div className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm">
           <div
@@ -207,7 +207,7 @@ export function HealthSheet({
           <span className="font-semibold tabular-nums">{health}%</span>
         </div>
         <p className="text-sm">
-          Sleep helps. So does potato salad, on the day it was made.
+          Sleep, or eat potato salad on the day it was made.
         </p>
       </div>
     </Sheet>

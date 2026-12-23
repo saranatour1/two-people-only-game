@@ -6,10 +6,10 @@ import {
   DELIVERY_MS,
   FULL_LEVEL,
   NEED_ALARM_LEVEL,
+  findItem,
   needLevel,
 } from '../../../convex/lib/catalog'
 import type { Additions, FeatureIcon, Icon, Partner } from '../features/feature'
-import { SUPERMARKET } from '../outdoors/places'
 import type { House } from '../types'
 import { useNow } from '../use-now'
 import type { Place } from '../world/levels'
@@ -20,14 +20,13 @@ import {
   ChevronIcon,
   ClockIcon,
   CoinIcon,
-  HeartIcon,
   MapIcon,
   PhoneIcon,
   PlayIcon,
 } from './icons'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
-import { formatGameTime, formatLeft, formatMoney } from '~/lib/format'
+import { formatCount, formatGameTime, formatLeft } from '~/lib/format'
 
 /** The same card for everything that lies over the game. */
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
@@ -55,8 +54,8 @@ export function Hud({
   /** The one thing to do now, and what else waits. */
   next: FeatureIcon | null
   others: ReadonlyArray<FeatureIcon>
-  /** What all of it is for. */
-  prize: string
+  /** What all of it is for, until you have seen it once. */
+  prize: string | null
   mood: Additions['mood']
   mapOpen: boolean
   phoneOpen: boolean
@@ -110,7 +109,7 @@ export function Hud({
                 className="flex h-8 animate-in items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1 text-lg font-black text-background tabular-nums duration-300 zoom-in-125 motion-reduce:animate-none"
               >
                 <CoinIcon className="size-6.5" />
-                {formatMoney(house.wallet)}
+                {formatCount(house.wallet)}
               </p>
               <p
                 title="Time in the game"
@@ -129,6 +128,7 @@ export function Hud({
             {house.deliveries.map((parcel) => (
               <li
                 key={parcel.id}
+                title={`${findItem(parcel.itemId)?.name ?? 'Parcel'}, on the way`}
                 className={cn(card, 'flex h-9 items-center gap-2 px-2.5')}
               >
                 <BoxIcon className="size-5" />
@@ -194,7 +194,7 @@ function ToDo({
 }: {
   next: FeatureIcon
   others: ReadonlyArray<FeatureIcon>
-  prize: string
+  prize: string | null
 }) {
   const [open, setOpen] = useState(false)
   const list = useId()
@@ -204,13 +204,14 @@ function ToDo({
       aria-label="To do"
       className={cn(
         card,
-        'grid w-78 max-w-[calc(100vw-2rem)] overflow-hidden max-sm:w-66',
+        'grid w-84 max-w-[calc(100vw-2rem)] overflow-hidden max-sm:w-72',
       )}
     >
-      <h2 className="flex items-center gap-2 border-b-3 border-foreground bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground">
-        <HeartIcon className="size-4.5 shrink-0 fill-accent" />
-        {prize}
-      </h2>
+      {prize && (
+        <h2 className="border-b-3 border-foreground bg-primary px-3.5 py-1.5 text-sm font-bold text-primary-foreground">
+          {prize}
+        </h2>
+      )}
       <div
         // Pops in when it is something new.
         key={next.label}
@@ -226,11 +227,7 @@ function ToDo({
           onClick={() => setOpen(!open)}
           className="flex h-9 items-center justify-between bg-muted px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
         >
-          {open
-            ? 'Show less'
-            : others.length === 1
-              ? '1 other thing'
-              : `${others.length} other things`}
+          {open ? 'Show less' : `Show ${formatCount(others.length)} more`}
           <ChevronIcon className={cn('size-5', open && 'rotate-180')} />
         </button>
       )}
@@ -265,37 +262,39 @@ function Task({
           isNext ? 'size-11' : 'size-9',
           urgent
             ? 'bg-destructive text-white'
-            : 'bg-accent text-accent-foreground',
+            : isNext
+              ? 'bg-accent text-accent-foreground'
+              : 'bg-white',
         )}
       >
         <Icon className={isNext ? 'size-7' : 'size-5.5'} />
       </span>
       <span className="mr-auto grid min-w-0">
         <span
-          className={cn(
+          className={
             isNext
               ? 'text-[1.0625rem] leading-tight font-black'
-              : 'truncate text-[0.9375rem] font-semibold',
-          )}
+              : 'truncate text-[0.9375rem] font-semibold'
+          }
         >
           {label}
         </span>
-        {detail && (
-          <span
-            className={cn(
-              'text-sm text-muted-foreground',
-              isNext ? 'leading-snug' : 'leading-tight',
-            )}
-          >
+        {isNext && detail && (
+          <span className="text-sm leading-snug text-muted-foreground">
             {detail}
           </span>
         )}
       </span>
+      {run && (
+        <ChevronIcon className="size-5 shrink-0 -rotate-90 text-muted-foreground" />
+      )}
     </>
   )
+  const more = isNext ? undefined : detail
   return run ? (
     <button
       type="button"
+      title={more}
       onClick={run}
       className={cn(
         row,
@@ -305,7 +304,9 @@ function Task({
       {inside}
     </button>
   ) : (
-    <div className={row}>{inside}</div>
+    <div title={more} className={row}>
+      {inside}
+    </div>
   )
 }
 
@@ -314,7 +315,7 @@ const PLACES: Record<Place, string> = {
   stairs: 'On the stairs',
   town: 'In town',
   jail: 'Visiting the jail',
-  store: `At ${SUPERMARKET}`,
+  store: 'At the supermarket',
   'permit-office': 'At the Ausländerbehörde',
   'work-office': 'At the Agentur für Arbeit',
   museum: 'In the Spielmuseum',
@@ -322,22 +323,20 @@ const PLACES: Record<Place, string> = {
   'museum-top': 'Under the museum roof',
 }
 
-/** What the other one is doing, in a few words. */
+/** What the other one is doing, in a few words. Null when you can see it. */
 function whereIs(
   { doing: { state, until }, online, spot }: Partner,
   place: Place,
   now: number,
-): string {
+): string | null {
   if (state === 'dead') return 'Dead for now'
   if (state === 'jail')
     return until ? `In jail, ${formatLeft(until - now)}` : 'In jail'
   if (state === 'work') return 'At work'
   if (state === 'asleep') return 'Asleep'
   if (!online) return 'Away'
-  if (!spot) return 'Online'
-  return spot.place === place && place !== 'town'
-    ? 'Here with you'
-    : PLACES[spot.place]
+  if (!spot || (spot.place === place && place !== 'town')) return null
+  return PLACES[spot.place]
 }
 
 function PartnerCard({
@@ -349,29 +348,33 @@ function PartnerCard({
   partner: Partner
   /** Moved in after you, which decides the color. */
   second: boolean
-  says: string
+  says: string | null
   mood: Additions['mood']
 }) {
   const angry = mood && partner.online && partner.doing.state === 'free'
+  const line = angry ? mood.text : says
   const inside = (
     <>
       <span
         className={cn(
           card,
-          'mt-1.5 -mr-4 grid min-w-0 rounded-r-none py-1.5 pr-7 pl-4 text-right max-sm:mt-2.5 max-sm:mr-0 max-sm:rounded-full max-sm:px-3 max-sm:py-0.5',
+          'mt-1.5 -mr-4 grid min-h-13 min-w-0 content-center rounded-r-none py-1.5 pr-7 pl-4 text-right max-sm:mt-2.5 max-sm:mr-0 max-sm:min-h-0 max-sm:rounded-full max-sm:px-3 max-sm:py-0.5',
+          !line && 'max-sm:sr-only',
         )}
       >
         <span className="truncate text-base leading-tight font-black max-sm:sr-only">
           {partner.name}
         </span>
-        <span
-          className={cn(
-            'truncate text-sm leading-tight font-semibold tabular-nums',
-            angry ? 'text-destructive' : 'text-muted-foreground',
-          )}
-        >
-          {angry ? mood.text : says}
-        </span>
+        {line && (
+          <span
+            className={cn(
+              'truncate text-sm leading-tight font-semibold tabular-nums',
+              angry ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {line}
+          </span>
+        )}
       </span>
       <Portrait
         className={cn(
@@ -524,7 +527,7 @@ function Bar({
     >
       <span
         className={cn(
-          'block h-full origin-left border-t-4 border-white/35 transition-transform duration-500 motion-reduce:transition-none',
+          'block h-full origin-left transition-transform duration-500 motion-reduce:transition-none',
           low ? 'bg-destructive' : 'bg-primary',
         )}
         style={{ transform: `scaleX(${Math.min(1, Math.max(0, share))})` }}
@@ -539,7 +542,7 @@ export function WalkKeys() {
     <div
       role="img"
       aria-label="Walk with W, A, S and D or the arrow keys"
-      className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-2.5 rounded-2xl bg-card p-4 shadow-lg"
+      className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-2.5 rounded-2xl bg-card p-4 shadow-lg max-sm:bottom-32"
     >
       <span />
       <Key>W</Key>
@@ -559,7 +562,7 @@ export function Note({ text }: { text: string | null }) {
       data-over-map={text ? '' : undefined}
       className={cn(
         // Between the pet and the partner, also on a small laptop.
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl border-3 border-accent bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
         !text && 'sr-only',
       )}
     >

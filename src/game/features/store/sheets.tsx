@@ -115,7 +115,7 @@ export function LookSheet({
             className="h-12 text-base"
             onClick={onClose}
           >
-            Back on the shelf
+            Put it back
           </Button>
         </div>
         <p role="status" className="min-h-5 text-sm font-medium">

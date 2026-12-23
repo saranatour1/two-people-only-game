@@ -237,7 +237,6 @@ export function useDriving(game: FeatureGame | null): Additions | null {
             {
               id: 'car',
               name: NAME,
-              detail: 'Parked',
               Icon: CarIcon,
               x: parked.x,
               z: parked.z,

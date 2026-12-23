@@ -136,10 +136,8 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
       {
         id: 'tiergarten',
         name: 'Tiergarten',
-        detail: 'Animals',
         Icon: TreeIcon,
         ...CENTRE,
-        stays: true,
         y: 7,
         run: () => game.go('town', beside(ARRIVAL, outfit)),
       },

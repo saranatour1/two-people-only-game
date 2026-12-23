@@ -38,7 +38,7 @@ export function Counter({
     setTouched(true)
     setOrder({ ...order, ...part })
   }
-  const price = isFree(stamps) ? 'free' : formatMoney(priceOf(order))
+  const price = isFree(stamps) ? formatMoney(0) : formatMoney(priceOf(order))
   return (
     <Sheet
       title={name}
@@ -161,23 +161,9 @@ const Pick = ({
 )
 
 const StampCard = ({ stamps }: { stamps: number }) => (
-  <div className="flex items-center justify-between gap-3">
-    <p>
-      {isFree(stamps)
-        ? 'Your card is full. This one is on the house.'
-        : `${stamps} of ${STAMPS} stamps, then one is free.`}
-    </p>
-    <div aria-hidden="true" className="flex gap-1">
-      {Array.from({ length: STAMPS }, (_, index) => (
-        <span
-          key={index}
-          className={
-            index < stamps
-              ? 'size-3.5 rounded-full bg-primary'
-              : 'size-3.5 rounded-full border-2 border-border'
-          }
-        />
-      ))}
-    </div>
-  </div>
+  <p>
+    {isFree(stamps)
+      ? 'Your stamp card is full, so this one is free.'
+      : `${stamps} of ${STAMPS} stamps for a free one`}
+  </p>
 )

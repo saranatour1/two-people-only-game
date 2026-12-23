@@ -37,15 +37,14 @@ export const benefits: Feature = {
       ],
       icon: due
         ? {
-            label: `${formatMoney(due)} from the state`,
-            detail: 'Pick it up in Benefits',
+            label: `Collect ${formatMoney(due)} in benefits`,
             Icon: StampIcon,
             run: game.open,
           }
         : refused
           ? {
-              label: 'A letter from the office',
-              detail: 'They refused a form',
+              label: 'Read the letter from the office',
+              detail: 'They refused a form.',
               Icon: StampIcon,
               run: game.open,
             }

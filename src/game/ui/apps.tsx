@@ -8,12 +8,10 @@ import { PHONE, Sheet } from './sheet'
 export function Apps({
   on,
   apps,
-  partnerName,
   onClose,
 }: {
   on: 'phone' | 'computer'
   apps: ReadonlyArray<App>
-  partnerName: string | null
   onClose: () => void
 }) {
   // The key that takes the phone out puts it away again.
@@ -50,52 +48,34 @@ export function Apps({
         </ul>
       </Sheet>
     )
-  const groups = [
-    {
-      group: undefined,
-      name: 'Every day',
-      color: 'bg-accent text-accent-foreground',
-    },
-    {
-      group: 'together',
-      color: 'bg-berry text-white',
-      name: partnerName ? `You and ${partnerName}` : 'The two of you',
-    },
-    { group: 'paperwork', name: 'Paperwork', color: 'bg-sea text-white' },
-    { group: 'you', name: 'You', color: 'bg-plum text-white' },
-  ] as const
   return (
     <Sheet title="Phone" className={PHONE} onClose={onClose}>
-      <div className="grid gap-3.5 [@media(max-height:50rem)]:gap-2.5">
-        {groups.map(({ group, name, color }) => {
-          const inside = shown.filter((app) => app.group === group)
-          return (
-            inside.length > 0 && (
-              <section key={name} aria-label={name}>
-                <h3 className="pb-1 text-[0.8125rem] leading-snug font-semibold text-muted-foreground">
-                  {name}
-                </h3>
-                <ul className="grid grid-cols-4 gap-x-1 gap-y-2.5 pt-1">
-                  {inside.map((app) => (
-                    <Picture
-                      key={app.id}
-                      {...app}
-                      className={cn(
-                        'size-13 [@media(max-height:50rem)]:size-11',
-                        color,
-                      )}
-                      onPress={() => press(app)}
-                    />
-                  ))}
-                </ul>
-              </section>
-            )
-          )
-        })}
-      </div>
+      <ul className="grid grid-cols-4 gap-x-1 gap-y-4 pt-1">
+        {GROUPS.flatMap(({ group, color }) =>
+          shown
+            .filter((app) => app.group === group)
+            .map((app) => (
+              <Picture
+                key={app.id}
+                {...app}
+                className={cn('size-14', color)}
+                onPress={() => press(app)}
+              />
+            )),
+        )}
+      </ul>
     </Sheet>
   )
 }
+
+/** What belongs together sits together on the phone, in one color. */
+const GROUPS = [
+  // For every day.
+  { group: undefined, color: 'bg-accent text-accent-foreground' },
+  { group: 'together', color: 'bg-berry text-white' },
+  { group: 'paperwork', color: 'bg-sea text-white' },
+  { group: 'you', color: 'bg-plum text-white' },
+] as const
 
 function Picture({
   label,

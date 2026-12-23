@@ -74,10 +74,6 @@ function Volume({ onClose }: { onClose: () => void }) {
           onKeyUp={tryOut}
           className="h-11 w-full accent-primary"
         />
-        <span className="text-sm text-muted-foreground">
-          For everything in the game: the street, the doorbell, your phone. All
-          the way to the left is silent.
-        </span>
       </label>
     </Sheet>
   )
