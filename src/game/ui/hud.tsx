@@ -131,13 +131,11 @@ export function Hud({
 function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
   return (
     <ul data-over-map aria-label="To do" className={cn(card, 'w-75 p-1.5')}>
-      {icons.map(({ label, detail, Icon, run, urgent }) => (
-        <li key={label}>
-          <button
-            type="button"
-            onClick={run}
-            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
-          >
+      {icons.map(({ label, detail, Icon, run, urgent }) => {
+        const row =
+          'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left'
+        const inside = (
+          <>
             <span
               className={cn(
                 'grid size-9 shrink-0 place-items-center rounded-lg',
@@ -158,9 +156,27 @@ function ToDo({ icons }: { icons: ReadonlyArray<FeatureIcon> }) {
                 </span>
               )}
             </span>
-          </button>
-        </li>
-      ))}
+          </>
+        )
+        return (
+          <li key={label}>
+            {run ? (
+              <button
+                type="button"
+                onClick={run}
+                className={cn(
+                  row,
+                  'hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring',
+                )}
+              >
+                {inside}
+              </button>
+            ) : (
+              <div className={row}>{inside}</div>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

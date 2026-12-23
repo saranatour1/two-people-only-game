@@ -112,7 +112,8 @@ export type FeatureIcon = {
   /** What the next step is, or where. */
   detail?: string
   Icon: Icon
-  run: () => void
+  /** Left out where only walking there helps. */
+  run?: () => void
   /** Goes before the others, in red. */
   urgent?: boolean
 }

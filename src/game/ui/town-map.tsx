@@ -27,7 +27,7 @@ import {
   WorkIcon,
 } from './icons'
 import { Button } from '~/components/ui/button'
-import { formatClock, formatMoney } from '~/lib/format'
+import { formatClock, formatMinutes, formatMoney } from '~/lib/format'
 
 const WALK_MS = 1_500
 /** Where a shift is done. */
@@ -184,10 +184,10 @@ export function TownMap({
     ],
     [
       'Work',
-      SHIFTS.map(({ id, name, blurb, pay }) => ({
+      SHIFTS.map(({ id, name, durationMs, pay }) => ({
         id,
         name,
-        detail: `${blurb}, ${formatMoney(payOf(pay))}`,
+        detail: `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
         go: () => setGoingTo(id),

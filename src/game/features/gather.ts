@@ -42,12 +42,18 @@ const perPlace = <T>(of: (place: Place) => Array<T>) =>
     Array<T>
   >
 
+/** What there is room for in the list of things to do, the pressing ones first. */
+export const toDo = (icons: ReadonlyArray<FeatureIcon>) =>
+  [
+    ...icons.filter(({ urgent }) => urgent),
+    ...icons.filter(({ urgent }) => !urgent),
+  ].slice(0, MAX_ICONS)
+
 /** Features come in order of importance, for what only one or a few can have. */
 export function gather(
   all: ReadonlyArray<readonly [name: string, added: Additions]>,
 ): Gathered {
   const list = all.map(([, added]) => added)
-  const icons = list.flatMap(({ icon }) => icon ?? [])
   const only = list.find(({ alone }) => alone)
   return {
     spots: (only ? [only] : list).flatMap(({ spots }) => spots ?? []),
@@ -62,10 +68,7 @@ export function gather(
     ),
     pins: list.flatMap(({ pins }) => pins ?? []),
     apps: list.flatMap(({ apps }) => apps ?? []),
-    icons: [
-      ...icons.filter(({ urgent }) => urgent),
-      ...icons.filter(({ urgent }) => !urgent),
-    ].slice(0, MAX_ICONS),
+    icons: toDo(list.flatMap(({ icon }) => icon ?? [])),
     mood: list.find(({ mood }) => mood)?.mood ?? null,
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
     panel: list.find(({ panel }) => panel)?.panel ?? null,

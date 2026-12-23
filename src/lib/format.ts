@@ -21,6 +21,14 @@ const left = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+const minutes = new Intl.NumberFormat('en-US', {
+  style: 'unit',
+  unit: 'minute',
+  maximumFractionDigits: 1,
+})
+
+/** How long something takes for whoever plays, not in the time of the game. */
+export const formatMinutes = (ms: number) => minutes.format(ms / 60_000)
 /** Minutes and seconds to go, for anything shorter than an hour. */
 export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 export const formatLeft = (ms: number) => left.format(Math.max(0, ms))
