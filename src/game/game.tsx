@@ -25,6 +25,7 @@ import { useAction } from './use-action'
 import { useCurrent, useMemory } from './use-current'
 import { prizeOf } from './goals'
 import type { Goal } from './goals'
+import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
@@ -491,6 +492,21 @@ export function Game() {
   }, [choosing])
   const hasHome = useRef(false)
   hasHome.current = home !== null
+  // At home, with empty hands and nothing going on. A reload puts you in the hall.
+  const isIdle =
+    home !== null &&
+    place === 'flat' &&
+    doing.state === 'free' &&
+    !carrying &&
+    !seat &&
+    !covered &&
+    !overTown &&
+    !looksOut &&
+    !dressing &&
+    !added.alone &&
+    !added.panel &&
+    !added.call
+  const isOutdated = useNewVersion(isIdle)
   const toggleMap = () => (mapOpen ? setMapOpen(false) : openMap())
   const latestMap = useRef(toggleMap)
   latestMap.current = toggleMap
@@ -903,6 +919,14 @@ export function Game() {
       )}
       {home && sheet === 'leave' && (
         <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
+      )}
+      {isOutdated && !covered && !dressing && (
+        <Button
+          className="absolute bottom-4 left-4 z-30 h-11 px-4"
+          onClick={() => window.location.reload()}
+        >
+          Load the new version
+        </Button>
       )}
       <Note
         text={
