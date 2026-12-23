@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh, Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
 import type { Look } from '../../../convex/lib/look'
@@ -11,6 +11,8 @@ import { bodyAt, wobble } from '../features/moves/gait'
 import { legs } from '../features/moves/legs'
 import { calm, poser } from '../features/moves/poses'
 import type { Contact } from '../features/moves/poses'
+import { sitter } from '../features/moves/sitting'
+import type { Chair } from '../features/moves/sitting'
 import type { Mood } from './blob/draw'
 import { PERSON_ROOM, hasGone, isAt } from './bodies'
 import { makeFigure } from './blob/figure'
@@ -25,8 +27,11 @@ type Motion = {
   x: number
   z: number
   turn: number
-  /** The seat under them: how high it is, and whether they lie on it. */
-  seat?: { y: number; pose: 'sit' | 'lie' } | null
+  /**
+   * The seat under them: how high it is, and whether they lie on it. Whoever
+   * can walk away from it also walks there and sits down.
+   */
+  seat?: ({ y: number; pose: 'sit' | 'lie' } & Partial<Chair>) | null
   /** How high the floor is where they stand, on stairs. */
   floor?: number
   /** Metres a second. */
@@ -221,6 +226,13 @@ const BREATH = { tall: 0.009, every: 3.6 }
 /** Standing about, the weight goes from one foot to the other. */
 const SHIFTS = { far: 0.016, every: 5.3 }
 
+/** On a seat they lean against its back, which is this far from upright. */
+const LEANS_BACK = 0.1
+
+/** Whether a seat stands somewhere in the room. The ones in a car do not. */
+const isChair = (seat: Motion['seat']): seat is Chair & typeof seat =>
+  seat?.pose === 'sit' && seat.leave !== undefined
+
 const seen = new Vector3()
 const rest = { at: new Vector3(), out: new Vector3(0, 1, 0), reach: 0 }
 const pointing = new Vector3()
@@ -262,6 +274,10 @@ export function Person({
   // So that people beside each other do not blink together.
   const blink = useRef(Math.random() * BLINK.every)
   const back = useRef<Group>(null)
+  const [sits] = useState(sitter)
+  /** Where they were in the last frame, once there was one. */
+  const last = useRef<{ x: number; z: number; turn: number }>(null)
+  const seatedAs = useRef<Doing>(null)
   const flat = useRef(0)
   const up = useRef(0)
   const raised = useRef(0)
@@ -295,19 +311,32 @@ export function Person({
   useFrame((_, delta) => {
     if (!root.current) return
     const now = motion()
-    const { x, z, turn, seat, floor = 0, ...moving } = now
-    // Nobody walks into a seat, so there is no way round whoever is in it.
-    if (who && !seat) isAt(who, now, PERSON_ROOM)
+    const { seat, floor = 0, ...moving } = now
     const seconds = Math.min(delta, 0.1)
-    raised.current = MathUtils.damp(raised.current, seat?.y ?? 0, 9, seconds)
-    root.current.position.set(x, floor + raised.current, z)
-    // Their legs are too short for the furniture, so they dangle.
-    up.current = MathUtils.damp(
-      up.current,
-      seat?.pose === 'sit' ? 1 : 0,
+    const chair = isChair(seat) ? seat : null
+    // On their way to a seat or away from it, and for as long as they sit.
+    const way = sits.go(chair, now, last.current, seconds, calm())
+    const { x, z, turn } = way ?? now
+    if (way) moving.speed = way.speed
+    const comes = chair !== null && !way?.seated
+    if (comes) moving.doing = null
+    // Whoever gets up slides forward first, still sitting.
+    if (chair && !comes) seatedAs.current = moving.doing
+    else if (way?.seated) moving.doing = seatedAs.current
+    const { shown } = sits
+    // Nobody walks into a seat, so there is no way round whoever is in it.
+    if (who && (!seat || comes)) isAt(who, { x, z }, PERSON_ROOM)
+    raised.current = MathUtils.damp(
+      raised.current,
+      comes ? 0 : (seat?.y ?? 0),
       9,
       seconds,
     )
+    root.current.position.set(x, floor + raised.current + shown.hop, z)
+    // Their legs are too short for the furniture, so they dangle.
+    up.current = way
+      ? shown.up
+      : MathUtils.damp(up.current, seat?.pose === 'sit' ? 1 : 0, 9, seconds)
     // Lying down turns them on their back, with the hips where they stood.
     const lying = seat?.pose === 'lie'
     flat.current = MathUtils.damp(flat.current, lying ? 1 : 0, 7, seconds)
@@ -321,6 +350,7 @@ export function Person({
     const { lean } = now
     if (lean) root.current.rotation.set(lean.pitch, turn, lean.roll, 'YXZ')
     else root.current.rotation.set(0, root.current.rotation.y + turned, 0)
+    last.current = { x, z, turn: root.current.rotation.y }
 
     const gait = play(moving, seconds)
     const foot = Math.floor(gait.steps * 2)
@@ -395,6 +425,7 @@ export function Person({
         aside = touch.reach * MathUtils.clamp(-off * 0.16, -0.1, 0.1)
       }
       over -= COUNTERS * holding.current * (1 - up.current)
+      over += shown.lean - LEANS_BACK * shown.lift
       over += down * BOWS.always + SWINGS * 4 * down * (1 - down)
       const still = (1 - Math.min(1, speed)) * (1 - flat.current)
       const time = calm() ? 0 : alive.current
@@ -405,7 +436,10 @@ export function Person({
         (1 - up.current) *
         (1 - 0.6 * down) *
         Math.sin((time / SHIFTS.every) * Math.PI * 2)
-      const tall = (1 + runs * STRETCHES * bounce) * (1 + BREATH.tall * breath)
+      const tall =
+        (1 + runs * STRETCHES * bounce) *
+        (1 + BREATH.tall * breath) *
+        (1 - shown.squash)
       const wide = 1 / Math.sqrt(tall)
       back.current.scale.set(wide, tall, wide)
       back.current.rotation.set(
@@ -420,7 +454,7 @@ export function Person({
         HIPS * flat.current -
           MathUtils.lerp(HIPS, KNEES_UP, down) * Math.sin(leans + over),
       )
-      back.current.position.y -= KNEELS * down
+      back.current.position.y -= KNEELS * down + shown.crouch
     }
     figure.position.y = up.current * short()
     const { doing } = moving
@@ -430,13 +464,21 @@ export function Person({
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     stumps.after(root.current, gait)
     stumps.kneel(root.current, knelt.current)
+    if (way) stumps.keep()
     limbs.after(
       root.current,
       pose ?? null,
       doing?.id === 'phone',
       up.current,
       seconds,
+      way !== null,
     )
+    if (way)
+      stumps.sit(root.current, sits.edge(), {
+        ...shown,
+        floor,
+        time: calm() ? 0 : alive.current,
+      })
     blink.current = (blink.current + seconds) % BLINK.every
     const mood = now.mood ?? (doing && FACES[doing.id]) ?? 'plain'
     const opens = mood !== 'glad' && mood !== 'shut'
