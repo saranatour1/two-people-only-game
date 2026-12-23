@@ -13,6 +13,7 @@ import { mover } from '../../world/walker'
 import type { carNow } from './car'
 import { isSeat, own } from './car'
 import { AXLES, WHEEL } from './drive'
+import { Lights } from './lights'
 import { readStreets } from './roads'
 import { bodyShape, panelShape, trimShape } from './shape'
 import { hum } from './sound'
@@ -159,6 +160,7 @@ export default function Car({
         castShadow
         receiveShadow
       />
+      <Lights driven={driver !== null} shines={!isTheirs} />
       {/* The windscreen leans back between its two posts. */}
       <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
         <planeGeometry args={[1.34, 0.54]} />
