@@ -17,3 +17,9 @@ export const EGG_SPOTS: ReadonlyArray<{
   { id: 'suitcase', place: 'town', x: -581.8, z: 256.6, y: 0.9, turn: 0.5 },
   { id: 'pawn', place: 'town', x: -105, z: -176.5, y: 1.3 },
 ]
+
+/** The ones that are too large to walk through. */
+export const LARGE_EGGS = EGG_SPOTS.flatMap(({ id, x, z }) => {
+  const size = { pumpkin: 0.75, suitcase: 0.45 }[id]
+  return size ? [{ x, z, w: size, d: size }] : []
+})
