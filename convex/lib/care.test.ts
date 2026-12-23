@@ -7,6 +7,7 @@ import {
   affectionAfter,
   affectionAt,
   believes,
+  heldAt,
   patienceAt,
   rollTouch,
   stroked,
@@ -60,6 +61,28 @@ test('it has enough sooner or later, depending on the place', () => {
   assert.ok(hated.count >= 2)
   assert.ok(loved.affection > liked.affection)
   assert.ok(hated.affection < STARTING_AFFECTION)
+})
+
+test('it warns you before it has had enough', () => {
+  for (const place of ['chin', 'back', 'belly'] as const) {
+    let now: Omit<Parameters<typeof stroked>[0], 'touch'> = {}
+    let warnings = 0
+    for (;;) {
+      const after = stroked({ ...now, touch }, place, 0)
+      if (after.feels === 'enough') break
+      if (after.wary) warnings++
+      else assert.equal(warnings, 0, 'it calms down by being stroked')
+      now = after
+    }
+    assert.ok(warnings > 0, place)
+  }
+})
+
+test('a pet is only held inside the flat', () => {
+  const spot = { x: 4.4, z: 2.2, turn: 0.6, on: 'sofa' }
+  assert.deepEqual(heldAt(spot), spot)
+  const { x, z, turn } = heldAt({ x: Infinity, z: 900, turn: NaN })
+  assert.deepEqual([x, z, turn], [0, 5, 0])
 })
 
 test('patience comes back with time', () => {

@@ -1,10 +1,11 @@
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { EXCUSES } from '../../../../convex/lib/care'
+import { EXCUSES, FINE } from '../../../../convex/lib/care'
 import type { ExcuseId } from '../../../../convex/lib/care'
-import { SHIFTS } from '../../../../convex/lib/catalog'
+import { MAX_PLAYERS, SHIFTS } from '../../../../convex/lib/catalog'
 import { Sheet } from '../../ui/sheet'
 import type { FeatureGame } from '../feature'
 import { Button } from '~/components/ui/button'
@@ -34,12 +35,15 @@ export function Boss({
   call,
   onLap,
   offUntil,
+  triedUntil,
 }: {
   game: FeatureGame
   call: Call | null
   /** The pet is on your lap, whatever you are about to say. */
   onLap: boolean
-  offUntil: number | null | undefined
+  offUntil: number
+  /** Called without luck. The boss does not pick up before then. */
+  triedUntil: number
 }) {
   const { run, close, pose, house } = game
   const come = useMutation(api.care.come)
@@ -47,8 +51,12 @@ export function Boss({
   const hangUp = useMutation(api.care.hangUp)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const isFree = game.doing.state === 'free'
-  const isOff = (offUntil ?? 0) > Date.now()
-  const talks = Boolean(call ?? answer) || (isFree && onLap && !isOff)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const isOff = offUntil > Date.now()
+  const waits = triedUntil > Date.now()
+  const isAlone = house.players.length < MAX_PLAYERS
+  const canCall = isFree && onLap && !isOff && !waits && !isAlone
+  const talks = Boolean(call ?? answer) || canCall
 
   const latest = useRef(pose)
   latest.current = pose
@@ -67,13 +75,30 @@ export function Boss({
     if (call) void run(() => hangUp())
     close()
   }
+  /** The note of the game is behind this sheet, so it says it here as well. */
+  const ask = (move: () => Promise<unknown>) => {
+    setRefusal(null)
+    return run(async () => {
+      try {
+        await move()
+      } catch (error) {
+        setRefusal(
+          error instanceof ConvexError && typeof error.data === 'string'
+            ? error.data
+            : 'The line is bad. Try again.',
+        )
+        throw error
+      }
+    })
+  }
   const say = (id: ExcuseId) =>
-    void run(async () =>
+    void ask(async () =>
       setAnswer({ ...(await excuse({ excuse: id })), excuse: id }),
     )
   const goToWork = async () => {
-    if (await run(() => come())) close()
+    if (await ask(() => come())) close()
   }
+  const fine = Math.min(FINE, house.wallet)
   const shift = SHIFTS.find(({ id }) => id === call?.shiftId)
 
   if (answer?.believed)
@@ -82,14 +107,25 @@ export function Boss({
         <p className="text-sm text-muted-foreground">
           Sick pay: {formatMoney(answer.money)}
         </p>
-        <Choice onClick={close}>Get well soon</Choice>
+        <Choice onClick={close}>Thank you</Choice>
       </Talk>
     )
   if (call?.caught || (answer && call))
     return (
-      <Talk says={answer ? CAUGHT[answer.excuse] : 'Well?'} onClose={leave}>
-        {shift && <Choice onClick={() => void goToWork()}>I am coming</Choice>}
-        <Choice onClick={leave}>Hang up</Choice>
+      <Talk
+        says={answer ? CAUGHT[answer.excuse] : 'Well?'}
+        refusal={refusal}
+        onClose={leave}
+      >
+        {shift && isFree && (
+          <Choice onClick={() => void goToWork()}>
+            I am coming ({formatMoney(shift.pay)})
+          </Choice>
+        )}
+        <Choice onClick={leave}>
+          Hang up
+          {fine > 0 && ` (${formatMoney(-fine)})`}
+        </Choice>
       </Talk>
     )
   if (answer)
@@ -100,20 +136,30 @@ export function Boss({
     )
   if (call && shift)
     return (
-      <Talk says={`${shift.name}. Where are you?`} onClose={leave}>
-        <Choice onClick={() => void goToWork()}>
-          I am coming ({formatMoney(shift.pay)})
-        </Choice>
-        {EXCUSES.map(({ id, text }) => (
-          <Choice key={id} onClick={() => say(id)}>
-            {text(house.species)}
-          </Choice>
-        ))}
+      <Talk
+        says={`${shift.name}. Where are you?`}
+        refusal={refusal}
+        onClose={leave}
+      >
+        {isFree ? (
+          <>
+            <Choice onClick={() => void goToWork()}>
+              I am coming ({formatMoney(shift.pay)})
+            </Choice>
+            {EXCUSES.map(({ id, text }) => (
+              <Choice key={id} onClick={() => say(id)}>
+                {text(house.species)}
+              </Choice>
+            ))}
+          </>
+        ) : (
+          <Choice onClick={leave}>Hang up</Choice>
+        )}
       </Talk>
     )
-  if (isFree && onLap && !isOff)
+  if (canCall)
     return (
-      <Talk says="Yes?" onClose={close}>
+      <Talk says="Yes?" refusal={refusal} onClose={close}>
         <Choice onClick={() => say('lap')}>
           I cannot come in. {EXCUSES[0].text(house.species)}
         </Choice>
@@ -123,10 +169,14 @@ export function Boss({
     <Talk
       says={
         isOff
-          ? `You are off until ${clock.format(offUntil!)}.`
-          : isFree
-            ? 'Nobody calls their boss without a reason.'
-            : 'You are at work already.'
+          ? `You are off until ${clock.format(offUntil)}.`
+          : isAlone
+            ? 'Jobs need two of you. Invite someone.'
+            : game.doing.state === 'work'
+              ? 'You are at work already.'
+              : waits
+                ? `I have heard enough. Call again after ${clock.format(triedUntil)}.`
+                : 'Nobody calls their boss without a reason.'
       }
       onClose={close}
     />
@@ -135,10 +185,13 @@ export function Boss({
 
 function Talk({
   says,
+  refusal,
   onClose,
   children,
 }: {
   says: string
+  /** Why the last thing you said did not go through. */
+  refusal?: string | null
   onClose: () => void
   children?: ReactNode
 }) {
@@ -154,6 +207,11 @@ function Talk({
       >
         {says}
       </p>
+      {refusal && (
+        <p role="alert" className="mb-3 px-1 text-sm">
+          {refusal}
+        </p>
+      )}
       <div className="grid gap-2">{children}</div>
     </Sheet>
   )

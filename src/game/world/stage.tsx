@@ -9,7 +9,7 @@ import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes } from '../features/scenes'
-import { useBond } from '../features/care/hand'
+import { useFeels } from '../features/care/hand'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
@@ -23,7 +23,7 @@ import { Pet } from './pet'
 import { PlaceLight } from './real'
 import { Jail } from './jail'
 import { seatAt } from './seats'
-import { nearestSpot } from './spot'
+import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
@@ -78,7 +78,17 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
 })
 
-const RESTING: ReadonlyArray<string> = ['sit', 'sit-phone', 'sit-text', 'lie']
+const RESTING: ReadonlyArray<string> = [
+  'sit',
+  'sit-phone',
+  'sit-text',
+  'sit-stroke',
+  'sit-stroke-high',
+  'sit-stroke-low',
+  'sit-hold-left',
+  'sit-hold-right',
+  'lie',
+]
 /** The seat under someone, if they are resting on one. */
 const under = (
   place: Place,
@@ -99,7 +109,6 @@ const CHOOSING = {
   eye: new Vector3(-0.6, 1.5, 4.9),
   look: new Vector3(-2.95, 0.42, 1.65),
 }
-const REACH = 1.3
 const LEVELS = { flat: FLAT_LEVEL, stairs: STAIRS_LEVEL, jail: JAIL_LEVEL }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -108,9 +117,9 @@ export default function Stage(props: StageProps) {
   // Next to the furniture, instead of after it.
   preloadPerson(props.look)
   const mood = useMood(cat ?? NO_CAT)
-  const bond = useBond()
+  const { bond, isClose } = useFeels()
   const says =
-    cat && petHome && place === 'flat'
+    cat && petHome && place === 'flat' && !isClose
       ? thought(mood, bond, findPetLook(cat.look).species)
       : null
   const ownSeat = useSeat()
@@ -145,7 +154,10 @@ export default function Stage(props: StageProps) {
           <Jail />
         ) : (
           <>
-            <Flat {...props.flat} />
+            <Flat
+              {...props.flat}
+              sofaTaken={seats.some(({ group }) => group === 'sofa')}
+            />
             <TableLamp />
             <Covers seats={seats} />
             {/* A pet still on its way must not empty the room. */}

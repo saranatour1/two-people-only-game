@@ -35,9 +35,12 @@ function partsOf(body: Object3D): Record<Place, Vector3> {
   return {
     chin: head
       .clone()
-      .addScaledVector(ahead, 0.1)
-      .setY(head.y - 0.02),
-    cheeks: head.clone().setY(head.y + 0.07),
+      .addScaledVector(ahead, 0.09)
+      .setY(head.y - 0.05),
+    cheeks: head
+      .clone()
+      .addScaledVector(ahead, 0.05)
+      .setY(head.y + 0.03),
     back: middle.clone().setY(middle.y + 0.08),
     belly: middle.clone().setY(middle.y - 0.13),
     tail,
@@ -54,6 +57,8 @@ function bestWay(body: Object3D) {
   const pet = parts.back
   const you = Math.atan2(walker.x - pet.x, walker.z - pet.z)
   const near = Math.hypot(walker.x - pet.x, walker.z - pet.z) < 1.6
+  const other = hand.partner ?? { x: 99, z: 99 }
+  const partnerIsNear = Math.hypot(other.x - pet.x, other.z - pet.z) < 1.6
   // Never over the shoulder of whoever has it on their lap.
   const seat = SEATS.find(
     ({ group, pose }) => group === catSpot.on && pose === 'sit',
@@ -71,6 +76,13 @@ function bestWay(body: Object3D) {
     )
     let score = Math.cos(aside - 1.1) * 1.5
     if (near) score -= Math.max(0, Math.cos(way - you)) * 2.5
+    // Nor of a partner who is stroking it too.
+    if (partnerIsNear)
+      score -=
+        Math.max(
+          0,
+          Math.cos(way - Math.atan2(other.x - pet.x, other.z - pet.z)),
+        ) * 2
     if (seat) score -= Math.max(0, -Math.cos(way - seat.turn)) * 2.5
     // The walls behind it stand. The others are cut away.
     if (eye.x < -6.8 || eye.z < -4.8) score -= 3
@@ -88,6 +100,7 @@ export default function CloseUp() {
   const look = useRef<Vector3 | null>(null)
   const way = useRef<number | null>(null)
   const from = useRef<Vector3 | null>(null)
+  const partner = useRef(hand.partner)
   useEffect(
     () => () => {
       hand.places = {}
@@ -102,10 +115,15 @@ export default function CloseUp() {
     const middle = parts.back.clone().lerp(parts.cheeks, 0.45)
     // Chosen once, unless the pet was still on its way somewhere.
     // When it leaves, the camera only looks after it.
-    const leaves = bondNow() === 'cross' && !hand.stays
-    const moved = from.current && from.current.distanceTo(middle) > 0.6
+    const leaves = bondNow() === 'cross'
+    // Or your partner came to stroke it as well.
+    const [was, is] = [partner.current, hand.partner]
+    const joined = was && is && Math.hypot(is.x - was.x, is.z - was.z) > 0.6
+    const moved =
+      joined || (from.current && from.current.distanceTo(middle) > 0.6)
     if (!from.current || (moved && !leaves)) {
       from.current = middle.clone()
+      partner.current = is && { ...is }
       way.current = bestWay(body)
     }
     const high = catSpot.on !== null

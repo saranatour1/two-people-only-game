@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { PLACES, STROKE_MS } from '../../../../convex/lib/care'
 import type { Feeling, Place } from '../../../../convex/lib/care'
-import { CrossIcon, HeartIcon } from '../../ui/icons'
-import { catSpot, stopWalking, walker } from '../../world/walker'
+import { isBig } from '../../../../convex/lib/petLooks'
+import { CrossIcon, HeartIcon, PhoneIcon } from '../../ui/icons'
+import { FLAT_LEVEL } from '../../world/levels'
+import { catSpot, standAt, stopWalking, walker } from '../../world/walker'
 import type { FeatureGame } from '../feature'
 import { hand, placeAt } from './hand'
+import { kneelAt } from './kneel'
 
 const NAMES: Record<Place, string> = {
   chin: 'Chin',
@@ -35,12 +38,15 @@ export function Stroking({
   game,
   affection,
   cross,
+  onAnswer,
   onClose,
 }: {
   game: FeatureGame
   affection: number
   /** It has had enough, of either of you. */
   cross: boolean
+  /** While the phone rings. */
+  onAnswer: (() => void) | null
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -56,6 +62,7 @@ export function Stroking({
   const sentAt = useRef(0)
 
   const { seat, pose } = game
+  const { look } = game.house
   const latest = useRef({ pose, onClose })
   latest.current = { pose, onClose }
   useEffect(() => {
@@ -73,10 +80,20 @@ export function Stroking({
   const kneels = !seat && !catSpot.on
   useEffect(() => {
     if (!kneels) return
-    walker.turn = Math.atan2(catSpot.x - walker.x, catSpot.z - walker.z)
+    const at = kneelAt(FLAT_LEVEL, hand.at, {
+      you: walker,
+      partner: hand.partner,
+      away: isBig(look) ? 0.8 : 0.62,
+    })
+    standAt(
+      at ?? {
+        ...walker,
+        turn: Math.atan2(catSpot.x - walker.x, catSpot.z - walker.z),
+      },
+    )
     latest.current.pose('bend')
     return () => latest.current.pose(null)
-  }, [kneels])
+  }, [kneels, look])
 
   const send = async (place: Place) => {
     const now = performance.now()
@@ -84,9 +101,17 @@ export function Stroking({
     sentAt.current = now
     try {
       const feels = await stroke({ place })
-      const at = hand.places[place]
-      if (!feels || !at) return
-      setFelt((before) => ({ feels, ...at, count: (before?.count ?? 0) + 1 }))
+      const { cheeks, back } = hand.places
+      if (!feels || !cheeks || !back) return
+      // Beside its head, and not over its face.
+      const side = cheeks.x < back.x ? -1 : 1
+      const x = cheeks.x + side * hand.reach * 1.25
+      setFelt((before) => ({
+        feels,
+        x: Math.max(40, Math.min(innerWidth - 40, x)),
+        y: cheeks.y,
+        count: (before?.count ?? 0) + 1,
+      }))
     } catch {
       // It went out, or you were called away.
       latest.current.onClose()
@@ -103,6 +128,9 @@ export function Stroking({
       }}
       onClose={() => {
         if (dialog.current?.open === false) onClose()
+      }}
+      onKeyDown={({ code, repeat }) => {
+        if (code === 'KeyP' && !repeat) onAnswer?.()
       }}
       onPointerMove={({ clientX: x, clientY: y, target }) => {
         const { current: last } = mouse
@@ -127,7 +155,7 @@ export function Stroking({
         <p
           key={felt.count}
           role="status"
-          className="pointer-events-none absolute grid size-12 -translate-x-1/2 -translate-y-full animate-in place-items-center rounded-full bg-card text-card-foreground shadow-md fade-in slide-in-from-bottom-4 motion-reduce:animate-none"
+          className="pointer-events-none absolute grid size-12 -translate-x-1/2 -translate-y-1/2 animate-out place-items-center rounded-full bg-card fill-mode-forwards text-card-foreground opacity-100 shadow-md delay-700 duration-500 fade-out"
           style={{ left: felt.x, top: felt.y }}
         >
           {felt.feels === 'loves' ? (
@@ -173,6 +201,15 @@ export function Stroking({
             {NAMES[place]}
           </button>
         ))}
+        {onAnswer && (
+          <button
+            type="button"
+            onClick={onAnswer}
+            className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 whitespace-nowrap text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-3 focus-visible:outline-ring"
+          >
+            <PhoneIcon className="size-5 shrink-0" /> Answer the boss
+          </button>
+        )}
         <button
           type="button"
           aria-label="Stop"

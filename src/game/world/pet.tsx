@@ -2,11 +2,12 @@ import { useDeferredValue, useEffect, useState } from 'react'
 import { MathUtils } from 'three'
 import type { Object3D } from 'three'
 import { findPetLook } from '../../../convex/lib/petLooks'
-import { bondNow, hand } from '../features/care/hand'
+import { bondNow, hand, useFeels } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { OpenBox } from './items'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
+import { REACTS } from './mood'
 import type { Mood } from './mood'
 import { findPath, nearestFree } from './path'
 import type { Point } from './path'
@@ -24,6 +25,10 @@ const JUMP_SECONDS = 0.5
 const EVERYWHERE = [...FLOOR, ...FURNITURE]
 const MIND_CHANGES_MS = 30_000
 
+/** Nobody gets sat on. */
+const isFree = ({ x, z }: Scene, people: ReadonlyArray<Seat>) =>
+  people.every((seat) => Math.hypot(seat.x - x, seat.z - z) > 0.75)
+
 function useFavourite(climbs: boolean, people: ReadonlyArray<Seat>) {
   const places = climbs ? EVERYWHERE : FLOOR
   // From the clock rather than at random, so both players see the same thing.
@@ -37,11 +42,9 @@ function useFavourite(climbs: boolean, people: ReadonlyArray<Seat>) {
     )
     return () => clearInterval(timer)
   }, [])
-  // Nobody gets sat on: with someone on the sofa, it takes the next place.
-  const isFree = ({ x, z }: Scene) =>
-    people.every((seat) => Math.hypot(seat.x - x, seat.z - z) > 0.75)
+  // With someone on the sofa, it takes the next place.
   const order = places.map((_, index) => places[(turn + index) % places.length])
-  return order.find(isFree) ?? places[0]
+  return order.find((place) => isFree(place, people)) ?? places[0]
 }
 
 /** What it does once it has arrived. Not every body can beg. */
@@ -49,7 +52,7 @@ function pose(mood: Mood): ReadonlyArray<Clip> {
   if (mood === 'hungry') return ['Ask', 'Sit']
   if (mood === 'bored') return ['Ask', 'Idle']
   if (mood === 'ate' || mood === 'loved') return ['Eat']
-  if (mood === 'content' || mood === 'box') return ['Sit']
+  if (['content', 'box', 'inBox'].includes(mood)) return ['Sit']
   return ['Idle']
 }
 
@@ -116,29 +119,32 @@ function Living({
 
   const motion = (seconds: number, time: number): PetMotion => {
     const bond = waiting ? null : bondNow()
-    const stays = !waiting && hand.stays
-    // For the bowl or a toy it leaves any lap, and comes back afterwards.
+    // For the bowl or a toy it leaves any lap, corner or hand, and comes back
+    // afterwards.
     const wanted: Scene =
-      lap && lapSeat && !REACTS.includes(mood)
-        ? { ...lap, on: lapSeat.group }
-        : bond === 'cross'
-          ? (now.sulks ??= furthest(SULKING, now))
-          : usual
+      waiting || REACTS.includes(mood)
+        ? usual
+        : lap && lapSeat
+          ? { ...lap, on: lapSeat.group }
+          : bond === 'cross'
+            ? (now.sulks ??= furthest(SULKING, now))
+            : hand.held && (!hand.held.y || isFree(hand.held, people))
+              ? hand.held
+              : usual
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
     const before = { x: now.x, z: now.z }
 
-    // Holds still for the hand, and sets off again afterwards.
-    const waits = stays && !now.jump
-    if (waits) now.goal = ''
-    else if (goal !== now.goal && !now.jump) {
+    if (goal !== now.goal && !now.jump) {
       const floor = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...blocks] }
       now.goal = goal
-      const foot = nearestFree(floor, wanted, radius)
+      // Off a lap past the knees, the way it came.
+      const { foot: off } = now.target
+      const foot = nearestFree(floor, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
       if (!settled(now, now.target)) {
-        const start = nearestFree(floor, now, radius)
+        const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         now.way = [start, ...(findPath(floor, start, foot, radius) ?? [foot])]
         if (now.y > 0.02) jump(now, { ...start, y: 0 })
       }
@@ -151,10 +157,12 @@ function Living({
       now.x = MathUtils.lerp(from.x, to.x, share)
       now.z = MathUtils.lerp(from.z, to.z, share)
       now.y =
-        MathUtils.lerp(from.y, to.y, share) +
-        Math.sin(share * Math.PI) * (up ? 0.18 : 0.08)
+        // High early on the way up and until late on the way down, past the
+        // edge of whatever it is and over any knees.
+        MathUtils.lerp(from.y, to.y, up ? 1 - (1 - share) ** 2 : share ** 2) +
+        Math.sin(share * Math.PI) * 0.12
       if (share === 1) Object.assign(now, to, { jump: null })
-    } else if (!waits) {
+    } else {
       let left = traits.speed * seconds
       while (left > 0 && now.way.length > 0) {
         const [next] = now.way
@@ -178,15 +186,23 @@ function Living({
     if (walking) now.turn = Math.atan2(dx, dz)
     const hops = arrived && mood === 'played' && !lap && bond !== 'cross'
     const y = now.y + (hops ? Math.abs(Math.sin(time * 6)) * 0.16 : 0)
-    if (!waiting)
+    if (!waiting) {
+      const lands = now.jump ? now.jump.to.y > 0 : high && arrived
+      hand.at = lands
+        ? target
+        : now.jump
+          ? { x: now.jump.to.x, z: now.jump.to.z, turn: now.turn }
+          : { x: now.x, z: now.z, turn: arrived ? target.turn : now.turn }
       Object.assign(catSpot, {
         x: now.x,
         z: now.z,
         y,
+        turn: arrived ? target.turn : now.turn,
         // Lower, when it lies there.
-        top: traits.top * (arrived && high ? 0.75 : 1),
+        top: traits.top * (arrived && high ? 0.6 : 1),
         on: arrived ? (target.on ?? null) : null,
       })
+    }
     return {
       x: now.x,
       z: now.z,
@@ -201,17 +217,23 @@ function Living({
             ? ['Sit']
             : pose(mood),
       feels:
-        bond === 'petted' || mood === 'loved' || mood === 'played'
+        bond === 'loves' ||
+        bond === 'likes' ||
+        mood === 'loved' ||
+        mood === 'played'
           ? 'glad'
           : bond === 'cross' || mood === 'refused' || mood === 'bored'
             ? 'cross'
             : undefined,
       refuses: mood === 'refused' && !bond,
-      petted: bond === 'petted',
+      hand: bond === 'cross' || bond === null ? undefined : bond,
     }
   }
 
-  const boxed = mood === 'box' && !lap
+  // Whoever sulks leaves the box where it was.
+  const { bond: feels } = useFeels()
+  const boxed =
+    mood === 'box' || (mood === 'inBox' && !lap && feels !== 'cross')
   return (
     <PetBody
       look={look}
@@ -228,9 +250,6 @@ function Living({
     </PetBody>
   )
 }
-
-/** Moods that pass in a few seconds, and that need it to be somewhere. */
-const REACTS: ReadonlyArray<Mood> = ['loved', 'ate', 'refused', 'played']
 
 const furthest = (places: ReadonlyArray<Scene>, from: Point) =>
   [...places].sort(

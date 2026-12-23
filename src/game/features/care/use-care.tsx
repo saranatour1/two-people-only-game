@@ -1,25 +1,32 @@
 import { useMutation, useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
   CLIMB_AFTER_MS,
+  HOLD_AGAIN_MS,
   STARTING_AFFECTION,
   affectionAt,
 } from '../../../../convex/lib/care'
+import { isBig } from '../../../../convex/lib/petLooks'
 import { PhoneIcon, WorkIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
+import { FURNITURE } from '../../world/pet-places'
 import { petSpot } from '../../world/pet-spot'
+import { mover } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
-import { hand, setBond } from './hand'
-import { lapOf } from './lap'
+import { hand, heldScene, setFeels } from './hand'
+import type { Bond } from './hand'
+import { holdOf, lapOf } from './lap'
 import { purr, ring } from './sounds'
 import { Stroking } from './stroking'
 
 const CloseUp = lazy(() => import('./close-up'))
 
-/** How long one stroke shows, and keeps the pet where it is. */
+/** How long one stroke shows. */
 const STROKE_SHOWS_MS = 2_200
+const HANDS_MS = 500
 const RINGS_EVERY_MS = 2_600
 /** Asks again when it did not feel like it. */
 const TRY_AGAIN_MS = 15_000
@@ -34,12 +41,11 @@ export function useCare(game: FeatureGame | null): Additions | null {
   const now = useNow()
   const cross = (care?.crossUntil ?? 0) > now
 
-  useFeelings(care?.stroke?.at, care?.stroke?.feels, {
-    cross,
-    stroking,
-    isCat: game?.house.species === 'cat',
-  })
-  const onLap = useLap(game, cross)
+  useFeelings(care, cross, game?.house.species === 'cat')
+  const onLap = useLap(
+    game,
+    cross || (care?.held?.until ?? 0) > now || (care?.lapAgainAt ?? 0) > now,
+  )
 
   const call = care?.call && care.call.until > now ? care.call : null
   const rings = call && !call.caught && !game?.isOpen ? call.until : null
@@ -55,6 +61,13 @@ export function useCare(game: FeatureGame | null): Additions | null {
     place === 'flat' &&
     (petAt === null || petAt?.at === 'flat' || petAt?.at === 'lap')
   const strokes = stroking && petIsHere && !carrying
+  useHold(strokes && !cross, cross ? null : care?.held, now)
+  const partnerAt = game?.partner?.spot
+  hand.partner = partnerAt?.place === place ? (partnerAt ?? null) : null
+  useEffect(() => {
+    setFeels({ isClose: strokes })
+    return () => setFeels({ isClose: false })
+  }, [strokes])
   // Something else came up, such as a shift.
   useEffect(() => {
     if (stroking && !strokes) setStroking(false)
@@ -92,8 +105,15 @@ export function useCare(game: FeatureGame | null): Additions | null {
           }
         : null,
     notice: rings ? 'The boss is calling' : null,
+    onPhone: rings ? game.open : null,
     sheet: game.isOpen ? (
-      <Boss game={game} call={call} onLap={onLap} offUntil={care?.offUntil} />
+      <Boss
+        game={game}
+        call={call}
+        onLap={onLap}
+        offUntil={care?.offUntil ?? 0}
+        triedUntil={care?.triedUntil ?? 0}
+      />
     ) : strokes ? (
       <Stroking
         game={game}
@@ -103,57 +123,83 @@ export function useCare(game: FeatureGame | null): Additions | null {
             : STARTING_AFFECTION
         }
         cross={cross}
+        onAnswer={rings ? game.open : null}
         onClose={() => setStroking(false)}
       />
     ) : undefined,
   }
 }
 
+type Care = FunctionReturnType<typeof api.care.current>
+
 /** Lets the pet show what it feels, on the screens of both players. */
-function useFeelings(
-  strokedAt: number | undefined,
-  feels: string | undefined,
-  {
-    cross,
-    stroking,
-    isCat,
-  }: { cross: boolean; stroking: boolean; isCat: boolean },
-) {
-  const [felt, setFelt] = useState<{ at?: number; feels?: string }>({})
-  const seen = useRef<number | null>(null)
+function useFeelings(care: Care, cross: boolean, isCat: boolean) {
+  const [felt, setFelt] = useState<Bond>(null)
+  /** Undefined until the server has answered: that stroke was before our time. */
+  const seen = useRef<number | undefined>(undefined)
+  const loaded = care !== null
+  const { at = 0, feels, wary } = care?.stroke ?? {}
   useEffect(() => {
-    // Only strokes that happen while we are watching count.
-    const isNew = seen.current !== null && strokedAt !== seen.current
-    seen.current = strokedAt ?? 0
-    if (!isNew || !strokedAt) return
-    setFelt({ at: strokedAt, feels })
-    if (feels === 'loves' && isCat) purr()
-    const timer = setTimeout(() => setFelt({}), STROKE_SHOWS_MS)
-    return () => clearTimeout(timer)
-  }, [strokedAt, feels, isCat])
-  const { feels: shown } = felt
-  useEffect(() => {
-    hand.stays = !cross && (stroking || shown !== undefined)
-    setBond(
-      cross || shown === 'hates' || shown === 'enough'
-        ? 'cross'
-        : shown
-          ? 'petted'
-          : null,
+    if (!loaded) return
+    const isNew = seen.current !== undefined && at > seen.current
+    seen.current = at
+    if (!isNew || !feels) return setFelt(null)
+    setFelt(
+      feels === 'enough' || feels === 'hates' ? 'hates' : wary ? 'wary' : feels,
     )
-    return () => {
-      hand.stays = false
-      setBond(null)
+    if (feels === 'loves' && isCat) purr()
+    const timer = setTimeout(() => setFelt(null), STROKE_SHOWS_MS)
+    return () => clearTimeout(timer)
+  }, [loaded, at, feels, wary, isCat])
+  useEffect(() => {
+    setFeels({ bond: cross ? 'cross' : felt })
+    return () => setFeels({ bond: null })
+  }, [cross, felt])
+}
+
+/** Keeps it in one place for a hand, the same on both screens. */
+function useHold(
+  strokes: boolean,
+  held: NonNullable<Care>['held'] | undefined,
+  now: number,
+) {
+  const hold = useMutation(api.care.hold)
+  useEffect(() => {
+    if (!strokes) return
+    // Here it stops at once. The answer of the server may name another place.
+    const { x, z, turn, on } = hand.at
+    const spot = {
+      x,
+      z,
+      turn,
+      ...(FURNITURE.some((scene) => scene.on === on) && { on }),
     }
-  }, [cross, stroking, shown])
+    hand.held = heldScene(spot)
+    // Refused when it has left by now, which the view notices by itself.
+    const keep = () => void hold(spot).catch(() => undefined)
+    keep()
+    const timer = setInterval(keep, HOLD_AGAIN_MS)
+    return () => clearInterval(timer)
+  }, [strokes, hold])
+  const stays = held && held.until > now ? held : null
+  useEffect(() => {
+    if (stays) hand.held = heldScene(stays)
+    else if (!strokes) hand.held = null
+  }, [stays, strokes])
 }
 
 /** Brings the pet to your lap, and tells it when you get up. */
-function useLap(game: FeatureGame | null, cross: boolean) {
+function useLap(game: FeatureGame | null, refuses: boolean) {
   const climb = useMutation(api.care.climb)
   const leaveLap = useMutation(api.care.leaveLap)
   const { seat = null, petAt = null, me, partner, house } = game ?? {}
   const onLap = petAt?.at === 'lap' && petAt.userId === me?._id
+  // A big one lies on both of you, whoever it came to.
+  const shares =
+    petAt?.at === 'lap' &&
+    house !== undefined &&
+    isBig(house.look) &&
+    seat?.group === 'sofa'
   const partnerHolds =
     petAt?.at === 'lap' &&
     !onLap &&
@@ -164,7 +210,7 @@ function useLap(game: FeatureGame | null, cross: boolean) {
 
   const waits =
     seatId !== null &&
-    !cross &&
+    !refuses &&
     !onLap &&
     !partnerHolds &&
     (petAt === null || petAt.at === 'flat' || petAt.at === 'lap')
@@ -193,5 +239,21 @@ function useLap(game: FeatureGame | null, cross: boolean) {
       heldOn.current = null
     }
   }, [onLap, seatId, leaveLap])
-  return onLap && seatId !== null
+
+  // Your hands go to the pet as soon as they have nothing else to do.
+  const { pose, isOpen } = game ?? {}
+  const holds = onLap && seat && house ? holdOf(seat, house.look) : null
+  const latest = useRef(pose)
+  latest.current = pose
+  useEffect(() => {
+    if (!holds || isOpen) return
+    const timer = setInterval(() => {
+      if (mover.doing?.id === 'sit') latest.current?.(holds)
+    }, HANDS_MS)
+    return () => {
+      clearInterval(timer)
+      if (mover.doing?.id === holds) latest.current?.(null)
+    }
+  }, [holds, isOpen])
+  return (onLap && seatId !== null) || shares
 }

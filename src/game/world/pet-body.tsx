@@ -10,10 +10,10 @@ import {
   SkinnedMesh,
   SRGBColorSpace,
   TextureLoader,
+  Vector3,
 } from 'three'
 import type {
   AnimationAction,
-  Bone,
   Group,
   MeshStandardMaterial,
   Object3D,
@@ -27,7 +27,7 @@ import { castShadows, useModel } from './real'
 const CLIPS = ['Idle', 'Walk', 'Sit', 'Eat'] as const
 /**
  * `Ask` is begging for food or play. A body without it sits or stands. `Lie` is
- * no animation but `Sit` with the front laid down, so every body can do it.
+ * no animation but standing with the legs folded, so every body can do it.
  */
 export type Clip = (typeof CLIPS)[number] | 'Ask' | 'Lie'
 
@@ -47,8 +47,8 @@ export type PetMotion = {
   feels?: 'glad' | 'cross'
   /** Shakes its head at something. */
   refuses?: boolean
-  /** Leans into the hand that strokes it. */
-  petted?: boolean
+  /** What it thinks of the hand that strokes it. */
+  hand?: 'loves' | 'likes' | 'wary' | 'hates'
 }
 
 type Body = {
@@ -74,67 +74,58 @@ type Body = {
   lie: Lie
 }
 
-/** How sitting becomes lying: turns forwards, in radians, by bone. */
 type Lie = {
-  bones: Record<string, number>
-  head: number
-  /** How far it sinks, in metres, before `size`. */
+  /** From shoulder and hip down to the toes. `*` is L or R. */
+  front: ReadonlyArray<string>
+  hind: ReadonlyArray<string>
+  /** Every bone of the tail, from the body on. */
+  tail: ReadonlyArray<string>
+  spine: string
+  /** The bone the front legs hang on. */
+  chest: string
+  neck: string
+  ears: ReadonlyArray<string>
+  /** How far the body comes down until the belly rests, in metres, before `size`. */
   down: number
+  /** How high the bones of legs and tail are when these rest, in metres. */
+  thick: number
+  /** How far the front bends to the side, in radians. */
+  curl: number
+  /** Which way the tail goes round: a half turn brings it to the front paws. */
+  wrap: number
+  /** How far neck and head come down. */
+  nod: number
+  /** Front paws folded under the chest, as cats do. */
+  tucks?: boolean
+  /** Legs so short that the elbow has to come forward for the paws to show. */
+  short?: boolean
 }
-const lying = (
-  names: {
-    hips: string
-    spine: string
-    neck: string
-    thigh: string
-    shoulder: string
-    elbow: string
-  },
-  {
-    hips,
-    spine,
-    legs,
-    lift,
-    down,
-  }: {
-    hips: number
-    spine: number
-    /** The way the front legs point in the end: 0 is down, -1.57 ahead. */
-    legs: number
-    /** Neck and head come up again by this much. */
-    lift: number
-    down: number
-  },
-): Lie => {
-  const bothSides = (name: string, turn: number) =>
-    ['L', 'R'].map((side) => [name.replace('*', side), turn] as const)
-  return {
-    bones: Object.fromEntries([
-      [names.hips, hips],
-      // The thighs stay folded under it.
-      ...bothSides(names.thigh, -hips),
-      [names.spine, spine],
-      ...bothSides(names.shoulder, legs - hips - spine),
-      ...bothSides(names.elbow, -0.35),
-      [names.neck, -lift / 2],
-    ]),
-    head: -lift / 2,
-    down,
-  }
-}
-const DOG_BONES = {
-  hips: 'hips',
-  spine: 'spine1',
-  neck: 'neck1',
-  thigh: 'rearLeg*_01',
-  shoulder: 'frontUpr*',
-  elbow: 'frontLwr*',
-}
-const COON_BONES = {
-  ...DOG_BONES,
+const EARS = ['ear*_01']
+const HIND = ['rearLeg*_01', 'rearLwr*', 'rearHorselink*', 'rearFoot*']
+const FRONT = ['frontUpr*', 'frontLwr*', 'frontHorselink*', 'frontFoot*']
+const DOG_LIES = {
+  front: FRONT,
+  hind: HIND,
+  tail: ['tail2', 'tail3', 'tail4', 'tail_04'],
   spine: 'spine2',
+  chest: 'chest',
+  neck: 'neck1',
+  ears: EARS,
+  thick: 0.035,
+  curl: 0.12,
+  wrap: 0.9,
+  nod: 0.35,
+}
+const COON_LIES = {
+  ...DOG_LIES,
+  hind: ['rearUpr*', 'rearLwr*', 'rearHorselink*', 'rearFoot*'],
+  tail: ['tail1', 'tail2', 'tail3', 'tail4', 'tail_05'],
   neck: 'neck2',
-  thigh: 'rearUpr*',
+  thick: 0.03,
+  curl: 0.4,
+  wrap: 3,
+  nod: 0.3,
+  tucks: true,
 }
 
 /** How close the camera must be, in metres, to see every layer of fur. */
@@ -152,13 +143,7 @@ const RETRIEVER: Body = {
   tail: ['tail2', 'tail3', 'tail4'],
   wag: 0.24,
   cross: 0,
-  lie: lying(DOG_BONES, {
-    hips: 0.35,
-    spine: 0.6,
-    legs: -1.15,
-    lift: 0.75,
-    down: 0.05,
-  }),
+  lie: { ...DOG_LIES, down: 0.2 },
 }
 const COON: Body = {
   size: 0.9,
@@ -172,13 +157,7 @@ const COON: Body = {
   tail: ['tail1', 'tail2', 'tail3', 'tail4'],
   wag: 0.1,
   cross: 5,
-  lie: lying(COON_BONES, {
-    hips: 0.38,
-    spine: 0.5,
-    legs: -1.15,
-    lift: 0.7,
-    down: 0.01,
-  }),
+  lie: { ...COON_LIES, down: 0.22 },
 }
 const BODIES: Record<PetLook['body'], Body> = {
   cat: {
@@ -194,21 +173,26 @@ const BODIES: Record<PetLook['body'], Body> = {
     tail: ['Tail2', 'Tail3', 'Tail4', 'Tail5'],
     wag: 0.14,
     cross: 5,
-    lie: lying(
-      {
-        hips: 'Hips',
-        spine: 'Spine',
-        neck: 'Neck',
-        thigh: 'Hind_Upper_*',
-        shoulder: 'Front_Upper_*',
-        elbow: 'Front_Lower_*',
-      },
-      { hips: 0.4, spine: 0.5, legs: -1, lift: 0.6, down: 0.02 },
-    ),
+    lie: {
+      front: ['Front_Upper_*', 'Front_Lower_*', 'Front_Paw_*'],
+      hind: ['Hind_Upper_*', 'Hind_Lower_*', 'Hind_Meta_*', 'Hind_Paw_*'],
+      tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'],
+      spine: 'Spine2',
+      chest: 'Chest',
+      neck: 'Neck',
+      ears: ['Ear_*'],
+      down: 0.12,
+      thick: 0.02,
+      curl: 0.45,
+      wrap: 3,
+      nod: 0.3,
+      tucks: true,
+    },
   },
   'maine-coon': COON,
   sphynx: {
     ...COON,
+    lie: { ...COON_LIES, down: 0.24 },
     size: 0.95,
     stride: 0.36,
     reach: 0.44,
@@ -216,9 +200,27 @@ const BODIES: Record<PetLook['body'], Body> = {
     box: 1.1,
   },
   'golden-retriever': RETRIEVER,
-  'german-shepherd': { ...RETRIEVER, stride: 0.65, reach: 0.66, top: 1.15 },
-  husky: { ...RETRIEVER, stride: 0.65, reach: 0.55, top: 1.1 },
-  'mixed-breed': { ...RETRIEVER, size: 0.95, stride: 0.62, reach: 0.56 },
+  'german-shepherd': {
+    ...RETRIEVER,
+    lie: { ...DOG_LIES, down: 0.25 },
+    stride: 0.65,
+    reach: 0.66,
+    top: 1.15,
+  },
+  husky: {
+    ...RETRIEVER,
+    lie: { ...DOG_LIES, down: 0.26 },
+    stride: 0.65,
+    reach: 0.55,
+    top: 1.1,
+  },
+  'mixed-breed': {
+    ...RETRIEVER,
+    lie: { ...DOG_LIES, down: 0.25 },
+    size: 0.95,
+    stride: 0.62,
+    reach: 0.56,
+  },
   labrador: {
     size: 1,
     speed: 1.1,
@@ -231,15 +233,15 @@ const BODIES: Record<PetLook['body'], Body> = {
     tail: ['tail1', 'tail2', 'tail4'],
     wag: 0.26,
     cross: 0,
-    lie: lying(
-      {
-        ...DOG_BONES,
-        spine: 'spine2',
-        thigh: 'rearUpr*',
-        shoulder: 'clavicle*',
-      },
-      { hips: 0.38, spine: 0.5, legs: -1.05, lift: 0.7, down: 0.05 },
-    ),
+    lie: {
+      ...DOG_LIES,
+      front: ['clavicle*', 'frontLwr*', 'frontHorselink*', 'frontToe*'],
+      hind: ['rearUpr*', 'rearLwr*', 'rearHorselink*', 'rearToe*'],
+      tail: ['tail1', 'tail2', 'tail4', 'tail_04'],
+      // The only one whose ears have no bones.
+      ears: [],
+      down: 0.26,
+    },
   },
   dachshund: {
     size: 1.05,
@@ -253,10 +255,17 @@ const BODIES: Record<PetLook['body'], Body> = {
     tail: ['tail1', 'tail2', 'tail3', 'tail4'],
     wag: 0.2,
     cross: 0,
-    lie: lying(
-      { ...DOG_BONES, spine: 'spine2' },
-      { hips: 0.25, spine: 0.35, legs: -1.05, lift: 0.4, down: 0.01 },
-    ),
+    lie: {
+      ...DOG_LIES,
+      front: ['frontUpr*', 'frontLwr*', 'frontHorselink*', 'frontLeg*_05'],
+      hind: ['rearLeg*_01', 'rearLwr*', 'rearHorselink*', 'rearLeg*_05'],
+      tail: ['tail1', 'tail2', 'tail3', 'tail4', 'tail_10'],
+      down: 0.085,
+      thick: 0.02,
+      short: true,
+      curl: 0.4,
+      wrap: 1.2,
+    },
   },
 }
 
@@ -268,6 +277,157 @@ const calmMotion = () =>
 
 const angles = new Euler()
 const nudge = new Quaternion()
+const swing = new Quaternion()
+const upright = new Quaternion()
+const from = new Vector3()
+const to = new Vector3()
+const start = new Vector3()
+
+/**
+ * Turns bones further than the animation did. The bones of each model point
+ * their own way, so make this while it stands still: turns are in the pet's own
+ * directions, with x to its left, y up and z ahead.
+ */
+function bender(body: Object3D) {
+  const all = new Map<Object3D, Quaternion>()
+  const find = (name: string) => {
+    const bone = body.getObjectByName(name)!
+    if (!all.has(bone)) all.set(bone, bone.quaternion.clone())
+    return bone
+  }
+  return {
+    /**
+     * The mixer skips a bone that its clip holds still, so our own turns have to
+     * come off before it runs, or they would add up.
+     */
+    before: () =>
+      all.forEach((animated, bone) => bone.quaternion.copy(animated)),
+    after: () =>
+      all.forEach((animated, bone) => animated.copy(bone.quaternion)),
+    turner: (name: string) => {
+      const bone = find(name)
+      const out = bone.parent!.getWorldQuaternion(new Quaternion())
+      const back = out.clone().invert()
+      return (x: number, y: number, z: number) => {
+        bone.quaternion.premultiply(
+          nudge
+            .setFromEuler(angles.set(x, y, z))
+            .premultiply(back)
+            .multiply(out),
+        )
+      }
+    },
+    /**
+     * Folds a leg or lays down a tail: each joint after the first comes down to
+     * its height, as far as the bones reach, and leans `way` for the rest.
+     */
+    folder: (names: ReadonlyArray<string>) => {
+      const bones = names.map(find)
+      return (
+        joints: ReadonlyArray<{ height: number; way: number }>,
+        /** Where the surface is that it lies on, and the size of the pet. */
+        ground: number,
+        size: number,
+        share: number,
+      ) => {
+        body.getWorldQuaternion(upright)
+        for (const [index, { height, way }] of joints.entries()) {
+          const bone = bones[index]
+          bone.updateWorldMatrix(true, true)
+          bone.getWorldPosition(start)
+          bones[index + 1].getWorldPosition(from).sub(start)
+          const length = from.length()
+          const drop = MathUtils.clamp(
+            ground + height * size - start.y,
+            -length * 0.97,
+            length * 0.97,
+          )
+          const flat = Math.sqrt(length ** 2 - drop ** 2)
+          to.set(Math.sin(way) * flat, 0, Math.cos(way) * flat)
+            .applyQuaternion(upright)
+            .setY(drop)
+          swing.setFromUnitVectors(from.normalize(), to.normalize())
+          bone.parent!.getWorldQuaternion(nudge).invert()
+          const goal = bone
+            .getWorldQuaternion(new Quaternion())
+            .premultiply(swing)
+            .premultiply(nudge)
+          bone.quaternion.slerp(goal, share)
+        }
+      }
+    },
+  }
+}
+
+const TOES_DOWN = 1.4
+const SIDES = [
+  ['L', 1],
+  ['R', -1],
+] as const
+
+/** Lays a standing body down, by `share` of the way. */
+function layer(bend: ReturnType<typeof bender>, traits: Body) {
+  const { lie, size } = traits
+  const { thick, curl, wrap, nod, tucks, short } = lie
+  // A dog has them on something, which is your legs.
+  const paws = tucks || short ? thick : thick + 0.08
+  const spine = bend.turner(lie.spine)
+  const neck = bend.turner(lie.neck)
+  const legs = SIDES.map(([side, out]) => ({
+    out,
+    front: bend.folder(lie.front.map((name) => name.replace('*', side))),
+    hind: bend.folder(lie.hind.map((name) => name.replace('*', side))),
+  }))
+  // The cat has no bone in its toes, which would point up with the arm folded.
+  const toes =
+    lie.front.length < 4
+      ? SIDES.map(([side]) => bend.turner(lie.front.at(-1)!.replace('*', side)))
+      : []
+  const tail = bend.folder(lie.tail)
+  return (ground: number, share: number) => {
+    spine(0, curl * share, 0)
+    neck((nod / 2) * share, (curl / 2) * share, 0)
+    for (const { out, front, hind } of legs) {
+      const ahead = curl
+      front(
+        [
+          { height: paws, way: short ? ahead : ahead + Math.PI - out * 0.35 },
+          {
+            height: paws,
+            way: ahead - out * (tucks && lie.front.length < 4 ? 0.55 : 0.12),
+          },
+          // Across, under the chest, or straight on.
+          { height: paws * 0.9, way: ahead - out * (tucks ? 1.9 : 0.05) },
+        ].slice(0, lie.front.length - 1),
+        ground,
+        size,
+        share,
+      )
+      hind(
+        [
+          { height: thick * 2.2, way: out * 0.45 },
+          { height: thick, way: Math.PI + out * 0.12 },
+          { height: thick * 0.8, way: out * 0.15 },
+        ].slice(0, lie.hind.length - 1),
+        ground,
+        size,
+        share,
+      )
+    }
+    for (const paw of toes) paw(TOES_DOWN * share, 0, 0)
+    const parts = lie.tail.length - 1
+    // Round the side that the front bends to.
+    tail(
+      Array.from({ length: parts }, (_, index) => ({
+        height: thick,
+        way: Math.PI - wrap * Math.min(1, (index + 1) / (parts - 1)) ** 0.8,
+      })),
+      ground,
+      size,
+      share,
+    )
+  }
+}
 
 function useBody(id: string, model: PetLook['body']) {
   const { scene, animations } = useModel(model)
@@ -296,38 +456,21 @@ function useBody(id: string, model: PetLook['body']) {
         return [clip.name, action]
       }),
     ) as Record<(typeof CLIPS)[number], AnimationAction>
-    // Turns a bone further than the animation did, in the pet's own directions:
-    // the bones of each model point their own way, so look while it stands still.
     body.updateMatrixWorld(true)
-    const bender = (name: string) => {
-      const bone = body.getObjectByName(name) as Bone
-      const out = bone.parent!.getWorldQuaternion(new Quaternion())
-      const back = out.clone().invert()
-      const animated = bone.quaternion.clone()
-      // The mixer skips a bone that its clip holds still, so take our own turn
-      // off again before it runs. Otherwise the turns add up.
-      const reset = () => bone.quaternion.copy(animated)
-      const turn = (x: number, y: number, z: number) => {
-        animated.copy(bone.quaternion)
-        bone.quaternion.premultiply(
-          nudge
-            .setFromEuler(angles.set(x, y, z))
-            .premultiply(back)
-            .multiply(out),
-        )
-      }
-      return { reset, turn }
-    }
+    const traits = BODIES[model]
+    const bend = bender(body)
     return {
       body,
       fur,
       mixer,
       clips,
-      head: bender(BODIES[model].head),
-      tail: BODIES[model].tail.map(bender),
-      lying: Object.entries(BODIES[model].lie.bones).map(
-        ([name, turn]) => [bender(name), turn] as const,
+      bend,
+      head: bend.turner(traits.head),
+      tail: traits.tail.map(bend.turner),
+      ears: traits.lie.ears.flatMap((name) =>
+        SIDES.map(([side]) => bend.turner(name.replace('*', side))),
       ),
+      layDown: layer(bend, traits),
     }
   }, [scene, animations, coat, model])
 }
@@ -371,7 +514,10 @@ function Body({
 }) {
   const traits = BODIES[model]
   const root = useRef<Group>(null)
-  const { body, fur, mixer, clips, head, tail, lying } = useBody(look, model)
+  const { body, fur, mixer, clips, bend, head, tail, ears, layDown } = useBody(
+    look,
+    model,
+  )
   useEffect(
     () => () =>
       body.traverse((part) => {
@@ -388,7 +534,7 @@ function Body({
     onBody?.(body)
     return () => onBody?.(null)
   }, [body, onBody])
-  const looks = useRef({ side: 0, lean: 0, lie: 0 })
+  const looks = useRef({ side: 0, lean: 0, nod: 0, ears: 0, lie: 0 })
   const isNew = useRef(true)
 
   useFrame(({ clock, camera }, delta) => {
@@ -420,7 +566,7 @@ function Body({
     const playing = walking
       ? 'Walk'
       : (now.does.find((name) => name === 'Lie' || name in clips) ?? 'Idle')
-    const clip = playing === 'Lie' ? 'Sit' : playing
+    const clip = playing === 'Lie' ? 'Idle' : playing
     for (const [name, action] of Object.entries(clips))
       action.setEffectiveWeight(
         damp(action.getEffectiveWeight(), name === clip ? 1 : 0, 7, step),
@@ -428,44 +574,69 @@ function Body({
     clips.Walk.timeScale =
       ((walking ? speed : traits.speed) * clips.Walk.getClip().duration) /
       (traits.stride * traits.size)
-    for (const bone of [head, ...tail, ...lying.map(([one]) => one)])
-      bone.reset()
+    bend.before()
     mixer.update(calm && !walking ? 0 : step)
+    bend.after()
 
-    const { side, lean, lie } = looks.current
     const busy = walking || playing === 'Eat'
-    looks.current = {
-      side: damp(
-        side,
-        now.refuses && !walking
-          ? 0.5 + Math.sin(time * 5) * 0.25
-          : busy
-            ? 0
-            : Math.sin(time * 0.6) * 0.35,
-        8,
-        step,
-      ),
-      lean: damp(lean, now.petted ? 0.3 : 0, 8, step),
-      lie: damp(lie, playing === 'Lie' ? 1 : 0, 5, step),
-    }
-    for (const [bone, turn] of lying) bone.turn(turn * looks.current.lie, 0, 0)
-    body.position.y = lift - traits.lie.down * traits.size * looks.current.lie
-    head.turn(
-      traits.lie.head * looks.current.lie,
-      looks.current.side,
-      looks.current.lean,
+    const feels = walking ? undefined : now.hand
+    const hates = feels === 'hates'
+    const { current: was } = looks
+    const soften = (key: keyof typeof was, goal: number, pace = 8) =>
+      (was[key] = damp(was[key], goal, pace, step))
+    const lie = soften('lie', playing === 'Lie' ? 1 : 0, 5)
+    // Into the hand, or as far away from it as the neck goes.
+    const side = soften(
+      'side',
+      now.refuses && !walking
+        ? 0.5 + Math.sin(time * 5) * 0.25
+        : hates
+          ? -0.75
+          : feels === 'loves'
+            ? Math.sin(time * 1.6) * 0.22
+            : busy
+              ? 0
+              : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
     )
-    // A cat swishes when it is cross. A dog holds still.
-    const wag =
-      now.feels === 'glad'
-        ? 13
+    const lean = soften(
+      'lean',
+      feels === 'loves' ? 0.42 : feels === 'likes' ? 0.14 : 0,
+    )
+    const nod = soften(
+      'nod',
+      feels === 'loves' ? -0.32 : hates ? 0.3 : traits.lie.nod * 0.5 * lie,
+    )
+    const flat = soften(
+      'ears',
+      hates || now.feels === 'cross' ? 1 : feels === 'wary' ? 0.55 : 0,
+      12,
+    )
+    body.position.y = lift - traits.lie.down * traits.size * lie
+    if (lie > 0.001) {
+      root.current.updateWorldMatrix(true, true)
+      layDown(at.y + lift, lie)
+    }
+    head(nod, side, lean)
+    for (const [index, ear] of ears.entries())
+      ear(-0.75 * flat, 0, (index % 2 ? 1 : -1) * -0.5 * flat)
+    // A cat swishes when it is cross, and before that. A dog holds still.
+    const swishes = traits.cross > 0 && (hates || feels === 'wary')
+    const wag = swishes
+      ? 9
+      : now.feels === 'glad'
+        ? traits.cross > 0
+          ? 2
+          : 13
         : now.feels === 'cross'
           ? traits.cross
           : walking
             ? 6
-            : 3
-    for (const [part, bone] of tail.entries())
-      bone.turn(0, Math.sin(time * wag - part * 0.5) * traits.wag, 0)
+            : lie > 0.5
+              ? 0.8
+              : 3
+    const width = traits.wag * (swishes ? 2.4 : 1 - lie * 0.4)
+    for (const [part, turn] of tail.entries())
+      turn(0, Math.sin(time * wag - part * 0.5) * width, 0)
   })
 
   return (

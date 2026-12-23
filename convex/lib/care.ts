@@ -40,6 +40,26 @@ export const callValidator = v.object({
   caught: v.optional(v.boolean()),
 })
 
+/** Where it holds still for a hand. `on` is the furniture under it, if any. */
+export const heldSpot = {
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+  on: v.optional(v.string()),
+}
+/** Somewhere in the flat, whatever a browser says. */
+const within = (value: number, most: number) =>
+  Number.isFinite(value) ? Math.max(-most, Math.min(most, value)) : 0
+export const heldAt = <T extends { x: number; z: number; turn: number }>(
+  spot: T,
+): T => ({
+  ...spot,
+  x: within(spot.x, 7),
+  z: within(spot.z, 5),
+  turn: within(spot.turn, 10),
+})
+export const heldValidator = v.object({ ...heldSpot, until: v.number() })
+
 /** What a flat stores for looking after the pet. Every field must be optional. */
 export const home = v.object({
   affection: v.optional(level),
@@ -49,12 +69,19 @@ export const home = v.object({
   /** It wants to be left alone until then. */
   crossUntil: v.optional(v.number()),
   lapSince: v.optional(v.number()),
+  /** It has just left a lap by itself, and does not come back before then. */
+  lapAgainAt: v.optional(v.number()),
+  // Somebody strokes it, so it stays there on both screens. The browser of
+  // whoever does renews this every few seconds.
+  held: v.optional(heldValidator),
   // The last stroke, so that the partner sees it too.
   stroke: v.optional(
     v.object({
       by: v.id('users'),
       feels: feelingValidator,
       at: v.number(),
+      /** Not much longer. */
+      wary: v.optional(v.boolean()),
     }),
   ),
   players: v.optional(
@@ -66,6 +93,8 @@ export const home = v.object({
         call: v.optional(callValidator),
         /** A day off: the boss does not call before then. */
         offUntil: v.optional(v.number()),
+        /** Called the boss without luck. The next try has to wait. */
+        triedUntil: v.optional(v.number()),
       }),
     ),
   ),
@@ -113,6 +142,12 @@ const PATIENCE_BACK_MS = 3 * MINUTE
 /** How long it wants to be left alone. */
 export const CROSS_MS = 45 * SECOND
 
+/** Below this much patience it shows that it will leave soon. */
+const WARY = 35
+/** How long it waits for a hand, and how often the hand says it is still there. */
+export const HOLD_MS = 8 * SECOND
+export const HOLD_AGAIN_MS = 5 * SECOND
+
 const STROKES: Record<
   Exclude<Feeling, 'enough'>,
   { patience: number; affection: number }
@@ -151,13 +186,14 @@ export function stroked(
   },
   place: Place,
   now: number,
-): { feels: Feeling; patience: Level; affection: Level } {
+): { feels: Feeling; wary: boolean; patience: Level; affection: Level } {
   const feels =
     place === touch.loves ? 'loves' : place === touch.hates ? 'hates' : 'likes'
   const change = STROKES[feels]
   const left = patienceAt(patience, now) + change.patience
   return {
     feels: left <= 0 ? 'enough' : feels,
+    wary: left > 0 && left < WARY,
     // Starts again from a little, so the next time is shorter.
     patience: { level: Math.max(0, left), at: now },
     affection: affectionAfter(affection, change.affection, now),
@@ -170,8 +206,27 @@ export function stroked(
 export const CLIMB_AFTER_MS = 4 * SECOND
 /** Then it has somewhere else to be. Also frees a pet nobody gets up from. */
 export const LAP_MS = { min: 4 * MINUTE, max: 8 * MINUTE } as const
+/** How long it stays away after that. */
+export const LAP_AGAIN_MS = 2.5 * MINUTE
 export const LAP_JOY = 3
 export const LAP_LOST = -8
+
+/**
+ * Where people sit on the sofa, as the server hears it from the browser. The
+ * same as in src/game/world/seats.ts.
+ */
+export const SOFA = { x: 1.08, z: [1.98, 2.62] } as const
+type Spot = {
+  place: string
+  x: number
+  z: number
+  gesture?: { id: string }
+}
+export const sitsOnSofa = (spot: Spot | undefined) =>
+  spot !== undefined &&
+  spot.place === 'flat' &&
+  Boolean(spot.gesture?.id.startsWith('sit')) &&
+  SOFA.z.some((z) => Math.hypot(spot.x - SOFA.x, spot.z - z) < 0.3)
 
 // The boss
 
@@ -182,13 +237,16 @@ export const CAUGHT_MS = 40 * SECOND
 const REMEMBERED = 6
 /** You are left alone this long after an excuse that worked. */
 export const DAY_OFF_MS = 10 * MINUTE
-/** After a call of your own, whether it worked or not. */
+/** A day off after a call of your own. */
 export const OWN_CALL_MS = 20 * MINUTE
+/** After one that did not work. The boss can still call you. */
+export const TRY_AGAIN_MS = 5 * MINUTE
 /** Part of the wage, for being sick. */
 export const SICK_SHARE = 0.3
 export const OWN_SICK_PAY = 10
 export const FINE = 10
 export const TRUST = {
+  /** At the end of the shift, not before. */
   came: 8,
   missed: -4,
   believed: -1,

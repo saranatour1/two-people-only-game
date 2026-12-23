@@ -288,6 +288,9 @@ export function Game() {
     },
     ...added.apps,
   ]
+  const onPhone = added.onPhone ?? (() => setSheet('phone'))
+  const latestPhone = useRef(onPhone)
+  latestPhone.current = onPhone
   const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
@@ -303,7 +306,7 @@ export function Game() {
     go,
     onCarry: setCarrying,
     onComputer: () => setSheet('computer'),
-    onPhone: () => setSheet('phone'),
+    onPhone,
     onCarrier: () => setSheet('name'),
   })
   const spots = [...ownSpots, ...added.spots]
@@ -317,7 +320,7 @@ export function Game() {
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
   lookingAtMap.current = overTown
-  const actions = near ? actionsAt(spots, near) : []
+  const actions = near ? actionsAt(spots, near, walker) : []
   const choosing = near !== null && actions.length > 1 && choosingAt === near.id
   const offer = near && {
     at: near,
@@ -337,15 +340,15 @@ export function Game() {
     if (playing && !covered && !choosing) main.current?.focus()
   }, [playing, place, covered, choosing])
   // Your body looks at the phone while you do.
-  const onPhone = sheet === 'phone'
+  const usesPhone = sheet === 'phone'
   useEffect(() => {
-    if (!onPhone) return
+    if (!usesPhone) return
     strike('text')
     return () => {
       // Unless the app you opened has given you something else to do.
       if (mover.doing?.id.endsWith('text')) strike(null)
     }
-  }, [onPhone])
+  }, [usesPhone])
   useKeys(
     playing && !covered && !choosing && !arriving ? place : null,
     useRef({
@@ -359,7 +362,7 @@ export function Game() {
       onMap: () => setMapOpen((open) => !open),
       onMoves: () => setMovesOpen((open) => !open),
       canMove: () => !lookingAtMap.current,
-      onPhone: () => hasHome.current && setSheet('phone'),
+      onPhone: () => hasHome.current && latestPhone.current(),
     }).current,
   )
 
@@ -511,7 +514,7 @@ export function Game() {
             setMovesOpen((open) => !open)
             main.current?.focus()
           }}
-          onPhone={() => setSheet('phone')}
+          onPhone={onPhone}
           onDiary={() => setSheet('diary')}
           onWardrobe={() => setSheet('wardrobe')}
           onLeave={() => setSheet('leave')}

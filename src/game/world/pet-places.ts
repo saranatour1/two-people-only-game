@@ -9,6 +9,8 @@ export type Scene = {
   turn: number
   /** The furniture it lies on, by the name of its seats. */
   on?: string
+  /** Where on the floor it jumps from. The nearest free place without it. */
+  foot?: { x: number; z: number }
 }
 
 /** Half of how wide it is when it walks round things, in metres. */
@@ -34,6 +36,7 @@ export function sceneFor(mood: Exclude<Mood, 'content'>, reach: number): Scene {
       return { x: 4.6, z: 0.4, turn: 0.4 }
     case 'played':
     case 'box':
+    case 'inBox':
       return ON_RUG
   }
 }

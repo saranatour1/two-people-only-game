@@ -10,6 +10,8 @@ import {
   CROSS_MS,
   DAY_OFF_MS,
   FINE,
+  HOLD_MS,
+  LAP_AGAIN_MS,
   LAP_JOY,
   LAP_LOST,
   LAP_MS,
@@ -19,13 +21,18 @@ import {
   SICK_SHARE,
   STROKE_MS,
   TRUST,
+  TRY_AGAIN_MS,
   affectionAfter,
   believes,
   callValidator,
   excuseValidator,
   feelingValidator,
+  heldAt,
+  heldSpot,
+  heldValidator,
   placeValidator,
   rollTouch,
+  sitsOnSofa,
   stroked,
   trustAfter,
   withExcuse,
@@ -35,6 +42,7 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
+import { isBig } from './lib/petLooks'
 import { residentsOf } from './lib/residents'
 
 type Care = NonNullable<Doc<'households'>['care']>
@@ -69,6 +77,12 @@ const isOnLapOf = (household: Doc<'households'>, userId: Id<'users'>) => {
   return petAt.at === 'lap' && petAt.userId === userId
 }
 
+/** A big dog on the sofa lies on both of you, whoever it came to. */
+const isOnBoth = (household: Doc<'households'>, user: Doc<'users'>) =>
+  petPlace(household).at === 'lap' &&
+  isBig(household.look) &&
+  sitsOnSofa(user.spot)
+
 /** Everything the browser may know. Never reads `users`, like players.current. */
 export const current = query({
   args: { householdId: v.id('households') },
@@ -86,10 +100,14 @@ export const current = query({
           by: v.id('users'),
           feels: feelingValidator,
           at: v.number(),
+          wary: v.optional(v.boolean()),
         }),
       ),
+      held: v.union(v.null(), heldValidator),
+      lapAgainAt: v.union(v.null(), v.number()),
       call: v.union(v.null(), callValidator),
       offUntil: v.union(v.null(), v.number()),
+      triedUntil: v.union(v.null(), v.number()),
     }),
   ),
   handler: async (ctx, { householdId }) => {
@@ -101,9 +119,33 @@ export const current = query({
       affection: home.care?.affection ?? null,
       crossUntil: home.care?.crossUntil ?? null,
       stroke: home.care?.stroke ?? null,
+      held: home.care?.held ?? null,
+      lapAgainAt: home.care?.lapAgainAt ?? null,
       call: mine?.call ?? null,
       offUntil: mine?.offUntil ?? null,
+      triedUntil: mine?.triedUntil ?? null,
     }
+  },
+})
+
+/**
+ * A hand reaches for the pet, or is still there. The first one says where it
+ * is, so that it holds still in the same place on both screens.
+ */
+export const hold = mutation({
+  args: heldSpot,
+  returns: v.null(),
+  handler: async (ctx, spot) => {
+    const { household } = await requireHome(ctx)
+    requirePet(household)
+    if (petPlace(household).at === 'lap') return null
+    const now = Date.now()
+    await patchCare(ctx, household, ({ crossUntil, held }) => {
+      if ((crossUntil ?? 0) > now) return {}
+      const there = held && held.until > now ? held : heldAt(spot)
+      return { held: { ...there, until: now + HOLD_MS } }
+    })
+    return null
   },
 })
 
@@ -120,17 +162,21 @@ export const stroke = mutation({
     const mine = care.players?.[user._id]
     if (now - (mine?.strokedAt ?? 0) < STROKE_MS) return null
     const touch = care.touch ?? rollTouch(Math.random)
-    const { feels, patience, affection } = stroked(
+    const { feels, wary, patience, affection } = stroked(
       { ...care, touch },
       place,
       now,
     )
-    await patchCare(ctx, household, () => ({
+    await patchCare(ctx, household, ({ held }) => ({
       touch,
       patience,
       affection,
-      stroke: { by: user._id, feels, at: now },
-      ...(feels === 'enough' && { crossUntil: now + CROSS_MS }),
+      stroke: { by: user._id, feels, at: now, ...(wary && { wary }) },
+      held: held && { ...held, until: now + HOLD_MS },
+      ...(feels === 'enough' && {
+        crossUntil: now + CROSS_MS,
+        held: undefined,
+      }),
     }))
     await patchMine(ctx, household, user._id, () => ({ strokedAt: now }))
     // Nobody keeps a lap that keeps on stroking.
@@ -161,6 +207,9 @@ export const climb = mutation({
     } else if (petAt.at !== 'flat') return false
     const content =
       (care?.crossUntil ?? 0) <= now &&
+      (care?.lapAgainAt ?? 0) <= now &&
+      // Not out of somebody's hands.
+      (care?.held?.until ?? 0) <= now &&
       needLevel('food', needs.food, now) > NEED_ALARM_LEVEL &&
       needLevel('fun', needs.fun, now) > NEED_ALARM_LEVEL
     if (!content) return false
@@ -169,6 +218,7 @@ export const climb = mutation({
     })
     await patchCare(ctx, household, ({ affection }) => ({
       lapSince: now,
+      held: undefined,
       affection: affectionAfter(affection, LAP_JOY, now),
     }))
     const stays = LAP_MS.min + Math.random() * (LAP_MS.max - LAP_MS.min)
@@ -222,8 +272,11 @@ export const hopOff = internalMutation({
   handler: async (ctx, { householdId, lapSince }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.care?.lapSince !== lapSince) return null
-    if (petPlace(household).at === 'lap')
-      await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+    if (petPlace(household).at !== 'lap') return null
+    await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+    await patchCare(ctx, household, () => ({
+      lapAgainAt: Date.now() + LAP_AGAIN_MS,
+    }))
     return null
   },
 })
@@ -236,12 +289,36 @@ export const come = mutation({
     const { user, household } = await requireHome(ctx)
     const call = household.care?.players?.[user._id]?.call
     if (!call) throw new ConvexError('The boss has hung up.')
-    await patchMine(ctx, household, user._id, ({ trust }) => ({
-      call: undefined,
-      trust: trustAfter(trust, call.caught ? 0 : TRUST.came),
-    }))
+    await patchMine(ctx, household, user._id, () => ({ call: undefined }))
     await putDown(ctx, household, user, true)
     await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
+    const shift = (await ctx.db.get('users', user._id))?.shift
+    // Just before it ends: whoever has left by then has no shift any more.
+    if (shift && !call.caught)
+      await ctx.scheduler.runAt(shift.endsAt - 1_000, internal.care.came, {
+        householdId: household._id,
+        userId: user._id,
+        endsAt: shift.endsAt,
+      })
+    return null
+  },
+})
+
+/** The boss remembers who came when called, and stayed. */
+export const came = internalMutation({
+  args: {
+    householdId: v.id('households'),
+    userId: v.id('users'),
+    endsAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { householdId, userId, endsAt }) => {
+    const user = await ctx.db.get('users', userId)
+    if (user?.householdId !== householdId || user.shift?.endsAt !== endsAt)
+      return null
+    await patchMine(ctx, { _id: householdId }, userId, ({ trust }) => ({
+      trust: trustAfter(trust, TRUST.came),
+    }))
     return null
   },
 })
@@ -255,12 +332,14 @@ export const excuse = mutation({
     const now = Date.now()
     const mine = household.care?.players?.[user._id] ?? {}
     const { call } = mine
-    const onLap = isOnLapOf(household, user._id)
+    const onLap = isOnLapOf(household, user._id) || isOnBoth(household, user)
     if (call?.caught) throw new ConvexError('The boss has heard enough.')
     if (!call) {
       if (!onLap) throw new ConvexError('There is nobody on your lap.')
       if ((mine.offUntil ?? 0) > now)
         throw new ConvexError('You are off already.')
+      if ((mine.triedUntil ?? 0) > now)
+        throw new ConvexError('The boss has heard enough for now.')
       const players = await residentsOf(ctx, household._id)
       if (players.length < MAX_PLAYERS)
         throw new ConvexError('Jobs need two of you. Invite someone.')
@@ -284,9 +363,8 @@ export const excuse = mutation({
         call && !believed
           ? { ...call, caught: true, until: now + CAUGHT_MS }
           : undefined,
-      ...(!call
-        ? { offUntil: now + OWN_CALL_MS }
-        : believed && { offUntil: now + DAY_OFF_MS }),
+      ...(believed && { offUntil: now + (call ? DAY_OFF_MS : OWN_CALL_MS) }),
+      ...(!call && !believed && { triedUntil: now + TRY_AGAIN_MS }),
     }))
     if (call && !believed)
       await ctx.scheduler.runAfter(CAUGHT_MS, internal.care.callEnds, {
@@ -318,6 +396,7 @@ async function endCall(
   household: Doc<'households'>,
   userId: Id<'users'>,
   name: string,
+  hungUp: boolean,
 ) {
   const call = household.care?.players?.[userId]?.call
   if (!call) return
@@ -335,7 +414,9 @@ async function endCall(
     household._id,
     call.caught
       ? `The boss did not believe a word ${name} said.`
-      : `The boss called ${name}. Nobody was in.`,
+      : hungUp
+        ? `${name} hung up on the boss.`
+        : `The boss called ${name}. Nobody was in.`,
     { kind: 'sick', by: userId, ...(fine && { money: -fine }) },
   )
 }
@@ -345,7 +426,7 @@ export const hangUp = mutation({
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
-    await endCall(ctx, household, user._id, name)
+    await endCall(ctx, household, user._id, name, true)
     return null
   },
 })
@@ -362,7 +443,7 @@ export const callEnds = internalMutation({
     // Answered in time, or moved out.
     if (household?.care?.players?.[userId]?.call?.until !== until) return null
     const user = await ctx.db.get('users', userId)
-    await endCall(ctx, household, userId, user?.name ?? 'someone')
+    await endCall(ctx, household, userId, user?.name ?? 'someone', false)
     return null
   },
 })
@@ -396,8 +477,8 @@ export const hooks: Hooks<'care'> = {
       const { [userId]: _gone, ...rest } = players ?? {}
       return { players: rest }
     })
-    const { trust, excuses, offUntil } = mine
-    return { trust, excuses, offUntil }
+    const { trust, excuses, offUntil, triedUntil } = mine
+    return { trust, excuses, offUntil, triedUntil }
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept) await patchMine(ctx, { _id: householdId }, userId, () => kept)

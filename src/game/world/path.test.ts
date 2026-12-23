@@ -25,9 +25,12 @@ const stops = (climbs: boolean): Array<Point> => {
     looks.flatMap((look) => lapOf(seat, look) ?? []),
   )
   assert.ok(laps.length > 0)
+  // Where it jumps from.
+  const feet = laps.map(({ foot }) => foot)
   const high = [...(climbs ? FURNITURE : []), ...laps]
   return [
     FLAT.carrier,
+    ...feet.map((foot) => nearestFree(FLAT_LEVEL, foot, radius)),
     ...FLOOR,
     ...SULKING,
     ...MOODS.map((mood) => sceneFor(mood, climbs ? 0.44 : 0.66)),

@@ -13,6 +13,7 @@ export type Gathered = {
   icons: Array<FeatureIcon>
   sheet: ReactNode
   notice: string | null
+  onPhone: (() => void) | null
 }
 
 const MAX_ICONS = 2
@@ -48,5 +49,6 @@ export function gather(
     ].slice(0, MAX_ICONS),
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
     notice: list.find(({ notice }) => notice)?.notice ?? null,
+    onPhone: list.find(({ onPhone }) => onPhone)?.onPhone ?? null,
   }
 }

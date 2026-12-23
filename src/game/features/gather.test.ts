@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { actionsAt, nearestSpot } from '../world/spot.ts'
 import type { Additions, FeatureIcon } from './feature.ts'
 import { gather } from './gather.ts'
+import type { Spot } from '../world/spot.ts'
 
 const nothing = () => undefined
 const icon = (label: string, urgent?: boolean): FeatureIcon => ({
@@ -69,9 +70,29 @@ const spot = (id: string, x: number, group?: string) => ({
 test('spots of one group are offered together', () => {
   const spots = [spot('sit', 0, 'sofa'), spot('cup', 0), spot('nap', 0, 'sofa')]
   const ids = (near: number) =>
-    actionsAt(spots, spots[near]).map(({ id }) => id)
+    actionsAt(spots, spots[near], { x: 0, z: 0 }).map(({ id }) => id)
   assert.deepEqual(ids(0), ['sit', 'nap'])
   assert.deepEqual(ids(1), ['cup'])
+})
+
+test('the pet comes first, on the sofa and beside it', () => {
+  const pet = { ...spot('stroke', 0.6, 'pet'), first: true, reach: 1.2 }
+  const sofa = spot('sit', 0, 'sofa')
+  const bed = spot('lie', 9, 'bed')
+  const ids = (spots: Array<Spot>, near: Spot) =>
+    actionsAt(spots, near, { x: 0, z: 0 }).map(({ id }) => id)
+  const onSofa = { ...pet, group: 'sofa' }
+  assert.deepEqual(ids([sofa, onSofa], sofa), ['stroke', 'sit'])
+  assert.deepEqual(ids([sofa, bed, pet], pet), ['stroke', 'sit'])
+  assert.deepEqual(ids([sofa, bed, pet], sofa), ['sit', 'stroke'])
+  assert.deepEqual(ids([sofa, bed, { ...pet, x: 1.25 }], sofa), ['sit'])
+  // Things without a group keep the key for themselves.
+  assert.deepEqual(ids([spot('bowl', 0), pet], spot('bowl', 0)), ['bowl'])
+})
+
+test('a ringing phone is answered instead of opened', () => {
+  assert.equal(from({}, { onPhone: null }).onPhone, null)
+  assert.equal(from({ onPhone: null }, { onPhone: nothing }).onPhone, nothing)
 })
 
 test('the closest spot within reach is the one you use', () => {

@@ -10,12 +10,40 @@ export type Spot = {
   /** Spots of one group offer their actions together, under its `name`. */
   group?: string
   name?: string
+  /** Comes before the others, such as the pet that is there. */
+  first?: boolean
   run: () => void
 }
 
-/** Everything you can do at the spot you are next to, including itself. */
-export const actionsAt = (spots: ReadonlyArray<Spot>, near: Spot) =>
-  near.group ? spots.filter((spot) => spot.group === near.group) : [near]
+/**
+ * Everything you can do at the spot you are next to, including itself. A pet on
+ * the floor beside the bed or the sofa is offered together with them, so that
+ * neither takes the key from the other.
+ */
+export function actionsAt(
+  spots: ReadonlyArray<Spot>,
+  near: Spot,
+  you: { x: number; z: number },
+): Array<Spot> {
+  if (!near.group) return [near]
+  const firstFirst = (group: string) => {
+    const all = spots.filter((spot) => spot.group === group)
+    return [...all.filter((spot) => spot.first), ...all.filter((s) => !s.first)]
+  }
+  const beside = spots.find(
+    (spot) =>
+      spot.group !== undefined &&
+      spot.group !== near.group &&
+      Boolean(spot.first) !== Boolean(near.first) &&
+      Math.hypot(spot.x - you.x, spot.z - you.z) < (spot.reach ?? REACH),
+  )
+  return [near.group, ...(beside?.group ? [beside.group] : [])].flatMap(
+    firstFirst,
+  )
+}
+
+/** How close you have to be to most things, in metres. */
+export const REACH = 1.3
 
 /** The closest spot that is within its own reach. */
 export function nearestSpot(

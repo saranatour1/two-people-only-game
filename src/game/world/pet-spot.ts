@@ -32,5 +32,6 @@ export const petSpot = (
   get y() {
     return catSpot.y + 0.05
   },
-  reach: 0.95,
+  reach: 1.2,
+  first: true,
 })
