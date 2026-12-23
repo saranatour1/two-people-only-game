@@ -1,0 +1,19 @@
+import type { Place } from '../../world/levels'
+
+/** Where the little things from EGGS lie. The window is in the flat, by FIXED. */
+export const EGG_SPOTS: ReadonlyArray<{
+  id: string
+  place: Place
+  x: number
+  z: number
+  y: number
+  turn?: number
+}> = [
+  { id: 'sign', place: 'stairs', x: -4.4, z: 0.35, y: 1.3 },
+  { id: 'gnome', place: 'town', x: -51.4, z: 50.2, y: 0.9, turn: 1.1 },
+  { id: 'pumpkin', place: 'town', x: -43.6, z: 74.4, y: 0.9, turn: 2.6 },
+  { id: 'duck', place: 'town', x: 14.9, z: 31, y: 0.7, turn: 0.8 },
+  { id: 'cone', place: 'town', x: -322.5, z: 212, y: 1.1, turn: 0.4 },
+  { id: 'suitcase', place: 'town', x: -581.8, z: 256.6, y: 0.9, turn: 0.5 },
+  { id: 'pawn', place: 'town', x: -105, z: -176.5, y: 1.3 },
+]

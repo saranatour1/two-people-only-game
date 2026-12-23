@@ -127,7 +127,7 @@ export function TownMap({
           />
         ))}
       {!shift &&
-        pins.map(({ id, name, detail, x, y = 10, z, stays, run }) => (
+        pins.map(({ id, name, detail, x, y = 10, z, stays, strong, run }) => (
           <Place
             key={`${id} ${x} ${z}`}
             id={`pin-${id}`}
@@ -135,6 +135,7 @@ export function TownMap({
             name={name}
             detail={detail}
             stays={stays}
+            strong={strong}
             onClick={
               run ??
               (() => {
@@ -243,7 +244,10 @@ function Place({
   return (
     <div
       ref={useFixedPin(`place-${id}`, at, stays)}
-      className="group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20"
+      className={cn(
+        'group invisible absolute top-0 left-0 z-10 focus-within:z-20 hover:z-20',
+        strong && 'z-[12]',
+      )}
     >
       <button
         type="button"

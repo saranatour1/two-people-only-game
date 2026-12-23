@@ -49,14 +49,23 @@ export function Wardrobe({
   worn,
   run,
   problem,
+  title = worn ? 'Wardrobe' : 'Who are you?',
+  onWear,
   onClose,
+  children,
 }: {
   worn: Look | null
   run: Run
   problem: string | null
+  title?: string
+  /** Dresses someone else instead of you. */
+  onWear?: (look: Look) => Promise<unknown>
   onClose: () => void
+  /** Goes above everything there is to choose. */
+  children?: ReactNode
 }) {
   const dress = useMutation(api.users.dress)
+  const wear = onWear ?? ((look: Look) => dress({ look }))
   const [look, setLook] = useState(worn)
   const [gender, setGender] = useState(worn?.gender ?? null)
   const [hint, setHint] = useState(false)
@@ -66,7 +75,7 @@ export function Wardrobe({
   const panel = 'grid content-start gap-4 outline-none'
   return (
     <Sheet
-      title={worn ? 'Wardrobe' : 'Who are you?'}
+      title={title}
       className="w-[min(1040px,calc(100vw-2rem))]"
       onClose={worn ? onClose : undefined}
     >
@@ -77,6 +86,7 @@ export function Wardrobe({
           </Suspense>
         </div>
         <div className="flex min-h-0 flex-col gap-4 md:h-[min(36rem,calc(100dvh-7.5rem))]">
+          {children}
           <Tabs.Root
             value={tab}
             onValueChange={(next) => setTab(next as Tab)}
@@ -213,11 +223,10 @@ export function Wardrobe({
               className="h-12 px-8 text-base"
               onClick={async () => {
                 if (!look) return setHint(true)
-                if (await run(() => dress({ look: { ...look, gender } })))
-                  onClose()
+                if (await run(() => wear({ ...look, gender }))) onClose()
               }}
             >
-              {worn ? 'Wear it' : 'This is me'}
+              {onWear ? 'Save' : worn ? 'Wear it' : 'This is me'}
             </Button>
             <Button
               variant="outline"
