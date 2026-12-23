@@ -508,7 +508,8 @@ function reactor(
     },
     gallop(time: number, share: number) {
       const beat = (time / GALLOP.every) * Math.PI * 2
-      const back = Math.sin(beat)
+      // Round while the legs are together under it, and long when they reach.
+      const back = -Math.sin(beat)
       spine(back * GALLOP.back * share, 0, 0)
       for (const { out, front, hind } of legs) {
         // The two of a pair land one just after the other.
@@ -521,7 +522,8 @@ function reactor(
           0,
           0,
         )
-        hind[0](-behind * GALLOP.legs * share, 0, 0)
+        // Far forward, but less far back, which would pull its belly out.
+        hind[0](-Math.max(behind, behind * 0.5) * GALLOP.legs * share, 0, 0)
         hind[1](
           -Math.max(0, Math.cos(beat + Math.PI + lead)) * GALLOP.knees * share,
           0,
