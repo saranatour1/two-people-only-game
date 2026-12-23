@@ -10,6 +10,7 @@ const day: Facts = {
   partner: { id: 'leo', name: 'Leo' },
   petAt: { at: 'flat' },
   learned: [],
+  holds: null,
   hasFood: () => false,
   wallet: 100,
   stroked: false,
@@ -46,6 +47,11 @@ test('it sends you for food that you can pay for and have not tried', () => {
   )
   const all = FOODS.map(({ id }) => ({ itemId: id, verdict: 'okay' }))
   assert.equal(labelOf({ learned: all }), 'Stroke Pixel')
+})
+
+test('with something for it in your hands, that is the next step', () => {
+  assert.equal(labelOf({ holds: 'food', hour: 20 }), 'Feed Pixel')
+  assert.equal(labelOf({ holds: 'toy' }), 'Play with Pixel')
 })
 
 test('a lap is a lap at any hour', () => {
