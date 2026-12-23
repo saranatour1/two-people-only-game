@@ -43,13 +43,14 @@ Wrangler runs through `pnpm dlx` at a fixed version and asks you to sign in to C
 - **Everyone chooses who they are** before they do anything else: one of 16 blobs, colors, clothes, height, build and glasses. The wardrobe changes all of it later. The options are in `convex/lib/look.ts`. The blobs are drawn in code, in `src/game/world/blob`: `shape.ts` has their bodies, `draw.ts` their clothes and faces, and `figure.ts` puts them on the skeleton in `public/models/rig.glb`. To add one, add it to `look.ts`, `shape.ts` and `draw.ts`, with a picture in `public/blobs`. Pets are not blobs.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser sends its position at most five times a second, and only while something changes. See `convex/presence.ts` and `src/game/use-presence.ts`.
-- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`.
+- **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `public/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`. `gait.ts` says where feet and body are in every step of a run, and `legs.ts` puts the legs there.
 - **Seats** are listed in `src/game/world/seats.ts`. Whoever stands on one is sitting or lying there, so nothing more is sent. An offline partner lies in bed.
 - **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and nothing else. See `convex/neighbours.ts`.
 - **The flat is furnished with scanned models and materials** from `public/models`, `public/textures` and `public/light`, about 11 MB, loaded by `src/game/world/real.tsx`. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
 - **Pets come in many looks**, listed in `convex/lib/petLooks.ts`. A look is a coat from `public/coats` on a body from `public/models`, with its picture in `public/looks`. A new coat needs one line there. A new body also needs its size and steps in `src/game/world/pet-body.tsx`, and a model with the movements `Idle`, `Walk`, `Sit` and `Eat`. Only the pet you look at is downloaded, about 1 to 2 MB.
-- **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
+- **The town is Soltau**, about 8 MB, loaded the first time you go out. `public/soltau` holds open map data: every house outline, road, stream and tree in the area. `src/game/outdoors` builds the houses, streets and landmarks from it while the game runs. The map and the street are the same scene, seen from above or from the pavement. `houses.ts` decides what each house looks like, `facade.ts` and `roof.ts` build it, and `materials.ts` holds the weather on the walls and the rooms behind the windows, which are drawn on the glass and not built. Houses get about one window for each flat, `FLAT` metres apart. Shops have made-up names; the supermarket's sign is `SUPERMARKET` in `places.ts`.
 - **An hour in the game takes five minutes**, so a day takes two hours. Work, hunger, tiredness and whatever happens once a day are measured in `GAME_HOUR` from `convex/lib/clock.ts`. Hunger, tiredness and affection wait while nobody in the flat is playing, see `convex/clock.ts`; shifts go on. What people do with their hands, such as a hug or a ringing phone, is in real time.
+- **The box stays.** An open box on the rug is `households.floorBox` and not part of the pet, so it stands there until somebody takes it away, which only works while the pet is out of it. A cat leaves it for food, its favourite toy, a walk or, once the box is 20 minutes old, a lap, and comes back. A dog sits in it for two minutes and then only now and then. The times are in `convex/lib/box.ts`.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`.
 - **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`.
@@ -110,10 +111,10 @@ Getting angry at your partner, acting it out and making up.
 
 ### Benefits
 
-Money from the state, under Benefits on the phone or the computer: Kindergeld, Elterngeld, Kinderzuschlag and Wohngeld, each with its real condition made simple.
+Money from the state, under Benefits on the phone or the computer: Wohngeld, with its real condition made simple.
 
-- **Applying** takes a few minutes. The office refuses some forms for a silly reason. An objection always works.
-- **Money** arrives once a day in the game and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. Amounts, conditions and chances are in the same file.
+- **Applying** takes a few minutes. The office sometimes refuses for a silly reason. An objection always works.
+- **Money** arrives once a day in the game and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
 
 ### Care
 
@@ -158,13 +159,11 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 
 ### Family
 
-Marrying, tax classes and a child, under Family on the phone.
+Marrying and tax classes, under Family on the phone.
 
-- **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
+- **Questions** always need a yes from the partner: marrying, other tax classes and separating. One is open at a time, and saying no has no consequences.
 - **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
-- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
-- **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
-- **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
 
 ### Forum
 

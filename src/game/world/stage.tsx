@@ -15,9 +15,12 @@ import type { Offered } from '../ui/offer'
 import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
+import { OpenBox } from './items'
 import { Finish } from './finish'
 import { Footing } from './footing'
 import {
+  FLAT,
+  FLAT_EITHER_WAY,
   FLAT_LEVEL,
   JAIL_LEVEL,
   OFFICE_LEVEL,
@@ -26,8 +29,12 @@ import {
   STORE_LEVEL,
 } from './levels'
 import type { Place } from './levels'
-import { Person, preloadPerson } from './person'
+import { NameTag } from './name-tag'
+import { Person, headHeight, preloadPerson } from './person'
+import { nearestFree, isFree } from './path'
 import { Pet } from './pet'
+import { petTraits } from './pet-body'
+import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
 import { Jail } from './jail'
 import { seatAt } from './seats'
@@ -37,11 +44,13 @@ import { Stairwell } from './stairwell'
 import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
-import { catSpot, mover, step, useSeat, walker } from './walker'
+import { catSpot, mover, standAt, step, useSeat, walker } from './walker'
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
   look: Look
+  /** Shown over their head, in the colour of the first or second player. */
+  tag?: { name: string; second: boolean }
   carrying: string | null
   /** Asleep or away, and put to bed by the game. */
   inBed?: boolean
@@ -142,7 +151,15 @@ function floorOf(place: Place) {
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
-  const { place, playing, partner, cat, offer, added, petHome } = props
+  const { place, playing, partner, cat, offer, petHome } = props
+  // As big as the pet needs it.
+  const box = props.flat.floorBox && cat && petTraits(cat.look).box
+  const { scenes, blocks } = props.added
+  const added = {
+    scenes,
+    blocks: box ? { ...blocks, flat: [...blocks.flat, boxBlock(box)] } : blocks,
+  }
+  useRoomForBox(playing && place === 'flat' ? box : null)
   // Next to the furniture, instead of after it.
   preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
@@ -175,7 +192,7 @@ export default function Stage(props: StageProps) {
       >
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={INDOORS.includes(place)} />
-        <Loop {...props} />
+        <Loop {...props} added={added} />
         <Finish />
         <Footing {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
@@ -194,6 +211,15 @@ export default function Stage(props: StageProps) {
             />
             <TableLamp />
             <Covers seats={seats} />
+            {box && (
+              <group
+                position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
+                rotation={[0, FLAT.floorBox.turn, 0]}
+                scale={box}
+              >
+                <OpenBox />
+              </group>
+            )}
             {/* A pet still on its way must not empty the room. */}
             <Suspense>
               {cat && petHome && (
@@ -209,6 +235,7 @@ export default function Stage(props: StageProps) {
                         : null
                   }
                   blocks={added.blocks.flat}
+                  box={props.flat.floorBox}
                 />
               )}
               {props.choosing && (
@@ -267,6 +294,22 @@ export default function Stage(props: StageProps) {
       )}
     </>
   )
+}
+
+/** Half of how wide a player is, in metres. */
+const BODY = 0.26
+
+/** Whoever stands where the box goes takes a step back. */
+function useRoomForBox(box: number | null) {
+  useEffect(() => {
+    if (!box) return
+    const { bounds, blocks } = FLAT_EITHER_WAY
+    const block = boxBlock(box)
+    if (isFree({ bounds, blocks: [block] }, walker, BODY)) return
+    const floor = { bounds, blocks: [...blocks, block] }
+    const { x, z } = nearestFree(floor, walker, BODY)
+    standAt({ x, z, turn: Math.atan2(block.x - x, block.z - z) })
+  }, [box])
 }
 
 /** Out of the carrier, in full view, facing whoever is choosing. */
@@ -388,8 +431,13 @@ function Light({ indoors }: { indoors: boolean }) {
   )
 }
 
+/** Between a head and the name over it, and how much lower heads are in a seat. */
+const TAG_GAP = 0.12
+const SITTING = 0.3
+
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
+export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
+  const over = useRef<Group>(null)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
@@ -399,15 +447,28 @@ export function PartnerBody({ spot, look, carrying, inBed }: Partner) {
     wasInBed.current = inBed
     shown.current = { ...spot, speed: 0 }
   }
-  useFrame((_, delta) =>
-    follow(shown.current, target.current, Math.min(delta, 0.1)),
-  )
+  useFrame((_, delta) => {
+    follow(shown.current, target.current, Math.min(delta, 0.1))
+    const { x, z } = shown.current
+    const { seat } = motion()
+    const lower = seat ? SITTING : 0
+    over.current?.position.set(x, headHeight(look) + TAG_GAP - lower, z)
+  })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
     return { ...shown.current, ...signal, seat }
   }
-  return <Person look={look} motion={motion} carrying={carrying} />
+  return (
+    <>
+      <Person look={look} motion={motion} carrying={carrying} />
+      {tag && !inBed && (
+        <group ref={over}>
+          <NameTag {...tag} />
+        </group>
+      )}
+    </>
+  )
 }
 
 /** Shows a new player where to go next, without a word. */

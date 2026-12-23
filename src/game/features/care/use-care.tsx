@@ -181,7 +181,7 @@ function useHold(
       x,
       z,
       turn,
-      ...((on === 'bed' || on === 'sofa') && { on }),
+      ...((on === 'bed' || on === 'sofa' || on === 'box') && { on }),
     } as const
     hand.held = heldScene(spot)
     // Refused when it has left by now, which the view notices by itself.

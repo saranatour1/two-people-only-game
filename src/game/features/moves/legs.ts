@@ -1,0 +1,129 @@
+import { MathUtils, Quaternion, Vector3 } from 'three'
+import type { Object3D } from 'three'
+import { footAt } from './gait.ts'
+import { aim } from './poses'
+
+/** From the ankle to the middle of the shoe, and how high it is, in metres. */
+const SHOE = { ahead: 0.045, up: 0.058 }
+/** How far apart the feet land. */
+const APART = 0.09
+/** Legs of clay: they go into the body a little, and stretch a little. */
+const [SHORTEST, LONGEST] = [0.45, 1.14]
+/** How much longer than the way to the foot a leg is, so that the knee shows. */
+const BENT = 1.015
+
+const target = new Vector3()
+const hip = new Vector3()
+const knee = new Vector3()
+const down = new Vector3()
+const ahead = new Vector3()
+const facing = new Quaternion()
+const parent = new Quaternion()
+const own = new Quaternion()
+const tilt = new Quaternion()
+const SIDE = new Vector3(1, 0, 0)
+
+/**
+ * Puts the feet where `footAt` wants them. Call `before` ahead of the animation
+ * of each frame and `after` behind it, for the same reason as in poses.ts.
+ */
+export function legs(figure: Object3D) {
+  const bone = (name: string) => figure.getObjectByName(`Bip01_${name}`)!
+  figure.updateWorldMatrix(true, true)
+  const straight = figure.getWorldQuaternion(new Quaternion()).invert()
+  const both = (['L', 'R'] as const).map((side) => {
+    const [thigh, calf, foot, toes] = ['Thigh', 'Calf', 'Foot', 'Toe0'].map(
+      (part) => bone(`${side}_${part}`),
+    )
+    return {
+      thigh,
+      calf,
+      foot,
+      toes,
+      side: side === 'L' ? 1 : -1,
+      /** Half a round after the other one. */
+      late: side === 'L' ? 0 : 0.5,
+      lengths: [calf.position.clone(), foot.position.clone()],
+      flat: straight.clone().multiply(foot.getWorldQuaternion(own)),
+      toe: toes.quaternion.clone(),
+      animated: [thigh, calf, foot, toes].map((part) =>
+        part.quaternion.clone(),
+      ),
+    }
+  })
+  let moved = false
+
+  function before() {
+    if (!moved) return
+    moved = false
+    for (const { thigh, calf, foot, toes, lengths, animated } of both) {
+      ;[thigh, calf, foot, toes].forEach((part, i) =>
+        part.quaternion.copy(animated[i]),
+      )
+      calf.position.copy(lengths[0])
+      foot.position.copy(lengths[1])
+    }
+  }
+
+  /** `share` is how much of it is running, and not walking or standing. */
+  function after(
+    root: Object3D,
+    { share, steps, metres }: { share: number; steps: number; metres: number },
+  ) {
+    if (share < 0.01) return
+    moved = true
+    root.updateWorldMatrix(true, true)
+    root.getWorldQuaternion(facing)
+    for (const leg of both) {
+      const { thigh, calf, foot, toes, animated, lengths } = leg
+      ;[thigh, calf, foot, toes].forEach((part, i) =>
+        animated[i].copy(part.quaternion),
+      )
+      const step = footAt(steps + leg.late, metres)
+      target
+        .set(
+          leg.side * APART,
+          SHOE.up + step.up + Math.max(0, Math.sin(step.pitch)) * 0.03,
+          step.ahead - SHOE.ahead,
+        )
+        .applyMatrix4(root.matrixWorld)
+
+      thigh.getWorldPosition(hip)
+      const upper = calf.getWorldPosition(knee).distanceTo(hip)
+      const lower = foot.getWorldPosition(down).distanceTo(knee)
+      const way = target.distanceTo(hip)
+      const size = MathUtils.clamp(
+        (way * BENT) / (upper + lower),
+        SHORTEST,
+        LONGEST,
+      )
+      const real = MathUtils.lerp(1, size, share)
+      calf.position.copy(lengths[0]).multiplyScalar(real)
+      foot.position.copy(lengths[1]).multiplyScalar(real)
+
+      // The knee is in front of the line from the hip to the foot.
+      const [one, two] = [upper * size, lower * size]
+      const reach = Math.min(way, (one + two) * 0.999)
+      down.copy(target).sub(hip).normalize()
+      const middle = (one ** 2 - two ** 2 + reach ** 2) / (2 * reach)
+      ahead.set(0, 0, 1).applyQuaternion(facing)
+      ahead.addScaledVector(down, -ahead.dot(down)).normalize()
+      knee
+        .copy(hip)
+        .addScaledVector(down, middle)
+        .addScaledVector(ahead, Math.sqrt(Math.max(0, one ** 2 - middle ** 2)))
+      aim(thigh, calf, knee, share)
+      aim(calf, foot, target, share)
+
+      own
+        .copy(facing)
+        .multiply(tilt.setFromAxisAngle(SIDE, step.pitch))
+        .multiply(leg.flat)
+      calf.getWorldQuaternion(parent).invert()
+      foot.quaternion.slerp(own.premultiply(parent), share)
+      toes.quaternion.slerp(leg.toe, share)
+    }
+  }
+
+  return { before, after }
+}
