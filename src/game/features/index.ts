@@ -1,5 +1,6 @@
 import type { Seat } from '../world/seats'
 import { SEATS } from '../world/seats'
+import { air } from './air'
 import { anger } from './anger'
 import { benefits } from './benefits'
 import { care } from './care'
@@ -31,6 +32,7 @@ const FEATURES = {
   anger,
   trouble,
   family,
+  air,
   trash,
   doner,
   walkies,

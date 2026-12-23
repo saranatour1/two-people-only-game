@@ -90,6 +90,14 @@ const POSES = {
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
+  /** Both hands flat against something heavy. */
+  push: {
+    arm: 'both',
+    elbow: [0.18, -0.2, 0.14],
+    hand: [0, -0.16, 0.4],
+    grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
+    nod: 0.25,
+  },
   /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',
