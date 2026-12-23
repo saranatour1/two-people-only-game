@@ -35,6 +35,10 @@ export const home = v.object({
   /** When the pet was left with grandma, and when she last fed it up. */
   leftAt: v.optional(v.number()),
   spoiledAt: v.optional(v.number()),
+  /** When you took it back. She does not leave right after that. */
+  fetchedAt: v.optional(v.number()),
+  /** When somebody last rang at her door or spoke to her there. */
+  rangAt: v.optional(v.number()),
   /** The last thing a townsperson did for this flat, or to it. */
   news: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
@@ -165,7 +169,7 @@ export const FOLK: Record<string, Folk> = {
       height: -2,
       width: 2,
     }),
-    where: 'at her window',
+    where: 'on Marktstraße',
     warm: 'There you are. You were four minutes later yesterday.',
     cold: 'I am closing the curtain. I can still see you through it.',
     hurt: 'I wrote that down. With the time.',
