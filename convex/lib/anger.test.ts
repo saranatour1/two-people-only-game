@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import {
   CALM,
   GRUDGES,
-  HUG_OFFER_MS,
   MAX_ANGER,
   RELIEF_EVERY_MS,
   angerNow,
@@ -84,13 +83,14 @@ test('two people who hug face each other, close by', () => {
 test('open arms count until they are lowered', () => {
   const offer = { at: 0 }
   assert.ok(armsOpen(offer, 'arms', 10_000))
-  assert.ok(!armsOpen(offer, 'arms', HUG_OFFER_MS))
+  // Yours came last, and theirs are still open: that is a hug, not a wait.
+  assert.ok(armsOpen(undefined, 'arms', 10_000))
   // They walked off, or looked at their phone.
   assert.ok(!armsOpen(offer, undefined, 10_000))
   assert.ok(!armsOpen(offer, 'phone', 10_000))
   // The pose takes a moment to arrive, so two offers at once are a hug.
   assert.ok(armsOpen(offer, undefined, 500))
-  assert.ok(!armsOpen(undefined, 'arms', 0))
+  assert.ok(!armsOpen(undefined, undefined, 0))
 })
 
 test('whoever did it hears it as their own doing', () => {

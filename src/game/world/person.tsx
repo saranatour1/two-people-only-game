@@ -13,7 +13,7 @@ import { calm, poser } from '../features/moves/poses'
 import type { Mood } from './blob/draw'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
-import { EYES, outlineOf } from './blob/shape'
+import { EYES, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { preload, useModel } from './real'
@@ -47,6 +47,10 @@ export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
   tall: SMALL * (1 + height * TALLER),
   wide: SMALL * (1 + width * WIDER),
 })
+
+/** The top of their head, standing up. */
+export const headHeight = ({ height }: Pick<Look, 'height'>) =>
+  TALLEST * SMALL * (1 + height * TALLER)
 
 const RIG = 'rig'
 const MOVES = 'moves'

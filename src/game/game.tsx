@@ -176,6 +176,10 @@ export function Game() {
   const partnerSpot = usePresence(home?.house._id, place, carrying)
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
+  const partnerTag = partner && {
+    name: partner.name,
+    second: otherOutfit === 1,
+  }
   const partnerDoing = doingOf(partner?._id)
   const partnerHere =
     partner?.online &&
@@ -459,6 +463,7 @@ export function Game() {
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
+                    tag: partnerTag,
                     carrying: partnerInRoom.carrying,
                     inBed: Boolean(inBed),
                   }
@@ -488,6 +493,7 @@ export function Game() {
                   ? {
                       spot: partnerInRoom,
                       look: partnerLook,
+                      tag: partnerTag,
                       carrying: partnerInRoom.carrying,
                     }
                   : null
