@@ -10,10 +10,10 @@ import {
   GLASSES,
   HAIR_COLORS,
   MAX_SIZE,
+  OUTFITS,
   PEOPLE,
   SKIN_COLORS,
-  asScanned,
-  fits,
+  plain,
   randomLook,
 } from '../../../convex/lib/look'
 import type { Look } from '../../../convex/lib/look'
@@ -24,22 +24,23 @@ import { Button } from '~/components/ui/button'
 const Mirror = lazy(() => import('../world/mirror'))
 
 const TABS = [
-  { id: 'person', name: 'Person' },
+  { id: 'person', name: 'Blob' },
   { id: 'face', name: 'Face' },
   { id: 'clothes', name: 'Clothes' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
-const SKIRTS: ReadonlyArray<Look['outfit']> = ['curls', 'auburn', 'sleek']
 const bottomOf = (outfit: Look['outfit']) =>
-  SKIRTS.includes(outfit) ? 'Skirt' : outfit === 'tousled' ? 'Shorts' : 'Pants'
+  OUTFITS.find(({ id }) => id === outfit)!.bottom
+const outfitOf = (outfit: Look['outfit']) =>
+  OUTFITS.find(({ id }) => id === outfit)!.name
+/** What the color for hair is for, such as "Ears". */
+const topOf = (person: Look['person']) =>
+  PEOPLE.find(({ id }) => id === person)!.on
 
-/** Someone else's face, in the same clothes if those are borrowed and fit. */
-function become(look: Look | null, person: Look['person']): Look {
-  if (!look) return asScanned(person)
-  const keeps = look.outfit !== look.person && fits(look.outfit, person)
-  return { ...look, person, outfit: keeps ? look.outfit : person }
-}
+/** Another blob, in the same clothes. */
+const become = (look: Look | null, person: Look['person']): Look =>
+  look ? { ...look, person } : plain(person, 'stripes')
 
 /**
  * Try things on in the mirror. Nobody else sees them until you wear them.
@@ -72,6 +73,7 @@ export function Wardrobe({
   const [tab, setTab] = useState<Tab>('person')
   const change = (part: Partial<Look>) =>
     setLook((now) => now && { ...now, ...part })
+  const bottom = look && bottomOf(look.outfit)
   const panel = 'grid content-start gap-4 outline-none'
   return (
     <Sheet
@@ -162,7 +164,7 @@ export function Wardrobe({
                       onChoose={(eyes) => change({ eyes })}
                     />
                     <Colors
-                      title={look.person === 'headscarf' ? 'Scarf' : 'Hair'}
+                      title={topOf(look.person)}
                       colors={HAIR_COLORS}
                       chosen={look.hair}
                       onChoose={(hair) => change({ hair })}
@@ -187,21 +189,21 @@ export function Wardrobe({
                     <Pictures
                       title="Outfit"
                       kind="outfit"
-                      options={PEOPLE.filter(({ id }) =>
-                        fits(id, look.person),
-                      ).map(({ id, outfit }) => ({ id, name: outfit }))}
+                      options={OUTFITS}
                       chosen={look.outfit}
                       onChoose={(outfit) => change({ outfit })}
                     />
-                    <Colors
-                      title={look.outfit === 'updo' ? 'Dress' : 'Top'}
-                      colors={CLOTHES_COLORS}
-                      chosen={look.top}
-                      onChoose={(top) => change({ top })}
-                    />
-                    {look.outfit !== 'updo' && (
+                    {look.outfit !== 'none' && (
                       <Colors
-                        title={bottomOf(look.outfit)}
+                        title={bottom ? 'Top' : outfitOf(look.outfit)}
+                        colors={CLOTHES_COLORS}
+                        chosen={look.top}
+                        onChoose={(top) => change({ top })}
+                      />
+                    )}
+                    {bottom && (
+                      <Colors
+                        title={bottom}
                         colors={CLOTHES_COLORS}
                         chosen={look.bottom}
                         onChoose={(bottom) => change({ bottom })}
@@ -316,7 +318,7 @@ function Pictures<Id extends string>({
       className={
         tall
           ? 'grid grid-cols-6 gap-2'
-          : 'grid grid-cols-6 gap-2 lg:grid-cols-8'
+          : 'grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8'
       }
     >
       {(group) =>
@@ -333,7 +335,7 @@ function Pictures<Id extends string>({
               onChoose={() => onChoose(id)}
             />
             <img
-              src={`/people/${id}-${kind}.webp`}
+              src={`/blobs/${kind}-${id}.webp`}
               alt=""
               width={160}
               height={tall ? 240 : 160}

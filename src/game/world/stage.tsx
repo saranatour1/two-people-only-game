@@ -103,7 +103,7 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 export default function Stage(props: StageProps) {
   const { place, playing, partner, cat, offer, added, petHome } = props
   // Next to the furniture, instead of after it.
-  preloadPerson(props.look)
+  preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
   const { bond, isClose } = useFeels()
   const says =

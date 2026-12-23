@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
-import { asScanned } from '../../../../convex/lib/look'
+import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -12,8 +12,8 @@ const NAVY = '#1c2740'
 const UNIFORM = { top: 'navy', bottom: 'navy', shoes: 'black' } as const
 
 export const OFFICERS: ReadonlyArray<Look> = [
-  { ...asScanned('receding'), ...UNIFORM, height: 1, width: 1 },
-  { ...asScanned('ponytail'), ...UNIFORM, height: 1 },
+  { ...plain('honey', 'shirt'), ...UNIFORM, height: 1, width: 1 },
+  { ...plain('sprout', 'shirt'), ...UNIFORM, height: 1 },
 ]
 
 /** Someone in uniform who stands there and waits. */
@@ -67,7 +67,7 @@ export function Officer({
 /** Measured from the joint where the head sits on the neck. */
 function Cap() {
   return (
-    <group position={[0, 0.175, 0.025]} rotation={[-0.08, 0, 0]}>
+    <group position={[0, 0.25, 0]} rotation={[-0.08, 0, 0]} scale={1.75}>
       <Rod
         at={[0, 0, 0]}
         radius={0.104}
