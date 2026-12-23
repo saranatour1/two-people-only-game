@@ -1,12 +1,12 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation, query } from './_generated/server'
+import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { MAX_HEALTH } from './lib/health'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/insurance'
 import type { Insured } from './lib/insurance'
@@ -267,13 +267,9 @@ export const seeDoctor = mutation({
  * Both cards, and where the next ones are. Never reads `users`, and keeps a
  * photo that was sent a secret until its envelope is open.
  */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(v.null(), v.record(v.id('users'), rules.shownValidator)),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const household = await ctx.db.get('households', householdId)
-    if (!userId || !household?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.record(v.id('users'), rules.shownValidator),
+  of: (household, userId) => {
     return Object.fromEntries(
       household.residents.map((id): [Id<'users'>, rules.Shown] => {
         const { readAt, sent, bill, treatedAt, burst, ...insured } =
@@ -293,3 +289,4 @@ export const current = query({
     )
   },
 })
+export const current = homeQuery(view)

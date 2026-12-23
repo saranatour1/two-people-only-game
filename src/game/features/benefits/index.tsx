@@ -1,8 +1,7 @@
-import { useQuery } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
 import { moneyDue } from '../../../../convex/lib/benefits'
 import { StampIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
+import { useHome } from '../../use-home'
 import type { Feature } from '../feature'
 import { useNews } from '../use-news'
 import { BenefitsSheet } from './sheet'
@@ -11,8 +10,8 @@ import { formatMoney } from '~/lib/format'
 /** Money from the state, for whoever can fill in the forms. */
 export const benefits: Feature = {
   use: (game) => {
-    const known = useQuery(
-      api.benefits.current,
+    const known = useHome(
+      'benefits',
       game ? { householdId: game.house._id } : 'skip',
     )
     const now = useNow()

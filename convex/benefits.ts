@@ -1,12 +1,12 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalMutation, mutation } from './_generated/server'
 import { requireHousehold } from './lib/access'
 import type { Hooks } from './lib/features'
+import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import {
   OBJECTION_MS,
@@ -156,22 +156,16 @@ export const fetchMoney = mutation({
 })
 
 /** What was applied for, and how it went. Never reads `users`. */
-export const current = query({
-  args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      papers: v.record(v.string(), paperValidator),
-      news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    }),
-  ),
-  handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const flat = await ctx.db.get('households', householdId)
-    if (!userId || !flat?.residents?.includes(userId)) return null
+export const view = homeView({
+  returns: v.object({
+    papers: v.record(v.string(), paperValidator),
+    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+  }),
+  of: (flat) => {
     return {
       papers: flat.benefits?.papers ?? {},
       news: flat.benefits?.news ?? null,
     }
   },
 })
+export const current = homeQuery(view)
