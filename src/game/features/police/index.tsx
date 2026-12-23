@@ -50,7 +50,7 @@ const PAINTING_MS = 1_400
 
 /** Offences, the police at the door and a night in jail. */
 export const police: Feature = {
-  items: { [CONE]: { width: 0.3, Body: HeldCone } },
+  items: { [CONE]: { width: 0.19, Body: HeldCone } },
   use: usePolice,
 }
 
