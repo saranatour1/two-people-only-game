@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AgXToneMapping, Vector3 } from 'three'
 import type { Group } from 'three'
@@ -258,6 +258,10 @@ function Loop({
   const lastNear = useRef<string | null>(null)
   const walked = useRef(0)
   const lastPlace = useRef(place)
+  // Whatever was in reach on the other side of the door is forgotten.
+  useEffect(() => {
+    lastNear.current = null
+  }, [place])
 
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
@@ -286,8 +290,6 @@ function Loop({
         lookAt = CHOOSING.look
       }
 
-      // Whatever was in reach on the other side of the door is forgotten.
-      if (lastPlace.current !== place) lastNear.current = null
       const id = nearestSpot(spots(), walker, REACH)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
