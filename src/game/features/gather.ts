@@ -12,6 +12,7 @@ export type Gathered = {
   apps: Array<App>
   icons: Array<FeatureIcon>
   sheet: ReactNode
+  lookout: ReactNode
   notice: string | null
   onPhone: (() => void) | null
 }
@@ -56,6 +57,7 @@ export function gather(
       ...icons.filter(({ urgent }) => !urgent),
     ].slice(0, MAX_ICONS),
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
+    lookout: list.find(({ lookout }) => lookout)?.lookout ?? null,
     notice: list.find(({ notice }) => notice)?.notice ?? null,
     onPhone: list.find(({ onPhone }) => onPhone)?.onPhone ?? null,
   }

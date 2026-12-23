@@ -81,6 +81,7 @@ export const care: Feature = {
 
 - **`spots`**: things to press E on. Spots with the same `group` offer their actions together, so a feature adds to the bed, the sofa or the front door by spreading one of `FIXED` in `levels.ts`, and to the pet with `petSpot`.
 - **`scenes`** and **`blocks`**: 3D objects for the flat, the stairs, the town or the cell, and where nobody can walk because of them. A `tall` block keeps the camera in town out too. Load scenes with `lazy`. `PetBody` and `Person` draw more pets and people.
+- **`lookout`**: you see the town from inside the flat, with this on top. A scene of the same feature in the town holds the camera, and `lookFrom` in `outdoors/viewer.ts` tells everyone where you look from.
 - **`pins`**: places on the town map.
 - **`apps`**: pictures on the phone, the computer or both.
 - **`icon`**: a button under the players' names while something is happening. Two show at most, urgent ones first.
@@ -96,6 +97,7 @@ Lüften and the heating, at the window in the living room.
 
 - **The armchair** stands in front of the window. Either player can push it out of the way and back. Both of its places are in `places.ts`, with a seat for each.
 - **The window** can be tilted, and opened wide once the armchair is gone. The rest of the flat's windows stay shut. `world/window.tsx` has the parts for both kinds.
+- **Looking out** shows the real street from the first floor, with whoever is there: the townspeople, your partner, and the neighbour in her window. With the window open you can lean out and look along the wall. From the street your partner sees you standing there, and you can wave to each other. `facade.tsx` draws the window from both sides, and `gaze.ts` says how far you can look.
 - **The heating** has the numbers of a real thermostat. If you turn it to something else than your partner did, they hear about it, and so does the diary.
 - **How warm and how fresh** it is follows from the last change and the time since, so nothing runs for it. Steamed-up glass means that nobody has aired for a while, and in a cold flat you see your breath. Airing stale air with the heating off is good for both players' health. With the heating on, it costs a few euros. All numbers are in `convex/lib/air.ts`.
 
