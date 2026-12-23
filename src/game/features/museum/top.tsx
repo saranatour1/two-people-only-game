@@ -132,6 +132,12 @@ function Planks({
   const wide = length / count
   return (
     <group position={[x, 0, z]} rotation={[0, turn, 0]}>
+      <Block
+        at={[0, HIGH / 2, -0.11]}
+        size={[length, HIGH, 0.04]}
+        color="#b98a22"
+        round={0.004}
+      />
       {Array.from({ length: count }, (_, index) => (
         <Block
           key={index}
