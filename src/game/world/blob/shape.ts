@@ -741,8 +741,3 @@ export function faceOf({ person }: Pick<Look, 'person'>) {
   })
   return clay
 }
-
-/** How far the front of the face is from its middle. */
-export const frontOf = ({ person }: Pick<Look, 'person'>) =>
-  widthAt(SHAPES[person], EYES) * THICK
-export const topOf = ({ person }: Pick<Look, 'person'>) => SHAPES[person].top

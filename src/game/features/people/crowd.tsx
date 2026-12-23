@@ -20,7 +20,7 @@ import { EGG_SHAPES } from './things'
 
 type Looks = Readonly<Record<string, Look>>
 
-/** Every body costs a download and time to draw, so only the closest exist. */
+/** Every body costs time to draw, so only the closest exist. */
 const MOST_BODIES = 5
 const APPEAR = 55
 const VANISH = 65
@@ -303,7 +303,7 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
         look={look}
         motion={() => ({
           x: 0,
-          z: 0.46,
+          z: 0.3,
           // She follows you with her eyes, and the rest of her.
           turn: Math.max(
             -1.2,
