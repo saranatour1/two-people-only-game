@@ -3,7 +3,13 @@ import { api } from '../../../convex/_generated/api'
 import { Sheet } from './sheet'
 import { formatCount, formatSignedMoney, formatStamp } from '~/lib/format'
 
-export function Diary({ onClose }: { onClose: () => void }) {
+export function Diary({
+  species,
+  onClose,
+}: {
+  species: string
+  onClose: () => void
+}) {
   const events = useQuery(api.households.diary)
   const world = useQuery(api.stats.world)
   return (
@@ -15,7 +21,7 @@ export function Diary({ onClose }: { onClose: () => void }) {
       {world && (
         <p className="mb-4 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground">
           Number {formatCount(world.rank)} of {formatCount(world.houses)} for
-          money wasted on a cat.
+          money wasted on a {species}.
         </p>
       )}
       <ol className="grid gap-3">

@@ -186,7 +186,7 @@ function describe(error: UserError): {
   }
 }
 
-/** One field, one button: naming the cat, or typing in a house code. */
+/** One field, one button: typing in a house code. */
 export function OneField({
   title,
   label,

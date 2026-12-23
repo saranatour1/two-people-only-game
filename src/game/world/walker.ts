@@ -6,8 +6,14 @@ import type { Level, Place } from './levels'
  * React; the 3D scene and the network read it when they need it.
  */
 export const walker = { x: 0, z: 0, turn: 0, walking: false }
-/** Where the cat is right now, so it can be petted while it wanders. */
-export const catSpot = { x: 0, y: 0, z: 0 }
+/** Where the pet is right now, so it can be petted while it wanders. */
+export const catSpot = {
+  x: 0,
+  y: 0,
+  z: 0,
+  /** How far above it the bubble with its thoughts hangs. */
+  top: 0.75,
+}
 
 /** Metres a second. */
 export const SPEED = 2.6

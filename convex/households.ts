@@ -13,6 +13,7 @@ import {
 } from './lib/catalog'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { lookValidator } from './lib/look'
+import { findPetLook } from './lib/petLooks'
 import {
   findByCode,
   moveIn,
@@ -60,16 +61,21 @@ function cleanPetName(raw: string): string {
 }
 
 export const create = mutation({
-  args: { petName: v.string() },
+  // `look` is optional so that an older page can still adopt a cat.
+  args: { petName: v.string(), look: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (user.householdId) throw new ConvexError('You already live in a house.')
     const petName = cleanPetName(args.petName)
+    const look = findPetLook(args.look)
+    if (args.look && look.id !== args.look)
+      throw new ConvexError('That pet is not here any more.')
     const now = Date.now()
     const householdId = await ctx.db.insert('households', {
       joinCode: await unusedJoinCode(ctx),
-      species: 'cat',
+      species: look.species,
+      look: look.id,
       petName,
       wallet: STARTING_WALLET,
       wasted: 0,
@@ -111,6 +117,7 @@ export const invite = query({
     v.object({
       status: v.literal('open'),
       petName: v.string(),
+      look: v.string(),
       hostName: v.string(),
     }),
     v.object({
@@ -132,6 +139,7 @@ export const invite = query({
     return {
       status: 'open' as const,
       petName: household.petName,
+      look: findPetLook(household.look).id,
       hostName: players[0]?.name ?? 'Someone',
     }
   },
@@ -207,6 +215,7 @@ export const current = query({
       _id: v.id('households'),
       joinCode: v.string(),
       species: speciesValidator,
+      look: v.string(),
       petName: v.string(),
       wallet: v.number(),
       wasted: v.number(),
@@ -254,6 +263,7 @@ export const current = query({
       _id: house._id,
       joinCode: house.joinCode,
       species: house.species,
+      look: findPetLook(house.look).id,
       petName: house.petName,
       wallet: house.wallet,
       wasted: house.wasted,

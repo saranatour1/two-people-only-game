@@ -102,6 +102,10 @@ export function findItem(id: string): Item | undefined {
   return ITEMS.find((item) => item.id === id)
 }
 
+/** A dog gets the same five-storey nonsense, with its own name on it. */
+export const itemName = (item: Item, species: string) =>
+  item.name.replace(/\bcat\b/, species)
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
@@ -138,7 +142,7 @@ export const FLATS_PER_BUILDING = 4
 export const MAX_BOXES = 3
 export const MAX_PENDING_DELIVERIES = 6
 
-/** A new cat arrives a bit hungry and a bit bored. */
+/** A new pet arrives a bit hungry and a bit bored. */
 export const STARTING_NEEDS = { food: 45, fun: 50 } as const
 /** Below this, the pet complains and the diary says so. */
 export const NEED_ALARM_LEVEL = 30

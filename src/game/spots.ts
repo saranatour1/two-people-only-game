@@ -6,6 +6,7 @@ import {
   SHIFTS,
   STARTING_NEEDS,
   findItem,
+  itemName,
 } from '../../convex/lib/catalog'
 import type { House, Landing, Me } from './types'
 import { formatMoney } from '~/lib/format'
@@ -180,11 +181,12 @@ export function useSpots(hands: Hands): Array<Spot> {
     })
   } else {
     parcels.forEach(([itemId], index) => {
+      const parcel = findItem(itemId)
       spots.push({
         id: `parcel-${itemId}`,
         ...parcelSpot(index),
         y: 0.95,
-        label: findItem(itemId)?.name ?? 'Parcel',
+        label: parcel ? itemName(parcel, house.species) : 'Parcel',
         run: () => onCarry(itemId),
       })
     })
