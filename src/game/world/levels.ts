@@ -200,6 +200,7 @@ export const JAIL_LEVEL: Level = {
     { x: 1.3, z: -1.45, w: 2.05, d: 0.84 }, // bunk along the back wall
     { x: -1.95, z: -0.8, w: 0.84, d: 2.05 }, // bunk along the side wall
     { x: -2.1, z: 1.15, w: 0.55, d: 0.6 }, // toilet with a basin
+    { x: -1.6, z: 3.45, w: 1.5, d: 0.4 }, // bench for visitors
   ],
   start: { x: 0.2, z: 0.9, turn: Math.PI },
   camera: { x: 0.4, z: 0.9 },
