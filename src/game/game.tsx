@@ -299,6 +299,7 @@ export function Game() {
       home && {
         ...home,
         partner: others,
+        neighbours,
         doing,
         petAt,
         place,
@@ -391,7 +392,7 @@ export function Game() {
     onPhone,
     onCarrier: () => setSheet('name'),
   })
-  const spots = [...ownSpots, ...added.spots]
+  const spots = added.alone ? added.spots : [...ownSpots, ...added.spots]
   mover.handsFull = carrying !== null
   const latestSpots = useRef(spots)
   latestSpots.current = spots

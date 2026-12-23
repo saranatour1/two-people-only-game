@@ -48,6 +48,7 @@ import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
+import { carNow, carOf, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
@@ -62,6 +63,10 @@ export type Partner = {
   carrying: string | null
   /** Asleep or away, and put to bed by the game. */
   inBed?: boolean
+  /** Where the car is that they sit in, if it is not the one of your flat. */
+  car?: () => ReturnType<typeof carNow>
+  /** Where your own screen shows them, if that is not where they are. */
+  shownAt?: typeof besideYou
 }
 
 /** Someone from another flat of the building. */
@@ -108,6 +113,7 @@ export const ownMotion = (place: Place) => ({
   ...walker,
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
+  ...seated(mover.doing?.id),
 })
 
 /** The seat under someone, if they are resting on one. */
@@ -494,7 +500,15 @@ const TAG_GAP = 0.12
 const SITTING = 0.3
 
 /** Glides towards the last place the partner reported, a few times a second. */
-export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
+export function PartnerBody({
+  spot,
+  look,
+  tag,
+  carrying,
+  inBed,
+  car = carNow,
+  shownAt = besideYou,
+}: Partner) {
   const over = useRef<Group>(null)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
@@ -507,8 +521,7 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
   }
   useFrame((_, delta) => {
     follow(shown.current, target.current, Math.min(delta, 0.1))
-    const { x, z } = shown.current
-    const { seat, floor } = motion()
+    const { x, z, seat, floor } = motion()
     const high = headHeight(look) + TAG_GAP - (seat ? SITTING : 0)
     over.current?.position.set(x, floor + high, z)
   })
@@ -516,7 +529,13 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
     const signal = readSignal(target.current.gesture)
     const seat = under(target.current.place, shown.current, signal.doing)
     const floor = floorUnder(target.current.place, shown.current)
-    return { ...besideYou(shown.current), ...signal, seat, floor }
+    return {
+      ...shownAt(shown.current),
+      ...signal,
+      seat,
+      floor,
+      ...seated(signal.doing?.id, car()),
+    }
   }
   return (
     <>
@@ -539,7 +558,11 @@ export function PartnerBody({ spot, look, tag, carrying, inBed }: Partner) {
 export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
   list.map(({ id, ...body }) => (
     <Suspense key={id}>
-      <PartnerBody {...body} />
+      <PartnerBody
+        {...body}
+        car={() => carOf(id)}
+        shownAt={(stranger) => stranger}
+      />
     </Suspense>
   ))
 

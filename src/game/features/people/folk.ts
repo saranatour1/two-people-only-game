@@ -63,7 +63,16 @@ const PATIENCE = 40
  */
 export function liveOn(
   id: string,
-  { isNear, isTalking }: { isNear: boolean; isTalking: boolean },
+  {
+    isNear,
+    isTalking,
+    isBlocked,
+  }: {
+    isNear: boolean
+    isTalking: boolean
+    /** Something stands in their way, such as a car. No patience helps there. */
+    isBlocked: boolean
+  },
 ): Body & { waits: boolean } {
   const body = bodies.get(id) ?? onTime(id)
   bodies.set(id, body)
@@ -71,7 +80,7 @@ export function liveOn(
   body.at = now()
   if (body.late >= PATIENCE) body.fedUpWaiting = true
   if (!isNear) body.fedUpWaiting = false
-  const waits = isTalking || (isNear && !body.fedUpWaiting)
+  const waits = isTalking || isBlocked || (isNear && !body.fedUpWaiting)
   if (waits) {
     body.late += seconds
     body.speed = 0

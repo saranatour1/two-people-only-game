@@ -34,6 +34,21 @@ let dodging = false
 /** What you sit or lie on, and whether you are on your way up from it. */
 let seat: Seat | null = null
 let rising: { then: MoveId | null } | null = null
+/** What carries you instead of your legs, such as a car. */
+export type Ride = {
+  /** What you do in it, for as long as you are in it. */
+  move: MoveId
+  /**
+   * Goes on for one frame, and takes `walker` along. The keys count from -1 to
+   * 1, and are 0 while you look at the map.
+   */
+  go: (
+    keys: { right: number; up: number },
+    blocked: (x: number, z: number) => boolean,
+    seconds: number,
+  ) => void
+}
+let ride: Ride | null = null
 const seatWatchers = new Set<() => void>()
 /** Where the pet is right now, so it can be petted while it wanders. */
 export const catSpot: {
@@ -74,6 +89,12 @@ function takeSeat(next: Seat | null) {
   seatWatchers.forEach((tell) => tell())
 }
 
+function takeRide(next: Ride | null) {
+  if (ride === next) return
+  ride = next
+  seatWatchers.forEach((tell) => tell())
+}
+
 export function standAt({
   x,
   z,
@@ -87,6 +108,7 @@ export function standAt({
   runUp = 0
   stop(mover)
   takeSeat(null)
+  takeRide(null)
 }
 
 export function sitOn(next: Seat) {
@@ -97,23 +119,41 @@ export function sitOn(next: Seat) {
   hold(mover, next.pose)
 }
 
+/** Gets into something that drives. `standAt` gets you out again. */
+export function board(next: Ride) {
+  stopWalking()
+  standAt(walker)
+  takeRide(next)
+  hold(mover, next.move)
+}
+
+/** Goes on with the ride for one frame. False when you are on foot. */
+export function carryOn(level: Level, isSteering: boolean, seconds: number) {
+  if (!ride) return false
+  ground = level
+  const keys = isSteering ? pressed() : { right: 0, up: 0 }
+  ride.go(keys, solid(level), seconds)
+  return true
+}
+
 /** Stands up beside the seat, and then does a move if there is one. */
 export function getUp(then: MoveId | null = null) {
   if (seat) rising = { then }
 }
 
+const watchSeats = (tell: () => void) => {
+  seatWatchers.add(tell)
+  return () => void seatWatchers.delete(tell)
+}
 /** What you are sitting or lying on. */
-export const useSeat = () =>
-  useSyncExternalStore(
-    (tell) => {
-      seatWatchers.add(tell)
-      return () => seatWatchers.delete(tell)
-    },
-    () => seat,
-  )
+export const useSeat = () => useSyncExternalStore(watchSeats, () => seat)
+/** What you are riding in. */
+export const useRide = () => useSyncExternalStore(watchSeats, () => ride)
 
 /** Holds a pose, sitting down if you are. Null goes back to doing nothing. */
 export function strike(id: MoveId | null) {
+  // There, your hands are not free.
+  if (ride) return
   if (!seat) hold(mover, id)
   else if (!id) hold(mover, seat.pose)
   else if (seat.pose === 'sit' && (id === 'phone' || id === 'text'))
@@ -129,6 +169,7 @@ const staysPut = () => seat !== null || EMBRACES.includes(mover.doing?.id ?? '')
 
 /** Waves, claps and so on, getting up first. */
 export function makeMove(id: MoveId) {
+  if (ride) return
   if (seat) getUp(id)
   else gesture(mover, id)
 }
@@ -171,6 +212,17 @@ export const canStand = (x: number, z: number) =>
   !hits(ground, x, z) &&
   !ground.blocks.some((block) => covers(block, x, z))
 
+/** Which way the keys point that are down right now. */
+function pressed() {
+  let right = 0
+  let up = 0
+  for (const key of held) {
+    right += DIRECTIONS[key][0]
+    up += DIRECTIONS[key][1]
+  }
+  return { right: Math.sign(right), up: Math.sign(up) }
+}
+
 /** Moves the player for one frame. `away` is the direction the camera looks. */
 export function step(
   level: Level,
@@ -178,12 +230,7 @@ export function step(
   seconds: number,
 ) {
   ground = level
-  let right = 0
-  let up = 0
-  for (const key of held) {
-    right += DIRECTIONS[key][0]
-    up += DIRECTIONS[key][1]
-  }
+  const { right, up } = pressed()
   const x = away.x * up - away.z * right
   const z = away.z * up + away.x * right
   const length = Math.hypot(x, z)
@@ -302,12 +349,13 @@ export function useKeys(
         if (event.code.startsWith('Arrow')) event.preventDefault()
         if (!staysPut() || !event.repeat) held.add(event.code)
       } else if (event.code === 'KeyC') {
+        if (ride) return
         if (!staysPut() || !event.repeat) mover.crouching = true
       } else if (event.code === 'Space') {
         // On a button, space presses it.
         if (isButton(event.target)) return
         event.preventDefault()
-        if (event.repeat || !canMove()) return
+        if (event.repeat || !canMove() || ride) return
         if (seat) getUp()
         else jump(mover)
       } else if (!event.repeat && event.code === 'KeyE') {
@@ -316,7 +364,7 @@ export function useKeys(
       } else if (!event.repeat && event.code === 'KeyQ') onDrop()
       else if (!event.repeat && event.code === 'KeyM') onMap()
       else if (!event.repeat && event.code === 'KeyP') onPhone()
-      else if (event.repeat || !canMove()) return
+      else if (event.repeat || !canMove() || ride) return
       else if (event.code === 'KeyF') dodging = true
       else if (event.code === 'KeyG') onMoves()
       else if (pose) makeMove(pose)

@@ -8,6 +8,7 @@ import type { Run } from '../use-action'
 import type { Block, Place } from '../world/levels'
 import type { Seat } from '../world/seats'
 import type { Spot } from '../world/spot'
+import type { Neighbour } from '../world/stage'
 import type { MoveId, Signal } from './moves/moves'
 
 /** What someone is doing, and when it ends if that is known. */
@@ -41,6 +42,8 @@ export type FeatureGame = {
   me: Me
   house: House
   partner: Partner | null
+  /** People from other flats, while they and you are in the same place outside. */
+  neighbours: ReadonlyArray<Neighbour>
   /** What you are doing yourself. */
   doing: State
   /** Null until the server has answered. */
@@ -126,6 +129,8 @@ export type InHand = {
 export type Additions = {
   /** Things to press E on, in the place you are. */
   spots?: ReadonlyArray<Spot>
+  /** Only your own spots count for now, because you sit in a car. */
+  alone?: boolean
   /** 3D objects for each place. Load them with `lazy`, from `scene.tsx`. */
   scenes?: Partial<Record<Place, ReactNode>>
   /** Where nobody can walk because of them. */

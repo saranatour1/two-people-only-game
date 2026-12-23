@@ -23,7 +23,7 @@ const TOP: ReadonlyArray<readonly [number, number]> = [
   [-2.1, 0.6],
 ]
 /** Half the width, narrower at both ends. */
-const wide = (z: number) =>
+export const wide = (z: number) =>
   0.875 -
   0.16 * Math.max(0, (z - 1.2) / 0.92) ** 2.4 -
   0.1 * Math.max(0, (-z - 1.3) / 0.8) ** 2.4
@@ -31,6 +31,74 @@ const wide = (z: number) =>
 const WHITE = tint('#ffffff')
 const GLASS = tint('#12171b')
 const BLACK = tint('#141517')
+
+/**
+ * One smooth skin over cross-sections from nose to tail. Each runs from the
+ * bottom to the middle of the top, on one side: the other is its mirror image.
+ * Where `paintOf` says null, the skin stays open.
+ */
+export function bent(
+  sections: ReadonlyArray<ReadonlyArray<Vec>>,
+  paintOf: (station: number, row: number) => Tint | null,
+) {
+  const rows = sections[0].length
+  // Smooth like steel: every corner takes the average of the faces around it.
+  const smooth = sections.map((section) => section.map(() => [0, 0, 0]))
+  const quads: Array<{ corners: Array<[number, number]>; paint: Tint }> = []
+  for (let i = 0; i + 1 < sections.length; i++)
+    for (let j = 0; j + 1 < rows; j++) {
+      const [a, b, c] = [sections[i][j], sections[i + 1][j], sections[i][j + 1]]
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+      const n = [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+      ]
+      const corners: Array<[number, number]> = [
+        [i, j],
+        [i + 1, j],
+        [i + 1, j + 1],
+        [i, j + 1],
+      ]
+      for (const [s, r] of corners)
+        for (let k = 0; k < 3; k++) smooth[s][r][k] += n[k]
+      const paint = paintOf(i, j)
+      if (paint) quads.push({ corners, paint })
+    }
+  const position: Array<number> = []
+  const normal: Array<number> = []
+  const color: Array<number> = []
+  const index: Array<number> = []
+  for (const side of [1, -1])
+    for (const { corners, paint } of quads) {
+      const first = position.length / 3
+      for (const [s, r] of corners) {
+        const [x, y, z] = sections[s][r]
+        const [nx, ny, nz] = smooth[s][r]
+        const flat = r === rows - 1 ? 0 : nx
+        const length = Math.hypot(flat, ny, nz) || 1
+        position.push(x * side, y, z)
+        normal.push((flat / length) * side, ny / length, nz / length)
+        color.push(...paint)
+      }
+      if (side > 0)
+        index.push(first, first + 1, first + 2, first, first + 2, first + 3)
+      else index.push(first, first + 2, first + 1, first, first + 3, first + 2)
+    }
+  const geometry = new BufferGeometry()
+  const put = (name: string, values: Array<number>, size: number) =>
+    geometry.setAttribute(
+      name,
+      new BufferAttribute(new Float32Array(values), size),
+    )
+  put('position', position, 3)
+  put('normal', normal, 3)
+  put('uv', new Array((position.length / 3) * 2).fill(0), 2)
+  put('color', color, 3)
+  geometry.setIndex(index)
+  return geometry
+}
 
 /**
  * An ordinary hatchback, bent out of one skin like pressed steel. The paint is
@@ -73,7 +141,6 @@ function skin(detail: boolean) {
       .filter((_, row) => detail || [1, 3, 5, 6, 9].includes(row))
       .map(([x, y]): Vec => [x, y, z])
   })
-  const rows = sections[0].length
   const paintOf = (station: number, row: number): Tint => {
     const z = (stations[station][0] + stations[station + 1][0]) / 2
     if (!detail) {
@@ -91,61 +158,7 @@ function skin(detail: boolean) {
     if (row >= 7 && z < -1.38 && z > -1.86) return GLASS
     return WHITE
   }
-  // Smooth like steel: every corner takes the average of the faces around it.
-  const smooth = sections.map((section) => section.map(() => [0, 0, 0]))
-  const quads: Array<{ corners: Array<[number, number]>; paint: Tint }> = []
-  for (let i = 0; i + 1 < sections.length; i++)
-    for (let j = 0; j + 1 < rows; j++) {
-      const [a, b, c] = [sections[i][j], sections[i + 1][j], sections[i][j + 1]]
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
-      const n = [
-        u[1] * v[2] - u[2] * v[1],
-        u[2] * v[0] - u[0] * v[2],
-        u[0] * v[1] - u[1] * v[0],
-      ]
-      const corners: Array<[number, number]> = [
-        [i, j],
-        [i + 1, j],
-        [i + 1, j + 1],
-        [i, j + 1],
-      ]
-      for (const [s, r] of corners)
-        for (let k = 0; k < 3; k++) smooth[s][r][k] += n[k]
-      quads.push({ corners, paint: paintOf(i, j) })
-    }
-  const position: Array<number> = []
-  const normal: Array<number> = []
-  const color: Array<number> = []
-  const index: Array<number> = []
-  for (const side of [1, -1])
-    for (const { corners, paint } of quads) {
-      const first = position.length / 3
-      for (const [s, r] of corners) {
-        const [x, y, z] = sections[s][r]
-        const [nx, ny, nz] = smooth[s][r]
-        const flat = r === rows - 1 ? 0 : nx
-        const length = Math.hypot(flat, ny, nz) || 1
-        position.push(x * side, y, z)
-        normal.push((flat / length) * side, ny / length, nz / length)
-        color.push(...paint)
-      }
-      if (side > 0)
-        index.push(first, first + 1, first + 2, first, first + 2, first + 3)
-      else index.push(first, first + 2, first + 1, first, first + 3, first + 2)
-    }
-  const geometry = new BufferGeometry()
-  const put = (name: string, values: Array<number>, size: number) =>
-    geometry.setAttribute(
-      name,
-      new BufferAttribute(new Float32Array(values), size),
-    )
-  put('position', position, 3)
-  put('normal', normal, 3)
-  put('uv', new Array((position.length / 3) * 2).fill(0), 2)
-  put('color', color, 3)
-  geometry.setIndex(index)
-  return geometry
+  return bent(sections, paintOf)
 }
 
 export function carShape(detail: boolean) {

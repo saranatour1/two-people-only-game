@@ -120,6 +120,13 @@ const POSES = {
     grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
     nod: 0.25,
   },
+  /** Both hands on a steering wheel. */
+  wheel: {
+    arm: 'both',
+    elbow: [0.14, -0.22, 0.12],
+    hand: [-0.02, -0.1, 0.36],
+    grip: { fingers: [-0.35, 0.75, 0.55], palm: [-0.5, -0.3, 0.8] },
+  },
   /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',
