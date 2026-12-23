@@ -10,6 +10,7 @@ import { forum } from './forum'
 import { gather } from './gather'
 import { milestones } from './milestones'
 import { obsessions } from './obsessions'
+import { offices } from './offices'
 import { people } from './people'
 import { police } from './police'
 import { sleep } from './sleep'
@@ -31,6 +32,7 @@ const FEATURES = {
   trash,
   walkies,
   benefits,
+  offices,
   people,
   forum,
   obsessions,

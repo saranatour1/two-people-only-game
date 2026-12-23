@@ -16,7 +16,13 @@ import { thought, useMood } from './mood'
 import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { Finish } from './finish'
-import { FLAT_LEVEL, JAIL_LEVEL, STAIRS_LEVEL, STORE_LEVEL } from './levels'
+import {
+  FLAT_LEVEL,
+  JAIL_LEVEL,
+  OFFICE_LEVEL,
+  STAIRS_LEVEL,
+  STORE_LEVEL,
+} from './levels'
 import type { Place } from './levels'
 import { Person, preloadPerson } from './person'
 import { Pet } from './pet'
@@ -102,11 +108,23 @@ const LEVELS = {
   stairs: STAIRS_LEVEL,
   jail: JAIL_LEVEL,
   store: STORE_LEVEL,
+  'permit-office': OFFICE_LEVEL,
+  'work-office': OFFICE_LEVEL,
 }
 /** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', 'store']
+const INDOORS: ReadonlyArray<Place> = [
+  'stairs',
+  'jail',
+  'store',
+  'permit-office',
+  'work-office',
+]
 /** Rooms that a feature draws, all of them, as its scene for that place. */
-const DRAWN_BY_FEATURES: ReadonlyArray<Place> = ['store']
+const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
+  'store',
+  'permit-office',
+  'work-office',
+]
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {

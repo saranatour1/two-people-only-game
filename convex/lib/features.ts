@@ -8,6 +8,7 @@ import * as forum from '../forum'
 import * as milestones from '../milestones'
 import * as obsessions from '../obsessions'
 import * as benefits from '../benefits'
+import * as offices from '../offices'
 import * as people from '../people'
 import * as police from '../police'
 import * as sleep from '../sleep'
@@ -28,6 +29,7 @@ export type FeatureName =
   | 'milestones'
   | 'obsessions'
   | 'benefits'
+  | 'offices'
   | 'people'
   | 'police'
   | 'sleep'
@@ -73,6 +75,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     milestones: milestones.hooks,
     obsessions: obsessions.hooks,
     benefits: benefits.hooks,
+    offices: offices.hooks,
     people: people.hooks,
     police: police.hooks,
     sleep: sleep.hooks,

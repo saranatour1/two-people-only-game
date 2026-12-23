@@ -129,7 +129,8 @@ export function useSpots(hands: Hands): Array<Spot> {
   }
 
   // The feature that draws it says what there is to do.
-  if (place === 'store') return []
+  if (place === 'store' || place === 'permit-office' || place === 'work-office')
+    return []
 
   if (place === 'jail')
     return [

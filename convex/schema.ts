@@ -9,6 +9,7 @@ import { storedLookValidator } from './lib/look'
 import * as milestones from './lib/milestones'
 import * as obsessions from './lib/obsessions'
 import * as benefits from './lib/benefits'
+import * as offices from './lib/offices'
 import * as people from './lib/people'
 import * as police from './lib/police'
 import * as sleep from './lib/sleep'
@@ -63,6 +64,8 @@ export const spotValidator = v.object({
     v.literal('town'),
     v.literal('jail'),
     v.literal('store'),
+    v.literal('permit-office'),
+    v.literal('work-office'),
   ),
   x: v.number(),
   z: v.number(),
@@ -122,6 +125,7 @@ export default defineSchema({
         milestones: v.optional(milestones.keeps),
         obsessions: v.optional(obsessions.keeps),
         benefits: v.optional(benefits.keeps),
+        offices: v.optional(offices.keeps),
         people: v.optional(people.keeps),
         police: v.optional(police.keeps),
         sleep: v.optional(sleep.keeps),
@@ -179,6 +183,7 @@ export default defineSchema({
     milestones: v.optional(milestones.home),
     obsessions: v.optional(obsessions.home),
     benefits: v.optional(benefits.home),
+    offices: v.optional(offices.home),
     people: v.optional(people.home),
     police: v.optional(police.home),
     sleep: v.optional(sleep.home),

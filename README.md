@@ -132,7 +132,7 @@ Marrying, tax classes and a child, under Family on the phone.
 
 - **Questions** always need a yes from the partner: marrying, a child, other tax classes and separating. One is open at a time, and saying no has no consequences.
 - **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
-- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
+- **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. Whoever raises the child alone is in II. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
 - **The child** belongs to the flat, like the pet. Where it goes follows from the clock, in `child-life.ts`. It wants something every few minutes and only hints at it. The server never tells the browser what it is. It grows up in real days: small, at school, teenager.
 - **Joy** falls slowly. A happy child sometimes brings money home, an unhappy one costs some. Nothing worse happens.
 
@@ -161,6 +161,16 @@ Collecting things you do not need, and showing them off. Each player can get obs
 - **Going without** for 15 minutes makes grumpy: sellers refuse to haggle, and things get ordered by accident. A new piece helps, and so does a partner who asks about it.
 - **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `public/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
 - **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
+
+### Offices
+
+The Ausländerbehörde and the Agentur für Arbeit, two rooms with waiting numbers. Nobody has to go, and nothing happens to anyone without a permit. The jokes are about paperwork, never about people.
+
+- **Where:** the Agentur für Arbeit is where it really is, across the car park from the supermarket. The nearest real Ausländerbehörde is in Bad Fallingbostel, so you get there by train from the station. The doors are in `places.ts`, and both rooms share `OFFICE_LEVEL`.
+- **Numbers** belong to the flat and not to a player, so one of you can wait while the other runs for a paper. Everything follows from `calledAt`, so nothing has to run. An unanswered number is lost after two minutes.
+- **The folder** needs four papers, and the counter only admits to one new one at a time. After five minutes of printing, the cards for both players are in the boxes. A permit moves along to the next flat.
+- **Jobs** hang on the board, three at a time, and change every 20 minutes. A good answer in the interview pays more. With a permit there is one job more. They run as ordinary shifts and are paid by `finishShift` in `convex/house.ts`.
+- **To add a job or a paper**, add it to `JOBS` or `PAPERS` in `convex/lib/offices.ts`. A paper also needs a place to get it from, in `convex/offices.ts` and `use-offices.tsx`.
 
 ### People
 
