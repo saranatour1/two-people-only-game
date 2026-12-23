@@ -147,7 +147,7 @@ export const SHIFTS = [
     pay: 90,
   },
   {
-    id: 'museum',
+    id: 'guard',
     name: 'Museum guard',
     blurb: 'Ten minutes',
     durationMs: 10 * MINUTE,

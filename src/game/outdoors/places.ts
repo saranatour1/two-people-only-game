@@ -14,10 +14,10 @@ export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
   // Under the timetable, where the trains let people out.
   luggage: { x: -582, z: 260.2, y: 26 },
   // Beside the counter of Spieß & Töchter.
-  spit: { x: -29.9, z: 32.7, y: 18 },
+  spit: { x: -29.9, z: 32.7, y: 22 },
   shelves: { x: -334, z: 228, y: 26 },
   cafe: { x: -34, z: 55.5, y: 13 },
-  museum: { x: -114.5, z: -183, y: 26 },
+  guard: { x: -114.5, z: -183, y: 26 },
   night: { x: 47.5, z: 37.5, y: 13 },
 }
 
