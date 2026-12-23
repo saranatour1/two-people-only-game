@@ -26,10 +26,10 @@ const seat = (chair: ChairIs, leave: { x: number; z: number }): Seat => {
     place: 'flat',
     group: seatGroup(chair),
     pose: 'sit',
-    x: x + Math.sin(turn) * 0.05,
-    z: z + Math.cos(turn) * 0.05,
+    x: x + Math.sin(turn) * 0.14,
+    z: z + Math.cos(turn) * 0.14,
     turn,
-    y: 0,
+    y: 0.08,
     leave: [leave],
   }
 }
