@@ -203,6 +203,20 @@ export const CarIcon = (props: IconProps) => (
     <circle cx="17" cy="17" r="2" />
   </Icon>
 )
+export const BikeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="6" cy="16" r="3.8" />
+    <circle cx="18" cy="16" r="3.8" />
+    <path d="M6 16l3.2-7.5h6L18 16M9.2 8.5L12 16H6M12 16l3.4-6M7.5 6.5h3M13.5 5.5h1.6l.6 3" />
+  </Icon>
+)
+export const ScooterIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="6" cy="18" r="2.3" />
+    <circle cx="18.5" cy="18" r="2.3" />
+    <path d="M8.3 18h6.2c0-2.6 1.4-4.3 3.2-4.9L15.5 4H12" />
+  </Icon>
+)
 export const TreeIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />

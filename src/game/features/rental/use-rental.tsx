@@ -1,0 +1,351 @@
+import { useMutation } from 'convex/react'
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import {
+  FLEET,
+  KINDS,
+  PER_MINUTE,
+  STANDS,
+  findVehicle,
+  isKind,
+  minutesCost,
+  placeOf,
+} from '../../../../convex/lib/rental'
+import type { State, Vehicle } from '../../../../convex/lib/rental'
+import { loose } from '../../outdoors/obstacles'
+import { BikeIcon, ScooterIcon } from '../../ui/icons'
+import { showAtOnce } from '../../use-current'
+import { useHome } from '../../use-home'
+import { useNow } from '../../use-now'
+import type { Spot } from '../../world/spot'
+import { board, canStand, standAt, useRide, walker } from '../../world/walker'
+import { surfaceAt } from '../driving/roads'
+import { onFoot } from '../driving/use-driving'
+import type { Additions, FeatureGame } from '../feature'
+import { handsFree } from '../feature'
+import { featureItem } from '../index'
+import { BLOCKS, arrivalAt, awayFrom, besideIt } from './places'
+import { follow, lastSeen, own } from './riders'
+import { RIDES, mustStopFor, roll } from './roll'
+import { bump, handedBack, ring, unlocked } from './sound'
+
+const Parked = lazy(async () => ({ default: (await import('./scene')).Parked }))
+const Ridden = lazy(async () => ({ default: (await import('./scene')).Ridden }))
+const Rows = lazy(async () => ({ default: (await import('./scene')).Rows }))
+
+const NOTICE_MS = 7_000
+/** On the way, the server hears about it this often. */
+const SAVE_EVERY_MS = 20_000
+/** A ride that nobody is on any more is over after this. */
+const FORGOTTEN_MS = 5_000
+/** Knocks softer than this make no sound, in metres a second. */
+const SOFT = 1.2
+/** Slower than this you can get off, in metres a second. */
+const STANDS_STILL = 0.4
+/** Rings for somebody in the way only from this speed on, and not all the time. */
+const RINGS = { from: 2.2, every: 3_500 }
+/** From how far away you hear your partner unlock one. */
+const EARSHOT = 14
+
+/** Half of what is solid about one that is parked, in metres. */
+const WIDE = 0.2
+
+const near = (at: { x: number; z: number }) =>
+  Math.hypot(at.x - walker.x, at.z - walker.z)
+
+export function useRental(game: FeatureGame | null): Additions | null {
+  const state = useHome(
+    'rental',
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const rent = useMutation(api.rental.rent)
+  const tellPark = useMutation(api.rental.park)
+  const myId = game?.me._id
+  const park = useMemo(
+    () =>
+      // It stays where you left it while the server hears about it.
+      tellPark.withOptimisticUpdate((store, { at, leaving }) =>
+        showAtOnce(store, ({ views }) => {
+          const ride = myId && views?.rental?.rides[myId]
+          if (!views?.rental || !ride) return {}
+          const { [myId]: _, ...rides } = views.rental.rides
+          const rental: State = {
+            parked: {
+              ...views.rental.parked,
+              ...(at && { [ride.id]: { ...at, at: Date.now() } }),
+            },
+            rides: leaving ? rides : views.rental.rides,
+          }
+          return { views: { ...views, rental } }
+        }),
+      ),
+    [tellPark, myId],
+  )
+  const now = useNow()
+  const [told, setTold] = useState<string | null>(null)
+  const [isMoving, setMoving] = useState(false)
+  useEffect(() => {
+    if (!told) return
+    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [told])
+  const latest = useRef(game)
+  latest.current = game
+
+  const move = useRide()?.move
+  const riding = isKind(move) ? move : null
+  const partnerId = game?.partner?.id
+  const there = game?.partner?.spot
+  const theirMove = there?.place === 'town' ? there.gesture?.id : undefined
+  const theirs = isKind(theirMove) ? theirMove : null
+  const partnerNow = there ? game?.partner?.now : undefined
+  useEffect(
+    () => (partnerNow ? follow('partner', partnerNow) : undefined),
+    [partnerNow],
+  )
+  const neighbours = game?.neighbours ?? []
+  useEffect(() => {
+    const stops = neighbours.map(({ id, live, spot }) =>
+      follow(id, () => live?.() ?? spot),
+    )
+    return () => stops.forEach((stop) => stop())
+  }, [neighbours])
+
+  const before = useRef(theirs)
+  useEffect(() => {
+    if (before.current === theirs) return
+    before.current = theirs
+    if (!there || latest.current?.place !== 'town') return
+    const volume = Math.max(0, 1 - near(there) / EARSHOT) ** 2
+    if (volume > 0) (theirs ? unlocked : handedBack)(volume)
+  }, [theirs])
+
+  const isMine = (id: string) => riding !== null && own.id === id
+  const theirRide = partnerId ? state?.rides[partnerId] : undefined
+  /** Everything that stands about, with nobody on it. */
+  const parked: Array<Vehicle> = state
+    ? FLEET.flatMap((one) => {
+        if (isMine(one.id)) return []
+        if (theirRide?.id !== one.id) return [placeOf(state, one, now)]
+        if (theirs) return []
+        // They have just got off, and the server does not know where yet.
+        const last = lastSeen('partner', one.kind)
+        return [last ? { ...one, ...last } : placeOf(state, one, now)]
+      })
+    : []
+  const standing = useRef(parked)
+  standing.current = parked
+  useEffect(() => {
+    const solids = () =>
+      standing.current
+        .filter(({ id }) => id !== own.id || !isKind(latestMove.current))
+        .map(({ kind, x, z, turn }) => ({
+          x,
+          z,
+          turn,
+          wide: WIDE,
+          long: RIDES[kind].long,
+        }))
+    loose.add(solids)
+    return () => void loose.delete(solids)
+  }, [])
+  const latestMove = useRef(move)
+  latestMove.current = move
+
+  useEffect(() => {
+    if (!riding) return
+    const save = (leaving: boolean) => {
+      const { x, z, turn } = own
+      park({ at: { x, z, turn }, leaving }).catch(() => undefined)
+    }
+    let saved = { x: own.x, z: own.z }
+    const timer = setInterval(() => {
+      if (Math.hypot(own.x - saved.x, own.z - saved.z) < 2) return
+      saved = { x: own.x, z: own.z }
+      save(false)
+    }, SAVE_EVERY_MS)
+    return () => {
+      clearInterval(timer)
+      setMoving(false)
+      save(true)
+    }
+  }, [riding, park])
+
+  // The page was closed on the way, and the minutes would go on for ever.
+  const mine = myId ? state?.rides[myId] : undefined
+  const isForgotten = mine !== undefined && !riding
+  useEffect(() => {
+    if (!isForgotten) return
+    const timer = setTimeout(
+      () => void park({ leaving: true }).catch(() => undefined),
+      FORGOTTEN_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [isForgotten, park])
+
+  const getOff = () => {
+    if (!riding) return
+    const at = besideIt(own, RIDES[riding].long, canStand)
+    if (!at) return setTold('There is no room to get off here.')
+    handedBack()
+    standAt(at)
+  }
+
+  // Nobody rides on who has just died, or has to go somewhere else.
+  const isFree = game?.doing.state === 'free'
+  useEffect(() => {
+    if (riding && !isFree)
+      standAt(besideIt(own, RIDES[riding].long, canStand) ?? walker)
+  }, [riding, isFree])
+
+  if (!game || !state) return null
+  const { place, house, petAt, run, carrying } = game
+
+  const getOn = ({ id, kind, x, z, turn }: Vehicle) => {
+    Object.assign(own, { id, x, z, turn, speed: 0, steer: 0 })
+    let rang = -Infinity
+    unlocked()
+    board({
+      move: kind,
+      speed: () => Math.abs(own.speed),
+      go: ({ right, up }, blocked, seconds) => {
+        const stop = mustStopFor(
+          kind,
+          own,
+          onFoot(latest.current, (id) => !isKind(id)),
+          up,
+        )
+        const at = performance.now()
+        if (stop && own.speed > RINGS.from && at - rang > RINGS.every) {
+          rang = at
+          ring()
+        }
+        const hard = roll(
+          kind,
+          own,
+          { gas: up, wheel: right },
+          { surface: surfaceAt(own.x, own.z), stop, blocked },
+          seconds,
+        )
+        if (hard > SOFT) bump(hard)
+        Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
+        setMoving(Math.abs(own.speed) > STANDS_STILL)
+      },
+    })
+    setTold(
+      'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.',
+    )
+  }
+  const take = (one: Vehicle) => () => {
+    if (petAt?.at === 'out' && petAt.userId === game.me._id)
+      return setTold(
+        `Bring ${house.petName} home first. Nothing with four legs keeps up with this.`,
+      )
+    if (one.kind === 'e-scooter' && !handsFree(carrying))
+      return setTold(
+        'A scooter takes both hands. An e-bike has a basket for that.',
+      )
+    if (carrying && featureItem(carrying)?.beside)
+      return setTold('That does not fit in the basket.')
+    void run(() => rent({ id: one.id })).then((isRented) => {
+      // You may have walked away meanwhile. Then the ride ends by itself.
+      if (isRented && latest.current?.place === 'town' && near(one) < 5)
+        getOn(one)
+    })
+  }
+
+  const spots: Array<Spot> = []
+  if (place === 'town' && isFree) {
+    if (!riding)
+      for (const one of parked) {
+        const { name, unlock } = KINDS[one.kind]
+        spots.push({
+          id: `rental-${one.id}`,
+          x: one.x,
+          z: one.z,
+          y: 1.35,
+          reach: 1.25,
+          away: (you) => awayFrom(one, RIDES[one.kind].long, you),
+          label: `Rent the ${name.toLowerCase()}, €${unlock} + €${PER_MINUTE}/min`,
+          run: take(one),
+        })
+      }
+    else if (!isMoving)
+      spots.push({
+        id: 'rental-off',
+        x: own.x,
+        z: own.z,
+        y: 1.95,
+        reach: 2,
+        label: 'Get off and hand it back',
+        run: getOff,
+      })
+  }
+
+  const closest = STANDS.reduce((best, one) =>
+    near(one) < near(best) ? one : best,
+  )
+  const Icon = riding === 'e-scooter' ? ScooterIcon : BikeIcon
+  const rented = riding && findVehicle(own.id)
+  return {
+    spots,
+    alone: riding !== null,
+    blocks: { town: BLOCKS },
+    scenes: {
+      town: (
+        <>
+          <Rows />
+          {parked.map((one) => (
+            <Parked key={one.id} {...one} />
+          ))}
+          {riding && (
+            <Ridden key={riding} who="you" kind={riding} carrying={carrying} />
+          )}
+          {[
+            { id: 'partner', spot: there ?? null },
+            ...neighbours.map(({ id, spot }) => ({ id, spot })),
+          ].map(({ id, spot }) => {
+            const kind = spot?.gesture?.id
+            return (
+              spot?.place === 'town' &&
+              isKind(kind) && (
+                <Ridden
+                  key={id}
+                  who={id}
+                  kind={kind}
+                  carrying={'carrying' in spot ? spot.carrying : null}
+                />
+              )
+            )
+          })}
+        </>
+      ),
+    },
+    pins: riding
+      ? []
+      : [
+          {
+            id: 'rental',
+            name: 'E-bikes and e-scooters',
+            detail: 'For rent',
+            Icon: BikeIcon,
+            x: closest.x,
+            z: closest.z,
+            y: 4,
+            run: () => game.go('town', arrivalAt(closest, game.outfit)),
+          },
+        ],
+    inHand: rented
+      ? {
+          name: KINDS[rented.kind].name,
+          hint: `€${
+            KINDS[rented.kind].unlock + minutesCost(mine?.since ?? now, now)
+          } so far. Leave it where you like.`,
+          Icon,
+          // Goes before what lies in the basket.
+          inBag: carrying !== null,
+        }
+      : null,
+    notice: told,
+  }
+}
