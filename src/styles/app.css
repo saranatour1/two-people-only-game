@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 @import './loading.css';
 @import './hollow.css';
+@import './scrollbar.css';
 
 @custom-variant dark (&:is(.dark *));
 
