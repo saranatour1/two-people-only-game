@@ -12,6 +12,7 @@ import { driving } from './driving'
 import { family } from './family'
 import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
+import { fishing } from './fishing'
 import { forum } from './forum'
 import { gather } from './gather'
 import { heidepark } from './heidepark'
@@ -55,6 +56,7 @@ const FEATURES = {
   trash,
   doner,
   driving,
+  fishing,
   walkies,
   tiergarten,
   heidepark,

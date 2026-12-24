@@ -68,6 +68,12 @@ export const MOVES = {
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  // With a rod at the water, and then with what was on it. See features/fishing.
+  'fish-rod': { clip: 'Idle', loops: true },
+  'fish-back': { clip: 'Idle', loops: true },
+  fish: { clip: 'Idle', loops: true },
+  'fish-reel': { clip: 'Idle', loops: true },
+  'fish-show': { clip: 'Idle', loops: true },
   // On the roller coaster. See features/heidepark.
   coaster: { clip: 'Sit', pose: 'bar', loops: true, quick: true },
   'coaster-up': { clip: 'Sit', pose: 'handsUp', loops: true, quick: true },

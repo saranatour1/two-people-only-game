@@ -49,6 +49,17 @@ export type Ride = {
     blocked: (x: number, z: number) => boolean,
     seconds: number,
   ) => void
+  /** How the camera follows you, if not as it follows a car. */
+  follow?: {
+    /** What it looks at, in metres above the ground. */
+    height: number
+    /** Next to how far away it is on foot. */
+    further: number
+    /** How fast it swings in behind you. */
+    swing: number
+    /** How far to the left of straight ahead it looks, in radians. */
+    aside: number
+  }
   /**
    * Where you see it from, if that is not from behind `walker`. The angles are
    * how far you look aside and down from where it goes.
@@ -142,13 +153,14 @@ export function board(next: Ride) {
   hold(mover, next.move)
 }
 
-/** Goes on with the ride for one frame. False when you are on foot. */
+/** Goes on with the ride for one frame. Null when you are on foot. */
 export function carryOn(level: Level, isSteering: boolean, seconds: number) {
-  if (!ride) return false
+  if (!ride) return null
   ground = level
   const keys = isSteering ? pressed() : { right: 0, up: 0 }
-  ride.go(keys, solid(level), seconds)
-  return true
+  const on = ride
+  on.go(keys, solid(level), seconds)
+  return on
 }
 
 /** What you see from the ride you are in, if it has a view of its own. */

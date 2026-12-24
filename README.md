@@ -206,6 +206,18 @@ Marrying and tax classes, under Family on the phone.
 - **Marrying** is for love or for the tax class, so two friends can do it as well. After the yes, both stand at the Standesamt in town and say it within a minute of each other. Moving out ends the marriage.
 - **Tax classes** change what a shift pays. Everybody starts in I, married players are both in IV, and they can agree on III and V. All jobs, those of the Agentur für Arbeit too, go through `wages` in `convex/lib/family.ts`, and `usePay` shows the same number on the screen.
 
+### Fishing
+
+Three places on the Böhme with room for two each: near home, in the meadow and by the road. Hold to swing the rod, let go to cast, press when the float goes under, then reel in and let go whenever it pulls.
+
+- **Everything about a line** is in `line.ts`: how long a bite takes, how fast a line wears out and when it snaps. It knows nothing about the screen, so tests can fish with it.
+- **What bites** follows from the cast alone, in `biting` in `convex/lib/fishing.ts`. The browser knows it at once and the server comes to the same answer, so a fish costs one call, and one that got away costs none.
+- **The fish book**, under Fish on the phone, belongs to both of you. It keeps the longest of every kind and who caught it.
+- **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes.
+- **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
+- **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.
+- **To fish somewhere else**, such as in a lake, add the place to `WATERS`. A test checks that both of you can stand there and that every cast lands in the water, for water that is on the map of the town.
+
 ### Forum
 
 The forum on the phone and the computer, where players and townspeople write about what they hate, comment and vote.
