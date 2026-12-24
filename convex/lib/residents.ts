@@ -7,7 +7,7 @@ import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
-import { forgetSpot, withSpot } from './whereabouts'
+import { forgetSpot, seenFromAfar } from './whereabouts'
 
 // No 0/O, 1/I/L, so a code can be read out loud.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -41,16 +41,12 @@ export async function usersIn(ctx: QueryCtx, householdId: Id<'households'>) {
     .take(MAX_PLAYERS)
 }
 
-/**
- * The same with where everyone is, for mutations that need to know. Reading it
- * makes them collide with every step the partner takes, so ask `usersIn` if not.
- */
+/** The same with where everyone is, for mutations that need to know. */
 export async function residentsOf(
   ctx: MutationCtx,
   householdId: Id<'households'>,
 ) {
-  const users = await usersIn(ctx, householdId)
-  return await Promise.all(users.map((user) => withSpot(ctx, user)))
+  return await seenFromAfar(ctx, await usersIn(ctx, householdId))
 }
 
 /** The next free front door: in the newest building, or in a new one. */

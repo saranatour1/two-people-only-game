@@ -1,36 +1,38 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { BatchedReplay } from '@convex-dev/batched-replay'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { components, internal } from './_generated/api'
+import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { internalQuery, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
-import { requireUser } from './lib/access'
+import { requireUser, requireUserId } from './lib/access'
+import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
-import { putSpot, putVisit, seenUntilOf, stepOf } from './lib/whereabouts'
+import {
+  moveOn,
+  putSpot,
+  putVisit,
+  seenUntilOf,
+  stepOf,
+  stay,
+  visitOf,
+} from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 
-/** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
-export const AWAY_AFTER_MS = 60_000
+/**
+ * Two missed check-ins and a player counts as gone. The client sends one every
+ * 40 s, and browsers let a tab in the background send one a minute. No multiple
+ * of either, or every `checkOut` runs into the check-in of the same moment.
+ */
+export const AWAY_AFTER_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
-/** The last few batches, so that none is missed when two arrive as one. */
-const LATEST_BATCHES = 3
 
 type Spot = Infer<typeof spotValidator>
-
-/**
- * How everybody walks on pages from before `walk` said which way: a room for
- * each flat, a stream for each player. Can go together with `walked` and
- * `partnerSteps` once no such page is open any more.
- */
-const steps = new BatchedReplay<Spot>(components.batchedReplay, {
-  retentionMs: 10 * 60_000,
-})
+type Going = Infer<typeof goingValidator>
 
 /** Lights in the windows follow whether anyone in the flat is playing. So does time. */
 async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
@@ -75,18 +77,19 @@ export async function arrive(
 
 /**
  * Says that a player is still here. Between the first one and the last one it
- * touches nothing but the player's own row, so that it never runs into what
- * happens in the flat meanwhile.
+ * reads and writes one row, which nobody else writes, so that it never runs into
+ * what happens to the player or in the flat meanwhile.
  */
 export const checkIn = mutation({
   args: {},
   // The server's time, for browsers whose clock is wrong.
   returns: v.number(),
   handler: async (ctx) => {
+    const seenUntil = Date.now() + AWAY_AFTER_MS
+    if (await stay(ctx, await requireUserId(ctx), seenUntil)) return Date.now()
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
-    const seenUntil = Date.now() + AWAY_AFTER_MS
     const { isFirst } = await putVisit(ctx, user, seenUntil)
     if (user.online && !isFirst) return Date.now()
     const household = await ctx.db.get('households', user.householdId)
@@ -107,15 +110,14 @@ export const checkOut = internalMutation({
   args: { userId: v.id('users') },
   returns: v.null(),
   handler: async (ctx, { userId }) => {
+    const again = (await visitOf(ctx, userId)) ?? 0
+    if (again > Date.now()) {
+      await ctx.scheduler.runAt(again, internal.presence.checkOut, { userId })
+      return null
+    }
     const user = await ctx.db.get('users', userId)
     if (!user?.online) return null
     const seenUntil = (await seenUntilOf(ctx, user)) ?? Date.now()
-    if (seenUntil > Date.now()) {
-      await ctx.scheduler.runAt(seenUntil, internal.presence.checkOut, {
-        userId,
-      })
-      return null
-    }
     await ctx.db.patch('users', userId, { online: false })
     await updateLights(ctx, user)
     await ctx.scheduler.runAt(
@@ -127,38 +129,30 @@ export const checkOut = internalMutation({
   },
 })
 
-/** The player who moves, if they can move like that. */
-async function requireWalker(ctx: MutationCtx, spots: Array<Spot>) {
+/**
+ * Notes where the caller is. Asks who they are and where they live only for the
+ * first step in a flat, because the row for it goes when they move out.
+ */
+async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
+  if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
+    throw new ConvexError('Nobody can move like that.')
+  if (await moveOn(ctx, await requireUserId(ctx), spot, going)) return
   const user = await requireUser(ctx)
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
-  if (spots.some(({ gesture }) => gesture && isTooLong(gesture.id)))
-    throw new ConvexError('Nobody can move like that.')
-  return { user, householdId: user.householdId }
+  await putSpot(ctx, user, spot, going)
 }
 
-const isTooLong = (gesture: string) => gesture.length > MAX_GESTURE_LENGTH
-
-/** The steps of the last moment, from pages from before `walk` said which way. */
+/** For pages from before `walk` said which way, which send every step. */
 export const walked = mutation({
   args: {
     samples: v.array(v.object({ t: v.number(), v: spotValidator })),
     duration: v.number(),
   },
   returns: v.null(),
-  handler: async (ctx, { samples, duration }) => {
-    const { user, householdId } = await requireWalker(
-      ctx,
-      samples.map((sample) => sample.v),
-    )
-    await steps.append(ctx, {
-      room: householdId,
-      stream: user._id,
-      samples,
-      duration,
-    })
-    // What the rules and the neighbours go by. The component refuses an empty batch.
-    await putSpot(ctx, user, samples.at(-1)!.v)
+  handler: async (ctx, { samples }) => {
+    const last = samples.at(-1)
+    if (last) await step(ctx, last.v)
     return null
   },
 })
@@ -172,8 +166,7 @@ export const walk = mutation({
   args: { spot: spotValidator, going: v.optional(goingValidator) },
   returns: v.null(),
   handler: async (ctx, { spot, going }) => {
-    const { user } = await requireWalker(ctx, [spot])
-    await putSpot(ctx, user, spot, going)
+    await step(ctx, spot, going)
     return null
   },
 })
@@ -209,7 +202,7 @@ export const partnerStep = query({
   },
 })
 
-/** The same for pages from before `partnerStep`, which play steps back. */
+/** The same for pages from before `partnerStep`, which ease to the last place. */
 export const partnerSteps = query({
   args: {},
   returns: v.union(
@@ -232,28 +225,20 @@ export const partnerSteps = query({
   ),
   handler: async (ctx) => {
     const partner = await partnerOf(ctx)
-    if (!partner?.householdId) return null
-    const latest = await steps.latest(ctx, {
-      room: partner.householdId,
-      stream: partner._id,
-      count: LATEST_BATCHES,
-    })
-    const batches = latest.map(
-      ({ _id, _creationTime, seq, start, end, samples }) => ({
-        _id,
-        _creationTime,
-        seq,
-        start,
-        end,
-        samples,
-      }),
-    )
-    const step = await stepOf(ctx, partner._id)
-    // Somebody on a newer page does not send any steps to play back.
-    return step?.going || !batches.length
-      ? { userId: partner._id, batches: [], spot: step?.spot ?? null }
-      : { userId: partner._id, batches, spot: null }
+    if (!partner) return null
+    const spot = (await stepOf(ctx, partner._id))?.spot ?? null
+    return { userId: partner._id, batches: [], spot }
   },
+})
+
+/** Where players are, for `seenFromAfar` in lib/whereabouts.ts. */
+export const spots = internalQuery({
+  args: { userIds: v.array(v.id('users')) },
+  returns: v.array(v.union(v.null(), spotValidator)),
+  handler: async (ctx, { userIds }) =>
+    await Promise.all(
+      userIds.map(async (id) => (await stepOf(ctx, id))?.spot ?? null),
+    ),
 })
 
 /** Only where they are, for pages from before `partnerSteps`. */

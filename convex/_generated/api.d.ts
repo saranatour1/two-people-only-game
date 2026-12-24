@@ -59,6 +59,7 @@ import type * as lib_features from "../lib/features.js";
 import type * as lib_fishing from "../lib/fishing.js";
 import type * as lib_forum from "../lib/forum.js";
 import type * as lib_forumLines from "../lib/forumLines.js";
+import type * as lib_functions from "../lib/functions.js";
 import type * as lib_health from "../lib/health.js";
 import type * as lib_heidepark from "../lib/heidepark.js";
 import type * as lib_homeView from "../lib/homeView.js";
@@ -79,6 +80,7 @@ import type * as lib_players from "../lib/players.js";
 import type * as lib_police from "../lib/police.js";
 import type * as lib_post from "../lib/post.js";
 import type * as lib_recipes from "../lib/recipes.js";
+import type * as lib_remember from "../lib/remember.js";
 import type * as lib_residents from "../lib/residents.js";
 import type * as lib_settle from "../lib/settle.js";
 import type * as lib_sleep from "../lib/sleep.js";
@@ -176,6 +178,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fishing": typeof lib_fishing;
   "lib/forum": typeof lib_forum;
   "lib/forumLines": typeof lib_forumLines;
+  "lib/functions": typeof lib_functions;
   "lib/health": typeof lib_health;
   "lib/heidepark": typeof lib_heidepark;
   "lib/homeView": typeof lib_homeView;
@@ -196,6 +199,7 @@ declare const fullApi: ApiFromModules<{
   "lib/police": typeof lib_police;
   "lib/post": typeof lib_post;
   "lib/recipes": typeof lib_recipes;
+  "lib/remember": typeof lib_remember;
   "lib/residents": typeof lib_residents;
   "lib/settle": typeof lib_settle;
   "lib/sleep": typeof lib_sleep;
@@ -268,6 +272,5 @@ export declare const components: {
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
   aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
   shardedCounter: import("@convex-dev/sharded-counter/_generated/component.js").ComponentApi<"shardedCounter">;
-  batchedReplay: import("@convex-dev/batched-replay/_generated/component.js").ComponentApi<"batchedReplay">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

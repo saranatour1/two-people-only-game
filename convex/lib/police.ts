@@ -22,8 +22,11 @@ export const FORGOTTEN_AFTER_MS = GAME_DAY
 /** Time between the last straw and the doorbell. */
 export const TURN_UP_MS = 40 * SECOND
 export const VISIT_MS = 2 * MINUTE
-/** Then they wait for one more check-in, which shows who is really still there. */
-export const VISIT_GRACE_MS = 30 * SECOND
+/**
+ * Then they wait for one more check-in, which shows who is really still there. So
+ * this is longer than the time between two.
+ */
+export const VISIT_GRACE_MS = 45 * SECOND
 export const FINE_PER_POINT = 5
 export const MIN_FINE = 10
 export const MAX_FINE = 40

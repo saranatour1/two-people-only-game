@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
-import { internalMutation } from './_generated/server'
 import type { Hooks } from './lib/features'
+import { internalMutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { findMilestone, together } from './lib/milestones'
 import { homeQuery, homeView } from './lib/homeView'
