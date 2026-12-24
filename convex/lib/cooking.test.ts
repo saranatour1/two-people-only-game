@@ -7,13 +7,16 @@ import {
   DONE_MS,
   LESSONS,
   OFF_MS,
+  PET_DISHES,
   STIR_MS,
   belongs,
   canStir,
   dishOf,
   finished,
   ideaFor,
+  isForPet,
   isRecipe,
+  petVerdict,
   stageOf,
   taughtBy,
 } from './cooking.ts'
@@ -77,8 +80,8 @@ test('it says kindly why something stays out', () => {
   assert.equal(whyNot({}, ['egg'], 'milk'), null)
   assert.equal(whyNot({}, ['egg'], 'egg'), 'There is egg in it already.')
   assert.equal(
-    whyNot({}, ['egg'], 'cheese'),
-    'No recipe has cheese with egg. Add butter for Spiegelei.',
+    whyNot({}, ['bread'], 'potato'),
+    'No recipe has potatoes with bread. Add cheese for Käsetoast.',
   )
   assert.equal(
     tipFor({}, ['egg', 'milk']),
@@ -88,6 +91,18 @@ test('it says kindly why something stays out', () => {
   assert.equal(
     tipFor({ stock: none }, ['egg']),
     'The supermarket has butter for Spiegelei.',
+  )
+  assert.equal(
+    tipFor({}, ['noodles', 'milk']),
+    'Catch a salmon in the Böhme for Lachsnudeln.',
+  )
+  assert.equal(
+    tipFor({ stock: { fish: 1, ...none, potato: 0 } }, ['fish', 'egg']),
+    'The supermarket has flour for Backfisch.',
+  )
+  assert.equal(
+    tipFor({ stock: { ...none, noodles: 0 } }, ['milk', 'noodles']),
+    'Catch a salmon in the Böhme for Lachsnudeln.',
   )
   assert.equal(
     tipFor({}, ['egg', 'ham']),
@@ -155,6 +170,18 @@ test('it turns out as well as you looked after it', () => {
   assert.equal(finished({ ...pan, stirs: 3 }, 1_000 + DONE_MS).how, 'perfect')
   assert.equal(finished({ ...pan, stirs: 9 }, 1_000 + BURNT_MS).how, 'burnt')
   assert.equal(finished(pan, 1_000 + OFF_MS * 3).how, 'burnt')
+})
+
+test('a pet gets what was cooked for it, and is not easily fooled', () => {
+  assert.equal(PET_DISHES.length, 3)
+  const loved = PET_DISHES.filter((dish) => {
+    assert.equal(petVerdict('flat', { dish, how: 'burnt' }), 'refused')
+    assert.equal(petVerdict('flat', { dish, how: 'raw' }), 'refused')
+    assert.equal(petVerdict('flat', { dish, how: 'perfect' }), 'loved')
+    return petVerdict('flat', { dish, how: 'good' }) === 'loved'
+  })
+  assert.equal(loved.length, 1)
+  assert.equal(isForPet('salmon'), false)
 })
 
 test('stirring counts once around the pan, and only while it cooks', () => {

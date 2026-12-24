@@ -229,7 +229,7 @@ Three places on the Böhme with room for two each: near home, in the meadow and 
 - **Speeds.** `pace` in `CATCHES` says whether a fish darts or leans on the line. The reel turns faster the longer you hold, and whoever strikes within half a second has half the work.
 - **Tackle** is bought in the same place and belongs to both of you: `TACKLE` has the prices, and `line.ts` says what each of them does. Only the fly changes what bites, so it is part of the cast.
 - **Trash** pays what `pays` in `CATCHES` says. Every step in `CLEANER` makes the river cleaner, which the town pays for, and which brings more salmon.
-- **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes.
+- **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes. At the sink they become fillets for the pan, `filletsOf` says how many, and salmon is told apart from all other fish.
 - **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.
 - **To fish somewhere else**, such as in a lake, add the place to `WATERS`. A test checks that both of you can stand there and that every cast lands in the water, for water that is on the map of the town.
@@ -260,9 +260,11 @@ The fridge and the cupboard open from close by, and whatever you see in there yo
 
 What you hold still counts as in stock, so nothing gets lost with a connection or a trip to jail. Only the table is told apart, because things stay there. Pet food moves from the inventory, which waits by the door, to `kitchen.away` when you put it in the fridge. The shopping bag does that for all of it at once, and a notice says what went behind the other door. With food in your hands, the fridge and the cupboard offer to put it in or to swap it for something else.
 
-The supermarket sells everything in `FOOD`, in packs, from the same shelves as the pet food (`GROCERIES` in `features/store/places.ts`). It stays in `kitchen.bag`, which waits by the door, until somebody carries it to the fridge or the cupboard.
+The supermarket sells everything in `FOOD` that is not `caught`, in packs, from the same shelves as the pet food (`GROCERIES` in `features/store/places.ts`). It stays in `kitchen.bag`, which waits by the door, until somebody carries it to the fridge or the cupboard.
 
 Cooking is in `convex/lib/cooking.ts`: what is in the pan decides the dish (`DISHES_COOKED`), and how long it was on the heat decides how good it gets. A recipe takes one of each of its ingredients and nothing else, and what the game says about that is in `convex/lib/recipes.ts`. Dishes with an `after` have to be learned first: that names what teaches them (`LESSONS`), and `learn` in `convex/lib/cookbook.ts` is called where it happens. The cookbook at the stove shows all of them. A dish needs 30 seconds and three rounds of stirring to be perfect, burns after 90, and the stove goes off by itself after three minutes. All of that follows from `hotAt`, so nothing has to run in the background. A dish is two portions, one for each side of the dining table. A set table and a candle make it better, and eating together calms you both down. You are full afterwards, just like after a döner. The plates have to be washed at the sink.
+
+Dishes with `pet` are cooked for the pet, and go from the pan into its bowl (`serveToPet`). Every pet has a favourite among them, loves whatever is perfect, and refuses what is raw or burnt (`petVerdict`).
 
 ### Milestones
 
@@ -315,6 +317,7 @@ The townspeople, and grandma next door. Their names and opinions are in `convex/
 - **Your flat can rename and restyle them.** Nobody else sees that.
 - **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
 - **Her day** is in `grandma.ts` and goes by the game’s hours: she watches the street, runs errands, checks your bins and has her Mittagsruhe. Her front door is shut until somebody rings, and then she is there for both of you and not at her window. While she minds your pet she stays at home.
+- **Her cookies** cool on a stool beside her door. Carry them in and you get one. Smash them, run or jump with the plate, or run into the stool, and she is furious at whoever it was for 15 minutes: she shouts whenever she sees them, minds no pet for them and wants no favours, until they say sorry and pay. Both of you see it. The times, the price and what she shouts are in `convex/lib/cookies.ts`, and when a plate falls is in `stool.ts`.
 - **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police

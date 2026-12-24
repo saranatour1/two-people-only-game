@@ -1,6 +1,10 @@
 import { Component, Suspense, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
+import { startOver } from '../missing-files'
 import type { Gathered } from './gather'
+
+/** Whoever opened the page this recently has nothing to lose yet. */
+const JUST_OPENED_MS = 60_000
 
 /** Leaves out a feature that breaks, instead of the whole flat or town. */
 class Contained extends Component<
@@ -9,6 +13,9 @@ class Contained extends Component<
 > {
   state = { broken: false }
   static getDerivedStateFromError = () => ({ broken: true })
+  componentDidCatch(error: unknown) {
+    if (performance.now() < JUST_OPENED_MS) startOver(error)
+  }
   render() {
     return this.state.broken ? null : this.props.children
   }

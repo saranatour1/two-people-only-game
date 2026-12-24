@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { luck } from './fishing.ts'
 
 /** What becomes of food in a pan. Everything follows from when it got hot. */
 
@@ -39,9 +40,20 @@ export const LESSONS = {
   pancakes: 'Stir Pfannkuchen until they are perfect.',
   potatoes: 'Stir Bratkartoffeln until they are perfect.',
   noodles: 'Stir Butternudeln until they are perfect.',
+  roast: 'Stir Röstkartoffeln until they are perfect.',
+  mash: 'Stir Kartoffelpüree until it is perfect.',
+  lap: 'Let your pet pick a lap in the evening.',
+  bath: 'Give your pet a bath.',
+  walk: 'Take your pet for a walk.',
+  trash: 'Take the trash out.',
+  chore: 'Lose a game over a chore, then do the chore.',
+  bowl: 'Bring Grandma her bowl back, washed.',
   candle: 'Eat together at a set table with a candle.',
   doner: 'Eat a döner.',
   favour: 'Do somebody in town a favour.',
+  bench: 'Sit on a bench together in the Tiergarten.',
+  ride: 'Ride the roller coaster together.',
+  married: 'Eat together once you are married.',
 } as const
 export type Lesson = keyof typeof LESSONS
 
@@ -50,6 +62,8 @@ type Recipe = {
   needs: ReadonlyArray<string>
   /** Without it, everybody knows how to make this. */
   after?: Lesson
+  /** Cooked for the one that does not pay rent. */
+  pet?: true
 }
 /** What goes into each dish: one of each of these, and nothing else. */
 export const DISHES_COOKED = {
@@ -98,6 +112,71 @@ export const DISHES_COOKED = {
     needs: ['potato', 'egg', 'flour'],
     after: 'favour',
   },
+  gratin: {
+    name: 'Kartoffelgratin',
+    needs: ['potato', 'milk', 'cheese'],
+    after: 'roast',
+  },
+  potatoSoup: {
+    name: 'Kartoffelsuppe',
+    needs: ['potato', 'onion', 'milk'],
+    after: 'mash',
+  },
+  omelette: {
+    name: 'Käseomelett',
+    needs: ['egg', 'butter', 'cheese'],
+    after: 'lap',
+  },
+  milkNoodles: {
+    name: 'Milchnudeln',
+    needs: ['noodles', 'milk', 'butter'],
+    after: 'bath',
+  },
+  onionTart: {
+    name: 'Zwiebelkuchen',
+    needs: ['flour', 'onion', 'egg'],
+    after: 'walk',
+  },
+  bake: {
+    name: 'Nudelauflauf',
+    needs: ['noodles', 'ham', 'cheese'],
+    after: 'trash',
+  },
+  strammerMax: {
+    name: 'Strammer Max',
+    needs: ['bread', 'ham', 'egg'],
+    after: 'chore',
+  },
+  potatoSalad: {
+    name: 'Kartoffelsalat',
+    needs: ['potato', 'egg', 'onion'],
+    after: 'bowl',
+  },
+  tomatoToast: {
+    name: 'Tomatenbrot',
+    needs: ['bread', 'tomato', 'cheese'],
+    after: 'bench',
+  },
+  schmalzkuchen: {
+    name: 'Schmalzkuchen',
+    needs: ['flour', 'milk', 'butter'],
+    after: 'ride',
+  },
+  weddingSoup: {
+    name: 'Hochzeitssuppe',
+    needs: ['egg', 'noodles', 'onion'],
+    after: 'married',
+  },
+  salmon: { name: 'Gebratener Lachs', needs: ['salmon', 'butter'] },
+  salmonNoodles: {
+    name: 'Lachsnudeln',
+    needs: ['salmon', 'noodles', 'milk'],
+  },
+  backfisch: { name: 'Backfisch', needs: ['fish', 'flour', 'egg'] },
+  fishSoup: { name: 'Fischsuppe', needs: ['fish', 'potato', 'onion'] },
+  petMash: { name: 'Fischbrei', needs: ['fish', 'potato'], pet: true },
+  petSalmon: { name: 'Lachsschmaus', needs: ['salmon', 'egg'], pet: true },
+  petTreats: { name: 'Käseleckerli', needs: ['flour', 'cheese'], pet: true },
   /** Only from before there were recipes. Nobody can cook it any more. */
   leftovers: { name: 'Resteessen', needs: [] },
 } as const satisfies Record<string, Recipe>
@@ -118,6 +197,11 @@ export const isKnown = (
   { id, after }: { id: string; after?: Lesson },
   learned: Learned = [],
 ) => !after || learned.includes(id)
+
+/** Whether it was cooked for the pet. */
+export const isForPet = (id: string) =>
+  isCooked(id) && (DISHES_COOKED[id] as Recipe).pet === true
+export const PET_DISHES = COOKED_IDS.filter(isForPet)
 
 /** Every recipe that has all of these in it, and what each of them still needs. */
 function possible(foods: ReadonlyArray<string>, learned?: Learned) {
@@ -199,6 +283,18 @@ export function finished(pan: Pan, now: number): Meal {
 export const canStir = (pan: Pan, now: number) =>
   stageOf(pan, now) === 'cooking' &&
   now - (pan.stirredAt ?? pan.hotAt!) >= STIR_MS * 0.8
+
+/** So much fuller is the pet afterwards. Raw fish is a snack next to this. */
+export const PET_MEALS = { loved: 60, ate: 40 } as const
+/**
+ * What a pet makes of a pan that was cooked for it. It has a favourite of its
+ * own, forgives nothing that is black, and nobody ever finds out why.
+ */
+export function petVerdict(flat: string, { dish, how }: Meal) {
+  if (how === 'burnt' || how === 'raw') return 'refused'
+  const favourite = PET_DISHES[Math.floor(luck(flat) * PET_DISHES.length)]
+  return how === 'perfect' || dish === favourite ? 'loved' : 'ate'
+}
 
 /** What it does to whoever eats it. Raw and burnt food fills you up, barely. */
 export const DOES: Record<How, { health: number; energy: number }> = {

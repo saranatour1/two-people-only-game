@@ -14,6 +14,7 @@ import { PERSON_ROOM, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
 import { Bubble } from './bubble'
+import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import { EGG_SPOTS } from './eggs'
 import { useGesture } from './gesture'
 import { bodyOf, catchUp, liveOn } from './folk'
@@ -76,6 +77,7 @@ export default function Crowd({
   speech,
   waiting,
   her,
+  isMad,
   atDoor,
 }: {
   looks: Looks
@@ -83,6 +85,8 @@ export default function Crowd({
   /** What you came to fetch for somebody. */
   waiting: { thing: ThingId; x: number; z: number } | null
   her: HerDay
+  /** Somebody broke grandma's cookies. */
+  isMad: boolean
   /** Somebody rang, so she is not at her window. */
   atDoor: boolean
 }) {
@@ -99,13 +103,15 @@ export default function Crowd({
       />
       {ids.map((id) => {
         const says = speech?.id === id ? speech : null
+        const steams = isMad && id === 'grandma'
+        const look = steams ? { ...looks[id], skin: MAD_SKIN } : looks[id]
         return (
           // One that is still loading does not take the others away.
           <Suspense key={id}>
             {id === 'grandma' && looksOut ? (
-              <InWindow look={looks[id]} speech={says} />
+              <InWindow look={look} speech={says} isMad={steams} />
             ) : (
-              <Somebody id={id} look={looks[id]} speech={says} />
+              <Somebody id={id} look={look} speech={says} isMad={steams} />
             )}
             {id === 'dogwalker' && <Dog of={id} />}
           </Suspense>
@@ -143,12 +149,15 @@ function Somebody({
   id,
   look,
   speech,
+  isMad,
 }: {
   id: string
   look: Look
   speech: Speech | null
+  isMad: boolean
 }) {
   const over = useRef<Group>(null)
+  const ears = useRef<Group>(null)
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
   /** Where they are drawn: beside whoever stands on their way for too long. */
@@ -193,6 +202,7 @@ function Somebody({
       seconds * HURRIES,
     )
     over.current?.position.set(shown.current.x, 0, shown.current.z)
+    if (ears.current) ears.current.rotation.y = body.facing
   })
   return (
     <>
@@ -208,12 +218,18 @@ function Somebody({
             turn: facing,
             crouching: false,
             doing: doing.current,
+            mood: isMad ? 'furious' : null,
           }
         }}
         carrying={null}
         who={shown}
       />
       <group ref={over}>
+        {isMad && (
+          <group ref={ears}>
+            <Steam y={faceHeight(look) + STEAM_OVER} />
+          </group>
+        )}
         {speech && <Bubble speech={speech} y={faceHeight(look) + 0.4} />}
       </group>
     </>
@@ -373,7 +389,15 @@ function Curtains() {
   )
 }
 
-function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
+function InWindow({
+  look,
+  speech,
+  isMad,
+}: {
+  look: Look
+  speech: Speech | null
+  isMad: boolean
+}) {
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
   useFrame((_, delta) => {
@@ -406,9 +430,15 @@ function InWindow({ look, speech }: { look: Look; speech: Speech | null }) {
           speed: 0,
           crouching: false,
           doing: doing.current,
+          mood: isMad ? 'furious' : null,
         })}
         carrying={null}
       />
+      {isMad && (
+        <group position={[0, 0, 0.3]}>
+          <Steam y={faceHeight(look) + STEAM_OVER} />
+        </group>
+      )}
       {speech && (
         <group position={[0, 0, 0.7]}>
           {/* Below her, where you can read it without looking up. */}

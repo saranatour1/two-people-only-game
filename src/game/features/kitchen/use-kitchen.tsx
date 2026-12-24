@@ -2,7 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
-import { cookedName } from '../../../../convex/lib/cooking'
+import { cookedName, isForPet } from '../../../../convex/lib/cooking'
 import {
   DISH_IDS,
   FOOD,
@@ -10,6 +10,7 @@ import {
   PET_FOOD,
   isFood,
   isThing,
+  needsWashing,
   stockOf,
   thingName,
 } from '../../../../convex/lib/kitchen'
@@ -17,6 +18,8 @@ import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { standAt } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { BowlIcon } from '../../ui/icons'
+import { useBowl } from '../death/use-bowl'
 import { BAG } from '../store/use-store'
 import { Cookbook } from './cookbook'
 import { MEAL, itemOf, thingIn } from './items'
@@ -86,10 +89,16 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }, [place, staysHome])
 
   const kitchen = state ?? {}
-  const cooking = useCooking(state ? game : null, kitchen, setTold, () => {
-    setStore('cookbook')
-    game?.open()
-  })
+  const bowlIsDirty = useBowl(game) === 'dirty'
+  const cooking = useCooking(
+    state ? game : null,
+    { ...kitchen, bowlIsDirty },
+    setTold,
+    () => {
+      setStore('cookbook')
+      game?.open()
+    },
+  )
   const partner = game?.partner ?? null
   const shelves = shelvesOf(kitchen, [carrying, partner?.spot?.carrying])
   const table = kitchen.table ?? []
@@ -109,6 +118,10 @@ export function useKitchen(game: FeatureGame | null): Additions {
             hasBag && carrying !== BAG && partner?.spot?.carrying !== BAG
           }
           panIsOut={carrying === MEAL || partner?.spot?.carrying === MEAL}
+          platesAreOut={[carrying, partner?.spot?.carrying].some(
+            (one) => thingIn(one) === 'plates',
+          )}
+          bowlIsDirty={bowlIsDirty}
           partner={partner}
           here={game !== null && place === 'flat'}
           looking={looking}
@@ -118,10 +131,23 @@ export function useKitchen(game: FeatureGame | null): Additions {
     notice: cooking.notice ?? told,
     inHand:
       carrying === MEAL && meal
-        ? { name: cookedName(meal.dish) }
+        ? {
+            name: cookedName(meal.dish),
+            ...(isForPet(meal.dish) && {
+              hint: `Take it to the bowl of ${game?.house.petName}.`,
+            }),
+          }
         : thing === 'plates' && dirty
           ? { name: 'Dirty plates', hint: 'Wash them up at the sink.' }
           : null,
+    icon:
+      free && needsWashing(kitchen)
+        ? {
+            label: 'Do the dishes',
+            detail: 'At the sink, under the kitchen window.',
+            Icon: BowlIcon,
+          }
+        : null,
   }
   if (!game || !state || !free || place !== 'flat') return added
 
@@ -310,7 +336,11 @@ export function useKitchen(game: FeatureGame | null): Additions {
     spots,
     sheet:
       opened === 'cookbook' ? (
-        <Cookbook kitchen={kitchen} onClose={game.close} />
+        <Cookbook
+          kitchen={kitchen}
+          petName={house.petName}
+          onClose={game.close}
+        />
       ) : (
         looking && (
           <LookIn

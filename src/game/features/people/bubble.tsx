@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { Html } from '@react-three/drei'
 import { HeartIcon } from '../../ui/icons'
 import type { Speech } from './folk'
@@ -14,7 +15,12 @@ export function Bubble({ speech, y }: { speech: Speech; y: number }) {
       <p
         key={speech.count}
         role="status"
-        className="relative w-max max-w-64 -translate-y-1/2 rounded-2xl bg-card px-3.5 py-2 text-center text-base font-medium text-balance text-card-foreground shadow-lg"
+        className={cn(
+          'relative w-max max-w-64 -translate-y-1/2 rounded-2xl px-3.5 py-2 text-center text-balance shadow-lg',
+          speech.feels === 'furious'
+            ? 'shouting bg-destructive text-xl font-extrabold text-white'
+            : 'bg-card text-base font-medium text-card-foreground',
+        )}
       >
         {speech.says}
         {speech.liked && (

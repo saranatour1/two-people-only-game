@@ -5,6 +5,7 @@ import { MAX_BOXES } from '../../../../convex/lib/catalog'
 import {
   WATERS,
   cleanOf,
+  filletsOf,
   isCatch,
   kindOf,
   trashIn,
@@ -14,12 +15,14 @@ import { isFull } from '../../spots'
 import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
-import { FLAT, beside } from '../../world/levels'
+import { FIXED, FLAT, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { SINK_AT } from '../kitchen/places'
+import { scrub } from '../kitchen/sound'
 import { hold as holdMove } from '../moves/movement'
 import { Book } from './book'
 import { itemFor } from './items'
@@ -35,6 +38,7 @@ import { formatLong, verdictOn } from './words'
 const Scene = lazy(() => import('./scene'))
 
 const TOLD_MS = 6_000
+const FILLET_MS = 1_800
 /** Seconds between two teeth of the reel. */
 const CLICKS = 0.09
 /** Somebody this close to a place on the bank has taken it, in metres. */
@@ -60,6 +64,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   )
   const land = useMutation(api.fishing.land)
   const serve = useMutation(api.fishing.serve)
+  const fillet = useMutation(api.fishing.fillet)
   const buy = useMutation(api.fishing.buy)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -69,6 +74,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   }, [told])
 
   const isOut = isFishing(useRide()?.move)
+  const filleting = useRef(false)
   const latest = useRef(game)
   latest.current = game
 
@@ -208,6 +214,37 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     })
   }
 
+  // The same fish at the sink, for the pan.
+  if (isFree && place === 'flat' && !carrying && !game.seat)
+    bucket.forEach(({ kind, cm }, index) => {
+      if (!isCatch(kind)) return
+      const { name } = kindOf(kind)
+      spots.push({
+        ...FIXED.window,
+        id: `fish-fillet-${index}`,
+        group: 'fish-sink',
+        name: 'Bucket',
+        label: `Fillet the ${name.toLowerCase()}, ${formatLong(cm)}`,
+        run: async () => {
+          if (filleting.current) return
+          filleting.current = true
+          standAt(SINK_AT)
+          game.pose('scrub')
+          scrub()
+          await new Promise((done) => setTimeout(done, FILLET_MS))
+          latest.current?.pose(null)
+          await run(async () => {
+            const count = await fillet({ kind, cm })
+            const { food } = filletsOf({ kind, cm })
+            setTold(
+              `${count} ${food === 'salmon' ? 'salmon' : 'fish'} ${count > 1 ? 'fillets' : 'fillet'}, in the fridge. The cookbook at the stove knows what to do.`,
+            )
+          })
+          filleting.current = false
+        },
+      })
+    })
+
   const anglers: Array<Angler> = [
     ...(isOut
       ? [{ who: 'you', now: () => ({ ...walker, move: mover.doing?.id }) }]
@@ -250,8 +287,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
             inBag: true,
             name: bucket.length > 1 ? `${bucket.length} fish` : '1 fish',
             hint: isFull(house, now)
-              ? `Keep it cold until ${petName} is hungry.`
-              : 'Serve it at the bowl in the kitchen.',
+              ? `Fillet it at the sink. ${petName} is full.`
+              : 'Serve it at the bowl, or fillet it at the sink.',
             Icon: FishIcon,
           }
         : null,

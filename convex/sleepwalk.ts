@@ -9,6 +9,7 @@ import { MEALS, findItem, itemName } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Resident } from './lib/features'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import { duty } from './lib/settle'
 import * as rules from './lib/sleepwalk'
@@ -73,7 +74,7 @@ const flatOf = (home: Home) => ({
     ['flat', 'lap'].includes(petPlace(home).at) && !washOf(home, Date.now()),
   food: home.needs.food,
   away: home.kitchen?.away,
-  dirty: home.kitchen?.dirty,
+  dirty: needsWashing(home.kitchen),
   trash: home.trash,
 })
 
@@ -194,7 +195,7 @@ const JOBS: Record<
   },
   dishes: async (ctx, home, name) => {
     await patchHousehold(ctx, home, {
-      kitchen: { ...home.kitchen, dirty: false },
+      kitchen: { ...home.kitchen, dirty: false, greasy: false },
     })
     if (Math.random() >= rules.SLIP_CHANCE)
       return `${name} washed up while asleep.`

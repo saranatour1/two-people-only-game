@@ -29,12 +29,15 @@ import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
 import type { Feature, MapPin } from '../feature'
+import { BOWL } from '../death/use-bowl'
 import { useNews } from '../use-news'
 import { AskSheet } from './ask-sheet'
 import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
 import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
+import { COOKIES, useCookies } from './use-cookies'
+import { STOOL_BLOCK } from './stool'
 import type { Speech } from './folk'
 import { DOOR_OPEN_MS, HER, HER_BLOCK, WINDOW, herDay } from './grandma'
 import { capital, formatMoney } from '~/lib/format'
@@ -42,6 +45,15 @@ import { useHome } from '../../use-home'
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))
+const Plate = lazy(() =>
+  import('./cookies').then(({ Plate }) => ({ default: Plate })),
+)
+const Stool = lazy(() =>
+  import('./cookies').then(({ Stool }) => ({ default: Stool })),
+)
+const Crumbs = lazy(() =>
+  import('./cookies').then(({ Crumbs }) => ({ default: Crumbs })),
+)
 const Thing = lazy(() =>
   import('./things').then(({ Thing }) => ({ default: Thing })),
 )
@@ -106,6 +118,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const handOver = useMutation(api.people.handOver)
   const leavePet = useMutation(api.people.leavePet)
   const fetchPet = useMutation(api.people.fetchPet)
+  const returnBowl = useMutation(api.people.returnBowl)
   const findOne = useMutation(api.people.findOne)
   const ringHers = useMutation(api.people.ring)
   const now = useNow()
@@ -179,6 +192,29 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     },
   })
 
+  const talkTo = async (id: string, question: () => Promise<Said>) => {
+    let answer: Said | undefined
+    const worked =
+      (await game?.run(async () => {
+        answer = await question()
+      })) ?? false
+    if (worked && answer) setSpeech({ id, ...answer, count: ++count.current })
+    return worked
+  }
+  const cookies = useCookies({
+    game,
+    town,
+    now,
+    isHome,
+    inTown: hersInTown,
+    isTalking: speech !== null,
+    say: (said) =>
+      setSpeech({ id: 'grandma', ...said, count: ++count.current }),
+    ask: (question) => talkTo('grandma', question),
+    note: setNote,
+    ring: () => void ringHers().catch(() => undefined),
+  })
+
   if (!game || !town) return null
   const { place, house, carrying, petAt, run } = game
 
@@ -188,11 +224,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   /** Asks the server for an answer, and lets them say it. */
   const ask = async (id: string, question: () => Promise<Said>) => {
-    let answer: Said | undefined
-    const worked = await run(async () => {
-      answer = await question()
-    })
-    if (worked && answer) setSpeech({ id, ...answer, count: ++count.current })
+    const worked = await talkTo(id, question)
     // Her door stays open while you talk.
     if (worked && id === 'grandma' && place === 'stairs')
       void run(() => ringHers())
@@ -276,6 +308,19 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
         }),
       )
+    if (id === 'grandma')
+      spots.push(
+        ...cookies.withHer.map(({ what, label, act }) =>
+          action(what, label, act),
+        ),
+      )
+    if (id === 'grandma' && carrying === BOWL)
+      spots.push(
+        action('bowl', 'Give the bowl back', async () => {
+          if (!(await ask(id, () => returnBowl()))) return
+          game.carry(null)
+        }),
+      )
     if (id === 'grandma' && place === 'stairs') {
       if (petAt?.at === 'grandma')
         spots.push(
@@ -285,7 +330,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             () => void ask(id, () => fetchPet()),
           ),
         )
-      else if (petAt?.at === 'flat')
+      else if (petAt?.at === 'flat' && !cookies.isMad)
         spots.push(
           action(
             'leave',
@@ -399,6 +444,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       run: look(id),
     }),
   )
+  spots.push(...cookies.spots)
   if (place === 'stairs') {
     const at = { x: HER.x + 0.5, z: HER.z + 0.15, y: 1.15, reach: 1.2 }
     if (hersOpen) spots.push(...spotsFor('grandma', at))
@@ -519,42 +565,61 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
+  const mess = (where: 'flat' | 'stairs' | 'town') =>
+    cookies.crumbs?.place === where && (
+      <Suspense>
+        <Crumbs {...cookies.crumbs} />
+      </Suspense>
+    )
+
   return {
     spots,
     pins,
     scenes: {
+      flat: mess('flat') || undefined,
       town: (
-        <Crowd
-          looks={Object.fromEntries(
-            Object.keys(FOLK).map((id) => [id, lookOf(id)]),
-          )}
-          speech={speech}
-          waiting={
-            waiting?.at
-              ? { thing: waiting.thing, ...ERRAND_SPOTS[waiting.at] }
-              : null
-          }
-          her={her}
-          atDoor={hersOpen}
-        />
+        <>
+          <Crowd
+            isMad={cookies.looksMad}
+            looks={Object.fromEntries(
+              Object.keys(FOLK).map((id) => [id, lookOf(id)]),
+            )}
+            speech={speech}
+            waiting={
+              waiting?.at
+                ? { thing: waiting.thing, ...ERRAND_SPOTS[waiting.at] }
+                : null
+            }
+            her={her}
+            atDoor={hersOpen}
+          />
+          {mess('town')}
+        </>
       ),
       stairs: (
-        <Doorway
-          look={lookOf('grandma')}
-          name={nameOf('grandma')}
-          isOpen={hersOpen}
-          isHome={isHome}
-          speech={speech?.id === 'grandma' ? speech : null}
-          pet={petAt?.at === 'grandma' ? house.look : null}
-        />
+        <>
+          <Doorway
+            isMad={cookies.looksMad}
+            look={lookOf('grandma')}
+            name={nameOf('grandma')}
+            isOpen={hersOpen}
+            isHome={isHome}
+            speech={speech?.id === 'grandma' ? speech : null}
+            pet={petAt?.at === 'grandma' ? house.look : null}
+          />
+          <Suspense>
+            <Stool full={cookies.onStool} />
+          </Suspense>
+          {mess('stairs')}
+        </>
       ),
     },
     blocks: {
       // Not on top of somebody who stood right in front of the door.
       stairs:
         hersOpen && Math.hypot(walker.x - HER.x, walker.z - HER.z) > 0.7
-          ? [HER_BLOCK]
-          : [],
+          ? [STOOL_BLOCK, HER_BLOCK]
+          : [STOOL_BLOCK],
       town: LARGE_EGGS,
     },
     inHand:
@@ -563,7 +628,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             name: capital(errand.name),
             hint: `Take it ${directions(errand.to)}.`,
           }
-        : null,
+        : cookies.inHand,
     icon:
       call && isFree
         ? {
@@ -588,14 +653,17 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 /** The townspeople, and grandma, who has a day of her own. */
 export const people: Feature = {
   use: usePeople,
-  items: Object.fromEntries(
-    (Object.keys(WIDTHS) as Array<ThingId>).map((id) => [
-      itemOf(id),
-      {
-        putBack: 'Give it back',
-        width: WIDTHS[id],
-        Body: () => <Thing id={id} />,
-      },
-    ]),
-  ),
+  items: {
+    [COOKIES]: { putBack: 'Put them back', width: 0.29, Body: Plate },
+    ...Object.fromEntries(
+      (Object.keys(WIDTHS) as Array<ThingId>).map((id) => [
+        itemOf(id),
+        {
+          putBack: 'Give it back',
+          width: WIDTHS[id],
+          Body: () => <Thing id={id} />,
+        },
+      ]),
+    ),
+  },
 }

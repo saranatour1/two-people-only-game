@@ -29,6 +29,14 @@ const CAR: Rings = [
   [480, 0.22, 0.03],
   [1240, 0.1, 0.02],
 ]
+/** Thin and hard, with a short ring to it. */
+const CHINA: Rings = [
+  [1380, 0.5, 0.05],
+  [2470, 0.8, 0.045],
+  [3910, 0.7, 0.035],
+  [5640, 0.45, 0.025],
+  [7820, 0.25, 0.015],
+]
 /** Thin steel. It would like to ring, and the paint does not let it. */
 const SHEET: Rings = [
   [310, 0.8, 0.07],
@@ -159,6 +167,19 @@ export function crunch(rate: number, dice: Dice) {
     hit(samples, rate, dice, part % 2 ? LATCH : SHEET, {
       at: 0.05 + part * 0.05 + dice() * 0.03,
       loud: 0.16 * 0.75 ** part,
+    })
+  return finish(samples, rate, 0.6)
+}
+
+/** A good plate on a stone floor, and then all of its pieces. */
+export function shatter(rate: number, dice: Dice) {
+  const samples = blank(rate, 1.3)
+  hit(samples, rate, dice, WOOD, { at: 0, loud: 0.3 })
+  hit(samples, rate, dice, CHINA, { at: 0, loud: 1 })
+  for (let piece = 0; piece < 14; piece++)
+    hit(samples, rate, dice, piece % 3 ? LATCH : CHINA, {
+      at: 0.03 + (piece / 14) ** 1.6 * 0.8 + dice() * 0.03,
+      loud: 0.55 * 0.84 ** piece,
     })
   return finish(samples, rate, 0.6)
 }

@@ -6,25 +6,37 @@ import {
   STIR_MS,
   cookedName,
   dishOf,
+  isForPet,
   isRecipe,
   stageOf,
 } from '../../../../convex/lib/cooking'
 import { fullFor } from '../../../../convex/lib/doner'
 import { isBottled } from '../../../../convex/lib/drinks'
-import { isFood } from '../../../../convex/lib/kitchen'
+import { GREASY, isFood } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { tipFor, whyNot } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { isFull } from '../../spots'
+import { FIXED, FLAT } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, standAt } from '../../world/walker'
+import { serve as kneel } from '../care/helping'
 import type { FeatureGame } from '../feature'
+import { verdictOn } from '../fishing/words'
 import { MEAL, thingIn } from './items'
-import { COOK_AT, DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
+import {
+  COOK_AT,
+  DINING,
+  DINING_SEATS,
+  SINK_AT,
+  STOVE_SPOT,
+  TABLE_SPOT,
+} from './places'
 import { chew, putDown, scrub, stirred } from './sound'
 import { useHome } from '../../use-home'
 
-const SCRUB_MS = 1_800
+/** For each thing in the sink. */
+const SCRUB_MS = 1_600
 const BITES = 4
 const BITE_MS = 1_200
 const SAID_MS = 7_000
@@ -34,7 +46,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 /** The stove, dinner, and washing up afterwards. */
 export function useCooking(
   game: FeatureGame | null,
-  kitchen: Kitchen,
+  kitchen: Kitchen & { bowlIsDirty: boolean },
   tell: (text: string) => void,
   openCookbook: () => void,
 ): { spots: Array<Spot>; notice: string | null } {
@@ -51,6 +63,7 @@ export function useCooking(
   const serve = useMutation(api.kitchen.serve)
   const scrape = useMutation(api.kitchen.scrape)
   const eat = useMutation(api.kitchen.eat)
+  const serveToPet = useMutation(api.kitchen.serveToPet)
   const wash = useMutation(api.kitchen.wash)
   const [busy, setBusy] = useState(false)
   /** Whether you are at it, and whether you pressed again in the meantime. */
@@ -58,7 +71,7 @@ export function useCooking(
   const latest = useRef(game)
   latest.current = game
 
-  const { pan, meal, dirty, table = [], said } = kitchen
+  const { pan, meal, dirty, greasy, bowlIsDirty, table = [], said } = kitchen
   const stage = stageOf(pan, now)
   const { place, carrying = null } = game ?? {}
   // Somebody else ate it, or scraped it out.
@@ -139,7 +152,8 @@ export function useCooking(
       putDown('')
     })
   else if (food && isFood(food) && !isBottled(food)) {
-    if (!meal && stage === 'cold')
+    if (greasy) stove('greasy', 'Put in the pan', () => tell(GREASY))
+    else if (!meal && stage === 'cold')
       stove('add', 'Put in the pan', () => {
         const reason = whyNot(kitchen, inPan, food)
         if (reason) {
@@ -165,6 +179,9 @@ export function useCooking(
     stove('scrape', 'Scrape it out', () => void run(() => scrape()))
   } else if (meal) {
     stove('gone', 'Cook', tellOfMeal)
+  } else if (greasy) {
+    stove('greasy', 'Cook', () => tell(GREASY))
+    stove('book', 'Look in the cookbook', openCookbook)
   } else if (stage === 'cold') {
     if (inPan.length > 0) {
       if (isRecipe(inPan))
@@ -217,6 +234,35 @@ export function useCooking(
         }),
     })
 
+  const { house, petAt } = game
+  if (carrying === MEAL && meal && petAt?.at === 'flat') {
+    const name = cookedName(meal.dish)
+    const full = isFull(house, now)
+    const forPet = isForPet(meal.dish)
+    spots.push({
+      id: 'bowl-cooked',
+      ...FLAT.bowl,
+      y: 0.9,
+      reach: 1.5,
+      label: forPet && full ? `${house.petName} is full` : `Serve the ${name}`,
+      off: forPet && full,
+      run: () => {
+        if (!forPet) {
+          tell(
+            `${name} is for people. The cookbook says what is for ${house.petName}.`,
+          )
+          return
+        }
+        void run(async () => {
+          const verdict = await serveToPet()
+          latest.current?.carry(null)
+          kneel()
+          tell(`${name}: ${verdictOn(house.petName, verdict)}`)
+        })
+      },
+    })
+  }
+
   const side = DINING_SEATS.findIndex(({ id }) => id === seat?.id)
   if (seat && side >= 0 && meal?.served && !meal.eaten?.includes(side)) {
     const full = fullFor(doner?.players?.[me._id]?.ate, now)
@@ -253,19 +299,36 @@ export function useCooking(
 
   const washUp = async () => {
     setBusy(true)
-    scrub()
+    standAt(SINK_AT)
     latest.current?.pose('scrub')
-    await pause(SCRUB_MS)
-    latest.current?.pose(null)
+    for (const _ of toWash) {
+      scrub()
+      await pause(SCRUB_MS)
+      // Unless you walked away from it.
+      if (mover.doing?.id !== 'scrub') {
+        setBusy(false)
+        return
+      }
+    }
     await run(() => wash())
+    latest.current?.pose(null)
+    if (bowlIsDirty)
+      tell('Grandma’s bowl is clean. Bring it back to her, across the landing.')
     setBusy(false)
   }
-  if (!seat && food === 'plates' && dirty)
+  const partnerHasPlates = thingIn(partner?.spot?.carrying) === 'plates'
+  const toWash = [dirty && !partnerHasPlates, greasy, bowlIsDirty].filter(
+    Boolean,
+  )
+  if (!seat && toWash.length > 0 && (!carrying || (food === 'plates' && dirty)))
     spots.push({
       ...FIXED.window,
+      x: SINK_AT.x,
+      y: 1.3,
+      name: 'Dirty dishes',
       id: 'wash-up',
       first: true,
-      label: 'Wash up',
+      label: 'Do the dishes',
       run: () => {
         if (busy) return
         void washUp()
