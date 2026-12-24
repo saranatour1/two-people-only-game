@@ -41,6 +41,9 @@ export const RIDES: Record<
 }
 const BRAKES = 7.5
 const ROLLS = 1.1
+/** Below this, in metres a second, a foot goes down and it soon stands. */
+const SLOW = 1.4
+const STOPS = 3
 /** Slowing down where the ground gets worse. */
 const DRAG = 5
 /** Pushed backwards with the feet. */
@@ -114,7 +117,12 @@ export function roll(
       (speed > limit ? DRAG : power * (1.15 - speed / limit)) * seconds,
     )
   else if (gas < 0) it.speed = towards(speed, -BACKWARDS, 4 * seconds)
-  else it.speed = towards(speed, 0, (speed > limit ? DRAG : ROLLS) * seconds)
+  else
+    it.speed = towards(
+      speed,
+      0,
+      (speed > limit ? DRAG : speed < SLOW ? STOPS : ROLLS) * seconds,
+    )
 
   let hits = hitsAt(it, long, blocked)
   /** Goes there, unless that is further into something. */

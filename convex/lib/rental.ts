@@ -25,11 +25,11 @@ const MINUTE_MS = 60_000
 
 /** From the middle of a row. Whoever stands in front of it looks against `turn`. */
 export const STANDS = [
-  { id: 'home', x: 16.6, z: 52.6, turn: 1.57 },
+  { id: 'home', x: 16.6, z: 54, turn: 1.57 },
   { id: 'square', x: -34, z: 59, turn: 4.71 },
   { id: 'river', x: 69, z: 115, turn: 4.71 },
   { id: 'museum', x: -106, z: -178, turn: 5.76 },
-  { id: 'market', x: -327, z: 209, turn: 0 },
+  { id: 'market', x: -332, z: 208.3, turn: 0 },
   { id: 'station', x: -591, z: 262, turn: 2.62 },
 ] as const
 export type Stand = (typeof STANDS)[number]

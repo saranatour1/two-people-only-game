@@ -101,7 +101,10 @@ export function whirr(
     0.1,
   )
   motor.loudness.setTargetAtTime(
-    turns * (isBike ? 0.5 * pedals * (0.4 + works) : 0.75 * (0.45 + works)),
+    turns *
+      (isBike
+        ? 0.3 * pedals * (0.6 + works * 0.6)
+        : 0.38 * (0.6 + works * 0.6)),
     now,
     0.08,
   )
@@ -112,7 +115,7 @@ export function whirr(
   )
   clicks.bright.setTargetAtTime(9_000, now, 0.1)
   clicks.loudness.setTargetAtTime(
-    isBike ? turns * (1 - pedals) * 0.9 : 0,
+    isBike ? turns * (1 - pedals) * 0.36 : 0,
     now,
     0.04,
   )
@@ -127,7 +130,7 @@ export function whirr(
 }
 
 /** For somebody in the way. */
-export const ring = () => play('bike-bell', { volume: 0.5 })
+export const ring = () => play('bike-bell', { volume: 0.26 })
 /** The lock opens and the stand goes up. */
 export function unlocked(volume = 1) {
   play(beeps, { volume: 0.22 * volume })

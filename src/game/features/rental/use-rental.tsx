@@ -340,7 +340,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
           name: KINDS[rented.kind].name,
           hint: `€${
             KINDS[rented.kind].unlock + minutesCost(mine?.since ?? now, now)
-          } so far. Leave it where you like.`,
+          } so far`,
           Icon,
           // Goes before what lies in the basket.
           inBag: carrying !== null,
