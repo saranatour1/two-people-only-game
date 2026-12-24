@@ -507,6 +507,7 @@ export const returnBowl = mutation({
       { kind: 'grandma', by: user._id },
     )
     await befriend(ctx, household, user._id, 'grandma')
+    await learn(ctx, { householdId: household._id, userId: user._id }, 'bowl')
     return moodOf(known) === 'fedUp'
       ? answer(household, 'Hm. At least it is clean.')
       : answer(

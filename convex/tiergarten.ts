@@ -4,6 +4,7 @@ import type { MutationCtx } from './_generated/server'
 import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
@@ -104,7 +105,14 @@ export const breathe = mutation({
       rules.EACH.energy,
     )
     const partner = await partnerBeside(ctx, household, user)
-    if (partner) await easeBoth(ctx, household._id, rules.PEACE)
+    if (partner) {
+      await easeBoth(ctx, household._id, rules.PEACE)
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        'bench',
+      )
+    }
     // Side by side it is one break, written down by whoever finishes last.
     if (
       minutes === rules.MINUTES &&
