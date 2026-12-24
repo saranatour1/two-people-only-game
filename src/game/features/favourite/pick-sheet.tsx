@@ -81,7 +81,7 @@ export function PickSheet({
             key={player.id}
             className={cn(
               'rounded-xl p-3',
-              player.id === pick.winner && 'bg-muted',
+              player.id === pick.winner ? 'bg-secondary' : 'bg-muted',
             )}
           >
             <p className="truncate font-semibold">{player.name}</p>
@@ -121,12 +121,12 @@ function Memories({ deeds }: { deeds: Record<string, number> }) {
             title={means}
             aria-label={`${means}${deeds[deed] > 1 ? `, ${deeds[deed]} times` : ''}`}
             className={cn(
-              'relative grid size-10 place-items-center rounded-full bg-card shadow-sm',
+              'relative grid size-10 place-items-center rounded-full bg-card',
               good ? 'text-primary' : 'text-destructive',
             )}
           >
             <Icon className="size-5" />
-            <span className="absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full border bg-card">
+            <span className="absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full bg-card">
               <Mark className="size-3" />
             </span>
           </li>

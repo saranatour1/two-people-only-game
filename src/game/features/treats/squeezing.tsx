@@ -86,7 +86,7 @@ export function Squeezing({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={100}
-          className="mx-2 block h-3 w-24 overflow-hidden rounded-full bg-white shadow-sm"
+          className="mx-2 block h-3.5 w-24 overflow-hidden rounded-full bg-secondary pressed"
         >
           <span
             ref={(bar) => {

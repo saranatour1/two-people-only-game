@@ -5,6 +5,7 @@ import { api } from '../../../../convex/_generated/api'
 import { PLACES, STROKE_MS } from '../../../../convex/lib/care'
 import type { Feeling, Place } from '../../../../convex/lib/care'
 import { isBig } from '../../../../convex/lib/petLooks'
+import { Bar } from '../../ui/bar'
 import { CrossIcon, HeartIcon, PhoneIcon } from '../../ui/icons'
 import { FLAT_EITHER_WAY } from '../../world/levels'
 import { catSpot, standAt, stopWalking, walker } from '../../world/walker'
@@ -204,12 +205,7 @@ export function Stroking({
           className="flex items-center gap-2 px-2.5"
         >
           <HeartIcon className="size-5" />
-          <span className="block h-3 w-20 overflow-hidden rounded-full bg-white shadow-sm">
-            <span
-              className="block h-full origin-left bg-primary"
-              style={{ transform: `scaleX(${affection / 100})` }}
-            />
-          </span>
+          <Bar share={affection / 100} className="w-20" />
         </span>
         {PLACES.map((place) => (
           <button

@@ -1,8 +1,9 @@
+import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { Item } from '../../../convex/lib/catalog'
-import { ITEMS, boxesOf, itemName } from '../../../convex/lib/catalog'
+import { ITEMS, itemName } from '../../../convex/lib/catalog'
 import { MAX_BASKET, totalOf, without } from '../../../convex/lib/store'
 import type { House } from '../types'
 import type { Run } from '../use-action'
@@ -28,7 +29,6 @@ export function Shop({
   const order = useMutation(api.house.order)
   const [box, setBox] = useState<Array<string>>([])
   const isFull = box.length >= MAX_BASKET
-  const onTheWay = boxesOf(house.deliveries).length
   const send = async () => {
     if (await run(() => order({ itemIds: box }))) setBox([])
   }
@@ -92,18 +92,21 @@ export function Shop({
         })}
       </Tiles>
       {/* The shelves scroll. What you picked stays in sight. */}
-      <div className="sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-16 items-center gap-4 border-t-4 border-foreground bg-card px-6 py-2.5">
+      <div
+        className={cn(
+          'sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-16 items-center gap-4 px-6 py-2.5',
+          // Its room is kept, so that nothing moves when you pick something.
+          box.length > 0 || problem
+            ? 'border-t-4 border-foreground bg-card'
+            : 'pointer-events-none',
+        )}
+      >
         <p role="status" className="mr-auto text-sm font-medium">
-          {problem ??
-            (isFull
-              ? 'The box is full.'
-              : onTheWay
-                ? `${onTheWay} ${onTheWay > 1 ? 'boxes' : 'box'} on the way`
-                : box.length === 0 && 'Everything you pick comes in one box.')}
+          {problem ?? (isFull && 'The box is full.')}
         </p>
         {box.length > 0 && (
           <Button className="h-11 px-5 text-base" onClick={() => void send()}>
-            Order {box.length} for {formatMoney(totalOf(box))}
+            Order for {formatMoney(totalOf(box))}
           </Button>
         )}
       </div>
@@ -128,7 +131,7 @@ function Verdict({ item, house }: { item: Item; house: House }) {
       role="img"
       aria-label={label}
       title={label}
-      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card shadow-sm"
+      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card"
     >
       <Icon className="size-4" />
     </span>

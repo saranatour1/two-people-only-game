@@ -125,7 +125,7 @@ function Choice({
             onClose()
             action.run()
           }}
-          className="group flex items-center gap-2.5 rounded-lg py-2 pr-3.5 pl-2 text-left text-base font-bold whitespace-nowrap outline-none focus:bg-accent focus:text-accent-foreground focus:shadow-sm"
+          className="group flex items-center gap-2.5 rounded-lg py-2 pr-3.5 pl-2 text-left text-base font-bold whitespace-nowrap outline-none focus:bg-muted"
         >
           <span aria-hidden="true" className="hollow size-5.5 shrink-0" />
           {action.label}

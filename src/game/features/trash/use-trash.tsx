@@ -191,7 +191,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     panel: isAsked ? (
       <BinPicker
         piece={capital(PIECES[mine.piece].name)}
-        left={mine.all ? without(pile, theirs).length : 1}
         onPick={(bin) => drop(mine.piece, bin)}
         onClose={() => game.carry(null)}
       />

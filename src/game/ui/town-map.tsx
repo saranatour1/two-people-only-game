@@ -41,7 +41,7 @@ const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
 }
 
 const COLORS: Record<string, string> = {
-  Now: 'bg-white text-foreground',
+  Now: 'bg-foreground text-background',
   'Go to': 'bg-leaf text-white',
   Work: 'bg-sea text-white',
   Offices: 'bg-plum text-white',
@@ -333,10 +333,7 @@ function Row({
 /** The icon of a place, in the color of its group. */
 const Badge = ({ Icon, color }: Pick<Goal, 'Icon' | 'color'>) => (
   <span
-    className={cn(
-      'grid size-6 shrink-0 place-items-center rounded-md shadow-sm',
-      color,
-    )}
+    className={cn('grid size-6 shrink-0 place-items-center rounded-md', color)}
   >
     <Icon className="size-4.5" />
   </span>

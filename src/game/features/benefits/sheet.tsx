@@ -32,11 +32,6 @@ export function BenefitsSheet({
   return (
     <Sheet
       title="Benefits"
-      aside={
-        <p className="text-xl font-semibold tabular-nums">
-          {formatMoney(house.wallet)}
-        </p>
-      }
       className="w-[min(36rem,calc(100vw-2rem))]"
       onClose={onClose}
     >

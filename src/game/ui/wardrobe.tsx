@@ -122,7 +122,7 @@ export function Wardrobe({
                   <Tabs.Tab
                     key={id}
                     value={id}
-                    className="group flex h-11 flex-1 items-center justify-center gap-2.5 rounded-lg text-sm font-semibold hover:bg-card/60 focus-visible:outline-3 focus-visible:outline-ring data-active:bg-card data-active:shadow-sm"
+                    className="group flex h-11 flex-1 items-center justify-center gap-2.5 rounded-lg text-sm font-semibold hover:bg-card/60 focus-visible:outline-3 focus-visible:outline-ring data-active:bg-card"
                   >
                     <span
                       aria-hidden="true"
@@ -332,9 +332,7 @@ const Chip = (option: Option) => (
   <label className="relative flex h-8 cursor-pointer items-center gap-1.5 pr-2 text-sm font-medium">
     <Radio {...option} />
     <span className={HOLLOW} />
-    <span className="rounded-md px-1.5 py-0.5 peer-checked:bg-accent peer-checked:font-semibold">
-      {option.name}
-    </span>
+    {option.name}
   </label>
 )
 

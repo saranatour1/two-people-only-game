@@ -7,6 +7,7 @@ import {
 } from '../../../../convex/lib/death'
 import type { Cause, SaladStage } from '../../../../convex/lib/death'
 import type { Look } from '../../../../convex/lib/look'
+import { Bar } from '../../ui/bar'
 import { Fetching } from '../../ui/paws'
 import { Sheet } from '../../ui/sheet'
 import { hospitalLines, sceneOf } from './scenes'
@@ -240,21 +241,14 @@ export function HealthSheet({
   return (
     <Sheet title="Health" className={narrow} onClose={onClose}>
       <div className="grid gap-4">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm">
-          <div
-            role="meter"
-            aria-label="Health"
-            aria-valuenow={health}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-3.5 overflow-hidden rounded-full bg-white shadow-sm"
-          >
-            <div
-              className="h-full origin-left bg-destructive"
-              style={{ transform: `scaleX(${health / 100})` }}
-            />
-          </div>
-          <span className="font-semibold tabular-nums">{health}%</span>
+        <div
+          role="meter"
+          aria-label="Health"
+          aria-valuenow={health}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <Bar share={health / 100} color="bg-destructive" />
         </div>
         <p className="text-sm">
           Sleep, eat potato salad on the day it was made, or let your partner

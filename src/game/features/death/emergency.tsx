@@ -114,7 +114,7 @@ export function Emergency({
 }
 
 const Badge = ({ children }: { children: ReactNode }) => (
-  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white shadow-md">
+  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white">
     {children}
   </span>
 )

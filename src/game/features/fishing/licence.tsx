@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { EXAM, LICENCE_FEE } from '../../../../convex/lib/fishing'
 import { formatMoney } from '~/lib/format'
 import { BarButton } from '../../ui/bar-button'
+import { Option } from '../../ui/option'
 
 const noAnswers = () => EXAM.map(() => -1)
 
@@ -46,17 +47,13 @@ export function Licence({
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-48 flex-1 text-sm leading-snug">
               {isYours
-                ? 'You have one, and it is good for life. It does not count at the Tiergarten pond.'
-                : `You have none. You can fish anyway, but a warden with a dachshund walks along the water. Pack up before he gets to you. The first time he only asks. After that he ${hasPolice ? 'calls the police' : 'wants money'}, and the dachshund eats your fish.`}
+                ? 'You have one. It does not count at the Tiergarten pond.'
+                : `You have none. If the warden catches you twice, he ${hasPolice ? 'calls the police' : 'wants money'}, and his dachshund eats your fish.`}
             </p>
-            {isYours ? (
-              <p className="text-sm font-bold">Yours</p>
-            ) : (
-              !answers && (
-                <BarButton strong onClick={() => setAnswers(noAnswers())}>
-                  Take the test
-                </BarButton>
-              )
+            {!isYours && !answers && (
+              <BarButton strong onClick={() => setAnswers(noAnswers())}>
+                Take the test
+              </BarButton>
             )}
           </div>
           {!isYours && answers && (
@@ -68,26 +65,22 @@ export function Licence({
                   </legend>
                   <div className="flex flex-wrap gap-2">
                     {options.map((option, index) => (
-                      <label
+                      <Option
                         key={option}
-                        className="flex min-h-10 cursor-pointer items-center rounded-lg border-2 border-foreground bg-white px-3 text-sm font-medium has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
+                        type="radio"
+                        name={`exam-${question}`}
+                        checked={answers[question] === index}
+                        onChange={() => {
+                          setSays(null)
+                          setAnswers(
+                            answers.map((one, at) =>
+                              at === question ? index : one,
+                            ),
+                          )
+                        }}
                       >
-                        <input
-                          type="radio"
-                          className="sr-only"
-                          name={`exam-${question}`}
-                          checked={answers[question] === index}
-                          onChange={() => {
-                            setSays(null)
-                            setAnswers(
-                              answers.map((one, at) =>
-                                at === question ? index : one,
-                              ),
-                            )
-                          }}
-                        />
                         {option}
-                      </label>
+                      </Option>
                     ))}
                   </div>
                 </fieldset>
@@ -106,10 +99,9 @@ export function Licence({
         {poacher && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
             <p className="min-w-48 flex-1 text-sm leading-snug">
-              {poacher} is{' '}
-              {isAtPond ? 'at the Tiergarten pond' : 'at the river'} right now,{' '}
-              {isAtPond ? 'next to the sign' : 'without a licence'}. Nobody
-              would find out that it was you.
+              {poacher} is fishing{' '}
+              {isAtPond ? 'at the Tiergarten pond' : 'without a licence'}.
+              Nobody would find out that it was you.
             </p>
             <BarButton onClick={onReport}>Call the police</BarButton>
           </div>

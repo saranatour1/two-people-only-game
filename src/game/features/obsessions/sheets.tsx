@@ -314,7 +314,7 @@ function Collection({
         </div>
       )}
 
-      <h3 className="mt-5 mb-2 font-semibold">{seller} is selling</h3>
+      <h3 className="mt-5 mb-2 font-black">{seller} is selling</h3>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {offers.map(({ id, piece: pieceId, price, haggled, until }) => {
           const piece = findPiece(pieceId)
@@ -404,7 +404,7 @@ function Collection({
               .join(' ')}
         </p>
         <Button variant="outline" className="h-10" onClick={onSwitch}>
-          Something else
+          Change hobby
         </Button>
       </div>
     </Sheet>
@@ -503,7 +503,7 @@ export function BoardSheet({
       )}
       {spares.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 font-semibold">Pin up a spare</h3>
+          <h3 className="mt-5 mb-2 font-black">Pin up a spare</h3>
           <ul className="grid grid-cols-3 gap-3.5 p-1 sm:grid-cols-5">
             {spares.map(({ id, name }) => {
               const up = mine?.swap === id

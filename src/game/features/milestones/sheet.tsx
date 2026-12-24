@@ -6,7 +6,6 @@ import { Sheet } from '../../ui/sheet'
 import { formatMoney } from '~/lib/format'
 
 const GROUPS = [...new Set(MILESTONES.map(({ group }) => group))]
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export function MilestoneSheet({
   reached,
@@ -21,29 +20,22 @@ export function MilestoneSheet({
   fresh: ReadonlyArray<string>
   onClose: () => void
 }) {
-  const count = MILESTONES.filter(({ id }) => Object.hasOwn(reached, id)).length
   return (
     <Sheet
       title="Milestones"
-      aside={
-        <p className="text-xl font-semibold tabular-nums">
-          {count} of {MILESTONES.length}
-        </p>
-      }
       className="w-[min(46rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
       <div className="grid gap-5">
         {GROUPS.map((group) => (
           <section key={group}>
-            <h3 className="mb-2 font-semibold">{group}</h3>
+            <h3 className="mb-2 font-black">{group}</h3>
             <ul className="grid gap-2 sm:grid-cols-2">
               {MILESTONES.filter((one) => one.group === group).map(
                 ({ id, name, how, secret, needs, reward }) => {
-                  const at = Object.hasOwn(reached, id) ? reached[id] : null
-                  const hidden = secret && at === null
-                  const isLater =
-                    at === null && needs && !isHere(arrived, needs)
+                  const isReached = Object.hasOwn(reached, id)
+                  const hidden = secret && !isReached
+                  const isLater = !isReached && needs && !isHere(arrived, needs)
                   return (
                     <li
                       key={id}
@@ -56,9 +48,9 @@ export function MilestoneSheet({
                       <span
                         className={cn(
                           'grid size-11 shrink-0 place-items-center rounded-full',
-                          at === null
-                            ? 'border-2 border-dashed border-current opacity-40'
-                            : 'bg-primary text-primary-foreground',
+                          isReached
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-secondary text-muted-foreground',
                         )}
                       >
                         <MedalIcon className="size-6" />
@@ -67,16 +59,19 @@ export function MilestoneSheet({
                         <p className="font-semibold">
                           {hidden ? 'A secret' : name}
                         </p>
-                        <p className="text-sm">
-                          {hidden
-                            ? 'You will know when it happens'
-                            : isLater
-                              ? 'Not yet. Every evening brings something new'
-                              : how}
-                        </p>
+                        {!hidden && (
+                          <p className="text-sm">
+                            {isLater ? 'Comes on a later evening' : how}
+                          </p>
+                        )}
                       </div>
-                      <p className="text-right text-sm whitespace-nowrap tabular-nums">
-                        {at === null ? formatMoney(reward) : day.format(at)}
+                      <p
+                        className={cn(
+                          'text-sm whitespace-nowrap tabular-nums',
+                          isReached && 'sr-only',
+                        )}
+                      >
+                        {isReached ? 'Reached' : formatMoney(reward)}
                       </p>
                     </li>
                   )

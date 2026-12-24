@@ -1115,7 +1115,7 @@ export function Game() {
           worn={me?.look ?? null}
           run={run}
           problem={problem}
-          {...(arriving && { title: 'Who are you?', save: 'That’s me' })}
+          {...(arriving && { title: 'Pick your look' })}
           onClose={() => setSheet(null)}
         />
       )}
@@ -1129,9 +1129,7 @@ export function Game() {
           onClose={() => closeIntro('evening')}
         />
       )}
-      {home && sheet === 'diary' && (
-        <Diary species={home.house.species} onClose={() => setSheet(null)} />
-      )}
+      {home && sheet === 'diary' && <Diary onClose={() => setSheet(null)} />}
       {home && sheet === 'leave' && (
         <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
       )}
