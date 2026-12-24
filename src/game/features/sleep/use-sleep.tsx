@@ -14,6 +14,7 @@ import {
   isTired,
   worth,
 } from '../../../../convex/lib/sleep'
+import { isWalking } from '../../../../convex/lib/sleepwalk'
 import { BottleIcon, BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
@@ -293,6 +294,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
         energy={energy}
         pile={pile}
         lines={meanwhile ?? []}
+        isWalking={isWalking(mine?.night, now)}
         onWake={() => void run(() => wake())}
       />
     ) : view === 'tired' ? (

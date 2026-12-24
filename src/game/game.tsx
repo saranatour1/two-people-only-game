@@ -54,6 +54,7 @@ import { toDo } from './features/gather'
 import type { App, FeatureIcon, Icon, Partner } from './features/feature'
 import { SofaIcon } from './features/anger/icons'
 import { PawIcon } from './features/walkies/icons'
+import { spotOf, useSleepwalkers } from './features/sleepwalk/use-sleepwalker'
 import { OUTSIDE } from './features/offices/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
@@ -263,8 +264,26 @@ export function Game() {
     (onBunk ||
       partnerDoing.state === 'asleep' ||
       (partnerDoing.state === 'free' && !partner.online))
-  const partnerInRoom =
-    inBed && place === (onBunk ? 'jail' : 'flat')
+  const sleepwalkerOf = useSleepwalkers(home?.house._id, now)
+  const sleepwalker =
+    place === 'flat'
+      ? sleepwalkerOf(home?.me._id, doing.state === 'asleep')
+      : null
+  const partnerWalks =
+    place === 'flat'
+      ? sleepwalkerOf(partner?._id, partnerDoing.state === 'asleep')
+      : null
+  const partnerStep = partnerWalks?.live()
+  /** Where the partner is on every frame, up to the moment they lie down. */
+  const partnerAsleep = () => {
+    const step = partnerWalks?.live()
+    return step ? spotOf(step) : null
+  }
+  const partnerInRoom = partnerWalks
+    ? partnerStep && !partnerWalks.isOut
+      ? { ...spotOf(partnerStep), carrying: partnerWalks.carrying }
+      : null
+    : inBed && place === (onBunk ? 'jail' : 'flat')
       ? {
           ...SEATS.find(
             ({ id }) => id === (onBunk ? 'bunk-0' : `bed-${otherOutfit}`),
@@ -710,17 +729,23 @@ export function Game() {
               partnerInRoom && place !== 'town'
                 ? {
                     spot: partnerInRoom,
-                    live: inBed ? undefined : partnerNow,
+                    live: partnerWalks
+                      ? partnerAsleep
+                      : inBed
+                        ? undefined
+                        : partnerNow,
                     // Nobody sleeps with their glasses on.
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
                     tag: partnerTag,
                     carrying: partnerInRoom.carrying,
-                    inBed: Boolean(inBed),
+                    inBed: Boolean(inBed) && !partnerWalks,
+                    isAsleep: partnerWalks !== null,
                   }
                 : null
             }
+            sleepwalker={sleepwalker}
             neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
