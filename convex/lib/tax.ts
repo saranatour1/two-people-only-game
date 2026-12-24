@@ -125,6 +125,10 @@ const SOURCES: Record<string, Source> = {
   permit: { from: 'Ausländerbehörde', fits: 'work', asks: 'other' },
   hospital: { from: 'Hospital', fits: 'health', asks: 'other' },
   insurance: { from: 'Dr. Husten', fits: 'health', asks: 'other' },
+  drinks: { from: 'Pub', fits: 'private', asks: 'goods' },
+  coffee: { from: 'Café', fits: 'private', asks: 'goods' },
+  rental: { from: 'Bike rental', fits: 'private', asks: 'other' },
+  fishing: { from: 'Fishing club', fits: 'private', asks: 'hobby' },
 }
 const ELSEWHERE: Source = { from: 'Receipt', fits: 'private', asks: 'other' }
 export const sourceOf = (kind: string | undefined): Source =>
