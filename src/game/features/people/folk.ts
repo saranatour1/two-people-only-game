@@ -66,10 +66,13 @@ export function liveOn(
   {
     isNear,
     isTalking,
+    isWatching,
     isBlocked,
   }: {
     isNear: boolean
     isTalking: boolean
+    /** They stand and look at you, because you are up to something. */
+    isWatching: boolean
     /** Something stands in their way, such as a car. No patience helps there. */
     isBlocked: boolean
   },
@@ -80,7 +83,8 @@ export function liveOn(
   body.at = now()
   if (body.late >= PATIENCE) body.fedUpWaiting = true
   if (!isNear) body.fedUpWaiting = false
-  const waits = isTalking || isBlocked || (isNear && !body.fedUpWaiting)
+  const waits =
+    isTalking || isWatching || isBlocked || (isNear && !body.fedUpWaiting)
   if (waits) {
     body.late += seconds
     body.speed = 0

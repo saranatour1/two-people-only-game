@@ -78,6 +78,9 @@ const OFFENCES: Record<string, OffenceRule> = {
   // Enough for a visit on its own, because somebody has called them.
   fishing: { weight: VISIT_AT_HEAT, text: 'Fishing without a licence' },
   pile: { weight: 1, text: 'Leaving it for others to step in' },
+  // From people in the street, on top of what it was. See witnesses.ts.
+  'told-on': { weight: 2, text: 'Seen by somebody with a phone' },
+  suspicious: { weight: 1, text: 'Looking suspicious in public' },
 }
 /** For what other features report, which this list may not know. */
 const UNKNOWN: OffenceRule = { weight: 2, text: 'Something they will not name' }

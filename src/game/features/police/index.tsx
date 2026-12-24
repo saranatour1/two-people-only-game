@@ -19,6 +19,7 @@ import { useNow } from '../../use-now'
 import { walker } from '../../world/walker'
 import type { Additions, Feature, FeatureGame } from '../feature'
 import { surname } from '../../surname'
+import { didShady, useShady } from '../people/shady'
 import { Harmonica } from './harmonica'
 import { BeaconIcon } from './icons'
 import {
@@ -93,6 +94,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
   const bail = useMutation(api.police.bail)
 
   const place = game?.place
+  useShady(place === 'town' && game?.carrying === CONE ? 'cone' : null)
   const visit = state?.visit ?? null
   const playing =
     state?.musicAt != null && now < state.musicAt + MUSIC_MS && place
@@ -281,8 +283,10 @@ function usePolice(game: FeatureGame | null): Additions | null {
         run: () =>
           void run(async () => {
             const itemId = await steal()
-            if (itemId) carry(itemId)
-            else alarm()
+            if (itemId) {
+              carry(itemId)
+              didShady('shoplifting')
+            } else alarm()
           }),
       })
       if (state.cones < MAX_CONES)
@@ -293,7 +297,9 @@ function usePolice(game: FeatureGame | null): Additions | null {
           y: 1.4,
           label: 'Take a cone',
           run: async () => {
-            if (await run(() => takeCone())) carry(CONE)
+            if (!(await run(() => takeCone()))) return
+            carry(CONE)
+            didShady('cone-theft')
           },
         })
       if (!painted)
@@ -307,7 +313,9 @@ function usePolice(game: FeatureGame | null): Additions | null {
             walker.turn = POWER_BOX.turn + Math.PI
             pose('point')
             spray()
-            void run(() => paint())
+            void run(() => paint()).then((worked) => {
+              if (worked) didShady('graffiti')
+            })
             setTimeout(() => pose(null), PAINTING_MS)
           },
         })

@@ -20,6 +20,7 @@ import { canStand, mover, useRide, walker } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
 import { isKind } from '../../../../convex/lib/rental'
 import { isSeat } from '../driving/car'
+import { didShady } from '../people/shady'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
 import { PawIcon } from './icons'
@@ -128,6 +129,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const chapter = happening && isWithUs ? happening : null
   useEffect(() => {
     if (chapter) setNote(tell(chapter, pet, species))
+    if (chapter?.ends === 'left' && mine) didShady('pile')
     // Asking a cat again is no news.
   }, [chapter?.id, chapter?.ends, pet, species])
 
