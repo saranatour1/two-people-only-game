@@ -1,5 +1,7 @@
 import type { Verdict } from '../../../../convex/lib/fishing'
+import type { Pace } from '../../../../convex/lib/fishing'
 import type { Miss, Phase } from './line'
+import { isPraised } from './own'
 
 const grams = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'gram' })
 const kilos = new Intl.NumberFormat('en-US', {
@@ -23,7 +25,13 @@ export const MISSED: Record<Miss, string> = {
   slack: 'The line hung loose and it got away. Keep reeling.',
 }
 
-export function hintFor(phase: Phase): string {
+const RUNS: Record<Pace, string> = {
+  slow: 'It leans on the line. Let go until it gives in.',
+  steady: 'It pulls! Let go until it calms down.',
+  quick: 'It darts away! Let go, quickly.',
+}
+
+export function hintFor(phase: Phase, pace: Pace): string {
   switch (phase.is) {
     case 'ready':
       return 'Hold to swing the rod back, then let go.'
@@ -35,9 +43,10 @@ export function hintFor(phase: Phase): string {
     case 'bite':
       return 'Now! Press it!'
     case 'fight':
-      return phase.runs
-        ? 'It pulls! Let go until it calms down.'
-        : 'Hold to reel it in.'
+      if (phase.runs) return RUNS[pace]
+      return isPraised(phase)
+        ? 'Perfect strike! It is half tired already.'
+        : 'Hold to reel it in. The reel speeds up.'
     case 'landed':
       return ''
   }

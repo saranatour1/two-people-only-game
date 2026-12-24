@@ -5,11 +5,16 @@ import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import {
   CATCHES,
   CATCH_IDS,
+  CLEANER,
   FISH_IDS,
+  JUNK_IDS,
   WATERS,
   biting,
+  cleanOf,
   gramsOf,
   isBelievable,
+  isEquipped,
+  kindOf,
   mealOf,
   newsOf,
   verdictOf,
@@ -32,7 +37,7 @@ function casts(water: WaterId, hour: number, count: number, power = 0.5) {
 }
 
 test('the same cast always catches the same', () => {
-  const cast = { by: anna, water: 'town', power: 0.42, at: 123_456 } as const
+  const cast = { by: anna, power: 0.42, at: 123_456 } as const
   assert.deepEqual(biting(cast), biting({ ...cast }))
 })
 
@@ -67,12 +72,45 @@ test('eels come at night, carp live by the mill, salmon far out', () => {
   )
 })
 
+test('a fly and a clean river bring salmon', () => {
+  const salmon = (extra: { fly?: boolean; clean?: number }) => {
+    let count = 0
+    for (let at = 0; at < 4_000; at++) {
+      const cast = { by: anna, water: 'town', power: 0.9, at: at * 7_919 }
+      const { kind } = biting({ ...cast, water: 'town', ...extra })
+      if (kindOf(kind).salmon) count++
+    }
+    return count
+  }
+  const plain = salmon({})
+  assert.ok(plain > 4_000 * 0.02 && plain < 4_000 * 0.12)
+  assert.ok(salmon({ fly: true }) > 1.5 * plain)
+  assert.ok(salmon({ clean: 3 }) > 1.5 * plain)
+})
+
+test('nobody fishes with a fly they do not have, or in a cleaner river', () => {
+  assert.ok(isEquipped({}, {}))
+  assert.ok(!isEquipped({ fly: true }, {}))
+  assert.ok(isEquipped({ fly: true, clean: 0 }, { tackle: ['fly'] }))
+  assert.ok(!isEquipped({ clean: 1 }, {}))
+  assert.ok(!isEquipped({ clean: 0.5 }, {}))
+})
+
+test('trash is worth something, and cleans the river', () => {
+  for (const id of JUNK_IDS) assert.ok(kindOf(id).pays! > 0, id)
+  const cans = { count: 9, cm: 11, by: anna }
+  assert.equal(cleanOf({ can: cans }), 0)
+  assert.equal(cleanOf({ can: cans, perch: cans }), 0)
+  assert.equal(cleanOf({ can: cans, boot: { ...cans, count: 1 } }), 1)
+  assert.equal(cleanOf({ can: { ...cans, count: 400 } }), CLEANER.length)
+})
+
 test('little of it is junk', () => {
   const caught = [...casts('meadow', 12, 4_000)]
   const junk = caught
     .filter(([id]) => !FISH_IDS.includes(id))
     .reduce((sum, [, count]) => sum + count, 0)
-  assert.ok(junk > 0 && junk < 4_000 * 0.08)
+  assert.ok(junk > 0 && junk < 4_000 * 0.15)
 })
 
 test('they weigh about what they weigh in a river', () => {
