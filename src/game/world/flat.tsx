@@ -1,9 +1,9 @@
 import { asset } from '~/assets'
+import { PictureLoader } from './pictures'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { Suspense } from 'react'
 import { Waits } from '../features/scenes'
-import { TextureLoader } from 'three'
 import { Baked } from './baked'
 import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
@@ -1084,7 +1084,7 @@ function Picture({
   at: [number, number, number]
   turn?: number
 }) {
-  const view = useLoader(TextureLoader, asset('/textures/view.webp'))
+  const view = useLoader(PictureLoader, asset('/textures/view.webp'))
   return (
     <group position={at} rotation={[0, turn, 0]}>
       <Model name="frame-b" scale={1.2} />

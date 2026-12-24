@@ -1,7 +1,7 @@
 import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useRef } from 'react'
-import { Color, SRGBColorSpace, TextureLoader } from 'three'
+import { Color, SRGBColorSpace } from 'three'
 import type {
   Group,
   MeshBasicMaterial,
@@ -9,6 +9,7 @@ import type {
   WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { ReactNode, Ref } from 'react'
+import { PictureLoader } from './pictures'
 import { serverNow } from '../clock'
 import { daylight } from './daylight'
 import { weatherAt } from './weather'
@@ -155,7 +156,7 @@ export function View({
   width: number
   height: number
 }) {
-  const view = useLoader(TextureLoader, asset(`/textures/${of}.webp`))
+  const view = useLoader(PictureLoader, asset(`/textures/${of}.webp`))
   view.colorSpace = SRGBColorSpace
   return (
     // Its top stays below the wall, or you would see it from above.

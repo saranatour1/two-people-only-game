@@ -7,11 +7,11 @@ import {
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
   Vector2,
   Vector4,
 } from 'three'
 import type { Group, Texture } from 'three'
+import { PictureLoader } from '../../world/pictures'
 import { flow } from '../../outdoors/ground'
 import { night } from '../../outdoors/hour'
 import { underSnow } from '../../outdoors/snow'
@@ -81,6 +81,9 @@ const WHERE = {
     '#include <begin_vertex>\nvGround = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
 }
 
+/** Drawn once, because every visit would leave another one behind. */
+let mask: Texture | undefined
+
 /** Grass, gravel paths, paved squares, and what lies between the rails. */
 function earth(scans: Record<string, Texture>) {
   const material = new MeshStandardMaterial({
@@ -89,7 +92,7 @@ function earth(scans: Record<string, Texture>) {
     depthWrite: false,
   })
   const uniforms = {
-    mask: { value: groundMask() },
+    mask: { value: (mask ??= groundMask()) },
     area: {
       value: new Vector4(GROUND.minX, GROUND.minZ, GROUND.wide, GROUND.deep),
     },
@@ -143,6 +146,7 @@ function earth(scans: Record<string, Texture>) {
           + ( share.y + share.z ) * texture2D( bumps, vGround / 1.1 ).xyz
           + share.w * texture2D( blades, vGround / 2.4 ).xyz;
         grain = grain * 2.0 - 1.0;
+        grain.z = sqrt( max( 0.0, 1.0 - dot( grain.xy, grain.xy ) ) );
         normal = normalize( ( viewMatrix * vec4( grain.x, grain.z, - grain.y, 0.0 ) ).xyz );`,
       )
   }
@@ -197,7 +201,7 @@ const SCANS = [
 
 function Grounds() {
   const pictures = useLoader(
-    TextureLoader,
+    PictureLoader,
     SCANS.flatMap((name) => [
       asset(`/textures/${name}-color.webp`),
       asset(`/textures/${name}-normal.webp`),

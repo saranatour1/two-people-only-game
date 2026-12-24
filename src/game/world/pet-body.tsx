@@ -15,11 +15,11 @@ import {
   SkinnedMesh,
   SphereGeometry,
   SRGBColorSpace,
-  TextureLoader,
   Vector3,
 } from 'three'
 import type { AnimationAction, Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { CoatLoader } from './pictures'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import { feelCoat, feelHands, makeCoat } from './coat'
@@ -729,9 +729,9 @@ function nowAndThen(least: number, most: number) {
 function useBody(id: string, model: PetLook['body']) {
   const coatUrl = asset(`/coats/${id}.webp`)
   // Next to the body, instead of after it.
-  useLoader.preload(TextureLoader, coatUrl)
+  useLoader.preload(CoatLoader, coatUrl)
   const { scene, animations } = useModel(model)
-  const coat = useLoader(TextureLoader, coatUrl)
+  const coat = useLoader(CoatLoader, coatUrl)
   return useMemo(() => {
     coat.flipY = false
     coat.colorSpace = SRGBColorSpace
