@@ -53,6 +53,8 @@ type Pile = {
   /** Where the second, third and so on go, from the first. */
   more?: ReadonlyArray<At>
   turn?: number
+  /** On its back, with its top to the left. */
+  lies?: true
   /** Of what your mouse has to hit, all of them together. */
   size: readonly [width: number, height: number]
 }
@@ -230,6 +232,17 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.14),
     size: [0.13, 0.15],
   },
+  // Along the edge, where they hide nothing.
+  cream: {
+    store: 'cupboard',
+    at: [-0.06, PET_SHELF + 0.008, 0.302],
+    more: [
+      [0.16, 0, 0],
+      [0.32, 0, 0],
+    ],
+    lies: true,
+    size: [0.44, 0.035],
+  },
 }
 /** Bags of pet food are bigger than people's. */
 export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
@@ -239,6 +252,7 @@ export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
   stew: 0.66,
   vet: 0.5,
   raw: 0.42,
+  cream: 0.62,
 }
 
 /** The middle of the table top, and the chairs that the table is set for. */

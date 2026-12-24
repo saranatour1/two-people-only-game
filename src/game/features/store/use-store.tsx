@@ -15,6 +15,7 @@ import {
   OUTSIDE,
   SHELVES,
   TILL,
+  TREAT_STAND,
 } from './places'
 import { BasketSheet, LookSheet } from './sheets'
 import { useHome } from '../../use-home'
@@ -91,6 +92,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = [
     ...[
       ...SHELVES.map((shelf) => ({ ...shelf, z: shelf.z + 0.75 })),
+      { ...TREAT_STAND, x: TREAT_STAND.x + 0.75 },
       ...GROCERIES,
     ].map(({ id, x, z }) => ({
       id: `shelf-${id}`,

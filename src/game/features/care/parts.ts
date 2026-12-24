@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, Quaternion, Vector3 } from 'three'
 import type { Object3D } from 'three'
 import type { Place } from '../../../../convex/lib/care'
 
@@ -46,6 +46,20 @@ export function partsOf(body: Object3D): Record<Place, Vector3> {
 export function noseOf(body: Object3D): Vector3 {
   const { head, ahead } = bonesOf(body)
   return head.addScaledVector(ahead, 0.24).setY(head.y - 0.03)
+}
+
+const middle = new Quaternion()
+
+/** Where its tongue comes out, and which way. Null before it has one. */
+export function mouthOf(body: Object3D) {
+  const mouth = body.userData.mouth as Object3D | undefined
+  if (!mouth) return null
+  return {
+    at: mouth.getWorldPosition(new Vector3()),
+    ahead: new Vector3(0, 0, 1).applyQuaternion(
+      mouth.getWorldQuaternion(middle),
+    ),
+  }
 }
 
 /**

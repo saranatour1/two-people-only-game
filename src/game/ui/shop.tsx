@@ -33,7 +33,7 @@ export function Shop({
       className="w-[min(1000px,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      <ul className="grid grid-cols-3 gap-4 p-1 sm:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-4 p-1 sm:grid-cols-6">
         {ITEMS.map((item) => (
           <li key={item.id}>
             <button

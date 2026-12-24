@@ -170,6 +170,7 @@ export const PET_FOOD: Readonly<Record<string, Store>> = {
   pate: 'cupboard',
   vet: 'cupboard',
   raw: 'fridge',
+  cream: 'cupboard',
 }
 
 export type ThingId = FoodId | DishId

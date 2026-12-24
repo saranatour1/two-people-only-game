@@ -171,6 +171,8 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   arms: 'glad',
   'fish-show': 'glad',
   'coaster-up': 'glad',
+  treat: 'tender',
+  squeeze: 'tender',
   'hug-over': 'shut',
   'hug-under': 'shut',
   stretch: 'shut',
@@ -526,7 +528,9 @@ export function Person({
     // What they carry goes down and up with them.
     const lifted = rise() + figure.position.y
     const beside = carrying && featureItem(carrying)?.beside
-    if (load.current && carrying) {
+    const isOut = Boolean(doing && moveOf(doing.id).holds)
+    if (load.current) load.current.visible = !isOut
+    if (load.current && carrying && !isOut) {
       const size = beside ? null : sizeOf(load.current)
       if (beside) {
         held.current = { load: { y: 0, z: 0 }, hand: beside }
@@ -565,7 +569,7 @@ export function Person({
 
     holding.current = MathUtils.damp(
       holding.current,
-      carrying ? 1 : 0,
+      carrying && !isOut ? 1 : 0,
       12,
       seconds,
     )

@@ -36,6 +36,7 @@ import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
 import { sound } from './sound'
+import { treats } from './treats'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
 
@@ -48,6 +49,8 @@ const FEATURES = {
   store,
   bath,
   care,
+  // Its hand and its hold on the pet are those of care.
+  treats,
   // After care, which holds the pet that this one moves about.
   favourite,
   anger,

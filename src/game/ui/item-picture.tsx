@@ -78,6 +78,18 @@ const PICTURES: Record<string, ReactNode> = {
       <path d="M54 52h12v12h12v12H66v12H54V76H42V64h12z" fill="#2f6da8" />
     </>
   ),
+  cream: (
+    <g transform="rotate(18 60 60)">
+      <path d="M52 14h16v12l14 18v58H38V44l14-18z" fill="#2f78b7" />
+      <path d="M38 96h44v8H38z" fill="#f7efe2" />
+      <path d="M52 14h16v6H52z" fill="#f0c4a4" />
+      <rect x="44" y="50" width="32" height="38" rx="4" fill="#fff3df" />
+      <path
+        d="M49 69c5-9 14-9 19-2l4-4v12l-4-4c-5 7-14 7-19-2z"
+        fill="#d8604a"
+      />
+    </g>
+  ),
   wand: (
     <>
       <path
