@@ -99,6 +99,32 @@ async function commit(ctx: MutationCtx, who: Resident, kind: string) {
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
 }
 
+/** Somebody has called the police about a player who fishes without a licence. */
+export async function reportFishing(
+  ctx: MutationCtx,
+  who: Resident,
+  text: string,
+) {
+  await tell(ctx, who, text)
+  await commit(ctx, who, 'fishing')
+}
+
+/** Whether they would come for that, and are not already on it. */
+export function canReport(
+  household: Doc<'households'>,
+  userId: Id<'users'>,
+): boolean {
+  const offences = household.players?.[userId]?.offences
+  return (
+    isHere(arrivedIn(household), 'police') &&
+    !household.police?.visit &&
+    !remembered(offences, Date.now()).some(({ kind }) => kind === 'fishing')
+  )
+}
+
+/** Tells a player something, wherever they are. */
+export { tell as tellPlayer }
+
 /** Sends the police to someone who is playing, free and guilty enough. */
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
   const user = await ctx.db.get('users', who.userId)

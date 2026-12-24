@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   CLEANER,
   FISH_IDS,
@@ -21,6 +22,7 @@ export function Book({
   tackle,
   wallet,
   trash,
+  licence,
   onBuy,
   nameOf,
   onClose,
@@ -31,6 +33,8 @@ export function Book({
   wallet: number
   /** How much of it you two have pulled out so far. */
   trash: number
+  /** What it says about yours, and about your partner's. */
+  licence: ReactNode
   onBuy: (id: TackleId) => void
   nameOf: (id: string) => string
   onClose: () => void
@@ -47,6 +51,7 @@ export function Book({
       className="w-[min(52rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
+      {licence}
       <section className="mb-6">
         <h3 className="mb-2 text-lg font-black">Tackle</h3>
         <ul className="grid gap-3 sm:grid-cols-2">
