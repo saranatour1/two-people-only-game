@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import type { App } from '../features/feature'
 import { formatCount } from '~/lib/format'
 import { PHONE, Sheet } from './sheet'
+import { Tile, Tiles } from './tiles'
 
 /** The pictures on a screen. The phone and the computer both start here. */
 export function Apps({
@@ -36,7 +37,7 @@ export function Apps({
         className="w-[min(36rem,calc(100vw-2rem))]"
         onClose={onClose}
       >
-        <ul className="grid grid-cols-5 gap-x-1 gap-y-5 pt-2">
+        <Tiles className="grid grid-cols-5 gap-x-1 gap-y-5 pt-2">
           {shown.map((app) => (
             <Picture
               key={app.id}
@@ -45,12 +46,12 @@ export function Apps({
               onPress={() => press(app)}
             />
           ))}
-        </ul>
+        </Tiles>
       </Sheet>
     )
   return (
     <Sheet title="Phone" className={PHONE} onClose={onClose}>
-      <ul className="grid grid-cols-4 gap-x-1 gap-y-4 pt-1">
+      <Tiles className="grid grid-cols-4 gap-x-1 gap-y-4 pt-1">
         {GROUPS.flatMap(({ group, color }) =>
           shown
             .filter((app) => app.group === group)
@@ -63,7 +64,7 @@ export function Apps({
               />
             )),
         )}
-      </ul>
+      </Tiles>
     </Sheet>
   )
 }
@@ -78,6 +79,7 @@ const GROUPS = [
 ] as const
 
 function Picture({
+  id,
   label,
   Icon,
   count = 0,
@@ -86,8 +88,8 @@ function Picture({
 }: App & { className: string; onPress: () => void }) {
   return (
     <li className="min-w-0">
-      <button
-        type="button"
+      <Tile
+        value={id}
         aria-label={count > 0 ? `${label}, ${count} new` : undefined}
         onClick={onPress}
         className="group grid w-full justify-items-center gap-2 text-[0.8125rem] font-semibold outline-none"
@@ -99,7 +101,7 @@ function Picture({
           )}
         >
           {/* The heart is red anywhere else, which would not show here. */}
-          <Icon className="size-7 [&[fill^='#']]:fill-current" />
+          <Icon className="size-7 transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-hover:scale-112 motion-reduce:transition-none [&[fill^='#']]:fill-current" />
           {count > 0 && (
             <span className="absolute -top-1.5 -right-1.5 grid h-5.5 min-w-5.5 place-items-center rounded-full bg-destructive px-1 text-xs font-bold text-white tabular-nums shadow-sm">
               {formatCount(count)}
@@ -107,7 +109,7 @@ function Picture({
           )}
         </span>
         <span className="max-w-full truncate max-sm:text-xs">{label}</span>
-      </button>
+      </Tile>
     </li>
   )
 }

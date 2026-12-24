@@ -28,6 +28,8 @@ export function Sheet({
     const element = dialog.current!
     stopWalking()
     element.showModal()
+    // So that the arrow keys work right away.
+    element.querySelector<HTMLElement>('[data-slot="tiles-tile"]')?.focus()
     return () => element.close()
   }, [])
   return (
