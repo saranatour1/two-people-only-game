@@ -8,7 +8,6 @@ import {
 } from 'three'
 import type { BufferGeometry, Camera, Material, Texture } from 'three'
 
-/** What three itself keeps to know which parts to draw. */
 type Batch = {
   _multiDrawStarts: Int32Array
   _multiDrawCounts: Int32Array
@@ -20,13 +19,8 @@ const frustum = new Frustum()
 const seen = new Matrix4()
 const eye = new Vector3()
 
-/** Shared, or the next thing to throw a shadow needs another program each time. */
 const depth = new MeshDepthMaterial()
 
-/**
- * Many large pieces of one material, all in world coordinates, drawn in one go.
- * Those out of sight are left out, for the picture and the shadows alike.
- */
 export class Blocks extends BatchedMesh {
   private readonly parts: Array<{
     start: number
@@ -55,19 +49,13 @@ export class Blocks extends BatchedMesh {
       const bounds = this.getBoundingSphereAt(id, new Sphere())!
       return { start: start * bytes, count, bounds, away: 0 }
     })
-    // Sent once, because nothing is drawn at all without it.
     const batch = this as unknown as Batch
     batch._indirectTexture.needsUpdate = true
-    // Each piece is looked at by itself.
     this.frustumCulled = false
     this.matrixAutoUpdate = false
     if (!material.alphaTest) this.customDepthMaterial = depth
   }
 
-  /**
-   * Three's own version sends a texture to the graphics card for each camera,
-   * to say where every piece stands. These all stand at zero.
-   */
   private choose(camera: Camera) {
     frustum.setFromProjectionMatrix(
       seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -77,7 +65,6 @@ export class Blocks extends BatchedMesh {
       part.away = part.bounds.distanceToPoint(eye)
       return frustum.intersectsSphere(part.bounds)
     })
-    // The nearest hide the most.
     chosen.sort((one, two) => one.away - two.away)
     const batch = this as unknown as Batch
     chosen.forEach(({ start, count }, at) => {

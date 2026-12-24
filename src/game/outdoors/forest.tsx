@@ -28,18 +28,14 @@ import type { Town } from './town'
 import { isWithin } from './places'
 import { chance, once } from './town'
 import { underSnow, WEATHER } from './snow'
-import { LOBES, treeShape } from './trees'
+import { CLUMPS_IN_CROWN, treeShape } from './trees'
 import { bare } from './hour'
 
-/** Trees closer than this are real shapes; the rest are pictures of them. */
 export const nearTrees = { value: new Vector3(0, 0, 0) }
 
-/** Trees are drawn in squares this wide, in metres, and only those in view. */
-const SQUARE = 700
-/** The highest that a tree and its picture reach. */
-const TALLEST = 40
+const TREE_SQUARE_M = 700
+const TALLEST_TREE_M = 40
 
-/** A card for each tree that turns to the camera. `trees` is as in `Town`. */
 function cardsOf(trees: ReadonlyArray<number>) {
   const count = trees.length / 4
   const place = new Float32Array(count * 3)
@@ -81,22 +77,20 @@ function cardsOf(trees: ReadonlyArray<number>) {
   geometry.setIndex([0, 1, 2, 0, 2, 3])
   geometry.setAttribute('place', new InstancedBufferAttribute(place, 3))
   geometry.setAttribute('kind', new InstancedBufferAttribute(kind, 3))
-  // Three would only look at the card itself, not at where it is put.
   const reach = new Box3()
   for (let i = 0; i < count; i++)
     reach.expandByPoint(new Vector3().fromArray(place, i * 3).setY(0))
   geometry.boundingSphere = reach
-    .expandByScalar(TALLEST)
+    .expandByScalar(TALLEST_TREE_M)
     .getBoundingSphere(new Sphere())
   return geometry
 }
 
-/** Every tree around the town: a picture from the side and one from above. */
 function cards(town: Town, map: Texture) {
   const squares = new Map<string, Array<number>>()
   for (let i = 0; i < town.trees.length; i += 4) {
     const tree = town.trees.slice(i, i + 4)
-    const square = `${Math.floor(tree[0] / 10 / SQUARE)}:${Math.floor(tree[1] / 10 / SQUARE)}`
+    const square = `${Math.floor(tree[0] / 10 / TREE_SQUARE_M)}:${Math.floor(tree[1] / 10 / TREE_SQUARE_M)}`
     const list = squares.get(square)
     if (list) list.push(...tree)
     else squares.set(square, tree)
@@ -160,7 +154,6 @@ function cards(town: Town, map: Texture) {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-      // The left half of the sheet has leaves to lose. What stays is twigs.
       if ( bare > 0.5 && vMapUv.x < 0.5 ) {
         vec2 twig = floor( vMapUv * vec2( 420.0, 260.0 ) );
         float solid = fract( sin( dot( twig, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
@@ -186,11 +179,9 @@ function cards(town: Town, map: Texture) {
   })
 }
 
-/** Leafy trees you can walk up to get a trunk, limbs and leaves. */
 const solid = (x: number, z: number, species: number) =>
   species === 0 && isWithin(x, z, 30)
 
-/** Light falls through leaves, so both sides of a card are lit the same. */
 const bothSides = (material: Material) => {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, WEATHER)
@@ -205,7 +196,6 @@ const bothSides = (material: Material) => {
       '#include <normal_fragment_begin>',
       'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;',
     )
-    // Leaves between the camera and the player thin out until they are gone.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <alphatest_fragment>',
       `#include <alphatest_fragment>
@@ -220,14 +210,15 @@ const SHAPES = 2
 const MOST = 70
 const LEAVES = 900
 
-/** Nearly all the leaves are gone in winter: the first few that are left. */
 function shed(crown: InstancedMesh) {
   const drop = () =>
-    crown.geometry.setDrawRange(0, bare.value > 0.5 ? LOBES * 6 : Infinity)
+    crown.geometry.setDrawRange(
+      0,
+      bare.value > 0.5 ? CLUMPS_IN_CROWN * 6 : Infinity,
+    )
   crown.onBeforeRender = crown.onBeforeShadow = drop
 }
 
-/** The nearest trees, chosen again whenever the player has moved a bit. */
 export function nearForest(town: Town, twigs: Texture) {
   const spots: Array<readonly [number, number, number]> = []
   for (let i = 0; i < town.trees.length; i += 4) {
@@ -274,7 +265,6 @@ export function nearForest(town: Town, twigs: Texture) {
   return {
     spots,
     meshes: kinds.flatMap(({ wood, green }) => [wood, green]),
-    /** Plants the trees around a point and hides their pictures. */
     around(x: number, z: number) {
       const close = spots
         .map((spot) => ({
@@ -287,7 +277,6 @@ export function nearForest(town: Town, twigs: Texture) {
       nearTrees.value.set(x, z, last ? last.away + 0.01 : 0)
       const counts = kinds.map(() => 0)
       close.slice(0, MOST).forEach(({ spot: [tx, tz, size] }) => {
-        // The same choice as the picture makes, so a tree keeps its shape.
         const kind =
           chance(Math.round(tx * 10), Math.round(tz * 10), 1) > 0.5 ? 1 : 0
         matrix.compose(

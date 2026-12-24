@@ -4,10 +4,8 @@ import { stopWalking } from '../../world/walker'
 import { tube } from './tube'
 import { cn } from 'cn'
 
-/** The keys that squeeze, besides the mouse and a finger. */
 const KEYS = ['Space', 'Enter', 'KeyE']
 
-/** Your hand on the tube: it comes out for as long as you hold on. */
 export function Squeezing({
   petName,
   isThere,
@@ -15,7 +13,6 @@ export function Squeezing({
   onClose,
 }: {
   petName: string
-  /** The pet has come. */
   isThere: boolean
   onSqueeze: (squeezes: boolean) => void
   onClose: () => void
@@ -38,7 +35,6 @@ export function Squeezing({
   useEffect(() => {
     latest.current(isDown)
   }, [isDown])
-  // Let go of outside of the window, it is let go of too.
   useEffect(() => {
     const letGo = () => setDown(false)
     addEventListener('pointerup', letGo)
@@ -98,7 +94,6 @@ export function Squeezing({
         <button
           ref={squeeze}
           type="button"
-          // A screen reader presses without holding on.
           onClick={({ detail }) => {
             if (detail === 0) setDown((was) => !was)
           }}

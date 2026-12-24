@@ -11,7 +11,7 @@ import type { PetMotion } from '../../world/pet-body'
 import { Model, PlaceLight } from '../../world/real'
 import { Tub } from '../bath/tub'
 import { bodyAt, lineAt } from '../anger/play'
-import { WATER } from '../bath/places'
+import { WATER_HEIGHT_M } from '../bath/places'
 import { LANDS_S } from './fall'
 import type { Ill } from './ill'
 import { Salad } from './salad'
@@ -23,12 +23,10 @@ import { Car } from './train'
 
 type Role = 'them' | 'you'
 const TRAIN_SPEED = 27
-/** How long they feel it coming, and how they lie: facing the audience. */
-const FEELS_S = 3.5
+const FEELS_IT_COMING_S = 3.5
 const LIES = { them: 0.25, you: -0.2 }
 const RAILS_Z = -0.4
 
-/** How it happened, played by the people it happened to. */
 export default function Theatre({
   scene,
   looks,
@@ -45,7 +43,6 @@ export default function Theatre({
   return (
     <Canvas
       shadows
-      // The sheet is still growing when this opens, so its size on screen is too small.
       resize={{ offsetSize: true }}
       role="img"
       aria-label="How it happened"
@@ -68,7 +65,6 @@ export default function Theatre({
   )
 }
 
-/** Its clock starts once everybody has been loaded. */
 function Stage({
   scene,
   looks,
@@ -79,7 +75,6 @@ function Stage({
   const time = useRef(0)
   const line = useRef<string | null>(null)
   const over = useRef(false)
-  /** Whoever the train took is not there any more. */
   const [taken, setTaken] = useState(false)
   useFrame((_, delta) => {
     const before = time.current
@@ -113,7 +108,11 @@ function Stage({
     const calm = { ...body, crouching: false, seat: null }
     const { feels } = scene
     if (!feels) return calm
-    const share = MathUtils.smoothstep(time.current, fall - FEELS_S, fall)
+    const share = MathUtils.smoothstep(
+      time.current,
+      fall - FEELS_IT_COMING_S,
+      fall,
+    )
     const ill: Ill = { share, kind: feels }
     if (time.current >= fall)
       return {
@@ -182,11 +181,9 @@ function Stage({
 
 const WORRIED = { mood: 'worried' } as const
 
-/** Where the bathtub is, and where the pet goes from there. */
 const BATH = { x: 0.35, z: -0.6 }
 const CORNER = { x: 2.5, z: 1.25 }
 
-/** Out of the bath at one of them, into its corner, and then at the other. */
 function petLeaps(
   { leaps = 0, falls, ...scene }: Reenactment,
   now: number,
@@ -197,7 +194,6 @@ function petLeaps(
     x: at.x + side * 0.42,
     z: at.z + 0.12,
   })
-  // Where it is by when, and how high it jumps on the way there.
   const stops = [
     { at: leaps, ...BATH, y: 0.24, over: 0 },
     { at: leaps + 0.45, ...beside(them, 1), y: 0, over: 0.75 },
@@ -235,7 +231,6 @@ function petLeaps(
   }
 }
 
-/** Not there any more, or not yet. */
 function When({ is, children }: { is: () => boolean; children: ReactNode }) {
   const group = useRef<Group>(null)
   useFrame(() => {
@@ -335,7 +330,7 @@ function Set({ scene, time }: { scene: Reenactment; time: () => number }) {
             <Tub />
             <mesh
               rotation-x={-Math.PI / 2}
-              position-y={WATER}
+              position-y={WATER_HEIGHT_M}
               scale={[0.63, 0.335, 1]}
             >
               <circleGeometry args={[1, 48]} />

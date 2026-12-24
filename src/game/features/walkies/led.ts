@@ -4,20 +4,17 @@ import type { Free } from './steer'
 
 type Body = { x: number; z: number; turn: number; speed: number }
 
-/** Side by side: how far apart two people are, holding hands. */
-const APART = 0.72
+const HAND_IN_HAND_APART_M = 0.72
 const TAKES_MS = 450
 
-/** On the left of whoever leads, or behind them where that is too narrow. */
 export const besideLeader = (
   leader: { x: number; z: number; turn: number },
   free: Free,
 ) => {
-  const at = placeBeside(leader, APART, 0)
+  const at = placeBeside(leader, HAND_IN_HAND_APART_M, 0)
   return free(at.x, at.z) ? at : placeBeside(leader, 0, -0.7)
 }
 
-/** The hand you hold, if you are the one who leads. Not state: it is read every frame. */
 export const lead = {
   isHeld: false,
   since: -Infinity,
@@ -29,10 +26,6 @@ export function holdHand(isHeld: boolean, free: Free = lead.free) {
   lead.free = free
 }
 
-/**
- * Where your screen shows your partner. News of them is always a moment old, so
- * while you lead them by the hand they are where that hand is.
- */
 export function besideYou<T extends Body>(partner: T): T {
   const share = Math.min(1, (performance.now() - lead.since) / TAKES_MS)
   const held = lead.isHeld ? share : 1 - share

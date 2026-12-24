@@ -2,8 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FLAT_LEVEL } from '../../world/levels.ts'
 import { findPath, isFree } from '../../world/path.ts'
-import { FLOOR, SULKING, petRadius } from '../../world/pet-places.ts'
-import { DOORS, STANDS, standFor } from './places.ts'
+import {
+  RESTING_PLACES,
+  SULKING_PLACES,
+  petRadius,
+} from '../../world/pet-places.ts'
+import { OPEN_DOORS, BESIDE_DOORS, standFor } from './places.ts'
 import { besideOn, changeInto, dyeOf } from './rail.ts'
 
 const LOOK = {
@@ -20,7 +24,7 @@ const LOOK = {
   width: 0,
 } as const
 
-const OPEN = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...DOORS] }
+const OPEN = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...OPEN_DOORS] }
 
 test('clothes keep their colors when you change and change back', () => {
   const dress = changeInto(LOOK, {}, 'dress')
@@ -38,15 +42,15 @@ test('the rail goes round at both ends', () => {
 })
 
 test('there is room to stand beside the open doors, for each of you', () => {
-  for (const stand of STANDS) assert.ok(isFree(OPEN, stand, 0.26))
-  assert.equal(standFor(0, null), STANDS[0])
-  assert.equal(standFor(0, STANDS[0]), STANDS[1])
-  assert.equal(standFor(1, STANDS[0]), STANDS[1])
+  for (const stand of BESIDE_DOORS) assert.ok(isFree(OPEN, stand, 0.26))
+  assert.equal(standFor(0, null), BESIDE_DOORS[0])
+  assert.equal(standFor(0, BESIDE_DOORS[0]), BESIDE_DOORS[1])
+  assert.equal(standFor(1, BESIDE_DOORS[0]), BESIDE_DOORS[1])
 })
 
 test('pets get past the open doors', () => {
   for (const climbs of [true, false])
-    for (const from of [...FLOOR, ...SULKING])
-      for (const to of [...FLOOR, ...SULKING])
+    for (const from of [...RESTING_PLACES, ...SULKING_PLACES])
+      for (const to of [...RESTING_PLACES, ...SULKING_PLACES])
         assert.ok(findPath(OPEN, from, to, petRadius(climbs)))
 })

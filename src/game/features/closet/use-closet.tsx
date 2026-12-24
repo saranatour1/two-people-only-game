@@ -7,7 +7,7 @@ import { mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { showAtOnce } from '../../use-current'
 import { Dressing } from './dressing'
-import { CLOSET_SPOT, DOORS, standFor } from './places'
+import { CLOSET_SPOT, OPEN_DOORS, standFor } from './places'
 import { changeInto } from './rail'
 import type { Dyes } from './rail'
 import { setOpen } from './state'
@@ -17,8 +17,7 @@ const CloseUp = lazy(async () => ({
   default: (await import('./scene')).CloseUp,
 }))
 
-/** One turn in front of the mirror, in seconds. */
-const TWIRL = 0.6
+const TWIRL_S = 0.6
 
 export function useCloset(game: FeatureGame | null): Additions | null {
   const dress = useMutation(api.users.dress).withOptimisticUpdate(
@@ -35,7 +34,6 @@ export function useCloset(game: FeatureGame | null): Additions | null {
   const isDressing = isAsked && isHome && stand !== null
   const latest = useRef(game)
   latest.current = game
-  // Something else came up, such as a shift.
   useEffect(() => {
     if (isAsked && !isDressing) latest.current?.close()
   }, [isAsked, isDressing])
@@ -87,7 +85,7 @@ export function useCloset(game: FeatureGame | null): Additions | null {
             },
           ]
         : [],
-    blocks: isOpen ? { flat: DOORS } : undefined,
+    blocks: isOpen ? { flat: OPEN_DOORS } : undefined,
     scenes: {
       flat: (
         <>
@@ -120,10 +118,8 @@ export function useCloset(game: FeatureGame | null): Additions | null {
     ) : undefined,
   }
 }
-/** Your partner's closet holds the clothes as they come. */
 const NOT_DYED: Dyes = {}
 
-/** Turns you around once in new clothes. */
 function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
   const before = useRef(outfit)
   useEffect(() => {
@@ -136,7 +132,7 @@ function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
     const turn = (now: number) => {
       const by = Math.min(
         left,
-        (Math.max(0, now - last) / 1000 / TWIRL) * Math.PI * 2,
+        (Math.max(0, now - last) / 1000 / TWIRL_S) * Math.PI * 2,
       )
       last = now
       left -= by
@@ -146,7 +142,6 @@ function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
     frame = requestAnimationFrame(turn)
     return () => {
       cancelAnimationFrame(frame)
-      // All the way round, also when the next clothes came first.
       walker.turn += left
     }
   }, [isThere, outfit])

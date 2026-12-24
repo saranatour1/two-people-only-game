@@ -21,12 +21,10 @@ function bell(pitch: number, after: number, length: number, volume: number) {
   }
 }
 
-/** For a wedding: four bells, one of them late. */
 export const weddingBells = () =>
   [523, 659, 784, 659, 1047].forEach((pitch, index) =>
     bell(pitch, index * 0.28 + (index === 3 ? 0.09 : 0), 1.8, 0.1),
   )
-/** For a milestone. */
 export const chime = () => {
   bell(784, 0, 0.5, 0.06)
   bell(1175, 0.12, 0.9, 0.06)

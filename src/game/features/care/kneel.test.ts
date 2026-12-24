@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SOFA, sitsOnSofa } from '../../../../convex/lib/care.ts'
+import { SOFA_SEATS, sitsOnSofa } from '../../../../convex/lib/care.ts'
 import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
-import { FLOOR } from '../../world/pet-places.ts'
+import { RESTING_PLACES } from '../../world/pet-places.ts'
 import { SEATS } from '../../world/seats.ts'
 import { boxScene } from '../../world/pet-places.ts'
 import { besideBox, floorWith, kneelAt } from './kneel.ts'
@@ -14,7 +14,7 @@ const apart = (
 ) => Math.hypot(one.x - other.x, one.z - other.z)
 
 test('there is room for both of you at every place of the pet', () => {
-  for (const pet of FLOOR)
+  for (const pet of RESTING_PLACES)
     for (const away of [0.62, 0.8]) {
       const you = { x: pet.x + 0.5, z: pet.z + 0.5 }
       const first = kneelAt(FLAT_LEVEL, pet, { you, partner: null, away })
@@ -24,7 +24,6 @@ test('there is room for both of you at every place of the pet', () => {
       assert.ok(apart(first, second) >= 0.85)
       for (const at of [first, second]) {
         assert.ok(Math.abs(apart(at, pet) - away) < 0.001)
-        // Facing it.
         assert.ok(Math.abs(at.x + Math.sin(at.turn) * away - pet.x) < 0.001)
       }
     }
@@ -46,7 +45,7 @@ test('the server knows the seats of the sofa', () => {
   const seats = SEATS.filter(({ group }) => group === 'sofa')
   assert.deepEqual(
     seats.map(({ x, z }) => [x, z]),
-    SOFA.z.map((z) => [SOFA.x, z]),
+    SOFA_SEATS.z.map((z) => [SOFA_SEATS.x, z]),
   )
   const [{ x, z }] = seats
   const gesture = { id: 'sit-hold-left' }

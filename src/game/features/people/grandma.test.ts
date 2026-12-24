@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from '../../../../convex/lib/clock.ts'
-import { LIVING_ROOM } from '../../outdoors/places.ts'
-import { ERRANDS, STAIRS_TAKE, TAKES, herDay } from './grandma.ts'
+import { LIVING_ROOM_WINDOW } from '../../outdoors/places.ts'
+import { ERRANDS, STAIRS_TAKE_S, ERRANDS_TAKE_S, herDay } from './grandma.ts'
 import { whereabouts } from './routes.ts'
 
 const HOUR = GAME_HOUR / 1000
 const DAY = 24 * HOUR
-/** Midnight on some day. */
 const MIDNIGHT = 249_000 * DAY
 const at = (hour: number) => MIDNIGHT + hour * HOUR
 const everySecond = Array.from(
@@ -39,8 +38,8 @@ test('she takes the stairs, and never jumps on the way', () => {
 
 test('she is back before the next thing, and every day is the same', () => {
   for (const [index, { from }] of ERRANDS.entries()) {
-    const back = at(from) + TAKES[index] + STAIRS_TAKE
-    assert.equal(herDay(at(from) - STAIRS_TAKE - 1).at, 'window')
+    const back = at(from) + ERRANDS_TAKE_S[index] + STAIRS_TAKE_S
+    assert.equal(herDay(at(from) - STAIRS_TAKE_S - 1).at, 'window')
     assert.equal(herDay(at(from) + 1).at, 'out')
     assert.equal(herDay(back + 1).at, 'window')
     assert.deepEqual(
@@ -53,7 +52,6 @@ test('she is back before the next thing, and every day is the same', () => {
 test('a pet is never alone at her place', () => {
   for (const second of everySecond)
     assert.ok(['window', 'home'].includes(herDay(second, { minds: true }).at))
-  // Fetched while she would have been out: she does not appear in the street.
   const middle = at(ERRANDS[0].from) + 40
   assert.equal(herDay(middle + 5, { fetchedAt: middle }).at, 'window')
   assert.equal(herDay(at(ERRANDS[1].from) + 5, { fetchedAt: middle }).at, 'out')
@@ -65,7 +63,7 @@ test('on one errand she stops to look up at your window', () => {
     .find((her) => her.at === 'out' && her.spot.does === 'crossed')
   assert.ok(stares?.at === 'out')
   const { x, z, turn } = stares.spot
-  const [dx, dz] = [LIVING_ROOM.x - x, LIVING_ROOM.z - z]
+  const [dx, dz] = [LIVING_ROOM_WINDOW.x - x, LIVING_ROOM_WINDOW.z - z]
   const towards =
     (dx * Math.sin(turn) + dz * Math.cos(turn)) / Math.hypot(dx, dz)
   assert.ok(towards > 0.98 && Math.hypot(dx, dz) < 12)

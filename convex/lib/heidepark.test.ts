@@ -2,21 +2,21 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { COASTER, STATION } from '../../src/game/features/heidepark/layout.ts'
 import type { Id } from '../_generated/dataModel'
-import { gotOff, isAtPlatform } from './heidepark.ts'
+import { afterRide, isAtPlatform } from './heidepark.ts'
 
 const [mia, tom] = ['mia', 'tom'] as Array<Id<'users'>>
 const NOW = 1_800_000_000_000
 
 test('two who get off at the same time rode together', () => {
-  const first = gotOff({}, mia, NOW)
+  const first = afterRide({}, mia, NOW)
   assert.equal(first?.together, false)
-  const second = gotOff(first!.home, tom, NOW + 900)
+  const second = afterRide(first!.home, tom, NOW + 900)
   assert.equal(second?.together, true)
   assert.equal(second?.tells, true)
 })
 
 test('the diary does not write down every round', () => {
-  const again = gotOff(
+  const again = afterRide(
     { last: { by: mia, at: NOW }, toldAt: NOW - 200_000 },
     tom,
     NOW + 900,
@@ -26,7 +26,7 @@ test('the diary does not write down every round', () => {
 })
 
 test('one after the other is not together', () => {
-  const { together } = gotOff(
+  const { together } = afterRide(
     { last: { by: mia, at: NOW } },
     tom,
     NOW + 52_000,
@@ -35,7 +35,10 @@ test('one after the other is not together', () => {
 })
 
 test('nobody gets off twice in a round', () => {
-  assert.equal(gotOff({ last: { by: mia, at: NOW } }, mia, NOW + 9_000), null)
+  assert.equal(
+    afterRide({ last: { by: mia, at: NOW } }, mia, NOW + 9_000),
+    null,
+  )
 })
 
 test('the platform is where the browser draws it', () => {

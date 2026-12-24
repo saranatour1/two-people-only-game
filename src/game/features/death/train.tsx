@@ -2,7 +2,6 @@ import { Block } from '../../world/parts'
 
 const CAR = 26
 
-/** Half of a local train, along x, with its nose at the origin or its tail. */
 export const Car = ({ last = false }: { last?: boolean }) => (
   <group position={[-CAR / 2, 0, 0]} rotation={[0, last ? Math.PI : 0, 0]}>
     <Block at={[0, 1.05, 0]} size={[25.6, 1.1, 2.8]} color="#1f3f86" />

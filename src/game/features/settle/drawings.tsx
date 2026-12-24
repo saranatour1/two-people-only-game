@@ -1,14 +1,11 @@
 import { asset } from '~/assets'
 import type { ReactNode } from 'react'
 
-/** The same brown pencil that the people are drawn with. */
 const INK = '#3a2c28'
 const LINE = 5
 
-/** Fingers and arms are thick lines with round ends: from, to and how thick. */
 type Line = readonly [x: number, y: number, x2: number, y2: number, w: number]
 
-/** Every hand points right and starts at the same wrist. */
 const ARM: Line = [-30, 60, 34, 60, 30]
 const SLEEVE: Line = [-34, 60, 16, 60, 42]
 export type HandShape = 'rock' | 'paper' | 'scissors'
@@ -68,7 +65,6 @@ const Lines = ({
     />
   ))
 
-/** First everything in ink and a little thicker, then in color on top of it. */
 const Outlined = ({
   of,
   color,
@@ -93,9 +89,7 @@ export function Hand({
   className,
 }: HandColors & {
   shape: HandShape
-  /** Something that lies in it. */
   inPalm?: ReactNode
-  /** The fingers point up, and not to the right. */
   upright?: boolean
   className?: string
 }) {
@@ -111,7 +105,6 @@ export function Hand({
         <Lines of={[ARM, ...under]} color={INK} more={LINE * 2} />
         <Lines of={[ARM]} color={skin} />
         <circle cx="60" cy="60" r={palm} fill={skin} />
-        {/* Beside each other, fingers keep the line between them. */}
         {under.map((finger, index) => (
           <g key={index}>
             {shape === 'rock' && <Outlined of={[finger]} color={skin} />}
@@ -129,7 +122,6 @@ export function Hand({
   )
 }
 
-/** A biscuit in the shape of a fish, or of a bone. */
 export const Treat = ({ species }: { species: string }) => (
   <g
     transform="translate(62 60) rotate(90)"
@@ -209,7 +201,6 @@ export const Die = ({
   </svg>
 )
 
-/** Heads is the face of your own pet, and tails is what you think it is. */
 export const Coin = ({
   side,
   look,

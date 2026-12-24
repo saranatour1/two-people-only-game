@@ -16,7 +16,6 @@ const CELLS = Array.from({ length: 31 }, (_, index) => {
 function ballOn(day: string) {
   const days: Array<string> = []
   const ball = createBall(SIZE, CELLS, day, (one) => days.push(one))
-  /** Until it lies still, and never for more than ten seconds. */
   const wait = () => {
     for (let frame = 0; frame < 600 && !ball.rests; frame++) {
       ball.pass(1 / 60)

@@ -17,11 +17,11 @@ import {
   GLASSES,
   HAIRSTYLES,
   HAIR_COLORS,
-  MAX_SIZE,
+  MAX_SIZE_STEPS,
   OUTFITS,
   PEOPLE,
   SKIN_COLORS,
-  plain,
+  inOriginalColors,
   randomLook,
 } from '../../../convex/lib/look'
 import type { Look } from '../../../convex/lib/look'
@@ -44,18 +44,12 @@ const bottomOf = (outfit: Look['outfit']) =>
   OUTFITS.find(({ id }) => id === outfit)!.bottom
 const outfitOf = (outfit: Look['outfit']) =>
   OUTFITS.find(({ id }) => id === outfit)!.name
-/** What the color for hair is for, such as "Ears", or null if there is none. */
 const topOf = ({ person, hairstyle }: Look) =>
   hairstyle ? 'Hair' : PEOPLE.find(({ id }) => id === person)!.on
 
-/** Somebody else, in the same clothes. */
 const become = (look: Look | null, person: Look['person']): Look =>
-  look ? { ...look, person } : plain(person, 'stripes')
+  look ? { ...look, person } : inOriginalColors(person, 'stripes')
 
-/**
- * Try things on in the mirror. Nobody else sees them until you wear them.
- * New players start here, with nobody in the mirror until they choose.
- */
 export function Wardrobe({
   worn,
   run,
@@ -70,12 +64,9 @@ export function Wardrobe({
   run: Run
   problem: string | null
   title?: string
-  /** What the button says that puts it on. */
   save?: string
-  /** Dresses someone else instead of you. */
   onWear?: (look: Look) => Promise<unknown>
   onClose: () => void
-  /** Goes above everything there is to choose. */
   children?: ReactNode
 }) {
   const dress = useMutation(api.users.dress)
@@ -282,9 +273,7 @@ function Choices({
   children,
 }: {
   title: string
-  /** Leaves it to screen readers, where the title already shows. */
   hidesTitle?: boolean
-  /** A ball lies in what is chosen. */
   rolls?: boolean
   className: string
   children: (group: string) => ReactNode
@@ -324,7 +313,6 @@ const Radio = ({ group, name, checked, onChoose }: Option) => (
   />
 )
 
-/** The hollow of one option. The ball lies in the one that is chosen. */
 const HOLLOW =
   'hollow block size-8 shrink-0 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring'
 
@@ -453,8 +441,8 @@ function Size({
         {title}
       </p>
       <Slider
-        min={-MAX_SIZE}
-        max={MAX_SIZE}
+        min={-MAX_SIZE_STEPS}
+        max={MAX_SIZE_STEPS}
         step={1}
         value={value}
         onValueChange={onChange}
@@ -481,5 +469,7 @@ function Size({
   )
 }
 
-/** One hollow for each size there is. */
-const STOPS = Array.from({ length: 2 * MAX_SIZE + 1 }, (_, index) => index)
+const STOPS = Array.from(
+  { length: 2 * MAX_SIZE_STEPS + 1 },
+  (_, index) => index,
+)

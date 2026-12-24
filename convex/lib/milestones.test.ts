@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EGGS } from './people.ts'
-import { MILESTONES, newlyReached, together } from './milestones.ts'
+import { MILESTONES, newlyReached, mergeMilestones } from './milestones.ts'
 import type { Flat } from './milestones.ts'
 
 const NEW: Flat = {
@@ -86,5 +86,8 @@ test('a bottle from somebody in town counts once it is returned', () => {
 })
 
 test('two who move in together have both of their milestones', () => {
-  assert.deepEqual(together({ box: 5, two: 9 }, { two: 3 }), { box: 5, two: 3 })
+  assert.deepEqual(mergeMilestones({ box: 5, two: 9 }, { two: 3 }), {
+    box: 5,
+    two: 3,
+  })
 })

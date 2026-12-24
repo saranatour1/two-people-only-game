@@ -17,7 +17,6 @@ import type { Stand } from './places'
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const YELLOW = '#f2b33d'
 
-/** The same ring and arrow that show new players where to go. */
 function Marker({ height = 2.05 }: { height?: number }) {
   const arrow = useRef<Group>(null)
   useFrame(({ clock }) => {
@@ -48,7 +47,6 @@ function At({ at, children }: { at: Stand; children: React.ReactNode }) {
   )
 }
 
-/** A board on a post, with something written on it. */
 function Board({
   text,
   height,
@@ -108,7 +106,6 @@ function Wallet() {
   )
 }
 
-/** Goes along with whoever is waiting for you. */
 function Over({ owner }: { owner: string }) {
   const place = useRef<Group>(null)
   useFrame(() => {
@@ -122,7 +119,6 @@ function Over({ owner }: { owner: string }) {
   )
 }
 
-/** Half a lock on the ground, and the other half next to it. */
 function CutLock() {
   return (
     <>
@@ -174,14 +170,11 @@ const FallenBell = () => (
 
 export type TownTrouble = {
   wallet: { x: number; z: number } | null
-  /** Who somebody has to go to. */
   owner: string | null
   bike: 'home' | 'gone' | 'carried'
-  /** Where it stands when it is neither at home nor in somebody's hands. */
   bikeAt: Stand | null
   forSale: boolean
   clue: { id: string; at: Stand } | null
-  /** Nobody has looked at the lock yet, or the bike can be locked now. */
   rackCalls: boolean
 }
 
@@ -256,7 +249,6 @@ export function StrangeParcel({ name }: { name: string }) {
   )
 }
 
-/** A parcel with somebody else's name on it. */
 export function LabelledBox({ name }: { name: string }) {
   return (
     <>
@@ -271,7 +263,6 @@ export function LabelledBox({ name }: { name: string }) {
 
 const DROPS = Array.from({ length: 90 }, (_, index) => index / 90)
 
-/** Water that comes out from between the cupboard doors. */
 function Spray() {
   const drops = useRef<Array<Mesh | null>>([])
   useFrame(({ clock }) => {
@@ -309,7 +300,6 @@ function Spray() {
   )
 }
 
-/** The edge of a puddle: a circle that could not make up its mind. */
 const pool = (seed: number) => {
   const shape = new Shape()
   for (let step = 0; step <= 48; step++) {
@@ -331,7 +321,6 @@ function Puddle({ index }: { index: number }) {
   const { x, z, size } = PUDDLE_SPOTS[index]
   return (
     <group position={[x, 0.012, z]} rotation={[-Math.PI / 2, 0, index]}>
-      {/* A dark, wet edge, and the water in it. */}
       {[1.08, 1].map((share, layer) => (
         <mesh
           key={share}
@@ -371,7 +360,6 @@ export function Leak({
   )
 }
 
-/** Herr Brammer, with one foot in your flat and things to say. */
 export function Caretaker({ look }: { look: Look }) {
   const motion = useRef({
     ...CALLER,

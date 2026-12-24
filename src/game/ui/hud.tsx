@@ -10,7 +10,7 @@ import {
   needLevel,
 } from '../../../convex/lib/catalog'
 import { isSunday } from '../../../convex/lib/hours'
-import { listOf } from '../../../convex/lib/store'
+import { receiptText } from '../../../convex/lib/store'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import type {
   Additions,
@@ -45,7 +45,6 @@ import {
   formatLeft,
 } from '~/lib/format'
 
-/** The same card for everything that lies over the game. */
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
 const focusRing =
   'focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-accent'
@@ -68,24 +67,17 @@ export function Hud({
 }: {
   house: House
   partner: Partner | null
-  /** Where you are yourself. */
   place: Place
-  /** The one thing to do now, and what else waits. */
   next: FeatureIcon | null
   others: ReadonlyArray<FeatureIcon>
-  /** What all of it is for, until you have seen it once. */
   prize: string | null
-  /** How many of the pet's wishes came true this evening. */
   wishesMet: number
   mood: Additions['mood']
   mapOpen: boolean
   phoneOpen: boolean
-  /** Null where there is no way out, and at work, where the map stays open. */
   onMap: (() => void) | null
   onPhone: () => void
-  /** Null while the pet cannot hear you. */
   beckon: Beckoning | null
-  /** What lies above the two buttons, such as a call. */
   children?: ReactNode
 }) {
   const now = useNow()
@@ -126,7 +118,6 @@ export function Hud({
             </div>
             <div className="mt-1.5 ml-6 flex gap-2 max-sm:mt-3 max-sm:-ml-13">
               <p
-                // Pops whenever there is more or less of it.
                 key={house.wallet}
                 aria-label="Money"
                 className="flex h-8 animate-in items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1 text-lg font-black text-background tabular-nums duration-300 zoom-in-125 motion-reduce:animate-none"
@@ -163,7 +154,7 @@ export function Hud({
               <li
                 key={box[0].id}
                 title={`On the way: ${
-                  listOf(
+                  receiptText(
                     box.map(({ itemId }) => itemId),
                     house.species,
                   ) || 'Parcel'
@@ -235,7 +226,6 @@ export function Hud({
   )
 }
 
-/** What to do next and what for. The rest is folded away behind it. */
 function ToDo({
   next,
   others,
@@ -265,7 +255,6 @@ function ToDo({
         </div>
       )}
       <div
-        // Pops in when it is something new.
         key={next.label}
         className="animate-in p-1.5 duration-300 zoom-in-90 motion-reduce:animate-none"
       >
@@ -298,14 +287,12 @@ function ToDo({
   )
 }
 
-/** One paw for each wish. When all are full, it is time for the sofa. */
 function Wishes({ met }: { met: number }) {
   const says = `${met} of ${WISHES_A_DAY} wishes came true`
   return (
     <span role="img" aria-label={says} title={says} className="flex gap-0.5">
       {Array.from({ length: WISHES_A_DAY }, (_, index) => (
         <PawIcon
-          // Lands there once the wish came true.
           key={`${index} ${index < met}`}
           className={cn(
             'size-5',
@@ -395,7 +382,6 @@ const PLACES: Record<Place, string> = {
   'museum-top': 'Under the museum roof',
 }
 
-/** What the other one is doing, in a few words. Null when you can see it. */
 function whereIs(
   { doing: { state, until }, online, spot }: Partner,
   place: Place,
@@ -420,7 +406,6 @@ function PartnerCard({
   mood,
 }: {
   partner: Partner
-  /** Moved in after you, which decides the color. */
   second: boolean
   says: string | null
   mood: Additions['mood']
@@ -475,7 +460,6 @@ function PartnerCard({
   )
 }
 
-/** Someone's picture in a ring of ink. */
 function Portrait({
   className,
   children,
@@ -495,7 +479,6 @@ function Portrait({
   )
 }
 
-/** Always in the same corner, each with its key. */
 function BigButton({
   Icon,
   name,
@@ -507,7 +490,6 @@ function BigButton({
 }: {
   Icon: Icon
   name: string
-  /** For screen readers, if it says more than the name. */
   label?: string
   shortcut: string
   color: string
@@ -587,7 +569,6 @@ function Need({
   )
 }
 
-/** How to walk, and where to. It goes once you have walked a metre. */
 export function WalkKeys({ why }: { why: string | null }) {
   return (
     <div className="absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32">
@@ -608,13 +589,11 @@ export function WalkKeys({ why }: { why: string | null }) {
   )
 }
 
-/** One short line at the top, also read out by screen readers. */
 export function Note({
   text,
   waits = false,
 }: {
   text: string | null
-  /** Shows that something is still going on. */
   waits?: boolean
 }) {
   return (
@@ -622,7 +601,6 @@ export function Note({
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
-        // Between the pet and the partner, also on a small laptop.
         'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
         !text && 'sr-only',
       )}

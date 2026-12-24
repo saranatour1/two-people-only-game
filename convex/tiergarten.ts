@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { easeBoth } from './anger'
+import { easeAngerOfBoth } from './anger'
 import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
@@ -38,17 +38,14 @@ export const hooks: Hooks<'tiergarten'> = {
     await patchRest(ctx, householdId, userId, () => undefined)
     return { rest }
   },
-  // A new flat does not make anyone need a break again.
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept?.rest) await patchRest(ctx, householdId, userId, () => kept.rest)
   },
 }
 
-/** The bench somebody sits on, as far as the server knows. */
-const benchOf = ({ spot }: Doc<'users'>) =>
+const benchSatOn = ({ spot }: Doc<'users'>) =>
   spot?.place === 'town' ? rules.benchAt(spot) : null
 
-/** The partner, if they sit on the same bench or on the next one. */
 async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -59,7 +56,7 @@ async function partnerBeside(
   if (
     !partner?.online ||
     doingOf(partner, household, Date.now()).state !== 'free' ||
-    !benchOf(partner) ||
+    !benchSatOn(partner) ||
     !partner.spot ||
     !user.spot ||
     Math.hypot(user.spot.x - partner.spot.x, user.spot.z - partner.spot.z) >
@@ -81,7 +78,6 @@ export const sitDown = mutation({
   },
 })
 
-/** Once a minute, while they sit there. Anything too early changes nothing. */
 export const breathe = mutation({
   args: {},
   returns: v.union(
@@ -90,7 +86,7 @@ export const breathe = mutation({
   ),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
-    const bench = benchOf(user)
+    const bench = benchSatOn(user)
     const rests = household.tiergarten?.rests
     const rest = rests?.[user._id]
     const now = Date.now()
@@ -106,14 +102,13 @@ export const breathe = mutation({
     )
     const partner = await partnerBeside(ctx, household, user)
     if (partner) {
-      await easeBoth(ctx, household._id, rules.PEACE)
+      await easeAngerOfBoth(ctx, household._id, rules.PEACE)
       await learn(
         ctx,
         { householdId: household._id, userId: user._id },
         'bench',
       )
     }
-    // Side by side it is one break, written down by whoever finishes last.
     if (
       minutes === rules.MINUTES &&
       (!partner || rules.isRelaxed(rests?.[partner._id], now))
@@ -128,7 +123,6 @@ export const breathe = mutation({
   },
 })
 
-/** Your own break. Never reads `users`. */
 export const view = homeView({
   returns: v.object({ minutes: v.number(), at: v.number() }),
   of: (home, userId) => {

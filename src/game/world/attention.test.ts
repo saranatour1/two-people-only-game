@@ -34,7 +34,6 @@ test('whoever is angry at the pet glares at it, and shouts across the room', () 
   assert.equal(attention(pet, angry).mood, 'annoyed')
   const shouts = { ...angry, x: -4, doing: { id: 'argue', count: 1 } } as const
   assert.deepEqual(attention(pet, shouts), { sees: head, mood: 'furious' })
-  // An argument with your partner is not about the pet.
   assert.equal(attention(pet, { ...shouts, angry: false }).sees, null)
   const purrs = { ...pet, bond: 'loves' } as const
   assert.equal(attention(purrs, { ...angry, touches: true }).mood, 'glad')
@@ -48,7 +47,6 @@ test('a face shows how the stroking goes', () => {
   assert.equal(face({ bond: 'hates' }), 'worried')
   assert.equal(face({ bond: 'cross' }), 'sad')
   assert.equal(face({ fear: 0.8 }), 'worried')
-  // Whoever only stands there has nothing to do with it.
   assert.equal(face({ bond: 'hates' }, false), null)
   assert.equal(face({ mood: 'loved' }, false), 'glad')
 })

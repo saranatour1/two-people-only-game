@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ASK_LASTS_MS,
+  PHONE_OFFER_LASTS_MS,
   ERRANDS,
   errandOf,
   isErrandPlace,
@@ -16,9 +16,7 @@ test('every errand starts with somebody and ends somewhere', () => {
   for (const { id, from, to, at, there, pay } of ERRANDS) {
     assert.ok(Object.hasOwn(FOLK, from), id)
     assert.ok(isErrandPlace(to) || Object.hasOwn(FOLK, to), id)
-    // Only something that was fetched can go to whoever asked for it.
     assert.equal(from === to, at !== undefined, id)
-    // Nobody is there to say thank you.
     assert.equal(isErrandPlace(to), there !== undefined, id)
     assert.ok(Number.isInteger(pay) && pay > 0, id)
   }
@@ -49,6 +47,6 @@ test('a favour that a flat stored before there were several is still known', () 
 })
 
 test('an offer does not wait forever', () => {
-  assert.ok(isOpen({ at: now }, now + ASK_LASTS_MS - 1))
-  assert.ok(!isOpen({ at: now }, now + ASK_LASTS_MS))
+  assert.ok(isOpen({ at: now }, now + PHONE_OFFER_LASTS_MS - 1))
+  assert.ok(!isOpen({ at: now }, now + PHONE_OFFER_LASTS_MS))
 })

@@ -4,7 +4,6 @@ import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { TIMETABLE, WORK_DOOR } from './places'
 
-/** A sign with a lamp behind it, readable in the shade. */
 const Lit = ({ map }: { map: Texture }) => (
   <meshStandardMaterial
     map={map}
@@ -15,7 +14,6 @@ const Lit = ({ map }: { map: Texture }) => (
   />
 )
 
-/** The door of the Agentur für Arbeit, and the timetable at the station. */
 export default function OfficesInTown() {
   return (
     <>

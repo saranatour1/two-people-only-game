@@ -7,7 +7,6 @@ export const WAY_NAMES: Record<Way, string> = {
   guess: 'Pick a hand',
 }
 
-/** What a player can pick, for the buttons and for screen readers. */
 export const PICK_NAMES: Record<string, string> = {
   rock: 'Rock',
   paper: 'Paper',
@@ -34,7 +33,6 @@ export function question(job: Job, petName: string): string {
   }
 }
 
-/** The answer to it. `name` is null for yourself. */
 export function answer(job: Job, petName: string, name: string | null): string {
   const does = (you: string, they: string, rest = '') =>
     `${name ?? 'You'} ${name === null ? you : they}${rest}.`
@@ -52,7 +50,6 @@ export function answer(job: Job, petName: string, name: string | null): string {
   }
 }
 
-/** What there is to do in a round, under its question. */
 export function hint(way: Way, mine: boolean, name: string): string {
   switch (way) {
     case 'hands':

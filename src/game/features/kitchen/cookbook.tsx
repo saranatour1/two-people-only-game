@@ -4,14 +4,18 @@ import {
   isForPet,
   isKnown,
 } from '../../../../convex/lib/cooking'
-import { FOOD, isCaught, isFood, stockOf } from '../../../../convex/lib/kitchen'
+import {
+  FOOD,
+  isOnlyFromRiver,
+  isFood,
+  stockOf,
+} from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { ItemPicture } from '../../ui/item-picture'
 import { Sheet } from '../../ui/sheet'
 
 type Page = (typeof COOKBOOK)[number]
 
-/** Every dish: what it takes, what is missing, and how to learn the others. */
 export function Cookbook({
   kitchen,
   petName,
@@ -99,7 +103,7 @@ const Ingredient = ({ food, missing }: { food: FoodId; missing: boolean }) => (
     {FOOD[food].name}
     {missing && (
       <span className="font-bold text-destructive">
-        {isCaught(food) ? 'Catch it' : 'Buy it'}
+        {isOnlyFromRiver(food) ? 'Catch it' : 'Buy it'}
       </span>
     )}
   </li>

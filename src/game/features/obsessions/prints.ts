@@ -3,7 +3,6 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
 const made = new Map<string, CanvasTexture>()
-/** Everything printed here is drawn once and then shared. */
 function print(
   key: string,
   [width, height]: [number, number],
@@ -23,7 +22,6 @@ function print(
   return texture
 }
 
-/** Breaks a line where it gets too long. */
 function wrapped(
   pen: CanvasRenderingContext2D,
   text: string,
@@ -70,7 +68,6 @@ export const cardPrint = ({
     pen.font = `800 30px ${FONT}`
     pen.fillText(String(strength), 350, 44)
 
-    // The window for the picture, with rays behind it.
     pen.save()
     pen.beginPath()
     pen.rect(34, 70, 316, 266)
@@ -105,7 +102,6 @@ export const cardPrint = ({
     )
   })
 
-/** Handwriting on a paper label. */
 export const label = (name: string) =>
   print(`label ${name}`, [384, 176], (pen) => {
     pen.fillStyle = '#f7f2e2'
@@ -125,7 +121,6 @@ const SCREENS = {
     pen.fillStyle = '#9db860'
     pen.fillRect(0, 0, 256, 148)
     pen.fillStyle = '#1f2a16'
-    // The snake has been waiting since 2001.
     for (const [x, y] of [
       [2, 6],
       [3, 6],
@@ -197,7 +192,6 @@ const SCREENS = {
     pen.strokeStyle = '#58d5ff'
     pen.lineCap = 'round'
     pen.lineWidth = 13
-    // Eyes and mouth, all of them smiling.
     for (const [x, y, r, from, to] of [
       [74, 66, 22, Math.PI, Math.PI * 2],
       [182, 66, 22, Math.PI, Math.PI * 2],

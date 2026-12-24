@@ -23,7 +23,6 @@ export function Leave({
   onClose,
 }: {
   me: Me
-  /** Null for somebody who has no flat yet. */
   house: House | null
   run: Run
   onClose: () => void

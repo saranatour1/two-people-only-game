@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  CLEANER,
+  TRASH_FOR_CLEANER_RIVER,
   FISH_IDS,
   JUNK_IDS,
   TACKLE,
@@ -23,7 +23,6 @@ import { CatchPicture } from './picture'
 import { formatLong, verdictOn } from './words'
 import { formatCount } from '~/lib/format'
 
-/** Everything that swims in the Böhme, and who caught the longest of each. */
 export function Book({
   petName,
   fishing,
@@ -37,9 +36,7 @@ export function Book({
   petName: string
   fishing: Fishing
   wallet: number
-  /** How much of it you two have pulled out so far. */
   trash: number
-  /** What it says about yours, and about your partner's. */
   licence: ReactNode
   onBuy: (id: TackleId) => void
   nameOf: (id: string) => string
@@ -116,10 +113,8 @@ function Tackle({
   )
 }
 
-/** How many of the next tasks are shown before you ask for the rest. */
-const NEXT = 3
+const TASKS_SHOWN = 3
 
-/** What to do next, and how far you two are with it. */
 function Tasks({
   fishing,
   done,
@@ -138,11 +133,11 @@ function Tasks({
         </p>
       )}
       <ul className="grid gap-3">
-        {open.slice(0, NEXT).map((id) => (
+        {open.slice(0, TASKS_SHOWN).map((id) => (
           <Task key={id} id={id} fishing={fishing} />
         ))}
       </ul>
-      {(finished.length > 0 || open.length > NEXT) && (
+      {(finished.length > 0 || open.length > TASKS_SHOWN) && (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring">
             All tasks
@@ -195,9 +190,8 @@ function Task({ id, fishing }: { id: TaskId; fishing: Fishing }) {
   )
 }
 
-/** How far you two are with cleaning up. */
 function River({ trash }: { trash: number }) {
-  const next = CLEANER.find(({ at }) => at > trash)
+  const next = TRASH_FOR_CLEANER_RIVER.find(({ at }) => at > trash)
   return (
     <section className="mb-6">
       <h3 className="mb-2 text-lg font-black">The river</h3>
@@ -262,7 +256,6 @@ function Page({
   )
 }
 
-/** Where and when to look for one that is missing. */
 function clueOf(id: CatchId) {
   const { home, night, deep, salmon, old } = kindOf(id)
   if (old) return 'Bites once every other task is done.'

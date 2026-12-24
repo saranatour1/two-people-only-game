@@ -40,7 +40,6 @@ test('the gardener kneels beside his pumpkin, turned to her', () => {
   for (let s = 0; s < 200; s += 0.5) {
     const { x, z, turn, does } = whereabouts('gardener', s)!
     const away = Math.hypot(her.x - x, her.z - z)
-    // Never inside her, on his way round either.
     assert.ok(away > 0.75, `${away} m from her at ${s}`)
     if (!does) continue
     assert.ok(away < 1)

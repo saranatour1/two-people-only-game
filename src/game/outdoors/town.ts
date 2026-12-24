@@ -1,11 +1,6 @@
-/**
- * Soltau as open data describes it. x runs east, z runs south, in metres from
- * a point on Marktstraße. The files in `src/assets/soltau` hold decimetres.
- */
-
 import { parkTrees } from '../features/heidepark/layout.ts'
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
-import { BUILT_ON } from './storefront.ts'
+import { ANNEXES } from './storefront.ts'
 
 type RawBuilding = [
   outline: Array<number>,
@@ -13,7 +8,6 @@ type RawBuilding = [
   height: number,
   roof: number,
   kind: number,
-  /** Walls that face a pedestrian street, and walls that face any street. */
   shops?: Array<number>,
   streets?: Array<number>,
 ]
@@ -38,7 +32,6 @@ export type Building = {
   streets: Array<number>
   centre: Point
   area: number
-  /** Only a roof on posts, so you can walk under it. */
   open: boolean
 }
 export type Town = {
@@ -49,12 +42,10 @@ export type Town = {
   props: Record<string, Array<Point>>
   trees: Array<number>
   cars: Array<number>
-  /** Whose walls are around a point, with what is built on in front of them. */
   inBuilding: (x: number, z: number) => Building | undefined
 }
 
-/** The part of town that has street-level detail, as the pictures cover it. */
-export const DETAIL = { x: -260, z: 45, span: 820 }
+export const DETAILED_PART = { x: -260, z: 45, span: 820 }
 
 const pairs = (flat: ReadonlyArray<number>) =>
   Array.from({ length: flat.length / 2 }, (_, index): Point => [
@@ -73,7 +64,6 @@ export function contains(ring: ReadonlyArray<Point>, x: number, z: number) {
   return inside
 }
 
-/** The box around an outline, as least and most x, then z. */
 function extent(ring: ReadonlyArray<Point>) {
   const xs = ring.map(([x]) => x)
   const zs = ring.map(([, z]) => z)
@@ -87,17 +77,17 @@ function extent(ring: ReadonlyArray<Point>) {
   return { box, centre }
 }
 
-const CELL = 16
+const CELL_M = 16
 const cell = (x: number, z: number) =>
-  Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)
+  Math.floor(x / CELL_M) * 4096 + Math.floor(z / CELL_M)
 
 function prepare(raw: Raw): Town {
   type Walled = { ring: ReadonlyArray<Point>; building: Building }
   const grid = new Map<number, Array<Walled>>()
   const wallIn = ({ ring, building }: Walled) => {
     const { box } = extent(ring)
-    for (let x = Math.floor(box[0] / CELL); x <= box[1] / CELL; x++)
-      for (let z = Math.floor(box[2] / CELL); z <= box[3] / CELL; z++) {
+    for (let x = Math.floor(box[0] / CELL_M); x <= box[1] / CELL_M; x++)
+      for (let z = Math.floor(box[2] / CELL_M); z <= box[3] / CELL_M; z++) {
         const key = x * 4096 + z
         const list = grid.get(key)
         if (list) list.push({ ring, building })
@@ -113,7 +103,6 @@ function prepare(raw: Raw): Town {
         const [nextX, nextZ] = ring[(index + 1) % ring.length]
         return sum + x * nextZ - nextX * z
       }, 0) / 2
-    // Two of the outlines by the station are only roofs over the platforms.
     const open =
       kind === 1 &&
       Math.hypot(centre[0] + 561, centre[1] - 270) < 14 &&
@@ -133,7 +122,7 @@ function prepare(raw: Raw): Town {
     if (!open) wallIn({ ring, building })
     return building
   })
-  for (const ring of BUILT_ON) {
+  for (const ring of ANNEXES) {
     const [x, z] = ring[0]
     const building = buildings.find((one) => contains(one.ring, x, z))
     if (building) wallIn({ ring, building })
@@ -156,12 +145,10 @@ function prepare(raw: Raw): Town {
   }
 }
 
-// Not with `asset`, which the tests of this file cannot run.
-const TOWN = new URL('../../assets/soltau/town.json', import.meta.url).href
+const TOWN_FILE = new URL('../../assets/soltau/town.json', import.meta.url).href
 let loading: Promise<Town> | undefined
-/** Loaded once, the first time somebody goes out. */
 export const loadTown = () =>
-  (loading ??= fetch(TOWN)
+  (loading ??= fetch(TOWN_FILE)
     .then((response) => {
       if (!response.ok) throw new Error('The town did not load.')
       return response.json() as Promise<Raw>
@@ -172,17 +159,12 @@ export const loadTown = () =>
       throw error
     }))
 
-/** The same "random" number for the same place, so both players see one town. */
 export function chance(x: number, z: number, salt = 0) {
   const value = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453
   return value - Math.floor(value)
 }
 
 const made = new WeakMap<Town, Map<string, unknown>>()
-/**
- * Builds a part of the town once and keeps it. `useMemo` would start over each
- * time a picture next to it is still loading, and again on every walk outside.
- */
 export function once<T>(town: Town, name: string, make: () => T): T {
   const parts = made.get(town) ?? new Map<string, unknown>()
   made.set(town, parts)

@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { FULL_LEVEL, MAX_BOXES, needLevel } from './lib/catalog'
 import * as rules from './lib/fishing'
@@ -46,8 +46,7 @@ export const hooks: Hooks<'fishing'> = {
   },
 }
 
-/** How far from the bank a browser may still think you are, in metres. */
-const NEAR = 4
+const BANK_REACH_M = 4
 
 const isAt = (
   water: rules.WaterId,
@@ -56,14 +55,15 @@ const isAt = (
   spot?.place === 'town' &&
   rules
     .findWater(water)
-    .stands.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < NEAR)
+    .stands.some(
+      ({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < BANK_REACH_M,
+    )
 
-/** Writes down the tasks that are done now, and says so to whoever did it. */
 async function announce(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
   name: string,
-  { done, pays }: ReturnType<typeof rules.tickOff>,
+  { done, pays }: ReturnType<typeof rules.payDoneTasks>,
 ) {
   if (!done.length) return
   const names = done.map((id) => rules.TASKS[id].name)
@@ -83,11 +83,6 @@ async function announce(
   )
 }
 
-/**
- * Something is out of the water. The browser says which cast it was, and the
- * same cast always catches the same: see `biting`. Fish that got away are never
- * mentioned.
- */
 export const land = mutation({
   args: {
     water: rules.waterIdValidator,
@@ -112,20 +107,22 @@ export const land = mutation({
     )
       throw new ConvexError('That one got away.')
 
-    const caught = rules.biting({ ...cast, by: user._id })
+    const caught = rules.catchOf({ ...cast, by: user._id })
     const { kind, cm } = caught
     const { name: fish, junk, old, pays = 0 } = rules.kindOf(kind)
     const bucket = fishing.bucket ?? []
     const isKept = keep && !junk && !old
-    if (isKept && bucket.length >= rules.BUCKET)
+    if (isKept && bucket.length >= rules.BUCKET_HOLDS)
       throw new ConvexError('The bucket is full.')
     const isBox = keep && kind === 'box' && household.boxes < MAX_BOXES
     const news = rules.newsOf(fishing.book, caught)
-    const book = rules.writtenDown(fishing.book, caught, user._id)
-    const clean = rules.cleanOf(book)
+    const book = rules.withCatchInBook(fishing.book, caught, user._id)
+    const clean = rules.riverCleanness(book)
     const prize =
-      clean > rules.cleanOf(fishing.book) ? rules.CLEANER[clean - 1].pays : 0
-    const ticked = rules.tickOff({
+      clean > rules.riverCleanness(fishing.book)
+        ? rules.TRASH_FOR_CLEANER_RIVER[clean - 1].pays
+        : 0
+    const ticked = rules.payDoneTasks({
       ...fishing,
       book,
       bucket: isKept ? [...bucket, caught] : bucket,
@@ -169,10 +166,6 @@ export const land = mutation({
   },
 })
 
-/**
- * The warden stands behind you, says the browser. The server knows as well as it
- * does when he is there, and what it comes to.
- */
 export const check = mutation({
   args: { water: rules.waterIdValidator },
   returns: v.union(v.null(), v.literal('warned'), v.literal('caught')),
@@ -184,7 +177,7 @@ export const check = mutation({
       return null
     const place = rules.findWater(water)
     const warden = rules.wardenAt(household._id, place, now)
-    const verdict = rules.checkedBy(warden, fishing, user._id)
+    const verdict = rules.caughtByWarden(warden, fishing, user._id)
     if (!warden || !verdict) return null
     const who = { userId: user._id, householdId: household._id }
     const met = { ...fishing.met, [user._id]: warden.round }
@@ -206,7 +199,9 @@ export const check = mutation({
       return verdict
     }
     const hasPolice = canReport(household, user._id)
-    const fine = hasPolice ? 0 : Math.min(wallet, rules.ON_THE_SPOT)
+    const fine = hasPolice
+      ? 0
+      : Math.min(wallet, rules.WARDEN_FINE_WITHOUT_POLICE)
     const fish = fishing.bucket?.length ?? 0
     await patchHousehold(ctx, household, {
       fishing: { ...fishing, met, bucket: [] },
@@ -238,7 +233,6 @@ export const check = mutation({
   },
 })
 
-/** The test for the licence. Returns the answer that is wrong, or null. */
 export const takeTest = mutation({
   args: { answers: v.array(v.number()) },
   returns: v.union(v.null(), v.number()),
@@ -252,7 +246,7 @@ export const takeTest = mutation({
     if (wrong !== null) return wrong
     if (wallet < rules.LICENCE_FEE)
       throw new ConvexError(`You are €${rules.LICENCE_FEE - wallet} short.`)
-    const ticked = rules.tickOff({
+    const ticked = rules.payDoneTasks({
       ...fishing,
       licences: [...licences, user._id],
     })
@@ -276,7 +270,6 @@ export const takeTest = mutation({
   },
 })
 
-/** Tells the police about your partner, who fishes where they may not. */
 export const report = mutation({
   args: {},
   returns: v.null(),
@@ -301,7 +294,6 @@ export const report = mutation({
         : 'Somebody called the police: you have no fishing licence.',
       isPond ? 'poaching' : 'fishing',
     )
-    // Who it was is for the two of you to find out.
     await logEvent(
       ctx,
       household._id,
@@ -312,7 +304,6 @@ export const report = mutation({
   },
 })
 
-/** Something from the tackle shop, for both of you. */
 export const buy = mutation({
   args: { id: rules.tackleIdValidator },
   returns: v.null(),
@@ -339,7 +330,6 @@ export const buy = mutation({
   },
 })
 
-/** A fish from the bucket, at the bowl. Only the pet knows what it thinks of it. */
 export const serve = mutation({
   args: { kind: v.string(), cm: v.number() },
   returns: rules.verdictValidator,
@@ -356,7 +346,7 @@ export const serve = mutation({
     if (level >= FULL_LEVEL)
       throw new ConvexError(`${petName} is full. Save it for later.`)
 
-    const verdict = rules.verdictOf(_id, kind)
+    const verdict = rules.petVerdictOn(_id, kind)
     const page = fishing.book?.[kind]
     const isEaten = verdict !== 'refused'
     const food = isEaten
@@ -365,7 +355,7 @@ export const serve = mutation({
           at: now,
         }
       : needs.food
-    const ticked = rules.tickOff({
+    const ticked = rules.payDoneTasks({
       ...fishing,
       bucket: bucket.filter((_, at) => at !== index),
       ...(page && {
@@ -378,7 +368,7 @@ export const serve = mutation({
       needs: { ...needs, food },
       lastReaction: { kind: verdict, itemId: 'fish', at: now },
     })
-    await remember(ctx, _id, user._id, verdict)
+    await rememberDeed(ctx, _id, user._id, verdict)
     if (isEaten) {
       await addTrash(ctx, _id, 'fishbones')
       await scheduleNeedAlarm(ctx, _id, 'food', food)
@@ -400,7 +390,6 @@ export const serve = mutation({
   },
 })
 
-/** A fish from the bucket, cut up at the sink. Says how many fillets it gave. */
 export const fillet = mutation({
   args: { kind: v.string(), cm: v.number() },
   returns: v.number(),
@@ -427,7 +416,6 @@ export const fillet = mutation({
   },
 })
 
-/** The fish book and the bucket, which belong to both of you. */
 export const view = homeView({
   returns: v.object({
     book: v.record(

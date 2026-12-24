@@ -1,11 +1,9 @@
 import { shade, tint } from './builder'
 import type { Builder, Tint } from './builder'
 import { LAMP_GLASS } from './lanterns'
-import { TILE, WHITE, ZINC, pane } from './wall'
+import { SCAN_REPEATS_EVERY_M, WHITE, ZINC, pane } from './wall'
 import type { Opening, Parts, Wall } from './wall'
 import { chance } from './town'
-
-/** Windows, doors, shop fronts and beams: everything that is on a wall. */
 
 const DOORS = [
   '#5b3a26',
@@ -27,49 +25,37 @@ const AWNINGS = [
 const STONE = tint('#8e8a82')
 const DARK = tint('#23211f')
 
-/** How far a window sits back in its wall. */
-const DEEP = 0.14
+const WINDOW_DEPTH_M = 0.14
 
-/** What goes around the windows of one house. */
 export type Finish = {
   frame: Tint
-  /** The colour of the wall itself. */
   wall: Tint
   around: 'brick' | 'band' | 'plain' | 'shutters'
-  /** Little panes, as in the timbered houses. */
   small?: boolean
-  /** Whether there is room for a little roof over the front door. */
   canopy?: boolean
 }
 
-/** About one flat for every six metres of street, with one window each. */
-const FLAT = 6
+const STREET_PER_FLAT_M = 6
 
 type Row = {
   floors: ReadonlyArray<readonly [number, number]>
-  /** Whether a street runs along it. Other walls are nearly blank. */
   street: boolean
   shop: boolean
   hall: boolean
   seed: number
-  /** How far along the wall its door is, or true to choose a place. */
   door?: number | true
-  /** Where something else hangs, which needs the wall for itself. */
   clear: ReadonlyArray<{ along: number; half: number; up: number; top: number }>
-  /** Metres for each window, for houses that are not like the others. */
   each?: number
 }
 
-/** Where the holes in a wall go. */
 export function openings(wall: Wall, row: Row): Array<Opening> {
   const { length } = wall
   const { floors, street, shop, hall, seed } = row
   if (length < 2.6) return []
-  const each = row.each ?? (hall ? 7 : street ? FLAT : 9.5)
+  const each = row.each ?? (hall ? 7 : street ? STREET_PER_FLAT_M : 9.5)
   const count =
     !street && length < 6.5 ? 0 : Math.max(1, Math.round(length / each))
   const step = length / Math.max(1, count)
-  // Old houses with a rhythm of their own have narrow, tall windows.
   const wide = Math.min(
     length - 1.4,
     hall ? 2.8 : row.each || length < 4 ? 1.15 : 1.35 + seed * 0.5,
@@ -119,7 +105,6 @@ export function openings(wall: Wall, row: Row): Array<Opening> {
     return away([...upper, ...front], row)
   }
   if (row.door === undefined) return away(holes, row)
-  // Beside the windows: between two of them, or at the end of a short wall.
   const beside =
     count > 1
       ? middles.slice(1).map((middle) => middle - step / 2)
@@ -161,7 +146,6 @@ const away = (holes: Array<Opening>, { clear }: Row) =>
     ),
   )
 
-/** Fills a hole in a wall with a frame, panes and a sill. */
 export function fill(
   parts: Parts,
   wall: Wall,
@@ -181,8 +165,8 @@ export function fill(
       wall.way(way[0], way[1], 0),
       [
         wall.at(...a),
-        wall.at(...a, -DEEP),
-        wall.at(...b, -DEEP),
+        wall.at(...a, -WINDOW_DEPTH_M),
+        wall.at(...b, -WINDOW_DEPTH_M),
         wall.at(...b),
       ],
       inside,
@@ -193,7 +177,7 @@ export function fill(
   if (kind === 'door') return doorway(parts, wall, hole, finish, seed)
   if (kind === 'shop') return display(parts, wall, hole, finish, seed)
 
-  pane(parts, wall, [s0, s1], [y0, y1], 'room', seed, -DEEP)
+  pane(parts, wall, [s0, s1], [y0, y1], 'room', seed, -WINDOW_DEPTH_M)
   const { frame } = finish
   type Edges = 'top' | 'bottom' | 'left' | 'right' | 'sides' | 'none'
   const bar = (
@@ -203,14 +187,18 @@ export function fill(
     d: number,
     edges: Edges,
     deep = 0.05,
-  ) => wall.slab(trim, [a, b], [c, d], frame, { back: -DEEP, deep, edges })
+  ) =>
+    wall.slab(trim, [a, b], [c, d], frame, {
+      back: -WINDOW_DEPTH_M,
+      deep,
+      edges,
+    })
   const line = 0.065
   bar(s0, s0 + line, y0, y1, 'right')
   bar(s1 - line, s1, y0, y1, 'left')
   bar(s0 + line, s1 - line, y0, y0 + line, 'top')
   bar(s0 + line, s1 - line, y1 - line, y1, 'bottom')
   const width = s1 - s0
-  // Two sashes, or a big one with a narrow one beside it.
   const split = finish.small || seed < 0.7 ? 0.5 : seed < 0.85 ? 0.34 : 0.66
   const middle = s0 + width * split
   if (width > 0.95)
@@ -229,7 +217,6 @@ export function fill(
         bar(half - 0.014, half + 0.014, y0 + line, y1 - line, 'none', 0.032)
     }
 
-  // The sill, and what the builders put around the hole.
   if (finish.around === 'brick') {
     wall.slab(
       parts.brick,
@@ -237,9 +224,9 @@ export function fill(
       [y0 - 0.1, y0],
       shade(finish.wall, 0.8),
       {
-        back: -DEEP,
-        deep: DEEP + 0.05,
-        tile: TILE.brick,
+        back: -WINDOW_DEPTH_M,
+        deep: WINDOW_DEPTH_M + 0.05,
+        tile: SCAN_REPEATS_EVERY_M.brick,
         turned: true,
       },
     )
@@ -247,8 +234,8 @@ export function fill(
   }
   const sill = finish.around === 'plain' ? ZINC : shade(WHITE, 0.72)
   wall.slab(trim, [s0 - 0.08, s1 + 0.08], [y0 - 0.055, y0 + 0.005], sill, {
-    back: -DEEP,
-    deep: DEEP + 0.08,
+    back: -WINDOW_DEPTH_M,
+    deep: WINDOW_DEPTH_M + 0.08,
   })
   if (finish.around === 'band') {
     const band = shade(WHITE, 0.92)
@@ -282,7 +269,6 @@ export function fill(
   }
 }
 
-/** A front door with a step, a lamp and sometimes a little roof. */
 function doorway(
   parts: Parts,
   wall: Wall,
@@ -296,7 +282,7 @@ function doorway(
     ? shade(frame, 0.9)
     : DOORS[Math.floor(seed * DOORS.length)]
   const top = shop ? y1 - 0.45 : Math.min(y1, y0 + 2.08)
-  const back = -DEEP
+  const back = -WINDOW_DEPTH_M
   const line = 0.075
   wall.slab(trim, [s0, s0 + line], [y0, y1], frame, { back, deep: 0.07 })
   wall.slab(trim, [s1 - line, s1], [y0, y1], frame, { back, deep: 0.07 })
@@ -339,14 +325,27 @@ function doorway(
   }
   wall.block(trim, b - 0.09, y0 + 0.86, [0.03, 0.34, 0.05], ZINC, back + 0.05)
   if (shop) {
-    wall.block(trim, (s0 + s1) / 2, 0, [s1 - s0, 0.07, 0.2], STONE, -DEEP)
+    wall.block(
+      trim,
+      (s0 + s1) / 2,
+      0,
+      [s1 - s0, 0.07, 0.2],
+      STONE,
+      -WINDOW_DEPTH_M,
+    )
     return
   }
-  // Two steps of stone, a lamp, the bells and a letter box.
   const middle = (s0 + s1) / 2
   wall.block(trim, middle, 0, [s1 - s0 + 0.5, y0 / 2, 0.62], shade(STONE, 0.94))
   wall.block(trim, middle, 0, [s1 - s0 + 0.3, y0, 0.32], STONE)
-  wall.block(trim, middle, 0, [s1 - s0, y0, DEEP], STONE, -DEEP)
+  wall.block(
+    trim,
+    middle,
+    0,
+    [s1 - s0, y0, WINDOW_DEPTH_M],
+    STONE,
+    -WINDOW_DEPTH_M,
+  )
   wall.block(trim, s1 + 0.24, y0 + 1.68, [0.13, 0.24, 0.12], DARK, 0)
   wall.block(
     parts.glass,
@@ -397,7 +396,6 @@ function doorway(
   }
 }
 
-/** A shop window: big panes in slim frames on a low wall. */
 function display(
   parts: Parts,
   wall: Wall,
@@ -406,9 +404,12 @@ function display(
   seed: number,
 ) {
   const { detail: trim } = parts
-  pane(parts, wall, [s0, s1], [y0, y1], 'shop', seed, -DEEP)
+  pane(parts, wall, [s0, s1], [y0, y1], 'shop', seed, -WINDOW_DEPTH_M)
   const bar = (a: number, b: number, c: number, d: number) =>
-    wall.slab(trim, [a, b], [c, d], frame, { back: -DEEP, deep: 0.075 })
+    wall.slab(trim, [a, b], [c, d], frame, {
+      back: -WINDOW_DEPTH_M,
+      deep: 0.075,
+    })
   const line = 0.07
   bar(s0, s0 + line, y0, y1)
   bar(s1 - line, s1, y0, y1)
@@ -420,13 +421,12 @@ function display(
     bar(s - 0.03, s + 0.03, y0 + line, y1 - line)
   }
   wall.slab(trim, [s0 - 0.05, s1 + 0.05], [y0 - 0.06, y0], STONE, {
-    back: -DEEP,
-    deep: DEEP + 0.07,
+    back: -WINDOW_DEPTH_M,
+    deep: WINDOW_DEPTH_M + 0.07,
   })
 }
 
-/** The wall around its openings. */
-export function pierce(
+export function wallAroundOpenings(
   into: Builder,
   wall: Wall,
   top: number,
@@ -434,7 +434,6 @@ export function pierce(
   floors: ReadonlyArray<readonly [number, number]>,
   paint: Tint,
   tile: number,
-  /** Bricks standing on end carry the wall over each hole. */
   lintels: boolean,
 ) {
   const look = { tile }
@@ -461,7 +460,6 @@ export function pierce(
   wall.panel(into, [0, wall.length], [last, top], paint, look)
 }
 
-/** The gaps between upright boards. */
 export function planks(
   parts: Parts,
   wall: Wall,
@@ -487,7 +485,6 @@ export function planks(
   }
 }
 
-/** The oak frame of a timbered house, standing a little out of the wall. */
 export function beams(
   parts: Parts,
   wall: Wall,
@@ -508,7 +505,7 @@ export function beams(
       tone(s),
       {
         deep: 0.028,
-        tile: TILE.wood,
+        tile: SCAN_REPEATS_EVERY_M.wood,
       },
     )
   const level = (a: number, b: number, y0: number, y1: number, deep = 0.026) =>
@@ -519,7 +516,7 @@ export function beams(
       tone(y0 + a),
       {
         deep,
-        tile: TILE.wood,
+        tile: SCAN_REPEATS_EVERY_M.wood,
         turned: true,
       },
     )
@@ -533,7 +530,7 @@ export function beams(
     ]
     wall.shape(wood, thick > 0 ? points : points.reverse(), tone(a), {
       out: 0.022,
-      tile: TILE.wood,
+      tile: SCAN_REPEATS_EVERY_M.wood,
     })
   }
   floors.forEach(([y0, floorTop], index) => {
@@ -545,7 +542,6 @@ export function beams(
     const foot = index ? y0 : 0.3
     level(0, wall.length, foot, foot + 0.2, index ? 0.07 : 0.03)
     level(0, wall.length, y1 - 0.18, y1, 0.034)
-    // The ends of the floor beams carry the storey above.
     if (index)
       for (let s = 0.5; s < wall.length - 0.3; s += 0.98)
         wall.block(wood, s, y0 - 0.17, [0.17, 0.17, 0.1], tone(s))
@@ -583,7 +579,6 @@ export function beams(
   })
 }
 
-/** A striped awning on two arms. */
 export function awning(parts: Parts, wall: Wall, pick: number) {
   const [first, second] = AWNINGS[pick % AWNINGS.length]
   const { trim } = parts

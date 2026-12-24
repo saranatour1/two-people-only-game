@@ -4,7 +4,7 @@ import { STATION, TRACKS } from './layout.ts'
 import {
   ROUND_MS,
   ROWS,
-  STOP,
+  TRAIN_STOPS_AT_M,
   frameAt,
   seatOf,
   seatedAt,
@@ -45,7 +45,8 @@ test('there is time to get on, and never two trains in the station', () => {
     const isIn = [0, 1].map((id) => trainAt(id as TrainId, NOW + ms).isIn)
     assert.ok(!(isIn[0] && isIn[1]))
     const waits = waitingTrain(NOW + ms)
-    if (waits !== null) assert.equal(trainAt(waits, NOW + ms).metres, STOP)
+    if (waits !== null)
+      assert.equal(trainAt(waits, NOW + ms).metres, TRAIN_STOPS_AT_M)
   }
 })
 
@@ -65,7 +66,6 @@ test('where somebody stands says which seat is theirs', () => {
         const seat = { train, row, side }
         const { x, z } = spotOf(seat)
         assert.deepEqual(seatOf({ x, z }), seat)
-        // As the network sends it.
         assert.deepEqual(
           seatOf({
             x: Math.round(x * 100) / 100,

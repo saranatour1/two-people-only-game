@@ -1,23 +1,23 @@
 import { ConvexError, v } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
-import { easeBoth } from './anger'
+import { easeAngerOfBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { bowlIn } from './lib/bowl'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
-import { PEACE, fullFor, isTogether } from './lib/doner'
+import { MEAL_EASES_ANGER, msUntilHungry, isTogether } from './lib/doner'
 import { verdictValidator } from './lib/fishing'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { mutation } from './lib/functions'
 import * as rules from './lib/kitchen'
 import { requirePet } from './lib/pet'
-import { addAll, tipFor } from './lib/recipes'
+import { addArmfulToPan, nextStepTip } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
-import { leftBy, leftOfDish } from './lib/trash'
+import { leftWhenEaten, leftOfDish } from './lib/trash'
 import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
@@ -30,7 +30,6 @@ async function requireInFlat(ctx: MutationCtx) {
   return caller
 }
 
-/** Moves one pet food from the door into the kitchen, or back into a hand. */
 export const putAway = mutation({
   args: { itemId: v.string(), back: v.optional(v.boolean()) },
   returns: v.null(),
@@ -40,7 +39,7 @@ export const putAway = mutation({
     const from = back ? kitchen.away : inventory
     if (!Object.hasOwn(rules.PET_FOOD, itemId) || !from?.[itemId])
       throw new ConvexError('That is gone already.')
-    const after = rules.moved(
+    const after = rules.petFoodMoved(
       { inventory, away: kitchen.away },
       itemId,
       back ? -1 : 1,
@@ -53,7 +52,6 @@ export const putAway = mutation({
   },
 })
 
-/** Everything from the shopping bag, all at once. */
 export const unpack = mutation({
   args: {},
   returns: v.null(),
@@ -62,7 +60,6 @@ export const unpack = mutation({
     const { kitchen = {} } = household
     if (Object.values(kitchen.bag ?? {}).some((count) => count > 0))
       await addTrash(ctx, household._id, 'receipt')
-    // Not out of the hands of the other one.
     const held = (await residentsOf(ctx, household._id)).flatMap(
       ({ _id, spot }) => (_id !== user._id && spot?.carrying) || [],
     )
@@ -73,7 +70,7 @@ export const unpack = mutation({
     for (const id of Object.keys(rules.PET_FOOD)) {
       const count =
         (household.inventory[id] ?? 0) - held.filter((one) => one === id).length
-      if (count > 0) after = rules.moved(after, id, count)
+      if (count > 0) after = rules.petFoodMoved(after, id, count)
     }
     await patchHousehold(ctx, household, {
       inventory: after.inventory,
@@ -83,19 +80,17 @@ export const unpack = mutation({
   },
 })
 
-/** Nobody can hold more than this, whatever their browser says. */
-const MAX_MORE = 10
+const MAX_TAKEN_AT_ONCE = 10
 
-/** Puts what you hold on the table, as far as there is room for it. */
 export const put = mutation({
   args: { thing: v.string(), more: v.optional(v.array(v.string())) },
   returns: rules.leftValidator,
   handler: async (ctx, { thing, more = [] }) => {
     const { user, household, name } = await requireInFlat(ctx)
-    const things = [thing, ...more.slice(0, MAX_MORE)]
+    const things = [thing, ...more.slice(0, MAX_TAKEN_AT_ONCE)]
     if (!things.every(rules.isThing)) throw new ConvexError('Not on the table.')
     const before = household.kitchen ?? {}
-    const { kitchen: after, left, why } = rules.putAll(before, things)
+    const { kitchen: after, left, why } = rules.putArmfulOnTable(before, things)
     if (why && left.length === things.length) throw new ConvexError(why)
     await patchHousehold(ctx, household, { kitchen: after })
     if (rules.isSet(after.table) && !rules.isSet(before.table))
@@ -109,22 +104,20 @@ export const put = mutation({
   },
 })
 
-/** Takes it off the table again. */
 export const clear = mutation({
   args: { thing: v.string() },
   returns: v.null(),
   handler: async (ctx, { thing }) => {
     const { household } = await requireInFlat(ctx)
     const after =
-      rules.isThing(thing) && rules.clear(household.kitchen ?? {}, thing)
+      rules.isThing(thing) && rules.takeOffTable(household.kitchen ?? {}, thing)
     if (!after) throw new ConvexError('That is gone already.')
     await patchHousehold(ctx, household, { kitchen: after })
     return null
   },
 })
 
-/** One change to the kitchen by somebody who stands in it. */
-async function change(
+async function changeKitchen(
   ctx: MutationCtx,
   what: (kitchen: rules.Kitchen, now: number) => Partial<rules.Kitchen>,
 ) {
@@ -135,21 +128,20 @@ async function change(
   return { ...caller, kitchen: after }
 }
 
-/** Puts what you hold in the pan, as far as it belongs together. */
 export const addToPan = mutation({
   args: { food: v.string(), more: v.optional(v.array(v.string())) },
   returns: rules.leftValidator,
   handler: async (ctx, { food, more = [] }) => {
-    const foods = [food, ...more.slice(0, MAX_MORE)]
+    const foods = [food, ...more.slice(0, MAX_TAKEN_AT_ONCE)]
     if (!foods.every(rules.isFood)) throw new ConvexError('Not in the pan.')
-    let result: ReturnType<typeof addAll> | undefined
-    await change(ctx, (kitchen, now) => {
+    let result: ReturnType<typeof addArmfulToPan> | undefined
+    await changeKitchen(ctx, (kitchen, now) => {
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
-      if (kitchen.greasy) throw new ConvexError(rules.GREASY)
+      if (kitchen.greasy) throw new ConvexError(rules.DIRTY_PAN_TEXT)
       if (stage !== 'cold') throw new ConvexError('It is cooking already.')
-      result = addAll(kitchen, pan.in, foods)
+      result = addArmfulToPan(kitchen, pan.in, foods)
       const { added, why } = result
       if (why && added.length === 0) throw new ConvexError(why)
       return {
@@ -162,12 +154,11 @@ export const addToPan = mutation({
   },
 })
 
-/** Changed your mind before the stove was on. */
 export const emptyPan = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, (kitchen, now) => {
+    await changeKitchen(ctx, (kitchen, now) => {
       if (cooking.stageOf(kitchen.pan, now) !== 'cold')
         throw new ConvexError('It is hot.')
       const back = (kitchen.pan?.in ?? []).filter(rules.isFood)
@@ -187,18 +178,17 @@ export const turnOn = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    // Until now all of it could still go back.
     let used: ReadonlyArray<string> = []
-    const { household, kitchen } = await change(ctx, (kitchen, now) => {
+    const { household, kitchen } = await changeKitchen(ctx, (kitchen, now) => {
       const { pan } = kitchen
       if (!pan?.in.length) throw new ConvexError('The pan is empty.')
       if (pan.hotAt) return {}
       if (!cooking.isRecipe(pan.in))
-        throw new ConvexError(tipFor(kitchen, pan.in))
+        throw new ConvexError(nextStepTip(kitchen, pan.in))
       used = pan.in
       return { pan: { ...pan, hotAt: now } }
     })
-    await addTrash(ctx, household._id, ...leftBy(kitchen, used))
+    await addTrash(ctx, household._id, ...leftWhenEaten(kitchen, used))
     return null
   },
 })
@@ -207,7 +197,7 @@ export const stir = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, ({ pan }, now) =>
+    await changeKitchen(ctx, ({ pan }, now) =>
       pan && cooking.canStir(pan, now)
         ? { pan: { ...pan, stirs: (pan.stirs ?? 0) + 1, stirredAt: now } }
         : {},
@@ -216,19 +206,17 @@ export const stir = mutation({
   },
 })
 
-/** Off the heat, and into somebody's hands. */
 export const takeOff = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const { user, household, name, kitchen } = await change(
+    const { user, household, name, kitchen } = await changeKitchen(
       ctx,
       ({ pan, meal }, now) => {
         if (meal || !pan?.hotAt) throw new ConvexError('That is gone already.')
-        return { pan: undefined, meal: cooking.finished(pan, now) }
+        return { pan: undefined, meal: cooking.mealFromPan(pan, now) }
       },
     )
-    // Nobody gets out of making dinner with something for the pet.
     if (kitchen.meal && !cooking.isForPet(kitchen.meal.dish))
       await jobDone(ctx, household._id, user._id, 'cook')
     if (kitchen.meal?.how === 'perfect')
@@ -248,12 +236,11 @@ export const takeOff = mutation({
   },
 })
 
-/** On the table, or off it again. */
 export const serve = mutation({
   args: { served: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { served }) => {
-    await change(ctx, ({ meal }) => {
+    await changeKitchen(ctx, ({ meal }) => {
       if (!meal) throw new ConvexError('That is gone already.')
       return { meal: { ...meal, served } }
     })
@@ -261,13 +248,12 @@ export const serve = mutation({
   },
 })
 
-/** Nobody wants the rest. */
 export const scrape = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
     let scraped: string | undefined
-    const { household } = await change(ctx, ({ meal, greasy }) => {
+    const { household } = await changeKitchen(ctx, ({ meal, greasy }) => {
       scraped = meal?.dish
       return { meal: undefined, greasy: greasy || meal !== undefined }
     })
@@ -276,7 +262,6 @@ export const scrape = mutation({
   },
 })
 
-/** Something cooked for the pet, out of the pan into its bowl. */
 export const serveToPet = mutation({
   args: {},
   returns: verdictValidator,
@@ -293,12 +278,12 @@ export const serveToPet = mutation({
     if (level >= FULL_LEVEL)
       throw new ConvexError(`${petName} is full. Keep it warm.`)
 
-    const verdict = cooking.petVerdict(_id, meal)
+    const verdict = cooking.petVerdictOnMeal(_id, meal)
     const food =
       verdict === 'refused'
         ? needs.food
         : {
-            level: Math.min(100, level + cooking.PET_MEALS[verdict]),
+            level: Math.min(100, level + cooking.PAN_FILLS_PET[verdict]),
             at: now,
           }
     await patchHousehold(ctx, household, {
@@ -306,7 +291,7 @@ export const serveToPet = mutation({
       needs: { ...needs, food },
       lastReaction: { kind: verdict, itemId: 'cooked', at: now },
     })
-    await remember(ctx, _id, user._id, verdict)
+    await rememberDeed(ctx, _id, user._id, verdict)
     if (verdict === 'refused') await addTrash(ctx, _id, leftOfDish(meal.dish))
     else {
       await scheduleNeedAlarm(ctx, _id, 'food', food)
@@ -327,7 +312,6 @@ export const serveToPet = mutation({
   },
 })
 
-/** One of the two portions, at one of the two places. */
 export const eat = mutation({
   args: { place: v.union(v.literal(0), v.literal(1)) },
   returns: v.null(),
@@ -339,7 +323,7 @@ export const eat = mutation({
     if (!meal?.served) throw new ConvexError('There is nothing on the table.')
     if (eaten.includes(place)) throw new ConvexError('This plate is empty.')
     const now = Date.now()
-    if (fullFor(doner?.players?.[user._id]?.ate, now) > 0)
+    if (msUntilHungry(doner?.players?.[user._id]?.ate, now) > 0)
       throw new ConvexError('You are still full.')
     const partner = await partnerBeside(ctx, household, user)
     const together =
@@ -347,12 +331,11 @@ export const eat = mutation({
       eaten.length > 0 &&
       isTogether(doner?.players?.[partner._id]?.ate, now)
 
-    // The first one to finish has made the plates dirty, and that is fine.
     const set = rules.isSet(table) && (!dirty || eaten.length > 0)
     const candle = set && table.includes('candle')
-    const { health, energy } = cooking.DOES[meal.how]
+    const { health, energy } = cooking.MEAL_DOES[meal.how]
     const good = meal.how === 'good' || meal.how === 'perfect'
-    const extra = set && good ? cooking.AT_A_SET_TABLE : 0
+    const extra = set && good ? cooking.SET_TABLE_BONUS : 0
     if (health > 0) await heal(ctx, user._id, health + extra)
     await refresh(
       ctx,
@@ -362,22 +345,24 @@ export const eat = mutation({
     await hasEaten(ctx, household._id, user._id)
     const text =
       together &&
-      cooking.review([partner.name ?? 'Someone', name], meal, { set, candle })
-    if (together) await easeBoth(ctx, household._id, candle ? 20 : PEACE)
+      cooking.dinnerReview([partner.name ?? 'Someone', name], meal, {
+        set,
+        candle,
+      })
+    if (together)
+      await easeAngerOfBoth(ctx, household._id, candle ? 20 : MEAL_EASES_ANGER)
     await patchHousehold(ctx, household, {
       kitchen: {
         ...rules.eatenFrom(kitchen, place),
         ...(text && { said: { text, at: now } }),
       },
     })
-    // It has burnt down by the time the last plate is empty.
     if (table.includes('candle') && eaten.length + 1 >= cooking.PORTIONS)
       await addTrash(ctx, household._id, 'candle')
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
     if (text) {
       const who = { householdId: household._id, userId: user._id }
-      // One line for both of them, if there are two at once.
       const said = candle ? await learn(ctx, who, 'candle', text) : text
       if (household.family?.married) await learn(ctx, who, 'married', said)
     }
@@ -385,7 +370,6 @@ export const eat = mutation({
   },
 })
 
-/** Everything that is dirty, at the sink. Grandma's bowl too. */
 export const wash = mutation({
   args: {},
   returns: v.null(),
@@ -408,7 +392,6 @@ export const wash = mutation({
   },
 })
 
-/** The kitchen as both players see it. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => {

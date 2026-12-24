@@ -2,24 +2,25 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CHAIR_SEATS, blocksOf, seatGroup } from '../features/air/places.ts'
 import type { ChairIs } from '../features/air/places.ts'
-import { CLOSET_SPOT, STANDS } from '../features/closet/places.ts'
+import { CLOSET_SPOT, BESIDE_DOORS } from '../features/closet/places.ts'
 import { BAG_AT, STORES } from '../features/kitchen/places.ts'
 import { SPEAKER, coneAt } from '../features/police/places.ts'
 import { blocksOf as sleepBlocks } from '../features/sleep/places.ts'
 import { PILE as TRASH } from '../features/trash/places.ts'
 import { CALLER, PARCEL_SPOT } from '../features/trouble/places.ts'
 import { TOYS, TOY_IDS, clutterBlocks } from './clutter.ts'
-import { FIXED, FLAT, FLAT_LEVEL } from './levels.ts'
+import { SHARED_PLACES, FLAT, FLAT_LEVEL } from './levels.ts'
 import type { Block } from './levels.ts'
 import { findPath, nearestFree } from './path.ts'
-import { FLOOR, FURNITURE, SULKING, boxBlock, petRadius } from './pet-places.ts'
+import {
+  RESTING_PLACES,
+  FURNITURE,
+  SULKING_PLACES,
+  boxBlock,
+  petRadius,
+} from './pet-places.ts'
 import { SEATS } from './seats.ts'
 
-/**
- * The fullest flat there can be: everything that was ever delivered, found or
- * stolen is there at once. Whoever adds something that stands on the floor adds
- * it here, with the room that it takes up.
- */
 const PLAYER = 0.26
 const several = (
   name: string,
@@ -52,7 +53,6 @@ const fullFlat = (chair: ChairIs, box: number): Array<[string, Block]> => [
       bag: true,
     }),
   ),
-  // Each stands a bit differently, so this is how wide they are turned.
   ...several(
     'cone',
     [0, 1, 2].map((index) => ({ ...coneAt(index), w: 0.41, d: 0.41 })),
@@ -60,7 +60,6 @@ const fullFlat = (chair: ChairIs, box: number): Array<[string, Block]> => [
   ['speaker', { ...SPEAKER, w: 0.36, d: 0.4 }],
   ['parcel for a neighbour', { ...PARCEL_SPOT, w: 0.6, d: 0.66 }],
 ]
-/** Low or soft enough to walk over, but nothing may stand in it either. */
 const UNDERFOOT: Array<[string, Block]> = [
   ['bowl', { x: FLAT.bowl.x, z: -2.2, w: 0.62, d: 0.42 }],
   ['shopping', { ...BAG_AT, w: 0.4, d: 0.4 }],
@@ -69,16 +68,13 @@ const UNDERFOOT: Array<[string, Block]> = [
   ['ball', { ...TOYS.ball, w: 0.15, d: 0.15 }],
   ['fish', { ...TOYS.flopper, w: 0.4, d: 0.2 }],
   ['piano', { ...TOYS.piano, w: 0.72, d: 0.4 }],
-  // A pizza box, which is the biggest of it all.
   ...several(
     'trash',
     TRASH.map(({ x, z }) => ({ x, z, w: 0.5, d: 0.5 })),
   ),
 ]
-/** These belong together: a chair is pushed under its desk. */
 const TOGETHER = [['furniture 8', 'furniture 9']]
 
-/** How deep two things are in each other, in metres. */
 const overlap = (one: Block, other: Block) =>
   Math.min(
     (one.w + other.w) / 2 - Math.abs(one.x - other.x),
@@ -135,9 +131,9 @@ for (const [chair, box] of [
         `nobody gets up from ${id}`,
       )
     for (const spot of [
-      ...Object.values(FIXED),
+      ...Object.values(SHARED_PLACES),
       ...Object.values(STORES).map(({ spot: at }) => at),
-      ...STANDS,
+      ...BESIDE_DOORS,
       CLOSET_SPOT,
       CALLER,
       FLAT.boxes,
@@ -146,7 +142,11 @@ for (const [chair, box] of [
     ])
       way(spot, PLAYER, 0.8)
     const climbs = box < 1.5
-    for (const spot of [...FLOOR, ...SULKING, ...(climbs ? FURNITURE : [])])
+    for (const spot of [
+      ...RESTING_PLACES,
+      ...SULKING_PLACES,
+      ...(climbs ? FURNITURE : []),
+    ])
       way(spot, petRadius(climbs), 1)
   })
 }

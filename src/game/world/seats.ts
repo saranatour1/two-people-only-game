@@ -1,21 +1,15 @@
 import type { Place } from './levels'
 
-/** Somewhere to sit or lie down. */
 export type Seat = {
   id: string
   place: Place
-  /** Seats in one group share a button, which takes the nearest free one. */
   group: string
   pose: 'sit' | 'lie'
-  /** The middle of the body, and the way it faces. Lying, the way the feet point. */
   x: number
   z: number
   turn: number
-  /** How far the body is lifted off the floor, in metres. */
   y: number
-  /** Where you stand when you get up. The first one that is free counts. */
   leave: ReadonlyArray<{ x: number; z: number }>
-  /** Belongs to one of the two players, such as a side of the bed. */
   side?: 0 | 1
 }
 
@@ -42,8 +36,7 @@ export const SEATS: ReadonlyArray<Seat> = [
     y: 0.56,
     leave: side
       ? [{ x: -4.95, z: -3.3 }]
-      : // Further off, if something for you lies at the foot of the bed.
-        [
+      : [
           { x: -5.6, z: -2.5 },
           { x: -5.6, z: -1.85 },
           { x: -4.75, z: -2.9 },
@@ -85,23 +78,19 @@ export const SEATS: ReadonlyArray<Seat> = [
   },
 ]
 
-/** Still counts as being on it, while the partner's body glides into place. */
-const NEAR = 0.3
+const ON_SEAT_WITHIN_M = 0.3
 
-/**
- * The seat somebody is on. Position alone says so, so the partner's browser
- * needs to be told nothing extra.
- */
 export const seatAt = (
   seats: ReadonlyArray<Seat>,
   place: Place,
   { x, z }: { x: number; z: number },
 ) =>
   seats.find(
-    (seat) => seat.place === place && Math.hypot(seat.x - x, seat.z - z) < NEAR,
+    (seat) =>
+      seat.place === place &&
+      Math.hypot(seat.x - x, seat.z - z) < ON_SEAT_WITHIN_M,
   ) ?? null
 
-/** The nearest seat of a group that this player may take, if there is one. */
 export function freeSeat(
   seats: ReadonlyArray<Seat>,
   {
@@ -115,7 +104,6 @@ export function freeSeat(
     place: Place
     outfit: 0 | 1
     at: { x: number; z: number }
-    /** The seat the partner is on. */
     takenId: string | null
   },
 ): Seat | null {

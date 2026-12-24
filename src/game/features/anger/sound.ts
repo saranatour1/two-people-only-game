@@ -1,10 +1,8 @@
 import { openAudio } from '../../audio'
 import { play } from '../../sounds/play'
 
-/** Pillows and curtains, made on the spot like the ones in game/sound.ts. */
 let audio: AudioContext | undefined
 
-/** A burst of noise with everything above `pitch` taken out. */
 function thud(pitch: number, length: number, volume: number) {
   audio ??= openAudio()
   const start = audio.currentTime

@@ -4,10 +4,8 @@ import type { Block, Place } from '../world/levels'
 import type { Spot } from '../world/spot'
 import type { ReactNode } from 'react'
 
-/** Everything the features add, put together. */
 export type Gathered = {
   spots: Array<Spot>
-  /** A feature keeps E for itself, so the game's own spots do not count either. */
   alone: boolean
   scenes: Record<Place, Array<{ name: string; node: ReactNode }>>
   blocks: Record<Place, Array<Block>>
@@ -43,11 +41,6 @@ const perPlace = <T>(of: (place: Place) => Array<T>) =>
     Array<T>
   >
 
-/**
- * The one thing to do next, and everything else that waits. Trouble comes first,
- * then what you are in the middle of, then the goal. Chores only lead once there
- * is no goal left.
- */
 export function toDo(
   icons: ReadonlyArray<FeatureIcon>,
   goal: FeatureIcon | null,
@@ -58,7 +51,6 @@ export function toDo(
     goal ??
     icons.at(0) ??
     null
-  // Two of them can ask for the same, such as earning money.
   const seen = new Set([next?.label])
   return {
     next,
@@ -70,7 +62,6 @@ export function toDo(
   }
 }
 
-/** Features come in order of importance, for what only one or a few can have. */
 export function gather(
   all: ReadonlyArray<readonly [name: string, added: Additions]>,
 ): Gathered {

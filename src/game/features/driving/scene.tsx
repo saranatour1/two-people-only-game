@@ -14,26 +14,21 @@ import { makeShade } from '../../world/footing'
 import { mover } from '../../world/walker'
 import type { carNow } from './car'
 import { isSeat, own } from './car'
-import { AXLES, LOCK, WHEEL } from './drive'
-import { MAX_TRUNK } from '../../../../convex/lib/sleep'
+import { AXLES, MAX_WHEEL_ANGLE, WHEEL } from './drive'
+import { TRUNK_HOLDS } from '../../../../convex/lib/sleep'
 import { BottleBag } from '../sleep/things'
 import { Lights } from './lights'
 import { readStreets, roughAt } from './roads'
-import { ARCH, bodyShape, panelShape, trimShape } from './shape'
+import { WHEEL_ARCH, bodyShape, panelShape, trimShape } from './shape'
 import { hum } from './sound'
 import { rock, swayed } from './sway'
 import { STEERING, wheelTurn } from './wheel'
 
-/** From here on the car counts as standing still, in metres a second. */
-const STILL = 0.25
-/** How far away the engine can be heard, in metres. */
-const EARSHOT = 45
-/** The middle of the leaning body stays put, so everything else goes round it. */
-const STANDS = [0, 0, 0] as const
-/** How dark it is under the car, as wide and as long as that is, in metres. */
-const SHADE = { wide: 2.5, long: 5.3 }
-/** Bags of bottles stand side by side behind the seats. */
-const SACKS = [-0.36, 0.36]
+const STANDS_STILL_BELOW_SPEED = 0.25
+const ENGINE_HEARD_WITHIN_M = 45
+const LEAN_PIVOT = [0, 0, 0] as const
+const SHADOW_UNDER_CAR = { wide: 2.5, long: 5.3 }
+const SACK_PLACES = [-0.36, 0.36]
 const SACK_FLOOR = 0.78
 const SACK_BEHIND = -0.81
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -60,7 +55,6 @@ function plate(says: string) {
   return picture
 }
 
-/** Steel with four round openings, so that the front wheels have room to turn. */
 function paint(color: string) {
   const material = new MeshStandardMaterial({
     color,
@@ -82,7 +76,7 @@ function paint(color: string) {
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
         float axle = vSteel.z > 0.0 ? ${front} : ${back};
-        if ( distance( vSteel.yz, vec2( ${ARCH.up.toFixed(3)}, axle ) ) < ${ARCH.radius.toFixed(3)} ) discard;`,
+        if ( distance( vSteel.yz, vec2( ${WHEEL_ARCH.up.toFixed(3)}, axle ) ) < ${WHEEL_ARCH.radius.toFixed(3)} ) discard;`,
       )
   }
   material.customProgramCacheKey = () => 'steel'
@@ -95,7 +89,6 @@ function make() {
     panels: panelShape(),
     trim: trimShape(),
     paint: paint('#ffffff'),
-    // On top of the mint, this makes an olive green.
     theirPaint: paint('#ffd08a'),
     rest: new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }),
     plate: new MeshStandardMaterial({ map: plate(PLATE), roughness: 0.5 }),
@@ -114,14 +107,10 @@ export default function Car({
   isTheirs = false,
   bottles = 0,
 }: {
-  /** Where it is, asked for every frame. */
   at: () => ReturnType<typeof carNow>
   driver: 'me' | 'other' | null
-  /** Told whenever it sets off, and when it stands still again. */
   onMoving?: (isMoving: boolean) => void
-  /** Belongs to neighbours, who painted it. You do not hear it. */
   isTheirs?: boolean
-  /** How many bottles for the machine are behind the seats. */
   bottles?: number
 }) {
   const streets = useLoader(ImageLoader, asset('/soltau/surfaces.webp'))
@@ -130,8 +119,7 @@ export default function Car({
   const root = useRef<Group>(null)
   const steel = useRef<Group>(null)
   const shade = useMemo(() => {
-    const made = makeShade(SHADE.wide, SHADE.long)
-    // After the streets, which would cover it.
+    const made = makeShade(SHADOW_UNDER_CAR.wide, SHADOW_UNDER_CAR.long)
     made.mesh.renderOrder = 4
     return made
   }, [])
@@ -168,8 +156,8 @@ export default function Car({
       const turned = Math.sin(before.turn - car.turn)
       goal = MathUtils.clamp(
         Math.atan((turned * (AXLES.front - AXLES.back)) / metres),
-        -LOCK,
-        LOCK,
+        -MAX_WHEEL_ANGLE,
+        MAX_WHEEL_ANGLE,
       )
     }
     body.steer = MathUtils.damp(
@@ -185,7 +173,7 @@ export default function Car({
     const rough = calm() ? 0 : roughAt(car)
     rock(sway, car, { rough, metres: rolled.current * WHEEL }, seconds)
     if (steel.current) {
-      steel.current.position.set(...swayed(sway, STANDS))
+      steel.current.position.set(...swayed(sway, LEAN_PIVOT))
       steel.current.rotation.set(sway.pitch, 0, sway.roll, 'YXZ')
     }
     rims.current.forEach((rim) => {
@@ -193,7 +181,7 @@ export default function Car({
     })
     if (steering.current) steering.current.rotation.z = wheelTurn(body.steer)
 
-    const isMoving = Math.abs(car.speed) > STILL
+    const isMoving = Math.abs(car.speed) > STANDS_STILL_BELOW_SPEED
     if (isMoving !== moving.current) {
       moving.current = isMoving
       onMoving?.(isMoving)
@@ -202,7 +190,9 @@ export default function Car({
     const away = isSeat(mover.doing?.id)
       ? 0
       : Math.hypot(car.x - watcher().x, car.z - watcher().z)
-    const volume = driver ? Math.max(0, 1 - away / EARSHOT) ** 2 : 0
+    const volume = driver
+      ? Math.max(0, 1 - away / ENGINE_HEARD_WITHIN_M) ** 2
+      : 0
     hum(Math.abs(car.speed), volume)
   })
 
@@ -225,19 +215,19 @@ export default function Car({
           castShadow
           receiveShadow
         />
-        {SACKS.slice(0, Math.ceil((bottles / MAX_TRUNK) * SACKS.length)).map(
-          (x, index) => (
-            <group
-              key={x}
-              position={[x, SACK_FLOOR, SACK_BEHIND]}
-              rotation={[0, index % 2 ? 0.06 : -0.05, 0]}
-            >
-              <BottleBag size={2} />
-            </group>
-          ),
-        )}
+        {SACK_PLACES.slice(
+          0,
+          Math.ceil((bottles / TRUNK_HOLDS) * SACK_PLACES.length),
+        ).map((x, index) => (
+          <group
+            key={x}
+            position={[x, SACK_FLOOR, SACK_BEHIND]}
+            rotation={[0, index % 2 ? 0.06 : -0.05, 0]}
+          >
+            <BottleBag size={2} />
+          </group>
+        ))}
         <Lights driven={driver !== null} shines={!isTheirs} />
-        {/* The windscreen leans back between its two posts. */}
         <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
           <planeGeometry args={[1.34, 0.54]} />
           <meshStandardMaterial
@@ -293,7 +283,6 @@ export default function Car({
           </mesh>
         ))}
       </group>
-      {/* The wheels stay on the ground while the rest leans. */}
       {[AXLES.front, AXLES.back].flatMap((z, axle) =>
         [1, -1].map((side, index) => {
           const at = axle * 2 + index
@@ -322,7 +311,6 @@ function Wheel({ side }: { side: number }) {
         <cylinderGeometry args={[WHEEL, WHEEL, 0.19, 28]} />
         <meshStandardMaterial color="#1d1e20" roughness={0.9} />
       </mesh>
-      {/* White walls, as it was done back then. */}
       <mesh rotation={across} position={[side * 0.096, 0, 0]}>
         <cylinderGeometry args={[0.255, 0.255, 0.006, 28]} />
         <meshStandardMaterial color="#e9e6dc" roughness={0.7} />

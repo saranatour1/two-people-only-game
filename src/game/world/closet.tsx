@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { MathUtils } from 'three'
 import type { Group } from 'three'
-import { CLOSET, SWING, WIDTH } from '../features/closet/places'
+import { CLOSET, DOORS_OPEN_ANGLE, WIDTH } from '../features/closet/places'
 import { closet, useIsOpen } from '../features/closet/state'
 import { Baked } from './baked'
 import { Block, Rod } from './parts'
@@ -13,10 +13,8 @@ const OAK = '#e8cfae'
 const BRASS = '#a38a5c'
 const DEPTH = 0.58
 const HEIGHT = 2.06
-/** How thick its boards are. */
-const BOARD = 0.022
-/** Heights inside it, in metres above the floor. */
-export const RAIL = 1.62
+const BOARD_THICKNESS_M = 0.022
+export const RAIL_HEIGHT_M = 1.62
 export const SHOE_SHELF = 0.44
 const TOP_SHELF = 1.76
 const BLANKETS = [
@@ -25,23 +23,22 @@ const BLANKETS = [
   ['#d9c4a4', -0.05, 0],
 ] as const
 
-/** The closet without its doors, to be baked with the rest of the furniture. */
 export function ClosetBody() {
-  const inside = WIDTH - BOARD * 2
+  const inside = WIDTH - BOARD_THICKNESS_M * 2
   const board = { color: OAK, scan: 'oak', round: 0.003 } as const
   return (
     <group position={[CLOSET.x, 0, CLOSET.z]}>
       {[-1, 1].map((side) => (
         <group key={side}>
           <Block
-            at={[0, HEIGHT / 2, side * (WIDTH / 2 - BOARD / 2)]}
-            size={[DEPTH, HEIGHT, BOARD]}
+            at={[0, HEIGHT / 2, side * (WIDTH / 2 - BOARD_THICKNESS_M / 2)]}
+            size={[DEPTH, HEIGHT, BOARD_THICKNESS_M]}
             color={PAINTED}
             rough={0.45}
             round={0.004}
           />
           <Block
-            at={[0, HEIGHT / 2, side * (WIDTH / 2 - BOARD - 0.004)]}
+            at={[0, HEIGHT / 2, side * (WIDTH / 2 - BOARD_THICKNESS_M - 0.004)]}
             size={[DEPTH - 0.03, HEIGHT - 0.08, 0.008]}
             {...board}
           />
@@ -66,11 +63,11 @@ export function ClosetBody() {
         size={[0.018, HEIGHT - 0.08, inside]}
         {...board}
       />
-      {[0.09, SHOE_SHELF - BOARD / 2, TOP_SHELF].map((y) => (
+      {[0.09, SHOE_SHELF - BOARD_THICKNESS_M / 2, TOP_SHELF].map((y) => (
         <Block
           key={y}
           at={[-0.01, y, 0]}
-          size={[DEPTH - 0.04, BOARD, inside]}
+          size={[DEPTH - 0.04, BOARD_THICKNESS_M, inside]}
           {...board}
         />
       ))}
@@ -93,7 +90,7 @@ export function ClosetBody() {
         </group>
       ))}
       <Rod
-        at={[0, RAIL, 0]}
+        at={[0, RAIL_HEIGHT_M, 0]}
         radius={0.013}
         height={inside}
         rotation={[Math.PI / 2, 0, 0]}
@@ -101,7 +98,6 @@ export function ClosetBody() {
         metal={0.9}
         rough={0.3}
       />
-      {/* Folded blankets. */}
       {BLANKETS.map(([color, z, layer]) => (
         <Block
           key={color}
@@ -122,7 +118,6 @@ export function ClosetBody() {
   )
 }
 
-/** Its two doors. They open while somebody stands at it. */
 export function ClosetDoors() {
   const isOpen = useIsOpen()
   const doors = useRef<Array<Group | null>>([])
@@ -134,7 +129,8 @@ export function ClosetDoors() {
       : MathUtils.damp(closet.ajar, goal, 5, Math.min(delta, 0.1))
     if (Math.abs(closet.ajar - goal) < 0.002) closet.ajar = goal
     doors.current.forEach((door, index) => {
-      if (door) door.rotation.y = (index ? 1 : -1) * SWING * closet.ajar
+      if (door)
+        door.rotation.y = (index ? 1 : -1) * DOORS_OPEN_ANGLE * closet.ajar
     })
   })
   const wide = WIDTH / 2 - 0.004
@@ -159,7 +155,6 @@ export function ClosetDoors() {
             rough={0.45}
             round={0.004}
           />
-          {/* A raised panel in each half, inside and out. */}
           {[-0.49, 0.46].map((y) =>
             [-0.012, 0.012].map((x) => (
               <Block

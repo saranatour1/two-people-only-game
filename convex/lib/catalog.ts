@@ -1,11 +1,5 @@
 import { GAME_HOUR, GAME_MINUTE } from './clock.ts'
 
-/**
- * The shop, the jobs and the pet's needs. Shared by the server and the client,
- * so it must stay free of secrets: the pet's tastes live in the database.
- * All prices are whole euros.
- */
-
 export type Food = {
   id: string
   kind: 'food'
@@ -20,7 +14,6 @@ export type Toy = {
   blurb: string
   price: number
 }
-/** Eaten out of your hand. It is no meal, and never goes in the bowl. */
 export type Treat = {
   id: string
   kind: 'treat'
@@ -185,11 +178,9 @@ export function findItem(id: string): Item | undefined {
   return ITEMS.find((item) => item.id === id)
 }
 
-/** A dog gets the same five-storey nonsense, with its own name on it. */
 export const itemName = (item: Item, species: string) =>
   item.name.replace(/\bcat\b/, species)
 
-/** How long they take is in game time, as everybody at work would say it. */
 export const SHIFTS = [
   {
     id: 'flyers',
@@ -242,11 +233,9 @@ export const STARTING_WALLET = 60
 export const MAX_PLAYERS = 2
 export const FLATS_PER_BUILDING = 4
 export const MAX_BOXES = 3
-/** How many boxes, however much is in them. */
 export const MAX_PENDING_DELIVERIES = 6
 
-/** What there is by the door once these have arrived too. */
-export function withMore(
+export function addToSupplies(
   inventory: Readonly<Record<string, number>>,
   itemIds: ReadonlyArray<string>,
 ): Record<string, number> {
@@ -255,7 +244,6 @@ export function withMore(
   return all
 }
 
-/** What is on the way, box by box. All of one order has the same id. */
 export function boxesOf<T extends { id: string }>(
   deliveries: ReadonlyArray<T>,
 ): Array<Array<T>> {
@@ -265,20 +253,14 @@ export function boxesOf<T extends { id: string }>(
   return [...boxes.values()]
 }
 
-/** A new pet arrives a bit hungry and a bit bored. */
 export const STARTING_NEEDS = { food: 45, fun: 50 } as const
-/** Below this, the pet complains and the diary says so. */
 export const NEED_ALARM_LEVEL = 30
-/** What a meal it eats adds. One it loves lasts twice as long. */
 export const MEALS = { loved: 50, ate: 25 } as const
-/** Above this, the pet is full and will not even look at food. */
 export const FULL_LEVEL = 90
 
-/** An ordinary meal keeps it going for 25 minutes, and one it loves for 50. */
 export const NEED_LOSS_PER_HOUR = { food: 5, fun: 16 } as const
 export type NeedName = keyof typeof NEED_LOSS_PER_HOUR
 
-/** A need as stored: its level at a moment. Everything later is calculated. */
 export type Need = { level: number; at: number }
 
 export function needLevel(name: NeedName, need: Need, now: number): number {
@@ -286,7 +268,6 @@ export function needLevel(name: NeedName, need: Need, now: number): number {
   return Math.max(0, need.level - hours * NEED_LOSS_PER_HOUR[name])
 }
 
-/** How long after `need.at` it reaches the alarm level, or null if it already has. */
 export function msUntilAlarm(name: NeedName, need: Need): number | null {
   if (need.level <= NEED_ALARM_LEVEL) return null
   return (

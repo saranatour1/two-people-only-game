@@ -10,16 +10,12 @@ import { catSpot, walker } from '../../world/walker'
 import { bondNow, hand } from './hand'
 import { partsOf } from './parts'
 
-/** The camera, seen from the pet. */
-const AWAY = 1.95
-/** Whoever kneels beside it is taller, and has a face too. */
-const BESIDE_IT = 0.1
-/** Further up and back, for a pet on a lap: whose lap is part of the picture. */
-const LAP = { further: 0.3, higher: 0.13 }
+const CAMERA_DISTANCE_M = 1.95
+const ROOM_FOR_KNEELING_M = 0.1
+const CAMERA_FOR_LAP = { further: 0.3, higher: 0.13 }
 const ABOVE = 0.85
 const WAYS = 24
 
-/** From the side the pet looks to, past people and furniture. */
 function bestWay(body: Object3D) {
   const parts = partsOf(body)
   const faces = Math.atan2(
@@ -31,7 +27,6 @@ function bestWay(body: Object3D) {
   const near = Math.hypot(walker.x - pet.x, walker.z - pet.z) < 1.6
   const other = hand.partner ?? { x: 99, z: 99 }
   const partnerIsNear = Math.hypot(other.x - pet.x, other.z - pet.z) < 1.6
-  // Never over the shoulder of whoever has it on their lap.
   const seat = SEATS.find(
     ({ group, pose }) => group === catSpot.on && pose === 'sit',
   )
@@ -39,21 +34,18 @@ function bestWay(body: Object3D) {
   for (let i = 0; i < WAYS; i++) {
     const way = (i / WAYS) * Math.PI * 2
     const eye = {
-      x: pet.x + Math.sin(way) * AWAY,
-      z: pet.z + Math.cos(way) * AWAY,
+      x: pet.x + Math.sin(way) * CAMERA_DISTANCE_M,
+      z: pet.z + Math.cos(way) * CAMERA_DISTANCE_M,
     }
-    // Between its face and its side.
     const aside = Math.abs(
       Math.atan2(Math.sin(way - faces), Math.cos(way - faces)),
     )
     let score = Math.cos(aside - 1.1) * 1.5
-    // From beside your arm, where nothing hides the hand or your face.
     if (near)
       score -=
         Math.abs(
           Math.abs(Math.atan2(Math.sin(way - you), Math.cos(way - you))) - 2.2,
         ) * 2.2
-    // Nor of a partner who is stroking it too.
     if (partnerIsNear)
       score -=
         Math.max(
@@ -61,7 +53,6 @@ function bestWay(body: Object3D) {
           Math.cos(way - Math.atan2(other.x - pet.x, other.z - pet.z)),
         ) * 2
     if (seat) score -= Math.max(0, -Math.cos(way - seat.turn)) * 2.5
-    // The walls behind it stand. The others are cut away.
     if (eye.x < -6.8 || eye.z < -4.8) score -= 3
     if (!isClear(FLAT_EITHER_WAY, eye, pet, 0.05)) score -= 0.5
     if (score > best.score) best = { score, way }
@@ -69,7 +60,6 @@ function bestWay(body: Object3D) {
   return best.way
 }
 
-/** Somewhere to look at from a side that is known already. */
 export type View = {
   at: { x: number; y: number; z: number }
   way: number
@@ -77,11 +67,9 @@ export type View = {
   above: number
 }
 
-/** Brings the camera close, and works out where on the screen its parts are. */
 export default function CloseUp({
   view: viewFor,
 }: {
-  /** A function for one that depends on the size of the window. */
   view?: View | ((width: number, height: number) => View)
 }) {
   const camera = useThree((state) => state.camera)
@@ -99,16 +87,12 @@ export default function CloseUp({
     },
     [],
   )
-  // Runs after the game has put the camera where it usually is.
   useFrame((_, delta) => {
     const { body } = hand
     if (!body) return
     const parts = partsOf(body)
     const middle = parts.back.clone().lerp(parts.cheeks, 0.45)
-    // Chosen once, unless the pet was still on its way somewhere.
-    // When it leaves, the camera only looks after it.
     const leaves = bondNow() === 'cross'
-    // Or your partner came to stroke it as well.
     const [was, is] = [partner.current, hand.partner]
     const joined = was && is && Math.hypot(is.x - was.x, is.z - was.z) > 0.6
     const moved =
@@ -119,8 +103,8 @@ export default function CloseUp({
       way.current = bestWay(body)
     }
     const high = catSpot.on !== null
-    const away = AWAY + (high ? LAP.further : 0)
-    middle.y += high ? LAP.higher : BESIDE_IT
+    const away = CAMERA_DISTANCE_M + (high ? CAMERA_FOR_LAP.further : 0)
+    middle.y += high ? CAMERA_FOR_LAP.higher : ROOM_FOR_KNEELING_M
     const stand = leaves ? from.current : middle
     const goal = new Vector3(
       stand.x + Math.sin(way.current!) * away,

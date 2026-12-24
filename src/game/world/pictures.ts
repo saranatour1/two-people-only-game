@@ -19,15 +19,9 @@ const kindOf = (url: string): Kind =>
       ? 'numbers'
       : 'colour'
 
-/**
- * In place of the loader of three.js, for smaller pictures: compressed where
- * the graphics card can, and bumps always without their blue, which follows
- * from the other two.
- */
 export class PictureLoader extends Loader<Texture> {
   isFlipped = true
   kind: Kind | null = null
-  /** Unpacks them beside the page, for the many small ones inside models. */
   isBeside = false
 
   load(
@@ -65,15 +59,10 @@ export class PictureLoader extends Loader<Texture> {
   }
 }
 
-/** For the coats of the pets, which are painted the other way up. */
 export class CoatLoader extends PictureLoader {
   isFlipped = false
 }
 
-/**
- * Loads the pictures inside a model in the same way. With this name it takes
- * the place of the one in three.js.
- */
 export class PicturesInside implements GLTFLoaderPlugin {
   name = 'EXT_texture_webp'
   private parser: GLTFParser
@@ -88,7 +77,6 @@ export class PicturesInside implements GLTFLoaderPlugin {
     const loader = new PictureLoader(options.manager)
     loader.isFlipped = false
     loader.kind = this.kindOf(index)
-    // Some old browsers cannot, which three.js has found out by now.
     loader.isBeside = this.parser.textureLoader instanceof ImageBitmapLoader
     return this.parser.loadTextureImage(
       index,

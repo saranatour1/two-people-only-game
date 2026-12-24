@@ -23,7 +23,7 @@ import { CoatLoader } from './pictures'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import { feelCoat, feelHands, makeCoat } from './coat'
-import { LICKS } from '../features/treats/tube'
+import { LICKS_PER_SECOND } from '../features/treats/tube'
 import { FACES, findEyes } from './pet-face'
 import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
@@ -36,114 +36,66 @@ import { castShadows, useModel } from './real'
 import type { Touch } from './touch'
 
 const CLIPS = ['Idle', 'Walk', 'Sit', 'Eat'] as const
-/**
- * `Ask` is begging for food or play. A body without it sits or stands. `Lie` is
- * no animation but standing with the legs folded, so every body can do it.
- */
 export type Clip = (typeof CLIPS)[number] | 'Ask' | 'Lie'
 
-/** How a pet moves right now. The body smooths height, turns and changes of clip. */
 export type PetMotion = {
   x: number
   z: number
-  /** Height above the floor. */
   y?: number
-  /** The way it faces. */
   turn: number
-  /** Metres a second. Anything above 0 walks. */
   speed: number
-  /** What it does while it stands still: the first of these that it knows. */
   does: ReadonlyArray<Clip>
-  /** What its tail says. */
   feels?: 'glad' | 'cross'
-  /** Shakes its head at something. */
   refuses?: boolean
-  /** Keeps its tail round itself, where there is no room for it. */
   snug?: boolean
-  /** What it thinks of the hand that strokes it. */
   hand?: 'loves' | 'likes' | 'wary' | 'hates'
-  /** The hands themselves, to lean into or away from. */
   hands?: ReadonlyArray<Touch>
-  /** How wet its coat is, from 0 to 1. */
   wet?: number
-  /** The same for shampoo. */
   soap?: number
-  /** What the hands do to its coat, and how high the water stands, in metres. */
   works?: ReadonlyArray<{ hand: Touch; work: Work }>
   water?: number
-  /** Makes itself small, from 0 to 1. */
   ducks?: number
-  /** Has its front paws up on the edge, on its way out, from 0 to 1. */
   leaves?: number
-  /** Gallops instead of walking. */
   races?: boolean
-  /** Opens its mouth, from 0 to 1. */
   cries?: number
-  /**
-   * Licks at what is in front of its mouth, from 0 to 1. At 0 it still looks at
-   * it. Leave it out when there is nothing.
-   */
   licks?: number
-  /** Lifts a front paw to whoever is in front of it, from 0 to 1. */
   paw?: number
-  /** Shakes the water off, or trembles, from 0 to 1. */
   shakes?: number
   trembles?: number
-  /** Somebody calls it from there: a way like `turn`. */
   listens?: number
 }
 
 type Body = {
   size: number
-  /** Metres a second. Short legs take more steps, but not that many more. */
   speed: number
-  /** How far one walk cycle carries it, in metres, before `size`. */
   stride: number
-  /** From its middle to the food in front of its nose. */
   reach: number
-  /** Height of the bubble above the floor. */
   top: number
-  /** Its cardboard box, against the size a cat needs. */
   box: number
-  /** How far back it sits in there, in metres, to be in the middle. */
   back?: number
-  /** Sitting, its mouth disappears in its own collar. */
   stands?: boolean
-  /** Small ones sleep on the bed and the sofa. */
   climbs: boolean
   head: string
   tail: ReadonlyArray<string>
-  /** Turns of the tail, in radians: dogs wag, cats swish. */
   wag: number
-  /** How fast the tail goes when it refuses something or is bored. */
   cross: number
   lie: Lie
 }
 
 type Lie = {
-  /** From shoulder and hip down to the toes. `*` is L or R. */
   front: ReadonlyArray<string>
   hind: ReadonlyArray<string>
-  /** Every bone of the tail, from the body on. */
   tail: ReadonlyArray<string>
   spine: string
-  /** The bone the front legs hang on. */
   chest: string
   neck: string
   ears: ReadonlyArray<string>
-  /** How far the body comes down until the belly rests, in metres, before `size`. */
   down: number
-  /** How high the bones of legs and tail are when these rest, in metres. */
   thick: number
-  /** How far the front bends to the side, in radians. */
   curl: number
-  /** Which way the tail goes round: a half turn brings it to the front paws. */
   wrap: number
-  /** How far neck and head come down. */
   nod: number
-  /** Front paws folded under the chest, as cats do. */
   tucks?: boolean
-  /** Legs so short that the elbow has to come forward for the paws to show. */
   short?: boolean
 }
 const EARS = ['ear*_01']
@@ -174,12 +126,9 @@ const COON_LIES = {
   tucks: true,
 }
 
-/** From the chest bone to the middle of the ribs, in metres. */
-const RIBS = new Vector3(0, -0.03, -0.1)
-/** How far the lids of a cat are down while it is awake, or it would stare. */
-const CALM_LIDS = 0.47
-/** How far they go out, in metres, and how many breaths a second. */
-const BREATH = { deep: 0.0035, calm: 0.42, busy: 1.1 }
+const CHEST_TO_RIBS_M = new Vector3(0, -0.03, -0.1)
+const CALM_CAT_LIDS = 0.47
+const PET_BREATHING = { deep: 0.0035, calm: 0.42, busy: 1.1 }
 
 const RETRIEVER: Body = {
   size: 1,
@@ -214,7 +163,6 @@ const COON: Body = {
 }
 const BODIES: Record<PetLook['body'], Body> = {
   cat: {
-    // A touch larger than life, so you can read its mood from across the room.
     size: 1.35,
     speed: 1.1,
     stride: 0.32,
@@ -245,7 +193,6 @@ const BODIES: Record<PetLook['body'], Body> = {
   'maine-coon': COON,
   sphynx: {
     ...COON,
-    // Without fur, folded paws would vanish under it.
     lie: { ...COON_LIES, down: 0.24, tucks: false },
     size: 0.95,
     stands: false,
@@ -294,7 +241,6 @@ const BODIES: Record<PetLook['body'], Body> = {
       front: ['clavicle*', 'frontLwr*', 'frontHorselink*', 'frontToe*'],
       hind: ['rearUpr*', 'rearLwr*', 'rearHorselink*', 'rearToe*'],
       tail: ['tail1', 'tail2', 'tail4', 'tail_04'],
-      // The only one whose ears have no bones.
       ears: [],
       down: 0.26,
     },
@@ -326,7 +272,6 @@ const BODIES: Record<PetLook['body'], Body> = {
   },
 }
 
-/** What size a pet is and how it gets about. */
 export const petTraits = (look: string) => BODIES[findPetLook(look).body]
 
 const calmMotion = () =>
@@ -340,11 +285,6 @@ const from = new Vector3()
 const to = new Vector3()
 const start = new Vector3()
 
-/**
- * Turns bones further than the animation did. The bones of each model point
- * their own way, so make this while it stands still: turns are in the pet's own
- * directions, with x to its left, y up and z ahead.
- */
 function bender(body: Object3D) {
   const all = new Map<Object3D, Quaternion>()
   const find = (name: string) => {
@@ -353,10 +293,6 @@ function bender(body: Object3D) {
     return bone
   }
   return {
-    /**
-     * The mixer skips a bone that its clip holds still, so our own turns have to
-     * come off before it runs, or they would add up.
-     */
     before: () =>
       all.forEach((animated, bone) => bone.quaternion.copy(animated)),
     after: () =>
@@ -374,15 +310,10 @@ function bender(body: Object3D) {
         )
       }
     },
-    /**
-     * Folds a leg or lays down a tail: each joint after the first comes down to
-     * its height, as far as the bones reach, and leans `way` for the rest.
-     */
     folder: (names: ReadonlyArray<string>) => {
       const bones = names.map(find)
       return (
         joints: ReadonlyArray<{ height: number; way: number }>,
-        /** Where the surface is that it lies on, and the size of the pet. */
         ground: number,
         size: number,
         share: number,
@@ -417,21 +348,15 @@ function bender(body: Object3D) {
 }
 
 const TOES_DOWN = 1.4
-/** Which way a tail goes round when it has to stay close. See `wrap`. */
-const SNUG = 3
+const SNUG_TAIL_TURN = 3
 const SIDES = [
   ['L', 1],
   ['R', -1],
 ] as const
 
-/**
- * Lays a standing body down, by `share` of the way, and its tail by `round` of
- * the way. That one is also for a pet that sits.
- */
 function layer(bend: ReturnType<typeof bender>, traits: Body) {
   const { lie, size } = traits
   const { thick, curl, wrap, nod, tucks, short } = lie
-  // A dog has them on something, which is your legs.
   const paws = tucks || short ? thick : thick + 0.08
   const spine = bend.turner(lie.spine)
   const neck = bend.turner(lie.neck)
@@ -440,7 +365,6 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
     front: bend.folder(lie.front.map((name) => name.replace('*', side))),
     hind: bend.folder(lie.hind.map((name) => name.replace('*', side))),
   }))
-  // The cat has no bone in its toes, which would point up with the arm folded.
   const toes =
     lie.front.length < 4
       ? SIDES.map(([side]) => bend.turner(lie.front.at(-1)!.replace('*', side)))
@@ -458,7 +382,6 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
             height: paws,
             way: ahead - out * (tucks && lie.front.length < 4 ? 0.55 : 0.12),
           },
-          // Across, under the chest, or straight on.
           { height: paws * 0.9, way: ahead - out * (tucks ? 1.9 : 0.05) },
         ].slice(0, lie.front.length - 1),
         ground,
@@ -478,13 +401,12 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
     }
     for (const paw of toes) paw(TOES_DOWN * share, 0, 0)
     const parts = lie.tail.length - 1
-    // Round the side that the front bends to.
     tail(
       Array.from({ length: parts }, (_, index) => ({
         height: thick,
         way:
           Math.PI -
-          MathUtils.lerp(wrap, SNUG, snug) *
+          MathUtils.lerp(wrap, SNUG_TAIL_TURN, snug) *
             Math.min(1, (index + 1) / (parts - 1)) ** 0.8,
       })),
       ground,
@@ -494,24 +416,15 @@ function layer(bend: ReturnType<typeof bender>, traits: Body) {
   }
 }
 
-/** How far around a hand the body gives way to it, in metres. */
-const NEAR_HAND = 0.3
-/** A gallop: bounds a second, and how far legs and back swing, in radians. */
+const GIVES_WAY_WITHIN_M = 0.3
 const GALLOP = { every: 0.36, legs: 0.85, knees: 0.95, back: 0.24 }
-/** Meanwhile the neck is low, the face looks ahead, and the tail flies behind. */
-const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
-/** How far it comes down when it ducks, of the way to its belly, and its legs. */
-const DUCKS = { down: 0.24, legs: 0.62 }
-/** Up on its hind legs with the front paws on an edge, in radians. */
-const REARS = { back: 0.66, reach: 0.95, paddle: 0.16, neck: 0.3 }
-/** Giving paw: how far that leg goes up and bends, and the body leans over. */
-const PAW = { up: 1.3, bends: 0.25, leans: 0.07 }
-/** How far its head goes round to whoever calls, and its ears forward. */
-const LISTENS = { side: 1.05, ears: 0.22 }
-/** How often a wet pet shakes from side to side in a second, times 2 pi. */
-const SHAKES = 34
+const GALLOP_POSTURE = { neck: 0.62, head: -0.42, tail: 0.1 }
+const DUCKING = { down: 0.24, legs: 0.62 }
+const REARING = { back: 0.66, reach: 0.95, paddle: 0.16, neck: 0.3 }
+const GIVING_PAW = { up: 1.3, bends: 0.25, leans: 0.07 }
+const LISTENING = { side: 1.05, ears: 0.22 }
+const SHAKING_SPEED = 34
 
-/** Everything that a pet does with its body on top of its animations. */
 function reactor(
   bend: ReturnType<typeof bender>,
   body: Object3D,
@@ -527,15 +440,12 @@ function reactor(
   }))
   const spine = bend.turner(lie.spine)
   const neck = bend.turner(lie.neck)
-  // Some models have a mouth that opens.
   const jaw = body.getObjectByName('jaw') ? bend.turner('jaw') : null
   const tail = lie.tail.slice(0, 3).map(bend.turner)
   const [root, , end] = lie.tail.map((name) => body.getObjectByName(name))
   const [from, to] = [new Vector3(), new Vector3()]
-  /** How far its tail points up while it stands, in radians. */
   let points = 0
   return {
-    /** Call it as long as the pet does not run. */
     stands() {
       if (!root || !end) return
       from.setFromMatrixPosition(root.matrixWorld)
@@ -544,11 +454,9 @@ function reactor(
     },
     gallop(time: number, share: number) {
       const beat = (time / GALLOP.every) * Math.PI * 2
-      // Round while the legs are together under it, and long when they reach.
       const back = -Math.sin(beat)
       spine(back * GALLOP.back * share, 0, 0)
       for (const { out, front, hind } of legs) {
-        // The two of a pair land one just after the other.
         const lead = out * 0.35
         const ahead = Math.sin(beat + lead)
         const behind = Math.sin(beat + Math.PI + lead)
@@ -558,7 +466,6 @@ function reactor(
           0,
           0,
         )
-        // Far forward, but less far back, which would pull its belly out.
         hind[0](-Math.max(behind, behind * 0.5) * GALLOP.legs * share, 0, 0)
         hind[1](
           -Math.max(0, Math.cos(beat + Math.PI + lead)) * GALLOP.knees * share,
@@ -566,12 +473,11 @@ function reactor(
           0,
         )
       }
-      neck((STRETCHED.neck - back * GALLOP.back * 0.6) * share, 0, 0)
-      tail[0]((STRETCHED.tail - points) * share, 0, 0)
+      neck((GALLOP_POSTURE.neck - back * GALLOP.back * 0.6) * share, 0, 0)
+      tail[0]((GALLOP_POSTURE.tail - points) * share, 0, 0)
     },
-    /** Loose skin on a body that stands: it goes from the neck to the tail. */
     shake(time: number, share: number) {
-      const at = (late: number) => Math.sin(time * SHAKES - late) * share
+      const at = (late: number) => Math.sin(time * SHAKING_SPEED - late) * share
       neck(0, 0, at(0.7) * 0.2)
       spine(0, 0, at(1.5) * 0.16)
       for (const [index, turn] of tail.entries())
@@ -581,9 +487,8 @@ function reactor(
       neck(-0.25 * share, 0, 0)
       jaw?.(0.45 * share, 0, 0)
     },
-    /** Its legs bend and its neck goes in: it would rather be smaller. */
     duck(share: number) {
-      const bend = DUCKS.legs * share
+      const bend = DUCKING.legs * share
       for (const { front, hind } of legs) {
         front[0](bend, 0, 0)
         front[1](-bend * 1.7, 0, 0)
@@ -592,40 +497,34 @@ function reactor(
       }
       neck(0.22 * share, 0, 0)
     },
-    /** Stands on its hind legs and looks for a hold with the front ones. */
     rear(time: number, share: number) {
       for (const { out, front, hind } of legs) {
-        const paddle = Math.sin(time * 7 + out * 1.3) * REARS.paddle
-        front[0]((-REARS.reach + paddle) * share, 0, 0)
+        const paddle = Math.sin(time * 7 + out * 1.3) * REARING.paddle
+        front[0]((-REARING.reach + paddle) * share, 0, 0)
         front[1]((0.35 - paddle) * share, 0, 0)
-        hind[0](REARS.back * 0.9 * share, 0, 0)
+        hind[0](REARING.back * 0.9 * share, 0, 0)
       }
-      neck(REARS.neck * share, 0, 0)
+      neck(REARING.neck * share, 0, 0)
     },
-    /** The left one, across from somebody's right hand. */
     givePaw(share: number) {
       const { front } = legs[0]
-      front[0](-PAW.up * share, 0, 0)
-      front[1](PAW.bends * share, 0, 0)
-      spine(0, 0, PAW.leans * share)
+      front[0](-GIVING_PAW.up * share, 0, 0)
+      front[1](GIVING_PAW.bends * share, 0, 0)
+      spine(0, 0, GIVING_PAW.leans * share)
     },
-    /** Its neck goes out to what somebody holds in front of it. */
     reach: (share: number) => neck(HOLD_UP.neck * share, 0, 0),
     arch: (share: number) => spine(0.16 * share, 0, 0),
-    /** Straight up, with a hook at the end: a cat that is pleased. */
     raiseTail(share: number) {
       for (const [index, turn] of tail.entries())
         turn([0.75, 0.35, 0.15][index] * share, 0, 0)
     },
-    /** The leg that joins in when you find the right place. */
     kick: (time: number, share: number) =>
       legs[0].hind[0](-(0.3 + Math.sin(time * 38) * 0.22) * share, 0, 0),
   }
 }
 
 const HOLD_UP = { neck: 0.1, head: -0.08 }
-/** What a tongue does: how long and wide it is, how far it bends, in metres. */
-const TONGUES = {
+const TONGUE_SHAPES = {
   cat: {
     long: 0.038,
     wide: 0.0095,
@@ -642,7 +541,6 @@ const TONGUES = {
     below: 1.7,
     back: 0.9,
   },
-  // The muzzle of a dachshund is thin.
   small: {
     long: 0.05,
     wide: 0.0125,
@@ -653,15 +551,14 @@ const TONGUES = {
   },
 } as const
 
-/** A tongue where the mouth is, which only shows while it licks. */
 function growTongue(body: Object3D, model: PetLook['body'], isCat: boolean) {
-  const size = TONGUES[isCat ? 'cat' : model === 'dachshund' ? 'small' : 'dog']
+  const size =
+    TONGUE_SHAPES[isCat ? 'cat' : model === 'dachshund' ? 'small' : 'dog']
   const [x, y, z, radius] = FACES[model].nose
   const mouth = new Object3D()
   mouth.position.set(x, y - radius * size.below, z - radius * size.back)
   body.updateMatrixWorld(true)
   body.add(mouth)
-  // From here on it goes where the head goes.
   body.getObjectByName(BODIES[model].head)!.attach(mouth)
   body.userData.mouth = mouth
   const tongue = new Mesh(TONGUE, TONGUE_SKIN)
@@ -674,13 +571,11 @@ function growTongue(body: Object3D, model: PetLook['body'], isCat: boolean) {
       const turn = beat * Math.PI * 2
       const out = share * Math.max(0, Math.sin(turn)) ** 0.7
       tongue.visible = out > 0.05
-      // Down to the cream, and up with it.
       tongue.rotation.x = 0.55 * Math.cos(turn) + 0.1
       tongue.scale.set(size.wide, size.thick, size.long * out)
     },
   }
 }
-/** Two metres wide and high and one long, from its root, with a soft tip. */
 const TONGUE = new SphereGeometry(
   1,
   20,
@@ -696,7 +591,6 @@ const TONGUE_SKIN = new MeshStandardMaterial({
 })
 
 const REST = new WeakMap<object, BufferAttribute>()
-/** Writes down where every point of a mesh is while the model stands still. */
 function remember(mesh: SkinnedMesh) {
   const { position } = mesh.geometry.attributes
   let rest = REST.get(position)
@@ -711,10 +605,6 @@ function remember(mesh: SkinnedMesh) {
   mesh.geometry.setAttribute('rest', rest)
 }
 
-/**
- * Something short that happens now and then, such as a blink: goes from 0 to 1
- * and back within `lasts` seconds, and then waits for `least` to `most`.
- */
 function nowAndThen(least: number, most: number) {
   let next = MathUtils.randFloat(0, most)
   return (time: number, lasts: number) => {
@@ -727,7 +617,6 @@ function nowAndThen(least: number, most: number) {
 
 function useBody(id: string, model: PetLook['body']) {
   const coatUrl = asset(`/coats/${id}.webp`)
-  // Next to the body, instead of after it.
   useLoader.preload(CoatLoader, coatUrl)
   const { scene, animations } = useModel(model)
   const coat = useLoader(CoatLoader, coatUrl)
@@ -740,7 +629,6 @@ function useBody(id: string, model: PetLook['body']) {
     body.traverse((part) => {
       if (!(part instanceof Mesh)) return
       if (part instanceof SkinnedMesh) remember(part)
-      // Its box is measured standing still, not walking or sitting.
       part.frustumCulled = false
       if ((part.material as MeshStandardMaterial).name === 'Whisker') return
       const material = (part.material as MeshStandardMaterial).clone()
@@ -753,15 +641,12 @@ function useBody(id: string, model: PetLook['body']) {
     })
     const chest = body.getObjectByName(BODIES[model].lie.chest)!
     body.updateMatrixWorld(true)
-    // Below that bone and behind it, where the ribs are.
-    chest.getWorldPosition(feel.ribs.value).add(RIBS)
-    // Only a body that says how its hair lies gets fur.
+    chest.getWorldPosition(feel.ribs.value).add(CHEST_TO_RIBS_M)
     const fur = growFur(body, feel)
     const alongTo = (bone: string) =>
       body.getObjectByName(bone)!.getWorldPosition(new Vector3()).z
     const neck = alongTo(BODIES[model].head)
     fitSoak(feel, body, neck)
-    // For whatever lies on its back.
     body.userData.trunk = {
       towels: feel.towels.value,
       hips: alongTo(BODIES[model].lie.hind[0].replace('*', 'L')),
@@ -784,7 +669,6 @@ function useBody(id: string, model: PetLook['body']) {
     )
     const hip = body.getObjectByName(traits.lie.hind[0].replace('*', 'L'))!
     return {
-      /** How far behind its middle the hind legs are, in metres. */
       behind: -hip.getWorldPosition(new Vector3()).z,
       body,
       feel,
@@ -809,7 +693,6 @@ const NO_HANDS: ReadonlyArray<Touch> = []
 const NOTHING: ReadonlyArray<never> = []
 const palm = new Vector3()
 
-/** Where on the body the hands are, each as a share from 0 to 1. */
 function feltBy(
   hands: ReadonlyArray<Touch> = NO_HANDS,
   root: Object3D,
@@ -819,7 +702,7 @@ function feltBy(
   for (const { at, out, press } of hands) {
     if (press < 0.05) continue
     root.worldToLocal(palm.copy(at)).divideScalar(size)
-    if (Math.abs(palm.x) > NEAR_HAND * 2) continue
+    if (Math.abs(palm.x) > GIVES_WAY_WITHIN_M * 2) continue
     const above = MathUtils.clamp(out.y, 0, 1)
     const behind = MathUtils.smoothstep(-palm.z, 0, 0.25)
     if (press > felt.press) felt.toward = MathUtils.clamp(palm.x / 0.1, -1, 1)
@@ -827,7 +710,6 @@ function feltBy(
     felt.back = Math.max(felt.back, press * above)
     felt.rump = Math.max(felt.rump, press * above * behind)
     felt.low = Math.max(felt.low, press * (out.y < 0.1 ? 1 : 0))
-    // Under the chin, which is all there is below and ahead.
     felt.under = Math.max(
       felt.under,
       press * (out.y < -0.1 && palm.z > 0.12 ? 1 : 0),
@@ -836,30 +718,20 @@ function feltBy(
   return felt
 }
 
-/** The short way round from one way it faces to another. */
 const turnTo = (from: number, to: number) =>
   MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
 
-/**
- * Any pet from PET_LOOKS, in the flat or in town. It decides nothing itself:
- * `motion` is read on every frame and says where it is and what it does.
- */
 export function PetBody({
   look,
   ...props
 }: {
   look: string
-  /** Gets the seconds since the last frame, and the clock. */
   motion: (seconds: number, time: number) => PetMotion
-  /** How far the body is above what `children` stand on, such as a box. */
   lift?: number
-  /** Gets the model, to find its bones, and null when it goes. */
   onBody?: (body: Object3D | null) => void
-  /** Something of its own, if others have to walk round it. See bodies.ts. */
   who?: object
   children?: ReactNode
 }) {
-  // Keeps the last one in view until the next one has arrived.
   const shown = findPetLook(useDeferredValue(look))
   return <Body key={shown.id} {...props} look={shown.id} model={shown.body} />
 }
@@ -964,7 +836,6 @@ function Body({
     const now = motion(step, time)
     const { x, z, y = 0, turn, speed } = now
     const walking = speed > 0
-    // Up on something it is in nobody's way.
     if (who && y < 0.05) isAt(who, now, petRadius(traits.climbs))
 
     const at = root.current.position
@@ -1017,7 +888,6 @@ function Body({
         6,
         step,
       )
-    // Dry again.
     else if (feel.wet.value < 0.01 && feel.soap.value < 0.01) forget(feel)
     feelHands(feel, now.hands ?? NO_HANDS)
     const busy = walking || playing === 'Eat'
@@ -1028,7 +898,6 @@ function Body({
       (was[key] = damp(was[key], goal, pace, step))
     const lie = soften('lie', playing === 'Lie' ? 1 : 0, 5)
     const snug = soften('snug', now.snug ? 1 : 0, 5)
-    // Into the hand, or as far away from it as the neck goes.
     const touched = feltBy(now.hands, root.current, traits.size)
     const { toward: aside } = touched
     const side = soften(
@@ -1042,8 +911,8 @@ function Body({
           : now.listens !== undefined && !walking
             ? MathUtils.clamp(
                 turnTo(root.current.rotation.y, now.listens),
-                -LISTENS.side,
-                LISTENS.side,
+                -LISTENING.side,
+                LISTENING.side,
               )
             : feels === 'loves'
               ? touched.press
@@ -1091,7 +960,6 @@ function Body({
     const push = soften('push', pleased ? touched.press * aside : 0, 5)
     const shake = soften('shake', now.shakes ?? 0, 10)
     const shiver = calm ? 0 : (now.trembles ?? 0)
-    // Water from above: the head goes down, and the eyes nearly shut.
     const spray = soften(
       'spray',
       now.works?.some(
@@ -1105,7 +973,7 @@ function Body({
     const lick = soften('lick', now.licks ?? 0, 12)
     const paw = soften('paw', walking ? 0 : (now.paw ?? 0), 11)
     const offered = soften('offered', now.licks === undefined ? 0 : 1, 5)
-    licks.current += step * LICKS[isCat ? 'cat' : 'dog']
+    licks.current += step * LICKS_PER_SECOND[isCat ? 'cat' : 'dog']
     tongue.lick(calm ? 0 : lick, licks.current)
     const nods = calm
       ? 0
@@ -1113,15 +981,13 @@ function Body({
     const up = soften('up', now.leaves ?? 0, 7)
     const low =
       soften('low', Math.max(now.ducks ?? 0, spray * 0.4), 3) * (1 - up)
-    const tilt = REARS.back * up
+    const tilt = REARING.back * up
 
-    // Into the hand, or down and out from under it.
     const away = -Math.sign(aside || 1) * flinch
     body.position.set(
       0.018 * push + 0.05 * away + Math.sin(time * 71) * 0.0035 * shiver,
       lift -
-        traits.lie.down * traits.size * (lie + DUCKS.down * low) +
-        // It turns round its hind legs, which stay where they are.
+        traits.lie.down * traits.size * (lie + DUCKING.down * low) +
         behind * traits.size * Math.sin(tilt) -
         0.035 * flinch -
         0.02 * shiver +
@@ -1137,8 +1003,7 @@ function Body({
       0,
       -0.05 * push -
         0.06 * away +
-        Math.sin(time * SHAKES) * 0.045 * shake +
-        // Nobody stands quite still in water.
+        Math.sin(time * SHAKING_SPEED) * 0.045 * shake +
         (now.water === undefined ? 0 : Math.sin(time * 0.9) * 0.018),
     )
     if (race > 0.01) react.gallop(time, race)
@@ -1163,17 +1028,16 @@ function Body({
         nods +
         0.16 * spray -
         0.3 * chin +
-        STRETCHED.head * race,
+        GALLOP_POSTURE.head * race,
       side,
       lean * (touched.press ? Math.sign(aside || 1) : 1) +
-        Math.sin(time * SHAKES) * 0.34 * shake,
+        Math.sin(time * SHAKING_SPEED) * 0.34 * shake,
     )
     for (const [index, ear] of ears.entries()) {
       const flick = calm ? 0 : flicks[index % 2](time, 0.28) * (1 - flat)
       const out = index % 2 ? 1 : -1
       ear(-0.75 * flat - 0.2 * flick, 0, out * (-0.5 * flat - 0.3 * flick))
     }
-    // A cat that trusts you half closes its eyes, and blinks slowly.
     const sleepy = soften(
       'shut',
       hates || cry > 0.1
@@ -1189,16 +1053,20 @@ function Body({
     )
     const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)
     feel.shut.value = Math.max(
-      isCat ? CALM_LIDS : 0,
+      isCat ? CALM_CAT_LIDS : 0,
       sleepy,
       blink,
       spray * 0.45,
     )
     const pants = soften('pants', walking ? 1 : 0, walking ? 0.6 : 0.25)
     breaths.current +=
-      step * Math.PI * 2 * MathUtils.lerp(BREATH.calm, BREATH.busy, pants)
-    feel.breath.value = calm ? 0 : Math.sin(breaths.current) * BREATH.deep
-    // A cat swishes when it is cross, and before that. A dog holds still.
+      step *
+      Math.PI *
+      2 *
+      MathUtils.lerp(PET_BREATHING.calm, PET_BREATHING.busy, pants)
+    feel.breath.value = calm
+      ? 0
+      : Math.sin(breaths.current) * PET_BREATHING.deep
     const swishes = traits.cross > 0 && (hates || feels === 'wary')
     const wag = swishes
       ? 9
@@ -1220,7 +1088,7 @@ function Body({
       soften('listens', now.listens === undefined || hates ? 0 : 1, 12) *
       (1 - flat)
     if (pricked > 0.01)
-      for (const ear of ears) ear(LISTENS.ears * pricked, 0, 0)
+      for (const ear of ears) ear(LISTENING.ears * pricked, 0, 0)
   })
 
   return (

@@ -9,21 +9,15 @@ import { Model, PlaceLight } from '../../world/real'
 import { heartbeat } from './sound'
 import { BEAT_S, traceAt } from './trace'
 
-/** Whoever lies here, and how they are. */
 export type Patient = { look: Look; heart: 'still' | 'beats' }
 
 const BED = { long: 2, wide: 0.92, high: 0.56 }
-/** How far up the head end is, asleep and awake, in radians. */
 const [LIES_AT, SITS_AT] = [0.3, 0.72]
-/** Where the mattress bends, from its middle towards the feet. */
-const BENDS_AT = 0.12
-/** Seconds until somebody who wakes up is up. */
-const WAKES_S = 2.2
-/** Only the first few beats are heard. The nurse turns it down. */
-const HEARD = 4
+const MATTRESS_BENDS_AT = 0.12
+const WAKES_UP_IN_S = 2.2
+const BEATS_HEARD = 4
 const [STEEL, WHITE, LINEN] = ['#b9c3c6', '#eef1ee', '#8fb7c4']
 
-/** The hospital: a bed for each of them, and somebody to visit if one is well. */
 export default function Ward({
   patients,
   visitor,
@@ -37,7 +31,6 @@ export default function Ward({
   return (
     <Canvas
       shadows
-      // The sheet is still growing when this opens, so its size on screen is too small.
       resize={{ offsetSize: true }}
       role="img"
       aria-label={
@@ -91,7 +84,6 @@ function Room({ two }: { two: boolean }) {
         scan="plaster"
         round={0.004}
       />
-      {/* The green stripe that every hospital has. */}
       <Block
         at={[0, 0.62, -1.69]}
         size={[12, 1.24, 0.03]}
@@ -134,7 +126,6 @@ function Room({ two }: { two: boolean }) {
   )
 }
 
-/** Between two beds, for people who live together anyway. */
 function Curtain({ x }: { x: number }) {
   const folds = Array.from({ length: 11 }, (_, index) => index)
   return (
@@ -172,7 +163,7 @@ function Bed({
   const woke = useRef(0)
   useFrame((_, delta) => {
     woke.current = awake ? woke.current + Math.min(delta, 0.1) : 0
-    const up = MathUtils.smoothstep(woke.current, 0.6, WAKES_S)
+    const up = MathUtils.smoothstep(woke.current, 0.6, WAKES_UP_IN_S)
     const angle = MathUtils.lerp(LIES_AT, SITS_AT, up)
     if (head.current) head.current.rotation.x = angle
     if (body.current) body.current.rotation.x = angle
@@ -215,13 +206,12 @@ function Bed({
         round={0.04}
       />
       <Block
-        at={[0, high - 0.08, 0.55 + BENDS_AT / 2]}
+        at={[0, high - 0.08, 0.55 + MATTRESS_BENDS_AT / 2]}
         size={[wide - 0.06, 0.16, 0.88]}
         color="#ffffff"
         round={0.06}
       />
-      {/* The part that goes up, with whoever leans against it. */}
-      <group ref={head} position={[0, high - 0.08, BENDS_AT]}>
+      <group ref={head} position={[0, high - 0.08, MATTRESS_BENDS_AT]}>
         <Block
           at={[0, 0, -0.54]}
           size={[wide - 0.06, 0.16, 1.1]}
@@ -235,7 +225,7 @@ function Bed({
           round={0.075}
         />
       </group>
-      <group ref={body} position={[0, high, BENDS_AT]}>
+      <group ref={body} position={[0, high, MATTRESS_BENDS_AT]}>
         <Person
           look={{ ...look, glasses: null }}
           motion={() => ({
@@ -338,7 +328,6 @@ function Drip() {
 const SCREEN = { w: 320, h: 208 }
 const GREEN = '#59f08a'
 
-/** Draws the line from the left, over and over, with a gap that wipes the old one. */
 function Monitor({
   heart,
   beeps,
@@ -361,7 +350,12 @@ function Monitor({
     time.current += Math.min(delta, 0.1)
     const now = time.current
     const beat = Math.floor(now / BEAT_S)
-    if (beeps && heart === 'beats' && beat > beats.current && beat <= HEARD)
+    if (
+      beeps &&
+      heart === 'beats' &&
+      beat > beats.current &&
+      beat <= BEATS_HEARD
+    )
       heartbeat()
     beats.current = beat
     const pen = canvas.getContext('2d')!
@@ -388,7 +382,6 @@ function Monitor({
     pen.beginPath()
     let draws = false
     for (let x = 0; x <= w; x += 2) {
-      // What lies ahead of the front was drawn a whole sweep ago.
       const behind = (front - x + w) % w
       if (behind > w - 26) {
         draws = false
@@ -434,7 +427,6 @@ function Monitor({
   )
 }
 
-/** Came as soon as they could, and found the wifi. */
 const Visitor = ({ look }: { look: Look }) => (
   <Person
     look={look}

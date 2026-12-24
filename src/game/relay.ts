@@ -1,17 +1,14 @@
 import { PING, PONG, PROTOCOL } from './relay-words.ts'
 import type { Step } from './steps.ts'
 
-/** Finds out this soon that the line is dead, without anybody saying so. */
 const PING_EVERY_MS = 10_000
-const ANSWERS_MS = 5_000
-const CONNECTS_MS = 10_000
-/** Waits twice as long after every time it did not work, up to five minutes. */
+const ANSWERS_WITHIN_MS = 5_000
+const CONNECTS_WITHIN_MS = 10_000
 const FIRST_WAIT_MS = 2_000
 const LONGEST_WAIT_MS = 5 * 60_000
 
 const isNumber = (value: unknown) => Number.isFinite(value)
 
-/** The partner's browser says these, and it may say anything. */
 export function readStep(said: unknown): Step | null {
   const { spot, going } = (said ?? {}) as Partial<Step>
   if (!spot || !going) return null
@@ -25,10 +22,6 @@ export function readStep(said: unknown): Step | null {
   return isFine ? { spot, going } : null
 }
 
-/**
- * The line to your partner's browser, over Cloudflare. It may be down at any
- * time, and then `isUp` is false and everything goes over the backend.
- */
 export function openRelay(
   url: string,
   {
@@ -36,9 +29,7 @@ export function openRelay(
     onUp,
     onStep,
   }: {
-    /** What you are signed in with. */
     token: () => string | null
-    /** Whether your partner is on the line as well. */
     onUp: (isUp: boolean) => void
     onStep: (step: Step) => void
   },
@@ -70,7 +61,6 @@ export function openRelay(
     drop()
     if (isOver) return
     const wait = Math.min(FIRST_WAIT_MS * 2 ** failed++, LONGEST_WAIT_MS)
-    // Not both of them at the same moment.
     next = setTimeout(connect, wait * (0.75 + Math.random() / 2))
   }
   function connect() {
@@ -78,7 +68,7 @@ export function openRelay(
     if (!signedIn) return lost()
     const mine = new WebSocket(url, [PROTOCOL, signedIn])
     line = mine
-    answer = setTimeout(lost, CONNECTS_MS)
+    answer = setTimeout(lost, CONNECTS_WITHIN_MS)
     mine.onopen = () => {
       clearTimeout(answer)
       ping = setInterval(() => {
@@ -87,7 +77,7 @@ export function openRelay(
         clearTimeout(answer)
         answer = setTimeout(() => {
           if (heardAt < askedAt) lost()
-        }, ANSWERS_MS)
+        }, ANSWERS_WITHIN_MS)
       }, PING_EVERY_MS)
     }
     mine.onmessage = ({ data }) => {

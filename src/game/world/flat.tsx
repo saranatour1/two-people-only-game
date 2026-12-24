@@ -9,7 +9,7 @@ import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { ClosedBox, TOY_BODIES, Tea } from './items'
 import { Lamp } from './lamp'
-import { TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
+import { BOX_TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, hurry, preload, preloadLight } from './real'
@@ -22,7 +22,6 @@ const OAK = '#e8cfae'
 const PAINTED = '#f3efe6'
 const STEEL = '#b9bdbd'
 
-// The walls and floors first: they are there before what stands between them.
 hurry(
   ['parquet', 'plaster', 'floor-tiles', 'wall-tiles'],
   [asset('/textures/view.webp')],
@@ -66,9 +65,7 @@ preload(
 )
 
 export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
-  /** Item ids of toys the cat actually likes. */
   lovedToys: Array<string>
-  /** Parcels still by the door, as [item id, amount]. */
   parcels: Array<[string, number]>
   bowl: 'empty' | 'full'
 }
@@ -79,7 +76,6 @@ export const Flat = ({
   onWait,
   ...contents
 }: Contents & {
-  /** Hears when the furniture begins and stops to load. */
   onWait?: (change: 1 | -1) => void
 }) => (
   <group>
@@ -102,13 +98,11 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
         <Kitchen />
         <Living />
         <PedalBin at={[6.1, 0, -4.75]} />
-        {/* Cardboard does not go in there. */}
         <group position={[6.52, 0, -4.76]} rotation={[0, 0.25, 0]}>
           <ClosedBox size={0.3} />
         </group>
       </Baked>
       <ClosetDoors />
-      {/* Beside the sofa while somebody needs the room, or a pet does. */}
       <Model
         name="pillows"
         at={sofaTaken ? [0.85, 0, 0.75] : [1, 0.47, 1.86]}
@@ -143,7 +137,7 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
       {Array.from({ length: boxes }, (_, index) => (
         <group
           key={index}
-          position={[TOWER.x, index * 0.32, TOWER.z]}
+          position={[BOX_TOWER.x, index * 0.32, BOX_TOWER.z]}
           rotation={[0, index * 0.3, 0]}
         >
           <ClosedBox size={0.36} />
@@ -172,12 +166,10 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
   )
 }
 
-/** The toy the cat really likes stays out, instead of going back in a parcel. */
 function Toys({ loved }: { loved: Array<string> }) {
   return TOY_IDS.filter((id) => loved.includes(id)).map((id) => {
     const Toy = TOY_BODIES[id]
     return (
-      // On the rug, not in it.
       <group key={id} position={[TOYS[id].x, 0.02, TOYS[id].z]}>
         <Toy />
       </group>
@@ -197,19 +189,16 @@ function Shell() {
       />
       <Block at={[0, -0.215, 0]} size={[14.3, 0.24, 10.3]} color="#4a3a2c" />
 
-      {/* Back wall, built around the kitchen window. */}
       <Wall at={[-1.72, 1.35, -5.08]} size={[10.84, 2.7, 0.16]} />
       <Wall at={[6.22, 1.35, -5.08]} size={[1.84, 2.7, 0.16]} />
       <Wall at={[4.5, 0.55, -5.08]} size={[1.6, 1.1, 0.16]} />
       <Wall at={[4.5, 2.5, -5.08]} size={[1.6, 0.4, 0.16]} />
-      {/* Left wall, built around the living room window and the front door. */}
       <Wall at={[-7.08, 1.35, -2.35]} size={[0.16, 2.7, 5.3]} />
       <Wall at={[-7.08, 0.45, 1.2]} size={[0.16, 0.9, 1.8]} />
       <Wall at={[-7.08, 2.5, 1.2]} size={[0.16, 0.4, 1.8]} />
       <Wall at={[-7.08, 1.35, 2.75]} size={[0.16, 2.7, 1.3]} />
       <Wall at={[-7.08, 2.39, 3.9]} size={[0.16, 0.62, 1]} />
       <Wall at={[-7.08, 1.35, 4.7]} size={[0.16, 2.7, 0.6]} />
-      {/* The sage wall behind the bed. */}
       <Block
         at={[-5.4, 1.35, -4.99]}
         size={[3.1, 2.7, 0.02]}
@@ -217,7 +206,6 @@ function Shell() {
         scan="plaster"
         round={0.002}
       />
-      {/* Tiles between the counter and the wall cupboards. */}
       <Sheet
         at={[3.55, 1.26, -5]}
         outline={TILED}
@@ -240,7 +228,6 @@ function Shell() {
         rough={0.45}
         round={0.008}
       />
-      {/* The two cut-away walls. */}
       <Block
         at={[0, 0.02, 5.08]}
         size={[14.3, 0.2, 0.16]}
@@ -257,8 +244,6 @@ function Shell() {
       <group position={[4.5, 1.7, -5]}>
         <Window width={1.6} height={1.2} sill={0.11} strap={0.95} />
       </group>
-      {/* Radiator under the window, as in every German living room. What turns
-          and opens there is in features/air. */}
       <group position={[-6.9, 0.45, 1.2]}>
         {Array.from({ length: 14 }, (_, index) => (
           <Block
@@ -275,7 +260,6 @@ function Shell() {
   )
 }
 
-/** Around the kitchen window, which starts just above the counter. */
 const TILED = [
   [-2.2, -0.35],
   [2.2, -0.35],
@@ -299,7 +283,6 @@ function Wall({
   )
 }
 
-/** Tilt-and-turn window: two tall sashes, one handle, a roller shutter above. */
 function Hall() {
   return (
     <group>
@@ -425,7 +408,6 @@ function Hall() {
 
 const DUVETS = ['#d9c4a4', '#7f9399'] as const
 
-/** The duvet over whoever lies in bed, thick enough to go around them. */
 export function Covers({ seats }: { seats: ReadonlyArray<Seat> }) {
   return seats
     .filter(({ group }) => group === 'bed')
@@ -474,7 +456,6 @@ function BedCorner() {
           color="#f4f0e6"
           creases={0.004}
         />
-        {/* Two separate duvets: the German way to share a bed. */}
         {[-0.41, 0.41].map((x, side) => (
           <group key={x}>
             <Cloth
@@ -556,19 +537,13 @@ const SPINES = [
   '#b8b0a0',
   '#543a55',
 ]
-/** Where the three compartments of a shelf begin, from its middle. */
 const COMPARTMENTS = [-0.51, -0.159, 0.192]
 const ROOM = 0.318
-/**
- * Every compartment is filled unevenly, as [height, z, tall, thick, colour].
- * There are boxes in the lowest row.
- */
 const BOOKS = [0.413, 0.789, 1.164].flatMap((y, shelf) =>
   [-4.43, -3.33].flatMap((middle, unit) =>
     COMPARTMENTS.flatMap((start, compartment) => {
       const row: Array<[number, number, number, number, string]> = []
       const first = shelf * 5 + unit * 11 + compartment * 8
-      // Now and then one is being read.
       const full = ROOM - ((first * 3) % 4) * 0.034
       let z = 0.002
       for (let index = first; ; index++) {
@@ -640,12 +615,10 @@ function Desk() {
   )
 }
 
-/** Whatever stands still. Things with doors are in features/kitchen. */
 function Kitchen() {
   return (
     <group>
       <group position={[3.55, 0, -4.68]}>
-        {/* The counter runs either side of the stove. */}
         {[
           [-1.89, 0.62],
           [0.63, 3.14],
@@ -657,7 +630,6 @@ function Kitchen() {
             color="#4a4a46"
           />
         ))}
-        {/* The cupboard under the sink is lower, to leave room for it. */}
         {[
           [-1.89, 0.62, 0.86],
           [-0.15, 1.58, 0.86],
@@ -700,7 +672,6 @@ function Kitchen() {
         <Model name="stove" at={[-1.26, 0, -0.02]} scale={[1.16, 1.04, 1]} />
         {Array.from({ length: 7 }, (_, index) => {
           const x = -1.89 + index * 0.63
-          // The stove stands in the second gap.
           if (index === 1) return null
           return (
             <group key={index} position={[x, 0.48, 0.3]}>
@@ -734,7 +705,6 @@ function Kitchen() {
         <Model name="croissant" at={[-0.46, 0.935, 0.04]} turn={0.5} />
         <Model name="croissant" at={[-0.32, 0.935, 0.1]} turn={-0.6} />
         <Model name="kettle" at={[0.2, 0.9, 0.02]} turn={-0.6} />
-        {/* In the corner beyond the window, clear of the draining board. */}
         <Model name="wine" at={[1.74, 0.9, -0.18]} turn={-0.7} scale={0.85} />
         <Block
           at={[-0.95, 1.75, -0.08]}
@@ -782,7 +752,6 @@ function Kitchen() {
             <Model
               key={`${x}${side}`}
               name="chair"
-              // Further back at the end where people sit, for their bellies.
               at={[x + side * 0.03, 0, side * (x > 0 ? 0.83 : 0.66)]}
               turn={(side > 0 ? Math.PI : 0) + (x > 0 ? 0 : -0.1)}
             />
@@ -814,13 +783,11 @@ const rectangle = (left: number, right: number, low: number, high: number) =>
     [right, high],
     [left, high],
   ] as const
-/** Seen from above, so what is further back counts as higher. */
 const WORKTOP = rectangle(-1.58, 1.58, -0.33, 0.31)
 const WORKTOP_HOLE = rectangle(0.04, 0.52, -0.21, 0.16)
 const RIM = rectangle(-0.28, 0.72, -0.27, 0.24)
 const BASIN = rectangle(-0.21, 0.21, -0.18, 0.13)
 
-/** A steel sink with a board to drain on, let into the counter. */
 function Sink() {
   const steel = { color: '#c2c8c9', rough: 0.36, metal: 0.55 }
   const deep = 0.17
@@ -877,7 +844,6 @@ function Sink() {
           {...steel}
         />
       ))}
-      {/* The tap stands behind it and bends over. */}
       <group position={[0, 0.006, -0.19]}>
         <Rod at={[0, 0.012, 0]} radius={0.026} height={0.024} {...steel} />
         <Rod at={[0, 0.1, 0]} radius={0.013} height={0.2} {...steel} />
@@ -915,7 +881,6 @@ function Living() {
       />
       <Model name="sofa" at={[1, 0, 2.3]} turn={Math.PI / 2} scale={1.2} />
       <Model name="coffee-table" at={[2.5, 0.02, 2.3]} scale={0.68} />
-      {/* Tea for two. What people put down here goes on the free side. */}
       <group position={[2.5, 0.352, 2.3]}>
         <Tea piece="pot" at={[0.08, 0, -0.2]} turn={0.9} />
         <Tea piece="saucer" at={[-0.2, 0, -0.17]} />
@@ -924,7 +889,6 @@ function Living() {
         <Tea piece="cup" at={[-0.24, 0.005, 0.16]} turn={-1.2} />
       </group>
 
-      {/* Thin, because the armchair is pushed over it. */}
       <Block
         at={[-5.65, 0.005, 1.15]}
         size={[2.2, 0.01, 1.8]}
@@ -932,7 +896,6 @@ function Living() {
         scan="teddy"
         round={0.004}
       />
-      {/* Beside the window, out of the way when it swings open. */}
       <group position={[-6.72, 0, -0.02]}>
         <Rod
           at={[0, 0.015, 0]}
@@ -972,7 +935,6 @@ function Living() {
       <Model name="drawers" at={[-0.3, 0, -4.72]} />
       <Model name="plant-small" at={[0.05, 1.13, -4.7]} />
       <Model name="wine" at={[-0.5, 1.45, -4.72]} scale={0.8} />
-      {/* The phone on its base. */}
       <Block
         at={[-0.3, 1.145, -4.62]}
         size={[0.11, 0.03, 0.1]}
@@ -1000,7 +962,6 @@ function Living() {
   )
 }
 
-/** Glass globe over the table. Outside the shadow pass, or it would blot the table out. */
 export function TableLamp() {
   return (
     <group position={[3.9, 1.45, -1.7]}>
@@ -1076,7 +1037,6 @@ export function Carrier({ open }: { open: boolean }) {
   )
 }
 
-/** A framed photograph behind glass. */
 function Picture({
   at,
   turn = 0,
@@ -1096,7 +1056,6 @@ function Picture({
   )
 }
 
-/** What a German kitchen has: brushed steel, and a pedal for the lid. */
 const PedalBin = ({ at }: { at: [number, number, number] }) => (
   <group position={at}>
     <Rod at={[0, 0.03, 0]} radius={0.162} height={0.06} color="#26292a" />

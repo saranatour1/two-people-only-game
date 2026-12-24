@@ -16,7 +16,6 @@ import { bang, swish, whump } from './sound'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** What shows over someone's head. */
 export type Temper = 'cloud' | 'silent' | null
 
 export default function AngerScene({
@@ -32,19 +31,14 @@ export default function AngerScene({
   asleep,
 }: {
   place: Place
-  /** Where the partner is, if that is here. */
   partner: Partner['spot']
   mine: Temper
   theirs: Temper
-  /** You turn your back on them. */
   silent: boolean
-  /** Something that just happened, for as long as it takes. */
   scene: Scene | null
   pillow: { x: number; z: number } | null
-  /** A gift that was put down. */
   waiting: GiftId | null
   flowers: boolean
-  /** Somebody is on the sofa for the night. */
   asleep: boolean
 }) {
   const flat = place === 'flat'
@@ -103,7 +97,6 @@ export default function AngerScene({
 
 const HEAD = 1.78
 
-/** Floats after someone, a little behind, like bad weather does. */
 function Over({
   at,
   children,
@@ -147,7 +140,6 @@ const DROPS = Array.from({ length: 16 }, (_, index) => ({
   starts: (index * 0.37) % 1,
 }))
 
-/** A small storm of their own. */
 function Cloud() {
   const rain = useRef<Group>(null)
   useFrame(({ clock }) => {
@@ -175,7 +167,6 @@ function Cloud() {
   )
 }
 
-/** Three dots that never turn into a message. */
 const Dots = () => (
   <Billboard position={[0, 0.06, 0]}>
     <mesh scale={[1.55, 1, 1]}>
@@ -193,7 +184,6 @@ const Dots = () => (
 
 const TOO_CLOSE = 2.2
 
-/** Whoever gives the silent treatment looks away when the other one comes near. */
 function ColdShoulder({ partner }: { partner: NonNullable<Partner['spot']> }) {
   useFrame(() => {
     const x = walker.x - partner.x
@@ -206,11 +196,9 @@ function ColdShoulder({ partner }: { partner: NonNullable<Partner['spot']> }) {
   return null
 }
 
-/** Seconds until the door hits the frame. */
-const SHUT = 0.28
+const DOOR_SHUTS_IN_S = 0.28
 const HINGE = [-6.96, 0, 4.37] as const
 
-/** The front door swings shut in front of the one that is always there. */
 function Slam({ seen }: { seen: boolean }) {
   const time = useRef(0)
   const done = useRef(false)
@@ -218,16 +206,15 @@ function Slam({ seen }: { seen: boolean }) {
   const door = useRef<Group>(null)
   useFrame(({ camera }, delta) => {
     time.current += Math.min(delta, 0.1)
-    const shut = Math.min(1, time.current / SHUT)
+    const shut = Math.min(1, time.current / DOOR_SHUTS_IN_S)
     if (door.current) door.current.rotation.y = -1.35 * (1 - shut ** 2)
     if (shut < 1) return
     if (!done.current) {
       done.current = true
       bang()
     }
-    const after = time.current - SHUT
+    const after = time.current - DOOR_SHUTS_IN_S
     if (group.current) group.current.visible = after < 0.5
-    // The whole room feels it.
     if (after < 0.45 && !calm())
       camera.position.y += Math.sin(after * 70) * 0.05 * (1 - after / 0.45)
   })
@@ -245,19 +232,17 @@ function Slam({ seen }: { seen: boolean }) {
   )
 }
 
-/** Seconds the arm takes to swing, and the pillow to land. */
-const AIM = 0.35
+const ARM_SWINGS_S = 0.35
 const FLY = 0.65
 
-/** The raised hand of whoever throws, seen from between their feet. */
-const HAND = { right: 0.36, up: 1.1, back: 0.1 }
+const THROWING_HAND = { right: 0.36, up: 1.1, back: 0.1 }
 
 function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
   const far = Math.hypot(to.x - from.x, to.z - from.z) || 1
   const way = { x: (to.x - from.x) / far, z: (to.z - from.z) / far }
   const start = {
-    x: from.x - way.z * HAND.right - way.x * HAND.back,
-    z: from.z + way.x * HAND.right - way.z * HAND.back,
+    x: from.x - way.z * THROWING_HAND.right - way.x * THROWING_HAND.back,
+    z: from.z + way.x * THROWING_HAND.right - way.z * THROWING_HAND.back,
   }
   const time = useRef(0)
   const stage = useRef<'aim' | 'fly' | 'down'>('aim')
@@ -265,7 +250,7 @@ function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
   const at = useRef(new Vector3())
   useFrame((_, delta) => {
     time.current += Math.min(delta, 0.1)
-    const share = MathUtils.clamp((time.current - AIM) / FLY, 0, 1)
+    const share = MathUtils.clamp((time.current - ARM_SWINGS_S) / FLY, 0, 1)
     if (stage.current === 'aim' && share > 0) {
       stage.current = 'fly'
       swish()
@@ -277,7 +262,8 @@ function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
     if (!pillow.current) return
     at.current.set(
       MathUtils.lerp(start.x, to.x, share),
-      MathUtils.lerp(HAND.up, 0, share ** 2) + Math.sin(share * Math.PI) * 0.35,
+      MathUtils.lerp(THROWING_HAND.up, 0, share ** 2) +
+        Math.sin(share * Math.PI) * 0.35,
       MathUtils.lerp(start.z, to.z, share),
     )
     pillow.current.position.copy(at.current)

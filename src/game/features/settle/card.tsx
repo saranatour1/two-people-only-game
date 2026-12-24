@@ -11,7 +11,6 @@ import type { HandColors } from './drawings'
 import { PICK_NAMES } from './words'
 import { Button } from '~/components/ui/button'
 
-/** Above the phone while a round goes on: your half of it, and then the wait. */
 export default function RoundCard({
   title,
   text,
@@ -25,7 +24,6 @@ export default function RoundCard({
   title: string
   text: string
   way: Way
-  /** Empty while it is not your turn. */
   choices: ReadonlyArray<string>
   house: House
   look: Look
@@ -36,7 +34,6 @@ export default function RoundCard({
   const latest = useRef({ choices, onPick })
   latest.current = { choices, onPick }
   const isYourTurn = choices.length > 0
-  // The number keys belong to the moves, so this has to be faster than they are.
   useEffect(() => {
     if (!isYourTurn) return
     const press = (event: KeyboardEvent) => {

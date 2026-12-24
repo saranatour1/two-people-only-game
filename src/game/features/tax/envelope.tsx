@@ -1,7 +1,6 @@
 import { Block } from '../../world/parts'
 import { sign } from '../../world/textures'
 
-/** Four pages, two signatures, and one stamp too few. */
 export default function Envelope() {
   return (
     <group position={[0, 0.12, 0]} rotation={[-0.25, 0, 0]}>

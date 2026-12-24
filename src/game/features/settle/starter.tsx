@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Look } from '../../../../convex/lib/look'
-import { WAYS, duty } from '../../../../convex/lib/settle'
+import { WAYS, dutyText } from '../../../../convex/lib/settle'
 import type { Job, Way } from '../../../../convex/lib/settle'
 import type { House } from '../../types'
 import { Sheet } from '../../ui/sheet'
@@ -11,7 +11,6 @@ import { JOB_ICONS } from './icons'
 import { WAY_NAMES } from './words'
 import { capital } from '~/lib/format'
 
-/** What it is about, and how to settle it. */
 export default function Starter({
   jobs,
   house,
@@ -19,7 +18,6 @@ export default function Starter({
   onStart,
   onClose,
 }: {
-  /** Whatever there is to do right now and nobody has lost yet. */
   jobs: ReadonlyArray<Job>
   house: House
   look: Look
@@ -28,7 +26,6 @@ export default function Starter({
 }) {
   const [chosen, setChosen] = useState<Job | null>(null)
   const colors = useMemo(() => handsOf(look), [look])
-  // Somebody may have done it in the meantime.
   const job = chosen && jobs.includes(chosen) ? chosen : jobs[0]
   return (
     <Sheet
@@ -55,7 +52,7 @@ export default function Starter({
                     onChange={() => setChosen(one)}
                   />
                   <JobIcon className="size-5.5" />
-                  {capital(duty(one, house.petName))}
+                  {capital(dutyText(one, house.petName))}
                 </label>
               )
             })}

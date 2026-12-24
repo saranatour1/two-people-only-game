@@ -4,35 +4,22 @@ import type { CSSProperties, ReactNode } from 'react'
 import { beginWait, onProgress, progress } from './progress'
 import { Paw } from './ui/paws'
 
-/**
- * The page shows this before any of the game is there, so nothing big may come
- * along with it, such as three.js. Drawings that need more are in `on-the-way.tsx`.
- */
-export const INK = 'var(--foreground)'
+export const INK_COLOR = 'var(--foreground)'
 
-/** Two loading screens this close together are one wait, in milliseconds. */
-const SAME_WAIT = 300
+const SAME_WAIT_WITHIN_MS = 300
 let began: CSSNumberish | null = null
 let endedAt = -Infinity
-/** The last loading screen, while it fades away. */
 let leaving: Element | null = null
 
-/** Lines of small talk in every list, as many as `loading.css` has turns. */
-const LINES = 6
+const LINES_PER_LIST = 6
 const FIRST_LINE = '--first-line'
-/** Begins with another line on every visit. Runs in the page, ahead of the game. */
-export const PICK_LINE = `document.body.style.setProperty('${FIRST_LINE}',Math.floor(Math.random()*${LINES}))`
+export const PICK_LINE = `document.body.style.setProperty('${FIRST_LINE}',Math.floor(Math.random()*${LINES_PER_LIST}))`
 
 const moveFrom = (root: Element, start: CSSNumberish | null) => {
   for (const one of root.getAnimations({ subtree: true })) one.startTime = start
 }
 
-/**
- * Leaves a picture of the loading screen behind that fades, so that the game
- * opens softly. Whatever comes next can be used at once: it is only a picture.
- */
 function fadeAway(root: HTMLElement) {
-  // Nobody has seen a wait that was this short.
   if (Number(getComputedStyle(root).opacity) < 0.5) return
   const picture = root.cloneNode(true) as HTMLElement
   picture.removeAttribute('role')
@@ -44,31 +31,25 @@ function fadeAway(root: HTMLElement) {
   picture
     .animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: 350,
-      // The first frames of the game take the longest.
       delay: 100,
       fill: 'both',
     })
     .finished.finally(() => picture.remove())
 }
 
-/**
- * While the game starts, one loading screen takes over from another a few times.
- * Each goes on where the last one was, instead of starting again.
- */
 function useOneWait() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const here = root.current!
     leaving?.remove()
     leaving = null
-    if (performance.now() - endedAt > SAME_WAIT) {
+    if (performance.now() - endedAt > SAME_WAIT_WITHIN_MS) {
       began = null
       beginWait()
-      // The page itself has picked the very first one.
       if (endedAt > 0)
         document.body.style.setProperty(
           FIRST_LINE,
-          String(Math.floor(Math.random() * LINES)),
+          String(Math.floor(Math.random() * LINES_PER_LIST)),
         )
     }
     began ??=
@@ -83,18 +64,12 @@ function useOneWait() {
   return root
 }
 
-/**
- * One part of a drawing. Every part that moves is an element of its own, so the
- * browser keeps moving it while the game keeps the page busy.
- */
 export function Part({
   move,
   at,
   children,
 }: {
-  /** The name of its animation in `loading.css`. */
   move?: string
-  /** What it turns around, in the drawing. */
   at?: [x: number, y: number]
   children: ReactNode
 }) {
@@ -103,7 +78,7 @@ export function Part({
       viewBox="0 0 300 200"
       className={cn('absolute inset-0 size-full overflow-visible', move)}
       style={around(at)}
-      stroke={INK}
+      stroke={INK_COLOR}
       strokeWidth="3.5"
       strokeLinejoin="round"
       strokeLinecap="round"
@@ -114,7 +89,6 @@ export function Part({
   )
 }
 
-/** Several parts that move as one. */
 export const Together = ({
   move,
   at,
@@ -133,8 +107,8 @@ const around = (at?: [number, number]): CSSProperties | undefined =>
   at && { transformOrigin: `${at[0] / 3}% ${at[1] / 2}%` }
 
 export const FUR = 'var(--fur, #eb9a55)'
-export const LIGHT = 'var(--fur-light, #fbe3c4)'
-export const DARK = 'var(--fur-dark, #c06a2c)'
+export const LIGHT_FUR = 'var(--fur-light, #fbe3c4)'
+export const DARK_FUR = 'var(--fur-dark, #c06a2c)'
 
 const Mirrored = ({ children }: { children: ReactNode }) => (
   <>
@@ -143,7 +117,6 @@ const Mirrored = ({ children }: { children: ReactNode }) => (
   </>
 )
 
-/** An arm, a leg or a tail: a thick line with an outline. */
 export const Limb = ({
   d,
   color,
@@ -168,27 +141,46 @@ const Eyes = {
   awake: (
     <Mirrored>
       <ellipse cx="16" cy="0" rx="6.5" ry="7.5" fill="#fff3c4" />
-      <ellipse cx="16" cy="0" rx="3.5" ry="5.5" fill={INK} stroke="none" />
+      <ellipse
+        cx="16"
+        cy="0"
+        rx="3.5"
+        ry="5.5"
+        fill={INK_COLOR}
+        stroke="none"
+      />
     </Mirrored>
   ),
-  /** One eye, to see whether it is worth getting up. */
   peeking: (
     <>
       <path d="M10 1c3 4 9 4 12 0" />
       <ellipse cx="-16" cy="0" rx="6.5" ry="5" fill="#fff3c4" />
-      <ellipse cx="-14" cy="0" rx="2.5" ry="3.5" fill={INK} stroke="none" />
+      <ellipse
+        cx="-14"
+        cy="0"
+        rx="2.5"
+        ry="3.5"
+        fill={INK_COLOR}
+        stroke="none"
+      />
     </>
   ),
   stubborn: (
     <Mirrored>
       <path d="M9.5-1a6.5 7.5 0 0 0 13 0z" fill="#fff3c4" />
-      <ellipse cx="16" cy="1.5" rx="2.5" ry="3" fill={INK} stroke="none" />
+      <ellipse
+        cx="16"
+        cy="1.5"
+        rx="2.5"
+        ry="3"
+        fill={INK_COLOR}
+        stroke="none"
+      />
       <path d="M7-1l17-2" />
     </Mirrored>
   ),
 }
 
-/** Your pet's head, with its middle at `x` and `y`. */
 export function Head({
   x,
   y,
@@ -220,15 +212,21 @@ export function Head({
             d="M0-32c26 0 39 16 39 35 0 20-19 29-39 29S-39 23-39 3C-39-16-26-32 0-32z"
             fill={FUR}
           />
-          <g className="if-cat" stroke={DARK} strokeWidth="4.5">
+          <g className="if-cat" stroke={DARK_FUR} strokeWidth="4.5">
             <path d="M0-27v10M-11-25l2 8M11-25l-2 8" />
           </g>
           <g stroke="none">
-            <ellipse className="if-cat" cy="17" rx="18" ry="11" fill={LIGHT} />
+            <ellipse
+              className="if-cat"
+              cy="17"
+              rx="18"
+              ry="11"
+              fill={LIGHT_FUR}
+            />
             <path
               className="if-dog"
               d="M0-26c6 0 5 18 9 24 6 6 11 10 11 18 0 9-10 13-20 13s-20-4-20-13c0-8 5-12 11-18 4-6 3-24 9-24z"
-              fill={LIGHT}
+              fill={LIGHT_FUR}
             />
             <g fill="#f0617a" opacity="0.45">
               <ellipse cx="-27" cy="13" rx="6" ry="4" />
@@ -239,9 +237,15 @@ export function Head({
               d="M-5 9.500h10L0 15z"
               fill="#d9607a"
               strokeWidth="2"
-              stroke={INK}
+              stroke={INK_COLOR}
             />
-            <ellipse className="if-dog" cy="10" rx="7.5" ry="5.5" fill={INK} />
+            <ellipse
+              className="if-dog"
+              cy="10"
+              rx="7.5"
+              ry="5.5"
+              fill={INK_COLOR}
+            />
           </g>
           {eyes === 'stubborn' ? (
             <path d="M-7 23c4-4 10-4 14 0" />
@@ -256,7 +260,7 @@ export function Head({
             <Mirrored>
               <path
                 d="M22-27c18-6 27 8 26 24-1 13-6 20-12 18-8-3-8-24-20-37z"
-                fill={DARK}
+                fill={DARK_FUR}
               />
             </Mirrored>
           </g>
@@ -281,7 +285,6 @@ export function Head({
   )
 }
 
-/** At home: it sleeps in the box, whatever you paid for its bed. */
 const Asleep = () => (
   <>
     <Part>
@@ -309,14 +312,13 @@ const Asleep = () => (
       <path d="M70 108h160l-9 19H79z" fill="#e6b878" />
       <path
         d="M112 101c0-5 16-5 16 0v13c0 6-16 6-16 0zM156 101c0-5 16-5 16 0v13c0 6-16 6-16 0z"
-        fill={LIGHT}
+        fill={LIGHT_FUR}
       />
     </Part>
   </>
 )
 
-/** What there is to know while you wait. Each list has `LINES` of them. */
-const AT_HOME = [
+const LINES_AT_HOME = [
   'The box was free. The toy was not.',
   'You pay the rent. It owns the flat.',
   'It loves you both. One of you more.',
@@ -324,7 +326,7 @@ const AT_HOME = [
   'Tonight it picks a lap. Be nice.',
   'It is not asleep. It is ignoring you.',
 ]
-const ON_THE_ROAD = [
+const LINES_ON_THE_ROAD = [
   'On Sundays everything is shut. Everything.',
   'Other people’s bottles are money. That is Pfand.',
   'The supermarket shuts at ten. The hunger does not.',
@@ -335,7 +337,6 @@ const ON_THE_ROAD = [
 
 const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
   <div
-    // Between the buttons at the bottom of a small window.
     className="mx-auto mt-1 grid max-w-[max(14rem,calc(100vw-37rem))]"
     aria-hidden="true"
   >
@@ -354,14 +355,13 @@ const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
 const STEPS = 8
 const stepsDone = () => Math.floor(progress() * STEPS)
 
-/** Paw prints that go as far as the loading has. */
 function Trail() {
   const done = useSyncExternalStore(onProgress, stepsDone, () => 0)
   return (
     <svg
       viewBox="0 0 176 26"
       className="trail mx-auto mt-2 h-6"
-      fill={INK}
+      fill={INK_COLOR}
       aria-hidden="true"
     >
       {Array.from({ length: STEPS }, (_, step) => (
@@ -376,18 +376,14 @@ function Trail() {
   )
 }
 
-/** For the waits that take the whole screen. Nothing in it has to load. */
 export function Loading({
   text = 'Waking the pet…',
   soon = false,
   outside = false,
   children = <Asleep />,
 }: {
-  /** What is on its way. */
   text?: string
-  /** Leaves out a wait that is too short to notice. */
   soon?: boolean
-  /** Draws a street instead of the flat. */
   outside?: boolean
   children?: ReactNode
 }) {
@@ -408,7 +404,6 @@ export function Loading({
             outside ? 'bg-[#b9b4aa]' : 'bg-[#d0985f]',
           )}
         />
-        {/* The skirting board. */}
         {!outside && (
           <div className="absolute inset-x-[-100vw] top-[60%] h-[5.5%] border-t-4 border-foreground bg-[#fbf4e6]" />
         )}
@@ -416,7 +411,7 @@ export function Loading({
         <div className="absolute inset-x-0 top-[104%] text-center text-foreground">
           <p className="text-xl font-black">{text}</p>
           <Trail />
-          <Lines lines={outside ? ON_THE_ROAD : AT_HOME} />
+          <Lines lines={outside ? LINES_ON_THE_ROAD : LINES_AT_HOME} />
         </div>
       </div>
     </div>

@@ -51,7 +51,6 @@ const Status = ({ children }: { children: ReactNode }) => (
   </p>
 )
 
-/** Your collection, and everything you could spend money on. */
 export function CollectionSheet({
   house,
   mine,
@@ -138,8 +137,7 @@ function Choose({
   )
 }
 
-/** How long an opened surprise box shows what was in it. */
-const REVEAL_MS = 2_500
+const BOX_CONTENT_SHOWN_MS = 2_500
 
 const RARITY = {
   common: null,
@@ -195,11 +193,9 @@ function Collection({
   const [opened, setOpened] = useState<{ piece: string } | null>(null)
   useEffect(() => {
     if (!opened) return
-    const timer = setTimeout(() => setOpened(null), REVEAL_MS)
+    const timer = setTimeout(() => setOpened(null), BOX_CONTENT_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [opened])
-  // Buying or haggling takes the button away. Whoever uses the keyboard goes
-  // on from the line that says how it went.
   const status = useRef<HTMLParagraphElement>(null)
   const acted = useRef(false)
   useEffect(() => {
@@ -207,7 +203,6 @@ function Collection({
     acted.current = false
     status.current?.focus()
   }, [mine])
-  // New things arrive while you look.
   useEffect(() => {
     void browse().catch(console.error)
     const timer = setInterval(() => void browse().catch(console.error), 60_000)
@@ -421,7 +416,6 @@ function TimeLeft({ ms }: { ms: number }) {
   )
 }
 
-/** The cork board on the landing: one spare piece for another, equally rare. */
 export function BoardSheet({
   house,
   mine,

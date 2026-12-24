@@ -5,7 +5,6 @@ import { DrinkPicture } from './picture'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** What they have, and what the host says about you. */
 export function Bar({
   enough,
   onOrder,

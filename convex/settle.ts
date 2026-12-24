@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHousehold } from './lib/access'
 import { learn } from './lib/cookbook'
 import { mutation } from './lib/functions'
@@ -12,10 +12,6 @@ import { usersIn } from './lib/residents'
 import * as rules from './lib/settle'
 import { homeQuery, homeView } from './lib/homeView'
 
-/**
- * Somebody has done a job. Call it where the job ends, whoever had to do it. The
- * pet does not count what they did `asleep`.
- */
 export async function jobDone(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -23,9 +19,8 @@ export async function jobDone(
   job: rules.Job,
   how?: 'asleep',
 ): Promise<void> {
-  // Food and a bath it remembers by themselves.
   if (job !== 'feed' && job !== 'bath' && !how)
-    await remember(ctx, householdId, userId, 'chore')
+    await rememberDeed(ctx, householdId, userId, 'chore')
   if ((job === 'trash' || job === 'bath') && !how)
     await learn(ctx, { householdId, userId }, job)
   const home = await ctx.db.get('households', householdId)
@@ -46,12 +41,11 @@ export async function jobDone(
   await logEvent(
     ctx,
     householdId,
-    `${loser.name ?? 'Someone'} had to ${rules.duty(job, home.petName)}. ${user?.name ?? 'Someone'} did it.`,
+    `${loser.name ?? 'Someone'} had to ${rules.dutyText(job, home.petName)}. ${user?.name ?? 'Someone'} did it.`,
     { kind: 'settle', by: userId },
   )
 }
 
-/** The caller, and the one they share the jobs with. */
 async function requireBoth(ctx: MutationCtx) {
   const caller = await requireHousehold(ctx)
   const residents = await usersIn(ctx, caller.household._id)
@@ -62,14 +56,13 @@ async function requireBoth(ctx: MutationCtx) {
     ...caller,
     partner,
     settle,
-    ...rules.among(
+    ...rules.onlyResidents(
       settle,
       residents.map(({ _id }) => _id),
     ),
   }
 }
 
-/** Asks the other one to settle a job. It waits for them if they are away. */
 export const start = mutation({
   args: { job: rules.jobValidator, way: rules.wayValidator },
   returns: v.null(),
@@ -88,7 +81,7 @@ export const start = mutation({
       )
     const now = Date.now()
     const { kitchen, trash } = household
-    const open = rules.isOpen(job, {
+    const open = rules.canBeSettled(job, {
       hasPet:
         ['flat', 'lap'].includes(petPlace(household).at) &&
         !washOf(household, now),
@@ -115,7 +108,6 @@ export const start = mutation({
   },
 })
 
-/** Your half of a round. The last one to pick ends it. */
 export const pick = mutation({
   args: { roundId: v.string(), pick: v.string() },
   returns: v.null(),
@@ -123,16 +115,18 @@ export const pick = mutation({
     const { user, household, name, partner, round, owes, settle } =
       await requireBoth(ctx)
     if (round?.id !== roundId) throw new ConvexError('That round is over.')
-    // Nobody changes their mind.
     if (round.picks[user._id]) return null
     if (!rules.choicesFor(round, user._id).includes(pick))
       throw new ConvexError('That is not how this works.')
     const picked = {
       ...round,
-      picks: { ...round.picks, [user._id]: rules.kept(pick, Math.random) },
+      picks: {
+        ...round.picks,
+        [user._id]: rules.pickToStore(pick, Math.random),
+      },
     }
     const other = round.by === user._id ? partner._id : user._id
-    const end = rules.outcome(picked, other, Math.random)
+    const end = rules.outcomeOfRound(picked, other, Math.random)
     if (!end) {
       await patchHousehold(ctx, household, {
         settle: { ...settle, round: picked },
@@ -147,7 +141,6 @@ export const pick = mutation({
       settle: {
         last: { ...played, ...end, at: now },
         owes: loser ? [...owes, { job, way, who: loser, at: now }] : owes,
-        // A tie settles nothing, so it goes on right away.
         round: loser
           ? undefined
           : {
@@ -164,7 +157,7 @@ export const pick = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${theirName} ${rules.LOST[way]} and has to ${rules.duty(job, household.petName)}.`,
+        `${theirName} ${rules.HOW_IT_WAS_LOST[way]} and has to ${rules.dutyText(job, household.petName)}.`,
         { kind: 'settle', by: loser },
       )
     }
@@ -172,7 +165,6 @@ export const pick = mutation({
   },
 })
 
-/** Either of them would rather talk about it. */
 export const callOff = mutation({
   args: { roundId: v.string() },
   returns: v.null(),
@@ -187,10 +179,6 @@ export const callOff = mutation({
   },
 })
 
-/**
- * What is being settled, and who has lost what. Never reads `users`. Of a round
- * that goes on you only hear that they have picked, and not what.
- */
 export const view = homeView({
   returns: v.object({
     round: v.union(
@@ -209,9 +197,12 @@ export const view = homeView({
     owes: v.array(rules.debtValidator),
   }),
   of: (home, userId) => {
-    const { round, last, owes } = rules.among(home.settle ?? {}, home.residents)
+    const { round, last, owes } = rules.onlyResidents(
+      home.settle ?? {},
+      home.residents,
+    )
     return {
-      round: round && rules.roundFor(round, userId),
+      round: round && rules.roundAsSeenBy(round, userId),
       last,
       owes,
     }

@@ -4,7 +4,6 @@ import { ShopIcon } from '../../ui/icons'
 import { BasketIcon } from './icons'
 import { BAG, BASKET, useStore } from './use-store'
 
-/** The supermarket: shelves, a basket for two and a till. */
 export const store: Feature = {
   use: useStore,
   items: {

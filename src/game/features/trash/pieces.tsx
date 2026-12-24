@@ -73,7 +73,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
         paper="#d9bd92"
         flat
       />
-      {/* It has seen pizza. */}
       {[
         [0.07, 0.08, 0.05],
         [-0.08, 0.1, 0.035],
@@ -92,7 +91,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
   ),
   receipt: () => (
     <group rotation={[0, 0.3, 0]}>
-      {/* Nobody has ever got a short one. */}
       {[0, 1, 2, 3].map((fold) => (
         <group
           key={fold}
@@ -128,7 +126,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
         <torusGeometry args={[0.032, 0.009, 10, 20, Math.PI * 1.1]} />
         <meshStandardMaterial color="#c9573f" roughness={0.3} />
       </mesh>
-      {/* What broke off. */}
       <Block
         at={[-0.05, 0.12, 0.05]}
         size={[0.012, 0.05, 0.04]}
@@ -155,7 +152,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
         rough={0.3}
         round={0.007}
       />
-      {/* Used by somebody with feelings. */}
       <Block
         at={[0.105, 0.02, 0]}
         size={[0.05, 0.03, 0.03]}
@@ -259,7 +255,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
         color="#d4577a"
         rough={0.35}
       />
-      {/* The lid, still holding on. */}
       <group position={[0.06, 0.12, 0]} rotation={[0, 0, -1]}>
         <Rod
           at={[0.055, 0, 0]}
@@ -314,7 +309,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
   ),
   foil: () => (
     <group rotation={[0, 0.5, 0]}>
-      {/* Crumpled, with a bit of everything still on it. */}
       {[
         [0, 0.045, 0, 0.075],
         [0.05, 0.035, 0.03, 0.05],
@@ -395,7 +389,6 @@ const SHAPES: Record<PieceId, () => ReactNode> = {
   ),
   banana: () => (
     <>
-      {/* Lies there the way it does in every film. */}
       {[0, 1, 2, 3].map((side) => (
         <group key={side} rotation={[0, side * 1.57 + 0.3, 0]}>
           <group position={[0.035, 0.055, 0]} rotation={[0, 0, -0.75]}>
@@ -484,7 +477,6 @@ const MUG = [
   [0.044, 0.012],
 ] as const
 
-/** One thing to throw away, standing on the floor. */
 export const PieceBody = ({ id }: { id: PieceId }) => (
   <Baked key={id}>{SHAPES[id]()}</Baked>
 )

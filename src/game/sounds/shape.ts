@@ -1,13 +1,5 @@
-/** What the sounds in this folder are worked out with, one sample at a time. */
-
-/** From 0 up to 1, like `Math.random`. */
 export type Dice = () => number
 
-/**
- * Something that rings at one pitch when it is pushed: a throat, a mouth or a
- * plank. `wide` is how many hertz around the pitch ring along. It leaves deep
- * sounds as loud as they were.
- */
 export function resonance(rate: number) {
   let a = 1
   let b = 0
@@ -32,7 +24,6 @@ export function resonance(rate: number) {
   }
 }
 
-/** Wanders between -1 and 1, at about `speed` new directions a second. */
 export function wander(dice: Dice, rate: number, speed: number) {
   let from = 0
   let to = dice() * 2 - 1
@@ -48,7 +39,6 @@ export function wander(dice: Dice, rate: number, speed: number) {
   }
 }
 
-/** Makes the loudest sample `peak`, without a click at either end. */
 export function finish(samples: Float32Array, rate: number, peak: number) {
   let mean = 0
   for (const sample of samples) mean += sample / samples.length

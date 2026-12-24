@@ -11,7 +11,6 @@ const LEATHER = { color: '#6b4128', rough: 0.6 }
 
 const UP = new Vector3(0, 1, 0)
 
-/** A straight piece of pipe between two points. */
 function Pipe({
   from,
   to,
@@ -67,7 +66,6 @@ function Wheel({ z }: { z: number }) {
           <Surface {...STEEL} />
         </mesh>
       ))}
-      {/* The mudguard, over the top and down the back. */}
       <mesh rotation={[0, 0, 0.45]} castShadow>
         <torusGeometry args={[WHEEL + 0.04, 0.022, 6, 32, 2.5]} />
         <Surface color={PAINT} rough={0.35} metal={0.2} />
@@ -92,7 +90,6 @@ const HEAD_LOW: Point = [0, 0.7, 0.4]
 const HEAD_TOP: Point = [0, 0.94, 0.32]
 const STEM: Point = [0, 1.06, 0.28]
 
-/** A town bike that you can step through, facing along z. */
 export function Bike() {
   const paint = { color: PAINT, rough: 0.35, metal: 0.2 }
   return (
@@ -130,7 +127,6 @@ export function Bike() {
             radius={0.009}
             {...paint}
           />
-          {/* Handlebars that sweep back to the hands. */}
           <Pipe
             from={STEM}
             to={[side * 0.2, 1.09, 0.3]}
@@ -164,7 +160,6 @@ export function Bike() {
       />
       <Ball at={[0, 0.93, -0.36]} size={[0.095, 0.035, 0.09]} {...LEATHER} />
       <Ball at={[0, 0.93, -0.27]} size={[0.045, 0.028, 0.11]} {...LEATHER} />
-      {/* The carrier over the back wheel. */}
       {[-0.05, 0, 0.05].map((x) => (
         <Pipe
           key={x}
@@ -186,7 +181,6 @@ export function Bike() {
   )
 }
 
-/** Walked home on your right, with a hand on the handlebars. */
 export default function PushedBike() {
   return (
     <group position={[-0.57, 0, 0.05]}>

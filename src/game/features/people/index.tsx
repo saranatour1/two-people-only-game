@@ -10,19 +10,23 @@ import {
   isOpen,
 } from '../../../../convex/lib/errands'
 import type { Errand, ThingId } from '../../../../convex/lib/errands'
-import { EMPTIES, OFFER, drinkOf } from '../../../../convex/lib/empties'
+import {
+  EMPTIES,
+  EMPTY_BOTTLE_OFFER,
+  drinkOf,
+} from '../../../../convex/lib/empties'
 import {
   HUSH_MONEY,
   LOYAL,
-  TOLD_AGAIN_MS,
+  NEXT_CALL_AFTER_MS,
 } from '../../../../convex/lib/witnesses'
 import {
   EGGS,
   FOLK,
   STRANGER,
   findEgg,
-  forSpecies,
-  inNames,
+  withSpeciesName,
+  withFlatsNames,
   levelOf,
   moodOf,
   payFor,
@@ -37,7 +41,7 @@ import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import { stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { HOME, LIVING_ROOM } from '../../outdoors/places'
+import { FRONT_DOOR, LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
@@ -86,9 +90,7 @@ const Restyle = lazy(() =>
 
 const NOTE_MS = 6_000
 const NOTICES_MS = 3_500
-/** Metres from which she still sees into your window, being who she is. */
-const SHARP_EYES = 30
-/** Long enough to read it, whoever is talking. */
+const SEES_INTO_WINDOW_WITHIN_M = 30
 const readingTime = (text: string) => 2_200 + text.length * 55
 
 const WIDTHS: Record<ThingId, number> = {
@@ -118,7 +120,6 @@ const bottleOf = (id: BottleId) => `${OURS}drink-${id}`
 
 type Said = Omit<Speech, 'id' | 'count'>
 
-/** Shows something for a while, and then takes it away again. */
 function useFor<T>(howLong: (value: T) => number) {
   const [value, setValue] = useState<T | null>(null)
   const latest = useRef(howLong)
@@ -136,7 +137,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     'people',
     game ? { householdId: game.house._id } : 'skip',
   )
-  /** Set while the pet has slipped out and somebody may have seen it. */
   const trail = useHome(
     'walkies',
     game ? { householdId: game.house._id } : 'skip',
@@ -162,12 +162,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const count = useRef(0)
   const [speech, setSpeech] = useFor<Speech>(({ says }) => readingTime(says))
   const [note, setNote] = useFor<string>(() => NOTE_MS)
-  /** What the sheet is about: a call, your friends, or somebody's looks. */
   const [view, setView] = useState<
     'ask' | 'friends' | { styling: string } | null
   >(null)
 
-  // News from before you opened the game is in the diary.
   const newsAt = town?.news?.at
   const homeId = game?.house._id
   const seen = useRef<{ homeId?: string; at: number }>({ at: 0 })
@@ -179,7 +177,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       setNote(town.news!.text)
   }, [town, homeId, newsAt, setNote])
 
-  // Whoever looks out for a moment notices that somebody looks in.
   const looksOut = useLooksOut()
   const found = town?.eggs.includes('window')
   const notice = useRef<() => Promise<void>>(null)
@@ -195,9 +192,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   })
   const isHome = her.at === 'window' || her.at === 'home'
   const hersOpen = isHome && now - (town?.rangAt ?? 0) < DOOR_OPEN_MS
-  /** Whether you can talk to her in the street. */
   const hersInTown = her.at === 'out' || (her.at === 'window' && !hersOpen)
-  // She does not wait for the end of a visit.
   const wasOpen = useRef(false)
   const onStairs = game?.place === 'stairs'
   useEffect(() => {
@@ -211,7 +206,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
   const favours = game !== null && isHere(game.house.arrived, 'favours')
-  /** What they hold, and whether you would get it. */
   const drinkIn = (id: string) => drinkOf(id, now, town?.empties[id])
   const hasEmpty = (id: string) =>
     drinkIn(id)?.isEmpty === true &&
@@ -228,7 +222,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     onCall: (id) => {
       const says =
         hasEmpty(id) && handsFree(game?.carrying)
-          ? OFFER
+          ? EMPTY_BOTTLE_OFFER
           : `Have you got a minute? There is ${formatMoney(payOf(errandOf(id, now)!))} in it.`
       setSpeech({
         id,
@@ -267,7 +261,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     town?.changed[id]?.name ?? TOWNSPEOPLE.find((one) => one.id === id)!.name
   const levelNews = useLevels(homeId, town?.known, nameOf)
   const isWarned = useRef(false)
-  /** Whom you have explained it to. Nobody listens to that twice. */
   const [explained, setExplained] = useState<string | null>(null)
   const { watching, caller, persuade } = useWitnesses({
     isOn:
@@ -276,7 +269,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       isHere(game.house.arrived, 'police') &&
       police != null &&
       !police.visit &&
-      now - (police.toldAt ?? 0) >= TOLD_AGAIN_MS,
+      now - (police.toldAt ?? 0) >= NEXT_CALL_AFTER_MS,
     isInTown: game?.place === 'town',
     known: town?.known ?? {},
     grandma:
@@ -286,7 +279,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           ? 'window'
           : null,
     onLook: (id) => {
-      // After the first time, their look says enough.
       if (isWarned.current) return
       isWarned.current = true
       setNote(`${nameOf(id)} is watching you. Behave, or get out of sight.`)
@@ -313,10 +305,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const lookOf = (id: string) => town.changed[id]?.look ?? FOLK[id].look
 
-  /** Asks the server for an answer, and lets them say it. */
   const ask = async (id: string, question: () => Promise<Said>) => {
     const worked = await talkTo(id, question)
-    // Her door stays open while you talk.
     if (worked && id === 'grandma' && place === 'stairs')
       void run(() => ringHers())
     return worked
@@ -337,17 +327,14 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const whereIs = (id: string) =>
     id === 'grandma' ? whereSheIs : FOLK[id].where
-  /** Where a person or a place is, in words. */
   const directions = (to: string) =>
     isErrandPlace(to)
       ? `to ${ERRAND_PLACES[to].name}`
       : `to ${nameOf(to)}, ${whereIs(to)}`
-  /** What happens to a thing you still hold when you start on another one. */
   const back = (next: Errand) =>
     errand && hasIt && errand.id !== next.id
       ? `${nameOf(errand.from)} takes the ${errand.name} back. `
       : ''
-  /** Picks up the thing, and says where it goes. */
   const take = (next: Errand) => {
     const { thing, name, to } = next
     game.carry(itemOf(thing))
@@ -355,10 +342,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       `${back(next)}Bring the ${name} ${directions(to)}. The map shows the way.`,
     )
   }
-  /** Starts on something you have said yes to. */
   const begin = (next: Errand, isHere: boolean) => {
     if (isHere && !next.at) return take(next)
-    // What you still hold belongs to the errand before.
     if (carrying?.startsWith(OURS)) game.carry(null)
     const where = next.at
       ? ERRAND_PLACES[next.at].where
@@ -368,7 +353,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
-  /** Everything you can do with somebody, under their name. */
   const spotsFor = (
     id: string,
     at: { readonly x: number; readonly z: number; y: number; reach: number },
@@ -379,7 +363,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       group: `people-${id}`,
       name: nameOf(id),
       note: levelOf(known).name,
-      // Read when it is needed: they walk about.
       get x() {
         return at.x
       },
@@ -519,7 +502,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const look = (eggId: string) => async () => {
     if (!(await run(() => findOne({ eggId })))) return
     const found = new Set([...town.eggs, eggId]).size
-    const text = inNames(findEgg(eggId)!.found, town.changed)
+    const text = withFlatsNames(findEgg(eggId)!.found, town.changed)
     setNote(
       found === EGGS.length
         ? `${text} That was the last one. You see everything. Grandma is worried about her job.`
@@ -531,7 +514,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const seesYou =
     (her.at === 'window' && !hersOpen) ||
     (her.at === 'out' &&
-      Math.hypot(herX - LIVING_ROOM.x, herZ - LIVING_ROOM.z) < SHARP_EYES)
+      Math.hypot(herX - LIVING_ROOM_WINDOW.x, herZ - LIVING_ROOM_WINDOW.z) <
+        SEES_INTO_WINDOW_WITHIN_M)
   notice.current = seesYou
     ? look('window')
     : async () =>
@@ -607,18 +591,15 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               get z() {
                 return bodyOf(id).z
               },
-              // At their feet, or it covers what their hands do.
               y: 0.3,
               reach: 2.1,
             })),
       )
     }
 
-  /** Behind her curtains you only reach her from the landing. */
   const placeOf = (id: string) =>
-    id === 'grandma' && her.at === 'home' ? HOME : bodyOf(id)
+    id === 'grandma' && her.at === 'home' ? FRONT_DOOR : bodyOf(id)
 
-  /** The person or the place you have to go to next. */
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []
   if (trail?.next) {
@@ -640,8 +621,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     pins.push({
       id: 'people-favour',
       name: isPlace
-        ? // On a map nothing needs an article.
-          capital(ERRAND_PLACES[goal].name.replace(/^the /, ''))
+        ? capital(ERRAND_PLACES[goal].name.replace(/^the /, ''))
         : nameOf(goal),
       detail: hasIt ? `Gets the ${errand.name}` : `Has the ${errand.name}`,
       Icon: isPlace ? PinIcon : PersonIcon,
@@ -651,7 +631,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       strong: true,
     })
     if (isPlace && place === 'town' && isFree)
-      // First, so that it wins from an easter egg in the same place.
       spots.unshift({
         id: 'people-errand',
         x,
@@ -691,7 +670,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         call && (
           <AskSheet
             name={nameOf(call.from)}
-            says={inNames(forSpecies(call.ask, house.species), town.changed)}
+            says={withFlatsNames(
+              withSpeciesName(call.ask, house.species),
+              town.changed,
+            )}
             pay={payOf(call)}
             onYes={() => void answerCall(true)}
             onNo={() => void answerCall(false)}
@@ -804,7 +786,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       ),
     },
     blocks: {
-      // Not on top of somebody who stood right in front of the door.
       stairs:
         hersOpen && Math.hypot(walker.x - HER.x, walker.z - HER.z) > 0.7
           ? [STOOL_BLOCK, HER_BLOCK]
@@ -858,7 +839,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }
 }
 
-/** The townspeople, and grandma, who has a day of her own. */
 export const people: Feature = {
   use: usePeople,
   items: {

@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { Feature } from '../feature'
-import { OWNERS } from '../../../../convex/lib/trouble'
+import { WALLET_AND_PARCEL_OWNERS } from '../../../../convex/lib/trouble'
 import { BoxIcon } from '../../ui/icons'
 import { BikeIcon } from './icons'
 import { ownerName } from './owner'
@@ -10,7 +10,6 @@ const LabelledBox = lazy(async () => ({
   default: (await import('./scene')).LabelledBox,
 }))
 
-/** Lost wallets, stolen bikes, leaking pipes and complaining neighbours. */
 export const trouble: Feature = {
   use: useTrouble,
   items: {
@@ -24,7 +23,7 @@ export const trouble: Feature = {
       Body: lazy(() => import('./bike')),
     },
     ...Object.fromEntries(
-      OWNERS.map((owner) => [
+      WALLET_AND_PARCEL_OWNERS.map((owner) => [
         parcelFor(owner),
         {
           name: `Parcel for ${ownerName(owner)}`,

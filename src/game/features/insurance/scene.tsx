@@ -1,13 +1,12 @@
-import { CAMERA, MARK } from '../../../../convex/lib/insurance'
+import { CAMERA, PHOTO_MARK } from '../../../../convex/lib/insurance'
 import { Block, Rod } from '../../world/parts'
 
 const TAPE = '#e8c53a'
 
-/** A cross of tape in front of the wardrobe, and a phone on three legs. */
 export default function PhotoCorner() {
   return (
     <>
-      <group position={[MARK.x, 0.012, MARK.z]}>
+      <group position={[PHOTO_MARK.x, 0.012, PHOTO_MARK.z]}>
         {[0.785, -0.785].map((turn) => (
           <Block
             key={turn}
@@ -40,7 +39,6 @@ export default function PhotoCorner() {
           color="#1c1e20"
           rough={0.3}
         />
-        {/* The lens looks at the wardrobe. */}
         <Rod
           at={[-0.013, 1, 0.03]}
           radius={0.016}

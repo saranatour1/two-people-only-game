@@ -4,9 +4,6 @@ import type { PieceId } from '../../../../convex/lib/trash'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Print, Turned } from './made-of'
 
-/** Bags, wrappers and scraps: what is left of things after you used them. */
-
-/** An empty bag, lying flat, with the end torn off. */
 function Packet({
   size: [width, length],
   color,
@@ -31,7 +28,6 @@ function Packet({
         rough={rough}
         round={0.01}
       />
-      {/* Still a little air in it. */}
       <Ball
         at={[0, 0.016, length * 0.17]}
         size={[width * 0.46, 0.014, length * 0.3]}
@@ -62,7 +58,6 @@ function Packet({
   )
 }
 
-/** A plastic tray with a rim, and the film peeled off it to one side. */
 function Tray({
   size: [width, depth],
   color,
@@ -116,7 +111,6 @@ function Tray({
   )
 }
 
-/** A small cardboard box, open at the top, that somebody has stepped on a bit. */
 const Carton = ({
   color,
   label,
@@ -161,7 +155,6 @@ const Carton = ({
       ink={ink}
       paper={label}
     />
-    {/* The window, with nothing behind it any more. */}
     <Block
       at={[0, 0.06, 0.028]}
       size={[0.07, 0.055, 0.002]}
@@ -172,14 +165,12 @@ const Carton = ({
   </group>
 )
 
-/** A few thin things on a heap, each lying its own way. */
 const Heap = ({
   color,
   back = color,
   size,
 }: {
   color: string
-  /** The side that was not outside. */
   back?: string
   size: [number, number, number]
 }) => (
@@ -447,7 +438,6 @@ export const USED = {
         rough={0.95}
         round={0.009}
       />
-      {/* The string, and the label with the advice on it. */}
       <Rod
         at={[0.02, 0.012, 0.085]}
         radius={0.002}
@@ -619,7 +609,6 @@ export const USED = {
         ink="#41682c"
         paper="#dfe6b8"
       />
-      {/* What nobody could reach with a fork. */}
       <Ball
         at={[0.01, 0.01, 0.01]}
         size={[0.04, 0.007, 0.03]}
@@ -679,7 +668,6 @@ export const USED = {
         paper="#f3f2ec"
         flat
       />
-      {/* Opened with a thumb. */}
       {[-0.08, -0.03, 0.03, 0.08].map((x, index) => (
         <Block
           key={x}
@@ -724,7 +712,6 @@ export const USED = {
           />
         )),
       )}
-      {/* The lid leans on it. */}
       <group position={[0.02, 0.04, 0.1]} rotation={[0.45, 0.12, 0]}>
         <Block
           at={[0, 0, 0]}
@@ -921,7 +908,6 @@ export const USED = {
   ),
   cap: () => (
     <>
-      {/* Larger than a real one, or nobody would find it. */}
       <Rod
         at={[0, 0.012, 0]}
         radius={0.052}
@@ -1061,7 +1047,6 @@ export const USED = {
         paper="#d9604f"
         flat
       />
-      {/* Rolled up from behind, for the last bit. */}
       <Rod
         at={[-0.095, 0.017, 0]}
         radius={0.013}
@@ -1091,7 +1076,6 @@ export const USED = {
       />
       {[0, 1, 2, 3, 4, 5, 6].flatMap((column) =>
         [0, 1, 2, 3, 4].map((row) => {
-          // Somebody has started already.
           const isPopped = (column * 3 + row * 5) % 7 < 2
           return (
             <Ball
@@ -1165,7 +1149,6 @@ export const USED = {
   ),
 } satisfies Partial<Record<PieceId, () => ReactNode>>
 
-/** On a piece of kitchen paper, because nobody wanted to touch it. */
 const Leftovers = () => (
   <>
     <Block

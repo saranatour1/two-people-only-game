@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { FOOD_PICTURES } from './food-pictures'
 
-/** Shop pictures, drawn to match what you carry in the flat. */
 export function ItemPicture({ itemId }: { itemId: string }) {
   return (
     <svg viewBox="0 0 120 120" className="size-full" aria-hidden="true">

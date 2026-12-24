@@ -1,4 +1,3 @@
-/** A speech bubble with something loud in it. */
 export const RantIcon = ({ className = 'size-5' }: { className?: string }) => (
   <svg
     viewBox="0 0 24 24"

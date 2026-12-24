@@ -7,7 +7,7 @@ import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { stockOf, withStock } from './lib/kitchen'
-import { leftBy } from './lib/trash'
+import { leftWhenEaten } from './lib/trash'
 import { addTrash } from './trash'
 
 const setDrinker = (
@@ -32,7 +32,6 @@ export const hooks: Hooks<'drinks'> = {
   },
 }
 
-/** One at the counter of the pub, paid for and drunk there. */
 export const order = mutation({
   args: { drink: v.union(...rules.DRINK_IDS.map((id) => v.literal(id))) },
   returns: v.null(),
@@ -68,7 +67,6 @@ export const order = mutation({
   },
 })
 
-/** A bottle from the fridge at home, which is in somebody's hands. */
 export const drink = mutation({
   args: { drink: v.string() },
   returns: v.null(),
@@ -94,15 +92,13 @@ export const drink = mutation({
     await addTrash(
       ctx,
       household._id,
-      ...leftBy(left, [id]),
-      // Nobody holds on to a glass in that state.
+      ...leftWhenEaten(left, [id]),
       ...(rules.hadEnough(after, now) ? (['tumbler'] as const) : []),
     )
     return null
   },
 })
 
-/** What both players have had. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => home.drinks ?? {},

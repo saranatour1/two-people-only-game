@@ -5,8 +5,8 @@ import { isHere } from '../../../../convex/lib/arrivals'
 import {
   LETTERBOX,
   QUESTIONS,
-  READING_MS,
-  isFull,
+  TAX_OFFICE_READS_MS,
+  isYearOver,
   mustFile,
   questionOf,
 } from '../../../../convex/lib/tax'
@@ -18,7 +18,7 @@ import { useHome } from '../../use-home'
 import type { Additions, FeatureGame, FeatureIcon } from '../feature'
 import { useNews } from '../use-news'
 import { EnvelopeIcon, ReceiptIcon } from './icons'
-import { ARRIVE, ENVELOPE, OFFICE, QUAST, SHOEBOX } from './places'
+import { ARRIVE, ENVELOPE, TAX_OFFICE, QUAST, SHOEBOX } from './places'
 import { flap, stamp } from './sound'
 import { onDemand } from '../../ui/on-demand'
 
@@ -58,7 +58,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
 
   const sent = tax?.sent ?? null
   const isPacked = Boolean(sent && !sent.decided && !sent.postedAt)
-  // Your partner was faster, or the Finanzamt did not want to wait.
   const holding = game?.carrying === ENVELOPE
   const carry = game?.carry
   useEffect(() => {
@@ -74,7 +73,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
   }, [tax, decided])
 
   const thisYear = game && tax ? `${game.house._id} ${tax.year}` : null
-  const full = tax ? isFull(tax) : false
+  const full = tax ? isYearOver(tax) : false
   const isLooking = Boolean(game?.isOpen && view === 'return' && full)
   useEffect(() => {
     if (!isLooking || !thisYear) return
@@ -91,11 +90,9 @@ export function useTax(game: FeatureGame | null): Additions | null {
     game.open()
   }
 
-  /** Nobody has to walk back for an envelope they forgot. */
   const goPost = () => {
     game.close()
     game.go('town', beside(ARRIVE, outfit))
-    // Last, because going to town empties your hands.
     if (isPacked) game.carry(ENVELOPE)
   }
 
@@ -209,7 +206,9 @@ export function useTax(game: FeatureGame | null): Additions | null {
         game={game}
         tax={tax}
         readingFor={
-          sent?.postedAt === undefined ? 0 : sent.postedAt + READING_MS - now
+          sent?.postedAt === undefined
+            ? 0
+            : sent.postedAt + TAX_OFFICE_READS_MS - now
         }
         onPost={goPost}
         onAnswer={() => show('question')}
@@ -219,7 +218,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
 
   const asked = question && questionOf({ id: question.id, pet: 0 })
   return {
-    // Everything from the envelope to the letter with the money in it.
     pending: sent !== null,
     notice: note ?? news?.text ?? null,
     spots,
@@ -240,8 +238,8 @@ export function useTax(game: FeatureGame | null): Additions | null {
             name: 'Finanzamt',
             detail: 'Post it here',
             Icon: EnvelopeIcon,
-            x: OFFICE.x,
-            z: OFFICE.z,
+            x: TAX_OFFICE.x,
+            z: TAX_OFFICE.z,
             stays: true,
             y: 14,
             strong: true,
@@ -252,7 +250,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
     icon: icon(),
     blocks: { flat: question ? AT_QUAST : [] },
     scenes: {
-      // Nothing stands around in the flat that nobody can use yet.
       flat: (sent || isHere(house.arrived, 'tax')) && (
         <HomeScene
           papers={tax.months}

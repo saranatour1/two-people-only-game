@@ -1,7 +1,6 @@
 import { cn } from 'cn'
 import type { Brow } from '../../../../convex/lib/tax'
 
-/** What her eyebrow is saying. */
 export const BROW_SAYS: Record<Brow, string> = {
   0: 'She has nothing to ask. It bothers her.',
   1: 'One of her eyebrows has moved.',
@@ -10,7 +9,6 @@ export const BROW_SAYS: Record<Brow, string> = {
 }
 const RAISED: Record<Brow, number> = { 0: 0, 1: 4, 2: 9, 3: 15 }
 
-/** Frau Quast, tax inspector. Only the eyebrow ever moves. */
 export function QuastFace({
   brow,
   className,

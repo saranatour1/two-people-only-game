@@ -4,20 +4,16 @@ import type { Collection } from './obsessions.ts'
 import type { Family } from './family.ts'
 import type { Paper } from './benefits.ts'
 import { isComplete, obsessionWith } from './obsessions.ts'
-import { EGGS, FRIEND, MOST } from './people.ts'
+import { EGGS, FRIEND_FROM, MOST } from './people.ts'
 
-/** What a flat stores for milestones. Every field must be optional. */
 export const home = v.object({
-  /** When each was reached, by id. Shared, like everything else. */
   reached: v.optional(v.record(v.string(), v.number())),
 })
 
-/** What a player takes along to their next flat for milestones. */
 export const keeps = v.object({
   reached: v.optional(v.record(v.string(), v.number())),
 })
 
-/** The part of a flat that milestones look at. */
 export type Flat = {
   residents?: ReadonlyArray<string>
   wallet: number
@@ -40,7 +36,6 @@ export type Flat = {
   family?: Family
   benefits?: { papers?: Record<string, Paper> }
 }
-/** The line that was just written in the diary. */
 export type Line = { kind: string; money?: number }
 
 type Group = 'Home' | 'Pet' | 'Town' | 'Trouble' | 'Family' | 'Paperwork'
@@ -48,10 +43,8 @@ export type Milestone = {
   id: string
   group: Group
   name: string
-  /** How it is done. Some would rather not say. */
   how: string
   secret?: true
-  /** Nobody can do it before this has arrived in the flat. */
   needs?: ArrivalId
   reward: number
   isReached: (flat: Flat, line: Line, now: number) => boolean
@@ -59,8 +52,7 @@ export type Milestone = {
 
 const papersOf = ({ benefits }: Flat) => Object.values(benefits?.papers ?? {})
 
-/** Whether somebody in town likes one of you at least this much. */
-const isLiked = ({ people }: Flat, least: number) =>
+const isLikedInTown = ({ people }: Flat, least: number) =>
   Object.values(people?.known ?? {}).some((known) =>
     Object.values(known).some(({ likes }) => likes >= least),
   )
@@ -185,7 +177,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Make a friend in town',
     needs: 'favours',
     reward: 15,
-    isReached: (flat) => isLiked(flat, FRIEND),
+    isReached: (flat) => isLikedInTown(flat, FRIEND_FROM),
   },
   {
     id: 'best',
@@ -194,7 +186,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Become the best friend of somebody in town',
     needs: 'favours',
     reward: 40,
-    isReached: (flat) => isLiked(flat, MOST),
+    isReached: (flat) => isLikedInTown(flat, MOST),
   },
   {
     id: 'eggs',
@@ -364,7 +356,6 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
 export const findMilestone = (id: string) =>
   MILESTONES.find((milestone) => milestone.id === id)
 
-/** What this flat has just reached for the first time. */
 export const newlyReached = (
   flat: Flat,
   already: Readonly<Record<string, number>>,
@@ -376,8 +367,7 @@ export const newlyReached = (
       !Object.hasOwn(already, id) && isReached(flat, line, now),
   )
 
-/** Two lists of milestones as one. The first time counts. */
-export const together = (
+export const mergeMilestones = (
   one: Readonly<Record<string, number>> = {},
   two: Readonly<Record<string, number>> = {},
 ): Record<string, number> => {

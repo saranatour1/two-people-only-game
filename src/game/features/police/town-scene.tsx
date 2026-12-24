@@ -1,23 +1,26 @@
 import { useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { Cone } from './cone'
 import { PoliceSign } from './officer'
-import { CONES_LEFT, OFFERS, POWER_BOX, ROADWORKS, STATION } from './places'
+import {
+  CONES_LEFT,
+  SPECIAL_OFFERS,
+  POWER_BOX,
+  ROADWORKS,
+  STATION,
+} from './places'
 
-/** The station, and the things in town that ask for trouble. */
 export default function TownScene({
   painted,
   cones,
 }: {
-  /** The look of the pet on the power box, if it is there. */
   painted: string | null
-  /** How many still stand around the hole. */
   cones: number
 }) {
   return (
@@ -41,7 +44,6 @@ function Station() {
           rough={0.4}
         />
         <PoliceSign at={[0, 2.95, 0.235]} size={[2.3, 0.575]} />
-        {/* A blue lamp on an arm beside the door. */}
         <Rod
           at={[1, 2.35, 0.24]}
           radius={0.02}
@@ -85,7 +87,6 @@ function Roadworks({ cones }: { cones: number }) {
           rough={1}
           round={0.12}
         />
-        {/* A red and white barrier behind it. */}
         {[-1, 1].map((side) => (
           <Block
             key={side}
@@ -156,7 +157,6 @@ function Painting({ look }: { look: string }) {
   )
 }
 
-/** Sprayed in a hurry: a round face, ears, whiskers and an opinion. */
 function paintPet(dog: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 512
@@ -218,7 +218,6 @@ function paintPet(dog: boolean) {
     pen.moveTo(215, 372)
     pen.quadraticCurveTo(256, 345, 297, 372)
   })
-  // What ran down before it was dry.
   stroke('#f08a24', 9, () => {
     pen.moveTo(195, 405)
     pen.lineTo(195, 470)
@@ -230,10 +229,12 @@ function paintPet(dog: boolean) {
   return texture
 }
 
-/** A table of special offers that nobody watches. */
 function Offers() {
   return (
-    <group position={[OFFERS.x, 0, OFFERS.z]} rotation={[0, OFFERS.turn, 0]}>
+    <group
+      position={[SPECIAL_OFFERS.x, 0, SPECIAL_OFFERS.z]}
+      rotation={[0, SPECIAL_OFFERS.turn, 0]}
+    >
       <Baked>
         <Block
           at={[0, 0.4, 0]}
@@ -260,7 +261,7 @@ function Offers() {
         <mesh position={[0, 0.45, 0.352]}>
           <planeGeometry args={[1.3, 0.325]} />
           <meshStandardMaterial
-            map={sign(`${SUPERMARKET} Angebot`, '#ffffff', '#cc1820')}
+            map={sign(`${SUPERMARKET_NAME} Angebot`, '#ffffff', '#cc1820')}
           />
         </mesh>
       </Baked>

@@ -21,8 +21,7 @@ import { Animals } from './animals'
 import { ARCH, build, groundMask } from './build'
 import { AREA, CENTRE, GATE, PENS } from './places'
 
-/** Animals cost time to draw, so they only come out when somebody is near. */
-const APPEAR = 95
+const ANIMALS_APPEAR_WITHIN_M = 95
 const VANISH = 110
 
 export default function Tiergarten() {
@@ -33,7 +32,7 @@ export default function Tiergarten() {
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - CENTRE.x, walker.z - CENTRE.z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : ANIMALS_APPEAR_WITHIN_M))
   })
   return (
     <>
@@ -46,7 +45,6 @@ export default function Tiergarten() {
   )
 }
 
-/** A copy, because others use the same picture in their own way. */
 function repeating(picture: Texture, colour = false) {
   const copy = picture.clone()
   copy.wrapS = copy.wrapT = RepeatWrapping
@@ -55,10 +53,8 @@ function repeating(picture: Texture, colour = false) {
   return copy
 }
 
-/** Drawn once, because every visit would leave another one behind. */
 let mask: Texture | undefined
 
-/** Gravel, mud and sand, drawn over the grass that is there already. */
 function earth(grit: Texture, bumps: Texture) {
   const material = new MeshStandardMaterial({
     roughness: 1,
@@ -104,7 +100,6 @@ function earth(grit: Texture, bumps: Texture) {
         float coarse = dot( texture2D( grit, vGround / 6.3 + 0.37 ).rgb, vec3( 5.0 ) );
         float speck = clamp( ( fine - 0.9 ) * 1.5 + ( coarse - 0.9 ) * 0.7 + 0.5, 0.0, 1.0 );
         float much = kind.r + kind.g + kind.b;
-        // Grass keeps the hollows, so the edge frays.
         float cover = smoothstep( 0.32, 0.68, much + ( fine - 0.9 ) * 0.5 + ( coarse - 0.9 ) * 0.45 );
         if ( cover < 0.01 ) discard;
         vec3 share = kind / max( much, 0.001 );
@@ -122,7 +117,6 @@ function earth(grit: Texture, bumps: Texture) {
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        // Wet where the boars roll in it.
         'float roughnessFactor = 1.0 - share.g * smoothstep( 0.8, 1.2, much ) * 0.3;',
       )
   }
@@ -209,7 +203,6 @@ function Grounds() {
           0.004,
           (AREA.minZ + AREA.maxZ) / 2,
         ]}
-        // Right after the streets and the water.
         renderOrder={5}
         material={materials.earth}
         receiveShadow
@@ -264,7 +257,6 @@ function painted(
   return texture
 }
 
-/** The name over the gate, and who lives behind which fence. */
 function Boards() {
   const boards = useMemo(
     () => ({

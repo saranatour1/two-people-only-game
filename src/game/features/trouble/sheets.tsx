@@ -18,7 +18,6 @@ import { formatMoney } from '~/lib/format'
 
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
-/** A stolen bike, as far as the players know. */
 export type BikeNews = {
   id: string
   places: Array<string>
@@ -27,7 +26,6 @@ export type BikeNews = {
   at: { x: number; z: number; turn: number } | null
 }
 
-/** What the buttons do. Each closes the sheet first, so its answer shows. */
 export type Choices = {
   bringWallet: () => void
   settleWallet: (keep: boolean) => void
@@ -47,7 +45,6 @@ function Page({
 }: {
   title: string
   onClose: () => void
-  /** The other thing that is wrong, when there are two. */
   onBike?: () => void
   children: ReactNode
 }) {
@@ -90,13 +87,9 @@ const Choosing = ({ children }: { children: ReactNode }) => (
 
 type SheetProps = {
   now: Trouble
-  /** What the owner is called here, if there is one. */
   owner: string
-  /** In the flat, where the caller and the parcel are. */
   atHome: boolean
-  /** Holds the parcel already. */
   carrying: boolean
-  /** The partner, if they hold it. */
   carrier: string | null
   alone: boolean
   petName: string
@@ -236,7 +229,6 @@ export function TroubleSheet({
   }
 }
 
-/** You, and what your "child" says to that. */
 const chat = (species: string) =>
   [
     ['Which one of my children is this?', 'the favourite one'],
@@ -311,7 +303,6 @@ const Bubble = ({
   </p>
 )
 
-/** The last thing they found. The very last place is where to go next. */
 const lastFind = ({ places }: BikeNews) =>
   FINDS[(places.at(-2) ?? 'lock') as keyof typeof FINDS]
 
@@ -342,10 +333,8 @@ export function BikeSheet({
   onClose,
 }: {
   bike: BikeNews
-  /** In front of the bike, and not only reading about it. */
   atBike: boolean
   riding: boolean
-  /** The partner, if they are pushing it. */
   rider: string | null
   choices: Choices
   onClose: () => void

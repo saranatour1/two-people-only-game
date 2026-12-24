@@ -37,10 +37,6 @@ import * as trouble from './lib/trouble'
 import * as visits from './lib/visits'
 import * as walkies from './lib/walkies'
 
-// The files above hold only rules and validators. They must not import this file,
-// lib/players.ts, lib/residents.ts or lib/features.ts, or something loads before
-// it is ready. Helpers that need `ctx` belong in convex/<name>.ts.
-
 export const needValidator = v.object({ level: v.number(), at: v.number() })
 
 export const speciesValidator = v.union(
@@ -50,7 +46,6 @@ export const speciesValidator = v.union(
   v.literal('fish'),
 )
 
-/** What the pet did last, so both players' screens can play the same scene. */
 export const reactionValidator = v.object({
   kind: v.union(
     v.literal('loved'),
@@ -60,12 +55,10 @@ export const reactionValidator = v.object({
     v.literal('box'),
   ),
   itemId: v.string(),
-  /** It played with a toy that stands in the flat already, and not on the rug. */
   atToys: v.optional(v.boolean()),
   at: v.number(),
 })
 
-/** One thing that was ordered. All that comes in the same box has the same id. */
 export const deliveryValidator = v.object({
   id: v.string(),
   itemId: v.string(),
@@ -75,15 +68,11 @@ export const deliveryValidator = v.object({
 export const shiftValidator = v.object({
   name: v.string(),
   pay: v.number(),
-  // Before tax. Missing in shifts from before there were tax returns.
   gross: v.optional(v.number()),
   endsAt: v.number(),
-  // The last thing that happened there and got an answer. See lib/moments.ts.
   answered: v.optional(v.number()),
 })
 
-/** Where a player stands and what they hold, so their partner can see them. */
-/** Which way a player goes, a second, and when that was by their own clock. */
 export const goingValidator = v.object({
   at: v.number(),
   x: v.number(),
@@ -94,7 +83,6 @@ export const goingValidator = v.object({
 export const spotValidator = v.object({
   place: v.union(
     v.literal('flat'),
-    // Somebody else's flat, see visits.ts.
     v.literal('visit'),
     v.literal('stairs'),
     v.literal('town'),
@@ -110,8 +98,6 @@ export const spotValidator = v.object({
   z: v.number(),
   turn: v.number(),
   carrying: v.union(v.null(), v.string()),
-  // A move, such as "wave". The count goes up each time one starts, so that the
-  // same move twice in a row plays twice. The game skips moves it does not know.
   gesture: v.optional(v.object({ id: v.string(), count: v.number() })),
 })
 
@@ -119,14 +105,11 @@ export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })
 
 export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
 
-/** What a flat stores about a player. Nothing stored means healthy and free. */
 export const playerValidator = v.object({
   deadUntil: v.optional(v.number()),
   hospitalUntil: v.optional(v.number()),
-  // Since when they have been lying on the floor, until somebody clears it.
   downAt: v.optional(v.number()),
   jailUntil: v.optional(v.number()),
-  // A copy of the end of users.shift, for queries that must not read users.
   shiftEndsAt: v.optional(v.number()),
   asleepSince: v.optional(v.number()),
   health: v.optional(v.number()),
@@ -143,18 +126,13 @@ export const petPlaceValidator = v.union(
 
 export default defineSchema({
   users: defineTable({
-    // Empty until the player opens or joins a house.
     name: v.optional(v.string()),
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
-    // Old: both are in `whereabouts` now, and leave here at the next check-in.
     spot: v.optional(spotValidator),
     seenUntil: v.optional(v.number()),
-    // Missing until the player opens the wardrobe. See lib/look.ts.
     look: v.optional(storedLookValidator),
-    // True while a browser keeps checking in. See presence.ts.
     online: v.optional(v.boolean()),
-    // What moving out does not undo. Waits here until the next flat.
     keeps: v.optional(
       v.object({
         deadUntil: v.optional(v.number()),
@@ -188,19 +166,12 @@ export default defineSchema({
     ),
   }).index('by_householdId', ['householdId']),
 
-  // What changes all the time. Apart from `users`, because every query that reads
-  // a row runs again whenever that row changes. Each player has two rows here,
-  // one with `spot` and one with `seenUntil`, see lib/whereabouts.ts.
   whereabouts: defineTable({
     userId: v.id('users'),
     spot: v.optional(spotValidator),
-    // Missing from pages that tell every step instead.
     going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
-    // When the server looks whether they are still here. Next to `seenUntil`.
     looksAt: v.optional(v.number()),
-    // A copy of where they live, so that neighbours are found without reading
-    // any flat. In both rows, and missing until the flat has an address.
     home: v.optional(v.object({ building: v.number(), flat: v.number() })),
   })
     .index('by_userId_and_place', ['userId', 'spot.place'])
@@ -214,44 +185,32 @@ export default defineSchema({
     joinCode: v.string(),
     species: speciesValidator,
     petName: v.string(),
-    // One of PET_LOOKS. Empty in flats from before there was a choice.
     look: v.optional(v.string()),
     wallet: v.number(),
     wasted: v.number(),
     needs: v.object({ food: needValidator, fun: needValidator }),
-    // Secret. Never return this from a public query.
     tastes: v.object({
       lovedFood: v.string(),
       okayFoods: v.array(v.string()),
       lovedToy: v.string(),
     }),
-    // Item ids the players have already tried and seen a reaction to.
     learned: v.array(v.string()),
     inventory: v.record(v.string(), v.number()),
     boxes: v.number(),
-    // The open one that the pet sits in. See lib/box.ts.
     floorBox: v.optional(boxValidator),
     deliveries: v.array(deliveryValidator),
     lastReaction: v.optional(reactionValidator),
-    // Copied from users, so that the flat can be shown without reading users.
     residents: v.optional(v.array(v.id('users'))),
     lit: v.optional(v.boolean()),
     building: v.optional(v.number()),
     flat: v.optional(v.number()),
-    // The last ring from a neighbour, and the last ring this flat sent.
     bell: v.optional(bellValidator),
     rangAt: v.optional(v.number()),
-    // A cardboard box a neighbour left on the doormat.
     mat: v.optional(v.object({ fromFlat: v.number() })),
-    // Change it with patchPlayer in lib/players.ts, never directly.
     players: v.optional(v.record(v.id('users'), playerValidator)),
-    // In the flat when missing. See lib/pet.ts.
     petAt: v.optional(petPlaceValidator),
-    // The time in the game, which only goes on while somebody plays.
     clock: v.optional(clockValidator),
-    // When something may happen next. See events.ts.
     nextEventAt: v.optional(v.number()),
-    // Each feature describes its own part in lib/.
     air: v.optional(air.home),
     anger: v.optional(anger.home),
     bath: v.optional(bath.home),
@@ -292,17 +251,13 @@ export default defineSchema({
   events: defineTable({
     householdId: v.id('households'),
     text: v.string(),
-    // Negative when money left the wallet, positive when it came in.
     money: v.optional(v.number()),
-    // What sort of thing happened, and who did it.
     kind: v.optional(v.string()),
     by: v.optional(v.id('users')),
   })
     .index('by_householdId', ['householdId'])
-    // For deleting an account, see account.ts.
     .index('by_by', ['by']),
 
-  // The forum: a row is a post, a comment or a vote.
   posts: defineTable(forum.postValidator)
     .index('by_type_and_hidden', ['type', 'hidden'])
     .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
@@ -311,7 +266,6 @@ export default defineSchema({
     .index('by_votedOn_and_author', ['votedOn', 'author'])
     .index('by_author', ['author']),
 
-  // Apart from the posts, so that the forum is not read again for each report.
   reports: defineTable({
     postId: v.id('posts'),
     flat: v.id('households'),
@@ -320,6 +274,5 @@ export default defineSchema({
     .index('by_postId', ['postId'])
     .index('by_by', ['by']),
 
-  // What was scheduled on the deployment the game moves away from. See move.ts.
   waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),
 })

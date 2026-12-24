@@ -1,6 +1,5 @@
 import type { PenId } from '../../../../convex/lib/tiergarten'
 
-/** What goes through your head on each bench, one after the other. */
 export const THOUGHTS: Record<PenId, ReadonlyArray<string>> = {
   deer: [
     'The deer looks at you. You look at the deer. Nobody needs anything.',

@@ -1,6 +1,5 @@
 type IconProps = { className?: string }
 
-/** A waiting number, torn off. */
 export const TicketIcon = ({ className = 'size-5' }: IconProps) => (
   <svg
     viewBox="0 0 24 24"
@@ -16,7 +15,6 @@ export const TicketIcon = ({ className = 'size-5' }: IconProps) => (
   </svg>
 )
 
-/** A folder with too much in it. */
 export const FolderIcon = ({ className = 'size-5' }: IconProps) => (
   <svg
     viewBox="0 0 24 24"

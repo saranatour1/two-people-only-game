@@ -5,15 +5,15 @@ import {
   BINS,
   BINS_AT,
   PIECES,
-  ROW,
-  allOf,
+  RIGHT_IN_A_ROW_TO_MOVE_HIM,
+  wholePile,
   isNear,
   isPiece,
 } from '../../../../convex/lib/trash'
 import type { BinId, PieceId } from '../../../../convex/lib/trash'
 import { TrashIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -28,13 +28,10 @@ const Scene = lazy(() => import('./scene'))
 const Town = lazy(() => import('./town'))
 
 const NOTICE_MS = 5_000
-/** Herr Brammer takes longer to read. */
-const SAID_MS = 9_000
+const REPORT_SHOWN_MS = 9_000
 const BEND_MS = 900
-/** Close enough to a bin to mean that one. */
 const BIN_REACH = 1.4
 
-/** One piece on its own, and the crate with one on top that comes next. */
 export const PIECE = 'piece-'
 export const CRATE = 'crate-'
 function holds(carrying: string | null | undefined) {
@@ -45,7 +42,6 @@ function holds(carrying: string | null | undefined) {
   return null
 }
 
-/** The pile, without what somebody holds on its own. */
 function without(
   pile: ReadonlyArray<PieceId>,
   ...hands: ReadonlyArray<ReturnType<typeof holds>>
@@ -76,8 +72,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   const mine = holds(game?.carrying)
   const theirs = holds(game?.partner?.spot?.carrying)
-  const { pile, wrong } = allOf(trash)
-  // Somebody else may have dealt with it in the meantime.
+  const { pile, wrong } = wholePile(trash)
   const gone = Boolean(trash && mine && !pile.includes(mine.piece))
   const [next] = mine?.all ? without(pile, theirs) : []
   useEffect(() => {
@@ -86,7 +81,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   if (!game || !trash) return null
   const { run, carrying, place } = game
-  // Whoever has the crate has everything.
   const lying = mine?.all || theirs?.all ? [] : without(pile, mine, theirs)
 
   const drop = (piece: PieceId, bin: BinId) =>
@@ -97,9 +91,8 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         : []
       latest.current?.carry(after ? CRATE + after : null)
       lid(right)
-      // The end of a row is Herr Brammer's to announce.
       setTold(
-        right && trash.row === ROW - 1
+        right && trash.row === RIGHT_IN_A_ROW_TO_MOVE_HIM - 1
           ? null
           : `${right ? 'Right.' : 'Wrong.'} ${PIECES[piece].why}`,
       )
@@ -109,7 +102,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
   const free = game.doing.state === 'free'
   if (place === 'flat' && free && !game.seat && !carrying && lying.length > 0)
     spots.push({
-      ...FIXED.trash,
+      ...SHARED_PLACES.trash,
       id: 'take-down',
       label: 'Take the trash out',
       run: () => {
@@ -121,7 +114,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     })
   if (place === 'flat' && free && mine)
     spots.push({
-      ...FIXED.trash,
+      ...SHARED_PLACES.trash,
       id: 'put-back',
       label: 'Put it back',
       run: () => game.carry(null),
@@ -136,7 +129,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         group: `bin-${bin}`,
         name: BINS[bin].name,
       }
-      // With a piece in your hands, the picker at the bottom asks.
       if (!mine && handsFree(carrying))
         wrong.forEach(({ piece, bin: of }, index) => {
           if (of !== bin) return
@@ -175,7 +167,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         ]
       : [],
     icon:
-      // Once somebody has lost a round over it, the list says who.
       place === 'flat' &&
       free &&
       !mine &&
@@ -195,6 +186,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         onClose={() => game.carry(null)}
       />
     ) : null,
-    notice: told ?? (said && now - said.at < SAID_MS ? said.text : null),
+    notice:
+      told ?? (said && now - said.at < REPORT_SHOWN_MS ? said.text : null),
   }
 }

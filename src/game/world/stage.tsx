@@ -33,7 +33,7 @@ import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
 import {
   DRAWN_BY_FEATURES,
-  EYE as FROM,
+  CAMERA_FROM_TARGET as FROM,
   FLAT,
   FLAT_EITHER_WAY,
   FLAT_LEVEL,
@@ -56,11 +56,11 @@ import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
-import { CALM, LAZY } from './pace'
+import { BREATHING_ROOM_S, HARDLY_MOVING_S } from './pace'
 import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
-import { REACH, nearestSpot } from './spot'
+import { USUAL_REACH_M, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { illNow } from '../features/death/ill'
@@ -87,45 +87,29 @@ import {
 
 export type Partner = {
   spot: { place: Place; x: number; z: number; turn: number; gesture?: Signal }
-  /** Where they are this very frame, for whoever is walking. */
   live?: () => Partner['spot'] | null
   look: Look
-  /** Shown over their head, in the colour of the first or second player. */
   tag?: { name: string; second: boolean }
   carrying: string | null
-  /** Asleep or away, and put to bed by the game. */
   inBed?: boolean
-  /** Walks about with their eyes shut. */
   isAsleep?: boolean
-  /** Where the car is that they sit in, if it is not the one of your flat. */
   car?: () => ReturnType<typeof carNow>
-  /** Whose fishing rod they hold, if they fish. */
   rod?: string
-  /** Where your own screen shows them, if that is not where they are. */
   shownAt?: typeof besideYou
-  /** What their hand is on. */
   touch?: Touch
-  /** How drunk they are right now, from 0 to 1. */
   drunk?: () => number
-  /** How ill they look right now. */
   ill?: () => Ill
 }
 
-/** Someone from another flat of the building. */
 export type Neighbour = Partner & { id: string }
 
 type StageProps = {
-  /** False while the camera shows the whole flat behind the sign-up card. */
   playing: boolean
-  /** Holds still behind the wardrobe, which has a mirror to draw. */
   paused: boolean
-  /** Not drawn at all behind the map of the town. */
   hidden: boolean
   place: Place
   added: Pick<Gathered, 'scenes' | 'blocks'>
-  /** False while the pet is out, lost or with grandma. */
   petHome: boolean
-  /** Whose lap it is on, if it is on one. */
   lap: 'mine' | 'partner' | null
   flat: FlatState
   cat:
@@ -134,17 +118,12 @@ type StageProps = {
         bored: boolean
       })
     | null
-  /**
-   * The pet that sits in front of the camera, beside the card: the one being
-   * considered, or the one that waits behind an invite.
-   */
   choosing: string | null
   carrier: 'closed' | 'open' | null
   landing: Landing | null
   look: Look
   carrying: string | null
   partner: Partner | null
-  /** You, while you walk about in your sleep. */
   sleepwalker: Sleepwalker | null
   neighbours: ReadonlyArray<Neighbour>
   spots: () => Array<Spot>
@@ -152,15 +131,11 @@ type StageProps = {
   next: { x: number; z: number } | null
   onNear: (id: string | null) => void
   onWalked: () => void
-  /** Shows until a place is there that a feature draws. */
   waiting: ReactNode
-  /** Shows until the furniture is there, the first time you come home. */
   furnishing: ReactNode
 }
 
-/** On a slow connection an empty flat is better than none, in milliseconds. */
-const FURNISHING_MS = 4_000
-/** Once it has been there, or taken too long, nothing covers the flat again. */
+const WAITS_FOR_FURNITURE_MS = 4_000
 let wasFurnished = false
 function useFurnishing() {
   const [open, count] = useReducer(add, 0)
@@ -171,7 +146,7 @@ function useFurnishing() {
       wasFurnished = true
       setIsOver(true)
     }
-    const timer = setTimeout(finish, FURNISHING_MS)
+    const timer = setTimeout(finish, WAITS_FOR_FURNITURE_MS)
     return () => {
       clearTimeout(timer)
       finish()
@@ -180,7 +155,6 @@ function useFurnishing() {
   return { isFurnishing: open > 0 && !isOver, count }
 }
 
-/** What the pet in the flat is up to. Changes outside React, like `walker`. */
 let petMood: Mood = 'content'
 const petNow = () =>
   hand.head && {
@@ -191,30 +165,26 @@ const petNow = () =>
     fear: fearNow(),
   }
 
-/** How far to the left a hand holds on to the tub, and how thick the hand is. */
-const HOLDS = { left: 0.24, over: 0.02 }
+const HOLD_ON_TUB = { left: 0.24, over: 0.02 }
 const rims = { own: new Vector3(), partner: new Vector3() }
-/** Where somebody who washes the pet holds on to the edge of the tub. */
 function rimFor(
   whose: keyof typeof rims,
   { x, z, turn }: { x: number; z: number; turn: number },
 ) {
   if (catSpot.on !== 'tub' || touches[whose].reach < 0.3) return null
   const left = {
-    x: x + Math.cos(turn) * HOLDS.left - TUB.x,
-    z: z - Math.sin(turn) * HOLDS.left - TUB.z,
+    x: x + Math.cos(turn) * HOLD_ON_TUB.left - TUB.x,
+    z: z - Math.sin(turn) * HOLD_ON_TUB.left - TUB.z,
   }
-  // Straight from there to the middle, as far as the edge.
   const [w, d] = [TUB.w / 2, TUB.d / 2]
   const out = Math.hypot(left.x / w, left.z / d)
   return rims[whose].set(
     TUB.x + left.x / out,
-    TUB.h + HOLDS.over,
+    TUB.h + HOLD_ON_TUB.over,
     TUB.z + left.z / out,
   )
 }
 
-/** You, as your own screen shows you. */
 export const ownMotion = (place: Place) => ({
   ...mover,
   ...walker,
@@ -236,7 +206,6 @@ export const ownMotion = (place: Place) => ({
   ill: illNow('own'),
 })
 
-/** You, while you walk about in your sleep. In bed again a moment early. */
 function motionAsleep({ live }: Sleepwalker) {
   const step = live()
   if (!step) return ownMotion('flat')
@@ -245,7 +214,6 @@ function motionAsleep({ live }: Sleepwalker) {
 }
 const SHUT = { mood: 'shut' } as const
 
-/** The seat under someone, if they are resting on one. */
 const under = (
   place: Place,
   spot: { x: number; z: number },
@@ -253,14 +221,12 @@ const under = (
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
 const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
-// The way the camera looks across the floor, so W always walks away from you.
-const AWAY = new Vector3(-EYE.x, 0, -EYE.z).normalize()
+const CAMERA_LOOKS_ALONG = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
   eye: new Vector3(7.4, 4.6, 8.6),
   look: new Vector3(-1.6, 0.3, 0.2),
 }
-// Close enough to see its face, and to the right of the card.
-const CHOOSING = {
+const VIEW_WHILE_CHOOSING = {
   eye: new Vector3(-0.6, 1.5, 4.9),
   look: new Vector3(-2.95, 0.42, 1.65),
 }
@@ -274,17 +240,13 @@ const LEVELS = {
   'work-office': OFFICE_LEVEL,
   ...MUSEUM_LEVELS,
 }
-/** How high the floor is under somebody. */
 const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
   (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
-/** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = [
+const PLACES_WITHOUT_SUN: ReadonlyArray<Place> = [
   'stairs',
   'jail',
-  // A neighbour's flat has the same windows as yours.
   ...DRAWN_BY_FEATURES.filter((place) => place !== 'visit'),
 ]
-/** The floor of a place. The stairs in the stairwell go down below it. */
 function floorOf(place: Place) {
   const { minX, maxX, minZ, maxZ } =
     LEVELS[place === 'town' ? 'flat' : place].bounds
@@ -301,7 +263,6 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
   const { place, playing, partner, sleepwalker, cat, offer, petHome } = props
-  // As big as the pet needs it.
   const box = props.flat.floorBox && cat && petTraits(cat.look).box
   const { scenes, blocks } = props.added
   const added = {
@@ -316,7 +277,6 @@ export default function Stage(props: StageProps) {
     },
   }
   useRoomForBox(playing && place === 'flat' ? box : null)
-  // Next to the furniture, instead of after it.
   preloadPerson()
   const mood = useMood(cat ?? NO_CAT)
   petMood = mood
@@ -338,21 +298,17 @@ export default function Stage(props: StageProps) {
   const [rooms, countRooms] = useReducer(add, 0)
   const { isFurnishing, count: countFurniture } = useFurnishing()
   const [pets, countPets] = useReducer(add, 0)
-  /** Drawn, but still covered by a loading screen. */
   const isCovered = isFurnishing && playing && place === 'flat'
   const isChoosing = props.choosing !== null && pets > 0
   return (
     <>
       <Canvas
-        // The last picture may stay until something covers it. Labels may not:
-        // they would lie on top of the town.
         className={
           props.hidden || props.paused
             ? 'invisible [&_canvas]:visible'
             : undefined
         }
         shadows
-        // `Finish` smooths the edges, on a picture of its own.
         gl={{
           antialias: false,
           toneMapping: AgXToneMapping,
@@ -365,11 +321,10 @@ export default function Stage(props: StageProps) {
           near: 0.5,
           far: 60,
         }}
-        // `Pace` draws the pictures. Held still, only what changes is drawn.
         frameloop={isDrawn && props.paused ? 'demand' : 'never'}
       >
         <color attach="background" args={['#2a2c2b']} />
-        <Light indoors={INDOORS.includes(place)} />
+        <Light indoors={PLACES_WITHOUT_SUN.includes(place)} />
         <Loop {...props} added={added} />
         <Finish shades={isFast} />
         {isDrawn && !props.paused && (
@@ -391,7 +346,6 @@ export default function Stage(props: StageProps) {
               onWait={countFurniture}
               sofaTaken={seats.some(({ group }) => group === 'sofa')}
             />
-            {/* The walls and the floor do not wait for what comes after them. */}
             <Suspense>
               <TableLamp />
               <Covers seats={seats} />
@@ -405,7 +359,6 @@ export default function Stage(props: StageProps) {
                 </group>
               )}
             </Suspense>
-            {/* A pet still on its way must not empty the room. */}
             <Suspense fallback={<Waits onWait={countPets} />}>
               {cat && petHome && (
                 <Pet
@@ -424,7 +377,11 @@ export default function Stage(props: StageProps) {
                 />
               )}
               {props.choosing && (
-                <Pet look={props.choosing} mood="content" at={WAITING} />
+                <Pet
+                  look={props.choosing}
+                  mood="content"
+                  at={PET_WAITS_FOR_CHOICE}
+                />
               )}
             </Suspense>
             <Suspense>
@@ -432,14 +389,12 @@ export default function Stage(props: StageProps) {
             </Suspense>
           </>
         )}
-        {/* The town has its own picture, which draws them there. */}
         {place !== 'town' && (
           <Scenes
             list={added.scenes[place]}
             onWait={DRAWN_BY_FEATURES.includes(place) ? countRooms : undefined}
           />
         )}
-        {/* A body may still be on its way; the room does not wait for it. */}
         <Suspense>
           {playing && !sleepwalker?.isOut && (
             <Person
@@ -478,7 +433,10 @@ export default function Stage(props: StageProps) {
           />
         )}
         {isChoosing && (
-          <Pin element={coming} at={() => [WAITING.x, 0.4, WAITING.z]} />
+          <Pin
+            element={coming}
+            at={() => [PET_WAITS_FOR_CHOICE.x, 0.4, PET_WAITS_FOR_CHOICE.z]}
+          />
         )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
@@ -512,37 +470,32 @@ export default function Stage(props: StageProps) {
   )
 }
 
-/** What falls behind a window is drawn on the glass, where nobody sees it move. */
-const FALLING = 1 / 20
+const FALLING_BEHIND_WINDOW_S = 1 / 20
 function mostIndoors() {
   const { snow, rain } = weatherAt(serverNow())
-  return snow || rain ? FALLING : CALM
+  return snow || rain ? FALLING_BEHIND_WINDOW_S : BREATHING_ROOM_S
 }
 
 const add = (count: number, change: number) => count + change
 
-/** Half of how wide a player is, in metres. */
-const BODY = 0.26
+const PLAYER_RADIUS_M = 0.26
 
-/** Whoever stands where the box goes takes a step back. */
 function useRoomForBox(box: number | null) {
   useEffect(() => {
     if (!box) return
     const { bounds, blocks } = FLAT_EITHER_WAY
     const block = boxBlock(box)
-    if (isFree({ bounds, blocks: [block] }, walker, BODY)) return
+    if (isFree({ bounds, blocks: [block] }, walker, PLAYER_RADIUS_M)) return
     const floor = { bounds, blocks: [...blocks, block] }
-    const { x, z } = nearestFree(floor, walker, BODY)
+    const { x, z } = nearestFree(floor, walker, PLAYER_RADIUS_M)
     standAt({ x, z, turn: Math.atan2(block.x - x, block.z - z) })
   }, [box])
 }
 
-/** Out of the carrier, in full view, facing whoever looks at it. */
-const WAITING = { x: -2.3, z: 2.1, turn: 0.75 }
+const PET_WAITS_FOR_CHOICE = { x: -2.3, z: 2.1, turn: 0.75 }
 
 const NO_CAT = { lastReaction: null, hungry: false, bored: false }
 
-/** Keeps a piece of the page in front of a point in the room. */
 function Pin({
   element,
   at,
@@ -550,7 +503,6 @@ function Pin({
 }: {
   element: RefObject<HTMLElement | null>
   at: () => [number, number, number]
-  /** Keeps all of it in the window, also beside a wall. */
   inside?: boolean
 }) {
   const point = useRef(new Vector3())
@@ -564,7 +516,6 @@ function Pin({
       const high = element.current.offsetHeight / 2 + 8
       left = Math.max(wide, Math.min(size.width - wide, left))
       top = Math.max(high, Math.min(size.height - high, top))
-      // Nor behind what lies over the game, such as the list of things to do.
       const way = dodge(
         {
           left: left - wide,
@@ -584,7 +535,6 @@ function Pin({
   return null
 }
 
-/** Moves the player and the camera, and works out what is within reach. */
 function Loop({
   playing,
   place,
@@ -601,7 +551,6 @@ function Loop({
   const walked = useRef(0)
   const lastPlace = useRef(place)
   const last = useRef({ x: walker.x, z: walker.z, floor: 0 })
-  // Whatever was in reach on the other side of the door is forgotten.
   useEffect(() => {
     lastNear.current = null
   }, [place])
@@ -613,7 +562,6 @@ function Loop({
     const level = more.length
       ? { ...plan, blocks: [...plan.blocks, ...more] }
       : plan
-    // Halfway up the stairs the next floor takes over, and nobody notices.
     const climbs =
       lastPlace.current !== place &&
       areJoined(lastPlace.current, place) &&
@@ -623,11 +571,11 @@ function Loop({
       camera.position.y += by
       look.current.y += by
     }
-    let eyeAt = choosing ? CHOOSING.eye : OVERVIEW.eye
-    let lookAt = choosing ? CHOOSING.look : OVERVIEW.look
+    let eyeAt = choosing ? VIEW_WHILE_CHOOSING.eye : OVERVIEW.eye
+    let lookAt = choosing ? VIEW_WHILE_CHOOSING.look : OVERVIEW.look
     if (playing) {
       const before = walked.current
-      walked.current += step(level, AWAY, seconds)
+      walked.current += step(level, CAMERA_LOOKS_ALONG, seconds)
       if (before < 1 && walked.current >= 1) onWalked()
 
       const clamp = (value: number, limit: number) =>
@@ -639,17 +587,16 @@ function Loop({
         clamp(you.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
-      // Both of you have to see where it runs.
       if (place === 'flat' && racingFor() !== null && !calm()) {
         lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)
         eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)
       }
       if (choosing) {
-        eyeAt = CHOOSING.eye
-        lookAt = CHOOSING.look
+        eyeAt = VIEW_WHILE_CHOOSING.eye
+        lookAt = VIEW_WHILE_CHOOSING.look
       }
 
-      const id = nearestSpot(spots(), walker, REACH)?.id ?? null
+      const id = nearestSpot(spots(), walker, USUAL_REACH_M)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
         onNear(id)
@@ -671,15 +618,12 @@ function Loop({
   return null
 }
 
-/** Low winter sun through the windows, and soft light bounced off the walls. */
 function Light({ indoors }: { indoors: boolean }) {
   const sun = useRef<DirectionalLight>(null)
-  // Breathing and wagging do not show in a shadow that is one frame old.
-  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : LAZY))
+  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : HARDLY_MOVING_S))
   useFrame(() => {
     if (!sun.current || indoors) return
     const { from, color, strength } = daylight().light
-    // It wanders along the window, and stays high enough to reach the floor.
     sun.current.position.set(-7, 5 + from.y * 4.7, from.x * 4)
     sun.current.color.copy(color)
     sun.current.intensity = strength
@@ -704,18 +648,15 @@ function Light({ indoors }: { indoors: boolean }) {
   )
 }
 
-/** How closely the body follows where they are, which is smooth already. */
-const CLOSELY = 20
+const FOLLOWS_CLOSELY = 20
 
-/** Between a head and the name over it, and how much lower heads are in a seat. */
-const TAG_GAP = 0.12
+const HEAD_TO_NAME_M = 0.12
 const SITTING = 0.3
 const FALLEN = 0.85
 
 export const partnerDrunk = () => drunkNow('partner')
 export const partnerIll = () => illNow('partner')
 
-/** Glides towards where somebody is, frame by frame. */
 export function PartnerBody({
   spot,
   live,
@@ -732,7 +673,6 @@ export function PartnerBody({
   ill,
 }: Partner) {
   const over = useRef<Group>(null)
-  // Beside you in the car it is plain who that is, and it hides the street.
   const move = useRide()?.move
   const isBesideYou = [isSeat, isAboard].some(
     (isIn) => isIn(move) && isIn(spot.gesture?.id),
@@ -741,7 +681,6 @@ export function PartnerBody({
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
   target.current = spot
-  // Nobody glides across the room to bed, or back out of it.
   const wasInBed = useRef(inBed)
   if (wasInBed.current !== inBed) {
     wasInBed.current = inBed
@@ -749,16 +688,14 @@ export function PartnerBody({
   }
   useFrame((_, delta) => {
     const now = live?.()
-    // Through a door already, while the page still shows this room.
     if (now?.place === target.current.place) target.current = now
     follow(
       shown.current,
       target.current,
       Math.min(delta, 0.1),
-      now ? CLOSELY : undefined,
+      now ? FOLLOWS_CLOSELY : undefined,
     )
     const { x, z, seat, floor } = motion()
-    // Down and up with the head, which takes its time.
     lower.current = MathUtils.damp(
       lower.current,
       target.current.gesture?.id === 'collapse'
@@ -769,13 +706,12 @@ export function PartnerBody({
       5,
       delta,
     )
-    const high = headHeight(look) + TAG_GAP - lower.current
+    const high = headHeight(look) + HEAD_TO_NAME_M - lower.current
     over.current?.position.set(x, floor + high, z)
   })
   const motion = () => {
     const signal = readSignal(target.current.gesture)
     const { place } = target.current
-    // They find their own way to a chair: see moves/sitting.ts.
     const chair = under(place, target.current, signal.doing)
     const sits = chair?.pose === 'sit'
     const seat = sits ? chair : under(place, shown.current, signal.doing)
@@ -824,7 +760,6 @@ export function PartnerBody({
   )
 }
 
-/** Each loads by itself, so that nobody vanishes when a new face turns up. */
 export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
   list.map(({ id, ...body }) => (
     <Suspense key={id}>
@@ -837,7 +772,6 @@ export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
     </Suspense>
   ))
 
-/** Shows a new player where to go next, without a word. */
 function Marker({ x, z }: { x: number; z: number }) {
   const arrow = useRef<Group>(null)
   useFrame(({ clock }) => {

@@ -4,20 +4,21 @@ import { inPark, isWet } from '../features/heidepark/layout'
 import { isWithin } from './places'
 import { inLoose, parked, touches } from './obstacles'
 import type { Obstacle } from './obstacles'
-import { GATE, LAMP_POSTS, STORE_FRONT } from './storefront'
-import { PLANTERS, TABLES, away, trainStop } from './streetlife'
+import { CANOPY_POSTS, LAMP_POSTS, STORE_FRONT } from './storefront'
+import { PLANTERS, CAFE_TABLES, away, trainStop } from './streetlife'
 
-const ROOM = 0.3
-const RING = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
+const PERSON_RADIUS_M = 0.3
+const AROUND_PERSON = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
   const angle = (step / 8) * Math.PI * 2
-  return [Math.cos(angle) * ROOM, Math.sin(angle) * ROOM] as const
+  return [
+    Math.cos(angle) * PERSON_RADIUS_M,
+    Math.sin(angle) * PERSON_RADIUS_M,
+  ] as const
 })
 
-/** Half the size of what stands around in town. */
-const TABLE = { wide: 0.36, long: 0.86 }
-const BENCH = { wide: 0.58, long: 0.25 }
-const PLANTER = { wide: 0.46, long: 0.21 }
-/** The benches behind glass at the station, and the posts of its signs. */
+const HALF_TABLE = { wide: 0.36, long: 0.86 }
+const HALF_BENCH = { wide: 0.58, long: 0.25 }
+const HALF_PLANTER = { wide: 0.46, long: 0.21 }
 const SHELTERS: ReadonlyArray<Obstacle> = [
   [-577.3, 255.3],
   [-563.8, 258.9],
@@ -29,7 +30,6 @@ const SIGN_POSTS = [
   [-570.4, 260.3],
 ] as const
 
-/** Says where nobody can walk: houses, water, trunks, cars and furniture. */
 export function ways(
   town: Town,
   trunks: ReadonlyArray<readonly [number, number, number]>,
@@ -46,28 +46,27 @@ export function ways(
   town.props.street_lamp?.forEach(([x, z]) => post(x, z, 0.15))
   town.props.waste_basket?.forEach(([x, z]) => post(x, z, 0.2))
   SIGN_POSTS.forEach(([x, z]) => post(x, z, 0.05))
-  for (const u of [GATE.from, GATE.to])
-    post(...STORE_FRONT.at(u, GATE.out), 0.2)
+  for (const u of [CANOPY_POSTS.from, CANOPY_POSTS.to])
+    post(...STORE_FRONT.at(u, CANOPY_POSTS.out), 0.2)
   LAMP_POSTS.forEach(([u, v]) => post(...STORE_FRONT.at(u, v), 0.08))
 
   const things = new Map<number, Array<Obstacle>>()
   for (const thing of [
     ...parked(town.cars),
     ...SHELTERS,
-    ...TABLES.map(([x, z, turn]) => ({ x, z, turn, ...TABLE })),
-    ...PLANTERS.map(([x, z, turn]) => ({ x, z, turn, ...PLANTER })),
+    ...CAFE_TABLES.map(([x, z, turn]) => ({ x, z, turn, ...HALF_TABLE })),
+    ...PLANTERS.map(([x, z, turn]) => ({ x, z, turn, ...HALF_PLANTER })),
     ...(town.props.bench ?? []).map(([x, z]) => ({
       x,
       z,
       turn: away(town, [x, z]),
-      ...BENCH,
+      ...HALF_BENCH,
     })),
   ]) {
     const at = key(thing.x, thing.z)
     things.set(at, [...(things.get(at) ?? []), thing])
   }
 
-  // The stone edges of the river stop at every bridge, so they are enough.
   const walls = new Map<
     number,
     Array<readonly [number, number, number, number]>
@@ -97,22 +96,26 @@ export function ways(
   }
   return (x: number, z: number) => {
     if (!isWithin(x, z)) return true
-    if (inPark({ x, z }) && isWet({ x, z }, ROOM)) return true
+    if (inPark({ x, z }) && isWet({ x, z }, PERSON_RADIUS_M)) return true
     if (
-      RING.some(([dx, dz]) => town.inBuilding(x + dx, z + dz)) ||
+      AROUND_PERSON.some(([dx, dz]) => town.inBuilding(x + dx, z + dz)) ||
       inTrain(x, z)
     )
       return true
     if (
       around(posts, x, z).some(
-        ([px, pz, r]) => Math.hypot(px - x, pz - z) < r + ROOM,
+        ([px, pz, r]) => Math.hypot(px - x, pz - z) < r + PERSON_RADIUS_M,
       )
     )
       return true
-    if (around(things, x, z).some((thing) => touches(thing, { x, z }, ROOM)))
+    if (
+      around(things, x, z).some((thing) =>
+        touches(thing, { x, z }, PERSON_RADIUS_M),
+      )
+    )
       return true
-    // One that came to stand on top of you lets you out again.
-    if (inLoose({ x, z }, ROOM) && !inLoose(walker, ROOM)) return true
+    if (inLoose({ x, z }, PERSON_RADIUS_M) && !inLoose(walker, PERSON_RADIUS_M))
+      return true
     return around(walls, x, z).some(([ax, az, bx, bz]) => {
       const dx = bx - ax
       const dz = bz - az
@@ -125,7 +128,6 @@ export function ways(
   }
 }
 
-/** The first free place at or near a point. */
 export function freeSpot(
   blocked: (x: number, z: number) => boolean,
   [x, z]: Point,

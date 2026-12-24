@@ -11,7 +11,6 @@ import { LAMPS, floorAt } from './places'
 import { Top } from './top'
 import { Upper } from './upper'
 
-/** The whole house. All floors stay built, and only yours is drawn. */
 export default function Museum({
   floor,
   museum,
@@ -32,10 +31,8 @@ export default function Museum({
   }
   dolls: ReadonlyArray<Copied>
   view: View | null
-  /** You are far enough up or down the stairs for the next floor. */
   onClimb: (floor: Floor, at: { x: number; z: number; turn: number }) => void
   onLeave: () => void
-  /** You came to the board, or left it. */
   onBoard: (isThere: boolean) => void
 }) {
   const climbed = useRef(floor)
@@ -47,7 +44,6 @@ export default function Museum({
     }
     if (climbed.current === next) return
     climbed.current = next
-    // Doors stop whatever you are doing. Stairs let you walk and jump on.
     const going = { ...mover }
     onClimb(next, { x: walker.x, z: walker.z, turn: walker.turn })
     Object.assign(mover, going)

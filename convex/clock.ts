@@ -3,7 +3,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import type { NeedName } from './lib/catalog'
 import { NEED_ALARM_LEVEL, needLevel } from './lib/catalog'
-import { GAME_HOUR, afterPause, closer } from './lib/clock'
+import { GAME_HOUR, afterPause, broughtCloser } from './lib/clock'
 import { patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
@@ -11,13 +11,8 @@ import { AWAKE_MS } from './lib/sleep'
 
 const NEEDS: ReadonlyArray<NeedName> = ['food', 'fun']
 const REAL_HOUR = 60 * 60_000
-/** How long energy lasted before an hour took five minutes. */
 const AWAKE_BEFORE_MS = 3 * REAL_HOUR
 
-/**
- * Moves the times from which needs, affection and energy are worked out. For
- * energy, `until` is when that player went to sleep, or now.
- */
 async function moveTimes(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -55,8 +50,6 @@ async function moveTimes(
     }
   })
   const house = (await ctx.db.get('households', householdId))!
-  // The alarms from before see that the time has changed, and stay quiet. Whoever
-  // is dead gets new ones when they come back.
   for (const name of NEEDS) {
     const need = house.needs[name]
     if (need.at <= now && needLevel(name, need, now) > NEED_ALARM_LEVEL)
@@ -64,7 +57,6 @@ async function moveTimes(
   }
 }
 
-/** A shift that began when an hour took an hour ends after what is left in game hours. */
 async function hurryShifts(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -72,7 +64,7 @@ async function hurryShifts(
 ) {
   for (const { _id: userId, shift } of await usersIn(ctx, householdId)) {
     if (!shift || shift.endsAt <= now) continue
-    const endsAt = closer(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
+    const endsAt = broughtCloser(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
     await setShift(ctx, userId, { ...shift, endsAt })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
       userId,
@@ -82,7 +74,6 @@ async function hurryShifts(
   }
 }
 
-/** Called when a player arrives: time goes on where it stopped. */
 export async function runClock(
   ctx: MutationCtx,
   { _id, clock }: Pick<Doc<'households'>, '_id' | 'clock'>,
@@ -91,9 +82,9 @@ export async function runClock(
   if (!clock) {
     const faster = REAL_HOUR / GAME_HOUR
     await moveTimes(ctx, _id, now, {
-      hours: (at) => (at > now ? at : closer(at, now, faster)),
+      hours: (at) => (at > now ? at : broughtCloser(at, now, faster)),
       energy: (at, until) =>
-        at > until ? at : closer(at, until, AWAKE_BEFORE_MS / AWAKE_MS),
+        at > until ? at : broughtCloser(at, until, AWAKE_BEFORE_MS / AWAKE_MS),
     })
     await hurryShifts(ctx, _id, now)
     return
@@ -106,7 +97,6 @@ export async function runClock(
   })
 }
 
-/** Called when the last player in a flat is gone. */
 export async function pauseClock(
   ctx: MutationCtx,
   householdId: Id<'households'>,

@@ -22,13 +22,11 @@ function Icon({
   )
 }
 
-/** Points right. */
 export const ArrowIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 12h15M13 6l6 6-6 6" />
   </Icon>
 )
-/** In its own colors, like the heart. */
 export const CoinIcon = ({ className = 'size-5' }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
     <circle

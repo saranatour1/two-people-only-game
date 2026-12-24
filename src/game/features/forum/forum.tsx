@@ -25,7 +25,6 @@ type Written = FunctionReturnType<typeof api.forum.posts>['page'][number]
 type Sort = 'new' | 'top'
 const PAGE = 15
 const UNDO_MS = 8_000
-// Shorter than elsewhere, so that names have room.
 const stamp = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'short',
   timeStyle: 'short',
@@ -39,7 +38,6 @@ export default function Forum({
   onClose,
 }: {
   householdId: Id<'households'>
-  /** Null until you have written something. */
   name: string | null
   news: News | null
   drafts: Drafts
@@ -47,19 +45,16 @@ export default function Forum({
 }) {
   const visit = useMutation(api.forum.visit)
   const { problem, run } = useAction()
-  // Straight to what is new.
   const [openId, setOpenId] = useState(news?.postId ?? null)
   const [renaming, setRenaming] = useState(false)
   const [undo, setUndo] = useState<Id<'posts'> | null>(null)
   const hide = useMutation(api.forum.hide)
 
-  // Also while it is open: whatever comes in is seen at once.
   const count = news?.count ?? 0
   useEffect(() => {
     visit().catch(console.error)
   }, [visit, count])
 
-  // Back to the post you came from.
   const left = useRef<Id<'posts'> | null>(null)
   useEffect(() => {
     if (openId) left.current = openId
@@ -88,19 +83,16 @@ export default function Forum({
           </Button>
         )
       }
-      // The height twice: what scrolls inside goes by the highest it may be.
       className="h-[min(46rem,calc(100dvh-2rem))] max-h-[min(46rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
       {renaming && name && (
         <NameForm name={name} run={run} onDone={() => setRenaming(false)} />
       )}
-      {/* Kept while a thread is open, with your draft and your place in it. */}
       <div hidden={openId !== null}>
         <Posts {...shared} onOpen={setOpenId} />
       </div>
       {openId && (
-        // Escape goes back to the list first.
         <div
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return
@@ -276,7 +268,6 @@ function Thread({
   )
 }
 
-/** A post or a comment, with its votes. */
 function Entry({
   row,
   run,
@@ -287,7 +278,6 @@ function Entry({
   row: Written
   run: Run
   onHidden: (id: Id<'posts'>) => void
-  /** Only for posts in the list. */
   onOpen?: () => void
   large?: boolean
 }) {
@@ -427,7 +417,6 @@ function Votes({ row, run }: { row: Written; run: Run }) {
   )
 }
 
-/** Filled for people from the town, so that no player can pass for one. */
 const Face = ({ name, town }: { name: string; town: boolean }) => (
   <span
     role="img"

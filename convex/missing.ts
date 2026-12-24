@@ -4,17 +4,16 @@ import { RANTS } from './lib/cookies'
 import { mutation } from './lib/functions'
 import {
   NOT_SEEN,
-  WITNESSES,
+  PET_WITNESSES,
   afterAsking,
   areaAfter,
-  lineOf,
+  witnessLine,
 } from './lib/missing'
 import { FOLK, isFurious, moodOf } from './lib/people'
 import { lostOf } from './lib/walkies'
-import { answer, knownTo, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, pick, reply } from './people'
 import { patchWalkies } from './walkies'
 
-/** Asks somebody in town whether they have seen the pet. */
 export const ask = mutation({
   args: { personId: v.string() },
   returns: reply,
@@ -27,12 +26,11 @@ export const ask = mutation({
       throw new ConvexError('Nobody here knows who that is.')
     const known = knownTo(household, user._id, personId)
     if (isFurious(known, Date.now()))
-      return answer(household, pick(RANTS), 'furious')
-    // Whoever is fed up with you has seen nothing. Your partner can ask.
+      return inWordsOfFlat(household, pick(RANTS), 'furious')
     if (moodOf(known) === 'fedUp')
-      return answer(household, FOLK[personId].cold, 'cross')
+      return inWordsOfFlat(household, FOLK[personId].cold, 'cross')
 
-    const willing = Object.keys(WITNESSES).filter(
+    const willing = Object.keys(PET_WITNESSES).filter(
       (id) => moodOf(knownTo(household, user._id, id)) !== 'fedUp',
     )
     const { trail: before, hideout, bolts } = lost
@@ -43,16 +41,15 @@ export const ask = mutation({
         lost: {
           ...lost,
           trail,
-          // Once it has run from you, you know better than anybody.
           ...(isNews &&
             bolts === 0 && {
               near: areaAfter(trail.told.length, hideout, Math.random),
             }),
         },
       }))
-    return answer(
+    return inWordsOfFlat(
       household,
-      lineOf(personId, trail, hideout),
+      witnessLine(personId, trail, hideout),
       isNews ? 'glad' : 'fine',
     )
   },

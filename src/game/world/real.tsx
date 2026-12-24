@@ -23,32 +23,25 @@ import { daylight } from './daylight'
 
 countFiles(DefaultLoadingManager)
 
-/** Scanned models, materials and light. Where they come from: CREDITS.md. */
-
 const unpack = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder)
   loader.register((parser) => new PicturesInside(parser))
 }
 const modelUrl = (name: string) => asset(`/models/${name}.glb`)
 
-/** How much you see of the clear things in the scans, and of all others. */
-const CLEAR: Record<string, number> = {
+const CLEAR_OPACITY: Record<string, number> = {
   wall_clock_glass: 0.12,
   wine_bottles_01_glass_orange: 0.4,
 }
 const WINE = 0.3
 
-/**
- * Makes glass and wine something to look through. If they bent the light, as
- * they were scanned to, every frame would take a second picture of the room.
- */
 function simplify(scene: Object3D) {
   scene.traverse((part) => {
     const { material } = part as Mesh
     if (!(material instanceof MeshPhysicalMaterial) || !material.transmission)
       return
     material.transmission = 0
-    material.opacity = CLEAR[material.name] ?? WINE
+    material.opacity = CLEAR_OPACITY[material.name] ?? WINE
     material.transparent = true
     material.depthWrite = false
     material.side = FrontSide
@@ -70,10 +63,6 @@ export function castShadows(object: Object3D) {
   return object
 }
 
-/**
- * A model from `src/assets/models`, in metres and standing on its own origin.
- * `only` picks one object out of a file that holds several, by name.
- */
 export function Model({
   name,
   at,
@@ -91,7 +80,6 @@ export function Model({
     const found = only ? scene.getObjectByName(only) : undefined
     const object = castShadows((found ?? scene).clone())
     if (!found) return object
-    // Alone, it stands on the spot instead of where it stood in the set.
     const { min, max } = new Box3().setFromObject(object)
     object.position.x -= (min.x + max.x) / 2
     object.position.y -= min.y
@@ -105,8 +93,7 @@ export function Model({
   )
 }
 
-/** How many metres one repeat of each scan covers. */
-const SCANS = {
+const SCAN_REPEATS_EVERY_M = {
   parquet: 1.6,
   plaster: 1.5,
   'floor-tiles': 1.2,
@@ -116,9 +103,8 @@ const SCANS = {
   teddy: 0.6,
   stone: 1.8,
 } as const
-export type Scan = keyof typeof SCANS
-/** The parquet was scanned freshly lacquered; at home people walk on it. */
-const WORN: { [scan in Scan]?: number } = { parquet: 3 }
+export type Scan = keyof typeof SCAN_REPEATS_EVERY_M
+const PARQUET_ROUGHNESS: { [scan in Scan]?: number } = { parquet: 3 }
 
 function repeatPerMetre(textures: Array<Texture>, metres: number) {
   for (const texture of textures) {
@@ -133,7 +119,6 @@ const scanUrls = (scan: Scan) =>
     asset(`/textures/${scan}-${kind}.webp`),
   )
 
-/** Fetches a place's parts side by side, instead of one after the other. */
 export function preload(
   models: ReadonlyArray<string>,
   scans: ReadonlyArray<Scan>,
@@ -143,7 +128,6 @@ export function preload(
   for (const scan of scans) useLoader.preload(PictureLoader, scanUrls(scan))
 }
 
-/** For what is seen first: browsers leave pictures until after everything else. */
 export function hurry(
   scans: ReadonlyArray<Scan>,
   pictures: ReadonlyArray<string>,
@@ -162,10 +146,9 @@ const lightUrl = (name: string) => asset(`/light/${name}.hdr`)
 export const preloadLight = (name: string) =>
   useLoader.preload(HDRLoader, lightUrl(name))
 
-/** A scanned material. It expects texture coordinates in metres. */
 export function Scanned({
   scan,
-  metres = SCANS[scan],
+  metres = SCAN_REPEATS_EVERY_M[scan],
   ...rest
 }: ThreeElements['meshStandardMaterial'] & { scan: Scan; metres?: number }) {
   const [map, normalMap, arm] = useLoader(PictureLoader, scanUrls(scan))
@@ -178,16 +161,12 @@ export function Scanned({
       map={map}
       normalMap={normalMap}
       roughnessMap={arm}
-      roughness={WORN[scan] ?? 1}
+      roughness={PARQUET_ROUGHNESS[scan] ?? 1}
       {...rest}
     />
   )
 }
 
-/**
- * Light photographed in a real place, for every surface to reflect. At night
- * it is as bright as `dark`, if that is given.
- */
 export function PlaceLight({
   name,
   intensity,

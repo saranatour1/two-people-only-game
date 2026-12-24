@@ -1,10 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
-/**
- * Everyone a player can be: block heads, each in a color of their own and with
- * something on top. How they are drawn is in `src/game/world/blob`.
- */
 export const PEOPLE = [
   { id: 'sprout', name: 'Sprout', on: 'Leaves' },
   { id: 'drop', name: 'Drop', on: 'Tip' },
@@ -37,7 +33,6 @@ export const HAIRSTYLES = [
 ] as const
 export type HairstyleId = (typeof HAIRSTYLES)[number]['id']
 
-/** Everything fits everyone. `bottom` names what the second color is for. */
 export const OUTFITS = [
   { id: 'none', name: 'Just me', bottom: null },
   { id: 'stripes', name: 'Striped shirt', bottom: 'Shorts' },
@@ -87,7 +82,6 @@ export const EYE_COLORS = [
   { id: 'berry', name: 'Berry', color: '#b8405e' },
 ] as const
 
-/** For their hair, or for whatever grows on top of those who have none. */
 export const HAIR_COLORS = [
   { id: 'black', name: 'Black', color: '#3a3436' },
   { id: 'brown', name: 'Brown', color: '#7d5236' },
@@ -126,22 +120,19 @@ export const GLASSES = [
   { id: 'sun', name: 'Sunglasses' },
 ] as const
 
-/** Steps up or down from the usual size. */
-export const MAX_SIZE = 3
+export const MAX_SIZE_STEPS = 3
 
 const oneOf = <Id extends string>(list: ReadonlyArray<{ id: Id }>) =>
   v.union(...list.map(({ id }) => v.literal(id)))
 const orOriginal = <Id extends string>(list: ReadonlyArray<{ id: Id }>) =>
   v.nullable(oneOf(list))
 
-/** Who a player is. Null keeps the colors that a blob or an outfit comes in. */
 export const lookValidator = v.object({
   person: oneOf(PEOPLE),
   outfit: oneOf(OUTFITS),
   skin: orOriginal(SKIN_COLORS),
   eyes: orOriginal(EYE_COLORS),
   hair: orOriginal(HAIR_COLORS),
-  /** Looks from before there were any do not have it. */
   hairstyle: v.optional(orOriginal(HAIRSTYLES)),
   top: orOriginal(CLOTHES_COLORS),
   bottom: orOriginal(CLOTHES_COLORS),
@@ -152,10 +143,6 @@ export const lookValidator = v.object({
 })
 export type Look = Infer<typeof lookValidator>
 
-/**
- * Also takes older looks: of people from before everyone was a blob, with other
- * ids, and with a gender, which nobody is asked for any more.
- */
 export const storedLookValidator = v.union(
   lookValidator,
   v.object({
@@ -175,25 +162,21 @@ export const storedLookValidator = v.union(
 )
 type StoredLook = Infer<typeof storedLookValidator>
 
-/** Null for one of those, as if they had not chosen yet. */
 export function blobLook(stored: StoredLook | undefined): Look | null {
   if (!PEOPLE.some(({ id }) => id === stored?.person)) return null
   const { gender: _gender, ...look } = stored as StoredLook & {
     gender?: string | null
   }
-  // Their ids have not changed since there are blobs.
   return look as Look
 }
 
 const isSize = (steps: number) =>
-  Number.isInteger(steps) && Math.abs(steps) <= MAX_SIZE
+  Number.isInteger(steps) && Math.abs(steps) <= MAX_SIZE_STEPS
 
-/** What the types cannot say about a look that someone sends. */
 export const isWearable = ({ height, width }: Look) =>
   isSize(height) && isSize(width)
 
-/** Someone in the colors they come in. */
-export const plain = (person: PersonId, outfit: OutfitId): Look => ({
+export const inOriginalColors = (person: PersonId, outfit: OutfitId): Look => ({
   person,
   outfit,
   skin: null,
@@ -206,11 +189,10 @@ export const plain = (person: PersonId, outfit: OutfitId): Look => ({
   height: 0,
   width: 0,
 })
-const FIRST = plain('sprout', 'stripes')
-const SECOND = plain('flop', 'dungarees')
+const FIRST_LOOK = inOriginalColors('sprout', 'stripes')
+const SECOND_LOOK = inOriginalColors('flop', 'dungarees')
 
-/** Stands in for players who have not chosen yet, one unlike the other. */
-export const defaultLook = (place: 0 | 1) => (place ? SECOND : FIRST)
+export const defaultLook = (place: 0 | 1) => (place ? SECOND_LOOK : FIRST_LOOK)
 
 const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
@@ -219,11 +201,10 @@ const maybe = <Id extends string>(
   chance: number,
 ) => (Math.random() < chance ? pick(list).id : null)
 
-/** Anyone at all, in anything. */
 export function randomLook(): Look {
   const size = () => pick([-2, -1, 0, 0, 1, 2])
   return {
-    ...plain(pick(PEOPLE).id, pick(OUTFITS).id),
+    ...inOriginalColors(pick(PEOPLE).id, pick(OUTFITS).id),
     skin: maybe(SKIN_COLORS, 0.6),
     eyes: maybe(EYE_COLORS, 0.4),
     hair: maybe(HAIR_COLORS, 0.5),

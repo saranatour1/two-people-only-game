@@ -17,7 +17,6 @@ const inCar = (at: { x: number; z: number }, room: number) =>
   cars.find((car) => touches(car, at, room))
 
 test('a car is as solid as it looks, whichever way it stands', () => {
-  // Lengthwise along x, once it is turned by a quarter.
   const car = { x: 10, z: 20, turn: Math.PI / 2, wide: 0.9, long: 2.1 }
   assert.ok(touches(car, { x: 12, z: 20 }, 0.3))
   assert.ok(touches(car, { x: 10, z: 21.1 }, 0.3))
@@ -31,7 +30,6 @@ test('nothing to find lies under a parked car', () => {
   for (const spot of FAR_SPOTS) assert.ok(toRails(spot) > 2.5)
 })
 
-/** How far a point is from the middle of the nearest track. */
 const toRails = ({ x, z }: { x: number; z: number }) =>
   Math.min(
     ...(town.rails as Array<Array<number>>).flatMap((line) =>

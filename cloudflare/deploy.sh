@@ -1,6 +1,4 @@
 #!/bin/sh
-# Runs at the end of the build on Cloudflare and puts the web app online, so
-# that every merge goes live even if the deploy command there only stores it.
 set -eu
 
 if [ "${WORKERS_CI:-}" != 1 ] || [ "${WORKERS_CI_BRANCH:-}" != master ]; then

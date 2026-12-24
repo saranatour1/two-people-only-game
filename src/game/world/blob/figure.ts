@@ -25,7 +25,7 @@ import { EYES_AT, FACES, drawFaces, placeOf } from './faces'
 import type { Mood } from './faces'
 import { limbsOf } from './limbs'
 import {
-  ARM,
+  ARM_LENGTH_SHARE,
   FINGERS,
   LEG,
   bodyOf,
@@ -36,22 +36,20 @@ import {
 } from './shape'
 import { inkMaterial, toon } from './toon'
 
-/** How far a kneeling body is tucked in: enough to see what it kneels on. */
-const KNEELING = 0.55
+const TUCKED_WHEN_KNEELING = 0.55
 
-/** How far the eyes go to a side, and how much of the face goes with them. */
-const GLANCE = {
+const GLANCE_REACH = {
   bare: { far: 0.04, wide: 0.17, high: 0.18 },
-  /** They stay in their glasses. */
   framed: { far: 0.025, wide: 0.105, high: 0.115 },
 }
 
-/** Moves both eyes in the picture of the face to where `glance` says. */
 function faceThatLooks() {
   const { side, up } = EYES_AT
   const eyes = {
     glance: { value: new Vector2() },
-    around: { value: new Vector2(GLANCE.bare.wide, GLANCE.bare.high) },
+    around: {
+      value: new Vector2(GLANCE_REACH.bare.wide, GLANCE_REACH.bare.high),
+    },
   }
   const face = toon(
     {
@@ -89,7 +87,6 @@ function faceThatLooks() {
   return { face, eyes }
 }
 
-/** The same mesh, with room for how it is squeezed when they sit down. */
 function squashed(geometry: BufferGeometry) {
   const low = geometry.attributes.position.clone() as BufferAttribute
   for (let i = 0; i < low.count; i++) {
@@ -101,7 +98,6 @@ function squashed(geometry: BufferGeometry) {
   return geometry
 }
 
-/** Somebody on their bones, without colors. */
 export function makeFigure(
   rig: Object3D,
   look: Pick<Look, 'person' | 'outfit' | 'hairstyle'>,
@@ -111,8 +107,8 @@ export function makeFigure(
   const boneOf = (name: string) => figure.getObjectByName(name) as Bone
   for (const side of ['L', 'R'])
     for (const [part, share] of [
-      ['Forearm', ARM],
-      ['Hand', ARM],
+      ['Forearm', ARM_LENGTH_SHARE],
+      ['Hand', ARM_LENGTH_SHARE],
       ['Calf', LEG],
       ['Foot', LEG],
     ] as const)
@@ -120,7 +116,6 @@ export function makeFigure(
   for (const side of ['L', 'R'])
     for (const [finger, across] of Object.entries(FINGERS)) {
       const { position } = boneOf(`Bip01_${side}_${finger}`)
-      // Side by side at the end of the palm.
       position.set(8.2, 0, side === 'R' ? across : -across)
     }
   for (const [name, at] of jointsOf(look)) {
@@ -138,8 +133,6 @@ export function makeFigure(
   const boneAt = (name: string) => bones.findIndex((bone) => bone.name === name)
   const jointAt = (name: string) => boneOf(name).getWorldPosition(new Vector3())
 
-  // One for each, as they are made of different things: three would have to
-  // look up how to draw a shared one again on every frame.
   const inks = { body: inkMaterial(), limbs: inkMaterial() }
   const { face, eyes } = faceThatLooks()
   const materials = {
@@ -147,7 +140,8 @@ export function makeFigure(
     limbs: toon({ vertexColors: true }),
     face,
   }
-  let glances: (typeof GLANCE)[keyof typeof GLANCE] = GLANCE.bare
+  let glances: (typeof GLANCE_REACH)[keyof typeof GLANCE_REACH] =
+    GLANCE_REACH.bare
   const meshes = new Group()
   figure.add(meshes)
   const geometries: Array<BufferGeometry> = []
@@ -155,7 +149,6 @@ export function makeFigure(
     material === inks.body || material === inks.limbs
   const add = (geometry: BufferGeometry, material: Material) => {
     const mesh = new SkinnedMesh(geometry, material)
-    // Its box is measured standing still, so it would vanish mid-stride.
     mesh.frustumCulled = false
     mesh.castShadow = !isInk(material) && material !== materials.face
     meshes.add(mesh)
@@ -168,7 +161,6 @@ export function makeFigure(
     return geometry
   }
 
-  /** What is one color each, with the ink around it. */
   const painted: Array<{ clay: Clay; tints: Float32BufferAttribute }> = []
   const paintedOf = (clay: Clay) => {
     const geometry = geometryOf(clay)
@@ -199,14 +191,13 @@ export function makeFigure(
 
   return {
     figure,
-    /** Draws them anew, in the colors of `look`. `pallor` goes from 0 to 1. */
     paint(next: Look, pallor = 0) {
       const colors = paletteOf(next, pallor)
       materials.body.map?.dispose()
       materials.face.map?.dispose()
       materials.body.map = drawBody(next, colors)
       materials.face.map = drawFaces(next, colors)
-      glances = next.glasses ? GLANCE.framed : GLANCE.bare
+      glances = next.glasses ? GLANCE_REACH.framed : GLANCE_REACH.bare
       eyes.around.value.set(glances.wide, glances.high)
       materials.body.needsUpdate = materials.face.needsUpdate = true
       const color = new Color()
@@ -221,26 +212,14 @@ export function makeFigure(
     wear(mood: Mood) {
       materials.face.map?.offset.set(...placeOf(mood))
     },
-    /** Turns the eyes: to its left and up, each from -1 to 1. */
     glance(left: number, up: number) {
       eyes.glance.value.set(left, up).multiplyScalar(glances.far)
     },
-    /** Call it before each animation. */
     loosen: free.before,
-    /**
-     * Tucks the body in while both legs are up, and keeps the arms out of it.
-     * Call it when everything else is in place.
-     */
-    settle(
-      holding: number,
-      kneeling = 0,
-      /** On a chair: how far they have sat down. Otherwise the legs say so. */
-      seated: number | null = null,
-    ) {
+    settle(holding: number, kneeling = 0, seated: number | null = null) {
       const lifted = thighs.map((thigh) => {
         thigh.from.getWorldPosition(from)
         thigh.to.getWorldPosition(to).sub(from).normalize()
-        // Against the hips, so that it also holds for someone lying down.
         from
           .set(1, 0, 0)
           .transformDirection(
@@ -249,7 +228,11 @@ export function makeFigure(
         return 1 + to.dot(from)
       })
       const sits = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
-      const share = MathUtils.lerp(seated ?? sits, KNEELING, kneeling)
+      const share = MathUtils.lerp(
+        seated ?? sits,
+        TUCKED_WHEN_KNEELING,
+        kneeling,
+      )
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
       free.after(share, holding)
     },

@@ -1,6 +1,6 @@
 import { Block, Floor, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
-import { FLIGHT_A, FLIGHT_B, STOREY } from './places'
+import { FLIGHT_A, FLIGHT_B, STOREY_HEIGHT_M } from './places'
 
 export const EAST = Math.PI / 2
 export const GREEN = '#2c6b52'
@@ -10,7 +10,6 @@ export const DARK = '#3a2c22'
 export const BRASS = '#c9a24a'
 export const RED = '#b8402f'
 
-/** Printed on card or painted on wood. Four times as wide as it is high. */
 export const Sign = ({
   text,
   at,
@@ -32,7 +31,6 @@ export const Sign = ({
   </mesh>
 )
 
-/** An old house from inside: green boards below, plaster above, dark posts. */
 export function Wall({
   at: [x, z],
   length,
@@ -104,12 +102,10 @@ export function Wall({
   )
 }
 
-/** What the whole floor stands on, cut off cleanly like a doll's house. */
 export const Boards = ({
   pieces,
   color = '#c49a6c',
 }: {
-  /** From where to where, along x and then along z. */
   pieces: ReadonlyArray<readonly [number, number, number, number]>
   color?: string
 }) =>
@@ -132,12 +128,8 @@ export const Boards = ({
 
 const STEPS = 15
 
-/**
- * One flight, climbing along x from the left end of its box. It is drawn on
- * both floors: `from` is how high its foot is there.
- */
 function Flight({ length, width }: { length: number; width: number }) {
-  const rise = STOREY / STEPS
+  const rise = STOREY_HEIGHT_M / STEPS
   const run = length / STEPS
   return (
     <>
@@ -159,7 +151,6 @@ function Flight({ length, width }: { length: number; width: number }) {
               color={CREAM}
               round={0.004}
             />
-            {/* The red runner, worn in the middle by a million small feet. */}
             <Block
               at={[x - 0.02, y - 0.001, 0]}
               size={[run + 0.056, 0.012, width * 0.56]}
@@ -174,10 +165,9 @@ function Flight({ length, width }: { length: number; width: number }) {
   )
 }
 
-/** Posts and a handrail that slopes with the steps. `side` is where it stands. */
 function Banister({ length, side }: { length: number; side: number }) {
-  const slope = Math.atan2(STOREY, length)
-  const long = Math.hypot(STOREY, length)
+  const slope = Math.atan2(STOREY_HEIGHT_M, length)
+  const long = Math.hypot(STOREY_HEIGHT_M, length)
   return (
     <>
       {Array.from({ length: STEPS }, (_, index) => (
@@ -185,7 +175,7 @@ function Banister({ length, side }: { length: number; side: number }) {
           key={index}
           at={[
             -length / 2 + ((index + 0.5) * length) / STEPS,
-            ((index + 1) * STOREY) / STEPS + 0.4,
+            ((index + 1) * STOREY_HEIGHT_M) / STEPS + 0.4,
             side,
           ]}
           radius={0.018}
@@ -194,7 +184,10 @@ function Banister({ length, side }: { length: number; side: number }) {
           sides={8}
         />
       ))}
-      <group position={[0, STOREY / 2 + 0.93, side]} rotation={[0, 0, slope]}>
+      <group
+        position={[0, STOREY_HEIGHT_M / 2 + 0.93, side]}
+        rotation={[0, 0, slope]}
+      >
         <Block
           at={[0, 0, 0]}
           size={[long, 0.07, 0.08]}
@@ -202,7 +195,10 @@ function Banister({ length, side }: { length: number; side: number }) {
           round={0.03}
         />
       </group>
-      <group position={[0, STOREY / 2 - 0.1, side]} rotation={[0, 0, slope]}>
+      <group
+        position={[0, STOREY_HEIGHT_M / 2 - 0.1, side]}
+        rotation={[0, 0, slope]}
+      >
         <Block
           at={[0, 0, 0]}
           size={[long, 0.36, 0.05]}
@@ -227,7 +223,6 @@ function Banister({ length, side }: { length: number; side: number }) {
 const LONG_A = FLIGHT_A.from - FLIGHT_A.to
 const LONG_B = FLIGHT_B.to - FLIGHT_B.from
 
-/** Up along the back wall. `y` is where its foot is on this floor. */
 export const StairsA = ({ y }: { y: number }) => (
   <group
     position={[(FLIGHT_A.from + FLIGHT_A.to) / 2, y, FLIGHT_A.z]}
@@ -238,7 +233,6 @@ export const StairsA = ({ y }: { y: number }) => (
   </group>
 )
 
-/** Up along the left wall, towards you. */
 export const StairsB = ({ y }: { y: number }) => (
   <group
     position={[FLIGHT_B.x, y, (FLIGHT_B.from + FLIGHT_B.to) / 2]}
@@ -249,7 +243,6 @@ export const StairsB = ({ y }: { y: number }) => (
   </group>
 )
 
-/** Around the hole that the stairs come up through. */
 export function Railing({
   from,
   to,
@@ -290,7 +283,6 @@ export function Railing({
   )
 }
 
-/** Glass on a wooden stand, with whatever is in it standing at `top`. */
 export const CASE_TOP = 0.72
 export function Case({
   width,
@@ -357,7 +349,6 @@ export function Case({
   )
 }
 
-/** The panes of a case. Drawn last and on its own, because it is see-through. */
 export const Panes = ({
   at: [x, z],
   width,

@@ -3,22 +3,15 @@ import { herDay } from './grandma.ts'
 
 type Point = readonly [x: number, z: number]
 type Route = {
-  /** They walk along these and back again, all of it on open ground. */
   path: ReadonlyArray<Point>
-  /** Seconds they stay at either end. */
   rest: number
-  /** What they do there. */
   does?: MoveId
-  /** What they turn to meanwhile. Without it they look where they were going. */
   faces?: Point
-  /** Metres a second. */
   pace?: number
 }
 
-/** The pumpkin in EGG_SPOTS. */
 const GERLINDE = [-43.6, 74.4] as const
 
-/** What the townspeople do all day. Grandma has a day of her own in grandma.ts. */
 export const ROUTES: Record<string, Route> = {
   baker: {
     path: [
@@ -53,7 +46,6 @@ export const ROUTES: Record<string, Route> = {
   dogwalker: {
     path: [
       [20.2, 84],
-      // Between the plants and the hole in the street.
       [18.3, 48],
       [16.6, 46.4],
       [-34, 44.4],
@@ -70,7 +62,6 @@ export const ROUTES: Record<string, Route> = {
   },
   gardener: {
     path: [
-      // On both sides of her. Whoever visits her comes from the front.
       [-44.5, 74.4],
       [-46, 70],
       [-41, 73],
@@ -121,7 +112,6 @@ export type Whereabouts = {
   turn: number
   speed: number
   does: MoveId | null
-  /** Goes up with every stop, so the same gesture can start again. */
   round: number
 }
 
@@ -134,7 +124,6 @@ const lengthOf = (path: Route['path']) =>
     0,
   )
 
-/** The point that far along a path, and the way it goes there. */
 function along(path: Route['path'], metres: number) {
   let left = metres
   for (let i = 1; i < path.length; i++) {
@@ -154,11 +143,6 @@ function along(path: Route['path'], metres: number) {
   return { x: path[0][0], z: path[0][1], turn: 0 }
 }
 
-/**
- * Where someone is at a moment, in seconds. Worked out from the clock alone, so
- * both players meet the same people without anything being sent. Null while
- * grandma is not in the street.
- */
 export function whereabouts(id: string, seconds: number): Whereabouts | null {
   if (id === 'grandma') {
     const her = herDay(seconds)

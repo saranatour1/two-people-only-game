@@ -22,7 +22,6 @@ type UserError = Exclude<
   { status: 'complete' }
 >['userError']
 
-/** The one card that floats over the flat until you live in it. */
 export function Card({
   title,
   about,
@@ -53,7 +52,6 @@ export function Field({
   ...input
 }: {
   label: string
-  /** What to know before typing. */
   hint?: string
   error?: string | null
 } & ComponentProps<'input'>) {
@@ -90,7 +88,6 @@ export function Field({
   )
 }
 
-/** A phone has no keys to walk with, and most invites are opened on one. */
 const hasKeys = () => window.matchMedia('(any-pointer: fine)').matches
 
 const KNOWN = 'has-account'
@@ -104,7 +101,6 @@ export function SignIn({
   onSubmit,
 }: {
   title: string
-  /** What the game is, for somebody who has never seen it. */
   about: string | null
   onSubmit: () => void
 }) {
@@ -232,7 +228,6 @@ function describe(error: UserError): Problem {
   }
 }
 
-/** One field, one button: typing in a house code. */
 export function OneField({
   title,
   label,

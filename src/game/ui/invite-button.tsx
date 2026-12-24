@@ -3,7 +3,6 @@ import { inviteLink, spacedCode } from '../invite'
 import { CheckIcon, LinkIcon } from './icons'
 import { Button } from '~/components/ui/button'
 
-/** Stays on screen until the second person has moved in. */
 export function InviteButton({ joinCode }: { joinCode: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle')
   const link = inviteLink(joinCode)
@@ -29,7 +28,6 @@ export function InviteButton({ joinCode }: { joinCode: string }) {
           'Copied'
         ) : (
           <>
-            {/* Beside the pet there is no room for more on a phone. */}
             <span className="sm:hidden">Invite</span>
             <span className="max-sm:hidden">Copy invite link</span>
           </>

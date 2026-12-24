@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DRINKS_MS, EMPTIES, HOLDS_MS, ROUND_MS, drinkOf } from './empties.ts'
+import {
+  DRINKS_MS,
+  EMPTIES,
+  HOLDS_MS,
+  NEXT_DRINK_EVERY_MS,
+  drinkOf,
+} from './empties.ts'
 import { FOLK } from './people.ts'
 
 const START = 1_798_000_000_000
 const everySecond = Array.from(
-  { length: ROUND_MS / 1000 },
+  { length: NEXT_DRINK_EVERY_MS / 1000 },
   (_, second) => START + second * 1000,
 )
 
@@ -43,5 +49,8 @@ test('a taken one is gone, and the next one is not', () => {
   const now = everySecond.find((at) => drinkOf('baker', at)?.isEmpty)!
   const { round } = drinkOf('baker', now)!
   assert.equal(drinkOf('baker', now, round), null)
-  assert.equal(drinkOf('baker', now + ROUND_MS, round)?.round, round + 1)
+  assert.equal(
+    drinkOf('baker', now + NEXT_DRINK_EVERY_MS, round)?.round,
+    round + 1,
+  )
 })

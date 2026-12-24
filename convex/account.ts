@@ -11,14 +11,8 @@ import { forgetWhereabouts } from './lib/whereabouts'
 
 const BATCH = 200
 
-/**
- * Deletes the caller's account for good. A partner keeps the flat, as when
- * somebody moves out. The username and every session are gone at once. What
- * others can still read about them follows in `forget`.
- */
 export const remove = mutation({
   args: { password: v.string() },
-  // Not thrown, or a wrong password would not count as an attempt.
   returns: v.union(
     v.object({ status: v.literal('deleted') }),
     v.object({ status: v.literal('wrong') }),
@@ -40,7 +34,6 @@ export const remove = mutation({
     if (household) await moveOut(ctx, user, household)
     await forgetWhereabouts(ctx, user._id)
     await forgetSignIn(ctx, user._id)
-    // The name stays until `forget` has taken it out of the diaries.
     await ctx.db.replace('users', user._id, { name: user.name })
     await ctx.scheduler.runAfter(0, internal.account.forget, {
       userId: user._id,
@@ -53,8 +46,6 @@ async function forgetSignIn(ctx: MutationCtx, userId: Id<'users'>) {
   await ctx.runMutation(components.authUsername.public.deleteUsername, {
     userId,
   })
-  // Convex Auth 2.1 cannot delete a password. This writes one that nobody knows
-  // over it, and without a username nobody could sign in with it either.
   const replaced = await ctx.runMutation(
     components.authPassword.public._internal_dangerous_setPassword,
     { userId, password: crypto.randomUUID(), minimumLength: 10 },
@@ -68,15 +59,9 @@ async function forgetSignIn(ctx: MutationCtx, userId: Id<'users'>) {
   })
 }
 
-/**
- * Takes somebody who is gone out of what others can still read, bit by bit:
- * the flats they lived in with their diaries, then the forum. Their row goes
- * last, because it is what says which name to look for.
- */
 export const forget = internalMutation({
   args: {
     userId: v.id('users'),
-    /** The diary it is in the middle of. */
     diary: v.optional(
       v.object({ householdId: v.id('households'), cursor: v.string() }),
     ),
@@ -85,7 +70,6 @@ export const forget = internalMutation({
   handler: async (ctx, { userId, diary }) => {
     const user = await ctx.db.get('users', userId)
     if (!user) return null
-    // Whoever lived in a flat did something there, if only moving out.
     const householdId =
       diary?.householdId ??
       (
@@ -112,7 +96,6 @@ export const forget = internalMutation({
   },
 })
 
-/** Returns where to go on, or null at the end of the diary. */
 async function forgetInDiary(
   ctx: MutationCtx,
   { _id: userId, name }: Doc<'users'>,
@@ -122,7 +105,6 @@ async function forgetInDiary(
   }: { householdId: Id<'households'>; cursor: string | null },
 ): Promise<string | null> {
   const household = await ctx.db.get('households', householdId)
-  // Where the pet has the same name, a line cannot say which of them it means.
   const gone = name === household?.petName ? undefined : name
   if (household && cursor === null)
     await forgetInFlat(ctx, household, userId, gone)

@@ -5,7 +5,6 @@ import type { Group } from 'three'
 import type { thought } from '../../world/mood'
 import { catSpot } from '../../world/walker'
 
-/** What the pet of the neighbours thinks, over its head. */
 export function Thought({
   thinks,
 }: {

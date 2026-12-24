@@ -1,7 +1,11 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { REGISTRY, REGISTRY_FEE, VOW_MS } from '../../../../convex/lib/family'
+import {
+  REGISTRY,
+  REGISTRY_FEE,
+  VOW_WAITS_MS,
+} from '../../../../convex/lib/family'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
@@ -10,7 +14,7 @@ import type { Spot } from '../../world/spot'
 import { makeMove, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { useNews } from '../use-news'
-import { BLOCKS, OFFICE } from './places'
+import { BLOCKS, REGISTRY_FRONT } from './places'
 import { weddingBells } from './sound'
 import { formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
@@ -54,18 +58,17 @@ export function useFamily(game: FeatureGame | null): Additions | null {
   const theirName = partner?.name ?? 'Your partner'
 
   const spots: Array<Spot> = []
-  const openVow = vow && now - vow.at < VOW_MS ? vow : null
+  const openVow = vow && now - vow.at < VOW_WAITS_MS ? vow : null
   const goThere = () => {
     game.close()
     game.go(
       'town',
-      beside({ ...REGISTRY, turn: OFFICE.turn - Math.PI }, game.outfit),
+      beside({ ...REGISTRY, turn: REGISTRY_FRONT.turn - Math.PI }, game.outfit),
     )
   }
   if (engaged && place === 'town' && free)
     spots.push({
       id: 'family-vow',
-      // Right in front of you, or a hug would be closer. That comes after.
       get x() {
         return isAtDoor() ? walker.x : REGISTRY.x
       },
@@ -111,8 +114,8 @@ export function useFamily(game: FeatureGame | null): Additions | null {
             name: 'Registry office',
             opens: opensAgain('office', now),
             Icon: RingsIcon,
-            x: OFFICE.x,
-            z: OFFICE.z,
+            x: REGISTRY_FRONT.x,
+            z: REGISTRY_FRONT.z,
             strong: true,
             run: goThere,
           },

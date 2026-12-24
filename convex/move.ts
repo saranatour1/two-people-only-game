@@ -1,8 +1,3 @@
-// Only for the move to another deployment. Convex leaves what is scheduled out
-// of a backup, and without it no delivery arrives and no shift ends. Run
-// `move:pack` on the old deployment, take the backup, restore it on the new one
-// and run `move:unpack` there. To stay on the old one after all, run
-// `move:unpack` on that. This file and the `waiting` table go once it is done.
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
@@ -10,7 +5,6 @@ import { internalAction, internalMutation } from './_generated/server'
 
 const BATCH = 200
 
-/** Puts all that is scheduled into a table, and stops it here. */
 export const pack = internalAction({
   args: {},
   returns: v.object({ packed: v.number() }),
@@ -50,7 +44,6 @@ export const packBatch = internalMutation({
   },
 })
 
-/** Schedules it again. What was due in the meantime runs at once. */
 export const unpack = internalAction({
   args: {},
   returns: v.object({ unpacked: v.number() }),

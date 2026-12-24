@@ -1,11 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
-/**
- * The Ausländerbehörde and the Agentur für Arbeit: waiting numbers, a folder of
- * papers, the residence permit and the jobs. Shared by the server and the client.
- */
-
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
 
@@ -23,68 +18,56 @@ export type Paper = Infer<typeof paperValidator>
 const ticketValidator = v.object({ number: v.number(), calledAt: v.number() })
 export type Ticket = Infer<typeof ticketValidator>
 
-/** What a flat stores for the offices. Every field must be optional. */
 export const home = v.object({
-  // One number for the two of you. One waits while the other runs.
   tickets: v.optional(
     v.object({
       permit: v.optional(ticketValidator),
       work: v.optional(ticketValidator),
     }),
   ),
-  // The folder is for both of you as well.
   papers: v.optional(v.array(paperValidator)),
-  // How many papers the office has admitted to needing.
   asked: v.optional(v.number()),
-  // Everything was handed in, and the card can be collected from then on.
   readyAt: v.optional(v.number()),
-  // Who has a card.
   permits: v.optional(v.array(v.id('users'))),
 })
 
-/** What a player takes along to their next flat for the offices. */
 export const keeps = v.object({ permit: v.optional(v.boolean()) })
 
-// Waiting
-
 export const WAIT_MS = 45 * SECOND
-/** With an appointment, which you get when something was missing. */
 export const APPOINTMENT_WAIT_MS = 15 * SECOND
-/** After that, the next one is called and yours is worth nothing. */
-export const CALLED_FOR_MS = 2 * MINUTE
-/** How often the board moves on to another number. */
-export const NEXT_EVERY_MS = 9 * SECOND
+export const TICKET_EXPIRES_AFTER_CALL_MS = 2 * MINUTE
+export const BOARD_MOVES_EVERY_MS = 9 * SECOND
 
 export type TicketState = 'waiting' | 'called' | 'missed'
 export function ticketState(ticket: Ticket, now: number): TicketState {
   if (now < ticket.calledAt) return 'waiting'
-  return now < ticket.calledAt + CALLED_FOR_MS ? 'called' : 'missed'
+  return now < ticket.calledAt + TICKET_EXPIRES_AFTER_CALL_MS
+    ? 'called'
+    : 'missed'
 }
 
-/** The number on the board, which counts up to yours while you wait. */
 export function numberOnBoard(ticket: Ticket | null, now: number): number {
-  if (!ticket) return 100 + (Math.floor(now / NEXT_EVERY_MS) % 800)
+  if (!ticket) return 100 + (Math.floor(now / BOARD_MOVES_EVERY_MS) % 800)
   if (ticketState(ticket, now) === 'called') return ticket.number
   return (
     ticket.number +
     (now < ticket.calledAt
-      ? -Math.ceil((ticket.calledAt - now) / NEXT_EVERY_MS)
-      : Math.ceil((now - ticket.calledAt - CALLED_FOR_MS + 1) / NEXT_EVERY_MS))
+      ? -Math.ceil((ticket.calledAt - now) / BOARD_MOVES_EVERY_MS)
+      : Math.ceil(
+          (now - ticket.calledAt - TICKET_EXPIRES_AFTER_CALL_MS + 1) /
+            BOARD_MOVES_EVERY_MS,
+        ))
   )
 }
 
-/** The next number out of the machine: the one on the board, and the queue. */
 export function drawTicket(now: number, appointment: boolean): Ticket {
   const wait = appointment ? APPOINTMENT_WAIT_MS : WAIT_MS
   return {
-    number: numberOnBoard(null, now) + Math.ceil(wait / NEXT_EVERY_MS),
+    number: numberOnBoard(null, now) + Math.ceil(wait / BOARD_MOVES_EVERY_MS),
     calledAt: now + wait,
   }
 }
 
-// The folder
-
-/** In the order the office thinks of them. */
 export const PAPERS: ReadonlyArray<{ id: Paper; name: string; where: string }> =
   [
     {
@@ -108,10 +91,9 @@ export const PAPERS: ReadonlyArray<{ id: Paper; name: string; where: string }> =
       where: 'At the counter there, with a number',
     },
   ]
-/** Printed on the sign by the door. The others come up later. */
-export const FIRST_ASKED = 2
+export const PAPERS_ON_SIGN = 2
 export const askedFor = (asked: number | undefined) =>
-  PAPERS.slice(0, asked ?? FIRST_ASKED)
+  PAPERS.slice(0, asked ?? PAPERS_ON_SIGN)
 
 export const PHOTO_PRICE = 6
 export const PERMIT_FEE = 40
@@ -121,8 +103,7 @@ export type Handed =
   | { result: 'missing'; paper: Paper }
   | { result: 'more'; asked: number; paper: Paper }
   | { result: 'complete' }
-/** What the counter says to a folder. It never asks for two new things at once. */
-export function handIn(
+export function handInFolder(
   papers: ReadonlyArray<Paper>,
   asked: number | undefined,
 ): Handed {
@@ -134,7 +115,6 @@ export function handIn(
     : { result: 'more', asked: next + 1, paper: PAPERS[next].id }
 }
 
-/** The rules are printed at the top of it, which nobody expects. */
 export const FORM_RULES =
   'Black pen only. BLOCK LETTERS. Leave field 3 empty. Three copies.'
 export const FORM = [
@@ -151,26 +131,20 @@ export const FORM = [
   },
   { label: '4. Copies', options: ['One', 'Two', 'Three'], right: 2 },
 ] as const
-/** The first field that is wrong, or null for a perfect form. */
 export function wrongField(answers: ReadonlyArray<number>): number | null {
   const at = FORM.findIndex(({ right }, index) => answers[index] !== right)
   return at < 0 ? null : at
 }
 
-// Jobs
-
 export type Job = {
   id: string
   name: string
   blurb: string
-  /** Real ones, about what the shifts in town pay for as many. */
   minutes: number
   pay: number
-  /** Somebody who got through it all themselves is wanted for this. */
   needsPermit?: true
   question: string
   answers: readonly [string, string, string]
-  /** Which answer they like. */
   right: 0 | 1 | 2
 }
 
@@ -302,16 +276,14 @@ export const findJob = (id: string) => JOBS.find((job) => job.id === id)
 export const jobNamed = (name: string) => JOBS.find((job) => job.name === name)
 export const durationOf = ({ minutes }: Job) => minutes * MINUTE
 
-/** What a good interview adds. */
-const LIKED = 1.2
+const GOOD_INTERVIEW_PAY = 1.2
 export const payFor = ({ pay, right }: Job, answer: number) =>
-  answer === right ? Math.round(pay * LIKED) : pay
+  answer === right ? Math.round(pay * GOOD_INTERVIEW_PAY) : pay
 
 export const OFFERS_AT_ONCE = 3
 export const NEW_OFFERS_MS = 20 * MINUTE
 
-/** What hangs on the board right now, the same for everyone. */
-export function offersAt(now: number, hasPermit: boolean): Array<Job> {
+export function jobsOnBoardAt(now: number, hasPermit: boolean): Array<Job> {
   const open = JOBS.filter(({ needsPermit }) => !needsPermit)
   const first = Math.floor(now / NEW_OFFERS_MS) * OFFERS_AT_ONCE
   const offers = Array.from(

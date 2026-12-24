@@ -19,7 +19,7 @@ import {
   MAX_HIDDEN,
   MAX_POST_LENGTH,
   POST_COOLDOWN_MS,
-  RANT_GAP_MS,
+  RANT_ABOUT_FLAT_EVERY_MS,
   REPORTS_TO_HIDE,
   answerTo,
   checkName,
@@ -36,19 +36,15 @@ import { usersIn } from './lib/residents'
 import { findTownsperson } from './lib/townspeople'
 
 const MINUTE = 60_000
-/** When the town answers a post: once soon, and once more later. */
-const ANSWERS_MS = [
+const TOWN_ANSWERS_AFTER_MS = [
   { min: 8_000, max: 25_000 },
   { min: 45_000, max: 2 * MINUTE },
 ] as const
 const COMEBACK_MS = { min: 6_000, max: 20_000 } as const
-/** How far back something can lie for the town to complain about it. */
-const TALK_OF_THE_TOWN_MS = 20 * MINUTE
-/** The newest comments of a thread. Older ones are not shown. */
+const TOWN_COMPLAINS_WITHIN_MS = 20 * MINUTE
 const MAX_COMMENTS = 200
 const BATCH = 200
-/** Fewer, because each comment looks at the whole thread around it. */
-const FORGET_BATCH = 20
+const FORGET_AT_ONCE = 20
 
 type Written = Extract<Doc<'posts'>, { type: 'post' | 'comment' }>
 type Post = Extract<Doc<'posts'>, { type: 'post' }>
@@ -83,7 +79,6 @@ async function patchForum(
   })
 }
 
-/** Like pet.place: takes the flat, so that it never reads `users`. */
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
   const home = await ctx.db.get('households', householdId)
@@ -91,7 +86,6 @@ async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
 
-/** People complain from work, jail and hospital, but not in their sleep. */
 async function requireWriter(ctx: MutationCtx) {
   const { user, household } = await requireHousehold(ctx)
   const { state } = doingOf(user, household, Date.now())
@@ -107,12 +101,9 @@ const shownValidator = v.object({
   text: v.string(),
   at: v.number(),
   score: v.number(),
-  /** 0 for a comment. */
   comments: v.number(),
-  /** Their id in lib/townspeople.ts, or null for a player. */
   townsperson: v.union(v.null(), v.string()),
   mine: v.boolean(),
-  /** The player a townsperson answers. */
   to: v.union(v.null(), v.string()),
   myVote: v.union(v.literal(1), v.literal(-1), v.literal(0)),
 })
@@ -127,7 +118,6 @@ async function voteOf(ctx: QueryCtx, votedOn: Id<'posts'>, author: Author) {
   return vote?.type === 'vote' ? vote : null
 }
 
-/** What others get to see. Never who wrote it, not even to their partner. */
 async function show(
   ctx: QueryCtx,
   row: Written,
@@ -148,7 +138,6 @@ async function show(
   }
 }
 
-/** Your own name on the forum, and what you have not seen yet. */
 export const mine = query({
   args: { householdId: v.id('households') },
   returns: v.union(
@@ -197,7 +186,6 @@ export const posts = query({
   },
 })
 
-/** A post and what people said about it. Null once it is gone. */
 export const thread = query({
   args: { householdId: v.id('households'), postId: v.id('posts') },
   returns: v.union(
@@ -220,7 +208,6 @@ export const thread = query({
   },
 })
 
-/** Oldest first, as people read them. */
 async function commentsOn(ctx: QueryCtx, postId: Id<'posts'>) {
   const rows = await ctx.db
     .query('posts')
@@ -230,7 +217,6 @@ async function commentsOn(ctx: QueryCtx, postId: Id<'posts'>) {
   return rows.filter(isComment).reverse()
 }
 
-/** Opening the forum. The first visitor ever finds the town already there. */
 export const visit = mutation({
   args: {},
   returns: v.null(),
@@ -258,7 +244,6 @@ async function writeFirstPosts(ctx: MutationCtx) {
   }
 }
 
-/** Puts a line of the town on the forum, as a post or under one. */
 async function writeAsTown(
   ctx: MutationCtx,
   { by, text }: { by: string; text: string },
@@ -300,7 +285,6 @@ async function write(
   return await ctx.db.insert('posts', { type: 'comment', postId, to, ...fresh })
 }
 
-/** Tells a player what is new for them. Nobody hears it without a flat. */
 async function tell(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -368,7 +352,7 @@ export const post = mutation({
       score: 0,
     })
     await patchForum(ctx, household._id, user._id, () => ({ postedAt: now }))
-    for (const delay of ANSWERS_MS)
+    for (const delay of TOWN_ANSWERS_AFTER_MS)
       await ctx.scheduler.runAfter(within(delay), internal.forum.answer, {
         postId,
         from: state === 'work' || state === 'jail' ? state : null,
@@ -377,7 +361,6 @@ export const post = mutation({
   },
 })
 
-/** Someone from the town answers a player's post, and votes on it. */
 export const answer = internalMutation({
   args: {
     postId: v.id('posts'),
@@ -402,7 +385,6 @@ export const answer = internalMutation({
   },
 })
 
-/** What the townspeople and the players said so far, with null for players. */
 const saidBy = async (ctx: QueryCtx, postId: Id<'posts'>) =>
   (await commentsOn(ctx, postId)).map((row) => ({
     by: townspersonOf(row),
@@ -442,7 +424,6 @@ export const comment = mutation({
   },
 })
 
-/** Whoever from the town is in the thread does not let a player have the last word. */
 export const comeback = internalMutation({
   args: { commentId: v.id('posts') },
   returns: v.null(),
@@ -475,7 +456,6 @@ async function requireWritten(ctx: MutationCtx, id: Id<'posts'>) {
   return row
 }
 
-/** Votes, changes a vote, or takes it back with 0. */
 async function setVote(
   ctx: MutationCtx,
   votedOn: Id<'posts'>,
@@ -514,7 +494,6 @@ const hiding = (player: ForumPlayer, id: Id<'posts'>, hidden: boolean) => {
   return { hidden: (hidden ? [...others, id] : others).slice(-MAX_HIDDEN) }
 }
 
-/** Takes a post or comment out of your own view, or puts it back. */
 export const hide = mutation({
   args: { id: v.id('posts'), hidden: v.boolean() },
   returns: v.null(),
@@ -527,11 +506,6 @@ export const hide = mutation({
   },
 })
 
-/**
- * Hides something for you, and for everyone once enough flats agree. The owner
- * can bring it back by setting `hidden` to false in the Convex dashboard. Later
- * reports do not hide it again.
- */
 export const report = mutation({
   args: { id: v.id('posts') },
   returns: v.null(),
@@ -542,15 +516,11 @@ export const report = mutation({
     await patchForum(ctx, household._id, user._id, (player) =>
       hiding(player, id, true),
     )
-    // The town's own lines are all known.
     if (townspersonOf(row)) return null
     await moveReportsOf(ctx, row)
     const reports = await reportsOn(ctx, id)
-    // Enough flats have agreed before, and somebody has brought it back.
     if (reports.length >= REPORTS_TO_HIDE) return null
     const mine = { flat: household._id, by: user._id }
-    // One for each flat and person: neither a pair nor someone who keeps moving
-    // can hide a post alone.
     if (reports.some(({ flat, by }) => flat === mine.flat || by === mine.by))
       return null
     await ctx.db.insert('reports', { postId: id, ...mine })
@@ -560,14 +530,12 @@ export const report = mutation({
   },
 })
 
-/** Never more than it takes to hide something. */
 const reportsOn = (ctx: QueryCtx, postId: Id<'posts'>) =>
   ctx.db
     .query('reports')
     .withIndex('by_postId', (q) => q.eq('postId', postId))
     .take(REPORTS_TO_HIDE)
 
-/** Takes the reports off a row from before they had a table of their own. */
 async function moveReportsOf(ctx: MutationCtx, row: Doc<'posts'>) {
   if (row.type === 'vote' || !row.reports) return 0
   for (const report of row.reports)
@@ -576,12 +544,6 @@ async function moveReportsOf(ctx: MutationCtx, row: Doc<'posts'>) {
   return row.reports.length
 }
 
-/**
- * Moves the reports off the posts, for a deployment from before the table:
- * `npx convex run forum:moveReports`. All are moved once it answers with
- * `next: null`. Until then, run it again with that `next` as the `cursor`. A
- * second time does no harm.
- */
 export const moveReports = internalMutation({
   args: { cursor: v.optional(v.string()) },
   returns: v.object({
@@ -620,10 +582,6 @@ export const remove = mutation({
   },
 })
 
-/**
- * Deletes what a player wrote, voted and reported, bit by bit. False once there
- * is nothing left.
- */
 export async function forgetAuthor(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -632,7 +590,7 @@ export async function forgetAuthor(
   const rows = await ctx.db
     .query('posts')
     .withIndex('by_author', (q) => q.eq('author', author))
-    .take(FORGET_BATCH)
+    .take(FORGET_AT_ONCE)
   for (const row of rows) {
     if (row.type === 'vote') {
       const about = await ctx.db.get('posts', row.votedOn)
@@ -653,7 +611,6 @@ export async function forgetAuthor(
   return rows.length > 0 || reports.length > 0
 }
 
-/** Under somebody else's post, the town may have answered them by name. */
 async function forgetComment(ctx: MutationCtx, { postId, name }: Comment) {
   const post = await ctx.db.get('posts', postId)
   if (post?.type !== 'post') return
@@ -669,7 +626,6 @@ async function forgetComment(ctx: MutationCtx, { postId, name }: Comment) {
     }))
 }
 
-/** Deletes the votes, reports and comments of something that is gone, bit by bit. */
 export const clear = internalMutation({
   args: { id: v.id('posts') },
   returns: v.null(),
@@ -698,18 +654,20 @@ export const clear = internalMutation({
 })
 
 export const hooks: Hooks<'forum'> = {
-  /** Someone in town complains about what just happened at your place. */
   event: async (ctx, { householdId }) => {
     const now = Date.now()
     const household = await ctx.db.get('households', householdId)
-    if (!household || (household.forum?.rantedAt ?? 0) + RANT_GAP_MS > now)
+    if (
+      !household ||
+      (household.forum?.rantedAt ?? 0) + RANT_ABOUT_FLAT_EVERY_MS > now
+    )
       return false
     const happened = await ctx.db
       .query('events')
       .withIndex('by_householdId', (q) =>
         q
           .eq('householdId', householdId)
-          .gt('_creationTime', now - TALK_OF_THE_TOWN_MS),
+          .gt('_creationTime', now - TOWN_COMPLAINS_WITHIN_MS),
       )
       .order('desc')
       .take(10)
@@ -726,7 +684,6 @@ export const hooks: Hooks<'forum'> = {
       Math.random,
     )
     if (!line) return false
-    // The town was there first, even if nobody has opened the forum yet.
     if (newest.length === 0) await writeFirstPosts(ctx)
     const postId = await writeAsTown(ctx, line)
     await patchHousehold(ctx, household, ({ forum }) => ({

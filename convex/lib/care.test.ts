@@ -7,14 +7,14 @@ import {
   STARTING_AFFECTION,
   affectionAfter,
   affectionAt,
-  answerTo,
+  answerToCall,
   beckonedBy,
-  believes,
+  chanceBossBelieves,
   heldAt,
-  mayCall,
+  bossMayCall,
   patienceAt,
-  rollTouch,
-  stroked,
+  rollLovedAndHatedPlace,
+  afterStroke,
   trustAfter,
   withExcuse,
 } from './care.ts'
@@ -38,16 +38,16 @@ test('every pet loves one place and hates another', () => {
   for (const one of [0, 0.3, 0.999])
     for (const other of [0, 0.5, 0.999]) {
       const rolls = [one, other]
-      const { loves, hates } = rollTouch(() => rolls.shift()!)
+      const { loves, hates } = rollLovedAndHatedPlace(() => rolls.shift()!)
       assert.ok(PLACES.includes(loves) && PLACES.includes(hates))
       assert.notEqual(loves, hates)
     }
 })
 
 const strokesUntilEnough = (place: 'chin' | 'back' | 'belly') => {
-  let now: Omit<Parameters<typeof stroked>[0], 'touch'> = {}
+  let now: Omit<Parameters<typeof afterStroke>[0], 'touch'> = {}
   for (let count = 1; count < 200; count++) {
-    const after = stroked({ ...now, touch }, place, 0)
+    const after = afterStroke({ ...now, touch }, place, 0)
     now = after
     if (after.feels === 'enough')
       return { count, affection: after.affection.level }
@@ -69,10 +69,10 @@ test('it has enough sooner or later, depending on the place', () => {
 
 test('it warns you before it has had enough', () => {
   for (const place of ['chin', 'back', 'belly'] as const) {
-    let now: Omit<Parameters<typeof stroked>[0], 'touch'> = {}
+    let now: Omit<Parameters<typeof afterStroke>[0], 'touch'> = {}
     let warnings = 0
     for (;;) {
-      const after = stroked({ ...now, touch }, place, 0)
+      const after = afterStroke({ ...now, touch }, place, 0)
       if (after.feels === 'enough') break
       if (after.wary) warnings++
       else assert.equal(warnings, 0, 'it calms down by being stroked')
@@ -96,22 +96,33 @@ test('patience comes back with time', () => {
 
 test('a pet that really is on your lap beats every other excuse', () => {
   for (const trust of [0, 60, 100]) {
-    const real = believes({ excuse: 'lap', onLap: true, trust })
+    const real = chanceBossBelieves({ excuse: 'lap', onLap: true, trust })
     for (const { id } of EXCUSES)
-      assert.ok(real > believes({ excuse: id, onLap: false, trust }), id)
+      assert.ok(
+        real > chanceBossBelieves({ excuse: id, onLap: false, trust }),
+        id,
+      )
   }
 })
 
 test('repeating an excuse wears it out, but never all the way', () => {
   const ask = { excuse: 'train', onLap: false } as const
-  const once = believes({ ...ask, excuses: ['train'] })
-  assert.ok(once < believes(ask))
-  assert.equal(believes({ ...ask, excuses: ['stomach'] }), believes(ask))
+  const once = chanceBossBelieves({ ...ask, excuses: ['train'] })
+  assert.ok(once < chanceBossBelieves(ask))
+  assert.equal(
+    chanceBossBelieves({ ...ask, excuses: ['stomach'] }),
+    chanceBossBelieves(ask),
+  )
   const worst = Array.from({ length: 6 }, () => 'train')
-  assert.ok(believes({ ...ask, trust: 0, excuses: worst }) > 0)
+  assert.ok(chanceBossBelieves({ ...ask, trust: 0, excuses: worst }) > 0)
   const lap = Array.from({ length: 6 }, () => 'lap')
   assert.ok(
-    believes({ excuse: 'lap', onLap: true, trust: 0, excuses: lap }) >= 0.7,
+    chanceBossBelieves({
+      excuse: 'lap',
+      onLap: true,
+      trust: 0,
+      excuses: lap,
+    }) >= 0.7,
   )
 })
 
@@ -127,13 +138,13 @@ test('the boss calls as often as you allow, and once an hour if you never said',
   const MINUTE = 60_000
   const now = 1_000 * MINUTE
   const since = (minutes: number) => ({ calledAt: now - minutes * MINUTE })
-  assert.equal(mayCall({}, now), true)
-  assert.equal(mayCall(since(59), now), false)
-  assert.equal(mayCall(since(60), now), true)
-  assert.equal(mayCall({ ...since(30), calls: 'sometimes' }, now), true)
-  assert.equal(mayCall({ ...since(9), calls: 'often' }, now), false)
-  assert.equal(mayCall({ calls: 'never' }, now), false)
-  assert.equal(mayCall({ calls: 'often', offUntil: now + 1 }, now), false)
+  assert.equal(bossMayCall({}, now), true)
+  assert.equal(bossMayCall(since(59), now), false)
+  assert.equal(bossMayCall(since(60), now), true)
+  assert.equal(bossMayCall({ ...since(30), calls: 'sometimes' }, now), true)
+  assert.equal(bossMayCall({ ...since(9), calls: 'often' }, now), false)
+  assert.equal(bossMayCall({ calls: 'never' }, now), false)
+  assert.equal(bossMayCall({ calls: 'often', offUntil: now + 1 }, now), false)
 })
 
 type Id = NonNullable<Parameters<typeof beckonedBy>[0]>['by']
@@ -143,8 +154,8 @@ const asks = { userId: me, onLap: false, lastPicked: undefined, now: 2_000 }
 
 test('the pet comes when you call, unless it has a reason not to', () => {
   const never = () => 0.99
-  const answer = (care: Parameters<typeof answerTo>[0], more = {}) =>
-    answerTo(care, { ...asks, ...more }, never).answer
+  const answer = (care: Parameters<typeof answerToCall>[0], more = {}) =>
+    answerToCall(care, { ...asks, ...more }, never).answer
   assert.equal(answer({}), 'comes')
   assert.equal(answer({ crossUntil: 1_500 }), 'comes')
   assert.equal(answer({ crossUntil: 2_500 }), 'cross')
@@ -158,7 +169,7 @@ test('the pet comes when you call, unless it has a reason not to', () => {
 
 test('when both call at once, it chooses, and stays with that', () => {
   const at = (chance: number, beckon = {}, more = {}) =>
-    answerTo(
+    answerToCall(
       { beckon: { ...call, ...beckon } },
       { ...asks, ...more },
       () => chance,
@@ -168,7 +179,6 @@ test('when both call at once, it chooses, and stays with that', () => {
   assert.equal(at(0.6, {}, { lastPicked: me }), 'comes')
   assert.equal(at(0.4, {}, { lastPicked: you }), 'partner')
   assert.equal(at(0, { chosen: true }), 'partner')
-  // It is yours again, or long ago, or it did not go to them at all.
   assert.equal(at(0.99, { by: me }), 'comes')
   assert.equal(at(0.99, {}, { now: 20_000 }), 'comes')
   assert.equal(at(0.99, { comes: false }), 'comes')

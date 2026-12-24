@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { GenericId } from 'convex/values'
-import { afterDeed, worth } from './favourite.ts'
-import { COUNTS_AGAIN_MS, countsNow } from './thread.ts'
+import { afterDeed, pointsFor } from './favourite.ts'
+import { NEXT_GAME_COUNTS_AFTER_MS, countsNow } from './thread.ts'
 
 const ANNA = 'anna' as GenericId<'users'>
 const NOW = 1_000_000
@@ -11,7 +11,7 @@ test('the next game counts after a while', () => {
   assert.ok(countsNow(undefined, NOW))
   assert.ok(countsNow(null, NOW))
   assert.ok(!countsNow(NOW - 1, NOW))
-  assert.ok(countsNow(NOW - COUNTS_AGAIN_MS, NOW))
+  assert.ok(countsNow(NOW - NEXT_GAME_COUNTS_AFTER_MS, NOW))
 })
 
 test('a game with the thread is what it wants when it wants to play', () => {
@@ -26,6 +26,6 @@ test('a game with the thread is what it wants when it wants to play', () => {
 })
 
 test('it is worth less than the toy it loves or a box', () => {
-  assert.ok(worth('chased', 1) < worth('box', 1))
-  assert.ok(worth('chased', 9) < worth('played', 9))
+  assert.ok(pointsFor('chased', 1) < pointsFor('box', 1))
+  assert.ok(pointsFor('chased', 9) < pointsFor('played', 9))
 })

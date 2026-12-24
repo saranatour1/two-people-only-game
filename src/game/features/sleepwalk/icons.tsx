@@ -1,4 +1,3 @@
-/** Somebody with their arms stretched out, and the moon. */
 export const SleepwalkIcon = ({
   className = 'size-5',
 }: {

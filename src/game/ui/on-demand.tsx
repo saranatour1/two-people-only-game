@@ -2,10 +2,6 @@ import { Suspense, lazy } from 'react'
 import type { ComponentType } from 'react'
 import { FetchingSheet } from './paws'
 
-/**
- * A sheet whose code is only downloaded the first time somebody opens it, which
- * keeps it out of what the game starts with. Paw prints show if that takes long.
- */
 export function onDemand<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ) {

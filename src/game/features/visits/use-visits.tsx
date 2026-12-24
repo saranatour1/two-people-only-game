@@ -9,13 +9,18 @@ import { isBig } from '../../../../convex/lib/petLooks'
 import { SNACK_IDS, isWaiting } from '../../../../convex/lib/visits'
 import type { SnackId } from '../../../../convex/lib/visits'
 import { newFollowers } from '../../followers'
-import { isKept } from '../../spots'
+import { staysInHandsOutside } from '../../spots'
 import { surname } from '../../surname'
 import { DoorIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import { clutterBlocks } from '../../world/clutter'
-import { FIXED, FLAT_EITHER_WAY, inHall, onLanding } from '../../world/levels'
+import {
+  SHARED_PLACES,
+  FLAT_EITHER_WAY,
+  inHall,
+  onLanding,
+} from '../../world/levels'
 import type { Block } from '../../world/levels'
 import { thought } from '../../world/mood'
 import { petTraits } from '../../world/pet-body'
@@ -44,12 +49,9 @@ const Guests = lazy(() =>
 )
 
 const NOTE_MS = 5_000
-/** Nobody has to go because the hosts look out of the door for a moment. */
-const ALONE_MS = 5_000
-/** How long you stay down with the pet, and how long that shows. */
-const STROKES_MS = 2_600
-/** With your hands in their fridge. */
-const TAKES_MS = 900
+const LEAVES_WHEN_ALONE_MS = 5_000
+const GUEST_STROKES_MS = 2_600
+const TAKES_SNACK_MS = 900
 const LIES = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function useVisits(game: FeatureGame | null): Additions | null {
@@ -65,7 +67,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const snack = useMutation(api.visits.snack)
   const dine = useMutation(api.visits.dine)
   const [note, setNote] = useState<string | null>(null)
-  /** The ring you did not want to answer. */
   const [ignored, setIgnored] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -79,11 +80,9 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const place = game?.place
   const nameOf = (flat: number) => surname(game?.house.building ?? 0, flat)
 
-  // In through the door once they have opened, and out again when it is over.
   const mine = state?.mine ?? null
   const isKnown = Boolean(state)
   const isFree = game?.doing.state === 'free'
-  /** The visit you walked in for, and where that was. */
   const entered = useRef<{ at: number; flat: number } | null>(null)
   useEffect(() => {
     const game = latest.current
@@ -96,11 +95,10 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       entered.current?.at !== mine.at
     ) {
       entered.current = mine
-      if (!isKept(game.carrying)) game.carry(null)
+      if (!staysInHandsOutside(game.carrying)) game.carry(null)
       game.go('visit', inHall(game.outfit))
       setNote(`${nameOf(mine.flat)} let you in. Help yourself in the kitchen.`)
     } else if (mine) {
-      // Off to somewhere else, or back after a reload.
       void leave().catch(() => undefined)
     } else if (place === 'visit') {
       const flat = entered.current?.flat ?? game.house.flat ?? 0
@@ -108,7 +106,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     }
   }, [isKnown, mine?.at, place, isFree, leave])
 
-  // Whoever else is in the same flat.
   const flat =
     place === 'visit'
       ? mine?.flat
@@ -170,7 +167,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     },
   )
 
-  // Nobody stays in a flat without the people who live there.
   const isAlone =
     place === 'visit' &&
     people !== undefined &&
@@ -181,17 +177,16 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     const timer = setTimeout(() => {
       setNote('Your hosts have gone, so you left too.')
       void leave().catch(() => undefined)
-    }, ALONE_MS)
+    }, LEAVES_WHEN_ALONE_MS)
     return () => clearTimeout(timer)
   }, [isAlone, leave])
 
-  // The pet, as far as a guest gets to know it.
   const pet = room?.pet
   const stroke = pet?.stroke
   const isCross = (pet?.crossUntil ?? 0) > now
   const bond: Bond = isCross
     ? 'cross'
-    : stroke && now - stroke.at < STROKES_MS && stroke.feels !== 'enough'
+    : stroke && now - stroke.at < GUEST_STROKES_MS && stroke.feels !== 'enough'
       ? stroke.feels
       : null
 
@@ -216,7 +211,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     const spots: Array<Spot> = []
     if (isThere)
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         id: 'let-in',
         first: true,
         label: `Let ${nameOf(isThere.flat)} in`,
@@ -224,7 +219,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       })
     if (guests.length && isFree)
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         id: 'goodbye',
         label: 'Say goodbye to your guests',
         run: () => void run(() => sendOut()),
@@ -269,7 +264,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const mood = isLow('food') ? 'hungry' : isLow('fun') ? 'bored' : 'content'
   const held = pet.held && pet.held.until > now ? heldScene(pet.held) : null
 
-  /** Down on your knees, unless it lies on something. */
   const stroking = async () => {
     const { x, z, turn, on } = hand.at
     const isUp = catSpot.y > 0.1 && on !== 'box'
@@ -286,7 +280,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     hand.doing.own.stroke = { place: 'back', at: performance.now() }
     setTimeout(() => {
       if (at && mover.doing === doing) latest.current?.pose(null)
-    }, STROKES_MS)
+    }, GUEST_STROKES_MS)
     await run(async () => {
       const feels = await greet({
         x,
@@ -303,7 +297,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     setBusy(true)
     standAt(STORES[store].front)
     pose(RUMMAGE)
-    await new Promise((done) => setTimeout(done, TAKES_MS))
+    await new Promise((done) => setTimeout(done, TAKES_SNACK_MS))
     if (await run(() => snack({ food: id })))
       setNote(`You ate some of their ${FOOD[id].name.toLowerCase()}.`)
     latest.current?.pose(null)
@@ -312,7 +306,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
 
   const spots: Array<Spot> = [
     {
-      ...FIXED.door,
+      ...SHARED_PLACES.door,
       id: 'leave',
       label: 'Say goodbye',
       run: () => void run(() => leave()),

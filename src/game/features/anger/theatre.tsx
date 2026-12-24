@@ -15,8 +15,8 @@ import { bodyAt, lineAt } from './play'
 import type { Play, Role } from './play'
 import {
   RAISE_AT,
-  SERVE_AT,
-  SLAM_AT,
+  FOOD_SERVED_AT_S,
+  DOOR_SLAMS_AT_S,
   THROW_AT,
   UNPACK_AT,
   playAbout,
@@ -28,7 +28,6 @@ import { Button } from '~/components/ui/button'
 
 type Actor = { name: string; look: Look }
 
-/** What they did, put on stage by whoever is not over it. */
 export default function Theatre({
   grudge,
   you,
@@ -38,11 +37,9 @@ export default function Theatre({
   onClose,
 }: {
   grudge: Grudge
-  /** Whoever tells the story, and whoever it is about. */
   you: Actor
   them: Actor
   pet: { name: string; look: string; species: string }
-  /** For a guilty conscience, once it is over. */
   onSorry?: () => void
   onClose: () => void
 }) {
@@ -58,7 +55,6 @@ export default function Theatre({
   )
   const [line, setLine] = useState<string | null>(null)
   const [over, setOver] = useState(false)
-  /** Counts the performances. */
   const [night, setNight] = useState(0)
   return (
     <Sheet
@@ -69,7 +65,6 @@ export default function Theatre({
       <div className="relative aspect-video max-h-[calc(100dvh-13rem)] w-full overflow-hidden rounded-xl bg-[#1a0d0e]">
         <Canvas
           shadows
-          // The sheet is still growing when this opens, so its size on screen is too small.
           resize={{ offsetSize: true }}
           role="img"
           aria-label={`A play about what ${them.name} did`}
@@ -122,7 +117,6 @@ const CURTAIN = '#8f1d26'
 const OPENS = 1.4
 const DOOR_X = 2.05
 
-/** The clock of the play. It starts when everybody is dressed. */
 function Stage({
   play,
   looks,
@@ -140,7 +134,6 @@ function Stage({
   const line = useRef<string | null>(null)
   const over = useRef(false)
   const curtains = useRef<Array<Group | null>>([])
-  // Everybody holds something at some point, so ask on each frame.
   const [held, setHeld] = useState<Partial<Record<Role, string | null>>>({
     them: play.starts.them?.holds ?? null,
   })
@@ -238,7 +231,7 @@ function Stage({
             color="#f4f2ea"
             rough={0.3}
           />
-          <Later appears={() => time.current > SERVE_AT}>
+          <Later appears={() => time.current > FOOD_SERVED_AT_S}>
             <Rod
               at={[0, 0.1, 0]}
               radius={0.13}
@@ -251,7 +244,7 @@ function Stage({
       )}
       {play.set.includes('bed') && <Bed />}
       {play.set.includes('door') && (
-        <Doorway open={() => time.current < SLAM_AT} />
+        <Doorway open={() => time.current < DOOR_SLAMS_AT_S} />
       )}
       {play.set.includes('pillow') && <Thrown time={() => time.current} />}
 
@@ -295,7 +288,6 @@ function Stage({
   )
 }
 
-/** Heavy cloth that hangs in folds. */
 function Folds({
   at,
   width,
@@ -353,7 +345,6 @@ function Bed() {
   )
 }
 
-/** Not on stage before its cue. */
 function Later({
   appears,
   children,
@@ -368,7 +359,6 @@ function Later({
   return <group ref={group}>{children}</group>
 }
 
-/** A door without a wall, which is all a stage needs. */
 function Doorway({ open }: { open: () => boolean }) {
   const door = useRef<Group>(null)
   const frame = useRef<Group>(null)
@@ -383,7 +373,6 @@ function Doorway({ open }: { open: () => boolean }) {
     if (shutFor.current === 0) bang()
     shutFor.current += Math.min(delta, 0.1)
     door.current.rotation.y = Math.max(0, 1.5 - shutFor.current * 14)
-    // The scenery is only cardboard.
     frame.current.rotation.x =
       Math.sin(shutFor.current * 22) * 0.05 * Math.exp(-shutFor.current * 2.2)
   })
@@ -409,7 +398,6 @@ function Doorway({ open }: { open: () => boolean }) {
 
 const FLY = 0.6
 
-/** Hangs from their hand, goes up with it, and lands well short of the point. */
 function Thrown({ time }: { time: () => number }) {
   const pillow = useRef<Group>(null)
   const last = useRef(0)

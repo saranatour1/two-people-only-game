@@ -6,7 +6,6 @@ import { Option } from '../../ui/option'
 
 const noAnswers = () => EXAM.map(() => -1)
 
-/** Your fishing licence, the test for it, and your partner without one. */
 export function Licence({
   isYours,
   hasPolice,
@@ -17,13 +16,10 @@ export function Licence({
   onReport,
 }: {
   isYours: boolean
-  /** Whether anybody would come for that. */
   hasPolice: boolean
-  /** The name of your partner, while they fish where they may not. */
   poacher: string | null
   isAtPond: boolean
   problem: string | null
-  /** The answer that is wrong, null for a pass, undefined if it went wrong. */
   onTest: (answers: ReadonlyArray<number>) => Promise<number | null | undefined>
   onReport: () => void
 }) {

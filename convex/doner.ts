@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { easeBoth } from './anger'
+import { easeAngerOfBoth } from './anger'
 import { requireHome, requireOpen } from './lib/access'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
@@ -37,7 +37,6 @@ const patchEater = (
     players: { ...players, [userId]: { ...players?.[userId], ...change } },
   }))
 
-/** Somebody had a meal of any kind, and is full for a while. */
 export const hasEaten = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -57,7 +56,6 @@ export const hooks: Hooks<'doner'> = {
     })
     return { ateAt: ate?.at }
   },
-  // A new flat does not make anyone hungry again.
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept?.ateAt !== undefined)
       await patchEater(ctx, householdId, userId, {
@@ -66,7 +64,6 @@ export const hooks: Hooks<'doner'> = {
   },
 }
 
-/** The partner, if they are up and close enough to share a table. */
 export async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -81,7 +78,7 @@ export async function partnerBeside(
     !here ||
     !there ||
     here.place !== there.place ||
-    Math.hypot(here.x - there.x, here.z - there.z) > rules.NEAR_EACH_OTHER
+    Math.hypot(here.x - there.x, here.z - there.z) > rules.SIDE_BY_SIDE_M
   )
     return null
   return partner
@@ -96,7 +93,7 @@ export const order = mutation({
     const { spot } = user
     if (
       spot?.place !== 'town' ||
-      Math.hypot(spot.x - x, spot.z - z) > rules.REACH
+      Math.hypot(spot.x - x, spot.z - z) > rules.COUNTER_REACH_M
     )
       throw new ConvexError('You are too far from the counter.')
     requireOpen('doner')
@@ -114,7 +111,7 @@ export const order = mutation({
       last: { shop, at: now },
     }))
     await patchEater(ctx, household._id, user._id, {
-      doner: { order: rules.tidy(order), shop, madeAt: now },
+      doner: { order: rules.withoutDoubleSauces(order), shop, madeAt: now },
     })
     await logEvent(
       ctx,
@@ -137,7 +134,7 @@ export const eat = mutation({
     const { doner, ate } = players?.[user._id] ?? {}
     if (!doner) throw new ConvexError('You have no döner.')
     const now = Date.now()
-    if (rules.fullFor(ate, now) > 0)
+    if (rules.msUntilHungry(ate, now) > 0)
       throw new ConvexError('You are still full. Give it to your partner.')
     const who = { userId: user._id, householdId: household._id }
     const does = rules.isWarm(doner, now) ? rules.WARM : rules.COLD
@@ -152,8 +149,9 @@ export const eat = mutation({
       doner: undefined,
       ate: { at: now, garlic },
     })
-    if (together) await easeBoth(ctx, household._id, rules.PEACE)
-    const text = rules.verdict(
+    if (together)
+      await easeAngerOfBoth(ctx, household._id, rules.MEAL_EASES_ANGER)
+    const text = rules.verdictOnMeal(
       { name, garlic },
       partner && {
         name: partner.name ?? 'Someone',
@@ -166,13 +164,11 @@ export const eat = mutation({
     }))
     if (together)
       await logEvent(ctx, household._id, text, { kind: 'doner', by: user._id })
-    // In town there is a bin at the counter.
     if (user.spot?.place === 'flat') await addTrash(ctx, household._id, 'foil')
     return null
   },
 })
 
-/** Hands it over, for someone who is hungry or loved. */
 export const give = mutation({
   args: {},
   returns: v.null(),
@@ -191,7 +187,6 @@ export const give = mutation({
   },
 })
 
-/** Both players' döner and the stamp card. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => {

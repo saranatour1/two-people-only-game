@@ -12,17 +12,14 @@ const GREEN = '#8fa08a'
 const IRON = '#3c4245'
 const STEEL = '#aeb4b5'
 const BARS = Array.from({ length: 22 }, (_, index) => -2.31 + index * 0.22)
-/** The door is the part of the bars with a frame of its own. */
 const DOOR = { left: 0.55, right: 1.43 }
 
-/** A cell in the police station: two bunks, a window too high to look out of. */
 export function Jail() {
   return (
     <group>
       <Floor at={[0, 0, 0]} size={[4.84, 3.84]} scan="stone" color="#a9a79c" />
       <Block at={[0, -0.215, 0]} size={[4.96, 0.24, 4]} color="#6f6d64" />
 
-      {/* Paint that can be hosed down to shoulder height, plaster above. */}
       <Wall at={[0, -1.98]} length={4.96} window />
       <group rotation={[0, Math.PI / 2, 0]}>
         <Wall at={[-0.02, -2.48]} length={3.9} />
@@ -34,7 +31,6 @@ export function Jail() {
       <Washroom />
       <Front />
 
-      {/* Days, counted by someone with more patience. */}
       {[0, 1].map((group) => (
         <group key={group} position={[-2.39, 1.5, 0.72 + group * 0.3]}>
           {[0, 1, 2, 3].map((line) => (
@@ -108,7 +104,6 @@ function Wall({
             scan="plaster"
             round={0.004}
           />
-          {/* Either side of the window. */}
           {[-1.79, 1.16].map((side) => (
             <Block
               key={side}
@@ -140,7 +135,6 @@ function Wall({
   )
 }
 
-/** Too high for the street: all there is to see is a bit of sky. */
 function Window() {
   const photo = useLoader(PictureLoader, asset('/soltau/sky.webp'))
   const sky = useMemo(() => {
@@ -187,7 +181,6 @@ function Bunk({
   seed,
 }: {
   at: [number, number]
-  /** The way the feet point. */
   turn: number
   seed: number
 }) {
@@ -229,7 +222,6 @@ function Bunk({
         seed={seed + 1}
         tilt={0.12}
       />
-      {/* A grey blanket, folded the way they ask you to. */}
       <Cloth
         at={[0, 0.54, 0.78]}
         size={[0.6, 0.12, 0.3]}
@@ -241,7 +233,6 @@ function Bunk({
   )
 }
 
-/** One piece of steel: a basin on top, a toilet in front. */
 function Washroom() {
   return (
     <group position={[-2.12, 0, 1.15]}>
@@ -316,7 +307,6 @@ function Washroom() {
   )
 }
 
-/** Bars between you and the camera, low enough to look over from above. */
 function Front() {
   const rail = (y: number, from: number, to: number) => (
     <Block

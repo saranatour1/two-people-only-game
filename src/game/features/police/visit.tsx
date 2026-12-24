@@ -9,7 +9,6 @@ import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** What the officers say, depending on how it is going. */
 function line(visit: Visit, suspectName: string | null) {
   if (visit.partner === 'told')
     return suspectName ? 'Thank you. Very detailed.' : 'We know everything now.'
@@ -24,7 +23,6 @@ function line(visit: Visit, suspectName: string | null) {
 
 const wide = 'h-12 w-full text-base'
 
-/** The talk at the door. The server decides what they believe. */
 export function VisitSheet({
   visit,
   suspectName,
@@ -37,7 +35,6 @@ export function VisitSheet({
   onClose,
 }: {
   visit: Visit
-  /** Null if it is you they came for. */
   suspectName: string | null
   wallet: Doc<'households'>['wallet']
   onTalk: (excuse: string) => void

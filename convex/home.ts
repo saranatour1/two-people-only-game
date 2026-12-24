@@ -74,7 +74,6 @@ export const viewsValidator = v.object({
   walkies: v.union(v.null(), walkies.returns),
 })
 
-/** What all features show a resident of their flat. */
 export const viewsOf = (
   home: Home,
   userId: Id<'users'>,
@@ -114,11 +113,6 @@ export const viewsOf = (
   walkies: walkies.of(home, userId),
 })
 
-/**
- * What all features show of a flat, in one query and not in one for each: every
- * one of them ran again, for both players, whenever anything in the flat changed.
- * For pages from before `game.current`.
- */
 export const current = query({
   args: { householdId: v.id('households') },
   returns: v.union(v.null(), viewsValidator),

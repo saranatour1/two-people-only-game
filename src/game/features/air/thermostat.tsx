@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { useEffect, useRef } from 'react'
-import { DIAL, STALE } from '../../../../convex/lib/air'
+import { DIAL, GLASS_STEAMS_UP_BELOW } from '../../../../convex/lib/air'
 import { Sheet } from '../../ui/sheet'
 
 const degrees = new Intl.NumberFormat('en-US', {
@@ -10,16 +10,18 @@ const degrees = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 })
 
-/** From lower left over the top to lower right, in degrees round the knob. */
-const START = -125
+const DIAL_START_DEGREES = -125
 const STEP = 50
-const angleOf = (dial: number) => START + dial * STEP
+const angleOf = (dial: number) => DIAL_START_DEGREES + dial * STEP
 const NAMES = ['Off', ...DIAL.slice(1).map(({ name }) => name)]
 
 const airIs = (fresh: number) =>
-  fresh < STALE ? 'Stuffy air' : fresh < 0.7 ? 'Air is fine' : 'Fresh air'
+  fresh < GLASS_STEAMS_UP_BELOW
+    ? 'Stuffy air'
+    : fresh < 0.7
+      ? 'Air is fine'
+      : 'Fresh air'
 
-/** The knob on the radiator, from close by. */
 export function Thermostat({
   dial,
   air,
@@ -32,7 +34,6 @@ export function Thermostat({
   onClose: () => void
 }) {
   const now = useRef<HTMLInputElement>(null)
-  // The arrow keys turn it straight away.
   useEffect(() => now.current?.focus(), [])
   return (
     <Sheet

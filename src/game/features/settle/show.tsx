@@ -14,17 +14,14 @@ import { PICK_NAMES, answer, question } from './words'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Three times up and down, and out they come. */
 const BEAT_MS = 460
 const BEATS = 3
 const COUNT = ['Rock', 'Paper', 'Scissors'] as const
-/** How long the end of it stays, to be proud of or to argue with. */
-const SHOWN_MS = 3_200
+const RESULT_SHOWN_MS = 3_200
 const TIE_MS = 1_900
 
 type Player = { id: Result['by']; name: string; look: Look }
 
-/** Acts out a round that is over, the same for both of them. */
 export default function Show({
   result,
   house,
@@ -38,9 +35,7 @@ export default function Show({
   house: House
   you: Player
   partner: Player
-  /** The fists go up. */
   onCount: () => void
-  /** Now everybody can see how it ended. */
   onShown: () => void
   onDone: () => void
 }) {
@@ -69,7 +64,7 @@ export default function Show({
     else won()
     const timer = setTimeout(
       () => latest.current.onDone(),
-      loser ? SHOWN_MS : TIE_MS,
+      loser ? RESULT_SHOWN_MS : TIE_MS,
     )
     return () => clearTimeout(timer)
   }, [shown, loser, you.id])
@@ -194,7 +189,6 @@ function Side({
   )
 }
 
-/** Runs an animation for as long as it is `on`, and never for the easily dizzy. */
 function useMotion(
   on: boolean,
   frames: Array<Keyframe>,
@@ -205,7 +199,6 @@ function useMotion(
     if (!on || calm()) return
     const running = element.current?.animate(frames, timing)
     return () => running?.cancel()
-    // The frames are the same every time.
   }, [on])
   return element
 }
@@ -297,7 +290,6 @@ function Spinning({
   )
 }
 
-/** Left and right are the same for both of them: as you see them. */
 function Fists({
   open,
   hidden,
@@ -333,7 +325,6 @@ function Fists({
             {...colors}
             inPalm={open && side === hidden && <Treat species={species} />}
             upright
-            // The thumbs look at each other.
             className={cn('h-36 w-auto', side === 'left' && '-scale-x-100')}
           />
         </Side>

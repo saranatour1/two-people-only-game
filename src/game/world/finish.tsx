@@ -17,7 +17,6 @@ const vertexShader = /* glsl */ `
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }`
 
-/** How much of the space around each point is blocked, at half size. */
 const shadeShader = () =>
   new ShaderMaterial({
     depthTest: false,
@@ -56,7 +55,6 @@ const shadeShader = () =>
         vec3 right = nearer(place(vUv + dx) - here, here - place(vUv - dx));
         vec3 up = nearer(place(vUv + dy) - here, here - place(vUv - dy));
         vec3 normal = normalize(cross(right, up));
-        // A 4 x 4 pattern of turns, which the blur afterwards averages away.
         vec2 cell = mod(floor(gl_FragCoord.xy), 4.0);
         float turn = mod(cell.x * 5.0 + cell.y * 9.0, 16.0) / 16.0;
         float reach = RADIUS * lens[1][1] * 0.5 / -here.z;
@@ -74,7 +72,6 @@ const shadeShader = () =>
       }`,
   })
 
-/** Lays the blurred shade over the picture, then develops it for the screen. */
 const finishShader = () =>
   new ShaderMaterial({
     depthTest: false,
@@ -102,10 +99,8 @@ const finishShader = () =>
           light /= 16.0;
         }
         vec3 color = texture2D(picture, vUv).rgb;
-        // Bounced light keeps the corners warm instead of black.
         gl_FragColor = vec4(color * mix(vec3(0.16, 0.12, 0.1), vec3(1.0), light), 1.0);
         #include <tonemapping_fragment>
-        // A little more depth and colour than the tone curve leaves.
         float grey = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         gl_FragColor.rgb = max(vec3(0.0), mix(vec3(grey), gl_FragColor.rgb, 1.08));
         gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.16)) * 1.04;
@@ -113,11 +108,6 @@ const finishShader = () =>
       }`,
   })
 
-/**
- * Draws the room and develops it for the screen. `shades` adds the soft
- * darkness where things touch. That costs a second look at the whole room each
- * frame, so a slow computer plays without it.
- */
 export function Finish({ shades }: { shades: boolean }) {
   const { size, viewport } = useThree()
   const parts = useMemo(() => {
@@ -153,7 +143,6 @@ export function Finish({ shades }: { shades: boolean }) {
     },
     [parts],
   )
-  // A priority above zero hands the drawing over to us.
   useFrame(({ gl, scene, camera }) => {
     const { picture, shade, shading, finishing, quad } = parts
     gl.setRenderTarget(picture)

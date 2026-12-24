@@ -13,34 +13,29 @@ import {
   INCORRUPTIBLE,
   OFFENDED,
   SHADY,
-  TOLD,
-  TOLD_AGAIN_MS,
-  believes,
+  TOLD_ON_NOTE,
+  NEXT_CALL_AFTER_MS,
+  chanceTheyBelieve,
   keepsQuiet,
   shadyValidator,
 } from './lib/witnesses'
-import { answer, knownTo, nameOf, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, nameOf, pick, reply } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
 
-/** Whether anybody in town would call the police about this player now. */
 function wouldTell(
   household: Doc<'households'>,
   userId: Id<'users'>,
   personId: string,
 ) {
-  const toldAt = household.police?.players?.[userId]?.done?.[TOLD] ?? 0
+  const toldAt = household.police?.players?.[userId]?.done?.[TOLD_ON_NOTE] ?? 0
   return (
     Object.hasOwn(FOLK, personId) &&
     isHere(arrivedIn(household), 'police') &&
     !keepsQuiet(knownTo(household, userId, personId)) &&
-    Date.now() - toldAt >= TOLD_AGAIN_MS
+    Date.now() - toldAt >= NEXT_CALL_AFTER_MS
   )
 }
 
-/**
- * Somebody in the street has told the police about the caller. The browser says
- * who it was, because only there it is known who stood where and saw it.
- */
 export const tellOn = mutation({
   args: { personId: v.string(), kind: shadyValidator },
   returns: v.null(),
@@ -51,7 +46,7 @@ export const tellOn = mutation({
     const witness = nameOf(household, personId)
     const { offence, diary } = SHADY[kind]
     await patchCrook(ctx, who, ({ done }) => ({
-      done: { ...done, [TOLD]: Date.now() },
+      done: { ...done, [TOLD_ON_NOTE]: Date.now() },
     }))
     await tellPlayer(ctx, who, `${witness} told the police about you.`)
     await logEvent(
@@ -65,7 +60,6 @@ export const tellOn = mutation({
   },
 })
 
-/** Talks to whoever is on the phone, or pays them. Says whether they hang up. */
 export const talkOut = mutation({
   args: { personId: v.string(), pay: v.boolean() },
   returns: v.object({ ...reply.fields, hangsUp: v.boolean() }),
@@ -75,15 +69,16 @@ export const talkOut = mutation({
       throw new ConvexError('They have put the phone away.')
     if (!pay) {
       const hangsUp =
-        Math.random() < believes(knownTo(household, user._id, personId))
+        Math.random() <
+        chanceTheyBelieve(knownTo(household, user._id, personId))
       const line = pick(hangsUp ? BELIEVED : DOUBTED)
       return {
-        ...answer(household, line, hangsUp ? 'fine' : 'cross'),
+        ...inWordsOfFlat(household, line, hangsUp ? 'fine' : 'cross'),
         hangsUp,
       }
     }
     if (INCORRUPTIBLE.includes(personId))
-      return { ...answer(household, OFFENDED, 'cross'), hangsUp: false }
+      return { ...inWordsOfFlat(household, OFFENDED, 'cross'), hangsUp: false }
     if (household.wallet < HUSH_MONEY)
       throw new ConvexError(`You are €${HUSH_MONEY - household.wallet} short.`)
     await patchHousehold(ctx, household, ({ wallet }) => ({
@@ -95,6 +90,6 @@ export const talkOut = mutation({
       `${name} gave ${nameOf(household, personId)} €${HUSH_MONEY} for nothing at all. Do not ask.`,
       { kind: 'police', by: user._id, money: -HUSH_MONEY },
     )
-    return { ...answer(household, pick(HUSHED), 'glad'), hangsUp: true }
+    return { ...inWordsOfFlat(household, pick(HUSHED), 'glad'), hangsUp: true }
   },
 })

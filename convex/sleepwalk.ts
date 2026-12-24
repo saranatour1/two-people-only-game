@@ -11,10 +11,10 @@ import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
-import { duty } from './lib/settle'
+import { dutyText } from './lib/settle'
 import * as rules from './lib/sleepwalk'
-import { grownUp } from './lib/tastes'
-import { LEFT_OF_FOOD } from './lib/trash'
+import { withTasteForNewFoods } from './lib/tastes'
+import { LEFT_OF_PET_FOOD } from './lib/trash'
 import { jobDone } from './settle'
 import { patchSleeper } from './sleep'
 import { worldTotals } from './stats'
@@ -42,14 +42,13 @@ export const buy = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} learned to ${duty(habit, household.petName)} while asleep.`,
+      `${name} learned to ${dutyText(habit, household.petName)} while asleep.`,
       { kind: 'habit', by: user._id, money: -price },
     )
     return null
   },
 })
 
-/** Switches a habit on or off that somebody has bought. */
 export const turn = mutation({
   args: { habit: rules.habitValidator, on: v.boolean() },
   returns: v.null(),
@@ -67,7 +66,6 @@ export const turn = mutation({
   },
 })
 
-/** Time stands still in a flat where nobody is playing. */
 const timeIn = ({ clock }: Home) => clock?.pausedAt ?? Date.now()
 
 const flatOf = (home: Home) => ({
@@ -79,7 +77,6 @@ const flatOf = (home: Home) => ({
   trash: home.trash,
 })
 
-/** The flat and the one who sleeps there, if they still do. */
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
     ctx.db.get('households', householdId),
@@ -90,12 +87,10 @@ async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   return { household, user }
 }
 
-/** A moment after falling asleep: gets up, if there is anything to do. */
 export const begin = internalMutation({
   args: {
     userId: v.id('users'),
     householdId: v.id('households'),
-    /** When they fell asleep. A later sleep has a walk of its own. */
     since: v.number(),
   },
   returns: v.null(),
@@ -125,7 +120,6 @@ export const begin = internalMutation({
   },
 })
 
-/** Back in bed. Whoever was woken on the way has done nothing. */
 export const finish = internalMutation({
   args: {
     userId: v.id('users'),
@@ -140,7 +134,6 @@ export const finish = internalMutation({
     if (!user || night?.at !== at) return null
     await patchSleeper(ctx, who, { night: undefined })
     for (const job of night.jobs) {
-      // Read again: the job before may have changed it, or somebody was faster.
       const home = (await ctx.db.get('households', householdId))!
       if (!rules.isDue(job, flatOf(home), timeIn(home))) continue
       const text = await JOBS[job](ctx, home, user.name ?? 'Someone')
@@ -151,15 +144,13 @@ export const finish = internalMutation({
   },
 })
 
-/** Each does its job, and says how it went. */
 const JOBS: Record<
   rules.HabitId,
   (ctx: MutationCtx, home: Home, name: string) => Promise<string>
 > = {
-  /** Never tells `remember`: the pet knows who was asleep. */
   feed: async (ctx, home, name) => {
     const { petName, species, learned, kitchen, needs } = home
-    const tastes = grownUp(home.tastes, Math.random)
+    const tastes = withTasteForNewFoods(home.tastes, Math.random)
     const away = kitchen?.away ?? {}
     const eats = [tastes.lovedFood, ...tastes.okayFoods]
     const itemId = rules.grabbed(
@@ -175,7 +166,7 @@ const JOBS: Record<
       kitchen: { ...kitchen, away: { ...away, [itemId]: away[itemId] - 1 } },
       learned: withLearned(learned, itemId),
     }
-    const packaging = LEFT_OF_FOOD[itemId]
+    const packaging = LEFT_OF_PET_FOOD[itemId]
     if (packaging) await addTrash(ctx, home._id, packaging)
     if (!eats.includes(itemId)) {
       await patchHousehold(ctx, home, {

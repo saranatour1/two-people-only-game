@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useMemo, useRef, useState } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { DRINKS, DRINK_IDS, MENU, PUB } from '../../../../convex/lib/drinks'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
@@ -13,27 +13,24 @@ import { BARRELS, FRONT } from './places'
 import { BeerBottle, WineBottle } from './things'
 
 const HANNES: Look = {
-  ...plain('honey', 'apron'),
+  ...inOriginalColors('honey', 'apron'),
   top: 'white',
   bottom: 'navy',
   glasses: 'round',
   width: 2,
 }
-/** Every body costs time to draw, so he waits until you come close. */
-const APPEAR = 45
+const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
 const { width: W, depth: D } = FRONT
 const TALL = 2.9
 const COUNTER = 1.02
-/** He stands on a step, or he could not look over the counter. */
-const STEP = 0.62
+const HOST_STEP_HEIGHT_M = 0.62
 const GREEN = '#28473a'
 const OAK = '#9a6b3f'
 const DARK = '#4a2f1d'
-/** How far the house has sunk on one side, in radians. */
-const CROOKED = 0.035
+const HOUSE_TILT = 0.035
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 function paint(
@@ -51,7 +48,6 @@ function paint(
   return texture
 }
 
-/** The pub in the lane: a counter with a roof, and barrels to stand at. */
 export default function Pub({ isOpen }: { isOpen: boolean }) {
   const [near, setNear] = useState(false)
   const wait = useRef(0)
@@ -60,7 +56,7 @@ export default function Pub({ isOpen }: { isOpen: boolean }) {
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - PUB.x, walker.z - PUB.z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : HOST_APPEARS_WITHIN_M))
   })
   return (
     <group position={[PUB.x, 0, PUB.z]} rotation={[0, PUB.turn, 0]}>
@@ -109,7 +105,6 @@ function Shell() {
           />
         </group>
       ))}
-      {/* The counter, with a tap on it. */}
       <Block
         at={[0, COUNTER / 2, 0]}
         size={[W - 0.36, COUNTER, 0.34]}
@@ -168,7 +163,6 @@ function Shell() {
           </group>
         ))}
       </group>
-      {/* Bottles on two boards behind him. */}
       {[1.55, 2.02].map((y, board) => (
         <group key={y}>
           <Block
@@ -187,8 +181,7 @@ function Shell() {
           ))}
         </group>
       ))}
-      {/* The roof hangs over to one side. */}
-      <group position={[0, TALL, 0]} rotation={[0, 0, CROOKED]}>
+      <group position={[0, TALL, 0]} rotation={[0, 0, HOUSE_TILT]}>
         <Block
           at={[0, 0.08, -D / 2 + 0.3]}
           size={[W + 0.3, 0.14, D + 0.7]}
@@ -238,7 +231,6 @@ const Barrel = ({ x, z }: { x: number; z: number }) => (
   </group>
 )
 
-/** The name over the counter, not quite level, and what it costs. */
 function Lettering() {
   const [name, menu] = useMemo(
     () => [
@@ -270,7 +262,7 @@ function Lettering() {
   )
   return (
     <>
-      <group position={[0, 2.72, 0.14]} rotation={[0, 0, CROOKED]}>
+      <group position={[0, 2.72, 0.14]} rotation={[0, 0, HOUSE_TILT]}>
         <Block at={[0, 0, 0]} size={[W, 0.5, 0.08]} color={GREEN} rough={0.5} />
         <mesh position={[0, 0, 0.045]}>
           <planeGeometry args={[W - 0.2, 0.45]} />
@@ -298,12 +290,11 @@ const GERMAN: Record<keyof typeof DRINKS, string> = {
 
 const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** Waves when you walk up, and looks at you as long as you are there. */
 function Host() {
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP, 0]}>
+    <group position={[0, HOST_STEP_HEIGHT_M, 0]}>
       <Person
         look={HANNES}
         carrying={null}

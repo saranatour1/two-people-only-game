@@ -4,7 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { arrivedIn, findArrival, nextArrival } from './lib/arrivals'
-import { LAP_MS, sitsOnSofa } from './lib/care'
+import { STAYS_ON_LAP_MS, sitsOnSofa } from './lib/care'
 import { FULL_LEVEL, MAX_PLAYERS, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
@@ -25,21 +25,13 @@ import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
 
-/** In front of the sofa, between the two of you and the coffee table. */
-const FRONT = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
-/** Holds on to it a little longer, so it does not wander off before it jumps. */
-const SLACK_MS = 2_000
+const FRONT_OF_SOFA = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
+const HELD_LONGER_MS = 2_000
 
 const isFull = ({ needs }: Home, now: number) =>
-  // Not quite full is too full as well, by the time it would ask.
   needLevel('food', needs.food, now) > FULL_LEVEL - 25
 
-/**
- * The pet remembers what somebody did to it. Any feature can call it, and it
- * never fails. Only for what the pet itself has noticed. How it took that also
- * makes them angry at it, or helps them get over it.
- */
-export async function remember(
+export async function rememberDeed(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   userId: Id<'users'>,
@@ -61,18 +53,12 @@ export async function remember(
   }))
 }
 
-/**
- * Everything the browser may know. What your partner did stays a secret until
- * the pet has picked. Never reads `users`, like players.current.
- */
 export const view = homeView({
   returns: v.object({
     wish: v.union(v.null(), rules.wishValidator),
     met: v.number(),
-    /** It waits for both of you on the sofa. */
     ready: v.boolean(),
     pickingUntil: v.union(v.null(), v.number()),
-    /** What you did for it yourself this evening, by the name of the deed. */
     mine: v.record(v.string(), v.number()),
     last: v.union(v.null(), rules.pickValidator),
     streak: v.number(),
@@ -84,7 +70,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** Both of you, if you sit on the sofa and have nothing else to do. */
 export async function bothOnSofa(
   ctx: MutationCtx,
   household: Home,
@@ -102,7 +87,6 @@ export async function bothOnSofa(
     : null
 }
 
-/** You both sit down. False when it is not time, or it has something better to do. */
 export const gather = mutation({
   args: {},
   returns: v.boolean(),
@@ -111,22 +95,19 @@ export const gather = mutation({
     const now = Date.now()
     const { favourite } = household
     const { at } = petPlace(household)
-    if (!rules.isReady(favourite)) return false
-    // The other browser was faster.
+    if (!rules.isTimeForSofa(favourite)) return false
     if ((favourite?.pickingUntil ?? 0) > now) return true
     if ((at !== 'flat' && at !== 'lap') || washOf(household, now)) return false
-    // Not out of somebody's hands.
     if ((household.care?.held?.until ?? 0) > now) return false
     if (!(await bothOnSofa(ctx, household))) return false
-    const until = now + rules.PICK_MS
+    const until = now + rules.MAKES_UP_ITS_MIND_MS
     await patchHousehold(ctx, household, ({ favourite: before, care }) => ({
       petAt: { at: 'flat' },
       favourite: { ...before, pickingUntil: until },
-      // Whatever it was cross about, this is more interesting.
       care: {
         ...care,
         crossUntil: undefined,
-        held: { ...FRONT, until: until + SLACK_MS },
+        held: { ...FRONT_OF_SOFA, until: until + HELD_LONGER_MS },
       },
     }))
     await ctx.scheduler.runAt(until, internal.favourite.decide, {
@@ -145,7 +126,6 @@ export const decide = internalMutation({
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
     const players = await bothOnSofa(ctx, household)
-    // Somebody could not wait, or a feature took it somewhere. Next time.
     if (!players || petPlace(household).at !== 'flat') {
       await patchHousehold(ctx, household, ({ favourite, care }) => ({
         favourite: { ...favourite, pickingUntil: undefined },
@@ -155,7 +135,7 @@ export const decide = internalMutation({
     }
     const brings = nextArrival(household)
     const picked = {
-      ...rules.pick(household.favourite, players, now, Math.random),
+      ...rules.pickFavourite(household.favourite, players, now, Math.random),
       brings,
     }
     const loser = players.find((id) => id !== picked.winner)!
@@ -187,7 +167,7 @@ export const decide = internalMutation({
         lapAgainAt: undefined,
       },
     }))
-    await ctx.scheduler.runAfter(LAP_MS.max, internal.care.hopOff, {
+    await ctx.scheduler.runAfter(STAYS_ON_LAP_MS.max, internal.care.hopOff, {
       householdId,
       lapSince: now,
     })
@@ -220,11 +200,10 @@ export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
-      favourite: favourite && rules.without(favourite, userId),
+      favourite: favourite && rules.withoutLeaver(favourite, userId),
     }))
     return { arrived: household ? arrivedIn(household) : [] }
   },
-  // Whoever knows more evenings brings them along.
   movedIn: async (ctx, { householdId }, kept) => {
     const { arrived = [] } = kept ?? {}
     if (arrived.length === 0) return

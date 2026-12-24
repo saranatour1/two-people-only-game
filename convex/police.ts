@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
+import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
@@ -20,10 +21,10 @@ import {
   MAX_MARKS,
   MAX_TUNES,
   NOISE_AFTER_MS,
-  RUN_MS,
-  TUNE_BONUS_MS,
+  TIME_TO_RUN_OFF_LANDING_MS,
+  TUNE_SHORTENS_JAIL_MS,
   TURN_UP_MS,
-  VISIT_AT_HEAT,
+  VISIT_FROM_POINTS,
   VISIT_GRACE_MS,
   VISIT_MS,
   bailFor,
@@ -35,21 +36,19 @@ import {
   isQuietTime,
   nextTune,
   offeredExcuses,
-  remembered,
+  stillHeldAgainst,
   visitValidator,
 } from './lib/police'
-import { TOLD } from './lib/witnesses'
+import { TOLD_ON_NOTE } from './lib/witnesses'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
-import { upset } from './care'
+import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
-import { CLOSED_MS } from './presence'
 import { complainAboutMusic } from './trouble'
 import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** Worth stealing, but never more than an honest minute with flyers would pay. */
 const LOOT = FOODS.filter(({ price }) => price <= 12)
 const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
@@ -80,7 +79,6 @@ export async function patchCrook(
 const tell = (ctx: MutationCtx, who: Resident, text: string) =>
   patchCrook(ctx, who, () => ({ news: { text, at: Date.now() } }))
 
-/** Someone who is home and free, and has not just done the same thing. */
 async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
   const caller = await requireHome(ctx)
   const who = { userId: caller.user._id, householdId: caller.household._id }
@@ -91,16 +89,14 @@ async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
   return { ...caller, who, now }
 }
 
-/** Notes an offence. When it is one too many, the police set off. */
 export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   await offend(ctx, who.userId, kind)
   const home = await ctx.db.get('households', who.householdId)
   const offences = home?.players?.[who.userId]?.offences
-  if (heatOf(offences, Date.now()) >= VISIT_AT_HEAT)
+  if (heatOf(offences, Date.now()) >= VISIT_FROM_POINTS)
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
 }
 
-/** Somebody has called the police about a player who fishes where they may not. */
 export async function reportFishing(
   ctx: MutationCtx,
   who: Resident,
@@ -111,7 +107,6 @@ export async function reportFishing(
   await commit(ctx, who, kind)
 }
 
-/** Whether they would come for that, and are not already on it. */
 export function canReport(
   household: Doc<'households'>,
   userId: Id<'users'>,
@@ -120,16 +115,14 @@ export function canReport(
   return (
     isHere(arrivedIn(household), 'police') &&
     !household.police?.visit &&
-    !remembered(offences, Date.now()).some(({ kind }) =>
+    !stillHeldAgainst(offences, Date.now()).some(({ kind }) =>
       ['fishing', 'poaching'].includes(kind),
     )
   )
 }
 
-/** Tells a player something, wherever they are. */
 export { tell as tellPlayer }
 
-/** Sends the police to someone who is playing, free and guilty enough. */
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
   const user = await ctx.db.get('users', who.userId)
   const household = await ctx.db.get('households', who.householdId)
@@ -137,12 +130,14 @@ async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
     return false
   const now = Date.now()
   if (household.police?.visit) return false
-  // Until they arrive, they only remember.
   if (!isHere(arrivedIn(household), 'police')) return false
   if (doingOf(user, household, now).state !== 'free') return false
-  const offences = remembered(household.players?.[user._id]?.offences, now)
+  const offences = stillHeldAgainst(
+    household.players?.[user._id]?.offences,
+    now,
+  )
   const heat = heatOf(offences, now)
-  if (heat < VISIT_AT_HEAT) return false
+  if (heat < VISIT_FROM_POINTS) return false
   const kinds = [...new Set(offences.map(({ kind }) => kind))]
   const visit: Visit = {
     at: now,
@@ -171,10 +166,6 @@ export const turnUp = internalMutation({
   },
 })
 
-/**
- * Ends a visit for good: whatever they came for is forgiven or paid for. What
- * someone did while they stood there is not.
- */
 async function settle(
   ctx: MutationCtx,
   household: Pick<Doc<'households'>, '_id'>,
@@ -197,7 +188,6 @@ async function settle(
   })
 }
 
-/** The end of a visit that nobody ended. */
 export const giveUp = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
@@ -207,8 +197,7 @@ export const giveUp = internalMutation({
     if (!household || visit?.at !== at) return null
     const suspect = await ctx.db.get('users', visit.suspect)
     const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
-    // Or later than this, if they have not said goodbye.
-    const leftAt = (seenUntil ?? 0) - CLOSED_MS
+    const leftAt = (seenUntil ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
@@ -219,8 +208,6 @@ export const giveUp = internalMutation({
       !household.players?.[suspect._id]?.asleepSince &&
       state === 'free'
     if (!there) {
-      // Nobody is punished for a door they could not open. The police remember,
-      // and come back another time.
       await patchPolice(ctx, householdId, () => ({ visit: undefined }))
       return null
     }
@@ -254,7 +241,6 @@ export const giveUp = internalMutation({
   },
 })
 
-/** The visit the caller is looking at, if the police are still there. */
 async function requireVisit(ctx: MutationCtx, at: number) {
   const caller = await requireHome(ctx)
   const visit = caller.household.police?.visit
@@ -280,7 +266,6 @@ export const open = mutation({
   },
 })
 
-/** Tries an excuse. True if they believe it. */
 export const talk = mutation({
   args: { ...visitArgs, excuse: v.string() },
   returns: v.boolean(),
@@ -338,7 +323,6 @@ export const comeAlong = mutation({
   },
 })
 
-/** The partner lies for the suspect. True if it works. */
 export const cover = mutation({
   args: visitArgs,
   returns: v.boolean(),
@@ -366,7 +350,6 @@ export const cover = mutation({
   },
 })
 
-/** The partner tells on the suspect, who can then only pay or go along. */
 export const giveAway = mutation({
   args: visitArgs,
   returns: v.null(),
@@ -385,7 +368,6 @@ export const giveAway = mutation({
   },
 })
 
-/** Takes something from the supermarket. Returns it, or null if caught. */
 export const steal = mutation({
   args: {},
   returns: v.union(v.null(), v.string()),
@@ -423,7 +405,6 @@ export const steal = mutation({
   },
 })
 
-/** Rings a neighbour's bell. What it costs depends on where you are when they open. */
 export const ringAndRun = mutation({
   args: { flat: v.number() },
   returns: v.null(),
@@ -435,12 +416,15 @@ export const ringAndRun = mutation({
     )
     await ringBell(ctx, household, flat)
     await tell(ctx, who, 'Run!')
-    await ctx.scheduler.runAfter(RUN_MS, internal.police.lookOut, who)
+    await ctx.scheduler.runAfter(
+      TIME_TO_RUN_OFF_LANDING_MS,
+      internal.police.lookOut,
+      who,
+    )
     return null
   },
 })
 
-/** The neighbour opens the door and looks. */
 export const lookOut = internalMutation({
   args: { userId: v.id('users'), householdId: v.id('households') },
   returns: v.null(),
@@ -538,7 +522,6 @@ export const stopMusic = mutation({
   },
 })
 
-/** Somebody downstairs has had enough of the music, if it still plays. So has the pet. */
 export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
@@ -556,7 +539,7 @@ export const complain = internalMutation({
           ? 'Someone bangs on the wall. It is quiet time.'
           : 'Someone bangs on the wall.',
       )
-    await upset(ctx, household)
+    await leaveUpsetPetAlone(ctx, household)
     await ctx.scheduler.runAfter(
       CARETAKER_AFTER_MS,
       internal.police.fetchCaretaker,
@@ -575,7 +558,6 @@ export const complain = internalMutation({
   },
 })
 
-/** The bang on the wall did not help. */
 export const fetchCaretaker = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
@@ -587,7 +569,6 @@ export const fetchCaretaker = internalMutation({
   },
 })
 
-/** Someone who sits in a cell right now, and until when. */
 async function requirePrisoner(ctx: MutationCtx) {
   const { user, household } = await requireHousehold(ctx)
   const { state, until } = doingOf(user, household, Date.now())
@@ -596,7 +577,6 @@ async function requirePrisoner(ctx: MutationCtx) {
   return { household, who, until }
 }
 
-/** One more line on the wall of the cell. They stay for the next time. */
 export const scratch = mutation({
   args: {},
   returns: v.null(),
@@ -609,7 +589,6 @@ export const scratch = mutation({
   },
 })
 
-/** Plays a tune back on the harmonica. A good one gets you out a little sooner. */
 export const playTune = mutation({
   args: { notes: v.array(v.number()) },
   returns: v.null(),
@@ -619,7 +598,7 @@ export const playTune = mutation({
     const next = nextTune(cell, until)
     if (next.notes.join() !== notes.join())
       throw new ConvexError('That was a different song.')
-    const bonus = next.round < MAX_TUNES ? TUNE_BONUS_MS : 0
+    const bonus = next.round < MAX_TUNES ? TUNE_SHORTENS_JAIL_MS : 0
     const jailUntil = Math.max(Date.now(), until - bonus)
     await patchPlayer(ctx, who.userId, { jailUntil })
     await patchCrook(ctx, who, () => ({
@@ -634,7 +613,6 @@ export const playTune = mutation({
   },
 })
 
-/** Buys the partner out. */
 export const bail = mutation({
   args: {},
   returns: v.null(),
@@ -670,10 +648,6 @@ export const bail = mutation({
 
 const nullable = v.union(v.null(), v.number())
 
-/**
- * Everything the police know about your flat. The caller passes it, so this
- * never reads `users` and does not run again when somebody walks.
- */
 export const view = homeView({
   returns: v.object({
     visit: v.union(v.null(), visitValidator),
@@ -681,10 +655,8 @@ export const view = homeView({
     cones: v.number(),
     paintedAt: nullable,
     marks: v.number(),
-    /** When somebody in the street last told on you. See witnesses.ts. */
     toldAt: nullable,
     news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    /** The harmonica of whoever played it last, for whoever is near. */
     cells: v.array(
       v.object({
         userId: v.id('users'),
@@ -703,7 +675,7 @@ export const view = homeView({
       cones: cones ?? 0,
       paintedAt: paintedAt ?? null,
       marks: marks ?? 0,
-      toldAt: players?.[userId]?.done?.[TOLD] ?? null,
+      toldAt: players?.[userId]?.done?.[TOLD_ON_NOTE] ?? null,
       news: players?.[userId]?.news ?? null,
       cells: home.residents.flatMap((one) => {
         const cell = players?.[one]?.cell
@@ -715,7 +687,6 @@ export const view = homeView({
 export const current = homeQuery(view)
 
 export const hooks: Hooks<'police'> = {
-  // For offences from elsewhere, and for whoever was away the last time.
   event: async (ctx, { householdId }) => {
     for (const { _id } of await usersIn(ctx, householdId))
       if (await startVisit(ctx, { userId: _id, householdId })) return true

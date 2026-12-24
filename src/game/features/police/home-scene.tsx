@@ -10,7 +10,6 @@ import { SPEAKER, coneAt } from './places'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** What the police and your own bad ideas put in the flat. */
 export default function HomeScene({
   visit,
   cones,
@@ -104,13 +103,11 @@ function Speaker({ playing }: { playing: boolean }) {
   )
 }
 
-/** The car is down in the street, its light comes in at the window and the door. */
 function BlueLight() {
   const window = useRef<PointLight>(null)
   const door = useRef<PointLight>(null)
   const gap = useRef<MeshBasicMaterial>(null)
   useFrame(() => {
-    // Once a second, and soft at the edges. Steady for whoever asked for calm.
     const turn = (serverNow() % 1_000) / 1_000
     const bright = calm() ? 0.5 : Math.max(0, Math.sin(turn * Math.PI * 2))
     if (window.current) window.current.intensity = 26 * bright
@@ -144,7 +141,6 @@ function BlueLight() {
   )
 }
 
-/** Laid over the closed one, which is part of the walls. */
 function OpenDoor() {
   return (
     <group>

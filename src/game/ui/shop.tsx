@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { Item } from '../../../convex/lib/catalog'
 import { ITEMS, itemName } from '../../../convex/lib/catalog'
-import { MAX_BASKET, totalOf, without } from '../../../convex/lib/store'
+import { MAX_BASKET, totalOf, withoutLastOf } from '../../../convex/lib/store'
 import type { House } from '../types'
 import type { Run } from '../use-action'
 import { CheckIcon, CrossIcon, HeartIcon } from './icons'
@@ -14,7 +14,6 @@ import { Tile, Tiles } from './tiles'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** What you pick goes in one box, and all of it arrives together. */
 export function Shop({
   house,
   run,
@@ -61,7 +60,6 @@ export function Shop({
                   <Verdict item={item} house={house} />
                   {count > 0 && (
                     <span
-                      // Drops in again with every one you add.
                       key={count}
                       className="ball drops-in absolute top-1 left-1 grid size-8 place-items-center text-sm font-black text-accent-foreground tabular-nums"
                     >
@@ -82,7 +80,7 @@ export function Shop({
                   variant="outline"
                   className="absolute right-2 bottom-2 size-8 text-lg"
                   aria-label={`Take out ${name}`}
-                  onClick={() => setBox(without(box, item.id))}
+                  onClick={() => setBox(withoutLastOf(box, item.id))}
                 >
                   −
                 </Button>
@@ -91,11 +89,9 @@ export function Shop({
           )
         })}
       </Tiles>
-      {/* The shelves scroll. What you picked stays in sight. */}
       <div
         className={cn(
           'sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-16 items-center gap-4 px-6 py-2.5',
-          // Its room is kept, so that nothing moves when you pick something.
           box.length > 0 || problem
             ? 'border-t-4 border-foreground bg-card'
             : 'pointer-events-none',

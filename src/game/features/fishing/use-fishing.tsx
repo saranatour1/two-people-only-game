@@ -8,12 +8,12 @@ import {
   TASK_IDS,
   WARDEN,
   WATERS,
-  cleanOf,
+  riverCleanness,
   filletsOf,
   findWater,
   isAllowed,
   isCatch,
-  isReady,
+  onlyLastTaskLeft,
   kindOf,
   trashIn,
   wardenAt,
@@ -30,7 +30,7 @@ import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useAction } from '../../use-action'
 import { useNow } from '../../use-now'
-import { FIXED, FLAT, beside } from '../../world/levels'
+import { SHARED_PLACES, FLAT, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
@@ -57,18 +57,13 @@ const Scene = lazy(() => import('./scene'))
 
 const TOLD_MS = 6_000
 const FILLET_MS = 1_800
-/** Seconds between two teeth of the reel. */
-const CLICKS = 0.09
-/** Somebody this close to a place on the bank has taken it, in metres. */
-const TAKEN = 1.1
-/** Low enough to see the float over the water, and past your own back. */
+const REEL_CLICK_EVERY_S = 0.09
+const PLACE_TAKEN_WITHIN_M = 1.1
 const VIEW = { height: 1.65, further: 0.98, swing: 2.4 }
 const ASIDE = 0.3
-/** From over the water, so that you see yourself with your catch. */
-const SHOWN = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
+const VIEW_OF_CATCH = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
 
-/** Seconds after which the warden has walked far enough to start again. */
-const LEAVES = WARDEN.stays + 6
+const WARDEN_GONE_AFTER_S = WARDEN.stays + 6
 
 function taskLine(id: TaskId, fishing: Fishing) {
   const { name, says, needs, has } = TASKS[id]
@@ -76,7 +71,6 @@ function taskLine(id: TaskId, fishing: Fishing) {
   return `${name}: ${says}${needs > 1 ? ` ${count} of ${needs}.` : ''}`
 }
 
-/** The other place is on the left of the first, and on the right of the second. */
 function viewFrom({ stands: [one, other], turn }: Water, index: number) {
   const left =
     (other.x - one.x) * Math.cos(turn) - (other.z - one.z) * Math.sin(turn)
@@ -107,7 +101,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   const isOut = isFishing(useRide()?.move)
   const filleting = useRef(false)
   const reminded = useRef(new Set<string>())
-  /** The round of the warden on which he has looked at you. */
   const checked = useRef(-1)
   const latest = useRef(game)
   latest.current = game
@@ -121,7 +114,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     latest.current?.carry(held)
     return () => latest.current?.carry(null)
   }, [held])
-  // The fish are ready before the first one bites.
   useEffect(() => {
     if (isOut) void import('./body')
   }, [isOut])
@@ -131,19 +123,17 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     if (miss === 'snap') snap()
   }, [isOut, news, is, miss])
 
-  // Nobody goes on fishing who has just been arrested, or worse.
   const isFree = game?.doing.state === 'free'
   useEffect(() => {
     if (isOut && !isFree) standAt(walker)
   }, [isOut, isFree])
 
-  const clean = cleanOf(kept?.book)
-  const ready = kept ? isReady(kept) : false
+  const clean = riverCleanness(kept?.book)
+  const ready = kept ? onlyLastTaskLeft(kept) : false
   useEffect(() => {
     if (kept) equip(kept.tackle, { clean, ready })
   }, [kept, clean, ready, isOut])
 
-  // The warden goes by the clock, and this looks at it once a second.
   const flat = game?.house._id
   const yours = isOut && own.water ? (own.water.id as WaterId) : null
   const warden = flat && yours ? wardenAt(flat, findWater(yours), now) : null
@@ -155,7 +145,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     checked.current = checks
     if (mayFish)
       return setTold('The warden looks at your licence, nods and walks on.')
-    // Not with `run`, which skips it while another move is on its way.
     check({ water: yours }).then(
       (verdict) => verdict && standAt(walker),
       console.error,
@@ -176,7 +165,11 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     const id = water.id as WaterId
     if (!isAllowed(id, kept, me._id)) {
       const near = wardenAt(house._id, water, serverNow())
-      if (near && near.until < WARDEN.warns && near.until > -LEAVES)
+      if (
+        near &&
+        near.until < WARDEN.warns &&
+        near.until > -WARDEN_GONE_AFTER_S
+      )
         return setTold('Not now. The warden is looking. Admire the ducks.')
       const why = water.closed ? 'pond' : 'licence'
       if (!reminded.current.has(why)) {
@@ -199,20 +192,21 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       go: (_, _blocked, seconds) => {
         pass(seconds)
         const { line } = own
-        // Your partner's browser goes by the move.
         const move = moveFor(line.phase)
         if (mover.doing?.id !== move) holdMove(mover, move)
-        Object.assign(follow, line.phase.is === 'landed' ? SHOWN : fishes)
+        Object.assign(
+          follow,
+          line.phase.is === 'landed' ? VIEW_OF_CATCH : fishes,
+        )
         if (line.phase.is !== 'fight' || !line.held) return
         clicks += seconds * (0.6 + line.phase.spin)
-        if (clicks < CLICKS) return
+        if (clicks < REEL_CLICK_EVERY_S) return
         clicks = 0
         click()
       },
     })
   }
 
-  /** Writes it down, and is ready for the next one at once. */
   const finish = (keep: boolean) => {
     const { cast } = own.line
     change(again)
@@ -240,12 +234,12 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   )
   const spots: Array<Spot> = []
   if (isFree && place === 'town') {
-    // The way out is on the panel, so that nothing hangs in front of the water.
     if (!isOut)
       for (const water of WATERS)
         water.stands.forEach((at, index) => {
           const isTaken = others.some(
-            ({ spot }) => Math.hypot(spot.x - at.x, spot.z - at.z) < TAKEN,
+            ({ spot }) =>
+              Math.hypot(spot.x - at.x, spot.z - at.z) < PLACE_TAKEN_WITHIN_M,
           )
           if (isTaken) return
           spots.push({
@@ -292,13 +286,12 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     })
   }
 
-  // The same fish at the sink, for the pan.
   if (isFree && place === 'flat' && !carrying && !game.seat)
     bucket.forEach(({ kind, cm }, index) => {
       if (!isCatch(kind)) return
       const { name } = kindOf(kind)
       spots.push({
-        ...FIXED.window,
+        ...SHARED_PLACES.window,
         id: `fish-fillet-${index}`,
         group: 'fish-sink',
         name: 'Bucket',
@@ -333,12 +326,14 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     })),
   ]
 
-  /** The water that your partner stands at with a rod. */
   const at = others.find(({ id }) => id === partner?.id)?.spot
   const theirs =
     at &&
     WATERS.find(({ stands }) =>
-      stands.some((one) => Math.hypot(at.x - one.x, at.z - one.z) < TAKEN * 2),
+      stands.some(
+        (one) =>
+          Math.hypot(at.x - one.x, at.z - one.z) < PLACE_TAKEN_WITHIN_M * 2,
+      ),
     )
   const isKnown = Object.keys(book).length > 0
   return {
@@ -348,7 +343,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     scenes: {
       town: <Scene flat={house._id} anglers={anglers} tackle={tackle} />,
     },
-    // The others turn up once you know that you like it.
     pins: WATERS.filter((_, index) => index === 0 || isKnown).map((water) => ({
       id: `fishing-${water.id}`,
       name: water.name,

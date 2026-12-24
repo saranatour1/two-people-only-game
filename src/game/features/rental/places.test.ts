@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { FLEET, STANDS } from '../../../../convex/lib/rental.ts'
-import { LIMITS } from '../../outdoors/places.ts'
+import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
 import { arrivalAt, awayFrom, besideIt } from './places.ts'
@@ -18,7 +18,6 @@ const trees = Array.from({ length: town.trees.length / 4 }, (_, i) => ({
   x: town.trees[i * 4] / 10,
   z: town.trees[i * 4 + 1] / 10,
 })).filter(isNear)
-/** Houses, water, trees and cars, with a little room around them. */
 const blocked = (x: number, z: number) =>
   [
     [0, 0],
@@ -34,8 +33,8 @@ const blocked = (x: number, z: number) =>
 for (const stand of STANDS) {
   const { id, x, z } = stand
   test(`there is room for everything in the row at ${id}`, () => {
-    assert.ok(x > LIMITS.minX && x < LIMITS.maxX)
-    assert.ok(z > LIMITS.minZ && z < LIMITS.maxZ)
+    assert.ok(x > WALKING_LIMITS.minX && x < WALKING_LIMITS.maxX)
+    assert.ok(z > WALKING_LIMITS.minZ && z < WALKING_LIMITS.maxZ)
     for (let left = -1.9; left <= 1.9; left += 0.2)
       for (let ahead = -0.9; ahead <= 2.4; ahead += 0.2) {
         const at = fromMiddle(stand, left, ahead)
@@ -72,7 +71,6 @@ for (const stand of STANDS) {
 
 test('you get off where there is room, and not into a wall', () => {
   const it = { x: 0, z: 0, turn: 0 }
-  // The left is where most people get off.
   assert.ok(besideIt(it, 0.8, () => true)!.x > 0)
   assert.ok(besideIt(it, 0.8, (x) => x < 0)!.x < 0)
   assert.equal(

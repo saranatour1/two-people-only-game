@@ -11,7 +11,6 @@ const CHOCOLATE = '#4a2a1a'
 const CHINA = '#f4f1ea'
 const BLUE = '#3f6fa8'
 
-/** Where the eleven of them lie on the plate: around, and up. */
 const PILE = Array.from({ length: 11 }, (_, index) => {
   const layer = index < 6 ? 0 : index < 10 ? 1 : 2
   const [first, many, out] = [
@@ -51,7 +50,6 @@ function Cookie({ x, y, z }: { x: number; y: number; z: number }) {
   )
 }
 
-/** The good plate, with all of them on it. */
 export const Plate = () => (
   <>
     <Rod
@@ -76,7 +74,6 @@ export const Plate = () => (
   </>
 )
 
-/** Beside her door, not far from the sign that asks for quiet. */
 export const Stool = ({ full }: { full: boolean }) => (
   <group position={[STOOL.x, 0, STOOL.z]}>
     <Rod
@@ -108,14 +105,12 @@ export const Stool = ({ full }: { full: boolean }) => (
   </group>
 )
 
-/** The same mess every time, so that both players see the same one. */
 const spread = (index: number, far: number) => {
   const angle = index * 2.4
   const out = far * Math.sqrt((index + 0.5) / 30)
   return { x: Math.sin(angle) * out, z: Math.cos(angle) * out, angle }
 }
 
-/** What is left of both. */
 export const Crumbs = ({ x, z }: Infer<typeof crumbsValidator>) => (
   <group position={[x, 0, z]}>
     {Array.from({ length: 30 }, (_, index) => {
@@ -137,22 +132,24 @@ export const Crumbs = ({ x, z }: Infer<typeof crumbsValidator>) => (
   </group>
 )
 
-/** The color she turns, and where steam comes out, in metres above her eyes. */
 export const MAD_SKIN = 'coral' as const
 export const STEAM_OVER = 0.06
 
 const PUFFS = [0, 1, 2, 3, 4, 5]
-/** Seconds a puff takes to go up, and how far it gets, in metres. */
-const PUFF = { takes: 0.9, up: 0.42, out: 0.24 }
+const STEAM_PUFF = { takes: 0.9, up: 0.42, out: 0.24 }
 
-/** Steam, out of both ears. Goes where the head is, `y` metres up. */
 export function Steam({ y }: { y: number }) {
   const puffs = useRef<Group>(null)
   useFrame(({ clock }) => {
     puffs.current?.children.forEach((puff, index) => {
-      const age = (clock.elapsedTime / PUFF.takes + index / PUFFS.length) % 1
+      const age =
+        (clock.elapsedTime / STEAM_PUFF.takes + index / PUFFS.length) % 1
       const side = index % 2 ? 1 : -1
-      puff.position.set(side * (0.2 + age * PUFF.out), age * PUFF.up, 0)
+      puff.position.set(
+        side * (0.2 + age * STEAM_PUFF.out),
+        age * STEAM_PUFF.up,
+        0,
+      )
       puff.scale.setScalar(Math.sin(age * Math.PI) * 0.075 + 0.001)
     })
   })

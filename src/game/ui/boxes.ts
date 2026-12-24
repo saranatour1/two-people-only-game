@@ -1,4 +1,3 @@
-/** Where something is on the page, in pixels. */
 export type Box = { left: number; top: number; right: number; bottom: number }
 
 export const meet = (one: Box, two: Box) =>
@@ -7,16 +6,13 @@ export const meet = (one: Box, two: Box) =>
   one.top < two.bottom &&
   two.top < one.bottom
 
-/** What always lies over the game. Everything that says so in its `data-over-map`. */
 export const boxesOver = (): Array<Box> =>
   [...document.querySelectorAll('[data-over-map]')].map((element) =>
     element.getBoundingClientRect(),
   )
 
-/** Room between a label and what it makes room for. */
 const GAP = 8
 
-/** The shortest way out from under everything in `taken`, or none if it is stuck. */
 export function dodge(
   box: Box,
   taken: ReadonlyArray<Box>,

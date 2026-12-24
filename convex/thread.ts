@@ -1,16 +1,12 @@
 import { ConvexError, v } from 'convex/values'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { raised } from './house'
 import { requireHome } from './lib/access'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
-import { FUN, countsNow } from './lib/thread'
+import { FUN_PER_GAME, countsNow } from './lib/thread'
 
-/**
- * It has caught the thread often enough for a game. Says whether that counted:
- * your partner may have played with it a moment ago.
- */
 export const played = mutation({
   args: {},
   returns: v.boolean(),
@@ -24,12 +20,12 @@ export const played = mutation({
       throw new ConvexError(`${petName} is busy with something else.`)
     const now = Date.now()
     if (!countsNow(care.chasedAt, now)) return false
-    const fun = raised('fun', needs.fun, FUN, now)
+    const fun = raised('fun', needs.fun, FUN_PER_GAME, now)
     await patchHousehold(ctx, household, {
       needs: { ...needs, fun },
       care: { ...care, chasedAt: now },
     })
-    await remember(ctx, household._id, user._id, 'chased')
+    await rememberDeed(ctx, household._id, user._id, 'chased')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,

@@ -4,7 +4,6 @@ import { sign } from './textures'
 
 const SLAT = 0.12
 
-/** Rolled down over a counter, for as long as nobody stands behind it. */
 export function Shutter({
   width,
   from,
@@ -12,7 +11,6 @@ export function Shutter({
   z,
 }: {
   width: number
-  /** The height of the counter, and of what it is rolled up under. */
   from: number
   to: number
   z: number

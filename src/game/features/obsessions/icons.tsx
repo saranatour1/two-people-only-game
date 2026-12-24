@@ -20,7 +20,6 @@ const Icon = ({
   </svg>
 )
 
-/** Round and round, always about the same thing. */
 export const SpiralIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12.5 12a1.5 1.5 0 0 1-3 0 3.5 3.5 0 0 1 7 0 5.5 5.5 0 0 1-11 0 7.5 7.5 0 0 1 15 0 9.3 9.3 0 0 1-4.5 8" />

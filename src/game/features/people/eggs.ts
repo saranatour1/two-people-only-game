@@ -1,6 +1,5 @@
 import type { Place } from '../../world/levels'
 
-/** Where the little things from EGGS lie. The window is the one you look out of at home. */
 export const EGG_SPOTS: ReadonlyArray<{
   id: string
   place: Place
@@ -18,7 +17,6 @@ export const EGG_SPOTS: ReadonlyArray<{
   { id: 'pawn', place: 'town', x: -105, z: -176.5, y: 1.3 },
 ]
 
-/** The ones that are too large to walk through. */
 export const LARGE_EGGS = EGG_SPOTS.flatMap(({ id, x, z }) => {
   const size = { pumpkin: 0.75, suitcase: 0.45 }[id]
   return size ? [{ x, z, w: size, d: size }] : []

@@ -11,7 +11,7 @@ import { inLoose } from '../../outdoors/obstacles'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block, Rod } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
-import { PERSON_ROOM, roundOthers, trail } from '../../world/bodies'
+import { PERSON_ROOM_M, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
 import { Coin } from '../sleep/town'
@@ -32,32 +32,24 @@ type Looks = Readonly<Record<string, Look>>
 type Drink = {
   itemId: string
   isEmpty: boolean
-  /** They would give it to you, which a coin over their head says. */
   isYours: boolean
 }
 
-/** Seconds from one sip to the next, and how long one takes. */
-const SIP = { every: 9, takes: 2.6 }
-/** How far over their eyes the coin turns, in metres. It floats 1.3 over its place. */
-const COIN_OVER = 0.75 - 1.3
+const SIPPING_S = { every: 9, takes: 2.6 }
+const COIN_ABOVE_EYES_M = 0.75 - 1.3
 
-/** Every body costs time to draw, so only the closest exist. */
-const MOST_BODIES = 5
+const MAX_BODIES_DRAWN = 5
 const APPEAR = 55
 const VANISH = 65
-/** They stop for you when you are this close. */
 const POLITE_DISTANCE = 2.3
 
-/** What they do while they tell on you. The number belongs to nothing else. */
 const ON_THE_PHONE = { id: 'phone', count: -0.5 } as const
 
 const faceFor = (watches: Watching[string] | undefined) =>
   watches === 'calls' ? 'annoyed' : watches ? 'jealous' : null
 
-/** Metres a second at most, on the way round somebody. */
-const HURRIES = 2.6
-/** Half of how wide the dachshund is. */
-const SLIM = 0.16
+const MAX_SIDESTEP_SPEED = 2.6
+const DACHSHUND_HALF_WIDTH = 0.16
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
@@ -65,12 +57,10 @@ const awayFrom = (id: string) => {
   return Math.hypot(x - you.x, z - you.z)
 }
 
-/** Whether a car has come to stand right where they are going. */
 const isBlocked = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
   inLoose({ x: x + Math.sin(turn) * 0.5, z: z + Math.cos(turn) * 0.5 }, 0.3) &&
   !inLoose({ x, z }, 0.01)
 
-/** Whoever is close enough to be seen, checked a few times a second. */
 function useClosest(hers: boolean) {
   const latest = useRef(hers)
   latest.current = hers
@@ -85,7 +75,7 @@ function useClosest(hers: boolean) {
       .map((id) => ({ id, away: awayFrom(id) }))
       .filter(({ id, away }) => away < (ids.includes(id) ? VANISH : APPEAR))
       .sort((one, other) => one.away - other.away)
-      .slice(0, MOST_BODIES)
+      .slice(0, MAX_BODIES_DRAWN)
       .map(({ id }) => id)
       .sort()
     if (next.join() !== ids.join()) setIds(next)
@@ -105,16 +95,11 @@ export default function Crowd({
 }: {
   looks: Looks
   speech: Speech | null
-  /** Whoever thinks that you are up to something. */
   watching: Watching
-  /** Who holds a bottle, by id. */
   drinks: Readonly<Record<string, Drink>>
-  /** What you came to fetch for somebody. */
   waiting: { thing: ThingId; x: number; z: number } | null
   her: HerDay
-  /** Somebody broke grandma's cookies. */
   isMad: boolean
-  /** Somebody rang, so she is not at her window. */
   atDoor: boolean
 }) {
   const looksOut = her.at === 'window' && !atDoor
@@ -133,7 +118,6 @@ export default function Crowd({
         const steams = isMad && id === 'grandma'
         const look = steams ? { ...looks[id], skin: MAD_SKIN } : looks[id]
         return (
-          // One that is still loading does not take the others away.
           <Suspense key={id}>
             {id === 'grandma' && looksOut ? (
               <InWindow
@@ -160,7 +144,6 @@ export default function Crowd({
       })}
       {waiting && (
         <group position={[waiting.x, 0, waiting.z]}>
-          {/* On a crate, or it would be lost on the pavement. */}
           <Block
             at={[0, 0.2, 0]}
             size={[0.5, 0.4, 0.4]}
@@ -206,7 +189,6 @@ function Somebody({
   const ears = useRef<Group>(null)
   const gesture = useGesture(speech)
   const doing = useRef<ReturnType<typeof gesture>>(null)
-  /** Where they are drawn: beside whoever stands on their way for too long. */
   const shown = useRef<{ x: number; z: number } | null>(null)
   const isTalking = speech !== null
   useEffect(() => () => void catchUp(id), [id])
@@ -237,10 +219,9 @@ function Somebody({
       waits && (isNear || isTalking || watches)
         ? Math.atan2(watcher().x - x, watcher().z - z)
         : turn
-    sips.current = (sips.current + seconds) % SIP.every
+    sips.current = (sips.current + seconds) % SIPPING_S.every
     const own = drink
-      ? // With a bottle in their hands they do nothing else.
-        !drink.isEmpty && sips.current < SIP.takes
+      ? !drink.isEmpty && sips.current < SIPPING_S.takes
         ? 'drink'
         : null
       : waits
@@ -249,14 +230,13 @@ function Somebody({
     doing.current =
       gesture(seconds) ??
       (watches === 'calls' ? ON_THE_PHONE : null) ??
-      // Gestures of their own have negative numbers, apart from the answers.
       (own && { id: own, count: -1 - round })
     shown.current = trail(
       shown,
-      PERSON_ROOM,
+      PERSON_ROOM_M,
       shown.current ?? body,
       body,
-      seconds * HURRIES,
+      seconds * MAX_SIDESTEP_SPEED,
     )
     over.current?.position.set(shown.current.x, 0, shown.current.z)
     if (ears.current) ears.current.rotation.y = body.facing
@@ -278,7 +258,6 @@ function Somebody({
             mood: isMad ? 'furious' : faceFor(watches),
           }
         }}
-        // One hand has to be free for the phone.
         carrying={watches === 'calls' ? null : (drink?.itemId ?? null)}
         who={shown}
       />
@@ -300,20 +279,18 @@ function Somebody({
           )
         )}
         {drink?.isYours && !speech && !watches && (
-          <Coin x={0} y={faceHeight(look) + COIN_OVER} z={0} />
+          <Coin x={0} y={faceHeight(look) + COIN_ABOVE_EYES_M} z={0} />
         )}
       </group>
     </>
   )
 }
 
-/** On a lead beside somebody, and a little behind when it suits him. */
 export function Dog({
   look,
   of,
 }: {
   look: PetLook['id']
-  /** Whoever holds the lead, in this frame. */
   of: () => {
     x: number
     z: number
@@ -357,9 +334,11 @@ export function Dog({
             seconds,
           )
           const dog = shown.current
-          Object.assign(dog, roundOthers(shown, SLIM, before, dog))
+          Object.assign(
+            dog,
+            roundOthers(shown, DACHSHUND_HALF_WIDTH, before, dog),
+          )
           const { position } = lead.geometry.attributes
-          // It stays in the hand when they turn around to you.
           position.setXYZ(
             0,
             x + Math.cos(facing) * 0.3,
@@ -383,7 +362,6 @@ export function Dog({
 
 const WOOD = '#efece4'
 
-/** Somewhere for grandma to look out of, when she has time for it. */
 function BayWindow({ drawn, lit }: { drawn: boolean; lit: boolean }) {
   return (
     <group
@@ -436,7 +414,6 @@ function BayWindow({ drawn, lit }: { drawn: boolean; lit: boolean }) {
         color={WOOD}
         rough={0.6}
       />
-      {/* The cushion is for the elbows. She is here for the long run. */}
       <Block
         at={[0, 1.07, 0.68]}
         size={[0.9, 0.11, 0.24]}
@@ -455,7 +432,6 @@ function BayWindow({ drawn, lit }: { drawn: boolean; lit: boolean }) {
   )
 }
 
-/** Shut for the Mittagsruhe, in folds from side to side. */
 function Curtains() {
   return (
     <>
@@ -488,7 +464,6 @@ function InWindow({
   const doing = useRef<ReturnType<typeof gesture>>(null)
   useFrame((_, delta) => {
     const move = gesture(Math.min(delta, 0.1))
-    // There is no room for more between the window and the sill.
     doing.current =
       move && move.id !== 'wave'
         ? { ...move, id: 'no' }
@@ -496,7 +471,6 @@ function InWindow({
   })
   return (
     <group
-      // On a box, or only her hair would show above the sill.
       position={[WINDOW.x, WINDOW.y + 0.42, WINDOW.z]}
       rotation={[0, WINDOW.turn, 0]}
     >
@@ -505,7 +479,6 @@ function InWindow({
         motion={() => ({
           x: 0,
           z: 0.3,
-          // She follows you with her eyes, and the rest of her.
           turn: Math.max(
             -1.2,
             Math.min(
@@ -535,7 +508,6 @@ function InWindow({
       )}
       {speech && (
         <group position={[0, 0, 0.7]}>
-          {/* Below her, where you can read it without looking up. */}
           <Bubble speech={speech} y={-0.8} />
         </group>
       )}

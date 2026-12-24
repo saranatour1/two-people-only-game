@@ -1,25 +1,16 @@
-import { luck } from '../../../../convex/lib/fishing.ts'
+import { steadyRandom } from '../../../../convex/lib/fishing.ts'
 import type { CatchId } from '../../../../convex/lib/fishing.ts'
 import { LOOKS } from './looks.ts'
 import type { FishId, FishLook, JunkId } from './looks.ts'
 
-/**
- * Draws a fish from the side, nose to the right. The same picture is in the book
- * and around the body that you hold, so the two always match.
- */
-
-/** The body ends here and the tail goes on to 1, in parts of the whole length. */
-export const BODY = 0.83
-/** How high a picture is, next to its length. */
-export const HIGH = 0.72
-/** Room around the fish, in parts of its length. */
-export const EDGE = 0.03
+export const BODY_END = 0.83
+export const PICTURE_HEIGHT_SHARE = 0.72
+export const MARGIN_SHARE = 0.03
 
 export const isFish = (id: CatchId): id is FishId => Object.hasOwn(LOOKS, id)
 
 const ease = (share: number) => share * share * (3 - 2 * share)
 
-/** How high the body is along the way from the nose to the tail, from 0 to 1. */
 export function depthAt({ hump, root, blunt }: FishLook, t: number) {
   if (t <= hump) {
     const share = Math.max(0, t / hump)
@@ -27,9 +18,8 @@ export function depthAt({ hump, root, blunt }: FishLook, t: number) {
   }
   return 1 - (1 - root) * ease((t - hump) / (1 - hump))
 }
-/** The back and the belly at a point, in parts of the whole length. */
 export function edgesAt(look: FishLook, t: number) {
-  const high = depthAt(look, t) * look.deep * BODY
+  const high = depthAt(look, t) * look.deep * BODY_END
   return { top: high * look.arch, bottom: -high * (1 - look.arch) }
 }
 
@@ -37,19 +27,16 @@ type Pen = CanvasRenderingContext2D
 const mix = (one: string, other: string, share: number) =>
   `color-mix(in srgb, ${other} ${Math.round(share * 100)}%, ${one})`
 
-/** A fish on a canvas that is `size` pixels long. */
 export function paintFish(pen: Pen, id: FishId, size: number) {
   const look = LOOKS[id]
-  const scale = size * (1 - 2 * EDGE)
-  /** From the nose, and up from the middle, both in parts of its length. */
-  const x = (along: number) => size * EDGE + (1 - along) * scale
-  const y = (up: number) => (size * HIGH) / 2 - up * scale
-  const at = (t: number, up: number) => [x(t * BODY), y(up)] as const
-  const dice = (salt: string | number) => luck(`${id} ${salt}`)
+  const scale = size * (1 - 2 * MARGIN_SHARE)
+  const x = (along: number) => size * MARGIN_SHARE + (1 - along) * scale
+  const y = (up: number) => (size * PICTURE_HEIGHT_SHARE) / 2 - up * scale
+  const at = (t: number, up: number) => [x(t * BODY_END), y(up)] as const
+  const dice = (salt: string | number) => steadyRandom(`${id} ${salt}`)
   pen.lineJoin = pen.lineCap = 'round'
 
   const dark = mix(look.fins, '#1c1a12', 0.45)
-  /** Fills a fin, and draws the bones in it. */
   const fan = (
     path: Path2D,
     color: string,
@@ -74,7 +61,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
     pen.stroke(path)
   }
 
-  // Fins first: the body covers where they grow.
   for (const [side, fins] of [
     [1, look.top],
     [-1, look.under],
@@ -108,7 +94,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       fan(path, color, rays)
     }
 
-  // The tail.
   {
     const { top, bottom } = edgesAt(look, 1)
     const wide = {
@@ -119,12 +104,12 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       shark: 0.12,
     }[look.tail]
     const path = new Path2D()
-    const root = BODY - 0.03
+    const root = BODY_END - 0.03
     path.moveTo(x(root), y(top))
     if (look.tail === 'round' || look.tail === 'point') {
       const end = look.tail === 'point' ? 1 : 0.97
       path.bezierCurveTo(
-        x(BODY + 0.05),
+        x(BODY_END + 0.05),
         y(wide * 1.1),
         x(end),
         y(look.tail === 'point' ? wide * 0.6 : wide * 1.1),
@@ -134,7 +119,7 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       path.bezierCurveTo(
         x(end),
         y(look.tail === 'point' ? -wide * 0.6 : -wide * 1.1),
-        x(BODY + 0.05),
+        x(BODY_END + 0.05),
         y(-wide * 1.1),
         x(root),
         y(bottom),
@@ -143,7 +128,7 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       const upper = look.tail === 'shark' ? 0.13 : wide
       const lower = look.tail === 'shark' ? 0.07 : wide
       const notch = look.tail === 'straight' ? 0.965 : 0.915
-      path.quadraticCurveTo(x(BODY + 0.04), y(upper * 0.5), x(1), y(upper))
+      path.quadraticCurveTo(x(BODY_END + 0.04), y(upper * 0.5), x(1), y(upper))
       path.quadraticCurveTo(x(notch), y(upper * 0.4), x(notch), y(0))
       path.quadraticCurveTo(
         x(notch),
@@ -151,7 +136,12 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
         x(look.tail === 'shark' ? 0.94 : 1),
         y(-lower),
       )
-      path.quadraticCurveTo(x(BODY + 0.04), y(-lower * 0.5), x(root), y(bottom))
+      path.quadraticCurveTo(
+        x(BODY_END + 0.04),
+        y(-lower * 0.5),
+        x(root),
+        y(bottom),
+      )
     }
     path.closePath()
     fan(
@@ -159,12 +149,16 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       look.fins,
       Array.from({ length: 15 }, (_, index) => {
         const up = (index / 14) * 2 - 1
-        return [x(BODY - 0.02), y(up * top * 0.8), x(1), y(up * wide * 1.15)]
+        return [
+          x(BODY_END - 0.02),
+          y(up * top * 0.8),
+          x(1),
+          y(up * wide * 1.15),
+        ]
       }),
     )
   }
 
-  // The body.
   const body = new Path2D()
   const STEPS = 60
   for (let step = 0; step <= STEPS; step++) {
@@ -179,10 +173,9 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   pen.save()
   pen.clip(body)
   const [high, low] = [
-    look.deep * BODY * look.arch,
-    -look.deep * BODY * (1 - look.arch),
+    look.deep * BODY_END * look.arch,
+    -look.deep * BODY_END * (1 - look.arch),
   ]
-  // Column by column, so that the colors follow the body to the tail.
   const columns = 90
   for (let column = 0; column < columns; column++) {
     const t = (column + 0.5) / columns
@@ -194,11 +187,11 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
     colors.addColorStop(0.68, mix(look.side, look.belly, 0.45))
     colors.addColorStop(1, look.belly)
     pen.fillStyle = colors
-    const left = x(((column + 1.2) / columns) * BODY * 1.01)
+    const left = x(((column + 1.2) / columns) * BODY_END * 1.01)
     pen.fillRect(
       left,
       y(high) - 2,
-      (scale * BODY * 1.4) / columns + 1,
+      (scale * BODY_END * 1.4) / columns + 1,
       (high - low) * scale + 4,
     )
   }
@@ -268,7 +261,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       case 'stripe': {
         const wide = mark.wide
         pen.fillStyle = mark.color
-        // Three on top of each other fade out at the edges.
         for (const share of [1, 0.7, 0.4]) {
           pen.globalAlpha = 0.33
           pen.beginPath()
@@ -303,7 +295,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
         }
         break
       case 'mirrors': {
-        // On a carp big bare scales, and on a lamprey the holes it breathes with.
         const isLamprey = id === 'lamprey'
         for (let index = 0; index < (isLamprey ? 7 : 26); index++) {
           const t = isLamprey
@@ -330,7 +321,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
     pen.globalAlpha = 1
   })
 
-  // The line along its side, with which it feels the water.
   if (look.scales > 0) {
     pen.strokeStyle = mix(look.back, '#14120c', 0.25)
     pen.globalAlpha = 0.45
@@ -346,7 +336,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
     pen.globalAlpha = 1
   }
 
-  // Wet, so the light runs along its back.
   const shine = pen.createLinearGradient(0, y(high), 0, y(low))
   shine.addColorStop(0, 'rgb(255 255 255 / 0)')
   shine.addColorStop(0.24, 'rgb(255 255 255 / 0.3)')
@@ -354,9 +343,8 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   shine.addColorStop(0.8, 'rgb(30 25 15 / 0)')
   shine.addColorStop(1, 'rgb(30 25 15 / 0.22)')
   pen.fillStyle = shine
-  pen.fillRect(0, 0, size, size * HIGH)
+  pen.fillRect(0, 0, size, size * PICTURE_HEIGHT_SHARE)
 
-  // Its head, with the cover over the gills.
   const headEnd = look.deep < 0.12 ? 0.1 : 0.23
   if (look.deep >= 0.12) {
     const { top, bottom } = edgesAt(look, headEnd)
@@ -374,12 +362,10 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   }
   pen.restore()
 
-  // Around the whole of it.
   pen.strokeStyle = mix(look.back, '#14120c', 0.55)
   pen.lineWidth = scale * 0.005
   pen.stroke(body)
 
-  // The fin behind the gills.
   {
     const long = Math.min(0.13, look.deep * 0.45 + 0.02)
     const { top, bottom } = edgesAt(look, headEnd + 0.03)
@@ -412,7 +398,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
       )
   }
 
-  // Mouth, whiskers and eye.
   const { bottom } = edgesAt(look, 0.06)
   const mouthAt = look.jaw === 'under' ? 0.25 : look.jaw ? -0.55 : -0.12
   const mouth = Math.abs(bottom) * mouthAt
@@ -436,7 +421,6 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   pen.lineWidth = scale * (look.deep > 0.17 && look.thick > 0.8 ? 0.006 : 0.004)
   look.whiskers?.forEach((long, index) => {
     const [wx, wy] = at(0.03 + index * 0.014, mouth - 0.004)
-    // The long ones of a catfish reach back, and the others hang down.
     const isLong = long > 0.12
     pen.beginPath()
     pen.moveTo(wx, wy)
@@ -474,9 +458,8 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   pen.fill()
 }
 
-/** Everything else that hangs on a hook. */
 function paintJunk(pen: Pen, id: JunkId, size: number) {
-  const high = size * HIGH
+  const high = size * PICTURE_HEIGHT_SHARE
   pen.save()
   pen.translate(size / 2, high / 2)
   pen.scale(high / 100, high / 100)
@@ -640,11 +623,10 @@ function paintJunk(pen: Pen, id: JunkId, size: number) {
   pen.restore()
 }
 
-/** The picture of a catch, `size` pixels wide. */
 export function pictureOf(id: CatchId, size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = size
-  canvas.height = Math.round(size * HIGH)
+  canvas.height = Math.round(size * PICTURE_HEIGHT_SHARE)
   const pen = canvas.getContext('2d')!
   if (isFish(id)) paintFish(pen, id, size)
   else paintJunk(pen, id, size)

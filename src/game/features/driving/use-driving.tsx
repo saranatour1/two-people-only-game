@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { MAX_TRUNK, count } from '../../../../convex/lib/sleep'
+import { TRUNK_HOLDS, count } from '../../../../convex/lib/sleep'
 import { FOLK } from '../../../../convex/lib/people'
 import { board, canStand, standAt, useRide, walker } from '../../world/walker'
 import type { Spot } from '../../world/spot'
@@ -32,23 +32,16 @@ import { useHome } from '../../use-home'
 
 const Car = lazy(() => import('./scene'))
 
-const NAME = 'Grandma’s car'
-const NOTICE_MS = 7_000
-/** On the way, the server hears about the car this often. */
+const CAR_NAME = 'Grandma’s car'
+const NOTICE_SHOWN_MS = 7_000
 const SAVE_EVERY_MS = 20_000
-/** Knocks softer than this make no sound, in metres a second. */
-const SOFT = 1.2
+const SOFT_KNOCK_BELOW = 1.2
 
-/**
- * Everybody who is about in town outside a car, and has to be left alive.
- * `counts` can leave out more of them, by what they are doing.
- */
 export function onFoot(
   game: FeatureGame | null,
   counts: (move: string | undefined) => boolean = () => true,
 ) {
   const people: Array<{ x: number; z: number }> = Object.keys(FOLK)
-    // Grandma is in nobody's way while she is at home.
     .filter((id) => id !== 'grandma' || whereabouts(id, theirTime(id)))
     .map(bodyOf)
   const others = [
@@ -80,7 +73,6 @@ export function useDriving(game: FeatureGame | null): Additions | null {
   const tellPark = useMutation(api.driving.park)
   const park = useMemo(
     () =>
-      // The car stays where you left it while the server hears about it.
       tellPark.withOptimisticUpdate((store, { at }) =>
         showAtOnce(store, ({ views }) =>
           views ? { views: { ...views, driving: at } } : {},
@@ -92,7 +84,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
   const [isMoving, setMoving] = useState(false)
   useEffect(() => {
     if (!told) return
-    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    const timer = setTimeout(() => setTold(null), NOTICE_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [told])
 
@@ -153,7 +145,6 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     standAt(at)
   }
 
-  // Nobody stays at the wheel who has just died, or shares a seat.
   const isFree = game?.doing.state === 'free'
   const isShared = seat !== null && seat === theirSeat && game?.outfit === 1
   useEffect(() => {
@@ -190,8 +181,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
           },
           seconds,
         )
-        if (hard > SOFT) bump(hard)
-        // So that it is in its place at the moment you get out.
+        if (hard > SOFT_KNOCK_BELOW) bump(hard)
         seen.put(own, frameTime())
         Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
       },
@@ -206,7 +196,6 @@ export function useDriving(game: FeatureGame | null): Additions | null {
       return setTold(`Bring ${house.petName} home first. Cars are too loud.`)
     if (id === 'ride') return sitDown('ride')
     void run(() => take()).then((isMine) => {
-      // Somebody may have been faster, or you have walked away meanwhile.
       if (isMine && latest.current?.place === 'town') sitDown('drive')
     })
   }
@@ -217,18 +206,17 @@ export function useDriving(game: FeatureGame | null): Additions | null {
       const { loaded, left } = await loadCar()
       clink(loaded)
       setTold(
-        left > 0 || inCar + loaded >= MAX_TRUNK
+        left > 0 || inCar + loaded >= TRUNK_HOLDS
           ? 'The car is full. Drive it to the bottle machine.'
-          : `${inCar + loaded} of ${MAX_TRUNK} bottles are in the car.`,
+          : `${inCar + loaded} of ${TRUNK_HOLDS} bottles are in the car.`,
       )
     })
 
   const spots: Array<Spot> = []
   if (place === 'town' && isFree && !isMoving) {
-    // It stands still, so where it is now is where it stays.
     const { x, z } = carNow()
-    const spot = { group: 'car', name: NAME, x, z, y: 1.95, reach: 2.9 }
-    if (!seat && bottles > 0 && inCar < MAX_TRUNK)
+    const spot = { group: 'car', name: CAR_NAME, x, z, y: 1.95, reach: 2.9 }
+    if (!seat && bottles > 0 && inCar < TRUNK_HOLDS)
       spots.push({
         ...spot,
         id: 'car-load',
@@ -277,10 +265,10 @@ export function useDriving(game: FeatureGame | null): Additions | null {
         : [
             {
               id: 'car',
-              name: NAME,
+              name: CAR_NAME,
               Icon: inCar > 0 ? BottleIcon : CarIcon,
               ...(inCar > 0 && {
-                detail: `${inCar} of ${MAX_TRUNK} bottles in it`,
+                detail: `${inCar} of ${TRUNK_HOLDS} bottles in it`,
               }),
               x: parked.x,
               z: parked.z,
@@ -296,6 +284,5 @@ export function useDriving(game: FeatureGame | null): Additions | null {
   }
 }
 
-/** Who is at the wheel, as seen from this browser. */
 const driverOf = (seat: SeatId | null, theirSeat: SeatId | null) =>
   seat === 'drive' ? 'me' : theirSeat === 'drive' ? 'other' : null

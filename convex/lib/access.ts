@@ -7,7 +7,6 @@ import { closedNow } from './hours'
 import type { OpensId } from './hours'
 import { withSpot } from './whereabouts'
 
-/** Only who is asking. Reads nothing that changes while they play. */
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
   if (!userId) throw new ConvexError('Sign in first.')
@@ -23,10 +22,6 @@ export async function requireUser(
   return user
 }
 
-/**
- * The caller and the house they live in, for queries: it does not say where the
- * caller is. The house is never taken from an argument.
- */
 export async function requireResident(ctx: QueryCtx | MutationCtx) {
   const user = await requireUser(ctx)
   const household =
@@ -35,13 +30,11 @@ export async function requireResident(ctx: QueryCtx | MutationCtx) {
   return { user, household, name: user.name ?? 'Someone' }
 }
 
-/** The same for mutations, with where the caller is. */
 export async function requireHousehold(ctx: MutationCtx) {
   const caller = await requireResident(ctx)
   return { ...caller, user: await withSpot(ctx, caller.user) }
 }
 
-/** Like `requireHousehold`, for things you can only do while you are home and free. */
 export async function requireHome(ctx: MutationCtx) {
   const caller = await requireHousehold(ctx)
   const { state } = doingOf(caller.user, caller.household, Date.now())
@@ -49,7 +42,6 @@ export async function requireHome(ctx: MutationCtx) {
   return caller
 }
 
-/** For what only works while a place in town is open. */
 export function requireOpen(id: OpensId) {
   const closed = closedNow(id, Date.now())
   if (closed) throw new ConvexError(`${closed}.`)

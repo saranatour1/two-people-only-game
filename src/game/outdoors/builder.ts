@@ -10,7 +10,6 @@ export type Vec = readonly [x: number, y: number, z: number]
 export type Tint = readonly [r: number, g: number, b: number]
 
 const color = new Color()
-/** A hex colour as linear numbers, which is what vertex colours are. */
 export function tint(hex: string, light = 1): Tint {
   color.set(hex)
   return [color.r * light, color.g * light, color.b * light]
@@ -35,20 +34,14 @@ const normalOf = (a: Vec, b: Vec, c: Vec): Vec => {
   return [x / length, y / length, z / length]
 }
 
-/** Collects thousands of small faces into one mesh. */
 export class Builder {
   private position: Array<number> = []
   private normal: Array<number> = []
   private uv: Array<number> = []
   private color: Array<number> = []
   private index: Array<number> = []
-  /**
-   * One extra number for each corner, from 0 to 1. Walls keep the height of
-   * their roof in it and windows their own number; see materials.ts.
-   */
   mark = 1
 
-  /** A flat polygon with its corners counter-clockwise as seen from outside. */
   face(
     corners: ReadonlyArray<Vec>,
     paint: Tint,
@@ -69,7 +62,6 @@ export class Builder {
       this.index.push(first, first + i - 1, first + i)
   }
 
-  /** The same, turned round if its front does not look the way of `out`. */
   facing(
     out: Vec,
     corners: ReadonlyArray<Vec>,
@@ -81,7 +73,6 @@ export class Builder {
     this.face(right ? corners : [...corners].reverse(), paint, uv)
   }
 
-  /** A polygon that may have dents, seen from above. */
   plate(
     ring: ReadonlyArray<Vec>,
     paint: Tint,
@@ -101,7 +92,6 @@ export class Builder {
     }
   }
 
-  /** A box standing on `at`, turned around the vertical axis. */
   box(at: Vec, size: Vec, turn: number, paint: Tint, tile = 1) {
     const [w, h, d] = [size[0] / 2, size[1], size[2] / 2]
     const cos = Math.cos(turn)
@@ -135,7 +125,6 @@ export class Builder {
     this.face([p(-w, 0, -d), p(w, 0, -d), p(w, 0, d), p(-w, 0, d)], paint)
   }
 
-  /** A thin bar from one point to another. */
   bar(from: Vec, to: Vec, width: number, paint: Tint) {
     const dx = to[0] - from[0]
     const dy = to[1] - from[1]
@@ -176,7 +165,6 @@ export class Builder {
     })
   }
 
-  /** A round bar, or a part of its circle: 0 is sideways and 0.25 is up. */
   pipe(
     from: Vec,
     to: Vec,
@@ -229,10 +217,6 @@ export class Builder {
     return this.index.length === 0
   }
 
-  /**
-   * All of it as one shape. This can be done once, because the lists are emptied:
-   * those of the whole town together are 250 MB.
-   */
   geometry() {
     const geometry = new BufferGeometry()
     const attribute = (values: Array<number>, size: number) =>

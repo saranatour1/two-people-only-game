@@ -15,7 +15,6 @@ import { residentsOf } from './lib/residents'
 
 type Home = Pick<Doc<'households'>, '_id' | '_creationTime' | 'insurance'>
 
-/** Changes what the Kasse knows about one player, from what is stored now. */
 const patchInsured = (
   ctx: MutationCtx,
   household: Pick<Doc<'households'>, '_id'>,
@@ -35,7 +34,6 @@ const patchInsured = (
     }
   })
 
-/** Someone's papers, with the card that everybody starts with. */
 function insuredIn(household: Home, userId: Id<'users'>) {
   const insured = household.insurance?.players?.[userId] ?? {}
   const card = rules.cardOf(insured, household._creationTime)
@@ -63,7 +61,6 @@ export const hooks: Hooks<'insurance'> = {
   },
 }
 
-/** Home, free, and in front of the mailbox. */
 async function requireMailbox(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
   if (caller.user.spot?.place !== 'stairs')
@@ -85,14 +82,12 @@ export const readLetter = mutation({
   },
 })
 
-/** At home, with a letter that asks for a photo, and none sent so far. */
 function requireWanted(household: Home, userId: Id<'users'>, name: string) {
   const { phase } = insuredIn(household, userId)
   if (phase !== 'photo')
     throw new ConvexError(`Nobody has asked for a photo of ${name}.`)
 }
 
-/** Three photos of your partner. Which one is sent is up to you. */
 export const takePhotos = mutation({
   args: {},
   returns: v.array(rules.shotValidator),
@@ -117,7 +112,7 @@ export const takePhotos = mutation({
       throw new ConvexError(
         `A lovely wardrobe. ${theirName} has to stand in front of it.`,
       )
-    const shots = rules.takeBurst(rules.posedAs(partner.spot), Math.random)
+    const shots = rules.takeBurst(rules.shotOfPose(partner.spot), Math.random)
     await patchInsured(ctx, household, partner._id, () => ({
       burst: { by: user._id, shots },
     }))
@@ -125,7 +120,6 @@ export const takePhotos = mutation({
   },
 })
 
-/** Sends one of the photos. Your partner finds out which when the card comes. */
 export const sendPhoto = mutation({
   args: { shot: rules.shotValidator },
   returns: v.null(),
@@ -153,7 +147,6 @@ export const sendPhoto = mutation({
   },
 })
 
-/** With nobody to press the button. The app chooses, and sends it right away. */
 export const takeSelfie = mutation({
   args: {},
   returns: rules.shotValidator,
@@ -177,7 +170,6 @@ export const takeSelfie = mutation({
   },
 })
 
-/** Opens the envelope. Only now do they see themselves. */
 export const openCard = mutation({
   args: {},
   returns: v.null(),
@@ -203,7 +195,6 @@ export const openCard = mutation({
   },
 })
 
-/** Shows your card at the practice, or your wallet. */
 export const seeDoctor = mutation({
   args: {},
   returns: v.object({
@@ -222,7 +213,7 @@ export const seeDoctor = mutation({
     const { insured, card } = insuredIn(household, user._id)
     const { bill, treatedAt } = insured
     const health = household.players?.[user._id]?.health ?? MAX_HEALTH
-    const { valid, refund, bonus, heals, fee, tooSoon } = rules.visit(
+    const { valid, refund, bonus, heals, fee, tooSoon } = rules.doctorsVisit(
       { card, bill, treatedAt },
       health,
       now,
@@ -263,10 +254,6 @@ export const seeDoctor = mutation({
   },
 })
 
-/**
- * Both cards, and where the next ones are. Never reads `users`, and keeps a
- * photo that was sent a secret until its envelope is open.
- */
 export const view = homeView({
   returns: v.record(v.id('users'), rules.shownValidator),
   of: (household, userId) => {

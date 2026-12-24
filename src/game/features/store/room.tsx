@@ -1,8 +1,8 @@
 import { Suspense, useMemo } from 'react'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { FOODS, TOYS, TREATS } from '../../../../convex/lib/catalog'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
 import { ClosedBox, Held, TOY_BODIES } from '../../world/items'
 import type { ToyId } from '../../world/clutter'
@@ -29,12 +29,11 @@ import {
   TOY_SHELF,
   TREAT_STAND,
 } from './places'
-import { Stock, dice, rows } from './stock'
+import { Stock, seededDice, rows } from './stock'
 import type { Ware } from './stock'
 import { EmptyBasket } from './things'
 import { formatMoney } from '~/lib/format'
 
-/** Modelled on photos of the supermarket on Walsroder Straße. */
 const RED = '#ad0c13'
 const STEEL = '#c9cccb'
 const BLACK = '#26292b'
@@ -44,7 +43,7 @@ const HIGH = 3.3
 const EAST = Math.PI / 2
 
 const CASHIER: Look = {
-  ...plain('bow', 'apron'),
+  ...inOriginalColors('bow', 'apron'),
   top: 'red',
   glasses: null,
 }
@@ -104,7 +103,6 @@ export default function Room({ species }: { species: string }) {
   )
 }
 
-/** A printed board. Its lettering is four times as wide as it is high. */
 function Board({
   text,
   at,
@@ -132,7 +130,6 @@ function Board({
   )
 }
 
-/** White card, black numbers, on the edge of the shelf. */
 const Price = ({
   euros,
   at,
@@ -188,7 +185,6 @@ function Shell() {
       {side(-6, DOOR.from)}
       {side(DOOR.to, 6)}
       {side(DOOR.from, DOOR.to, 2.85, 0.9)}
-      {/* A red line all the way round, above everything. */}
       <Block
         at={[0, HIGH - 0.12, -5.98]}
         size={[16, 0.2, 0.04]}
@@ -201,7 +197,6 @@ function Shell() {
         color={RED}
         round={0.004}
       />
-      {/* Sliding doors in a red frame. */}
       {[DOOR.from, door, DOOR.to].map((z) => (
         <Block
           key={z}
@@ -224,7 +219,6 @@ function Shell() {
         turn={EAST}
         paper="#2f7d4a"
       />
-      {/* The mat that never gets dry. */}
       <Block
         at={[-7.2, 0.008, door]}
         size={[1.3, 0.016, 1.8]}
@@ -261,10 +255,8 @@ function Shell() {
         ink="#ffffff"
         paper="#2b6b57"
       />
-      {/* Rings of light hang over the vegetables and the freezers. */}
       <Ring at={[-6.4, 2.95, -2]} color="#6fa52c" />
       <Ring at={[6, 2.95, -3.9]} color="#2c3f9e" />
-      {/* Strips of light would hang here, so the camera sees them on the wall. */}
       {[-6.2, -1.9, 3, 7].map((x) => (
         <Block
           key={x}
@@ -303,29 +295,28 @@ function Ring({ at, color }: { at: [number, number, number]; color: string }) {
   )
 }
 
-/** The table slopes towards you, so that you see what you get. */
-const SLOPE = -0.42
+const CRATE_TABLE_SLOPE = -0.42
 
 const FRUIT: ReadonlyArray<{
   size: [number, number, number]
   colors: ReadonlyArray<string>
 }> = [
-  { size: [0.09, 0.09, 0.3], colors: ['#3f7a34', '#356b2c'] }, // cucumbers
+  { size: [0.09, 0.09, 0.3], colors: ['#3f7a34', '#356b2c'] },
   { size: [0.14, 0.13, 0.14], colors: ['#c43325', '#d24a2f', '#b92a22'] },
   { size: [0.15, 0.14, 0.15], colors: ['#ee8a22', '#f0962f'] },
-  { size: [0.1, 0.09, 0.1], colors: ['#ece0cd', '#dcc8a8', '#e4d4bb'] }, // mushrooms
-  { size: [0.2, 0.17, 0.2], colors: ['#7fae48', '#95bd5a'] }, // lettuce
-  { size: [0.13, 0.12, 0.13], colors: ['#8db53a', '#a5c04a', '#c9502f'] }, // apples
-  { size: [0.08, 0.08, 0.26], colors: ['#f2d53c', '#eccb2a'] }, // bananas
-  { size: [0.12, 0.11, 0.12], colors: ['#c98b3f', '#b97a32', '#d79a4c'] }, // onions
+  { size: [0.1, 0.09, 0.1], colors: ['#ece0cd', '#dcc8a8', '#e4d4bb'] },
+  { size: [0.2, 0.17, 0.2], colors: ['#7fae48', '#95bd5a'] },
+  { size: [0.13, 0.12, 0.13], colors: ['#8db53a', '#a5c04a', '#c9502f'] },
+  { size: [0.08, 0.08, 0.26], colors: ['#f2d53c', '#eccb2a'] },
+  { size: [0.12, 0.11, 0.12], colors: ['#c98b3f', '#b97a32', '#d79a4c'] },
   { size: [0.13, 0.12, 0.13], colors: ['#cf2f28', '#e0b32c', '#4f8f36'] },
-  { size: [0.07, 0.07, 0.24], colors: ['#ee7f25', '#e57420'] }, // carrots
-  { size: [0.17, 0.16, 0.17], colors: ['#e9e3cf', '#f0ead8'] }, // cauliflower
-  { size: [0.13, 0.11, 0.15], colors: ['#b98d5a', '#a87d4d'] }, // potatoes
+  { size: [0.07, 0.07, 0.24], colors: ['#ee7f25', '#e57420'] },
+  { size: [0.17, 0.16, 0.17], colors: ['#e9e3cf', '#f0ead8'] },
+  { size: [0.13, 0.11, 0.15], colors: ['#b98d5a', '#a87d4d'] },
 ]
 
 function fruit(): Array<Ware> {
-  const random = dice(4)
+  const random = seededDice(4)
   return BINS.flatMap((z, column) =>
     [0, 1].flatMap((row) => {
       const { size, colors } = FRUIT[column * 2 + row]
@@ -349,7 +340,6 @@ function fruit(): Array<Ware> {
   )
 }
 
-/** Black crates on a wooden table along the wall. */
 function Produce() {
   return (
     <group position={[-7.3, 0, 0]}>
@@ -365,7 +355,7 @@ function Produce() {
         color={BLACK}
         round={0.004}
       />
-      <group position={[0, 0.82, 0]} rotation={[0, 0, SLOPE]}>
+      <group position={[0, 0.82, 0]} rotation={[0, 0, CRATE_TABLE_SLOPE]}>
         {BINS.map((z) =>
           [0, 1].map((row) => (
             <group key={`${z}${row}`} position={[(row - 0.5) * CRATE.x, 0, z]}>
@@ -423,7 +413,6 @@ function Produce() {
   )
 }
 
-/** Dark shelves with a warm light, behind little doors. */
 function Bread() {
   return (
     <group position={[BAKERY.x, 0, BAKERY.z]}>
@@ -467,7 +456,7 @@ function Bread() {
 }
 
 function bread(): Array<Ware> {
-  const random = dice(9)
+  const random = seededDice(9)
   const crusts = ['#a8672f', '#b97a3c', '#8d5226', '#c78f4d']
   return [0.45, 0.98, 1.51].flatMap((y, level) =>
     [-1.27, 0, 1.27].flatMap((middle) => {
@@ -489,7 +478,6 @@ function bread(): Array<Ware> {
   )
 }
 
-/** Shelves for both sides of an aisle, with a price rail on every board. */
 function Gondola({
   x,
   z,
@@ -511,7 +499,6 @@ function Gondola({
         color={STEEL}
         round={0.006}
       />
-      {/* The lower board reaches further out, so you see both from above. */}
       <Block
         at={[0, 0.36, 0.28]}
         size={[width, 0.04, 0.54]}
@@ -573,7 +560,6 @@ function PetFood({ species }: { species: string }) {
       />
       {FOODS.map(({ id, price }) => {
         const at = SHELVES.find((shelf) => shelf.id === id)!
-        // Bowls next to each other, without cutting into the next one.
         const size = id === 'raw' ? 0.62 : 0.76
         return (
           <group key={id} position={[at.x, 0, at.z]}>
@@ -591,7 +577,6 @@ function PetFood({ species }: { species: string }) {
             ))}
             <Price euros={price} at={[0, 0.94, 0.335]} />
             <Price euros={price} at={[0, 0.36, 0.575]} />
-            {/* A thin divider, so that nobody mixes them up. */}
             <Block
               at={[step / 2, 1, 0.16]}
               size={[0.012, 0.14, 0.3]}
@@ -605,7 +590,6 @@ function PetFood({ species }: { species: string }) {
   )
 }
 
-/** Cardboard, in the way of whoever goes to pay, and at the height of children. */
 function Treats() {
   const paper = { color: '#2f78b7', rough: 0.75, round: 0.006 }
   return (
@@ -652,7 +636,6 @@ function Treats() {
   )
 }
 
-/** How the toys stand on their shelf: how many, how large and how they lie. */
 const DISPLAYS: Record<
   ToyId,
   {
@@ -677,7 +660,6 @@ const DISPLAYS: Record<
   castle: { size: 0.46, at: [0, 0, -0.05] },
 }
 
-/** Everything the pet will ignore, above the boxes that it will not. */
 function Toys() {
   const { x, z, width } = TOY_SHELF
   return (
@@ -720,7 +702,6 @@ function Toys() {
   )
 }
 
-/** Noodles, flour and whatever else keeps, with the jars at the end. */
 const Dry = () => (
   <>
     <Gondola {...DRY_SHELF} title="Vorrat" />
@@ -745,7 +726,6 @@ const Dry = () => (
   </>
 )
 
-/** How many fit next to each other on a board, and how far apart. */
 const COOL_ROWS: Record<
   (typeof COOL)[number]['id'],
   { count: number; step: number }
@@ -760,7 +740,6 @@ const COOL_ROWS: Record<
 }
 const COOL_BOARDS = [0.38, 0.75, 1.12, 1.49]
 
-/** Milk, eggs, sausages and the like, behind the same kind of glass. */
 const Cool = () =>
   COOL.map(({ id, x }) => {
     const { count, step } = COOL_ROWS[id]
@@ -793,7 +772,6 @@ const Cool = () =>
   })
 
 const JARS = ['#e3b41f', '#c9871d', '#8a3a1c', '#f0cf4a', '#b8232a', '#5f7f35']
-/** Mustard, honey and jam, as far as the shelf goes. */
 const jars = () => {
   const { x, z, width } = DRY_SHELF
   const from = DRY[DRY.length - 1].x + 0.26
@@ -827,7 +805,6 @@ const FROZEN = [
   '#f3f0e6',
 ]
 const DOORS = [-1.65, -0.55, 0.55, 1.65]
-/** Ice cream behind the last door, in the brightest thing in the shop. */
 function IceCream() {
   const wares = useMemo(
     () =>
@@ -889,7 +866,6 @@ function IceCream() {
 }
 
 const [WATER, WINE] = ['#2459a6', '#7a5533']
-/** Crates of beer, water and wine, stacked as high as anyone dares. */
 const CRATES = [
   { x: 4.5, high: 4, color: '#235c43' },
   { x: 5.05, high: 5, color: '#24282b' },
@@ -945,7 +921,6 @@ const bottles = (): Array<Ware> =>
   )
 
 const CHEST = { x: 6, z: -0.9, long: 2.26 }
-/** Two chest freezers end to end, with glass to slide and lean on. */
 function Chests() {
   return [-1, 1].map((end) => (
     <group
@@ -1002,7 +977,6 @@ const pizzas = () =>
     }),
   )
 
-/** Lids and doors last, because you look through them. */
 function Glass() {
   const glass = (
     <meshStandardMaterial
@@ -1041,7 +1015,6 @@ function Glass() {
   )
 }
 
-/** Two tills. One is open. */
 function Tills() {
   return [0.4, 4.4].map((x, index) => (
     <group key={x} position={[x, 0, 3.7]}>
@@ -1077,7 +1050,6 @@ function Tills() {
         metal={0.7}
         rough={0.35}
       />
-      {/* The next customer's bar, and the thing that wants your card. */}
       <Block
         at={[0.02, 0.89, -0.75]}
         size={[0.46, 0.05, 0.05]}
@@ -1097,7 +1069,6 @@ function Tills() {
         color={BLACK}
         round={0.01}
       />
-      {/* The cashier's screen, turned away from you. */}
       <Block
         at={[-0.18, 1.12, 0.72]}
         size={[0.04, 0.26, 0.34]}
@@ -1111,7 +1082,6 @@ function Tills() {
         color={BLACK}
         sides={8}
       />
-      {/* Its number on a pole. */}
       <Rod
         at={[-0.28, 1.45, 1.1]}
         radius={0.02}
@@ -1146,12 +1116,10 @@ function Tills() {
 }
 
 const CHEAP = { color: '#cda877', scan: 'oak' } as const
-/** A bin in everybody's way, with more of what nobody bought last week. */
 function Offer() {
   return (
     <group position={[-3.6, 0, 3.3]}>
       <Block at={[0, 0.25, 0]} size={[1.05, 0.5, 1.05]} {...CHEAP} />
-      {/* The rim keeps the melons in. */}
       {[-1, 1].map((side) => (
         <group key={side}>
           <Block
@@ -1167,12 +1135,12 @@ function Offer() {
         </group>
       ))}
       <Board
-        text={`${SUPERMARKET} Angebot`}
+        text={`${SUPERMARKET_NAME} Angebot`}
         at={[0, 0.42, 0.532]}
         width={0.92}
       />
       <Board
-        text={`${SUPERMARKET} Angebot`}
+        text={`${SUPERMARKET_NAME} Angebot`}
         at={[0.532, 0.42, 0]}
         width={0.92}
         turn={EAST}
@@ -1181,7 +1149,7 @@ function Offer() {
   )
 }
 function melons(): Array<Ware> {
-  const random = dice(12)
+  const random = seededDice(12)
   return [0, 1].flatMap((layer) =>
     Array.from({ length: layer ? 4 : 9 }, (_, index): Ware => {
       const across = layer ? 2 : 3
@@ -1206,7 +1174,6 @@ const POTS = [
   [-7.62, 1.95],
   [-7.18, 1.95],
 ] as const
-/** Buckets of flowers by the door, for whoever has something to make up for. */
 function Flowers() {
   return POTS.map(([x, z], index) => (
     <Rod
@@ -1224,7 +1191,7 @@ function Flowers() {
 }
 const PETALS = ['#e2557f', '#f2c230', '#b24bb0', '#e8643a']
 function blossoms(): Array<Ware> {
-  const random = dice(31)
+  const random = seededDice(31)
   return POTS.flatMap(([x, z], pot) =>
     Array.from({ length: 22 }, (_, index): Ware => {
       const angle = index * 2.4
@@ -1261,7 +1228,7 @@ function Wares() {
   )
   return (
     <>
-      <group position={[-7.3, 0.82, 0]} rotation={[0, 0, SLOPE]}>
+      <group position={[-7.3, 0.82, 0]} rotation={[0, 0, CRATE_TABLE_SLOPE]}>
         <Stock wares={slope} />
       </group>
       <Stock wares={rest} />

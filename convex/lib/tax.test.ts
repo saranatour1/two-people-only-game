@@ -4,21 +4,21 @@ import { SHIFTS } from './catalog.ts'
 import { TAKE_HOME, takeHome } from './family.ts'
 import type { TaxClass } from './family.ts'
 import {
-  BACK,
+  CLAIMED_PER_EURO_BACK,
   FIELDS,
-  FLAT_RATE,
-  LATE_FEE,
+  WORK_FLAT_RATE,
+  GUESSED_RETURN_FEE,
   LEFT_FOR_FOOD,
   MAX_QUESTIONS,
   MAX_RECEIPTS,
   QUESTIONS,
-  STORY_FINE,
-  YEAR,
+  FINE_PER_STRUCK_CLAIM,
+  MONTHS_IN_TAX_YEAR,
   baseOf,
   browFor,
   claimsOf,
-  comesBy,
-  isFull,
+  inspectorComes,
+  isYearOver,
   monthName,
   monthsFor,
   mustFile,
@@ -48,20 +48,20 @@ const claim = (amount: number, more: Partial<Claim> = {}): Claim => ({
 
 test('every shift brings the year forward, and dearer ones by more', () => {
   const months = SHIFTS.map(({ pay }) => monthsFor(pay))
-  assert.ok(months.every((count) => count >= 1 && count <= YEAR))
+  assert.ok(months.every((count) => count >= 1 && count <= MONTHS_IN_TAX_YEAR))
   assert.deepEqual(
     months,
     [...months].sort((one, two) => one - two),
   )
-  assert.equal(monthsFor(10_000), YEAR)
+  assert.equal(monthsFor(10_000), MONTHS_IN_TAX_YEAR)
 })
 
 test('a full year waits in December', () => {
   assert.equal(monthName(0), 'January')
-  assert.equal(monthName(YEAR - 1), 'December')
-  assert.equal(monthName(YEAR), 'December')
-  assert.ok(isFull({ months: YEAR }))
-  assert.ok(!isFull({}))
+  assert.equal(monthName(MONTHS_IN_TAX_YEAR - 1), 'December')
+  assert.equal(monthName(MONTHS_IN_TAX_YEAR), 'December')
+  assert.ok(isYearOver({ months: MONTHS_IN_TAX_YEAR }))
+  assert.ok(!isYearOver({}))
 })
 
 test('singles have paid just what they owe', () => {
@@ -162,10 +162,13 @@ test('names with a dollar sign stay as they are', () => {
 const base = { wages: 300, paid: 100, owed: 100, workers: 2 }
 
 test('the flat rate counts until you find more than that', () => {
-  assert.equal(sumUp(base, []).refund, (2 * FLAT_RATE) / BACK)
+  assert.equal(
+    sumUp(base, []).refund,
+    (2 * WORK_FLAT_RATE) / CLAIMED_PER_EURO_BACK,
+  )
   assert.ok(sumUp(base, []).byRate)
   const more = sumUp(base, [claim(80, { pile: 'work' })])
-  assert.equal(more.refund, 80 / BACK)
+  assert.equal(more.refund, 80 / CLAIMED_PER_EURO_BACK)
   assert.ok(!more.byRate)
 })
 
@@ -178,12 +181,12 @@ test('a story nobody believes costs more than it was worth', () => {
   const without = sumUp(base, []).refund
   const caught = sumUp(base, [claim(40, { struck: true })]).refund
   assert.ok(told > without)
-  assert.equal(caught, without - STORY_FINE)
+  assert.equal(caught, without - FINE_PER_STRUCK_CLAIM)
 })
 
 test('the Finanzamt guesses worse than you do', () => {
   const late = verdictOf({ base, claims: [], guessed: true })
-  assert.equal(late.refund, -LATE_FEE)
+  assert.equal(late.refund, -GUESSED_RETURN_FEE)
   assert.ok(late.refund < verdictOf({ base, claims: [] }).refund)
 })
 
@@ -195,7 +198,7 @@ test('the eyebrow rises with every story', () => {
   assert.equal(browFor(tall(1, 45), false), 2)
   assert.equal(browFor(tall(5), true), 3)
   assert.equal(browFor([], true), 1)
-  assert.ok(comesBy(3, 0.9) && !comesBy(0, 0.9))
+  assert.ok(inspectorComes(3, 0.9) && !inspectorComes(0, 0.9))
 })
 
 test('she asks about the dearest stories, and always about something', () => {

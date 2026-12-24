@@ -1,16 +1,10 @@
 import type { Material } from 'three'
 import { bare, lying, wet } from './hour'
 
-/** Shaders that ask for `bare`, `lying` or `wet` get what the sky last set. */
 export const WEATHER = { bare, lying, wet }
 
 const done = new WeakSet<Material>()
 
-/**
- * Lets snow lie on whatever faces up, and rain wet it. `much` says how white it
- * gets, as GLSL: a number, or something worked out from the pixel itself. Snow
- * in the `street` is trodden into patches; from far away it is only paler.
- */
 export function underSnow<T extends Material>(
   material: T,
   much = '1.0',

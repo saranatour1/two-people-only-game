@@ -1,8 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef, useState } from 'react'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
-import { OFFICE } from '../../../../convex/lib/post'
+import { POST_OFFICE } from '../../../../convex/lib/post'
 import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
@@ -17,24 +17,22 @@ const INK = '#2b2a2c'
 const { width: W, depth: D } = FRONT
 const TALL = 3.14
 const COUNTER = 1.04
-/** What the clerk stands on, or only the top of them would show. */
-const STEP = 0.62
+const CLERK_STEP_HEIGHT_M = 0.62
 
-/** Every body costs time to draw, so nobody stands there until you come close. */
-const APPEAR = 45
+const CLERK_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
 const CLERK: Look = {
-  ...plain('bow', 'apron'),
+  ...inOriginalColors('bow', 'apron'),
   top: 'mustard',
   bottom: 'navy',
   glasses: 'round',
 }
 
-const away = () => Math.hypot(walker.x - OFFICE.x, walker.z - OFFICE.z)
+const away = () =>
+  Math.hypot(walker.x - POST_OFFICE.x, walker.z - POST_OFFICE.z)
 
-/** The post office. Your parcel is on the counter while it `isWaiting`. */
 export default function Office({
   isWaiting,
   isOpen,
@@ -48,10 +46,13 @@ export default function Office({
     wait.current -= delta
     if (wait.current > 0) return
     wait.current = 0.4
-    setNear((was) => away() < (was ? VANISH : APPEAR))
+    setNear((was) => away() < (was ? VANISH : CLERK_APPEARS_WITHIN_M))
   })
   return (
-    <group position={[OFFICE.x, 0, OFFICE.z]} rotation={[0, OFFICE.turn, 0]}>
+    <group
+      position={[POST_OFFICE.x, 0, POST_OFFICE.z]}
+      rotation={[0, POST_OFFICE.turn, 0]}
+    >
       <Baked>
         <Shell />
         <Letterbox />
@@ -146,7 +147,6 @@ function Shell() {
   )
 }
 
-/** For parcels, and for elbows. */
 const Scales = () => (
   <group position={[-1.35, COUNTER + 0.045, 0]}>
     <Block at={[0, 0.05, 0]} size={[0.44, 0.1, 0.38]} color="#4c5154" />
@@ -160,7 +160,6 @@ const Scales = () => (
   </group>
 )
 
-/** It has never made anybody come faster. */
 const Bell = () => (
   <group position={[-0.72, COUNTER + 0.045, 0.12]}>
     <Rod at={[0, 0.012, 0]} radius={0.065} height={0.024} color={INK} />
@@ -197,7 +196,6 @@ function Letterbox() {
   )
 }
 
-/** Other people who were not at home either. */
 const PARCELS = [
   [-1.7, 0, 0.4],
   [-1.2, 0, 0.32],
@@ -236,12 +234,11 @@ const Shelves = () => (
 
 const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** Waves when you walk up, and follows you with her eyes. */
 function Clerk() {
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP, 0]}>
+    <group position={[0, CLERK_STEP_HEIGHT_M, 0]}>
       <Person
         look={CLERK}
         carrying={null}
@@ -250,7 +247,8 @@ function Clerk() {
           if (metres < GREETS && !here.current) greeted.current++
           here.current = metres < (here.current ? GREETS + 3 : GREETS)
           const toYou = wrapped(
-            Math.atan2(walker.x - OFFICE.x, walker.z - OFFICE.z) - OFFICE.turn,
+            Math.atan2(walker.x - POST_OFFICE.x, walker.z - POST_OFFICE.z) -
+              POST_OFFICE.turn,
           )
           return {
             x: 0.1,

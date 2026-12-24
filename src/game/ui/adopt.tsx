@@ -9,7 +9,6 @@ const SPECIES = [
   { id: 'dog', label: 'Dog' },
 ] as const
 
-/** Who comes home with you. The pet itself sits in the room while you choose. */
 export function Adopt({
   look,
   onLook,

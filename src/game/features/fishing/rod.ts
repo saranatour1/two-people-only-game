@@ -3,15 +3,12 @@ import type { MoveId } from '../moves/moves'
 import type { Grips } from '../driving/wheel'
 import type { Phase } from './line.ts'
 
-/** What somebody with a rod does. Their partner's browser is told the same. */
 const MOVES = ['fish-rod', 'fish-back', 'fish', 'fish-reel'] as const
 export type RodMove = (typeof MOVES)[number]
-/** Holding up what they caught. */
 export const SHOWS = 'fish-show'
 
 export const hasRod = (id: string | undefined): id is RodMove =>
   MOVES.some((move) => move === id)
-/** Whether somebody stands at the water to fish, with or without the rod. */
 export const isFishing = (id: string | undefined) => hasRod(id) || id === SHOWS
 
 export const moveFor = ({ is }: Phase): MoveId =>
@@ -25,20 +22,14 @@ export const moveFor = ({ is }: Phase): MoveId =>
           ? SHOWS
           : 'fish'
 
-/** In metres. */
-export const ROD = 2.7
-/** Where the lower hand is, and the upper one at the reel, from its end. */
-const HANDS = { low: 0.12, high: 0.36 }
+export const ROD_LENGTH_M = 2.7
+const HANDS_ON_ROD_M = { low: 0.12, high: 0.36 }
 const HELD = { ahead: 0.31, right: 0.1, up: 0.55 }
 
 export type Rod = {
-  /** How steep it is, in radians. */
   up: number
-  /** How far the fish has pulled it to the left, in radians. */
   aside: number
-  /** From 0 for straight to 1 for nearly breaking. */
   bend: number
-  /** From the end in the hands to the tip. */
   points: ReadonlyArray<Vector3>
   grips: Grips
   sees: Vector3
@@ -60,10 +51,8 @@ export const newRod = (): Rod => ({
   sees: new Vector3(),
 })
 
-/** By who holds them: `you`, `partner`, or the id of a neighbour. */
 export const rods = new Map<string, Rod>()
 
-/** What the body does for it. Nothing until the rod has been drawn once. */
 export function holding(who: string, move: string | undefined) {
   if (!hasRod(move)) return null
   const rod = rods.get(who)
@@ -73,11 +62,9 @@ export function holding(who: string, move: string | undefined) {
 const way = new Vector3()
 const over = new Vector3()
 
-/** Puts the rod and the hands on it where they belong. */
 export function pose(rod: Rod, at: { x: number; z: number; turn: number }) {
   const turn = at.turn + rod.aside
   const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
-  // Over the shoulder the hands go up with it, and out past the head.
   const back = MathUtils.smoothstep(rod.up, 0.9, 2)
   const ahead = HELD.ahead - 0.12 * back
   const right = HELD.right + 0.34 * back
@@ -88,17 +75,16 @@ export function pose(rod: Rod, at: { x: number; z: number; turn: number }) {
   )
   for (let piece = 1; piece <= PIECES; piece++) {
     const share = piece / PIECES
-    // The thin end gives way first.
     const steep = rod.up - rod.bend * 1.5 * share ** 2.2
-    const long = ROD / PIECES
+    const long = ROD_LENGTH_M / PIECES
     way.set(sin * Math.cos(steep), Math.sin(steep), cos * Math.cos(steep))
     point = rod.points[piece].copy(point).addScaledVector(way, long)
   }
   way.subVectors(rod.points[1], rod.points[0]).normalize()
   over.set(-sin * way.y, Math.hypot(way.x, way.z), -cos * way.y)
   for (const [side, far] of [
-    ['R', HANDS.low],
-    ['L', HANDS.high],
+    ['R', HANDS_ON_ROD_M.low],
+    ['L', HANDS_ON_ROD_M.high],
   ] as const) {
     const hand = rod.grips[side]
     const left = side === 'L' ? 1 : -1

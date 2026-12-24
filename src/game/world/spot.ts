@@ -1,38 +1,21 @@
-/** Something within reach that E does something to. */
 export type Spot = {
   id: string
   x: number
   z: number
-  /** Height of the label above the floor. */
   y: number
   label: string
   reach?: number
-  /** How far away it is from you, if it is too large for its middle to count. */
   away?: (you: { x: number; z: number }) => number
-  /** Spots of one group offer their actions together, under its `name`. */
   group?: string
   name?: string
-  /** More about it, in a word or two, beside its `name`. */
   note?: string
-  /** Cannot be done now. The label says why, and shows no key. */
   off?: boolean
-  /** Also counts while something else has all of E, such as what you ride. */
   aboard?: boolean
-  /** Comes before the others, such as the pet that is there. */
   first?: boolean
-  /**
-   * Goes before everything that is closer (1) or after everything that is
-   * further away (-1), together with its whole group.
-   */
   rank?: 1 | -1
   run: () => void
 }
 
-/**
- * Everything you can do at the spot you are next to, including itself. A pet on
- * the floor beside the bed or the sofa is offered together with them, so that
- * neither takes the key from the other.
- */
 export function actionsAt(
   spots: ReadonlyArray<Spot>,
   near: Spot,
@@ -51,17 +34,15 @@ export function actionsAt(
         Boolean(spot.first) !== Boolean(near.first),
     ),
     you,
-    REACH,
+    USUAL_REACH_M,
   )
   return [near.group, ...(beside?.group ? [beside.group] : [])].flatMap(
     firstFirst,
   )
 }
 
-/** How close you have to be to most things, in metres. */
-export const REACH = 1.3
+export const USUAL_REACH_M = 1.3
 
-/** The closest spot that is within its own reach. */
 export function nearestSpot(
   spots: ReadonlyArray<Spot>,
   you: { x: number; z: number },

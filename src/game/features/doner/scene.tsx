@@ -10,7 +10,7 @@ import {
   idsOf,
 } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
@@ -21,12 +21,9 @@ import { walker } from '../../world/walker'
 import { BIN, BOARD, FRONT, TABLES } from './places'
 import { carve } from './sounds'
 
-/** What a host stands on, or only the top of them would show. */
 const BOX = 0.42
-/** How long the host is busy with the knife. */
 const CARVING_MS = 3_200
-/** Every body costs time to draw, so nobody stands there until you come close. */
-const APPEAR = 45
+const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
@@ -34,7 +31,6 @@ type Style = {
   paint: string
   dark: string
   stripe: string
-  /** Every other tile on the counter. */
   tile: string
   look: Look
 }
@@ -44,7 +40,11 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#123f3d',
     stripe: '#e3a72f',
     tile: '#e3a72f',
-    look: { ...plain('swirl', 'apron'), top: 'mustard', bottom: 'navy' },
+    look: {
+      ...inOriginalColors('swirl', 'apron'),
+      top: 'mustard',
+      bottom: 'navy',
+    },
   },
   daughters: {
     paint: '#a5302d',
@@ -52,7 +52,7 @@ const STYLES: Record<ShopId, Style> = {
     stripe: '#f1e7d2',
     tile: '#e8b04a',
     look: {
-      ...plain('bow', 'apron'),
+      ...inOriginalColors('bow', 'apron'),
       top: 'white',
       bottom: 'red',
       glasses: 'round',
@@ -63,7 +63,11 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#172a47',
     stripe: '#f1e7d2',
     tile: '#7fa6cf',
-    look: { ...plain('beanie', 'apron'), top: 'blue', bottom: 'navy' },
+    look: {
+      ...inOriginalColors('beanie', 'apron'),
+      top: 'blue',
+      bottom: 'navy',
+    },
   },
 }
 
@@ -83,7 +87,6 @@ function paint(
   return texture
 }
 
-/** The three shops. `last` is the last order in your flat. */
 export default function Town({
   last,
   isOpen,
@@ -121,7 +124,7 @@ function Shop({
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - x, walker.z - z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : HOST_APPEARS_WITHIN_M))
   })
   useEffect(() => {
     if (near && carvedAt && isCarving(carvedAt)) carve()
@@ -168,8 +171,7 @@ function Shop({
 
 const { width: W, depth: D } = FRONT
 const TALL = 3.14
-/** They stand on a step, or some of them could not look over the counter. */
-const STEP = 0.24
+const HOST_STEP_HEIGHT_M = 0.24
 const COUNTER = 1.04
 
 function Shell({ id, style }: { id: ShopId; style: Style }) {
@@ -192,11 +194,10 @@ function Shell({ id, style }: { id: ShopId; style: Style }) {
     <>
       <Block at={[0, 0.06, -D / 2]} size={[W, 0.12, D]} color="#77787a" />
       <Block
-        at={[0, STEP / 2 + 0.06, -0.95]}
-        size={[W - 0.2, STEP, 1.4]}
+        at={[0, HOST_STEP_HEIGHT_M / 2 + 0.06, -0.95]}
+        size={[W - 0.2, HOST_STEP_HEIGHT_M, 1.4]}
         color="#8b8577"
       />
-      {/* Back, sides and roof. */}
       <Block
         at={[0, TALL / 2, -D + 0.04]}
         size={[W, TALL, 0.08]}
@@ -225,7 +226,6 @@ function Shell({ id, style }: { id: ShopId; style: Style }) {
         color={dark}
         rough={0.6}
       />
-      {/* The counter, with a steel top to lean on. */}
       <Block
         at={[0, COUNTER / 2, -0.06]}
         size={[W - 0.3, COUNTER, 0.36]}
@@ -249,7 +249,6 @@ function Shell({ id, style }: { id: ShopId; style: Style }) {
         metal={0.85}
         rough={0.3}
       />
-      {/* The name, with a lamp behind it. */}
       <Block
         at={[0, 2.86, 0.06]}
         size={[W, 0.56, 0.12]}
@@ -291,7 +290,6 @@ function Shell({ id, style }: { id: ShopId; style: Style }) {
         )
       })}
       <Menu id={id} dark={dark} />
-      {/* A strip of light under the roof. */}
       <Block
         at={[0, 2.62, -1.1]}
         size={[W - 0.6, 0.04, 0.1]}
@@ -346,20 +344,17 @@ function Menu({ id, dark }: { id: ShopId; dark: string }) {
 }
 
 const MEAT_TALL = 0.8
-/** How thick it is at a height from 0 to 1: a rounded cone, standing on its tip. */
 const thick = (up: number) =>
   (0.085 + 0.15 * Math.min(1, up / 0.72)) *
   Math.sqrt(Math.max(0, 1 - Math.max(0, (up - 0.72) / 0.3) ** 2))
-/** Slices on slices, each a little further out than the next. */
-const LAYERS = 34
-const MEAT = Array.from({ length: LAYERS * 2 + 1 }, (_, index) => {
-  const up = index / (LAYERS * 2)
+const MEAT_LAYERS = 34
+const MEAT = Array.from({ length: MEAT_LAYERS * 2 + 1 }, (_, index) => {
+  const up = index / (MEAT_LAYERS * 2)
   const slice = index % 2 ? 0.009 + ((index * 7) % 5) * 0.0022 : 0
-  const edge = index === 0 || index === LAYERS * 2
+  const edge = index === 0 || index === MEAT_LAYERS * 2
   return new Vector2(edge ? 0 : thick(up) + slice, up * MEAT_TALL)
 })
 
-/** Crisp and dark here, pale and fresh there, in long flat streaks. */
 const roasted = () =>
   paint(512, 512, (pen) => {
     pen.fillStyle = '#9c5a30'
@@ -396,7 +391,6 @@ function Spit({ carvedAt }: { carvedAt: number }) {
   return (
     <group position={[-1.2, 0, -0.68]}>
       <Baked>
-        {/* The grill behind it glows. */}
         <Block
           at={[0, 1.55, -0.42]}
           size={[0.72, 1, 0.1]}
@@ -470,7 +464,6 @@ const BOWLS = [
   ['#cfe0a4', '#8fae5a'],
 ] as const
 
-/** Salad, tomatoes, red cabbage, onions and cucumber, behind glass. */
 function Salads() {
   return (
     <group position={[0.95, COUNTER + 0.045, 0]}>
@@ -506,7 +499,6 @@ function Salads() {
             ))}
           </group>
         ))}
-        {/* Herb, garlic and hot. */}
         {['#dfe8c8', '#f6f1e4', '#c5321f'].map((color, index) => (
           <group key={color} position={[-1.32 + index * 0.14, 0, 0.08]}>
             <Rod
@@ -542,7 +534,6 @@ function Salads() {
 
 const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** Waves when you walk up, follows you with their eyes, and carves. */
 function Host({
   id,
   look,
@@ -556,7 +547,7 @@ function Host({
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP + BOX, 0]}>
+    <group position={[0, HOST_STEP_HEIGHT_M + BOX, 0]}>
       <Person
         look={look}
         carrying={null}
@@ -588,7 +579,6 @@ function Host({
   )
 }
 
-/** To stand at. There are no chairs, and nobody has ever asked. */
 const Table = ({ x, z, color }: { x: number; z: number; color: string }) => (
   <group position={[x, 0, z]}>
     <Rod at={[0, 0.02, 0]} radius={0.24} height={0.04} color="#3b3f41" />
@@ -625,7 +615,6 @@ const Table = ({ x, z, color }: { x: number; z: number; color: string }) => (
   </group>
 )
 
-/** An old German rhyme: döner makes you prettier. */
 function Slogan({ style: { dark } }: { style: Style }) {
   const board = useMemo(
     () =>

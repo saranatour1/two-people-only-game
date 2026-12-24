@@ -11,7 +11,11 @@ import {
 } from 'three'
 import type { Group } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { HIDEOUTS, SQUATS_MS, STRANGERS } from '../../../../convex/lib/walkies'
+import {
+  HIDEOUTS,
+  DOG_SQUATS_MS,
+  STRANGERS,
+} from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
 import { serverNow } from '../../clock'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
@@ -19,12 +23,16 @@ import { roundOthers } from '../../world/bodies'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
 import { play } from '../../sounds/play'
-import { FIXED, FLAT_EITHER_WAY, stairsHeight } from '../../world/levels'
+import {
+  SHARED_PLACES,
+  FLAT_EITHER_WAY,
+  stairsHeight,
+} from '../../world/levels'
 import { findPath, nearestFree } from '../../world/path'
 import { petRadius } from '../../world/pet-places'
 import { canStand, catSpot, mover, strike, walker } from '../../world/walker'
 import type { Partner } from '../feature'
-import { GRIP, follow } from '../moves/movement'
+import { SPEED_CHANGE_RATE, follow } from '../moves/movement'
 import { aim } from '../moves/poses'
 import { besideLeader, besideYou, holdHand } from './led'
 import { isOn, noseTo, pal, pileAt, staysAt, strangerAt } from './pal'
@@ -46,7 +54,6 @@ type Point = { x: number; z: number }
 type Side = 'L' | 'R'
 type Spot = NonNullable<Partner['spot']>
 
-/** Somebody who walks: you, or your partner as your screen shows them. */
 function useLeader(partner: Spot | null) {
   const shown = useRef(partner && { ...partner, speed: 0 })
   const target = useRef(partner)
@@ -69,14 +76,10 @@ function useLeader(partner: Spot | null) {
   }, [])
 }
 
-/** Which side of a body that is, for placeBeside. */
 const SIDES: Record<Side, 1 | -1> = { L: 1, R: -1 }
-/** Half of how wide it is, beside somebody. */
-const SLIM = 0.16
-/** More than this between the two, and the pet comes along whatever is going on. */
-const STRETCHED = 2.7
+const PET_HALF_WIDTH_M = 0.16
+const PET_FOLLOWS_BEYOND_M = 2.7
 
-/** The pet on its way beside whoever took it out, and the lead between them. */
 export function Companion({
   look,
   partner,
@@ -85,12 +88,9 @@ export function Companion({
   onStairs = false,
 }: {
   look: string
-  /** Where the partner is if they have the lead, or null if you do. */
   partner: Spot | null
   now: Happening | undefined
-  /** The hand that is free for the lead. */
   side: Side
-  /** In the stairwell, where the floor is not the same height everywhere. */
   onStairs?: boolean
 }) {
   const floor = useRef<Group>(null)
@@ -100,7 +100,6 @@ export function Companion({
   const pet = useRef<Walking | null>(null)
   const [body, setBody] = useState<Object3D | null>(null)
   useEffect(() => () => void Object.assign(pal, { x: Infinity }), [])
-  /** The side it walks on now, which it keeps until something is in the way. */
   const way = useRef<1 | -1>(SIDES[side])
   useEffect(() => {
     way.current = SIDES[side]
@@ -108,11 +107,9 @@ export function Companion({
 
   const motion = (seconds: number, time: number): PetMotion => {
     const by = leader(seconds)
-    // Nobody can walk to a seat, only up to it.
     const ground = by.sits ? standable(placeBeside(by, 0, 1), canStand) : by
     const beside = by.sits ? ground : placeBeside(by, SIDES[side] * -0.1, -0.7)
     pet.current ??= setDown(
-      // Just found, or let out where it was.
       Math.hypot(pal.x - by.x, pal.z - by.z) < 16
         ? pal
         : { ...standable(beside, canStand), turn: by.turn },
@@ -135,21 +132,20 @@ export function Companion({
     if (
       isOn(now) &&
       Math.hypot(now.x - by.x, now.z - by.z) < 14 &&
-      (stays || far < STRETCHED)
+      (stays || far < PET_FOLLOWS_BEYOND_M)
     ) {
       const { kind, ends } = now
       if (kind === 'sit' && !ends) {
         goal = stays ?? goal
         does = ['Sit']
         feels = 'cross'
-      } else if (kind === 'pile' && !ends && age < SQUATS_MS) {
+      } else if (kind === 'pile' && !ends && age < DOG_SQUATS_MS) {
         goal = pileAt(now)
         does = ['Sit']
         feels = undefined
       } else if (kind === 'smell') {
         does = ['Eat']
         if (!ends) {
-          // Away from you, as far as the lead goes, whichever way you walk.
           goal = nose({ ...by, turn: scent(now) })
           most = Math.max(most, 2.6)
         } else if (ends === 'dug') goal = it
@@ -166,12 +162,11 @@ export function Companion({
         if (ends === 'growled') feels = 'cross'
         else feels = 'glad'
       }
-    } else if (far > STRETCHED) most = Math.max(most, by.speed + 3)
+    } else if (far > PET_FOLLOWS_BEYOND_M) most = Math.max(most, by.speed + 3)
     const comesAlong = by.speed > 0 && !isOn(now)
     const before = { x: it.x, z: it.z }
     walkTo(it, goal, canStand, most, seconds, comesAlong ? by.speed : 0)
-    // Past everybody's legs, and not through them.
-    const past = roundOthers(pal, SLIM, before, it)
+    const past = roundOthers(pal, PET_HALF_WIDTH_M, before, it)
     if (canStand(past.x, past.z)) Object.assign(it, past)
     const stands = it.speed === 0
     if (looksAt && stands)
@@ -221,14 +216,12 @@ const round = (middle: Point, angle: number, far: number): Point => ({
   z: middle.z + Math.cos(angle) * far,
 })
 
-/** Dogs go ahead, cats come along. In a narrow place both walk behind you. */
 function nextTo(
   by: Point & { turn: number; sits: boolean },
   isDog: boolean,
   side: 1 | -1,
   pet: Walking,
 ): { at: Point; side?: 1 | -1 } {
-  // At your feet, or wherever there is room in front of the seat.
   if (by.sits)
     return {
       at: standable(placeBeside(by, side * 0.7, 0.9), canStand),
@@ -244,8 +237,7 @@ function nextTo(
 }
 
 const LINKS = 16
-/** How long a lead is, in metres. What is left over hangs down. */
-const LENGTH = 2.3
+const LEAD_LENGTH_M = 2.3
 const from = new Vector3()
 const to = new Vector3()
 const here = new Vector3()
@@ -254,10 +246,8 @@ const UP = new Vector3(0, 1, 0)
 const link = new Object3D()
 const lean = new Quaternion()
 
-/** Where a hand hangs, in metres to the side of whoever it belongs to. */
-const HANGS = 0.3
+const HAND_ASIDE_M = 0.3
 
-/** Finds one hand of whoever stands there. */
 function useHand(side: Side) {
   const scene = useThree((state) => state.scene)
   const bone = useRef<Object3D | null>(null)
@@ -272,9 +262,7 @@ function useHand(side: Side) {
       wait.current -= seconds
       if (wait.current > 0) return bone.current
       wait.current = 0.5
-      // Looked up again and again, on the right side: hand in hand, somebody
-      // else's is just as close.
-      const { x, z } = placeBeside(by, SIDES[side] * HANGS, 0)
+      const { x, z } = placeBeside(by, SIDES[side] * HAND_ASIDE_M, 0)
       let best = 0.9
       bone.current = null
       scene.traverse((part) => {
@@ -291,7 +279,6 @@ function useHand(side: Side) {
   )
 }
 
-/** From the hand that holds it to the neck, over the ground in between. */
 function Rope({
   leader,
   floorAt = () => 0,
@@ -329,13 +316,12 @@ function Rope({
     mesh.visible = neck !== null
     if (!neck) return
     if (hand) hand.getWorldPosition(from)
-    // Until there is a body with hands.
     else {
-      const { x, z } = placeBeside(by, SIDES[side] * HANGS, 0.1)
+      const { x, z } = placeBeside(by, SIDES[side] * HAND_ASIDE_M, 0.1)
       from.set(x, floorAt(x, z) + 0.56, z)
     }
     neck.getWorldPosition(to)
-    const spare = Math.max(0, LENGTH - from.distanceTo(to))
+    const spare = Math.max(0, LEAD_LENGTH_M - from.distanceTo(to))
     const sag = Math.min(spare * 0.45, 0.6)
     const at = (into: Vector3, share: number) => {
       into.lerpVectors(from, to, share)
@@ -361,26 +347,18 @@ function Rope({
   return <primitive object={mesh} />
 }
 
-/** How hard it pulls, in metres a second, and how long it takes. */
-const PULL = 3
+const PULL_OF_LEAD = 3
 const PULLS_MS = 6_500
-/** Walking against it for this long, in seconds, is holding on. */
-const AGAINST = 1.5
-/** How far you get from a pet that stays where it is. */
-const TETHER = 2.2
-/** They took the map, and it had to come along. */
-const GONE = 12
-/** An answer that has not changed anything by then is given again. */
-const AGAIN_MS = 3_000
+const HOLDS_ON_AFTER_S = 1.5
+const TETHER_LENGTH_M = 2.2
+const TOO_FAR_TO_WALK_M = 12
+const ANSWER_AGAIN_MS = 3_000
 const HEAVE = { time: 0.3, speed: 2 }
 
-/** Nobody is dragged about behind a dialog. */
 const isCovered = () => document.querySelector('dialog[open]') !== null
 
-/** The way the lead takes you, which is not one that you chose. */
 let towed: { x: number; z: number } | null = null
 
-/** What the other end of the lead does to you. Only on the walker's screen. */
 export function Pull({
   now,
   isLed,
@@ -390,12 +368,10 @@ export function Pull({
   onKneel,
 }: {
   now: Happening
-  /** Somebody has you by the hand, and they are stronger. */
   isLed: boolean
   onAlong: () => void
   onHold: () => void
   onGone: () => void
-  /** You have been down beside it for a while. */
   onKneel: () => void
 }) {
   const last = useRef({ x: walker.x, z: walker.z })
@@ -404,7 +380,7 @@ export function Pull({
   const told = useRef(-Infinity)
   const heaved = useRef(false)
   const answer = (what: () => void) => {
-    if (performance.now() - told.current < AGAIN_MS) return
+    if (performance.now() - told.current < ANSWER_AGAIN_MS) return
     told.current = performance.now()
     what()
   }
@@ -417,7 +393,6 @@ export function Pull({
   const sits = now.kind === 'sit' && !now.ends
   useEffect(() => {
     if (!sits) return
-    // The view turns to it once you stand still.
     const cat = staysAt(now)
     if (!cat) return
     talkTo(cat)
@@ -433,7 +408,6 @@ export function Pull({
       heaved.current = true
       const far = Math.hypot(pal.x - walker.x, pal.z - walker.z)
       if (mover.busy > 0 || isLed || far > 5 || isCovered()) return
-      // One good pull, with your heels on the ground.
       const back = toward(pal, walker, 1)
       mover.busy = HEAVE.time
       mover.thrown = {
@@ -450,28 +424,31 @@ export function Pull({
       towed ??= wayOf(scent(now))
       if (isLed || isCovered() || mover.busy > 0) return
       if (mover.doing?.id.startsWith('sit')) return
-      // `way` changes when you walk yourself: against it, that is hard work.
       if (walker.walking && mover.way !== towed) {
         if (mover.way.x * towed.x + mover.way.z * towed.z > -0.2) return
         mover.speed = Math.min(mover.speed, 0.7)
         against.current += seconds
-        if (against.current > AGAINST) answer(onHold)
+        if (against.current > HOLDS_ON_AFTER_S) answer(onHold)
         return
       }
       mover.way = towed
-      mover.speed = PULL
+      mover.speed = PULL_OF_LEAD
       walker.turn = Math.atan2(towed.x, towed.z)
-    } else if (away > GONE) answer(onGone)
+    } else if (away > TOO_FAR_TO_WALK_M) answer(onGone)
     else if (stays) {
       const far = Math.hypot(walker.x - stays.x, walker.z - stays.z)
-      if (far > TETHER) {
-        const back = toward(stays, walker, TETHER)
+      if (far > TETHER_LENGTH_M) {
+        const back = toward(stays, walker, TETHER_LENGTH_M)
         const at = canStand(back.x, back.z) ? back : last.current
         walker.x = at.x
         walker.z = at.z
         mover.speed = 0
       }
-      if (now.kind === 'sit' && !walker.walking && far < TETHER + 0.1) {
+      if (
+        now.kind === 'sit' &&
+        !walker.walking &&
+        far < TETHER_LENGTH_M + 0.1
+      ) {
         const bends = mover.crouching || mover.doing?.id === 'bend'
         if (bends)
           walker.turn = Math.atan2(stays.x - walker.x, stays.z - walker.z)
@@ -489,7 +466,6 @@ export function Pull({
 
 const wayOf = (turn: number) => ({ x: Math.sin(turn), z: Math.cos(turn) })
 
-/** The way it wants to go, the same on both screens: not yours, and with room. */
 function scent({ x, z, turn }: Happening) {
   const ways = [1, -1, 1.8, -1.8, 0.3, -0.3, 2.6, -2.6].map((off) => turn + off)
   const reach = (way: number) => reachOf({ x, z }, way, 9, canStand)
@@ -499,7 +475,6 @@ function scent({ x, z, turn }: Happening) {
   )
 }
 
-/** A street animal comes along, stays for a moment, and goes its own way. */
 export function Stranger({ now }: { now: Happening }) {
   const it = useRef<Walking | null>(null)
   const from = useRef<Point>({ x: 0, z: 0 })
@@ -527,7 +502,6 @@ export function Stranger({ now }: { now: Happening }) {
           it.current = setDown({ ...from.current, turn: turn + Math.PI })
         }
         const { ends } = now
-        // The last seconds are for leaving, at once if they did not get along.
         const left = now.until - serverNow()
         const leaves =
           ends === 'growled' || (ends !== undefined && left < 2_800)
@@ -552,7 +526,6 @@ export function Stranger({ now }: { now: Happening }) {
   )
 }
 
-/** What nobody has picked up yet. */
 export const Piles = ({
   piles,
 }: {
@@ -562,7 +535,6 @@ export const Piles = ({
 function OnGround({ pile }: { pile: Point & { turn: number } }) {
   const group = useRef<Object3D>(null)
   const placed = useRef(false)
-  // The town says where one can stand from the first frame on.
   useFrame(() => {
     if (placed.current || !group.current) return
     placed.current = true
@@ -582,20 +554,15 @@ function OnGround({ pile }: { pile: Point & { turn: number } }) {
   )
 }
 
-/** How much faster than usual it goes, with nobody looking. */
-const SNEAKS = 1.6
-/** However far it is, it is out by then. */
+const SNEAKING_SPEED_TIMES = 1.6
 const OUT_SECONDS = 4.5
 const RUNS_MS = 4_500
 const RUNS = 6
-/** How far its voice carries, and how often it says something. */
-const HEARD = 75
+const VOICE_CARRIES = 75
 const CALLS_MS = 3_400
-/** A cat runs from anybody who comes closer than this on their feet. */
-const SHY = 5.5
+const CAT_RUNS_WITHIN_M = 5.5
 const TIPTOE = 1.4
 
-/** It runs off, and then sits in its corner and calls. */
 export function Runaway({
   look,
   lost,
@@ -603,7 +570,6 @@ export function Runaway({
 }: {
   look: string
   lost: Lost
-  /** Somebody came too fast. */
   onStartle: () => void
 }) {
   const { species } = findPetLook(look)
@@ -622,13 +588,13 @@ export function Runaway({
     wait.current -= delta
     if (settled && wait.current <= 0) {
       wait.current = CALLS_MS / 1000
-      call(species, Math.max(0, 1 - away / HEARD) ** 2)
+      call(species, Math.max(0, 1 - away / VOICE_CARRIES) ** 2)
     }
     if (
       species === 'cat' &&
       settled &&
       !startled.current &&
-      away < SHY &&
+      away < CAT_RUNS_WITHIN_M &&
       mover.speed > TIPTOE &&
       !mover.crouching
     ) {
@@ -643,7 +609,6 @@ export function Runaway({
         const runs = serverNow() - lost.at < RUNS_MS
         if (runs) {
           if (!flight.current) {
-            // Away from whoever is there, where there is room to run.
             const start = standable(lost.from, canStand)
             const ways = Array.from({ length: 12 }, (_, part) => part * 0.52)
             const off = (way: number) => reachOf(start, way, 26, canStand)
@@ -662,7 +627,6 @@ export function Runaway({
             return { x, z, turn: it.turn, speed: 3.4, does: ['Idle'] }
           }
         }
-        // Where the next one with a lead finds it.
         Object.assign(pal, { x: home.x, z: home.z })
         const near = Math.hypot(walker.x - home.x, walker.z - home.z) < 9
         return {
@@ -680,14 +644,13 @@ export function Runaway({
   )
 }
 
-/** It walks to the front door by itself, and the door falls shut behind it. */
 export function SlipsOut({ look }: { look: string }) {
   const traits = petTraits(look)
   const [isOut, setOut] = useState(false)
   const [way] = useState(() => {
     const radius = petRadius(traits.climbs)
     const start = nearestFree(FLAT_EITHER_WAY, catSpot, radius)
-    const door = nearestFree(FLAT_EITHER_WAY, FIXED.door, radius)
+    const door = nearestFree(FLAT_EITHER_WAY, SHARED_PLACES.door, radius)
     const left = [
       start,
       ...(findPath(FLAT_EITHER_WAY, start, door, radius) ?? [door]),
@@ -702,7 +665,10 @@ export function SlipsOut({ look }: { look: string }) {
     return {
       at: { x: catSpot.x, z: catSpot.z, y: catSpot.y, turn: catSpot.turn },
       left,
-      speed: Math.max(traits.speed * SNEAKS, metres / OUT_SECONDS),
+      speed: Math.max(
+        traits.speed * SNEAKING_SPEED_TIMES,
+        metres / OUT_SECONDS,
+      ),
     }
   })
   useEffect(() => {
@@ -714,7 +680,6 @@ export function SlipsOut({ look }: { look: string }) {
       look={look}
       motion={(seconds) => {
         const { at, left, speed } = way
-        // Down from wherever it was lying.
         at.y = Math.max(0, at.y - 2 * seconds)
         let metres = speed * seconds
         while (metres > 0 && left.length > 0) {
@@ -734,7 +699,6 @@ export function SlipsOut({ look }: { look: string }) {
   )
 }
 
-/** Beside a door, until whoever has the lead comes out again. */
 export const Waiting = ({
   look,
   at,
@@ -753,18 +717,14 @@ export const Waiting = ({
   />
 )
 
-/** Whoever took the hand did so with a key. It does not count as leaving. */
 const HOLD_ON_MS = 900
-/** Further than anybody is behind on a slow connection. */
-const LOSES_TOUCH = 14
-/** Hands that are further apart than this do not reach. */
-const IN_REACH = 1.15
+const LETS_GO_BEYOND_M = 14
+const HANDS_REACH_M = 1.15
 
 const middle = new Vector3()
 const mine = new Vector3()
 const theirs = new Vector3()
 
-/** Keeps you beside whoever leads you, until you walk off yourself. */
 export function Hands({
   partner,
   leads,
@@ -772,9 +732,7 @@ export function Hands({
   onLetGo,
 }: {
   partner: Spot
-  /** You go ahead, and they come along. */
   leads: boolean
-  /** One of you carries something with both hands. */
   isFull: boolean
   onLetGo: () => void
 }) {
@@ -799,20 +757,18 @@ export function Hands({
     since.current ??= clock.elapsedTime
     const age = (clock.elapsedTime - since.current) * 1000
     const letGo = () => {
-      if (performance.now() - told.current < AGAIN_MS) return
+      if (performance.now() - told.current < ANSWER_AGAIN_MS) return
       told.current = performance.now()
       onLetGo()
     }
     const near = Math.hypot(them.x - walker.x, them.z - walker.z)
-    // Where they really are, which is not where your hand is.
     const far = Math.hypot(partner.x - walker.x, partner.z - walker.z)
-    if (far > LOSES_TOUCH && age > HOLD_ON_MS) letGo()
+    if (far > LETS_GO_BEYOND_M && age > HOLD_ON_MS) letGo()
     if (!mover.doing && !mover.crouching && mover.busy === 0 && near < 1.4)
       strike(pose)
 
-    // Both arms to one point, whatever size the two are.
     const [one, other] = [myHand(walker, delta), theirHand(them, delta)]
-    const holds = mover.doing?.id === pose && !isFull && near < IN_REACH
+    const holds = mover.doing?.id === pose && !isFull && near < HANDS_REACH_M
     grip.current = MathUtils.damp(grip.current, holds ? 1 : 0, 8, seconds)
     if (one && other && holds) {
       shoulderOf(one).getWorldPosition(mine)
@@ -823,7 +779,6 @@ export function Hands({
     }
 
     if (leads || isCovered()) return
-    // The keys put a way of their own there, and so does a dog.
     const isOwn = mover.way !== way.current && mover.way !== towed
     if (isOwn && walker.walking && age > HOLD_ON_MS) return letGo()
     const goal = besideLeader(them, canStand)
@@ -832,10 +787,8 @@ export function Hands({
     if (away > 0.04) {
       way.current = { x: x / away, z: z / away }
       mover.way = way.current
-      // Never further than the place itself, or they would tremble there.
       const speed = Math.min(8, them.speed + away * 5, (away / seconds) * 0.8)
-      // Without a key down, they slow down before the next step.
-      mover.speed = speed * Math.exp(GRIP * seconds)
+      mover.speed = speed * Math.exp(SPEED_CHANGE_RATE * seconds)
       if (away > 0.7) {
         walker.turn = Math.atan2(x, z)
         return
@@ -847,7 +800,6 @@ export function Hands({
 }
 
 const shoulderOf = (hand: Object3D) => hand.parent!.parent!
-/** Brings a hand to a point, by turning the arm a few times. */
 function reach(hand: Object3D, to: Vector3, share: number) {
   const lower = hand.parent!
   const upper = lower.parent!

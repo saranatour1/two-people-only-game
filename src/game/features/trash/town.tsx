@@ -5,9 +5,8 @@ import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { PieceBody } from './pieces'
-import { BIN_PLACES, GLASS_TOP, LID, TURN } from './places'
+import { BIN_PLACES, GLASS_TOP, LID_HEIGHT_M, WALL_FACES } from './places'
 
-/** The bins outside, with whatever is in the wrong one on top. */
 export default function Town({
   wrong,
   warned,
@@ -30,7 +29,6 @@ export default function Town({
       </Baked>
       {BIN_PLACES.map(({ id, x, z, turn }) => (
         <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>
-          {/* It does not fit, as if the bin knew. */}
           {wrong
             .filter(({ bin }) => bin === id)
             .slice(0, 3)
@@ -39,7 +37,7 @@ export default function Town({
                 key={place}
                 position={[
                   0,
-                  (id === 'glass' ? GLASS_TOP : LID) + place * 0.1,
+                  (id === 'glass' ? GLASS_TOP : LID_HEIGHT_M) + place * 0.1,
                   0.05,
                 ]}
                 rotation={[0.12, 0.3 + place * 1.1, 0.1]}
@@ -51,7 +49,10 @@ export default function Town({
         </group>
       ))}
       {warned && (
-        <group position={[BINS_AT.x, 0, BINS_AT.z]} rotation={[0, TURN, 0]}>
+        <group
+          position={[BINS_AT.x, 0, BINS_AT.z]}
+          rotation={[0, WALL_FACES, 0]}
+        >
           <Warning />
         </group>
       )}
@@ -59,7 +60,6 @@ export default function Town({
   )
 }
 
-/** Narrower at the foot, so that empty ones fit into each other. */
 const tapered = (() => {
   const [width, height, depth] = [0.55, 0.88, 0.64]
   const shape = new RoundedBoxGeometry(width, height, depth, 3, 0.05)
@@ -67,7 +67,6 @@ const tapered = (() => {
   for (let i = 0; i < at.count; i++) {
     const down = 0.5 - at.getY(i) / height
     at.setX(i, at.getX(i) * (1 - down * 0.16))
-    // The back stays straight, over the wheels.
     if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) * (1 - down * 0.32))
   }
   shape.computeVertexNormals()
@@ -76,14 +75,12 @@ const tapered = (() => {
 
 type Colors = { body: string; lid: string }
 
-/** A 120 litre Mülltonne. */
 function Wheeled({ name, body, lid }: Colors & { name: string }) {
   return (
     <>
       <mesh geometry={tapered} position={[0, 0.5, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={body} roughness={0.6} />
       </mesh>
-      {/* The rim the lorry lifts it by. */}
       <Block
         at={[0, 0.93, 0.01]}
         size={[0.6, 0.05, 0.7]}
@@ -143,7 +140,6 @@ function Wheeled({ name, body, lid }: Colors & { name: string }) {
   )
 }
 
-/** White, green and brown glass, each through a hole of its own. */
 const HOLES = ['#f0f1ec', '#3f8f56', '#8a5a2e']
 
 function Container({ body, lid }: Colors) {
@@ -199,7 +195,6 @@ function Container({ body, lid }: Colors) {
   )
 }
 
-/** Between two windows. Herr Brammer has a laminator. */
 const Warning = () => (
   <group position={[1.22, 1.95, -0.4]}>
     <Block

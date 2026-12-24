@@ -13,9 +13,14 @@ import type { Texture } from 'three'
 import type { CatchId } from '../../../../convex/lib/fishing'
 import { LOOKS } from './looks'
 import type { FishId, JunkId } from './looks'
-import { BODY, EDGE, HIGH, edgesAt, isFish, pictureOf } from './paint'
-
-/** What came out of the water, in your hands. Its picture is painted around it. */
+import {
+  BODY_END,
+  MARGIN_SHARE,
+  PICTURE_HEIGHT_SHARE,
+  edgesAt,
+  isFish,
+  pictureOf,
+} from './paint'
 
 const made = new Map<
   FishId,
@@ -24,28 +29,26 @@ const made = new Map<
 const ALONG = 26
 const ROUND = 14
 
-/** One long, nose to the right, with its middle in the middle. */
 function bodyOf(id: FishId) {
   const look = LOOKS[id]
   const places: Array<number> = []
   const inPicture: Array<number> = []
   const corners: Array<number> = []
   for (let step = 0; step <= ALONG; step++) {
-    // Closer together at the nose, which is round.
     const t = (step / ALONG) ** 1.5
     const { top, bottom } = edgesAt(look, t)
     const [middle, half] = [(top + bottom) / 2, (top - bottom) / 2]
     const thin = 1 - 0.75 * t ** 3
     for (let index = 0; index <= ROUND; index++) {
       const angle = (index / ROUND) * Math.PI * 2
-      const x = 0.5 - t * BODY
+      const x = 0.5 - t * BODY_END
       const y = middle + Math.cos(angle) * half
       places.push(x, y, Math.sin(angle) * half * look.thick * thin)
-      // A little inside, where the outline is.
       inPicture.push(
-        EDGE + (x + 0.5) * (1 - 2 * EDGE),
+        MARGIN_SHARE + (x + 0.5) * (1 - 2 * MARGIN_SHARE),
         0.5 +
-          ((middle + Math.cos(angle) * half * 0.97) * (1 - 2 * EDGE)) / HIGH,
+          ((middle + Math.cos(angle) * half * 0.97) * (1 - 2 * MARGIN_SHARE)) /
+            PICTURE_HEIGHT_SHARE,
       )
       if (step === ALONG || index === ROUND) continue
       const here = step * (ROUND + 1) + index
@@ -64,10 +67,6 @@ function bodyOf(id: FishId) {
   return body
 }
 
-/**
- * The fins and the tail, as thin as the picture. Only as high as what is painted
- * on it, because the hands go by how large a thing is.
- */
 function finsOf(picture: HTMLCanvasElement) {
   const { width, height } = picture
   const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height)
@@ -80,8 +79,8 @@ function finsOf(picture: HTMLCanvasElement) {
   while (first < last && isEmpty(first)) first++
   while (last > first && isEmpty(last)) last--
   const [top, bottom] = [first / height, (last + 1) / height]
-  const wide = 1 / (1 - 2 * EDGE)
-  const high = wide * HIGH
+  const wide = 1 / (1 - 2 * MARGIN_SHARE)
+  const high = wide * PICTURE_HEIGHT_SHARE
   const fins = new PlaneGeometry(wide, (bottom - top) * high)
   fins.translate(0, (0.5 - (top + bottom) / 2) * high, 0)
   const uv = fins.getAttribute('uv')
@@ -102,7 +101,6 @@ function partsOf(id: FishId) {
   return parts
 }
 
-/** A fish that is `long` metres, upright and seen from its side. */
 function Fish({ id, long }: { id: FishId; long: number }) {
   const { skin, body, fins } = partsOf(id)
   return (
@@ -357,7 +355,6 @@ function Junk({ id }: { id: JunkId }) {
     case 'trolley':
       return (
         <group position={[0, -0.05, 0]}>
-          {/* A cage of wire: thin bars along, across and upright. */}
           {[0, 0.09, 0.18, 0.27].flatMap((y, row) =>
             [-1, 1].map((side) => (
               <mesh

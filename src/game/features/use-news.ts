@@ -2,10 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 const SHOWN_MS = 7_000
 
-/**
- * The latest thing that happened, for a few seconds. Undefined means that the
- * server has not answered yet. What happened before you came is in the diary.
- */
 export function useNews<T extends { at: number }>(
   latest: T | null | undefined,
 ): T | null {
@@ -22,7 +18,6 @@ export function useNews<T extends { at: number }>(
     const before = seen.current
     seen.current = at
     if (before !== undefined && latest && at > before) setShown(latest)
-    // `latest` is a new object with every answer, `at` only with real news.
   }, [at, known])
   useEffect(() => {
     if (!shown) return

@@ -39,13 +39,9 @@ const minutes = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 })
 
-/** What a clock in the game says at a moment, such as 18:05. */
 export const formatGameTime = (at: number) => gameTime.format(gameDate(at))
-/** The day of the week in the game, such as Sun. */
 export const formatGameDay = (at: number) => gameDay.format(gameDate(at))
-/** How long something takes for whoever plays, not in the time of the game. */
 export const formatMinutes = (ms: number) => minutes.format(ms / 60_000)
-/** Minutes and seconds to go, for anything shorter than an hour. */
 export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 export const formatLeft = (ms: number) => left.format(Math.max(0, ms))
 export const formatMoney = (euros: number) => money.format(euros)

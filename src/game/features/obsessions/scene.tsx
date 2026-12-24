@@ -12,17 +12,14 @@ import { BOARD, SHELF, pictureOf } from './places'
 const OAK = '#e8cfae'
 const STEEL = '#2a2c2e'
 const LENGTH = 2.44
-/** Everything on the shelf looks at you, over the low wall. */
-const TOWARDS_YOU = 0.55
+const TILT_TOWARDS_YOU = 0.55
 
 export type Row = {
   name: string
-  /** What stands there: one id for each place, or null for a gap. */
   pieces: ReadonlyArray<string | null>
   complete: boolean
 }
 
-/** One board for each collector, like steps, so that both can be seen. */
 export const Shelf = memo(
   ({ rows }: { rows: ReadonlyArray<Row> }) =>
     rows.map((row, index) => (
@@ -32,7 +29,6 @@ export const Shelf = memo(
         at={(rows.length > 1 ? SHELF.two : SHELF.one)[index]}
       />
     )),
-  // A new list with the same things in it is no reason to draw again.
   (before, after) => JSON.stringify(before.rows) === JSON.stringify(after.rows),
 )
 
@@ -64,7 +60,6 @@ function Shelves({
         scan="oak"
         round={0.006}
       />
-      {/* On the end that you walk past. */}
       <mesh position={[0, -0.03, LENGTH / 2 + 0.002]}>
         <planeGeometry args={[0.24, 0.06]} />
         <meshStandardMaterial map={sign(name, '#3b2a08', '#d6ad55')} />
@@ -84,7 +79,7 @@ function Shelves({
             <group
               key={place}
               position={[-0.01, 0, 1.02 - place * 0.408]}
-              rotation={[0, TOWARDS_YOU, 0]}
+              rotation={[0, TILT_TOWARDS_YOU, 0]}
             >
               <PieceBody id={id} />
             </group>
@@ -94,7 +89,6 @@ function Shelves({
   )
 }
 
-/** "Zu verschenken": a box on the pavement that anyone may take from. */
 export const FreeBox = memo(
   ({ piece, x, z }: { piece: string; x: number; z: number }) => {
     const inside = useRef<Group>(null)
@@ -121,7 +115,6 @@ export const FreeBox = memo(
           rough={0.95}
           round={0.003}
         />
-        {/* From both sides, because people come from both. */}
         {[0, Math.PI].map((turn) => (
           <mesh
             key={turn}
@@ -140,7 +133,6 @@ export const FreeBox = memo(
   },
 )
 
-/** A photo of something, held by a pin. */
 function Note({ id, index }: { id: string; index: number }) {
   const photo = useLoader(PictureLoader, pictureOf(id))
   photo.colorSpace = SRGBColorSpace
@@ -165,7 +157,6 @@ function Note({ id, index }: { id: string; index: number }) {
   )
 }
 
-/** Where the neighbours pin up what they have twice. */
 export const Board = memo(({ pieces }: { pieces: ReadonlyArray<string> }) => (
   <group position={[BOARD.x, 1.55, BOARD.z]} rotation={[0, Math.PI / 2, 0]}>
     <Block

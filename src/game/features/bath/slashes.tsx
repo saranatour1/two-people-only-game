@@ -1,4 +1,3 @@
-/** Four claws across the picture. Gone before you know it. */
 export const Slashes = () => (
   <div
     aria-hidden="true"

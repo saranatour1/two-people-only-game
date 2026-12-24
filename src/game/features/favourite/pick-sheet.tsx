@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import { findArrival } from '../../../../convex/lib/arrivals'
-import { whyText, worth } from '../../../../convex/lib/favourite'
+import { whyText, pointsFor } from '../../../../convex/lib/favourite'
 import type { Deed, Pick } from '../../../../convex/lib/favourite'
 import {
   BowlIcon,
@@ -25,7 +25,6 @@ import { TubeIcon } from '../treats/icons'
 import { PawIcon } from '../walkies/icons'
 import { formatCount } from '~/lib/format'
 
-/** What it remembers, as a picture. A wish is in there as something else. */
 const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   loved: { means: 'Served what it loves', Icon: HeartIcon },
   ate: { means: 'Fed it', Icon: BowlIcon },
@@ -46,7 +45,6 @@ const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   scolded: { means: 'Shouted at it', Icon: StormIcon },
 }
 
-/** Who it picked and what it remembered, for the two of you to argue about. */
 export function PickSheet({
   game: { me, house },
   pick,
@@ -58,7 +56,6 @@ export function PickSheet({
   wins: Record<Id<'users'>, number>
   onClose: () => void
 }) {
-  // Whoever came first is on the left.
   const players = house.players.map(({ _id, name }) => ({
     id: _id,
     name: _id === me._id ? 'You' : (name ?? 'Your partner'),
@@ -72,7 +69,6 @@ export function PickSheet({
   return (
     <Sheet
       title={`${house.petName} picked ${won ? 'you' : nameOf(pick.winner)}`}
-      // Beside the sofa, which stays in view.
       className="mr-4 w-[min(20rem,calc(100vw-2rem))] backdrop:bg-transparent max-sm:mb-4"
       onClose={onClose}
     >
@@ -115,7 +111,7 @@ function Memories({ deeds }: { deeds: Record<string, number> }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
       {list.map(([deed, { means, Icon }]) => {
-        const good = worth(deed, 1) > 0
+        const good = pointsFor(deed, 1) > 0
         const Mark = good ? CheckIcon : CrossIcon
         return (
           <li

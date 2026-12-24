@@ -9,7 +9,6 @@ import { Handle, Sash, WindowFrame, sashOf } from '../../world/window'
 import { WINDOW } from './places'
 import { handle } from './sound'
 
-/** How far it leans in and swings round, in radians, and where the handle is. */
 const POSITIONS = {
   closed: { leans: 0, swings: 0, handle: 0 },
   tilted: { leans: 0.13, swings: 0, handle: Math.PI },
@@ -19,16 +18,13 @@ const { damp } = MathUtils
 
 const WHITE = '#efece4'
 
-/** Around the middle of the hole in the wall, with the room in front of it. */
 export function LivingWindow({
   window: is,
   steam,
   fromOutside = false,
 }: {
   window: WindowIs
-  /** From 0 for clear glass to 1. */
   steam: number
-  /** Without its sill and strap, which are in the room. */
   fromOutside?: boolean
 }) {
   const { width, height } = WINDOW
@@ -37,7 +33,6 @@ export function LivingWindow({
   const lean = useRef<Group>(null)
   const grip = useRef<Group>(null)
   const goal = POSITIONS[is]
-  /** How much wind comes in, from 0 to 1. */
   const wind = useRef(0)
 
   const last = useRef(is)
@@ -49,7 +44,6 @@ export function LivingWindow({
   useFrame((_, delta) => {
     if (!swing.current || !lean.current || !grip.current) return
     const seconds = Math.min(delta, 0.1)
-    // The handle first, and the last bit of closing waits for nothing.
     const turned = damp(grip.current.rotation.z, goal.handle, 14, seconds)
     grip.current.rotation.z = turned
     const ready = Math.abs(turned - goal.handle) < 0.5 || is === 'closed'
@@ -76,7 +70,6 @@ export function LivingWindow({
     <group>
       <Baked>
         {!fromOutside && <WindowFrame width={width} height={height} />}
-        {/* What stays in the wall when a half of it is open. */}
         {[
           [0, height / 2 - 0.02, width, 0.04],
           [0, -height / 2 + 0.02, width, 0.04],
@@ -99,7 +92,6 @@ export function LivingWindow({
           <Steam sash={sash} height={height} thick={steam} />
         </Sash>
       </group>
-      {/* It swings on its outer edge, and leans in on its lower one. */}
       <group ref={swing} position={[width / 4 + sash / 2, -height / 2, 0]}>
         <group ref={lean} position={[-sash / 2, 0, 0]}>
           <Sash width={sash} height={height}>
@@ -113,7 +105,6 @@ export function LivingWindow({
   )
 }
 
-/** Drops ran down through it. The same on every computer. */
 function drawSteam() {
   const canvas = document.createElement('canvas')
   canvas.width = 128
@@ -139,7 +130,6 @@ function drawSteam() {
   return new CanvasTexture(canvas)
 }
 
-/** Nobody opened a window for a long time. */
 function Steam({
   sash,
   height,
@@ -166,10 +156,8 @@ function Steam({
   )
 }
 
-/** Its width in folds, its length, and how many points each has. */
 const CLOTH = { width: 0.5, height: 1.62, across: 28, down: 12 }
 
-/** Thin, on the side that stays closed, and the first to notice a draught. */
 function Curtain({ wind }: { wind: { current: number } }) {
   const { width, height, across, down } = CLOTH
   const cloth = useMemo(() => {
@@ -185,7 +173,6 @@ function Curtain({ wind }: { wind: { current: number } }) {
     seconds.current += Math.min(delta, 0.1)
     blown.current = damp(blown.current, wind.current, 2.2, Math.min(delta, 0.1))
     const { position } = cloth.attributes
-    // It hangs still behind a closed window.
     const blows = blown.current < 0.001 ? 0 : blown.current
     if (!blows && hangs.current) return
     hangs.current = !blows
@@ -225,7 +212,6 @@ function Curtain({ wind }: { wind: { current: number } }) {
         <meshStandardMaterial
           color="#fbf8f0"
           side={DoubleSide}
-          // One layer, so nothing behind it has to be drawn first.
           forceSinglePass
           transparent
           opacity={0.72}

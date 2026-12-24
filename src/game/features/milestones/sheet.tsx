@@ -14,9 +14,7 @@ export function MilestoneSheet({
   onClose,
 }: {
   reached: Readonly<Record<string, number>>
-  /** What the evenings have brought so far. See lib/arrivals.ts. */
   arrived: ReadonlyArray<string>
-  /** The ones you have not seen yet. */
   fresh: ReadonlyArray<string>
   onClose: () => void
 }) {

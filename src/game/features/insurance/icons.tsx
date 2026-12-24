@@ -28,7 +28,6 @@ export const CardIcon = (props: IconProps) => (
   <Icon {...props} path="M3 5.5h18v13H3zM6.5 9.5h4v5h-4zM14 10h4M14 14h4" />
 )
 
-/** A Heidschnucke: curly horns, a dark face, and an opinion. */
 export const SheepLogo = ({ className = 'size-8' }: IconProps) => (
   <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
     <path

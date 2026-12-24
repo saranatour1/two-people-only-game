@@ -9,7 +9,6 @@ function draw(
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  // The same seed every time, so both players see the same wood grain.
   let seed = 7
   const random = () => {
     seed = (seed * 16807) % 2147483647
@@ -25,7 +24,6 @@ function draw(
 }
 
 let tiles: CanvasTexture | undefined
-/** Pale square tiles, as in every German supermarket. Two by two to a metre. */
 export const shopTiles = () =>
   (tiles ??= draw(512, 512, (pen, random) => {
     pen.fillStyle = '#aaa294'
@@ -49,7 +47,6 @@ export const shopTiles = () =>
   }))
 
 const signs = new Map<string, CanvasTexture>()
-/** A small printed sign: name plates, bin labels, house numbers. */
 export function sign(text: string, ink = '#222222', paper = '#f3efe4') {
   const key = `${text}|${ink}|${paper}`
   let texture = signs.get(key)

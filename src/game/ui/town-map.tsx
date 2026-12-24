@@ -11,7 +11,13 @@ import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
-import { HOME, JOBS, LANDMARKS, SIGHTS, jobAt } from '../outdoors/places'
+import {
+  FRONT_DOOR,
+  JOBS,
+  PLACES_ONLY_ON_MAP,
+  SIGHTS,
+  jobAt,
+} from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
@@ -47,22 +53,18 @@ const COLORS: Record<string, string> = {
   Offices: 'bg-plum text-white',
 }
 
-/** Somewhere to go, both in the list and on the picture. */
 type Goal = {
   id: string
   name: string
   detail?: string
   Icon: Icon
-  /** Behind the icon. Each group has its own. */
   color?: string
   at: Point
   strong?: boolean
-  /** Waits at the edge of the picture while it is outside. */
   stays?: boolean
   go: () => void
 }
 
-/** The list of every place in town, and their names on the picture of it. */
 export function TownMap({
   me,
   house,
@@ -76,15 +78,11 @@ export function TownMap({
 }: {
   me: Me
   house: House
-  /** Where you are, unless you walk in the street. */
   from: { x: number; z: number } | null
-  /** Where the partner walks, if they are out. */
   partnerSpot: { x: number; z: number } | null
   outfit: 0 | 1
-  /** More places, from the features. */
   pins: ReadonlyArray<MapPin>
   run: Run
-  /** Puts you down in the street, and closes the map. */
   go: (at: Stand) => void
   onHome: () => void
 }) {
@@ -114,7 +112,6 @@ export function TownMap({
         frame = requestAnimationFrame(() => void walk())
         return
       }
-      // The shift itself takes you there.
       await run(() => startShift({ shiftId: goingTo }))
       token.current = null
       setGoingTo(null)
@@ -165,7 +162,7 @@ export function TownMap({
           id: 'home',
           name: 'Home',
           Icon: HomeIcon,
-          at: [HOME.x + 3, 15, HOME.z],
+          at: [FRONT_DOOR.x + 3, 15, FRONT_DOOR.z],
           go: onHome,
         },
         ...SIGHTS.filter(({ id }) => !isParked(id)).map(
@@ -176,7 +173,6 @@ export function TownMap({
               id === 'market' ? (opensAgain(id, now) ?? undefined) : undefined,
             Icon: SIGHT_ICONS[id],
             at: [x, y, z] as const,
-            // The one place that you keep going back to.
             stays: id === 'market',
             go: () => go(beside(stand, outfit)),
           }),
@@ -196,8 +192,7 @@ export function TownMap({
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
         go: () =>
           jobStarts(id, now)
-            ? // The server says why, and nobody walks there for nothing.
-              void run(() => startShift({ shiftId: id }))
+            ? void run(() => startShift({ shiftId: id }))
             : setGoingTo(id),
       })),
     ],
@@ -215,15 +210,13 @@ export function TownMap({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {LANDMARKS.filter(
-        // Once you can go there, it has a sign to press.
+      {PLACES_ONLY_ON_MAP.filter(
         ({ name }) => !pins.some((pin) => pin.name === name),
       ).map(({ name, x, z }) => (
         <Label key={name} at={[x, 14, z]}>
           {name}
         </Label>
       ))}
-      {/* The most important first: later ones make room for them. */}
       {shown
         .flatMap(([, goals]) => goals)
         .map((goal) => (
@@ -249,7 +242,6 @@ export function TownMap({
         second={house.players[0]?._id !== me._id}
         at={you}
       />
-      {/* At work there is nowhere to go. */}
       {!shift && (
         <nav
           aria-label="Places"
@@ -330,7 +322,6 @@ function Row({
   )
 }
 
-/** The icon of a place, in the color of its group. */
 const Badge = ({ Icon, color }: Pick<Goal, 'Icon' | 'color'>) => (
   <span
     className={cn('grid size-6 shrink-0 place-items-center rounded-md', color)}
@@ -341,7 +332,6 @@ const Badge = ({ Icon, color }: Pick<Goal, 'Icon' | 'color'>) => (
 
 type Point = readonly [number, number, number]
 
-/** Follows its place, which may be a person, without being made again. */
 function usePlacePin(
   id: string,
   at: Point,
@@ -367,10 +357,6 @@ function Label({ at, children }: { at: Point; children: string }) {
   )
 }
 
-/**
- * A name on the picture. Its icon is on the place itself, or an arrow points
- * there from the edge.
- */
 function Tag({
   id,
   at,
@@ -386,7 +372,6 @@ function Tag({
     <button
       ref={usePlacePin(`place-${id}`, at, 'tag', stays)}
       type="button"
-      // The list says the same, in order.
       tabIndex={-1}
       aria-hidden="true"
       onClick={away ? undefined : go}
@@ -407,7 +392,6 @@ function Tag({
   )
 }
 
-/** A player on the map. */
 function Token({
   at,
   name,
@@ -418,7 +402,6 @@ function Token({
   at: Pin['at']
   name: string
   look: Look | null
-  /** Moved in second, which decides the color. */
   second: boolean
   partner?: boolean
 }) {

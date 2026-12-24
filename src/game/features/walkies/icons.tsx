@@ -1,4 +1,3 @@
-/** Four toes and what they stand on. */
 export const PawIcon = ({ className = 'size-5' }: { className?: string }) => (
   <svg
     viewBox="0 0 24 24"
@@ -14,7 +13,6 @@ export const PawIcon = ({ className = 'size-5' }: { className?: string }) => (
   </svg>
 )
 
-/** A paper cup with a sleeve. */
 export const CupIcon = ({ className = 'size-5' }: { className?: string }) => (
   <svg
     viewBox="0 0 24 24"

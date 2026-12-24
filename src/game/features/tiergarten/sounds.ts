@@ -1,9 +1,7 @@
 import { openAudio } from '../../audio'
 
-/** Birds, made on the spot like the sounds in game/sound.ts. */
 let audio: AudioContext | undefined
 
-/** One whistle that slides from one pitch to another. */
 function whistle(
   from: number,
   to: number,
@@ -31,7 +29,6 @@ function whistle(
 
 type Song = (volume: number, into?: AudioNode) => void
 const SONGS: ReadonlyArray<Song> = [
-  // A great tit, which only knows two notes and is proud of both.
   (volume, into) => {
     for (let i = 0; i < 4; i++) {
       whistle(4300, 4200, { after: i * 0.34, length: 0.13, volume, into })
@@ -43,7 +40,6 @@ const SONGS: ReadonlyArray<Song> = [
       })
     }
   },
-  // A chaffinch runs down the stairs.
   (volume, into) => {
     for (let i = 0; i < 9; i++)
       whistle(5200 - i * 260, 4300 - i * 220, {
@@ -54,7 +50,6 @@ const SONGS: ReadonlyArray<Song> = [
       })
     whistle(2600, 4400, { after: 0.95, length: 0.2, volume, into })
   },
-  // A blackbird takes its time.
   (volume, into) => {
     for (const [after, from, to, length] of [
       [0, 1900, 2300, 0.22],
@@ -66,7 +61,6 @@ const SONGS: ReadonlyArray<Song> = [
   },
 ]
 
-/** Somebody up in a tree has something to say. `into` is for one further away. */
 export function birdsong(volume = 0.02, into?: AudioNode) {
   SONGS[Math.floor(Math.random() * SONGS.length)](
     volume * (0.4 + Math.random() * 0.6),

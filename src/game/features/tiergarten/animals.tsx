@@ -15,7 +15,6 @@ import {
 } from './herds'
 import type { Clip, Sitter, Species, Stroll, Swimmer } from './herds'
 
-/** Each kind arrives on its own, so nobody waits for the slowest. */
 export function Animals() {
   return (
     <>
@@ -40,8 +39,7 @@ export function Animals() {
 
 const seconds = () => serverNow() / 1000
 
-/** How fast the animals walk in their own animation, in metres a second. */
-const NATURAL: Partial<Record<Species, number>> = {
+const RECORDED_WALK_SPEEDS: Partial<Record<Species, number>> = {
   'red-deer': 2.6,
   'wild-boar': 1.3,
   alpaca: 1.6,
@@ -49,7 +47,6 @@ const NATURAL: Partial<Record<Species, number>> = {
   otter: 0.62,
 }
 
-/** A coat of its own, so that no two look the same. */
 function dyed(body: Object3D, coat: string) {
   const own: Array<MeshStandardMaterial> = []
   body.traverse((part) => {
@@ -70,7 +67,6 @@ function Walking({ stroll }: { stroll: Stroll }) {
   const { body, mixer, clips, materials } = useMemo(() => {
     const body = castShadows(clone(scene))
     body.traverse((part) => {
-      // Its box is measured standing still, not walking.
       part.frustumCulled = false
     })
     const mixer = new AnimationMixer(body)
@@ -104,7 +100,6 @@ function Walking({ stroll }: { stroll: Stroll }) {
     const step = Math.min(delta, 0.1)
     let total = 0
     for (const { name, action } of clips) {
-      // From the beginning, because everything begins standing still.
       if (name === now && doing.current !== now && name !== 'Walk')
         action.time = 0
       const goal = name === now ? 1 : 0
@@ -112,7 +107,10 @@ function Walking({ stroll }: { stroll: Stroll }) {
       action.weight = weight < 0.001 ? 0 : weight
       total += action.weight
       if (name === 'Walk')
-        action.timeScale = Math.max(0.3, speed / size / NATURAL[species]!)
+        action.timeScale = Math.max(
+          0.3,
+          speed / size / RECORDED_WALK_SPEEDS[species]!,
+        )
     }
     for (const { action } of clips)
       action.setEffectiveWeight(action.weight / (total || 1))
@@ -127,10 +125,8 @@ function Walking({ stroll }: { stroll: Stroll }) {
 }
 
 type Neck = {
-  /** Between these heights the turn grows from nothing to all of it. */
   from: number
   to: number
-  /** What it turns around, ahead of the middle, in metres. */
   ahead: number
 }
 const NECKS: Partial<Record<Species, Neck>> = {
@@ -140,13 +136,11 @@ const NECKS: Partial<Record<Species, Neck>> = {
   'snowy-owl': { from: 0.4, to: 0.46, ahead: 0 },
 }
 
-/** Models without bones. Their heads turn all the same: the shader bends them. */
 function useStill(species: Species) {
   const { scene } = useModel(`zoo/${species}`)
   const made = useMemo(() => {
     const body = castShadows(scene.clone())
     const look = { value: 0 }
-    // The file counts in steps of its own, which its mesh scales to metres.
     let [unit, lift] = [1, 0]
     body.traverse((part) => {
       if ((part as Mesh).isMesh) [unit, lift] = [part.scale.y, part.position.y]
@@ -214,7 +208,6 @@ function Swimming({ bird }: { bird: Swimmer }) {
 function Watching({ species, x, y, z, turn, size }: Sitter) {
   const { body, look } = useStill(species)
   useFrame(() => {
-    // An owl looks behind itself without getting up.
     look.value = glance(
       seconds(),
       Math.abs(x + z) % 9,

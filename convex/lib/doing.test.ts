@@ -38,6 +38,5 @@ test('the server believes the shift itself, not the copy', () => {
   const copy = { players: { [_id]: { shiftEndsAt: later } } }
   assert.equal(doingOf({ _id, shift }, {}, now).state, 'work')
   assert.equal(doingOf({ _id }, copy, now).state, 'free')
-  // Over, but not paid yet.
   assert.equal(doingOf({ _id, shift }, {}, later + 50).state, 'work')
 })

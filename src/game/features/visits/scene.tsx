@@ -20,15 +20,10 @@ import Kitchen from '../kitchen/scene'
 import { shelvesOf } from '../kitchen/view'
 import { Thought } from './thought'
 
-/** The guests in your own flat. */
 export const Guests = ({ list }: { list: ReadonlyArray<Neighbour> }) => (
   <Neighbours list={list} />
 )
 
-/**
- * The flat of a neighbour, with everybody in it. It has the furniture that every
- * flat has, and of the rest only what a guest may see.
- */
 export default function NeighboursFlat({
   boxes,
   hasBox,
@@ -43,17 +38,13 @@ export default function NeighboursFlat({
   blocks,
 }: {
   boxes: number
-  /** The open one on the rug. */
   hasBox: boolean
   window: WindowIs
   chair: ChairIs
   kitchen: ComponentProps<typeof Kitchen>['kitchen']
-  /** One of the hosts carries the dinner around. */
   panIsOut: boolean
-  /** Those with somebody on them. */
   seats: ReadonlyArray<Seat>
   people: ReadonlyArray<Neighbour>
-  /** Null while it is out. */
   pet: Omit<ComponentProps<typeof Pet>, 'people' | 'blocks'> | null
   thinks: ComponentProps<typeof Thought>['thinks']
   blocks: ReadonlyArray<Block>

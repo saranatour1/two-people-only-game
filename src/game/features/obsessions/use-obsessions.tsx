@@ -14,7 +14,7 @@ import {
 import { findTownsperson } from '../../../../convex/lib/townspeople'
 import { BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove, mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
@@ -57,7 +57,6 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
   const grumpy = Boolean(mine && isGrumpy(mine.fedAt, now))
   const news = useNews(game, home ?? null, now)
 
-  // It shows, until they do something else.
   const free =
     game?.doing.state === 'free' && !game.seat && !game.carrying && !game.isOpen
   const sulk = useRef((_: boolean) => {})
@@ -90,8 +89,7 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
 
   const spots: Array<Spot> = []
   if (place === 'flat' && !game.seat) {
-    // On its front, clear of what stands on it.
-    const shelf = { ...FIXED.shelf, y: 0.5, reach: 1.7 }
+    const shelf = { ...SHARED_PLACES.shelf, y: 0.5, reach: 1.7 }
     if (carrying && findPiece(carrying))
       spots.push({
         ...shelf,
@@ -175,7 +173,6 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
     apps: [
       {
         id: 'obsession',
-        // What they would call it themselves.
         label: 'Hobby',
         group: 'together',
         Icon: SpiralIcon,
@@ -221,7 +218,6 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
   }
 }
 
-/** The shelf holds one of each, minus what somebody is carrying around. */
 function rowsOf({ me, house, carrying, partner }: FeatureGame, home: Home) {
   const held = partner?.spot?.carrying ?? null
   return house.players.flatMap(({ _id, name }): Array<Row> => {
@@ -229,7 +225,6 @@ function rowsOf({ me, house, carrying, partner }: FeatureGame, home: Home) {
     const obsession = findObsession(collector?.obsession)
     if (!collector || !obsession) return []
     const [own, other] = _id === me._id ? [carrying, held] : [held, carrying]
-    // With the same obsession, everyone takes their own.
     const others = house.players.some(
       (one) => one._id !== _id && other && home.players[one._id]?.pieces[other],
     )
@@ -248,7 +243,6 @@ function rowsOf({ me, house, carrying, partner }: FeatureGame, home: Home) {
   })
 }
 
-/** Says what happened, once, and not what happened before you came. */
 function useNews(game: FeatureGame | null, home: Home | null, now: number) {
   const [shown, setShown] = useState<{ text: string; until: number } | null>(
     null,
@@ -264,7 +258,6 @@ function useNews(game: FeatureGame | null, home: Home | null, now: number) {
     const before = seen.current
     seen.current = { flat, at, bargain: bargain?.id }
     if (before?.flat !== flat) return
-    // Somebody listened, at last.
     if (news?.kind === 'talk' && at > before.at && news.by === game?.me._id)
       makeMove('cheer')
     const text =
@@ -274,7 +267,6 @@ function useNews(game: FeatureGame | null, home: Home | null, now: number) {
           ? bargainText(bargain.piece)
           : null
     if (text) setShown({ text, until: Date.now() + NEWS_MS })
-    // The rest changes all the time and is not news.
   }, [flat, home !== null, at, bargain?.id])
   return shown && shown.until > now ? shown.text : null
 }

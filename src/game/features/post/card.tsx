@@ -3,7 +3,6 @@ import { card } from '../../ui/hud'
 import { BoxIcon } from '../../ui/icons'
 import { Button } from '~/components/ui/button'
 
-/** What the courier has to say for themselves. */
 export function MissedCard({
   says,
   name,
@@ -11,7 +10,6 @@ export function MissedCard({
   onClose,
 }: {
   says: string
-  /** What is in the parcel. */
   name: string
   onShow: () => void
   onClose: () => void

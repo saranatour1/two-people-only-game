@@ -2,7 +2,6 @@ import { openAudio } from '../../audio'
 
 let audio: AudioContext | undefined
 
-/** A burst of noise, for everything that clacks. */
 function clack(after: number, pitch: number, length: number, volume: number) {
   audio ??= openAudio()
   const start = audio.currentTime + after
@@ -25,7 +24,6 @@ function clack(after: number, pitch: number, length: number, volume: number) {
   source.start(start)
 }
 
-/** Three photos in a row. */
 export function shutter() {
   for (const after of [0, 0.32, 0.64]) {
     clack(after, 3200, 0.04, 0.5)
@@ -33,7 +31,6 @@ export function shutter() {
   }
 }
 
-/** The flap of the mailbox, out on the landing. */
 export function flap() {
   clack(0, 700, 0.09, 0.6)
   clack(0.16, 520, 0.12, 0.8)

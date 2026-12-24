@@ -24,7 +24,6 @@ const percent = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
 })
 
-/** Rings and tax classes, in one drawer. */
 export function FamilySheet({
   game,
   family,
@@ -32,7 +31,6 @@ export function FamilySheet({
 }: {
   game: FeatureGame
   family: News
-  /** To the registry office. */
   onGo: () => void
 }) {
   const { house, me } = game

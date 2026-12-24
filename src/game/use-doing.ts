@@ -3,7 +3,6 @@ import type { State } from './features/feature'
 import type { House } from './types'
 import { useHome } from './use-home'
 
-/** What each of the two is doing: dead, in jail, at work, asleep or free. */
 export function useDoing(house: House | undefined, now: number) {
   const times = useHome('players', house ? { householdId: house._id } : 'skip')
   return (userId: string | undefined): State => {
@@ -11,7 +10,6 @@ export function useDoing(house: House | undefined, now: number) {
     return doing(
       {
         ...times?.find(({ _id }) => _id === userId),
-        // A shift lasts until it is paid, even if that is a bit late.
         shiftEndsAt: shift && Math.max(shift.endsAt, now + 1),
       },
       now,

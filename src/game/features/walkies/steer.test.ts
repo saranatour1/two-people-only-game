@@ -10,7 +10,6 @@ import {
   walkTo,
 } from './steer.ts'
 
-/** A house from x 2 to 4, with a way round it at z 5. */
 const free = (x: number, z: number) => !(x > 2 && x < 4 && z < 5)
 const near = (one: number, other: number) =>
   assert.ok(Math.abs(one - other) < 0.01, `${one} is not ${other}`)
@@ -29,7 +28,6 @@ test('nobody is put into a wall, and both screens agree', () => {
 })
 
 test('left is left', () => {
-  // Looking south, east is to the left.
   const { x, z } = placeBeside({ x: 0, z: 0, turn: 0 }, 1, 2)
   near(x, 1)
   near(z, 2)

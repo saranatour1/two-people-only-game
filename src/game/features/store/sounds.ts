@@ -16,9 +16,7 @@ function tone(pitch: number, after: number, length: number) {
   voice.stop(start + length)
 }
 
-/** The scanner. */
 export const beep = () => tone(1180, 0, 0.12)
-/** A few beeps, then the drawer. */
 export function till() {
   for (const after of [0, 0.18, 0.36]) tone(1180, after, 0.1)
   tone(1760, 0.62, 0.35)

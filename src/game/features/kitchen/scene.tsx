@@ -37,17 +37,14 @@ import Thing, { Candle, Dirt, Fork, Glass, Knife, Plate } from './things'
 import { isAtIt, openedBy, view } from './view'
 
 const WHITE = { color: '#eef0ee', rough: 0.3 }
-/** Lit from inside, without a lamp of its own. */
 const LINER = { color: '#f6f9fa', rough: 0.35, glow: 0.32 }
 const SAGE = { color: '#9aa69c', rough: 0.5 }
 const STEEL = { color: '#b9bdbd', metal: 0.9, rough: 0.3 }
 const WALL = 0.035
-/** How far doors open, in radians. */
-const OPEN = { fridge: -1.75, cupboard: 1.75, pantry: 1.5 }
+const DOORS_OPEN_ANGLE = { fridge: -1.75, cupboard: 1.75, pantry: 1.5 }
 
 type Shelves = Readonly<Record<string, number>>
 
-/** Fridge, cupboard, pantry, and what is on the table. */
 export default function KitchenScene({
   kitchen,
   shelves,
@@ -60,18 +57,12 @@ export default function KitchenScene({
   looking,
 }: {
   kitchen: Kitchen
-  /** How many of everything are on the shelves right now. */
   shelves: Shelves
-  /** Somebody carries the pan around. */
   panIsOut: boolean
-  /** So are the plates. */
   platesAreOut: boolean
-  /** Grandma's bowl waits to be washed up. */
   bowlIsDirty: boolean
-  /** There is shopping by the door. */
   bagWaits: boolean
   partner: Partner | null
-  /** Whether you are in the flat yourself, and not only its picture. */
   here: boolean
   looking: StoreId | null
 }) {
@@ -130,7 +121,6 @@ export default function KitchenScene({
           </group>
         )}
         {greasy && (
-          // With its handle up over the edge.
           <group position={[0.07, 0.05, 0.05]} rotation={[0, 0, 0.75]}>
             <group rotation={[0, -Math.PI / 2, 0]}>
               <Pan>
@@ -150,13 +140,11 @@ export default function KitchenScene({
   )
 }
 
-/** The tap runs into some foam while somebody washes up. */
 function Water({
   runs,
   children,
 }: {
   runs: () => boolean
-  /** What stands in it. */
   children: ReactNode
 }) {
   const water = useRef<Group>(null)
@@ -200,7 +188,6 @@ function Water({
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Turns doors to where they should be, and hides what is behind closed ones. */
 function useDoor(
   isOpen: () => boolean,
   turn: (share: number) => void,
@@ -235,7 +222,8 @@ function Fridge({
   const inside = useDoor(
     isOpen,
     (share) => {
-      if (door.current) door.current.rotation.y = share * OPEN.fridge
+      if (door.current)
+        door.current.rotation.y = share * DOORS_OPEN_ANGLE.fridge
     },
     'fridge',
   )
@@ -246,7 +234,6 @@ function Fridge({
   return (
     <group position={[...STORES.fridge.at]}>
       <Baked>
-        {/* The freezer is below, and stays shut. */}
         <Block
           at={[0, freezer / 2, 0]}
           size={[wide, freezer, deep]}
@@ -306,7 +293,6 @@ function Fridge({
         {FRIDGE_SHELVES.slice(1).map((y) => (
           <GlassShelf key={y} y={y} wide={wide - WALL * 2} deep={0.54} />
         ))}
-        {/* The front of the drawer for vegetables. */}
         <mesh position={[0, 0.72, 0.235]}>
           <boxGeometry args={[wide - WALL * 2 - 0.02, 0.11, 0.008]} />
           <meshStandardMaterial
@@ -333,7 +319,6 @@ function Fridge({
             {...LINER}
             round={0.004}
           />
-          {/* The door has shelves of its own, for bottles. */}
           {[0.12, 0.55, 0.9].map((y) => (
             <Block
               key={y}
@@ -363,7 +348,6 @@ function Fridge({
   )
 }
 
-/** Something to drink or to pour over it, in the door. */
 const Bottle = ({
   x,
   glass,
@@ -455,7 +439,6 @@ const EggTray = () => {
   )
 }
 
-/** Both hang on the wall, and one is wider. */
 function Cupboard({
   store,
   isOpen,
@@ -470,8 +453,10 @@ function Cupboard({
   const inside = useDoor(
     isOpen,
     (share) => {
-      if (left.current) left.current.rotation.y = share * -OPEN[store]
-      if (right.current) right.current.rotation.y = share * OPEN[store]
+      if (left.current)
+        left.current.rotation.y = share * -DOORS_OPEN_ANGLE[store]
+      if (right.current)
+        right.current.rotation.y = share * DOORS_OPEN_ANGLE[store]
     },
     store,
   )
@@ -544,8 +529,7 @@ function Cupboard({
   )
 }
 
-/** On its back, and then a quarter round. */
-const LIES = new Euler(-Math.PI / 2, 0, Math.PI / 2)
+const LYING_TURN = new Euler(-Math.PI / 2, 0, Math.PI / 2)
 
 const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
   Object.entries(PILES).map(([id, pile]) => {
@@ -558,13 +542,15 @@ const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
         <group
           key={`${id}${index}`}
           position={[x + right, y + up, z + front]}
-          // Nobody stacks things quite straight.
           rotation={[0, (pile.turn ?? 0) + ((index * 5) % 3) * 0.09 - 0.05, 0]}
         >
           {isThing(id) ? (
             <Thing id={id} />
           ) : (
-            <group scale={PET_FOOD_SCALE[id]} rotation={pile.lies && LIES}>
+            <group
+              scale={PET_FOOD_SCALE[id]}
+              rotation={pile.lies && LYING_TURN}
+            >
               <Held itemId={id} />
             </group>
           )}
@@ -577,17 +563,14 @@ type Someone = {
   z: number
   gesture?: { id: string } | null
 } | null
-/** How long the plates rattle, in seconds, and how far they jump. */
-const RATTLE = { time: 0.7, high: 0.012 }
+const PLATE_RATTLE = { time: 0.7, high: 0.012 }
 
-/** The table as you two have set it. A toe against its leg shakes it. */
 function Laid({
   kitchen: { table = [], meal, dirty },
   isInSink,
   toes,
 }: {
   kitchen: Kitchen
-  /** Whether what is dirty is being washed up right now. */
   isInSink: () => boolean
   toes: () => ReadonlyArray<Someone>
 }) {
@@ -609,8 +592,9 @@ function Laid({
         ? 0
         : since.current + delta
     if (!things.current) return
-    const left = Math.max(0, 1 - since.current / RATTLE.time)
-    const jump = Math.abs(Math.sin(since.current * 38)) * left * RATTLE.high
+    const left = Math.max(0, 1 - since.current / PLATE_RATTLE.time)
+    const jump =
+      Math.abs(Math.sin(since.current * 38)) * left * PLATE_RATTLE.high
     things.current.position.y = y + (left && !calm() ? jump : 0)
   })
   return (
@@ -672,7 +656,6 @@ function Laid({
   )
 }
 
-/** Brings the camera to the shelves, and the buttons to what is on them. */
 function CloseUp({ store }: { store: StoreId }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera
   const canvas = useThree((state) => state.gl.domElement)
@@ -689,7 +672,6 @@ function CloseUp({ store }: { store: StoreId }) {
     [eye, look],
   )
   const point = useRef(new Vector3())
-  // Runs after the game has put the camera where it usually is.
   useFrame((_, delta) => {
     const share = calm() ? 1 : 1 - Math.exp(-6 * Math.min(delta, 0.1))
     now.current.eye.lerp(goal.eye, share)
@@ -715,7 +697,6 @@ function CloseUp({ store }: { store: StoreId }) {
   })
   function pileMiddle(id: string) {
     const pile = PILES[id]
-    // Piles that go to the right have their middle there too.
     const right = Math.max(0, ...(pile.more ?? []).map(([x]) => x)) / 2
     return {
       x: at[0] + pile.at[0] + right,

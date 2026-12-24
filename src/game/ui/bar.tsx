@@ -1,14 +1,12 @@
 import { cn } from 'cn'
 import type { CSSProperties, Ref } from 'react'
 
-/** How full, how far or how long still. What it measures is said beside it. */
 export function Bar({
   share,
   className,
   color = 'bg-primary',
   fill,
 }: {
-  /** From 0 to 1. Left out where `fill` is moved from outside. */
   share?: number
   className?: string
   color?: string
@@ -33,7 +31,6 @@ export function Bar({
   )
 }
 
-/** Moved and not squeezed, so that its end stays round. */
 export const shifted = (share: number): CSSProperties => ({
   transform: `translateX(${(Math.min(1, Math.max(0, share)) - 1) * 100}%)`,
 })

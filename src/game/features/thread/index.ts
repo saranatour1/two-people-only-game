@@ -1,10 +1,9 @@
 import { lazy } from 'react'
 import type { Feature } from '../feature'
 import { ThreadIcon } from './icons'
-import { HAND, THREAD } from './thread'
+import { HAND_FROM_FEET, THREAD } from './thread'
 import { useThread } from './use-thread'
 
-/** A ball of thread to drag through the flat, with the pet after its end. */
 export const thread: Feature = {
   use: useThread,
   items: {
@@ -13,7 +12,7 @@ export const thread: Feature = {
       Icon: ThreadIcon,
       putBack: 'Put it back',
       width: 0.15,
-      beside: HAND,
+      beside: HAND_FROM_FEET,
       Body: lazy(() => import('./ball')),
     },
   },

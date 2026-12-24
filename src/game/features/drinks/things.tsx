@@ -6,7 +6,6 @@ type Shape = {
   glass: string
   cap: string
   paper: string
-  /** Metres. */
   wide: number
   body: number
   shoulder: number
@@ -163,7 +162,6 @@ const GLASSES: Record<DrinkId, () => ReactNode> = {
   schnapps: ShotGlass,
 }
 
-/** What they pour you at the pub. */
 export default function Served({ id }: { id: DrinkId }) {
   const Glass = GLASSES[id]
   return <Glass />

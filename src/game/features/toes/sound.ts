@@ -1,9 +1,7 @@
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
-/** Wood against bone, and then the sound that everybody knows. */
 export function ow() {
   audio ??= openAudio()
   const { currentTime: now, destination } = audio
@@ -17,7 +15,6 @@ export function ow() {
   thud.start(now)
   thud.stop(now + 0.2)
 
-  // "Ow": a voice that starts open and closes, while it falls.
   const start = now + 0.16
   const voice = audio.createOscillator()
   voice.type = 'sawtooth'

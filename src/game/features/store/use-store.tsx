@@ -43,14 +43,11 @@ export function useStore(game: FeatureGame | null): Additions | null {
   const [view, setView] = useState<View>({ kind: 'basket' })
   const closed = closedNow('market', useNow())
 
-  // Baskets stay in the store, whatever it was that took you out of there.
   const { place, carrying } = game ?? {}
   useEffect(() => {
     if (place !== 'store' && carrying === BASKET) game?.carry(null)
-    // `game` is new with every drawing of the page.
   }, [place, carrying])
 
-  // Whoever has something in the basket may still pay for it.
   useClosing(
     'market',
     place === 'store' && !game?.isOpen && state?.basket.length === 0,
@@ -82,7 +79,6 @@ export function useStore(game: FeatureGame | null): Additions | null {
               const taken =
                 partner?.spot?.place === 'store' &&
                 partner.spot.carrying === BASKET
-              // One basket for both. Other things stay in your hands.
               if (handsFree(carrying) && !taken) carry(BASKET)
               go('store', inStore(outfit))
             }),
@@ -114,7 +110,6 @@ export function useStore(game: FeatureGame | null): Additions | null {
         id,
         x: TREAT_STAND.x + 0.75,
         z: TREAT_STAND.z,
-        // Both stand at the same place, one above the other.
         group: 'treats',
         name: 'Schlabbini',
       })),

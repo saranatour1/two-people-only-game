@@ -17,7 +17,6 @@ type Friend = {
 
 const MOST_HEARTS = Math.max(...LEVELS.map(({ hearts }) => hearts))
 
-/** How well everybody in town knows you, and what that is good for. */
 export function FriendsSheet({
   folk,
   hasFavours,
@@ -81,7 +80,6 @@ export function FriendsSheet({
   )
 }
 
-/** Only a picture. Whatever is around it says the level in words. */
 const Hearts = ({ count }: { count: number }) => (
   <span className="flex shrink-0 gap-0.5" aria-hidden="true">
     {Array.from({ length: MOST_HEARTS }, (_, index) => (

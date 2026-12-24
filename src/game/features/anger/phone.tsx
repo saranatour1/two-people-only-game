@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  FURIOUS,
+  FURIOUS_FROM,
   GIFTS,
   SORRIES,
   grudgeTitle,
@@ -28,7 +28,6 @@ type AtPet = {
   acts: ReadonlyArray<Act>
 }
 
-/** Everything between the two of you and the pet, on one screen. */
 export function Phone({
   partnerName,
   pet,
@@ -48,16 +47,13 @@ export function Phone({
   onBuy,
   onClose,
 }: {
-  /** Null while you live alone. */
   partnerName: string | null
   pet: AtPet
   species: string
   anger: number
   theirAnger: number
   grudges: ReadonlyArray<Grudge>
-  /** The last thing you did, while they are still angry. */
   yours: Grudge | null
-  /** Their apology, waiting for your answer. */
   sorry: SorryId | null
   acts: ReadonlyArray<Act>
   canSaySorry: boolean
@@ -202,7 +198,6 @@ const LetItOut = ({ acts }: { acts: ReadonlyArray<Act> }) =>
     </section>
   )
 
-/** It has no meter of its own. It is never angry, only disappointed. */
 const AngryAtPet = ({
   name,
   anger,
@@ -235,7 +230,7 @@ const moodOf = (level: number) =>
     ? 'Fine'
     : level < 25
       ? 'Annoyed'
-      : level < FURIOUS
+      : level < FURIOUS_FROM
         ? 'Angry'
         : 'Furious'
 

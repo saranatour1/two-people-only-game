@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { FoodId } from '../../../convex/lib/kitchen'
 
-/** Half a fish, cut side up. */
 const fillet = ({
   meat,
   lines,
@@ -31,7 +30,6 @@ const fillet = ({
   </>
 )
 
-/** Pictures of what people eat, in the style of the other shop pictures. */
 export const FOOD_PICTURES: Record<FoodId, ReactNode> = {
   egg: (
     <>

@@ -7,7 +7,6 @@ import { useDrinks } from './use-drinks'
 
 const Served = lazy(() => import('./things'))
 
-/** A pub in town, bottles from the fridge, and how they make you walk. */
 export const drinks: Feature = {
   use: useDrinks,
   items: Object.fromEntries(
@@ -16,7 +15,6 @@ export const drinks: Feature = {
       {
         name: DRINKS[id].name,
         Icon: BeerIcon,
-        // It is gone in a moment.
         putBack: null,
         width: 0.07,
         Body: () => <Served id={id} />,

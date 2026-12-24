@@ -12,7 +12,6 @@
   --font-heading: var(--font-sans);
   --font-weight-medium: 600;
   --font-weight-semibold: 700;
-  /* Everything over the game has an ink outline and an edge to stand on. */
   --shadow-sm: 0 0 0 2px var(--foreground);
   --shadow-md: 0 0 0 2.5px var(--foreground), 0 3px 0 2.5px var(--foreground);
   --shadow-lg:
@@ -53,10 +52,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/*
- * One look: the ink that the players are drawn with, on warm paper. Yellow is
- * whatever you can press next.
- */
 :root {
   --room: #163b40;
   --room-foreground: #f3f8f6;
@@ -78,9 +73,7 @@
   --border: #dcc79b;
   --input: #8a7058;
   --ring: #0d7672;
-  /* Who moved in second. The first one is teal. */
   --second: #bf4a1c;
-  /* For the pictures on the map and the phone. */
   --leaf: #2b7d3c;
   --sea: #2b69b4;
   --plum: #7a4fb5;
@@ -88,7 +81,6 @@
   --radius: 0.75rem;
 }
 
-/* A button that goes down when you press it. */
 @utility press {
   box-shadow: var(--shadow-md);
   &:hover {
@@ -112,7 +104,6 @@
   }
 }
 
-/* What somebody shouts who is really angry. */
 .shouting {
   animation: shouting 0.12s linear 14 alternate;
 }

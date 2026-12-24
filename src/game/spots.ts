@@ -20,7 +20,7 @@ import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
 import {
   DRAWN_BY_FEATURES,
-  FIXED,
+  SHARED_PLACES,
   FLAT,
   HALL,
   doorX,
@@ -37,9 +37,8 @@ import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease, teaseAtToys } from './features/care/helping'
 import { OPEN_SHIFTS } from '../../convex/lib/parked'
-import { HOME, JOBS, homeStep } from './outdoors/places'
+import { FRONT_DOOR, JOBS, homeStep } from './outdoors/places'
 
-/** What still waits by the door: everything owned, minus what is being carried. */
 export function parcelsOf(
   house: House | undefined,
   carried: Array<string | null>,
@@ -63,12 +62,9 @@ type Hands = {
   outfit: 0 | 1
   carrying: string | null
   parcels: Array<[string, number]>
-  /** What you sit or lie on. */
   seat: Seat | null
-  /** False while the pet is out, lost or with grandma. */
   petHome: boolean
   run: Run
-  /** Finds you a seat of a group, or null when none is free. */
   seatIn: (group: string) => Seat | null
   onSit: (seat: Seat) => void
   onGetUp: () => void
@@ -79,7 +75,6 @@ type Hands = {
   onCarrier: () => void
 }
 
-/** Everything E can do right now, given where you are and what you hold. */
 export function useSpots(hands: Hands): Array<Spot> {
   const feed = useMutation(api.house.feed)
   const play = useMutation(api.house.play)
@@ -114,7 +109,6 @@ export function useSpots(hands: Hands): Array<Spot> {
     ]
   }
 
-  /** Does something with what you hold, and empties your hands if it worked. */
   const use = (move: () => Promise<unknown>, then?: () => void) => async () => {
     if (!(await run(move))) return
     onCarry(null)
@@ -126,7 +120,6 @@ export function useSpots(hands: Hands): Array<Spot> {
 
   const { seat } = hands
   const withIt = () => tease(Boolean(house.floorBox))
-  /** Getting up works from the seat itself, sitting down from beside it. */
   const rest = (
     group: string,
     at: { x: number; z: number; y: number; name?: string; reach?: number },
@@ -139,7 +132,6 @@ export function useSpots(hands: Hands): Array<Spot> {
           group,
           x: seat.x,
           z: seat.z,
-          // Above their head, not in front of their face.
           y: seat.pose === 'lie' ? 1.8 : 1.75,
           label: 'Get up',
           run: hands.onGetUp,
@@ -152,7 +144,6 @@ export function useSpots(hands: Hands): Array<Spot> {
     return [{ ...at, id: `rest-${group}`, group, label, run }]
   }
 
-  // The feature that draws it says what there is to do.
   if (DRAWN_BY_FEATURES.includes(place)) return []
 
   if (place === 'jail')
@@ -203,7 +194,7 @@ export function useSpots(hands: Hands): Array<Spot> {
     return [
       {
         id: 'home',
-        ...HOME,
+        ...FRONT_DOOR,
         y: 1.6,
         reach: 3.2,
         label: 'Go in',
@@ -219,7 +210,6 @@ export function useSpots(hands: Hands): Array<Spot> {
           reach: 3,
           label: `${job.name}${closed ? `. ${closed}` : `, ${formatMoney(payOf(job.pay))}`}`,
           off: closed !== null,
-          // Pressing it anyway makes the server say the same.
           run: () => void run(() => startShift({ shiftId: job.id })),
         }
       }),
@@ -228,28 +218,25 @@ export function useSpots(hands: Hands): Array<Spot> {
   const spots: Array<Spot> = [
     {
       id: 'computer',
-      ...FIXED.computer,
+      ...SHARED_PLACES.computer,
       label: 'Computer',
       run: hands.onComputer,
     },
-    { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
-    ...rest('sofa', FIXED.sofa),
-    ...rest('bed', FIXED.bed),
-    // It stands by the rug, where things in your hands go first.
+    { id: 'phone', ...SHARED_PLACES.phone, label: 'Phone', run: hands.onPhone },
+    ...rest('sofa', SHARED_PLACES.sofa),
+    ...rest('bed', SHARED_PLACES.bed),
     ...(carrying
       ? []
       : rest('easy-chair', { x: 3.75, z: 3.1, y: 2.15, name: 'Chair' })),
   ]
-  // A brand new flat waits a moment for its address.
   const { flat: myDoor } = house
   if (myDoor !== null)
     spots.push({
       id: 'door',
-      ...FIXED.door,
+      ...SHARED_PLACES.door,
       label: 'Go out',
       run: () => {
-        // Of what the shop sells, only the cardboard is worth taking along.
-        if (carrying !== 'box' && !isKept(carrying)) onCarry(null)
+        if (carrying !== 'box' && !staysInHandsOutside(carrying)) onCarry(null)
         go('stairs', onLanding(myDoor, hands.outfit))
       },
     })
@@ -262,12 +249,10 @@ export function useSpots(hands: Hands): Array<Spot> {
       y: 0.9,
       reach: 1.5,
       label: full ? `${house.petName} is full` : 'Serve',
-      // Pressing it anyway makes the server say the same.
       off: full,
       run: use(() => feed({ itemId: item.id }), serve),
     })
   } else if (item?.kind === 'treat') {
-    // See features/treats.
   } else if (item || carrying === 'box') {
     spots.push({
       id: 'rug',
@@ -301,7 +286,7 @@ export function useSpots(hands: Hands): Array<Spot> {
     else
       spots.push({
         id: 'trash',
-        ...FIXED.trash,
+        ...SHARED_PLACES.trash,
         label: 'Take box',
         run: pickUp(() => takeBoxFromTrash()),
       })
@@ -310,7 +295,6 @@ export function useSpots(hands: Hands): Array<Spot> {
         id: 'floor-box',
         ...FLAT.floorBox,
         y: 0.9,
-        // Nobody takes a box from under a pet.
         get reach() {
           return hands.petHome && catSpot.on === 'box' ? 0 : 1.2
         },
@@ -338,12 +322,10 @@ export function useSpots(hands: Hands): Array<Spot> {
   return spots
 }
 
-/** A pet that has had enough refuses its bowl. */
 export const isFull = (house: House, now: number) =>
   needLevel('food', house.needs.food, now) >= FULL_LEVEL
 
-/** Things that belong to a feature stay in your hands when you go out. */
-export const isKept = (carrying: string | null) =>
+export const staysInHandsOutside = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
 const FOOD_IS = {
@@ -353,13 +335,10 @@ const FOOD_IS = {
   pantry: 'There is food in the pantry.',
 }
 
-/** What the pet lacks, for the list of things to do. Nothing while it is out. */
 export function complaints(
   house: House,
   parcels: Array<[string, number]>,
-  /** Pet food that was put away in the kitchen. */
   away: Readonly<Record<string, number>>,
-  /** What waits at the post office. */
   atPost: ReadonlyArray<string>,
   now: number,
 ): Array<{
@@ -393,7 +372,7 @@ export function complaints(
                     opens: 'map' as const,
                   }
                 : { detail: 'Buy some food.', opens: 'shop' as const }),
-            ...(food < STARVING && { urgent: true as const }),
+            ...(food < STARVING_BELOW_FOOD && { urgent: true as const }),
           },
         ]
       : []),
@@ -408,23 +387,16 @@ export function complaints(
       : []),
   ]
 }
-/** Below this, food goes before everything else. */
-const STARVING = 15
+const STARVING_BELOW_FOOD = 15
 
-/** Something to do next: where to stand, and how the list says it. */
 export type Step = {
   x: number
   z: number
   label: string
   detail?: string
-  /** The shop is what it needs, and that opens from anywhere. */
   opens?: 'shop'
 }
 
-/**
- * The next thing a new pair has not done yet, worked out from the house itself.
- * With two people home, each is sent to something different.
- */
 export function nextStep({
   home,
   place,

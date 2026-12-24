@@ -33,7 +33,6 @@ test('anger cools down by itself and stops at nothing', () => {
   const mood = withGrudge(CALM, grudge('nothing'))
   assert.equal(angerNow(mood, 10 * MINUTE), 20)
   assert.equal(angerNow(mood, 500 * MINUTE), 0)
-  // The story can still be told afterwards.
   assert.equal(mood.grudges.length, 1)
 })
 
@@ -42,7 +41,6 @@ test('acting out helps now and then, and never settles it', () => {
   const once = relieved(angry, 0)
   assert.ok(once.level < angry.level)
   assert.equal(relieved(once, 1_000), once)
-  // However often: the rest takes time, or the two of them.
   let mood: Mood = once
   for (let index = 1; index < 5; index++)
     mood = relieved(mood, index * RELIEF_EVERY_MS)
@@ -59,7 +57,6 @@ test('the silent treatment ends with the anger', () => {
   const mood: Mood = { ...withGrudge(CALM, grudge('slam')), silent: true }
   assert.ok(isSilent(mood, 0))
   assert.ok(!isSilent(mood, 30 * MINUTE))
-  // A new grudge does not bring an old silence back.
   assert.ok(!withGrudge(mood, grudge('slam', 30 * MINUTE)).silent)
 })
 
@@ -83,12 +80,9 @@ test('two people who hug face each other, close by', () => {
 test('open arms count until they are lowered', () => {
   const offer = { at: 0 }
   assert.ok(armsOpen(offer, 'arms', 10_000))
-  // Yours came last, and theirs are still open: that is a hug, not a wait.
   assert.ok(armsOpen(undefined, 'arms', 10_000))
-  // They walked off, or looked at their phone.
   assert.ok(!armsOpen(offer, undefined, 10_000))
   assert.ok(!armsOpen(offer, 'phone', 10_000))
-  // The pose takes a moment to arrive, so two offers at once are a hug.
   assert.ok(armsOpen(offer, undefined, 500))
   assert.ok(!armsOpen(undefined, undefined, 0))
 })

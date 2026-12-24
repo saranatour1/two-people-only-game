@@ -6,7 +6,6 @@ import type { DataModel, Doc } from './_generated/dataModel'
 import { query } from './_generated/server'
 import { requireResident } from './lib/access'
 
-/** Every house, ranked by money wasted. One separate ranking per species. */
 export const wastedRanking = new TableAggregate<{
   Namespace: Doc<'households'>['species']
   Key: number
@@ -18,15 +17,8 @@ export const wastedRanking = new TableAggregate<{
   sortKey: (doc) => doc.wasted,
 })
 
-/**
- * For every write to the ranking. Homes share its rows, so they would run into
- * each other. A worker in the component writes them one after the other instead,
- * a moment later. Once one write is queued, all have to be, and every read has to
- * be `stale`, or the component throws.
- */
-export const QUEUED = { async: true }
+export const RANKING_WRITE_QUEUE = { async: true }
 
-/** Worldwide totals. Every house writes to these, so they are sharded. */
 export const worldTotals = new ShardedCounter<'boxesChosen' | 'mealsRefused'>(
   components.shardedCounter,
 )
@@ -45,7 +37,6 @@ export const world = query({
     const [boxesChosen, mealsRefused, above, houses] = await Promise.all([
       worldTotals.count(ctx, 'boxesChosen'),
       worldTotals.count(ctx, 'mealsRefused'),
-      // Houses that wasted strictly more, so equal houses share a rank.
       wastedRanking.count(ctx, {
         namespace,
         bounds: { lower: { key: household.wasted, inclusive: false } },

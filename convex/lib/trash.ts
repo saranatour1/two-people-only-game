@@ -4,11 +4,6 @@ import { DISHES_COOKED, isCooked } from './cooking.ts'
 import { FOOD, isFood, stockOf } from './kitchen.ts'
 import type { Kitchen } from './kitchen'
 
-/**
- * Mülltrennung: what a flat throws away, and which bin it belongs in. The rules
- * are those of Soltau's own waste guide and of the Verbraucherzentrale.
- */
-
 const MINUTE = 60_000
 
 export const BINS = {
@@ -21,11 +16,6 @@ export const BINS = {
 export type BinId = keyof typeof BINS
 export const BIN_IDS = Object.keys(BINS) as Array<BinId>
 
-/**
- * `why` is told after every try, so it has to name the right bin itself. A piece
- * only turns up when something was used, so whatever nothing leaves behind is
- * from before that. It stays, because flats may still have it.
- */
 type Piece = { name: string; bin: BinId; why: string }
 export const PIECES = {
   pizza: {
@@ -265,8 +255,7 @@ export const PIECE_IDS = Object.keys(PIECES) as Array<PieceId>
 export const isPiece = (id: string): id is PieceId => Object.hasOwn(PIECES, id)
 export const isRight = (piece: PieceId, bin: BinId) => PIECES[piece].bin === bin
 
-/** What is left of something for the pet, once it has been served. */
-export const LEFT_OF_FOOD: Readonly<Record<string, PieceId>> = {
+export const LEFT_OF_PET_FOOD: Readonly<Record<string, PieceId>> = {
   kibble: 'kibble',
   tuna: 'tin',
   sardines: 'tin',
@@ -281,10 +270,6 @@ export const LEFT_OF_FOOD: Readonly<Record<string, PieceId>> = {
   cheeseCream: 'tube',
 }
 
-/**
- * What is left of what people eat: `scrap` of every single one, and `pack` once
- * the last one out of a pack is gone.
- */
 export const LEFT_BY_FOOD: Readonly<
   Partial<Record<string, { scrap?: PieceId; pack?: PieceId }>>
 > = {
@@ -311,8 +296,7 @@ export const LEFT_BY_FOOD: Readonly<
   wine: { pack: 'bottle' },
 }
 
-/** What is left of one of each of these, when they are out of the stock already. */
-export const leftBy = (
+export const leftWhenEaten = (
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,
 ): Array<PieceId> =>
@@ -324,26 +308,21 @@ export const leftBy = (
   })
 
 const NOT_BIO: ReadonlyArray<string> = ['ham', 'sausage', 'fish', 'salmon']
-/** What is left of a dish that nobody wanted. */
 export const leftOfDish = (dish: string): PieceId =>
   isCooked(dish) && DISHES_COOKED[dish].needs.some((id) => NOT_BIO.includes(id))
     ? 'meat'
     : 'leftovers'
 
-/** Against the wall of your house, a few steps from the front door. */
 export const BINS_AT = { x: 25.17, z: 50.63 }
-/** How close to them you have to be. Browsers report late. */
-export const REACH = 7
+export const BINS_REACH_M = 7
 export const isNear = ({ x, z }: { x: number; z: number }) =>
-  Math.hypot(x - BINS_AT.x, z - BINS_AT.z) <= REACH
+  Math.hypot(x - BINS_AT.x, z - BINS_AT.z) <= BINS_REACH_M
 
 export const MAX_PILE = 10
-/** How long a mistake lies there before Herr Brammer looks. */
 export const CHECK_AFTER_MS = 3 * MINUTE
 export const FINE_PER_PIECE = 2
 export const MAX_FINE = 6
-/** So many right in a row, and he is moved. */
-export const ROW = 10
+export const RIGHT_IN_A_ROW_TO_MOVE_HIM = 10
 export const ROW_PAYS = 5
 
 const literals = <T extends string>(ids: ReadonlyArray<T>) =>
@@ -352,28 +331,20 @@ export const pieceValidator = literals(PIECE_IDS)
 export const binValidator = literals(BIN_IDS)
 const wrongValidator = v.object({ piece: pieceValidator, bin: binValidator })
 
-/** What a flat stores for its trash. Every field must be optional. */
 export const home = v.object({
   pile: v.optional(v.array(pieceValidator)),
-  /** Only from when pieces turned up by themselves. Nothing reads it any more. */
   since: v.optional(v.number()),
-  /** In the wrong bin, and still on top. */
   wrong: v.optional(v.array(wrongValidator)),
-  /** When Herr Brammer looks. Also tells one round from the next. */
   checkAt: v.optional(v.number()),
-  /** Right ones in a row, by both players together. */
   row: v.optional(v.number()),
-  /** He has put up a sign. It stays until a whole row went well. */
   warned: v.optional(v.boolean()),
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
-/** What a player takes along to their next flat for trash. */
 export const keeps = v.object({})
 
 export type Trash = Infer<typeof home>
 export type Wrong = Infer<typeof wrongValidator>
 
-/** All that a page from before most of these pieces can draw. */
 const OLD_PIECES: ReadonlyArray<PieceId> = [
   'pizza',
   'receipt',
@@ -394,16 +365,11 @@ const OLD_PIECES: ReadonlyArray<PieceId> = [
   'bottle',
 ]
 export const shown = home.extend({
-  /** Everything there is. `pile` and `wrong` are for older pages. */
   all: v.optional(
     v.object({ pile: v.array(pieceValidator), wrong: v.array(wrongValidator) }),
   ),
 })
-/**
- * What the browser gets. An older page breaks on a piece it does not know, and
- * makes up new ones for the time since `since`, so there never is any.
- */
-export const shownOf = ({
+export const trashForBrowser = ({
   pile = [],
   wrong = [],
   ...trash
@@ -414,8 +380,7 @@ export const shownOf = ({
   since: Number.MAX_SAFE_INTEGER,
   all: { pile, wrong },
 })
-/** What waits upstairs and what lies in the wrong bin, for the browser. */
-export const allOf = (trash: Infer<typeof shown> | null | undefined) => ({
+export const wholePile = (trash: Infer<typeof shown> | null | undefined) => ({
   pile: trash?.all?.pile ?? trash?.pile ?? [],
   wrong: trash?.all?.wrong ?? trash?.wrong ?? [],
 })
@@ -425,10 +390,6 @@ const without = <T>(list: ReadonlyArray<T>, index: number) => [
   ...list.slice(index + 1),
 ]
 
-/**
- * Adds what the players have left of something, as far as there is room. Scraps
- * go on the same heap: more potatoes are no second thing to carry down.
- */
 export function withPieces(
   trash: Trash,
   pieces: ReadonlyArray<PieceId>,
@@ -443,8 +404,7 @@ export function withPieces(
   return { ...trash, pile }
 }
 
-/** Puts a piece in a bin, or null if it is not there any more. */
-export function sorted(
+export function putInBin(
   trash: Trash,
   piece: PieceId,
   bin: BinId,
@@ -466,7 +426,7 @@ export function sorted(
       paid: false,
     }
   const row = (trash.row ?? 0) + 1
-  const paid = row >= ROW
+  const paid = row >= RIGHT_IN_A_ROW_TO_MOVE_HIM
   return {
     trash: {
       ...rest,
@@ -478,23 +438,23 @@ export function sorted(
   }
 }
 
-/** Takes a mistake back out, onto the pile, or null if somebody was faster. */
-export function takenOut(trash: Trash, { piece, bin }: Wrong): Trash | null {
+export function takenOutOfBin(
+  trash: Trash,
+  { piece, bin }: Wrong,
+): Trash | null {
   const wrong = trash.wrong ?? []
   const index = wrong.findIndex((one) => one.piece === piece && one.bin === bin)
   if (index < 0) return null
   const left = without(wrong, index)
   return {
     ...trash,
-    // First, so that it is the one you hold. A full pile takes one more.
     pile: [piece, ...(trash.pile ?? [])],
     wrong: left,
     checkAt: left.length > 0 ? trash.checkAt : undefined,
   }
 }
 
-/** Herr Brammer looks. He gives everything back, and it costs. */
-export function inspected(trash: Trash): { trash: Trash; fine: number } {
+export function afterInspection(trash: Trash): { trash: Trash; fine: number } {
   const { wrong = [], pile = [] } = trash
   return {
     trash: {
@@ -513,8 +473,7 @@ const withArticle = (name: string) =>
     ? `some ${name}`
     : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`
 
-/** What he found, for the diary. */
-export function report(wrong: ReadonlyArray<Wrong>): string {
+export function inspectionReport(wrong: ReadonlyArray<Wrong>): string {
   const [first] = wrong
   const more = wrong.length - 1
   const found = `${withArticle(PIECES[first.piece].name)} in the ${BINS[first.bin].name}`

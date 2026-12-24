@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 import {
   MAX_TUNES,
-  TUNE_BONUS_MS,
+  TUNE_SHORTENS_JAIL_MS,
   nextTune,
 } from '../../../../convex/lib/police'
 import type { PolicePlayer } from '../../../../convex/lib/police'
@@ -19,7 +19,6 @@ const HOLES = [
   'bg-[#a65a22]',
 ]
 
-/** Listen to a tune, then play it back. Each one is a note longer. */
 export function Harmonica({
   cell,
   until,
@@ -27,7 +26,6 @@ export function Harmonica({
   onClose,
 }: {
   cell: PolicePlayer['cell']
-  /** The end of the sentence. */
   until: number
   onPlayed: (notes: Array<number>) => Promise<boolean>
   onClose: () => void
@@ -80,7 +78,6 @@ export function Harmonica({
     if (now.length < notes.length) return
     setState('right')
     void onPlayed(now).then((went) => {
-      // A tune that does not count is simply played again.
       if (!went) setReplay((count) => count + 1)
     })
   }
@@ -101,7 +98,7 @@ export function Harmonica({
       aside={
         round < MAX_TUNES && (
           <p className="text-sm font-medium tabular-nums">
-            −{formatLeft(TUNE_BONUS_MS)}
+            −{formatLeft(TUNE_SHORTENS_JAIL_MS)}
           </p>
         )
       }

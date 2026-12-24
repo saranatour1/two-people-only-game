@@ -4,7 +4,6 @@ import { PieceBody } from './pieces'
 
 const GREEN = '#3f7f56'
 
-/** Everything in one crate, with the piece whose turn it is on top. */
 export const Crate = ({ id }: { id: PieceId }) => (
   <group>
     <Block at={[0, 0.02, 0]} size={[0.44, 0.03, 0.32]} color={GREEN} />

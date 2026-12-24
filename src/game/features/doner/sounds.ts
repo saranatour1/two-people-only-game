@@ -1,6 +1,5 @@
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 let hiss: AudioBuffer | undefined
 
@@ -34,7 +33,6 @@ function noise(
   voice.stop(start + length)
 }
 
-/** The long knife goes down the spit, five times. */
 export function carve() {
   noise(3, { pitch: 5200, volume: 0.025 })
   for (let cut = 0; cut < 5; cut++)

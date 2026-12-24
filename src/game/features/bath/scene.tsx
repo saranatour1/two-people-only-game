@@ -16,12 +16,12 @@ import { makeLather } from '../../world/suds'
 import { touches } from '../../world/touch'
 import type { Touch, Whose } from '../../world/touch'
 import { catSpot } from '../../world/walker'
-import { PALM, hand } from '../care/hand'
+import { PALM_THICKNESS_M, hand } from '../care/hand'
 import { leavesNow, racingFor, shakeNow, washNow, wetNow } from './pet'
-import { OVER, WATER } from './places'
+import { SHOWER_ABOVE_FUR_M, WATER_HEIGHT_M } from './places'
 import { Towel } from './towel'
 import { Tub } from './tub'
-import { WIDE, Water, isOverWater, ripple } from './water'
+import { WATER_HALF_SIZE, Water, isOverWater, ripple } from './water'
 
 const matrix = new Matrix4()
 const spot = new Vector3()
@@ -35,11 +35,9 @@ const UP = new Vector3(0, 1, 0)
 const DOWN = new Vector3(0, -1, 0)
 const NOWHERE = new Matrix4().makeScale(0, 0, 0)
 
-/** The tub, and everything that is wet around it. */
 export default function BathScene({
   tools,
 }: {
-  /** What each of you has in your hand, while you wash it. */
   tools: Record<Whose, Tool | null>
 }) {
   return (
@@ -59,30 +57,27 @@ export default function BathScene({
   )
 }
 
-/** Different in size and place, and the same in every browser. */
 const scatter = (index: number, of: number) => {
   const value = Math.sin(index * 127.1 + of * 311.7) * 43758.5453
   return value - Math.floor(value)
 }
 
-/** Bubbles that rise from it, how fast, and how far. */
-const BUBBLES = 14
+const BUBBLE_COUNT = 14
 const RISES = { every: 4.5, high: 0.75 }
 
-/** Lather on the water, and a few bubbles over it. What is on the coat is part of the pet. */
 function Foam() {
   const lather = useRef<Mesh>(null)
   const bubbles = useRef<InstancedMesh>(null)
   const { geometry, material, soap } = useMemo(() => {
     const soap = { value: 0 }
     const geometry = new RingGeometry(0.001, 1, 96, 40).rotateX(-Math.PI / 2)
-    geometry.scale(WIDE.x, 1, WIDE.z)
+    geometry.scale(WATER_HALF_SIZE.x, 1, WATER_HALF_SIZE.z)
     const { position } = geometry.attributes
     const holds = new Float32Array(position.count)
     for (let index = 0; index < position.count; index++) {
       const out = Math.hypot(
-        position.getX(index) / WIDE.x,
-        position.getZ(index) / WIDE.z,
+        position.getX(index) / WATER_HALF_SIZE.x,
+        position.getZ(index) / WATER_HALF_SIZE.z,
       )
       holds[index] = 1 - MathUtils.smoothstep(out, 0.9, 1)
     }
@@ -110,26 +105,27 @@ function Foam() {
     const shows = soap.value > 0.02
     lather.current.visible = shows
     lather.current.position.y =
-      WATER + Math.sin(clock.elapsedTime * 1.7) * 0.002
+      WATER_HEIGHT_M + Math.sin(clock.elapsedTime * 1.7) * 0.002
     bubbles.current.visible = shows
     if (!shows) return
-    for (let index = 0; index < BUBBLES; index++) {
+    for (let index = 0; index < BUBBLE_COUNT; index++) {
       const time = clock.elapsedTime / RISES.every + scatter(index, 1)
       const share = time % 1
-      const turn = Math.floor(time) * BUBBLES + index
+      const turn = Math.floor(time) * BUBBLE_COUNT + index
       const way = scatter(turn, 2) * Math.PI * 2
       const out = 0.35 + 0.55 * scatter(turn, 3)
       const sways = Math.sin(time * 9 + index) * 0.03
-      // It grows out of the lather, and is gone before it gets far.
       const wide =
         soap.value *
         (0.01 + 0.016 * scatter(turn, 4)) *
         MathUtils.smoothstep(share, 0, 0.12) *
         (share < 0.96 ? 1 : 0)
       spot.set(
-        Math.cos(way) * out * WIDE.x + sways,
-        WATER + 0.02 + share * RISES.high * (0.6 + 0.4 * scatter(turn, 5)),
-        Math.sin(way) * out * WIDE.z,
+        Math.cos(way) * out * WATER_HALF_SIZE.x + sways,
+        WATER_HEIGHT_M +
+          0.02 +
+          share * RISES.high * (0.6 + 0.4 * scatter(turn, 5)),
+        Math.sin(way) * out * WATER_HALF_SIZE.z,
       )
       bubbles.current.setMatrixAt(
         index,
@@ -149,7 +145,7 @@ function Foam() {
       />
       <instancedMesh
         ref={bubbles}
-        args={[undefined, undefined, BUBBLES]}
+        args={[undefined, undefined, BUBBLE_COUNT]}
         frustumCulled={false}
         visible={false}
       >
@@ -167,30 +163,24 @@ function Foam() {
 }
 
 const DROPS = 520
-/** Drops a second out of the shower, off a pet that shakes and off one that runs. */
-const FALLS = { shower: 1100, shakes: 260, runs: 45, drips: 16 }
+const DROPS_PER_SECOND = { shower: 1100, shakes: 260, runs: 45, drips: 16 }
 const GRAVITY = 6
-/** How fast water comes out of the shower, in metres a second. */
-const FAST = 2.3
-/** From the middle of the hand to the holes of the shower head, in metres. */
-const NOZZLE = 0.1
+const SHOWER_SPEED = 2.3
+const HAND_TO_NOZZLE_M = 0.1
 
 type Drop = {
   at: Vector3
   speed: Vector3
-  /** Seconds. */
   left: number
   big: number
-  /** It ends on the coat, where it bursts, and not in the air. */
   lands: boolean
 }
 
-/** Which way a shower head points: at the fur under the hand. */
 const aimOf = ({ out }: Touch, into: Vector3) =>
   into
     .copy(out)
-    .multiplyScalar(-(PALM + OVER * 0.4))
-    .addScaledVector(UP, -OVER)
+    .multiplyScalar(-(PALM_THICKNESS_M + SHOWER_ABOVE_FUR_M * 0.4))
+    .addScaledVector(UP, -SHOWER_ABOVE_FUR_M)
 
 function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
   const drops = useRef<InstancedMesh>(null)
@@ -230,18 +220,17 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
       if (tools[whose] !== 'shower' || touch.reach < 0.6) continue
       const far = aimOf(touch, aim).length()
       aim.divideScalar(far)
-      spray(FALLS.shower, ({ at, speed }) => {
+      spray(DROPS_PER_SECOND.shower, ({ at, speed }) => {
         const drop = all[(next.current - 1) % DROPS]
         speed
           .copy(aim)
-          .multiplyScalar(FAST)
+          .multiplyScalar(SHOWER_SPEED)
           .add(spot.set(about(0.5), 0, about(0.5)))
         at.copy(touch.at)
-          .addScaledVector(aim, NOZZLE)
+          .addScaledVector(aim, HAND_TO_NOZZLE_M)
           .add(spot.set(about(0.08), about(0.02), about(0.08)))
         drop.lands = true
-        drop.left = (far - NOZZLE + 0.02) / FAST
-        // Not all of one frame in one place.
+        drop.left = (far - HAND_TO_NOZZLE_M + 0.02) / SHOWER_SPEED
         at.addScaledVector(speed, Math.random() * seconds)
       })
       if (Math.random() < seconds * 9)
@@ -254,8 +243,8 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
     if (hand.body && wet > 0.1)
       spray(
         shakes > 0
-          ? FALLS.shakes * shakes
-          : (runs ? FALLS.runs : FALLS.drips) * wet,
+          ? DROPS_PER_SECOND.shakes * shakes
+          : (runs ? DROPS_PER_SECOND.runs : DROPS_PER_SECOND.drips) * wet,
         ({ at, speed }) => {
           const along = about(long * 2)
           at.set(
@@ -273,20 +262,16 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
             )
           } else if (runs) speed.set(about(0.8), about(0.8), about(0.8))
           else {
-            // Off the belly.
             at.y = catSpot.y + 0.17
             speed.set(0, 0, 0)
           }
         },
       )
-    // In it goes.
     const wasIn = isIn.current
     isIn.current = catSpot.on === 'tub'
     if (isIn.current && !wasIn && washNow()) splashAt(0.9, 70)
-    // Paws that look for a hold throw some about.
     if (Math.random() < leavesNow() * seconds * 5) splashAt(0.45, 7)
 
-    // The room is drawn less often while nothing in it changes.
     drops.current.visible = all.some(({ left }) => left > 0)
     if (!drops.current.visible) return
     for (const [index, drop] of all.entries()) {
@@ -300,7 +285,7 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
       const { x, y, z } = drop.at
       if (drop.lands && drop.left <= 0) burst(drop)
       else if (y < 0.01) drop.left = 0
-      else if (y < WATER && drop.speed.y < 0 && isOverWater(x, z)) {
+      else if (y < WATER_HEIGHT_M && drop.speed.y < 0 && isOverWater(x, z)) {
         drop.left = 0
         if (washNow() && Math.random() < 0.3) ripple(x, z, 0.16 * drop.big)
       }
@@ -312,7 +297,6 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
     }
     drops.current.instanceMatrix.needsUpdate = true
 
-    /** Some of it jumps off the fur again, and the rest runs into it. */
     function burst(drop: Drop) {
       drop.lands = false
       if (Math.random() < 0.55) return
@@ -320,7 +304,6 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
       drop.left = 0.1 + Math.random() * 0.25
       drop.speed.set(about(1.1), 0.25 + Math.random() * 0.7, about(1.1))
     }
-    /** Up out of the water, around the pet. */
     function splashAt(high: number, count: number) {
       ripple(catSpot.x, catSpot.z, Math.min(1, high))
       for (let index = 0; index < count; index++)
@@ -328,7 +311,7 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
           const way = Math.random() * Math.PI * 2
           at.set(
             catSpot.x + Math.sin(way) * 0.16,
-            WATER + 0.02,
+            WATER_HEIGHT_M + 0.02,
             catSpot.z + Math.cos(way) * 0.14,
           )
           speed.set(
@@ -358,14 +341,11 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
 }
 
 const PUDDLES = 150
-/** Metres between two wet patches, and how long one stays, in seconds. */
-const EVERY = 0.24
+const PUDDLE_EVERY_M = 0.24
 const STAYS = 26
 
-/** Where it has been. All of it. */
 function Puddles() {
   const puddles = useRef<InstancedMesh>(null)
-  /** One after the other, with the moment each was made. */
   const trail = useRef<Array<{ x: number; z: number; at: number }>>([])
   useFrame(({ clock }) => {
     if (!puddles.current) return
@@ -374,7 +354,10 @@ function Puddles() {
     if (racingFor() !== null) {
       const { x, y, z } = catSpot
       const last = made.at(-1)
-      if (y < 0.05 && (!last || Math.hypot(last.x - x, last.z - z) > EVERY))
+      if (
+        y < 0.05 &&
+        (!last || Math.hypot(last.x - x, last.z - z) > PUDDLE_EVERY_M)
+      )
         made.push({ x, z, at: now })
       if (made.length > PUDDLES) made.shift()
     }
@@ -419,7 +402,6 @@ function Puddles() {
   )
 }
 
-/** What you hold over it. The towel lies on the pet instead. */
 function InHand({ whose, tool }: { whose: Whose; tool: Tool | null }) {
   const thing = useRef<Group>(null)
   const turn = useMemo(() => new Quaternion(), [])

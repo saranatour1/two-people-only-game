@@ -2,10 +2,6 @@ import { play } from '../../sounds/play'
 import { finish, resonance } from '../../sounds/shape'
 import type { Dice } from '../../sounds/shape'
 
-/**
- * One lick: a wet tongue that lets go with a small click, and then drags. The
- * larger the mouth, the deeper and the longer.
- */
 const lick =
   (pitch: number, long: number) =>
   (rate: number, dice: Dice): Float32Array => {
@@ -14,11 +10,9 @@ const lick =
     const wet = resonance(rate)
     const high = pitch * (0.92 + dice() * 0.16)
     wet.tune(high * 2.9, high * 1.4)
-    /** Small bubbles that burst on the way. */
     let bubble = 0
     for (let index = 0; index < samples.length; index++) {
       const share = index / samples.length
-      // The mouth gets smaller as the tongue goes back in.
       if (index % 64 === 0) mouth.tune(high * (1.35 - 0.6 * share), high * 0.35)
       const noise = dice() * 2 - 1
       const click = Math.exp(-index / rate / 0.004)

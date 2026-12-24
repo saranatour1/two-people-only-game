@@ -6,7 +6,6 @@ import type { Spot } from '../world/spot'
 import { Ball } from './ball'
 import { Key } from './key'
 
-/** What E does here. `open` while you pick one of several things. */
 export type Offered = {
   at: Spot
   actions: ReadonlyArray<Spot>
@@ -17,7 +16,6 @@ export type Offered = {
 const pill =
   'press flex min-h-11 items-center gap-2.5 rounded-xl bg-accent py-1.5 pr-4 pl-2.5 text-base font-bold whitespace-nowrap text-accent-foreground'
 
-/** The button on whatever is within reach, and the choice behind it. */
 export function Offer({ at, actions, open, onOpen }: Offered) {
   if (open)
     return (
@@ -68,7 +66,6 @@ function Choice({
   const buttons = () => [...(list.current?.querySelectorAll('button') ?? [])]
   useEffect(() => {
     stopWalking()
-    // Until it is in front of its place, it is hidden and cannot have focus.
     const frame = requestAnimationFrame(() =>
       buttons()[0]?.focus({ preventScroll: true }),
     )
@@ -77,7 +74,6 @@ function Choice({
   const latest = useRef({ actions, onClose })
   latest.current = { actions, onClose }
 
-  // On the whole window, so that a click beside the menu does not break it.
   useEffect(() => {
     const press = (event: globalThis.KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey) return

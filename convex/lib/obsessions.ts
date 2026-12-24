@@ -1,19 +1,11 @@
 import { v } from 'convex/values'
 
-/**
- * What people get obsessed with, and the rules of hunting for it. Shared by the
- * server and the client. All prices are whole euros.
- */
-
 export type Rarity = 'common' | 'rare' | 'legendary'
 export type Piece = { id: string; name: string; blurb: string; rarity: Rarity }
 export type Obsession = {
   id: string
-  /** For sentences: "Anna cannot stop talking about cones." */
   name: string
-  /** The one from TOWNSPEOPLE who has it too, and sells the pieces. */
   expert: string
-  /** What someone who has it says, whether or not anyone asked. */
   talk: ReadonlyArray<string>
   pieces: ReadonlyArray<Piece>
 }
@@ -321,22 +313,19 @@ export const obsessionWith = (pieceId: string) =>
   OBSESSIONS.find(({ pieces }) => pieces.some(({ id }) => id === pieceId))
 export const findPiece = (pieceId: string) =>
   obsessionWith(pieceId)?.pieces.find(({ id }) => id === pieceId)
-/** Whether a townsperson has the same obsession. */
-export const shares = (townspersonId: string, obsessionId: string) =>
+export const sharesObsession = (townspersonId: string, obsessionId: string) =>
   findObsession(obsessionId)?.expert === townspersonId
 
 const MINUTE = 60_000
-/** Without a new piece or anyone to talk to, they turn grumpy. */
 export const GRUMPY_AFTER_MS = 15 * MINUTE
-/** An obsession takes at least this long, unless you have it all. */
-export const SWITCH_AFTER_MS = 10 * MINUTE
-/** How long the same things stay for sale. */
+export const NEXT_OBSESSION_AFTER_MS = 10 * MINUTE
 export const RESTOCK_MS = 5 * MINUTE
 export const DEAL_MS = 6 * MINUTE
-/** Someone who has just been listened to has nothing new to say. */
 export const LISTEN_AGAIN_MS = 2 * MINUTE
-/** The next box on a pavement, after you took one. */
-export const FIND_GAP_MS = { min: 4 * MINUTE, max: 8 * MINUTE } as const
+export const NEXT_PAVEMENT_BOX_MS = {
+  min: 4 * MINUTE,
+  max: 8 * MINUTE,
+} as const
 
 export const SURPRISE_PRICE = 12
 export const PRICES: Record<Rarity, { min: number; max: number }> = {
@@ -344,7 +333,6 @@ export const PRICES: Record<Rarity, { min: number; max: number }> = {
   rare: { min: 32, max: 58 },
   legendary: { min: 120, max: 220 },
 }
-/** For one too many. Always less than the cheapest way to get one. */
 export const RESALE: Record<Rarity, number> = {
   common: 4,
   rare: 12,
@@ -352,13 +340,11 @@ export const RESALE: Record<Rarity, number> = {
 }
 
 export type Collection = Record<string, number>
-/** `random` is a number from 0 to 1, as Math.random gives it, here and below. */
 type Random = () => number
 
 const pick = <T>(list: ReadonlyArray<T>, random: Random): T =>
   list[Math.min(list.length - 1, Math.floor(random() * list.length))]
 
-/** What is in a surprise box, or in one on the pavement. */
 export function rollPiece(
   obsession: Obsession,
   from: 'surprise' | 'pavement',
@@ -376,7 +362,6 @@ export function rollPiece(
 
 export const isComplete = (obsession: Obsession, pieces: Collection) =>
   obsession.pieces.every(({ id }) => (pieces[id] ?? 0) > 0)
-/** One of each. The spares stay behind when they move. */
 export const oneOfEach = (pieces: Collection): Collection =>
   Object.fromEntries(
     Object.entries(pieces).flatMap(([id, count]) => (count ? [[id, 1]] : [])),
@@ -389,11 +374,7 @@ const priceOf = ({ rarity }: Piece, random: Random) => {
   return Math.round(min + random() * (max - min))
 }
 
-/**
- * Three different pieces for sale, but not `except`, which is a bargain already.
- * What they miss comes first, as it does.
- */
-export function stock(
+export function piecesForSale(
   obsession: Obsession,
   pieces: Collection,
   random: Random,
@@ -411,8 +392,7 @@ export function stock(
   })
 }
 
-/** Something good for less than it ever costs, but not for long. */
-export function deal(
+export function cheapOffer(
   obsession: Obsession,
   pieces: Collection,
   random: Random,
@@ -424,11 +404,9 @@ export function deal(
   return { piece: piece.id, price: Math.round(min * (0.7 + random() * 0.25)) }
 }
 
-/** Never below this share of the price. */
-const LOWEST = 0.6
+const LOWEST_PRICE_SHARE = 0.6
 export type Answer = 'lower' | 'no' | 'insulted'
 
-/** One try per piece. Whoever looks desperate gets less. */
 export function haggle(
   price: number,
   grumpy: boolean,
@@ -438,7 +416,7 @@ export function haggle(
   if (luck < (grumpy ? 0.2 : 0.5))
     return {
       answer: 'lower',
-      price: Math.ceil(price * (LOWEST + random() * 0.25)),
+      price: Math.ceil(price * (LOWEST_PRICE_SHARE + random() * 0.25)),
     }
   return { answer: luck < 0.8 ? 'no' : 'insulted', price }
 }
@@ -453,7 +431,6 @@ export const ANSWERS: Record<Answer, ReadonlyArray<string>> = {
   ],
 }
 
-/** Where boxes labelled "Zu verschenken" turn up, always on the pavement. */
 export const PAVEMENTS = [
   { id: 'home', x: 14.5, z: 59.4 },
   { id: 'flyers', x: -10, z: -10 },
@@ -470,18 +447,14 @@ export const offerValidator = v.object({
   id: v.string(),
   piece: v.string(),
   price: v.number(),
-  /** They answer once. */
   haggled: v.boolean(),
-  /** Only for bargains, which do not wait. */
   until: v.optional(v.number()),
 })
 
 const passion = {
   obsession: v.string(),
   since: v.number(),
-  // The last time they got a piece, or somebody listened.
   fedAt: v.number(),
-  // How many of each, also from obsessions they are over.
   pieces: v.record(v.string(), v.number()),
 }
 
@@ -489,12 +462,10 @@ export const collectorValidator = v.object({
   ...passion,
   offers: v.array(offerValidator),
   stockedAt: v.number(),
-  // The spare piece they put up on the landing.
   swap: v.optional(v.string()),
 })
 export type Collector = typeof collectorValidator.type
 
-/** What happened last, so both screens can say it. `line` is one of `talk`. */
 export const newsValidator = v.object({
   kind: v.union(
     v.literal('talk'),
@@ -507,7 +478,6 @@ export const newsValidator = v.object({
   at: v.number(),
   piece: v.optional(v.string()),
   line: v.optional(v.string()),
-  /** Who got the piece, when somebody else found it. */
   owner: v.optional(v.id('users')),
 })
 
@@ -517,21 +487,17 @@ export const findValidator = v.object({
   place: v.string(),
 })
 
-/** What a flat stores for obsessions. Every field must be optional. */
 export const home = v.object({
   players: v.optional(v.record(v.id('users'), collectorValidator)),
   find: v.optional(findValidator),
-  // No box turns up on a pavement before this.
   nextFindAt: v.optional(v.number()),
   news: v.optional(newsValidator),
 })
 
-/** What a player takes along to their next flat for obsessions. */
 export const keeps = v.object({
   obsession: v.optional(v.string()),
   since: v.optional(v.number()),
   fedAt: v.optional(v.number()),
   pieces: v.optional(v.record(v.string(), v.number())),
-  // Moving is no way to get the next box sooner.
   nextFindAt: v.optional(v.number()),
 })

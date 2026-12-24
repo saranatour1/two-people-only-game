@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { WAIT_FOR_FILES, isMissingFile } from './missing-files.ts'
 
-/** The page's script in one visit. Says how long it waits, or null if it won't. */
 function visit(kept: Map<string, string>, now: number, hasStorage = true) {
   const page = new EventTarget()
   let wait: number | null = null

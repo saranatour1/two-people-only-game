@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  SCARED_AT,
+  LOOKS_SCARED_AT,
   TOOL_FOR,
-  WASH_MS,
+  WASH_EVERY_MS,
   fearAt,
   stepOf,
 } from '../../../../convex/lib/bath'
@@ -21,7 +21,13 @@ import { standAt, stopWalking } from '../../world/walker'
 import { hand, placeAt } from '../care/hand'
 import type { FeatureGame } from '../feature'
 import { ShampooIcon, ShowerIcon, StrokeIcon, TowelIcon } from './icons'
-import { CLOTH, HELPER, OVER, RUBS, WASHER } from './places'
+import {
+  TOWEL_THICKNESS_M,
+  HELPER,
+  SHOWER_ABOVE_FUR_M,
+  RUB_LENGTH_M,
+  WASHER_STANDS,
+} from './places'
 import { lather, rubDry, shower } from './sounds'
 
 const STEPS: ReadonlyArray<{ id: Step; name: string }> = [
@@ -42,17 +48,10 @@ const SOUNDS: Partial<Record<Tool, () => void>> = {
   shampoo: lather,
   towel: rubDry,
 }
-/** Where a button puts your hand, one after the other. */
 const ROUND: ReadonlyArray<Place> = ['back', 'belly', 'tail', 'back', 'cheeks']
-/** How far the mouse goes before that counts as a move, in pixels. */
-const MOVE_LENGTH = 60
+const MOVE_LENGTH_PX = 60
 export type Outcome = FunctionReturnType<typeof api.bath.wash>
 
-/**
- * The bathtub from close by. The mouse moves your hand with whatever is in it,
- * and so do the buttons. The picture itself is the flat's, with the camera
- * moved.
- */
 export function Washing({
   game,
   wash,
@@ -87,26 +86,25 @@ export function Washing({
     const element = dialog.current!
     stopWalking()
     element.showModal()
-    standAt(helps ? HELPER : WASHER)
+    standAt(helps ? HELPER : WASHER_STANDS)
     return () => {
       hand.mouse = null
       hand.doing.own = { stroke: null }
       element.close()
     }
   }, [helps])
-  // The next step needs something else, unless you are calming it.
   useEffect(() => {
     if (latest.current.tool !== 'stroke') latest.current.onTool(TOOL_FOR[step])
   }, [step])
   useEffect(() => {
-    hand.doing.own.over = tool === 'shower' ? OVER : 0
-    hand.doing.own.rubs = RUBS[tool]
-    hand.doing.own.cloth = tool === 'towel' ? CLOTH : 0
+    hand.doing.own.over = tool === 'shower' ? SHOWER_ABOVE_FUR_M : 0
+    hand.doing.own.rubs = RUB_LENGTH_M[tool]
+    hand.doing.own.cloth = tool === 'towel' ? TOWEL_THICKNESS_M : 0
   }, [tool])
 
   const send = async (what: Tool, place: Place) => {
     const now = performance.now()
-    if (now - sentAt.current < WASH_MS + 40) return
+    if (now - sentAt.current < WASH_EVERY_MS + 40) return
     sentAt.current = now
     if (!hand.mouse) hand.doing.own.stroke = { place, at: now }
     SOUNDS[what]?.()
@@ -114,7 +112,6 @@ export function Washing({
       const outcome = await act({ tool: what, place })
       if (outcome) onOutcome(outcome)
     } catch {
-      // It has just jumped out, or you were called away.
       latest.current.onClose()
     }
   }
@@ -140,7 +137,7 @@ export function Washing({
           ? last.length + Math.hypot(x - last.x, y - last.y)
           : 0
         Object.assign(last, { x, y })
-        if (!place || last.length < MOVE_LENGTH) return
+        if (!place || last.length < MOVE_LENGTH_PX) return
         last.length = 0
         void send(tool, place)
       }}
@@ -181,7 +178,7 @@ export function Washing({
             <Bar
               share={fear / 100}
               className="w-20"
-              color={fear > SCARED_AT ? 'bg-destructive' : undefined}
+              color={fear > LOOKS_SCARED_AT ? 'bg-destructive' : undefined}
             />
           </span>
         </div>

@@ -1,5 +1,5 @@
 import { isFood } from '../../../../convex/lib/kitchen'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Held } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
@@ -10,7 +10,6 @@ import { useHome } from '../../use-home'
 const RED = '#ad0c13'
 const SHOWN = 5
 
-/** Red plastic with slots, and what you both put in it. */
 export function Basket() {
   const house = useCurrent().current?.house
   const state = useHome('store', house ? { householdId: house._id } : 'skip')
@@ -79,7 +78,6 @@ export function EmptyBasket() {
   )
 }
 
-/** Paper, for the way home. */
 export function PaperBag() {
   return (
     <group position={[0, -0.1, 0]}>
@@ -93,11 +91,10 @@ export function PaperBag() {
       <mesh position={[0, 0.2, 0.087]}>
         <planeGeometry args={[0.26, 0.065]} />
         <meshStandardMaterial
-          map={sign(SUPERMARKET, '#ffffff', RED)}
+          map={sign(SUPERMARKET_NAME, '#ffffff', RED)}
           roughness={0.9}
         />
       </mesh>
-      {/* Leeks, because every shopping bag has leeks. */}
       {[-0.07, -0.03, 0.02].map((x, index) => (
         <Rod
           key={x}

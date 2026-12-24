@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  COLD,
+  BREATH_SHOWS_BELOW,
   DIAL,
   MAX_BILL,
-  OUTSIDE,
-  STALE,
+  OUTSIDE_DEGREES,
+  GLASS_STEAMS_UP_BELOW,
   airAt,
   airedLine,
   heated,
@@ -17,7 +17,6 @@ import type { Air } from './air.ts'
 const now = 1_800_000_000_000
 const MINUTE = 60_000
 const later = (minutes: number) => now + minutes * MINUTE
-/** Closed and heated for an hour, with nobody opening anything. */
 const stuffy = heated({}, 3, now - 60 * MINUTE)
 
 test('a new flat is as warm as its thermostat says', () => {
@@ -40,15 +39,14 @@ test('turning it twice at once changes nothing about the air', () => {
 })
 
 test('an open window is fast, cold and fresh, and a tilted one is neither', () => {
-  assert.ok(airAt(stuffy, now).fresh < STALE)
+  assert.ok(airAt(stuffy, now).fresh < GLASS_STEAMS_UP_BELOW)
   const open = airAt(windowTurned(stuffy, 'open', now).air, later(2))
   const tilted = airAt(windowTurned(stuffy, 'tilted', now).air, later(2))
-  assert.ok(open.fresh > 0.95 && open.degrees < COLD)
-  assert.ok(open.degrees > OUTSIDE)
-  assert.ok(tilted.fresh < 0.4 && tilted.degrees > COLD)
+  assert.ok(open.fresh > 0.95 && open.degrees < BREATH_SHOWS_BELOW)
+  assert.ok(open.degrees > OUTSIDE_DEGREES)
+  assert.ok(tilted.fresh < 0.4 && tilted.degrees > BREATH_SHOWS_BELOW)
 })
 
-/** Opens the window, waits, and closes it again. */
 const airing = (air: Air, minutes: number) =>
   windowTurned(windowTurned(air, 'open', now).air, 'closed', later(minutes))
     .aired
@@ -57,7 +55,6 @@ test('airing properly takes a while, stale air and the heating off', () => {
   const off = heated(stuffy, 0, now)
   assert.deepEqual(airing(off, 2), { minutes: 2, done: true, bill: 0 })
   assert.equal(airing(off, 0.1)?.done, false)
-  // Once more, right after it.
   const { air } = windowTurned(
     windowTurned(off, 'open', now).air,
     'closed',

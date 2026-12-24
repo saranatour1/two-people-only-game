@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { NEAREST, WATERS, castTo } from '../../../../convex/lib/fishing.ts'
-import { LIMITS } from '../../outdoors/places.ts'
+import {
+  SHORTEST_CAST_M,
+  WATERS,
+  castTo,
+} from '../../../../convex/lib/fishing.ts'
+import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
 import { BLOCKS as FENCES, islandAt } from '../tiergarten/places.ts'
@@ -14,7 +18,6 @@ const town = await loadTown()
 const isWet = (x: number, z: number) =>
   town.water.some((ring) => contains(ring, x, z)) && islandAt({ x, z }) === 0
 
-/** How far a point is from the stones at the edge of the water. */
 function toEdge(x: number, z: number) {
   let least = Infinity
   for (let i = 0; i < town.edging.length; i += 4) {
@@ -44,8 +47,8 @@ for (const water of WATERS) {
       assert.ok(toEdge(x, z) > 0.5, `${x}, ${z} is on the edge`)
       assert.ok(toTree(x, z) > 0.7, `${x}, ${z} is in a tree`)
       assert.equal(town.inBuilding(x, z), undefined)
-      assert.ok(x > LIMITS.minX && x < LIMITS.maxX)
-      assert.ok(z > LIMITS.minZ && z < LIMITS.maxZ)
+      assert.ok(x > WALKING_LIMITS.minX && x < WALKING_LIMITS.maxX)
+      assert.ok(z > WALKING_LIMITS.minZ && z < WALKING_LIMITS.maxZ)
       for (const block of [...BLOCKS, ...FENCES])
         assert.ok(
           Math.abs(block.x - x) > block.w / 2 + 0.26 ||
@@ -103,7 +106,7 @@ for (const water of WATERS) {
 
   test(`a fish at ${id} is pulled in over water`, () => {
     for (const stand of stands)
-      for (let far = 1.5; far < NEAREST; far += 0.25) {
+      for (let far = 1.5; far < SHORTEST_CAST_M; far += 0.25) {
         const { x, z } = from(stand, turn, far)
         assert.ok(isWet(x, z), `${far} m out is dry`)
       }

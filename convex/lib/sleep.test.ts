@@ -3,14 +3,14 @@ import { test } from 'node:test'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import {
   BOTTLE_SPOTS,
-  DAILY_CENTS,
+  MACHINE_FULL_AT_CENTS,
   FIND_EVERY_MS,
   FAR_SPOTS,
   FINDS,
   FIND_SPOTS,
   BAGS,
   MAX_BAG,
-  MAX_TRUNK,
+  TRUNK_HOLDS,
   bagFor,
   MAX_FINDS,
   REFILL_MS,
@@ -40,7 +40,6 @@ test('energy lasts sixteen hours in the game and never drops below nothing', () 
   const energy = { level: 100, at: now }
   assert.equal(energyLevel(energy, null, now + 8 * GAME_HOUR), 50)
   assert.equal(energyLevel(energy, null, now + 72 * HOUR), 0)
-  // A clock that is a little behind does not give anything away.
   assert.equal(energyLevel(energy, null, now - HOUR), 100)
 })
 
@@ -89,7 +88,6 @@ test('a bike and a scooter take more than a bag, and the bike the most', () => {
   assert.ok(roomOn('e-bike') > roomOn('e-scooter'))
   const more = intoBag({ can: MAX_BAG }, ['beer', 'beer'], MAX_BAG + 1)
   assert.equal(count(more), MAX_BAG + 1)
-  // Whoever gets off keeps all of it, but takes no more.
   assert.equal(count(intoBag(more, ['can'])), MAX_BAG + 1)
 })
 
@@ -102,10 +100,10 @@ test('a bag that is full is swapped for the next size', () => {
 test('the car takes what fits, and the rest stays in the bag', () => {
   const all = intoTrunk({ can: 3, beer: 2 }, undefined)
   assert.deepEqual([count(all.left), all.trunk], [0, { can: 3, beer: 2 }])
-  const some = intoTrunk({ can: 1, water: 5 }, { beer: MAX_TRUNK - 3 })
-  assert.deepEqual([count(some.left), count(some.trunk)], [3, MAX_TRUNK])
+  const some = intoTrunk({ can: 1, water: 5 }, { beer: TRUNK_HOLDS - 3 })
+  assert.deepEqual([count(some.left), count(some.trunk)], [3, TRUNK_HOLDS])
   const none = intoTrunk({ can: 1 }, some.trunk)
-  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, MAX_TRUNK])
+  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, TRUNK_HOLDS])
 })
 
 test('Pfand pays whole euros and keeps the spare cents', () => {
@@ -122,10 +120,10 @@ test('Pfand pays whole euros and keeps the spare cents', () => {
 })
 
 test('the machine is full after its daily limit, and keeps nobody’s bottles', () => {
-  const paid = { from: now, cents: DAILY_CENTS - 30 }
+  const paid = { from: now, cents: MACHINE_FULL_AT_CENTS - 30 }
   const last = cashIn({ can: 2 }, { change: 0, paid, now: now + HOUR })
   assert.deepEqual([last.cents, last.left.can], [25, 1])
-  const full = { from: now, cents: DAILY_CENTS }
+  const full = { from: now, cents: MACHINE_FULL_AT_CENTS }
   const none = cashIn({ can: 1 }, { change: 0, paid: full, now: now + HOUR })
   assert.deepEqual([none.cents, none.left.can], [0, 1])
   const next = cashIn(

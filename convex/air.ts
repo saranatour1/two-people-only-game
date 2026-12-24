@@ -12,7 +12,6 @@ import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'air'> = {}
 
-/** Home, free, and in the same room as the window. */
 async function requireInRoom(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
   if (caller.user.spot?.place !== 'flat')
@@ -20,7 +19,6 @@ async function requireInRoom(ctx: MutationCtx) {
   return { ...caller, air: caller.household.air ?? {} }
 }
 
-/** Pushes the armchair out of the way of the window, or back in front of it. */
 export const moveChair = mutation({
   args: { aside: v.boolean() },
   returns: v.null(),
@@ -64,7 +62,6 @@ export const turnWindow = mutation({
       by: user._id,
       ...(money > 0 && { money: -money }),
     })
-    // Good air is for everybody who lives in it.
     if (aired.done)
       for (const { _id } of await usersIn(ctx, household._id))
         await heal(ctx, _id, rules.AIRING_HEALS)
@@ -90,7 +87,6 @@ export const turnHeating = mutation({
       await patchHousehold(ctx, household, { air: next })
       return null
     }
-    // Somebody had it the way they wanted it.
     const other = await ctx.db.get('users', turnedBy)
     const text = rules.heatingLine(
       { name, dial },
@@ -106,7 +102,6 @@ export const turnHeating = mutation({
   },
 })
 
-/** Everything about the air that both players see. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => {

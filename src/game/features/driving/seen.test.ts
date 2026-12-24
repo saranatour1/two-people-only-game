@@ -12,7 +12,6 @@ test('a parked car stands where the server says', () => {
   assert.deepEqual(seen.at(116, nobody), { x: 5, z: 6, turn: 1, speed: 0 })
 })
 
-/** A drive at 10 m/s from the first second on, as somebody else sees it. */
 function follow(where: (now: number) => number, until = 6_000) {
   const seen = newSeen(START)
   const cars = []

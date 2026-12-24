@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BoxGeometry, Mesh, PerspectiveCamera, Scene } from 'three'
-import { CALM, SMOOTH, paceOf } from './pace.ts'
+import { BREATHING_ROOM_S, MOVING_S, paceOf } from './pace.ts'
 import { speedometer } from './speed.ts'
 
 function room() {
@@ -23,15 +23,15 @@ function room() {
 test('a room where nothing moves gets a few pictures a second', () => {
   const { look } = room()
   assert.equal(look(), 0)
-  assert.equal(paceOf(0), CALM)
+  assert.equal(paceOf(0), BREATHING_ROOM_S)
 })
 
 test('breathing is slow, and a step is not', () => {
   const { table, look } = room()
   table.position.x = 0.002
-  assert.ok(paceOf(look()) === CALM)
+  assert.ok(paceOf(look()) === BREATHING_ROOM_S)
   table.position.x = 0.15
-  assert.ok(paceOf(look()) === SMOOTH)
+  assert.ok(paceOf(look()) === MOVING_S)
   assert.equal(look(), 0)
 })
 

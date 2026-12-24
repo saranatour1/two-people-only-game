@@ -18,7 +18,6 @@ test('months have all of their days, also after December', () => {
   assert.equal(daysOf('2653-02').length, 28)
   assert.equal(daysOf('2652-02').at(-1), '2652-02-29')
   assert.equal(daysOf('2653-12', 1)[0], '2654-01-01')
-  // It begins on a Sunday, and Mondays are first.
   assert.equal(weeksOf('2026-11'), 6)
   assert.equal(weeksOf('2026-12'), 5)
   assert.equal(weeksOf('2027-02'), 4)

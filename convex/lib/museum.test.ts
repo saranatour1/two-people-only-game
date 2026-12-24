@@ -2,26 +2,26 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   CARD_MS,
-  DESK,
-  HOUSE,
-  LANE,
-  RING,
+  FRAU_EBEL,
+  WAITING_IN_HOUSE,
+  HOME_LANE_FIELDS,
+  RING_FIELDS,
   chalked,
-  deskChoice,
+  frauEbelsChoice,
   fieldOf,
   hasCard,
   isFloor,
   movesFor,
   newPieces,
-  play,
-  roll,
-  running,
+  playMove,
+  playRoll,
+  runShare,
 } from './museum.ts'
 import type { Game } from './museum.ts'
 
 const game = (change: Partial<Game> = {}): Game => ({
   id: 'test',
-  players: [DESK, DESK],
+  players: [FRAU_EBEL, FRAU_EBEL],
   pieces: newPieces(),
   turn: 0,
   count: 0,
@@ -36,10 +36,10 @@ test('a card lasts a day, and forever once the pawn is back', () => {
 })
 
 test('toys run for a while and then stand still', () => {
-  assert.equal(running(undefined, 'jack', 0), null)
-  assert.equal(running(1_000, 'jack', 900), 0)
-  assert.equal(running(1_000, 'jack', 2_500), 0.5)
-  assert.equal(running(1_000, 'jack', 4_000), null)
+  assert.equal(runShare(undefined, 'jack', 0), null)
+  assert.equal(runShare(1_000, 'jack', 900), 0)
+  assert.equal(runShare(1_000, 'jack', 2_500), 0.5)
+  assert.equal(runShare(1_000, 'jack', 4_000), null)
 })
 
 test('only the museum has these floors, and chalk stays on one line', () => {
@@ -50,8 +50,8 @@ test('only the museum has these floors, and chalk stays on one line', () => {
 
 test('a piece comes in with a one or a six, and only one of those that wait', () => {
   const waiting = [
-    [HOUSE, HOUSE],
-    [0, HOUSE],
+    [WAITING_IN_HOUSE, WAITING_IN_HOUSE],
+    [0, WAITING_IN_HOUSE],
   ]
   assert.equal(movesFor(waiting, 0, 3).length, 0)
   for (const die of [1, 6])
@@ -59,12 +59,11 @@ test('a piece comes in with a one or a six, and only one of those that wait', ()
       movesFor(waiting, 0, die).map(({ piece, to }) => [piece, to]),
       [[0, 0]],
     )
-  // Not onto a piece of your own.
   assert.equal(
     movesFor(
       [
-        [0, HOUSE],
-        [0, HOUSE],
+        [0, WAITING_IN_HOUSE],
+        [0, WAITING_IN_HOUSE],
       ],
       0,
       1,
@@ -75,34 +74,34 @@ test('a piece comes in with a one or a six, and only one of those that wait', ()
 
 test('both sides see the same field from opposite ends', () => {
   assert.equal(fieldOf(0, 0), 0)
-  assert.equal(fieldOf(1, 0), RING / 2)
-  assert.equal(fieldOf(1, RING / 2), 0)
-  assert.equal(fieldOf(0, RING), null)
+  assert.equal(fieldOf(1, 0), RING_FIELDS / 2)
+  assert.equal(fieldOf(1, RING_FIELDS / 2), 0)
+  assert.equal(fieldOf(0, RING_FIELDS), null)
 })
 
 test('landing on someone sends them back to the start', () => {
   const [move] = movesFor(
     [
-      [8, HOUSE],
-      [0, HOUSE],
+      [8, WAITING_IN_HOUSE],
+      [0, WAITING_IN_HOUSE],
     ],
     0,
     4,
   )
   assert.deepEqual(move.kicks, { piece: 0, from: 0 })
-  const after = play(
+  const after = playMove(
     game({
       pieces: [
-        [8, HOUSE],
-        [0, HOUSE],
+        [8, WAITING_IN_HOUSE],
+        [0, WAITING_IN_HOUSE],
       ],
     }),
     4,
     move,
   )
   assert.deepEqual(after.pieces, [
-    [12, HOUSE],
-    [HOUSE, HOUSE],
+    [12, WAITING_IN_HOUSE],
+    [WAITING_IN_HOUSE, WAITING_IN_HOUSE],
   ])
   assert.equal(after.turn, 1)
 })
@@ -110,8 +109,8 @@ test('landing on someone sends them back to the start', () => {
 test('pieces only turn round to kick', () => {
   const back = movesFor(
     [
-      [16, HOUSE],
-      [0, HOUSE],
+      [16, WAITING_IN_HOUSE],
+      [0, WAITING_IN_HOUSE],
     ],
     0,
     4,
@@ -123,8 +122,8 @@ test('pieces only turn round to kick', () => {
   assert.equal(
     movesFor(
       [
-        [16, HOUSE],
-        [1, HOUSE],
+        [16, WAITING_IN_HOUSE],
+        [1, WAITING_IN_HOUSE],
       ],
       0,
       4,
@@ -137,7 +136,7 @@ test('nobody overshoots, and nobody is kicked at home', () => {
   assert.equal(
     movesFor(
       [
-        [RING + LANE - 1, RING - 1],
+        [RING_FIELDS + HOME_LANE_FIELDS - 1, RING_FIELDS - 1],
         [0, 0],
       ],
       0,
@@ -147,29 +146,31 @@ test('nobody overshoots, and nobody is kicked at home', () => {
   )
   const [home] = movesFor(
     [
-      [RING - 1, HOUSE],
-      [RING, HOUSE],
+      [RING_FIELDS - 1, WAITING_IN_HOUSE],
+      [RING_FIELDS, WAITING_IN_HOUSE],
     ],
     0,
     2,
   )
-  assert.equal(home.to, RING + 1)
+  assert.equal(home.to, RING_FIELDS + 1)
   assert.equal(home.kicks, null)
 })
 
 test('a six rolls again, and a roll without a move passes on', () => {
-  const stuck = { pieces: [[HOUSE, HOUSE], newPieces()[1]] }
-  assert.equal(roll(game(stuck), 3).turn, 1)
-  assert.equal(roll(game(stuck), 3).last?.move, null)
-  assert.equal(roll(game(stuck), 6).turn, 0)
+  const stuck = {
+    pieces: [[WAITING_IN_HOUSE, WAITING_IN_HOUSE], newPieces()[1]],
+  }
+  assert.equal(playRoll(game(stuck), 3).turn, 1)
+  assert.equal(playRoll(game(stuck), 3).last?.move, null)
+  assert.equal(playRoll(game(stuck), 6).turn, 0)
 })
 
 test('with a choice it waits, and remembers what was rolled', () => {
-  const rolled = roll(
+  const rolled = playRoll(
     game({
       pieces: [
         [4, 9],
-        [0, HOUSE],
+        [0, WAITING_IN_HOUSE],
       ],
     }),
     2,
@@ -177,16 +178,16 @@ test('with a choice it waits, and remembers what was rolled', () => {
   assert.equal(rolled.rolled, 2)
   assert.equal(rolled.turn, 0)
   const [move] = movesFor(rolled.pieces, 0, 2)
-  const after = play(rolled, 2, move)
+  const after = playMove(rolled, 2, move)
   assert.equal('rolled' in after, false)
   assert.equal(after.count, 2)
 })
 
 test('two pieces at home win', () => {
-  const after = roll(
+  const after = playRoll(
     game({
       pieces: [
-        [RING, RING - 1],
+        [RING_FIELDS, RING_FIELDS - 1],
         [0, 0],
       ],
     }),
@@ -197,10 +198,10 @@ test('two pieces at home win', () => {
 
 test('Frau Ebel kicks first and goes home second', () => {
   const kick = { piece: 0, from: 3, to: 5, kicks: { piece: 0, from: 17 } }
-  const home = { piece: 1, from: RING - 1, to: RING, kicks: null }
+  const home = { piece: 1, from: RING_FIELDS - 1, to: RING_FIELDS, kicks: null }
   const walk = { piece: 1, from: 12, to: 14, kicks: null }
-  assert.equal(deskChoice([walk, home, kick]), kick)
-  assert.equal(deskChoice([walk, home]), home)
+  assert.equal(frauEbelsChoice([walk, home, kick]), kick)
+  assert.equal(frauEbelsChoice([walk, home]), home)
 })
 
 test('every game ends', () => {
@@ -215,11 +216,11 @@ test('every game ends', () => {
       assert.ok(step < 2_000)
       now =
         now.rolled === undefined
-          ? roll(now, die())
-          : play(
+          ? playRoll(now, die())
+          : playMove(
               now,
               now.rolled,
-              deskChoice(movesFor(now.pieces, now.turn, now.rolled)),
+              frauEbelsChoice(movesFor(now.pieces, now.turn, now.rolled)),
             )
     }
   }

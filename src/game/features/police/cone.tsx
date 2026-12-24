@@ -3,7 +3,6 @@ import { Block, Rod } from '../../world/parts'
 const ORANGE = '#e2551f'
 const STRIPE = '#f2efe6'
 
-/** A traffic cone, standing on its foot. */
 export function Cone() {
   return (
     <group>

@@ -4,7 +4,6 @@ import { newSway, rock, swayed } from './sway.ts'
 
 const SMOOTH = { rough: 0, metres: 0 }
 
-/** Goes on for some seconds, with the speed and the turn at each moment. */
 function drive(
   seconds: number,
   at: (time: number) => { speed: number; turn: number },

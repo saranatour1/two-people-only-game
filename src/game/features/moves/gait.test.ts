@@ -8,7 +8,6 @@ test('a foot on the ground does not slip', () => {
   for (const metres of METRES) {
     const stands = standsFor(metres)
     const [land, leave] = [footAt(0, metres), footAt(stands * 0.99, metres)]
-    // The body went this far in the meantime.
     const passed = stands * 0.99 * metres
     assert.ok(Math.abs(land.ahead - leave.ahead - passed) < 1e-9)
     assert.equal(land.up, 0)

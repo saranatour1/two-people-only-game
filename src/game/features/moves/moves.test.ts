@@ -161,7 +161,6 @@ test('a running partner stays close and keeps a steady rhythm', () => {
   const target = { x: 0, z: 0, turn: 0 }
   const speeds: Array<number> = []
   for (let frame = 0; frame < 240; frame++) {
-    // Reported five times a second.
     if (frame % 12 === 0) target.z = frame * FRAME * 5.8
     follow(shown, target, FRAME)
     if (frame > 120) speeds.push(shown.speed)

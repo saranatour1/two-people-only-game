@@ -10,7 +10,6 @@ import { formatSignedMoney } from '~/lib/format'
 
 type Lines = FunctionReturnType<typeof api.sleep.meanwhile>
 
-/** A dialog focuses this when it opens, and not its close button. */
 const first = (button: HTMLElement | null) =>
   button?.setAttribute('autofocus', '')
 
@@ -48,10 +47,8 @@ const Meanwhile = ({ lines }: { lines: Lines }) =>
     </ul>
   )
 
-/** At the edge, with the flat in full view. */
 const WATCHING = 'mb-4 ml-4 backdrop:bg-foreground/15'
 
-/** Stays until you wake up: there is nothing else to do in your sleep. */
 export function Asleep({
   energy,
   pile,
@@ -62,7 +59,6 @@ export function Asleep({
   energy: number
   pile: ReadonlyArray<FindKind>
   lines: Lines
-  /** On your way through the flat, which you can watch. */
   isWalking: boolean
   onWake: () => void
 }) {
@@ -140,7 +136,6 @@ export function Tired({
   onClose,
 }: {
   energy: number
-  /** Only at home. */
   onSleep?: () => void
   onClose: () => void
 }) {

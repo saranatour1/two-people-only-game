@@ -1,4 +1,4 @@
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Block } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -6,7 +6,7 @@ import { Bubble } from '../people/bubble'
 import { ENVELOPE, QUAST, SHOEBOX } from './places'
 
 const INSPECTOR: Look = {
-  ...plain('swirl', 'cardigan'),
+  ...inOriginalColors('swirl', 'cardigan'),
   skin: 'lilac',
   hair: 'gray',
   top: 'navy',
@@ -21,11 +21,8 @@ export default function HomeScene({
   envelope,
   asks,
 }: {
-  /** How full the shoebox is, from 0 to 12. */
   papers: number
-  /** The return lies on top, ready to go. */
   envelope: boolean
-  /** The inspector is here. This is what she wants to know. */
   asks: string | null
 }) {
   return (
@@ -35,7 +32,6 @@ export default function HomeScene({
         <>
           <Person
             look={INSPECTOR}
-            // Yes, that one.
             carrying={ENVELOPE}
             motion={() => ({
               ...QUAST,
@@ -62,14 +58,12 @@ export default function HomeScene({
   )
 }
 
-/** Everybody has one. Nobody has ever seen the shoes. */
 function Shoebox({ papers, envelope }: { papers: number; envelope: boolean }) {
   return (
     <group
       position={[SHOEBOX.x, 0, SHOEBOX.z]}
       rotation={[0, Math.PI / 2 - 0.08, 0]}
     >
-      {/* Open at the top, so four sides and a floor. */}
       <Block at={[0, 0.01, 0]} size={[0.3, 0.02, 0.5]} color="#a4532f" />
       {[-0.14, 0.14].map((x) => (
         <Block

@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import { BoxGeometry, Group, Mesh, Scene, Vector3 } from 'three'
 import { hideSpecks } from './specks.ts'
 
-/** On a screen 1,000 pixels tall. */
 const DETAIL = 1_000
 
 test('leaves out what is smaller than a pixel or so, until you come closer', () => {

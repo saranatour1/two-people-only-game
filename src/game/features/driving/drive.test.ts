@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CAR, touches } from '../../outdoors/obstacles.ts'
-import { FASTEST, drive, fromCar, mustStopFor } from './drive.ts'
+import { HALF_CAR, touches } from '../../outdoors/obstacles.ts'
+import { TOP_SPEEDS, drive, fromCar, mustStopFor } from './drive.ts'
 import type { Hands, Moving } from './drive.ts'
 
 const FRAME = 1 / 60
@@ -12,7 +12,12 @@ function go(
   car: Moving,
   hands: Partial<Hands>,
   seconds: number,
-  { blocked = open, limit = FASTEST.street, stop = false, frame = FRAME } = {},
+  {
+    blocked = open,
+    limit = TOP_SPEEDS.street,
+    stop = false,
+    frame = FRAME,
+  } = {},
 ) {
   let hardest = 0
   for (let time = 0; time < seconds; time += frame)
@@ -32,11 +37,10 @@ test('it drives the way its nose points, up to 50 km/h', () => {
   const car = parked()
   go(car, { gas: 1 }, 10)
   assert.ok(car.z > 60 && Math.abs(car.x) < 0.001)
-  assert.ok(car.speed > 13 && car.speed <= FASTEST.street)
+  assert.ok(car.speed > 13 && car.speed <= TOP_SPEEDS.street)
 })
 
 test('steering right goes right, also seen from the seat', () => {
-  // Facing south, right is west.
   const car = parked()
   go(car, { gas: 1, wheel: 1 }, 1.5)
   assert.ok(car.x < -0.5 && car.turn < 0)
@@ -68,8 +72,8 @@ test('it rolls to a stop, and stays there', () => {
 test('beside the street it gets slow', () => {
   const car = parked()
   go(car, { gas: 1 }, 6)
-  go(car, { gas: 1 }, 2.5, { limit: FASTEST.beside })
-  assert.ok(Math.abs(car.speed - FASTEST.beside) < 0.2)
+  go(car, { gas: 1 }, 2.5, { limit: TOP_SPEEDS.beside })
+  assert.ok(Math.abs(car.speed - TOP_SPEEDS.beside) < 0.2)
 })
 
 test('a wall stops it, however slow the computer is', () => {
@@ -79,7 +83,6 @@ test('a wall stops it, however slow the computer is', () => {
     const hard = go(car, { gas: 1 }, 6, { blocked, frame })
     assert.ok(hard > 5, `${hard}`)
     assert.ok(fromCar(car, 0, 1.8).z <= 30)
-    // And it gets away from there again.
     go(car, { gas: -1 }, 2, { blocked, frame })
     assert.ok(car.z < 27)
   }
@@ -100,7 +103,6 @@ test('along a wall it slides on instead of getting stuck', () => {
 })
 
 test('with no room to turn, it still gets out of a parking space', () => {
-  // Between two cars that are as long as it is.
   const blocked = (x: number, z: number) => Math.abs(x) > 1 && z < 3
   const car = parked()
   go(car, { gas: 1, wheel: 1 }, 4, { blocked })
@@ -110,8 +112,7 @@ test('with no room to turn, it still gets out of a parking space', () => {
 test('it scrapes past the nose of the car beside it', () => {
   for (let turn = 1; turn < 2.2; turn += 0.1)
     for (let z = -1.5; z <= 1.5; z += 0.25) {
-      // The next car points at its side, just a little too close.
-      const next = { x: -3.05, z, turn, ...CAR }
+      const next = { x: -3.05, z, turn, ...HALF_CAR }
       const blocked = (px: number, pz: number) =>
         touches(next, { x: px, z: pz }, 0.3)
       const car = parked()
@@ -149,7 +150,7 @@ test('it brakes for people ahead, and in time', () => {
       car,
       { gas: 1, wheel: 0 },
       {
-        limit: FASTEST.street,
+        limit: TOP_SPEEDS.street,
         stop: mustStopFor(car, [someone], 1),
         blocked: open,
       },
@@ -157,10 +158,8 @@ test('it brakes for people ahead, and in time', () => {
     )
   assert.equal(car.speed, 0)
   assert.ok(car.z + 2.12 < someone.z - 0.4)
-  // Not for those behind it or on the pavement, unless it backs up.
   assert.ok(!mustStopFor(car, [{ x: 3, z: car.z + 4 }], 1))
   assert.ok(!mustStopFor(car, [{ x: 0, z: car.z - 3 }], 1))
-  // Nor for someone at its door, or they could hold it there.
   assert.ok(!mustStopFor(car, [{ x: 1.2, z: car.z + 0.1 }], 1))
   assert.ok(mustStopFor(car, [{ x: 0, z: car.z - 3 }], -1))
 })

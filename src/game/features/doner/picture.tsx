@@ -11,7 +11,6 @@ const DRIPS = {
   hot: { color: '#cf2f1c', d: 'M71 57q4 15 9 3t9-1' },
 } as const
 
-/** Your order, as you put it together. */
 export function DonerPicture({
   order: { bread, filling, sauces, onions, extra },
   className,
@@ -25,7 +24,6 @@ export function DonerPicture({
       {bread === 'bread' && (
         <path d="M12 48a48 48 0 0 1 96 0v10H12z" fill="#b97f3f" />
       )}
-      {/* Lettuce, tomato and cabbage. */}
       <path
         d="M16 56q4-14 14-9 5-11 15-4 8-9 16-1 9-8 16 1 11-6 14 4 11-3 13 9z"
         fill="#7fae45"

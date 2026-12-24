@@ -12,7 +12,6 @@ const CHOICES: ReadonlyArray<{ id: Calls; label: string }> = [
   { id: 'often', label: 'At most every ten minutes' },
 ]
 
-/** How often the boss may call you. Your partner has their own. */
 export function CallSettings({
   calls,
   run,

@@ -7,16 +7,16 @@ import {
   COFFEE_PRICE,
   HIDEOUTS,
   MAX_BOLTS,
-  MEET_AGAIN_MS,
-  OFFER_MS,
+  MEET_BISMARCK_AGAIN_MS,
+  HAND_HELD_OUT_MS,
   PILE_STAYS_MS,
 } from '../../../../convex/lib/walkies'
-import { isTracked } from '../../../../convex/lib/missing'
+import { isAreaKnown } from '../../../../convex/lib/missing'
 import { closedNow } from '../../../../convex/lib/hours'
 import type { How } from '../../../../convex/lib/walkies'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useNow } from '../../use-now'
-import { FIXED, onLanding } from '../../world/levels'
+import { SHARED_PLACES, onLanding } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { canStand, mover, useRide, walker } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
@@ -59,22 +59,16 @@ const Hook = lazy(() =>
 export const CARRIER = 'walkies-carrier'
 export const COFFEE = 'walkies-coffee'
 
-const NOTE_MS = 5_000
-const BEND_MS = 1_100
-/** Holding out a hand to a cat takes a while. */
-const COAX_MS = 2_600
-/** You are in your own hall for a moment before you are out of the door. */
-const IN_HALL_MS = 1_500
-/** A cup is empty after this. */
-const SIPS_MS = 100_000
-/** Whoever comes in later than this finds an empty flat. */
-const SLIPS_MS = 8_000
-const TOGETHER_MS = 31_000
-/** How long a hand waits for a partner who has gone through a door. */
-const WAITS_MS = 4_000
-const DOG_HEARS = 7
+const NOTE_SHOWN_MS = 5_000
+const BENDS_DOWN_FOR_MS = 1_100
+const COAXING_TAKES_MS = 2_600
+const STAYS_IN_HALL_MS = 1_500
+const CUP_EMPTY_AFTER_MS = 100_000
+const LEFT_JUST_NOW_MS = 8_000
+const TELL_TOGETHER_EVERY_MS = 31_000
+const HAND_WAITS_MS = 4_000
+const DOG_HEARS_WITHIN_M = 7
 
-/** Does something a little later, unless this is over by then. */
 function useAfter(active: boolean, ms: number, what: () => void) {
   const latest = useRef(what)
   latest.current = what
@@ -91,7 +85,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     'walkies',
     game ? { householdId: game.house._id } : 'skip',
   )
-  // Your flat may have given them another name.
   const town = useHome(
     'people',
     game ? { householdId: game.house._id } : 'skip',
@@ -113,7 +106,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const [note, setNote] = useState<string | null>(null)
   useEffect(() => {
     if (!note) return
-    const timer = setTimeout(() => setNote(null), NOTE_MS)
+    const timer = setTimeout(() => setNote(null), NOTE_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [note])
   const latest = useRef(game)
@@ -131,13 +124,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     partner?.spot && partner.spot.place === place ? partner.spot : null
   const isWithUs = walk !== null && (mine || beside !== null)
 
-  // Both screens tell the same story, whoever holds the lead.
   const happening = walk && isOn(walk.now) ? walk.now : undefined
   const chapter = happening && isWithUs ? happening : null
   useEffect(() => {
     if (chapter) setNote(tell(chapter, pet, species))
     if (chapter?.ends === 'left' && mine) didShady('pile')
-    // Asking a cat again is no news.
   }, [chapter?.id, chapter?.ends, pet, species])
 
   const nameOfPerson = (id: string) =>
@@ -162,7 +153,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     )
   }, [isLoaded, lostAt, pet])
 
-  // Whichever of you asked, both know it then.
   const clues = trail?.told.length ?? 0
   const seenClues = useRef<number | null>(null)
   useEffect(() => {
@@ -180,7 +170,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     )
   }, [isLoaded, clues, pet])
 
-  // How it ended, for whoever did not see it.
   const nameOf = (id: string) =>
     id === myId ? 'You' : (partner?.name ?? 'Somebody')
   const petIs = game?.petAt?.at
@@ -208,10 +197,9 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     }
   }, [isLoaded, walk?.id, ends.lost, petIs])
 
-  // The middle of the area may be somebody's living room.
   const area = useMemo(
-    () => (lost && isTracked(lost) ? standable(lost.near, canStand, 60) : null),
-    // Only out there is it known where one can stand.
+    () =>
+      lost && isAreaKnown(lost) ? standable(lost.near, canStand, 60) : null,
     [lost?.at, clues, place],
   )
 
@@ -219,20 +207,17 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (isInside) setNote(`${pet} waits outside. No pets in there.`)
   }, [isInside, pet])
-  // Whatever it was doing out there, nobody is there to answer it any more.
   const unanswered = isInside && !happening?.ends ? happening?.id : undefined
   useEffect(() => {
     if (unanswered)
       void answer({ id: unanswered, how: 'gone' }).catch(() => undefined)
   }, [unanswered, answer])
 
-  // Coming in through the door is the end of it, and so are work and bed.
   const isBack = mine && (place === 'flat' || !free)
-  useAfter(isBack, free ? IN_HALL_MS : 0, () => {
+  useAfter(isBack, free ? STAYS_IN_HALL_MS : 0, () => {
     if (walk) void comeHome({ id: walk.id }).catch(() => undefined)
   })
 
-  // The carrier goes where the cat goes. Put it down, and the cat gets out.
   const inCarrier = mine && walk.how === 'carrier'
   const hasCarrier = carrying === CARRIER
   const hadCarrier = useRef(false)
@@ -250,13 +235,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     }
   }, [inCarrier, hasCarrier, letOut])
 
-  // Hand in hand.
   const { hands, offer, coffee } = state?.stroll ?? {}
   const holds =
     hands !== undefined &&
     myId !== undefined &&
     (hands.lead === myId || hands.follow === myId)
-  /** There is a hand to take, which is not on the wheel of a car. */
   const hasHand =
     beside !== null &&
     !isRiding &&
@@ -272,7 +255,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     beside.gesture?.id.startsWith('sit') !== true &&
     partner?.doing.state === 'free'
   const release = () => void letGo().catch(() => undefined)
-  useAfter(holds && !touches, WAITS_MS, release)
+  useAfter(holds && !touches, HAND_WAITS_MS, release)
   const onBench =
     seat?.group.startsWith('bench-') === true &&
     beside?.gesture?.id.startsWith('sit') === true &&
@@ -282,11 +265,10 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     if (!isTogether) return
     const tell = () => void together().catch(() => undefined)
     tell()
-    const timer = setInterval(tell, TOGETHER_MS)
+    const timer = setInterval(tell, TELL_TOGETHER_EVERY_MS)
     return () => clearInterval(timer)
   }, [isTogether, together])
 
-  // A cup for everybody who was there.
   const cupAt = myId && coffee?.cups.includes(myId) ? coffee.at : null
   const seenCup = useRef<number | null | undefined>(undefined)
   useEffect(() => {
@@ -296,7 +278,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     if (before === undefined || !cupAt || before === cupAt) return
     if (latest.current && !latest.current.carrying) latest.current.carry(COFFEE)
   }, [isLoaded, cupAt])
-  useAfter(carrying === COFFEE, SIPS_MS, () => {
+  useAfter(carrying === COFFEE, CUP_EMPTY_AFTER_MS, () => {
     if (latest.current?.carrying === COFFEE) latest.current.carry(null)
   })
 
@@ -313,11 +295,9 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const act = (how: Parameters<typeof answer>[0]['how']) => {
     if (happening) void run(() => answer({ id: happening.id, how }))
   }
-  /** What the lead says by itself. It must not wait for anything else you do. */
   const say = (how: Parameters<typeof answer>[0]['how']) => () => {
     if (happening) void answer({ id: happening.id, how }).catch(() => undefined)
   }
-  /** Down to the ground, and then something comes of it, unless you walk off. */
   const reachDown = (
     at: { x: number; z: number },
     ms: number,
@@ -336,7 +316,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const isOffered =
     offer !== undefined &&
     offer.by === partner?.id &&
-    now - offer.at < OFFER_MS &&
+    now - offer.at < HAND_HELD_OUT_MS &&
     beside !== null
   const spots: Array<Spot> = []
   if (place === 'flat' && free && !walk) {
@@ -345,14 +325,14 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       (petAt === null || petAt.at === 'flat' || petAt.at === 'lap')
     ) {
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         id: 'walkies-lead',
         label: `Walk ${pet}`,
         run: () => void setOut('lead'),
       })
       if (isCat)
         spots.push({
-          ...FIXED.door,
+          ...SHARED_PLACES.door,
           id: 'walkies-carrier',
           label: `Take ${pet} in the carrier`,
           run: () => void setOut('carrier'),
@@ -372,10 +352,8 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         get z() {
           return ongoing.kind === 'sit' ? sitAt(ongoing).z : pal.z
         },
-        // In front of its feet, or it covers what you came to see.
         y: ongoing.kind === 'sit' ? -0.2 : 0.05,
         reach: 2.8,
-        // Over in a moment, whoever walks past. A cat that sits has time.
         ...(ongoing.kind !== 'sit' && { rank: 1 as const }),
         label,
         run: act,
@@ -387,7 +365,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       if (ongoing.kind === 'sit')
         spots.push(
           onPet('coax', 'Ask nicely', () =>
-            reachDown(sitAt(ongoing), COAX_MS, () => act('coax')),
+            reachDown(sitAt(ongoing), COAXING_TAKES_MS, () => act('coax')),
           ),
           onPet('pull', 'Pull', () => act('pull')),
           onPet('carry', 'Into the carrier', () => act('carry')),
@@ -397,15 +375,15 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
           id: 'walkies-bag',
           ...pileAt(ongoing),
           y: 0.35,
-          // The lead lets you stand a little further off than usual.
           reach: 2.6,
-          // Leaving it costs you, so only a hand held out goes first.
           ...(!isOffered && { rank: 1 as const }),
           label: 'Pick it up',
-          run: () => reachDown(pileAt(ongoing), BEND_MS, () => act('bag')),
+          run: () =>
+            reachDown(pileAt(ongoing), BENDS_DOWN_FOR_MS, () => act('bag')),
         })
     }
-    const hasMet = walk?.metAt !== undefined && now - walk.metAt < MEET_AGAIN_MS
+    const hasMet =
+      walk?.metAt !== undefined && now - walk.metAt < MEET_BISMARCK_AGAIN_MS
     if (mine && !happening && !hasMet && walk.how === 'lead')
       spots.push({
         id: 'walkies-sniff',
@@ -438,7 +416,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
           run: () =>
             reachDown(
               pileAt(pile),
-              BEND_MS,
+              BENDS_DOWN_FOR_MS,
               () => void run(() => cleanUp({ at: pile.at })),
             ),
         })
@@ -447,9 +425,8 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         id: 'walkies-find',
         ...HIDEOUTS[lost.hideout],
         y: 0.9,
-        // A cat lets nobody come close who does not come on tiptoe.
         get reach() {
-          if (!isCat) return DOG_HEARS
+          if (!isCat) return DOG_HEARS_WITHIN_M
           return mover.crouching || lost.bolts >= MAX_BOLTS ? 1.7 : 0
         },
         label: isCat ? `Pick up ${pet}` : `Call ${pet}`,
@@ -468,7 +445,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         y: 2.05,
         reach: 1.7,
         first: isOffered,
-        // Held out, it is what you want. Held, it is always the closest thing.
         ...(isOffered ? { rank: 1 } : holds && { rank: -1 }),
         label: holds
           ? 'Let go'
@@ -515,7 +491,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     spots.push(...(isHere && !cafeClosed ? [buy(true)] : []), buy(false))
   }
 
-  /** The door it sits at, while your partner is behind it. */
   const door =
     walk?.how === 'lead' && !mine ? waitsAt(partner?.spot?.place) : null
   const pins: Array<MapPin> = []
@@ -539,14 +514,12 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
 
   const onLead = walk !== null && walk.how === 'lead' && isWithUs
   const outside = onLead && (
-    // Found in the street, its model is new there, and nothing else should blink.
     <Suspense>
       <Companion
         key={walk.id}
         look={house.look}
         partner={mine ? null : beside}
         now={place === 'town' ? happening : undefined}
-        // Whoever was taken by the hand has only the left one free.
         side={touches && hands?.follow === walk.by ? 'L' : 'R'}
         onStairs={place === 'stairs'}
       />
@@ -559,7 +532,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       flat: (
         <>
           {!walk && (!lost || trail) && <Hook />}
-          {trail && now - lost.at < SLIPS_MS && (
+          {trail && now - lost.at < LEFT_JUST_NOW_MS && (
             <Suspense>
               <SlipsOut key={lost.id} look={house.look} />
             </Suspense>
@@ -589,7 +562,6 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
           <Piles
             piles={[
               ...state.piles.filter(({ at }) => now - at < PILE_STAYS_MS),
-              // It takes a moment.
               ...(ongoing?.kind === 'pile' && now - ongoing.at > 4_000
                 ? [ongoing]
                 : []),

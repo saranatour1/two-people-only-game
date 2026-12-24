@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -12,11 +12,10 @@ const NAVY = '#1c2740'
 const UNIFORM = { top: 'navy', bottom: 'navy', shoes: 'black' } as const
 
 export const OFFICERS: ReadonlyArray<Look> = [
-  { ...plain('honey', 'shirt'), ...UNIFORM, height: 1, width: 1 },
-  { ...plain('sprout', 'shirt'), ...UNIFORM, height: 1 },
+  { ...inOriginalColors('honey', 'shirt'), ...UNIFORM, height: 1, width: 1 },
+  { ...inOriginalColors('sprout', 'shirt'), ...UNIFORM, height: 1 },
 ]
 
-/** Someone in uniform who stands there and waits. */
 export function Officer({
   look,
   x,
@@ -32,7 +31,6 @@ export function Officer({
   const cap = useRef<Group>(null)
   const head = useRef<Object3D>(null)
   const at = useRef(new Vector3())
-  // The cap goes where the head goes, on top of whatever it does.
   useFrame(() => {
     head.current ??= body.current?.getObjectByName('Bip01_Head') ?? null
     if (!head.current || !cap.current) return
@@ -64,7 +62,6 @@ export function Officer({
   )
 }
 
-/** Measured from the joint where the head sits on the neck. */
 function Cap() {
   return (
     <group position={[0, 0.25, 0]} rotation={[-0.08, 0, 0]} scale={1.75}>
@@ -110,7 +107,6 @@ function Cap() {
   )
 }
 
-/** The word on a wall, a car or a door, white on blue. */
 export function PoliceSign({
   at,
   size,

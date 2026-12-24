@@ -1,8 +1,3 @@
-/**
- * Makes the graphics card compress a picture before three.js ever sees it, so
- * the picture takes a quarter of the memory for as long as it is in use.
- */
-
 import {
   CompressedTexture,
   RED_GREEN_RGTC2_Format,
@@ -10,18 +5,14 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 
-/**
- * What the numbers in a picture are. `pair` keeps only red and green, very
- * precisely: enough for bumps, and for how rough something is.
- */
 export type Kind = 'colour' | 'numbers' | 'pair'
 
-const CORNERS = `#version 300 es
+const CORNERS_SHADER = `#version 300 es
 void main() {
   gl_Position = vec4( gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0 );
 }`
 
-const READ = `#version 300 es
+const READ_PICTURE_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp usampler2D;
@@ -41,11 +32,7 @@ void read() {
   }
 }`
 
-/**
- * BC7, only ever in its mode 6: two colours for each 4 by 4 dots, and for each
- * dot one of 16 steps between them.
- */
-const FOUR = `${READ}
+const BC7_SHADER = `${READ_PICTURE_SHADER}
 const int STEPS[ 16 ] = int[ 16 ]( 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 );
 ivec4 ends[ 2 ];
 int spare[ 2 ];
@@ -56,7 +43,6 @@ void put( inout uvec4 bits, int at, uint value ) {
   bits[ word ] |= value << shift;
   if ( shift > 25 && word < 3 ) bits[ word + 1 ] |= value >> ( 32 - shift );
 }
-// Seven bits each, and one more that all four parts of a colour share.
 void round7( int which, vec4 value, bool isSolid ) {
   float least = 1e9;
   for ( int bit = isSolid ? 1 : 0; bit < 2; bit ++ ) {
@@ -91,7 +77,6 @@ void main() {
     low = min( low, dots[ i ] );
   }
   bool isSolid = low.a > 254.5;
-  // The way in which the dots differ the most.
   mat4 spread = mat4( 0.0 );
   for ( int i = 0; i < 16; i ++ ) spread += outerProduct( dots[ i ] - middle, dots[ i ] - middle );
   vec4 way = vec4( 0.0 );
@@ -111,7 +96,6 @@ void main() {
   round7( 0, middle + way * least, isSolid );
   round7( 1, middle + way * most, isSolid );
   float off = pick( picks );
-  // Moves both colours to where they fit these steps best.
   for ( int turn = 0; turn < 2; turn ++ ) {
     float aa = 0.0;
     float ab = 0.0;
@@ -142,7 +126,6 @@ void main() {
     off = now;
     picks = tried;
   }
-  // The first dot has one bit less, so its step has to be in the lower half.
   if ( picks[ 0 ] > 7 ) {
     ivec4 other = ends[ 0 ];
     ends[ 0 ] = ends[ 1 ];
@@ -162,8 +145,7 @@ void main() {
   for ( int i = 1; i < 16; i ++ ) put( block, 64 + i * 4, uint( picks[ i ] ) );
 }`
 
-/** BC5: red and green apart, each with its own two ends and eight steps. */
-const TWO = `${READ}
+const BC5_SHADER = `${READ_PICTURE_SHADER}
 uvec2 one( int part ) {
   float low = 255.0;
   float high = 0.0;
@@ -188,10 +170,8 @@ void main() {
   block = uvec4( one( 0 ), one( 1 ) );
 }`
 
-/** From this many dots on each side, it is worth it. */
-const WORTH = 512
-/** From this many on, they take turns, because each needs a lot of memory. */
-const BIG = 2048
+const WORTH_FROM_PX = 512
+const TAKES_TURNS_FROM_PX = 2048
 
 type Press = {
   gl: WebGL2RenderingContext
@@ -202,7 +182,7 @@ type Press = {
 function build(gl: WebGL2RenderingContext, fragment: string) {
   const program = gl.createProgram()
   for (const [type, source] of [
-    [gl.VERTEX_SHADER, CORNERS],
+    [gl.VERTEX_SHADER, CORNERS_SHADER],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
     const shader = gl.createShader(type)!
@@ -216,17 +196,12 @@ function build(gl: WebGL2RenderingContext, fragment: string) {
   return program
 }
 
-/** Whether a processor plays the graphics card, which some browsers hide. */
 function isSoftware(gl: WebGL2RenderingContext) {
   const names = gl.getExtension('WEBGL_debug_renderer_info')
   const chip = gl.getParameter(names?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
   return /swiftshader|llvmpipe|basic render/i.test(chip)
 }
 
-/**
- * Null where the graphics card cannot draw compressed pictures, or where there
- * is none, because a processor would need many seconds to compress them.
- */
 function setUp(): Press | null {
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl2', {
@@ -242,7 +217,7 @@ function setUp(): Press | null {
   )
     return null
   try {
-    return { gl, four: build(gl, FOUR), two: build(gl, TWO) }
+    return { gl, four: build(gl, BC7_SHADER), two: build(gl, BC5_SHADER) }
   } catch {
     return null
   }
@@ -253,7 +228,6 @@ let last: Promise<unknown> = Promise.resolve()
 
 type Picture = HTMLImageElement | ImageBitmap
 
-/** Waits for the graphics card without holding up the game. */
 async function done(gl: WebGL2RenderingContext) {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
   gl.flush()
@@ -361,20 +335,16 @@ async function squeeze(picture: Picture, kind: Kind, isFlipped: boolean) {
   return texture
 }
 
-/**
- * The same picture compressed, or null if it is too small or the graphics card
- * cannot do it.
- */
 export function compress(
   picture: Picture,
   kind: Kind,
   isFlipped: boolean,
 ): Promise<Texture | null> {
   const { width, height } = picture
-  if (Math.max(width, height) < WORTH || width % 4 || height % 4)
+  if (Math.max(width, height) < WORTH_FROM_PX || width % 4 || height % 4)
     return Promise.resolve(null)
   const start = () => squeeze(picture, kind, isFlipped).catch(() => null)
-  if (Math.max(width, height) < BIG) return start()
+  if (Math.max(width, height) < TAKES_TURNS_FROM_PX) return start()
   const mine = last.then(start)
   last = mine
   return mine

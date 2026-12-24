@@ -38,7 +38,6 @@ test('it wears off by itself, and never below nothing', () => {
   assert.equal(levelOf(two, NOW + BEER_MS), 1)
   assert.equal(soberIn(two, NOW + BEER_MS), BEER_MS)
   assert.equal(levelOf(two, NOW + 9 * BEER_MS), 0)
-  // A drink later on counts from what is left.
   assert.equal(afterDrink(two, 'wine', NOW + BEER_MS).level, 3)
 })
 

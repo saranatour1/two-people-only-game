@@ -1,5 +1,4 @@
 import { asset } from '~/assets'
-/** The boards on the low cabinet. `top` is the top of the cabinet itself. */
 export const SHELF = {
   z: 2.3,
   top: 0.68,
@@ -10,10 +9,8 @@ export const SHELF = {
   ],
 } as const
 
-/** The cork board on the landing, on the wall at the far end. */
 export const BOARD = { x: -4.88, z: 1.35 } as const
 
-/** How far apart the hands are around a piece, and how far it is lifted. */
 const HELD: Record<string, { width: number; lift?: number }> = {
   cone: { width: 0.17 },
   card: { width: 0.21 },
@@ -33,11 +30,9 @@ const HELD: Record<string, { width: number; lift?: number }> = {
   'ai-gpu': { width: 0.32 },
 }
 export function heldAt(pieceId: string) {
-  // Cones, cards, gnomes and jars are all built alike.
   const { width, lift = 0 } = HELD[pieceId] ?? HELD[pieceId.split('-')[0]]
   return { width, lift }
 }
 
-/** Drawn from the 3D models, for the screen and the cork board. */
 export const pictureOf = (pieceId: string) =>
   asset(`/obsessions/${pieceId}.webp`)

@@ -1,10 +1,3 @@
-/**
- * What the townspeople pay you for: carrying something to somebody, fetching
- * it for them, or taking it to a place in town. Shared by the server and the
- * client. All pay is in whole euros, in cash, so no tax class changes it.
- */
-
-/** Where things wait or go. The coordinates are in `errand-spots.ts`. */
 export const ERRAND_PLACES = {
   supermarket: { name: 'the supermarket', where: 'by the supermarket door' },
   station: { name: 'the station', where: 'on the platform at the station' },
@@ -20,7 +13,6 @@ export type ErrandPlace = keyof typeof ERRAND_PLACES
 export const isErrandPlace = (id: string): id is ErrandPlace =>
   Object.hasOwn(ERRAND_PLACES, id)
 
-/** What you carry for someone. Its shape is in `src/game/features/people`. */
 export type ThingId =
   | 'rolls'
   | 'letter'
@@ -44,24 +36,16 @@ export type ThingId =
 
 export type Errand = {
   id: string
-  /** Who asks for it and pays. */
   from: string
   thing: ThingId
   name: string
   ask: string
   pay: number
-  /** Where the thing waits. Missing means that whoever asks has it with them. */
   at?: ErrandPlace
-  /** Who gets it, by id, or the place it goes to. */
   to: string
-  /** For a place: what you do there, and what came of it. */
   there?: { label: string; done: string }
 }
 
-/**
- * Flats store which one a player is on, so never change an id. The further it
- * is, the better it pays. The map takes you most of the way.
- */
 export const ERRANDS: ReadonlyArray<Errand> = [
   {
     id: 'grandma',
@@ -311,16 +295,13 @@ export const ERRANDS: ReadonlyArray<Errand> = [
 export const findErrand = (id: string | null | undefined) =>
   ERRANDS.find((errand) => errand.id === id)
 
-/** They think of something else after this long. */
-const NEXT_EVERY_MS = 10 * 60_000
+const NEW_ERRAND_EVERY_MS = 10 * 60_000
 
-/** What someone needs right now, or nothing for someone who is not from here. */
 export function errandOf(personId: string, now: number): Errand | undefined {
   const theirs = ERRANDS.filter(({ from }) => from === personId)
-  return theirs[Math.floor(now / NEXT_EVERY_MS) % theirs.length]
+  return theirs[Math.floor(now / NEW_ERRAND_EVERY_MS) % theirs.length]
 }
 
-/** An offer over the phone waits this long for an answer. */
-export const ASK_LASTS_MS = 5 * 60_000
+export const PHONE_OFFER_LASTS_MS = 5 * 60_000
 export const isOpen = (ask: { at: number }, now: number) =>
-  now < ask.at + ASK_LASTS_MS
+  now < ask.at + PHONE_OFFER_LASTS_MS

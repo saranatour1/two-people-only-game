@@ -5,14 +5,14 @@ import { needsWashing } from '../../../../convex/lib/kitchen'
 import { defaultLook } from '../../../../convex/lib/look'
 import {
   JOBS,
-  LOST,
+  HOW_IT_WAS_LOST,
   choicesFor,
-  duty,
-  isOpen,
+  dutyText,
+  canBeSettled,
   isTurnOf,
 } from '../../../../convex/lib/settle'
 import type { Debt, Way } from '../../../../convex/lib/settle'
-import { allOf } from '../../../../convex/lib/trash'
+import { wholePile } from '../../../../convex/lib/trash'
 import { DiceIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import type { Spot } from '../../world/spot'
@@ -28,11 +28,9 @@ const Show = lazy(() => import('./show'))
 const RoundCard = lazy(() => import('./card'))
 const Starter = lazy(() => import('./starter'))
 
-/** The last round this browser has shown. */
-const SEEN = 'settled'
+const LAST_ROUND_SHOWN_KEY = 'settled'
 const NOTICE_MS = 4_000
-/** People this close look at each other while they do it, in metres. */
-const FACES = 4
+const PLAYERS_FACE_WITHIN_M = 4
 
 export function useSettle(game: FeatureGame | null): Additions | null {
   const at = game ? { householdId: game.house._id } : 'skip'
@@ -42,16 +40,16 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const start = useMutation(api.settle.start)
   const pick = useMutation(api.settle.pick)
   const callOff = useMutation(api.settle.callOff)
-  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
+  const [seen, setSeen] = useState(() =>
+    localStorage.getItem(LAST_ROUND_SHOWN_KEY),
+  )
   const [note, setNote] = useState<string | null>(null)
-  /** You want to see a round that waits for somebody who is away. */
   const [looking, setLooking] = useState(false)
 
   const round = state?.round ?? null
   const last = state?.last ?? null
   useEffect(() => setLooking(false), [round?.id])
 
-  // A round that went away without an end was called off, or the job is done.
   const before = useRef<string | null>(null)
   const ownDoing = useRef(false)
   const roundId = round?.id ?? null
@@ -70,7 +68,6 @@ export function useSettle(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [note])
 
-  // Whoever closes the game halfway does not stand there with a fist.
   useEffect(
     () => () => {
       if (mover.doing?.id === 'shoot') strike(null)
@@ -85,8 +82,6 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const look = me.look ?? defaultLook(game.outfit)
   const you = { id: me._id, name: 'You', look }
 
-  // Whoever was away sees how it ended when they come back, as long as it
-  // still matters.
   const isNews =
     last !== null &&
     last.id !== seen &&
@@ -98,11 +93,11 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const jobs = JOBS.filter(
     (job) =>
       !owes.some((debt) => debt.job === job) &&
-      isOpen(job, {
+      canBeSettled(job, {
         hasPet: game.petAt?.at === 'flat' || game.petAt?.at === 'lap',
         cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
         dirty: needsWashing(kitchen ?? undefined),
-        trash: allOf(trash).pile.length,
+        trash: wholePile(trash).pile.length,
       }),
   )
   const free = game.doing.state === 'free'
@@ -113,12 +108,13 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       ? partner.spot
       : null
 
-  // Bodies
-
   const poses = free && !game.seat && handsFree(game.carrying)
   const count = (way: Way) => {
     if (!poses) return
-    if (here && Math.hypot(here.x - walker.x, here.z - walker.z) < FACES)
+    if (
+      here &&
+      Math.hypot(here.x - walker.x, here.z - walker.z) < PLAYERS_FACE_WITHIN_M
+    )
       walker.turn = Math.atan2(here.x - walker.x, here.z - walker.z)
     if (way === 'hands') game.pose('shoot')
   }
@@ -138,7 +134,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
         onCount={() => count(news.way)}
         onShown={() => react(news.loser)}
         onDone={() => {
-          localStorage.setItem(SEEN, news.id)
+          localStorage.setItem(LAST_ROUND_SHOWN_KEY, news.id)
           setSeen(news.id)
         }}
       />
@@ -157,8 +153,6 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       />
     </Suspense>
   ) : null
-
-  // The round that goes on
 
   const yourTurn = round !== null && isTurnOf(round, me._id)
   const choices = yourTurn ? choicesFor(round, me._id) : []
@@ -192,13 +186,11 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       </Suspense>
     ) : null
 
-  // The list of things to do
-
   const hasLost = (debt: Debt, isYou: boolean): FeatureIcon => ({
     label: isYou
-      ? capital(duty(debt.job, petName))
-      : `${partner.name} has to ${duty(debt.job, petName)}`,
-    detail: `${isYou ? 'You' : partner.name} ${LOST[debt.way]}.`,
+      ? capital(dutyText(debt.job, petName))
+      : `${partner.name} has to ${dutyText(debt.job, petName)}`,
+    detail: `${isYou ? 'You' : partner.name} ${HOW_IT_WAS_LOST[debt.way]}.`,
     Icon: JOB_ICONS[debt.job],
     leads: isYou,
   })

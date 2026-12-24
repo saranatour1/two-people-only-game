@@ -13,15 +13,12 @@ import { PictureLoader } from '../../world/pictures'
 import { Block, Floor, Rod } from '../../world/parts'
 
 const SLEEPERS = Array.from({ length: 49 }, (_, index) => (index - 24) * 0.65)
-/** How far each rail is from the middle of its track. */
-const GAUGE = 0.75
-/** Both pictures are of something darker. */
+const RAIL_FROM_MIDDLE_M = 0.75
 const BALLAST = new Color(3.9, 3.3, 2.7)
 const LEAVES = new Color(1.7, 1.75, 1.3)
 const FAR_TRACK = -4.6
 const PLATFORM = { z: -9.2, deep: 3.4, high: 0.55 }
 
-/** Trees behind the station: x, z, height, and which one of the pictures. */
 const TREES = [
   [-17, -21, 6.6, 0],
   [-14.6, -25, 7.6, 2],
@@ -39,7 +36,6 @@ const TREES = [
   [16.4, -24, 7.4, 0],
 ] as const
 
-/** A part of a photo, `across` and `down` times, or smaller than once. */
 function piece(
   photo: Texture,
   [across, down]: [number, number],
@@ -85,7 +81,7 @@ function Track({ z }: { z: number }) {
           scan="oak"
         />
       ))}
-      {[-GAUGE, GAUGE].map((side) => (
+      {[-RAIL_FROM_MIDDLE_M, RAIL_FROM_MIDDLE_M].map((side) => (
         <Block
           key={side}
           at={[0, 0.13, side]}
@@ -99,7 +95,6 @@ function Track({ z }: { z: number }) {
   )
 }
 
-/** The station by day, seen from across the rails. */
 export function Trackside({ z }: { z: number }) {
   const [sky, trees, grit, bumps, turf] = useLoader(PictureLoader, [
     asset('/soltau/sky.webp'),
@@ -136,7 +131,6 @@ export function Trackside({ z }: { z: number }) {
         <meshBasicMaterial map={maps.sky} side={BackSide} toneMapped={false} />
       </mesh>
 
-      {/* Where the two of them stand, then stones, then the other platform. */}
       <Floor at={[0, 0.001, 4]} size={[34, 6]} scan="stone" color="#9a968c" />
       <Block
         at={[0, 0, 1.06]}
@@ -209,7 +203,6 @@ export function Trackside({ z }: { z: number }) {
         <planeGeometry args={[70, 19]} />
         <meshStandardMaterial map={maps.turf} color="#a5bf7c" roughness={1} />
       </mesh>
-      {/* The hedge along the road behind it. */}
       <Block
         at={[0, 0.75, -18.4]}
         size={[44, 1.3, 0.9]}

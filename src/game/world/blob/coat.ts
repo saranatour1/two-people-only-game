@@ -1,13 +1,11 @@
 import type { OutfitId } from '../../../../convex/lib/look'
 import { Clay } from './clay'
 import type { Slot } from './clay'
-import { CUTS, HEAD, HEM, coatAt, lineOn, listed, pullAt } from './shape'
+import { CUTS, HEAD, COAT_HEM_Y, coatAt, lineOn, listed, pullAt } from './shape'
 import type { Surface } from './shape'
 
-/** Where the ribbed edge ends, and where the collar is. */
-const RIB = HEM + 0.065
+const RIBBED_EDGES = COAT_HEM_Y + 0.065
 const COLLAR = HEAD.low + 0.005
-/** How thick the collar is, and how much more of it lies on the back. */
 const COLLARS: Partial<Record<OutfitId, [thick: number, back: number]>> = {
   jumper: [0.026, 0],
   rollneck: [0.05, 0],
@@ -15,28 +13,26 @@ const COLLARS: Partial<Record<OutfitId, [thick: number, back: number]>> = {
   puffer: [0.056, 0],
   cosy: [0.02, 0],
 }
-/** How high one roll of a padded jacket is. */
-const ROLL = 0.115
+const PADDED_ROLL_HEIGHT = 0.115
 
-/** A big top that hangs over the pants. Null for whoever wears something else. */
 export function coatOf(outfit: OutfitId): Clay | null {
   if (!CUTS[outfit].big) return null
   const clay = new Clay()
   const puffs = (y: number) =>
     outfit === 'puffer'
-      ? 0.022 * Math.abs(Math.sin(((y - HEM) / ROLL) * Math.PI))
+      ? 0.022 *
+        Math.abs(Math.sin(((y - COAT_HEM_Y) / PADDED_ROLL_HEIGHT) * Math.PI))
       : 0
   const at: Surface = (y, angle, out = 0) => coatAt(y, angle, out + puffs(y))
-  // Up the inside first and down again, so that it is closed.
   const rows: ReadonlyArray<readonly [y: number, out: number]> = [
-    [HEM + 0.12, -0.09],
-    [HEM + 0.02, -0.06],
-    [HEM, -0.03],
-    [HEM - 0.004, 0],
-    [HEM + 0.01, 0.012],
+    [COAT_HEM_Y + 0.12, -0.09],
+    [COAT_HEM_Y + 0.02, -0.06],
+    [COAT_HEM_Y, -0.03],
+    [COAT_HEM_Y - 0.004, 0],
+    [COAT_HEM_Y + 0.01, 0.012],
     ...Array.from(
       { length: 20 },
-      (_, i) => [HEM + 0.03 + (0.48 * i) / 19, 0.004] as const,
+      (_, i) => [COAT_HEM_Y + 0.03 + (0.48 * i) / 19, 0.004] as const,
     ),
   ]
   clay.turned(
@@ -68,14 +64,15 @@ export function coatOf(outfit: OutfitId): Clay | null {
     draw(1)
   }
 
-  if (outfit === 'puffer') for (const i of [1, 2, 3]) around(HEM + ROLL * i)
+  if (outfit === 'puffer')
+    for (const i of [1, 2, 3]) around(COAT_HEM_Y + PADDED_ROLL_HEIGHT * i)
   else
     for (let i = 0; i < 26; i++) {
       const angle = ((i + 0.5) / 26) * Math.PI * 2 - Math.PI
       line(
         [
-          [HEM + 0.012, angle],
-          [RIB - 0.012, angle],
+          [COAT_HEM_Y + 0.012, angle],
+          [RIBBED_EDGES - 0.012, angle],
         ],
         'ink',
         0.0036,
@@ -83,7 +80,7 @@ export function coatOf(outfit: OutfitId): Clay | null {
     }
   if (outfit === 'zip' || outfit === 'puffer')
     line([
-      [HEM + 0.01, 0],
+      [COAT_HEM_Y + 0.01, 0],
       [HEAD.low, 0],
     ])
   if (outfit === 'zip')
@@ -103,7 +100,7 @@ export function coatOf(outfit: OutfitId): Clay | null {
     })
   if (outfit === 'cosy') {
     line([
-      [HEM + 0.01, 0],
+      [COAT_HEM_Y + 0.01, 0],
       [0.66, 0],
       [HEAD.low, 0.62],
     ])
@@ -121,7 +118,6 @@ export function coatOf(outfit: OutfitId): Clay | null {
   }
   if (outfit === 'jumper') {
     for (const y of [0.7, 0.74]) around(y, 'stripe', 0.011)
-    // It falls in folds where it is too big.
     both((side) =>
       line([
         [0.62, side * 0.85],
@@ -141,7 +137,6 @@ export function coatOf(outfit: OutfitId): Clay | null {
       ])
     })
 
-  // A collar, or a hood that lies on the back.
   const [thick, back] = COLLARS[outfit]!
   const rounds = 32
   clay.tube(

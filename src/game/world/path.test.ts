@@ -8,9 +8,9 @@ import type { Level } from './levels.ts'
 import { findPath, isClear, isFree, nearestFree } from './path.ts'
 import type { Point } from './path.ts'
 import {
-  FLOOR,
+  RESTING_PLACES,
   FURNITURE,
-  SULKING,
+  SULKING_PLACES,
   boxBlock,
   boxScene,
   petRadius,
@@ -29,7 +29,6 @@ const MOODS = [
   'box',
 ] as const
 
-/** The flat, with the armchair in one of its two places. */
 const flatWith = (chair: ChairIs): Level => ({
   ...FLAT_LEVEL,
   blocks: [...FLAT_LEVEL.blocks, ...blocksOf(chair, 'open')],
@@ -39,7 +38,6 @@ const seatsWith = (chair: ChairIs) => [
   ...CHAIR_SEATS.filter(({ id }) => id === seatGroup(chair)),
 ]
 
-/** Every place a pet stands: the biggest dog, and the smallest cat. */
 const stops = (climbs: boolean, chair: ChairIs): Array<Point> => {
   const flat = flatWith(chair)
   const radius = petRadius(climbs)
@@ -48,14 +46,13 @@ const stops = (climbs: boolean, chair: ChairIs): Array<Point> => {
     looks.flatMap((look) => lapOf(seat, look) ?? []),
   )
   assert.ok(laps.length > 0)
-  // Where it jumps from.
   const feet = laps.map(({ foot }) => foot)
   const high = [...(climbs ? FURNITURE : []), ...laps]
   return [
     FLAT.carrier,
     ...feet.map((foot) => nearestFree(flat, foot, radius)),
-    ...FLOOR,
-    ...SULKING,
+    ...RESTING_PLACES,
+    ...SULKING_PLACES,
     ...MOODS.map((mood) => sceneFor(mood, climbs ? 0.44 : 0.66)),
     ...high.map((to) => nearestFree(flat, to, radius)),
   ]
@@ -85,7 +82,6 @@ for (const [climbs, chair] of [
       }
   })
 
-// The boxes of a cat, a Maine Coon and a big dog.
 for (const size of [1, 1.15, 1.65])
   test(`everybody still gets everywhere with a box of size ${size} on the floor`, () => {
     const climbs = size < 1.5
@@ -101,7 +97,6 @@ for (const size of [1, 1.15, 1.65])
         const to = nearestFree(floor, place, radius)
         assert.ok(findPath(floor, foot, to, radius), JSON.stringify(place))
       }
-      // People too, from the front door to every seat, and past the box.
       const seats = seatsWith(chair).filter((seat) => seat.place === 'flat')
       for (const { id, leave } of seats) {
         assert.ok(isFree(floor, leave[0], 0.26), id)

@@ -1,12 +1,17 @@
 import { cn } from 'cn'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { BUCKET, gramsOf, kindOf, newsOf } from '../../../../convex/lib/fishing'
+import {
+  BUCKET_HOLDS,
+  gramsOf,
+  kindOf,
+  newsOf,
+} from '../../../../convex/lib/fishing'
 import type { Fishing } from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
-import { LANDED, lying, paceOf } from './line'
+import { LANDED_WITHIN_M, lying, paceOf } from './line'
 import { hold, letGo, newsNow, own, pause, watch } from './own'
 import { CatchPicture } from './picture'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
@@ -20,7 +25,6 @@ const isElsewhere = (target: EventTarget | null) =>
     'input, textarea, select, dialog, [contenteditable], button, a',
   ) !== null
 
-/** Calls back for a key that goes down, unless something else has it. */
 function useKey(code: string, down: () => void, up?: () => void) {
   const latest = useRef({ down, up })
   latest.current = { down, up }
@@ -44,7 +48,6 @@ function useKey(code: string, down: () => void, up?: () => void) {
   }, [code])
 }
 
-/** The bar at the bottom while you fish: one button, and how the line is. */
 export function Panel({
   petName,
   book,
@@ -57,12 +60,9 @@ export function Panel({
 }: {
   petName: string
   book: Fishing['book']
-  /** How many fish are in it. */
   bucket: number
   hasRoomForBox: boolean
-  /** That the warden is on his way to you. */
   warning: string | null
-  /** What to do next. */
   task: string | null
   onDone: (keep: boolean) => void
   onStop: () => void
@@ -95,7 +95,6 @@ function Reel({
   const fill = useRef<HTMLDivElement>(null)
   const away = useRef<HTMLParagraphElement>(null)
   useKey('Space', hold, letGo)
-  // The map, a sheet or another window takes the rod out of your hands.
   useEffect(() => {
     window.addEventListener('blur', pause)
     return () => {
@@ -122,7 +121,7 @@ function Reel({
       if (away.current)
         away.current.textContent =
           now.is === 'fight'
-            ? `${Math.max(0, now.far - LANDED).toFixed(0)} m`
+            ? `${Math.max(0, now.far - LANDED_WITHIN_M).toFixed(0)} m`
             : now.is === 'wait' || now.is === 'bite'
               ? `${lying(own.line).far.toFixed(0)} m`
               : ''
@@ -132,7 +131,6 @@ function Reel({
   }, [])
   const isNow = phase.is === 'bite'
   const runs = phase.is === 'fight' && phase.runs
-  /** Nothing to do but look at it. */
   const isLying = ['fly', 'wait', 'bite'].includes(phase.is)
   const label = isLying ? 'Strike' : phase.is === 'fight' ? 'Reel in' : 'Cast'
   return (
@@ -190,7 +188,6 @@ function Reel({
         </div>
         <button
           type="button"
-          // Keeps the focus on the game, and the space bar with the rod.
           onPointerDown={(event) => {
             event.preventDefault()
             event.currentTarget.setPointerCapture(event.pointerId)
@@ -227,8 +224,7 @@ function Reel({
   )
 }
 
-/** Nobody means to keep it with the last turn of the reel. */
-const TOO_SOON_MS = 700
+const IGNORES_KEYS_FOR_MS = 700
 
 function Landed({
   petName,
@@ -243,13 +239,12 @@ function Landed({
   const since = useRef(performance.now())
   const { kind, cm } = caught
   const { name, german, junk, old, pays, says } = kindOf(kind)
-  // As the book was before this one went into it.
   const news = useRef(newsOf(book, caught)).current
   const verdict = book?.[kind]?.pet
   const isBox = kind === 'box' && hasRoomForBox
-  const canKeep = junk ? isBox : !old && bucket < BUCKET
+  const canKeep = junk ? isBox : !old && bucket < BUCKET_HOLDS
   const done = (keep: boolean) => {
-    if (performance.now() - since.current > TOO_SOON_MS) onDone(keep)
+    if (performance.now() - since.current > IGNORES_KEYS_FOR_MS) onDone(keep)
   }
   useKey('Space', () => done(canKeep))
   useKey('KeyQ', () => done(false))

@@ -12,17 +12,12 @@ import { blobLook, lookValidator } from './lib/look'
 import { petPlace } from './lib/pet'
 import { freeFlat, usersIn } from './lib/residents'
 import { patchVisits } from './lib/visiting'
-import { neighboursIn, putHome } from './lib/whereabouts'
+import { neighboursIn, storeAddress } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
-import { QUEUED, wastedRanking } from './stats'
+import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
 
-/**
- * The doors on your landing: a flat number, whether someone is in, and whether
- * a box is on the mat. The caller passes their own
- * flat, so this never reads `users` and does not run again when somebody walks.
- */
 export const landing = query({
   args: { householdId: v.id('households') },
   returns: v.union(
@@ -57,11 +52,7 @@ export const landing = query({
   },
 })
 
-/**
- * Where someone is, if it is there. Asks for the place, so that a query does not
- * run again with every step they take anywhere else.
- */
-const stepIn = async (
+const spotIn = async (
   ctx: QueryCtx,
   userId: Id<'users'>,
   place: 'stairs' | 'town',
@@ -73,18 +64,12 @@ const stepIn = async (
     )
     .unique()
 
-/**
- * Who from the other flats of your building could be out there: whoever plays
- * and is free. Never their names, because those are also what they sign in with.
- * Reads every flat in the building, so where they are is left to `steps`.
- */
 export const people = query({
   args: { householdId: v.id('households') },
   returns: v.array(
     v.object({
       userId: v.id('users'),
       flat: v.number(),
-      /** Which of the two in that flat. */
       resident: v.number(),
       look: v.union(v.null(), lookValidator),
     }),
@@ -102,12 +87,6 @@ export const people = query({
   },
 })
 
-/**
- * Where the people from the other flats of your building are, if they are on the
- * stairs or out in town. Never what they do at home. Runs again with every step
- * they take, so only ask while you are out there yourself. It says so for whoever
- * has closed the game out there as well: ask `people` who is there.
- */
 export const steps = query({
   args: {},
   returns: v.array(
@@ -126,7 +105,6 @@ export const steps = query({
   },
 })
 
-/** Whoever plays and is free in the other flats of a building. */
 async function aboutIn(
   ctx: QueryCtx,
   { _id: mine, building }: Doc<'households'>,
@@ -152,13 +130,11 @@ async function aboutIn(
   return people.flat()
 }
 
-/** Both in one, for pages from before `people` and `steps`. */
 export const outside = query({
   args: { householdId: v.id('households') },
   returns: v.array(
     v.object({
       flat: v.number(),
-      /** Which of the two in that flat. */
       resident: v.number(),
       look: v.union(v.null(), lookValidator),
       spot: spotValidator,
@@ -172,8 +148,8 @@ export const outside = query({
     const found = await Promise.all(
       (await aboutIn(ctx, home)).map(async ({ user, flat, resident }) => {
         const row =
-          (await stepIn(ctx, user._id, 'town')) ??
-          (await stepIn(ctx, user._id, 'stairs'))
+          (await spotIn(ctx, user._id, 'town')) ??
+          (await spotIn(ctx, user._id, 'stairs'))
         if (!row?.spot) return []
         const { spot, going = null } = row
         return [{ flat, resident, look: blobLook(user.look), spot, going }]
@@ -183,26 +159,28 @@ export const outside = query({
   },
 })
 
-/** Gives a new flat its front door and its place in the ranking. */
 export const settle = internalMutation({
   args: { householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, { householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.building !== undefined) return null
-    await wastedRanking.insertIfDoesNotExist(ctx, household, QUEUED)
+    await wastedRanking.insertIfDoesNotExist(
+      ctx,
+      household,
+      RANKING_WRITE_QUEUE,
+    )
     const players = await usersIn(ctx, householdId)
     const address = await freeFlat(ctx)
     await ctx.db.patch('households', householdId, {
       ...address,
       residents: players.map((player) => player._id),
     })
-    for (const { _id } of players) await putHome(ctx, _id, address)
+    for (const { _id } of players) await storeAddress(ctx, _id, address)
     return null
   },
 })
 
-/** Someone else's flat in the caller's own building, never in any other. */
 async function requireNeighbour(
   ctx: MutationCtx,
   home: Doc<'households'>,
@@ -221,7 +199,6 @@ async function requireNeighbour(
   return neighbour
 }
 
-/** Rings a neighbour's bell, whatever happens afterwards. Says whose it was. */
 export async function ringBell(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -242,7 +219,6 @@ export async function ringBell(
   return neighbour._id
 }
 
-/** Rings and waits to be let in. See visits.ts. */
 export const ring = mutation({
   args: { flat: v.number() },
   returns: v.null(),
@@ -263,7 +239,6 @@ export const ring = mutation({
   },
 })
 
-/** Gives a neighbour one of your cardboard boxes. Nothing worth money can be given. */
 export const leaveBox = mutation({
   args: { flat: v.number() },
   returns: v.null(),

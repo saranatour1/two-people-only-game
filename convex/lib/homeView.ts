@@ -7,19 +7,15 @@ import { query } from '../_generated/server'
 
 export type Home = Doc<'households'> & { residents: Array<Id<'users'>> }
 
-/** What one feature shows a resident of what their flat has stored. */
 export type HomeView<Shape extends Validator<any, 'required', any>> = {
   returns: Shape
-  /** Works from the flat alone, because all views run whenever it changes. */
   of: (home: Home, userId: Id<'users'>) => Infer<Shape> | null
 }
 
-/** Checks the types of a view. */
 export const homeView = <Shape extends Validator<any, 'required', any>>(
   view: HomeView<Shape>,
 ) => view
 
-/** The flat, if the caller lives there. Never reads `users`. */
 export async function homeOf(
   ctx: QueryCtx,
   householdId: Id<'households'>,
@@ -34,10 +30,6 @@ export const isHomeOf = (
   userId: Id<'users'>,
 ): home is Home => home.residents?.includes(userId) ?? false
 
-/**
- * One view as a query of its own, for pages from before `home.current`. The game
- * asks for all of them at once: see `useHome` in the browser.
- */
 export const homeQuery = <Shape extends Validator<any, 'required', any>>({
   returns,
   of,

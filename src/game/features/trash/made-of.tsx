@@ -4,7 +4,6 @@ import { sign } from '../../world/textures'
 
 export type Spot3 = [number, number, number]
 
-/** Something turned on a wheel, from the floor up: how wide, and how high. */
 export function Turned({
   outline,
   color,
@@ -46,7 +45,6 @@ export const Print = ({
   text: string
   ink: string
   paper: string
-  /** Lies on top and is read from above. */
   flat?: boolean
 }) => (
   <mesh position={at} rotation={[flat ? -Math.PI / 2 : 0, 0, 0]}>

@@ -21,7 +21,6 @@ const until = (line: Line, isDone: () => boolean, most = 120) => {
   }
   return time
 }
-/** A line with this on it, at the moment it bites. */
 function hooked(
   caught: Catch,
   random = () => 0.5,
@@ -38,14 +37,12 @@ function hooked(
   press(line)
   return line
 }
-/** How long it takes on average to land one, in seconds. */
 function landing(caught: Catch, tackle: Array<TackleId> = [], late = 0) {
   let time = 0
   for (let round = 0; round < 20; round++)
     time += play(hooked(caught, () => round / 20, tackle, late)) / 20
   return time
 }
-/** Reels in, and lets go for as long as the line is about to snap. */
 function play(line: Line, careful = 0.75) {
   let time = 0
   while (line.phase.is === 'fight' && time < 120) {
@@ -192,7 +189,6 @@ test('a net, a golden rod and a bell each make it easier', () => {
     let count = 0
     for (let round = 0; round < 40; round++) {
       const line = hooked(pike, () => round / 40, tackle)
-      // Somebody who lets go too late.
       play(line, 0.97)
       if (line.miss === 'snap') count++
     }

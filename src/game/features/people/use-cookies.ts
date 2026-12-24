@@ -3,13 +3,17 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  CRUMBS_MS,
+  CRUMBS_LIE_FOR_MS,
   OUTBURSTS,
   RANTS,
-  SORRY_COST,
-  areOut,
+  APOLOGY_COSTS,
+  areCookiesOut,
 } from '../../../../convex/lib/cookies'
-import { STRANGER, forSpecies, isFurious } from '../../../../convex/lib/people'
+import {
+  STRANGER,
+  withSpeciesName,
+  isFurious,
+} from '../../../../convex/lib/people'
 import { play } from '../../sounds/play'
 import { shatter } from '../../sounds/doors'
 import type { Spot } from '../../world/spot'
@@ -18,7 +22,7 @@ import type { FeatureGame } from '../feature'
 import { useNews } from '../use-news'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
-import { BESIDE_STOOL, RUNS, STOOL, balance } from './stool'
+import { BESIDE_STOOL, RUNNING_FROM_SPEED, STOOL, balance } from './stool'
 import { formatMoney } from '~/lib/format'
 
 export const COOKIES = 'people-cookies'
@@ -27,20 +31,16 @@ type Town = NonNullable<FunctionReturnType<typeof api.people.town>>
 type Said = Omit<Speech, 'id' | 'count'>
 
 const LOOKS_EVERY_MS = 100
-/** Metres from which she sees you, and how long she needs to breathe in. */
-const SEES = 11
+const GRANDMA_SEES_WITHIN_M = 11
 const BREATHES_MS = 14_000
-/** Until she tears her door open again. */
 const DOOR_AGAIN_MS = 30_000
-/** How loud it is from the next room. */
-const MUFFLED = 0.35
+const VOLUME_THROUGH_WALL = 0.35
 
 const PLACES = ['flat', 'stairs', 'town'] as const
 
 const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
 
-/** Grandma's cookies: carrying them, breaking them, and what she says then. */
 export function useCookies({
   game,
   town,
@@ -56,7 +56,6 @@ export function useCookies({
   game: FeatureGame | null
   town: Town | null | undefined
   now: number
-  /** Whether she is there to open her door, or to be met in the street. */
   isHome: boolean
   inTown: boolean
   isTalking: boolean
@@ -72,7 +71,7 @@ export function useCookies({
   const place = game?.place
   const holds = game?.carrying === COOKIES
   const cookies = town?.cookies ?? null
-  const isOut = town != null && areOut(cookies, now)
+  const isOut = town != null && areCookiesOut(cookies, now)
   const onStool = isOut && !holds && game?.partner?.spot?.carrying !== COOKIES
   const isMad = town != null && isFurious(town.known.grandma ?? STRANGER, now)
 
@@ -82,7 +81,6 @@ export function useCookies({
   ) => {
     const seen = PLACES.find((one) => one === place)
     if (holds) game?.carry(null)
-    // Without the server the plate is back on its stool, as if nothing was.
     void smash({ how, crumbs: seen ? { place: seen, x, z } : null }).catch(
       () => undefined,
     )
@@ -90,7 +88,6 @@ export function useCookies({
   const latest = useRef({ breakThem, note, say, ring, onStool, place })
   latest.current = { breakThem, note, say, ring, onStool, place }
 
-  // A plate in your hands does not like it when you run.
   useEffect(() => {
     if (!holds) return
     let ran = 0
@@ -116,26 +113,23 @@ export function useCookies({
     return () => clearInterval(timer)
   }, [holds])
 
-  // Nor does a stool that somebody runs into.
   useEffect(
     () =>
       onStub((on) => {
         const { onStool, place, breakThem, note } = latest.current
         if (on !== 'stool' || place !== 'stairs' || !onStool) return
-        if (mover.speed > RUNS) breakThem('knocked', BESIDE_STOOL)
+        if (mover.speed > RUNNING_FROM_SPEED) breakThem('knocked', BESIDE_STOOL)
         else note('The cookies wobble. Something moves behind the peephole.')
       }),
     [],
   )
 
-  // Both of you hear it, and then her.
   const broken = useNews(
     town && (cookies?.broken !== undefined ? { at: cookies.goneAt } : null),
   )
   const crumbs = cookies?.broken
   const heard = useRef({ crumbs, isHome, inTown })
   heard.current = { crumbs, isHome, inTown }
-  /** When she last shouted, and last tore her door open. */
   const shouted = useRef({ at: 0, door: 0 })
   useEffect(() => {
     if (!broken) return
@@ -143,7 +137,7 @@ export function useCookies({
     const { crumbs, isHome, inTown } = heard.current
     if (crumbs?.place === place) play(shatter)
     else if (place !== 'town' && crumbs && crumbs.place !== 'town')
-      play(shatter, { volume: MUFFLED })
+      play(shatter, { volume: VOLUME_THROUGH_WALL })
     const isThere = place === 'stairs' ? isHome : place === 'town' && inTown
     if (!isThere) return
     say({
@@ -153,13 +147,11 @@ export function useCookies({
     })
   }, [broken])
 
-  // Whoever did it does not get past her any more.
   const isFree = game?.doing.state === 'free' && !game.isOpen
   const species = game?.house.species ?? 'cat'
   const brokeAt = cookies?.goneAt ?? 0
   useEffect(() => {
     if (!isMad || !isFree || isTalking) return
-    // She is still busy with the outburst itself.
     const at = Math.max(shouted.current.at, brokeAt)
     const door = Math.max(shouted.current.door, brokeAt)
     const { say, ring } = latest.current
@@ -168,12 +160,12 @@ export function useCookies({
     if (!isDoor) {
       const { x, z } = bodyOf('grandma')
       if (place !== 'town' || !inTown) return
-      if (Math.hypot(x - walker.x, z - walker.z) > SEES) return
+      if (Math.hypot(x - walker.x, z - walker.z) > GRANDMA_SEES_WITHIN_M) return
     }
     shouted.current = { at: now, door: isDoor ? now : door }
     if (isDoor) ring()
     say({
-      says: forSpecies(pick(RANTS), species),
+      says: withSpeciesName(pick(RANTS), species),
       feels: 'furious',
       liked: false,
     })
@@ -183,7 +175,6 @@ export function useCookies({
   const stool = {
     group: 'people-cookies',
     name: `${name}’s cookies`,
-    // In front of it: the cork board and the sign are on either side.
     x: STOOL.x + 0.35,
     z: STOOL.z,
     y: 0.85,
@@ -217,11 +208,10 @@ export function useCookies({
     spots,
     onStool,
     isMad,
-    /** Whether she is furious at one of you, which both of you can see. */
     looksMad:
       town != null && isFurious({ likes: 0, furiousAt: town.furiousAt }, now),
     crumbs:
-      cookies?.broken && now - cookies.goneAt < CRUMBS_MS
+      cookies?.broken && now - cookies.goneAt < CRUMBS_LIE_FOR_MS
         ? cookies.broken
         : null,
     inHand: holds
@@ -230,7 +220,6 @@ export function useCookies({
           hint: `Take them to ${name}. Walk, do not run or jump.`,
         }
       : null,
-    /** What you can do about it when you talk to her. */
     withHer: [
       ...(holds
         ? [
@@ -247,7 +236,7 @@ export function useCookies({
         ? [
             {
               what: 'sorry',
-              label: `Say sorry, ${formatMoney(SORRY_COST)}`,
+              label: `Say sorry, ${formatMoney(APOLOGY_COSTS)}`,
               act: () => void ask(() => sorry()),
             },
           ]

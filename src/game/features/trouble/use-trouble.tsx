@@ -5,8 +5,8 @@ import { api } from '../../../../convex/_generated/api'
 import { FOLK } from '../../../../convex/lib/people'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
-import { HOME, JOBS } from '../../outdoors/places'
-import { FIXED, beside } from '../../world/levels'
+import { FRONT_DOOR, JOBS } from '../../outdoors/places'
+import { SHARED_PLACES, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -44,20 +44,16 @@ const StrangeParcel = lazy(async () => ({
   default: (await import('./scene')).StrangeParcel,
 }))
 
-/** What the two things to carry are called in both browsers. */
 export const BIKE = 'trouble-bike'
 export const parcelFor = (owner: string) => `trouble-parcel-${owner}`
 const isParcel = (item: string | null) => /^trouble-parcel/.test(item ?? '')
-/** Tells the question about a better lock apart from a trouble. */
 const LOCK = 'lock'
 
 const SAID_MS = 7_000
 const VALVE_MS = 1_500
 const MOP_MS = 2_500
-/** Close enough to home to lock the bike. */
-const NEAR_HOME = 4
-/** How far the bike is pushed before the server hears where it is. */
-const SAVE_EVERY = 20
+const LOCKS_BIKE_WITHIN_M = 4
+const SAVE_BIKE_EVERY_M = 20
 
 const at = <T,>(spots: Record<string, T>, id: string): T | undefined =>
   spots[id]
@@ -69,26 +65,21 @@ const standBeside = (you: Stand): Stand => {
   return { x, z, turn: you.turn }
 }
 
-/** Where the map already has a label. Ours goes under it. */
 const isCrowded = (to: { x: number; z: number }) =>
-  [HOME, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
+  [FRONT_DOOR, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
 const LOW = -5
 
-/** Something new that was said to both, for a few seconds. */
 function useSaid(said: { text: string; at: number } | null | undefined) {
   const [text, setText] = useState<string | null>(null)
   const seen = useRef<number>(undefined)
   useEffect(() => {
-    // Undefined means that the server has not answered yet.
     if (said === undefined) {
-      // On the way to another flat, whose news is not this one's.
       seen.current = undefined
       setText(null)
       return
     }
     const before = seen.current
     seen.current = said?.at ?? 0
-    // What was said before you came is in the diary.
     if (before === undefined || !said || said.at === before) return
     setText(said.text)
   }, [said?.at, said === undefined])
@@ -100,7 +91,6 @@ function useSaid(said: { text: string; at: number } | null | undefined) {
   return [text, setText] as const
 }
 
-/** Bends down for a while. Walking off, or anything else, means not doing it. */
 function useWork(pose: FeatureGame['pose'] | undefined) {
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -135,17 +125,14 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const putBikeDown = useMutation(api.trouble.putBikeDown)
   const lockBike = useMutation(api.trouble.lockBike)
   const buyLock = useMutation(api.trouble.buyLock)
-  // The players may have renamed them. This is the people feature's own query.
   const town = useHome(
     'people',
     game ? { householdId: game.house._id } : 'skip',
   )
-  // The police stand where Herr Brammer does. This is their own query too.
   const police = useHome(
     'police',
     game ? { householdId: game.house._id } : 'skip',
   )
-  /** Which of the two the sheet is about, and whether you stand at the bike. */
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,
   )
@@ -155,7 +142,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const now = news?.now ?? null
   const bike = news?.bike ?? null
 
-  // Somebody at the door is heard as well.
   const knocked = useRef<string>(undefined)
   const knocking = now?.kind === 'complaint' ? now.id : null
   useEffect(() => {
@@ -164,7 +150,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     knock()
   }, [knocking])
 
-  // It is over, perhaps because your partner was faster: the sheet goes too.
   const shown =
     about?.id === now?.id ? now : about?.id === bike?.id ? bike : null
   const asksLock = about?.id === LOCK && !bike && !news?.lock
@@ -174,7 +159,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     if (isOpen && !shown && !asksLock) close?.()
   }, [isOpen, shown, asksLock, close])
 
-  // Hands let go of what is no longer there, or what your partner holds.
   const carrying = game?.carrying ?? null
   const partnerCarries = game?.partner?.spot?.carrying ?? null
   const place = game?.place
@@ -191,13 +175,10 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     if (letGo) carry?.(null)
   }, [letGo, carry])
 
-  // Wherever you let go of the bike, whatever the reason, there it stays.
   const heldAt = useRef<Stand | null>(null)
   const savedAt = useRef<Stand | null>(null)
   const bikeId = bike?.id
   const walking = place === 'town' && game?.doing.state === 'free'
-  // Read together with `place`: an effect may run when you are already home, and
-  // take your hallway for a spot in town. Beside you, not through your legs.
   const here = standBeside(walker)
   useEffect(() => {
     const last = heldAt.current
@@ -208,15 +189,13 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     if (carrying === BIKE) {
       if (!walking) return
       heldAt.current = here
-      // Now and then on the way too, in case the page is closed.
       if (!savedAt.current) savedAt.current = here
-      else if (away(here, savedAt.current) > SAVE_EVERY) save(here)
+      else if (away(here, savedAt.current) > SAVE_BIKE_EVERY_M) save(here)
       return
     }
     if (!last) return
     heldAt.current = null
     savedAt.current = null
-    // Being taken to work or to a cell is not where the bike was.
     save(walking && away(here, last) < 9 ? here : last)
   })
 
@@ -227,7 +206,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     setAbout({ id, atBike })
     game.open()
   }
-  /** Closes the sheet first, so that a refusal can be read. */
   const choose = (move: () => Promise<unknown>) => {
     game.close()
     void run(move)
@@ -267,7 +245,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     notice,
     spots,
     pins,
-    // He comes because of loud music as well, before any other trouble does.
     pending: now?.kind === 'complaint',
   }
 
@@ -277,7 +254,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     carrying === item || partnerCarries === item
   const box = parcel && parcelFor(parcel.owner)
   const boxIsOut = box !== null && somebodyHas(box)
-  /** Who a found wallet or a parcel has to go to. They walk about. */
   const owner =
     (wallet?.found && wallet.owner) || (boxIsOut && parcel?.owner) || null
   const lostAt = wallet && !wallet.found ? at(WALLETS, wallet.place) : null
@@ -309,7 +285,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
           }),
       })
     if (owner) {
-      // Together with everything else you can do with them.
       const to = {
         group: `people-${owner}`,
         name: nameOf(owner),
@@ -323,7 +298,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
         reach: 2.1,
       }
       const add = (id: string, label: string, act: () => void) =>
-        // Assigned, because spreading would read where they are only once.
         spots.push(Object.assign(to, { id, label, run: act }))
       if (wallet)
         add(
@@ -359,7 +333,8 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
     else if (
       bike.back &&
-      (carrying === BIKE || (bikeStands && away(bikeStands, RACK) < NEAR_HOME))
+      (carrying === BIKE ||
+        (bikeStands && away(bikeStands, RACK) < LOCKS_BIKE_WITHIN_M))
     )
       spots.push({
         ...rack,
@@ -391,7 +366,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
   }
 
-  /** Shows a place on the map, and takes you there with your eyes on it. */
   const pin = (
     id: string,
     name: string,
@@ -427,7 +401,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       lostAt.near,
       'About here',
       SearchIcon,
-      // Finding it is still up to you.
       lostAt.near,
     )
   if (owner) {
@@ -472,7 +445,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   if (now?.kind === 'leak' && free && game.place === 'flat') {
     if (now.open)
       spots.push({
-        ...FIXED.window,
+        ...SHARED_PLACES.window,
         name: 'Sink',
         y: 1.3,
         id: 'trouble-valve',
@@ -518,9 +491,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   }
 
   const caller = now?.kind === 'complaint' ? now : null
-  /** He makes room for the police, and is only a bell in the corner then. */
   const isInHall = caller !== null && !police?.visit?.opened
-  // He stands in the way, so he comes before the door behind him.
   if (isInHall && free && game.place === 'flat')
     spots.push({
       x: CALLER.x + 0.45,
@@ -562,7 +533,6 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     ],
   }
 
-  /** What there is to do about the bike, once nothing else is wrong. */
   const bikeStep = () => ({
     Icon: BikeIcon,
     ...(bike?.back

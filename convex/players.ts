@@ -4,11 +4,6 @@ import { homeQuery, homeView } from './lib/homeView'
 
 const time = v.union(v.null(), v.number())
 
-/**
- * How both residents are doing. Give the times to `doing` in lib/doing.ts, with
- * the browser's clock. The caller passes their own flat, so this never reads
- * `users` and does not run again when somebody walks.
- */
 export const view = homeView({
   returns: v.array(
     v.object({

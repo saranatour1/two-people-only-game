@@ -2,27 +2,27 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from './clock.ts'
 import {
-  AMBULANCE_MS,
+  AMBULANCE_ARRIVES_MS,
   COIN,
   NURSE_EVERY_MS,
   SALAD_HURTS,
   TRAIN_ARRIVES_MS,
   TRAIN_EVERY_MS,
-  WEAK,
+  LOOKS_ILL_BELOW,
   canNurse,
   doorHurts,
   hospitalBill,
-  hurtsAtMost,
+  hurtWithoutKilling,
   illness,
-  lastsUntil,
+  tooLateAt,
   nearCoin,
-  obituary,
+  obituaryText,
   saladKills,
   saladStage,
   saladWarned,
   scratchKills,
   scratchWarned,
-  signal,
+  railwayLight,
   sinkingFrom,
   sleeplessStage,
   tiredness,
@@ -62,12 +62,12 @@ test('a smelly bowl only kills someone who is already weak', () => {
 })
 
 test('the light is red before the train comes, and green for longer', () => {
-  assert.deepEqual(signal(TRAIN_EVERY_MS * 7), { red: true, since: 0 })
-  assert.equal(signal(TRAIN_ARRIVES_MS).red, true)
-  assert.equal(signal(TRAIN_EVERY_MS - 1).red, false)
-  const red = Array.from({ length: 45 }, (_, s) => signal(s * 1_000)).filter(
-    (one) => one.red,
-  )
+  assert.deepEqual(railwayLight(TRAIN_EVERY_MS * 7), { red: true, since: 0 })
+  assert.equal(railwayLight(TRAIN_ARRIVES_MS).red, true)
+  assert.equal(railwayLight(TRAIN_EVERY_MS - 1).red, false)
+  const red = Array.from({ length: 45 }, (_, s) =>
+    railwayLight(s * 1_000),
+  ).filter((one) => one.red)
   assert.ok(red.length < 45 / 2)
 })
 
@@ -81,7 +81,6 @@ test('nobody dies before they could read the warning', () => {
   assert.equal(trainKills(HOUR - 1_000, HOUR), false)
   assert.equal(saladWarned(HOUR - 1_000, 0, HOUR), false)
   assert.equal(saladWarned(HOUR - 3_000, 0, HOUR), true)
-  // About the bowl before this one.
   assert.equal(saladWarned(1, MINUTE, HOUR), false)
   assert.equal(saladWarned(undefined, 0, HOUR), false)
 })
@@ -99,21 +98,19 @@ test('a scratch only kills someone who was scratched a moment ago', () => {
     more: Partial<typeof claws> = {},
     luck = 0,
   ) => scratchKills(warnedAt, { ...claws, ...more }, HOUR, () => luck)
-  // The first one never does, however weak they are.
   assert.equal(kills(undefined, { health: 1 }), false)
   assert.equal(kills(HOUR - 1_000, { health: 1 }), false)
   assert.equal(kills(HOUR - 11 * MINUTE, { health: 1 }), false)
   assert.equal(scratchWarned(HOUR - 11 * MINUTE, HOUR), false)
-  // After that it depends on their health, and on luck.
   assert.equal(kills(HOUR - MINUTE), true)
   assert.equal(kills(HOUR - MINUTE, {}, 0.9), false)
   assert.equal(kills(HOUR - MINUTE, { health: 30 }, 0.9), true)
 })
 
 test('a scratch that is a warning leaves some health', () => {
-  assert.equal(hurtsAtMost(30, 100), 30)
-  assert.equal(hurtsAtMost(30, 12), 11)
-  assert.equal(hurtsAtMost(30, 1), 0)
+  assert.equal(hurtWithoutKilling(30, 100), 30)
+  assert.equal(hurtWithoutKilling(30, 12), 11)
+  assert.equal(hurtWithoutKilling(30, 1), 0)
 })
 
 test('no sleep warns twice, and sleeping starts it over', () => {
@@ -129,9 +126,12 @@ test('the coin is only in reach from beside it', () => {
 })
 
 test('the diary mentions a partner only if there is one', () => {
-  assert.match(obituary('train', 'Anna', 'Ben'), /Ben died too/)
-  assert.doesNotMatch(obituary('train', 'Anna', null), /died too/)
-  assert.match(obituary('scratch', 'Anna', 'Ben'), /Anna.*bath.*Ben died too/)
+  assert.match(obituaryText('train', 'Anna', 'Ben'), /Ben died too/)
+  assert.doesNotMatch(obituaryText('train', 'Anna', null), /died too/)
+  assert.match(
+    obituaryText('scratch', 'Anna', 'Ben'),
+    /Anna.*bath.*Ben died too/,
+  )
 })
 
 test('nobody hits the floor without time to feel it, or dies there at once', () => {
@@ -144,8 +144,8 @@ test('nobody hits the floor without time to feel it, or dies there at once', () 
 })
 
 test('an ambulance is faster than dying, even for someone alone', () => {
-  assert.ok(lastsUntil(NOW, false) - NOW > AMBULANCE_MS)
-  assert.ok(lastsUntil(NOW, true) > lastsUntil(NOW, false))
+  assert.ok(tooLateAt(NOW, false) - NOW > AMBULANCE_ARRIVES_MS)
+  assert.ok(tooLateAt(NOW, true) > tooLateAt(NOW, false))
 })
 
 test('it shows more and more how ill somebody is', () => {
@@ -173,8 +173,8 @@ test('tired is only who has not slept since they were warned', () => {
 })
 
 test('tea helps those who need it, and not twice in a row', () => {
-  assert.ok(canNurse({ health: WEAK }, NOW))
-  assert.ok(!canNurse({ health: WEAK + 1 }, NOW))
+  assert.ok(canNurse({ health: LOOKS_ILL_BELOW }, NOW))
+  assert.ok(!canNurse({ health: LOOKS_ILL_BELOW + 1 }, NOW))
   assert.ok(!canNurse({ health: 10, nursedAt: NOW - 1_000 }, NOW))
   assert.ok(canNurse({ health: 10, nursedAt: NOW - NURSE_EVERY_MS }, NOW))
 })

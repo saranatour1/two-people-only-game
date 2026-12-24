@@ -3,13 +3,11 @@ import { card } from '../../ui/hud'
 import { DoorIcon } from '../../ui/icons'
 import { Button } from '~/components/ui/button'
 
-/** Above the phone while somebody waits to be let in. */
 export function AtTheDoor({
   name,
   onLetIn,
   onIgnore,
 }: {
-  /** What it says on their door. */
   name: string
   onLetIn: () => void
   onIgnore: () => void

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { serverNow } from '../../clock'
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like the doorbell in sound.ts. */
 let audio: AudioContext | undefined
 
 function tone(
@@ -18,7 +17,6 @@ function tone(
     length: number
     volume: number
     type?: OscillatorType
-    /** The pitch it slides to. */
     to?: number
   },
 ) {
@@ -37,7 +35,6 @@ function tone(
   voice.stop(start + length)
 }
 
-/** What a shop door does when you did not pay. */
 export function alarm() {
   for (const after of [0, 0.3, 0.6, 0.9]) {
     tone(1250, { after, length: 0.14, volume: 0.06, type: 'square' })
@@ -50,7 +47,6 @@ export function alarm() {
   }
 }
 
-/** Two notes, twice, from down in the street. */
 export function siren() {
   for (const after of [0, 1.1]) {
     tone(440, { after, length: 0.55, volume: 0.05, type: 'triangle' })
@@ -71,9 +67,7 @@ export function scrape() {
   tone(2300, { length: 0.18, volume: 0.03, type: 'sawtooth', to: 1500 })
 }
 
-/** Notes that go together in any order. */
 const REED = [392, 440, 523.25, 587.33, 698.46]
-/** One reed, slightly out of tune, as harmonicas in cells are. */
 export function blow(note: number, after = 0) {
   tone(REED[note], { after, length: 0.42, volume: 0.05, type: 'square' })
   tone(REED[note] * 1.006, {
@@ -91,7 +85,6 @@ const BEAT_MS = 480
 const BASS = [55, 55, 65.4, 73.4]
 const HOOK = [440, 523, 659, 523, 587, 440, 392, 440]
 
-/** The song, for as long as `volume` is above zero. Both players hear the same bar. */
 export function useSong(volume: number) {
   const loud = useRef(volume)
   loud.current = volume

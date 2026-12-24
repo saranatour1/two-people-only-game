@@ -3,8 +3,6 @@ import type { PenId } from '../../../../convex/lib/tiergarten.ts'
 import type { Block } from '../../world/levels'
 import type { Seat } from '../../world/seats'
 
-/** The Tiergarten stands in the grove between the toy museum and the old town. */
-
 type At = { x: number; z: number }
 export type Pen = {
   id: PenId
@@ -12,7 +10,6 @@ export type Pen = {
   maxX: number
   minZ: number
   maxZ: number
-  /** Where its sign stands on the fence, and the way the sign faces. */
   sign: At & { turn: number }
 }
 
@@ -74,13 +71,10 @@ export const PENS: ReadonlyArray<Pen> = [
 export const penOf = (id: PenId) => PENS.find((pen) => pen.id === id)!
 
 export const GATE = { x: -137.6, z: -75, half: 1.9 }
-/** Just inside the pavement, with the gate ahead. */
 export const ARRIVAL = { x: -133.6, z: -75, turn: -EAST }
 
 export const POND = { ...CENTRE, rx: 8, rz: 6 }
-/** Where the otters live. */
 export const ISLAND = { ...CENTRE, rx: 2.9, rz: 1.9, high: 0.42 }
-/** The path runs around the pond, this far from the middle of it. */
 export const RING = { ...CENTRE, rx: 11.6, rz: 9.6 }
 export const PATH_HALF = 1.3
 export const LAMPS: ReadonlyArray<At> = [
@@ -89,16 +83,12 @@ export const LAMPS: ReadonlyArray<At> = [
   { x: -172.6, z: -84.6 },
   { x: -172.6, z: -65.4 },
 ]
-/** The hill the meerkats keep watch from. */
 export const HILL = { x: -143.2, z: -83, r: 2.1, high: 0.62 }
-/** The branch in the aviary. */
 export const PERCH = { x: -143.6, z: -68.4, y: 1.35 }
-/** Roofs to stand under, with posts at their corners. */
 export const SHELTERS = [
   { x: -180, z: -101.8, w: 4.4, d: 3 },
   { x: -145.2, z: -47.6, w: 3.8, d: 3 },
 ] as const
-/** Big stones for the bear to sit between, with their size. */
 export const BOULDERS: ReadonlyArray<At & { size: number }> = [
   { x: -187.6, z: -79.4, size: 1.5 },
   { x: -188.4, z: -76.6, size: 1.1 },
@@ -116,7 +106,6 @@ const dome =
 export const hillAt = dome(HILL, HILL.r, HILL.r)
 export const islandAt = dome(ISLAND, ISLAND.rx, ISLAND.rz)
 
-/** An oval that nobody drew with a compass. */
 export const oval = (
   { x, z, rx, rz }: At & { rx: number; rz: number },
   count: number,
@@ -132,7 +121,6 @@ export const oval = (
     ] as const
   })
 export const SHORE = oval(POND, 44, 0.025)
-/** The same line for the stones around the water, from corner to corner. */
 export const KERB = SHORE.flatMap(([x, z], index) => {
   const [nextX, nextZ] = SHORE[(index + 1) % SHORE.length]
   return [x, z, nextX, nextZ]
@@ -147,8 +135,7 @@ const edges = ({ minX, maxX, minZ, maxZ }: Pen): Array<Block> => [
   { x: minX, z: (minZ + maxZ) / 2, w: FENCE, d: maxZ - minZ },
   { x: maxX, z: (minZ + maxZ) / 2, w: FENCE, d: maxZ - minZ },
 ]
-/** Low rails on both sides of the gate. */
-export const WINGS = [-1, 1].map((side) => ({
+export const GATE_RAILS = [-1, 1].map((side) => ({
   x: GATE.x,
   z: GATE.z + side * (GATE.half + 4),
   w: FENCE,
@@ -169,7 +156,7 @@ export const BLOCKS: ReadonlyArray<Block> = [
         ]
       : edges(pen),
   ),
-  ...WINGS,
+  ...GATE_RAILS,
   ...BENCHES.map(({ x, z, turn }) =>
     isSideways(turn)
       ? { x, z, w: BENCH.deep, d: BENCH.wide }
@@ -178,7 +165,6 @@ export const BLOCKS: ReadonlyArray<Block> = [
   ...LAMPS.map((at) => ({ ...at, w: 0.2, d: 0.2 })),
 ]
 
-/** Each bench is a group of its own, so you sit where you stand. */
 export const groupOf = (benchId: string) => `tiergarten-${benchId}`
 export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap((bench) => {
   const [ahead, aside] = [
@@ -203,7 +189,6 @@ export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap((bench) => {
   })
 })
 
-/** How far a point is from the nearest path, or below 0 on one. */
 export function offPath(x: number, z: number) {
   const way = Math.atan2((z - RING.z) / RING.rz, (x - RING.x) / RING.rx)
   const ring = Math.hypot(
@@ -215,15 +200,13 @@ export function offPath(x: number, z: number) {
   return Math.min(ring, toGate) - PATH_HALF
 }
 
-/** Trees keep this far from anything that was built. */
-const ROOM = 1.1
+const TREE_CLEARANCE_M = 1.1
 const inside = (
   { x, z, w, d }: { x: number; z: number; w: number; d: number },
   at: At,
   room: number,
 ) => Math.abs(at.x - x) < w / 2 + room && Math.abs(at.z - z) < d / 2 + room
 
-/** From a bench, or from behind it, nothing hides the animals. */
 const isInView = (at: At) =>
   BENCHES.some((bench) => {
     const [x, z] = [at.x - bench.x, at.z - bench.z]
@@ -234,26 +217,23 @@ const isInView = (at: At) =>
 
 const isTaken = (at: At) =>
   isInView(at) ||
-  offPath(at.x, at.z) < ROOM ||
+  offPath(at.x, at.z) < TREE_CLEARANCE_M ||
   ((at.x - POND.x) / (POND.rx + 1.5)) ** 2 +
     ((at.z - POND.z) / (POND.rz + 1.5)) ** 2 <
     1 ||
-  [...BLOCKS, ...SHELTERS].some((block) => inside(block, at, ROOM)) ||
+  [...BLOCKS, ...SHELTERS].some((block) =>
+    inside(block, at, TREE_CLEARANCE_M),
+  ) ||
   [penOf('meerkat'), penOf('owl')].some(
     ({ minX, maxX, minZ, maxZ }) =>
-      at.x > minX - ROOM &&
-      at.x < maxX + ROOM &&
-      at.z > minZ - ROOM &&
-      at.z < maxZ + ROOM,
+      at.x > minX - TREE_CLEARANCE_M &&
+      at.x < maxX + TREE_CLEARANCE_M &&
+      at.z > minZ - TREE_CLEARANCE_M &&
+      at.z < maxZ + TREE_CLEARANCE_M,
   ) ||
   BOULDERS.some(({ x, z, size }) => Math.hypot(x - at.x, z - at.z) < size + 1)
 
-/** Four numbers a tree, as in town.json: x and z in decimetres, size and kind. */
 const LEAFY = 0
-/**
- * The grove without the trees that stood in the way. Those that are left get a
- * trunk to walk around, because here people come close to all of them.
- */
 export function gardened(trees: ReadonlyArray<number>): Array<number> {
   const kept: Array<number> = []
   for (let i = 0; i < trees.length; i += 4) {

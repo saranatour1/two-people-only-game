@@ -8,12 +8,11 @@ import {
 import type { Look, OutfitId, PersonId } from '../../../../convex/lib/look'
 import type { Slot } from './clay'
 import { CUTS, PICTURE } from './shape'
-import { INK } from './toon'
+import { INK_COLOR } from './toon'
 
 const { low: BOTTOM, waist: WAIST, collar: COLLAR, high: TALLEST } = PICTURE
 
-/** The color of a hairstyle, if they have not picked one. */
-const LOCKS = '#3a3436'
+const DEFAULT_HAIR_COLORS = '#3a3436'
 
 type Own = {
   skin: string
@@ -145,14 +144,13 @@ const OWN: Record<PersonId, Own> = {
   },
   pebble: {
     skin: '#f8d7b8',
-    hair: LOCKS,
+    hair: DEFAULT_HAIR_COLORS,
     accent: '#d8484a',
     eyes: 'dots',
     mouth: 'smile',
   },
 }
 
-/** What is special about the eyes and the mouth of a person. */
 export const faceOfPerson = (person: PersonId) => OWN[person]
 
 const WEAR: Record<
@@ -268,49 +266,43 @@ const colorOf = (
   id: string | null,
 ) => colors.find((one) => one.id === id)?.color
 
-/** The color of every part of someone. */
 export function paletteOf(look: Look, pallor = 0) {
   const [own, wear] = [OWN[look.person], WEAR[look.outfit]]
   const healthy = colorOf(SKIN_COLORS, look.skin) ?? own.skin
   const skin = pallor ? paler(healthy, pallor) : healthy
   const picked = colorOf(HAIR_COLORS, look.hair)
-  // Whoever has a hairstyle picked the color for that. Ears and tips that match
-  // the skin go on matching it.
   const hair =
     (look.hairstyle ? null : picked) ??
     (own.hair === own.skin ? skin : own.hair)
   const colors = {
     skin,
     hair,
-    locks: picked ?? LOCKS,
+    locks: picked ?? DEFAULT_HAIR_COLORS,
     accent: own.accent,
     top: colorOf(CLOTHES_COLORS, look.top) ?? wear.top,
     bottom: colorOf(CLOTHES_COLORS, look.bottom) ?? wear.bottom,
     shoes: colorOf(CLOTHES_COLORS, look.shoes) ?? wear.shoes,
     stripe: wear.stripe,
-    ink: INK,
-    eyes: colorOf(EYE_COLORS, look.eyes) ?? INK,
+    ink: INK_COLOR,
+    eyes: colorOf(EYE_COLORS, look.eyes) ?? INK_COLOR,
   } satisfies Record<Slot | 'eyes', string>
   return Object.fromEntries(
     Object.entries(colors).map(([part, color]) => [part, vivid(color)]),
   ) as typeof colors
 }
 
-/** What everyone turns who feels that bad, whatever color they were. */
-const PALE = '#d3dcb4'
+const ILL_COLOR = '#d3dcb4'
 const PALEST = 0.72
 const paler = (color: string, share: number) =>
-  `#${new Color(color).lerp(new Color(PALE), share * PALEST).getHexString()}`
+  `#${new Color(color).lerp(new Color(ILL_COLOR), share * PALEST).getHexString()}`
 
-/** Sunny rooms wash colors out, so they are drawn a little too strong. */
 function vivid(color: string) {
   const { h, s, l } = new Color(color).getHSL({ h: 0, s: 0, l: 0 })
   return `#${new Color().setHSL(h, Math.min(1, s * 1.2), l * 0.93).getHexString()}`
 }
 export type Palette = ReturnType<typeof paletteOf>
 
-/** The same for everyone, every time: a drawing that stays as it is. */
-function dice(seed: number) {
+function seededDice(seed: number) {
   let state = seed
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296
@@ -334,15 +326,14 @@ export function textureOf(canvas: HTMLCanvasElement) {
 export type Pen = CanvasRenderingContext2D
 type Dot = readonly [x: number, y: number]
 
-/** A line by hand: it wavers, and it is thinner where the pen comes down. */
 function inked(
   pen: Pen,
   points: ReadonlyArray<Dot>,
   thick: number,
-  color = INK,
+  color = INK_COLOR,
   seed = 1,
 ) {
-  const next = dice(seed * 977 + points.length)
+  const next = seededDice(seed * 977 + points.length)
   const path: Array<[number, number]> = []
   for (let i = 0; i < points.length - 1; i++) {
     const [[ax, ay], [bx, by]] = [points[i], points[i + 1]]
@@ -381,16 +372,11 @@ const bow = (
   })
 
 const SIZE = 1024
-/** Metres to the side of the front, and above the floor, on the picture. */
-const AROUND = 1.75
-const px = (metres: number) => (metres / AROUND) * SIZE
+const PICTURE_AROUND_M = 1.75
+const px = (metres: number) => (metres / PICTURE_AROUND_M) * SIZE
 const across = (side: number) => SIZE / 2 + px(side)
 const down = (y: number) => (1 - (y - BOTTOM) / (TALLEST - BOTTOM)) * SIZE
 
-/**
- * What is wrapped around the body: skin and clothes. A big top is made of cloth
- * of its own (see coat.ts) and only drawn where it hangs in the closet.
- */
 export function drawBody(look: Look, colors: Palette, hangs = false) {
   const { canvas, pen } = canvasOf(SIZE, SIZE)
   const { outfit, person } = look
@@ -399,7 +385,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
     pen.fillStyle = color
     pen.fillRect(0, down(to), SIZE, down(from) - down(to))
   }
-  const all = (y: number, thick = line, color = INK, seed = 1) =>
+  const all = (y: number, thick = line, color = INK_COLOR, seed = 1) =>
     inked(
       pen,
       [
@@ -420,7 +406,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
     points: ReadonlyArray<Dot>,
     thick = line,
     seed = 1,
-    color = INK,
+    color = INK_COLOR,
   ) =>
     inked(
       pen,
@@ -466,10 +452,9 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
       4.5,
       seed,
     )
-  /** Little lines, as at the edge of something knitted. */
   const ribs = (y: number, tall: number) => {
     for (let i = 0; i < 64; i++) {
-      const x = (i / 64 - 0.5) * AROUND
+      const x = (i / 64 - 0.5) * PICTURE_AROUND_M
       draw(
         [
           [x, y],
@@ -547,7 +532,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
       const zigzag = (y: number, color: string) =>
         draw(
           Array.from({ length: 49 }, (_, i) => [
-            (i / 48 - 0.5) * AROUND,
+            (i / 48 - 0.5) * PICTURE_AROUND_M,
             y + (i % 2 ? 0.03 : -0.01),
           ]),
           9,
@@ -581,8 +566,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
         area(strap, bottom)
         draw([strap[1], strap[0]], 4.5)
         draw([strap[2], strap[3]], 4.5)
-        // Crossed at the back.
-        const back = side * (AROUND / 2)
+        const back = side * (PICTURE_AROUND_M / 2)
         area(
           [
             [back - side * 0.2, COLLAR],
@@ -659,7 +643,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
       pocket(0.12, 0.95, 0.04, 0.065, 6)
       break
     case 'dress': {
-      const next = dice(5)
+      const next = seededDice(5)
       pen.fillStyle = stripe
       for (let row = 0; row < 8; row++)
         for (let i = 0; i < 18; i++) {
@@ -673,7 +657,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
           )
           pen.fill()
         }
-      all(WAIST + 0.06, 5, INK, 4)
+      all(WAIST + 0.06, 5, INK_COLOR, 4)
       draw(bow([0, COLLAR - 0.002], 0.17, -0.06), 5)
       area(bow([0, COLLAR], 0.165, -0.055), skin)
       break
@@ -681,7 +665,7 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
     case 'cardigan': {
       fill(bottom, BOTTOM, WAIST)
       for (let i = 0; i < 26; i++) {
-        const x = (i / 26 - 0.5) * AROUND
+        const x = (i / 26 - 0.5) * PICTURE_AROUND_M
         draw(
           [
             [x, BOTTOM],
@@ -722,7 +706,6 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
         4.5,
       )
       for (const y of [0.84, 0.9]) button(0.026, y, '#f0c33c', 0.012)
-      // A small bow tie.
       for (const side of [-1, 1]) {
         const half: Array<Dot> = [
           [0, 1.13],
@@ -775,14 +758,13 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
     }
   }
   if (outfit !== 'none' && outfit !== 'scarf') {
-    all(COLLAR, 7, INK, 3)
-    all(BOTTOM + 0.012, 6, INK, 6)
+    all(COLLAR, 7, INK_COLOR, 3)
+    all(BOTTOM + 0.012, 6, INK_COLOR, 6)
   }
 
   return textureOf(canvas)
 }
 
-/** The same for clothes on a hanger. Many hang side by side, so it is small. */
 export function drawClothes(look: Look, colors: Palette) {
   const whole = drawBody(look, colors, true)
   const { canvas, pen } = canvasOf(SIZE / 2, SIZE / 2)

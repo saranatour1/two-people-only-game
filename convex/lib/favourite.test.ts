@@ -6,13 +6,13 @@ import {
   WISHES_A_DAY,
   afterDeed,
   afterPick,
-  isReady,
+  isTimeForSofa,
   nextWish,
-  pick,
+  pickFavourite,
   whyText,
   wishOf,
-  without,
-  worth,
+  withoutLeaver,
+  pointsFor,
 } from './favourite.ts'
 
 const ANNA = 'anna' as GenericId<'users'>
@@ -29,7 +29,7 @@ const does = (
 
 test('a new pet wants food at once', () => {
   assert.deepEqual(wishOf(undefined), { kind: 'food', from: 0 })
-  assert.equal(isReady(undefined), false)
+  assert.equal(isTimeForSofa(undefined), false)
 })
 
 test('a meal it eats makes the wish come true, and one it refuses does not', () => {
@@ -50,9 +50,8 @@ test('after enough wishes it is time for the sofa', () => {
     const deed = { food: 'ate', play: 'box', stroke: 'stroked' } as const
     favourite = does(favourite, ANNA, deed[wish.kind], wish.from)
   }
-  assert.equal(isReady(favourite), true)
+  assert.equal(isTimeForSofa(favourite), true)
   assert.equal(wishOf(favourite), null)
-  // More of it still counts, but there is nothing left to wish for.
   assert.equal(does(favourite, BEN, 'loved').met, WISHES_A_DAY)
 })
 
@@ -69,15 +68,15 @@ test('nothing counts while it makes up its mind', () => {
 })
 
 test('one kind of deed is only worth so much', () => {
-  assert.equal(worth('stroked', 3), 6)
-  assert.equal(worth('stroked', 500), 24)
-  assert.equal(worth('enough', 50), -24)
-  assert.equal(worth('from an older version', 3), 0)
+  assert.equal(pointsFor('stroked', 3), 6)
+  assert.equal(pointsFor('stroked', 500), 24)
+  assert.equal(pointsFor('enough', 50), -24)
+  assert.equal(pointsFor('from an older version', 3), 0)
 })
 
 test('it picks whoever was better to it, and says why', () => {
   const deeds = { [ANNA]: { loved: 1, wish: 1 }, [BEN]: { refused: 1 } }
-  const picked = pick({ deeds }, BOTH, 9, half)
+  const picked = pickFavourite({ deeds }, BOTH, 9, half)
   assert.equal(picked.winner, ANNA)
   assert.deepEqual(picked.why, { kind: 'deed', by: ANNA, deed: 'loved' })
   assert.equal(whyText(picked, String), 'It was the good food.')
@@ -85,7 +84,7 @@ test('it picks whoever was better to it, and says why', () => {
 
 test('what the other one did can matter more', () => {
   const deeds = { [ANNA]: { stroked: 1 }, [BEN]: { gotUp: 1 } }
-  const picked = pick({ deeds }, BOTH, 9, half)
+  const picked = pickFavourite({ deeds }, BOTH, 9, half)
   assert.equal(picked.winner, ANNA)
   assert.equal(
     whyText(picked, () => 'Ben'),
@@ -101,21 +100,26 @@ test('it gets bored of the same lap', () => {
     why: { kind: 'mood' },
     deeds: {},
   } as const
-  assert.equal(pick({ deeds }, BOTH, 9, half).winner, ANNA)
-  const bored = pick({ deeds, last, streak: 2 }, BOTH, 9, half)
+  assert.equal(pickFavourite({ deeds }, BOTH, 9, half).winner, ANNA)
+  const bored = pickFavourite({ deeds, last, streak: 2 }, BOTH, 9, half)
   assert.equal(bored.winner, BEN)
   assert.deepEqual(bored.why, { kind: 'mood' })
 })
 
 test('two who did nothing are picked by whim', () => {
   const rolls = [0.1, 0.9]
-  const picked = pick({}, BOTH, 9, () => rolls.shift()!)
+  const picked = pickFavourite({}, BOTH, 9, () => rolls.shift()!)
   assert.equal(picked.winner, BEN)
   assert.equal(whyText(picked, String), 'It felt like it.')
 })
 
 test('the next evening starts from nothing, and counts who won', () => {
-  const picked = pick({ deeds: { [ANNA]: { loved: 1 } } }, BOTH, 9, half)
+  const picked = pickFavourite(
+    { deeds: { [ANNA]: { loved: 1 } } },
+    BOTH,
+    9,
+    half,
+  )
   const once = afterPick({ met: 3 }, picked, false, half)
   assert.equal(once.met, 0)
   assert.equal(once.deeds, undefined)
@@ -126,9 +130,17 @@ test('the next evening starts from nothing, and counts who won', () => {
 })
 
 test('whoever moves out is forgotten', () => {
-  const picked = pick({ deeds: { [ANNA]: { loved: 1 } } }, BOTH, 9, half)
+  const picked = pickFavourite(
+    { deeds: { [ANNA]: { loved: 1 } } },
+    BOTH,
+    9,
+    half,
+  )
   const favourite = afterPick({}, picked, false, half)
-  const left = without({ ...favourite, deeds: { [BEN]: { ate: 1 } } }, ANNA)
+  const left = withoutLeaver(
+    { ...favourite, deeds: { [BEN]: { ate: 1 } } },
+    ANNA,
+  )
   assert.deepEqual(left.wins, {})
   assert.equal(left.last, undefined)
   assert.deepEqual(left.deeds, { [BEN]: { ate: 1 } })

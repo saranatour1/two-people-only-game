@@ -13,7 +13,6 @@ import { BoxIcon, HandsIcon, MapIcon } from './icons'
 import { ItemPicture } from './item-picture'
 import { Key } from './key'
 
-/** The bar at the bottom about whatever you hold, or have in your bag. */
 export function Hands({
   house,
   place,
@@ -25,9 +24,7 @@ export function Hands({
   house: House
   place: Place
   carrying: string | null
-  /** What a feature knows about it. */
   more: Additions['inHand']
-  /** On a phone the call lies where this would be. */
   hasCall: boolean
   onPutBack: () => void
 }) {
@@ -93,7 +90,6 @@ export function Hands({
   )
 }
 
-/** What you hold or have in your bag, what it is for, and how to put it back. */
 function InHandBar({
   name,
   hint,
@@ -106,13 +102,10 @@ function InHandBar({
   onShow,
 }: InHand & {
   className?: string
-  /** Drawn in color, instead of the icon. */
   picture?: ReactNode
   inBag?: boolean
-  /** What Q does with it, if it does anything. */
   putBack?: string | null
   onPutBack: () => void
-  /** Shows on the map where it goes. */
   onShow?: () => void
 }) {
   return (

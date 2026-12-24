@@ -4,7 +4,10 @@ import { api } from '../../../../convex/_generated/api'
 import { HOLD_AGAIN_MS } from '../../../../convex/lib/care'
 import { findItem } from '../../../../convex/lib/catalog'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { AGAIN_MS, tubeAt } from '../../../../convex/lib/treats'
+import {
+  NEXT_TREAT_AFTER_MS,
+  tubeHeldOutAt,
+} from '../../../../convex/lib/treats'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import { FLAT_EITHER_WAY } from '../../world/levels'
@@ -18,15 +21,14 @@ import { comeTo } from '../care/come'
 import { hand, setFeels } from '../care/hand'
 import { floorWith } from '../care/kneel'
 import type { Additions, FeatureGame } from '../feature'
-import { ARM, sideOf, viewFrom } from './places'
+import { NOSE_TO_YOU_M, sideOf, viewFrom } from './places'
 import { Squeezing } from './squeezing'
 import { tube } from './tube'
 
 const Treat = lazy(() => import('./scene'))
 const CloseUp = lazy(() => import('../care/close-up'))
 
-/** It smells a tube from further away than it lets you reach for it, in metres. */
-const SMELLS = 2.6
+const SMELLS_TUBE_WITHIN_M = 2.6
 const THERE = 0.12
 const NOTE_MS = 6_000
 
@@ -53,7 +55,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
   const canHave = petIsHere && itemId !== null && !cross && !wash
   const holds = offered !== null && canHave && !game?.isOpen
 
-  // Something else came up, such as a shift, or a hand it did not like.
   useEffect(() => {
     if (offered && !holds) setOffered(null)
   }, [offered, holds])
@@ -65,7 +66,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     if (!scene || !itemId) return
     const { x, z, turn } = scene
     const again = setInterval(() => {
-      // The other one got there first, or it was called away.
       offer({ itemId, x, z, turn }).catch(() => setOffered(null))
     }, HOLD_AGAIN_MS)
     latest.current?.pose('treat')
@@ -76,9 +76,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     }
   }, [scene, itemId, offer, withdraw])
 
-  // What the pet, the hands and the scene see of it, on both screens.
-  const held = care && tubeAt({ tube: care.tube ?? undefined }, now)
-  // Your own hand does not wait for the server.
+  const held = care && tubeHeldOutAt({ tube: care.tube ?? undefined }, now)
   const whose = scene
     ? 'own'
     : held && inFlat && held.by !== me?._id
@@ -102,7 +100,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
   }, [whose, gesture])
   useEffect(() => {
     if (!scene) return setThere(false)
-    // Nobody has to see what it wishes for, over your head.
     setFeels({ isClose: true })
     const timer = setInterval(
       () =>
@@ -133,7 +130,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
       const level = house.floorBox ? floorWith(box) : FLAT_EITHER_WAY
       const there = comeTo(level, walker, {
         radius: petRadius(climbs),
-        reach: reach + ARM,
+        reach: reach + NOSE_TO_YOU_M,
       })
       const { x, z, turn } = there
       await offer({ itemId, x, z, turn })
@@ -161,7 +158,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     })
   }
 
-  const hasHad = now - (care?.treatedAt ?? -Infinity) < AGAIN_MS
+  const hasHad = now - (care?.treatedAt ?? -Infinity) < NEXT_TREAT_AFTER_MS
   return {
     spots:
       canHave && !holds && !game.seat
@@ -172,7 +169,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
                 ? `${petName} has just had one`
                 : 'Hold out the tube',
               off: hasHad,
-              reach: SMELLS,
+              reach: SMELLS_TUBE_WITHIN_M,
               run: holdOut,
             }),
           ]

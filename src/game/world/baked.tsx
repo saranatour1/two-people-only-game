@@ -15,10 +15,6 @@ type Piece = Mesh<BufferGeometry, MeshStandardMaterial>
 
 const picture = (texture: Texture | null) => texture?.uuid ?? '-'
 
-/**
- * Two materials that differ only in colour, in how they shine and in how they
- * glow can be drawn together: all of that is painted on the corners.
- */
 function likeness(material: MeshStandardMaterial) {
   return [
     material.type,
@@ -32,14 +28,12 @@ function likeness(material: MeshStandardMaterial) {
 
 const white = new Color('#ffffff')
 
-/** From this long on, in metres, it is a floor or a wall. */
-const BROAD = 6
+const FLOOR_OR_WALL_FROM_M = 6
 const isBroad = (piece: BufferGeometry) => {
   piece.computeBoundingSphere()
-  return piece.boundingSphere!.radius * 2 > BROAD
+  return piece.boundingSphere!.radius * 2 > FLOOR_OR_WALL_FROM_M
 }
 
-/** Reads how rough, metallic and glowing it is from the corners. */
 function paintedOn(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -79,7 +73,6 @@ function paintedOn(shader: WebGLProgramParametersWithUniforms) {
     )
 }
 
-/** The mesh as plain numbers in room coordinates, with its colour painted on. */
 function flatten(mesh: Piece, toRoom: Matrix4) {
   const source = mesh.geometry
   const count = source.attributes.position.count
@@ -117,14 +110,8 @@ function flatten(mesh: Piece, toRoom: Matrix4) {
   return flat.applyMatrix4(toRoom.multiply(mesh.matrixWorld))
 }
 
-/** Whether something around it joins it with the rest already. */
 const Inside = createContext(false)
 
-/**
- * Furniture that never moves or changes. Hundreds of pieces are joined into
- * one mesh per material, so the graphics card draws the room in a few strokes.
- * What it stands in may move, such as a door with a handle.
- */
 export const Baked = ({ children }: { children: ReactNode }) =>
   useContext(Inside) ? (
     children
@@ -144,7 +131,6 @@ function Joined({ children }: { children: ReactNode }) {
     room.updateWorldMatrix(true, false)
     const kinds = new Map<string, Array<Piece>>()
     pieces.current.traverse((part) => {
-      // What shines by itself, such as the view out of a window, goes on changing.
       if (
         !(part instanceof Mesh) ||
         !(part.material instanceof MeshStandardMaterial)
@@ -166,20 +152,16 @@ function Joined({ children }: { children: ReactNode }) {
       material.metalness = 1
       material.onBeforeCompile = paintedOn
       material.customProgramCacheKey = () => 'baked'
-      // Otherwise it looks up how to draw each side on every frame.
       material.forceSinglePass = true
       const whole = new Mesh(mergeGeometries(flats), material)
       whole.castShadow = meshes[0].castShadow
       whole.receiveShadow = true
-      // Furniture hides much of the floor and the walls. What is hidden before
-      // it is drawn costs next to nothing.
       if (!material.transparent && flats.some(isBroad)) whole.renderOrder = 1
       flats.forEach((flat) => flat.dispose())
       made.push(whole)
       meshes.forEach((mesh) => (mesh.visible = false))
     }
     room.add(...made)
-    // None of the pieces moves again, so nobody has to work out where they are.
     const still = pieces.current
     still.updateMatrixWorld = () => {}
     return () => {

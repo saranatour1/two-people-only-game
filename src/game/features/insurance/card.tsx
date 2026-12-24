@@ -7,7 +7,6 @@ import { formatStamp } from '~/lib/format'
 
 const Photo = lazy(() => import('./photo'))
 
-/** One of the photos, or an empty frame until it is developed. */
 export const Shot = ({ look, shot }: { look: Look; shot: ShotId }) => (
   <span className="block aspect-[11/14] w-full overflow-hidden rounded-md bg-[#e4e6e3]">
     <Suspense>
@@ -16,7 +15,6 @@ export const Shot = ({ look, shot }: { look: Look; shot: ShotId }) => (
   </span>
 )
 
-/** A Gesundheitskarte, as big as it fits. */
 export function HealthCard({
   name,
   look,
@@ -44,7 +42,6 @@ export function HealthCard({
       </div>
       <div className="mt-auto flex items-end gap-3">
         <div className="min-w-0 flex-1">
-          {/* The chip, which nobody has ever found a use for. */}
           <span className="mb-2 block h-6 w-8 rounded-[5px] border border-[#a88934] bg-linear-to-br from-[#f0dc97] to-[#c9a74a]" />
           <span className="block truncate font-semibold">{name}</span>
           <span className="block text-xs tabular-nums">{number}</span>

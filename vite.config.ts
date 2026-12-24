@@ -5,22 +5,17 @@ import { defineConfig } from 'vite'
 
 export default defineConfig(({ command }) => ({
   server: { port: 3000 },
-  // What the browser wrote down for another version is not read. See memory.ts.
-  // A build must not have the time in it, or every file gets a new name.
   define: {
     'import.meta.env.VITE_BUILD': JSON.stringify(
       command === 'serve' ? String(Date.now()) : '',
     ),
   },
-  // As files of their own, small pictures are only downloaded when they are shown.
   build: { assetsInlineLimit: 0 },
   environments: {
     client: {
       build: {
         rolldownOptions: {
           output: {
-            // Packages in files of their own, so that browsers keep them when
-            // only the game changes.
             codeSplitting: {
               groups: [
                 {
@@ -48,7 +43,6 @@ export default defineConfig(({ command }) => ({
   resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
-    // The game only runs in the browser, so the build is a static page.
     tanstackStart({
       spa: { enabled: true, prerender: { outputPath: '/index.html' } },
     }),

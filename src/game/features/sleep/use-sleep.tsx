@@ -5,10 +5,10 @@ import { api } from '../../../../convex/_generated/api'
 import {
   BAGS,
   BOTTLE_SPOTS,
-  CAR_REACH,
+  CAR_REACH_M,
   FINDS,
-  MACHINE,
-  MAX_TRUNK,
+  BOTTLE_MACHINE,
+  TRUNK_HOLDS,
   bagFor,
   bottlesAt,
   count,
@@ -24,7 +24,7 @@ import { KINDS, isKind } from '../../../../convex/lib/rental'
 import { isWalking } from '../../../../convex/lib/sleepwalk'
 import { BikeIcon, BottleIcon, BoxIcon, CarIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { useRide, walker } from '../../world/walker'
 import { carNow } from '../driving/car'
@@ -32,7 +32,7 @@ import { BOTTLE_BAGS, handsFree, isBottleBag } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
-import { HOME } from '../../outdoors/places'
+import { FRONT_DOOR } from '../../outdoors/places'
 import { PILES, blocksOf } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
@@ -42,17 +42,12 @@ const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
 
 const NOTICE_MS = 4_000
-/** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
 const MAX_PINS = 3
-/** From this many metres on, a gift is not near home. */
-const FAR = 150
-/** From the saddle, the bottles only have to be close to it, in metres. */
-const FROM_SADDLE = 2.6
-/** The machine is larger, and getting off in front of it costs a fine. */
+const GIFT_IS_FAR_FROM_M = 150
+const REACH_FROM_SADDLE_M = 2.6
 const AT_MACHINE = { foot: 3, saddle: 5 }
-/** What you can do without getting off is offered together with getting off. */
-const ABOARD = { group: 'ride', aboard: true }
+const SPOTS_WITHOUT_GETTING_OFF = { group: 'ride', aboard: true }
 
 export type SleepState = NonNullable<
   FunctionReturnType<typeof api.sleep.current>
@@ -89,7 +84,6 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const { place, carrying } = game ?? {}
   const lying = game?.seat?.id.startsWith('bed-') ?? false
 
-  // However you fell asleep, you are in your own bed until you wake up.
   useEffect(() => {
     const game = latest.current
     if (!asleep || !game) return
@@ -108,12 +102,10 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     const game = latest.current
     if (!woke || !game) return
     setView('morning')
-    // Jail and death have something of their own to show.
     if (game.doing.state !== 'free' || !worthTelling.current) game.close()
     if (game.doing.state === 'free') game.getUp()
   }, [asleep])
 
-  // The bag is for the street. Indoors it would keep your hands full.
   const bottles = count(mine?.bag)
   const bag = BOTTLE_BAGS[bagFor(bottles)]
   const move = useRide()?.move
@@ -124,7 +116,6 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     const { carrying } = game
     const isMine = isBottleBag(carrying)
     if (place === 'town' && bottles > 0) {
-      // A larger one takes the place of the one that got full.
       if (carrying !== bag && (!carrying || isMine)) game.carry(bag)
     } else if ((place === 'flat' || bottles === 0) && isMine) game.carry(null)
   }, [place, bottles, bag])
@@ -162,16 +153,13 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const hasCar = isHere(game.house.arrived, 'driving')
   const room = roomOn(ride ?? undefined)
   const isFull = bottles >= room
-  /** Whether it is within reach, for the list on a bike or a scooter. */
   const inReach = (at: { x: number; z: number }, reach: number) =>
     !ride || isNear(walker, at, reach)
-  const isCarHere = inCar > 0 && isNear(carNow(), MACHINE, CAR_REACH)
+  const isCarHere = inCar > 0 && isNear(carNow(), BOTTLE_MACHINE, CAR_REACH_M)
   const toReturn = bottles + (isCarHere ? inCar : 0)
   const total = worth(mine?.bag) + worth(state.trunk)
 
-  /** Bends down, and tells what came of it. */
   const reach = async (move: () => Promise<string>) => {
-    // A pose would throw you off what you ride.
     if (!ride) {
       game.pose('bend')
       setTimeout(() => latest.current?.pose(null), BEND_MS)
@@ -181,7 +169,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = []
   if (place === 'flat' && free) {
     spots.push({
-      ...FIXED.bed,
+      ...SHARED_PLACES.bed,
       ...(lying && game.seat && { x: game.seat.x, z: game.seat.z }),
       id: 'sleep',
       label: 'Sleep',
@@ -189,7 +177,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     })
     if (partnerAsleep && partner?.online)
       spots.push({
-        ...FIXED.bed,
+        ...SHARED_PLACES.bed,
         ...(lying && game.seat && { x: game.seat.x, z: game.seat.z }),
         id: 'wake',
         label: `Wake ${partner.name}`,
@@ -211,9 +199,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   if (place === 'town' && free) {
     if (handsFree(carrying))
       for (const { index, x, z } of clusters) {
-        if (!inReach({ x, z }, FROM_SADDLE)) continue
+        if (!inReach({ x, z }, REACH_FROM_SADDLE_M)) continue
         spots.push({
-          ...(ride && ABOARD),
+          ...(ride && SPOTS_WITHOUT_GETTING_OFF),
           id: `bottles-${index}`,
           x,
           z,
@@ -238,10 +226,10 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             }),
         })
       }
-    if (toReturn > 0 && inReach(MACHINE, AT_MACHINE.saddle))
+    if (toReturn > 0 && inReach(BOTTLE_MACHINE, AT_MACHINE.saddle))
       spots.push({
-        ...MACHINE,
-        ...(ride && ABOARD),
+        ...BOTTLE_MACHINE,
+        ...(ride && SPOTS_WITHOUT_GETTING_OFF),
         id: 'machine',
         y: 2.3,
         reach: AT_MACHINE.foot,
@@ -279,12 +267,12 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       id: `find-${number}`,
       name: `Gift for ${partner?.name}`,
       detail:
-        Math.hypot(x - HOME.x, z - HOME.z) > FAR ? 'Across town' : 'Near home',
+        Math.hypot(x - FRONT_DOOR.x, z - FRONT_DOOR.z) > GIFT_IS_FAR_FROM_M
+          ? 'Across town'
+          : 'Near home',
       Icon: BoxIcon,
       strong: true,
-      // Some are at the other end of town.
       stays: true,
-      // Beside it, where you do not hide it yourself.
       x: x - 0.8,
       z: z - 1.1,
       y: 6,
@@ -295,8 +283,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       name: 'Bottle machine',
       detail: `${formatCents(total)} to collect`,
       Icon: BottleIcon,
-      x: MACHINE.x,
-      z: MACHINE.z - 1.8,
+      x: BOTTLE_MACHINE.x,
+      z: BOTTLE_MACHINE.z - 1.8,
       stays: true,
       y: 4,
       strong: true,
@@ -315,7 +303,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   return {
     spots,
     blocks: {
-      town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }],
+      town: [{ x: BOTTLE_MACHINE.x, z: BOTTLE_MACHINE.z, w: 1.2, d: 0.75 }],
       flat: blocksOf(bedside),
     },
     pins,
@@ -333,7 +321,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             game.open()
           },
         }
-      : hasCar && inCar >= MAX_TRUNK
+      : hasCar && inCar >= TRUNK_HOLDS
         ? {
             label: 'Return the bottles',
             detail: 'Drive Grandma’s car to the machine.',

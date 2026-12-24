@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { BoxGeometry, MathUtils, Vector3 } from 'three'
 import { Scanned } from './real'
 
-/** Folds that never repeat, from a few waves at odd angles. */
 function crease(x: number, z: number, seed: number) {
   return (
     Math.sin(x * 9 + z * 4 + seed) * 0.4 +
@@ -12,12 +11,10 @@ function crease(x: number, z: number, seed: number) {
   )
 }
 
-/** How far apart its corners are, in metres: close enough for every fold. */
-const STITCH = 0.045
+const CORNERS_APART_M = 0.045
 const stitches = (length: number) =>
-  MathUtils.clamp(Math.ceil(length / STITCH), 8, 32)
+  MathUtils.clamp(Math.ceil(length / CORNERS_APART_M), 8, 32)
 
-/** Bedding: plump in the middle, thin at the seams, and never quite flat. */
 export function Cloth({
   at,
   size: [width, height, depth],

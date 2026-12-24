@@ -2,16 +2,16 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   BREADS,
-  EVERYTHING,
+  WITH_EVERYTHING,
   EXTRA_PRICE,
   FILLINGS,
   SAUCES,
   SHOPS,
-  STAMPS,
+  STAMPS_FOR_FREE_ONE,
   idsOf,
   isFree,
   priceOf,
-  remark,
+  remarkOnOrder,
 } from '../../../../convex/lib/doner'
 import type { Order, ShopId } from '../../../../convex/lib/doner'
 import { Option } from '../../ui/option'
@@ -20,7 +20,6 @@ import { DonerPicture } from './picture'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** What you order, and what they say about it. */
 export function Counter({
   shop,
   stamps,
@@ -32,7 +31,7 @@ export function Counter({
   onOrder: (order: Order) => void
   onClose: () => void
 }) {
-  const [order, setOrder] = useState(EVERYTHING)
+  const [order, setOrder] = useState(WITH_EVERYTHING)
   const [touched, setTouched] = useState(false)
   const { name, host, hello, extra } = SHOPS[shop]
   const change = (part: Partial<Order>) => {
@@ -57,7 +56,7 @@ export function Counter({
           <DonerPicture order={order} className="size-28 shrink-0" />
           <p aria-live="polite" className="text-base">
             <span className="font-semibold">{host}:</span> “
-            {touched ? remark(order) : hello}”
+            {touched ? remarkOnOrder(order) : hello}”
           </p>
         </div>
         <Group title="Bread">
@@ -163,6 +162,6 @@ const StampCard = ({ stamps }: { stamps: number }) => (
   <p>
     {isFree(stamps)
       ? 'Your stamp card is full, so this one is free.'
-      : `${stamps} of ${STAMPS} stamps for a free one`}
+      : `${stamps} of ${STAMPS_FOR_FREE_ONE} stamps for a free one`}
   </p>
 )

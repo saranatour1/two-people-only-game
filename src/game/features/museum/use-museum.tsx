@@ -16,7 +16,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { readSignal } from '../moves/moves'
 import type { View } from './close-up'
 import {
-  AROUND,
+  PLAYS_WITHIN_M,
   BENCHES,
   BOARD,
   CAROUSEL,
@@ -34,7 +34,7 @@ import {
   HEAD_B,
   JACK,
   LEVELS,
-  OUTSIDE,
+  OUTSIDE_MUSEUM,
   TRAINS,
   fromBoard,
 } from './places'
@@ -45,11 +45,9 @@ const Room = lazy(() => import('./room'))
 const Town = lazy(() => import('./town'))
 
 const NOTE_MS = 7_000
-/** Whoever moved in first is teal in the whole game, and so are their pieces. */
 const COLORS = ['#1b6268', '#a34f28'] as const
 const DESK_COLOR = '#7b4a86'
-/** Somebody who comes in later than this has missed the start of it. */
-const FRESH_MS = 2_500
+const STILL_NEWS_MS = 2_500
 
 const EBEL = [
   '“The stairs are over there. They have been over there since 1984.”',
@@ -73,11 +71,9 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const roll = useMutation(api.museum.roll)
   const move = useMutation(api.museum.move)
   const now = useNow()
-  // Problems belong inside a dialog while one is open, and not behind it.
   const inSheet = useAction()
   const [note, setNote] = useState<string | null>(null)
   const [view, setView] = useState<View | null>(null)
-  /** The step of the game that the board has finished acting out. */
   const [shown, setShown] = useState<string | null>(null)
   const asked = useRef(0)
   useEffect(() => {
@@ -93,10 +89,9 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     setIsAtBoard(false)
   }, [floor])
 
-  // Both of you hear a toy that one of you sets going.
   const { jack, train, carousel } = state?.toys ?? {}
   const isNew = (at: number | undefined, on: rules.Floor) =>
-    at !== undefined && floor === on && serverNow() - at < FRESH_MS
+    at !== undefined && floor === on && serverNow() - at < STILL_NEWS_MS
   useEffect(() => {
     if (isNew(jack, 'museum')) sounds.rattle()
   }, [jack])
@@ -106,7 +101,6 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (isNew(carousel, 'museum-up'))
       return sounds.musicBox(rules.TOYS.carousel.runsMs / 1000)
-    // Nobody hears it on the other floors.
   }, [carousel, floor])
   const lines = state?.chalk?.text
   const wasThere = useRef(lines)
@@ -121,7 +115,6 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const isSettled = step !== null && step === shown
   const isOver = current?.winner !== undefined
   const [isAtBoard, setIsAtBoard] = useState(false)
-  /** Who won, for the first moments after it. */
   const result = () => {
     if (!game || !state || current?.winner === undefined) return null
     const first = current.players[current.winner]
@@ -129,11 +122,11 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     const name =
       first === me._id
         ? 'You'
-        : first === rules.DESK
+        : first === rules.FRAU_EBEL
           ? rules.DESK_NAME
           : (partner?.name ?? 'Somebody')
     const isYours = current.players.includes(me._id)
-    if (!partner || !isYours || current.players.includes(rules.DESK))
+    if (!partner || !isYours || current.players.includes(rules.FRAU_EBEL))
       return `${name} won.`
     const { [me._id]: yours = 0, [partner.id]: theirs = 0 } = state.wins ?? {}
     return `${name} won. So far: You ${yours}, ${partner.name} ${theirs}.`
@@ -181,11 +174,11 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const nameOf = (who: string) =>
     who === me._id
       ? 'You'
-      : who === rules.DESK
+      : who === rules.FRAU_EBEL
         ? rules.DESK_NAME
         : (partner?.name ?? 'Nobody')
   const colorOf = (who: string) =>
-    who === rules.DESK
+    who === rules.FRAU_EBEL
       ? DESK_COLOR
       : COLORS[who === me._id ? outfit : outfit ? 0 : 1]
   const side = current ? current.players.indexOf(me._id) : -1
@@ -200,7 +193,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   ): Spot => ({ id, ...at, y: 1.5, label, run: () => go(to, then) })
 
   const runs = (toy: rules.ToyId) =>
-    rules.running(state.toys?.[toy], toy, now) !== null
+    rules.runShare(state.toys?.[toy], toy, now) !== null
   const toy = (
     id: rules.ToyId,
     label: string,
@@ -236,13 +229,12 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     name: 'The blackboard',
   }
 
-  /** Everything around the board on the first floor. */
   const boardSpots = (): Array<Spot> => {
     const at = {
       x: BOARD.x,
       z: BOARD.z,
       y: 1.1,
-      reach: AROUND,
+      reach: PLAYS_WITHIN_M,
       away: fromBoard,
       group: 'museum-game',
       name: 'Bitte nicht ärgern',
@@ -257,10 +249,9 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     })
     if (!current || isOver || side < 0) return [start()]
     const them = current.players[rules.other(side)]
-    const isAlone = them !== rules.DESK && !partnerIsHere
-    // One wrong key must not end a game that somebody will come back to.
+    const isAlone = them !== rules.FRAU_EBEL && !partnerIsHere
     const other =
-      isAlone || (them === rules.DESK && partnerIsHere)
+      isAlone || (them === rules.FRAU_EBEL && partnerIsHere)
         ? [start(`Give up this game and play against ${against}`)]
         : []
     if (!isSettled) return []
@@ -309,7 +300,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
         z: DOOR.z,
         y: 1.7,
         label: 'Leave',
-        run: () => go('town', beside(OUTSIDE, outfit)),
+        run: () => go('town', beside(OUTSIDE_MUSEUM, outfit)),
       },
       climb('museum-a-up', 'Go upstairs', FOOT_A, 'museum-up', HEAD_A),
       look('hall', 'Look into Dingley Hall', {
@@ -417,7 +408,6 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     ],
   }
 
-  /** What the board has to say to whoever stands around it. */
   const news = (): string | null => {
     if (!isAtBoard || !current || !isSettled || isOver) return null
     const { last, turn, players, pieces, rolled } = current
@@ -436,7 +426,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     }
     if (last.die === 6) return `${did}, which goes again. ${up}`
     if (last.move) return up
-    const waits = pieces[last.side].includes(rules.HOUSE)
+    const waits = pieces[last.side].includes(rules.WAITING_IN_HOUSE)
     return `${did} and cannot move. ${waits ? 'Pieces come in with a 1 or a 6. ' : ''}${up}`
   }
 

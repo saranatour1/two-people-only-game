@@ -9,7 +9,6 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 
-/** Another name and look for a townsperson. Only your flat sees it. */
 export function Restyle({
   id,
   name: before,

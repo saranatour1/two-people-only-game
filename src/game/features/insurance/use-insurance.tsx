@@ -14,7 +14,7 @@ import type { Spot } from '../../world/spot'
 import { useHome } from '../../use-home'
 import type { Additions, FeatureGame } from '../feature'
 import { CameraIcon, CardIcon, EnvelopeIcon } from './icons'
-import { BELL, OUTSIDE } from './places'
+import { PRACTICE_BELL, OUTSIDE_PRACTICE } from './places'
 import type { Holder } from './sheets'
 import { flap, shutter } from './sound'
 import { formatLeft, formatMoney } from '~/lib/format'
@@ -47,7 +47,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const openCard = useMutation(api.insurance.openCard)
   const seeDoctor = useMutation(api.insurance.seeDoctor)
   const now = useNow()
-  // Problems belong inside a dialog while one is open, and not behind it.
   const inSheet = useAction()
   const [view, setView] = useState<View>('cards')
   const [opened, setOpened] = useState(false)
@@ -78,7 +77,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     }
   }, [phase])
 
-  // Whether you took it yourself, which is no news to you.
   const selfie = useRef(false)
   const { run: runInSheet } = inSheet
   const onTake = useCallback(async () => {
@@ -112,7 +110,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
         id === me._id
           ? (me.look ?? defaultLook(outfit))
           : (partner?.look ?? defaultLook(outfit ? 0 : 1)),
-      // The number on every specimen in the country, and the one after it.
       number: `X08154711${Math.max(0, index)}`,
       card: shown.card,
     }
@@ -136,7 +133,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
           ? `The Kasse wants a photo of you. ${wanted}`
           : `The Kasse wants a photo of ${name}. The camera stands opposite the white wardrobe, and you choose which one to send.`
       case 'post':
-        return `The next card takes five to ten working days, so ${formatLeft(shown.sentAt! + rules.POST_MS - now)}.`
+        return `The next card takes five to ten working days, so ${formatLeft(shown.sentAt! + rules.NEW_CARD_TAKES_MS - now)}.`
       case 'card':
         return `The new card is in the mailbox, out on the landing.`
     }
@@ -144,7 +141,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
 
   const owed = rules.refundOf(mine.bill, now)
   const refund = owed
-    ? ` ${rules.DOCTOR} pays you back ${formatMoney(owed)} if you show a valid card in the next ${formatLeft(mine.bill!.at + rules.QUARTER_MS - now)}.`
+    ? ` ${rules.DOCTOR} pays you back ${formatMoney(owed)} if you show a valid card in the next ${formatLeft(mine.bill!.at + rules.REFUND_WITHIN_MS - now)}.`
     : ''
 
   const spots: Array<Spot> = []
@@ -195,7 +192,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     if (phase === 'photo')
       spots.push({
         id: 'kasse-timer',
-        ...rules.MARK,
+        ...rules.PHOTO_MARK,
         y: 1.7,
         reach: 0.7,
         label: 'Use the self-timer',
@@ -205,7 +202,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   if (free && place === 'town')
     spots.push({
       id: 'kasse-doctor',
-      ...BELL,
+      ...PRACTICE_BELL,
       y: 1.7,
       reach: 2.6,
       label: `Go in, ${rules.DOCTOR}`,
@@ -305,7 +302,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const photoWanted = phase === 'photo' || theirPhase === 'photo'
   const hasPost = phase === 'letter' || phase === 'card'
   return {
-    // The doctor still owes you money.
     pending: owed > 0,
     spots,
     scenes: {
@@ -324,7 +320,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
         x: rules.PRACTICE.x,
         z: rules.PRACTICE.z,
         y: 12,
-        run: () => game.go('town', beside(OUTSIDE, outfit)),
+        run: () => game.go('town', beside(OUTSIDE_PRACTICE, outfit)),
       },
     ],
     apps: [
@@ -358,7 +354,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   }
 }
 
-/** What they tell you on your way out. */
 function diagnosis(
   {
     valid,

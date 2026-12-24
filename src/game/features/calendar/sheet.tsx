@@ -29,14 +29,12 @@ import {
 } from './days'
 import type { Notes } from './days'
 import { createHand } from './hand'
-import { BOX, PIXELS, painter } from './paint'
+import { CANVAS_WIDTH_PX, PIXELS, painter } from './paint'
 
-/** Of the board that the ball rolls on, before it is made to fit the screen. */
-const WIDTH = 476
+const BOARD_WIDTH_PX = 476
 const HEAD = 116
 const ROW = 68
-/** What the sheet and the edge of the screen need around it. */
-const AROUND = { x: 72, y: 136 }
+const ROOM_AROUND_SHEET_PX = { x: 72, y: 136 }
 
 const WEEKDAYS = 28
 
@@ -45,13 +43,12 @@ const turn =
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** How much smaller it has to be to fit on the screen. */
 function useFit(height: number) {
   const fit = () =>
     Math.min(
       1,
-      (window.innerWidth - AROUND.x) / WIDTH,
-      (window.innerHeight - AROUND.y) / height,
+      (window.innerWidth - ROOM_AROUND_SHEET_PX.x) / BOARD_WIDTH_PX,
+      (window.innerHeight - ROOM_AROUND_SHEET_PX.y) / height,
     )
   const [, setSize] = useState(fit)
   useEffect(() => {
@@ -62,10 +59,6 @@ function useFit(height: number) {
   return fit()
 }
 
-/**
- * The calendar from close by. The ball lies on the day you look at: click on
- * another one and it rolls there, or pick it up and throw it.
- */
 export default function CalendarSheet({
   today,
   notes,
@@ -86,7 +79,6 @@ export default function CalendarSheet({
   const height = HEAD + weeksOf(month) * ROW
   const fit = useFit(height)
 
-  // The sheet has opened by now, and put the focus on its first button.
   useEffect(() => {
     board.current!.querySelector<HTMLElement>('td[tabindex="0"]')?.focus()
   }, [])
@@ -95,7 +87,7 @@ export default function CalendarSheet({
     const element = board.current!
     const paint = painter(body.current!)
     const box = element.getBoundingClientRect()
-    const scale = box.width / WIDTH
+    const scale = box.width / BOARD_WIDTH_PX
     const cells = [
       ...element.querySelectorAll<HTMLElement>('td[data-value]'),
     ].map((cell) => {
@@ -113,7 +105,12 @@ export default function CalendarSheet({
         bottom: down(edge.bottom),
       }
     })
-    const made = createBall({ width: WIDTH, height }, cells, day, setDay)
+    const made = createBall(
+      { width: BOARD_WIDTH_PX, height },
+      cells,
+      day,
+      setDay,
+    )
     ball.current = made
 
     const draw = () => {
@@ -121,7 +118,6 @@ export default function CalendarSheet({
       const at = `translate(${x}px, ${y}px)`
       body.current!.style.transform = `${at} scale(${size})`
       grab.current!.style.transform = at
-      // The higher it is, the further away and the softer its shadow.
       const { style } = shadow.current!
       style.transform = `translate(${x + 0.5 * z}px, ${y + 4 + 0.6 * z}px)`
       style.filter = `blur(${z * 0.03}px)`
@@ -138,7 +134,6 @@ export default function CalendarSheet({
       draw()
       frame = made.rests ? 0 : requestAnimationFrame(tick)
     }
-    // Nothing runs while it lies still.
     wake.current = () => {
       if (frame) return
       last = performance.now()
@@ -169,7 +164,7 @@ export default function CalendarSheet({
       clientY: number
     }) => {
       const box = board.current!.getBoundingClientRect()
-      const scale = box.width / WIDTH
+      const scale = box.width / BOARD_WIDTH_PX
       return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale }
     }
     const from = pointAt(event)
@@ -207,11 +202,11 @@ export default function CalendarSheet({
   const note = notesOn(notes, day).join('. ')
   return (
     <Sheet title="Calendar" onClose={onClose}>
-      <div style={{ width: WIDTH * fit, height: height * fit }}>
+      <div style={{ width: BOARD_WIDTH_PX * fit, height: height * fit }}>
         <div
           ref={board}
           className="relative origin-top-left select-none"
-          style={{ width: WIDTH, height, transform: `scale(${fit})` }}
+          style={{ width: BOARD_WIDTH_PX, height, transform: `scale(${fit})` }}
         >
           <Calendar
             value={day}
@@ -279,13 +274,11 @@ export default function CalendarSheet({
                       className="group relative cursor-pointer p-0 outline-none"
                       style={{ height: ROW }}
                       aria-label={[fullName(date), ...said].join('. ')}
-                      // Also when it is chosen already, but the ball has left.
                       onClick={() => send(date)}
                     >
                       <span
                         className={cn(
                           'absolute top-1 left-0 z-1 grid h-5 min-w-5 place-items-center rounded-md px-1 text-sm leading-none font-bold tabular-nums group-data-[selected]:bg-foreground group-data-[selected]:text-background',
-                          // Sundays are red on every calendar in Germany.
                           isSunday(date) && 'text-destructive',
                         )}
                       >
@@ -315,7 +308,12 @@ export default function CalendarSheet({
             height={PIXELS}
             aria-hidden="true"
             className="pointer-events-none absolute z-2"
-            style={{ width: BOX, height: BOX, top: -BOX / 2, left: -BOX / 2 }}
+            style={{
+              width: CANVAS_WIDTH_PX,
+              height: CANVAS_WIDTH_PX,
+              top: -CANVAS_WIDTH_PX / 2,
+              left: -CANVAS_WIDTH_PX / 2,
+            }}
           />
           <i
             ref={grab}

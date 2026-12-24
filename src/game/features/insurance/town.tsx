@@ -3,7 +3,6 @@ import { DOCTOR, PRACTICE } from '../../../../convex/lib/insurance'
 import { Block } from '../../world/parts'
 import { sign } from '../../world/textures'
 
-/** Readable in the shade of the trees. */
 const Lit = ({ map }: { map: Texture }) => (
   <meshStandardMaterial
     map={map}
@@ -14,7 +13,6 @@ const Lit = ({ map }: { map: Texture }) => (
   />
 )
 
-/** Dr. Husten's practice, a few doors down from your own. */
 export default function Practice() {
   return (
     <group
@@ -26,7 +24,6 @@ export default function Practice() {
         <planeGeometry args={[2.8, 0.7]} />
         <Lit map={sign(DOCTOR, '#1f5f58', '#ffffff')} />
       </mesh>
-      {/* A green cross that sticks out, to be seen from down the street. */}
       <group position={[2.05, 3, 0.5]}>
         <Block at={[0, 0, -0.25]} size={[0.05, 0.05, 0.5]} color="#5d6667" />
         <Block
@@ -42,7 +39,6 @@ export default function Practice() {
           glow={0.5}
         />
       </group>
-      {/* The opening hours, and what is left of them. */}
       <Block at={[1.05, 1.5, 0.09]} size={[0.62, 0.78, 0.04]} color="#f4f1ea" />
       {['Mo 8–8:30', 'Di nie', 'Mi zu', 'Do Fax'].map((line, index) => (
         <mesh key={line} position={[1.05, 1.77 - index * 0.17, 0.115]}>

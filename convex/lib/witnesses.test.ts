@@ -2,20 +2,20 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TOWNSPEOPLE } from './townspeople.ts'
 import { STRANGER } from './people.ts'
-import { VISIT_AT_HEAT, heatOf, offenceRule } from './police.ts'
+import { VISIT_FROM_POINTS, heatOf, offenceRule } from './police.ts'
 import {
-  EARSHOT,
+  NOTICED_FROM_BEHIND_M,
   INCORRUPTIBLE,
-  LOOKS_AT,
+  STARES_FROM_SUSPICION,
   SHADY,
-  SIGHT,
+  SEEN_FROM_M,
   WONDERS_MS,
-  believes,
-  clarity,
+  chanceTheyBelieve,
+  howClearlySeen,
   isInView,
   keepsQuiet,
   shadyValidator,
-  suspects,
+  suspicionAfter,
 } from './witnesses.ts'
 import type { ShadyKind } from './witnesses.ts'
 
@@ -28,10 +28,13 @@ const calm = {
 }
 
 test('people see what is in front of them, and hear what is right behind', () => {
-  assert.ok(clarity(NORTH, { x: 0, z: 5 }) > clarity(NORTH, { x: 0, z: 12 }))
-  assert.equal(clarity(NORTH, { x: 0, z: SIGHT }), 0)
-  assert.equal(clarity(NORTH, { x: 0, z: -5 }), 0)
-  assert.ok(clarity(NORTH, { x: 0, z: 0.5 - EARSHOT }) > 0)
+  assert.ok(
+    howClearlySeen(NORTH, { x: 0, z: 5 }) >
+      howClearlySeen(NORTH, { x: 0, z: 12 }),
+  )
+  assert.equal(howClearlySeen(NORTH, { x: 0, z: SEEN_FROM_M }), 0)
+  assert.equal(howClearlySeen(NORTH, { x: 0, z: -5 }), 0)
+  assert.ok(howClearlySeen(NORTH, { x: 0, z: 0.5 - NOTICED_FROM_BEHIND_M }) > 0)
 })
 
 test('nobody sees through a house', () => {
@@ -42,12 +45,15 @@ test('nobody sees through a house', () => {
 })
 
 test('an honest walk never looks suspicious, however long they watch', () => {
-  assert.equal(suspects(0, { ...calm, sees: 1, seconds: 600 }), 0)
+  assert.equal(suspicionAfter(0, { ...calm, sees: 1, seconds: 600 }), 0)
 })
 
 test('a crime out of sight is nobody’s business', () => {
   for (const kind of Object.keys(SHADY) as Array<ShadyKind>)
-    assert.equal(suspects(0, { ...calm, sees: 0, did: kind, doing: [kind] }), 0)
+    assert.equal(
+      suspicionAfter(0, { ...calm, sees: 0, did: kind, doing: [kind] }),
+      0,
+    )
 })
 
 test('a crime right in front of somebody ends on the phone, but not at once', () => {
@@ -57,17 +63,22 @@ test('a crime right in front of somebody ends on the phone, but not at once', ()
     'graffiti',
     'pile',
   ] as const) {
-    const first = suspects(0, { ...calm, sees: 0.2, did, isWondering: true })
-    assert.ok(first >= LOOKS_AT && first < 1, did)
+    const first = suspicionAfter(0, {
+      ...calm,
+      sees: 0.2,
+      did,
+      isWondering: true,
+    })
+    assert.ok(first >= STARES_FROM_SUSPICION && first < 1, did)
     let level = first
     for (let ms = 0; ms < WONDERS_MS; ms += 200)
-      level = suspects(level, { ...calm, sees: 0.2, isWondering: true })
+      level = suspicionAfter(level, { ...calm, sees: 0.2, isWondering: true })
     assert.equal(level, 1, did)
   }
 })
 
 test('whoever gets out of sight is forgotten again', () => {
-  const after = suspects(0.9, { ...calm, sees: 0, seconds: 20 })
+  const after = suspicionAfter(0.9, { ...calm, sees: 0, seconds: 20 })
   assert.equal(after, 0)
 })
 
@@ -76,9 +87,11 @@ test('it depends on what they think of you', () => {
   const seen = { ...calm, sees: 0.5, seconds: 1, doing }
   const enemy = { likes: -5 }
   const friend = { likes: 5 }
-  assert.ok(suspects(0, { ...seen, known: enemy }) > suspects(0, seen))
-  assert.ok(believes(enemy) < believes(STRANGER))
-  assert.ok(believes(STRANGER) < believes({ likes: 3 }))
+  assert.ok(
+    suspicionAfter(0, { ...seen, known: enemy }) > suspicionAfter(0, seen),
+  )
+  assert.ok(chanceTheyBelieve(enemy) < chanceTheyBelieve(STRANGER))
+  assert.ok(chanceTheyBelieve(STRANGER) < chanceTheyBelieve({ likes: 3 }))
   assert.equal(keepsQuiet(friend), true)
   assert.equal(keepsQuiet(STRANGER), false)
 })
@@ -90,8 +103,8 @@ test('odd looks alone bring no police, a crime that was seen may', () => {
       kinds.map((kind) => ({ kind, at })),
       at,
     )
-  assert.ok(heat('suspicious') < VISIT_AT_HEAT)
-  assert.ok(heat('graffiti', 'told-on') >= VISIT_AT_HEAT)
+  assert.ok(heat('suspicious') < VISIT_FROM_POINTS)
+  assert.ok(heat('graffiti', 'told-on') >= VISIT_FROM_POINTS)
   for (const { offence } of Object.values(SHADY))
     assert.notEqual(offenceRule(offence).text, offenceRule('nothing').text)
 })

@@ -40,7 +40,6 @@ const Cookbook = onDemand(async () => (await import('./cookbook')).Cookbook)
 
 const Scene = lazy(() => import('./scene'))
 
-/** How long the door is open while you put something in, and when it lands. */
 const PUT_IN = { lands: 750, shuts: 1_350 }
 const NOTICE_MS = 5_000
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
@@ -58,7 +57,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const [store, setStore] = useState<StoreId | 'cookbook'>('fridge')
   const [busy, setBusy] = useState(false)
   const [told, setTold] = useState<string | null>(null)
-  /** Why something stayed on its shelf. The notice does not show over them. */
   const [refused, setRefused] = useState<string | null>(null)
   useEffect(() => {
     if (!told) return
@@ -68,7 +66,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const latest = useRef(game)
   latest.current = game
 
-  // Butter and plates stay at home, whatever it was that took you out.
   const { place, carrying = null } = game ?? {}
   const things = thingsIn(carrying)
   const staysHome = things.length > 0 || carrying === MEAL
@@ -154,7 +151,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
         : id
   }
 
-  /** What of the shopping belongs behind another door, so nobody looks for it here. */
   const goesElsewhere = (into: StoreId) => {
     const told = STORE_IDS.filter((id) => id !== into).flatMap((other) => {
       const names = [
@@ -170,11 +166,9 @@ export function useKitchen(game: FeatureGame | null): Additions {
     return told.length > 0 ? told.join(' ') : null
   }
 
-  /** Opens the door, puts it in, and shuts the door again. */
   const putIn = async (
     into: StoreId,
     move: () => Promise<unknown>,
-    /** What belongs behind the other door and stays in your hands. */
     left: string | null = null,
   ) => {
     if (busy) return
@@ -191,7 +185,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
     setBusy(false)
   }
 
-  /** What the thing in your hands does at the fridge or the cupboard. */
   const putInSpot = (
     into: StoreId,
   ): { label: string; run: () => void } | null => {
@@ -238,7 +231,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
       }
       const own = putInSpot(id)
       if (own) spots.push({ ...at, ...own, id: `kitchen-${id}-put` })
-      // The shopping goes in first. Anything else can be swapped.
       if (carrying !== BAG)
         spots.push({
           ...at,
@@ -300,7 +292,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
       label: 'Sit',
       run: () => game.sit(DINING),
     })
-    // The last thing that got there is the first to leave.
     for (const id of [...table].reverse())
       if (isThing(id))
         spots.push({
@@ -316,16 +307,13 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }
 
   const take = (id: string) => {
-    // What came out of here goes back. Anything else has to go first.
     const petFood = carrying && PET_FOOD[carrying] ? carrying : null
     if (!handsFree(carrying) && things.length === 0 && !petFood) {
-      // The notice does not show over the shelves.
       game.close()
       setTold('Your hands are full. Put that down first.')
       return
     }
     const home = petFood && PET_FOOD[petFood]
-    // Or it would be gone, behind a door that nobody opened.
     if (home && home !== looking) {
       setRefused(
         `Your hands are full. What you hold goes in the ${STORES[home].name}.`,
@@ -333,7 +321,6 @@ export function useKitchen(game: FeatureGame | null): Additions {
       return
     }
     if (isThing(id) && !petFood) {
-      // The door stays open, for as many more as you can hold.
       const isFull = things.length >= MAX_ARMFUL
       setRefused(isFull ? 'You cannot hold any more.' : null)
       if (!isFull) carry(armfulOf([...things, id]))

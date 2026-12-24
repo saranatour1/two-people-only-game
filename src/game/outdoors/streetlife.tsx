@@ -25,7 +25,7 @@ import { underSnow } from './snow'
 import type { Vec } from './builder'
 import { chance, once } from './town'
 import type { Point, Town } from './town'
-import { LIMITS } from './places'
+import { WALKING_LIMITS } from './places'
 import { parked } from './obstacles'
 
 export type Put = readonly [x: number, z: number, turn: number, size?: number]
@@ -54,7 +54,6 @@ function many(
   return mesh
 }
 
-/** One scanned model in many places. */
 export function Scatter({
   name,
   spots,
@@ -76,7 +75,6 @@ export function Scatter({
   return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
 }
 
-/** Lights up the glass of every street lamp at once: they share one material. */
 function LampGlass() {
   const { scene } = useModel('street-lamp')
   const glass = useMemo(() => {
@@ -112,17 +110,15 @@ const PAINTS = [
 ]
 
 const walkable = (x: number, z: number, room = 25) =>
-  x > LIMITS.minX - room &&
-  x < LIMITS.maxX + room &&
-  z > LIMITS.minZ - room &&
-  z < LIMITS.maxZ + room
+  x > WALKING_LIMITS.minX - room &&
+  x < WALKING_LIMITS.maxX + room &&
+  z > WALKING_LIMITS.minZ - room &&
+  z < WALKING_LIMITS.maxZ + room
 
-/** Further away than this, in metres, nobody misses the details. */
-const DETAILED = 45
+const DETAILED_WITHIN_M = 45
 const eye = new Vector3()
 const middle = new Vector3()
 
-/** Draws the simple car for the shadows, and for a block that is far away. */
 function thrifty(
   mesh: InstancedMesh,
   { close, simple }: Ranges,
@@ -134,14 +130,13 @@ function thrifty(
     const { center, radius } = mesh.boundingSphere!
     const away =
       middle.copy(center).distanceTo(camera.getWorldPosition(eye)) - radius
-    draw(isReachable && away < DETAILED ? close : simple)
+    draw(isReachable && away < DETAILED_WITHIN_M ? close : simple)
   }
   mesh.onBeforeShadow = () => draw(simple)
 }
 
 export function Cars({ town }: { town: Town }) {
   const meshes = once(town, 'cars', () => {
-    // Cut into blocks that can be skipped, small ones where people walk.
     const blocks = new Map<string, Array<Put>>()
     for (const { x, z, turn, size } of parked(town.cars)) {
       const kind = chance(x, z, 4) < 0.3 ? 'estate' : 'hatchback'
@@ -172,7 +167,6 @@ export function Cars({ town }: { town: Town }) {
   return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
 }
 
-/** Turns something to face away from the wall behind it. */
 export function away(town: Town, [x, z]: Point): number {
   let nx = 0
   let nz = 0
@@ -193,8 +187,7 @@ export function away(town: Town, [x, z]: Point): number {
   return nx || nz ? Math.atan2(nx, nz) : chance(x, z) * 6.28
 }
 
-/** The café has these out on the Hagen square, under cream parasols. */
-export const TABLES: ReadonlyArray<Put> = [
+export const CAFE_TABLES: ReadonlyArray<Put> = [
   [-39.5, 50, 0.3],
   [-43.6, 52.6, 1.4],
   [-39.8, 55, 2.2],
@@ -217,7 +210,7 @@ export const PLANTERS: ReadonlyArray<Put> = [
 function parasols() {
   const cloth = new Builder()
   const cream = tint('#efe4c8')
-  for (const [x, z, turn] of TABLES) {
+  for (const [x, z, turn] of CAFE_TABLES) {
     const sides = 8
     const rim = (index: number, radius: number, y: number): Vec => {
       const angle = turn + (index / sides) * Math.PI * 2
@@ -247,7 +240,6 @@ function parasols() {
   return cloth
 }
 
-/** The train waits on the track nearest to the station. */
 export function trainStop(town: Town) {
   let best = { away: Infinity, x: 0, z: 0, turn: 0 }
   for (const line of town.rails)
@@ -267,7 +259,6 @@ export function trainStop(town: Town) {
   return best
 }
 
-/** Kerbs along the river, rails with their sleepers, and a waiting train. */
 function works(town: Town) {
   const built = parasols()
   const stone = tint('#a39c90')
@@ -327,7 +318,6 @@ function works(town: Town) {
   return { built, sleepers, gravel }
 }
 
-/** A white and blue local train with yellow doors, like the ones up here. */
 function train(
   into: Builder,
   { x, z, turn }: { x: number; z: number; turn: number },
@@ -364,7 +354,6 @@ function train(
           put(middle + door + leaf, 1.95, v * 1.022, [0.75, 1.3, 0.03], glass)
       }
     }
-    // The slanted nose.
     const back = middle + front * 12.7
     const tip = middle + front * 14.6
     const w = 1.4
@@ -409,7 +398,6 @@ function train(
   put(0, 0.95, 0, [3.2, 2.7, 2.3], tint('#2a2c2e'))
 }
 
-/** A copy, because the streets use the same picture in their own way. */
 function repeating(picture: Texture, colour = false) {
   const copy = picture.clone()
   copy.wrapS = copy.wrapT = RepeatWrapping
@@ -418,7 +406,6 @@ function repeating(picture: Texture, colour = false) {
   return copy
 }
 
-/** Green in the planters, out of the same twigs as the trees. */
 function greenery() {
   const leaves = new Builder()
   for (const [x, z, turn] of PLANTERS)
@@ -526,7 +513,7 @@ export function Streetlife({ town }: { town: Town }) {
       <Scatter name="street-lamp" spots={lamps} />
       <LampGlass />
       <Scatter name="bench" spots={benches} />
-      <Scatter name="cafe-set" spots={TABLES} />
+      <Scatter name="cafe-set" spots={CAFE_TABLES} />
       <Scatter name="planter" spots={PLANTERS} />
     </>
   )

@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
-import { lengthOf, momentAt } from '../../../convex/lib/moments'
+import { shiftLengthOf, momentAt } from '../../../convex/lib/moments'
 import type { Moment } from '../../../convex/lib/moments'
 import { ding } from '../sound'
 import type { Me } from '../types'
@@ -16,7 +16,6 @@ import { formatLeft, formatMoney, formatSignedMoney } from '~/lib/format'
 
 const READING_MS = 5_000
 
-/** Below the map while you work: how far you are, and what happens there. */
 export function AtWork({
   shift,
   run,
@@ -31,7 +30,7 @@ export function AtWork({
   const [outcome, setOutcome] = useState<{ says: string; tip: number }>()
   const happening = momentAt(shift, now)
   const { pay, endsAt } = shift
-  const done = 1 - (endsAt - now) / (lengthOf(shift) || 1)
+  const done = 1 - (endsAt - now) / (shiftLengthOf(shift) || 1)
 
   useEffect(() => {
     if (!outcome) return
@@ -101,11 +100,9 @@ function Happening({
   latest.current = onAnswer
   useEffect(() => {
     ding()
-    // Before the game, where these keys are gestures.
     const press = (event: KeyboardEvent) => {
       const digit = /^(?:Digit|Numpad)([12])$/.exec(event.code)
       if (!digit || event.ctrlKey || event.altKey || event.metaKey) return
-      // The phone lies over this, and has keys of its own.
       if (document.querySelector('dialog[open]')) return
       event.stopPropagation()
       if (!event.repeat) latest.current(digit[1] === '1' ? 0 : 1)

@@ -16,7 +16,6 @@ import { usersIn } from './lib/residents'
 
 type Office = Infer<typeof rules.home>
 
-/** Changes the flat's papers from what is stored now, and nothing else. */
 const patchOffices = (
   ctx: MutationCtx,
   household: Pick<Doc<'households'>, '_id'>,
@@ -46,7 +45,6 @@ export const hooks: Hooks<'offices'> = {
 
 const PLACES = { permit: 'permit-office', work: 'work-office' } as const
 
-/** Home, free, and inside the office. */
 async function requireInside(ctx: MutationCtx, office: rules.OfficeId) {
   const caller = await requireHome(ctx)
   if (caller.user.spot?.place !== PLACES[office])
@@ -54,7 +52,6 @@ async function requireInside(ctx: MutationCtx, office: rules.OfficeId) {
   return caller
 }
 
-/** The same, and it is your turn at the counter. */
 async function requireTurn(ctx: MutationCtx, office: rules.OfficeId) {
   const caller = await requireInside(ctx, office)
   const ticket = caller.household.offices?.tickets?.[office]
@@ -71,7 +68,6 @@ const without = (office: rules.OfficeId) => (offices: Office) => ({
   tickets: { ...offices.tickets, [office]: undefined },
 })
 
-/** Whether someone in the flat still has something to apply for. */
 const allHavePermits = (
   offices: Office | undefined,
   residents: Array<string>,
@@ -88,7 +84,6 @@ export const takeNumber = mutation({
     const ticket = offices?.tickets?.[office]
     if (ticket && rules.ticketState(ticket, now) !== 'missed')
       throw new ConvexError(`You already have number ${ticket.number}.`)
-    // Whoever was sent home for a paper comes back with an appointment.
     const appointment = office === 'permit' && offices?.asked !== undefined
     await patchOffices(ctx, household, ({ tickets }) => ({
       tickets: { ...tickets, [office]: rules.drawTicket(now, appointment) },
@@ -117,7 +112,6 @@ function requireNeeded(household: Doc<'households'>, paper: rules.Paper) {
     throw new ConvexError('Nobody has asked for that. Yet.')
 }
 
-/** Returns the field that is wrong, or null when the form is in the folder. */
 export const fillForm = mutation({
   args: { answers: v.array(v.number()) },
   returns: v.union(v.null(), v.number()),
@@ -152,7 +146,6 @@ export const takePhoto = mutation({
   },
 })
 
-/** The one thing that works from home. */
 export const printAddress = mutation({
   args: {},
   returns: v.null(),
@@ -164,7 +157,6 @@ export const printAddress = mutation({
   },
 })
 
-/** Hands in the folder at the counter. Something is always missing. */
 export const handIn = mutation({
   args: {},
   returns: v.object({
@@ -180,12 +172,11 @@ export const handIn = mutation({
     const { offices, residents = [] } = household
     if (offices?.readyAt !== undefined || allHavePermits(offices, residents))
       throw new ConvexError('There is nothing left to apply for.')
-    const said = rules.handIn(offices?.papers ?? [], offices?.asked)
+    const said = rules.handInFolder(offices?.papers ?? [], offices?.asked)
     if (said.result === 'missing') {
-      // Your turn is over, and the paper is still not there.
       await patchOffices(ctx, household, (now) => ({
         ...without('permit')(now),
-        asked: now.asked ?? rules.FIRST_ASKED,
+        asked: now.asked ?? rules.PAPERS_ON_SIGN,
       }))
       return said
     }
@@ -224,7 +215,6 @@ export const handIn = mutation({
   },
 })
 
-/** Out of the box in the waiting room, for both of you at once. */
 export const collectPermit = mutation({
   args: {},
   returns: v.null(),
@@ -250,7 +240,6 @@ export const collectPermit = mutation({
   },
 })
 
-/** A letter that says you have been there. */
 export const getLetter = mutation({
   args: {},
   returns: v.null(),
@@ -263,17 +252,17 @@ export const getLetter = mutation({
   },
 })
 
-/** Ends the interview, and starts the job. */
 export const takeJob = mutation({
   args: { jobId: v.string(), answer: v.number() },
   returns: v.object({ liked: v.boolean(), pay: v.number() }),
   handler: async (ctx, { jobId, answer }) => {
     const { user, household, name } = await requireTurn(ctx, 'work')
-    // Your turn can come after closing time, but the work would start right away.
     requireOpen('office')
     const now = Date.now()
     const hasPermit = household.offices?.permits?.includes(user._id) ?? false
-    const job = rules.offersAt(now, hasPermit).find(({ id }) => id === jobId)
+    const job = rules
+      .jobsOnBoardAt(now, hasPermit)
+      .find(({ id }) => id === jobId)
     if (!job) throw new ConvexError('That one is gone. Look at the board.')
     if ((await usersIn(ctx, household._id)).length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')
@@ -297,7 +286,6 @@ export const takeJob = mutation({
   },
 })
 
-/** The folder and the numbers, which both players see. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (household) => {

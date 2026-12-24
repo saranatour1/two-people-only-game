@@ -3,7 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  CLIMB_AFTER_MS,
+  CLIMBS_ON_LAP_AFTER_MS,
   HOLD_AGAIN_MS,
   STARTING_AFFECTION,
   affectionAt,
@@ -32,14 +32,11 @@ import { useHome } from '../../use-home'
 const CloseUp = lazy(() => import('./close-up'))
 const Hands = lazy(() => import('./hands'))
 
-/** How long one stroke shows. */
 const STROKE_SHOWS_MS = 2_200
 const HANDS_MS = 500
-/** A view left open without a stroke lets go of the pet after this long. */
-const LETS_GO_MS = 60_000
+const IDLE_VIEW_LETS_GO_MS = 60_000
 const RINGS_EVERY_MS = 2_600
-/** Asks again when it did not feel like it. */
-const TRY_AGAIN_MS = 15_000
+const ASK_FOR_LAP_AGAIN_MS = 15_000
 
 export function useCare(game: FeatureGame | null): Additions | null {
   const care =
@@ -54,7 +51,6 @@ export function useCare(game: FeatureGame | null): Additions | null {
   const partnerId = game?.partner?.id
   useEffect(() => {
     if (!stroke?.place || stroke.by !== partnerId) return
-    // One from before you came in is over.
     if (serverNow() - stroke.at < STROKE_SHOWS_MS)
       hand.doing.partner.stroke = { place: stroke.place, at: performance.now() }
   }, [stroke?.at, partnerId])
@@ -64,13 +60,11 @@ export function useCare(game: FeatureGame | null): Additions | null {
   )
 
   const call = care?.call && care.call.until > now ? care.call : null
-  /** Nobody picks up when they are dead, or already doing what the boss wants. */
   const isBusy =
     game !== null &&
     (isGone(game.doing.state) ||
       game.doing.state === 'down' ||
       game.doing.state === 'work')
-  /** The call you let ring. The next one is heard again. */
   const [ignored, setIgnored] = useState<number | null>(null)
   const rings =
     call && !call.caught && call.until !== ignored && !game?.isOpen && !isBusy
@@ -80,7 +74,6 @@ export function useCare(game: FeatureGame | null): Additions | null {
     'settle',
     game ? { householdId: game.house._id } : 'skip',
   )?.round
-  /** Your partner waits for your half of a game, and the boss can wait for that. */
   const isYourTurn = Boolean(game && round && isTurnOf(round, game.me._id))
   const isRinging = rings !== null
   useEffect(() => {
@@ -99,7 +92,6 @@ export function useCare(game: FeatureGame | null): Additions | null {
   const [openedAt, setOpenedAt] = useState(0)
   const { beckon, notice } = useBeckon(game, care?.beckon ?? null, {
     isHere: petIsHere,
-    // Nobody calls what is on their own lap.
     canCall:
       petIsHere &&
       !strokes &&
@@ -107,7 +99,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
       !(petAt?.at === 'lap' && petAt.userId === game?.me._id),
   })
   const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
-  const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
+  const isStill = strokes && !cross && now - strokedAt < IDLE_VIEW_LETS_GO_MS
   useHold(isStill, cross ? null : care?.held, now)
   const partnerAt = game?.partner?.spot
   hand.partner = partnerAt?.place === place ? (partnerAt ?? null) : null
@@ -115,7 +107,6 @@ export function useCare(game: FeatureGame | null): Additions | null {
     setFeels({ isClose: strokes })
     return () => setFeels({ isClose: false })
   }, [strokes])
-  // Something else came up, such as a shift.
   useEffect(() => {
     if (stroking && !strokes) setStroking(false)
   }, [stroking, strokes])
@@ -167,7 +158,6 @@ export function useCare(game: FeatureGame | null): Additions | null {
         run: show('calls'),
       },
     ],
-    // The card above the phone says it already, unless something is in the way.
     icon:
       call && !game.isOpen && (!rings || strokes || isYourTurn)
         ? {
@@ -223,10 +213,8 @@ export function useCare(game: FeatureGame | null): Additions | null {
 
 type Care = FunctionReturnType<typeof api.care.current>
 
-/** Lets the pet show what it feels, on the screens of both players. */
 function useFeelings(care: Care, cross: boolean, isCat: boolean) {
   const [felt, setFelt] = useState<Bond>(null)
-  /** Undefined until the server has answered: that stroke was before our time. */
   const seen = useRef<number | undefined>(undefined)
   const loaded = care !== null
   const { at = 0, feels, wary } = care?.stroke ?? {}
@@ -248,7 +236,6 @@ function useFeelings(care: Care, cross: boolean, isCat: boolean) {
   }, [cross, felt])
 }
 
-/** Keeps it in one place for a hand, the same on both screens. */
 function useHold(
   strokes: boolean,
   held: NonNullable<Care>['held'] | undefined,
@@ -257,7 +244,6 @@ function useHold(
   const hold = useMutation(api.care.hold)
   useEffect(() => {
     if (!strokes) return
-    // Here it stops at once. The answer of the server may name another place.
     const { x, z, turn, on } = hand.at
     const spot = {
       x,
@@ -266,7 +252,6 @@ function useHold(
       ...((on === 'bed' || on === 'sofa' || on === 'box') && { on }),
     } as const
     hand.held = heldScene(spot)
-    // Refused when it has left by now, which the view notices by itself.
     const keep = () => void hold(spot).catch(() => undefined)
     keep()
     const timer = setInterval(keep, HOLD_AGAIN_MS)
@@ -279,13 +264,11 @@ function useHold(
   }, [stays, strokes])
 }
 
-/** Brings the pet to your lap, and tells it when you get up. */
 function useLap(game: FeatureGame | null, refuses: boolean) {
   const climb = useMutation(api.care.climb)
   const leaveLap = useMutation(api.care.leaveLap)
   const { seat = null, petAt = null, me, partner, house } = game ?? {}
   const onLap = petAt?.at === 'lap' && petAt.userId === me?._id
-  // A big one lies on both of you, whoever it came to.
   const shares =
     petAt?.at === 'lap' &&
     house !== undefined &&
@@ -307,20 +290,18 @@ function useLap(game: FeatureGame | null, refuses: boolean) {
     (petAt === null || petAt.at === 'flat' || petAt.at === 'lap')
   useEffect(() => {
     if (!waits) return
-    // It did not want to, or the connection is gone. It is asked again.
     const ask = () => void climb().catch(() => undefined)
     let again: ReturnType<typeof setInterval> | undefined
     const first = setTimeout(() => {
       ask()
-      again = setInterval(ask, TRY_AGAIN_MS)
-    }, CLIMB_AFTER_MS)
+      again = setInterval(ask, ASK_FOR_LAP_AGAIN_MS)
+    }, CLIMBS_ON_LAP_AFTER_MS)
     return () => {
       clearTimeout(first)
       clearInterval(again)
     }
   }, [waits, seatId, climb])
 
-  /** The seat you had it on. Null after a reload, which nobody is blamed for. */
   const heldOn = useRef<string | null>(null)
   useEffect(() => {
     if (!onLap) heldOn.current = null
@@ -331,7 +312,6 @@ function useLap(game: FeatureGame | null, refuses: boolean) {
     }
   }, [onLap, seatId, leaveLap])
 
-  // Your hands go to the pet once it is there and they have nothing else to do.
   const { pose, isOpen } = game ?? {}
   const holds = onLap && seat && house ? holdOf(seat, house.look) : null
   const group = seat?.group

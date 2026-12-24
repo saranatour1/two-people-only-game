@@ -36,16 +36,11 @@ import {
   STATION,
   STATION_POSTS,
   TRACKS,
-  dice,
+  seededDice,
 } from './layout'
 import type { House } from './layout'
-import { CAR, DECK, ROW, frameAt, track } from './track'
+import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track'
 
-/**
- * Everything in the park that does not move, in as few meshes as it takes. All
- * of it is placed in metres from `MIDDLE`, because numbers in the thousands are
- * too coarse for the small things.
- */
 type Points = ReadonlyArray<readonly [number, number]>
 const near = (points: Points): Array<readonly [number, number]> =>
   points.map(([x, z]) => [x - MIDDLE.x, z - MIDDLE.z])
@@ -69,7 +64,6 @@ type Parts = Record<
   Builder
 >
 
-/** A roof with its ridge along x or along z. */
 function roof(
   { tiles, wood }: Parts,
   {
@@ -108,7 +102,6 @@ function roof(
       ] as const
     tiles.facing([0, 1, 0], corners(0.12), WHITE, uv)
     wood.facing([0, -1, 0], corners(0), shade(OAK, 0.8), uv)
-    // The boards along both gables.
     for (const end of [-1, 1])
       wood.bar(
         at(end * long, side * half, low + 0.04),
@@ -125,7 +118,6 @@ function roof(
   )
 }
 
-/** Brick below, plaster between dark beams above, as on the farms around here. */
 function house(parts: Parts, { x, z, w, d, walls, rise }: House) {
   const { brick, plaster, wood, glass, plain } = parts
   const sill = Math.min(1, walls * 0.3)
@@ -158,7 +150,6 @@ function house(parts: Parts, { x, z, w, d, walls, rise }: House) {
     beam([-half, sill], [-half / 2, walls])
     beam([half, sill], [half / 2, walls])
     beam([-half * 0.5, walls + rise * 0.48], [half * 0.5, walls + rise * 0.48])
-    // Two windows below, and one under the roof.
     for (const [aside, y] of [
       [-half * 0.25, sill + (walls - sill) * 0.55],
       [half * 0.25, sill + (walls - sill) * 0.55],
@@ -201,7 +192,6 @@ function house(parts: Parts, { x, z, w, d, walls, rise }: House) {
   })
 }
 
-/** Iron bars between posts of brick. */
 function fence({ plain, brick }: Parts, from: Vec, to: Vec) {
   const long = Math.hypot(to[0] - from[0], to[2] - from[2])
   const count = Math.ceil(long / 5)
@@ -220,7 +210,6 @@ function fence({ plain, brick }: Parts, from: Vec, to: Vec) {
     plain.bar(at(i / bars, 0.2), at(i / bars, 1.62), 0.025, IRON)
 }
 
-/** Two boards along a line, to keep people away from the rails. */
 function rail({ wood }: Parts, from: Vec, to: Vec) {
   const long = Math.hypot(to[0] - from[0], to[2] - from[2])
   const count = Math.ceil(long / 3)
@@ -240,7 +229,6 @@ function gate(parts: Parts) {
   const { wood, plain } = parts
   const { x, z } = closer(GATE)
   for (const one of GATEHOUSES) house(parts, closer(one))
-  // Two beams from house to house, with the name between them.
   const reach = GATE.half + 0.3
   for (const y of [
     SIGN.y - SIGN.high / 2 - 0.14,
@@ -272,7 +260,6 @@ function gate(parts: Parts) {
   }
   for (const [from, to] of FENCES)
     fence(parts, [x, 0, from - MIDDLE.z], [x, 0, to - MIDDLE.z])
-  // Flags on both sides of the way in.
   for (let i = 0; i < 8; i++) {
     const side = i % 2 ? 1 : -1
     const [px, pz] = [x - 5 - Math.floor(i / 2) * 5, z + side * 13]
@@ -296,7 +283,6 @@ function gate(parts: Parts) {
   }
 }
 
-/** The name over the gate, and the one on the station. */
 export const SIGN = { y: 4.5, high: 1.3, wide: 9.4 }
 export const NAME = { y: 4.45, high: 1.2, wide: 6 }
 
@@ -325,7 +311,6 @@ function station(parts: Parts) {
     rise: 2.6,
     ridge: 'z',
   })
-  // The edge of the platform, which nobody steps over while a train is coming.
   plain.box([middle - 1.05, 0, z], [0.16, 0.05, d], 0, tint('#f0b429'))
   const [north, south] = [z - d / 2, z + d / 2]
   const edge = TRACKS.minX - MIDDLE.x
@@ -339,7 +324,6 @@ function station(parts: Parts) {
     )
 }
 
-/** Stones along the water. */
 function shores({ stone }: Parts) {
   const paint = tint('#a39c90')
   const edge = (line: Points) =>
@@ -349,9 +333,9 @@ function shores({ stone }: Parts) {
       if (long < 0.02) return
       stone.box(
         [(ax + bx) / 2, 0, (az + bz) / 2],
-        [long + 0.1, 0.14 + dice(ax, az) * 0.07, 0.42],
+        [long + 0.1, 0.14 + seededDice(ax, az) * 0.07, 0.42],
         -Math.atan2(bz - az, bx - ax),
-        shade(paint, 0.75 + dice(bx, bz) * 0.35),
+        shade(paint, 0.75 + seededDice(bx, bz) * 0.35),
         1.7,
       )
     })
@@ -361,7 +345,6 @@ function shores({ stone }: Parts) {
   edge(right)
 }
 
-/** Both sides of a closed line, this far from it. */
 function banks(line: Points, half: number) {
   const sides = line.map(([x, z], index) => {
     const [ax, az] = line[(index - 1 + line.length) % line.length]
@@ -376,7 +359,6 @@ function banks(line: Points, half: number) {
   return { left: sides.map(([a]) => a), right: sides.map(([, b]) => b) }
 }
 
-/** All the water, flat on the ground. */
 export function water() {
   const flat = (ring: Points) => ring.map(([x, z]) => new Vector2(x, -z))
   const pieces = LAKES.map((shore, index) => {
@@ -399,7 +381,6 @@ export function water() {
 const unit = new BoxGeometry(1, 1, 1)
 const UP = new Vector3(0, 1, 0)
 
-/** Many beams of the same wood, from one point to another, as one mesh. */
 function beams(
   list: ReadonlyArray<readonly [from: Vector3, to: Vector3, thick: number]>,
   material: Material,
@@ -422,7 +403,7 @@ function beams(
     mesh.setMatrixAt(index, matrix)
     mesh.setColorAt(
       index,
-      color.setScalar(0.74 + dice(middle.x, middle.z, middle.y) * 0.32),
+      color.setScalar(0.74 + seededDice(middle.x, middle.z, middle.y) * 0.32),
     )
   })
   mesh.castShadow = mesh.receiveShadow = true
@@ -430,15 +411,13 @@ function beams(
   return mesh
 }
 
-/** Metres between two frames of timber, and between two of their levels. */
-const FRAMES = 4.6
+const TIMBER_FRAME_EVERY_M = 4.6
 const LEVELS = 5.2
 
-/** The timber that holds the track up. */
 function timber() {
   const list: Array<readonly [Vector3, Vector3, number]> = []
   const { long } = track()
-  const count = Math.round(long / FRAMES)
+  const count = Math.round(long / TIMBER_FRAME_EVERY_M)
   type Frame = { low: number; at: (side: number, y: number) => Vector3 }
   let before: Frame | null = null
   for (let i = 0; i < count; i++) {
@@ -488,7 +467,6 @@ function timber() {
   return list
 }
 
-/** Draws the outline of something along the whole track. */
 function swept(
   outlines: ReadonlyArray<{ corners: Points; paint: Tint }>,
   every: number,
@@ -529,7 +507,6 @@ function swept(
   return geometry
 }
 
-/** Corners against the clock, for whoever looks along the track. */
 const box = (x: number, y: number, w: number, h: number): Points => [
   [x - w / 2, y - h / 2],
   [x + w / 2, y - h / 2],
@@ -540,7 +517,6 @@ const box = (x: number, y: number, w: number, h: number): Points => [
 const GAUGE = 0.56
 const RAILING = { out: 1.32, up: 0.72 }
 
-/** The roller coaster without its trains. */
 export function coaster(wood: Material, bulb: Material) {
   const { long } = track()
   const pale = shade(PALE, 1.05)
@@ -574,7 +550,6 @@ export function coaster(wood: Material, bulb: Material) {
   }
   for (let s = 0; s < long; s += 2.7) {
     const on = local(frameAt(s))
-    // Not on the platform.
     if (s < 34 || s > long - 4) continue
     for (const side of [-1, 1])
       across.push([
@@ -597,44 +572,66 @@ export function coaster(wood: Material, bulb: Material) {
   return { rails, steel, beams: beams([...timber(), ...across], wood), bulbs }
 }
 
-/** One car, looking along +z, with the floor between the rails at its middle. */
 export function car(paint: string, isFirst: boolean) {
   const built = new Builder()
   const body = tint(paint)
   const dark = tint('#23262a')
   const seat = tint('#7a4a35')
   const [wide, long] = [1.42, CAR - 0.18]
-  built.box([0, DECK - 0.12, 0], [wide, 0.12, long], 0, dark)
+  built.box([0, CAR_FLOOR_HEIGHT_M - 0.12, 0], [wide, 0.12, long], 0, dark)
   for (const side of [-1, 1]) {
-    built.box([side * (wide / 2), DECK - 0.1, 0], [0.07, 0.52, long], 0, body)
-    built.box([side * (wide / 2), DECK + 0.42, 0], [0.1, 0.05, long], 0, CREAM)
+    built.box(
+      [side * (wide / 2), CAR_FLOOR_HEIGHT_M - 0.1, 0],
+      [0.07, 0.52, long],
+      0,
+      body,
+    )
+    built.box(
+      [side * (wide / 2), CAR_FLOOR_HEIGHT_M + 0.42, 0],
+      [0.1, 0.05, long],
+      0,
+      CREAM,
+    )
     for (const z of [-0.8, 0.8])
       for (const way of [-0.09, 0.09])
         built.box([side * GAUGE, 0, z + way], [0.09, 0.2, 0.13], 0, dark)
   }
-  built.box([0, DECK - 0.1, -long / 2], [wide, 0.86, 0.08], 0, body)
-  built.box([0, DECK - 0.1, long / 2], [wide, 0.5, 0.08], 0, body)
+  built.box(
+    [0, CAR_FLOOR_HEIGHT_M - 0.1, -long / 2],
+    [wide, 0.86, 0.08],
+    0,
+    body,
+  )
+  built.box([0, CAR_FLOOR_HEIGHT_M - 0.1, long / 2], [wide, 0.5, 0.08], 0, body)
   for (const row of [-ROW / 2, ROW / 2])
     for (const side of [-0.36, 0.36]) {
-      built.box([side, DECK, row - 0.08], [0.6, 0.2, 0.5], 0, seat)
-      built.box([side, DECK + 0.16, row - 0.37], [0.6, 0.44, 0.1], 0, seat)
-      // The bar that holds you down, or that you hold on to.
+      built.box(
+        [side, CAR_FLOOR_HEIGHT_M, row - 0.08],
+        [0.6, 0.2, 0.5],
+        0,
+        seat,
+      )
+      built.box(
+        [side, CAR_FLOOR_HEIGHT_M + 0.16, row - 0.37],
+        [0.6, 0.44, 0.1],
+        0,
+        seat,
+      )
       built.bar(
-        [side - 0.27, DECK + 0.5, row + 0.36],
-        [side + 0.27, DECK + 0.5, row + 0.36],
+        [side - 0.27, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
+        [side + 0.27, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
         0.05,
         tint('#c9ced0'),
       )
       built.bar(
-        [side, DECK, row + 0.42],
-        [side, DECK + 0.5, row + 0.36],
+        [side, CAR_FLOOR_HEIGHT_M, row + 0.42],
+        [side, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
         0.05,
         tint('#c9ced0'),
       )
     }
   if (isFirst) {
-    // A blunt nose with two lamps.
-    const [y0, y1] = [DECK - 0.1, DECK + 0.44]
+    const [y0, y1] = [CAR_FLOOR_HEIGHT_M - 0.1, CAR_FLOOR_HEIGHT_M + 0.44]
     const [a, b] = [long / 2, long / 2 + 0.55]
     const [w, n] = [wide / 2, wide / 2 - 0.28]
     const nose = (corners: Array<Vec>, out: Vec, light = 1) =>
@@ -689,7 +686,6 @@ export function build() {
   for (const hut of HUTS) house(parts, closer(hut))
   station(parts)
   shores(parts)
-  // The board with the map stands on two posts.
   const { x, z, turn } = closer(BOARD)
   for (const side of [-1.15, 1.15])
     parts.wood.box(
@@ -699,7 +695,6 @@ export function build() {
       OAK,
       GRAIN,
     )
-  // Rails for a train that will come one day.
   const steel = tint('#7d7772')
   const line = near(RAILWAY)
   const { left, right } = banks(line, 0.38)
@@ -741,13 +736,12 @@ export function build() {
   }
 }
 
-/** The ground goes on a little further than you can walk. */
-const MORE = 60
+const GROUND_BEYOND_M = 60
 export const GROUND = {
-  minX: PARK.minX - MORE,
-  minZ: PARK.minZ - MORE,
-  wide: PARK.maxX - PARK.minX + MORE * 2,
-  deep: PARK.maxZ - PARK.minZ + MORE * 2,
+  minX: PARK.minX - GROUND_BEYOND_M,
+  minZ: PARK.minZ - GROUND_BEYOND_M,
+  wide: PARK.maxX - PARK.minX + GROUND_BEYOND_M * 2,
+  deep: PARK.maxZ - PARK.minZ + GROUND_BEYOND_M * 2,
 }
 const DOTS = 4
 
@@ -762,10 +756,6 @@ const trace = (pen: CanvasRenderingContext2D, line: Points) => {
   line.forEach(([x, z]) => pen.lineTo(x, z))
 }
 
-/**
- * What the ground is made of, seen from above: red for paths, green for squares
- * and blue for gravel. The rest is grass.
- */
 export function groundMask() {
   const pen = pen2d(GROUND.wide * DOTS, GROUND.deep * DOTS)
   pen.fillStyle = '#000000'
@@ -777,7 +767,6 @@ export function groundMask() {
   trace(pen, RAILWAY)
   pen.closePath()
   pen.stroke()
-  // Below the track, nothing grows.
   const { spots } = track()
   pen.lineWidth = 7
   trace(
@@ -813,7 +802,6 @@ const picture = (pen: CanvasRenderingContext2D) => {
   return texture
 }
 
-/** Plain letters on a coloured board, and nobody's logo. */
 export function sign(text: string, paint: string, wide: number, high: number) {
   const pen = pen2d(1024, Math.round((1024 * high) / wide))
   const { width, height } = pen.canvas
@@ -831,7 +819,6 @@ export function sign(text: string, paint: string, wide: number, high: number) {
 }
 
 export const MAP_BOARD = { wide: 2.3, high: 1.55, y: 1.65 }
-/** The park from above, drawn from the same lines that it is built from. */
 export function mapPicture() {
   const wide = 1024
   const pen = pen2d(wide, Math.round((wide * MAP_BOARD.high) / MAP_BOARD.wide))

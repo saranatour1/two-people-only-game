@@ -5,7 +5,6 @@ import { MathUtils } from 'three'
 import type { PointLight } from 'three'
 import { daylight } from './daylight'
 
-/** The light of a lamp at home. In the evening it does what the sun did before. */
 export function Lamp({
   intensity,
   dark,

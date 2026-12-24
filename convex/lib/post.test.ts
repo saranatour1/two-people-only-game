@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Favourite } from './favourite.ts'
 import {
-  MISSED,
-  PATIENT_LEVEL,
-  PAUSE_MS,
+  CHANCE_PARCEL_IS_MISSED,
+  PET_CAN_WAIT_FROM_FOOD,
+  NO_MISSED_PARCELS_FOR_MS,
   excuse,
   isMissed,
   waitingIn,
@@ -12,7 +12,6 @@ import {
 
 const now = 1_800_000_000_000
 const unlucky = () => 0
-/** After the first evening, with a pet that is full and wants to be stroked. */
 const favourite = {
   last: { winner: 'anna', at: 0, why: { kind: 'mood' }, deeds: {} },
   wish: { kind: 'stroke', from: 0 },
@@ -26,7 +25,7 @@ const wishing = (kind: 'food' | 'play') => ({
 test('only some parcels are missed', () => {
   assert.ok(isMissed(home, ['tuna'], now, unlucky))
   assert.ok(isMissed(home, ['wand'], now, unlucky))
-  assert.ok(!isMissed(home, ['tuna'], now, () => MISSED))
+  assert.ok(!isMissed(home, ['tuna'], now, () => CHANCE_PARCEL_IS_MISSED))
   assert.ok(!isMissed(home, ['unknown'], now, unlucky))
 })
 
@@ -38,16 +37,16 @@ test('the first evening goes without a trip to the post office', () => {
 
 test('one parcel waits at a time, and then all arrive for a while', () => {
   const waiting = { itemId: 'tuna', says: 'Whoops!' }
-  const long = now - 10 * PAUSE_MS
+  const long = now - 10 * NO_MISSED_PARCELS_FOR_MS
   const has = (post: object) =>
     isMissed({ ...home, post }, ['wand'], now, unlucky)
   assert.ok(!has({ waiting, missedAt: long }))
-  assert.ok(!has({ missedAt: now - PAUSE_MS + 1 }))
-  assert.ok(has({ missedAt: now - PAUSE_MS }))
+  assert.ok(!has({ missedAt: now - NO_MISSED_PARCELS_FOR_MS + 1 }))
+  assert.ok(has({ missedAt: now - NO_MISSED_PARCELS_FOR_MS }))
 })
 
 test('what the pet needs always arrives', () => {
-  const hungry = { food: { level: PATIENT_LEVEL - 1, at: now } }
+  const hungry = { food: { level: PET_CAN_WAIT_FROM_FOOD - 1, at: now } }
   assert.ok(!isMissed({ ...home, needs: hungry }, ['tuna'], now, unlucky))
   assert.ok(isMissed({ ...home, needs: hungry }, ['wand'], now, unlucky))
   assert.ok(!isMissed(wishing('food'), ['tuna'], now, unlucky))

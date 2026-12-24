@@ -9,40 +9,24 @@ import { letGo, touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { walker } from '../../world/walker'
 import { pawUp } from '../trick/paw'
-import { PALM, hand, isClose } from './hand'
+import { PALM_THICKNESS_M, hand, isClose } from './hand'
 import { headOf, mouthOf, noseOf, pawOf, strokeAt } from './parts'
 
-/** How long a hand takes over one stroke and the way back, and how many it does. */
 const STROKE_TAKES_MS = 1_300
 const TIMES = 2
-/** The part of that time that it lies on the fur. */
-const LIES = 0.72
-/** How long it stays there after them. */
-const RESTS_MS = 1_300
-/** The pet smells a new hand for this long, and then the hand comes closer. */
-const SMELLS_MS = 1_500
-/** A hand that rests moves this slowly, to and fro. */
-const LAZY_MS = 4_200
-/** How far beside the pet the mouse can be, in metres. */
-const BESIDE = 0.12
-/** Nobody has arms as long as this. */
-const TOO_FAR = 1.7
-/** How high the hand goes between two strokes. */
-const LIFTS = 0.09
-/** Rounds a second of a hand that rubs, times 2 pi. */
-const ROUNDS = 13
-/** How thick what it rubs in is, in metres. */
-const SUDS = 0.012
-/** How much further up the towel hand goes than it was told to, in metres. */
-const HIGHER = 0.13
+const SHARE_ON_FUR = 0.72
+const HAND_RESTS_MS = 1_300
+const PET_SMELLS_HAND_MS = 1_500
+const LAZY_STROKE_MS = 4_200
+const MOUSE_BESIDE_PET_M = 0.12
+const ARM_REACH_M = 1.7
+const LIFTED_BETWEEN_STROKES_M = 0.09
+const RUBBING_SPEED = 13
+const SUDS_THICKNESS_M = 0.012
+const TOWEL_HAND_HIGHER_M = 0.13
 
-/** How far from its mouth the hand on a tube is, in metres, and how it slopes. */
 const TUBE_AT = { back: 0.162, slope: 0.5 }
 
-/**
- * A hand that waits for a paw: how far ahead of it and how high, how far its toes
- * are from the bone, and how thick it is, in metres.
- */
 const PAW_AT = {
   ahead: 0.16,
   toes: 0.015,
@@ -50,7 +34,6 @@ const PAW_AT = {
   under: 0.015,
 }
 
-/** Where that mouth is, without its nodding, and when that was. */
 const offered = { at: new Vector3(), when: -Infinity }
 const mouse = new Vector2()
 const pointer = new Raycaster()
@@ -59,19 +42,13 @@ const step = new Vector3()
 const side = new Vector3()
 
 type Goal = { at: Vector3; out: Vector3; press: number; scratch: number }
-/** Under the chin and on the cheeks it is the fingers that move. */
 const SCRATCHED: ReadonlyArray<Place> = ['chin', 'cheeks']
 const AIR = new Vector3(0, 1, 0)
 
-/**
- * Lays the hands on the pet: your own under the mouse, or along the part whose
- * button you pressed, and that of your partner where they stroke it.
- */
 export default function Hands() {
   const camera = useThree((state) => state.camera)
   const canvas = useThree((state) => state.gl.domElement)
   const known = useRef<{ body: Object3D; skin: Skin } | null>(null)
-  /** When your hand first had something to do here. Null while it has not. */
   const since = useRef<number | null>(null)
   useEffect(
     () => () => {
@@ -82,12 +59,11 @@ export default function Hands() {
     [],
   )
 
-  /** Where a hand wants to be. Null when it has nothing to do here. */
   function goalOf(whose: Whose, body: Object3D, skin: NonNullable<Skin>) {
     const from = whose === 'own' ? walker : hand.partner
     if (!from) return null
     const { x, z } = body.getWorldPosition(step)
-    if (Math.hypot(from.x - x, from.z - z) > TOO_FAR) return null
+    if (Math.hypot(from.x - x, from.z - z) > ARM_REACH_M) return null
     const goal: Goal = {
       at: new Vector3(),
       out: new Vector3(),
@@ -98,7 +74,6 @@ export default function Hands() {
     if (hand.doing[whose].tube) {
       const mouth = mouthOf(body)
       if (!mouth) return null
-      // Its head goes up and down with every lick. Your hand does not.
       const gone = (performance.now() - offered.when) / 1_000
       const share = gone > 0.5 ? 1 : 1 - Math.exp(-4 * gone)
       offered.at.lerp(mouth.at, share)
@@ -112,7 +87,6 @@ export default function Hands() {
       return goal
     }
     if (hand.doing[whose].paw) {
-      // In front of it at first, and under its paw as soon as that comes up.
       pawOf(body, goal.at)
       const lifted = pawUp() ? 1 : 0
       step.set(from.x - goal.at.x, 0, from.z - goal.at.z).normalize()
@@ -121,7 +95,9 @@ export default function Hands() {
         MathUtils.lerp(PAW_AT.ahead, PAW_AT.toes, lifted),
       )
       goal.at.y =
-        MathUtils.lerp(PAW_AT.waits, goal.at.y, lifted) - PALM - PAW_AT.under
+        MathUtils.lerp(PAW_AT.waits, goal.at.y, lifted) -
+        PALM_THICKNESS_M -
+        PAW_AT.under
       goal.out.set(0, -1, 0)
       goal.press = 0
       return goal
@@ -131,16 +107,18 @@ export default function Hands() {
     if (stroke && passed < TIMES) {
       const scratches = SCRATCHED.includes(stroke.place) && !tool
       const way = passed % 1
-      // Slowly on, along the fur, and in a small bow back to where it began.
-      const back = way > LIES && passed < TIMES - 1 + LIES && !scratches
+      const back =
+        way > SHARE_ON_FUR && passed < TIMES - 1 + SHARE_ON_FUR && !scratches
       const share = back
-        ? 1 - MathUtils.smootherstep(way, LIES, 1)
-        : MathUtils.smootherstep(way, 0, LIES)
+        ? 1 - MathUtils.smootherstep(way, SHARE_ON_FUR, 1)
+        : MathUtils.smootherstep(way, 0, SHARE_ON_FUR)
       skin.near(strokeAt(body, stroke.place, from, share), goal)
       goal.scratch = scratches ? 1 : 0
       if (back) {
         goal.press = 0
-        goal.at.y += LIFTS * Math.sin(share * Math.PI) - LIFTS
+        goal.at.y +=
+          LIFTED_BETWEEN_STROKES_M * Math.sin(share * Math.PI) -
+          LIFTED_BETWEEN_STROKES_M
       }
     } else if (whose === 'own' && hand.mouse) {
       const { left, top, width, height } = canvas.getBoundingClientRect()
@@ -149,19 +127,18 @@ export default function Hands() {
         1 - ((hand.mouse.y - top) / height) * 2,
       )
       pointer.setFromCamera(mouse, camera)
-      if (skin.under(pointer.ray, goal) > BESIDE) goal.press = 0
-    } else if (stroke && passed < TIMES + RESTS_MS / STROKE_TAKES_MS) {
+      if (skin.under(pointer.ray, goal) > MOUSE_BESIDE_PET_M) goal.press = 0
+    } else if (stroke && passed < TIMES + HAND_RESTS_MS / STROKE_TAKES_MS) {
       skin.near(strokeAt(body, stroke.place, from, 1), goal)
     } else if (whose === 'own' && isClose()) {
       since.current ??= time
-      if (time - since.current < SMELLS_MS) {
-        // Held out low, with the back of it up.
+      if (time - since.current < PET_SMELLS_HAND_MS) {
         goal.at.copy(noseOf(body))
         goal.out.copy(AIR)
         goal.press = 0
         return goal
       }
-      const lazy = 0.3 - 0.25 * Math.cos((time / LAZY_MS) * Math.PI * 2)
+      const lazy = 0.3 - 0.25 * Math.cos((time / LAZY_STROKE_MS) * Math.PI * 2)
       skin.near(strokeAt(body, 'back', from, lazy), goal)
       goal.press = 0.6
     } else {
@@ -170,26 +147,22 @@ export default function Hands() {
     }
     if (whose === 'own' && stroke) since.current ??= -Infinity
     if (rubs && goal.press) {
-      const round = (time / 1_000) * ROUNDS
+      const round = (time / 1_000) * RUBBING_SPEED
       side.crossVectors(goal.out, AIR).normalize()
       goal.at.addScaledVector(side, Math.cos(round) * rubs)
       goal.at.addScaledVector(
         side.cross(goal.out),
         Math.sin(round) * rubs * 0.6,
       )
-      // A back is round, so the hand would sink into it further out.
       step.copy(goal.at)
-      // Whoever dries a pet rubs its back, which an arm can also reach.
-      if (cloth) step.y += HIGHER
+      if (cloth) step.y += TOWEL_HAND_HIGHER_M
       skin.near(step, goal)
-      goal.at.addScaledVector(goal.out, cloth + SUDS)
-      // The fingers work the lather in. On a towel the whole hand rubs.
+      goal.at.addScaledVector(goal.out, cloth + SUDS_THICKNESS_M)
       goal.scratch = Math.max(goal.scratch, cloth ? 0 : 0.5)
     }
-    goal.at.addScaledVector(goal.out, PALM)
-    if (goal.press === 0) goal.at.y += LIFTS
+    goal.at.addScaledVector(goal.out, PALM_THICKNESS_M)
+    if (goal.press === 0) goal.at.y += LIFTED_BETWEEN_STROKES_M
     if (tool) {
-      // Held over it, not on it.
       goal.at.addScaledVector(goal.out, tool * 0.4)
       goal.at.y += tool
       goal.press = 0
@@ -197,7 +170,6 @@ export default function Hands() {
     return goal
   }
 
-  // Ahead of the pet and the people, who look at what comes out of it.
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
     const { body } = hand
@@ -219,7 +191,10 @@ export default function Hands() {
         continue
       }
       const gap = reached ? touch.at.distanceTo(goal.at) : 0
-      const lift = goal.press && gap > 0.12 ? Math.min(LIFTS, gap * 0.35) : 0
+      const lift =
+        goal.press && gap > 0.12
+          ? Math.min(LIFTED_BETWEEN_STROKES_M, gap * 0.35)
+          : 0
       goal.at.addScaledVector(goal.out, lift)
       before.copy(touch.at)
       const share = reached ? 1 - Math.exp(-17 * seconds) : 1

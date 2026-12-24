@@ -5,10 +5,6 @@ import { SHADY } from '../../../../convex/lib/witnesses'
 import { EyeIcon, PhoneIcon } from '../../ui/icons'
 import { fillOf, suspicionOf } from './witnesses'
 
-/**
- * What somebody thinks of you, over their head: an eye that fills up while they
- * watch you, and then how long they are still on the phone.
- */
 export function Suspicion({
   id,
   isCalling,
