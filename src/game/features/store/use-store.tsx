@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { closedNow } from '../../../../convex/lib/hours'
 import { wareName, wareOf } from '../../../../convex/lib/store'
 import { beside, inStore, parcelSpot } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -19,6 +20,8 @@ import {
 } from './places'
 import { BasketSheet, LookSheet } from './sheets'
 import { useHome } from '../../use-home'
+import { useClosing } from '../../use-closing'
+import { useNow } from '../../use-now'
 
 const Room = lazy(() => import('./room'))
 
@@ -34,6 +37,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
   )
   const enter = useMutation(api.store.enter)
   const [view, setView] = useState<View>({ kind: 'basket' })
+  const closed = closedNow('market', useNow())
 
   // Baskets stay in the store, whatever it was that took you out of there.
   const { place, carrying } = game ?? {}
@@ -41,6 +45,13 @@ export function useStore(game: FeatureGame | null): Additions | null {
     if (place !== 'store' && carrying === BASKET) game?.carry(null)
     // `game` is new with every drawing of the page.
   }, [place, carrying])
+
+  // Whoever has something in the basket may still pay for it.
+  useClosing(
+    'market',
+    place === 'store' && !game?.isOpen && state?.basket.length === 0,
+    () => game?.go('town', beside(OUTSIDE, game.outfit)),
+  )
 
   if (!game || !state || game.doing.state !== 'free') return null
   const { house, partner, outfit, go, carry, run } = game
@@ -58,8 +69,10 @@ export function useStore(game: FeatureGame | null): Additions | null {
           ...ENTRANCE,
           y: 2,
           reach: 3,
-          label: 'Go into the supermarket',
+          label: closed ?? 'Go into the supermarket',
+          off: closed !== null,
           run: () =>
+            !closed &&
             void run(async () => {
               await enter()
               const taken =
@@ -140,7 +153,9 @@ export function useStore(game: FeatureGame | null): Additions | null {
       basket.length > 0
         ? {
             label: 'Pay for your basket',
-            detail: 'Take it to the till.',
+            detail: closed
+              ? 'They are closing. Take it to the till.'
+              : 'Take it to the till.',
             Icon: BasketIcon,
             leads: true,
             run: () => show({ kind: 'basket' }),

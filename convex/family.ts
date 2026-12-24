@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { requireHome, requireHousehold } from './lib/access'
+import { requireHome, requireHousehold, requireOpen } from './lib/access'
 import * as rules from './lib/family'
 import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
@@ -176,7 +176,7 @@ export const answer = mutation({
         await tell(
           ctx,
           _id,
-          `${name} said yes. The registry office in town is open.`,
+          `${name} said yes. The registry office in town does the rest.`,
           about,
         )
         break
@@ -231,6 +231,7 @@ export const sayYes = mutation({
       : Infinity
     if (spot?.place !== 'town' || away > rules.REGISTRY_REACH)
       throw new ConvexError('Come up to the door.')
+    requireOpen('office')
     if (household.wallet < rules.REGISTRY_FEE)
       throw new ConvexError(
         `The certificate costs €${rules.REGISTRY_FEE}. Love is free.`,

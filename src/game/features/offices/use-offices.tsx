@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import * as rules from '../../../../convex/lib/offices'
 import type { OfficeId } from '../../../../convex/lib/offices'
 import { useNow } from '../../use-now'
@@ -8,6 +9,7 @@ import { beside, inOffice } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { useAction } from '../../use-action'
 import { useHome } from '../../use-home'
+import { useClosing } from '../../use-closing'
 import { formatMoney } from '~/lib/format'
 import type { Additions, FeatureGame } from '../feature'
 import { FolderIcon, TicketIcon } from './icons'
@@ -86,6 +88,28 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     if (calledNumber !== undefined && calledNumber !== heard.current) gong()
     heard.current = calledNumber
   }, [calledNumber])
+
+  const closed = closedNow('office', now)
+  const insideOf = OFFICES.find((office) => game?.place === PLACE[office])
+  const theirTicket = insideOf && ticketAt(insideOf)
+  // Whoever has a number still gets their turn.
+  useClosing(
+    'office',
+    insideOf !== undefined &&
+      game?.doing.state === 'free' &&
+      !game.isOpen &&
+      (!theirTicket || rules.ticketState(theirTicket, now) === 'missed'),
+    () => {
+      if (!game || !insideOf) return
+      game.go(
+        'town',
+        beside(
+          insideOf === 'permit' ? facing('permit') : OUTSIDE.work,
+          game.outfit,
+        ),
+      )
+    },
+  )
 
   if (!game || !state) return null
   const { me, place, doing, carrying, outfit, seat, run, go } = game
@@ -206,6 +230,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = []
   if (place === 'town' && free) {
     const enter = (office: OfficeId) => () => {
+      if (closed) return
       game.carry(null)
       go(PLACE[office], inOffice(outfit))
     }
@@ -216,7 +241,8 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         z: WORK_DOOR.z,
         y: 1.7,
         reach: 3,
-        label: `Go in, ${NAMES.work}`,
+        label: closed ?? `Go in, ${NAMES.work}`,
+        off: closed !== null,
         run: enter('work'),
       },
       {
@@ -225,7 +251,10 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         z: TIMETABLE.z,
         y: 1.9,
         reach: 2.6,
-        label: `Train to the ${NAMES.permit}`,
+        label: closed
+          ? `${NAMES.permit}. ${closed}`
+          : `Train to the ${NAMES.permit}`,
+        off: closed !== null,
         run: enter('permit'),
       },
     )
@@ -432,6 +461,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('work'), outfit)),
         y: 22,
         detail: 'Jobs',
+        opens: opensAgain('office', now),
         Icon: FolderIcon,
         office: true,
       },
@@ -443,6 +473,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('permit'), outfit)),
         y: 26,
         detail: 'Permit',
+        opens: opensAgain('office', now),
         Icon: FolderIcon,
         office: true,
       },

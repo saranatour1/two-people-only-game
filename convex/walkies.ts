@@ -5,7 +5,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner, easeBoth } from './anger'
 import { remember } from './favourite'
-import { requireHome, requireHousehold } from './lib/access'
+import { requireHome, requireHousehold, requireOpen } from './lib/access'
 import { affectionAfter } from './lib/care'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
@@ -650,6 +650,7 @@ export const buyCoffee = mutation({
     const cafe = { ...rules.CAFE, place: 'town' }
     if (!user.spot || !rules.isWithin(cafe, user.spot, rules.CAFE_REACH))
       throw new ConvexError('The café is over there.')
+    requireOpen('cafe')
     const partner = both
       ? await besideMe(ctx, household, user, rules.CAFE_REACH)
       : null

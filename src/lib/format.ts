@@ -1,4 +1,4 @@
-import { GAME_HOUR } from '../../convex/lib/clock.ts'
+import { gameDate } from '../../convex/lib/hours.ts'
 
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -28,6 +28,11 @@ const gameTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+const gameDay = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  timeZone: 'UTC',
+})
+
 const minutes = new Intl.NumberFormat('en-US', {
   style: 'unit',
   unit: 'minute',
@@ -35,8 +40,9 @@ const minutes = new Intl.NumberFormat('en-US', {
 })
 
 /** What a clock in the game says at a moment, such as 18:05. */
-export const formatGameTime = (at: number) =>
-  gameTime.format(at * (3_600_000 / GAME_HOUR))
+export const formatGameTime = (at: number) => gameTime.format(gameDate(at))
+/** The day of the week in the game, such as Sun. */
+export const formatGameDay = (at: number) => gameDay.format(gameDate(at))
 /** How long something takes for whoever plays, not in the time of the game. */
 export const formatMinutes = (ms: number) => minutes.format(ms / 60_000)
 /** Minutes and seconds to go, for anything shorter than an hour. */

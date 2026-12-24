@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
+import { opensAgain, workplaceOf } from '../../../convex/lib/hours'
 import type { Look } from '../../../convex/lib/look'
 import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
@@ -14,6 +15,7 @@ import { HOME, JOBS, LANDMARKS, SIGHTS, jobAt } from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
+import { useNow } from '../use-now'
 import { beside } from '../world/levels'
 import { walker } from '../world/walker'
 import { AtWork } from './at-work'
@@ -89,6 +91,11 @@ export function TownMap({
   const startShift = useMutation(api.house.startShift)
   const quitShift = useMutation(api.house.quitShift)
   const payOf = usePay(house)
+  const now = useNow()
+  const opensAt = (id: ShiftId) => {
+    const place = workplaceOf(id)
+    return place && opensAgain(place, now)
+  }
   const [goingTo, setGoingTo] = useState<ShiftId | null>(null)
   const { shift } = me
   const partner = house.players.find((player) => player._id !== me._id)
@@ -132,6 +139,7 @@ export function TownMap({
       id,
       name,
       detail,
+      opens,
       Icon = PinIcon,
       x,
       y = 10,
@@ -142,7 +150,7 @@ export function TownMap({
     }) => ({
       id: `pin-${id}`,
       name,
-      detail,
+      detail: opens ?? detail,
       Icon,
       at: [x, y, z] as const,
       strong,
@@ -168,6 +176,8 @@ export function TownMap({
           ({ id, name, x, y, z, stand }) => ({
             id,
             name,
+            detail:
+              id === 'market' ? (opensAgain(id, now) ?? undefined) : undefined,
             Icon: SIGHT_ICONS[id],
             at: [x, y, z] as const,
             // The one place that you keep going back to.
@@ -183,10 +193,16 @@ export function TownMap({
       OPEN_SHIFTS.map(({ id, name, durationMs, pay }) => ({
         id,
         name,
-        detail: `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
+        detail:
+          opensAt(id) ??
+          `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
-        go: () => setGoingTo(id),
+        go: () =>
+          opensAt(id)
+            ? // The server says why, and nobody walks there for nothing.
+              void run(() => startShift({ shiftId: id }))
+            : setGoingTo(id),
       })),
     ],
     ['Offices', added.filter((goal) => !goal.strong && isOffice(goal))],

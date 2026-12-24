@@ -3,6 +3,8 @@ import { ConvexError } from 'convex/values'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
+import { closedNow } from './hours'
+import type { OpensId } from './hours'
 import { withSpot } from './whereabouts'
 
 /** Only who is asking. Reads nothing that changes while they play. */
@@ -45,4 +47,10 @@ export async function requireHome(ctx: MutationCtx) {
   const { state } = doingOf(caller.user, caller.household, Date.now())
   if (state !== 'free') throw new ConvexError(REFUSALS[state])
   return caller
+}
+
+/** For what only works while a place in town is open. */
+export function requireOpen(id: OpensId) {
+  const closed = closedNow(id, Date.now())
+  if (closed) throw new ConvexError(`${closed}.`)
 }
