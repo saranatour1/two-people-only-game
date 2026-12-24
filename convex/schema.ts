@@ -181,6 +181,25 @@ export default defineSchema({
       'home.flat',
     ]),
 
+  rooms: defineTable({
+    householdId: v.id('households'),
+    building: v.optional(v.number()),
+    flat: v.optional(v.number()),
+    players: v.array(v.id('users')),
+    lit: v.boolean(),
+    boxOnMat: v.boolean(),
+  })
+    .index('by_householdId', ['householdId'])
+    .index('by_building_and_flat', ['building', 'flat']),
+
+  sessions: defineTable({
+    userId: v.id('users'),
+    spot: v.optional(spotValidator),
+    going: v.optional(goingValidator),
+    seenUntil: v.optional(v.number()),
+    looksAt: v.optional(v.number()),
+  }).index('by_userId_and_place', ['userId', 'spot.place']),
+
   households: defineTable({
     joinCode: v.string(),
     species: speciesValidator,

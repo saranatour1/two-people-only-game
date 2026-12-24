@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import {
   DepthTexture,
   HalfFloatType,
@@ -108,12 +108,20 @@ const finishShader = () =>
       }`,
   })
 
-export function Finish({ shades }: { shades: boolean }) {
-  const { size, viewport } = useThree()
+const SHARP_SCREEN_DPR = 2
+const samplesFor = (dpr: number) => (dpr < SHARP_SCREEN_DPR ? 4 : 2)
+
+export function Finish({
+  shades,
+  isAway,
+}: {
+  shades: boolean
+  isAway: boolean
+}) {
+  const { gl, size, viewport } = useThree()
   const parts = useMemo(() => {
     const picture = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
-      samples: 4,
       depthTexture: new DepthTexture(1, 1),
     })
     return {
@@ -128,20 +136,30 @@ export function Finish({ shades }: { shades: boolean }) {
     const width = Math.round(size.width * viewport.dpr)
     const height = Math.round(size.height * viewport.dpr)
     const { picture, shade, shading, finishing } = parts
+    picture.samples = samplesFor(viewport.dpr)
     picture.setSize(width, height)
     shade.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
     shading.uniforms.texel.value.set(1 / shade.width, 1 / shade.height)
     finishing.uniforms.texel.value.set(1 / shade.width, 1 / shade.height)
   }, [parts, size, viewport.dpr])
+  const freeBuffers = useCallback(() => {
+    parts.picture.depthTexture?.dispose()
+    parts.picture.dispose()
+    parts.shade.dispose()
+  }, [parts])
+  useEffect(() => {
+    if (!isAway) return
+    freeBuffers()
+    const sendNow = () => gl.getContext().flush()
+    sendNow()
+  }, [isAway, freeBuffers, gl])
   useEffect(
     () => () => {
-      parts.picture.depthTexture?.dispose()
-      parts.picture.dispose()
-      parts.shade.dispose()
+      freeBuffers()
       parts.shading.dispose()
       parts.finishing.dispose()
     },
-    [parts],
+    [parts, freeBuffers],
   )
   useFrame(({ gl, scene, camera }) => {
     const { picture, shade, shading, finishing, quad } = parts

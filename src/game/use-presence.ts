@@ -1,7 +1,9 @@
-import { useMutation } from 'convex/react'
-import { useEffect, useRef } from 'react'
+import { useConvex, useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { carried } from './carried'
+import { newDelivery } from './delivery'
 import { closer, newTeller } from './steps'
 import type { Audience, Step } from './steps'
 import { useAway } from './use-away'
@@ -26,17 +28,19 @@ export function usePresence(
   isOnline: boolean,
   isPartnerOnline: boolean,
 ) {
+  const convex = useConvex()
   const walk = useMutation(api.presence.walk)
+  const [delivery] = useState(newDelivery)
   const isAway = useAway()
   const isWatching = Boolean(householdId) && !isAway
   const hear = useRef<((step: Step) => void) | null>(null)
-  const { relay, isRelayed } = useRelay(
+  const relay = useRelay(
     isWatching && isPartnerOnline ? householdId : undefined,
     hear,
   )
   const { partnerSpot, partnerNow, hearStep } = usePartnerSpot(
     isWatching,
-    isRelayed,
+    delivery.cameLater,
   )
   hear.current = hearStep
   useHere(isAway ? undefined : householdId, isOnline)
@@ -52,15 +56,38 @@ export function usePresence(
     if (!householdId) return
     const teller = newTeller()
     let nearby = newTeller()
-    let wasUp = false
+    let wasRelayed = false
     let hasTold = false
     let toldMove = 0
     let relayedMove = 0
+    const underWay = new Set<{ sentAt: number }>()
+    let disconnectedAt: number | null = null
+    const watchConnection = () => {
+      const { hasEverConnected, isWebSocketConnected } =
+        convex.connectionState()
+      disconnectedAt =
+        hasEverConnected && !isWebSocketConnected
+          ? (disconnectedAt ?? performance.now())
+          : null
+    }
+    watchConnection()
+    const stopWatching = convex.subscribeToConnectionState(watchConnection)
+    const lookAtDelivery = (time: number) => {
+      const waitingSince = Math.min(
+        disconnectedAt ?? time,
+        ...[...underWay].map(({ sentAt }) => sentAt),
+      )
+      delivery.hasWaited(time - waitingSince)
+      relay.current?.setNeeds(delivery.isLate())
+    }
     const tellRelay = (time: number) => {
-      const isUp = relay.current?.isUp() ?? false
-      if (isUp !== wasUp) nearby = newTeller()
-      wasUp = isUp
-      if (!isUp) return false
+      lookAtDelivery(time)
+      const isReady = relay.current?.isUp() ?? false
+      const isRelayed = isReady && (relay.current?.isNeeded() ?? false)
+      if (isRelayed !== wasRelayed) nearby = newTeller()
+      wasRelayed = isRelayed
+      Object.assign(carried, { isRelayed, isRelayReady: isReady })
+      if (!isRelayed) return false
       const { place, carrying, partner } = latest.current
       const { x, z, turn, aim } = walker
       const gesture = signalOf(mover, relayedMove)
@@ -76,20 +103,21 @@ export function usePresence(
       }
       return true
     }
-    let underWay = 0
     let failedAt = -Infinity
     const look = (time: number, isAsked = false) => {
       if (!hasTold && document.visibilityState === 'hidden') return
       const isRelayed = tellRelay(time)
       if (!isAsked) {
-        if (underWay >= MOST_UNDER_WAY) return
+        if (underWay.size >= MOST_UNDER_WAY) return
         if (time < failedAt + TRY_AGAIN_MS) return
       }
       const { place, carrying, partner, others } = latest.current
       const { x, z, turn, aim } = walker
       const gesture = signalOf(mover, toldMove)
-      const left = partner === 'close' ? 'relayed' : 'alone'
-      const audience = closer(isRelayed ? left : partner, others)
+      const audience = closer(
+        isRelayed && partner === 'close' ? 'relayed' : partner,
+        others,
+      )
       const step = teller.look(
         { place, carrying, x, z, turn, gesture },
         performance.timeOrigin + time,
@@ -98,14 +126,20 @@ export function usePresence(
       if (!step) return
       hasTold = true
       toldMove = Math.max(toldMove, gesture?.count ?? 0)
-      underWay++
+      const sent = { sentAt: performance.now() }
+      underWay.add(sent)
       carried.count('Convex')
       walk(step)
-        .catch(() => {
+        .then(() => {
+          carried.answeredAfterMs = performance.now() - sent.sentAt
+          delivery.took(carried.answeredAfterMs)
+        })
+        .catch((error: unknown) => {
+          if (!(error instanceof ConvexError)) delivery.fail()
           failedAt = performance.now()
           teller.forget()
         })
-        .finally(() => underWay--)
+        .finally(() => underWay.delete(sent))
     }
     let frame = requestAnimationFrame(function next(time) {
       look(time)
@@ -118,9 +152,10 @@ export function usePresence(
     return () => {
       cancelAnimationFrame(frame)
       clearInterval(timer)
+      stopWatching()
       tellNow = null
     }
-  }, [householdId, walk, relay])
+  }, [householdId, convex, delivery, walk, relay])
 
   return {
     partnerSpot,

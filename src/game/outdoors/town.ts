@@ -165,6 +165,8 @@ export function chance(x: number, z: number, salt = 0) {
 }
 
 const made = new WeakMap<Town, Map<string, unknown>>()
+export const forget = (town: Town, name: string) => made.get(town)?.delete(name)
+
 export function once<T>(town: Town, name: string, make: () => T): T {
   const parts = made.get(town) ?? new Map<string, unknown>()
   made.set(town, parts)
