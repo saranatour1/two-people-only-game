@@ -259,13 +259,14 @@ export function Game() {
     // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
 
+  const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const { partnerSpot, partnerNow, setAudience } = usePresence(
     liveHome?.house._id,
     place,
     carrying,
     home?.house.players.find((one) => one._id === home.me._id)?.online ?? false,
+    partner?.online ?? false,
   )
-  const partner = home?.house.players.find((one) => one._id !== home.me._id)
   const visits = useHome(
     'visits',
     home ? { householdId: home.house._id } : 'skip',
@@ -382,17 +383,18 @@ export function Game() {
       carrying: spot.carrying,
     }))
   setAudience(
-    partnerHere?.place === place ||
-      place === 'visit' ||
-      (place === 'flat' && visits?.guests.length)
+    partnerHere?.place === place
+      ? 'close'
+      : partner?.online
+        ? 'apart'
+        : 'alone',
+    place === 'visit' || (place === 'flat' && visits?.guests.length)
       ? 'close'
       : neighbours.length
         ? 'passing'
         : petAt?.at === 'out' && petAt.userId === me?._id
           ? 'led'
-          : partner?.online
-            ? 'apart'
-            : 'alone',
+          : 'alone',
   )
   const news = useNews(
     liveHome?.house,

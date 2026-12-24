@@ -49,12 +49,26 @@ const TELLS = {
   passing: { isSeen: true, gap: 500, off: 0.3, turned: 0.5 },
   /** You walk the pet, and the server lets things happen where you are. */
   led: { isSeen: false, gap: 2_000, off: 1, turned: Infinity },
+  /**
+   * Your partner hears it over the relay. The server only has to know about where
+   * you are, for what they do with you, and exactly once you stand.
+   */
+  relayed: { isSeen: false, gap: 2_000, off: 1, turned: Infinity },
   /** Your partner is somewhere else, and at most has you on the map. */
   apart: { isSeen: false, gap: 3_000, off: 2, turned: Infinity },
   /** Whoever comes along hears about you then. */
   alone: { isSeen: false, gap: Infinity, off: 0, turned: 0 },
 } as const
 export type Audience = keyof typeof TELLS
+/** Whoever stands this long has probably arrived. */
+const ARRIVED_MS = 400
+const ARRIVED_OFF = 0.3
+
+/** Of two, the one who has to know more. */
+export const closer = (one: Audience, other: Audience): Audience => {
+  const order = Object.keys(TELLS)
+  return order.indexOf(one) < order.indexOf(other) ? one : other
+}
 /** Faster than this nobody turns: they looked the other way at once. */
 const SNAP = 6
 /** Metres a second. Less is the end of a walk, and not a way to go on. */
@@ -93,6 +107,7 @@ export function goOn({ spot, going }: Step, at: number): Spot {
 export function newTeller() {
   let told: Step | null = null
   let seen: Array<{ at: number; spot: Spot }> = []
+  let wentAt = -Infinity
 
   function goingOf(spot: Spot, at: number): Going {
     if (seen.length && !isWalk(seen.at(-1)!.spot, spot)) seen = []
@@ -130,8 +145,9 @@ export function newTeller() {
       }: { audience: Audience; isAsked?: boolean; aim?: Aim | null },
     ): Step | null {
       const step = stepOf(spot, goingOf(spot, at), aim)
+      if (speedOf(step.going)) wentAt = at
       if (told && isAsked && isSame(told.spot, step.spot)) return null
-      if (told && !isAsked && !isNews(told, step, audience)) return null
+      if (told && !isAsked && !isNews(told, step, audience, wentAt)) return null
       told = step
       return step
     },
@@ -172,17 +188,28 @@ const isSameDoing = (a: Spot, b: Spot) =>
 const isSame = (a: Spot, b: Spot) =>
   a.x === b.x && a.z === b.z && a.turn === b.turn && isSameDoing(a, b)
 
-function isNews(told: Step, { spot, going }: Step, audience: Audience) {
+function isNews(
+  told: Step,
+  { spot, going }: Step,
+  audience: Audience,
+  wentAt: number,
+) {
   if (!isSameDoing(spot, told.spot)) return true
   const tells = TELLS[audience]
   const since = going.at - told.going.at
   const expected = goOn(told, going.at)
   const off = away(spot, expected)
   // The server does not walk you on, and only knows the last place you told it.
-  if (!tells.isSeen)
+  if (!tells.isSeen) {
+    const wrong = Math.max(off, away(spot, told.spot))
+    const hasArrived =
+      (audience === 'relayed' || audience === 'led') &&
+      going.at - wentAt >= ARRIVED_MS
     return (
-      since >= tells.gap && Math.max(off, away(spot, told.spot)) > tells.off
+      (since >= tells.gap && wrong > tells.off) ||
+      (hasArrived && wrong > ARRIVED_OFF)
     )
+  }
   const speed = speedOf(going)
   const went = speedOf(told.going)
   const turned = Math.abs(turnTo(expected.turn, spot.turn))

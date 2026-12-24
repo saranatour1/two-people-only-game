@@ -97,6 +97,20 @@ test('says little to a partner who is somewhere else, and about where you are', 
   assert.ok(Math.hypot(seen.x - end.x, seen.z - end.z) <= 2)
 })
 
+test('with the relay, the server still hears where you stop', () => {
+  const { told, was } = walk(
+    [
+      [3, 0],
+      [1, 1.5],
+      [2, null],
+    ],
+    { audience: 'relayed' },
+  )
+  assert.ok(told.length <= 5, `${told.length}`)
+  const [last, end] = [told.at(-1)!.spot, was.at(-1)!.spot]
+  assert.ok(Math.hypot(last.x - end.x, last.z - end.z) <= 0.3)
+})
+
 test('tells doors, gestures and full hands at once, seen or not', () => {
   for (const audience of [
     'close',
