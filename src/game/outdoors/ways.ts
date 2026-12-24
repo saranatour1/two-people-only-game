@@ -1,6 +1,7 @@
 import { walker } from '../world/walker'
 import type { Point, Town } from './town'
-import { LIMITS } from './places'
+import { inPark, isWet } from '../features/heidepark/layout'
+import { isWithin } from './places'
 import { inLoose, parked, touches } from './obstacles'
 import type { Obstacle } from './obstacles'
 import { GATE, LAMP_POSTS, STORE_FRONT } from './storefront'
@@ -95,13 +96,8 @@ export function ways(
     return found
   }
   return (x: number, z: number) => {
-    if (
-      x < LIMITS.minX ||
-      x > LIMITS.maxX ||
-      z < LIMITS.minZ ||
-      z > LIMITS.maxZ
-    )
-      return true
+    if (!isWithin(x, z)) return true
+    if (inPark({ x, z }) && isWet({ x, z }, ROOM)) return true
     if (
       RING.some(([dx, dz]) => town.inBuilding(x + dx, z + dz)) ||
       inTrain(x, z)

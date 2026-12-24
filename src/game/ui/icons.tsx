@@ -203,6 +203,16 @@ export const TreeIcon = (props: IconProps) => (
     <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />
   </Icon>
 )
+export const TicketIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 7h17v3.2a1.9 1.9 0 0 0 0 3.6V17h-17v-3.2a1.9 1.9 0 0 0 0-3.6zM14.5 7v2M14.5 11v2M14.5 15v2" />
+  </Icon>
+)
+export const CoasterIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 19c4 0 4-14 8-14s3 9 6 9 2-3 4-3M7 13v6M11 5v14M15.5 13.5V19M20 11v8M3 20h18" />
+  </Icon>
+)
 export const DiceIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4.5 4.5h15v15h-15zM8.5 8.5h.1M15.5 15.5h.1M12 12h.1M15.5 8.5h.1M8.5 15.5h.1" />

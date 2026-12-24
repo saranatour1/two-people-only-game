@@ -118,7 +118,7 @@ Lüften and the heating, at the window in the living room.
 Getting angry at your partner, acting it out and making up.
 
 - **Parked** features are switched off but not deleted: the Spielmuseum, the tax return, the insurance card, the forum, the list of milestones, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
-- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits, döner, the Tiergarten, trouble, favours, Grandma's car, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours, dying and the police are parts of features that are always there, and look at `house.arrived` themselves.
+- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits, döner, the Tiergarten, the Heide Park, trouble, favours, Grandma's car, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours, dying and the police are parts of features that are always there, and look at `house.arrived` themselves.
 - **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
 - **The favourite** is what the game is about. The pet makes three wishes, which show over its head, and remembers who did what for it. After that it waits for both of you on the sofa and picks a lap. Any feature can add to its memory with `remember` in `convex/favourite.ts`. What each deed is worth, and how fickle the pet is, is in `convex/lib/favourite.ts`. The step under "Tonight" on the screen comes from `src/game/goals.ts`.
 - **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
@@ -296,7 +296,7 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **Offences** come from `offend` in `convex/lib/players.ts`, which any feature can call. To give a new one its own weight and wording, add it to `OFFENCES`. Offences that are not listed there count as well.
 - **The visit** starts when someone who is playing has done enough. They can make excuses, pay or go along, and their partner can lie for them or tell on them. If nobody does anything, the fine is taken, or it is jail if there is not enough money. If the suspect has closed the game, the police leave and nothing happens.
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
-- **The loudspeaker** between the drawers and the fridge works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
+- **The loudspeaker** beside the bookshelf works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
 
 ### Settle
 
@@ -346,6 +346,17 @@ A small zoo in the grove between the toy museum and the old town, with red deer,
 - **The animals** are in `herds.ts`. Where they are follows from the server's clock, so both players see the same deer do the same thing and nothing is sent. They are only loaded when somebody is near.
 - **The layout** is in `places.ts`: enclosures, paths, pond and signs. It also takes the trees out of the way that stood there, and gives the others a trunk. A test checks that every bench can be reached and that no animal walks through a fence, a tree or another animal.
 - **To add an animal**, put its model in `src/assets/models/zoo`, facing south with its feet on the ground. One that walks needs the movements `Idle` and `Walk`, and its natural speed in `animals.tsx`.
+
+### Heide Park
+
+The theme park outside of town, at its real place on the map. You get there from the map, walk in through the gate, and ride a wooden roller coaster side by side. The ride has a name of its own, and no logo or sign is copied from the real park.
+
+- **The layout** is in `layout.ts`, drawn after a map of the real park: lakes, paths, railway, rafting course, gate, huts and lamps. The board behind the gate shows a map that is drawn from the same lines. A test checks that you can walk to the ride and that nothing stands on a path or in the water.
+- **The track** is in `track.ts`: straight pieces, bends and heights. Speed, times and how far it leans follow from that. Two trains take turns, each a little under a minute and a half on the way.
+- **Riding** sends nothing. Where a train is follows from the server's clock. Whoever sits in it stands still in the station for everybody else, and where exactly says which train, row and side they are in. Space puts your hands up. The pet has to stay at home.
+- **Getting off** calls `heidepark.rode`, the only call of a ride. Two who get off together lose a little anger, and once an evening the diary says so.
+- **It loads** when somebody is there. To the rest of the game, the park is a few numbers: where you can walk, and its trees.
+- **To add a ride**, there is room at the lake in the west, on the green in the middle, and in the south. The rafting course has water and the railway has rails, and nothing goes round on them yet.
 
 ### Toes
 
