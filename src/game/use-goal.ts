@@ -8,6 +8,7 @@ import type { Partner } from './features/feature'
 import { nextGoal } from './goals'
 import type { Goal } from './goals'
 import type { House, Me } from './types'
+import { THREAD } from './features/thread/thread'
 import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
 import { useHome } from './use-home'
@@ -44,7 +45,12 @@ export function useGoal(
     petAt,
     learned: house.learned,
     // A treat makes no wish come true. The bar about it says what it is for.
-    holds: held && held.kind !== 'treat' ? held.kind : null,
+    holds:
+      carrying === THREAD
+        ? 'toy'
+        : held && held.kind !== 'treat'
+          ? held.kind
+          : null,
     has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
     // While it is shut, there is another way to feed the pet.
     atPost: isOpenAt('post', now) ? waitingIn(post) : [],

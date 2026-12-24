@@ -20,6 +20,7 @@ import { Sheet } from '../../ui/sheet'
 import type { FeatureGame, Icon } from '../feature'
 import { StormIcon } from '../anger/icons'
 import { ShowerIcon } from '../bath/icons'
+import { ThreadIcon } from '../thread/icons'
 import { TubeIcon } from '../treats/icons'
 import { formatCount } from '~/lib/format'
 
@@ -29,6 +30,7 @@ const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   ate: { means: 'Fed it', Icon: BowlIcon },
   played: { means: 'Brought the right toy', Icon: PlayIcon },
   box: { means: 'Gave it a box', Icon: BoxIcon },
+  chased: { means: 'Pulled the thread for it', Icon: ThreadIcon },
   walked: { means: 'Took it for a walk', Icon: TreeIcon },
   found: { means: 'Found it when it was gone', Icon: PinIcon },
   stroked: { means: 'Stroked it where it likes it', Icon: HandIcon },
