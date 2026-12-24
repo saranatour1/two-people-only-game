@@ -8,7 +8,7 @@ import { Field } from './entry'
 import { Paws } from './paws'
 import { Button } from '~/components/ui/button'
 
-/** Says what goes and what stays, and asks for the password. */
+/** Says what happens to the flat, and asks for the password. */
 export function DeleteAccount({
   house,
   partnerName,
@@ -51,24 +51,16 @@ export function DeleteAccount({
         void submit(String(new FormData(event.currentTarget).get('password')))
       }}
     >
-      <div className="grid gap-2 text-sm">
-        <p>Your username, your password and your looks are gone for good.</p>
-        {house && !partnerName && (
-          <p>
-            So are the flat, the money and the diary. There is a new home for{' '}
-            {house.petName}.
-          </p>
-        )}
-        {house && partnerName && (
-          <p>
-            {partnerName} keeps the flat, {house.petName}, the money and the
-            diary, where you are called “{NOBODY}” from then on.
-            {family?.married && ' It also ends your marriage.'}
-          </p>
-        )}
-      </div>
+      <p className="text-sm">
+        {house &&
+          (partnerName
+            ? `${partnerName} keeps the flat, ${house.petName} and the money. The diary will call you “${NOBODY}”. `
+            : `The flat, the money and ${house.petName} go too. `)}
+        {partnerName && family?.married && 'Your marriage ends. '}
+        You cannot undo this.
+      </p>
       <Field
-        label="Your password"
+        label="Password"
         name="password"
         type="password"
         autoComplete="current-password"
@@ -82,7 +74,7 @@ export function DeleteAccount({
         className="h-11"
         aria-label={isPending ? 'One moment' : undefined}
       >
-        {isPending ? <Paws className="size-auto h-6" /> : 'Delete for good'}
+        {isPending ? <Paws className="size-auto h-6" /> : 'Delete account'}
       </Button>
     </form>
   )
