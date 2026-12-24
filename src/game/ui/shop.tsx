@@ -82,7 +82,8 @@ export function Shop({
           )
         })}
       </ul>
-      <div className="mt-3 flex min-h-13 items-center gap-4 p-1">
+      {/* The shelves scroll. What you picked stays in sight. */}
+      <div className="sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-16 items-center gap-4 border-t-4 border-foreground bg-card px-6 py-2.5">
         <p role="status" className="mr-auto text-sm font-medium">
           {problem ??
             (isFull

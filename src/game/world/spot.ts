@@ -16,6 +16,8 @@ export type Spot = {
   note?: string
   /** Cannot be done now. The label says why, and shows no key. */
   off?: boolean
+  /** Also counts while something else has all of E, such as what you ride. */
+  aboard?: boolean
   /** Comes before the others, such as the pet that is there. */
   first?: boolean
   /**

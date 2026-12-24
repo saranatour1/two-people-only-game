@@ -13,7 +13,13 @@ export const TOYS = {
   castle: { x: FLAT.toys.x, z: 0.9 },
   wand: { x: FLAT.toys.x - 0.15, z: 1.72 },
   mouse: { x: FLAT.toys.x + 0.7, z: 1.5 },
+  ball: { x: FLAT.toys.x + 0.65, z: 1.15 },
+  flopper: { x: FLAT.toys.x - 0.82, z: 1.27 },
+  tunnel: { x: FLAT.toys.x - 0.15, z: 2.3 },
+  piano: { x: FLAT.toys.x + 0.7, z: 2 },
 } as const
+export type ToyId = keyof typeof TOYS
+export const TOY_IDS = Object.keys(TOYS) as Array<ToyId>
 
 /** How wide the parcel is that this comes in. A box is deeper than that. */
 export const parcelSize = (itemId: string) =>
@@ -43,6 +49,9 @@ export const clutterBlocks = ({
   ...(lovedToys.includes('tree') ? [{ ...TOYS.tree, w: 0.62, d: 0.62 }] : []),
   ...(lovedToys.includes('castle')
     ? [{ ...TOYS.castle, w: 0.96, d: 0.8 }]
+    : []),
+  ...(lovedToys.includes('tunnel')
+    ? [{ ...TOYS.tunnel, w: 0.92, d: 0.42 }]
     : []),
   ...(carrier ? [{ ...FLAT.carrier, w: 0.6, d: 0.6 }] : []),
 ]

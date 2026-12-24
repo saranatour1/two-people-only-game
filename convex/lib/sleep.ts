@@ -1,6 +1,8 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
+import { isKind } from './rental.ts'
+import type { Kind } from './rental.ts'
 import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
 /**
@@ -10,7 +12,7 @@ import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
 const MINUTE = 60_000
 
-const bagValidator = v.object({
+export const bagValidator = v.object({
   can: v.optional(v.number()),
   water: v.optional(v.number()),
   beer: v.optional(v.number()),
@@ -22,6 +24,16 @@ export const findKind = v.union(
   v.literal('coins'),
   v.literal('box'),
   v.literal('gnome'),
+  v.literal('pretzel'),
+  v.literal('heart'),
+  v.literal('honey'),
+  v.literal('cake'),
+  v.literal('cocoa'),
+  v.literal('teddy'),
+  v.literal('socks'),
+  v.literal('balloon'),
+  v.literal('umbrella'),
+  v.literal('ticket'),
 )
 const energyValidator = v.object({ level: v.number(), at: v.number() })
 
@@ -47,6 +59,8 @@ export const home = v.object({
   players: v.optional(v.record(v.id('users'), sleeperValidator)),
   // Until when a place in town has no bottles, by its number in BOTTLE_SPOTS.
   emptyUntil: v.optional(v.record(v.string(), v.number())),
+  // Bottles in Grandma's car.
+  trunk: v.optional(bagValidator),
   // Cents that do not make a whole euro yet.
   change: v.optional(v.number()),
   // What the machine has paid out since `from`.
@@ -106,7 +120,22 @@ export const BOTTLES: Record<BottleId, { name: string; cents: number }> = {
   beer: { name: 'Beer bottle', cents: 8 },
 }
 const BOTTLE_IDS = ['can', 'water', 'beer'] as const
-export const MAX_BAG = 30
+/** What bottles are carried in, and how many fit. A full one is swapped for the next. */
+export const BAGS = [
+  { name: 'Small bag', holds: 8 },
+  { name: 'Big bag', holds: 20 },
+  { name: 'Huge bag', holds: 40 },
+] as const
+export type BagSize = 0 | 1 | 2
+export const MAX_BAG = BAGS[2].holds
+/** What fits on something rented on top of that, while somebody rides it. */
+export const ON_BOARD: Record<Kind, number> = { 'e-bike': 30, 'e-scooter': 15 }
+export const roomOn = (move: string | undefined) =>
+  MAX_BAG + (isKind(move) ? ON_BOARD[move] : 0)
+/** How many Grandma's car takes. A day's money from the machine is a bit more. */
+export const MAX_TRUNK = 80
+/** How close to the machine the car has to stand to return what is in it. */
+export const CAR_REACH = 30
 export const REFILL_MS = 15 * MINUTE
 /** The machine is full after this much, until a day after the first bottle. */
 export const DAILY_CENTS = 1_500
@@ -148,6 +177,25 @@ export const count = (bag: Bag | undefined) =>
 export const worth = (bag: Bag | undefined) =>
   BOTTLE_IDS.reduce((sum, id) => sum + (bag?.[id] ?? 0) * BOTTLES[id].cents, 0)
 
+/** The smallest bag that all of them fit in. */
+export const bagFor = (bottles: number): BagSize =>
+  bottles <= BAGS[0].holds ? 0 : bottles <= BAGS[1].holds ? 1 : 2
+
+/** Moves bottles from a bag into the car, as many as fit. */
+export function intoTrunk(bag: Bag | undefined, trunk: Bag | undefined) {
+  const left = { ...bag }
+  const next = { ...trunk }
+  let room = MAX_TRUNK - count(trunk)
+  for (const id of BOTTLE_IDS) {
+    const many = Math.max(0, Math.min(room, left[id] ?? 0))
+    if (many === 0) continue
+    left[id] = left[id]! - many
+    next[id] = (next[id] ?? 0) + many
+    room -= many
+  }
+  return { left, trunk: next }
+}
+
 /** The bottles at a place, or none while it is empty. */
 export function bottlesAt(
   spot: number,
@@ -163,13 +211,14 @@ export function bottlesAt(
   })
 }
 
-/** Puts bottles in a bag, as many as fit. */
+/** Puts bottles in a bag, as many as there is `room` for. */
 export function intoBag(
   bag: Bag | undefined,
   bottles: ReadonlyArray<BottleId>,
+  room: number = MAX_BAG,
 ): Bag {
   const next = { ...bag }
-  for (const id of bottles.slice(0, Math.max(0, MAX_BAG - count(bag))))
+  for (const id of bottles.slice(0, Math.max(0, room - count(bag))))
     next[id] = (next[id] ?? 0) + 1
   return next
 }
@@ -216,21 +265,39 @@ export function cashIn(
 // Finds
 
 /** What turns up in town for someone who sleeps, and what it does. */
-export const FINDS: Record<FindKind, { name: string; effect: string }> = {
-  rolls: { name: 'Warm rolls', effect: 'Health' },
-  coffee: { name: 'Coffee, still hot', effect: 'Energy' },
-  flower: { name: 'A tulip', effect: 'Health' },
-  coins: { name: 'Two euros', effect: '€2' },
+export const FINDS: Record<
+  FindKind,
+  {
+    name: string
+    effect: string
+    /** Points of health or energy, or whole euros, for whoever slept. */
+    health?: number
+    energy?: number
+    money?: number
+  }
+> = {
+  rolls: { name: 'Warm rolls', effect: 'Health', health: 10 },
+  coffee: { name: 'Coffee, still hot', effect: 'Energy', energy: 20 },
+  flower: { name: 'A tulip', effect: 'Health', health: 5 },
+  coins: { name: 'Two euros', effect: '€2', money: 2 },
   box: { name: 'A very good box', effect: 'For the pet' },
   gnome: { name: 'A garden gnome', effect: 'It stays' },
+  pretzel: { name: 'A giant pretzel', effect: 'Health', health: 10 },
+  heart: { name: 'A gingerbread heart', effect: 'Health', health: 5 },
+  honey: { name: 'Honey from the heath', effect: 'Health', health: 10 },
+  cake: { name: 'Half a cake', effect: 'Health', health: 10 },
+  cocoa: { name: 'Hot chocolate', effect: 'Energy', energy: 15 },
+  teddy: { name: 'A teddy with one eye', effect: 'Energy', energy: 10 },
+  socks: { name: 'Wool socks, both of them', effect: 'Health', health: 5 },
+  balloon: { name: 'A runaway balloon', effect: 'Health', health: 5 },
+  umbrella: { name: 'Somebody’s umbrella', effect: 'Health', health: 5 },
+  ticket: { name: 'A winning scratch card', effect: '€5', money: 5 },
 }
-const KINDS = Object.keys(FINDS) as Array<FindKind>
 export const FIND_EVERY_MS = 90_000
-export const MAX_FINDS = 6
 export const MAX_PILE = 12
 export const MAX_GNOMES = 8
 
-/** All in the picture when the map opens, and none under the name of a job. */
+/** Close to home: all in the picture when the map opens, and none under the name of a job. */
 export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: 4.3, z: 35.1 },
   { x: -18.7, z: 34.9 },
@@ -246,11 +313,70 @@ export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: -109.5, z: 10 },
 ]
 
+/** Beside benches and bins all over town, from east to west. */
+export const FAR_SPOTS: ReadonlyArray<Point> = [
+  { x: 78.4, z: 207.3 },
+  { x: 65.4, z: -147.6 },
+  { x: -28.6, z: 188.9 },
+  { x: -29.4, z: 141.6 },
+  { x: -52.6, z: 73.6 },
+  { x: -86.2, z: 161.2 },
+  { x: -86.4, z: 2.1 },
+  { x: -87.1, z: -196.1 },
+  { x: -89.8, z: -92.9 },
+  { x: -117.4, z: 180.7 },
+  { x: -137.3, z: -149.7 },
+  { x: -176.1, z: 210.9 },
+  { x: -256.3, z: 153.7 },
+  { x: -370.8, z: 275 },
+  { x: -513, z: 272 },
+  { x: -540.6, z: 224.4 },
+]
+
+/**
+ * Two rounds of finds, which turn up side by side. Nothing is there twice in one
+ * night, because no step shares a factor with the number of places or kinds.
+ */
+const ROUNDS: ReadonlyArray<{
+  spots: ReadonlyArray<Point>
+  kinds: ReadonlyArray<FindKind>
+  spotStep: number
+  kindStep: number
+}> = [
+  {
+    spots: FIND_SPOTS,
+    kinds: ['rolls', 'coffee', 'flower', 'coins', 'box', 'gnome'],
+    spotStep: 5,
+    kindStep: 1,
+  },
+  {
+    spots: FAR_SPOTS,
+    kinds: [
+      'pretzel',
+      'heart',
+      'honey',
+      'cake',
+      'cocoa',
+      'teddy',
+      'socks',
+      'balloon',
+      'umbrella',
+      'ticket',
+    ],
+    spotStep: 5,
+    kindStep: 3,
+  },
+]
+/** In each round. */
+const FINDS_A_ROUND = 6
+export const MAX_FINDS = ROUNDS.length * FINDS_A_ROUND
+
 export type Find = Point & { number: number; kind: FindKind }
 
 /**
- * What lies in town for a sleeper: one thing at once and one more every 90
- * seconds, up to six a night. Worked out from when they fell asleep, so nothing has to run.
+ * What lies in town for a sleeper: one thing of each round at once and one more
+ * of each every 90 seconds, up to twelve a night, in the order they turn up.
+ * Worked out from when they fell asleep, so nothing has to run.
  */
 export function findsFor(
   asleepSince: number | undefined | null,
@@ -260,18 +386,22 @@ export function findsFor(
   if (!asleepSince) return []
   const out = 1 + Math.floor((now - asleepSince) / FIND_EVERY_MS)
   const seed = asleepSince / 1000
-  // 12 places and steps of 5: never twice in the same one.
-  const start = Math.floor(chance(seed, 1) * FIND_SPOTS.length)
-  const first = Math.floor(chance(seed, 2) * KINDS.length)
-  return Array.from({ length: Math.max(0, Math.min(MAX_FINDS, out)) })
-    .map((_, number) => ({
-      ...FIND_SPOTS[(start + number * 5) % FIND_SPOTS.length],
-      number,
-      // Six in a row are all different.
-      kind: KINDS[(first + number) % KINDS.length],
-    }))
+  const starts = ROUNDS.map(({ spots, kinds }, round) => ({
+    spot: Math.floor(chance(seed, round * 2 + 1) * spots.length),
+    kind: Math.floor(chance(seed, round * 2 + 2) * kinds.length),
+  }))
+  return Array.from(
+    { length: Math.max(0, Math.min(FINDS_A_ROUND, out)) },
+    (_, turn) =>
+      ROUNDS.map(({ spots, kinds, spotStep, kindStep }, round) => ({
+        ...spots[(starts[round].spot + turn * spotStep) % spots.length],
+        number: round * FINDS_A_ROUND + turn,
+        kind: kinds[(starts[round].kind + turn * kindStep) % kinds.length],
+      })),
+  )
+    .flat()
     .filter(({ number }) => !found?.includes(number))
 }
 
-export const isNear = (one: Point, other: Point) =>
-  Math.hypot(one.x - other.x, one.z - other.z) <= REACH
+export const isNear = (one: Point, other: Point, reach = REACH) =>
+  Math.hypot(one.x - other.x, one.z - other.z) <= reach

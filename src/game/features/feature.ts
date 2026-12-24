@@ -33,11 +33,17 @@ export type Partner = {
   now: () => Partner['spot']
 }
 
-/** The bag of bottles, which is with you in the street without being asked. */
-export const BOTTLES = 'pfand-bag'
+/** The bags of bottles, by size. One is with you in the street without being asked. */
+export const BOTTLE_BAGS = [
+  'pfand-bag',
+  'pfand-bag-big',
+  'pfand-bag-huge',
+] as const
+export const isBottleBag = (itemId: string | null | undefined) =>
+  BOTTLE_BAGS.some((id) => id === itemId)
 /** Whether you could take something. The bottles never stand in the way. */
 export const handsFree = (carrying: string | null | undefined) =>
-  !carrying || carrying === BOTTLES
+  !carrying || isBottleBag(carrying)
 
 /** What a feature gets to know about the game, and what it can do to it. */
 export type FeatureGame = {

@@ -1,4 +1,6 @@
 import { ConvexError, v } from 'convex/values'
+import type { Doc } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { canDrive } from './lib/drinks'
 import * as rules from './lib/driving'
@@ -6,6 +8,22 @@ import { mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
+
+/** Where the car is right now, also with somebody at the wheel. */
+export async function carAt(
+  ctx: MutationCtx,
+  { _id, driving }: Doc<'households'>,
+  now: number,
+): Promise<{ x: number; z: number }> {
+  const { parked = rules.START, driver } = driving ?? {}
+  const atWheel =
+    driver &&
+    (await residentsOf(ctx, _id)).find(
+      (one) => one._id === driver.id && rules.isAtWheel(one, driver.since, now),
+    )
+  // Whoever has just got in is still beside it.
+  return atWheel?.spot?.gesture?.id === 'drive' ? atWheel.spot : parked
+}
 
 /** Sits down at the wheel, unless somebody already does. */
 export const take = mutation({

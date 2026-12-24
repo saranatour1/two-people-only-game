@@ -5,8 +5,13 @@ import {
   BOTTLE_SPOTS,
   DAILY_CENTS,
   FIND_EVERY_MS,
+  FAR_SPOTS,
+  FINDS,
   FIND_SPOTS,
+  BAGS,
   MAX_BAG,
+  MAX_TRUNK,
+  bagFor,
   MAX_FINDS,
   REFILL_MS,
   bottlesAt,
@@ -15,6 +20,8 @@ import {
   energyLevel,
   findsFor,
   intoBag,
+  intoTrunk,
+  roomOn,
   isNear,
   isTired,
   worth,
@@ -75,6 +82,32 @@ test('a bag holds no more than it can', () => {
   assert.equal(count(intoBag(full, ['water'])), MAX_BAG)
 })
 
+test('a bike and a scooter take more than a bag, and the bike the most', () => {
+  assert.equal(roomOn(undefined), MAX_BAG)
+  assert.equal(roomOn('drive'), MAX_BAG)
+  assert.ok(roomOn('e-scooter') > MAX_BAG)
+  assert.ok(roomOn('e-bike') > roomOn('e-scooter'))
+  const more = intoBag({ can: MAX_BAG }, ['beer', 'beer'], MAX_BAG + 1)
+  assert.equal(count(more), MAX_BAG + 1)
+  // Whoever gets off keeps all of it, but takes no more.
+  assert.equal(count(intoBag(more, ['can'])), MAX_BAG + 1)
+})
+
+test('a bag that is full is swapped for the next size', () => {
+  assert.deepEqual([0, BAGS[0].holds].map(bagFor), [0, 0])
+  assert.deepEqual([BAGS[0].holds + 1, BAGS[1].holds].map(bagFor), [1, 1])
+  assert.deepEqual([BAGS[1].holds + 1, MAX_BAG].map(bagFor), [2, 2])
+})
+
+test('the car takes what fits, and the rest stays in the bag', () => {
+  const all = intoTrunk({ can: 3, beer: 2 }, undefined)
+  assert.deepEqual([count(all.left), all.trunk], [0, { can: 3, beer: 2 }])
+  const some = intoTrunk({ can: 1, water: 5 }, { beer: MAX_TRUNK - 3 })
+  assert.deepEqual([count(some.left), count(some.trunk)], [3, MAX_TRUNK])
+  const none = intoTrunk({ can: 1 }, some.trunk)
+  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, MAX_TRUNK])
+})
+
 test('Pfand pays whole euros and keeps the spare cents', () => {
   const bag = { can: 3, water: 2, beer: 1 }
   assert.equal(worth(bag), 113)
@@ -104,8 +137,8 @@ test('the machine is full after its daily limit, and keeps nobody’s bottles', 
 
 test('finds turn up one by one while someone sleeps, each in its own place', () => {
   assert.deepEqual(findsFor(null, [], now), [])
-  assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 1)
-  assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 2)
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 2)
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 4)
   const all = findsFor(now, [], now + GAME_DAY)
   assert.equal(all.length, MAX_FINDS)
   assert.equal(new Set(all.map(({ x, z }) => `${x} ${z}`)).size, MAX_FINDS)
@@ -116,9 +149,27 @@ test('finds turn up one by one while someone sleeps, each in its own place', () 
   )
 })
 
+test('no night has anything twice, and in time everything turns up somewhere', () => {
+  const [kinds, places] = [new Set<string>(), new Set<string>()]
+  for (let night = 0; night < 300; night++) {
+    const since = now + night * 7_919_000
+    const all = findsFor(since, [], since + GAME_DAY)
+    const [what, where] = [
+      all.map(({ kind }) => kind),
+      all.map(({ x, z }) => `${x} ${z}`),
+    ]
+    assert.equal(new Set(what).size, MAX_FINDS)
+    assert.equal(new Set(where).size, MAX_FINDS)
+    what.forEach((one) => kinds.add(one))
+    where.forEach((one) => places.add(one))
+  }
+  assert.equal(kinds.size, Object.keys(FINDS).length)
+  assert.equal(places.size, FIND_SPOTS.length + FAR_SPOTS.length)
+})
+
 test('every place in town is a different one, and near means a few steps', () => {
-  const places = [...BOTTLE_SPOTS, ...FIND_SPOTS]
-  assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 27)
+  const places = [...BOTTLE_SPOTS, ...FIND_SPOTS, ...FAR_SPOTS]
+  assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 43)
   assert.ok(isNear({ x: 0, z: 0 }, { x: 5, z: 4 }))
   assert.ok(!isNear({ x: 0, z: 0 }, { x: 6, z: 6 }))
 })
