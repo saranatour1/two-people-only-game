@@ -37,8 +37,14 @@ const SAVE_EVERY_MS = 20_000
 /** Knocks softer than this make no sound, in metres a second. */
 const SOFT = 1.2
 
-/** Everybody who walks about in town and has to be left alive. */
-function onFoot(game: FeatureGame | null) {
+/**
+ * Everybody who is about in town outside a car, and has to be left alive.
+ * `counts` can leave out more of them, by what they are doing.
+ */
+export function onFoot(
+  game: FeatureGame | null,
+  counts: (move: string | undefined) => boolean = () => true,
+) {
   const people: Array<{ x: number; z: number }> = Object.keys(FOLK)
     // Grandma is in nobody's way while she is at home.
     .filter((id) => id !== 'grandma' || whereabouts(id, theirTime(id)))
@@ -48,7 +54,12 @@ function onFoot(game: FeatureGame | null) {
     ...(game?.neighbours ?? []).map(({ live, spot }) => live?.() ?? spot),
   ]
   for (const spot of others)
-    if (spot?.place === 'town' && !isSeat(spot.gesture?.id)) people.push(spot)
+    if (
+      spot?.place === 'town' &&
+      !isSeat(spot.gesture?.id) &&
+      counts(spot.gesture?.id)
+    )
+      people.push(spot)
   return people
 }
 

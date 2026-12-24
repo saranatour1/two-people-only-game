@@ -10,6 +10,7 @@ import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
 import { bodyAt, wobble } from '../features/moves/gait'
 import { legs } from '../features/moves/legs'
+import type { Soles } from '../features/moves/legs'
 import { calm, poser } from '../features/moves/poses'
 import type { Contact } from '../features/moves/poses'
 import { sitter } from '../features/moves/sitting'
@@ -52,6 +53,10 @@ type Motion = {
   grips?: Record<'L' | 'R', Contact>
   /** How drunk they are, from 0 to 1. Whoever is drunk does not stand still. */
   drunk?: number
+  /** What their feet stand on, if that is not the floor, such as pedals. */
+  feet?: Soles
+  /** How far they lean forward meanwhile, in radians. */
+  stoop?: number
   /** What they think of it. Without it, their face goes with what they do. */
   mood?: Mood | null
 }
@@ -458,7 +463,7 @@ export function Person({
         aside = touch.reach * MathUtils.clamp(-off * 0.16, -0.1, 0.1)
       }
       over -= COUNTERS * holding.current * (1 - up.current)
-      over += shown.lean - LEANS_BACK * shown.lift
+      over += shown.lean - LEANS_BACK * shown.lift + (now.stoop ?? 0)
       over += down * BOWS.always + SWINGS * 4 * down * (1 - down)
       const still = (1 - Math.min(1, speed)) * (1 - flat.current)
       const time = calm() ? 0 : alive.current
@@ -505,6 +510,7 @@ export function Person({
     const pose = doing && !lying ? moveOf(doing.id).pose : null
     stumps.after(root.current, gait)
     stumps.kneel(root.current, knelt.current)
+    if (now.feet) stumps.stand(root.current, now.feet)
     if (way) stumps.keep()
     limbs.after(
       root.current,

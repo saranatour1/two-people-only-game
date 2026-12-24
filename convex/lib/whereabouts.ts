@@ -1,6 +1,7 @@
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
+import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
 
 type Ctx = QueryCtx | MutationCtx
 type Spot = NonNullable<Doc<'whereabouts'>['spot']>
@@ -119,9 +120,61 @@ export async function putSpot(
     await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
 }
 
+/** Copies the address of a flat to one who lives there, once it has one. */
+export async function putHome(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  { building, flat }: Pick<Doc<'households'>, 'building' | 'flat'>,
+): Promise<void> {
+  if (building === undefined || flat === undefined) return
+  for (const row of [await spotRow(ctx, userId), await visitRow(ctx, userId)])
+    if (row && (row.home?.building !== building || row.home.flat !== flat))
+      await ctx.db.patch('whereabouts', row._id, { home: { building, flat } })
+}
+
+/**
+ * Where the people from the other flats of the caller's building are, if that is
+ * one of these places. Runs again when one of them says something new there, and
+ * not for what they do anywhere else or for the caller's own steps.
+ */
+export async function neighboursIn(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+  places: ReadonlyArray<Spot['place']>,
+) {
+  const home = (await visitRow(ctx, userId))?.home
+  if (!home) return []
+  const { building, flat } = home
+  const most = FLATS_PER_BUILDING * MAX_PLAYERS
+  const found = await Promise.all(
+    places.flatMap((place) => [
+      ctx.db
+        .query('whereabouts')
+        .withIndex('by_building_and_place', (q) =>
+          q
+            .eq('home.building', building)
+            .eq('spot.place', place)
+            .lt('home.flat', flat),
+        )
+        .take(most),
+      ctx.db
+        .query('whereabouts')
+        .withIndex('by_building_and_place', (q) =>
+          q
+            .eq('home.building', building)
+            .eq('spot.place', place)
+            .gt('home.flat', flat),
+        )
+        .take(most),
+    ]),
+  )
+  return found.flat()
+}
+
 /**
  * Notes that a player is still here. False if they were not, or no longer: only
- * `checkOut` ends a visit, and never before its time is up.
+ * `checkOut` ends a visit, and never before its time is up. Also false until
+ * their address is known.
  */
 export async function stay(
   ctx: MutationCtx,
@@ -129,7 +182,7 @@ export async function stay(
   seenUntil: number,
 ): Promise<boolean> {
   const row = await visitRow(ctx, userId)
-  if (!row || (row.seenUntil ?? 0) <= Date.now()) return false
+  if (!row?.home || (row.seenUntil ?? 0) <= Date.now()) return false
   await ctx.db.patch('whereabouts', row._id, { seenUntil })
   return true
 }
@@ -146,6 +199,9 @@ export async function forgetSpot(
       going: undefined,
     })
   else if (row) await ctx.db.delete('whereabouts', row._id)
+  const visit = await visitRow(ctx, userId)
+  if (visit?.home)
+    await ctx.db.patch('whereabouts', visit._id, { home: undefined })
   const user = await ctx.db.get('users', userId)
   if (user?.spot) await ctx.db.patch('users', userId, { spot: undefined })
 }

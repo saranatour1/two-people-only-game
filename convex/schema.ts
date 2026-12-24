@@ -25,6 +25,7 @@ import * as benefits from './lib/benefits'
 import * as offices from './lib/offices'
 import * as people from './lib/people'
 import * as police from './lib/police'
+import * as rental from './lib/rental'
 import * as post from './lib/post'
 import * as settle from './lib/settle'
 import * as sleep from './lib/sleep'
@@ -187,7 +188,16 @@ export default defineSchema({
     // Missing from pages that tell every step instead.
     going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
-  }).index('by_userId_and_place', ['userId', 'spot.place']),
+    // A copy of where they live, so that neighbours are found without reading
+    // any flat. In both rows, and missing until the flat has an address.
+    home: v.optional(v.object({ building: v.number(), flat: v.number() })),
+  })
+    .index('by_userId_and_place', ['userId', 'spot.place'])
+    .index('by_building_and_place', [
+      'home.building',
+      'spot.place',
+      'home.flat',
+    ]),
 
   households: defineTable({
     joinCode: v.string(),
@@ -253,6 +263,7 @@ export default defineSchema({
     offices: v.optional(offices.home),
     people: v.optional(people.home),
     police: v.optional(police.home),
+    rental: v.optional(rental.home),
     post: v.optional(post.home),
     settle: v.optional(settle.home),
     sleep: v.optional(sleep.home),

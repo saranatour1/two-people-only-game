@@ -6,7 +6,7 @@ import type { Moving } from './drive'
 /** Pixels along one side: a metre is enough to know what a wheel is on. */
 const SIDE = DETAIL.span
 
-type Surface = keyof typeof FASTEST
+export type Surface = keyof typeof FASTEST
 const SURFACES: ReadonlyArray<Surface> = ['street', 'paved', 'beside']
 let streets: Uint8Array | null = null
 
@@ -26,7 +26,8 @@ export function readStreets({ image }: Texture) {
   })
 }
 
-function surfaceAt(x: number, z: number): Surface {
+/** What the ground is made of there. */
+export function surfaceAt(x: number, z: number): Surface {
   const column = Math.floor(x - DETAIL.x + SIDE / 2)
   const row = Math.floor(z - DETAIL.z + SIDE / 2)
   if (column < 0 || column >= SIDE || row < 0 || row >= SIDE) return 'beside'

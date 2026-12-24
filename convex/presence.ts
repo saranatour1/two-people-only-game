@@ -14,6 +14,7 @@ import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
 import {
   moveOn,
+  putHome,
   putSpot,
   putVisit,
   seenUntilOf,
@@ -91,8 +92,9 @@ export const checkIn = mutation({
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
     const { isFirst } = await putVisit(ctx, user, seenUntil)
-    if (user.online && !isFirst) return Date.now()
     const household = await ctx.db.get('households', user.householdId)
+    if (household) await putHome(ctx, user._id, household)
+    if (user.online && !isFirst) return Date.now()
     if (!user.online) {
       await ctx.db.patch('users', user._id, { online: true })
       await updateLights(ctx, user)
@@ -141,6 +143,8 @@ async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
   await putSpot(ctx, user, spot, going)
+  const household = await ctx.db.get('households', user.householdId)
+  if (household) await putHome(ctx, user._id, household)
 }
 
 /** For pages from before `walk` said which way, which send every step. */

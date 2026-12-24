@@ -60,6 +60,8 @@ export type Ride = {
     blocked: (x: number, z: number) => boolean,
     seconds: number,
   ) => void
+  /** Metres a second, for a view that shows how fast you go. */
+  speed?: () => number
   /** How the camera follows you, if not as it follows a car. */
   follow?: {
     /** What it looks at, in metres above the ground. */
