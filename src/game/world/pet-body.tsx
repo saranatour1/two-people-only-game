@@ -772,8 +772,11 @@ function Body({
     // From across the room, half the layers look the same.
     const near = camera.position.distanceTo(at) < NEAR
     fur.forEach((layer, index) => (layer.visible = near || index % 2 === 1))
-    root.current.rotation.y +=
-      turnTo(root.current.rotation.y, turn) * Math.min(1, step * 8)
+    const gap = MathUtils.euclideanModulo(
+      turn - root.current.rotation.y + Math.PI,
+      Math.PI * 2,
+    )
+    root.current.rotation.y += (gap - Math.PI) * Math.min(1, step * 8)
 
     const playing = walking
       ? 'Walk'
@@ -899,11 +902,6 @@ function Body({
     )
     for (const [index, ear] of ears.entries())
       ear(-0.75 * flat, 0, (index % 2 ? 1 : -1) * -0.5 * flat)
-    const pricked =
-      soften('listens', now.listens === undefined || hates ? 0 : 1, 12) *
-      (1 - flat)
-    if (pricked > 0.01)
-      for (const ear of ears) ear(LISTENS.ears * pricked, 0, 0)
     // A cat swishes when it is cross, and before that. A dog holds still.
     const swishes = traits.cross > 0 && (hates || feels === 'wary')
     const wag = swishes
@@ -922,6 +920,11 @@ function Body({
     const width = traits.wag * (swishes ? 2.4 : 1 - round * 0.4)
     for (const [part, turn] of tail.entries())
       turn(0, Math.sin(time * wag - part * 0.5) * width, 0)
+    const pricked =
+      soften('listens', now.listens === undefined || hates ? 0 : 1, 12) *
+      (1 - flat)
+    if (pricked > 0.01)
+      for (const ear of ears) ear(LISTENS.ears * pricked, 0, 0)
   })
 
   return (
