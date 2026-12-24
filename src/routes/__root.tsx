@@ -10,8 +10,7 @@ import { DRAW_LAST_PET } from '~/game/pet-drawn'
 import appCss from '../styles/app.css?url'
 
 const TITLE = 'Two people, one pet'
-const DESCRIPTION =
-  'Adopt a cat or a dog together. Go broke finding out what it likes.'
+const DESCRIPTION = 'Move in, adopt a pet and try not to get caught by Grandma'
 
 // What a chat shows under a link to the game. There is no og:url or canonical
 // link on purpose: some apps would open that instead of an invite, and lose the
@@ -19,7 +18,7 @@ const DESCRIPTION =
 const PREVIEW = [
   { property: 'og:type', content: 'website' },
   { property: 'og:site_name', content: TITLE },
-  { property: 'og:title', content: TITLE },
+  { property: 'og:title', content: 'Just a two people game' },
   { property: 'og:description', content: DESCRIPTION },
   // Apps only take a full address here.
   { property: 'og:image', content: 'https://two-people-only.online/og.jpg' },
