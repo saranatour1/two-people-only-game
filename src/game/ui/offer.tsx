@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { stopWalking } from '../world/walker'
 import type { Spot } from '../world/spot'
+import { Ball } from './ball'
 import { Key } from './key'
 
 /** What E does here. `open` while you pick one of several things. */
@@ -104,7 +105,7 @@ function Choice({
       role="menu"
       aria-label={name}
       onKeyDown={keepTab}
-      className="grid min-w-36 gap-0.5 rounded-2xl bg-card p-1.5 text-card-foreground shadow-lg"
+      className="relative grid min-w-36 gap-0.5 rounded-2xl bg-card p-1.5 text-card-foreground shadow-lg"
     >
       {note && (
         <p role="presentation" className="px-3 pt-1.5 pb-1 text-sm">
@@ -124,11 +125,13 @@ function Choice({
             onClose()
             action.run()
           }}
-          className="rounded-lg px-3 py-2 text-left text-base font-bold whitespace-nowrap outline-none focus:bg-accent focus:text-accent-foreground focus:shadow-sm"
+          className="group flex items-center gap-2.5 rounded-lg py-2 pr-3.5 pl-2 text-left text-base font-bold whitespace-nowrap outline-none focus:bg-accent focus:text-accent-foreground focus:shadow-sm"
         >
+          <span aria-hidden="true" className="hollow size-5.5 shrink-0" />
           {action.label}
         </button>
       ))}
+      <Ball on=":focus > .hollow" size={16} />
     </div>
   )
 }
