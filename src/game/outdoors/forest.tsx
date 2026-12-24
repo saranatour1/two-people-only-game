@@ -23,7 +23,7 @@ import type {
   WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { Town } from './town'
-import { LIMITS } from './places'
+import { isWithin } from './places'
 import { chance, once } from './town'
 import { underSnow, WEATHER } from './snow'
 import { treeShape } from './trees'
@@ -162,11 +162,7 @@ function cards(town: Town, map: Texture) {
 
 /** Leafy trees you can walk up to get a trunk, limbs and leaves. */
 const solid = (x: number, z: number, species: number) =>
-  species === 0 &&
-  x > LIMITS.minX - 30 &&
-  x < LIMITS.maxX + 30 &&
-  z > LIMITS.minZ - 30 &&
-  z < LIMITS.maxZ + 30
+  species === 0 && isWithin(x, z, 30)
 
 /** Nearly all the leaves are gone in winter, and the last ones are brown. */
 const shed = (shader: WebGLProgramParametersWithUniforms) => {

@@ -468,6 +468,8 @@ export function Game() {
   const onPhone = added.onPhone ?? (() => setSheet('phone'))
   const latestPhone = useRef(onPhone)
   latestPhone.current = onPhone
+  const latestBeckon = useRef(added.beckon)
+  latestBeckon.current = added.beckon
   const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
@@ -560,6 +562,7 @@ export function Game() {
       onMoves: () => setMovesOpen((open) => !open),
       canMove: () => !lookingAtMap.current,
       onPhone: () => hasHome.current && latestPhone.current(),
+      onBeckon: () => latestBeckon.current?.run(),
     }).current,
   )
 
@@ -785,6 +788,18 @@ export function Game() {
           phoneOpen={sheet === 'phone'}
           onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
+          beckon={
+            covered || overTown || looksOut || !added.beckon
+              ? null
+              : {
+                  ...added.beckon,
+                  run: () => {
+                    added.beckon?.run()
+                    // Or Space would call again instead of jumping.
+                    main.current?.focus()
+                  },
+                }
+          }
         >
           {!covered && added.call}
         </Hud>

@@ -4,6 +4,7 @@ import { serverNow } from '../../clock.ts'
 import { DETAIL } from '../../outdoors/town.ts'
 import type { Place } from '../../world/levels.ts'
 import { weatherAt } from '../../world/weather.ts'
+import { inPark, offPath as offParkPath } from '../heidepark/layout.ts'
 import { AREA, offPath } from '../tiergarten/places.ts'
 import type { Floor } from './sounds.ts'
 
@@ -52,6 +53,7 @@ export function floorAt(place: Place, { x, z }: At): Floor {
     x > AREA.minX && x < AREA.maxX && z > AREA.minZ && z < AREA.maxZ
   const green = weatherAt(serverNow()).lying > 0.5 ? 'snow' : 'grass'
   if (inGarden) return offPath(x, z) > 0 ? green : 'stone'
+  if (inPark({ x, z })) return offParkPath({ x, z }) > 0 ? green : 'stone'
   // Until it is here, everything is a street.
   if (sheet === undefined) void load().catch(() => undefined)
   const across = Math.floor(x - DETAIL.x + span / 2)

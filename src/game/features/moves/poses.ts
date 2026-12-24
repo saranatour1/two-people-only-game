@@ -161,6 +161,21 @@ const POSES = {
     hand: [-0.02, -0.1, 0.36],
     grip: { fingers: [-0.35, 0.75, 0.55], palm: [-0.5, -0.3, 0.8] },
   },
+  /** Both hands on a bar in front of the belly. */
+  bar: {
+    arm: 'both',
+    elbow: [0.14, -0.22, 0.12],
+    hand: [-0.02, -0.16, 0.34],
+    grip: { fingers: [0, 0.1, 1], palm: [0, -1, 0.1] },
+  },
+  /** For whoever is not afraid. */
+  handsUp: {
+    arm: 'both',
+    elbow: [0.12, 0.2, 0.05],
+    hand: [0.1, 0.5, 0.05],
+    grip: { fingers: [0.15, 1, 0], palm: [0, 0, 1] },
+    far: true,
+  },
   /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',

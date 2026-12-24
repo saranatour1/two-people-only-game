@@ -19,6 +19,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { Boss } from './boss'
 import { CallCard } from './call-card'
 import { CallSettings } from './calls'
+import { useBeckon } from './use-beckon'
 import { hand, heldScene, setFeels } from './hand'
 import type { Bond } from './hand'
 import { holdOf, lapOf } from './lap'
@@ -84,6 +85,15 @@ export function useCare(game: FeatureGame | null): Additions | null {
   const strokes = stroking && petIsHere && !carrying && !wash
   const [view, setView] = useState<'boss' | 'calls'>('boss')
   const [openedAt, setOpenedAt] = useState(0)
+  const { beckon, notice } = useBeckon(game, care?.beckon ?? null, {
+    isHere: petIsHere,
+    // Nobody calls what is on their own lap.
+    canCall:
+      petIsHere &&
+      !strokes &&
+      !wash &&
+      !(petAt?.at === 'lap' && petAt.userId === game?.me._id),
+  })
   const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
   const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
   useHold(isStill, cross ? null : care?.held, now)
@@ -165,6 +175,8 @@ export function useCare(game: FeatureGame | null): Additions | null {
       />
     ),
     onPhone: rings ? showBoss : null,
+    beckon,
+    notice,
     sheet: !game.isOpen ? (
       strokes ? (
         <Stroking

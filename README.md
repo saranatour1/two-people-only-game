@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -98,6 +98,7 @@ export const care: Feature = {
 - **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
 - **`notice`**: one short line at the top.
 - **`alone`**: only this feature's spots count for now, because you sit in the car.
+- **`beckon`**: calls the pet, with H or the button beside the map.
 - **`onPhone`**: answers the phone instead of opening it, while it rings.
 
 A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. Give an item a `name` and a `hint` about what to do with it. `feature.ts` describes all of it, and what the hook gets to work with.
@@ -117,7 +118,7 @@ Lüften and the heating, at the window in the living room.
 Getting angry at your partner, acting it out and making up.
 
 - **Parked** features are switched off but not deleted: the Spielmuseum, the tax return, the insurance card, the forum, the list of milestones, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
-- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits, döner, the Tiergarten, trouble, favours, Grandma's car, hobbies, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours and dying are parts of other features and look at `house.arrived` themselves.
+- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits, döner, the Tiergarten, the Heide Park, trouble, favours, Grandma's car, hobbies, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours and dying are parts of other features and look at `house.arrived` themselves.
 - **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
 - **The favourite** is what the game is about. The pet makes three wishes, which show over its head, and remembers who did what for it. After that it waits for both of you on the sofa and picks a lap. Any feature can add to its memory with `remember` in `convex/favourite.ts`. What each deed is worth, and how fickle the pet is, is in `convex/lib/favourite.ts`. The step under "Tonight" on the screen comes from `src/game/goals.ts`.
 - **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
@@ -146,6 +147,7 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 Stroking the pet, having it on your lap and calling in sick because of it.
 
 - **Stroking** brings the camera close. Move the mouse over the pet, or use the buttons. You kneel down beside it and hold out your hand for it to smell. Then your hand follows the fur, which gives way under it, and the pet leans into it, lifts its tail or pulls away. `skin.ts` in `src/game/world` finds the fur under the mouse, and `touches` in `touch.ts` is where both players' hands are. Every pet loves one place and hates another, which only the server knows. Too much of it, and it leaves: its ears and tail warn you first. While a hand is there, `care.held` keeps the pet in one place for both of you.
+- **Calling it** with H: "pspsps" for a cat, a whistle for a dog. It stops, turns its head and ears to you, and sets off about a second later. It comes to where you stood still last, for half a minute. It only stays where it is on a lap, under your partner's hand or when it wants to be left alone, and the game says so. When you both call within eight seconds, it chooses, and likes whoever it picked last a little better. One call is one mutation, `care.beckon`, and both browsers work out the rest from it in `come.ts`. The sounds are made in `src/game/sounds/calls.ts`.
 - **Feeding and playing** bring you to your knees too, beside the bowl or on the rug, for a few seconds. See `helping.ts`.
 - **Your lap** is where a content pet comes when you sit still on the sofa or in a chair. Big dogs lie across the sofa with their front on you. Getting up offends it. `lap.ts` says where they lie and where your hands go, and `Lie` in `pet-body.tsx` folds their legs.
 - **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.
@@ -353,6 +355,17 @@ A small zoo in the grove between the toy museum and the old town, with red deer,
 - **The animals** are in `herds.ts`. Where they are follows from the server's clock, so both players see the same deer do the same thing and nothing is sent. They are only loaded when somebody is near.
 - **The layout** is in `places.ts`: enclosures, paths, pond and signs. It also takes the trees out of the way that stood there, and gives the others a trunk. A test checks that every bench can be reached and that no animal walks through a fence, a tree or another animal.
 - **To add an animal**, put its model in `src/assets/models/zoo`, facing south with its feet on the ground. One that walks needs the movements `Idle` and `Walk`, and its natural speed in `animals.tsx`.
+
+### Heide Park
+
+The theme park outside of town, at its real place on the map. You get there from the map, walk in through the gate, and ride a wooden roller coaster side by side. The ride has a name of its own, and no logo or sign is copied from the real park.
+
+- **The layout** is in `layout.ts`, drawn after a map of the real park: lakes, paths, railway, rafting course, gate, huts and lamps. The board behind the gate shows a map that is drawn from the same lines. A test checks that you can walk to the ride and that nothing stands on a path or in the water.
+- **The track** is in `track.ts`: straight pieces, bends and heights. Speed, times and how far it leans follow from that. Two trains take turns, each a little under a minute and a half on the way.
+- **Riding** sends nothing. Where a train is follows from the server's clock. Whoever sits in it stands still in the station for everybody else, and where exactly says which train, row and side they are in. Space puts your hands up. The pet has to stay at home.
+- **Getting off** calls `heidepark.rode`, the only call of a ride. Two who get off together lose a little anger, and once an evening the diary says so.
+- **It loads** when somebody is there. To the rest of the game, the park is a few numbers: where you can walk, and its trees.
+- **To add a ride**, there is room at the lake in the west, on the green in the middle, and in the south. The rafting course has water and the railway has rails, and nothing goes round on them yet.
 
 ### Toes
 
