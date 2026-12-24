@@ -12,6 +12,7 @@ import { view as doner } from './doner'
 import { view as driving } from './driving'
 import { view as family } from './family'
 import { view as favourite } from './favourite'
+import { view as fishing } from './fishing'
 import { view as insurance } from './insurance'
 import { view as kitchen } from './kitchen'
 import { view as milestones } from './milestones'
@@ -44,6 +45,7 @@ export const viewsValidator = v.object({
   driving: v.union(v.null(), driving.returns),
   family: v.union(v.null(), family.returns),
   favourite: v.union(v.null(), favourite.returns),
+  fishing: v.union(v.null(), fishing.returns),
   insurance: v.union(v.null(), insurance.returns),
   kitchen: v.union(v.null(), kitchen.returns),
   milestones: v.union(v.null(), milestones.returns),
@@ -79,6 +81,7 @@ export const viewsOf = (
   driving: driving.of(home, userId),
   family: family.of(home, userId),
   favourite: favourite.of(home, userId),
+  fishing: fishing.of(home, userId),
   insurance: insurance.of(home, userId),
   kitchen: kitchen.of(home, userId),
   milestones: milestones.of(home, userId),

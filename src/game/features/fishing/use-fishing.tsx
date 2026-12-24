@@ -1,0 +1,268 @@
+import { useMutation } from 'convex/react'
+import { lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { MAX_BOXES } from '../../../../convex/lib/catalog'
+import { WATERS, isCatch, kindOf } from '../../../../convex/lib/fishing'
+import type { Water } from '../../../../convex/lib/fishing'
+import { isFull } from '../../spots'
+import { FishIcon } from '../../ui/icons'
+import { useHome } from '../../use-home'
+import { useNow } from '../../use-now'
+import { FLAT, beside } from '../../world/levels'
+import type { Spot } from '../../world/spot'
+import { board, mover, standAt, useRide, walker } from '../../world/walker'
+import { serve as kneel } from '../care/helping'
+import { handsFree } from '../feature'
+import type { Additions, FeatureGame } from '../feature'
+import { hold as holdMove } from '../moves/movement'
+import { Book } from './book'
+import { itemFor } from './items'
+import { again } from './line'
+import { begin, change, newsNow, own, pass, watch } from './own'
+import { Panel } from './panel'
+import { BLOCKS, arrivalAt, middleOf } from './places'
+import { isFishing, moveFor } from './rod'
+import type { Angler } from './scene'
+import { click, snap, whoosh } from './sounds'
+import { formatLong, verdictOn } from './words'
+
+const Scene = lazy(() => import('./scene'))
+
+const TOLD_MS = 6_000
+/** Seconds between two teeth of the reel. */
+const CLICKS = 0.09
+/** Somebody this close to a place on the bank has taken it, in metres. */
+const TAKEN = 1.1
+/** Low enough to see the float over the water, and past your own back. */
+const VIEW = { height: 1.65, further: 0.98, swing: 2.4 }
+const ASIDE = 0.3
+/** From over the water, so that you see yourself with your catch. */
+const SHOWN = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
+
+/** The other place is on the left of the first, and on the right of the second. */
+function viewFrom({ stands: [one, other], turn }: Water, index: number) {
+  const left =
+    (other.x - one.x) * Math.cos(turn) - (other.z - one.z) * Math.sin(turn)
+  return { ...VIEW, aside: Math.sign(left) * (index ? -ASIDE : ASIDE) }
+}
+
+export function useFishing(game: FeatureGame | null): Additions | null {
+  const now = useNow()
+  const kept = useHome(
+    'fishing',
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const land = useMutation(api.fishing.land)
+  const serve = useMutation(api.fishing.serve)
+  const [told, setTold] = useState<string | null>(null)
+  useEffect(() => {
+    if (!told) return
+    const timer = setTimeout(() => setTold(null), TOLD_MS)
+    return () => clearTimeout(timer)
+  }, [told])
+
+  const isOut = isFishing(useRide()?.move)
+  const latest = useRef(game)
+  latest.current = game
+
+  const news = useSyncExternalStore(watch, newsNow)
+  const { phase, miss, caught } = own.line
+  const { is } = phase
+  const held = isOut && is === 'landed' && caught ? itemFor(caught) : null
+  useEffect(() => {
+    if (!held) return
+    latest.current?.carry(held)
+    return () => latest.current?.carry(null)
+  }, [held])
+  useEffect(() => {
+    if (!isOut) return
+    if (is === 'fly') whoosh()
+    if (miss === 'snap') snap()
+  }, [isOut, news, is, miss])
+
+  // Nobody goes on fishing who has just been arrested, or worse.
+  const isFree = game?.doing.state === 'free'
+  useEffect(() => {
+    if (isOut && !isFree) standAt(walker)
+  }, [isOut, isFree])
+
+  if (!game || !kept) return null
+  const { me, house, partner, neighbours, place, petAt, carrying, run } = game
+  const { petName } = house
+  const { book, bucket } = kept
+
+  const start = (water: Water, index: number) => () => {
+    if (petAt?.at === 'out' && petAt.userId === me._id)
+      return setTold(`Bring ${petName} home first. The fish can smell it.`)
+    if (!handsFree(carrying)) return setTold('You need both hands for the rod.')
+    standAt({ ...water.stands[index], turn: water.turn })
+    begin(water, me._id)
+    let clicks = 0
+    const fishes = viewFrom(water, index)
+    const view = { ...fishes }
+    board({
+      move: 'fish-rod',
+      view,
+      go: (_, _blocked, seconds) => {
+        pass(seconds)
+        const { line } = own
+        // Your partner's browser goes by the move.
+        const move = moveFor(line.phase)
+        if (mover.doing?.id !== move) holdMove(mover, move)
+        Object.assign(view, line.phase.is === 'landed' ? SHOWN : fishes)
+        if (line.phase.is !== 'fight' || !line.held) return
+        clicks += seconds
+        if (clicks < CLICKS) return
+        clicks = 0
+        click()
+      },
+    })
+  }
+
+  /** Writes it down, and is ready for the next one at once. */
+  const finish = (keep: boolean) => {
+    const { cast } = own.line
+    change(again)
+    if (cast) {
+      const { water, power, at } = cast
+      void run(() => land({ water, power, at, keep }))
+    }
+  }
+  const stop = () => {
+    if (own.line.phase.is === 'landed') finish(false)
+    standAt(walker)
+  }
+
+  const others = [partner, ...neighbours].flatMap((one) =>
+    one?.spot?.place === 'town' && isFishing(one.spot.gesture?.id)
+      ? [{ id: one.id, spot: one.spot }]
+      : [],
+  )
+  const spots: Array<Spot> = []
+  if (isFree && place === 'town') {
+    // The way out is on the panel, so that nothing hangs in front of the water.
+    if (!isOut)
+      for (const water of WATERS)
+        water.stands.forEach((at, index) => {
+          const isTaken = others.some(
+            ({ spot }) => Math.hypot(spot.x - at.x, spot.z - at.z) < TAKEN,
+          )
+          if (isTaken) return
+          spots.push({
+            id: `fish-${water.id}-${index}`,
+            ...at,
+            y: 1.2,
+            reach: 1.7,
+            label: 'Fish',
+            run: start(water, index),
+          })
+        })
+  }
+  if (
+    isFree &&
+    place === 'flat' &&
+    petAt?.at === 'flat' &&
+    handsFree(carrying)
+  ) {
+    const full = isFull(house, now)
+    bucket.forEach(({ kind, cm }, index) => {
+      if (!isCatch(kind)) return
+      const { name } = kindOf(kind)
+      spots.push({
+        id: `fish-serve-${index}`,
+        ...FLAT.bowl,
+        y: 0.9,
+        reach: 1.5,
+        group: 'fish-bucket',
+        name: 'Bucket',
+        label: full
+          ? `${petName} is full`
+          : `Serve the ${name.toLowerCase()}, ${formatLong(cm)}`,
+        off: full,
+        run: async () => {
+          let verdict = null
+          const isDone = await run(async () => {
+            verdict = await serve({ kind, cm })
+          })
+          if (!isDone || !verdict) return
+          kneel()
+          setTold(`${name}: ${verdictOn(petName, verdict)}`)
+        },
+      })
+    })
+  }
+
+  const anglers: Array<Angler> = [
+    ...(isOut
+      ? [{ who: 'you', now: () => ({ ...walker, move: mover.doing?.id }) }]
+      : []),
+    ...others.map(({ id, spot }) => ({
+      who: id === partner?.id ? 'partner' : id,
+      now: () => ({ ...spot, move: spot.gesture?.id }),
+    })),
+  ]
+
+  const isKnown = Object.keys(book).length > 0
+  return {
+    spots,
+    alone: isOut,
+    blocks: { town: BLOCKS },
+    scenes: { town: <Scene anglers={anglers} /> },
+    // The others turn up once you know that you like it.
+    pins: WATERS.filter((_, index) => index === 0 || isKnown).map((water) => ({
+      id: `fishing-${water.id}`,
+      name: water.name,
+      detail: 'Fishing',
+      Icon: FishIcon,
+      ...middleOf(water),
+      y: 4,
+      run: () => game.go('town', beside(arrivalAt(water), game.outfit)),
+    })),
+    panel: isOut ? (
+      <Panel
+        petName={petName}
+        book={book}
+        bucket={bucket.length}
+        hasRoomForBox={house.boxes < MAX_BOXES}
+        onDone={finish}
+        onStop={stop}
+      />
+    ) : undefined,
+    inHand:
+      bucket.length > 0 && place === 'flat' && !carrying
+        ? {
+            inBag: true,
+            name: bucket.length > 1 ? `${bucket.length} fish` : '1 fish',
+            hint: isFull(house, now)
+              ? `Save them for when ${petName} is hungry.`
+              : 'Serve them at the bowl in the kitchen.',
+            Icon: FishIcon,
+          }
+        : null,
+    apps: [
+      {
+        id: 'fishing',
+        label: 'Fish',
+        Icon: FishIcon,
+        on: 'phone',
+        group: 'together',
+        run: game.open,
+      },
+    ],
+    sheet: game.isOpen ? (
+      <Book
+        petName={petName}
+        book={book}
+        nameOf={(id) =>
+          id === me._id
+            ? 'you'
+            : id === partner?.id
+              ? partner.name
+              : 'a former flatmate'
+        }
+        onClose={game.close}
+      />
+    ) : null,
+    notice: told,
+  }
+}

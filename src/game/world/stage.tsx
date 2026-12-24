@@ -58,6 +58,7 @@ import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
+import { holding } from '../features/fishing/rod'
 import { follow } from '../features/moves/movement'
 import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
@@ -87,6 +88,8 @@ export type Partner = {
   inBed?: boolean
   /** Where the car is that they sit in, if it is not the one of your flat. */
   car?: () => ReturnType<typeof carNow>
+  /** Whose fishing rod they hold, if they fish. */
+  rod?: string
   /** Where your own screen shows them, if that is not where they are. */
   shownAt?: typeof besideYou
   /** What their hand is on. */
@@ -179,6 +182,7 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
   ...seated(mover.doing?.id),
+  ...holding('you', mover.doing?.id),
   touch: touches.own,
 })
 
@@ -596,6 +600,7 @@ export function PartnerBody({
   carrying,
   inBed,
   car = carNow,
+  rod = 'partner',
   shownAt = besideYou,
   touch,
 }: Partner) {
@@ -651,6 +656,7 @@ export function PartnerBody({
       seat,
       floor,
       ...seated(signal.doing?.id, car()),
+      ...holding(rod, signal.doing?.id),
       touch,
     }
   }
@@ -688,6 +694,7 @@ function NeighbourBody({ id, ...body }: Neighbour) {
       {...body}
       live={() => even(body.spot, performance.now())}
       car={() => carOf(id)}
+      rod={id}
       shownAt={(stranger) => stranger}
     />
   )

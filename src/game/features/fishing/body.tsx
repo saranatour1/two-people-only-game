@@ -1,0 +1,272 @@
+import { useMemo } from 'react'
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  DoubleSide,
+  LatheGeometry,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Vector2,
+} from 'three'
+import type { Texture } from 'three'
+import type { CatchId } from '../../../../convex/lib/fishing'
+import { LOOKS } from './looks'
+import type { FishId } from './looks'
+import { BODY, EDGE, HIGH, edgesAt, isFish, pictureOf } from './paint'
+
+/** What came out of the water, in your hands. Its picture is painted around it. */
+
+const made = new Map<
+  FishId,
+  { skin: Texture; body: BufferGeometry; fins: BufferGeometry }
+>()
+const ALONG = 26
+const ROUND = 14
+
+/** One long, nose to the right, with its middle in the middle. */
+function bodyOf(id: FishId) {
+  const look = LOOKS[id]
+  const places: Array<number> = []
+  const inPicture: Array<number> = []
+  const corners: Array<number> = []
+  for (let step = 0; step <= ALONG; step++) {
+    // Closer together at the nose, which is round.
+    const t = (step / ALONG) ** 1.5
+    const { top, bottom } = edgesAt(look, t)
+    const [middle, half] = [(top + bottom) / 2, (top - bottom) / 2]
+    const thin = 1 - 0.75 * t ** 3
+    for (let index = 0; index <= ROUND; index++) {
+      const angle = (index / ROUND) * Math.PI * 2
+      const x = 0.5 - t * BODY
+      const y = middle + Math.cos(angle) * half
+      places.push(x, y, Math.sin(angle) * half * look.thick * thin)
+      // A little inside, where the outline is.
+      inPicture.push(
+        EDGE + (x + 0.5) * (1 - 2 * EDGE),
+        0.5 +
+          ((middle + Math.cos(angle) * half * 0.97) * (1 - 2 * EDGE)) / HIGH,
+      )
+      if (step === ALONG || index === ROUND) continue
+      const here = step * (ROUND + 1) + index
+      const next = here + ROUND + 1
+      corners.push(here, next, here + 1, here + 1, next, next + 1)
+    }
+  }
+  const body = new BufferGeometry()
+  body.setAttribute(
+    'position',
+    new BufferAttribute(new Float32Array(places), 3),
+  )
+  body.setAttribute('uv', new BufferAttribute(new Float32Array(inPicture), 2))
+  body.setIndex(corners)
+  body.computeVertexNormals()
+  return body
+}
+
+/**
+ * The fins and the tail, as thin as the picture. Only as high as what is painted
+ * on it, because the hands go by how large a thing is.
+ */
+function finsOf(picture: HTMLCanvasElement) {
+  const { width, height } = picture
+  const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height)
+  const isEmpty = (row: number) => {
+    for (let x = 0; x < width; x++)
+      if (data[(row * width + x) * 4 + 3] > 127) return false
+    return true
+  }
+  let [first, last] = [0, height - 1]
+  while (first < last && isEmpty(first)) first++
+  while (last > first && isEmpty(last)) last--
+  const [top, bottom] = [first / height, (last + 1) / height]
+  const wide = 1 / (1 - 2 * EDGE)
+  const high = wide * HIGH
+  const fins = new PlaneGeometry(wide, (bottom - top) * high)
+  fins.translate(0, (0.5 - (top + bottom) / 2) * high, 0)
+  const uv = fins.getAttribute('uv')
+  for (let index = 0; index < uv.count; index++)
+    uv.setY(index, uv.getY(index) > 0.5 ? 1 - top : 1 - bottom)
+  return fins
+}
+
+function partsOf(id: FishId) {
+  const known = made.get(id)
+  if (known) return known
+  const picture = pictureOf(id, 512)
+  const skin = new CanvasTexture(picture)
+  skin.colorSpace = SRGBColorSpace
+  skin.anisotropy = 4
+  const parts = { skin, body: bodyOf(id), fins: finsOf(picture) }
+  made.set(id, parts)
+  return parts
+}
+
+/** A fish that is `long` metres, upright and seen from its side. */
+function Fish({ id, long }: { id: FishId; long: number }) {
+  const { skin, body, fins } = partsOf(id)
+  return (
+    <group scale={long}>
+      <mesh geometry={body} castShadow>
+        <meshStandardMaterial
+          map={skin}
+          roughness={0.32}
+          metalness={0.1}
+          side={DoubleSide}
+        />
+      </mesh>
+      <mesh geometry={fins} castShadow>
+        <meshStandardMaterial
+          map={skin}
+          alphaTest={0.5}
+          roughness={0.5}
+          side={DoubleSide}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+const round = (points: ReadonlyArray<readonly [number, number]>) =>
+  new LatheGeometry(
+    points.map(([x, y]) => new Vector2(x, y)),
+    20,
+  )
+
+function Junk({ id }: { id: Exclude<CatchId, FishId> }) {
+  const shapes = useMemo(
+    () => ({
+      hat: round([
+        [0, 0.32],
+        [0.03, 0.27],
+        [0.075, 0.17],
+        [0.08, 0.165],
+      ]),
+      coat: round([
+        [0.055, 0.17],
+        [0.09, 0.08],
+        [0.1, 0],
+        [0, 0],
+      ]),
+    }),
+    [],
+  )
+  const paint = (color: string, roughness = 0.6) => (
+    <meshStandardMaterial
+      color={color}
+      roughness={roughness}
+      side={DoubleSide}
+    />
+  )
+  switch (id) {
+    case 'boot':
+      return (
+        <group>
+          <mesh position={[-0.05, 0.05, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.055, 0.24, 18, 1, true]} />
+            {paint('#3f7d3c', 0.35)}
+          </mesh>
+          <mesh
+            position={[0.015, -0.075, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            scale={[0.9, 1, 1]}
+            castShadow
+          >
+            <capsuleGeometry args={[0.052, 0.12, 8, 16]} />
+            {paint('#3f7d3c', 0.35)}
+          </mesh>
+          <mesh position={[0.01, -0.125, 0]}>
+            <boxGeometry args={[0.22, 0.02, 0.095]} />
+            {paint('#2b2f2a')}
+          </mesh>
+          <mesh position={[-0.05, 0.16, 0]}>
+            <cylinderGeometry args={[0.062, 0.062, 0.025, 18, 1, true]} />
+            {paint('#d9c04a', 0.4)}
+          </mesh>
+        </group>
+      )
+    case 'box':
+      return (
+        <group>
+          <mesh castShadow>
+            <boxGeometry args={[0.32, 0.2, 0.24]} />
+            {paint('#a37a50', 0.95)}
+          </mesh>
+          <mesh position={[0, -0.06, 0]}>
+            <boxGeometry args={[0.324, 0.09, 0.244]} />
+            {paint('#6f5135', 0.7)}
+          </mesh>
+          {[-1, 1].map((side) => (
+            <mesh
+              key={side}
+              position={[side * 0.2, 0.08, 0]}
+              rotation={[0, 0, side * -0.7]}
+            >
+              <boxGeometry args={[0.12, 0.008, 0.24]} />
+              {paint('#b98d62', 0.95)}
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'duck':
+      return (
+        <group>
+          <mesh scale={[1.25, 0.8, 0.95]} castShadow>
+            <sphereGeometry args={[0.08, 24, 18]} />
+            {paint('#ffcb2e', 0.3)}
+          </mesh>
+          <mesh position={[0.05, 0.09, 0]} castShadow>
+            <sphereGeometry args={[0.052, 24, 18]} />
+            {paint('#ffcb2e', 0.3)}
+          </mesh>
+          <mesh position={[0.107, 0.083, 0]} scale={[1.5, 0.5, 1]}>
+            <sphereGeometry args={[0.019, 14, 10]} />
+            {paint('#f08a1d', 0.35)}
+          </mesh>
+          <mesh position={[-0.095, 0.035, 0]} rotation={[0, 0, 0.9]}>
+            <coneGeometry args={[0.03, 0.06, 14]} />
+            {paint('#ffcb2e', 0.3)}
+          </mesh>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[0.078, 0.105, side * 0.036]}>
+              <sphereGeometry args={[0.0085, 10, 8]} />
+              {paint('#1d1615', 0.2)}
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'gnome':
+      return (
+        <group position={[0, -0.15, 0]}>
+          <mesh geometry={shapes.coat} castShadow>
+            {paint('#2f62a8')}
+          </mesh>
+          <mesh position={[0, 0.165, 0]}>
+            <sphereGeometry args={[0.06, 18, 14]} />
+            {paint('#f0c19c')}
+          </mesh>
+          <mesh position={[0, 0.115, 0.045]} scale={[0.9, 1.25, 0.5]}>
+            <sphereGeometry args={[0.06, 18, 14]} />
+            {paint('#f6f3ea', 0.9)}
+          </mesh>
+          <mesh position={[0, 0.168, 0.062]}>
+            <sphereGeometry args={[0.014, 10, 8]} />
+            {paint('#e39b7b')}
+          </mesh>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * 0.024, 0.183, 0.052]}>
+              <sphereGeometry args={[0.007, 8, 6]} />
+              {paint('#1d1615')}
+            </mesh>
+          ))}
+          <mesh geometry={shapes.hat} position={[0, 0.02, 0]} castShadow>
+            {paint('#d3352a')}
+          </mesh>
+        </group>
+      )
+  }
+}
+
+export default function Body({ id, long }: { id: CatchId; long: number }) {
+  return isFish(id) ? <Fish id={id} long={long} /> : <Junk id={id} />
+}
