@@ -64,7 +64,7 @@ export const collect = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { spot } = user
-    const { x, z } = rules.OFFICE
+    const { x, z } = rules.POST_OFFICE
     if (
       spot?.place !== 'town' ||
       Math.hypot(spot.x - x, spot.z - z) > rules.POST_COUNTER_REACH_M

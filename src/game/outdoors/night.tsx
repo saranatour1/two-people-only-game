@@ -18,14 +18,14 @@ import {
 import type { Mesh, PointLight } from 'three'
 import { daylight } from '../world/daylight'
 import type { Vec } from './builder'
-import type { Spill } from './lanterns'
+import type { ShopLight } from './lanterns'
 import { serverNow } from '../clock'
 import { weatherAt } from '../world/weather'
 import { awake, bare, clouds, lying, night, wet } from './hour'
 import { watcher } from './viewer'
 
 /** Where the sun stands in the photographed sky, as an angle on the ground. */
-const PHOTO_SUN = Math.atan2(0.3767, 0.5546)
+const SUN_ANGLE_IN_PHOTO = Math.atan2(0.3767, 0.5546)
 const HAZE = {
   day: new Color('#a9b4c4'),
   dusk: new Color('#c4937c'),
@@ -138,7 +138,7 @@ export function Sky() {
     lying.value = weather.lying
     wet.value = weather.wet
     bare.value = weather.bare ? 1 : 0
-    const turn = PHOTO_SUN - Math.atan2(sun.z, sun.x)
+    const turn = SUN_ANGLE_IN_PHOTO - Math.atan2(sun.z, sun.x)
     Object.assign(material.uniforms.turn, { value: turn })
     Object.assign(material.uniforms.dark, { value: dark })
     Object.assign(material.uniforms.glow, { value: glow })
@@ -161,11 +161,11 @@ export function Sky() {
 }
 
 /** Every lamp more would cost time in every pixel of the town. */
-const LAMPS = 3
+const LIT_LAMPS = 3
 /** How far a lamp lights up the ground, in metres. */
-const POOL = 6.5
+const LAMP_LIGHTS_UP_M = 6.5
 /** And a shop window the pavement. */
-const SPILL = 4.5
+const SHOP_LIGHTS_UP_M = 4.5
 const WARM = '#ffb562'
 
 /** Lamps on at dusk. All of them light the ground, and the closest everything. */
@@ -174,7 +174,7 @@ export function LampLight({
   spills,
 }: {
   lamps: ReadonlyArray<Vec>
-  spills: ReadonlyArray<Spill>
+  spills: ReadonlyArray<ShopLight>
 }) {
   const pools = useMemo(() => {
     const material = new ShaderMaterial({
@@ -217,7 +217,7 @@ export function LampLight({
     )
     const flat = new Matrix4()
       .makeRotationX(-Math.PI / 2)
-      .scale(new Vector3(POOL, POOL, 1))
+      .scale(new Vector3(LAMP_LIGHTS_UP_M, LAMP_LIGHTS_UP_M, 1))
     lamps.forEach(([x, , z], index) =>
       mesh.setMatrixAt(index, flat.clone().setPosition(x, 0.06, z)),
     )
@@ -228,7 +228,7 @@ export function LampLight({
         new Matrix4()
           .makeRotationY(turn)
           .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
-          .scale(new Vector3(width * 0.7, SPILL, 1))
+          .scale(new Vector3(width * 0.7, SHOP_LIGHTS_UP_M, 1))
           .setPosition(x, 0.07, z),
       ),
     )
@@ -255,7 +255,7 @@ export function LampLight({
     const near = lamps
       .map((lamp) => ({ lamp, far: Math.hypot(lamp[0] - x, lamp[2] - z) }))
       .sort((a, b) => a.far - b.far)
-      .slice(0, LAMPS + 1)
+      .slice(0, LIT_LAMPS + 1)
     // The last one is only here to fade the others before it takes their place.
     const edge = near.at(-1)?.far ?? 1
     lights.current.forEach((light, index) => {
@@ -269,7 +269,7 @@ export function LampLight({
   return (
     <>
       <primitive object={pools} />
-      {Array.from({ length: LAMPS }, (_, index) => (
+      {Array.from({ length: LIT_LAMPS }, (_, index) => (
         <pointLight
           key={index}
           ref={(light) => {

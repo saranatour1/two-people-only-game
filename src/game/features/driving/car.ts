@@ -1,6 +1,6 @@
 import type { Parking } from '../../../../convex/lib/driving'
 import { FIRST_PARKING } from '../../../../convex/lib/driving'
-import { CAR } from '../../outdoors/obstacles'
+import { HALF_CAR } from '../../outdoors/obstacles'
 import type { Obstacle } from '../../outdoors/obstacles'
 import type { Neighbour } from '../../world/stage'
 import { frameTime } from '../../clock'
@@ -93,7 +93,7 @@ export function followOthers(
 export function bodywork(): Array<Obstacle> {
   const cars: Array<Parking> = [...others.values()].map(seenAt)
   if (!isSeat(mover.doing?.id)) cars.push(carNow())
-  return cars.map(({ x, z, turn }) => ({ x, z, turn, ...CAR }))
+  return cars.map(({ x, z, turn }) => ({ x, z, turn, ...HALF_CAR }))
 }
 
 /** Where someone in the car is, or nothing if they are not in it. */

@@ -133,10 +133,14 @@ export async function wakeUp(
   if (!user || user.online) return true
   const seenUntil = await seenUntilOf(ctx, user)
   if (seenUntil !== undefined)
-    await ctx.scheduler.runAt(now + rules.BEDTIME_MS, internal.sleep.bedtime, {
-      userId,
-      seenUntil,
-    })
+    await ctx.scheduler.runAt(
+      now + rules.PUT_TO_BED_AFTER_MS,
+      internal.sleep.bedtime,
+      {
+        userId,
+        seenUntil,
+      },
+    )
   return true
 }
 
@@ -341,7 +345,10 @@ export const cashIn = mutation({
   args: {},
   returns: v.object({ cents: v.number(), left: v.number() }),
   handler: async (ctx) => {
-    const { user, household, name } = await requireNear(ctx, rules.MACHINE)
+    const { user, household, name } = await requireNear(
+      ctx,
+      rules.BOTTLE_MACHINE,
+    )
     const { sleep } = household
     const { bag } = sleep?.players?.[user._id] ?? {}
     const now = Date.now()
@@ -349,7 +356,7 @@ export const cashIn = mutation({
       rules.count(sleep?.trunk) > 0 &&
       rules.isNear(
         await carAt(ctx, household, now),
-        rules.MACHINE,
+        rules.BOTTLE_MACHINE,
         rules.CAR_REACH_M,
       )
     const had = rules.count(bag) + (isCarHere ? rules.count(sleep?.trunk) : 0)

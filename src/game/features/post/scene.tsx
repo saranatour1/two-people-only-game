@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef, useState } from 'react'
 import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
-import { OFFICE } from '../../../../convex/lib/post'
+import { POST_OFFICE } from '../../../../convex/lib/post'
 import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
@@ -32,7 +32,8 @@ const CLERK: Look = {
   glasses: 'round',
 }
 
-const away = () => Math.hypot(walker.x - OFFICE.x, walker.z - OFFICE.z)
+const away = () =>
+  Math.hypot(walker.x - POST_OFFICE.x, walker.z - POST_OFFICE.z)
 
 /** The post office. Your parcel is on the counter while it `isWaiting`. */
 export default function Office({
@@ -51,7 +52,10 @@ export default function Office({
     setNear((was) => away() < (was ? VANISH : CLERK_APPEARS_WITHIN_M))
   })
   return (
-    <group position={[OFFICE.x, 0, OFFICE.z]} rotation={[0, OFFICE.turn, 0]}>
+    <group
+      position={[POST_OFFICE.x, 0, POST_OFFICE.z]}
+      rotation={[0, POST_OFFICE.turn, 0]}
+    >
       <Baked>
         <Shell />
         <Letterbox />
@@ -250,7 +254,8 @@ function Clerk() {
           if (metres < GREETS && !here.current) greeted.current++
           here.current = metres < (here.current ? GREETS + 3 : GREETS)
           const toYou = wrapped(
-            Math.atan2(walker.x - OFFICE.x, walker.z - OFFICE.z) - OFFICE.turn,
+            Math.atan2(walker.x - POST_OFFICE.x, walker.z - POST_OFFICE.z) -
+              POST_OFFICE.turn,
           )
           return {
             x: 0.1,

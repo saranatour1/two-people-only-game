@@ -35,7 +35,7 @@ import {
 } from './lib/petAnger'
 import type { PetMood } from './lib/petAnger'
 import { residentsOf } from './lib/residents'
-import { upset } from './care'
+import { leaveUpsetPetAlone } from './care'
 import { rememberDeed } from './favourite'
 import { wakeUp } from './sleep'
 import { addTrash } from './trash'
@@ -313,7 +313,7 @@ export const actOutAtPet = mutation({
         affection: affectionAfter(care?.affection, AFFECTION_FOR_SCOLDING, now),
       },
     }))
-    await upset(ctx, household)
+    await leaveUpsetPetAlone(ctx, household)
     await rememberDeed(ctx, household._id, user._id, 'scolded')
     await play(ctx, household._id, { kind: 'scold', by: user._id })
     await logEvent(

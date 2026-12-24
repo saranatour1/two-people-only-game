@@ -60,7 +60,7 @@ export const areJoined = (one: Place, other: Place) =>
  * these offers its action together with the others there:
  * `{ ...FIXED.sofa, id: 'nap', label: 'Nap', run }`.
  */
-export const FIXED = {
+export const SHARED_PLACES = {
   door: { group: 'door', name: 'Front door', x: -6.3, z: 3.9, y: 2.3 },
   bed: { group: 'bed', name: 'Bed', x: -4.8, z: -3.2, y: 2.15 },
   sofa: { group: 'sofa', name: 'Sofa', x: 1.6, z: 2.3, y: 2.15 },

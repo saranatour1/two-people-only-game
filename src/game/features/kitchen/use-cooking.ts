@@ -17,7 +17,7 @@ import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { addArmfulToPan, nextStepTip } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
 import { isFull } from '../../spots'
-import { FIXED, FLAT } from '../../world/levels'
+import { SHARED_PLACES, FLAT } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, standAt } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
@@ -349,7 +349,7 @@ export function useCooking(
     (!carrying || (things.includes('plates') && dirty))
   )
     spots.push({
-      ...FIXED.window,
+      ...SHARED_PLACES.window,
       x: SINK_AT.x,
       y: 1.3,
       name: 'Dirty dishes',

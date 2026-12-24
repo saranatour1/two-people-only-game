@@ -10,7 +10,7 @@ import {
   FIND_SPOTS,
   BAGS,
   MAX_BAG,
-  MAX_TRUNK,
+  TRUNK_HOLDS,
   bagFor,
   MAX_FINDS,
   REFILL_MS,
@@ -102,10 +102,10 @@ test('a bag that is full is swapped for the next size', () => {
 test('the car takes what fits, and the rest stays in the bag', () => {
   const all = intoTrunk({ can: 3, beer: 2 }, undefined)
   assert.deepEqual([count(all.left), all.trunk], [0, { can: 3, beer: 2 }])
-  const some = intoTrunk({ can: 1, water: 5 }, { beer: MAX_TRUNK - 3 })
-  assert.deepEqual([count(some.left), count(some.trunk)], [3, MAX_TRUNK])
+  const some = intoTrunk({ can: 1, water: 5 }, { beer: TRUNK_HOLDS - 3 })
+  assert.deepEqual([count(some.left), count(some.trunk)], [3, TRUNK_HOLDS])
   const none = intoTrunk({ can: 1 }, some.trunk)
-  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, MAX_TRUNK])
+  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, TRUNK_HOLDS])
 })
 
 test('Pfand pays whole euros and keeps the spare cents', () => {

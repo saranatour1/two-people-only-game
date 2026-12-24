@@ -13,7 +13,7 @@ import type { Favourite } from './favourite.ts'
 const MINUTE = 60_000
 
 /** The middle of the counter in town, `turn` towards the customers. */
-export const OFFICE = { x: 40.84, z: 7.08, turn: -1.342 }
+export const POST_OFFICE = { x: 40.84, z: 7.08, turn: -1.342 }
 /** How close to the counter you have to be. Browsers report late. */
 export const POST_COUNTER_REACH_M = 7
 

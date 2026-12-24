@@ -56,7 +56,7 @@ import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
-import { CALM, LAZY } from './pace'
+import { BREATHING_ROOM_S, HARDLY_MOVING_S } from './pace'
 import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
@@ -523,7 +523,7 @@ export default function Stage(props: StageProps) {
 const FALLING_BEHIND_WINDOW_S = 1 / 20
 function mostIndoors() {
   const { snow, rain } = weatherAt(serverNow())
-  return snow || rain ? FALLING_BEHIND_WINDOW_S : CALM
+  return snow || rain ? FALLING_BEHIND_WINDOW_S : BREATHING_ROOM_S
 }
 
 const add = (count: number, change: number) => count + change
@@ -682,7 +682,7 @@ function Loop({
 function Light({ indoors }: { indoors: boolean }) {
   const sun = useRef<DirectionalLight>(null)
   // Breathing and wagging do not show in a shadow that is one frame old.
-  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : LAZY))
+  useShadows(() => (isSomebodyMoving(walker, Infinity) ? 0 : HARDLY_MOVING_S))
   useFrame(() => {
     if (!sun.current || indoors) return
     const { from, color, strength } = daylight().light

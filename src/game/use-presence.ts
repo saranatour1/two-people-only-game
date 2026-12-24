@@ -13,7 +13,7 @@ import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
 
 /** A tab in the background draws no frames, and looks this often instead. */
-const LOOK_EVERY_MS = 250
+const LOOK_WHEN_HIDDEN_EVERY_MS = 250
 /** On a slow line, what you do meanwhile is told in one go. */
 const MOST_UNDER_WAY = 2
 const TRY_AGAIN_MS = 1_000
@@ -127,7 +127,7 @@ export function usePresence(
     })
     const timer = setInterval(() => {
       if (document.visibilityState === 'hidden') look(performance.now())
-    }, LOOK_EVERY_MS)
+    }, LOOK_WHEN_HIDDEN_EVERY_MS)
     tellNow = () => look(performance.now(), true)
     return () => {
       cancelAnimationFrame(frame)

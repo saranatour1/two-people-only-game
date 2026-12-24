@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Vector3 } from 'three'
 import {
   INDOORS,
-  GRIP,
+  SPEED_CHANGE_RATE,
   advance,
   dodge,
   gesture,
@@ -350,7 +350,7 @@ export function step(
   runUp += moved
   if (goal !== null && moved > distance * 0.95) {
     // You get up to speed, or lose it, as in `advance`. This much is left of it.
-    const ahead = (mover.speed - goal) / GRIP
+    const ahead = (mover.speed - goal) / SPEED_CHANGE_RATE
     walker.aim = {
       x: way.x * goal,
       z: way.z * goal,

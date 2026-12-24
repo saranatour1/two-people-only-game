@@ -1,5 +1,5 @@
 import type { Parking as Pose } from '../../../../convex/lib/driving'
-import { CAR } from '../../outdoors/obstacles.ts'
+import { HALF_CAR } from '../../outdoors/obstacles.ts'
 
 /** A car on the move. Metres a second, and radians that the front wheels turn. */
 export type Moving = Pose & { speed: number; steer: number }
@@ -74,8 +74,8 @@ const BODY = evenly(12).flatMap((ahead) =>
   (Math.abs(ahead) === 1 ? evenly(4) : evenly(2)).map(
     (left) =>
       [
-        left * (CAR.wide - ROOM_KEPT_M),
-        ahead * (CAR.long - ROOM_KEPT_M),
+        left * (HALF_CAR.wide - ROOM_KEPT_M),
+        ahead * (HALF_CAR.long - ROOM_KEPT_M),
       ] as const,
   ),
 )
@@ -214,7 +214,7 @@ export function drive(
 }
 
 /** Half the width of the way that has to be free of people. */
-const BRAKING_LANE_HALF = CAR.wide + 0.45
+const BRAKING_LANE_HALF = HALF_CAR.wide + 0.45
 /** Whether the car has to brake for somebody. */
 export const mustStopFor = (
   car: Moving,
@@ -223,7 +223,10 @@ export const mustStopFor = (
 ) => {
   const way = Math.sign(car.speed || gas)
   const reach =
-    CAR.long + 1 + car.speed ** 2 / (2 * BRAKES) + Math.abs(car.speed) * 0.1
+    HALF_CAR.long +
+    1 +
+    car.speed ** 2 / (2 * BRAKES) +
+    Math.abs(car.speed) * 0.1
   return (
     way !== 0 &&
     people.some((one) => {
@@ -232,7 +235,9 @@ export const mustStopFor = (
       const aside = dx * Math.cos(car.turn) - dz * Math.sin(car.turn)
       // Whoever stands beside it is not in the way.
       return (
-        ahead > CAR.long && ahead < reach && Math.abs(aside) < BRAKING_LANE_HALF
+        ahead > HALF_CAR.long &&
+        ahead < reach &&
+        Math.abs(aside) < BRAKING_LANE_HALF
       )
     })
   )

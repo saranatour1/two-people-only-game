@@ -6,7 +6,7 @@ import {
   PET_WITNESSES,
   afterAsking,
   areaAfter,
-  isTracked,
+  isAreaKnown,
   witnessLine,
   maySlipOut,
   newTrail,
@@ -100,10 +100,10 @@ test('every clue makes the area smaller', () => {
 
 test('it is on the map once somebody has seen it, or it has run from you', () => {
   const trail = { saw: ['baker'], told: [] }
-  assert.ok(isTracked({ bolts: 0 }))
-  assert.ok(!isTracked({ bolts: 0, trail }))
-  assert.ok(isTracked({ bolts: 1, trail }))
-  assert.ok(isTracked({ bolts: 0, trail: { ...trail, told: ['baker'] } }))
+  assert.ok(isAreaKnown({ bolts: 0 }))
+  assert.ok(!isAreaKnown({ bolts: 0, trail }))
+  assert.ok(isAreaKnown({ bolts: 1, trail }))
+  assert.ok(isAreaKnown({ bolts: 0, trail: { ...trail, told: ['baker'] } }))
 })
 
 test('they point the right way, and to the right person', () => {

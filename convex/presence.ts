@@ -11,24 +11,24 @@ import { requireUser, requireUserId } from './lib/access'
 import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
-import { BEDTIME_MS } from './lib/sleep'
+import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
 import {
-  leaveBy,
-  lookAgainAt,
-  moveOn,
-  putHome,
-  putSpot,
-  putVisit,
+  endVisitEarlier,
+  noteNextLook,
+  updateStoredSpot,
+  storeAddress,
+  storeSpot,
+  storeVisit,
   seenUntilOf,
   stepOf,
-  stay,
+  extendVisit,
   visitOf,
 } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 
 /** For how long nobody notices that a page was closed. Enough to load it again. */
-export const CLOSED_MS = 60_000
+export const CLOSED_UNNOTICED_MS = 60_000
 const tabValidator = v.union(
   v.literal('open'),
   v.literal('hidden'),
@@ -40,14 +40,14 @@ const tabValidator = v.union(
  * for that long the lights stay on and the pet gets hungry. `use-here.ts` checks
  * in again before the time is up, and has the same numbers.
  */
-const STAYS_MS: Record<Infer<typeof tabValidator>, number> = {
+const CHECK_IN_LASTS_MS: Record<Infer<typeof tabValidator>, number> = {
   open: 10 * 60_000,
   // The page stops playing after five minutes without a look at it.
   hidden: 5.5 * 60_000,
-  closed: CLOSED_MS,
+  closed: CLOSED_UNNOTICED_MS,
 }
 /** For older pages, which check in every 40 s and do not say goodbye. */
-const OLD_STAYS_MS = 90_000
+const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
 type Spot = Infer<typeof spotValidator>
@@ -102,7 +102,7 @@ async function scheduleCheckOut(
   userId: Id<'users'>,
   at: number,
 ) {
-  await lookAgainAt(ctx, userId, at)
+  await noteNextLook(ctx, userId, at)
   await ctx.scheduler.runAt(at, internal.presence.checkOut, { userId, at })
 }
 
@@ -116,20 +116,21 @@ export const checkIn = mutation({
   // The server's time, for browsers whose clock is wrong.
   returns: v.number(),
   handler: async (ctx, { tab }) => {
-    const seenUntil = Date.now() + (tab ? STAYS_MS[tab] : OLD_STAYS_MS)
+    const seenUntil =
+      Date.now() + (tab ? CHECK_IN_LASTS_MS[tab] : OLD_PAGE_CHECK_IN_LASTS_MS)
     const userId = await requireUserId(ctx)
     if (tab === 'hidden' || tab === 'closed') {
-      if (await leaveBy(ctx, userId, seenUntil))
+      if (await endVisitEarlier(ctx, userId, seenUntil))
         await scheduleCheckOut(ctx, userId, seenUntil)
       return Date.now()
     }
-    if (await stay(ctx, userId, seenUntil)) return Date.now()
+    if (await extendVisit(ctx, userId, seenUntil)) return Date.now()
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
-    const { isFirst } = await putVisit(ctx, user, seenUntil)
+    const { isFirst } = await storeVisit(ctx, user, seenUntil)
     const household = await ctx.db.get('households', user.householdId)
-    if (household) await putHome(ctx, user._id, household)
+    if (household) await storeAddress(ctx, user._id, household)
     if (user.online && !isFirst) return Date.now()
     if (!user.online) {
       await ctx.db.patch('users', user._id, { online: true })
@@ -160,10 +161,14 @@ export const checkOut = internalMutation({
     await ctx.db.patch('users', userId, { online: false })
     if (user.householdId) await endVisit(ctx, userId, user.householdId)
     await updateLights(ctx, user)
-    await ctx.scheduler.runAt(seenUntil + BEDTIME_MS, internal.sleep.bedtime, {
-      userId,
-      seenUntil,
-    })
+    await ctx.scheduler.runAt(
+      seenUntil + PUT_TO_BED_AFTER_MS,
+      internal.sleep.bedtime,
+      {
+        userId,
+        seenUntil,
+      },
+    )
     return null
   },
 })
@@ -175,13 +180,13 @@ export const checkOut = internalMutation({
 async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
     throw new ConvexError('Nobody can move like that.')
-  if (await moveOn(ctx, await requireUserId(ctx), spot, going)) return
+  if (await updateStoredSpot(ctx, await requireUserId(ctx), spot, going)) return
   const user = await requireUser(ctx)
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
-  await putSpot(ctx, user, spot, going)
+  await storeSpot(ctx, user, spot, going)
   const household = await ctx.db.get('households', user.householdId)
-  if (household) await putHome(ctx, user._id, household)
+  if (household) await storeAddress(ctx, user._id, household)
 }
 
 /** For pages from before `walk` said which way, which send every step. */

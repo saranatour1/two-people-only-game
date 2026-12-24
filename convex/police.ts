@@ -20,10 +20,10 @@ import {
   MAX_MARKS,
   MAX_TUNES,
   NOISE_AFTER_MS,
-  RUN_MS,
-  TUNE_BONUS_MS,
+  TIME_TO_RUN_OFF_LANDING_MS,
+  TUNE_SHORTENS_JAIL_MS,
   TURN_UP_MS,
-  VISIT_AT_HEAT,
+  VISIT_FROM_POINTS,
   VISIT_GRACE_MS,
   VISIT_MS,
   bailFor,
@@ -35,16 +35,16 @@ import {
   isQuietTime,
   nextTune,
   offeredExcuses,
-  remembered,
+  stillHeldAgainst,
   visitValidator,
 } from './lib/police'
-import { TOLD } from './lib/witnesses'
+import { TOLD_ON_NOTE } from './lib/witnesses'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
-import { upset } from './care'
+import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
-import { CLOSED_MS } from './presence'
+import { CLOSED_UNNOTICED_MS } from './presence'
 import { complainAboutMusic } from './trouble'
 import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
@@ -96,7 +96,7 @@ export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   await offend(ctx, who.userId, kind)
   const home = await ctx.db.get('households', who.householdId)
   const offences = home?.players?.[who.userId]?.offences
-  if (heatOf(offences, Date.now()) >= VISIT_AT_HEAT)
+  if (heatOf(offences, Date.now()) >= VISIT_FROM_POINTS)
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
 }
 
@@ -120,7 +120,7 @@ export function canReport(
   return (
     isHere(arrivedIn(household), 'police') &&
     !household.police?.visit &&
-    !remembered(offences, Date.now()).some(({ kind }) =>
+    !stillHeldAgainst(offences, Date.now()).some(({ kind }) =>
       ['fishing', 'poaching'].includes(kind),
     )
   )
@@ -140,9 +140,12 @@ async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
   // Until they arrive, they only remember.
   if (!isHere(arrivedIn(household), 'police')) return false
   if (doingOf(user, household, now).state !== 'free') return false
-  const offences = remembered(household.players?.[user._id]?.offences, now)
+  const offences = stillHeldAgainst(
+    household.players?.[user._id]?.offences,
+    now,
+  )
   const heat = heatOf(offences, now)
-  if (heat < VISIT_AT_HEAT) return false
+  if (heat < VISIT_FROM_POINTS) return false
   const kinds = [...new Set(offences.map(({ kind }) => kind))]
   const visit: Visit = {
     at: now,
@@ -208,7 +211,7 @@ export const giveUp = internalMutation({
     const suspect = await ctx.db.get('users', visit.suspect)
     const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
     // Or later than this, if they have not said goodbye.
-    const leftAt = (seenUntil ?? 0) - CLOSED_MS
+    const leftAt = (seenUntil ?? 0) - CLOSED_UNNOTICED_MS
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
@@ -435,7 +438,11 @@ export const ringAndRun = mutation({
     )
     await ringBell(ctx, household, flat)
     await tell(ctx, who, 'Run!')
-    await ctx.scheduler.runAfter(RUN_MS, internal.police.lookOut, who)
+    await ctx.scheduler.runAfter(
+      TIME_TO_RUN_OFF_LANDING_MS,
+      internal.police.lookOut,
+      who,
+    )
     return null
   },
 })
@@ -556,7 +563,7 @@ export const complain = internalMutation({
           ? 'Someone bangs on the wall. It is quiet time.'
           : 'Someone bangs on the wall.',
       )
-    await upset(ctx, household)
+    await leaveUpsetPetAlone(ctx, household)
     await ctx.scheduler.runAfter(
       CARETAKER_AFTER_MS,
       internal.police.fetchCaretaker,
@@ -619,7 +626,7 @@ export const playTune = mutation({
     const next = nextTune(cell, until)
     if (next.notes.join() !== notes.join())
       throw new ConvexError('That was a different song.')
-    const bonus = next.round < MAX_TUNES ? TUNE_BONUS_MS : 0
+    const bonus = next.round < MAX_TUNES ? TUNE_SHORTENS_JAIL_MS : 0
     const jailUntil = Math.max(Date.now(), until - bonus)
     await patchPlayer(ctx, who.userId, { jailUntil })
     await patchCrook(ctx, who, () => ({
@@ -703,7 +710,7 @@ export const view = homeView({
       cones: cones ?? 0,
       paintedAt: paintedAt ?? null,
       marks: marks ?? 0,
-      toldAt: players?.[userId]?.done?.[TOLD] ?? null,
+      toldAt: players?.[userId]?.done?.[TOLD_ON_NOTE] ?? null,
       news: players?.[userId]?.news ?? null,
       cells: home.residents.flatMap((one) => {
         const cell = players?.[one]?.cell

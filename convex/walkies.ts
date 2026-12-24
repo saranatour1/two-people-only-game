@@ -447,7 +447,7 @@ export const meetBismarck = mutation({
     const now = Date.now()
     if (!walk || walk.by !== user._id || spot?.place !== 'town') return null
     if ((walk.now?.until ?? 0) > now || walk.how !== 'lead') return null
-    if (now - (walk.metAt ?? 0) < rules.MEET_AGAIN_MS)
+    if (now - (walk.metAt ?? 0) < rules.MEET_BISMARCK_AGAIN_MS)
       throw new ConvexError('They have only just met.')
     await happens(ctx, household._id, spot, { kind: 'meet', who: 'bismarck' })
     return null
@@ -643,7 +643,7 @@ export const takeHand = mutation({
     const now = Date.now()
     const { offer } = household.walkies?.stroll ?? {}
     const isOffered =
-      offer?.by === partner._id && now - offer.at < rules.OFFER_MS
+      offer?.by === partner._id && now - offer.at < rules.HAND_HELD_OUT_MS
     await patchStroll(
       ctx,
       household._id,

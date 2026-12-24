@@ -5,7 +5,7 @@
 
 import { parkTrees } from '../features/heidepark/layout.ts'
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
-import { BUILT_ON } from './storefront.ts'
+import { ANNEXES } from './storefront.ts'
 
 type RawBuilding = [
   outline: Array<number>,
@@ -54,7 +54,7 @@ export type Town = {
 }
 
 /** The part of town that has street-level detail, as the pictures cover it. */
-export const DETAIL = { x: -260, z: 45, span: 820 }
+export const DETAILED_PART = { x: -260, z: 45, span: 820 }
 
 const pairs = (flat: ReadonlyArray<number>) =>
   Array.from({ length: flat.length / 2 }, (_, index): Point => [
@@ -87,17 +87,17 @@ function extent(ring: ReadonlyArray<Point>) {
   return { box, centre }
 }
 
-const CELL = 16
+const CELL_M = 16
 const cell = (x: number, z: number) =>
-  Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)
+  Math.floor(x / CELL_M) * 4096 + Math.floor(z / CELL_M)
 
 function prepare(raw: Raw): Town {
   type Walled = { ring: ReadonlyArray<Point>; building: Building }
   const grid = new Map<number, Array<Walled>>()
   const wallIn = ({ ring, building }: Walled) => {
     const { box } = extent(ring)
-    for (let x = Math.floor(box[0] / CELL); x <= box[1] / CELL; x++)
-      for (let z = Math.floor(box[2] / CELL); z <= box[3] / CELL; z++) {
+    for (let x = Math.floor(box[0] / CELL_M); x <= box[1] / CELL_M; x++)
+      for (let z = Math.floor(box[2] / CELL_M); z <= box[3] / CELL_M; z++) {
         const key = x * 4096 + z
         const list = grid.get(key)
         if (list) list.push({ ring, building })
@@ -133,7 +133,7 @@ function prepare(raw: Raw): Town {
     if (!open) wallIn({ ring, building })
     return building
   })
-  for (const ring of BUILT_ON) {
+  for (const ring of ANNEXES) {
     const [x, z] = ring[0]
     const building = buildings.find((one) => contains(one.ring, x, z))
     if (building) wallIn({ ring, building })
@@ -157,11 +157,11 @@ function prepare(raw: Raw): Town {
 }
 
 // Not with `asset`, which the tests of this file cannot run.
-const TOWN = new URL('../../assets/soltau/town.json', import.meta.url).href
+const TOWN_FILE = new URL('../../assets/soltau/town.json', import.meta.url).href
 let loading: Promise<Town> | undefined
 /** Loaded once, the first time somebody goes out. */
 export const loadTown = () =>
-  (loading ??= fetch(TOWN)
+  (loading ??= fetch(TOWN_FILE)
     .then((response) => {
       if (!response.ok) throw new Error('The town did not load.')
       return response.json() as Promise<Raw>

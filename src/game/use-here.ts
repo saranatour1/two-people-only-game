@@ -6,16 +6,16 @@ import { api } from '../../convex/_generated/api'
 import { setServerTime } from './clock'
 
 /** How long the server waits for the next word. As in convex/presence.ts. */
-const OPEN_MS = 10 * 60_000
-const HIDDEN_MS = 5.5 * 60_000
+const SERVER_WAITS_OPEN_MS = 10 * 60_000
+const SERVER_WAITS_HIDDEN_MS = 5.5 * 60_000
 /** It hears from you again when less than this is left. */
-const SOON_MS = 2 * 60_000
+const CHECK_IN_WHEN_LEFT_MS = 2 * 60_000
 /** Costs nothing: only looks at the clock, which goes on while a laptop sleeps. */
 const LOOK_EVERY_MS = 15_000
 /** For the server's time, when the answer took too long to tell it. */
-const TRIES = 4
+const SERVER_TIME_TRIES = 4
 /** Other tabs with the game hear about a closed one a moment after the server. */
-const OTHER_TAB_MS = 2_000
+const OTHER_TABS_REACT_AFTER_MS = 2_000
 
 let goodbye: (() => Promise<unknown>) | null = null
 /**
@@ -48,7 +48,7 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       const askedAt = Date.now()
       hasSaid = true
       tries++
-      until = askedAt + OPEN_MS
+      until = askedAt + SERVER_WAITS_OPEN_MS
       checkIn({ tab: 'open' })
         .then((time) => {
           if (setServerTime(time, askedAt)) knowsTime = true
@@ -59,15 +59,15 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
         })
     }
     const hide = () => {
-      if (until < Date.now() + HIDDEN_MS) return
-      until = Date.now() + HIDDEN_MS
+      if (until < Date.now() + SERVER_WAITS_HIDDEN_MS) return
+      until = Date.now() + SERVER_WAITS_HIDDEN_MS
       checkIn({ tab: 'hidden' }).catch(() => undefined)
     }
     const look = () => {
       if (document.hidden && hasSaid) hide()
       else if (
-        until < Date.now() + SOON_MS ||
-        (hasSaid && !knowsTime && tries < TRIES)
+        until < Date.now() + CHECK_IN_WHEN_LEFT_MS ||
+        (hasSaid && !knowsTime && tries < SERVER_TIME_TRIES)
       )
         hello()
     }
@@ -77,7 +77,7 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       other = setTimeout(() => {
         hello()
         look()
-      }, OTHER_TAB_MS)
+      }, OTHER_TABS_REACT_AFTER_MS)
     }
     goodbye = async () => {
       if (!hasSaid) return

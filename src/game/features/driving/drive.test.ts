@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CAR, touches } from '../../outdoors/obstacles.ts'
+import { HALF_CAR, touches } from '../../outdoors/obstacles.ts'
 import { TOP_SPEEDS, drive, fromCar, mustStopFor } from './drive.ts'
 import type { Hands, Moving } from './drive.ts'
 
@@ -116,7 +116,7 @@ test('it scrapes past the nose of the car beside it', () => {
   for (let turn = 1; turn < 2.2; turn += 0.1)
     for (let z = -1.5; z <= 1.5; z += 0.25) {
       // The next car points at its side, just a little too close.
-      const next = { x: -3.05, z, turn, ...CAR }
+      const next = { x: -3.05, z, turn, ...HALF_CAR }
       const blocked = (px: number, pz: number) =>
         touches(next, { x: px, z: pz }, 0.3)
       const car = parked()

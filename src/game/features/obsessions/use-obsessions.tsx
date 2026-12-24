@@ -14,7 +14,7 @@ import {
 import { findTownsperson } from '../../../../convex/lib/townspeople'
 import { BoxIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { makeMove, mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
@@ -91,7 +91,7 @@ export function useObsessions(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = []
   if (place === 'flat' && !game.seat) {
     // On its front, clear of what stands on it.
-    const shelf = { ...FIXED.shelf, y: 0.5, reach: 1.7 }
+    const shelf = { ...SHARED_PLACES.shelf, y: 0.5, reach: 1.7 }
     if (carrying && findPiece(carrying))
       spots.push({
         ...shelf,

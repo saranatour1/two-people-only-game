@@ -3,8 +3,8 @@ import type { Step } from './steps.ts'
 
 /** Finds out this soon that the line is dead, without anybody saying so. */
 const PING_EVERY_MS = 10_000
-const ANSWERS_MS = 5_000
-const CONNECTS_MS = 10_000
+const ANSWERS_WITHIN_MS = 5_000
+const CONNECTS_WITHIN_MS = 10_000
 /** Waits twice as long after every time it did not work, up to five minutes. */
 const FIRST_WAIT_MS = 2_000
 const LONGEST_WAIT_MS = 5 * 60_000
@@ -78,7 +78,7 @@ export function openRelay(
     if (!signedIn) return lost()
     const mine = new WebSocket(url, [PROTOCOL, signedIn])
     line = mine
-    answer = setTimeout(lost, CONNECTS_MS)
+    answer = setTimeout(lost, CONNECTS_WITHIN_MS)
     mine.onopen = () => {
       clearTimeout(answer)
       ping = setInterval(() => {
@@ -87,7 +87,7 @@ export function openRelay(
         clearTimeout(answer)
         answer = setTimeout(() => {
           if (heardAt < askedAt) lost()
-        }, ANSWERS_MS)
+        }, ANSWERS_WITHIN_MS)
       }, PING_EVERY_MS)
     }
     mine.onmessage = ({ data }) => {

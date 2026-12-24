@@ -2,7 +2,7 @@ import { shade, tint } from './builder'
 import type { Tint, Vec } from './builder'
 import type { Builder } from './builder'
 import { planks } from './facade'
-import { TILE, WHITE, Wall, ZINC, pane } from './wall'
+import { SCAN_REPEATS_EVERY_M, WHITE, Wall, ZINC, pane } from './wall'
 import type { Parts } from './wall'
 import { chance, contains } from './town'
 import type { Point } from './town'
@@ -18,7 +18,10 @@ type Slope = {
 }
 
 /** The direction of the longest wall, which nearly every ridge follows. */
-export function frameOf(ring: ReadonlyArray<Point>, sideways = false) {
+export function frameAlongLongestWall(
+  ring: ReadonlyArray<Point>,
+  sideways = false,
+) {
   let best = Infinity
   let result = { cos: 1, sin: 0, u: 0, v: 0, hu: 1, hv: 1 }
   ring.forEach(([ax, az], index) => {
@@ -67,7 +70,7 @@ function slopeOf(
   hip: number,
   sideways: boolean,
 ): Slope {
-  const { cos, sin, u, v, hu, hv } = frameOf(ring, sideways)
+  const { cos, sin, u, v, hu, hv } = frameAlongLongestWall(ring, sideways)
   const along = (x: number, z: number) => x * cos + z * sin - u
   const across = (x: number, z: number) => z * cos - x * sin - v
   const planes = [
@@ -87,8 +90,14 @@ function slopeOf(
     ),
     uv: (side, [x, , z]) =>
       side < 2
-        ? [along(x, z) / TILE.roof, (planes[side](x, z) * steep) / TILE.roof]
-        : [across(x, z) / TILE.roof, (planes[side](x, z) * steep) / TILE.roof],
+        ? [
+            along(x, z) / SCAN_REPEATS_EVERY_M.roof,
+            (planes[side](x, z) * steep) / SCAN_REPEATS_EVERY_M.roof,
+          ]
+        : [
+            across(x, z) / SCAN_REPEATS_EVERY_M.roof,
+            (planes[side](x, z) * steep) / SCAN_REPEATS_EVERY_M.roof,
+          ],
   }
 }
 
@@ -128,7 +137,10 @@ export function widen(ring: ReadonlyArray<Point>, by: number): Array<Point> {
 }
 
 /** Cuts a bent house into straight wings, so that each gets its own ridge. */
-export function wings(ring: Array<Point>, depth = 0): Array<Array<Point>> {
+export function cutIntoWings(
+  ring: Array<Point>,
+  depth = 0,
+): Array<Array<Point>> {
   const count = ring.length
   if (count < 5 || depth > 5) return [ring]
   let best: { cut: number; pieces: [Array<Point>, Array<Point>] } | undefined
@@ -178,7 +190,7 @@ export function wings(ring: Array<Point>, depth = 0): Array<Array<Point>> {
     }
   }
   if (!best) return [ring]
-  return best.pieces.flatMap((piece) => wings(piece, depth + 1))
+  return best.pieces.flatMap((piece) => cutIntoWings(piece, depth + 1))
 }
 
 type Cover = {
@@ -205,7 +217,7 @@ type Cover = {
 type Shape = Pick<Cover, 'eave' | 'pitch' | 'hip' | 'sideways'>
 
 const slopeFor = (ring: ReadonlyArray<Point>, look: Shape) => {
-  const { hv } = frameOf(ring, look.sideways)
+  const { hv } = frameAlongLongestWall(ring, look.sideways)
   return slopeOf(
     ring,
     look.eave,
@@ -458,7 +470,7 @@ function gableBeams(
       shade(paint, 0.8 + chance(s0, y0) * 0.5),
       {
         deep: 0.028,
-        tile: TILE.wood,
+        tile: SCAN_REPEATS_EVERY_M.wood,
         turned,
       },
     )
@@ -494,7 +506,7 @@ function upstairs(
   { height }: Slope,
   look: Cover,
 ) {
-  const { cos, sin, u, v, hu, hv } = frameOf(ring, look.sideways)
+  const { cos, sin, u, v, hu, hv } = frameAlongLongestWall(ring, look.sideways)
   const pitch = Math.min(look.pitch, 7.5 / hv)
   const at = (a: number, b: number): Point => [
     (u + a) * cos - (v + b) * sin,
@@ -571,7 +583,10 @@ function dormer(
         const index = corners.findIndex(
           ([x, , z]) => x === corner[0] && z === corner[2],
         )
-        return [uv[index][0] / TILE.roof, uv[index][1] / TILE.roof]
+        return [
+          uv[index][0] / SCAN_REPEATS_EVERY_M.roof,
+          uv[index][1] / SCAN_REPEATS_EVERY_M.roof,
+        ]
       },
     )
     trim.facing(
@@ -636,7 +651,7 @@ export function chimney(
     [0.84, 2.45, 0.6],
     turn,
     paint,
-    TILE.brick,
+    SCAN_REPEATS_EVERY_M.brick,
   )
   if (!detail) return
   parts.trim.box([x, roof - 0.9, z], [0.94, 0.94, 0.7], turn, tint('#6d7275'))

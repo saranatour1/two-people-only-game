@@ -1,10 +1,10 @@
 import type { Texture } from 'three'
-import { DETAIL } from '../../outdoors/town'
+import { DETAILED_PART } from '../../outdoors/town'
 import { AXLES, TOP_SPEEDS, fromCar } from './drive'
 import type { Moving } from './drive'
 
 /** Pixels along one side: a metre is enough to know what a wheel is on. */
-const PICTURE_SIDE_PX = DETAIL.span
+const PICTURE_SIDE_PX = DETAILED_PART.span
 
 export type Surface = keyof typeof TOP_SPEEDS
 const SURFACES: ReadonlyArray<Surface> = ['street', 'paved', 'beside']
@@ -37,8 +37,8 @@ export function readStreets({ image }: Texture) {
 
 /** What the ground is made of there. */
 export function surfaceAt(x: number, z: number): Surface {
-  const column = Math.floor(x - DETAIL.x + PICTURE_SIDE_PX / 2)
-  const row = Math.floor(z - DETAIL.z + PICTURE_SIDE_PX / 2)
+  const column = Math.floor(x - DETAILED_PART.x + PICTURE_SIDE_PX / 2)
+  const row = Math.floor(z - DETAILED_PART.z + PICTURE_SIDE_PX / 2)
   if (
     column < 0 ||
     column >= PICTURE_SIDE_PX ||

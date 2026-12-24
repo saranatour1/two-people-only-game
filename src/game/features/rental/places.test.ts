@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { FLEET, STANDS } from '../../../../convex/lib/rental.ts'
-import { LIMITS } from '../../outdoors/places.ts'
+import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
 import { arrivalAt, awayFrom, besideIt } from './places.ts'
@@ -34,8 +34,8 @@ const blocked = (x: number, z: number) =>
 for (const stand of STANDS) {
   const { id, x, z } = stand
   test(`there is room for everything in the row at ${id}`, () => {
-    assert.ok(x > LIMITS.minX && x < LIMITS.maxX)
-    assert.ok(z > LIMITS.minZ && z < LIMITS.maxZ)
+    assert.ok(x > WALKING_LIMITS.minX && x < WALKING_LIMITS.maxX)
+    assert.ok(z > WALKING_LIMITS.minZ && z < WALKING_LIMITS.maxZ)
     for (let left = -1.9; left <= 1.9; left += 0.2)
       for (let ahead = -0.9; ahead <= 2.4; ahead += 0.2) {
         const at = fromMiddle(stand, left, ahead)

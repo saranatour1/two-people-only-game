@@ -32,7 +32,7 @@ import {
 } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
-import { LAZY, isDue } from './pace'
+import { HARDLY_MOVING_S, isDue } from './pace'
 import { preload, useModel } from './real'
 import type { Touch } from './touch'
 
@@ -380,7 +380,7 @@ export function Person({
   useEffect(() => () => void (who && hasGone(who)), [who])
 
   /** Seconds since they last moved, a different part of a frame for each. */
-  const waits = useRef(blink.current % LAZY)
+  const waits = useRef(blink.current % HARDLY_MOVING_S)
   /** In something that moves, which they have to keep up with. */
   const rides = useRef(false)
 
@@ -389,7 +389,8 @@ export function Person({
     waits.current += delta
     const isFar =
       root.current.position.distanceTo(camera.position) > FAR_FROM_CAMERA_M
-    if (isFar && !rides.current && !isDue(waits.current, LAZY)) return
+    if (isFar && !rides.current && !isDue(waits.current, HARDLY_MOVING_S))
+      return
     const now = motion()
     rides.current = Boolean(now.lean)
     const { seat, floor = 0, ...moving } = now

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TOWNSPEOPLE } from './townspeople.ts'
 import { STRANGER } from './people.ts'
-import { VISIT_AT_HEAT, heatOf, offenceRule } from './police.ts'
+import { VISIT_FROM_POINTS, heatOf, offenceRule } from './police.ts'
 import {
   NOTICED_FROM_BEHIND_M,
   INCORRUPTIBLE,
@@ -103,8 +103,8 @@ test('odd looks alone bring no police, a crime that was seen may', () => {
       kinds.map((kind) => ({ kind, at })),
       at,
     )
-  assert.ok(heat('suspicious') < VISIT_AT_HEAT)
-  assert.ok(heat('graffiti', 'told-on') >= VISIT_AT_HEAT)
+  assert.ok(heat('suspicious') < VISIT_FROM_POINTS)
+  assert.ok(heat('graffiti', 'told-on') >= VISIT_FROM_POINTS)
   for (const { offence } of Object.values(SHADY))
     assert.notEqual(offenceRule(offence).text, offenceRule('nothing').text)
 })

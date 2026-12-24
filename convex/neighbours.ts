@@ -12,7 +12,7 @@ import { blobLook, lookValidator } from './lib/look'
 import { petPlace } from './lib/pet'
 import { freeFlat, usersIn } from './lib/residents'
 import { patchVisits } from './lib/visiting'
-import { neighboursIn, putHome } from './lib/whereabouts'
+import { neighboursIn, storeAddress } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
@@ -201,7 +201,7 @@ export const settle = internalMutation({
       ...address,
       residents: players.map((player) => player._id),
     })
-    for (const { _id } of players) await putHome(ctx, _id, address)
+    for (const { _id } of players) await storeAddress(ctx, _id, address)
     return null
   },
 })

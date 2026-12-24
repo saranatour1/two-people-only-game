@@ -1,14 +1,20 @@
 import { useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { Cone } from './cone'
 import { PoliceSign } from './officer'
-import { CONES_LEFT, OFFERS, POWER_BOX, ROADWORKS, STATION } from './places'
+import {
+  CONES_LEFT,
+  SPECIAL_OFFERS,
+  POWER_BOX,
+  ROADWORKS,
+  STATION,
+} from './places'
 
 /** The station, and the things in town that ask for trouble. */
 export default function TownScene({
@@ -233,7 +239,10 @@ function paintPet(dog: boolean) {
 /** A table of special offers that nobody watches. */
 function Offers() {
   return (
-    <group position={[OFFERS.x, 0, OFFERS.z]} rotation={[0, OFFERS.turn, 0]}>
+    <group
+      position={[SPECIAL_OFFERS.x, 0, SPECIAL_OFFERS.z]}
+      rotation={[0, SPECIAL_OFFERS.turn, 0]}
+    >
       <Baked>
         <Block
           at={[0, 0.4, 0]}
@@ -260,7 +269,7 @@ function Offers() {
         <mesh position={[0, 0.45, 0.352]}>
           <planeGeometry args={[1.3, 0.325]} />
           <meshStandardMaterial
-            map={sign(`${SUPERMARKET} Angebot`, '#ffffff', '#cc1820')}
+            map={sign(`${SUPERMARKET_NAME} Angebot`, '#ffffff', '#cc1820')}
           />
         </mesh>
       </Baked>

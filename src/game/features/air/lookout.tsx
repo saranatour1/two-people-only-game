@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { WindowIs } from '../../../../convex/lib/air'
 import { lookFrom } from '../../outdoors/viewer'
-import { LIVING_ROOM } from '../../outdoors/places'
+import { LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { gaze, lookAtPointer, lookTo } from './gaze'
 import { Button } from '~/components/ui/button'
 
@@ -35,7 +35,7 @@ export function Lookout({
   latest.current = { is, onClose }
   const back = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    const { x, z, turn } = LIVING_ROOM
+    const { x, z, turn } = LIVING_ROOM_WINDOW
     lookTo('closed', 0, -0.16)
     lookFrom({ x, z, turn })
     back.current?.focus()

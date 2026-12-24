@@ -9,13 +9,18 @@ import { isBig } from '../../../../convex/lib/petLooks'
 import { SNACK_IDS, isWaiting } from '../../../../convex/lib/visits'
 import type { SnackId } from '../../../../convex/lib/visits'
 import { newFollowers } from '../../followers'
-import { isKept } from '../../spots'
+import { staysInHandsOutside } from '../../spots'
 import { surname } from '../../surname'
 import { DoorIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import { clutterBlocks } from '../../world/clutter'
-import { FIXED, FLAT_EITHER_WAY, inHall, onLanding } from '../../world/levels'
+import {
+  SHARED_PLACES,
+  FLAT_EITHER_WAY,
+  inHall,
+  onLanding,
+} from '../../world/levels'
 import type { Block } from '../../world/levels'
 import { thought } from '../../world/mood'
 import { petTraits } from '../../world/pet-body'
@@ -96,7 +101,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       entered.current?.at !== mine.at
     ) {
       entered.current = mine
-      if (!isKept(game.carrying)) game.carry(null)
+      if (!staysInHandsOutside(game.carrying)) game.carry(null)
       game.go('visit', inHall(game.outfit))
       setNote(`${nameOf(mine.flat)} let you in. Help yourself in the kitchen.`)
     } else if (mine) {
@@ -216,7 +221,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     const spots: Array<Spot> = []
     if (isThere)
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         id: 'let-in',
         first: true,
         label: `Let ${nameOf(isThere.flat)} in`,
@@ -224,7 +229,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       })
     if (guests.length && isFree)
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         id: 'goodbye',
         label: 'Say goodbye to your guests',
         run: () => void run(() => sendOut()),
@@ -312,7 +317,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
 
   const spots: Array<Spot> = [
     {
-      ...FIXED.door,
+      ...SHARED_PLACES.door,
       id: 'leave',
       label: 'Say goodbye',
       run: () => void run(() => leave()),

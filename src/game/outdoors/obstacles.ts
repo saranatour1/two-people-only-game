@@ -10,7 +10,7 @@ export type Obstacle = {
 }
 
 /** Half a car, without its mirrors. */
-export const CAR = { wide: 0.89, long: 2.12 }
+export const HALF_CAR = { wide: 0.89, long: 2.12 }
 
 /** The cars that are parked in town, and how large each of them is. */
 export function parked(cars: ReadonlyArray<number>) {
@@ -23,8 +23,8 @@ export function parked(cars: ReadonlyArray<number>) {
       z,
       turn: -cars[index * 3 + 2] / 100,
       size,
-      wide: CAR.wide * size,
-      long: CAR.long * size,
+      wide: HALF_CAR.wide * size,
+      long: HALF_CAR.long * size,
     }
   })
 }

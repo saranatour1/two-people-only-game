@@ -90,7 +90,7 @@ export const DROP_CHANCE = 0.3
 /** What a whole night's rest does for someone's health. */
 export const HEALTH_PER_NIGHT = 20
 /** How long after someone was last seen the game puts them to bed. */
-export const BEDTIME_MS = 5 * MINUTE
+export const PUT_TO_BED_AFTER_MS = 5 * MINUTE
 
 /**
  * How rested someone is, from 0 to 100. Missing means rested. While they sleep,
@@ -136,7 +136,7 @@ export const EXTRA_ROOM_WHILE_RIDING: Record<Kind, number> = {
 export const roomOn = (move: string | undefined) =>
   MAX_BAG + (isKind(move) ? EXTRA_ROOM_WHILE_RIDING[move] : 0)
 /** How many Grandma's car takes. A day's money from the machine is a bit more. */
-export const MAX_TRUNK = 80
+export const TRUNK_HOLDS = 80
 /** How close to the machine the car has to stand to return what is in it. */
 export const CAR_REACH_M = 30
 export const REFILL_MS = 15 * MINUTE
@@ -167,7 +167,7 @@ export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
 ]
 
 /** The bottle machine, outside the supermarket. */
-export const MACHINE: Point = { x: -326.75, z: 228.51 }
+export const BOTTLE_MACHINE: Point = { x: -326.75, z: 228.51 }
 
 /** The same "random" number from 0 to 1 for the same input, on every computer. */
 function steadyRandom(seed: number, salt: number) {
@@ -188,7 +188,7 @@ export const bagFor = (bottles: number): BagSize =>
 export function intoTrunk(bag: Bag | undefined, trunk: Bag | undefined) {
   const left = { ...bag }
   const next = { ...trunk }
-  let room = MAX_TRUNK - count(trunk)
+  let room = TRUNK_HOLDS - count(trunk)
   for (const id of BOTTLE_IDS) {
     const many = Math.max(0, Math.min(room, left[id] ?? 0))
     if (many === 0) continue

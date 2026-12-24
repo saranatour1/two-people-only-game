@@ -33,7 +33,7 @@ import {
   withCatchInBook,
 } from './fishing.ts'
 import type { CatchId, Fishing, WaterId } from './fishing.ts'
-import { VISIT_AT_HEAT, fineFor, heatOf } from './police.ts'
+import { VISIT_FROM_POINTS, fineFor, heatOf } from './police.ts'
 
 const anna = 'anna' as GenericId<'users'>
 const ben = 'ben' as GenericId<'users'>
@@ -294,8 +294,8 @@ test('a light on the float brings more of those that bite at night', () => {
 
 test('one call brings the police, for the pond too, and a licence costs less than that', () => {
   const heat = heatOf([{ kind: 'fishing', at: 0 }], 1)
-  assert.ok(heat >= VISIT_AT_HEAT)
-  assert.ok(heatOf([{ kind: 'poaching', at: 0 }], 1) >= VISIT_AT_HEAT)
+  assert.ok(heat >= VISIT_FROM_POINTS)
+  assert.ok(heatOf([{ kind: 'poaching', at: 0 }], 1) >= VISIT_FROM_POINTS)
   assert.ok(LICENCE_FEE < fineFor(heat))
 })
 

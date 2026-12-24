@@ -11,7 +11,13 @@ import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
 import { usePin } from '../outdoors/pins'
 import type { Pin } from '../outdoors/pins'
-import { HOME, JOBS, LANDMARKS, SIGHTS, jobAt } from '../outdoors/places'
+import {
+  FRONT_DOOR,
+  JOBS,
+  PLACES_ONLY_ON_MAP,
+  SIGHTS,
+  jobAt,
+} from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
@@ -165,7 +171,7 @@ export function TownMap({
           id: 'home',
           name: 'Home',
           Icon: HomeIcon,
-          at: [HOME.x + 3, 15, HOME.z],
+          at: [FRONT_DOOR.x + 3, 15, FRONT_DOOR.z],
           go: onHome,
         },
         ...SIGHTS.filter(({ id }) => !isParked(id)).map(
@@ -215,7 +221,7 @@ export function TownMap({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {LANDMARKS.filter(
+      {PLACES_ONLY_ON_MAP.filter(
         // Once you can go there, it has a sign to press.
         ({ name }) => !pins.some((pin) => pin.name === name),
       ).map(({ name, x, z }) => (

@@ -2,7 +2,7 @@ import { Suspense, useMemo } from 'react'
 import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { FOODS, TOYS, TREATS } from '../../../../convex/lib/catalog'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
 import { ClosedBox, Held, TOY_BODIES } from '../../world/items'
 import type { ToyId } from '../../world/clutter'
@@ -1167,12 +1167,12 @@ function Offer() {
         </group>
       ))}
       <Board
-        text={`${SUPERMARKET} Angebot`}
+        text={`${SUPERMARKET_NAME} Angebot`}
         at={[0, 0.42, 0.532]}
         width={0.92}
       />
       <Board
-        text={`${SUPERMARKET} Angebot`}
+        text={`${SUPERMARKET_NAME} Angebot`}
         at={[0.532, 0.42, 0]}
         width={0.92}
         turn={EAST}

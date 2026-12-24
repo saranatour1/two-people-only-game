@@ -36,22 +36,22 @@ const Parked = lazy(async () => ({ default: (await import('./scene')).Parked }))
 const Ridden = lazy(async () => ({ default: (await import('./scene')).Ridden }))
 const Rows = lazy(async () => ({ default: (await import('./scene')).Rows }))
 
-const NOTICE_MS = 7_000
+const NOTICE_SHOWN_MS = 7_000
 /** On the way, the server hears about it this often. */
 const SAVE_EVERY_MS = 20_000
 /** A ride that nobody is on any more is over after this. */
-const FORGOTTEN_MS = 5_000
+const RIDE_FORGOTTEN_AFTER_MS = 5_000
 /** Knocks softer than this make no sound, in metres a second. */
-const SOFT = 1.2
+const SOFT_KNOCK_BELOW = 1.2
 /** Slower than this you can get off, in metres a second. */
-const STANDS_STILL = 0.4
+const CAN_GET_OFF_BELOW = 0.4
 /** Rings for somebody in the way only from this speed on, and not all the time. */
-const RINGS = { from: 2.2, every: 3_500 }
+const RINGS_BELL = { from: 2.2, every: 3_500 }
 /** From how far away you hear your partner unlock one. */
-const EARSHOT = 14
+const UNLOCKING_HEARD_WITHIN_M = 14
 
 /** Half of what is solid about one that is parked, in metres. */
-const WIDE = 0.2
+const PARKED_RADIUS_M = 0.2
 
 const near = (at: { x: number; z: number }) =>
   Math.hypot(at.x - walker.x, at.z - walker.z)
@@ -115,7 +115,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const [isMoving, setMoving] = useState(false)
   useEffect(() => {
     if (!told) return
-    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    const timer = setTimeout(() => setTold(null), NOTICE_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [told])
   const latest = useRef(game)
@@ -145,7 +145,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
     if (before.current === theirs) return
     before.current = theirs
     if (!there || latest.current?.place !== 'town') return
-    const volume = Math.max(0, 1 - near(there) / EARSHOT) ** 2
+    const volume = Math.max(0, 1 - near(there) / UNLOCKING_HEARD_WITHIN_M) ** 2
     if (volume > 0) (theirs ? unlocked : handedBack)(volume)
   }, [theirs])
 
@@ -172,7 +172,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
           x,
           z,
           turn,
-          wide: WIDE,
+          wide: PARKED_RADIUS_M,
           long: RIDES[kind].long,
         }))
     loose.add(solids)
@@ -215,7 +215,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
     if (!isForgotten) return
     const timer = setTimeout(
       () => void park({ leaving: true }).catch(() => undefined),
-      FORGOTTEN_MS,
+      RIDE_FORGOTTEN_AFTER_MS,
     )
     return () => clearTimeout(timer)
   }, [isForgotten, park])
@@ -254,7 +254,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
           up,
         )
         const at = performance.now()
-        if (stop && own.speed > RINGS.from && at - rang > RINGS.every) {
+        if (
+          stop &&
+          own.speed > RINGS_BELL.from &&
+          at - rang > RINGS_BELL.every
+        ) {
           rang = at
           ring()
         }
@@ -265,9 +269,9 @@ export function useRental(game: FeatureGame | null): Additions | null {
           { surface: surfaceAt(own.x, own.z), stop, blocked },
           seconds,
         )
-        if (hard > SOFT) bump(hard)
+        if (hard > SOFT_KNOCK_BELOW) bump(hard)
         Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
-        setMoving(Math.abs(own.speed) > STANDS_STILL)
+        setMoving(Math.abs(own.speed) > CAN_GET_OFF_BELOW)
       },
     })
     setTold(

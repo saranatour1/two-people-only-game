@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from '../../../../convex/lib/clock.ts'
-import { LIVING_ROOM } from '../../outdoors/places.ts'
+import { LIVING_ROOM_WINDOW } from '../../outdoors/places.ts'
 import { ERRANDS, STAIRS_TAKE_S, ERRANDS_TAKE_S, herDay } from './grandma.ts'
 import { whereabouts } from './routes.ts'
 
@@ -65,7 +65,7 @@ test('on one errand she stops to look up at your window', () => {
     .find((her) => her.at === 'out' && her.spot.does === 'crossed')
   assert.ok(stares?.at === 'out')
   const { x, z, turn } = stares.spot
-  const [dx, dz] = [LIVING_ROOM.x - x, LIVING_ROOM.z - z]
+  const [dx, dz] = [LIVING_ROOM_WINDOW.x - x, LIVING_ROOM_WINDOW.z - z]
   const towards =
     (dx * Math.sin(turn) + dz * Math.cos(turn)) / Math.hypot(dx, dz)
   assert.ok(towards > 0.98 && Math.hypot(dx, dz) < 12)

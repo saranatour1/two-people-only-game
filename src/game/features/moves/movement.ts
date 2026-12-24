@@ -13,7 +13,7 @@ const HOP = { time: 0.5, speed: 3 }
 const JUMP = { time: 0.8 }
 const TOE = { time: 1.9 }
 /** How quickly you get up to speed, and stop again. */
-export const GRIP = 14
+export const SPEED_CHANGE_RATE = 14
 
 type Way = { x: number; z: number }
 
@@ -155,7 +155,8 @@ export function advance(
   // A sharp turn costs you speed, and turning back costs all of it.
   if (wanted)
     mover.speed *= (1 + wanted.x * mover.way.x + wanted.z * mover.way.z) / 2
-  mover.speed += (goal - mover.speed) * (1 - Math.exp(-GRIP * seconds))
+  mover.speed +=
+    (goal - mover.speed) * (1 - Math.exp(-SPEED_CHANGE_RATE * seconds))
   if (!goal && mover.speed < 0.05) mover.speed = 0
   if (wanted) mover.way = wanted
   return {

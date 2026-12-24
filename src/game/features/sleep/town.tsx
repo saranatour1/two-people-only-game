@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { MeshStandardMaterial, Object3D } from 'three'
 import type { Group, InstancedMesh } from 'three'
-import { BOTTLES, MACHINE } from '../../../../convex/lib/sleep'
+import { BOTTLES, BOTTLE_MACHINE } from '../../../../convex/lib/sleep'
 import type { BottleId, Find } from '../../../../convex/lib/sleep'
 import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
@@ -136,7 +136,7 @@ export const Coin = ({ x, y = 0, z }: { x: number; y?: number; z: number }) => (
 function Machine() {
   return (
     <group
-      position={[MACHINE.x, 0, MACHINE.z]}
+      position={[BOTTLE_MACHINE.x, 0, BOTTLE_MACHINE.z]}
       rotation={[0, Math.PI - 0.117, 0]}
     >
       <Block

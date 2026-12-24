@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'volume'
+const VOLUME_KEY = 'volume'
 const watchers = new Set<() => void>()
 let volume: number | undefined
 let speakers: { audio: AudioContext; volume: GainNode } | undefined
@@ -8,7 +8,7 @@ let speakers: { audio: AudioContext; volume: GainNode } | undefined
 /** From 0 for silence to 1. Kept in this browser. */
 export function getVolume() {
   if (volume === undefined) {
-    const kept = Number.parseFloat(localStorage.getItem(KEY) ?? '')
+    const kept = Number.parseFloat(localStorage.getItem(VOLUME_KEY) ?? '')
     volume = kept >= 0 && kept <= 1 ? kept : 1
   }
   return volume
@@ -18,7 +18,7 @@ const strength = () => getVolume() ** 2
 
 export function setVolume(to: number) {
   volume = Math.min(1, Math.max(0, to))
-  localStorage.setItem(KEY, String(volume))
+  localStorage.setItem(VOLUME_KEY, String(volume))
   speakers?.volume.gain.setTargetAtTime(
     strength(),
     speakers.audio.currentTime,

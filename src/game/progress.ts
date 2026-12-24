@@ -2,7 +2,7 @@
  * How far a wait is, counted in files. Loading screens show this before three.js
  * is there, so nothing in here may import it.
  */
-let loaded = 0
+let loadedFiles = 0
 let total = 0
 /** What was there already when the wait began. */
 let before = { loaded: 0, total: 0 }
@@ -17,17 +17,17 @@ type Manager = {
 /** Follows what the 3D world loads. */
 export function countFiles(manager: Manager) {
   manager.onProgress = (_url, nowLoaded, nowTotal) => {
-    loaded = nowLoaded
+    loadedFiles = nowLoaded
     total = nowTotal
     const open = total - before.total
-    if (open > 0) most = Math.max(most, (loaded - before.loaded) / open)
+    if (open > 0) most = Math.max(most, (loadedFiles - before.loaded) / open)
     for (const tell of listeners) tell()
   }
 }
 
 /** Counts from here. Files that are still on their way belong to the new wait. */
 export function beginWait() {
-  before = { loaded, total: loaded }
+  before = { loaded: loadedFiles, total: loadedFiles }
   most = 0
   for (const tell of listeners) tell()
 }

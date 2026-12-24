@@ -87,7 +87,7 @@ const CALMS_PER_SECOND = 0.08
 const SUSPICION_TIMES_WHEN_DISLIKED = 1.5
 
 /** Where the police note when somebody last told on a player. */
-export const TOLD = 'told-on'
+export const TOLD_ON_NOTE = 'told-on'
 /** The time on the phone, in which you can still talk to them. */
 export const PHONES_POLICE_FOR_MS = 12_000
 /** Then nobody else calls about the same player for a while. */

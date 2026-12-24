@@ -9,7 +9,7 @@ import { blocksOf as sleepBlocks } from '../features/sleep/places.ts'
 import { PILE as TRASH } from '../features/trash/places.ts'
 import { CALLER, PARCEL_SPOT } from '../features/trouble/places.ts'
 import { TOYS, TOY_IDS, clutterBlocks } from './clutter.ts'
-import { FIXED, FLAT, FLAT_LEVEL } from './levels.ts'
+import { SHARED_PLACES, FLAT, FLAT_LEVEL } from './levels.ts'
 import type { Block } from './levels.ts'
 import { findPath, nearestFree } from './path.ts'
 import {
@@ -141,7 +141,7 @@ for (const [chair, box] of [
         `nobody gets up from ${id}`,
       )
     for (const spot of [
-      ...Object.values(FIXED),
+      ...Object.values(SHARED_PLACES),
       ...Object.values(STORES).map(({ spot: at }) => at),
       ...BESIDE_DOORS,
       CLOSET_SPOT,

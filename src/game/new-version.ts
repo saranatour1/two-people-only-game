@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-const RELOADED_FOR = 'reloaded-for'
+const RELOADED_FOR_KEY = 'reloaded-for'
 const CHECK_EVERY_MS = 5 * 60_000
 
 /** The file a page starts with. Its name is different in every version. */
@@ -14,7 +14,7 @@ export function newerThan(running: string | null, page: string) {
 }
 
 /** The one that runs here. Null while developing, where nothing is replaced. */
-export const running =
+export const runningVersion =
   typeof document === 'undefined'
     ? null
     : entryOf([...document.scripts].map(({ src }) => src).join(' '))
@@ -22,7 +22,7 @@ export const running =
 async function look() {
   try {
     const answer = await fetch('/', { cache: 'no-store' })
-    return answer.ok ? newerThan(running, await answer.text()) : null
+    return answer.ok ? newerThan(runningVersion, await answer.text()) : null
   } catch {
     // Offline. There is a next time.
     return null
@@ -40,14 +40,14 @@ export function useNewVersion(isIdle: boolean) {
   idle.current = isIdle
 
   useEffect(() => {
-    if (!running) return
+    if (!runningVersion) return
     const check = async () => {
       const found = await look()
       setNewer(found)
       if (!found || !document.hidden || !idle.current) return
       // Once for each version, or two servers that disagree could go on forever.
-      if (sessionStorage.getItem(RELOADED_FOR) === found) return
-      sessionStorage.setItem(RELOADED_FOR, found)
+      if (sessionStorage.getItem(RELOADED_FOR_KEY) === found) return
+      sessionStorage.setItem(RELOADED_FOR_KEY, found)
       window.location.reload()
     }
     const onCheck = () => void check()

@@ -22,7 +22,7 @@ import { night } from './hour'
 import { buildLandmarks, letterings, storeLamps } from './landmarks'
 import type { Lettering } from './landmarks'
 import { LampLight } from './night'
-import { HOME, LIMITS, SUPERMARKET } from './places'
+import { FRONT_DOOR, WALKING_LIMITS, SUPERMARKET_NAME } from './places'
 import { once } from './town'
 import type { Building, Town } from './town'
 
@@ -75,7 +75,7 @@ function letters({ text, at, turn, size }: Lettering) {
     pen.fillStyle = paint
     pen.fillText(words, 512, height * 0.53, 1000)
   }
-  if (text === 'market') write(SUPERMARKET, '#cc1820', 0.98, 900)
+  if (text === 'market') write(SUPERMARKET_NAME, '#cc1820', 0.98, 900)
   else if (text === 'station') {
     pen.fillStyle = '#1c2f6b'
     pen.fillRect(0, 0, 1024, height)
@@ -119,7 +119,7 @@ const FAR = 640
 const special = (town: Town) =>
   new Map<Building | undefined, Parameters<typeof build>[4]>([
     [
-      town.inBuilding(HOME.x + 3, HOME.z - 3),
+      town.inBuilding(FRONT_DOOR.x + 3, FRONT_DOOR.z - 3),
       { wall: 'brick', floors: 3, shop: false, pitch: 1 },
     ],
     [
@@ -143,10 +143,10 @@ function meshesFor(town: Town) {
     if (done.has(building)) continue
     const [x, z] = building.centre
     const inside = (room: number) =>
-      x > LIMITS.minX - room &&
-      x < LIMITS.maxX + room &&
-      z > LIMITS.minZ - room &&
-      z < LIMITS.maxZ + room
+      x > WALKING_LIMITS.minX - room &&
+      x < WALKING_LIMITS.maxX + room &&
+      z > WALKING_LIMITS.minZ - room &&
+      z < WALKING_LIMITS.maxZ + room
     const near = inside(30)
     const detail =
       near && (building.streets.length > 0 || looks.has(building))

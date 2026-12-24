@@ -5,8 +5,8 @@ import { api } from '../../../../convex/_generated/api'
 import { FOLK } from '../../../../convex/lib/people'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
-import { HOME, JOBS } from '../../outdoors/places'
-import { FIXED, beside } from '../../world/levels'
+import { FRONT_DOOR, JOBS } from '../../outdoors/places'
+import { SHARED_PLACES, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -71,7 +71,7 @@ const standBeside = (you: Stand): Stand => {
 
 /** Where the map already has a label. Ours goes under it. */
 const isCrowded = (to: { x: number; z: number }) =>
-  [HOME, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
+  [FRONT_DOOR, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
 const LOW = -5
 
 /** Something new that was said to both, for a few seconds. */
@@ -473,7 +473,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   if (now?.kind === 'leak' && free && game.place === 'flat') {
     if (now.open)
       spots.push({
-        ...FIXED.window,
+        ...SHARED_PLACES.window,
         name: 'Sink',
         y: 1.3,
         id: 'trouble-valve',

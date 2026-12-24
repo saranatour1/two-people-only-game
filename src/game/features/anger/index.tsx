@@ -19,7 +19,7 @@ import {
 } from '../../../../convex/lib/petAnger'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
-import { FIXED, FLAT_EITHER_WAY, onLanding } from '../../world/levels'
+import { SHARED_PLACES, FLAT_EITHER_WAY, onLanding } from '../../world/levels'
 import type { Place } from '../../world/levels'
 import { petSpot } from '../../world/pet-spot'
 import type { Seat } from '../../world/seats'
@@ -513,13 +513,14 @@ function useAnger(game: FeatureGame | null) {
       petSpot(petName, { id: 'scold', label: 'Tell off', run: tellOff.run }),
     )
   const [slamIt, throwIt, sleepHere] = ['slam', 'pillow', 'sofa'].map(act)
-  if (slamIt) spots.push({ ...FIXED.door, ...slamIt })
-  if (throwIt) spots.push({ ...FIXED.sofa, ...throwIt, id: 'throw-pillow' })
+  if (slamIt) spots.push({ ...SHARED_PLACES.door, ...slamIt })
+  if (throwIt)
+    spots.push({ ...SHARED_PLACES.sofa, ...throwIt, id: 'throw-pillow' })
   if (sleepHere)
-    spots.push({ ...FIXED.sofa, ...sleepHere, label: 'Sleep here' })
+    spots.push({ ...SHARED_PLACES.sofa, ...sleepHere, label: 'Sleep here' })
   if (seat?.id === SOFA_BED.id)
     spots.push({
-      ...FIXED.sofa,
+      ...SHARED_PLACES.sofa,
       id: 'up-sofa-night',
       x: seat.x,
       z: seat.z,

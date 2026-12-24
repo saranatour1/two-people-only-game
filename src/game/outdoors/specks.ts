@@ -4,11 +4,11 @@ import { Mesh, PerspectiveCamera, Sphere, Vector3 } from 'three'
 import type { Object3D } from 'three'
 
 /** Anything less wide than this many pixels is left out. */
-const SPECK = 1.5
+const SMALLEST_SEEN_PX = 1.5
 /** Seconds between two looks, for what is new or moves. */
-const LOOK = 0.25
+const LOOKS_EVERY_S = 0.25
 /** Metres the camera goes before it is time for the next look. */
-const STEP = 2
+const LOOKS_AFTER_CAMERA_MOVES_M = 2
 
 const bounds = new Sphere()
 
@@ -26,7 +26,8 @@ export function hideSpecks(scene: Object3D, eye: Vector3, detail: number) {
     bounds.copy(geometry.boundingSphere!).applyMatrix4(part.matrixWorld)
     const away = bounds.center.distanceTo(eye) - bounds.radius
     // Not `visible`, which belongs to whoever made the part.
-    if (bounds.radius * 2 * detail < SPECK * away) part.layers.disableAll()
+    if (bounds.radius * 2 * detail < SMALLEST_SEEN_PX * away)
+      part.layers.disableAll()
     else part.layers.set(0)
   })
 }
@@ -38,7 +39,10 @@ export function Specks() {
     const { current } = last
     current.ago += delta
     if (!(camera instanceof PerspectiveCamera)) return
-    if (current.ago < LOOK && current.at.distanceTo(camera.position) < STEP)
+    if (
+      current.ago < LOOKS_EVERY_S &&
+      current.at.distanceTo(camera.position) < LOOKS_AFTER_CAMERA_MOVES_M
+    )
       return
     current.ago = 0
     current.at.copy(camera.position)

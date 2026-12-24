@@ -11,7 +11,7 @@ import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { canStand, standAt, walker } from '../../world/walker'
 import {
-  SIGNAL,
+  SIGNAL_POST,
   TRAIN_LENGTH,
   besideRails,
   isInTrain,
@@ -95,7 +95,10 @@ export default function Railway({
           </Baked>
         </group>
       ))}
-      <group position={[SIGNAL.x, 0, SIGNAL.z]} rotation={[0, Math.PI, 0]}>
+      <group
+        position={[SIGNAL_POST.x, 0, SIGNAL_POST.z]}
+        rotation={[0, Math.PI, 0]}
+      >
         <Rod at={[0, 1.4, 0]} radius={0.06} height={2.8} color="#aeb4b5" />
         <Block at={[0, 2.7, 0]} size={[0.5, 1, 0.24]} color="#17191b" />
         {[

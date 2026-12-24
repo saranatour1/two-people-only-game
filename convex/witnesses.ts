@@ -13,7 +13,7 @@ import {
   INCORRUPTIBLE,
   OFFENDED,
   SHADY,
-  TOLD,
+  TOLD_ON_NOTE,
   NEXT_CALL_AFTER_MS,
   chanceTheyBelieve,
   keepsQuiet,
@@ -28,7 +28,7 @@ function wouldTell(
   userId: Id<'users'>,
   personId: string,
 ) {
-  const toldAt = household.police?.players?.[userId]?.done?.[TOLD] ?? 0
+  const toldAt = household.police?.players?.[userId]?.done?.[TOLD_ON_NOTE] ?? 0
   return (
     Object.hasOwn(FOLK, personId) &&
     isHere(arrivedIn(household), 'police') &&
@@ -51,7 +51,7 @@ export const tellOn = mutation({
     const witness = nameOf(household, personId)
     const { offence, diary } = SHADY[kind]
     await patchCrook(ctx, who, ({ done }) => ({
-      done: { ...done, [TOLD]: Date.now() },
+      done: { ...done, [TOLD_ON_NOTE]: Date.now() },
     }))
     await tellPlayer(ctx, who, `${witness} told the police about you.`)
     await logEvent(

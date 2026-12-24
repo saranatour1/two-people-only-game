@@ -342,7 +342,10 @@ export const climb = mutation({
 })
 
 /** Something at home was too much for the pet, which wants to be alone for a while. */
-export async function upset(ctx: MutationCtx, household: Doc<'households'>) {
+export async function leaveUpsetPetAlone(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+) {
   const now = Date.now()
   const { at } = petPlace(household)
   // Out for a walk, in the bath, or about to pick one of you.

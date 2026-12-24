@@ -6,7 +6,7 @@ import { REGISTRY } from '../../../../convex/lib/family'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
-import { FLOWERS, OFFICE } from './places'
+import { FLOWERS, REGISTRY_FRONT } from './places'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -14,7 +14,10 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 export default function TownScene({ wedding }: { wedding: boolean }) {
   return (
     <>
-      <group position={[OFFICE.x, 0, OFFICE.z]} rotation={[0, OFFICE.turn, 0]}>
+      <group
+        position={[REGISTRY_FRONT.x, 0, REGISTRY_FRONT.z]}
+        rotation={[0, REGISTRY_FRONT.turn, 0]}
+      >
         <Baked>
           <Block
             at={[0, 2.95, 0.12]}

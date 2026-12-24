@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { GRIP, INDOORS, advance, newMover } from './features/moves/movement.ts'
-import { TRUSTED_MS, goOn, newFollower, newTeller } from './steps.ts'
+import {
+  SPEED_CHANGE_RATE,
+  INDOORS,
+  advance,
+  newMover,
+} from './features/moves/movement.ts'
+import {
+  STEP_TRUSTED_FOR_MS,
+  carryOn,
+  newFollower,
+  newTeller,
+} from './steps.ts'
 import type { Aim, Audience, Spot, Step } from './steps.ts'
 
 const here: Spot = { place: 'flat', x: 0, z: 0, turn: 0, carrying: null }
@@ -24,7 +34,7 @@ function walk(
         way === null ? null : { x: Math.sin(way), z: Math.cos(way) }
       const went = advance(mover, wanted, INDOORS, frameMs / 1_000)
       const goal = went.goal!
-      const ahead = (mover.speed - goal) / GRIP
+      const ahead = (mover.speed - goal) / SPEED_CHANGE_RATE
       const aim: Aim | null = went.distance
         ? {
             x: went.way.x * goal,
@@ -92,7 +102,7 @@ test('says little to a partner who is somewhere else, and about where you are', 
   )
   const { told, was } = walk([...zigzag, [5, null]], { audience: 'apart' })
   assert.ok(told.length <= 6, `${told.length}`)
-  const seen = goOn(told.at(-1)!, was.at(-1)!.at)
+  const seen = carryOn(told.at(-1)!, was.at(-1)!.at)
   const end = was.at(-1)!.spot
   assert.ok(Math.hypot(seen.x - end.x, seen.z - end.z) <= 2)
 })
@@ -158,7 +168,7 @@ test('nobody walks on while the picture stands still', () => {
 
 test('goes round a bend', () => {
   const going = { at: 0, x: 0, z: 2, turn: 1 }
-  const spot = goOn({ spot: here, going }, 1_000)
+  const spot = carryOn({ spot: here, going }, 1_000)
   // A circle two metres wide on each side of its middle.
   assert.ok(Math.abs(spot.x - 2 * (1 - Math.cos(1))) < 0.1, `${spot.x}`)
   assert.ok(Math.abs(spot.z - 2 * Math.sin(1)) < 0.1, `${spot.z}`)
@@ -167,7 +177,7 @@ test('goes round a bend', () => {
 
 test('does not walk on for ever when the line is lost', () => {
   const step = { spot: here, going: { at: 0, x: 0, z: 2, turn: 0 } }
-  assert.equal(goOn(step, 60_000).z, (2 * TRUSTED_MS) / 1_000)
+  assert.equal(carryOn(step, 60_000).z, (2 * STEP_TRUSTED_FOR_MS) / 1_000)
 })
 
 /** What others see, over a line that takes 40 to 70 ms. `ahead` is their clock. */

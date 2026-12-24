@@ -1,13 +1,16 @@
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
-import { BOX_AT, OFFICE } from './places'
+import { LETTERBOX_BESIDE_DOOR_M, TAX_OFFICE } from './places'
 
 const GREY = '#5c6266'
 
 /** The Finanzamt. The door is for people who work there. */
 export default function TownScene() {
   return (
-    <group position={[OFFICE.x, 0, OFFICE.z]} rotation={[0, OFFICE.turn, 0]}>
+    <group
+      position={[TAX_OFFICE.x, 0, TAX_OFFICE.z]}
+      rotation={[0, TAX_OFFICE.turn, 0]}
+    >
       <Block
         at={[0, 0.16, 0.5]}
         size={[2.5, 0.32, 1.1]}
@@ -57,7 +60,7 @@ export default function TownScene() {
 /** One slot until midnight, one after. Nobody has ever been before midnight. */
 function Letterbox() {
   return (
-    <group position={[BOX_AT, 0, 0.24]}>
+    <group position={[LETTERBOX_BESIDE_DOOR_M, 0, 0.24]}>
       <Block
         at={[0, 0.95, 0]}
         size={[0.95, 1.3, 0.44]}

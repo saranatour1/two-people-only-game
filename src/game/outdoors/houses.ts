@@ -1,19 +1,32 @@
 import { shade, tint } from './builder'
 import type { Tint, Vec } from './builder'
-import { awning, beams, fill, openings, pierce, planks } from './facade'
+import {
+  awning,
+  beams,
+  fill,
+  openings,
+  wallAroundOpenings,
+  planks,
+} from './facade'
 import type { Finish } from './facade'
-import { HOME, JOBS, LIVING_ROOM } from './places'
-import { chimney, cover, frameOf, roofOver, wings } from './roof'
-import { TILE, WHITE, Wall, pane, under } from './wall'
+import { FRONT_DOOR, JOBS, LIVING_ROOM_WINDOW } from './places'
+import {
+  chimney,
+  cover,
+  frameAlongLongestWall,
+  roofOver,
+  cutIntoWings,
+} from './roof'
+import { SCAN_REPEATS_EVERY_M, WHITE, Wall, pane, under } from './wall'
 import type { Parts } from './wall'
 import { SHOPS as DONER } from '../../../convex/lib/doner'
 import { PRACTICE } from '../../../convex/lib/insurance'
-import { OFFICE as POST } from '../../../convex/lib/post'
-import { OFFICE as REGISTRY } from '../features/family/places'
+import { POST_OFFICE as POST } from '../../../convex/lib/post'
+import { REGISTRY_FRONT as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
 import { WINDOW as GRANDMA } from '../features/people/grandma'
 import { STATION as POLICE } from '../features/police/places'
-import { BOX_AT, OFFICE } from '../features/tax/places'
+import { LETTERBOX_BESIDE_DOOR_M, TAX_OFFICE } from '../features/tax/places'
 import { chance } from './town'
 import type { Building, Point, Town } from './town'
 
@@ -90,24 +103,34 @@ export const SIGNS = [
 ]
 
 /** Doors that somebody has to find where the game says they are. */
-const KNOWN: ReadonlyArray<Point> = [
-  HOME,
+const DOORS_THE_GAME_NEEDS: ReadonlyArray<Point> = [
+  FRONT_DOOR,
   POLICE,
   PRACTICE,
   ...Object.values(JOBS),
 ].map(({ x, z }) => [x, z])
 type Taken = { at: Point; half: number; up: number; top: number }
 /** What other parts of the game hang on a wall or put in front of it. */
-const TAKEN: ReadonlyArray<Taken> = [
+const WALLS_IN_USE: ReadonlyArray<Taken> = [
   { at: [WORK_DOOR.x, WORK_DOOR.z], half: 2, up: 0, top: 3.7 },
   { at: [REGISTRY.x, REGISTRY.z], half: 1.9, up: 0, top: 3.4 },
-  { at: [OFFICE.x, OFFICE.z], half: 1.7, up: 0, top: 3.6 },
-  { at: [OFFICE.x - BOX_AT, OFFICE.z], half: 0.6, up: 0, top: 1.7 },
+  { at: [TAX_OFFICE.x, TAX_OFFICE.z], half: 1.7, up: 0, top: 3.6 },
+  {
+    at: [TAX_OFFICE.x - LETTERBOX_BESIDE_DOOR_M, TAX_OFFICE.z],
+    half: 0.6,
+    up: 0,
+    top: 1.7,
+  },
   // Only the signs, because the doors under them belong to the houses.
   { at: [POLICE.x, POLICE.z], half: 1.4, up: 2.75, top: 3.4 },
   { at: [PRACTICE.x, PRACTICE.z], half: 2.4, up: 2.75, top: 3.4 },
   { at: [GRANDMA.x, GRANDMA.z], half: 1.1, up: 2.8, top: 5.3 },
-  { at: [LIVING_ROOM.x, LIVING_ROOM.z], half: 1.3, up: 2.8, top: 5.7 },
+  {
+    at: [LIVING_ROOM_WINDOW.x, LIVING_ROOM_WINDOW.z],
+    half: 1.3,
+    up: 2.8,
+    top: 5.7,
+  },
   ...Object.values(DONER).map(({ x, z }): Taken => ({
     at: [x, z],
     half: 2.2,
@@ -172,7 +195,9 @@ export function build(
           ? tint('#e9e3d4')
           : pick(PLASTERS, 5))
   const into = bricks ? parts.brick : parts.plaster
-  const tile = bricks ? TILE.brick : TILE.plaster
+  const tile = bricks
+    ? SCAN_REPEATS_EVERY_M.brick
+    : SCAN_REPEATS_EVERY_M.plaster
   const frame = look.frame ?? pick(FRAMES, 6)
   const beam = look.beams ?? (style === 'timber' ? pick(TIMBER, 7) : undefined)
   const finish: Finish = {
@@ -206,8 +231,8 @@ export function build(
   }
   const parted = flat
     ? []
-    : ring.length > 5 && area < frameOf(ring).size * 0.88
-      ? wings(ring)
+    : ring.length > 5 && area < frameAlongLongestWall(ring).size * 0.88
+      ? cutIntoWings(ring)
       : [ring]
   const heights = parted.map((wing) => roofOver(wing, roof))
   const free = (x: number, z: number) => town.inBuilding(x, z) === undefined
@@ -216,7 +241,10 @@ export function build(
   const known = doorway
     ? ring.findIndex(
         (point, index) =>
-          near(new Wall(point, ring[(index + 1) % ring.length]), KNOWN).length,
+          near(
+            new Wall(point, ring[(index + 1) % ring.length]),
+            DOORS_THE_GAME_NEEDS,
+          ).length,
       )
     : -1
   let doorDone = false
@@ -248,14 +276,14 @@ export function build(
       )
       const faces = building.streets.includes(index)
       const isShop = shop && building.shops.includes(index)
-      const here = doorway ? near(wall, KNOWN)[0] : undefined
+      const here = doorway ? near(wall, DOORS_THE_GAME_NEEDS)[0] : undefined
       const wants =
         here ??
         (doorway && !doorDone && known < 0 && faces && wall.length > 3.6
           ? true
           : undefined)
       if (wants !== undefined) doorDone = true
-      const clear = [...TAKEN, ...(look.taken ?? [])].flatMap(
+      const clear = [...WALLS_IN_USE, ...(look.taken ?? [])].flatMap(
         ({ at, ...room }) =>
           beside(wall, at).map((along) => ({ along, ...room })),
       )
@@ -277,7 +305,16 @@ export function build(
         return
       }
       const lintels = style === 'brick'
-      pierce(into, wall, eave, holes, levels, wallPaint, tile, lintels)
+      wallAroundOpenings(
+        into,
+        wall,
+        eave,
+        holes,
+        levels,
+        wallPaint,
+        tile,
+        lintels,
+      )
       holes.forEach((hole, at) =>
         fill(
           parts,
@@ -400,7 +437,12 @@ export function build(
   const boarded = look.gable ?? pick(BOARDS, 26)
   const gable =
     look.gable || (street && !beam && !look.boards && !shed && seed(25) < 0.3)
-      ? { into: parts.wood, paint: boarded, tile: TILE.wood, boards: true }
+      ? {
+          into: parts.wood,
+          paint: boarded,
+          tile: SCAN_REPEATS_EVERY_M.wood,
+          boards: true,
+        }
       : { into, paint: wallPaint, tile, boards: look.boards }
   const upper = street && !shed && (roof.pitch > 0.95 || floors > 1)
   for (const wing of parted)
@@ -417,7 +459,7 @@ export function build(
     })
   if (shed || detail === 'far') return
   // Chimneys, which every ridge in this town has.
-  const { cos, sin, u, v, hu, hv } = frameOf(ring)
+  const { cos, sin, u, v, hu, hv } = frameAlongLongestWall(ring)
   const along = (seed(16) - 0.5) * hu
   const x = (u + along) * cos - v * sin
   const z = (u + along) * sin + v * cos
@@ -469,7 +511,7 @@ function front(
   if (beam)
     wall.slab(parts.wood, [0, wall.length], [3.5, 3.72], beam, {
       deep: 0.07,
-      tile: TILE.wood,
+      tile: SCAN_REPEATS_EVERY_M.wood,
       turned: true,
     })
   if (named && wall.length > 4)
@@ -547,7 +589,7 @@ function roofUnits(
   top: number,
   seed: (salt: number) => number,
 ) {
-  const { cos, sin, u, v, hu, hv } = frameOf(building.ring)
+  const { cos, sin, u, v, hu, hv } = frameAlongLongestWall(building.ring)
   const solar = seed(30) < 0.35
   const turn = -Math.atan2(sin, cos)
   const [gapU, gapV] = solar ? [3.6, 3] : [11, 9]

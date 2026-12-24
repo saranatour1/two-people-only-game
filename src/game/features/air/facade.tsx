@@ -12,7 +12,7 @@ import {
 import type { InstancedMesh, MeshBasicMaterial } from 'three'
 import type { WindowIs } from '../../../../convex/lib/air'
 import type { Look } from '../../../../convex/lib/look'
-import { LIVING_ROOM } from '../../outdoors/places'
+import { LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { daylight } from '../../world/daylight'
 import { Block } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -52,7 +52,7 @@ export default function Facade({
   /** Whoever stands behind it. */
   someone: { look: Look; gesture?: Signal } | null
 }) {
-  const { x, y, z, turn } = LIVING_ROOM
+  const { x, y, z, turn } = LIVING_ROOM_WINDOW
   return (
     <>
       {looksOut && <Eyes window={window} />}
@@ -91,8 +91,8 @@ function Eyes({ window }: { window: WindowIs }) {
       const { x, y, z } = eyesAt('closed', { right: 0, up: 0 })
       // A step back into the room.
       const at = new Vector3(x, y, z)
-      at.x -= Math.sin(LIVING_ROOM.turn) * 0.9
-      at.z -= Math.cos(LIVING_ROOM.turn) * 0.9
+      at.x -= Math.sin(LIVING_ROOM_WINDOW.turn) * 0.9
+      at.z -= Math.cos(LIVING_ROOM_WINDOW.turn) * 0.9
       now.current = { right: 0, up: 0, at }
     }
     const { current } = now

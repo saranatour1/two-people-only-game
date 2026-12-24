@@ -15,11 +15,11 @@ import {
 import type { Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { underSnow } from './snow'
-import { DETAIL } from './town'
+import { DETAILED_PART } from './town'
 import type { Town } from './town'
 
 /** Metres that one repeat of each scan covers. */
-const SURFACES = [
+const SCAN_REPEATS_EVERY_M = [
   ['asphalt', 2.1],
   ['street-pavers', 2],
   ['grass', 2.4],
@@ -34,13 +34,13 @@ const tiled = (texture: Texture, colour: boolean) => {
 }
 
 /** Fades a square picture out towards its edges, so no seam shows. */
-const FADE = `
+const FADE_AT_EDGES = `
   vec2 edge = abs( vMapUv - 0.5 ) * 2.0;
   diffuseColor.a *= 1.0 - smoothstep( FADE_FROM, 1.0, max( edge.x, edge.y ) );
 `
 
 /** From above, snow is on the green parts, and roads and woods stay dark. */
-const FIELDS =
+const SNOW_ON_GREEN =
   '0.3 + 0.55 * smoothstep( 0.0, 0.05, diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )'
 
 function picture(map: Texture, fadeFrom: number) {
@@ -55,7 +55,7 @@ function picture(map: Texture, fadeFrom: number) {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
-      `#include <map_fragment>\n${FADE.replace('FADE_FROM', fadeFrom.toFixed(3))}`,
+      `#include <map_fragment>\n${FADE_AT_EDGES.replace('FADE_FROM', fadeFrom.toFixed(3))}`,
     )
   }
   material.customProgramCacheKey = () => `picture-${fadeFrom}`
@@ -69,7 +69,7 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
     surfaces: { value: surfaces },
     shades: { value: shades },
     ...Object.fromEntries(
-      SURFACES.flatMap((_, index) => [
+      SCAN_REPEATS_EVERY_M.flatMap((_, index) => [
         [`look${index}`, { value: tiled(scans[index * 2], true) }],
         [`bump${index}`, { value: tiled(scans[index * 2 + 1], false) }],
       ]),
@@ -94,7 +94,7 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
         varying vec2 vSheet;
         uniform sampler2D surfaces;
         uniform sampler2D shades;
-        ${SURFACES.map((_, index) => `uniform sampler2D look${index};\nuniform sampler2D bump${index};`).join('\n')}
+        ${SCAN_REPEATS_EVERY_M.map((_, index) => `uniform sampler2D look${index};\nuniform sampler2D bump${index};`).join('\n')}
         vec4 share;
         float cloud( vec2 p ) {
           vec2 i = floor( p );
@@ -117,10 +117,10 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
         vec2 flat2 = vec2( vGround.x, - vGround.y );
         float patchy = cloud( vGround * 0.23 ) * 0.6 + cloud( vGround * 1.3 ) * 0.4;
         vec3 near =
-          share.x * texture2D( look0, flat2 / ${SURFACES[0][1].toFixed(2)} ).rgb * 1.5
-          + share.y * texture2D( look1, flat2 / ${SURFACES[1][1].toFixed(2)} ).rgb * vec3( 1.5, 1.38, 1.32 )
-          + share.z * texture2D( look2, flat2 / ${SURFACES[2][1].toFixed(2)} ).rgb * mix( vec3( 0.42, 0.62, 0.24 ), vec3( 0.62, 0.78, 0.36 ), patchy )
-          + share.w * texture2D( look3, flat2 / ${SURFACES[3][1].toFixed(2)} ).rgb * 1.25;
+          share.x * texture2D( look0, flat2 / ${SCAN_REPEATS_EVERY_M[0][1].toFixed(2)} ).rgb * 1.5
+          + share.y * texture2D( look1, flat2 / ${SCAN_REPEATS_EVERY_M[1][1].toFixed(2)} ).rgb * vec3( 1.5, 1.38, 1.32 )
+          + share.z * texture2D( look2, flat2 / ${SCAN_REPEATS_EVERY_M[2][1].toFixed(2)} ).rgb * mix( vec3( 0.42, 0.62, 0.24 ), vec3( 0.62, 0.78, 0.36 ), patchy )
+          + share.w * texture2D( look3, flat2 / ${SCAN_REPEATS_EVERY_M[3][1].toFixed(2)} ).rgb * 1.25;
         near *= 0.86 + patchy * 0.26;
         vec3 marks = texture2D( shades, vSheet ).rgb;
         near = mix( near, vec3( 0.42, 0.41, 0.39 ) * ( 0.8 + patchy * 0.3 ), smoothstep( 0.5, 0.8, marks.g ) );
@@ -133,10 +133,10 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
       .replace(
         '#include <normal_fragment_maps>',
         `vec3 grain =
-          share.x * texture2D( bump0, flat2 / ${SURFACES[0][1].toFixed(2)} ).xyz
-          + share.y * texture2D( bump1, flat2 / ${SURFACES[1][1].toFixed(2)} ).xyz
-          + share.z * texture2D( bump2, flat2 / ${SURFACES[2][1].toFixed(2)} ).xyz
-          + share.w * texture2D( bump3, flat2 / ${SURFACES[3][1].toFixed(2)} ).xyz;
+          share.x * texture2D( bump0, flat2 / ${SCAN_REPEATS_EVERY_M[0][1].toFixed(2)} ).xyz
+          + share.y * texture2D( bump1, flat2 / ${SCAN_REPEATS_EVERY_M[1][1].toFixed(2)} ).xyz
+          + share.z * texture2D( bump2, flat2 / ${SCAN_REPEATS_EVERY_M[2][1].toFixed(2)} ).xyz
+          + share.w * texture2D( bump3, flat2 / ${SCAN_REPEATS_EVERY_M[3][1].toFixed(2)} ).xyz;
         grain = grain * 2.0 - 1.0;
         normal = normalize( ( viewMatrix * vec4( grain.x, grain.z, - grain.y, 0.0 ) ).xyz );`,
       )
@@ -180,7 +180,7 @@ function sheetOf(
 
 const REGION = sheetOf(20480, 20, { x: [-1024, 1024], z: [-1024, 1024] })
 const TOWN = sheetOf(4096, 16, { x: [-520, 10], z: [-260, 260] })
-const STREETS = sheetOf(DETAIL.span, 10)
+const STREETS = sheetOf(DETAILED_PART.span, 10)
 
 export function Ground({ town }: { town: Town }) {
   const [region, near, surfaces, shades, ripples, ...scans] = useLoader(
@@ -191,7 +191,7 @@ export function Ground({ town }: { town: Town }) {
       asset('/soltau/surfaces.webp'),
       asset('/soltau/shade.webp'),
       asset('/textures/asphalt-normal.webp'),
-      ...SURFACES.flatMap(([name]) => [
+      ...SCAN_REPEATS_EVERY_M.flatMap(([name]) => [
         asset(`/textures/${name}-color.webp`),
         asset(`/textures/${name}-normal.webp`),
       ]),
@@ -200,8 +200,8 @@ export function Ground({ town }: { town: Town }) {
   const materials = useMemo(() => {
     surfaces.anisotropy = 4
     return {
-      region: underSnow(picture(region, 0.86), FIELDS),
-      town: underSnow(picture(near, 0.9), FIELDS),
+      region: underSnow(picture(region, 0.86), SNOW_ON_GREEN),
+      town: underSnow(picture(near, 0.9), SNOW_ON_GREEN),
       streets: streets([surfaces, shades, ...scans], near),
       water: river(surfaces, tiled(ripples, false)),
     }
@@ -237,7 +237,7 @@ export function Ground({ town }: { town: Town }) {
       />
       <mesh
         rotation={flat}
-        position={[DETAIL.x, 0, DETAIL.z]}
+        position={[DETAILED_PART.x, 0, DETAILED_PART.z]}
         renderOrder={3}
         material={materials.streets}
         receiveShadow
@@ -267,7 +267,12 @@ function river(surfaces: Texture, ripples: Texture) {
     depthWrite: false,
     envMapIntensity: 1.4,
   })
-  const sheet = new Vector4(DETAIL.x, DETAIL.z, DETAIL.span, 0)
+  const sheet = new Vector4(
+    DETAILED_PART.x,
+    DETAILED_PART.z,
+    DETAILED_PART.span,
+    0,
+  )
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       surfaces: { value: surfaces },

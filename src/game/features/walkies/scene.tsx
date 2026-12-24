@@ -23,12 +23,16 @@ import { roundOthers } from '../../world/bodies'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
 import { play } from '../../sounds/play'
-import { FIXED, FLAT_EITHER_WAY, stairsHeight } from '../../world/levels'
+import {
+  SHARED_PLACES,
+  FLAT_EITHER_WAY,
+  stairsHeight,
+} from '../../world/levels'
 import { findPath, nearestFree } from '../../world/path'
 import { petRadius } from '../../world/pet-places'
 import { canStand, catSpot, mover, strike, walker } from '../../world/walker'
 import type { Partner } from '../feature'
-import { GRIP, follow } from '../moves/movement'
+import { SPEED_CHANGE_RATE, follow } from '../moves/movement'
 import { aim } from '../moves/poses'
 import { besideLeader, besideYou, holdHand } from './led'
 import { isOn, noseTo, pal, pileAt, staysAt, strangerAt } from './pal'
@@ -695,7 +699,7 @@ export function SlipsOut({ look }: { look: string }) {
   const [way] = useState(() => {
     const radius = petRadius(traits.climbs)
     const start = nearestFree(FLAT_EITHER_WAY, catSpot, radius)
-    const door = nearestFree(FLAT_EITHER_WAY, FIXED.door, radius)
+    const door = nearestFree(FLAT_EITHER_WAY, SHARED_PLACES.door, radius)
     const left = [
       start,
       ...(findPath(FLAT_EITHER_WAY, start, door, radius) ?? [door]),
@@ -846,7 +850,7 @@ export function Hands({
       // Never further than the place itself, or they would tremble there.
       const speed = Math.min(8, them.speed + away * 5, (away / seconds) * 0.8)
       // Without a key down, they slow down before the next step.
-      mover.speed = speed * Math.exp(GRIP * seconds)
+      mover.speed = speed * Math.exp(SPEED_CHANGE_RATE * seconds)
       if (away > 0.7) {
         walker.turn = Math.atan2(x, z)
         return

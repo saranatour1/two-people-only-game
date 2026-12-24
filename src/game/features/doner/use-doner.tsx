@@ -5,7 +5,7 @@ import { SHOPS, msUntilHungry, isWarm } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { FoodIcon } from '../../ui/icons'
 import { handsFree } from '../feature'
@@ -121,7 +121,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   }
   if (free && place === 'flat' && doner)
     spots.push({
-      ...FIXED.sofa,
+      ...SHARED_PLACES.sofa,
       ...(seat?.group === 'sofa' && { x: seat.x, z: seat.z }),
       ...eatSpot,
       id: 'doner-sofa',

@@ -30,7 +30,7 @@ import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useAction } from '../../use-action'
 import { useNow } from '../../use-now'
-import { FIXED, FLAT, beside } from '../../world/levels'
+import { SHARED_PLACES, FLAT, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
@@ -306,7 +306,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       if (!isCatch(kind)) return
       const { name } = kindOf(kind)
       spots.push({
-        ...FIXED.window,
+        ...SHARED_PLACES.window,
         id: `fish-fillet-${index}`,
         group: 'fish-sink',
         name: 'Bucket',

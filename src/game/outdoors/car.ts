@@ -7,7 +7,7 @@ import { underSnow } from './snow'
 
 type Outline = ReadonlyArray<readonly [z: number, top: number]>
 /** Height of the outline from nose to windscreen, the same for every car. */
-const NOSE: Outline = [
+const NOSE_OUTLINE: Outline = [
   [2.12, 0.64],
   [2.1, 0.73],
   [1.98, 0.81],
@@ -20,7 +20,7 @@ const NOSE: Outline = [
   [-0.35, 1.475],
 ]
 /** The rest of the way to the tail. */
-const TAILS = {
+const TAIL_OUTLINES = {
   hatchback: [
     [-0.49, 1.475],
     [-0.9, 1.455],
@@ -42,8 +42,8 @@ const TAILS = {
     [-2.1, 0.8],
   ],
 } satisfies Record<string, Outline>
-export type Kind = keyof typeof TAILS
-export const KINDS = Object.keys(TAILS) as Array<Kind>
+export type Kind = keyof typeof TAIL_OUTLINES
+export const KINDS = Object.keys(TAIL_OUTLINES) as Array<Kind>
 
 /** Half the width, narrower at both ends. */
 export const wide = (z: number) =>
@@ -139,7 +139,7 @@ export function bent(
  * and gets tinted per car.
  */
 function skin(kind: Kind, detail: boolean) {
-  const outline: Outline = [...NOSE, ...TAILS[kind]]
+  const outline: Outline = [...NOSE_OUTLINE, ...TAIL_OUTLINES[kind]]
   const kept = detail
     ? outline
     : outline.filter((_, index) => [0, 5, 8, 12, 14, 17].includes(index))
@@ -287,7 +287,7 @@ function plate(
 }
 
 /** The gaps of the doors, just off the skin: how far out, and how high. */
-const GAP = [
+const DOOR_GAP_LINES = [
   [0.862, 0.32],
   [0.879, 0.5],
   [0.867, 0.7],
@@ -319,8 +319,8 @@ function fittings(into: Builder, detail: boolean) {
     }
     if (!detail) continue
     for (const z of [0.72, -0.42])
-      for (let i = 1; i < GAP.length; i++) {
-        const [[a, low], [b, high]] = [GAP[i - 1], GAP[i]]
+      for (let i = 1; i < DOOR_GAP_LINES.length; i++) {
+        const [[a, low], [b, high]] = [DOOR_GAP_LINES[i - 1], DOOR_GAP_LINES[i]]
         into.facing(
           [side, 0, 0],
           [
@@ -396,7 +396,7 @@ export function carShape(kind: Kind) {
 }
 
 /** How thick snow lies on a car, in metres. */
-const THICK = 0.055
+const SNOW_ON_CAR_M = 0.055
 /**
  * Paint in the colour of each car, on its steel and nowhere else. Snow is thick
  * on the roof and the bonnet, thin on the glass, and not on lamps and wheels.
@@ -427,7 +427,7 @@ export function carPaint() {
         `#include <begin_vertex>
         // Not on what is only stuck on, or that would come off.
         if ( vPart > 0.9 || abs( vPart - ${PART.glass.toFixed(2)} ) < 0.1 )
-          transformed.y += lying * ${THICK} * smoothstep( 0.8, 0.98, normal.y );`,
+          transformed.y += lying * ${SNOW_ON_CAR_M} * smoothstep( 0.8, 0.98, normal.y );`,
       )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',

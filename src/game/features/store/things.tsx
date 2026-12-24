@@ -1,5 +1,5 @@
 import { isFood } from '../../../../convex/lib/kitchen'
-import { SUPERMARKET } from '../../outdoors/places'
+import { SUPERMARKET_NAME } from '../../outdoors/places'
 import { Held } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
@@ -93,7 +93,7 @@ export function PaperBag() {
       <mesh position={[0, 0.2, 0.087]}>
         <planeGeometry args={[0.26, 0.065]} />
         <meshStandardMaterial
-          map={sign(SUPERMARKET, '#ffffff', RED)}
+          map={sign(SUPERMARKET_NAME, '#ffffff', RED)}
           roughness={0.9}
         />
       </mesh>

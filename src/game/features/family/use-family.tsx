@@ -14,7 +14,7 @@ import type { Spot } from '../../world/spot'
 import { makeMove, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { useNews } from '../use-news'
-import { BLOCKS, OFFICE } from './places'
+import { BLOCKS, REGISTRY_FRONT } from './places'
 import { weddingBells } from './sound'
 import { formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
@@ -63,7 +63,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
     game.close()
     game.go(
       'town',
-      beside({ ...REGISTRY, turn: OFFICE.turn - Math.PI }, game.outfit),
+      beside({ ...REGISTRY, turn: REGISTRY_FRONT.turn - Math.PI }, game.outfit),
     )
   }
   if (engaged && place === 'town' && free)
@@ -115,8 +115,8 @@ export function useFamily(game: FeatureGame | null): Additions | null {
             name: 'Registry office',
             opens: opensAgain('office', now),
             Icon: RingsIcon,
-            x: OFFICE.x,
-            z: OFFICE.z,
+            x: REGISTRY_FRONT.x,
+            z: REGISTRY_FRONT.z,
             strong: true,
             run: goThere,
           },

@@ -1,6 +1,13 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
-import { CALM, LAZY, MOVING_S, isDue, paceOf, strain } from './pace'
+import {
+  BREATHING_ROOM_S,
+  HARDLY_MOVING_S,
+  MOVING_S,
+  isDue,
+  paceOf,
+  strain,
+} from './pace'
 import { readout } from './readout'
 import { speedometer } from './speed'
 
@@ -49,8 +56,12 @@ export function Pace(props: PaceProps) {
       const { clock, internal, advance, scene, camera, gl } = get()
       const { name, isLazy, most, onStrain } = latest.current
       const needs = now < awakeUntil ? MOVING_S : paceOf(speed)
-      const least = !document.hasFocus() || isLazy?.() ? LAZY : MOVING_S
-      const every = Math.max(least, Math.min(needs, most?.() ?? CALM))
+      const least =
+        !document.hasFocus() || isLazy?.() ? HARDLY_MOVING_S : MOVING_S
+      const every = Math.max(
+        least,
+        Math.min(needs, most?.() ?? BREATHING_ROOM_S),
+      )
       if (!internal.active || !isDue(since, every)) return
       last = now
       readout?.begin(gl)

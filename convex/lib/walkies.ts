@@ -217,7 +217,7 @@ export const endWhenWalkerLeaves = (
 /** How long an ending shows. */
 export const ENDING_MS = 6 * SECOND
 /** Bismarck is interesting once per round. */
-export const MEET_AGAIN_MS = 2 * MINUTE
+export const MEET_BISMARCK_AGAIN_MS = 2 * MINUTE
 /** How long a cat thinks about it before you may ask again. */
 export const COAX_AGAIN_MS = 2.5 * SECOND
 
@@ -512,7 +512,7 @@ export const MAX_PILES = 6
 // Strolling
 
 /** How long a hand stays held out. */
-export const OFFER_MS = 25 * SECOND
+export const HAND_HELD_OUT_MS = 25 * SECOND
 /** How close you have to be for that, as the server knows it. */
 export const ARMS_LENGTH = 4
 /** Side by side for this long takes this much off everybody's anger. */

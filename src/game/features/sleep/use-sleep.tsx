@@ -7,8 +7,8 @@ import {
   BOTTLE_SPOTS,
   CAR_REACH_M,
   FINDS,
-  MACHINE,
-  MAX_TRUNK,
+  BOTTLE_MACHINE,
+  TRUNK_HOLDS,
   bagFor,
   bottlesAt,
   count,
@@ -24,7 +24,7 @@ import { KINDS, isKind } from '../../../../convex/lib/rental'
 import { isWalking } from '../../../../convex/lib/sleepwalk'
 import { BikeIcon, BottleIcon, BoxIcon, CarIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { useRide, walker } from '../../world/walker'
 import { carNow } from '../driving/car'
@@ -32,7 +32,7 @@ import { BOTTLE_BAGS, handsFree, isBottleBag } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
-import { HOME } from '../../outdoors/places'
+import { FRONT_DOOR } from '../../outdoors/places'
 import { PILES, blocksOf } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
@@ -165,7 +165,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   /** Whether it is within reach, for the list on a bike or a scooter. */
   const inReach = (at: { x: number; z: number }, reach: number) =>
     !ride || isNear(walker, at, reach)
-  const isCarHere = inCar > 0 && isNear(carNow(), MACHINE, CAR_REACH_M)
+  const isCarHere = inCar > 0 && isNear(carNow(), BOTTLE_MACHINE, CAR_REACH_M)
   const toReturn = bottles + (isCarHere ? inCar : 0)
   const total = worth(mine?.bag) + worth(state.trunk)
 
@@ -181,7 +181,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = []
   if (place === 'flat' && free) {
     spots.push({
-      ...FIXED.bed,
+      ...SHARED_PLACES.bed,
       ...(lying && game.seat && { x: game.seat.x, z: game.seat.z }),
       id: 'sleep',
       label: 'Sleep',
@@ -189,7 +189,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     })
     if (partnerAsleep && partner?.online)
       spots.push({
-        ...FIXED.bed,
+        ...SHARED_PLACES.bed,
         ...(lying && game.seat && { x: game.seat.x, z: game.seat.z }),
         id: 'wake',
         label: `Wake ${partner.name}`,
@@ -238,9 +238,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             }),
         })
       }
-    if (toReturn > 0 && inReach(MACHINE, AT_MACHINE.saddle))
+    if (toReturn > 0 && inReach(BOTTLE_MACHINE, AT_MACHINE.saddle))
       spots.push({
-        ...MACHINE,
+        ...BOTTLE_MACHINE,
         ...(ride && SPOTS_WITHOUT_GETTING_OFF),
         id: 'machine',
         y: 2.3,
@@ -279,7 +279,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       id: `find-${number}`,
       name: `Gift for ${partner?.name}`,
       detail:
-        Math.hypot(x - HOME.x, z - HOME.z) > GIFT_IS_FAR_FROM_M
+        Math.hypot(x - FRONT_DOOR.x, z - FRONT_DOOR.z) > GIFT_IS_FAR_FROM_M
           ? 'Across town'
           : 'Near home',
       Icon: BoxIcon,
@@ -297,8 +297,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       name: 'Bottle machine',
       detail: `${formatCents(total)} to collect`,
       Icon: BottleIcon,
-      x: MACHINE.x,
-      z: MACHINE.z - 1.8,
+      x: BOTTLE_MACHINE.x,
+      z: BOTTLE_MACHINE.z - 1.8,
       stays: true,
       y: 4,
       strong: true,
@@ -317,7 +317,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   return {
     spots,
     blocks: {
-      town: [{ x: MACHINE.x, z: MACHINE.z, w: 1.2, d: 0.75 }],
+      town: [{ x: BOTTLE_MACHINE.x, z: BOTTLE_MACHINE.z, w: 1.2, d: 0.75 }],
       flat: blocksOf(bedside),
     },
     pins,
@@ -335,7 +335,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             game.open()
           },
         }
-      : hasCar && inCar >= MAX_TRUNK
+      : hasCar && inCar >= TRUNK_HOLDS
         ? {
             label: 'Return the bottles',
             detail: 'Drive Grandma’s car to the machine.',

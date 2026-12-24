@@ -9,14 +9,14 @@ const MINUTE = 60 * SECOND
 
 export const JAIL_MS = 5 * MINUTE
 /** What a well played tune takes off, and how often that works in one night. */
-export const TUNE_BONUS_MS = 15 * SECOND
+export const TUNE_SHORTENS_JAIL_MS = 15 * SECOND
 export const MAX_TUNES = 4
 /** Bail costs this for every minute left that has begun. */
 export const BAIL_PER_MINUTE = 6
 export const MAX_BAIL = 30
 
 /** So many points, and the police come. Each offence brings its own weight. */
-export const VISIT_AT_HEAT = 4
+export const VISIT_FROM_POINTS = 4
 /** After this long, nobody remembers. */
 export const FORGOTTEN_AFTER_MS = GAME_DAY
 /** Time between the last straw and the doorbell. */
@@ -38,7 +38,7 @@ export const COVER_CHANCE = 0.55
 
 export const CAUGHT_CHANCE = 0.35
 /** Whoever rings a bell has this long to get off the landing. */
-export const RUN_MS = 5 * SECOND
+export const TIME_TO_RUN_OFF_LANDING_MS = 5 * SECOND
 export const GRANDMA_CHANCE = 0.3
 /** Loud music is an offence once it has played this long, and stops by itself. */
 export const NOISE_AFTER_MS = 15 * SECOND
@@ -76,7 +76,7 @@ const OFFENCES: Record<string, OffenceRule> = {
   tax: { weight: 2, text: 'A creative tax return' },
   bike: { weight: 1, text: 'Taking a bike without a receipt' },
   // Enough for a visit on its own, because somebody has called them.
-  fishing: { weight: VISIT_AT_HEAT, text: 'Fishing without a licence' },
+  fishing: { weight: VISIT_FROM_POINTS, text: 'Fishing without a licence' },
   poaching: { weight: 5, text: 'Fishing in the Tiergarten' },
   pile: { weight: 1, text: 'Leaving it for others to step in' },
   // From people in the street, on top of what it was. See witnesses.ts.
@@ -93,11 +93,13 @@ export const offenceRule = (kind: string): OffenceRule =>
   Object.hasOwn(OFFENCES, kind) ? OFFENCES[kind] : UNKNOWN_OFFENCE
 
 /** What is still held against someone. */
-export const remembered = (offences: Array<Offence> | undefined, now: number) =>
-  (offences ?? []).filter(({ at }) => now - at < FORGOTTEN_AFTER_MS)
+export const stillHeldAgainst = (
+  offences: Array<Offence> | undefined,
+  now: number,
+) => (offences ?? []).filter(({ at }) => now - at < FORGOTTEN_AFTER_MS)
 
 export const heatOf = (offences: Array<Offence> | undefined, now: number) =>
-  remembered(offences, now).reduce(
+  stillHeldAgainst(offences, now).reduce(
     (sum, { kind }) => sum + offenceRule(kind).weight,
     0,
   )

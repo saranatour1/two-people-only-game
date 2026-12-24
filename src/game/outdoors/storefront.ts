@@ -18,14 +18,14 @@ export const PORCH = { from: 20.4, to: 32.6, out: 0.55 }
 export const DOORWAY = { from: 23.8, to: 29.2, tall: 2.85, out: 0.6 }
 
 /** What holds up the canopy and the name, and the lamps by the parked cars. */
-export const GATE = { from: 21, to: 32, out: 7.6 }
+export const CANOPY_POSTS = { from: 21, to: 32, out: 7.6 }
 export const LAMP_POSTS = [
   [13, 9.5],
   [40, 9.5],
 ] as const
 
 /** What is built on in front of the outline that open data has of the hall. */
-export const BUILT_ON = [
+export const ANNEXES = [
   ...GABLES.map((u) => rectangle(STORE_FRONT, u, GABLE_DEPTH)),
   rectangle(STORE_FRONT, [PORCH.from, PORCH.to], [-1, DOORWAY.out + 0.2]),
 ]

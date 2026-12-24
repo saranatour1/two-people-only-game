@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LAZY, MOVING_S, isDue, strain } from './pace.ts'
+import { HARDLY_MOVING_S, MOVING_S, isDue, strain } from './pace.ts'
 
 /** How many times it is drawn in a second, on a screen with that many frames. */
 function drawn(frames: number, every: number) {
@@ -15,7 +15,8 @@ function drawn(frames: number, every: number) {
 }
 
 test('what hardly moves is drawn 30 times a second on any screen', () => {
-  for (const frames of [60, 90, 120]) assert.equal(drawn(frames, LAZY), 30)
+  for (const frames of [60, 90, 120])
+    assert.equal(drawn(frames, HARDLY_MOVING_S), 30)
 })
 
 test('fast screens get every other picture, and slower ones all of them', () => {

@@ -41,7 +41,7 @@ import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import { stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { HOME, LIVING_ROOM } from '../../outdoors/places'
+import { FRONT_DOOR, LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
@@ -535,7 +535,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const seesYou =
     (her.at === 'window' && !hersOpen) ||
     (her.at === 'out' &&
-      Math.hypot(herX - LIVING_ROOM.x, herZ - LIVING_ROOM.z) <
+      Math.hypot(herX - LIVING_ROOM_WINDOW.x, herZ - LIVING_ROOM_WINDOW.z) <
         SEES_INTO_WINDOW_WITHIN_M)
   notice.current = seesYou
     ? look('window')
@@ -621,7 +621,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   /** Behind her curtains you only reach her from the landing. */
   const placeOf = (id: string) =>
-    id === 'grandma' && her.at === 'home' ? HOME : bodyOf(id)
+    id === 'grandma' && her.at === 'home' ? FRONT_DOOR : bodyOf(id)
 
   /** The person or the place you have to go to next. */
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))

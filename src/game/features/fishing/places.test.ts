@@ -6,7 +6,7 @@ import {
   WATERS,
   castTo,
 } from '../../../../convex/lib/fishing.ts'
-import { LIMITS } from '../../outdoors/places.ts'
+import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
 import { BLOCKS as FENCES, islandAt } from '../tiergarten/places.ts'
@@ -48,8 +48,8 @@ for (const water of WATERS) {
       assert.ok(toEdge(x, z) > 0.5, `${x}, ${z} is on the edge`)
       assert.ok(toTree(x, z) > 0.7, `${x}, ${z} is in a tree`)
       assert.equal(town.inBuilding(x, z), undefined)
-      assert.ok(x > LIMITS.minX && x < LIMITS.maxX)
-      assert.ok(z > LIMITS.minZ && z < LIMITS.maxZ)
+      assert.ok(x > WALKING_LIMITS.minX && x < WALKING_LIMITS.maxX)
+      assert.ok(z > WALKING_LIMITS.minZ && z < WALKING_LIMITS.maxZ)
       for (const block of [...BLOCKS, ...FENCES])
         assert.ok(
           Math.abs(block.x - x) > block.w / 2 + 0.26 ||

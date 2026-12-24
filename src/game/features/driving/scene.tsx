@@ -15,7 +15,7 @@ import { mover } from '../../world/walker'
 import type { carNow } from './car'
 import { isSeat, own } from './car'
 import { AXLES, MAX_WHEEL_ANGLE, WHEEL } from './drive'
-import { MAX_TRUNK } from '../../../../convex/lib/sleep'
+import { TRUNK_HOLDS } from '../../../../convex/lib/sleep'
 import { BottleBag } from '../sleep/things'
 import { Lights } from './lights'
 import { readStreets, roughAt } from './roads'
@@ -229,7 +229,7 @@ export default function Car({
         />
         {SACK_PLACES.slice(
           0,
-          Math.ceil((bottles / MAX_TRUNK) * SACK_PLACES.length),
+          Math.ceil((bottles / TRUNK_HOLDS) * SACK_PLACES.length),
         ).map((x, index) => (
           <group
             key={x}

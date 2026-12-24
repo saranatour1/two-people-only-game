@@ -9,7 +9,7 @@ import {
   PAINT_WASHED_OFF_MS,
   bailFor,
 } from '../../../../convex/lib/police'
-import { doorX, FIXED, inHall } from '../../world/levels'
+import { doorX, SHARED_PLACES, inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { formatLeft } from '~/lib/format'
 import { BarsIcon, ShieldIcon } from '../../ui/icons'
@@ -26,7 +26,7 @@ import {
   AT_STATION,
   HARMONICA,
   TALLY_WALL,
-  OFFERS,
+  SPECIAL_OFFERS,
   POWER_BOX,
   ROADWORKS,
   SPEAKER,
@@ -206,7 +206,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
   if (place === 'flat' && free) {
     if (visit)
       spots.push({
-        ...FIXED.door,
+        ...SHARED_PLACES.door,
         // Before the parcels in the same corner.
         x: -5.7,
         z: 4.1,
@@ -277,8 +277,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
     if (hasPolice && !carrying) {
       spots.push({
         id: 'steal',
-        x: OFFERS.x,
-        z: OFFERS.z,
+        x: SPECIAL_OFFERS.x,
+        z: SPECIAL_OFFERS.z,
         y: 1.5,
         label: 'Pocket something',
         run: () =>
@@ -399,7 +399,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
       town: [
         { x: ROADWORKS.x, z: ROADWORKS.z, w: 2.6, d: 1.2 },
         { x: POWER_BOX.x, z: POWER_BOX.z, w: 0.5, d: 1.2 },
-        { x: OFFERS.x, z: OFFERS.z, w: 1.8, d: 0.9 },
+        { x: SPECIAL_OFFERS.x, z: SPECIAL_OFFERS.z, w: 1.8, d: 0.9 },
       ],
     },
     pins: hasPolice

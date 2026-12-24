@@ -28,16 +28,16 @@ import type { Town } from './town'
 import { isWithin } from './places'
 import { chance, once } from './town'
 import { underSnow, WEATHER } from './snow'
-import { LOBES, treeShape } from './trees'
+import { CLUMPS_IN_CROWN, treeShape } from './trees'
 import { bare } from './hour'
 
 /** Trees closer than this are real shapes; the rest are pictures of them. */
 export const nearTrees = { value: new Vector3(0, 0, 0) }
 
 /** Trees are drawn in squares this wide, in metres, and only those in view. */
-const SQUARE = 700
+const TREE_SQUARE_M = 700
 /** The highest that a tree and its picture reach. */
-const TALLEST = 40
+const TALLEST_TREE_M = 40
 
 /** A card for each tree that turns to the camera. `trees` is as in `Town`. */
 function cardsOf(trees: ReadonlyArray<number>) {
@@ -86,7 +86,7 @@ function cardsOf(trees: ReadonlyArray<number>) {
   for (let i = 0; i < count; i++)
     reach.expandByPoint(new Vector3().fromArray(place, i * 3).setY(0))
   geometry.boundingSphere = reach
-    .expandByScalar(TALLEST)
+    .expandByScalar(TALLEST_TREE_M)
     .getBoundingSphere(new Sphere())
   return geometry
 }
@@ -96,7 +96,7 @@ function cards(town: Town, map: Texture) {
   const squares = new Map<string, Array<number>>()
   for (let i = 0; i < town.trees.length; i += 4) {
     const tree = town.trees.slice(i, i + 4)
-    const square = `${Math.floor(tree[0] / 10 / SQUARE)}:${Math.floor(tree[1] / 10 / SQUARE)}`
+    const square = `${Math.floor(tree[0] / 10 / TREE_SQUARE_M)}:${Math.floor(tree[1] / 10 / TREE_SQUARE_M)}`
     const list = squares.get(square)
     if (list) list.push(...tree)
     else squares.set(square, tree)
@@ -223,7 +223,10 @@ const LEAVES = 900
 /** Nearly all the leaves are gone in winter: the first few that are left. */
 function shed(crown: InstancedMesh) {
   const drop = () =>
-    crown.geometry.setDrawRange(0, bare.value > 0.5 ? LOBES * 6 : Infinity)
+    crown.geometry.setDrawRange(
+      0,
+      bare.value > 0.5 ? CLUMPS_IN_CROWN * 6 : Infinity,
+    )
   crown.onBeforeRender = crown.onBeforeShadow = drop
 }
 

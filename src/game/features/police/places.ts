@@ -18,7 +18,7 @@ export const CONES_LEFT = [
 export const POWER_BOX = { x: 15.05, z: 63.4, turn: EAST }
 
 /** Special offers beside the entrance, where nobody looks. */
-export const OFFERS = { x: -325, z: 228.7, turn: 3.024 }
+export const SPECIAL_OFFERS = { x: -325, z: 228.7, turn: 3.024 }
 
 /** Beside the bookshelf, where the whole room sees it. */
 export const SPEAKER = { x: -3.48, z: -2.82 }

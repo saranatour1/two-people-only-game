@@ -23,7 +23,7 @@ import { isAtIt } from '../kitchen/view'
 import { Emergency } from './emergency'
 import { LANDS_S, roomToFall } from './fall'
 import { setPatient } from './ill'
-import { SIGNAL } from './railway'
+import { SIGNAL_POST } from './railway'
 import { siren, thud } from './sound'
 import { Afterlife, HealthSheet, SaladSheet } from './sheets'
 import type { Sinking } from '../../../../convex/lib/death'
@@ -415,7 +415,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
         />
       ),
     },
-    blocks: { town: [{ ...SIGNAL, w: 0.2, d: 0.2 }] },
+    blocks: { town: [{ ...SIGNAL_POST, w: 0.2, d: 0.2 }] },
     icon:
       free &&
       theirs &&

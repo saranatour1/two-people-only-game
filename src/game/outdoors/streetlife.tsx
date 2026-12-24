@@ -25,7 +25,7 @@ import { underSnow } from './snow'
 import type { Vec } from './builder'
 import { chance, once } from './town'
 import type { Point, Town } from './town'
-import { LIMITS } from './places'
+import { WALKING_LIMITS } from './places'
 import { parked } from './obstacles'
 
 export type Put = readonly [x: number, z: number, turn: number, size?: number]
@@ -112,13 +112,13 @@ const PAINTS = [
 ]
 
 const walkable = (x: number, z: number, room = 25) =>
-  x > LIMITS.minX - room &&
-  x < LIMITS.maxX + room &&
-  z > LIMITS.minZ - room &&
-  z < LIMITS.maxZ + room
+  x > WALKING_LIMITS.minX - room &&
+  x < WALKING_LIMITS.maxX + room &&
+  z > WALKING_LIMITS.minZ - room &&
+  z < WALKING_LIMITS.maxZ + room
 
 /** Further away than this, in metres, nobody misses the details. */
-const DETAILED = 45
+const DETAILED_WITHIN_M = 45
 const eye = new Vector3()
 const middle = new Vector3()
 
@@ -134,7 +134,7 @@ function thrifty(
     const { center, radius } = mesh.boundingSphere!
     const away =
       middle.copy(center).distanceTo(camera.getWorldPosition(eye)) - radius
-    draw(isReachable && away < DETAILED ? close : simple)
+    draw(isReachable && away < DETAILED_WITHIN_M ? close : simple)
   }
   mesh.onBeforeShadow = () => draw(simple)
 }
@@ -194,7 +194,7 @@ export function away(town: Town, [x, z]: Point): number {
 }
 
 /** The café has these out on the Hagen square, under cream parasols. */
-export const TABLES: ReadonlyArray<Put> = [
+export const CAFE_TABLES: ReadonlyArray<Put> = [
   [-39.5, 50, 0.3],
   [-43.6, 52.6, 1.4],
   [-39.8, 55, 2.2],
@@ -217,7 +217,7 @@ export const PLANTERS: ReadonlyArray<Put> = [
 function parasols() {
   const cloth = new Builder()
   const cream = tint('#efe4c8')
-  for (const [x, z, turn] of TABLES) {
+  for (const [x, z, turn] of CAFE_TABLES) {
     const sides = 8
     const rim = (index: number, radius: number, y: number): Vec => {
       const angle = turn + (index / sides) * Math.PI * 2
@@ -526,7 +526,7 @@ export function Streetlife({ town }: { town: Town }) {
       <Scatter name="street-lamp" spots={lamps} />
       <LampGlass />
       <Scatter name="bench" spots={benches} />
-      <Scatter name="cafe-set" spots={TABLES} />
+      <Scatter name="cafe-set" spots={CAFE_TABLES} />
       <Scatter name="planter" spots={PLANTERS} />
     </>
   )

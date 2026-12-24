@@ -152,7 +152,7 @@ export function afterAsking(
 }
 
 /** Whether you know where to look, and not only that it is gone. */
-export const isTracked = ({ trail, bolts }: Pick<Lost, 'trail' | 'bolts'>) =>
+export const isAreaKnown = ({ trail, bolts }: Pick<Lost, 'trail' | 'bolts'>) =>
   !trail || trail.told.length > 0 || bolts > 0
 
 /** The middle of the area on the map, which gets better with every clue. */

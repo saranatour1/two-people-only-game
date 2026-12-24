@@ -16,18 +16,22 @@ import { isSomebodyAt } from '../world/bodies'
 import { Baked } from '../world/baked'
 import { Block } from '../world/parts'
 import { walker } from '../world/walker'
-import { SUPERMARKET } from './places'
+import { SUPERMARKET_NAME } from './places'
 import { DOORWAY, STORE_FRONT } from './storefront'
 
 const MIDDLE = (DOORWAY.from + DOORWAY.to) / 2
 const HALF = (DOORWAY.to - DOORWAY.from) / 2
 /** The box over the doors with the motor in it. */
-const MOTOR = { y: 2.36, tall: 0.2 }
+const MOTOR_BOX = { y: 2.36, tall: 0.2 }
 /** A door, and how far it slides. A bit of it stays in the way, as they do. */
-const LEAF = { wide: HALF / 2, tall: MOTOR.y - 0.03, slides: HALF / 2 - 0.1 }
+const SLIDING_DOOR = {
+  wide: HALF / 2,
+  tall: MOTOR_BOX.y - 0.03,
+  slides: HALF / 2 - 0.1,
+}
 /** In front of the pane that shows the shop: what stands still, what slides. */
-const STILL = DOORWAY.out + 0.05
-const SLIDES = DOORWAY.out + 0.12
+const FIXED_PANE_OUT = DOORWAY.out + 0.05
+const SLIDING_PANE_OUT = DOORWAY.out + 0.12
 
 const ALUMINIUM = { color: '#a3a9ad', metal: 0.55, rough: 0.38, round: 0.004 }
 const RUBBER = { color: '#15171a', rough: 0.85, round: 0.002 }
@@ -36,14 +40,16 @@ const RED = '#c4161c'
 /** Where the sensor looks, how far, and how the doors move, in seconds. */
 const [x, z] = STORE_FRONT.at(MIDDLE, 1.6)
 const SENSOR = { x, z, reach: 2.9 }
-const OPENS = 0.9
-const WAITS = 1.2
-const CLOSES = 1.7
+const OPENS_IN_S = 0.9
+const STAYS_OPEN_S = 1.2
+const CLOSES_IN_S = 1.7
 /** How many metres away you still hear them. */
-const HEARD = 14
+const DOORS_HEARD_WITHIN_M = 14
 
 function slide(seconds: number) {
-  const near = 1 - Math.hypot(SENSOR.x - walker.x, SENSOR.z - walker.z) / HEARD
+  const near =
+    1 -
+    Math.hypot(SENSOR.x - walker.x, SENSOR.z - walker.z) / DOORS_HEARD_WITHIN_M
   if (near > 0)
     play(slidingDoor, { volume: near, speed: SLIDING_SECONDS / seconds })
 }
@@ -168,7 +174,7 @@ const make = () => ({
       pen.fillRect(0, 0, 1024, 128)
       pen.fillStyle = '#ffffff'
       pen.font = `800 88px ${FONT}`
-      pen.fillText(SUPERMARKET, 512, 68)
+      pen.fillText(SUPERMARKET_NAME, 512, 68)
     }),
   }),
 })
@@ -220,27 +226,28 @@ export function Entrance() {
   const look = useMemo(() => (finishes ??= make()), [])
   const leaves = useRef<Array<Group | null>>([])
   /** From shut at 0 to open at 1, and for how long nobody has been there. */
-  const doors = useRef({ open: 0, alone: WAITS })
+  const doors = useRef({ open: 0, alone: STAYS_OPEN_S })
   useFrame((_, delta) => {
     const now = doors.current
     const seconds = Math.min(delta, 0.1)
-    const opened = now.alone < WAITS
+    const opened = now.alone < STAYS_OPEN_S
     const called =
       isSomebodyAt(SENSOR, SENSOR.reach) && isOpenAt('market', serverNow())
     now.alone = called ? 0 : now.alone + seconds
-    const opens = now.alone < WAITS
-    if (opens !== opened) slide(opens ? OPENS : CLOSES)
+    const opens = now.alone < STAYS_OPEN_S
+    if (opens !== opened) slide(opens ? OPENS_IN_S : CLOSES_IN_S)
     now.open = MathUtils.clamp(
-      now.open + (opens ? seconds / OPENS : -seconds / CLOSES),
+      now.open + (opens ? seconds / OPENS_IN_S : -seconds / CLOSES_IN_S),
       0,
       1,
     )
-    const far = MathUtils.smoothstep(now.open, 0, 1) * LEAF.slides
+    const far = MathUtils.smoothstep(now.open, 0, 1) * SLIDING_DOOR.slides
     leaves.current.forEach((leaf, index) => {
-      if (leaf) leaf.position.x = (index ? 1 : -1) * (LEAF.wide / 2 + far)
+      if (leaf)
+        leaf.position.x = (index ? 1 : -1) * (SLIDING_DOOR.wide / 2 + far)
     })
   })
-  const over = MOTOR.y + MOTOR.tall
+  const over = MOTOR_BOX.y + MOTOR_BOX.tall
   return (
     <group
       position={STORE_FRONT.up(MIDDLE, 0, 0)}
@@ -248,8 +255,14 @@ export function Entrance() {
     >
       {[-1, 1].map((side, index) => (
         <group key={side}>
-          <group position={[side * (HALF - LEAF.wide / 2), 0, STILL]}>
-            <Framed wide={LEAF.wide} tall={MOTOR.y} look={look}>
+          <group
+            position={[
+              side * (HALF - SLIDING_DOOR.wide / 2),
+              0,
+              FIXED_PANE_OUT,
+            ]}
+          >
+            <Framed wide={SLIDING_DOOR.wide} tall={MOTOR_BOX.y} look={look}>
               {side < 0 && (
                 <mesh position={[0, 1.42, 0.012]} material={look.poster}>
                   <planeGeometry args={[0.6, 0.85]} />
@@ -261,15 +274,19 @@ export function Entrance() {
             ref={(leaf) => {
               leaves.current[index] = leaf
             }}
-            position={[(side * LEAF.wide) / 2, 0.02, SLIDES]}
+            position={[(side * SLIDING_DOOR.wide) / 2, 0.02, SLIDING_PANE_OUT]}
           >
-            <Framed wide={LEAF.wide} tall={LEAF.tall} look={look}>
+            <Framed
+              wide={SLIDING_DOOR.wide}
+              tall={SLIDING_DOOR.tall}
+              look={look}
+            >
               <mesh
                 position={[0, 1.25, 0.008]}
                 material={look.dots}
                 renderOrder={3}
               >
-                <planeGeometry args={[LEAF.wide - 0.12, 0.62]} />
+                <planeGeometry args={[SLIDING_DOOR.wide - 0.12, 0.62]} />
               </mesh>
               <mesh
                 position={[-side * 0.36, 1.25, 0.01]}
@@ -280,13 +297,17 @@ export function Entrance() {
               </mesh>
               {/* Where the two meet. */}
               <Block
-                at={[-side * (LEAF.wide / 2 - 0.004), LEAF.tall / 2, 0]}
-                size={[0.012, LEAF.tall, 0.05]}
+                at={[
+                  -side * (SLIDING_DOOR.wide / 2 - 0.004),
+                  SLIDING_DOOR.tall / 2,
+                  0,
+                ]}
+                size={[0.012, SLIDING_DOOR.tall, 0.05]}
                 {...RUBBER}
               />
             </Framed>
           </group>
-          <group position={[(side * HALF) / 2, over, STILL]}>
+          <group position={[(side * HALF) / 2, over, FIXED_PANE_OUT]}>
             <mesh
               position={[0, (DOORWAY.tall - over) / 2, 0]}
               material={look.glass}
@@ -302,29 +323,29 @@ export function Entrance() {
         {[-1, 1].map((side) => (
           <Block
             key={side}
-            at={[side * (HALF + 0.04), DOORWAY.tall / 2, STILL]}
+            at={[side * (HALF + 0.04), DOORWAY.tall / 2, FIXED_PANE_OUT]}
             size={[0.08, DOORWAY.tall, 0.14]}
             {...ALUMINIUM}
           />
         ))}
         <Block
-          at={[0, (over + DOORWAY.tall) / 2, STILL]}
+          at={[0, (over + DOORWAY.tall) / 2, FIXED_PANE_OUT]}
           size={[0.05, DOORWAY.tall - over, 0.05]}
           {...ALUMINIUM}
         />
         <Block
-          at={[0, MOTOR.y + MOTOR.tall / 2, STILL + 0.05]}
-          size={[HALF * 2, MOTOR.tall, 0.2]}
+          at={[0, MOTOR_BOX.y + MOTOR_BOX.tall / 2, FIXED_PANE_OUT + 0.05]}
+          size={[HALF * 2, MOTOR_BOX.tall, 0.2]}
           {...ALUMINIUM}
         />
         {/* The sensor that sees you coming. */}
         <Block
-          at={[0, MOTOR.y + 0.09, STILL + 0.175]}
+          at={[0, MOTOR_BOX.y + 0.09, FIXED_PANE_OUT + 0.175]}
           size={[0.26, 0.075, 0.06]}
           {...RUBBER}
         />
         <Block
-          at={[0, DOORWAY.tall + 0.17, STILL + 0.06]}
+          at={[0, DOORWAY.tall + 0.17, FIXED_PANE_OUT + 0.06]}
           size={[HALF * 2 + 0.3, 0.34, 0.24]}
           color={RED}
           rough={0.5}
@@ -332,18 +353,18 @@ export function Entrance() {
         />
         {/* The rail in the floor, and a grate to knock the snow off your shoes. */}
         <Block
-          at={[0, 0.01, SLIDES]}
+          at={[0, 0.01, SLIDING_PANE_OUT]}
           size={[HALF * 2, 0.02, 0.16]}
           {...ALUMINIUM}
         />
         <Block
-          at={[0, 0.012, SLIDES + 0.72]}
-          size={[LEAF.wide * 2, 0.024, 1.1]}
+          at={[0, 0.012, SLIDING_PANE_OUT + 0.72]}
+          size={[SLIDING_DOOR.wide * 2, 0.024, 1.1]}
           {...RUBBER}
         />
       </Baked>
       <mesh
-        position={[0, DOORWAY.tall + 0.17, STILL + 0.183]}
+        position={[0, DOORWAY.tall + 0.17, FIXED_PANE_OUT + 0.183]}
         material={look.name}
       >
         <planeGeometry args={[2.4, 0.3]} />

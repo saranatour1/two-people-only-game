@@ -80,7 +80,7 @@ function place(shader: Shader, grain: Texture, more: string) {
  * Light that the street throws back up at a wall. Without it, everything in
  * the shade is as blue as the sky.
  */
-const BOUNCE = `
+const LIGHT_FROM_STREET = `
   {
     float grey = dot( irradiance, vec3( 0.3, 0.55, 0.15 ) );
     irradiance = mix( irradiance, grey * vec3( 1.05, 1.0, 0.94 ), 0.5 ) * cover;
@@ -89,7 +89,7 @@ const BOUNCE = `
   }`
 
 /** What years outside do to each surface. */
-const WEAR = {
+const WEAR_OUTSIDE = {
   // Darker in patches, with rain running down from the roof.
   brick: `
     vec3 pale = vec3( dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) ) );
@@ -113,7 +113,7 @@ const WEAR = {
 
 /** A wall, a roof or a beam that has been out in the rain. */
 export function weathered(
-  kind: keyof typeof WEAR,
+  kind: keyof typeof WEAR_OUTSIDE,
   grain: Texture,
   { light = 1, scans }: { light?: number; scans?: ReadonlyArray<Texture> },
 ) {
@@ -141,7 +141,7 @@ export function weathered(
           vec4 broad = texture2D( grain, sheet * 0.023 );
           vec4 close = texture2D( grain, sheet * 0.17 );
           float rain = texture2D( grain, sheet * vec2( 0.42, 0.016 ) ).r;
-          ${WEAR[kind]}
+          ${WEAR_OUTSIDE[kind]}
           // Splashes from the pavement, and the shade under the roof.
           float low = max( 0.0, vPlace.y );
           float top = vColor.a * 32.0 - vPlace.y;
@@ -154,7 +154,7 @@ export function weathered(
       )
       .replace(
         '#include <lights_fragment_maps>',
-        `#include <lights_fragment_maps>\n${BOUNCE}\nradiance *= cover * cover;`,
+        `#include <lights_fragment_maps>\n${LIGHT_FROM_STREET}\nradiance *= cover * cover;`,
       )
   }
   material.customProgramCacheKey = () => `weathered-${kind}`

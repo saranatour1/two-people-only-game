@@ -20,7 +20,7 @@ import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
 import {
   DRAWN_BY_FEATURES,
-  FIXED,
+  SHARED_PLACES,
   FLAT,
   HALL,
   doorX,
@@ -37,7 +37,7 @@ import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease, teaseAtToys } from './features/care/helping'
 import { OPEN_SHIFTS } from '../../convex/lib/parked'
-import { HOME, JOBS, homeStep } from './outdoors/places'
+import { FRONT_DOOR, JOBS, homeStep } from './outdoors/places'
 
 /** What still waits by the door: everything owned, minus what is being carried. */
 export function parcelsOf(
@@ -203,7 +203,7 @@ export function useSpots(hands: Hands): Array<Spot> {
     return [
       {
         id: 'home',
-        ...HOME,
+        ...FRONT_DOOR,
         y: 1.6,
         reach: 3.2,
         label: 'Go in',
@@ -228,13 +228,13 @@ export function useSpots(hands: Hands): Array<Spot> {
   const spots: Array<Spot> = [
     {
       id: 'computer',
-      ...FIXED.computer,
+      ...SHARED_PLACES.computer,
       label: 'Computer',
       run: hands.onComputer,
     },
-    { id: 'phone', ...FIXED.phone, label: 'Phone', run: hands.onPhone },
-    ...rest('sofa', FIXED.sofa),
-    ...rest('bed', FIXED.bed),
+    { id: 'phone', ...SHARED_PLACES.phone, label: 'Phone', run: hands.onPhone },
+    ...rest('sofa', SHARED_PLACES.sofa),
+    ...rest('bed', SHARED_PLACES.bed),
     // It stands by the rug, where things in your hands go first.
     ...(carrying
       ? []
@@ -245,11 +245,11 @@ export function useSpots(hands: Hands): Array<Spot> {
   if (myDoor !== null)
     spots.push({
       id: 'door',
-      ...FIXED.door,
+      ...SHARED_PLACES.door,
       label: 'Go out',
       run: () => {
         // Of what the shop sells, only the cardboard is worth taking along.
-        if (carrying !== 'box' && !isKept(carrying)) onCarry(null)
+        if (carrying !== 'box' && !staysInHandsOutside(carrying)) onCarry(null)
         go('stairs', onLanding(myDoor, hands.outfit))
       },
     })
@@ -301,7 +301,7 @@ export function useSpots(hands: Hands): Array<Spot> {
     else
       spots.push({
         id: 'trash',
-        ...FIXED.trash,
+        ...SHARED_PLACES.trash,
         label: 'Take box',
         run: pickUp(() => takeBoxFromTrash()),
       })
@@ -343,7 +343,7 @@ export const isFull = (house: House, now: number) =>
   needLevel('food', house.needs.food, now) >= FULL_LEVEL
 
 /** Things that belong to a feature stay in your hands when you go out. */
-export const isKept = (carrying: string | null) =>
+export const staysInHandsOutside = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
 const FOOD_IS = {
@@ -393,7 +393,7 @@ export function complaints(
                     opens: 'map' as const,
                   }
                 : { detail: 'Buy some food.', opens: 'shop' as const }),
-            ...(food < STARVING_BELOW && { urgent: true as const }),
+            ...(food < STARVING_BELOW_FOOD && { urgent: true as const }),
           },
         ]
       : []),
@@ -409,7 +409,7 @@ export function complaints(
   ]
 }
 /** Below this, food goes before everything else. */
-const STARVING_BELOW = 15
+const STARVING_BELOW_FOOD = 15
 
 /** Something to do next: where to stand, and how the list says it. */
 export type Step = {

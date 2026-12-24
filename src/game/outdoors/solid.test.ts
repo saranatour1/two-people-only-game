@@ -7,9 +7,9 @@ import {
   BOTTLE_SPOTS,
   FAR_SPOTS,
   FIND_SPOTS,
-  MACHINE,
+  BOTTLE_MACHINE,
 } from '../../../convex/lib/sleep.ts'
-import { SIGNAL } from '../features/death/railway.ts'
+import { SIGNAL_POST } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as PUB } from '../features/drinks/places.ts'
 import { BLOCKS as REGISTRY } from '../features/family/places.ts'
@@ -17,7 +17,11 @@ import { BLOCKS as HEIDEPARK } from '../features/heidepark/layout.ts'
 import { TIMETABLE } from '../features/offices/places.ts'
 import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
-import { OFFERS, POWER_BOX, ROADWORKS } from '../features/police/places.ts'
+import {
+  SPECIAL_OFFERS,
+  POWER_BOX,
+  ROADWORKS,
+} from '../features/police/places.ts'
 import { BLOCKS as FISHING } from '../features/fishing/places.ts'
 import { BLOCKS as RENTAL } from '../features/rental/places.ts'
 import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
@@ -27,8 +31,8 @@ import { RACK } from '../features/trouble/places.ts'
 import { beside } from '../world/levels.ts'
 import type { Block } from '../world/levels.ts'
 import { parked, touches } from './obstacles.ts'
-import { JOBS, LIMITS, jobAt } from './places.ts'
-import { GABLES, GATE, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
+import { JOBS, WALKING_LIMITS, jobAt } from './places.ts'
+import { GABLES, CANOPY_POSTS, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
 import { loadTown } from './town.ts'
 
 const town = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
@@ -48,12 +52,12 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   'heide park': HEIDEPARK,
   post: POST,
   trash: TRASH,
-  machine: [{ ...MACHINE, w: 1.2, d: 0.75 }],
-  offers: [{ ...OFFERS, w: 1.8, d: 0.9 }],
+  machine: [{ ...BOTTLE_MACHINE, w: 1.2, d: 0.75 }],
+  offers: [{ ...SPECIAL_OFFERS, w: 1.8, d: 0.9 }],
   roadworks: [{ ...ROADWORKS, w: 2.6, d: 1.2 }],
   'power box': [{ ...POWER_BOX, w: 0.5, d: 1.2 }],
   'bike rack': [{ x: RACK.x, z: RACK.z, w: 0.5, d: 1.7 }],
-  signal: [{ ...SIGNAL, w: 0.2, d: 0.2 }],
+  signal: [{ ...SIGNAL_POST, w: 0.2, d: 0.2 }],
   timetable: [{ x: TIMETABLE.x, z: TIMETABLE.z, w: 0.7, d: 1.9 }],
 }
 const all = Object.entries(FEATURES).flatMap(([name, blocks]) =>
@@ -161,11 +165,13 @@ test('no car that you can walk to is parked in a wall or in a post', async () =>
   globalThis.fetch = async () => Response.json(town)
   const { inBuilding } = await loadTown()
   const posts = [
-    ...[GATE.from, GATE.to].map((u) => STORE_FRONT.at(u, GATE.out)),
+    ...[CANOPY_POSTS.from, CANOPY_POSTS.to].map((u) =>
+      STORE_FRONT.at(u, CANOPY_POSTS.out),
+    ),
     ...LAMP_POSTS.map(([u, v]) => STORE_FRONT.at(u, v)),
   ]
   const edge = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]
-  const { minX, maxX, minZ, maxZ } = LIMITS
+  const { minX, maxX, minZ, maxZ } = WALKING_LIMITS
   for (const car of cars) {
     const { x, z, turn, wide, long } = car
     if (x < minX || x > maxX || z < minZ || z > maxZ) continue

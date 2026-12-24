@@ -80,7 +80,7 @@ export async function playerWithSpot(
 export const visitOf = visitRow
 
 /** Notes when the server looks whether a player is still here. */
-export async function lookAgainAt(
+export async function noteNextLook(
   ctx: MutationCtx,
   userId: Id<'users'>,
   looksAt: number,
@@ -93,7 +93,7 @@ export async function lookAgainAt(
  * Notes that a player leaves earlier than they had said, if they are here at all.
  * True if the server has to look earlier than it was going to.
  */
-export async function leaveBy(
+export async function endVisitEarlier(
   ctx: MutationCtx,
   userId: Id<'users'>,
   seenUntil: number,
@@ -123,7 +123,7 @@ export async function seenUntilOf(
  * Notes where a player is, if that is stored already, and asks for nothing else.
  * False for the first step in a flat.
  */
-export async function moveOn(
+export async function updateStoredSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
   spot: Spot,
@@ -135,18 +135,18 @@ export async function moveOn(
 }
 
 /** Notes where a player is, and which way they go on from there. */
-export async function putSpot(
+export async function storeSpot(
   ctx: MutationCtx,
   user: Known,
   spot: Spot,
   going?: Doc<'whereabouts'>['going'],
 ): Promise<void> {
-  if (!(await moveOn(ctx, user._id, spot, going)))
+  if (!(await updateStoredSpot(ctx, user._id, spot, going)))
     await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
 }
 
 /** Copies the address of a flat to one who lives there, once it has one. */
-export async function putHome(
+export async function storeAddress(
   ctx: MutationCtx,
   userId: Id<'users'>,
   { building, flat }: Pick<Doc<'households'>, 'building' | 'flat'>,
@@ -201,7 +201,7 @@ export async function neighboursIn(
  * `checkOut` ends a visit, and never before its time is up. Also false until
  * their address is known.
  */
-export async function stay(
+export async function extendVisit(
   ctx: MutationCtx,
   userId: Id<'users'>,
   seenUntil: number,
@@ -244,7 +244,7 @@ export async function forgetWhereabouts(
  * Notes that a player is here. Takes them as they are stored, not with their
  * spot, and says whether this was the first time since both were in one row.
  */
-export async function putVisit(
+export async function storeVisit(
   ctx: MutationCtx,
   user: Known,
   seenUntil: number,
@@ -259,7 +259,7 @@ export async function putVisit(
   const old = await spotRow(ctx, user._id)
   if (old?.seenUntil !== undefined)
     await ctx.db.patch('whereabouts', old._id, { seenUntil: undefined })
-  if (!old && user.spot) await putSpot(ctx, user, user.spot)
+  if (!old && user.spot) await storeSpot(ctx, user, user.spot)
   if (user.spot || user.seenUntil !== undefined)
     await ctx.db.patch('users', user._id, {
       spot: undefined,

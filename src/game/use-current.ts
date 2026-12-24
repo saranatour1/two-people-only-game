@@ -6,15 +6,15 @@ import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
 import type { Current } from './memory'
-import { running } from './new-version'
+import { runningVersion } from './new-version'
 import { drawPet } from './pet-drawn'
 
-const LAST_SEEN = 'last-seen'
+const LAST_SEEN_KEY = 'last-seen'
 /**
  * Not a time or a number of its own: that would give every file of the game a
  * new name with every update, and browsers would download all of them again.
  */
-const BUILD = running ?? import.meta.env.VITE_BUILD
+const BUILD_OF_PAGE = runningVersion ?? import.meta.env.VITE_BUILD
 const settled = keepSame<Current>()
 /** From the last visit, and then whatever was shown last. */
 let lastSeen: Current | undefined
@@ -22,7 +22,11 @@ let hasLooked = false
 function remember() {
   if (hasLooked) return lastSeen
   hasLooked = true
-  lastSeen = read(BUILD, localStorage.getItem(LAST_SEEN), serverNow())
+  lastSeen = read(
+    BUILD_OF_PAGE,
+    localStorage.getItem(LAST_SEEN_KEY),
+    serverNow(),
+  )
   return lastSeen
 }
 
@@ -50,11 +54,11 @@ export function useMemory({ current, isLive }: ReturnType<typeof useCurrent>) {
   useEffect(() => {
     if (isOver) {
       lastSeen = undefined
-      localStorage.removeItem(LAST_SEEN)
+      localStorage.removeItem(LAST_SEEN_KEY)
     } else if (isLive && current) {
       lastSeen = current
       try {
-        localStorage.setItem(LAST_SEEN, write(BUILD, current)!)
+        localStorage.setItem(LAST_SEEN_KEY, write(BUILD_OF_PAGE, current)!)
       } catch {
         // A full or forbidden storage only makes the next visit slower.
       }

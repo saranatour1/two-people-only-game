@@ -13,7 +13,7 @@ import {
 import type { BinId, PieceId } from '../../../../convex/lib/trash'
 import { TrashIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { SHARED_PLACES } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -109,7 +109,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
   const free = game.doing.state === 'free'
   if (place === 'flat' && free && !game.seat && !carrying && lying.length > 0)
     spots.push({
-      ...FIXED.trash,
+      ...SHARED_PLACES.trash,
       id: 'take-down',
       label: 'Take the trash out',
       run: () => {
@@ -121,7 +121,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     })
   if (place === 'flat' && free && mine)
     spots.push({
-      ...FIXED.trash,
+      ...SHARED_PLACES.trash,
       id: 'put-back',
       label: 'Put it back',
       run: () => game.carry(null),

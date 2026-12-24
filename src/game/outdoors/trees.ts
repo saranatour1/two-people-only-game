@@ -35,7 +35,7 @@ function limb(
 }
 
 /** How many clumps make a crown. The leaves go round them, one for each. */
-export const LOBES = 22
+export const CLUMPS_IN_CROWN = 22
 
 /** About 10 m tall. `cards` sets how dense the crown is. */
 export function treeShape(seed: number, cards: number) {
@@ -43,8 +43,8 @@ export function treeShape(seed: number, cards: number) {
   const fork = new Vector3(0.1, 2.9, 0)
   const wood = [limb(new Vector3(0, -0.2, 0), fork, 0.27, 0.19)]
   const centre = new Vector3(0, 6.4, 0)
-  const lobes = Array.from({ length: LOBES }, (_, index) => {
-    const y = 1 - (2 * (index + 0.5)) / LOBES
+  const lobes = Array.from({ length: CLUMPS_IN_CROWN }, (_, index) => {
+    const y = 1 - (2 * (index + 0.5)) / CLUMPS_IN_CROWN
     const angle = index * 2.39996 + seed
     const flat = Math.sqrt(1 - y * y)
     const reach = 0.72 + random(index, 1) * 0.42

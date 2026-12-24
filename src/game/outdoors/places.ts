@@ -9,13 +9,13 @@ const SOUTH = 0
 const EAST = Math.PI / 2
 
 /** Your front door is on Marktstraße. */
-export const HOME = { x: 26.6, z: 57.5 }
+export const FRONT_DOOR = { x: 26.6, z: 57.5 }
 
 /**
  * Windows that the game draws itself, on the first floor above your door: your own
  * living room, and grandma's bay. The house leaves its own out there.
  */
-export const LIVING_ROOM = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
+export const LIVING_ROOM_WINDOW = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
 
 /** `y` is how high the label hangs on the map, above others at the same place. */
 export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
@@ -48,7 +48,7 @@ export const homeStep = (outfit: 0 | 1): Stand => ({
 })
 
 /** The sign on the supermarket. */
-export const SUPERMARKET = 'Rewee'
+export const SUPERMARKET_NAME = 'Rewee'
 
 /** Real places in Soltau, and where you arrive when you go there. */
 export const SIGHTS = [
@@ -87,7 +87,7 @@ export const SIGHTS = [
 }>
 
 /** Further out: only seen on the map. */
-export const LANDMARKS = [
+export const PLACES_ONLY_ON_MAP = [
   { name: 'Soltau Therme', x: 87, z: -696 },
   { name: 'Heide Park', x: 2330, z: -4430 },
   { name: 'Designer Outlet', x: 5768, z: 295 },
@@ -96,11 +96,11 @@ export const LANDMARKS = [
 ] as const
 
 /** How far you can walk in town. */
-export const LIMITS = { minX: -650, maxX: 105, minZ: -212, maxZ: 292 }
+export const WALKING_LIMITS = { minX: -650, maxX: 105, minZ: -212, maxZ: 292 }
 /** Whether you can get there on foot, in town or in the Heide Park. */
 export const isWithin = (x: number, z: number, room = 0) =>
-  (x > LIMITS.minX - room &&
-    x < LIMITS.maxX + room &&
-    z > LIMITS.minZ - room &&
-    z < LIMITS.maxZ + room) ||
+  (x > WALKING_LIMITS.minX - room &&
+    x < WALKING_LIMITS.maxX + room &&
+    z > WALKING_LIMITS.minZ - room &&
+    z < WALKING_LIMITS.maxZ + room) ||
   inPark({ x, z }, room)

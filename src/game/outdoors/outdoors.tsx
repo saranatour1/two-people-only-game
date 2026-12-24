@@ -22,7 +22,7 @@ import { isAboard } from '../world/aboard'
 import { YOU, isSomebodyMoving } from '../world/bodies'
 import { serverNow } from '../clock'
 import { Pace, useDots } from '../world/frames'
-import { CALM, LAZY } from '../world/pace'
+import { BREATHING_ROOM_S, HARDLY_MOVING_S } from '../world/pace'
 import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { pictureTilt } from '../features/drinks/tipsy'
@@ -61,7 +61,7 @@ import { Entrance } from './entrance'
 import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
-import { besideTalk } from './company'
+import { turnToSeeTalker } from './company'
 import { pins, placeTag, usePin, waitAtEdge } from './pins'
 import type { Pin, Way } from './pins'
 import { Quarters } from './quarter'
@@ -102,16 +102,23 @@ type OutdoorsProps = {
   hidden: boolean
 }
 
-const REACH = 2.4
+const REACH_M = 2.4
 /** How far the camera is behind you, and how far while you sit somewhere. */
-const BEHIND = { standing: 5.4, sitting: 3.6 }
+const CAMERA_BEHIND_YOU = { standing: 5.4, sitting: 3.6 }
 /** From behind a car you need to see more of the street. */
-const IN_CAR = { height: 1.9, further: 1.35, swing: 2.6, aside: 0 }
+const CAMERA_IN_CAR = { height: 1.9, further: 1.35, swing: 2.6, aside: 0 }
 /**
  * How the view shows how fast you go: it opens up and falls back at full speed,
  * in degrees and metres, and gets left behind a little while you speed up.
  */
-const RUSH = { full: 14, fov: 13, back: 0.9, lags: 0.13, most: 0.8, pace: 2 }
+const VIEW_AT_SPEED = {
+  full: 14,
+  fov: 13,
+  back: 0.9,
+  lags: 0.13,
+  most: 0.8,
+  pace: 2,
+}
 const EDGELESS = {
   minX: -Infinity,
   maxX: Infinity,
@@ -121,14 +128,14 @@ const EDGELESS = {
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What the list of places covers, with the gap beside it. */
-const LIST_WIDTH = 346
+const LIST_WIDTH_PX = 346
 /** On a phone the list is below the town instead. */
-const listWidth = (window: number) => (window < 640 ? 0 : LIST_WIDTH)
+const listWidth = (window: number) => (window < 640 ? 0 : LIST_WIDTH_PX)
 /** What else the bars at the top and the bottom keep free of waiting names. */
-const BARS = { top: 72, bottom: 40, side: 16 }
+const KEPT_FREE_FOR_BARS = { top: 72, bottom: 40, side: 16 }
 
 /** The short way round from one direction to another. */
-const turnTo = (from: number, to: number) =>
+const shortestTurn = (from: number, to: number) =>
   MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
 
 const OVERVIEW = {
@@ -158,9 +165,9 @@ export default function Outdoors(props: OutdoorsProps) {
 }
 
 /** Seconds that the map lies still before it is drawn less often. */
-const SETTLES = 0.5
+const MAP_SETTLES_AFTER_S = 0.5
 /** Metres in a frame, which nobody sees from up there. */
-const LIES = 0.02
+const MAP_LIES_STILL_BELOW_M = 0.02
 
 /**
  * Few pictures while the map lies still, because the people on it are a few
@@ -174,16 +181,17 @@ function Asks({
   const last = useRef(new Vector3())
   useFrame(({ camera }, delta) => {
     const lies =
-      view === 'map' && last.current.distanceTo(camera.position) < LIES
+      view === 'map' &&
+      last.current.distanceTo(camera.position) < MAP_LIES_STILL_BELOW_M
     last.current.copy(camera.position)
     still.current = lies ? still.current + delta : 0
   })
-  const isLazy = () => still.current > SETTLES
+  const isLazy = () => still.current > MAP_SETTLES_AFTER_S
   return (
     <Pace
       name="Town"
       isLazy={isLazy}
-      most={() => (isLazy() ? CALM : LAZY)}
+      most={() => (isLazy() ? BREATHING_ROOM_S : HARDLY_MOVING_S)}
       onStrain={onStrain}
     />
   )
@@ -362,13 +370,13 @@ function shineOn(
  * Metres you go before the square of shadows goes along. Until then those of
  * the houses are kept.
  */
-const GOES_ALONG = 3
+const SHADOWS_FOLLOW_AFTER_M = 3
 /** Seconds between two looks at the shadows on a map that lies still. */
-const MAP_SHADOWS = 0.5
+const MAP_SHADOWS_EVERY_S = 0.5
 /** What moves this close to you has a shadow you can see well, in metres. */
-const CLOSE_BY = 16
+const CLEAR_SHADOWS_WITHIN_M = 16
 /** The share of a square of shadows that it can be off before you notice. */
-const OFF = 0.02
+const UNNOTICED_SHADOW_OFFSET = 0.02
 
 /** The town as somebody indoors sees it, who does not move about. */
 function Watch({ town }: { town: Town }) {
@@ -380,7 +388,7 @@ function Watch({ town }: { town: Town }) {
     camera.up.copy(UP)
     if (camera instanceof PerspectiveCamera) camera.clearViewOffset()
   }, [camera])
-  useShadows(() => LAZY)
+  useShadows(() => HARDLY_MOVING_S)
   useEffect(() => {
     const { x, z } = watcher()
     forest.around(x, z)
@@ -444,7 +452,7 @@ function Walk({
   const eye = useRef({
     yaw: walker.turn,
     tilt: 0.08,
-    far: BEHIND.standing,
+    far: CAMERA_BEHIND_YOU.standing,
     held: 0,
   })
   /** Where the view swings to after you sat down or got up. */
@@ -455,8 +463,8 @@ function Walk({
     if (sat.current === seat) return
     sat.current = seat
     settle.current = seat
-      ? { yaw: seat.turn, far: BEHIND.sitting }
-      : { yaw: null, far: BEHIND.standing }
+      ? { yaw: seat.turn, far: CAMERA_BEHIND_YOU.sitting }
+      : { yaw: null, far: CAMERA_BEHIND_YOU.standing }
   }, [seat])
   const look = useRef(new Vector3(walker.x, 1.5, walker.z))
   /** 0 on the street, 1 above the town. */
@@ -546,7 +554,7 @@ function Walk({
       cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
     // Goes on while you look at the map, or your partner would lose you.
     const riding = carryOn(level, view === 'walk', seconds)
-    const follows = riding ? (riding.follow ?? IN_CAR) : null
+    const follows = riding ? (riding.follow ?? CAMERA_IN_CAR) : null
     if (!from && (jumped || !planted.current)) {
       if (!riding) {
         const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
@@ -562,24 +570,24 @@ function Walk({
       now.held = Math.max(0, now.held - seconds)
       // The view swings in behind you, unless you walk towards it.
       if ((riding || walker.walking) && !now.held) {
-        const gap = turnTo(now.yaw, walker.turn + (follows?.aside ?? 0))
+        const gap = shortestTurn(now.yaw, walker.turn + (follows?.aside ?? 0))
         if (follows) now.yaw += gap * Math.min(1, seconds * follows.swing)
         else if (Math.abs(gap) < 2.3)
           now.yaw += gap * Math.min(1, seconds * 1.3)
       }
       if (!riding && !walker.walking && !now.held)
-        now.yaw += besideTalk(now.yaw) * Math.min(1, seconds * 3)
+        now.yaw += turnToSeeTalker(now.yaw) * Math.min(1, seconds * 3)
       // On a bench you look at what it was put there for.
       if (settle.current) {
         const { yaw, far } = settle.current
-        const gap = yaw === null ? 0 : turnTo(now.yaw, yaw)
+        const gap = yaw === null ? 0 : shortestTurn(now.yaw, yaw)
         const share = Math.min(1, seconds * 2.2)
         now.yaw += gap * share
         now.far += (far - now.far) * share
         if (Math.abs(gap) < 0.01 && Math.abs(far - now.far) < 0.02)
           settle.current = null
       }
-      const nearest = nearestSpot(spots(), walker, REACH)?.id ?? null
+      const nearest = nearestSpot(spots(), walker, REACH_M)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest
         onNear(nearest)
@@ -598,20 +606,26 @@ function Walk({
     const head = new Vector3(you.x, follows?.height ?? 1.55, you.z)
     const seen =
       riding && view === 'walk'
-        ? rideView(turnTo(walker.turn, now.yaw), now.tilt)
+        ? rideView(shortestTurn(walker.turn, now.yaw), now.tilt)
         : null
     const drives = isSeat(riding?.move)
       ? carNow().speed
       : (riding?.speed?.() ?? 0)
     const speed = calm() ? 0 : Math.abs(seen ? seen.speed : drives)
-    used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
-    const rush = Math.min(1, used.current / RUSH.full)
-    const lag = MathUtils.clamp(
-      (speed - used.current) * RUSH.lags,
-      -RUSH.most,
-      RUSH.most,
+    used.current = MathUtils.damp(
+      used.current,
+      speed,
+      VIEW_AT_SPEED.pace,
+      seconds,
     )
-    const far = now.far * (follows?.further ?? 1) + rush * RUSH.back + lag
+    const rush = Math.min(1, used.current / VIEW_AT_SPEED.full)
+    const lag = MathUtils.clamp(
+      (speed - used.current) * VIEW_AT_SPEED.lags,
+      -VIEW_AT_SPEED.most,
+      VIEW_AT_SPEED.most,
+    )
+    const far =
+      now.far * (follows?.further ?? 1) + rush * VIEW_AT_SPEED.back + lag
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,
@@ -676,7 +690,7 @@ function Walk({
     }
     const distance = camera.position.distanceTo(look.current)
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = MathUtils.lerp(58 + rush * RUSH.fov, 38, t)
+      camera.fov = MathUtils.lerp(58 + rush * VIEW_AT_SPEED.fov, 38, t)
       camera.near = MathUtils.lerp(0.2, 6, t * t)
       // The list of places covers the left, or the lower half of a phone, and
       // at work the bar covers the bottom, so the town moves over.
@@ -702,7 +716,8 @@ function Walk({
         0,
         midZ + Math.cos(now.yaw) * 26,
       )
-      if (!(lit.current.distanceTo(ahead) < GOES_ALONG)) lit.current.copy(ahead)
+      if (!(lit.current.distanceTo(ahead) < SHADOWS_FOLLOW_AFTER_M))
+        lit.current.copy(ahead)
       const middle = t > 0.5 ? look.current : lit.current
       const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
       shineOn(sun.current, middle, half)
@@ -712,7 +727,7 @@ function Walk({
         Math.abs(z - shaded.current.z),
         Math.abs(half - shaded.current.half),
       )
-      isMapStill.current = above && off < half * OFF
+      isMapStill.current = above && off < half * UNNOTICED_SHADOW_OFFSET
       if (!isMapStill.current) shaded.current = { x, z, half }
     }
     // Moved just now, and otherwise only up to date once the picture is drawn.
@@ -720,7 +735,7 @@ function Walk({
     movePins(camera, size.width, size.height)
   })
   useShadows(() => {
-    if (isMapStill.current) return MAP_SHADOWS
+    if (isMapStill.current) return MAP_SHADOWS_EVERY_S
     const moves =
       view === 'map' ||
       rideView(0, 0) !== null ||
@@ -728,8 +743,8 @@ function Walk({
       neighbours.some(
         ({ spot }) => isSeat(spot.gesture?.id) || isKind(spot.gesture?.id),
       ) ||
-      isSomebodyMoving(walker, CLOSE_BY)
-    return moves ? 0 : LAZY
+      isSomebodyMoving(walker, CLEAR_SHADOWS_WITHIN_M)
+    return moves ? 0 : HARDLY_MOVING_S
   })
 
   return (
@@ -832,10 +847,13 @@ export function movePins(camera: Camera, width: number, height: number) {
       at,
       { width: element.offsetWidth, height: element.offsetHeight },
       {
-        left: listWidth(width) + (listWidth(width) ? 8 : BARS.side),
-        top: BARS.top,
-        right: width - BARS.side,
-        bottom: listWidth(width) ? height - BARS.bottom : height * 0.62 - 124,
+        left:
+          listWidth(width) + (listWidth(width) ? 8 : KEPT_FREE_FOR_BARS.side),
+        top: KEPT_FREE_FOR_BARS.top,
+        right: width - KEPT_FREE_FOR_BARS.side,
+        bottom: listWidth(width)
+          ? height - KEPT_FREE_FOR_BARS.bottom
+          : height * 0.62 - 124,
       },
       taken,
     )

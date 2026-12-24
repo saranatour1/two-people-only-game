@@ -1,11 +1,11 @@
 import { cn } from 'cn'
 import type { Look } from '../../convex/lib/look'
 import {
-  DARK,
+  DARK_FUR,
   FUR,
   Head,
-  INK,
-  LIGHT,
+  INK_COLOR,
+  LIGHT_FUR,
   Limb,
   Loading,
   Part,
@@ -34,12 +34,12 @@ const OnTheMap = () => (
           d="M98 160c-4-32 20-52 54-52 36 0 56 24 52 52-2 14-104 14-106 0z"
           fill={FUR}
         />
-        <g className="if-cat" stroke={DARK} strokeWidth="5">
+        <g className="if-cat" stroke={DARK_FUR} strokeWidth="5">
           <path d="M184 118l-7 13M196 134l-11 9" />
         </g>
         <path
           d="M112 164c0-9 22-9 22 0s-22 9-22 0zM142 164c0-9 22-9 22 0s-22 9-22 0z"
-          fill={LIGHT}
+          fill={LIGHT_FUR}
         />
       </Part>
       <Head x={136} y={114} eyes="awake" />
@@ -95,7 +95,7 @@ function Walker({
   )
 }
 
-const LEAD = '#cf3527'
+const LEAD_COLOR = '#cf3527'
 
 /** You want to go. The cat does not. */
 const CatRefuses = ({ look }: { look: Look }) => (
@@ -108,18 +108,18 @@ const CatRefuses = ({ look }: { look: Look }) => (
         <path d="M54 180c-10-34 4-62 30-62 24 0 34 26 36 62z" fill={FUR} />
         <path
           d="M84 134c14 4 18 24 18 40-12 2-22-22-18-40z"
-          fill={LIGHT}
+          fill={LIGHT_FUR}
           stroke="none"
         />
         <Limb d="M98 148l24 30" color={FUR} width={9} />
         <Limb d="M86 152l20 27" color={FUR} width={9} />
-        <path d="M66 128c10 9 28 9 38 0" stroke={INK} strokeWidth="10" />
-        <path d="M66 128c10 9 28 9 38 0" stroke={LEAD} strokeWidth="5" />
+        <path d="M66 128c10 9 28 9 38 0" stroke={INK_COLOR} strokeWidth="10" />
+        <path d="M66 128c10 9 28 9 38 0" stroke={LEAD_COLOR} strokeWidth="5" />
       </Part>
       <Head x={80} y={98} eyes="stubborn" />
     </Together>
     <Part>
-      <path d="M103 132L184 148" stroke={LEAD} strokeWidth="4" />
+      <path d="M103 132L184 148" stroke={LEAD_COLOR} strokeWidth="4" />
     </Part>
     <Walker look={look} x={70} arm="M126 142l-10 7" lean="rotate-[7deg]" />
     <Part move="puff" at={[122, 180]}>
@@ -148,9 +148,17 @@ const DogPulls = ({ look }: { look: Look }) => {
             d="M160 146c0-14 10-20 26-20h34c18 0 26 8 26 20s-8 20-24 20h-38c-16 0-24-8-24-20z"
             fill={FUR}
           />
-          <path d="M204 128c4 12 4 24-1 34" stroke={INK} strokeWidth="10" />
-          <path d="M204 128c4 12 4 24-1 34" stroke={LEAD} strokeWidth="5" />
-          <path d="M206 142L122 150" stroke={LEAD} strokeWidth="4" />
+          <path
+            d="M204 128c4 12 4 24-1 34"
+            stroke={INK_COLOR}
+            strokeWidth="10"
+          />
+          <path
+            d="M204 128c4 12 4 24-1 34"
+            stroke={LEAD_COLOR}
+            strokeWidth="5"
+          />
+          <path d="M206 142L122 150" stroke={LEAD_COLOR} strokeWidth="4" />
         </Part>
         <Head x={236} y={112} eyes="awake" />
       </Together>

@@ -1,5 +1,5 @@
 import type { Spot } from './spot'
-import { FIXED } from './levels'
+import { SHARED_PLACES } from './levels'
 import { catSpot } from './walker'
 
 /**
@@ -20,7 +20,9 @@ export const petSpot = (
   },
   get name() {
     const { on } = catSpot
-    return on && on in FIXED ? FIXED[on as keyof typeof FIXED].name : name
+    return on && on in SHARED_PLACES
+      ? SHARED_PLACES[on as keyof typeof SHARED_PLACES].name
+      : name
   },
   get x() {
     return catSpot.x

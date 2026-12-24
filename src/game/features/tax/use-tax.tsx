@@ -18,7 +18,7 @@ import { useHome } from '../../use-home'
 import type { Additions, FeatureGame, FeatureIcon } from '../feature'
 import { useNews } from '../use-news'
 import { EnvelopeIcon, ReceiptIcon } from './icons'
-import { ARRIVE, ENVELOPE, OFFICE, QUAST, SHOEBOX } from './places'
+import { ARRIVE, ENVELOPE, TAX_OFFICE, QUAST, SHOEBOX } from './places'
 import { flap, stamp } from './sound'
 import { onDemand } from '../../ui/on-demand'
 
@@ -242,8 +242,8 @@ export function useTax(game: FeatureGame | null): Additions | null {
             name: 'Finanzamt',
             detail: 'Post it here',
             Icon: EnvelopeIcon,
-            x: OFFICE.x,
-            z: OFFICE.z,
+            x: TAX_OFFICE.x,
+            z: TAX_OFFICE.z,
             stays: true,
             y: 14,
             strong: true,

@@ -11,8 +11,8 @@ import {
   MAX_TUNES,
   MIN_FINE,
   NOTES,
-  TUNE_BONUS_MS,
-  VISIT_AT_HEAT,
+  TUNE_SHORTENS_JAIL_MS,
+  VISIT_FROM_POINTS,
   bailFor,
   coolingDown,
   dearer,
@@ -51,7 +51,7 @@ test('offences of other features count, whatever they are called', () => {
     { kind: 'kept-a-wallet', at: NOW },
     { kind: 'kept-a-wallet', at: NOW },
   ]
-  assert.ok(heatOf(twice, NOW) >= VISIT_AT_HEAT)
+  assert.ok(heatOf(twice, NOW) >= VISIT_FROM_POINTS)
 })
 
 test('fines and bail stay within their limits', () => {
@@ -118,12 +118,12 @@ test('a new sentence starts the tunes over', () => {
 test('a night is five minutes, and neither bail nor tunes make it a joke', () => {
   assert.equal(JAIL_MS, 5 * 60_000)
   assert.equal(bailFor(JAIL_MS), 30)
-  assert.ok(MAX_TUNES * TUNE_BONUS_MS <= JAIL_MS / 4)
+  assert.ok(MAX_TUNES * TUNE_SHORTENS_JAIL_MS <= JAIL_MS / 4)
 })
 
 test('being caught is worse than getting away, and nights worse than days', () => {
   const weight = (kind: string) => offenceRule(kind).weight
-  assert.ok(weight('caught-shoplifting') >= VISIT_AT_HEAT)
+  assert.ok(weight('caught-shoplifting') >= VISIT_FROM_POINTS)
   assert.ok(weight('caught-shoplifting') > weight('shoplifting'))
   assert.ok(weight('noise-at-night') > weight('noise'))
 })

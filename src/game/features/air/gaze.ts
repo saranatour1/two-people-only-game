@@ -1,5 +1,5 @@
 import type { WindowIs } from '../../../../convex/lib/air'
-import { LIVING_ROOM } from '../../outdoors/places.ts'
+import { LIVING_ROOM_WINDOW } from '../../outdoors/places.ts'
 
 /**
  * Where you look while you look out, in radians from straight ahead: to the
@@ -29,7 +29,10 @@ export function lookAtPointer(window: WindowIs, across: number, up: number) {
   lookTo(window, across * most.right, up * (up > 0 ? most.up : most.down))
 }
 
-const OUT = { x: Math.sin(LIVING_ROOM.turn), z: Math.cos(LIVING_ROOM.turn) }
+const OUT = {
+  x: Math.sin(LIVING_ROOM_WINDOW.turn),
+  z: Math.cos(LIVING_ROOM_WINDOW.turn),
+}
 /** To your right, along the wall. */
 const SIDE = { x: -OUT.z, z: OUT.x }
 
@@ -46,11 +49,11 @@ export function eyesAt(
   const ahead = window === 'open' ? 0.02 + lean * 0.42 : -0.95
   // Only its right half opens.
   const aside = window === 'open' ? 0.45 : 0
-  const turn = LIVING_ROOM.turn - right
+  const turn = LIVING_ROOM_WINDOW.turn - right
   return {
-    x: LIVING_ROOM.x + OUT.x * ahead + SIDE.x * aside,
-    y: LIVING_ROOM.y + 0.05,
-    z: LIVING_ROOM.z + OUT.z * ahead + SIDE.z * aside,
+    x: LIVING_ROOM_WINDOW.x + OUT.x * ahead + SIDE.x * aside,
+    y: LIVING_ROOM_WINDOW.y + 0.05,
+    z: LIVING_ROOM_WINDOW.z + OUT.z * ahead + SIDE.z * aside,
     way: {
       x: Math.sin(turn) * Math.cos(up),
       y: Math.sin(up),

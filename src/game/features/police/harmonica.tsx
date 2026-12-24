@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 import {
   MAX_TUNES,
-  TUNE_BONUS_MS,
+  TUNE_SHORTENS_JAIL_MS,
   nextTune,
 } from '../../../../convex/lib/police'
 import type { PolicePlayer } from '../../../../convex/lib/police'
@@ -101,7 +101,7 @@ export function Harmonica({
       aside={
         round < MAX_TUNES && (
           <p className="text-sm font-medium tabular-nums">
-            −{formatLeft(TUNE_BONUS_MS)}
+            −{formatLeft(TUNE_SHORTENS_JAIL_MS)}
           </p>
         )
       }

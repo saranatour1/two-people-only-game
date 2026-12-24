@@ -1,5 +1,5 @@
 import {
-  AGAIN_CODE,
+  SIGN_IN_AGAIN_CODE,
   PING,
   PONG,
   PROTOCOL,
@@ -37,12 +37,12 @@ type Who = { userId: string; until: number }
 
 const USER = 'x-user'
 /** After this long they have to show again that they live there. */
-const TRUSTED_MS = 30 * 60_000
+const PROOF_LASTS_MS = 30 * 60_000
 /** Both of them, with a few tabs each. */
-const MOST_LINES = 8
+const MOST_OPEN_LINES = 8
 const LONGEST = 600
 /** Steps in a second from everybody. Two people who run about say 20. */
-const MOST_STEPS = 60
+const MOST_STEPS_PER_S = 60
 
 const refuse = (status: number) => new Response(null, { status })
 
@@ -91,10 +91,10 @@ export class Together {
   fetch(request: Request): Response {
     const userId = request.headers.get(USER)
     if (!userId) return refuse(401)
-    if (this.state.getWebSockets().length >= MOST_LINES) return refuse(429)
+    if (this.state.getWebSockets().length >= MOST_OPEN_LINES) return refuse(429)
     const { 0: theirs, 1: ours } = new WebSocketPair()
     this.state.acceptWebSocket(ours)
-    ours.serializeAttachment({ userId, until: Date.now() + TRUSTED_MS })
+    ours.serializeAttachment({ userId, until: Date.now() + PROOF_LASTS_MS })
     this.tellWhoIsHere()
     return new Response(null, {
       status: 101,
@@ -113,11 +113,11 @@ export class Together {
     const now = Date.now()
     const second = Math.floor(now / 1_000)
     if (second !== this.second) [this.second, this.steps] = [second, 0]
-    if (++this.steps > MOST_STEPS) return
+    if (++this.steps > MOST_STEPS_PER_S) return
     const lines = this.state.getWebSockets()
     // One of them may have moved out since.
     const old = lines.filter((one) => one.deserializeAttachment().until < now)
-    for (const one of old) this.hangUp(one, AGAIN_CODE)
+    for (const one of old) this.hangUp(one, SIGN_IN_AGAIN_CODE)
     if (old.includes(line)) return
     const { userId } = line.deserializeAttachment()
     for (const other of lines)

@@ -9,12 +9,12 @@ import {
   DOORWAY,
   GABLES,
   GABLE_DEPTH,
-  GATE,
+  CANOPY_POSTS,
   LAMP_POSTS,
   PORCH,
   STORE_FRONT,
 } from './storefront'
-import { TILE, Wall, pane, shapedPane, under } from './wall'
+import { SCAN_REPEATS_EVERY_M, Wall, pane, shapedPane, under } from './wall'
 import { chance, contains } from './town'
 import type { Parts } from './wall'
 import type { Building, Point, Town } from './town'
@@ -542,7 +542,7 @@ function station(parts: Parts) {
       const gable = crossed ? side % 2 === 0 : side % 2 === 1
       under(parts, gable ? Infinity : eave, () =>
         wall.panel(parts.plaster, [0, wall.length], [0, eave], yellow, {
-          tile: TILE.plaster,
+          tile: SCAN_REPEATS_EVERY_M.plaster,
         }),
       )
       const band = (y0: number, y1: number, paint: Tint, deep: number) =>
@@ -579,7 +579,11 @@ function station(parts: Parts) {
       sideways,
       overhang: 0.75,
       paint: slate,
-      gable: { into: parts.plaster, paint: yellow, tile: TILE.plaster },
+      gable: {
+        into: parts.plaster,
+        paint: yellow,
+        tile: SCAN_REPEATS_EVERY_M.plaster,
+      },
       detail: true,
       edge: tint('#7b6a58'),
       blind: true,
@@ -673,7 +677,7 @@ function supermarket(parts: Parts, store: Building) {
   const eave = 4.5
   walls(store.ring).forEach((wall) => {
     wall.panel(parts.brick, [0, wall.length], [0, eave], brick, {
-      tile: TILE.brick,
+      tile: SCAN_REPEATS_EVERY_M.brick,
     })
     if (wall.length < 8) return
     const count = Math.floor(wall.length / 6)
@@ -747,7 +751,7 @@ function supermarket(parts: Parts, store: Building) {
     const ring = rectangle(front, [from, to], GABLE_DEPTH)
     walls(ring).forEach((wall) =>
       wall.panel(parts.brick, [0, wall.length], [0, eave], brick, {
-        tile: TILE.brick,
+        tile: SCAN_REPEATS_EVERY_M.brick,
       }),
     )
     cover(parts, ring, {
@@ -757,7 +761,11 @@ function supermarket(parts: Parts, store: Building) {
       sideways: to - from > 8.6,
       overhang: 0.35,
       paint: red,
-      gable: { into: parts.brick, paint: brick, tile: TILE.brick },
+      gable: {
+        into: parts.brick,
+        paint: brick,
+        tile: SCAN_REPEATS_EVERY_M.brick,
+      },
       detail: true,
     })
     const face = walls(ring)[2]
@@ -811,8 +819,8 @@ function supermarket(parts: Parts, store: Building) {
     parts.trim.bar(front.up(u, 4.7, 0.5), front.up(u, 4.7, 7.4), 0.12, dark)
   for (const v of [0.6, 4, 7.4])
     parts.trim.bar(front.up(21, 4.86, v), front.up(32, 4.86, v), 0.2, dark)
-  for (const u of [GATE.from, GATE.to])
-    front.box(parts.trim, [u, 0, GATE.out], [0.34, 9.4, 0.34], dark)
+  for (const u of [CANOPY_POSTS.from, CANOPY_POSTS.to])
+    front.box(parts.trim, [u, 0, CANOPY_POSTS.out], [0.34, 9.4, 0.34], dark)
   for (const y of [5.3, 8.5, 9.2])
     parts.trim.bar(front.up(21, y, 7.6), front.up(32, y, 7.6), 0.26, dark)
   for (let u = 21.5; u < 32; u += 0.5)

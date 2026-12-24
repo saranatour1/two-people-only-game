@@ -25,9 +25,15 @@ import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock, throughDoor } from './sound'
 import { Loading } from './loading'
 import { OnTheWay } from './on-the-way'
-import { HOME, jobAt } from './outdoors/places'
+import { FRONT_DOOR, jobAt } from './outdoors/places'
 import { surname } from './surname'
-import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
+import {
+  complaints,
+  staysInHandsOutside,
+  nextStep,
+  parcelsOf,
+  useSpots,
+} from './spots'
 import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
@@ -102,11 +108,14 @@ import { useHome } from './use-home'
 const Stage = lazy(() => import('./world/stage'))
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
-const WALKED = 'has-walked'
+const HAS_WALKED_KEY = 'has-walked'
 const TITLE = 'Two people, one pet'
 const ABOUT = 'Share a flat with someone, and a pet that likes only one of you.'
 /** The flat whose first card you have closed already, by the card's name. */
-const CLOSED = { invite: 'closed-invite', evening: 'closed-evening' } as const
+const CLOSED_CARD_KEYS = {
+  invite: 'closed-invite',
+  evening: 'closed-evening',
+} as const
 const LATE_AFTER_MS = 2_000
 /** With less than this, the list says how to earn some. */
 const SHORT_OF_MONEY = 15
@@ -135,7 +144,7 @@ type Sheet =
   | 'evening'
   | FeatureName
 /** For someone who lies in bed without a browser to say so. */
-const ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
+const LYING_ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function Game() {
   const { isLoading, isAuthenticated } = useConvexAuth()
@@ -164,7 +173,7 @@ export function Game() {
   const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
   const [walked, setWalked] = useState(
-    () => localStorage.getItem(WALKED) !== null,
+    () => localStorage.getItem(HAS_WALKED_KEY) !== null,
   )
   const main = useRef<HTMLElement>(null)
 
@@ -188,7 +197,7 @@ export function Game() {
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
   const isDown = doing.state === 'down'
-  const mapFrom = home?.me.shift ? jobAt(home.me.shift) : DOORS[place]
+  const mapFrom = home?.me.shift ? jobAt(home.me.shift) : DOORS_ON_MAP[place]
   // The map opens anywhere, but there is only one way out of a cell.
   const canLeave = doing.state === 'free' && place !== 'jail'
   const overTown =
@@ -323,7 +332,7 @@ export function Game() {
             ({ id }) => id === (onBunk ? 'bunk-0' : `bed-${otherOutfit}`),
           )!,
           place,
-          ...ASLEEP,
+          ...LYING_ASLEEP,
         }
       : !inBed && partnerHere?.place === place
         ? partnerHere
@@ -417,7 +426,7 @@ export function Game() {
     how?: 'silently',
   ) => {
     // Of what the shop sells, nothing comes along into town.
-    if (to === 'town' && place !== 'town' && !isKept(carrying))
+    if (to === 'town' && place !== 'town' && !staysInHandsOutside(carrying))
       setCarrying(null)
     standAt(at)
     if (!how) throughDoor(place, to)
@@ -602,14 +611,14 @@ export function Game() {
           ? 'evening'
           : null
   const introFor =
-    intro && isIdle && localStorage.getItem(CLOSED[intro]) !== homeId
+    intro && isIdle && localStorage.getItem(CLOSED_CARD_KEYS[intro]) !== homeId
       ? intro
       : null
   useEffect(() => {
     if (introFor) setSheet(introFor)
   }, [introFor])
-  const closeIntro = (card: keyof typeof CLOSED) => {
-    if (homeId) localStorage.setItem(CLOSED[card], homeId)
+  const closeIntro = (card: keyof typeof CLOSED_CARD_KEYS) => {
+    if (homeId) localStorage.setItem(CLOSED_CARD_KEYS[card], homeId)
     setSheet(null)
   }
   // Somebody came in while you were still looking at the link, or left again.
@@ -876,7 +885,7 @@ export function Game() {
             furnishing={<Loading />}
             onNear={setNearId}
             onWalked={() => {
-              localStorage.setItem(WALKED, 'yes')
+              localStorage.setItem(HAS_WALKED_KEY, 'yes')
               setWalked(true)
             }}
           />
@@ -1177,12 +1186,12 @@ function useIsLate(isWaiting: boolean) {
 }
 
 /** Where the map shows you while you are indoors. */
-const DOORS: Record<Place, { x: number; z: number } | null> = {
+const DOORS_ON_MAP: Record<Place, { x: number; z: number } | null> = {
   town: null,
-  flat: HOME,
-  visit: HOME,
-  stairs: HOME,
-  jail: HOME,
+  flat: FRONT_DOOR,
+  visit: FRONT_DOOR,
+  stairs: FRONT_DOOR,
+  jail: FRONT_DOOR,
   store: ENTRANCE,
   // The train takes you to this one, so it starts at the station.
   'permit-office': OUTSIDE.permit,

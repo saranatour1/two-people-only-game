@@ -13,16 +13,19 @@ export const stopTalkingTo = (someone: Spot) => {
 }
 
 /** From here you see their face past your own back. */
-const ASIDE = 0.6
+const TURNS_VIEW_ASIDE = 0.6
 
 /**
  * How far the view has to turn to see whoever is talking to you, or 0 when it
  * sees them already.
  */
-export function besideTalk(yaw: number): number {
+export function turnToSeeTalker(yaw: number): number {
   if (!talking) return 0
   const towards = Math.atan2(talking.x - walker.x, talking.z - walker.z)
   const off = Math.atan2(Math.sin(yaw - towards), Math.cos(yaw - towards))
-  const aside = off < 0 ? -ASIDE : ASIDE
-  return Math.abs(off) > ASIDE && Math.abs(off) < ASIDE * 1.6 ? 0 : aside - off
+  const aside = off < 0 ? -TURNS_VIEW_ASIDE : TURNS_VIEW_ASIDE
+  return Math.abs(off) > TURNS_VIEW_ASIDE &&
+    Math.abs(off) < TURNS_VIEW_ASIDE * 1.6
+    ? 0
+    : aside - off
 }
