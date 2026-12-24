@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
@@ -8,11 +8,14 @@ import { findPetLook } from '../../../convex/lib/petLooks'
 import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
-import { Scenes } from '../features/scenes'
+import { Scenes, Waits } from '../features/scenes'
 import { fearNow, racingFor } from '../features/bath/pet'
+import { spotOf } from '../features/sleepwalk/use-sleepwalker'
+import type { Sleepwalker } from '../features/sleepwalk/use-sleepwalker'
 import { bondNow, hand, useFeels } from '../features/care/hand'
 import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
+import { Fetching } from '../ui/paws'
 import type { Offered } from '../ui/offer'
 import { aboard, isAboard } from './aboard'
 import { attention } from './attention'
@@ -60,6 +63,7 @@ import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { drunkNow, pictureTilt } from '../features/drinks/tipsy'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
+import { holding } from '../features/fishing/rod'
 import { follow } from '../features/moves/movement'
 import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
@@ -87,8 +91,12 @@ export type Partner = {
   carrying: string | null
   /** Asleep or away, and put to bed by the game. */
   inBed?: boolean
+  /** Walks about with their eyes shut. */
+  isAsleep?: boolean
   /** Where the car is that they sit in, if it is not the one of your flat. */
   car?: () => ReturnType<typeof carNow>
+  /** Whose fishing rod they hold, if they fish. */
+  rod?: string
   /** Where your own screen shows them, if that is not where they are. */
   shownAt?: typeof besideYou
   /** What their hand is on. */
@@ -127,12 +135,16 @@ type StageProps = {
   look: Look
   carrying: string | null
   partner: Partner | null
+  /** You, while you walk about in your sleep. */
+  sleepwalker: Sleepwalker | null
   neighbours: ReadonlyArray<Neighbour>
   spots: () => Array<Spot>
   offer: Offered | null
   next: { x: number; z: number } | null
   onNear: (id: string | null) => void
   onWalked: () => void
+  /** Shows until a place is there that a feature draws. */
+  waiting: ReactNode
 }
 
 /** What the pet in the flat is up to. Changes outside React, like `walker`. */
@@ -183,9 +195,19 @@ export const ownMotion = (place: Place) => ({
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
   ...(seated(mover.doing?.id) ?? aboard(mover.doing?.id, walker)),
+  ...holding('you', mover.doing?.id),
   touch: touches.own,
   drunk: drunkNow('own'),
 })
+
+/** You, while you walk about in your sleep. In bed again a moment early. */
+function motionAsleep({ live }: Sleepwalker) {
+  const step = live()
+  if (!step) return ownMotion('flat')
+  const { gesture, ...spot } = spotOf(step)
+  return { ...spot, ...readSignal(gesture), speed: step.speed, ...SHUT }
+}
+const SHUT = { mood: 'shut' } as const
 
 /** The seat under someone, if they are resting on one. */
 const under = (
@@ -235,7 +257,7 @@ function floorOf(place: Place) {
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Stage(props: StageProps) {
-  const { place, playing, partner, cat, offer, petHome } = props
+  const { place, playing, partner, sleepwalker, cat, offer, petHome } = props
   // As big as the pet needs it.
   const box = props.flat.floorBox && cat && petTraits(cat.look).box
   const { scenes, blocks } = props.added
@@ -260,7 +282,8 @@ export default function Stage(props: StageProps) {
     cat && petHome && place === 'flat' && !isClose
       ? thought(mood, bond, wish, findPetLook(cat.look).species)
       : null
-  const ownSeat = useSeat()
+  const seat = useSeat()
+  const ownSeat = sleepwalker ? null : seat
   const partnerSeat =
     partner && under(place, partner.spot, partner.spot.gesture)
   const seats = [ownSeat, partnerSeat].filter((seat) => seat !== null)
@@ -268,6 +291,10 @@ export default function Stage(props: StageProps) {
   const { dpr, isFast, giveIn } = useDots('room', 2)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
+  const coming = useRef<HTMLDivElement>(null)
+  const [rooms, countRooms] = useReducer(add, 0)
+  const [pets, countPets] = useReducer(add, 0)
+  const isChoosing = props.choosing !== null && pets > 0
   return (
     <>
       <Canvas
@@ -326,7 +353,7 @@ export default function Stage(props: StageProps) {
               )}
             </Suspense>
             {/* A pet still on its way must not empty the room. */}
-            <Suspense>
+            <Suspense fallback={<Waits onWait={countPets} />}>
               {cat && petHome && (
                 <Pet
                   look={cat.look}
@@ -353,14 +380,21 @@ export default function Stage(props: StageProps) {
           </>
         )}
         {/* The town has its own picture, which draws them there. */}
-        {place !== 'town' && <Scenes list={added.scenes[place]} />}
+        {place !== 'town' && (
+          <Scenes
+            list={added.scenes[place]}
+            onWait={DRAWN_BY_FEATURES.includes(place) ? countRooms : undefined}
+          />
+        )}
         {/* A body may still be on its way; the room does not wait for it. */}
         <Suspense>
-          {playing && (
+          {playing && !sleepwalker?.isOut && (
             <Person
               look={props.look}
-              motion={() => ownMotion(place)}
-              carrying={props.carrying}
+              motion={() =>
+                sleepwalker ? motionAsleep(sleepwalker) : ownMotion(place)
+              }
+              carrying={sleepwalker?.carrying ?? props.carrying}
               onStep={(now) => stepped(place, now)}
               who={YOU}
             />
@@ -389,8 +423,17 @@ export default function Stage(props: StageProps) {
             at={() => [catSpot.x, catSpot.y + catSpot.top, catSpot.z]}
           />
         )}
+        {isChoosing && (
+          <Pin element={coming} at={() => [WAITING.x, 0.4, WAITING.z]} />
+        )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
+      {rooms > 0 && props.waiting}
+      {isChoosing && (
+        <div ref={coming} className="invisible absolute top-0 left-0 z-[5]">
+          <Fetching className="h-12 rounded-full bg-card px-4 text-card-foreground shadow-md" />
+        </div>
+      )}
       {says && cat && !props.paused && !props.hidden && (
         <div
           ref={bubble}
@@ -413,6 +456,8 @@ export default function Stage(props: StageProps) {
     </>
   )
 }
+
+const add = (count: number, change: number) => count + change
 
 /** Half of how wide a player is, in metres. */
 const BODY = 0.26
@@ -483,6 +528,7 @@ function Loop({
   place,
   added,
   choosing,
+  sleepwalker,
   spots,
   onNear,
   onWalked,
@@ -524,10 +570,11 @@ function Loop({
 
       const clamp = (value: number, limit: number) =>
         Math.min(limit, Math.max(-limit, value))
+      const you = sleepwalker?.live() ?? walker
       lookAt = new Vector3(
-        clamp(walker.x, level.camera.x),
-        0.8 + floorUnder(place, walker),
-        clamp(walker.z, level.camera.z),
+        clamp(you.x, level.camera.x),
+        0.8 + floorUnder(place, you),
+        clamp(you.z, level.camera.z),
       )
       eyeAt = lookAt.clone().add(EYE)
       // Both of you have to see where it runs.
@@ -609,7 +656,9 @@ export function PartnerBody({
   tag,
   carrying,
   inBed,
+  isAsleep,
   car = carNow,
+  rod = 'partner',
   shownAt = besideYou,
   touch,
   drunk,
@@ -660,16 +709,19 @@ export function PartnerBody({
       ...signal,
       ...(touch &&
         target.current.place === 'flat' &&
+        !isAsleep &&
         attention(petNow(), {
           ...shown.current,
           doing: signal.doing,
           touches: touch.reach > 0.3,
         })),
+      ...(isAsleep && SHUT),
       rest: touch && rimFor('partner', shown.current),
       seat,
       floor,
       ...(seated(signal.doing?.id, car()) ??
         aboard(signal.doing?.id, target.current)),
+      ...holding(rod, signal.doing?.id),
       touch,
       drunk: drunk?.(),
     }
@@ -708,6 +760,7 @@ function NeighbourBody({ id, ...body }: Neighbour) {
       {...body}
       live={() => even(body.spot, performance.now())}
       car={() => carOf(id)}
+      rod={id}
       shownAt={(stranger) => stranger}
     />
   )

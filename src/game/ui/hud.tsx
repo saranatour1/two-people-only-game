@@ -31,6 +31,7 @@ import {
   PhoneIcon,
   PlayIcon,
 } from './icons'
+import { Paws } from './paws'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
 import { formatCount, formatGameTime, formatLeft } from '~/lib/format'
@@ -575,18 +576,26 @@ export function WalkKeys() {
 }
 
 /** One short line at the top, also read out by screen readers. */
-export function Note({ text }: { text: string | null }) {
+export function Note({
+  text,
+  waits = false,
+}: {
+  text: string | null
+  /** Shows that something is still going on. */
+  waits?: boolean
+}) {
   return (
     <p
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
         // Between the pet and the partner, also on a small laptop.
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
         !text && 'sr-only',
       )}
     >
       {text}
+      {waits && <Paws />}
     </p>
   )
 }

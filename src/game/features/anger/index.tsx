@@ -33,6 +33,7 @@ import type { Feature, FeatureGame } from '../feature'
 import { isResting } from '../moves/moves'
 import type { MoveId } from '../moves/moves'
 import { HeartIcon } from '../../ui/icons'
+import { FetchingSheet } from '../../ui/paws'
 import { landing } from './aim'
 import {
   ArmsIcon,
@@ -546,7 +547,7 @@ function useAnger(game: FeatureGame | null) {
   const sheet =
     game.isOpen &&
     (watching && partner ? (
-      <Suspense>
+      <Suspense fallback={<FetchingSheet />}>
         <Theatre
           key={watching.id}
           grudge={watching.grudge}

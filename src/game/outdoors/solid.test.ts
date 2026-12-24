@@ -13,6 +13,7 @@ import { TIMETABLE } from '../features/offices/places.ts'
 import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
 import { OFFERS, POWER_BOX, ROADWORKS } from '../features/police/places.ts'
+import { BLOCKS as FISHING } from '../features/fishing/places.ts'
 import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
 import { BLOCKS as TRASH } from '../features/trash/places.ts'
 import { RACK } from '../features/trouble/places.ts'
@@ -34,6 +35,7 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   doner: DONER,
   pub: PUB,
   registry: REGISTRY,
+  fishing: FISHING,
   tiergarten: TIERGARTEN,
   'heide park': HEIDEPARK,
   trash: TRASH,

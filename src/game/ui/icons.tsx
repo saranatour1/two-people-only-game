@@ -208,6 +208,11 @@ export const TreeIcon = (props: IconProps) => (
     <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />
   </Icon>
 )
+export const FishIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 12c3-4.5 9.5-6 14-1.5L21 7v10l-4-3.5C12.5 18 6 16.5 3 12zM7.5 11h.1M11 9c1 2 1 4 0 6" />
+  </Icon>
+)
 export const TicketIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3.5 7h17v3.2a1.9 1.9 0 0 0 0 3.6V17h-17v-3.2a1.9 1.9 0 0 0 0-3.6zM14.5 7v2M14.5 11v2M14.5 15v2" />

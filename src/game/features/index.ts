@@ -13,6 +13,7 @@ import { driving } from './driving'
 import { family } from './family'
 import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
+import { fishing } from './fishing'
 import { forum } from './forum'
 import { gather } from './gather'
 import { heidepark } from './heidepark'
@@ -27,6 +28,7 @@ import { people } from './people'
 import { police } from './police'
 import { settle } from './settle'
 import { sleep } from './sleep'
+import { sleepwalk } from './sleepwalk'
 import { store } from './store'
 import { tax } from './tax'
 import { tiergarten } from './tiergarten'
@@ -41,6 +43,7 @@ const FEATURES = {
   death,
   police,
   sleep,
+  sleepwalk,
   store,
   bath,
   care,
@@ -55,6 +58,7 @@ const FEATURES = {
   doner,
   drinks,
   driving,
+  fishing,
   walkies,
   tiergarten,
   heidepark,

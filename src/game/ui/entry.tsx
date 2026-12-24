@@ -6,6 +6,7 @@ import { isRateLimitError } from '@convex-dev/rate-limiter'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
+import { Paws } from './paws'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
@@ -138,8 +139,18 @@ export function SignIn({
             {error.text}
           </p>
         ) : null}
-        <Button type="submit" className="h-12 text-base">
-          {pending ? 'One moment…' : isNew ? 'Create account' : 'Sign in'}
+        <Button
+          type="submit"
+          className="h-12 text-base"
+          aria-label={pending ? 'One moment' : undefined}
+        >
+          {pending ? (
+            <Paws className="size-auto h-6" />
+          ) : isNew ? (
+            'Create account'
+          ) : (
+            'Sign in'
+          )}
         </Button>
       </form>
       <Button

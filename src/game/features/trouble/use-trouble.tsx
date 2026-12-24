@@ -256,7 +256,13 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
 
   const spots: Array<Spot> = []
   const pins: Array<MapPin> = []
-  const added: Additions = { notice, spots, pins }
+  const added: Additions = {
+    notice,
+    spots,
+    pins,
+    // He comes because of loud music as well, before any other trouble does.
+    pending: now?.kind === 'complaint',
+  }
 
   const wallet = now?.kind === 'wallet' ? now : null
   const parcel = now?.kind === 'parcel' ? now : null

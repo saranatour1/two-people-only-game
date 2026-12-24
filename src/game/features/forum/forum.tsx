@@ -11,6 +11,7 @@ import {
 } from '../../../../convex/lib/forum'
 import type { News } from '../../../../convex/lib/forum'
 import { SOMETHING_TO_HATE } from '../../../../convex/lib/forumLines'
+import { Fetching } from '../../ui/paws'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import type { Run } from '../../use-action'
@@ -234,6 +235,7 @@ function Thread({
       <Button variant="ghost" className="-ml-2.5" autoFocus onClick={onBack}>
         ← All posts
       </Button>
+      {thread === undefined && <Fetching className="py-10" />}
       {thread === null && (
         <p className="py-10 text-center text-muted-foreground">
           That post is gone.

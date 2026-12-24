@@ -2,7 +2,7 @@ import { asset } from '~/assets'
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentRef, Ref, RefObject } from 'react'
+import type { ComponentRef, ReactNode, Ref, RefObject } from 'react'
 import {
   Fog,
   MathUtils,
@@ -88,13 +88,15 @@ type OutdoorsProps = {
   spots: () => Array<Spot>
   offer: Offered | null
   onNear: (id: string | null) => void
+  /** Shows until the town is there. */
+  waiting: ReactNode
 }
 
 const REACH = 2.4
 /** How far the camera is behind you, and how far while you sit somewhere. */
 const BEHIND = { standing: 5.4, sitting: 3.6 }
 /** From behind a car you need to see more of the street. */
-const IN_CAR = { height: 1.9, further: 1.35, swing: 2.6 }
+const IN_CAR = { height: 1.9, further: 1.35, swing: 2.6, aside: 0 }
 /**
  * How the view shows how fast you go: it opens up and falls back at full speed,
  * in degrees and metres, and gets left behind a little while you speed up.
@@ -133,26 +135,11 @@ const UP = new Vector3(0, 1, 0)
 export default function Outdoors(props: OutdoorsProps) {
   return (
     <div className="absolute inset-0 bg-[#a9b4c4]">
-      <Suspense fallback={<Arriving text={WAITING[props.view]} />}>
+      <Suspense fallback={props.waiting}>
         <Scene {...props} town={use(loadTown())} />
       </Suspense>
     </div>
   )
-}
-
-const Arriving = ({ text = 'Going out…' }: { text?: string }) => (
-  <p
-    role="status"
-    className="absolute inset-0 grid place-items-center text-lg font-semibold text-[#22303a]"
-  >
-    {text}
-  </p>
-)
-
-const WAITING = {
-  walk: 'Going out…',
-  map: 'Opening the map…',
-  window: 'Looking out…',
 }
 
 /** Seconds that the map lies still before it is drawn less often. */
@@ -201,7 +188,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
   // Nobody drives with a parcel in their arms. It lies in the back.
-  const riding = useRide() !== null
+  const { move } = useRide() ?? {}
+  const isSeated = isSeat(move) || isAboard(move)
   return (
     <>
       <Canvas
@@ -230,7 +218,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                 <Person
                   look={props.look}
                   motion={() => ownMotion('town')}
-                  carrying={riding ? null : props.carrying}
+                  carrying={isSeated ? null : props.carrying}
                   onStep={(now) => stepped('town', now)}
                   who={YOU}
                 />
@@ -264,7 +252,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
-      {!arrived && <Arriving text={WAITING[view]} />}
+      {!arrived && props.waiting}
       {offer && view === 'walk' && <Use key={offer.at.id} {...offer} />}
     </>
   )
@@ -518,6 +506,7 @@ function Walk({
       cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
     // Goes on while you look at the map, or your partner would lose you.
     const riding = carryOn(level, view === 'walk', seconds)
+    const follows = riding ? (riding.follow ?? IN_CAR) : null
     if (!from && (jumped || !planted.current)) {
       if (!riding) {
         const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
@@ -533,8 +522,8 @@ function Walk({
       now.held = Math.max(0, now.held - seconds)
       // The view swings in behind you, unless you walk towards it.
       if ((riding || walker.walking) && !now.held) {
-        const gap = turnTo(now.yaw, walker.turn)
-        if (riding) now.yaw += gap * Math.min(1, seconds * IN_CAR.swing)
+        const gap = turnTo(now.yaw, walker.turn + (follows?.aside ?? 0))
+        if (follows) now.yaw += gap * Math.min(1, seconds * follows.swing)
         else if (Math.abs(gap) < 2.3)
           now.yaw += gap * Math.min(1, seconds * 1.3)
       }
@@ -566,13 +555,13 @@ function Walk({
     }
 
     // Behind the player's shoulder, but never inside a house.
-    const head = new Vector3(you.x, riding ? IN_CAR.height : 1.55, you.z)
+    const head = new Vector3(you.x, follows?.height ?? 1.55, you.z)
     const seen =
       riding && view === 'walk'
         ? rideView(turnTo(walker.turn, now.yaw), now.tilt)
         : null
-    const speed =
-      riding && !calm() ? Math.abs(seen ? seen.speed : carNow().speed) : 0
+    const drives = isSeat(riding?.move) ? carNow().speed : 0
+    const speed = calm() ? 0 : Math.abs(seen ? seen.speed : drives)
     used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
     const rush = Math.min(1, used.current / RUSH.full)
     const lag = MathUtils.clamp(
@@ -580,7 +569,7 @@ function Walk({
       -RUSH.most,
       RUSH.most,
     )
-    const far = now.far * (riding ? IN_CAR.further : 1) + rush * RUSH.back + lag
+    const far = now.far * (follows?.further ?? 1) + rush * RUSH.back + lag
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,

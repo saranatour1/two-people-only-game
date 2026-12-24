@@ -1,0 +1,51 @@
+import type { Verdict } from '../../../../convex/lib/fishing'
+import type { Miss, Phase } from './line'
+
+const grams = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'gram' })
+const kilos = new Intl.NumberFormat('en-US', {
+  style: 'unit',
+  unit: 'kilogram',
+  maximumFractionDigits: 1,
+})
+const centimetres = new Intl.NumberFormat('en-US', {
+  style: 'unit',
+  unit: 'centimeter',
+})
+export const formatWeight = (weight: number) =>
+  weight < 1_000 ? grams.format(weight) : kilos.format(weight / 1_000)
+export const formatLong = (cm: number) => centimetres.format(cm)
+
+export const MISSED: Record<Miss, string> = {
+  early: 'Too early. Wait until the float goes under.',
+  nibble: 'That was only a nibble. Wait until it goes under.',
+  late: 'Too late. It ate the bait and left.',
+  snap: 'The line snapped. Let go before the bar is full.',
+  slack: 'The line hung loose and it got away. Keep reeling.',
+}
+
+export function hintFor(phase: Phase): string {
+  switch (phase.is) {
+    case 'ready':
+      return 'Hold to swing the rod back, then let go.'
+    case 'swing':
+      return 'Let go to cast. A longer swing goes further.'
+    case 'fly':
+    case 'wait':
+      return 'Wait until the float goes under.'
+    case 'bite':
+      return 'Now! Press it!'
+    case 'fight':
+      return phase.runs
+        ? 'It pulls! Let go until it calms down.'
+        : 'Hold to reel it in.'
+    case 'landed':
+      return ''
+  }
+}
+
+export const verdictOn = (pet: string, verdict: Verdict) =>
+  ({
+    loved: `${pet} loves it.`,
+    ate: `${pet} eats it.`,
+    refused: `${pet} will not touch it.`,
+  })[verdict]
