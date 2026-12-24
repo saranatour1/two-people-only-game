@@ -7,6 +7,7 @@ import { BOTTLE_SPOTS, FIND_SPOTS, MACHINE } from '../../../convex/lib/sleep.ts'
 import { SIGNAL } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as REGISTRY } from '../features/family/places.ts'
+import { BLOCKS as HEIDEPARK } from '../features/heidepark/layout.ts'
 import { TIMETABLE } from '../features/offices/places.ts'
 import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
@@ -34,6 +35,7 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   registry: REGISTRY,
   fishing: FISHING,
   tiergarten: TIERGARTEN,
+  'heide park': HEIDEPARK,
   trash: TRASH,
   machine: [{ ...MACHINE, w: 1.2, d: 0.75 }],
   offers: [{ ...OFFERS, w: 1.8, d: 0.9 }],

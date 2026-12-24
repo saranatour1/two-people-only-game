@@ -3,6 +3,7 @@ import { MathUtils } from 'three'
 import type { Object3D } from 'three'
 import { sitsInBox } from '../../../convex/lib/box'
 import { findPetLook } from '../../../convex/lib/petLooks'
+import { calledNow, comeTo } from '../features/care/come'
 import { bondNow, hand } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
@@ -110,6 +111,8 @@ export function Pet(props: {
 const NOTHING: ReadonlyArray<never> = []
 /** How much faster it goes where it was told to go. */
 const HURRY = 1.7
+/** The same when it was called, which is no reason to run. */
+const TROT = 1.35
 /** Nobody waits longer than this beside an empty bathtub. */
 const COMES_IN_SECONDS = 2
 
@@ -189,6 +192,8 @@ function Living({
     }
     const bond = waiting || inBath ? null : bondNow()
     const usual = !waiting && inBox && staysInBox() ? inBox : elsewhere
+    const called = waiting || inBath ? null : calledNow()
+    const goesTo = called?.goesTo
     const held = hand.held?.on === 'box' ? inBox : hand.held
     // For the bowl or a toy it leaves any lap, corner or hand, and comes back
     // afterwards.
@@ -205,12 +210,16 @@ function Living({
                 ? held
                 : // Somebody sat down there. It waits for the hand beside it.
                   nearest(FLOOR, held)
-              : usual
+              : goesTo
+                ? comeTo(floor, goesTo, { radius, reach: traits.reach })
+                : usual
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
     const before = { x: now.x, z: now.z }
 
-    if (goal !== now.goal && !now.jump) {
+    /** Stops where it is to find out who that was. */
+    const stops = called?.isDeciding && !now.jump
+    if (goal !== now.goal && !now.jump && !stops) {
       now.goal = goal
       // Off a lap past the knees, the way it came.
       const { foot: off, box: left, on: from } = now.target
@@ -218,7 +227,7 @@ function Living({
       const foot = nearestFree(crowded, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
-      now.hurry = inBath ? HURRY : 1
+      now.hurry = inBath ? HURRY : goesTo ? TROT : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         const found =
@@ -248,7 +257,7 @@ function Living({
         MathUtils.lerp(from.y, to.y, up ? 1 - (1 - share) ** 2 : share ** 2) +
         Math.sin(share * Math.PI) * over
       if (share === 1) Object.assign(now, to, { jump: null })
-    } else {
+    } else if (!stops) {
       let left = traits.speed * now.hurry * seconds
       while (left > 0 && now.way.length > 0) {
         const [next] = now.way
@@ -328,7 +337,11 @@ function Living({
       z: now.z,
       y,
       turn: arrived ? target.turn : now.turn,
-      speed: walking ? traits.speed : 0,
+      // In the bath it goes too fast for its usual steps.
+      speed: walking ? traits.speed * (inBath ? 1 : now.hurry) : 0,
+      listens: called?.looksAt
+        ? Math.atan2(called.looksAt.x - now.x, called.looksAt.z - now.z)
+        : undefined,
       does:
         !arrived || inBath
           ? ['Idle']

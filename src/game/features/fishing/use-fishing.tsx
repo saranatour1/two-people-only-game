@@ -103,17 +103,17 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     begin(water, me._id)
     let clicks = 0
     const fishes = viewFrom(water, index)
-    const view = { ...fishes }
+    const follow = { ...fishes }
     board({
       move: 'fish-rod',
-      view,
+      follow,
       go: (_, _blocked, seconds) => {
         pass(seconds)
         const { line } = own
         // Your partner's browser goes by the move.
         const move = moveFor(line.phase)
         if (mover.doing?.id !== move) holdMove(mover, move)
-        Object.assign(view, line.phase.is === 'landed' ? SHOWN : fishes)
+        Object.assign(follow, line.phase.is === 'landed' ? SHOWN : fishes)
         if (line.phase.is !== 'fight' || !line.held) return
         clicks += seconds
         if (clicks < CLICKS) return

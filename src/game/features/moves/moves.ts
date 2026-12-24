@@ -72,6 +72,9 @@ export const MOVES = {
   fish: { clip: 'Idle', loops: true },
   'fish-reel': { clip: 'Idle', loops: true },
   'fish-show': { clip: 'Idle', loops: true },
+  // On the roller coaster. See features/heidepark.
+  coaster: { clip: 'Sit', pose: 'bar', loops: true, quick: true },
+  'coaster-up': { clip: 'Sit', pose: 'handsUp', loops: true, quick: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

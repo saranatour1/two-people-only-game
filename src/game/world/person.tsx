@@ -167,6 +167,7 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   groove: 'glad',
   arms: 'glad',
   'fish-show': 'glad',
+  'coaster-up': 'glad',
   'hug-over': 'shut',
   'hug-under': 'shut',
   stretch: 'shut',

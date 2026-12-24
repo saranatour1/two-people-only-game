@@ -1,5 +1,6 @@
 import { tint } from './builder'
 import type { Vec } from './builder'
+import { LAMPS } from '../features/heidepark/layout'
 import { hasShop } from './houses'
 import { LIMITS } from './places'
 import type { Town } from './town'
@@ -88,5 +89,6 @@ export function hangLanterns(parts: Parts, town: Town) {
       z < LIMITS.maxZ + 60
     )
       lamps.push([x, 3.6, z])
+  for (const { x, z } of LAMPS) lamps.push([x, 3.6, z])
   return lamps
 }

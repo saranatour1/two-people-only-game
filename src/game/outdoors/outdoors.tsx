@@ -17,6 +17,7 @@ import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
 import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
+import { isAboard } from '../world/aboard'
 import { YOU, isSomebodyMoving } from '../world/bodies'
 import { Pace, Strain, useDots } from '../world/frames'
 import { LAZY } from '../world/pace'
@@ -28,8 +29,17 @@ import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { carNow, isSeat } from '../features/driving/car'
+import { MIDDLE, inPark } from '../features/heidepark/layout'
 import { covers } from '../features/toes/stub'
-import { carryOn, solid, step, useRide, useSeat, walker } from '../world/walker'
+import {
+  carryOn,
+  rideView,
+  solid,
+  step,
+  useRide,
+  useSeat,
+  walker,
+} from '../world/walker'
 import type { Gathered } from '../features/gather'
 import { stepped } from '../features/sound/room'
 import { Scenes } from '../features/scenes'
@@ -107,6 +117,12 @@ const OVERVIEW = {
   look: new Vector3(-20, 0, -8),
   eye: new Vector3(-80, 218, 215),
 }
+/** The same for whoever is in the Heide Park, which is a long way from town. */
+const PARK_OVERVIEW = {
+  look: new Vector3(MIDDLE.x + 50, 0, MIDDLE.z),
+  eye: new Vector3(MIDDLE.x + 30, 650, MIDDLE.z + 440),
+}
+const UP = new Vector3(0, 1, 0)
 
 export default function Outdoors(props: OutdoorsProps) {
   return (
@@ -179,7 +195,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
   // Nobody drives with a parcel in their arms. It lies in the back.
-  const isInCar = isSeat(useRide()?.move)
+  const { move } = useRide() ?? {}
+  const isSeated = isSeat(move) || isAboard(move)
   return (
     <>
       <Canvas
@@ -208,7 +225,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                 <Person
                   look={props.look}
                   motion={() => ownMotion('town')}
-                  carrying={isInCar ? null : props.carrying}
+                  carrying={isSeated ? null : props.carrying}
                   onStep={(now) => stepped('town', now)}
                   who={YOU}
                 />
@@ -220,7 +237,10 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             <PartnerBody
               {...partner}
               carrying={
-                isSeat(partner.spot.gesture?.id) ? null : partner.carrying
+                isSeat(partner.spot.gesture?.id) ||
+                isAboard(partner.spot.gesture?.id)
+                  ? null
+                  : partner.carrying
               }
               tag={view === 'map' ? undefined : partner.tag}
             />
@@ -472,13 +492,12 @@ function Walk({
     eye: OVERVIEW.eye.clone(),
     look: OVERVIEW.look.clone(),
   })
+  const isInPark = !from && inPark(walker)
   useEffect(() => {
     if (view !== 'map') return
-    overview.current = {
-      eye: OVERVIEW.eye.clone(),
-      look: OVERVIEW.look.clone(),
-    }
-  }, [view])
+    const { eye, look } = isInPark ? PARK_OVERVIEW : OVERVIEW
+    overview.current = { eye: eye.clone(), look: look.clone() }
+  }, [view, isInPark])
 
   useFrame(({ camera, size, scene }, delta) => {
     const seconds = Math.min(delta, 0.1)
@@ -493,7 +512,7 @@ function Walk({
       cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
     // Goes on while you look at the map, or your partner would lose you.
     const riding = carryOn(level, view === 'walk', seconds)
-    const follows = riding ? (riding.view ?? IN_CAR) : null
+    const follows = riding ? (riding.follow ?? IN_CAR) : null
     if (!from && (jumped || !planted.current)) {
       if (!riding) {
         const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
@@ -543,7 +562,12 @@ function Walk({
 
     // Behind the player's shoulder, but never inside a house.
     const head = new Vector3(you.x, follows?.height ?? 1.55, you.z)
-    const speed = isSeat(riding?.move) && !calm() ? Math.abs(carNow().speed) : 0
+    const seen =
+      riding && view === 'walk'
+        ? rideView(turnTo(walker.turn, now.yaw), now.tilt)
+        : null
+    const drives = isSeat(riding?.move) ? carNow().speed : 0
+    const speed = calm() ? 0 : Math.abs(seen ? seen.speed : drives)
     used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
     const rush = Math.min(1, used.current / RUSH.full)
     const lag = MathUtils.clamp(
@@ -561,6 +585,7 @@ function Walk({
     let reach = far
     for (let r = 0.5; r <= far + 0.4; r += 0.2) {
       const [x, z] = [head.x + back.x * r, head.z + back.z * r]
+      if (seen) break
       if (!town.inBuilding(x, z) && !tall.some((block) => covers(block, x, z)))
         continue
       reach = Math.max(0.6, r - 0.45)
@@ -574,6 +599,11 @@ function Walk({
     const streetLook = head
       .clone()
       .add(new Vector3(Math.sin(now.yaw), 0.16, Math.cos(now.yaw)))
+    if (seen) {
+      streetEye.copy(seen.eye)
+      streetLook.copy(seen.look)
+    }
+    camera.up.copy(seen && !calm() ? seen.up : UP)
 
     const goal = view === 'map' ? 1 : 0
     height.current =
@@ -625,10 +655,11 @@ function Walk({
 
     // Sharp shadows around you, wide ones over the town.
     if (sun.current) {
+      const { x: midX, z: midZ } = seen?.at ?? you
       const ahead = new Vector3(
-        you.x + Math.sin(now.yaw) * 26,
+        midX + Math.sin(now.yaw) * 26,
         0,
-        you.z + Math.cos(now.yaw) * 26,
+        midZ + Math.cos(now.yaw) * 26,
       )
       if (!(lit.current.distanceTo(ahead) < GOES_ALONG)) lit.current.copy(ahead)
       const middle = t > 0.5 ? look.current : lit.current
@@ -651,6 +682,7 @@ function Walk({
     if (isMapStill.current) return MAP_SHADOWS
     const moves =
       view === 'map' ||
+      rideView(0, 0) !== null ||
       Math.abs(carNow().speed) > 0.1 ||
       neighbours.some(({ spot }) => isSeat(spot.gesture?.id)) ||
       isSomebodyMoving(walker, CLOSE_BY)

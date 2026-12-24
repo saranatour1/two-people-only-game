@@ -1,5 +1,6 @@
 import { SHIFTS } from '../../../convex/lib/catalog.ts'
 import type { ShiftId } from '../../../convex/lib/catalog.ts'
+import { inPark } from '../features/heidepark/layout.ts'
 import { OUTSIDE } from '../features/offices/places.ts'
 
 export type Stand = { x: number; z: number; turn: number }
@@ -94,5 +95,12 @@ export const LANDMARKS = [
   { name: 'Breidings Garten', x: 183, z: 887 },
 ] as const
 
-/** How far you can walk. */
+/** How far you can walk in town. */
 export const LIMITS = { minX: -650, maxX: 105, minZ: -212, maxZ: 292 }
+/** Whether you can get there on foot, in town or in the Heide Park. */
+export const isWithin = (x: number, z: number, room = 0) =>
+  (x > LIMITS.minX - room &&
+    x < LIMITS.maxX + room &&
+    z > LIMITS.minZ - room &&
+    z < LIMITS.maxZ + room) ||
+  inPark({ x, z }, room)

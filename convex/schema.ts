@@ -13,6 +13,7 @@ import * as family from './lib/family'
 import * as favourite from './lib/favourite'
 import * as fishing from './lib/fishing'
 import * as forum from './lib/forum'
+import * as heidepark from './lib/heidepark'
 import * as insurance from './lib/insurance'
 import { storedLookValidator } from './lib/look'
 import * as museum from './lib/museum'
@@ -227,6 +228,7 @@ export default defineSchema({
     favourite: v.optional(favourite.home),
     fishing: v.optional(fishing.home),
     forum: v.optional(forum.home),
+    heidepark: v.optional(heidepark.home),
     museum: v.optional(museum.home),
     insurance: v.optional(insurance.home),
     kitchen: v.optional(kitchen.home),
