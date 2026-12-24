@@ -19,6 +19,7 @@ import { api } from '../../convex/_generated/api'
 import { NEED_ALARM_LEVEL, boxesOf, needLevel } from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
+import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
@@ -91,7 +92,7 @@ import {
 } from './ui/icons'
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
-import { EveningSheet, InviteSheet } from './ui/welcome'
+import { EveningSheet, InviteSheet, RenamedSheet } from './ui/welcome'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
@@ -156,6 +157,8 @@ export function Game() {
   const [place, setPlace] = useState<Place>('flat')
   const [carrying, setCarrying] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  /** The new names you have not heard about yet. */
+  const [renamed, setRenamed] = useState<Renamed | null>(null)
   const [movesOpen, setMovesOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
@@ -208,13 +211,17 @@ export function Game() {
     if (alreadyIn) forgetInvite()
   }, [alreadyIn, forgetInvite])
 
+  const hearNames = useCallback((names: Renamed) => {
+    if (names.player || names.pet) setRenamed(names)
+  }, [])
+
   // Signing up from an invite moves you in as well: one form, one button.
   const joinOnArrival = useRef(false)
   useEffect(() => {
     if (!homeless || !joinCode || !joinOnArrival.current) return
     joinOnArrival.current = false
-    void run(() => join({ joinCode }))
-  }, [homeless, joinCode, join, run])
+    void run(async () => hearNames(await join({ joinCode })))
+  }, [homeless, joinCode, join, run, hearNames])
 
   // Everyone comes in through the front door.
   const homeId = home?.house._id ?? (homeless ? 'empty' : null)
@@ -466,7 +473,7 @@ export function Game() {
   )
   /** The sheet that shows, if it is one of the game's own. */
   const ownSheet = isFeature(sheet) ? null : sheet
-  const covered = ownSheet !== null || Boolean(added.sheet)
+  const covered = ownSheet !== null || renamed !== null || Boolean(added.sheet)
   const looksOut = place === 'flat' && Boolean(added.lookout)
   const apps: Array<App> = [
     {
@@ -1035,8 +1042,10 @@ export function Game() {
               <Button
                 className="h-12 text-base"
                 onClick={() =>
-                  void run(() =>
-                    join({ joinCode: joinCode!, leaveCurrent: true }),
+                  void run(async () =>
+                    hearNames(
+                      await join({ joinCode: joinCode!, leaveCurrent: true }),
+                    ),
                   )
                 }
               >
@@ -1060,7 +1069,9 @@ export function Game() {
           onLook={setPetLook}
           problem={problem}
           onSubmit={(petName) =>
-            void run(() => create({ petName, look: petLook }))
+            void run(async () =>
+              hearNames(await create({ petName, look: petLook })),
+            )
           }
           onClose={() => setSheet(null)}
         />
@@ -1087,7 +1098,10 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
-      {home && !ownSheet && !arriving && added.sheet}
+      {home && renamed && !ownSheet && !arriving && (
+        <RenamedSheet renamed={renamed} onClose={() => setRenamed(null)} />
+      )}
+      {home && !ownSheet && !renamed && !arriving && added.sheet}
       {home && sheet === 'shop' && (
         <Shop
           house={home.house}
