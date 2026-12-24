@@ -153,10 +153,11 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     checked.current = checks
     if (mayFish)
       return setTold('The warden looks at your licence, nods and walks on.')
-    void latest.current?.run(async () => {
-      const verdict = await check({ water: yours })
-      if (verdict) standAt(walker)
-    })
+    // Not with `run`, which skips it while another move is on its way.
+    check({ water: yours }).then(
+      (verdict) => verdict && standAt(walker),
+      console.error,
+    )
   }, [checks, yours, mayFish, check])
 
   if (!game || !kept) return null
