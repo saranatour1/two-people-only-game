@@ -50,6 +50,8 @@ export function Panel({
   book,
   bucket,
   hasRoomForBox,
+  warning,
+  task,
   onDone,
   onStop,
 }: {
@@ -58,6 +60,10 @@ export function Panel({
   /** How many fish are in it. */
   bucket: number
   hasRoomForBox: boolean
+  /** That the warden is on his way to you. */
+  warning: string | null
+  /** What to do next. */
+  task: string | null
   onDone: (keep: boolean) => void
   onStop: () => void
 }) {
@@ -71,12 +77,20 @@ export function Panel({
   return (
     <Reel
       says={miss ? MISSED[miss] : hintFor(phase, paceOf(own.line))}
+      {...{ warning, task }}
       onStop={onStop}
     />
   )
 }
 
-function Reel({ says, onStop }: { says: string; onStop: () => void }) {
+function Reel({
+  says,
+  warning,
+  task,
+  onStop,
+}: Pick<Parameters<typeof Panel>[0], 'warning' | 'task' | 'onStop'> & {
+  says: string
+}) {
   const { phase } = own.line
   const fill = useRef<HTMLDivElement>(null)
   const away = useRef<HTMLParagraphElement>(null)
@@ -127,6 +141,14 @@ function Reel({ says, onStop }: { says: string; onStop: () => void }) {
       aria-label="Fishing"
       className={cn(card, bar, 'grid gap-2.5 px-4 py-3.5')}
     >
+      {warning && (
+        <p
+          role="alert"
+          className="-mx-1 rounded-lg bg-destructive px-3 py-2 text-base font-bold text-white"
+        >
+          {warning}
+        </p>
+      )}
       <div className="flex items-start justify-between gap-3.5">
         <p
           role="status"
@@ -198,6 +220,11 @@ function Reel({ says, onStop }: { says: string; onStop: () => void }) {
           {label}
         </button>
       </div>
+      {task && phase.is === 'ready' && !warning && (
+        <p className="border-t-2 border-foreground/15 pt-2 text-sm font-semibold">
+          {task}
+        </p>
+      )}
     </section>
   )
 }
@@ -212,17 +239,17 @@ function Landed({
   hasRoomForBox,
   caught,
   onDone,
-}: Omit<Parameters<typeof Panel>[0], 'onStop'> & {
+}: Omit<Parameters<typeof Panel>[0], 'onStop' | 'warning' | 'task'> & {
   caught: NonNullable<typeof own.line.caught>
 }) {
   const since = useRef(performance.now())
   const { kind, cm } = caught
-  const { name, german, junk, pays, says } = kindOf(kind)
+  const { name, german, junk, old, pays, says } = kindOf(kind)
   // As the book was before this one went into it.
   const news = useRef(newsOf(book, caught)).current
   const verdict = book?.[kind]?.pet
   const isBox = kind === 'box' && hasRoomForBox
-  const canKeep = junk ? isBox : bucket < BUCKET
+  const canKeep = junk ? isBox : !old && bucket < BUCKET
   const done = (keep: boolean) => {
     if (performance.now() - since.current > TOO_SOON_MS) onDone(keep)
   }
@@ -257,7 +284,7 @@ function Landed({
           </p>
         </div>
       </div>
-      {!canKeep && !junk && (
+      {!canKeep && !junk && !old && (
         <p className="text-sm">
           The bucket is full. Serve one to {petName} at home.
         </p>

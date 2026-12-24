@@ -4,15 +4,28 @@ import { api } from '../../../../convex/_generated/api'
 import { isHere } from '../../../../convex/lib/arrivals'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
 import {
+  TASKS,
+  TASK_IDS,
+  WARDEN,
   WATERS,
   cleanOf,
   filletsOf,
+  findWater,
+  isAllowed,
   isCatch,
+  isReady,
   kindOf,
   trashIn,
+  wardenAt,
 } from '../../../../convex/lib/fishing'
-import type { Water } from '../../../../convex/lib/fishing'
+import type {
+  Fishing,
+  TaskId,
+  Water,
+  WaterId,
+} from '../../../../convex/lib/fishing'
 import { isFull } from '../../spots'
+import { serverNow } from '../../clock'
 import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useAction } from '../../use-action'
@@ -52,6 +65,15 @@ const ASIDE = 0.3
 /** From over the water, so that you see yourself with your catch. */
 const SHOWN = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
 
+/** Seconds after which the warden has walked far enough to start again. */
+const LEAVES = WARDEN.stays + 6
+
+function taskLine(id: TaskId, fishing: Fishing) {
+  const { name, says, needs, has } = TASKS[id]
+  const count = Math.min(needs, has(fishing))
+  return `${name}: ${says}${needs > 1 ? ` ${count} of ${needs}.` : ''}`
+}
+
 /** The other place is on the left of the first, and on the right of the second. */
 function viewFrom({ stands: [one, other], turn }: Water, index: number) {
   const left =
@@ -71,6 +93,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   const inSheet = useAction()
   const takeTest = useMutation(api.fishing.takeTest)
   const report = useMutation(api.fishing.report)
+  const check = useMutation(api.fishing.check)
   const buy = useMutation(api.fishing.buy)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -81,7 +104,9 @@ export function useFishing(game: FeatureGame | null): Additions | null {
 
   const isOut = isFishing(useRide()?.move)
   const filleting = useRef(false)
-  const reminded = useRef(false)
+  const reminded = useRef(new Set<string>())
+  /** The round of the warden on which he has looked at you. */
+  const checked = useRef(-1)
   const latest = useRef(game)
   latest.current = game
 
@@ -111,14 +136,33 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   }, [isOut, isFree])
 
   const clean = cleanOf(kept?.book)
+  const ready = kept ? isReady(kept) : false
   useEffect(() => {
-    if (kept) equip(kept.tackle, clean)
-  }, [kept, clean, isOut])
+    if (kept) equip(kept.tackle, { clean, ready })
+  }, [kept, clean, ready, isOut])
+
+  // The warden goes by the clock, and this looks at it once a second.
+  const flat = game?.house._id
+  const yours = isOut && own.water ? (own.water.id as WaterId) : null
+  const warden = flat && yours ? wardenAt(flat, findWater(yours), now) : null
+  const mayFish =
+    !kept || !game || !yours || isAllowed(yours, kept, game.me._id)
+  const checks = warden?.checks ? warden.round : null
+  useEffect(() => {
+    if (checks === null || checked.current === checks || !yours) return
+    checked.current = checks
+    if (mayFish)
+      return setTold('The warden looks at your licence, nods and walks on.')
+    void latest.current?.run(async () => {
+      const verdict = await check({ water: yours })
+      if (verdict) standAt(walker)
+    })
+  }, [checks, yours, mayFish, check])
 
   if (!game || !kept) return null
   const { me, house, partner, neighbours, place, petAt, carrying, run } = game
   const { petName } = house
-  const { book, bucket, tackle, licences } = kept
+  const { book, bucket, tackle, licences, tasks } = kept
   const hasLicence = licences.includes(me._id)
   const hasPolice = isHere(house.arrived, 'police')
 
@@ -126,11 +170,20 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     if (petAt?.at === 'out' && petAt.userId === me._id)
       return setTold(`Bring ${petName} home first. The fish can smell it.`)
     if (!handsFree(carrying)) return setTold('You need both hands for the rod.')
-    if (!hasLicence && hasPolice && !reminded.current) {
-      reminded.current = true
-      setTold(
-        'You have no licence. The test is in the Fish app, on your phone.',
-      )
+    const id = water.id as WaterId
+    if (!isAllowed(id, kept, me._id)) {
+      const near = wardenAt(house._id, water, serverNow())
+      if (near && near.until < WARDEN.warns && near.until > -LEAVES)
+        return setTold('Not now. The warden is looking. Admire the ducks.')
+      const why = water.closed ? 'pond' : 'licence'
+      if (!reminded.current.has(why)) {
+        reminded.current.add(why)
+        setTold(
+          water.closed
+            ? 'The sign says that nobody may fish here. Pack up when the warden comes.'
+            : 'You have no licence. Pack up when the warden comes, or take the test in the Fish app.',
+        )
+      }
     }
     standAt({ ...water.stands[index], turn: water.turn })
     begin(water, me._id)
@@ -165,10 +218,17 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       void run(() => land({ ...rest, keep }))
     }
   }
+  const isComing =
+    warden !== null &&
+    !mayFish &&
+    warden.until < WARDEN.warns &&
+    (warden.until > 0 || (warden.checks && checked.current !== warden.round))
   const stop = () => {
     if (own.line.phase.is === 'landed') finish(false)
     standAt(walker)
+    if (isComing) setTold('He looks at you. You look at a duck. He walks on.')
   }
+  const next = TASK_IDS.find((id) => !tasks.includes(id))
 
   const others = [partner, ...neighbours].flatMap((one) =>
     one?.spot?.place === 'town' && isFishing(one.spot.gesture?.id)
@@ -270,17 +330,26 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     })),
   ]
 
+  /** The water that your partner stands at with a rod. */
+  const at = others.find(({ id }) => id === partner?.id)?.spot
+  const theirs =
+    at &&
+    WATERS.find(({ stands }) =>
+      stands.some((one) => Math.hypot(at.x - one.x, at.z - one.z) < TAKEN * 2),
+    )
   const isKnown = Object.keys(book).length > 0
   return {
     spots,
     alone: isOut,
     blocks: { town: BLOCKS },
-    scenes: { town: <Scene anglers={anglers} /> },
+    scenes: {
+      town: <Scene flat={house._id} anglers={anglers} tackle={tackle} />,
+    },
     // The others turn up once you know that you like it.
     pins: WATERS.filter((_, index) => index === 0 || isKnown).map((water) => ({
       id: `fishing-${water.id}`,
       name: water.name,
-      detail: 'Fishing',
+      detail: findWater(water.id).closed ? 'Fishing forbidden' : 'Fishing',
       Icon: FishIcon,
       ...middleOf(water),
       y: 4,
@@ -292,6 +361,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         book={book}
         bucket={bucket.length}
         hasRoomForBox={house.boxes < MAX_BOXES}
+        warning={isComing ? 'The warden is coming. Pack up!' : null}
+        task={next ? taskLine(next, kept) : null}
         onDone={finish}
         onStop={stop}
       />
@@ -320,7 +391,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     sheet: game.isOpen ? (
       <Book
         petName={petName}
-        tackle={tackle}
+        fishing={kept}
         wallet={house.wallet}
         trash={trashIn(book)}
         licence={
@@ -330,11 +401,12 @@ export function useFishing(game: FeatureGame | null): Additions | null {
             poacher={
               hasPolice &&
               partner &&
-              !licences.includes(partner.id) &&
-              others.some(({ id }) => id === partner.id)
+              theirs &&
+              !isAllowed(theirs.id, kept, partner.id)
                 ? partner.name
                 : null
             }
+            isAtPond={theirs?.id === 'pond'}
             problem={inSheet.problem}
             onTest={async (answers) => {
               let wrong: number | null | undefined
@@ -353,7 +425,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
           />
         }
         onBuy={(id) => void run(() => buy({ id }))}
-        book={book}
         nameOf={(id) =>
           id === me._id
             ? 'you'

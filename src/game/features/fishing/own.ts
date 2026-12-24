@@ -14,7 +14,9 @@ export const own: {
   by: Id<'users'> | null
   /** How clean the river is. Salmon care. */
   clean: number
-} = { line: newLine(), water: null, by: null, clean: 0 }
+  /** Whether only the last fish is missing. */
+  ready: boolean
+} = { line: newLine(), water: null, by: null, clean: 0, ready: false }
 
 /** For a moment after a good strike. */
 export const isPraised = ({ clean, time }: { clean: boolean; time: number }) =>
@@ -44,9 +46,12 @@ export function begin(water: Water, by: Id<'users'>) {
   tell()
 }
 /** What you two have by now. It counts from the next cast on. */
-export function equip(tackle: Line['tackle'], clean: number) {
+export function equip(
+  tackle: Line['tackle'],
+  { clean, ready }: { clean: number; ready: boolean },
+) {
   own.line.tackle = tackle
-  own.clean = clean
+  Object.assign(own, { clean, ready })
 }
 /** One frame. */
 export function pass(seconds: number) {
@@ -58,11 +63,18 @@ export function hold() {
   tell()
 }
 export function letGo() {
-  const { line, water, by, clean } = own
+  const { line, water, by, clean, ready } = own
   if (!water || !by) return
   release(
     line,
-    { by, water: water.id as never, place: water, now: serverNow(), clean },
+    {
+      by,
+      water: water.id as never,
+      place: water,
+      now: serverNow(),
+      clean,
+      ready,
+    },
     Math.random,
   )
   tell()

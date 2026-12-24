@@ -5,10 +5,17 @@ import {
   JUNK_IDS,
   TACKLE,
   TACKLE_IDS,
+  TASKS,
+  TASK_IDS,
   WATERS,
   kindOf,
 } from '../../../../convex/lib/fishing'
-import type { CatchId, Fishing, TackleId } from '../../../../convex/lib/fishing'
+import type {
+  CatchId,
+  Fishing,
+  TackleId,
+  TaskId,
+} from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { Sheet } from '../../ui/sheet'
 import { CatchPicture } from './picture'
@@ -18,8 +25,7 @@ import { formatCount } from '~/lib/format'
 /** Everything that swims in the Böhme, and who caught the longest of each. */
 export function Book({
   petName,
-  book = {},
-  tackle,
+  fishing,
   wallet,
   trash,
   licence,
@@ -28,8 +34,7 @@ export function Book({
   onClose,
 }: {
   petName: string
-  book: Fishing['book']
-  tackle: ReadonlyArray<TackleId>
+  fishing: Fishing
   wallet: number
   /** How much of it you two have pulled out so far. */
   trash: number
@@ -39,6 +44,7 @@ export function Book({
   nameOf: (id: string) => string
   onClose: () => void
 }) {
+  const { book = {}, tackle = [], tasks = [] } = fishing
   const found = FISH_IDS.filter((id) => book[id]).length
   return (
     <Sheet
@@ -51,11 +57,14 @@ export function Book({
       className="w-[min(52rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
+      <Tasks fishing={fishing} done={tasks} />
       {licence}
       <section className="mb-6">
         <h3 className="mb-2 text-lg font-black">Tackle</h3>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {TACKLE_IDS.map((id) => (
+          {TACKLE_IDS.filter(
+            (id) => TACKLE[id].price !== null || tackle.includes(id),
+          ).map((id) => (
             <Tackle
               key={id}
               {...{ id, wallet }}
@@ -94,12 +103,13 @@ function Tackle({
   onBuy: () => void
 }) {
   const { name, price, says } = TACKLE[id]
+  const isDear = price !== null && wallet < price
   return (
     <li className="flex items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
       <div className="min-w-0 flex-1">
         <h4 className="text-base leading-tight font-black">{name}</h4>
         <p className="mt-0.5 text-sm leading-snug">{says}</p>
-        {!isYours && wallet < price && (
+        {!isYours && isDear && (
           <p className="mt-0.5 text-sm font-semibold">
             You are €{price - wallet} short.
           </p>
@@ -108,9 +118,102 @@ function Tackle({
       {isYours ? (
         <p className="text-sm font-bold">Yours</p>
       ) : (
-        <BarButton strong={wallet >= price} onClick={onBuy}>
+        <BarButton strong={!isDear} onClick={onBuy}>
           Buy, €{price}
         </BarButton>
+      )}
+    </li>
+  )
+}
+
+/** How many of the next tasks are shown before you ask for the rest. */
+const NEXT = 3
+
+/** What to do next, and how far you two are with it. */
+function Tasks({
+  fishing,
+  done,
+}: {
+  fishing: Fishing
+  done: ReadonlyArray<string>
+}) {
+  const open = TASK_IDS.filter((id) => !done.includes(id))
+  const finished = TASK_IDS.filter((id) => done.includes(id))
+  return (
+    <section className="mb-6">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-black">Tasks</h3>
+        <p className="text-sm font-bold tabular-nums">
+          {formatCount(finished.length)} of {formatCount(TASK_IDS.length)} done
+        </p>
+      </div>
+      {open.length === 0 && (
+        <p className="mb-3 rounded-xl bg-accent px-3.5 py-3 text-base font-bold">
+          You two are done with the Böhme. It is not done with you: there are
+          still records to break.
+        </p>
+      )}
+      <ul className="grid gap-3">
+        {open.slice(0, NEXT).map((id) => (
+          <Task key={id} id={id} fishing={fishing} />
+        ))}
+      </ul>
+      {(finished.length > 0 || open.length > NEXT) && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring">
+            All tasks
+          </summary>
+          <ul className="mt-2 grid gap-1.5">
+            {TASK_IDS.map((id) => (
+              <li
+                key={id}
+                className="flex justify-between gap-3 rounded-lg bg-muted px-3.5 py-2 text-sm"
+              >
+                <span>
+                  <span className="font-semibold">{TASKS[id].name}.</span>{' '}
+                  {TASKS[id].says}
+                </span>
+                <span className="font-bold">
+                  {done.includes(id) ? 'Done' : `€${TASKS[id].pays}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function Task({ id, fishing }: { id: TaskId; fishing: Fishing }) {
+  const { name, says, pays, needs, has } = TASKS[id]
+  const count = Math.min(needs, has(fishing))
+  return (
+    <li className="rounded-xl bg-muted px-3.5 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className="text-base leading-tight font-black">{name}</h4>
+        <p className="text-sm font-bold">€{pays}</p>
+      </div>
+      <p className="mt-0.5 text-sm leading-snug">
+        {count < needs
+          ? says
+          : 'You have this one. It pays with your next catch.'}
+      </p>
+      {needs > 1 && (
+        <div className="mt-2 flex items-center gap-3">
+          <div
+            aria-hidden="true"
+            className="h-4 flex-1 overflow-hidden rounded-full border-3 border-foreground bg-white"
+          >
+            <div
+              style={{ transform: `scaleX(${count / needs})` }}
+              className="size-full origin-left bg-leaf"
+            />
+          </div>
+          <p className="text-sm font-bold tabular-nums">
+            {formatCount(count)} of {formatCount(needs)}
+          </p>
+        </div>
       )}
     </li>
   )
@@ -155,7 +258,7 @@ function Page({
 }) {
   const { name, german, junk, pays, pace } = kindOf(id)
   return (
-    <li className="grid content-start rounded-xl bg-muted p-2.5">
+    <li className="grid grid-cols-[minmax(0,1fr)] content-start rounded-xl bg-muted p-2.5">
       <CatchPicture
         id={id}
         isUnknown={!page}
@@ -164,7 +267,7 @@ function Page({
       {page ? (
         <>
           <h3 className="text-base leading-tight font-black">{name}</h3>
-          <p lang="de" className="text-sm">
+          <p lang="de" className="text-sm hyphens-auto">
             {german}
           </p>
           {!junk && (
@@ -197,7 +300,9 @@ function Page({
 
 /** Where and when to look for one that is missing. */
 function clueOf(id: CatchId) {
-  const { home, night, deep, salmon } = kindOf(id)
+  const { home, night, deep, salmon, old } = kindOf(id)
+  if (old) return 'Bites once every other task is done.'
+  if (home === 'pond') return 'Bites where you may not fish.'
   const water = WATERS.find((one) => one.id === home)?.name
   const clues = [
     night && 'at night',

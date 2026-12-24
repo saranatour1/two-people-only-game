@@ -17,15 +17,18 @@ import {
 } from 'three'
 import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import { WATERS } from '../../../../convex/lib/fishing'
-import type { Water } from '../../../../convex/lib/fishing'
+import type { TackleId, Water } from '../../../../convex/lib/fishing'
+import { isDark } from '../../../../convex/lib/fishing'
+import { serverNow } from '../../clock'
 import { flightTime, isNibble, lying } from './line'
 import type { Phase } from './line'
 import { own } from './own'
 import { pictureOf } from './paint'
-import { BUCKET, SIGN, from, middleOf } from './places'
+import { BUCKET, from, middleOf, signOf } from './places'
 import { SHOWS, hasRod, newRod, pose, rods } from './rod'
 import type { Rod } from './rod'
-import { splash, plop } from './sounds'
+import { plop, ring, splash } from './sounds'
+import { Warden } from './warden'
 
 export type Angler = {
   /** `you`, `partner`, or the id of a neighbour. */
@@ -35,18 +38,34 @@ export type Angler = {
 }
 
 export default function Fishing({
+  flat,
   anglers,
+  tackle,
 }: {
+  flat: string
   anglers: ReadonlyArray<Angler>
+  /** What you two have, which shows on the rod and on the float. */
+  tackle: ReadonlyArray<TackleId>
 }) {
   return (
     <>
       {WATERS.map((water) => (
         <Bank key={water.id} water={water} />
       ))}
-      {anglers.map((angler) => (
-        <Tackle key={angler.who} {...angler} />
-      ))}
+      <Warden flat={flat} />
+      {anglers.map((angler) => {
+        const has = (id: TackleId) =>
+          ['you', 'partner'].includes(angler.who) && tackle.includes(id)
+        return (
+          <Tackle
+            // The colour is part of its shape.
+            key={`${angler.who} ${has('gold')}`}
+            {...angler}
+            isGold={has('gold')}
+            glows={has('glow')}
+          />
+        )
+      })}
     </>
   )
 }
@@ -55,9 +74,10 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What tells you from afar that this is a place to fish. */
 function Bank({ water }: { water: Water }) {
-  const board = useMemo(signBoard, [])
+  const board = useMemo(() => signBoard(water.closed), [water.closed])
   const middle = middleOf(water)
-  const sign = from(middle, water.turn, SIGN.ahead, SIGN.left)
+  const { ahead, left } = signOf(water)
+  const sign = from(middle, water.turn, ahead, left)
   const bucket = from(middle, water.turn, BUCKET.ahead, BUCKET.left)
   return (
     <>
@@ -104,7 +124,7 @@ function Bank({ water }: { water: Water }) {
   )
 }
 
-function signBoard() {
+function signBoard(isClosed = false) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 320
@@ -112,10 +132,19 @@ function signBoard() {
   pen.fillStyle = '#f6ecd6'
   pen.fillRect(0, 0, 512, 320)
   pen.drawImage(pictureOf('perch', 400), 56, -14)
+  if (isClosed) {
+    pen.strokeStyle = '#d3352a'
+    pen.lineWidth = 20
+    pen.beginPath()
+    pen.arc(256, 118, 98, 0, Math.PI * 2)
+    pen.moveTo(256 - 69, 118 - 69)
+    pen.lineTo(256 + 69, 118 + 69)
+    pen.stroke()
+  }
   pen.fillStyle = '#2a1e20'
   pen.font = '900 64px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
   pen.textAlign = 'center'
-  pen.fillText('Angelstelle', 256, 286)
+  pen.fillText(isClosed ? 'Angeln verboten' : 'Angelstelle', 256, 286, 480)
   const board = new CanvasTexture(canvas)
   board.colorSpace = SRGBColorSpace
   board.anisotropy = 8
@@ -157,7 +186,7 @@ const RINGS = 6
 const DROPS = 12
 
 /** The rod as a tube that is bent anew for every frame. */
-function newTube(pieces: number) {
+function newTube(pieces: number, isGold: boolean) {
   const tube = new BufferGeometry()
   const count = (pieces + 1) * SIDES
   tube.setAttribute(
@@ -176,7 +205,15 @@ function newTube(pieces: number) {
       const here = piece * SIDES + side
       const around = piece * SIDES + ((side + 1) % SIDES)
       color.set(
-        piece <= 2 ? '#b98a57' : piece >= pieces - 1 ? '#f4efe2' : '#1f4a3c',
+        piece <= 2
+          ? isGold
+            ? '#7d1f1c'
+            : '#b98a57'
+          : piece >= pieces - 1
+            ? '#f4efe2'
+            : isGold
+              ? '#f2b92c'
+              : '#1f4a3c',
       )
       color.toArray(colors, here * 3)
       if (piece < pieces) corners.push(here, around, here + SIDES)
@@ -223,7 +260,7 @@ function bendTube(tube: BufferGeometry, { points }: Rod) {
   place.needsUpdate = normal.needsUpdate = true
 }
 
-function newTackle() {
+function newTackle(isGold: boolean) {
   const rod = newRod()
   const thread = new BufferGeometry()
   thread.setAttribute(
@@ -242,8 +279,12 @@ function newTackle() {
   line.frustumCulled = false
   return {
     rod,
-    tube: newTube(rod.points.length - 1),
-    skin: new MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }),
+    tube: newTube(rod.points.length - 1, isGold),
+    skin: new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: isGold ? 0.25 : 0.45,
+      metalness: isGold ? 0.35 : 0,
+    }),
     line,
     thread,
     ring: new RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2),
@@ -251,8 +292,14 @@ function newTackle() {
 }
 
 /** Somebody's rod, their line, and what happens at the end of it. */
-function Tackle({ who, now }: Angler) {
-  const tackle = useMemo(newTackle, [])
+function Tackle({
+  who,
+  now,
+  isGold,
+  glows,
+}: Angler & { isGold: boolean; glows: boolean }) {
+  const tackle = useMemo(() => newTackle(isGold), [isGold])
+  const light = useRef<Group>(null)
   const all = useRef<Group>(null)
   const float = useRef<Group>(null)
   const reel = useRef<Group>(null)
@@ -446,6 +493,7 @@ function Tackle({ who, now }: Angler) {
       ripple(1.5)
       spray(1.5)
       if (isOwn) splash()
+      if (isOwn && own.line.tackle.includes('bell')) ring()
     }
     if (isNibbling && !is.wasNibbling) {
       ripple(0.7)
@@ -462,6 +510,7 @@ function Tackle({ who, now }: Angler) {
     }
     float.current.position.copy(at)
     float.current.visible = phase.is !== 'fight'
+    if (light.current) light.current.visible = glows && isDark(serverNow())
     // Far away it grows, or nobody would see it dip.
     const grows = MathUtils.clamp(camera.position.distanceTo(at) / 8, 1, 2.2)
     float.current.scale.setScalar(grows)
@@ -557,6 +606,22 @@ function Tackle({ who, now }: Angler) {
               emissiveIntensity={0.4}
             />
           </mesh>
+          <group ref={light} visible={false}>
+            <mesh position={[0, 0.2, 0]}>
+              <capsuleGeometry args={[0.03, 0.16, 6, 12]} />
+              <meshBasicMaterial color="#b6ff5c" toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.2, 0]}>
+              <sphereGeometry args={[0.2, 18, 12]} />
+              <meshBasicMaterial
+                color="#b6ff5c"
+                transparent
+                opacity={0.22}
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+          </group>
         </group>
         <mesh ref={shadow} visible={false} renderOrder={2}>
           <circleGeometry args={[1, 24]} />
