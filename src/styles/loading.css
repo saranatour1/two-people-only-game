@@ -1,0 +1,201 @@
+/*
+ * The loading screens. Only `transform` and `opacity` move, because the browser
+ * does those by itself while the game keeps the page busy.
+ */
+
+/* Your own pet, as `pet-drawn.ts` has put it on the page. A cat without that. */
+:root[data-pet^='dog'] .if-cat,
+:root:not([data-pet^='dog']) .if-dog,
+:root[data-pet$='down'] .if-up,
+:root:not([data-pet$='down']) .if-down {
+  display: none;
+}
+
+/* A wait nobody notices shows nothing. */
+.soon {
+  animation: soon 0.15s 0.3s both;
+}
+@keyframes soon {
+  from {
+    opacity: 0;
+  }
+}
+
+.paws > g {
+  animation: paw 1.2s infinite both;
+}
+.paws > :nth-child(2) {
+  animation-delay: 0.2s;
+}
+.paws > :nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes paw {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  15%,
+  60% {
+    opacity: 1;
+  }
+}
+
+.loading .peeking {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading .breathe {
+    animation: breathe 2.8s ease-in-out infinite;
+  }
+  .loading .swish {
+    animation: swish 2.2s ease-in-out infinite alternate;
+  }
+  .loading .twitch {
+    animation: twitch 3.4s infinite;
+  }
+  .loading .blink {
+    animation: blink 3.1s infinite;
+  }
+  /* It looks who is there, and goes back to sleep. */
+  .loading .asleep {
+    animation: asleep 5.6s step-end infinite;
+  }
+  .loading .peeking {
+    animation: peeking 5.6s step-end infinite;
+  }
+
+  .loading .stride,
+  .loading .gallop {
+    animation: stride 0.7s ease-in-out infinite;
+  }
+  .loading .gallop {
+    animation-duration: 0.35s;
+  }
+  .loading .other {
+    animation-direction: reverse;
+  }
+  .loading .bob,
+  .loading .bounce {
+    animation: bob 0.35s ease-in-out infinite;
+  }
+  .loading .tug {
+    animation: tug 0.7s ease-in-out infinite;
+  }
+  .loading .wag {
+    animation: wag 0.2s ease-in-out infinite alternate;
+  }
+  .loading .puff {
+    animation: puff 0.7s ease-out infinite;
+  }
+  .loading .houses {
+    animation: houses 12s linear infinite;
+  }
+  .loading .ground {
+    animation: ground 1.05s linear infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(1.2%) scaleY(0.98);
+  }
+}
+@keyframes swish {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+@keyframes twitch {
+  0%,
+  86%,
+  93%,
+  100% {
+    transform: none;
+  }
+  89%,
+  96% {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes asleep {
+  45% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 1;
+  }
+}
+@keyframes peeking {
+  45% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0;
+  }
+}
+@keyframes stride {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-1.5%);
+  }
+}
+@keyframes tug {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateX(1.6%) rotate(1deg);
+  }
+}
+@keyframes wag {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+@keyframes puff {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: translate(-5%, -3%) scale(1.3);
+    opacity: 0;
+  }
+}
+/* One stretch of the street, and one slab. */
+@keyframes houses {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ground {
+  to {
+    transform: translateX(-20%);
+  }
+}

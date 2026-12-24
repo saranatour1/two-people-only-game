@@ -6,6 +6,7 @@ import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
 import type { Current } from './memory'
+import { drawPet } from './pet-drawn'
 
 const LAST_SEEN = 'last-seen'
 const BUILD = import.meta.env.VITE_BUILD
@@ -54,6 +55,11 @@ export function useMemory({ current, isLive }: ReturnType<typeof useCurrent>) {
       }
     }
   }, [current, isLive, isOver])
+  const pet = current?.house?.look
+  useEffect(() => {
+    if (isOver) drawPet(null)
+    else if (pet) drawPet(pet)
+  }, [pet, isOver])
 }
 
 /**

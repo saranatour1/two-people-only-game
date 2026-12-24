@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
@@ -8,13 +8,14 @@ import { findPetLook } from '../../../convex/lib/petLooks'
 import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
-import { Scenes } from '../features/scenes'
+import { Scenes, Waits } from '../features/scenes'
 import { fearNow, racingFor } from '../features/bath/pet'
 import { spotOf } from '../features/sleepwalk/use-sleepwalker'
 import type { Sleepwalker } from '../features/sleepwalk/use-sleepwalker'
 import { bondNow, hand, useFeels } from '../features/care/hand'
 import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
+import { Fetching } from '../ui/paws'
 import type { Offered } from '../ui/offer'
 import { aboard, isAboard } from './aboard'
 import { attention } from './attention'
@@ -139,6 +140,8 @@ type StageProps = {
   next: { x: number; z: number } | null
   onNear: (id: string | null) => void
   onWalked: () => void
+  /** Shows until a place is there that a feature draws. */
+  waiting: ReactNode
 }
 
 /** What the pet in the flat is up to. Changes outside React, like `walker`. */
@@ -284,6 +287,10 @@ export default function Stage(props: StageProps) {
   const { dpr, isFast, giveIn } = useDots('room', 2)
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
+  const coming = useRef<HTMLDivElement>(null)
+  const [rooms, countRooms] = useReducer(add, 0)
+  const [pets, countPets] = useReducer(add, 0)
+  const isChoosing = props.choosing !== null && pets > 0
   return (
     <>
       <Canvas
@@ -342,7 +349,7 @@ export default function Stage(props: StageProps) {
               )}
             </Suspense>
             {/* A pet still on its way must not empty the room. */}
-            <Suspense>
+            <Suspense fallback={<Waits onWait={countPets} />}>
               {cat && petHome && (
                 <Pet
                   look={cat.look}
@@ -369,7 +376,12 @@ export default function Stage(props: StageProps) {
           </>
         )}
         {/* The town has its own picture, which draws them there. */}
-        {place !== 'town' && <Scenes list={added.scenes[place]} />}
+        {place !== 'town' && (
+          <Scenes
+            list={added.scenes[place]}
+            onWait={DRAWN_BY_FEATURES.includes(place) ? countRooms : undefined}
+          />
+        )}
         {/* A body may still be on its way; the room does not wait for it. */}
         <Suspense>
           {playing && !sleepwalker?.isOut && (
@@ -401,8 +413,17 @@ export default function Stage(props: StageProps) {
             at={() => [catSpot.x, catSpot.y + catSpot.top, catSpot.z]}
           />
         )}
+        {isChoosing && (
+          <Pin element={coming} at={() => [WAITING.x, 0.4, WAITING.z]} />
+        )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
+      {rooms > 0 && props.waiting}
+      {isChoosing && (
+        <div ref={coming} className="invisible absolute top-0 left-0 z-[5]">
+          <Fetching className="h-12 rounded-full bg-card px-4 text-card-foreground shadow-md" />
+        </div>
+      )}
       {says && cat && !props.paused && !props.hidden && (
         <div
           ref={bubble}
@@ -425,6 +446,8 @@ export default function Stage(props: StageProps) {
     </>
   )
 }
+
+const add = (count: number, change: number) => count + change
 
 /** Half of how wide a player is, in metres. */
 const BODY = 0.26
