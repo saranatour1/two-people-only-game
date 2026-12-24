@@ -14,6 +14,7 @@ import { bondNow, hand, useFeels } from '../features/care/hand'
 import { stepped } from '../features/sound/room'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
+import { aboard, isAboard } from './aboard'
 import { attention } from './attention'
 import { boxesOver, dodge } from '../ui/boxes'
 import { thought, useMood } from './mood'
@@ -178,7 +179,7 @@ export const ownMotion = (place: Place) => ({
   rest: place === 'flat' ? rimFor('own', walker) : null,
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
-  ...seated(mover.doing?.id),
+  ...(seated(mover.doing?.id) ?? aboard(mover.doing?.id, walker)),
   touch: touches.own,
 })
 
@@ -601,7 +602,10 @@ export function PartnerBody({
 }: Partner) {
   const over = useRef<Group>(null)
   // Beside you in the car it is plain who that is, and it hides the street.
-  const isBesideYou = isSeat(useRide()?.move) && isSeat(spot.gesture?.id)
+  const move = useRide()?.move
+  const isBesideYou = [isSeat, isAboard].some(
+    (isIn) => isIn(move) && isIn(spot.gesture?.id),
+  )
   const lower = useRef(0)
   const shown = useRef({ ...spot, speed: 0 })
   const target = useRef(spot)
@@ -650,7 +654,8 @@ export function PartnerBody({
       rest: touch && rimFor('partner', shown.current),
       seat,
       floor,
-      ...seated(signal.doing?.id, car()),
+      ...(seated(signal.doing?.id, car()) ??
+        aboard(signal.doing?.id, target.current)),
       touch,
     }
   }

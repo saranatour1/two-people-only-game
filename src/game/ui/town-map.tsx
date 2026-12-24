@@ -203,7 +203,10 @@ export function TownMap({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {LANDMARKS.map(({ name, x, z }) => (
+      {LANDMARKS.filter(
+        // Once you can go there, it has a sign to press.
+        ({ name }) => !pins.some((pin) => pin.name === name),
+      ).map(({ name, x, z }) => (
         <Label key={name} at={[x, 14, z]}>
           {name}
         </Label>

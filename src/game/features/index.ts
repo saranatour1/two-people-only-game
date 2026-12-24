@@ -14,6 +14,7 @@ import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
 import { forum } from './forum'
 import { gather } from './gather'
+import { heidepark } from './heidepark'
 import { insurance } from './insurance'
 import { kitchen } from './kitchen'
 import { milestones } from './milestones'
@@ -54,6 +55,7 @@ const FEATURES = {
   driving,
   walkies,
   tiergarten,
+  heidepark,
   benefits,
   offices,
   museum,

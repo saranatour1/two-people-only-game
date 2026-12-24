@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import type { Vector3 } from 'three'
 import {
   INDOORS,
   advance,
@@ -48,6 +49,19 @@ export type Ride = {
     blocked: (x: number, z: number) => boolean,
     seconds: number,
   ) => void
+  /**
+   * Where you see it from, if that is not from behind `walker`. The angles are
+   * how far you look aside and down from where it goes.
+   */
+  view?: (aside: number, down: number) => View
+}
+export type View = {
+  eye: Vector3
+  look: Vector3
+  up: Vector3
+  /** Where it is on the ground, and how fast it goes in metres a second. */
+  at: { x: number; z: number }
+  speed: number
 }
 let ride: Ride | null = null
 const seatWatchers = new Set<() => void>()
@@ -136,6 +150,10 @@ export function carryOn(level: Level, isSteering: boolean, seconds: number) {
   ride.go(keys, solid(level), seconds)
   return true
 }
+
+/** What you see from the ride you are in, if it has a view of its own. */
+export const rideView = (aside: number, down: number) =>
+  ride?.view?.(aside, down) ?? null
 
 /** Stands up beside the seat, and then does a move if there is one. */
 export function getUp(then: MoveId | null = null) {
