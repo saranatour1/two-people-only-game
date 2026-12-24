@@ -254,15 +254,15 @@ function Bed({
         />
       </group>
       <Block
-        at={[0, high + 0.17, 0.47]}
-        size={[wide + 0.05, 0.42, 1]}
+        at={[0, high + 0.19, 0.49]}
+        size={[wide + 0.05, 0.46, 1]}
         color={LINEN}
         rough={0.95}
         round={0.17}
       />
       <Block
-        at={[0, high + 0.2, 0.03]}
-        size={[wide + 0.06, 0.4, 0.2]}
+        at={[0, high + 0.2, 0.06]}
+        size={[wide + 0.06, 0.45, 0.2]}
         color="#f7f9f6"
         rough={0.95}
         round={0.09}

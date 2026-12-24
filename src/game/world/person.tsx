@@ -19,11 +19,11 @@ import { calm, poser } from '../features/moves/poses'
 import type { Contact } from '../features/moves/poses'
 import { sitter } from '../features/moves/sitting'
 import type { Chair } from '../features/moves/sitting'
-import type { Mood } from './blob/draw'
+import type { Mood } from './blob/faces'
 import { PERSON_ROOM, hasGone, isAt } from './bodies'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
-import { EYES, SEAT, TALLEST, outlineOf } from './blob/shape'
+import { EYES, HIPS as LEGS, SEAT, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { LAZY, isDue } from './pace'
@@ -69,10 +69,12 @@ type Motion = {
   mood?: Mood | null
 }
 
-/** Blobs are this much smaller than the people their bones were made for. */
+/** They are this much smaller than the people their bones were made for. */
 export const SMALL = 0.76
-/** How high the hips are, and how thick a body is behind its middle, in metres. */
-const HIPS = 0.95 * SMALL
+/** How high the hips are, in metres, and what somebody who lies down turns on. */
+const HIPS = LEGS * SMALL
+const LIES = 0.95 * SMALL
+/** How thick a body is behind its middle, in metres. */
 const BACK = 0.2
 /** What one step of height or width does. */
 const TALLER = 0.035
@@ -100,18 +102,22 @@ const MOVES = 'moves'
 /** Fetches what every blob needs, before it is asked for. */
 export const preloadPerson = () => preload([RIG, MOVES], [])
 
-function useBody(person: Look['person'], outfit: Look['outfit']) {
+function useBody({
+  person,
+  outfit,
+  hairstyle,
+}: Pick<Look, 'person' | 'outfit' | 'hairstyle'>) {
   const { scene, animations } = useModel(RIG)
   const { animations: moves } = useModel(MOVES)
   return useMemo(() => {
-    const blob = makeFigure(scene, { person, outfit })
+    const blob = makeFigure(scene, { person, outfit, hairstyle })
     const { figure } = blob
     const mixer = new AnimationMixer(figure)
     const idle = animations.find((clip) => clip.name === 'Idle')!
     const play = animate(mixer, idle, moves, SMALL)
     const hips = figure.getObjectByName('Bip01')!
     const standing = hips.position.y
-    const outline = outlineOf({ person, outfit })
+    const outline = outlineOf({ outfit })
     /** How far they reach forward at a height, in metres. */
     const deepAt = (y: number) =>
       outline(y / figure.scale.y, 0).deep * figure.scale.x
@@ -129,14 +135,14 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
       short,
       deepAt,
     }
-  }, [scene, animations, moves, person, outfit])
+  }, [scene, animations, moves, person, outfit, hairstyle])
 }
 
 /** Their color changes in steps, as each one is a new drawing. */
 const PALER = 0.5
 
 function useLook(look: Look, pallor: { current: number }) {
-  const made = useBody(look.person, look.outfit)
+  const made = useBody(look)
   const { skin, eyes, hair, top, bottom, shoes, glasses, height, width } = look
   useLayoutEffect(() => {
     made.paint(look, pallor.current)
@@ -194,8 +200,8 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   stretch: 'shut',
   sulk: 'sad',
   sad: 'sad',
-  argue: 'sad',
-  crossed: 'sad',
+  argue: 'annoyed',
+  crossed: 'annoyed',
   toe: 'sad',
   comfort: 'worried',
 }
@@ -260,7 +266,7 @@ const ILL = 0.25
 /** How far they stoop, how much of a drunk's sway they have, and how they breathe. */
 const ACHES = { stoops: 0.2, cramps: 0.26, nods: 0.2, sways: 0.45, pants: 3 }
 /** On their side: how far round, how thick a body is there, and how far it slides. */
-const ON_SIDE = { turn: 1.5, thick: 0.19, along: 0.5, knees: 0.6 }
+const ON_SIDE = { turn: 1.46, thick: 0.22, along: 0.5, knees: 0.6 }
 const STANDS: Fall = { knees: 0, tip: 0, hangs: 0 }
 
 /** Breathing: how much taller, and seconds for one breath. */
@@ -563,7 +569,7 @@ export function Person({
         BACK * flat.current +
           ON_SIDE.thick * fall.tip +
           runs * BOUNCES * bounce,
-        HIPS * flat.current -
+        LIES * flat.current -
           MathUtils.lerp(HIPS, KNEES_UP, down) * Math.sin(leans + over),
       )
       back.current.position.y -= KNEELS * down * (1 - fall.tip) + shown.crouch
@@ -615,7 +621,7 @@ export function Person({
       (ill || fell.current
         ? 'ill'
         : (now.drunk ?? 0) > TIPSY
-          ? 'tender'
+          ? 'drunk'
           : 'plain')
     const opens = mood !== 'glad' && mood !== 'shut'
     const shut =

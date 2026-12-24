@@ -56,7 +56,7 @@ export const FRAMES: Record<Kind, Frame> = {
     back: -0.53,
     head: [0, 0.72, 0.41],
     rake: 0.3,
-    grip: [0.245, 0.93, 0.23],
+    grip: [0.245, 0.84, 0.23],
     crank: { at: [0, 0.27, 0.0], long: 0.115, side: 0.115 },
     lamp: [0, 0.72, 0.5],
     tail: [0, 0.6, -0.79],
@@ -67,8 +67,8 @@ export const FRAMES: Record<Kind, Frame> = {
     back: -0.39,
     head: [0, 0.5, 0.385],
     rake: 0.2,
-    grip: [0.215, 0.89, 0.3],
-    lamp: [0, 0.76, 0.375],
+    grip: [0.215, 0.82, 0.3],
+    lamp: [0, 0.69, 0.375],
     tail: [0, 0.24, -0.5],
   },
 }
@@ -262,6 +262,7 @@ function bikeFrame() {
 /** Everything that turns with the handlebars, but not the wheel. */
 function bikeFork() {
   const { wheel, front, grip, lamp } = FRAMES['e-bike']
+  const bar = grip[1]
   const kit = new Kit()
   for (const side of [-1, 1])
     kit
@@ -276,27 +277,27 @@ function bikeFork() {
       )
       .pipe(
         [
-          [0, 0.92, 0.34],
-          [side * 0.09, 0.945, 0.345],
-          [side * 0.19, 0.945, 0.3],
-          [side * 0.215, 0.94, 0.27],
+          [0, bar - 0.01, 0.34],
+          [side * 0.09, bar + 0.015, 0.345],
+          [side * 0.19, bar + 0.015, 0.3],
+          [side * 0.215, bar + 0.01, 0.27],
         ],
         0.011,
         STEEL,
       )
       .pipe(
         [
-          [side * 0.215, 0.94, 0.27],
+          [side * 0.215, bar + 0.01, 0.27],
           [side * grip[0], grip[1], grip[2]],
-          [side * 0.27, 0.92, 0.18],
+          [side * 0.27, bar - 0.01, 0.18],
         ],
         0.0165,
         RUBBER,
       )
       .pipe(
         [
-          [side * 0.19, 0.94, 0.33],
-          [side * 0.25, 0.925, 0.27],
+          [side * 0.19, bar + 0.01, 0.33],
+          [side * 0.25, bar - 0.005, 0.27],
         ],
         0.0045,
         DARK,
@@ -311,14 +312,20 @@ function bikeFork() {
     .pipe(
       [
         [0, 0.76, 0.395],
-        [0, 0.92, 0.345],
+        [0, bar - 0.01, 0.345],
       ],
       0.016,
       STEEL,
     )
     // The little screen, the bell and the lamp.
-    .box([0, 0.965, 0.32], [0.085, 0.018, 0.075], DARK, 0.008, [0.35, 0, 0])
-    .ball([0.13, 0.975, 0.33], [0.026, 0.022, 0.026], STEEL)
+    .box(
+      [0, bar + 0.035, 0.32],
+      [0.085, 0.018, 0.075],
+      DARK,
+      0.008,
+      [0.35, 0, 0],
+    )
+    .ball([0.13, bar + 0.045, 0.33], [0.026, 0.022, 0.026], STEEL)
     .ball([lamp[0], lamp[1], lamp[2]], [0.034, 0.034, 0.03], LAMP)
   basket(kit)
   return kit.build()
@@ -449,6 +456,7 @@ function scooterFrame() {
 
 function scooterFork() {
   const { wheel, front, grip, lamp } = FRAMES['e-scooter']
+  const bar = grip[1]
   const kit = new Kit()
   for (const side of [-1, 1])
     kit
@@ -462,25 +470,25 @@ function scooterFork() {
       )
       .pipe(
         [
-          [0, 0.895, 0.306],
-          [side * 0.15, 0.9, 0.305],
+          [0, bar + 0.005, 0.306],
+          [side * 0.15, bar + 0.01, 0.305],
         ],
         0.0125,
         DARK,
       )
       .pipe(
         [
-          [side * 0.145, 0.9, 0.305],
+          [side * 0.145, bar + 0.01, 0.305],
           [side * grip[0], grip[1], grip[2]],
-          [side * 0.265, 0.885, 0.292],
+          [side * 0.265, bar - 0.005, 0.292],
         ],
         0.0175,
         RUBBER,
       )
       .pipe(
         [
-          [side * 0.13, 0.892, 0.33],
-          [side * 0.21, 0.88, 0.35],
+          [side * 0.13, bar + 0.002, 0.33],
+          [side * 0.21, bar - 0.01, 0.35],
         ],
         0.0045,
         STEEL,
@@ -497,21 +505,27 @@ function scooterFork() {
       [
         [0, 0.3, 0.427],
         [0, 0.56, 0.374],
-        [0, 0.82, 0.321],
+        [0, bar - 0.07, 0.321],
       ],
       0.03,
       PAINT,
     )
     .pipe(
       [
-        [0, 0.8, 0.325],
-        [0, 0.895, 0.306],
+        [0, bar - 0.09, 0.325],
+        [0, bar + 0.005, 0.306],
       ],
       0.024,
       DARK,
     )
-    .box([0, 0.925, 0.302], [0.075, 0.018, 0.095], DARK, 0.008, [0.4, 0, 0])
-    .ball([0.11, 0.925, 0.31], [0.02, 0.018, 0.02], STEEL)
+    .box(
+      [0, bar + 0.035, 0.302],
+      [0.075, 0.018, 0.095],
+      DARK,
+      0.008,
+      [0.4, 0, 0],
+    )
+    .ball([0.11, bar + 0.035, 0.31], [0.02, 0.018, 0.02], STEEL)
     .ball([lamp[0], lamp[1], lamp[2] + 0.005], [0.026, 0.026, 0.022], LAMP)
   return kit.build()
 }

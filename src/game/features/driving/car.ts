@@ -20,7 +20,7 @@ const SEATS = {
   ride: { left: -0.36, ahead: -0.16 },
 }
 /** How far they sit above the floor of a room, on seats made for a car. */
-const SEAT_HEIGHT = 0.12
+const SEAT_HEIGHT = 0.24
 
 export const isSeat = (id: string | undefined): id is SeatId =>
   id !== undefined && Object.hasOwn(SEATS, id)

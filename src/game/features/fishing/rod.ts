@@ -29,7 +29,7 @@ export const moveFor = ({ is }: Phase): MoveId =>
 export const ROD = 2.7
 /** Where the lower hand is, and the upper one at the reel, from its end. */
 const HANDS = { low: 0.12, high: 0.36 }
-const HELD = { ahead: 0.24, right: 0.1, up: 0.74 }
+const HELD = { ahead: 0.31, right: 0.1, up: 0.55 }
 
 export type Rod = {
   /** How steep it is, in radians. */
@@ -77,13 +77,14 @@ const over = new Vector3()
 export function pose(rod: Rod, at: { x: number; z: number; turn: number }) {
   const turn = at.turn + rod.aside
   const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
-  // Over the shoulder the hands go up with it.
+  // Over the shoulder the hands go up with it, and out past the head.
   const back = MathUtils.smoothstep(rod.up, 0.9, 2)
-  const ahead = HELD.ahead - 0.08 * back
+  const ahead = HELD.ahead - 0.12 * back
+  const right = HELD.right + 0.34 * back
   let point = rod.points[0].set(
-    at.x + Math.sin(at.turn) * ahead - Math.cos(at.turn) * HELD.right,
+    at.x + Math.sin(at.turn) * ahead - Math.cos(at.turn) * right,
     HELD.up + 0.18 * back,
-    at.z + Math.cos(at.turn) * ahead + Math.sin(at.turn) * HELD.right,
+    at.z + Math.cos(at.turn) * ahead + Math.sin(at.turn) * right,
   )
   for (let piece = 1; piece <= PIECES; piece++) {
     const share = piece / PIECES

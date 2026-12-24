@@ -1,5 +1,4 @@
-import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace } from 'three'
-import type { Texture } from 'three'
+import { CanvasTexture, Color, SRGBColorSpace } from 'three'
 import {
   CLOTHES_COLORS,
   EYE_COLORS,
@@ -7,11 +6,14 @@ import {
   SKIN_COLORS,
 } from '../../../../convex/lib/look'
 import type { Look, OutfitId, PersonId } from '../../../../convex/lib/look'
-import { BOTTOM, COLLAR, EYES, FACE, TALLEST, WAIST } from './shape'
 import type { Slot } from './clay'
+import { CUTS, PICTURE } from './shape'
+import { INK } from './toon'
 
-/** Everything on a blob is drawn with this pencil. */
-export const INK = '#2a1e20'
+const { low: BOTTOM, waist: WAIST, collar: COLLAR, high: TALLEST } = PICTURE
+
+/** The color of a hairstyle, if they have not picked one. */
+const LOCKS = '#3a3436'
 
 type Own = {
   skin: string
@@ -141,7 +143,17 @@ const OWN: Record<PersonId, Own> = {
     eyes: 'lashes',
     mouth: 'small',
   },
+  pebble: {
+    skin: '#f8d7b8',
+    hair: LOCKS,
+    accent: '#d8484a',
+    eyes: 'dots',
+    mouth: 'smile',
+  },
 }
+
+/** What is special about the eyes and the mouth of a person. */
+export const faceOfPerson = (person: PersonId) => OWN[person]
 
 const WEAR: Record<
   OutfitId,
@@ -219,6 +231,36 @@ const WEAR: Record<
     shoes: '#85593c',
     stripe: '#f3efe6',
   },
+  jumper: {
+    top: '#f3efe6',
+    bottom: '#5b8bcb',
+    shoes: '#cf4540',
+    stripe: '#cf4540',
+  },
+  rollneck: {
+    top: '#548f62',
+    bottom: '#d8bf94',
+    shoes: '#85593c',
+    stripe: '#f3efe6',
+  },
+  zip: {
+    top: '#3b3a40',
+    bottom: '#d8bf94',
+    shoes: '#f3efe6',
+    stripe: '#f3efe6',
+  },
+  puffer: {
+    top: '#cf4540',
+    bottom: '#3b3a40',
+    shoes: '#f3efe6',
+    stripe: '#f3efe6',
+  },
+  cosy: {
+    top: '#e2ae3c',
+    bottom: '#3b4c74',
+    shoes: '#85593c',
+    stripe: '#f3efe6',
+  },
 }
 
 const colorOf = (
@@ -231,17 +273,22 @@ export function paletteOf(look: Look, pallor = 0) {
   const [own, wear] = [OWN[look.person], WEAR[look.outfit]]
   const healthy = colorOf(SKIN_COLORS, look.skin) ?? own.skin
   const skin = pallor ? paler(healthy, pallor) : healthy
-  // Ears and tips that match the skin go on matching it.
+  const picked = colorOf(HAIR_COLORS, look.hair)
+  // Whoever has a hairstyle picked the color for that. Ears and tips that match
+  // the skin go on matching it.
   const hair =
-    colorOf(HAIR_COLORS, look.hair) ?? (own.hair === own.skin ? skin : own.hair)
+    (look.hairstyle ? null : picked) ??
+    (own.hair === own.skin ? skin : own.hair)
   const colors = {
     skin,
     hair,
+    locks: picked ?? LOCKS,
     accent: own.accent,
     top: colorOf(CLOTHES_COLORS, look.top) ?? wear.top,
     bottom: colorOf(CLOTHES_COLORS, look.bottom) ?? wear.bottom,
     shoes: colorOf(CLOTHES_COLORS, look.shoes) ?? wear.shoes,
     stripe: wear.stripe,
+    ink: INK,
     eyes: colorOf(EYE_COLORS, look.eyes) ?? INK,
   } satisfies Record<Slot | 'eyes', string>
   return Object.fromEntries(
@@ -271,63 +318,20 @@ function dice(seed: number) {
   }
 }
 
-function canvasOf(width: number, height: number) {
+export function canvasOf(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   return { canvas, pen: canvas.getContext('2d')! }
 }
-function textureOf(canvas: HTMLCanvasElement) {
+export function textureOf(canvas: HTMLCanvasElement) {
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 8
   return texture
 }
 
-/** Crayon strokes that leave a little paper. White, to go over any color. */
-function crayon(size: number) {
-  const { canvas, pen } = canvasOf(size, size)
-  const next = dice(7)
-  pen.fillStyle = '#f7f7f7'
-  pen.fillRect(0, 0, size, size)
-  pen.lineCap = 'round'
-  for (let i = 0; i < size * 3.4; i++) {
-    const [x, y] = [next() * size, next() * size]
-    const long = 14 + next() * 34
-    const lean = -0.9 + next() * 0.35
-    const dark = next() < 0.55
-    pen.strokeStyle = dark
-      ? `rgba(120, 105, 120, ${0.05 + next() * 0.09})`
-      : `rgba(255, 255, 255, ${0.2 + next() * 0.4})`
-    pen.lineWidth = 1 + next() * 2.6
-    // Once more on the other side, so that the picture repeats.
-    for (const [dx, dy] of [
-      [0, 0],
-      [-size, 0],
-      [0, -size],
-      [size, 0],
-      [0, size],
-    ]) {
-      pen.beginPath()
-      pen.moveTo(x + dx, y + dy)
-      pen.lineTo(x + dx + Math.cos(lean) * long, y + dy + Math.sin(lean) * long)
-      pen.stroke()
-    }
-  }
-  return canvas
-}
-let strokes: HTMLCanvasElement | null = null
-let grain: Texture | null = null
-const crayonStrokes = () => (strokes ??= crayon(512))
-/** For everything that is a single color. */
-export function crayonTexture() {
-  if (grain) return grain
-  grain = textureOf(crayonStrokes())
-  grain.wrapS = grain.wrapT = RepeatWrapping
-  return grain
-}
-
-type Pen = CanvasRenderingContext2D
+export type Pen = CanvasRenderingContext2D
 type Dot = readonly [x: number, y: number]
 
 /** A line by hand: it wavers, and it is thinner where the pen comes down. */
@@ -383,8 +387,11 @@ const px = (metres: number) => (metres / AROUND) * SIZE
 const across = (side: number) => SIZE / 2 + px(side)
 const down = (y: number) => (1 - (y - BOTTOM) / (TALLEST - BOTTOM)) * SIZE
 
-/** What is wrapped around the body: skin and clothes. */
-export function drawBody(look: Look, colors: Palette) {
+/**
+ * What is wrapped around the body: skin and clothes. A big top is made of cloth
+ * of its own (see coat.ts) and only drawn where it hangs in the closet.
+ */
+export function drawBody(look: Look, colors: Palette, hangs = false) {
   const { canvas, pen } = canvasOf(SIZE, SIZE)
   const { outfit, person } = look
   const line = 6
@@ -438,6 +445,10 @@ export function drawBody(look: Look, colors: Palette) {
     pen.fill()
   }
   const { top, bottom, stripe, skin } = colors
+  if (CUTS[outfit].big && !hangs) {
+    fill(bottom, BOTTOM, TALLEST)
+    return textureOf(canvas)
+  }
   if (outfit !== 'none' && outfit !== 'scarf') fill(top, BOTTOM, COLLAR)
   const pants = () => {
     fill(bottom, BOTTOM, WAIST)
@@ -471,7 +482,60 @@ export function drawBody(look: Look, colors: Palette) {
     }
   }
 
+  const zipper = () =>
+    draw(
+      [
+        [0, WAIST],
+        [0, COLLAR],
+      ],
+      5,
+    )
+
   switch (outfit) {
+    case 'jumper':
+      for (const y of [0.93, 1]) fill(stripe, y, y + 0.035)
+      ribs(WAIST, 0.045)
+      pants()
+      break
+    case 'rollneck':
+      ribs(WAIST, 0.045)
+      ribs(COLLAR - 0.05, 0.046)
+      pants()
+      break
+    case 'zip':
+      ribs(WAIST, 0.045)
+      zipper()
+      for (const side of [-1, 1])
+        draw(
+          [
+            [side * 0.05, COLLAR - 0.02],
+            [side * 0.06, COLLAR - 0.12],
+          ],
+          6.5,
+          2,
+          stripe,
+        )
+      pants()
+      break
+    case 'puffer':
+      for (const y of [0.88, 0.96, 1.04]) all(y, 5)
+      zipper()
+      pants()
+      break
+    case 'cosy':
+      ribs(WAIST, 0.045)
+      draw([
+        [-0.12, COLLAR],
+        [0, 0.92],
+        [0.12, COLLAR],
+      ])
+      draw([
+        [0, 0.92],
+        [0, WAIST],
+      ])
+      for (const y of [0.83, 0.88]) button(0.03, y, stripe)
+      pants()
+      break
     case 'stripes':
       for (let y = WAIST + 0.02; y < COLLAR - 0.03; y += 0.082) {
         fill(stripe, y, y + 0.04)
@@ -715,328 +779,14 @@ export function drawBody(look: Look, colors: Palette) {
     all(BOTTOM + 0.012, 6, INK, 6)
   }
 
-  // Crayon over all of it.
-  pen.globalCompositeOperation = 'multiply'
-  pen.fillStyle = pen.createPattern(crayonStrokes(), 'repeat')!
-  pen.fillRect(0, 0, SIZE, SIZE)
   return textureOf(canvas)
 }
 
 /** The same for clothes on a hanger. Many hang side by side, so it is small. */
 export function drawClothes(look: Look, colors: Palette) {
-  const whole = drawBody(look, colors)
+  const whole = drawBody(look, colors, true)
   const { canvas, pen } = canvasOf(SIZE / 2, SIZE / 2)
   pen.drawImage(whole.image as HTMLCanvasElement, 0, 0, SIZE / 2, SIZE / 2)
   whole.dispose()
   return textureOf(canvas)
-}
-
-/** The faces that everyone can make, each in a quarter of the picture. */
-export const MOODS = [
-  'plain',
-  'shut',
-  'glad',
-  'sad',
-  /** Heavy lids and a quiet smile, for something soft under your hand. */
-  'tender',
-  /** Raised brows and a small round mouth. */
-  'worried',
-  /** Heavy lids, a mouth that is not sure, and a drop of sweat. */
-  'ill',
-  /** Brows down in the middle, and a mouth wide open to shout. */
-  'furious',
-] as const
-export type Mood = (typeof MOODS)[number]
-const FACE_SIZE = 512
-
-/** How the faces lie beside each other in the picture. */
-const [ACROSS, DOWN] = [2, Math.ceil(MOODS.length / 2)]
-export const FACES = { across: ACROSS, down: DOWN }
-
-export function drawFace(look: Look, colors: Palette) {
-  const { canvas, pen } = canvasOf(FACE_SIZE * ACROSS, FACE_SIZE * DOWN)
-  MOODS.forEach((mood, index) => {
-    pen.save()
-    pen.translate(
-      (index % ACROSS) * FACE_SIZE,
-      Math.floor(index / ACROSS) * FACE_SIZE,
-    )
-    pen.beginPath()
-    pen.rect(0, 0, FACE_SIZE, FACE_SIZE)
-    pen.clip()
-    drawMood(pen, look, colors, mood)
-    pen.restore()
-  })
-  const texture = textureOf(canvas)
-  texture.repeat.set(1 / ACROSS, 1 / DOWN)
-  return texture
-}
-/** Where on the picture that face is. */
-export const placeOf = (mood: Mood): [number, number] => {
-  const index = MOODS.indexOf(mood)
-  return [
-    (index % ACROSS) / ACROSS,
-    1 - (Math.floor(index / ACROSS) + 1) / DOWN,
-  ]
-}
-
-const apartOf = (person: Look['person']) =>
-  OWN[person].eyes === 'wide' ? 0.098 : 0.086
-/** Faces are laid out small, and drawn this much bigger. */
-const BIG = 1.25
-/** Where the eyes are in one picture of a face, from 0 to 1. */
-export const eyesOf = (person: Look['person']) => ({
-  side: (apartOf(person) * BIG) / FACE.w,
-  up: 0.5 - (FACE.middle - EYES) / FACE.h,
-})
-
-function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
-  const own = OWN[look.person]
-  const big = BIG
-  const wide = (metres: number) => ((metres * big) / FACE.w) * FACE_SIZE
-  const tall = (metres: number) => ((metres * big) / FACE.h) * FACE_SIZE
-  const at = (x: number, y: number): Dot => [
-    FACE_SIZE / 2 + wide(x),
-    FACE_SIZE / 2 + tall((FACE.middle - EYES) / big - y),
-  ]
-  const egg = (x: number, y: number, w: number, h: number, color: string) => {
-    pen.fillStyle = color
-    pen.beginPath()
-    pen.ellipse(...at(x, y), wide(w), tall(h), 0, 0, Math.PI * 2)
-    pen.fill()
-  }
-  const arc = (
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    thick: number,
-    color = INK,
-    seed = 1,
-  ) => inked(pen, bow(at(x, y), wide(w), tall(h)), thick, color, seed)
-  const apart = apartOf(look.person)
-  const line = 9
-
-  // Rosy cheeks, scribbled.
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const x = side * (apart + 0.042) + (i - 2) * 0.009
-      inked(
-        pen,
-        [at(x - 0.005, -0.074), at(x + 0.006, -0.046)],
-        7,
-        'rgba(226, 84, 96, 0.42)',
-        i + 3,
-      )
-    }
-    if (own.freckles)
-      for (const [x, y] of [
-        [0.03, -0.045],
-        [0.048, -0.034],
-        [0.044, -0.056],
-      ])
-        egg(side * x, y, 0.0035, 0.0035, 'rgba(110, 62, 30, 0.6)')
-  }
-
-  const dark = colors.eyes
-  for (const side of [-1, 1]) {
-    const x = side * apart
-    if (mood === 'shut') arc(x, 0, 0.026, 0.017, line, INK, 2 + side)
-    else if (mood === 'glad') arc(x, -0.012, 0.027, -0.032, line, INK, 2 + side)
-    else {
-      // Under the lid only the lower part of the eye is left.
-      const lid = mood === 'tender' || mood === 'ill'
-      const [w, h] = {
-        dots: [0.0215, 0.029],
-        round: [0.027, 0.033],
-        lashes: [0.024, 0.031],
-        sparkle: [0.03, 0.038],
-        wide: [0.034, 0.036],
-      }[own.eyes]
-      const lidded = h * 0.42
-      if (lid) {
-        pen.save()
-        pen.beginPath()
-        const [left, top] = at(x - 0.06, lidded + 0.006)
-        pen.rect(left, top, wide(0.12), tall(0.12))
-        pen.clip()
-      }
-      if (own.eyes === 'wide') {
-        egg(x, 0, w, h, '#fffdf6')
-        inked(pen, bow(at(x, 0), wide(w), tall(h), 0, Math.PI * 2.05), 6)
-        egg(x - side * 0.004, -0.002, 0.025, 0.028, dark)
-        egg(x - side * 0.004 + 0.009, 0.01, 0.008, 0.009, '#ffffff')
-      } else {
-        egg(x, 0, w, h, dark)
-        if (dark !== INK) {
-          inked(pen, bow(at(x, 0), wide(w), tall(h), 0, Math.PI * 2.05), 5)
-          egg(x, -0.001, w * 0.5, h * 0.55, INK)
-        }
-        egg(x + w * 0.35, h * 0.38, w * 0.33, h * 0.3, '#ffffff')
-        if (own.eyes === 'sparkle')
-          egg(x - w * 0.35, -h * 0.42, w * 0.2, h * 0.18, '#ffffff')
-        if (own.eyes === 'lashes') {
-          for (const [up, out] of [
-            [0.02, 0.017],
-            [0.007, 0.02],
-          ])
-            inked(
-              pen,
-              [
-                at(x + side * w * 0.8, up),
-                at(x + side * (w * 0.8 + out), up + 0.01),
-              ],
-              6,
-            )
-        }
-      }
-      if (lid) {
-        pen.restore()
-        arc(x, lidded - 0.004, w * 1.1, -0.013, line * 0.8, INK, 2 + side)
-      }
-    }
-    if (mood === 'worried' || mood === 'ill')
-      inked(
-        pen,
-        [at(x - side * 0.022, 0.078), at(x + side * 0.018, 0.064)],
-        6.5,
-        INK,
-        5,
-      )
-    else if (mood === 'sad')
-      inked(
-        pen,
-        [at(x - side * 0.024, 0.066), at(x + side * 0.02, 0.05)],
-        6.5,
-        INK,
-        5,
-      )
-    else if (mood === 'furious')
-      inked(
-        pen,
-        [at(x - side * 0.03, 0.034), at(x + side * 0.03, 0.068)],
-        13,
-        INK,
-        5,
-      )
-    else if (mood === 'glad' || own.eyes !== 'wide')
-      arc(x, 0.056, 0.016, -0.008, 5, INK, 7)
-  }
-
-  const low = -0.052
-  if (mood === 'sad') arc(0, low - 0.022, 0.02, -0.014, 7.5)
-  else if (mood === 'furious') {
-    egg(0, low - 0.018, 0.032, 0.026, '#8c2f3d')
-    egg(0, low - 0.002, 0.022, 0.006, '#fffdf6')
-    inked(
-      pen,
-      bow(at(0, low - 0.018), wide(0.032), tall(0.026), 0, Math.PI * 2.05),
-      8,
-    )
-  } else if (mood === 'worried') {
-    egg(0, low - 0.012, 0.0125, 0.0145, '#8c2f3d')
-    inked(
-      pen,
-      bow(at(0, low - 0.012), wide(0.0125), tall(0.0145), 0, Math.PI * 2.05),
-      6,
-    )
-  } else if (mood === 'tender') arc(0, low + 0.002, 0.031, 0.022, 7.5)
-  else if (mood === 'ill') {
-    // Up and down, like the rest of them.
-    const wave = Array.from({ length: 17 }, (_, i) =>
-      at(
-        (i / 16 - 0.5) * 0.062,
-        low - 0.012 + Math.sin((i / 16) * Math.PI * 3) * 0.006,
-      ),
-    )
-    inked(pen, wave, 7.5, INK, 6)
-    const [x, y] = [-(apart + 0.066), 0.03]
-    const tip = at(x, y + 0.026)
-    pen.fillStyle = '#9fd3ee'
-    pen.beginPath()
-    pen.moveTo(...tip)
-    pen.quadraticCurveTo(...at(x - 0.016, y + 0.004), ...at(x, y - 0.012))
-    pen.quadraticCurveTo(...at(x + 0.016, y + 0.004), ...tip)
-    pen.fill()
-    pen.lineWidth = 4
-    pen.strokeStyle = INK
-    pen.stroke()
-  } else if (mood === 'glad' || own.mouth === 'open') {
-    const open = mood === 'glad' ? 0.036 : 0.027
-    const mouth = bow(at(0, low + 0.008), wide(0.03), tall(open))
-    pen.fillStyle = '#8c2f3d'
-    pen.beginPath()
-    mouth.forEach((dot) => pen.lineTo(...dot))
-    pen.closePath()
-    pen.fill()
-    pen.save()
-    pen.clip()
-    egg(0, low - open * 0.75, 0.018, 0.013, '#f08a94')
-    pen.restore()
-    inked(pen, [...mouth, mouth[0]], 6.5)
-  } else if (own.mouth === 'cat') {
-    egg(0, low + 0.017, 0.0115, 0.008, INK)
-    arc(-0.0155, low, 0.0155, 0.015, 6.5, INK, 3)
-    arc(0.0155, low, 0.0155, 0.015, 6.5, INK, 4)
-  } else {
-    const w = own.mouth === 'small' ? 0.014 : 0.027
-    arc(0, low, w, w * 0.72, 7)
-    if (own.mouth === 'tooth') {
-      const tooth = [
-        at(0.006, low - 0.017),
-        at(0.011, low - 0.034),
-        at(0.018, low - 0.013),
-      ]
-      pen.fillStyle = '#fffdf6'
-      pen.beginPath()
-      tooth.forEach((dot) => pen.lineTo(...dot))
-      pen.fill()
-      inked(pen, tooth, 4)
-    }
-  }
-
-  const { glasses } = look
-  if (!glasses) return
-  const frame = {
-    round: { w: 0.052, h: 0.052, color: '#8f6a2e', power: 2 },
-    square: { w: 0.054, h: 0.043, color: '#2b2526', power: 5 },
-    sun: { w: 0.06, h: 0.047, color: '#2b2526', power: 3 },
-  }[glasses]
-  for (const side of [-1, 1]) {
-    const rim = Array.from({ length: 33 }, (_, i): Dot => {
-      const angle = (i / 32) * Math.PI * 2.03
-      const bend = (part: number) =>
-        Math.sign(part) * Math.abs(part) ** (2 / frame.power)
-      return at(
-        side * apart + bend(Math.cos(angle)) * frame.w,
-        bend(Math.sin(angle)) * frame.h,
-      )
-    })
-    pen.fillStyle =
-      glasses === 'sun' ? 'rgba(43, 37, 38, 0.94)' : 'rgba(255, 255, 255, 0.22)'
-    pen.beginPath()
-    rim.forEach((dot) => pen.lineTo(...dot))
-    pen.fill()
-    if (glasses === 'sun')
-      inked(
-        pen,
-        [at(side * apart - 0.03, -0.005), at(side * apart - 0.008, 0.026)],
-        8,
-        'rgba(255, 255, 255, 0.55)',
-      )
-    inked(pen, rim, 9, frame.color, 4 + side)
-    // Around to where ears would be.
-    inked(
-      pen,
-      [at(side * (apart + frame.w), 0.008), at(side * 0.23, 0.014)],
-      9,
-      frame.color,
-    )
-  }
-  inked(
-    pen,
-    bow(at(0, 0.006), wide(apart - frame.w), -tall(0.012)),
-    8,
-    frame.color,
-  )
 }

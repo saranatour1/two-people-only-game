@@ -41,7 +41,7 @@ export const MOVES = {
   argue: { clip: 'Argue', loops: true },
   sad: { clip: 'Sad', loops: true },
   stretch: { clip: 'Stretch' },
-  phone: { clip: 'Phone', loops: true },
+  phone: { clip: 'Phone', pose: 'phone', loops: true },
   /** Looking at the phone instead of talking into it. */
   text: { clip: 'Idle', pose: 'text', loops: true },
   /** With a hand in the fridge or the cupboard, and the door open. */

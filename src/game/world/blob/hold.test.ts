@@ -13,8 +13,8 @@ test('whatever they hold touches the belly and is not in it', () => {
 
 test('a big box hangs low enough to look over it', () => {
   const { load } = holdAt(box, 0.46, belly, 1, 0)
-  assert.ok(load.y + box.high < 0.9)
-  assert.ok(load.y > 0.3)
+  assert.ok(load.y + box.high < 0.78)
+  assert.ok(load.y > 0.2)
   assert.ok(holdAt(tin, 0.27, belly, 1, 0).load.y > load.y)
 })
 

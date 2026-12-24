@@ -655,7 +655,7 @@ const CLOSELY = 20
 /** Between a head and the name over it, and how much lower heads are in a seat. */
 const TAG_GAP = 0.12
 const SITTING = 0.3
-const FALLEN = 0.55
+const FALLEN = 0.85
 
 export const partnerDrunk = () => drunkNow('partner')
 export const partnerIll = () => illNow('partner')
