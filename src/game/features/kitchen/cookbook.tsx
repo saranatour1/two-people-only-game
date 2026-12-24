@@ -16,7 +16,6 @@ import { Sheet } from '../../ui/sheet'
 
 type Page = (typeof COOKBOOK)[number]
 
-/** Every dish: what it takes, what is missing, and how to learn the others. */
 export function Cookbook({
   kitchen,
   petName,

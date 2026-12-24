@@ -17,7 +17,6 @@ const STEAM = {
   burnt: { count: 14, color: '#3a3634', opacity: 0.6, high: 1.4, wide: 0.19 },
 }
 
-/** The pan on its burner, with what is in it, for as long as it is there. */
 export function Stove({
   pan,
   meal,
@@ -27,13 +26,10 @@ export function Stove({
   isInSink,
 }: {
   pan: InThePan | undefined
-  /** Off the heat, and still standing here. */
   meal: Meal | undefined
-  /** Eaten out of, and not washed up yet. */
   isGreasy: boolean | undefined
   here: boolean
   isStirred: () => boolean
-  /** Whether what is dirty is being washed up right now. */
   isInSink: () => boolean
 }) {
   const now = useNow()
@@ -49,7 +45,6 @@ export function Stove({
     if (whole.current) whole.current.visible = !isGreasy || !isInSink()
     if (ring.current)
       (ring.current.material as MeshBasicMaterial).opacity = isHot ? 0.7 : 0
-    // Food goes along with the spoon, only not as fast.
     const turn = stirTurn()
     if (food.current && isStirred())
       food.current.rotation.y +=
@@ -107,13 +102,11 @@ export function Stove({
 
 const PAN = new Vector3(...PAN_AT)
 const UP = new Vector3(0, 1, 0)
-/** Leaning on the edge while nobody holds it, from the middle of the pan. */
 const LEFT_IN = {
   tip: new Vector3(0.02, 0.018, -0.01),
   end: new Vector3(-0.15, 0.115, 0.07),
 }
 
-/** A wooden spoon, in the pan or in the hand of whoever stirs. */
 function Spoon({ isStirred }: { isStirred: () => boolean }) {
   const spoon = useRef<Group>(null)
   const held = useRef(0)
@@ -162,7 +155,6 @@ function Spoon({ isStirred }: { isStirred: () => boolean }) {
   )
 }
 
-/** White in the middle, and nothing at the edge. */
 function softPuff() {
   const size = 64
   const pixels = new Uint8Array(size * size * 4).fill(255)
@@ -176,7 +168,6 @@ function softPuff() {
   return texture
 }
 
-/** Soft puffs that rise, spread and are gone. */
 export function Steam({
   count,
   color,

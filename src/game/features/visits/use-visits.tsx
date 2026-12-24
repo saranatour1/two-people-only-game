@@ -49,11 +49,8 @@ const Guests = lazy(() =>
 )
 
 const NOTE_MS = 5_000
-/** Nobody has to go because the hosts look out of the door for a moment. */
 const LEAVES_WHEN_ALONE_MS = 5_000
-/** How long you stay down with the pet, and how long that shows. */
 const GUEST_STROKES_MS = 2_600
-/** With your hands in their fridge. */
 const TAKES_SNACK_MS = 900
 const LIES = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
@@ -70,7 +67,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const snack = useMutation(api.visits.snack)
   const dine = useMutation(api.visits.dine)
   const [note, setNote] = useState<string | null>(null)
-  /** The ring you did not want to answer. */
   const [ignored, setIgnored] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -84,11 +80,9 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const place = game?.place
   const nameOf = (flat: number) => surname(game?.house.building ?? 0, flat)
 
-  // In through the door once they have opened, and out again when it is over.
   const mine = state?.mine ?? null
   const isKnown = Boolean(state)
   const isFree = game?.doing.state === 'free'
-  /** The visit you walked in for, and where that was. */
   const entered = useRef<{ at: number; flat: number } | null>(null)
   useEffect(() => {
     const game = latest.current
@@ -105,7 +99,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       game.go('visit', inHall(game.outfit))
       setNote(`${nameOf(mine.flat)} let you in. Help yourself in the kitchen.`)
     } else if (mine) {
-      // Off to somewhere else, or back after a reload.
       void leave().catch(() => undefined)
     } else if (place === 'visit') {
       const flat = entered.current?.flat ?? game.house.flat ?? 0
@@ -113,7 +106,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     }
   }, [isKnown, mine?.at, place, isFree, leave])
 
-  // Whoever else is in the same flat.
   const flat =
     place === 'visit'
       ? mine?.flat
@@ -175,7 +167,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     },
   )
 
-  // Nobody stays in a flat without the people who live there.
   const isAlone =
     place === 'visit' &&
     people !== undefined &&
@@ -190,7 +181,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [isAlone, leave])
 
-  // The pet, as far as a guest gets to know it.
   const pet = room?.pet
   const stroke = pet?.stroke
   const isCross = (pet?.crossUntil ?? 0) > now
@@ -274,7 +264,6 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const mood = isLow('food') ? 'hungry' : isLow('fun') ? 'bored' : 'content'
   const held = pet.held && pet.held.until > now ? heldScene(pet.held) : null
 
-  /** Down on your knees, unless it lies on something. */
   const stroking = async () => {
     const { x, z, turn, on } = hand.at
     const isUp = catSpot.y > 0.1 && on !== 'box'

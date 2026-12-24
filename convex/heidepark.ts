@@ -7,10 +7,6 @@ import * as rules from './lib/heidepark'
 import { logEvent, patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 
-/**
- * Told when somebody gets off the roller coaster. While it goes round, nobody
- * asks the server anything: where the train is follows from the clock.
- */
 export const rode = mutation({
   args: {},
   returns: v.null(),

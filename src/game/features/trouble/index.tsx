@@ -10,7 +10,6 @@ const LabelledBox = lazy(async () => ({
   default: (await import('./scene')).LabelledBox,
 }))
 
-/** Lost wallets, stolen bikes, leaking pipes and complaining neighbours. */
 export const trouble: Feature = {
   use: useTrouble,
   items: {

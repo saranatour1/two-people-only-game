@@ -10,10 +10,8 @@ import { scrape } from './sound'
 
 preload(['armchair'], [])
 
-/** Seconds to get hold of it, and to get it there. */
 const GRABS_CHAIR_FOR_S = 0.3
 export const PUSH = 1.7
-/** The rug under it is this thick. */
 const RUG_THICKNESS_M = 0.01
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -28,22 +26,13 @@ function between(share: number) {
   }
 }
 
-/** The armchair, wherever it stands, and on the way there. */
-export function Armchair({
-  stands,
-  mine,
-}: {
-  stands: ChairIs
-  /** You are the one who moved it last. */
-  mine: boolean
-}) {
+export function Armchair({ stands, mine }: { stands: ChairIs; mine: boolean }) {
   const chair = useRef<Group>(null)
   const share = useRef(stands === 'aside' ? 1 : 0)
   const goal = stands === 'aside' ? 1 : 0
   const push = useRef<{
     seconds: number
     from: number
-    /** Where you were when you got hold of it. Null when it was not you. */
     you: { x: number; z: number; turn: number } | null
   }>(null)
 
@@ -63,7 +52,6 @@ export function Armchair({
     if (mine) strike('push')
     scrape(PUSH + GRABS_CHAIR_FOR_S)
   }, [goal, mine])
-  // Whoever is called away lets go of it.
   useEffect(
     () => () => {
       if (push.current?.you) strike(null)
@@ -76,7 +64,6 @@ export function Armchair({
     if (now) {
       now.seconds += Math.min(delta, 0.1)
       const before = share.current
-      // Heavy: slow to start, and slow to stop.
       const way = MathUtils.smoothstep(now.seconds - GRABS_CHAIR_FOR_S, 0, PUSH)
       share.current = lerp(now.from, goal, way)
       if (now.you) {
@@ -103,7 +90,6 @@ export function Armchair({
     if (!chair.current) return
     const { x, z, turn } = between(share.current)
     chair.current.position.set(x, RUG_THICKNESS_M, z)
-    // It wobbles on its foot while somebody drags it.
     const shake = push.current ? Math.sin(push.current.seconds * 31) * 0.012 : 0
     chair.current.rotation.set(0, turn + shake, 0)
   })

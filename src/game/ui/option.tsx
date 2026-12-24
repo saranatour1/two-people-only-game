@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react'
 
-/** One of several answers, or one of several extras. */
 export const Option = ({
   children,
   ...input

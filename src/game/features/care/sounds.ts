@@ -2,10 +2,8 @@ import { openAudio } from '../../audio'
 import { play } from '../../sounds/play'
 import { PURR_SECONDS } from '../../sounds/recordings'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
-/** A phone from before they played songs. */
 export function ring() {
   audio ??= openAudio()
   const { currentTime: now, destination } = audio
@@ -28,7 +26,6 @@ export function ring() {
 }
 
 let purring = 0
-/** Three breaths of a happy cat. One stroke after the other does not double it. */
 export function purr() {
   const { currentTime: now } = openAudio()
   if (now < purring) return

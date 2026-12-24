@@ -5,17 +5,12 @@ import { carried } from './carried'
 import { openRelay } from './relay'
 import type { Step } from './steps'
 
-/** Cloudflare answers there, next to the page. Only a build is served by it. */
 const relayUrl = (): string | undefined =>
   import.meta.env.VITE_RELAY_URL ??
   (import.meta.env.PROD
     ? `${location.origin.replace(/^http/, 'ws')}/together`
     : undefined)
 
-/**
- * The line to your partner's browser, while you both play. `isRelayed` once they
- * are on it as well. Until then, and whenever it breaks, steps go over the server.
- */
 export function useRelay(
   householdId: string | undefined,
   hear: RefObject<((step: Step) => void) | null>,

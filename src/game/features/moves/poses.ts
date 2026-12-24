@@ -15,35 +15,18 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 type Offset = readonly [side: number, up: number, front: number]
 type Pose = {
   arm: 'L' | 'R' | 'both'
-  /**
-   * Where elbow and hand go, in metres from the shoulder. `side` counts
-   * outwards, away from the body, so both arms can share the numbers. The hand
-   * gets there exactly, the elbow as far as the bones allow.
-   */
   elbow: Offset
   hand: Offset
-  /** Measures the hand from the head instead, or from the right foot. */
   atHead?: true
   atFoot?: true
-  /** Which way fingers and palm look. Without it the hand follows the arm. */
   grip?: { fingers: Offset; palm: Offset }
-  /** Holds the head straight, this many radians down. */
   nod?: number
-  /** Curls all fingers but the first. */
   points?: true
-  /** Closes the whole hand around something. */
   fist?: true
   phone?: true
-  /** Reaches around the belly, further than the arm is long. */
   far?: true
-  /** The left hand goes slowly to and fro. */
   strokes?: true
-  /**
-   * The right hand goes round with the spoon in the pan, round in circles, from
-   * the plate to the mouth, or up and down.
-   */
   works?: 'stirs' | 'scrubs' | 'eats' | 'pumps'
-  /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
   leg?: { knee: Offset; foot: Offset }
 }
 
@@ -64,7 +47,6 @@ const STROKE = {
   strokes: true,
 } satisfies Omit<Pose, 'hand'>
 
-/** What arms and head can do on top of an animation. */
 const POSES = {
   text: {
     arm: 'R',
@@ -131,12 +113,9 @@ const POSES = {
     nod: 0.12,
     works: 'pumps',
   },
-  /** Hands on the pet on your lap, stroking it a little. */
   lap: { ...STROKE, hand: [-0.15, 0.03, 0.32] },
-  /** The same for one that is thicker, and for one that is not as thick. */
   lapHigh: { ...STROKE, hand: [-0.15, 0.1, 0.35] },
   lapLow: { ...STROKE, hand: [-0.15, -0.02, 0.33] },
-  /** Both hands on a belly that has its own opinion. */
   ache: {
     arm: 'both',
     elbow: [0.16, -0.2, 0.06],
@@ -145,24 +124,20 @@ const POSES = {
     nod: 0.3,
     far: true,
   },
-  /** Arms that hang there, because nobody lifts them any more. */
   droop: {
     arm: 'both',
     elbow: [0.05, -0.22, 0.07],
     hand: [0.02, -0.42, 0.18],
     nod: 0.42,
   },
-  /** On their side, with the arms wherever they ended up. */
   fallen: {
     arm: 'both',
     elbow: [0.06, -0.1, 0.18],
     hand: [-0.04, 0.02, 0.38],
     nod: 0.25,
   },
-  /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
-  /** Both hands flat against something heavy. */
   push: {
     arm: 'both',
     elbow: [0.18, -0.2, 0.14],
@@ -170,7 +145,6 @@ const POSES = {
     grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
     nod: 0.25,
   },
-  /** Both arms straight ahead, with the hands hanging down. */
   sleepwalk: {
     arm: 'both',
     elbow: [0.02, 0.14, 0.24],
@@ -179,21 +153,18 @@ const POSES = {
     nod: 0.12,
     far: true,
   },
-  /** Both hands on a steering wheel. */
   wheel: {
     arm: 'both',
     elbow: [0.14, -0.22, 0.12],
     hand: [-0.02, -0.1, 0.36],
     grip: { fingers: [-0.35, 0.75, 0.55], palm: [-0.5, -0.3, 0.8] },
   },
-  /** Both hands on a bar in front of the belly. */
   bar: {
     arm: 'both',
     elbow: [0.14, -0.22, 0.12],
     hand: [-0.02, -0.28, 0.34],
     grip: { fingers: [0, 0.1, 1], palm: [0, -1, 0.1] },
   },
-  /** For whoever is not afraid. */
   handsUp: {
     arm: 'both',
     elbow: [0.2, 0.08, 0.05],
@@ -201,14 +172,12 @@ const POSES = {
     grip: { fingers: [0.15, 1, 0], palm: [0, 0, 1] },
     far: true,
   },
-  /** Arms open, waiting for someone to step in. */
   arms: {
     arm: 'both',
     elbow: [0.2, -0.16, 0.12],
     hand: [0.27, -0.14, 0.4],
     grip: { fingers: [0.35, 0.15, 1], palm: [-0.6, 0.8, 0] },
   },
-  /** Around someone in front of you: over their shoulders, or under their arms. */
   hugOver: {
     arm: 'both',
     elbow: [0.14, -0.04, 0.24],
@@ -223,7 +192,6 @@ const POSES = {
     grip: { fingers: [-1, 0.1, 0.15], palm: [0, 0, -1] },
     nod: 0.12,
   },
-  /** Fists on the belly: these arms are too short to cross. */
   crossed: {
     arm: 'both',
     elbow: [0.22, -0.12, 0.04],
@@ -231,7 +199,6 @@ const POSES = {
     grip: { fingers: [-1, 0, 0.1], palm: [0, 0, -1] },
     nod: 0.1,
   },
-  /** Both hands around the right foot. */
   toe: {
     arm: 'both',
     elbow: [0.3, -0.12, 0.2],
@@ -241,7 +208,6 @@ const POSES = {
     nod: 0.45,
     leg: { knee: [0.1, 0, 0.3], foot: [-0.03, -0.08, 0.36] },
   },
-  /** A throw: far back over the shoulder, and then forward. */
   windup: { arm: 'R', elbow: [0.24, 0.08, -0.12], hand: [0.2, 0.3, -0.22] },
   throw: { arm: 'R', elbow: [0.06, 0.06, 0.26], hand: [0, -0.02, 0.54] },
   handLeft: { arm: 'L', elbow: [0.12, -0.25, 0.02], hand: [0.26, -0.36, 0.08] },
@@ -252,16 +218,11 @@ const POSES = {
   },
 } as const satisfies Record<string, Pose>
 export type PoseId = keyof typeof POSES
-/** What a hand lies on, in the room. */
 export type Contact = {
   at: Vector3
-  /** Away from the surface. */
   out: Vector3
-  /** How far the arm has reached out, from 0 to 1. */
   reach: number
-  /** How much the fingers scratch, from 0 to 1. */
   scratch?: number
-  /** Where the fingers point, if they do not go straight on. */
   fingers?: Vector3
 }
 
@@ -271,7 +232,6 @@ const start = new Vector3()
 const swing = new Quaternion()
 const parent = new Quaternion()
 const own = new Quaternion()
-/** Points a bone at a place in the room, by `share` of the way. */
 export function aim(
   bone: Object3D,
   end: Object3D,
@@ -300,65 +260,38 @@ const bend = new Vector3()
 const grasp = new Matrix4()
 const flat = new Vector3()
 const angles = new Euler()
-/**
- * Sitting, in metres from the hip. The animation comes from somebody with long
- * thin legs, who crosses them. These hang down side by side.
- */
 const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
-/** Hands on the thighs, for whoever sits on something with room for them. */
 const ON_THIGHS = {
   elbow: [0.12, -0.08, 0.12],
   hand: [-0.13, -0.1, 0.33],
   grip: { fingers: [-0.35, -0.12, 1], palm: [0.1, -1, -0.1] },
 } as const
-/** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
 const ON_BELLY = {
   elbow: [0.14, -0.12, 0.06],
   hand: [-0.14, -0.06, 0.33],
   grip: { fingers: [-1, 0.1, 0.35], palm: [-0.35, 0, -1] },
 } as const
-/** Which way fingers and palm look when they hold something between them. */
 const PALMS_FACING = {
   fingers: [-0.12, 0.12, 1],
   palm: [-1, 0, -0.12],
 } as const
-/** The same for a hand that lies on something. */
 const PALMS_DOWN = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
-/** Where the elbows go meanwhile, in metres from the shoulder. */
 const ELBOWS_ASIDE = [0.3, -0.12, 0.1] as const
-/** The same for a hand that reaches out by itself: down, and not to the side. */
 const ELBOWS_DOWN = [0.14, -0.26, 0.04] as const
-/** How far the joints of a finger bend on something, and when they scratch it. */
 const FINGERS_FLAT = [0.1, 0.16, 0.12] as const
 const SCRATCHING = [0.35, 0.75, 0.5] as const
-/** The same around something they hold on to. */
 const FINGERS_CLOSED = [1.25, 1.2, 0.6] as const
-/** Seconds for one scratch. */
 const SCRATCH_TAKES_S = 0.26
-/** The most that arms stretch to get around something. */
 const MAX_ARM_STRETCH = 1.8
-/** The same for a hand on a pet, which must not end in the air. */
 const MAX_STRETCH_TO_PET = 2.4
-/** From the wrist to the middle of the hand, in metres. */
 const WRIST_TO_HAND_M = 0.05
-/** From there to where a flat hand lies on something: under its knuckles. */
 const HAND_TO_KNUCKLES_M = 0.065
-/** And how far above it the middle of the hand is, as hands are thick. */
 const HAND_THICKNESS_M = 0.03
-/** How thick a hand is around something it holds. */
 const FIST_THICKNESS_M = 0.045
-/** Which way the fingers go, seen from the bone of a hand. */
 const ALONG = new Vector3(1, 0, 0)
-/** From that bone to a phone on the palm, in the centimetres of the bones. */
 const BONE_TO_PHONE_CM = 9.5
-/** How far each joint of a curled finger bends, in radians. */
 const CURLED_JOINT_ANGLE = 1.15
 
-/**
- * Bends arms and head into a pose. Call `before` ahead of the animation of each
- * frame and `after` behind it: the animation skips bones that it holds still,
- * so our own turns have to come off first or they would add up.
- */
 export function poser(figure: Object3D) {
   const bone = (name: string) => figure.getObjectByName(`Bip01_${name}`)!
   const head = bone('Head')
@@ -393,7 +326,6 @@ export function poser(figure: Object3D) {
     ...legs.L,
     ...legs.R,
   ]
-  // Nobody has moved yet, so this is how the head sits when it looks ahead.
   figure.updateWorldMatrix(true, true)
   const ahead = figure
     .getWorldQuaternion(new Quaternion())
@@ -418,7 +350,6 @@ export function poser(figure: Object3D) {
   )
   phone.castShadow = true
   phone.visible = false
-  // On the palm, across the fingers.
   phone.position.set(
     9,
     BONE_TO_PHONE_CM * Math.cos(HAND_ROLL),
@@ -427,10 +358,8 @@ export function poser(figure: Object3D) {
   phone.rotation.x = -HAND_ROLL
   arms.R[2].add(phone)
 
-  /** Brings the end of a limb to `goal` and its middle joint towards `bend`. */
   function fold([upper, lower, end]: Array<Object3D>, share: number) {
     upper.getWorldPosition(joint)
-    // Two bones and the line to the hand make a triangle.
     lower.getWorldPosition(from)
     const first = from.distanceTo(joint)
     const second = from.distanceTo(end.getWorldPosition(to))
@@ -457,15 +386,9 @@ export function poser(figure: Object3D) {
     at: one.position.clone(),
   }))
   let holds = false
-  /** How the head was before it looked at something. */
   const headWas = head.quaternion.clone()
   let looks = false
 
-  /**
-   * Puts both hands around something, by `share` of the way. `hand` is where
-   * the left one goes, in metres in `root`. With `single` only the right one
-   * holds it, from above. Call it behind `after`.
-   */
   function hold(
     root: Object3D,
     hand: { side: number; y: number; z: number },
@@ -495,10 +418,6 @@ export function poser(figure: Object3D) {
     }
   }
 
-  /**
-   * Turns the head towards something, by these angles from straight ahead. The
-   * head stays level when the body leans. Call it behind `after`.
-   */
   function look(
     root: Object3D,
     { yaw, pitch, tilt }: { yaw: number; pitch: number; tilt: number },
@@ -514,10 +433,6 @@ export function poser(figure: Object3D) {
     head.quaternion.slerp(own.premultiply(parent), share)
   }
 
-  /**
-   * Lays a hand on something, wherever that is in the room, with the fingers
-   * along it. With `closed` they go around it. Call it last.
-   */
   function touch(
     root: Object3D,
     { at, out, reach, scratch = 0, fingers: points }: Contact,
@@ -532,7 +447,6 @@ export function poser(figure: Object3D) {
     holds = true
     const [upper, lower, end] = arm
     upper.getWorldPosition(joint)
-    // Straight on, as far as the surface lets them.
     if (points) flat.copy(points)
     else flat.copy(at).sub(joint).normalize()
     flat.addScaledVector(out, -flat.dot(out))
@@ -560,7 +474,6 @@ export function poser(figure: Object3D) {
     )
     const beat = calm() ? 0 : performance.now() / 1_000 / SCRATCH_TAKES_S
     fingers[which].forEach((finger, index) => {
-      // One after the other, or it looks like a rake.
       const pull = 0.5 + 0.5 * Math.sin((beat - index * 0.12) * Math.PI * 2)
       finger.forEach((part, joint) => {
         const bends = closed
@@ -574,7 +487,6 @@ export function poser(figure: Object3D) {
     })
   }
 
-  /** Makes an arm long enough for `goal`, within reason. */
   function stretch(
     [upper, lower, end]: Array<Object3D>,
     share: number,
@@ -600,7 +512,6 @@ export function poser(figure: Object3D) {
     isBent = false
   }
 
-  /** Puts the legs beside each other, and the hands on them or on the belly. */
   function sit(
     share: number,
     { elbow, hand, grip }: typeof ON_THIGHS | typeof ON_BELLY,
@@ -628,7 +539,6 @@ export function poser(figure: Object3D) {
     }
   }
 
-  /** Turns a hand so that its fingers and its palm look somewhere. */
   function turnHand(
     end: Object3D,
     lower: Object3D,
@@ -641,7 +551,6 @@ export function poser(figure: Object3D) {
     across.crossVectors(along, target).normalize()
     target.crossVectors(across, along)
     own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
-    // The hand sits turned on its bone, and here the palm itself has to fit.
     const roll = end === arms.L[2] ? -HAND_ROLL : HAND_ROLL
     own.multiply(swing.setFromAxisAngle(ALONG, roll))
     lower.getWorldQuaternion(parent).invert()
@@ -652,10 +561,8 @@ export function poser(figure: Object3D) {
     root: Object3D,
     pose: PoseId | null,
     talking: boolean,
-    /** How far they have sat down, from 0 to 1. */
     seated: number,
     seconds: number,
-    /** On a chair or the like, and not in a car. */
     onChair = false,
   ) {
     if (pose && !weights.has(pose)) weights.set(pose, 0)
@@ -739,7 +646,6 @@ export function poser(figure: Object3D) {
   }
 
   return {
-    /** Where the head is, which is where the eyes are for anyone who asks. */
     eyes: (into: Vector3) => head.getWorldPosition(into),
     before,
     after,

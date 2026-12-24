@@ -16,11 +16,9 @@ const AROUND_PERSON = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
   ] as const
 })
 
-/** Half the size of what stands around in town. */
 const HALF_TABLE = { wide: 0.36, long: 0.86 }
 const HALF_BENCH = { wide: 0.58, long: 0.25 }
 const HALF_PLANTER = { wide: 0.46, long: 0.21 }
-/** The benches behind glass at the station, and the posts of its signs. */
 const SHELTERS: ReadonlyArray<Obstacle> = [
   [-577.3, 255.3],
   [-563.8, 258.9],
@@ -32,7 +30,6 @@ const SIGN_POSTS = [
   [-570.4, 260.3],
 ] as const
 
-/** Says where nobody can walk: houses, water, trunks, cars and furniture. */
 export function ways(
   town: Town,
   trunks: ReadonlyArray<readonly [number, number, number]>,
@@ -70,7 +67,6 @@ export function ways(
     things.set(at, [...(things.get(at) ?? []), thing])
   }
 
-  // The stone edges of the river stop at every bridge, so they are enough.
   const walls = new Map<
     number,
     Array<readonly [number, number, number, number]>
@@ -118,7 +114,6 @@ export function ways(
       )
     )
       return true
-    // One that came to stand on top of you lets you out again.
     if (inLoose({ x, z }, PERSON_RADIUS_M) && !inLoose(walker, PERSON_RADIUS_M))
       return true
     return around(walls, x, z).some(([ax, az, bx, bz]) => {
@@ -133,7 +128,6 @@ export function ways(
   }
 }
 
-/** The first free place at or near a point. */
 export function freeSpot(
   blocked: (x: number, z: number) => boolean,
   [x, z]: Point,

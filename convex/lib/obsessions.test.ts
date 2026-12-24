@@ -19,7 +19,6 @@ import {
 import { ITEMS } from './catalog.ts'
 import { findTownsperson } from './townspeople.ts'
 
-/** Gives these numbers one after the other, and then the last one for ever. */
 const dice =
   (...rolls: Array<number>) =>
   () =>
@@ -29,7 +28,6 @@ const [cones] = OBSESSIONS
 test('every obsession has six pieces and someone in town who shares it', () => {
   const ids = OBSESSIONS.flatMap(({ pieces }) => pieces.map(({ id }) => id))
   assert.equal(new Set(ids).size, ids.length)
-  // Whoever carries one must not look as if it came from the shop.
   assert.ok(ITEMS.every(({ id }) => !ids.includes(id)))
   for (const { id, expert, pieces } of OBSESSIONS) {
     assert.ok(findTownsperson(expert), expert)

@@ -9,7 +9,6 @@ test('an armful is one item, and comes apart again', () => {
   assert.deepEqual(thingsIn(armfulOf(things)), things)
   assert.equal(thingIn(armfulOf(things)), null)
   assert.equal(armfulOf([]), null)
-  // One thing is what it always was, also for a page from before armfuls.
   assert.equal(armfulOf(['egg']), itemOf('egg'))
   assert.equal(thingIn(itemOf('egg')), 'egg')
   for (const other of [null, 'tuna', 'kitchen-meal', 'kitchen-egg+nothing'])

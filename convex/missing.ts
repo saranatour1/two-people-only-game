@@ -14,7 +14,6 @@ import { lostOf } from './lib/walkies'
 import { inWordsOfFlat, knownTo, pick, reply } from './people'
 import { patchWalkies } from './walkies'
 
-/** Asks somebody in town whether they have seen the pet. */
 export const ask = mutation({
   args: { personId: v.string() },
   returns: reply,
@@ -28,7 +27,6 @@ export const ask = mutation({
     const known = knownTo(household, user._id, personId)
     if (isFurious(known, Date.now()))
       return inWordsOfFlat(household, pick(RANTS), 'furious')
-    // Whoever is fed up with you has seen nothing. Your partner can ask.
     if (moodOf(known) === 'fedUp')
       return inWordsOfFlat(household, FOLK[personId].cold, 'cross')
 
@@ -43,7 +41,6 @@ export const ask = mutation({
         lost: {
           ...lost,
           trail,
-          // Once it has run from you, you know better than anybody.
           ...(isNews &&
             bolts === 0 && {
               near: areaAfter(trail.told.length, hideout, Math.random),

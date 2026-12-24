@@ -16,7 +16,6 @@ const line = ({ from, what }: News) =>
     ? `${from} answered you on ${FORUM_NAME}`
     : `${from} is complaining on ${FORUM_NAME}. It sounds familiar.`
 
-/** Says so once when something new comes in, but not what came in before. */
 function useNotice(news: News | null | undefined) {
   const [notice, setNotice] = useState<string | null>(null)
   const seen = useRef<number>(undefined)
@@ -27,7 +26,6 @@ function useNotice(news: News | null | undefined) {
     if (news && before !== undefined && news.count > before)
       setNotice(line(news))
     else setNotice(null)
-    // `news` is a new object every time. Its count says if there is more.
   }, [count])
   useEffect(() => {
     if (!notice) return
@@ -44,12 +42,10 @@ function useForum(game: FeatureGame | null) {
   )
   const news = mine?.news
   const notice = useNotice(mine ? mine.news : undefined)
-  // Nobody reads the draft of whoever signed in here before.
   const meId = game?.me._id
   const drafts = useMemo<Drafts>(() => new Map(), [meId])
   const [on, setOn] = useState<App['on']>('phone')
 
-  // Whoever reads on the phone has it in their hand.
   const inHand = Boolean(game?.isOpen) && on === 'phone'
   const pose = useRef(game?.pose)
   pose.current = game?.pose
@@ -62,7 +58,6 @@ function useForum(game: FeatureGame | null) {
   if (!game) return null
   const app = (device: 'phone' | 'computer'): App => ({
     id: `forum-${device}`,
-    // The name is too long for the space under a picture.
     label: 'Forum',
     count: news?.count,
     Icon: RantIcon,
@@ -97,5 +92,4 @@ function useForum(game: FeatureGame | null) {
   }
 }
 
-/** The forum where everyone writes about what they hate. */
 export const forum: Feature = { use: useForum }

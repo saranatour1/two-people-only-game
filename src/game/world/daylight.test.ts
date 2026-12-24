@@ -27,7 +27,6 @@ test('nothing jumps from one minute to the next', () => {
       assert.ok(Math.abs(now[key] - next[key]) < 0.05, `${key} at ${minute}`)
     const step = Math.abs(now.light.strength - next.light.strength)
     assert.ok(step < 0.15, `light at ${minute}`)
-    // The sun hands over to the moon while neither of them shines.
     if (now.light.from.distanceTo(next.light.from) > 0.1)
       assert.ok(now.light.strength + next.light.strength < 0.05)
   }

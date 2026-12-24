@@ -10,10 +10,8 @@ const boneAt = (body: Object3D, ...names: Array<string>) => {
   return body.getWorldPosition(new Vector3())
 }
 
-/** Where its head is in the room. */
 export const headOf = (body: Object3D) => boneAt(body, 'head', 'Head')
 
-/** Where its bones are in the room, whatever model it is. */
 function bonesOf(body: Object3D) {
   const head = boneAt(body, 'head', 'Head')
   const chest = boneAt(body, 'chest', 'Chest')
@@ -23,7 +21,6 @@ function bonesOf(body: Object3D) {
   return { head, chest, hips, tail, ahead }
 }
 
-/** Where its parts are in the room, for the camera and the mouse. */
 export function partsOf(body: Object3D): Record<Place, Vector3> {
   const { head, chest, hips, tail, ahead } = bonesOf(body)
   const middle = chest.clone().lerp(hips, 0.5)
@@ -42,7 +39,6 @@ export function partsOf(body: Object3D): Record<Place, Vector3> {
   }
 }
 
-/** In front of its nose, where it can smell a hand that is new to it. */
 export function noseOf(body: Object3D): Vector3 {
   const { head, ahead } = bonesOf(body)
   return head.addScaledVector(ahead, 0.24).setY(head.y - 0.03)
@@ -50,7 +46,6 @@ export function noseOf(body: Object3D): Vector3 {
 
 const middle = new Quaternion()
 
-/** Where its tongue comes out, and which way. Null before it has one. */
 export function mouthOf(body: Object3D) {
   const mouth = body.userData.mouth as Object3D | undefined
   if (!mouth) return null
@@ -62,15 +57,9 @@ export function mouthOf(body: Object3D) {
   }
 }
 
-/** The paw that it gives. */
 export const pawOf = (body: Object3D, at: Vector3) =>
   (body.userData.paw as Object3D).getWorldPosition(at)
 
-/**
- * Where a hand is in one stroke over a place, with `share` from 0 to 1. The
- * hand comes from the side of whoever it belongs to, and goes with the fur.
- * This is close to the skin, not on it.
- */
 export function strokeAt(
   body: Object3D,
   place: Place,
@@ -81,7 +70,6 @@ export function strokeAt(
   const side = new Vector3(ahead.z, 0, -ahead.x)
   if (side.x * (from.x - hips.x) + side.z * (from.z - hips.z) < 0) side.negate()
   const { lerp } = MathUtils
-  /** Scratching goes to and fro. */
   const scratch = Math.sin(share * Math.PI * 4)
   switch (place) {
     case 'back':

@@ -35,9 +35,7 @@ const Scene = lazy(() => import('./scene'))
 const Facade = lazy(() => import('./facade'))
 const Cold = lazy(() => import('./breath'))
 
-/** Nobody sits down on it, or pushes it again, before it stands. */
 const CHAIR_MOVES_MS = 2_300
-/** The knob is turned past other numbers first. Only the last one counts. */
 const DIAL_SETTLES_MS = 500
 
 const parked = isParked('air')
@@ -53,10 +51,8 @@ export function useAir(game: FeatureGame | null): Additions | null {
   const moveChair = useMutation(api.air.moveChair)
   const turnWindow = useMutation(api.air.turnWindow)
   const turnHeating = useMutation(api.air.turnHeating)
-  /** The number you turned it to, until the server has it. */
   const [turned, setTurned] = useState<number | null>(null)
   const [looking, setLooking] = useState(false)
-  // Something came up, such as a shift.
   const mayLook = game?.place === 'flat' && game.doing.state === 'free'
   useEffect(() => {
     if (!mayLook) setLooking(false)
@@ -74,7 +70,6 @@ export function useAir(game: FeatureGame | null): Additions | null {
   }, [turned, turnHeating])
   const news = useNews(stored && (stored.said ?? null))
 
-  // While it is parked, all that can be wrong is a window that somebody left open.
   const air = parked ? { ...stored, dial: undefined } : (stored ?? {})
   const chair = chairOf(air)
   const window = windowOf(air)
@@ -111,7 +106,6 @@ export function useAir(game: FeatureGame | null): Additions | null {
       )}
     </Scene>
   )
-  // The flat has a window and an armchair before anybody lives there.
   const room = {
     scenes: {
       flat: scene,
@@ -160,7 +154,6 @@ export function useAir(game: FeatureGame | null): Additions | null {
       name: 'Armchair',
     }
     spots.push({ ...at, id: 'sit', label: 'Sit', run: () => game.sit(group) })
-    // Out of the way of the window, or back once that is no use.
     if (!carrying && (!parked || chair === 'aside'))
       spots.push({
         ...at,
@@ -173,7 +166,6 @@ export function useAir(game: FeatureGame | null): Additions | null {
       })
   }
   if (free && !seat) {
-    // Beside the armchair, while that stands in front of it.
     const { x, z } = lookoutAt(chair)
     const at = { x, z, y: 2.1, group: 'air-window', name: 'Window' }
     spots.push({
@@ -234,7 +226,6 @@ export function useAir(game: FeatureGame | null): Additions | null {
         onClose={() => setLooking(false)}
       />
     ) : null,
-    // You know what you did yourself.
     notice: news && news.by !== game.me._id ? news.text : null,
   }
 }

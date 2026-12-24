@@ -11,7 +11,6 @@ const Coffee = lazy(() =>
   import('./things').then(({ Coffee }) => ({ default: Coffee })),
 )
 
-/** Walking the pet through town, and strolling with your partner. */
 export const walkies: Feature = {
   use: useWalkies,
   items: {

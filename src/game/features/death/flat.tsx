@@ -5,7 +5,6 @@ import { isFull } from '../../../../convex/lib/bowl'
 import type { Bowl } from '../../../../convex/lib/bowl'
 import { Salad } from './salad'
 
-/** On the kitchen counter, next to the fridge it should have been in. */
 export default function Counter({
   bowl,
   isInSink,

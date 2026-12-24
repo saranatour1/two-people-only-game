@@ -3,13 +3,11 @@ import { test } from 'node:test'
 import { Vector3 } from 'three'
 import { forget, makeSoak, workOn } from './soak.ts'
 
-/** A pet half a metre long, with the middle of its trunk 20 cm up. */
 function pet() {
   const soak = makeSoak()
   soak.soakBox.value.set(-0.25, 2, 0.2, 0.15)
   return soak
 }
-/** How wet or foamy a place is, by its cell in the map. */
 function shareAt(
   { shares }: ReturnType<typeof makeSoak>,
   { along, round }: { along: number; round: number },

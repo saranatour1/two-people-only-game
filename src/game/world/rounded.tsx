@@ -3,15 +3,9 @@ import type { ExtrudeGeometry } from 'three'
 import { Shape } from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
-/** Next to nothing: the edge itself does the rounding. */
 const INNER_EDGE = 1e-5
-/** Edges that turn less than this look round, in radians. */
 const CREASE_ANGLE = 0.4
 
-/**
- * A box with rounded edges, `radius` wide. It is the `RoundedBox` of drei, but
- * takes a tenth of the time: there are hundreds of them in the flat.
- */
 export function RoundedBoxGeometry({
   size: [width, height, depth],
   radius,
@@ -20,9 +14,7 @@ export function RoundedBoxGeometry({
 }: {
   size: readonly [number, number, number]
   radius: number
-  /** How many flat pieces go around the edges from front to back. */
   corners: number
-  /** The same for the edges of the front and of the back. */
   steps: number
 }) {
   const args = useMemo(() => {

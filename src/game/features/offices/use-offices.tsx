@@ -67,7 +67,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   const getLetter = useMutation(api.offices.getLetter)
   const takeJob = useMutation(api.offices.takeJob)
   const now = useNow()
-  // Problems belong inside a dialog while one is open, and not behind it.
   const inSheet = useAction()
   const [view, setView] = useState<View>({ is: 'folder' })
   const [note, setNote] = useState<string | null>(null)
@@ -92,7 +91,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   const closed = closedNow('office', now)
   const insideOf = OFFICES.find((office) => game?.place === PLACE[office])
   const theirTicket = insideOf && ticketAt(insideOf)
-  // Whoever has a number still gets their turn.
   useClosing(
     'office',
     insideOf !== undefined &&
@@ -132,7 +130,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     game.open()
   }
 
-  /** What is the same in both offices: the way out, the chairs, the numbers. */
   const common = (office: OfficeId): Array<Spot> => {
     const ticket = ticketAt(office)
     const spots: Array<Spot> = [
@@ -142,7 +139,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         z: DOOR.z,
         y: 2.1,
         label: office === 'permit' ? 'Train to Soltau' : 'Leave',
-        // Facing away from the station sign, it would stand between you and the camera.
         run: () =>
           go(
             'town',
@@ -174,7 +170,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     return spots
   }
 
-  /** At the counter you get a word in only when it is your turn. */
   const counter = (
     office: OfficeId,
     actions: Array<Pick<Spot, 'id' | 'label' | 'run'>>,
@@ -539,7 +534,6 @@ export function useOffices(game: FeatureGame | null): Additions | null {
   }
 }
 
-/** Coming from the map, you arrive looking at it. */
 const facing = (office: OfficeId) => ({
   ...OUTSIDE[office],
   turn: OUTSIDE[office].turn + Math.PI,

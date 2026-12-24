@@ -17,10 +17,6 @@ import type { Kind } from '../../../../convex/lib/rental'
 
 type Vec = readonly [left: number, up: number, ahead: number]
 
-/**
- * What something is made of, as the fourth number of its colour. The material
- * makes it shine from that.
- */
 export const MATERIAL_CODES = { paint: 1, steel: 0.5, rubber: 0 }
 type Look = { color: string; stuff: keyof typeof MATERIAL_CODES }
 
@@ -32,18 +28,13 @@ const RUBBER: Look = { color: '#1a1b1d', stuff: 'rubber' }
 const LAMP: Look = { color: '#f6f3e6', stuff: 'paint' }
 const RED: Look = { color: '#9c1511', stuff: 'paint' }
 
-/** Where things are on each of them, in metres from between its wheels. */
 export type Frame = {
   wheel: number
-  /** How far both axles are from the middle. */
   front: number
   back: number
-  /** The steering axis: a point on it, and how far it leans back in radians. */
   head: Vec
   rake: number
-  /** Where the hands are, measured on the left. */
   grip: Vec
-  /** How high the soles are, and where the pedals go round, on a bike. */
   crank?: { at: Vec; long: number; side: number }
   lamp: Vec
   tail: Vec
@@ -77,7 +68,6 @@ const color = new Color()
 const place = new Matrix4()
 const turnBy = new Euler()
 
-/** Collects shapes with their colours, to be drawn as one. */
 class Kit {
   private parts: Array<BufferGeometry> = []
 
@@ -96,7 +86,6 @@ class Kit {
     return this
   }
 
-  /** A round pipe through some points, with soft bends. */
   pipe(points: ReadonlyArray<Vec>, radius: number, look: Look) {
     const path = new CatmullRomCurve3(
       points.map((point) => new Vector3(...point)),
@@ -104,7 +93,6 @@ class Kit {
       'catmullrom',
       0.35,
     )
-    // Nobody sees how round a spoke is, and a straight pipe needs no steps.
     const steps = points.length === 2 ? 1 : (points.length - 1) * 8
     const isThin = radius < 0.008
     this.add(new TubeGeometry(path, steps, radius, isThin ? 6 : 12), look)
@@ -129,7 +117,6 @@ class Kit {
     return this.add(new SphereGeometry(1, 20, 14).scale(...size), look, at)
   }
 
-  /** A disc with its axis from left to right. */
   disc(at: Vec, radius: number, wide: number, look: Look) {
     return this.add(new CylinderGeometry(radius, radius, wide, 28), look, at, [
       0,
@@ -148,7 +135,6 @@ class Kit {
     return mergeGeometries(this.parts)
   }
 }
-/** Part of a circle, from straight ahead and going up, in radians. */
 type Arc = { from: number; long: number }
 
 function bikeWheel(isBack: boolean) {
@@ -179,7 +165,6 @@ function bikeFrame() {
   const [, up, middle] = crank!.at
   const kit = new Kit()
   kit
-    // One thick swan neck that you step through, with the battery in it.
     .pipe(
       [
         [0, 0.71, 0.4],
@@ -216,7 +201,6 @@ function bikeFrame() {
     )
     .box([0, up + 0.01, middle], [0.095, 0.13, 0.17], DARK, 0.035)
     .disc([0.065, up, middle], 0.072, 0.008, STEEL)
-    // The saddle.
     .ball([0, 0.67, -0.26], [0.105, 0.035, 0.1], RUBBER)
     .ball([0, 0.675, -0.17], [0.05, 0.028, 0.12], RUBBER)
   for (const side of [-1, 1])
@@ -245,7 +229,6 @@ function bikeFrame() {
         0.007,
         STEEL,
       )
-  // The guard over the wheel, its skirt with the name on it, and the carrier.
   for (const x of [-0.024, 0, 0.024])
     kit.hoop([x, wheel, back], wheel + 0.028, 0.013, PAINT, {
       from: 0.35,
@@ -260,7 +243,6 @@ function bikeFrame() {
   return kit.build()
 }
 
-/** Everything that turns with the handlebars, but not the wheel. */
 function bikeFork() {
   const { wheel, front, grip, lamp } = FRAMES['e-bike']
   const bar = grip[1]
@@ -318,7 +300,6 @@ function bikeFork() {
       0.016,
       STEEL,
     )
-    // The little screen, the bell and the lamp.
     .box(
       [0, bar + 0.035, 0.32],
       [0.085, 0.018, 0.075],
@@ -332,7 +313,6 @@ function bikeFork() {
   return kit.build()
 }
 
-/** A basket in front of the handlebars. What you carry goes in there. */
 export const BASKET = {
   up: 0.77,
   ahead: 0.6,
@@ -382,7 +362,6 @@ function basket(kit: Kit) {
   )
 }
 
-/** Both arms and pedals. The pedals are drawn apart, because they stay level. */
 function crankArms() {
   const { long, side } = FRAMES['e-bike'].crank!
   const kit = new Kit()
@@ -418,7 +397,6 @@ function scooterWheel() {
   return kit.build()
 }
 
-/** How high the soles are on the deck of a scooter. */
 export const DECK_HEIGHT_M = 0.158
 function scooterFrame() {
   const { wheel, back, tail } = FRAMES['e-scooter']
@@ -426,7 +404,6 @@ function scooterFrame() {
     .box([0, 0.115, -0.03], [0.17, 0.06, 0.56], DARK, 0.022)
     .box([0, 0.15, -0.03], [0.15, 0.012, 0.52], RUBBER, 0.005)
     .box([0, 0.112, -0.03], [0.178, 0.022, 0.5], PAINT, 0.01)
-    // The neck up to the steering, and what holds the back wheel.
     .pipe(
       [
         [0, 0.125, 0.22],
@@ -501,7 +478,6 @@ function scooterFork() {
     })
   kit
     .box([0, 0.255, 0.436], [0.1, 0.03, 0.05], DARK, 0.012)
-    // The stem is a thick one, with the battery in it.
     .pipe(
       [
         [0, 0.3, 0.427],
@@ -531,7 +507,6 @@ function scooterFork() {
   return kit.build()
 }
 
-/** A leg on the left, down while it stands. */
 function kickstand(kind: Kind) {
   const [from, to]: [Vec, Vec] =
     kind === 'e-bike'
@@ -549,7 +524,6 @@ function kickstand(kind: Kind) {
     .build()
 }
 
-/** The pieces that move against each other. */
 export type Pieces = {
   frame: BufferGeometry
   fork: BufferGeometry
@@ -558,7 +532,6 @@ export type Pieces = {
   stand: BufferGeometry
   crank?: BufferGeometry
   pedal?: BufferGeometry
-  /** All of it in one, for those that nobody rides. */
   whole: BufferGeometry
 }
 
@@ -597,7 +570,6 @@ function make(kind: Kind): Pieces {
 }
 
 const made = new Map<Kind, Pieces>()
-/** Built once, the first time that somebody comes to town. */
 export function piecesOf(kind: Kind): Pieces {
   const known = made.get(kind) ?? make(kind)
   made.set(kind, known)

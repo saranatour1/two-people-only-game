@@ -4,9 +4,7 @@ import type { Clay } from './clay'
 import { hair, hairHeight, shell } from './hair'
 import { EYE_HEIGHT, HEAD, NOD_SHARE, headAt, headWidth, listed } from './shape'
 
-/** Draws it, where `top` is as high as the head and its hair are. */
 type Top = (clay: Clay, top: number) => void
-/** On top of the head, `side` to its left and `ahead` to the front. */
 const onTop = (top: number, side = 0, ahead = 0, sunk = 0.01) => {
   let y = HEAD.top
   const out = Math.hypot(side, (ahead * HEAD.w) / HEAD.d)
@@ -144,7 +142,6 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         [size, size, 0.014],
         'accent',
         NOD_SHARE,
-        // Flat on the cap: first up, then around.
         yawed(-tilt, angle),
       )
     }
@@ -198,7 +195,6 @@ const TOPS: Partial<Record<PersonId, Top>> = {
     )
   },
   dino(clay, top) {
-    // From the crown down the back of the head.
     for (const [low, size] of [
       [-0.01, 0.085],
       [0.17, 0.1],
@@ -222,7 +218,6 @@ const TOPS: Partial<Record<PersonId, Top>> = {
   },
   swirl(clay, top) {
     const y = top - 0.05
-    // Round and round, and smaller each time.
     const turns = 34
     clay.tube(
       Array.from({ length: turns }, (_, i) => {
@@ -329,7 +324,6 @@ const TOPS: Partial<Record<PersonId, Top>> = {
   beanie(clay, top) {
     const low = 0.72
     const cap = shell(clay, () => low, 0.035, 'hair')
-    // Rounder than the head in it.
     clay.ball(
       [0, HEAD.top - 0.04, 0],
       [HEAD.w * 0.86, 0.19, HEAD.d * 0.86],
@@ -352,10 +346,8 @@ const TOPS: Partial<Record<PersonId, Top>> = {
   },
 }
 
-/** These cover the head, so there is little room for hair below them. */
 const HATS_OVER_HAIR: ReadonlyArray<PersonId> = ['toadstool', 'beanie']
 
-/** Whatever that person has on their head, and their hair. */
 export function onHead(
   clay: Clay,
   { person, hairstyle }: Pick<Look, 'person' | 'hairstyle'>,
@@ -365,14 +357,12 @@ export function onHead(
   TOPS[person]?.(clay, HEAD.top + (capped ? 0 : hairHeight(hairstyle)))
 }
 
-/** Euler angles for leaning back by `pitch` and then turning by `yaw`. */
 function yawed(pitch: number, yaw: number): [number, number, number] {
   const ahead = new Vector3(
     Math.sin(yaw) * Math.cos(pitch),
     -Math.sin(pitch),
     Math.cos(yaw) * Math.cos(pitch),
   )
-  // Turns +z to `ahead`, first around x and then around y.
   const y = Math.asin(ahead.x)
   const x = Math.atan2(-ahead.y, ahead.z)
   return [x, y, 0]

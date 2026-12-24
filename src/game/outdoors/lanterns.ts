@@ -8,18 +8,14 @@ import { Wall } from './wall'
 import type { Parts } from './wall'
 
 const IRON = tint('#23272a')
-/** The glass reads this colour as a lamp; see materials.ts. */
 export const LAMP_GLASS = tint('#f4e6bd')
 
-/** How far from each other, and how high they hang. */
 const LANTERNS_APART_M = 17
 const LANTERN_HEIGHT_M = 3.55
 const LANTERN_FROM_WALL_M = 0.62
 
-/** What falls out of a lit shop onto the pavement. */
 export type ShopLight = { x: number; z: number; turn: number; width: number }
 
-/** One for every shop front that you can walk up to. */
 export const shopLight = (town: Town): Array<ShopLight> =>
   town.buildings.filter(hasShop).flatMap(({ ring, shops }) =>
     shops.flatMap((index) => {
@@ -35,10 +31,6 @@ export const shopLight = (town: Town): Array<ShopLight> =>
     }),
   )
 
-/**
- * Lanterns on the corners of the houses along the streets. Returns where light
- * comes from in town, the street lamps on posts included.
- */
 export function hangLanterns(parts: Parts, town: Town) {
   const lamps: Array<Vec> = []
   const open = (wall: Wall, out: number) => {

@@ -4,11 +4,9 @@ import type { ReactNode } from 'react'
 import { stopWalking } from '../world/walker'
 import { CrossIcon } from './icons'
 
-/** Looks like a phone, and lies right above the button that opens it. */
 export const PHONE =
   'mr-4 mb-28 max-h-[calc(100dvh-9rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-foreground shadow-none backdrop:bg-transparent'
 
-/** A native dialog: it keeps the focus inside, and Escape closes it. */
 export function Sheet({
   title,
   aside,
@@ -19,7 +17,6 @@ export function Sheet({
   title: string
   aside?: ReactNode
   className?: string
-  /** Without it, the only way out is through. */
   onClose?: () => void
   children: ReactNode
 }) {
@@ -28,7 +25,6 @@ export function Sheet({
     const element = dialog.current!
     stopWalking()
     element.showModal()
-    // So that the arrow keys work right away.
     element.querySelector<HTMLElement>('[data-slot="tiles-tile"]')?.focus()
     return () => element.close()
   }, [])
@@ -40,7 +36,6 @@ export function Sheet({
         event.preventDefault()
         onClose?.()
       }}
-      // Browsers let Escape through in the end, even past onCancel.
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !onClose) event.preventDefault()
       }}

@@ -36,20 +36,13 @@ import { Teaching } from './teaching'
 
 const CloseUp = lazy(() => import('../care/close-up'))
 
-/** From where its paw lands to your middle, in metres. */
 const PAW_TO_YOU_M = 0.42
-/** A paw lands closer than its nose does when it stands: this much of `reach`. */
 const PAW_SHARE_OF_REACH = 0.62
-/**
- * The camera looks lower than for a tube: at the paw, above the panel. In a
- * small window it looks at the pet, which today's card would hide otherwise.
- */
 const CAMERA_AIMS = {
   wide: { ahead: 1.3, high: 0.45 },
   tall: { ahead: 0.9, high: 0.75 },
   low: { ahead: 0.3, high: 0.45 },
 }
-/** A window lower than this is a phone on its side, in pixels. */
 const LOW_WINDOW_PX = 500
 
 function aimsFor(width: number, height: number) {
@@ -57,15 +50,12 @@ function aimsFor(width: number, height: number) {
   return height < LOW_WINDOW_PX ? CAMERA_AIMS.low : CAMERA_AIMS.wide
 }
 const LOOKS_MS = 150
-/** How long it shows what it thinks of a "Good!". */
 const FEELING_SHOWN_MS = 1_100
 const NOTE_MS = 6_000
 
-/** Your hand is out, for a lesson or for the paw itself. */
 type Session = {
   place: Scene
   view: ReturnType<typeof viewFrom>
-  /** By the server's clock. Anything from before is not about this one. */
   at: number
 }
 
@@ -83,7 +73,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   const [note, setNote] = useState<string | null>(null)
 
   const { place, petAt, carrying, me, house, seat } = game ?? {}
-  // A page that is newer than the server hears nothing about it.
   const known = care?.trick ?? null
   const isLearned = knowsIt(known)
   const lesson = lessonAt(known, now)
@@ -100,12 +89,10 @@ export function useTrick(game: FeatureGame | null): Additions | null {
     one !== null && inFlat && one.by !== me?._id
   const whose = own ? 'own' : isTheirs(lesson ?? show) ? 'partner' : null
 
-  // Something else came up, such as a shift, or a hand it did not like.
   useEffect(() => {
     if (session && !holds) setSession(null)
   }, [session, holds])
 
-  // What the pet and the hands see of it, on both screens.
   Object.assign(trick, { whose, species, lesson, show })
   useEffect(() => {
     if (!whose) return
@@ -121,11 +108,9 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (!own) return
     latest.current?.pose('kneel')
-    // Nobody has to see what it wishes for, over your head.
     setFeels({ isClose: true })
     const timer = setInterval(() => {
       setThere(trick.isThere)
-      // You got up and walked away.
       if (mover.doing?.id !== 'kneel') setSession(null)
     }, LOOKS_MS)
     return () => {
@@ -141,7 +126,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
     if (!isLesson || !own) return
     const { x, z, turn } = own.place
     const again = setInterval(() => {
-      // It has learned it meanwhile, or was called away.
       teach({ x, z, turn }).catch(() => undefined)
     }, HOLD_AGAIN_MS)
     return () => {
@@ -163,7 +147,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
     if (!isLearned) setNote(`${petName} has had enough school for now.`)
   }, [isOver, isLearned, petName])
 
-  // What it thinks of being praised, for both of you.
   const { at: saidAt = 0, right } = lesson?.last ?? {}
   useEffect(() => {
     if (!saidAt || serverNow() - saidAt > FEELING_SHOWN_MS) return
@@ -175,7 +158,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
     }
   }, [saidAt, right])
 
-  /** Undefined until the server has answered: it may have known it for long. */
   const knew = useRef<boolean | undefined>(undefined)
   const isLoaded = care !== null
   const myShare = known && me ? shareTaughtBy(known, me._id) : 0
@@ -214,7 +196,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
 
   if (!game || !house) return null
 
-  /** Down on your knees with a hand out, and the pet comes to it. */
   const holdOut = () =>
     void game.run(async () => {
       const { petTraits } = await import('../../world/pet-body')
@@ -245,7 +226,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
     })
 
   const say = () => {
-    // It is still on its way, and would not know what you mean.
     if (!trick.isThere) return
     play(click)
     praise({ at: serverNow() }).catch(() => setSession(null))
@@ -273,7 +253,6 @@ export function useTrick(game: FeatureGame | null): Additions | null {
             }),
           ]
         : [],
-    // Your hand has something to do.
     alone: own !== null,
     scenes: own ? { flat: <CloseUp view={own.view} /> } : undefined,
     notice: note,

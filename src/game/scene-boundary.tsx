@@ -4,7 +4,6 @@ import { Button } from '~/components/ui/button'
 import { Loading } from './loading'
 import { isMissingFile, startOver } from './missing-files'
 
-/** Keeps the rest of the page alive when a browser cannot draw the flat. */
 export class SceneBoundary extends Component<
   { children: ReactNode },
   { error: unknown; waits: boolean }

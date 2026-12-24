@@ -32,15 +32,13 @@ test('nobody gets hungrier during a pause', () => {
 
 test('a pause only counts from when something began', () => {
   assert.equal(afterPause(300, 100, 500), 500)
-  // Still ahead, such as the end of being dead.
   assert.equal(afterPause(900, 100, 500), 900)
-  // Asleep before the pause.
   assert.equal(afterPause(50, 100, 80), 50)
 })
 
 test('changing the clock changes no level', () => {
   const now = 50 * GAME_HOUR
-  const old = now - 24 * GAME_HOUR // Two real hours: 10 less, before.
+  const old = now - 24 * GAME_HOUR
   const at = broughtCloser(old, now, 12)
   assert.equal(needLevel('food', { level: 80, at }, now), 70)
   assert.equal(broughtCloser(now + 12 * MINUTE, now, 12), now + MINUTE)

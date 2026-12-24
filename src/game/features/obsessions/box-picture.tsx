@@ -1,4 +1,3 @@
-/** A closed box, drawn like the pictures in the shop. */
 export const ClosedBoxPicture = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
     <ellipse cx="60" cy="104" rx="42" ry="6" fill="#14292c" opacity="0.12" />

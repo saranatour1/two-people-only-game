@@ -14,7 +14,6 @@ test('it is in its corner before the panic is over, wherever it ran', () => {
     for (const seed of SEEDS) {
       const { seconds, end, at } = trackOf(seed, climbs, FLAT_LEVEL)
       assert.ok(seconds <= RACES_FOR_MS / 1_000 + 0.01, `${seconds}`)
-      // Long enough to be seen.
       assert.ok(seconds > RACES_FOR_MS / 2_000, `${seconds}`)
       const { x, z, y, runs } = at(seconds + 1)
       assert.deepEqual([x, z, y, runs], [end.x, end.z, 0, false])

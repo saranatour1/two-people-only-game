@@ -41,7 +41,6 @@ test('someone at the coin is on the rails, and jumps off them', () => {
   for (const z of [COIN.z - 1, COIN.z + 1]) {
     const spot = besideRails({ x: COIN.x, z }, () => true)!
     assert.equal(onRails(spot), null)
-    // To the side they were on already.
     assert.equal(spot.z < COIN.z, z < COIN.z)
   }
   const blocked = besideRails(COIN, (_, z) => z < COIN.z)!

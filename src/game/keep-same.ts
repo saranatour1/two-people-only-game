@@ -1,8 +1,3 @@
-/**
- * Remembers the parts of the last answer, and gives back the old object for every
- * part that says the same as before. So a change in one part does not look like a
- * change in all of them.
- */
 export function keepSame<Parts extends object>() {
   let last: Parts | undefined
   let kept: Parts | undefined

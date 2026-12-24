@@ -39,7 +39,6 @@ import {
 
 const HOLE = FLIGHT_A.z + FLIGHT_A.width / 2
 
-/** The first floor: everything that runs, spins or stares. */
 export function Upper({
   active,
   toys,
@@ -47,7 +46,6 @@ export function Upper({
 }: {
   active: boolean
   toys: Home['toys']
-  /** The board game on the floor. */
   children: ReactNode
 }) {
   return (
@@ -62,7 +60,6 @@ export function Upper({
         />
         <Wall at={[0, -4.7]} length={13} posts={[-6.4, -2.35, 2.1, 6.4]} />
         <Wall at={[-6.5, 0]} length={9.4} turn={EAST} posts={[-4.6, 2, 4.6]} />
-        {/* The wall goes on down the stairs, and gets darker there. */}
         <Block
           at={[(FLIGHT_A.from + FLIGHT_A.to) / 2, -STOREY_HEIGHT_M / 2, -4.75]}
           size={[FLIGHT_A.from - FLIGHT_A.to, STOREY_HEIGHT_M, 0.1]}
@@ -139,14 +136,12 @@ export function Upper({
   )
 }
 
-/** The rails: two straights and two bends, around the middle of the table. */
 const STRAIGHT_RAIL_M = 1.05
 const BEND = 0.56
 const LAP = 4 * STRAIGHT_RAIL_M + 2 * Math.PI * BEND
 const LAPS = 7
 const TABLE = 0.8
 
-/** Where something on the rails is, `along` metres from the station. */
 function onRails(along: number) {
   let left = ((along % LAP) + LAP) % LAP
   if (left < 2 * STRAIGHT_RAIL_M)
@@ -171,7 +166,6 @@ function onRails(along: number) {
   }
 }
 
-/** How far a run has come. It starts gently, and rolls out at the station. */
 function eased(share: number) {
   const soft = 0.12
   const top = 1 / (1 - soft)
@@ -180,7 +174,6 @@ function eased(share: number) {
   return top * (share - soft / 2)
 }
 
-/** The table, with a town on it that you may recognise. */
 function Layout() {
   const sleepers = Math.round(LAP / 0.09)
   return (
@@ -240,7 +233,6 @@ function Layout() {
           </group>
         )
       })}
-      {/* The Böhme, which is not much wider in real life. */}
       {[-0.2, -0.05, 0.1, 0.25].map((z, index) => (
         <Block
           key={z}
@@ -259,7 +251,6 @@ function Layout() {
         ink="#f3ead4"
         paper="#2c6b52"
       />
-      {/* The museum itself, yellow box and all. */}
       <group position={[-0.1, TABLE, 0.02]}>
         <Block
           at={[0, 0.09, 0]}
@@ -294,7 +285,6 @@ function Layout() {
   )
 }
 
-/** Round, with a brass key in its side. */
 const Stand = () => (
   <group position={[CAROUSEL.x, 0, CAROUSEL.z]}>
     <Rod
@@ -329,10 +319,8 @@ const HORSES = [
   '#b8402f',
   '#548f62',
 ]
-/** Turns a whole run in seconds, and comes to rest where it began. */
 const CAROUSEL_TURNS = 6
 
-/** Tin horses, six of them, that have been in the same race since 1905. */
 function Carousel({
   startedAt,
   active,
@@ -346,7 +334,6 @@ function Carousel({
   useFrame(() => {
     if (!active || !plate.current) return
     const share = runShare(startedAt, 'carousel', serverNow())
-    // It slows down as the spring does.
     const way = share === null ? 0 : 1 - (1 - share) ** 1.7
     const turn = way * CAROUSEL_TURNS * Math.PI * 2
     plate.current.rotation.y = turn
@@ -437,7 +424,6 @@ function Carousel({
   )
 }
 
-/** It runs along -z, which is where the plate turns to. */
 const Horse = ({ color }: { color: string }) => (
   <>
     <Ball at={[0, 0, 0]} size={[0.045, 0.05, 0.1]} color={color} />
@@ -466,7 +452,6 @@ const Horse = ({ color }: { color: string }) => (
 
 const WAGONS = [0, 0.27, 0.51, 0.75]
 
-/** A locomotive with three carriages that pulls into the station by itself. */
 function Train({
   startedAt,
   active,
@@ -537,7 +522,6 @@ const Wheels = ({ at }: { at: ReadonlyArray<number> }) =>
     )),
   )
 
-/** Goes towards +z, like everybody who walks. */
 const Engine = () => (
   <>
     <Wheels at={[-0.07, 0, 0.07]} />
@@ -612,7 +596,6 @@ const Carriage = ({ index }: { index: number }) => (
 
 const GLASS = 1.5
 
-/** Tall, on a low plinth, for a lady of a metre thirty. */
 const Cabinet = () => (
   <>
     <Block at={[0, 0.15, 0]} size={[0.95, 0.3, 0.95]} color={DARK} scan="oak" />
@@ -642,7 +625,6 @@ const Cabinet = () => (
       ink="#f3ead4"
       paper="#3a2c22"
     />
-    {/* Her dress, in tiers. */}
     {[
       [0.0, 0.34, 0.24],
       [0.17, 0.29, 0.22],
@@ -703,14 +685,9 @@ const Cabinet = () => (
   </>
 )
 
-/** Radians. She does not manage to look right behind herself. */
 const MAX_NECK_TURN = 1.9
 const NOTICES = 4.2
 
-/**
- * Her head. It follows whoever is close and looks away, and is quite still
- * again as soon as they turn round.
- */
 function Staring({ active }: { active: boolean }) {
   const head = useRef<Group>(null)
   useFrame((_, delta) => {
@@ -810,7 +787,6 @@ function Staring({ active }: { active: boolean }) {
   )
 }
 
-/** Tin robots in a row, the shelf above the trains, and the trees on them. */
 const WARES: ReadonlyArray<Ware> = [
   ...[-0.82, -0.42, 0, 0.42, 0.82].flatMap((x, index) =>
     robot(
@@ -820,7 +796,6 @@ const WARES: ReadonlyArray<Ware> = [
       0.85 + ((index * 2) % 3) * 0.12,
     ),
   ),
-  // Balls, cars, blocks and a very patient duck.
   ...[0, 1, 2, 3, 4].flatMap((index): Array<Ware> => {
     const x = TRAINS.x - 1.3 + index * 0.62
     const color = ['#b8402f', '#2f5d7c', '#e2ae3c', '#548f62', '#8a63ab'][index]
@@ -879,7 +854,6 @@ const WARES: ReadonlyArray<Ware> = [
     size: [0.07, 0.03, 0.06],
     color: '#e58242',
   },
-  // The heath, a church, and a street of little houses.
   ...[
     [-1.55, -0.6],
     [-1.6, 0.35],

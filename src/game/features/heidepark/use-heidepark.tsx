@@ -30,18 +30,14 @@ const Park = lazy(() => import('./scene'))
 
 export const NAME = 'Koloss'
 const TOLD_MS = 7_000
-/** Nobody gets on in the last moment. */
 const GATES_CLOSE_BEFORE_MS = 1_500
-/** The trees and the lakes are there before you walk through the gate. */
 const PARK_SHOWN_WITHIN_M = 60
 
-/** How far behind and above your head you see it from. */
 const VIEW = { behind: 3.1, above: 1.05, head: 0.72, down: 0.2 }
 const tilted = new Quaternion()
 const aim = new Quaternion()
 const [ACROSS, UPWARD] = [new Vector3(1, 0, 0), new Vector3(0, 1, 0)]
 
-/** Over the shoulder of whoever sits there. */
 function viewFrom(seat: SeatIn, aside: number, down: number): View {
   const now = rideTime()
   const { at, turn } = rowFrame(seat, now)
@@ -70,7 +66,6 @@ function viewFrom(seat: SeatIn, aside: number, down: number): View {
   }
 }
 
-/** Beside the row they sat in, on the platform. */
 const platformAt = (seat: SeatIn) => ({
   x: COASTER.x - 1.9 - (seat.side ? 0 : 0.7),
   z: spotOf(seat).z,
@@ -78,7 +73,6 @@ const platformAt = (seat: SeatIn) => ({
 })
 
 export function useHeidepark(game: FeatureGame | null): Additions | null {
-  // Once a second, for the trains in the station.
   const now = useNow()
   const rode = useMutation(api.heidepark.rode)
   const [told, setTold] = useState<string | null>(null)
@@ -101,7 +95,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
   const mine = riding ? seatOf(walker) : null
   const together =
     mine !== null && theirs !== null && mine.train === theirs.train
-  /** Whether they were there on the way round. One of you gets off first. */
   const wasTogether = useRef(false)
   useEffect(() => {
     if (!riding) wasTogether.current = false
@@ -109,7 +102,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
       wasTogether.current = true
   })
 
-  // Around once, and then everybody has to get off.
   const isBack = riding && until !== null && now >= until.back
   useEffect(() => {
     if (!isBack) return
@@ -120,14 +112,12 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
         ? 'You both held on. Nobody has to know about the screaming.'
         : 'Your legs are a little soft.',
     )
-    // Without an answer you still rode it. It only does not count.
     rode().catch(() => undefined)
   }, [isBack])
   useEffect(() => {
     if (riding && !isFree) standAt(platformAt(seatOf(walker)))
   }, [riding, isFree])
 
-  // Space is free in there, and so are your hands.
   useEffect(() => {
     if (!riding) return
     const press = (event: KeyboardEvent) => {
@@ -156,7 +146,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     if (train === null) return setTold('Too late. Wait for the next train.')
     const seat: SeatIn = {
       train,
-      // Neighbours have their own rows, so nobody sits on anybody.
       row: (house.flat ?? 0) % ROWS,
       side: outfit,
     }
@@ -166,7 +155,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     standAt(spotOf(seat))
     const ride: Ride = {
       move: 'coaster',
-      // The train does all of it.
       go: () => undefined,
       view: (aside, down) => viewFrom(seat, aside, down),
     }
@@ -199,7 +187,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
           },
         })
     } else if (waitingTrain(now) !== null)
-      // One label for the whole platform, wherever you stand on it.
       spots.push({
         ...spot,
         z: Math.min(
@@ -211,7 +198,6 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
             x - COASTER.x,
             Math.max(0, Math.abs(z - STATION.z) - STATION.d / 2),
           ),
-        // Anywhere on the platform will do.
         reach: 7,
         label:
           theirs && partner ? `Sit beside ${partner.name}` : `Ride the ${NAME}`,

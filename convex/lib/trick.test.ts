@@ -29,7 +29,6 @@ const middle = (lift: number, species: 'cat' | 'dog') => {
   return (from + until) / 2
 }
 
-/** Everything somebody can teach in one lesson. */
 function wholeLesson(trick: Trick, species: 'cat' | 'dog') {
   let now = withLesson(trick, ANNA, NOW, STAYS)
   for (let lift = 0; lift < LIFTS_PER_LESSON && !knowsIt(now); lift++)
@@ -116,7 +115,6 @@ test('whoever taught it gets the paw more often, but nobody always', () => {
     assert.ok(chance(ANNA) > chance(BEN))
     assert.ok(chance(ANNA) < 1)
     assert.ok(chance(BEN) > 0)
-    // It has just done it for her.
     const show = { by: ANNA, at: NOW, gives: true }
     assert.ok(chance(ANNA, { show }) < chance(ANNA))
     assert.equal(chance(BEN, { show }), chance(BEN))

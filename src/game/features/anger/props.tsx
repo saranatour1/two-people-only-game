@@ -3,7 +3,6 @@ import type { Mesh } from 'three'
 import { Ball, Block, Rod } from '../../world/parts'
 import { castShadows, useModel } from '../../world/real'
 
-/** The one from the sofa. Lies flat on its own origin. */
 export function Pillow() {
   const { scene } = useModel('pillows')
   const pillow = useMemo(() => {
@@ -11,7 +10,6 @@ export function Pillow() {
       'type',
       'Mesh',
     ) as Mesh
-    // The model is two pillows, one after the other.
     one.geometry = one.geometry.clone()
     one.geometry.setDrawRange(0, FIRST_PILLOW_CORNERS)
     one.position.set(-0.45, 0.25, -0.08)
@@ -25,7 +23,6 @@ export function Pillow() {
     </group>
   )
 }
-/** How many corners the first one has in `pillows.glb`. */
 const FIRST_PILLOW_CORNERS = 8550
 
 const STEMS = [
@@ -39,7 +36,6 @@ const STEMS = [
 ] as const
 const PETALS = [0, 1, 2, 3, 4, 5].map((index) => (index * Math.PI) / 3)
 
-/** Seven flowers and their stems. The stems start at the origin. */
 function Stems() {
   return STEMS.map(({ x, z, y, color }) => (
     <group key={`${x}${z}`}>
@@ -78,7 +74,6 @@ export function Bouquet() {
   return (
     <group rotation={[0.25, 0, 0]}>
       <Stems />
-      {/* Brown paper, wound around once. */}
       <mesh position={[0, 0.16, 0]} castShadow>
         <cylinderGeometry args={[0.115, 0.035, 0.3, 24, 1, true]} />
         <meshStandardMaterial color="#c9a67a" roughness={0.9} side={2} />
@@ -147,7 +142,6 @@ export function Chocolates() {
   )
 }
 
-/** A front door like the one in the flat, with its hinge at the origin. */
 export function DoorLeaf() {
   return (
     <group>

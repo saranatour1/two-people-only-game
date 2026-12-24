@@ -11,12 +11,10 @@ import { sign } from './textures'
 
 const BOX_WIDTH = 0.39
 
-/** A real taped box. `size` is its width in metres. */
 export function ClosedBox({ size = 0.42 }: { size?: number }) {
   return <Model name="box" scale={size / BOX_WIDTH} />
 }
 
-/** The same box with its top cut open and the flaps folded out. */
 export function OpenBox() {
   const { scene } = useModel('box')
   const box = useMemo(() => cutOpen(scene), [scene])
@@ -55,11 +53,9 @@ function Flap({
   )
 }
 
-/** The lid sags between the walls, so it starts lower there. */
 const isLid = ({ x, y, z }: Vector3) =>
   y > 0.31 || (y > 0.25 && Math.abs(x) < 0.17 && Math.abs(z - 0.033) < 0.235)
 
-/** Drops every triangle that belongs to the lid. */
 function cutOpen(scene: Object3D) {
   const open = cut(scene, (at) => !isLid(at))
   open.traverse((part) => {
@@ -70,7 +66,6 @@ function cutOpen(scene: Object3D) {
   return open
 }
 
-/** A copy with only the triangles that have a corner where `keeps` says so. */
 function cut(scene: Object3D, keeps: (at: Vector3) => boolean) {
   const copy = castShadows(scene.clone())
   copy.updateMatrixWorld(true)
@@ -97,18 +92,15 @@ function cut(scene: Object3D, keeps: (at: Vector3) => boolean) {
   return copy
 }
 
-/** The tea set was scanned in two rows. Where the middle of each thing is. */
 const TEA = {
   pot: [-0.347, 0.06],
   sugar: [-0.097, 0.061],
   cup: [0.404, 0.061],
   saucer: [0.403, -0.189],
 } as const
-/** Between the row of plates and everything else, and half as wide as a thing. */
 const TEA_ROWS = -0.08
 const HALF = 0.11
 
-/** One piece of the tea set, on its own. */
 export function Tea({
   piece,
   at,
@@ -139,14 +131,11 @@ export function Tea({
 }
 
 const WIDTHS = { food: 0.27, treat: 0.1, toy: 0.46 }
-/** How far apart the hands are, in metres. */
 export const heldWidth = (itemId: string) =>
   featureItem(itemId)?.width ?? WIDTHS[findItem(itemId)?.kind ?? 'toy']
 
-/** What a player holds. Food comes out of its parcel, toys stay in the box. */
 export function Held({ itemId }: { itemId: string }) {
   const own = featureItem(itemId)
-  // Its bearer does not vanish while it loads.
   if (own)
     return (
       <Suspense>
@@ -164,7 +153,6 @@ export function Held({ itemId }: { itemId: string }) {
             scan="linen"
             round={0.05}
           />
-          {/* The top is rolled over once and clipped. */}
           <Block
             at={[0, 0.38, 0]}
             size={[0.26, 0.05, 0.045]}
@@ -310,7 +298,6 @@ export function Held({ itemId }: { itemId: string }) {
   }
 }
 
-/** How big a cream tube is, in metres. */
 export const TUBE_SIZE = { wide: 0.062, high: 0.225, thick: 0.024 }
 export type Flavour = 'cream' | 'cheeseCream'
 const FLAVOURS: Record<Flavour, { peel: string; ink: string }> = {
@@ -331,7 +318,6 @@ const SHAPE = [
 export const flavourOf = (itemId: string | null | undefined) =>
   itemId && Object.hasOwn(FLAVOURS, itemId) ? (itemId as Flavour) : undefined
 
-/** It stands on its seam, with its opening at the top. */
 export function CreamTube({ flavour = 'cream' }: { flavour?: Flavour }) {
   const { wide, thick } = TUBE_SIZE
   const { peel, ink } = FLAVOURS[flavour]
@@ -371,11 +357,9 @@ export function CreamTube({ flavour = 'cream' }: { flavour?: Flavour }) {
 
 const FLAT_TIN = Array.from({ length: 24 }, (_, index) => {
   const turn = (index / 24) * Math.PI * 2
-  // Round corners, and straight in between.
   const bend = (way: number) => Math.sign(way) * Math.sqrt(Math.abs(way))
   return [bend(Math.cos(turn)) * 0.125, bend(Math.sin(turn)) * 0.08] as const
 })
-/** Flat, with a ring to pull and nothing to hold on to afterwards. */
 const Sardines = () => (
   <group>
     <Sheet
@@ -412,7 +396,6 @@ const Sardines = () => (
   </group>
 )
 
-/** A tin with a paper label wrapped around it. */
 function Tin({
   radius,
   height,
@@ -547,7 +530,6 @@ export function Mouse() {
   )
 }
 
-/** Foil, crumpled by hand, so no two are round. */
 const Crinkle = () => (
   <group position={[0, 0.07, 0]}>
     {[0, 1, 2, 3].map((layer) => (
@@ -565,7 +547,6 @@ const Crinkle = () => (
   </group>
 )
 
-/** Hoops with cloth in between, open at both ends. */
 const Tunnel = () => (
   <group position={[0, 0.2, 0]} rotation={[0, 0, Math.PI / 2]}>
     <mesh castShadow receiveShadow>
@@ -591,7 +572,6 @@ const TAIL = [
   [-0.075, 0],
   [-0.1, -0.075],
 ] as const
-/** Plush, with a motor where the bones would be. */
 const Flopper = () => (
   <group>
     <Ball
@@ -643,7 +623,6 @@ const Flopper = () => (
   </group>
 )
 
-/** A mat to walk on. Every step is a note, and none of them fits the last. */
 const Piano = () => (
   <group>
     <Block
@@ -683,7 +662,6 @@ const Piano = () => (
   </group>
 )
 
-/** Every toy, out of its box and standing on its own origin. */
 export const TOY_BODIES: Record<ToyId, () => ReactNode> = {
   tree: CatTree,
   castle: Castle,

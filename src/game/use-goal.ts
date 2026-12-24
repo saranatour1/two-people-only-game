@@ -13,7 +13,6 @@ import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
 import { useHome } from './use-home'
 
-/** The next step towards the evening on the sofa. Null until all is loaded. */
 export function useGoal(
   home: { me: Me; house: House } | null,
   {
@@ -44,7 +43,6 @@ export function useGoal(
     partner,
     petAt,
     learned: house.learned,
-    // A treat makes no wish come true. The bar about it says what it is for.
     holds:
       carrying === THREAD
         ? 'toy'
@@ -52,7 +50,6 @@ export function useGoal(
           ? held.kind
           : null,
     has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
-    // While it is shut, there is another way to feed the pet.
     atPost: isOpenAt('post', now) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
     wallet: house.wallet,

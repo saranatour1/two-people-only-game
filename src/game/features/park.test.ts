@@ -55,7 +55,6 @@ test('a parked feature sleeps until something is under way in it', () => {
   assert.equal(isAwake('insurance', at('flat')), false)
   assert.equal(isAwake('insurance', at('flat', ['insurance'])), true)
   assert.equal(isAwake('forum', at('town')), false)
-  // Its door is still in the street.
   assert.equal(isAwake('museum', at('flat')), false)
   assert.equal(isAwake('museum', at('town')), true)
   assert.equal(isAwake('museum', at('museum')), true)
@@ -75,15 +74,12 @@ test('a feature is off until its evening, and what stands in town stays', () => 
   assert.equal(offName('doner', house()), 'doner')
   assert.equal(offName('doner', house('doner')), null)
   assert.equal(offName('benefits', house('offices')), null)
-  // Parked, whatever arrives.
   assert.equal(offName('museum', house('museum')), 'museum')
-  // Always there.
   assert.equal(offName('kitchen', house()), null)
   assert.deepEqual(Object.keys(park('driving', added, false)), [
     'scenes',
     'blocks',
   ])
-  // The car is drawn before anybody may drive it. The offices only ask in town.
   const at = (place: 'flat' | 'town') => ({ place, house: { begun: [] } })
   assert.equal(isAwake('driving', at('flat')), true)
   assert.equal(isAwake('offices', at('flat')), false)

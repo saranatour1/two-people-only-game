@@ -70,7 +70,6 @@ test('teasing makes an enemy, favours make a friend', () => {
   assert.equal(known.likes, LEAST)
   assert.equal(moodOf(known), 'fedUp')
   assert.equal(wantsHelp(known, now), false)
-  // Being friendly gets you out of it again.
   assert.equal(afterGreeting(known, now).likes, LEAST + 1)
 
   known = STRANGER
@@ -108,7 +107,6 @@ test('favours lead all the way to a best friend, who pays more', () => {
   assert.equal(payFor({ pay: 7 }, STRANGER), 7)
   assert.equal(payFor({ pay: 7 }, { likes: FRIEND_FROM }), 7)
   assert.equal(payFor({ pay: 7 }, known), 12)
-  // What the list promises is what they pay.
   for (const { brings, extra } of LEVELS)
     if (extra) assert.ok(brings?.includes(`€${extra} more`))
 })
@@ -172,7 +170,6 @@ test('townspeople use the names your flat gave them', () => {
     withFlatsNames('These rolls go to Dr. Yilmaz.', changed),
     'These rolls go to Doctor Pumpernickel.',
   )
-  // Two people can swap names.
   assert.equal(withFlatsNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
   assert.equal(
     withFlatsNames('Gerlinde’s cousin.', changed),

@@ -6,28 +6,16 @@ import { api } from '../../convex/_generated/api'
 import { CHECK_IN_LASTS_MS } from '../../convex/lib/checkIn'
 import { setServerTime } from './clock'
 
-/** It hears from you again when less than this is left. */
 const CHECK_IN_WHEN_LEFT_MS = 2 * 60_000
-/** Costs nothing: only looks at the clock, which goes on while a laptop sleeps. */
 const LOOK_EVERY_MS = 15_000
-/** For the server's time, when the answer took too long to tell it. */
 const SERVER_TIME_TRIES = 4
-/** Other tabs with the game hear about a closed one a moment after the server. */
 const OTHER_TABS_REACT_AFTER_MS = 2_000
 
 let goodbye: (() => Promise<unknown>) | null = null
-/**
- * Tells the server that you are off. Wait for it before you sign out, because
- * after that the server does not know who says so.
- */
 export const sayGoodbye = async () => {
   await goodbye?.()
 }
 
-/**
- * Tells the server that you are still playing, as seldom as possible: every eight
- * minutes, and once when you close the page or look at another one.
- */
 export function useHere(householdId: string | undefined, isOnline: boolean) {
   const convex = useConvex()
   const checkIn = useMutation(api.presence.checkIn)
@@ -37,7 +25,6 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
 
   useEffect(() => {
     if (!householdId) return
-    /** Until when the server counts you as here. */
     let until = 0
     let hasSaid = false
     let knowsTime = false
@@ -51,7 +38,6 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
         .then((time) => {
           if (setServerTime(time, askedAt)) knowsTime = true
         })
-        // Moved out, or a bad moment.
         .catch(() => {
           until = 0
         })
@@ -82,7 +68,6 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       hasSaid = false
       until = Infinity
       tabs.postMessage('closed')
-      // The connection goes with the page, and takes along what is on its way.
       await fetch(`${convex.url}/api/mutation`, {
         method: 'POST',
         keepalive: true,
@@ -101,7 +86,6 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       until = 0
       look()
     }
-    // Back from the browser's memory, where nothing goes on.
     const onShow = (event: PageTransitionEvent) =>
       event.persisted && again.current?.()
 
@@ -121,7 +105,6 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
     }
   }, [householdId, convex, checkIn])
 
-  // The server lost you, and you are still here.
   const wasOnline = useRef(false)
   useEffect(() => {
     if (wasOnline.current && !isOnline) again.current?.()

@@ -59,7 +59,6 @@ test('a piece comes in with a one or a six, and only one of those that wait', ()
       movesFor(waiting, 0, die).map(({ piece, to }) => [piece, to]),
       [[0, 0]],
     )
-  // Not onto a piece of your own.
   assert.equal(
     movesFor(
       [

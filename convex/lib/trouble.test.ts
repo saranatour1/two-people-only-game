@@ -33,7 +33,6 @@ import {
 } from './trouble.ts'
 import type { Leak } from './trouble.ts'
 
-/** Math.random never gives 1, but almost. */
 const ROLLS = [0, 0.2, 0.4, 0.6, 0.8, 0.999999]
 const now = 1_000_000
 const start = (kind: Parameters<typeof beginTrouble>[0], random: number) =>

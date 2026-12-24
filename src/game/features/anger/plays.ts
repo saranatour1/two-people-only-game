@@ -5,21 +5,17 @@ import type { Play } from './play.ts'
 const FRONT = 0
 const RIGHT = Math.PI / 2
 const LEFT = -Math.PI / 2
-/** Turned a bit to the audience, like every bad actor. */
 const TURNED_TO_AUDIENCE = 0.9
 const HALF_LEFT = -0.9
 
 export type Cast = { you: string; them: string; pet: string; species: string }
 
-/** When the door falls shut and the pillow flies, for the props. */
 export const DOOR_SLAMS_AT_S = 6.3
 export const RAISE_AT = 2.4
 export const THROW_AT = 3.4
-/** When the bowl is filled, and the box is open. */
 export const FOOD_SERVED_AT_S = 4.5
 export const UNPACK_AT = 4.4
 
-/** What they did, told by somebody who is not over it. */
 export function playAbout(
   { kind, itemId }: Pick<Grudge, 'kind' | 'itemId'>,
   { you, them, pet, species }: Cast,

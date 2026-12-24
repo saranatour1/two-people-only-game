@@ -3,27 +3,14 @@ import type { Object3D } from 'three'
 import { footAt } from './gait.ts'
 import { aim } from './poses'
 
-/** From the ankle to the middle of the shoe, and how high it is, in metres. */
 const ANKLE_TO_SHOE = { ahead: 0.045, up: 0.058 }
-/** How far apart the feet land. */
 const FEET_APART_M = 0.09
-/** Legs of clay: they go into the body a little, and stretch a little. */
 const [SHORTEST, LONGEST] = [0.45, 1.14]
-/** How much longer than the way to the foot a leg is, so that the knee shows. */
 const LEG_LONGER_THAN_REACH = 1.015
 
-/**
- * Kneeling, in metres from between the knees: where each knee and each foot is,
- * and how far the toes point down behind.
- */
 const KNEELING_LEGS = { side: 0.135, up: 0.075, ahead: 0.27 }
 const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
 
-/**
- * Sitting, in metres from the hip: the knee on the edge of the cushion, and how
- * long the leg is from there. The feet swing a little, in radians, one after
- * the other.
- */
 const DANGLING_LEGS = {
   knee: { side: 0.03, up: -0.02, ahead: 0.47 },
   down: 0.31,
@@ -31,10 +18,8 @@ const DANGLING_LEGS = {
   swings: 0.09,
   every: 2.9,
 }
-/** How far the knees of somebody who bends them are ahead of the leg. */
 const BENT_KNEE_AHEAD = 0.7
 
-/** Where the middle of each sole is, and how far the toes point down. */
 export type Soles = Record<'L' | 'R', { at: Vector3; pitch: number }>
 
 const other = new Vector3()
@@ -50,10 +35,6 @@ const own = new Quaternion()
 const tilt = new Quaternion()
 const SIDE = new Vector3(1, 0, 0)
 
-/**
- * Puts the feet where `footAt` wants them. Call `before` ahead of the animation
- * of each frame and `after` behind it, for the same reason as in poses.ts.
- */
 export function legs(figure: Object3D) {
   const bone = (name: string) => figure.getObjectByName(`Bip01_${name}`)!
   figure.updateWorldMatrix(true, true)
@@ -68,7 +49,6 @@ export function legs(figure: Object3D) {
       foot,
       toes,
       side: side === 'L' ? 1 : -1,
-      /** Half a round after the other one. */
       late: side === 'L' ? 0 : 0.5,
       lengths: [calf.position.clone(), foot.position.clone()],
       flat: straight.clone().multiply(foot.getWorldQuaternion(own)),
@@ -80,7 +60,6 @@ export function legs(figure: Object3D) {
   })
   let moved = false
 
-  /** Remembers what the animation did, so that `before` can put it back. */
   function keep() {
     if (moved) return
     moved = true
@@ -102,7 +81,6 @@ export function legs(figure: Object3D) {
     }
   }
 
-  /** `share` is how much of it is running, and not walking or standing. */
   function after(
     root: Object3D,
     { share, steps, metres }: { share: number; steps: number; metres: number },
@@ -125,7 +103,6 @@ export function legs(figure: Object3D) {
     }
   }
 
-  /** Brings the shoe of a leg to `target`, with the knee in front. */
   function reach(
     { thigh, calf, foot, toes, lengths, flat, toe }: (typeof both)[number],
     pitch: number,
@@ -144,7 +121,6 @@ export function legs(figure: Object3D) {
     calf.position.copy(lengths[0]).multiplyScalar(real)
     foot.position.copy(lengths[1]).multiplyScalar(real)
 
-    // The knee is in front of the line from the hip to the foot.
     const [one, two] = [upper * size, lower * size]
     const far = Math.min(way, (one + two) * 0.999)
     down.copy(target).sub(hip).normalize()
@@ -164,7 +140,6 @@ export function legs(figure: Object3D) {
     toes.quaternion.slerp(toe, share)
   }
 
-  /** Puts both soles somewhere in the room, such as on the pedals of a bike. */
   function stand(root: Object3D, soles: Soles) {
     keep()
     root.updateWorldMatrix(true, true)
@@ -179,7 +154,6 @@ export function legs(figure: Object3D) {
     }
   }
 
-  /** Puts the knees on the floor and the feet behind them, by `share`. */
   function kneel(root: Object3D, share: number) {
     if (share < 0.01) return
     keep()
@@ -195,7 +169,6 @@ export function legs(figure: Object3D) {
       root.localToWorld(knee)
       target.set(leg.side * FOOT.side, FOOT.up, FOOT.ahead)
       root.localToWorld(target)
-      // Clay legs are as long as they need to be.
       thigh.getWorldPosition(hip)
       const upper = calf.getWorldPosition(down).distanceTo(hip)
       const lower = foot.getWorldPosition(sole).distanceTo(down)
@@ -217,10 +190,6 @@ export function legs(figure: Object3D) {
     }
   }
 
-  /**
-   * Bends the knees over feet that stand still, or lets the legs hang down from
-   * a seat, or anything in between. `edge` is where they stand in the room.
-   */
   function sit(
     root: Object3D,
     edge: { x: number; z: number },
@@ -234,7 +203,6 @@ export function legs(figure: Object3D) {
       lift: number
       kick: number
       crouch: number
-      /** How high the floor is under them. */
       floor: number
       time: number
     },
@@ -248,7 +216,6 @@ export function legs(figure: Object3D) {
     for (const leg of both) {
       const { thigh, calf, foot, toes } = leg
       thigh.getWorldPosition(hip)
-      // Standing: straight up from the shoe, with the knee where there is room.
       target
         .set(leg.side * FEET_APART_M, 0, -ANKLE_TO_SHOE.ahead)
         .applyQuaternion(facing)
@@ -256,7 +223,6 @@ export function legs(figure: Object3D) {
       knee
         .lerpVectors(hip, target, 0.5)
         .addScaledVector(ahead, crouch * BENT_KNEE_AHEAD)
-      // Sitting: over the edge of the cushion.
       const beat = (time / DANGLING_LEGS.every + leg.late * 0.6) * Math.PI * 2
       const swing =
         DANGLING_LEGS.out + kick + DANGLING_LEGS.swings * Math.sin(beat)

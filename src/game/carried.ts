@@ -1,6 +1,5 @@
 const MINUTE_MS = 60_000
 
-/** Steps you told in the last minute, and who took them. For `?stats`. */
 const toldSteps: Record<'relay' | 'Convex', Array<number>> = {
   relay: [],
   Convex: [],

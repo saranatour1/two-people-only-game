@@ -7,14 +7,11 @@ import { walker } from '../../world/walker'
 
 type Mouth = { x: number; y: number; z: number; turn: number }
 
-/** How far they are below the eyes. */
 const LIPS_BELOW_EYES_M = 0.09
 const EVERY = 3.4
 const LASTS = 1.5
-/** Each a bit behind the one before. */
 const PUFFS = [0, 0.12, 0.26]
 
-/** Everybody who is up, in a room that is far too cold. */
 export default function Cold({
   you,
   partner,
@@ -44,10 +41,8 @@ export default function Cold({
   )
 }
 
-/** What you see of somebody's breath. */
 function Breath({ mouth }: { mouth: () => Mouth }) {
   const cloud = useRef<Group>(null)
-  // So that two people do not breathe together.
   const seconds = useRef(Math.random() * EVERY)
   useFrame((_, delta) => {
     seconds.current += Math.min(delta, 0.1)

@@ -6,7 +6,6 @@ import type { Dice } from './shape.ts'
 
 const { SLIDING_SECONDS: _, ...makes } = doors
 const RATE = 44_100
-/** The same throws every time. */
 function loaded(): Dice {
   let seed = 7
   return () => {

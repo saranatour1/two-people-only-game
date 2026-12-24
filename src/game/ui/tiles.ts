@@ -17,10 +17,6 @@ const WAYS: Record<string, readonly [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-/**
- * Whether it lies more that way than to the side. Without this, a neighbor that
- * is a pixel higher counts as above.
- */
 function isAhead(from: HTMLElement, el: HTMLElement, key: string) {
   const [x, y] = WAYS[key]
   const a = from.getBoundingClientRect()
@@ -30,7 +26,6 @@ function isAhead(from: HTMLElement, el: HTMLElement, key: string) {
   return dx * x + dy * y > Math.abs(dx * y) + Math.abs(dy * x)
 }
 
-/** Pictures in rows. The arrow keys go to the one that lies that way. */
 const tiles = definePrimitive({
   name: 'tiles',
   state: (): State => ({ focused: null }),
@@ -45,7 +40,6 @@ const tiles = definePrimitive({
         const items = group.items.filter(({ el }) =>
           isAhead(from.el, el, event.key),
         )
-        // At the edge it stays, or the arrow would scroll everything away.
         return nearest(event, { ...group, items }) ?? from.key
       },
     }),

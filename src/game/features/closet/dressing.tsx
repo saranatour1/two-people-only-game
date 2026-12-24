@@ -18,7 +18,6 @@ const nameOf = (thing: Thing) =>
       : outfitOf(thing.id).name
     : `${CLOTHES_COLORS.find(({ id }) => id === thing.id)!.name} shoes`
 
-/** Further than this and the mouse turned you around instead of clicking. */
 const CLICK_WITHIN_PX = 6
 const TURN_PER_PIXEL = 0.012
 
@@ -37,10 +36,6 @@ const partsOf = (id: Look['outfit']): Array<{ part: Part; name: string }> => {
 const button =
   'grid h-10 place-items-center rounded-xl text-base font-semibold hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring'
 
-/**
- * The open closet, from close by. A click on something puts it on. The picture
- * itself is the flat's, with the camera moved.
- */
 export function Dressing({
   look,
   problem,
@@ -65,7 +60,6 @@ export function Dressing({
     element.focus()
     return () => element.close()
   }, [])
-  // What was under the mouse may be on you by now.
   useEffect(() => {
     closet.over = null
     setOver(undefined)
@@ -92,7 +86,6 @@ export function Dressing({
         const { code, repeat, target } = event
         if (event.ctrlKey || event.altKey || event.metaKey) return
         if (code === 'KeyE' && !repeat) onClose()
-        // The colors use the arrow keys themselves.
         else if (target instanceof HTMLInputElement) return
         else if (code === 'ArrowRight' || code === 'KeyD') step(1)
         else if (code === 'ArrowLeft' || code === 'KeyA') step(-1)

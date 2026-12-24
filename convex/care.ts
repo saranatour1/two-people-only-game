@@ -61,7 +61,6 @@ import { usersIn } from './lib/residents'
 import { trickValidator, trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** A stroke that is only nice is forgotten at once. */
 const DEED_FOR_FEELING = {
   loves: 'stroked',
   hates: 'hated',
@@ -72,7 +71,6 @@ type Care = NonNullable<Doc<'households'>['care']>
 type Player = NonNullable<Care['players']>[Id<'users'>]
 type Home = Pick<Doc<'households'>, '_id'>
 
-/** Works from what is stored now, so two hands on one pet both count. */
 const patchCare = (
   ctx: MutationCtx,
   home: Home,
@@ -100,13 +98,11 @@ const isOnLapOf = (household: Doc<'households'>, userId: Id<'users'>) => {
   return petAt.at === 'lap' && petAt.userId === userId
 }
 
-/** A big dog on the sofa lies on both of you, whoever it came to. */
 const isOnBoth = (household: Doc<'households'>, user: Doc<'users'>) =>
   petPlace(household).at === 'lap' &&
   isBig(household.look) &&
   sitsOnSofa(user.spot)
 
-/** Everything the browser may know. Never reads `users`, like players.current. */
 export const view = homeView({
   returns: v.object({
     affection: v.union(
@@ -125,13 +121,9 @@ export const view = homeView({
       }),
     ),
     held: v.union(v.null(), heldValidator),
-    /** Somebody holds a cream tube out to it. */
     tube: v.union(v.null(), tubeValidator),
-    /** When it last had one. */
     treatedAt: v.union(v.null(), v.number()),
-    /** When it last had a game with the thread. */
     chasedAt: v.union(v.null(), v.number()),
-    /** How well it gives paw, and to whom right now. */
     trick: v.union(v.null(), trickValidator),
     beckon: v.union(v.null(), beckonValidator),
     lapAgainAt: v.union(v.null(), v.number()),
@@ -139,7 +131,6 @@ export const view = homeView({
     offUntil: v.union(v.null(), v.number()),
     triedUntil: v.union(v.null(), v.number()),
     calls: callsValidator,
-    /** When you last stroked it. */
     strokedAt: v.union(v.null(), v.number()),
   }),
   of: (home, userId) => {
@@ -165,10 +156,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/**
- * A hand reaches for the pet, or is still there. The first one says where it
- * is, so that it holds still in the same place on both screens.
- */
 export const hold = mutation({
   args: heldSpot,
   returns: v.null(),
@@ -186,7 +173,6 @@ export const hold = mutation({
   },
 })
 
-/** "Pspsps." Says whether it comes, and lets both browsers see it. */
 export const beckon = mutation({
   args: {},
   returns: answerValidator,
@@ -220,7 +206,6 @@ export const beckon = mutation({
             }),
     )
     if (answer === 'partner') {
-      // It goes on to them, and does not think about it again.
       await patchCare(ctx, household, ({ beckon }) => ({
         beckon: beckon && { ...beckon, chosen },
       }))
@@ -243,7 +228,6 @@ export const beckon = mutation({
   },
 })
 
-/** One stroke. Null when it came too soon after the last one to count. */
 export const stroke = mutation({
   args: { place: placeValidator },
   returns: v.union(v.null(), feelingValidator),
@@ -266,7 +250,6 @@ export const stroke = mutation({
       patience,
       affection,
       stroke: { by: user._id, feels, at: now, place, ...(wary && { wary }) },
-      // One that has run out is where it used to be.
       held: held && held.until > now ? { ...held, until: now + HOLD_MS } : held,
       ...(feels === 'enough' && {
         crossUntil: now + LEFT_ALONE_MS,
@@ -276,14 +259,12 @@ export const stroke = mutation({
     await patchMine(ctx, household, user._id, () => ({ strokedAt: now }))
     if (feels !== 'likes')
       await rememberDeed(ctx, household._id, user._id, DEED_FOR_FEELING[feels])
-    // Nobody keeps a lap that keeps on stroking.
     if (feels === 'enough' && petPlace(household).at === 'lap')
       await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
     return feels
   },
 })
 
-/** The pet climbs on the lap of the caller, if it feels like it. */
 export const climb = mutation({
   args: {},
   returns: v.boolean(),
@@ -294,7 +275,6 @@ export const climb = mutation({
     const petAt = petPlace(household)
     if (petAt.at === 'lap') {
       if (petAt.userId === user._id) return false
-      // The other lap may belong to someone who has closed the game.
       const holder = await ctx.db.get('users', petAt.userId)
       const sits =
         holder?.householdId === household._id &&
@@ -305,15 +285,12 @@ export const climb = mutation({
     const content =
       (care?.crossUntil ?? 0) <= now &&
       (care?.lapAgainAt ?? 0) <= now &&
-      // Nor away from whoever has just called it.
       (beckonedBy(care?.beckon, now) ?? user._id) === user._id &&
-      // Not out of somebody's hands.
       (care?.held?.until ?? 0) <= now &&
       needLevel('food', needs.food, now) > NEED_ALARM_LEVEL &&
       needLevel('fun', needs.fun, now) > NEED_ALARM_LEVEL
     if (!content) return false
     if (floorBox && prefersBox(species, floorBox.since, now)) return false
-    // Tonight it picks one of you, which is more than a nap. See favourite.gather.
     if (
       isTimeForSofa(household.favourite) &&
       (await bothOnSofa(ctx, household))
@@ -341,14 +318,12 @@ export const climb = mutation({
   },
 })
 
-/** Something at home was too much for the pet, which wants to be alone for a while. */
 export async function leaveUpsetPetAlone(
   ctx: MutationCtx,
   household: Doc<'households'>,
 ) {
   const now = Date.now()
   const { at } = petPlace(household)
-  // Out for a walk, in the bath, or about to pick one of you.
   if (
     (at !== 'flat' && at !== 'lap') ||
     washOf(household, now) ||
@@ -363,7 +338,6 @@ export async function leaveUpsetPetAlone(
   }))
 }
 
-/** Takes the pet off a lap. It minds, unless the player was carried off too. */
 async function takePetOffLap(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -392,14 +366,12 @@ export const leaveLap = mutation({
   args: { gotUp: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { gotUp }) => {
-    // Not `requireHome`: a shift, a cell and sleep all end it.
     const { user, household } = await requireHousehold(ctx)
     await takePetOffLap(ctx, household, user, gotUp)
     return null
   },
 })
 
-/** It has seen enough of this lap, or the lap has closed the game. */
 export const hopOff = internalMutation({
   args: { householdId: v.id('households'), lapSince: v.number() },
   returns: v.null(),
@@ -415,7 +387,6 @@ export const hopOff = internalMutation({
   },
 })
 
-/** Says yes to the boss, and goes. */
 export const come = mutation({
   args: {},
   returns: v.null(),
@@ -427,7 +398,6 @@ export const come = mutation({
     await takePetOffLap(ctx, household, user, true)
     await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
     const shift = (await ctx.db.get('users', user._id))?.shift
-    // Just before it ends: whoever has left by then has no shift any more.
     if (shift && !call.caught)
       await ctx.scheduler.runAt(shift.endsAt - 1_000, internal.care.came, {
         householdId: household._id,
@@ -438,7 +408,6 @@ export const come = mutation({
   },
 })
 
-/** The boss remembers who came when called, and stayed. */
 export const came = internalMutation({
   args: {
     householdId: v.id('households'),
@@ -457,7 +426,6 @@ export const came = internalMutation({
   },
 })
 
-/** Tells the boss why not. Returns whether it worked, and what it did to the wallet. */
 export const excuse = mutation({
   args: { excuse: excuseValidator },
   returns: v.object({ believed: v.boolean(), money: v.number() }),
@@ -532,7 +500,6 @@ export const excuse = mutation({
   },
 })
 
-/** Ends a call without going. After an excuse that failed, that costs a little. */
 async function endCall(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -573,7 +540,6 @@ export const hangUp = mutation({
   },
 })
 
-/** Sets how often the boss may call you. "Never" also ends the call you are in. */
 export const setCalls = mutation({
   args: { calls: callsValidator },
   returns: v.null(),
@@ -581,7 +547,6 @@ export const setCalls = mutation({
     const { user, household } = await requireHousehold(ctx)
     await patchMine(ctx, household, user._id, ({ call }) => ({
       calls,
-      // One that has turned sour still wants its answer.
       call: calls === 'never' && !call?.caught ? undefined : call,
     }))
     return null
@@ -597,7 +562,6 @@ export const callEnds = internalMutation({
   returns: v.null(),
   handler: async (ctx, { householdId, userId, until }) => {
     const household = await ctx.db.get('households', householdId)
-    // Answered in time, or moved out.
     if (household?.care?.players?.[userId]?.call?.until !== until) return null
     const user = await ctx.db.get('users', userId)
     await endCall(ctx, household, userId, user?.name ?? 'someone', false)
@@ -606,19 +570,16 @@ export const callEnds = internalMutation({
 })
 
 export const hooks: Hooks<'care'> = {
-  /** The boss is short of people. */
   event: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household) return false
     const now = Date.now()
     const mine = household.care?.players?.[userId]
-    // Not even the boss gets between you and the sofa.
     if (mine?.call || isTimeForSofa(household.favourite)) return false
     if (!bossMayCall(mine ?? {}, now)) return false
     const players = await usersIn(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
-    // Only for work that has not ended for the day by the time you say yes.
     const short = (['flyers', 'cafe'] as const).filter(
       (id) =>
         !jobClosed(id, now) &&

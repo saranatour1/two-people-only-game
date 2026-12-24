@@ -22,7 +22,6 @@ const flat = {
   dirty: true,
   trash: { pile: ['banana' as const], since: now },
 }
-/** Gives these numbers one after the other. */
 const rolls = (...numbers: Array<number>) => {
   let next = 0
   return () => numbers[next++ % numbers.length]
@@ -64,7 +63,6 @@ test('a sleeping hand finds the food it eats, unless it slips', () => {
   const away = { kibble: 1, tuna: 2, pate: 0 }
   assert.equal(grabbed(away, ['tuna'], rolls(0.9, 0)), 'tuna')
   assert.equal(grabbed(away, ['tuna'], rolls(0, 0)), 'kibble')
-  // It cannot take what is not there.
   assert.equal(grabbed(away, ['pate'], rolls(0.9, 0.99)), 'tuna')
   assert.equal(grabbed({ tuna: 0 }, ['tuna'], rolls(0.9)), null)
 })
@@ -77,7 +75,6 @@ test('the trash is gone in the morning, and one piece may be in the wrong bin', 
   }
   const good = takenDown(trash, now, rolls(0.9))
   assert.deepEqual([good.slipped, good.trash.pile], [false, []])
-  // Not a way to earn what Herr Brammer pays for a whole row.
   assert.equal(good.trash.row, 4)
   for (const roll of [0, 0.4, 0.99]) {
     const bad = takenDown(trash, now, rolls(0, roll, roll))

@@ -4,7 +4,6 @@ import { HOOK } from './places'
 
 const SHELL = '#c9cdc9'
 const LID = '#1b6268'
-/** The same carrier as on the first day, with somebody in it who remembers. */
 export function Carrier() {
   return (
     <group position={[0, -0.12, 0.06]} rotation={[0, Math.PI / 2, 0]}>
@@ -77,7 +76,6 @@ export function Carrier() {
   )
 }
 
-/** Too hot, with a sleeve that does not help. */
 export const Coffee = () => (
   <group position={[0, 0.04, 0]}>
     <Rod
@@ -105,7 +103,6 @@ export const Coffee = () => (
 )
 
 export const LEAD = '#b3322c'
-/** The lead on its hook, while nobody is out with it. */
 export const Hook = () => (
   <group position={[HOOK.x, HOOK.y, HOOK.z]}>
     <Baked>
@@ -139,7 +136,6 @@ export const Hook = () => (
   </group>
 )
 
-/** Not a flower. */
 export const Pile = () => (
   <group>
     <Ball at={[0, 0.025, 0]} size={[0.07, 0.03, 0.06]} color="#4a3220" />

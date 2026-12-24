@@ -2,7 +2,6 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import type { Visits } from './visits'
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 export async function patchVisits(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -26,11 +25,9 @@ const cameHome = (
     return { out: others }
   })
 
-/** A guest goes, whoever wanted that. Does nothing for somebody who is no guest. */
 export async function endVisit(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  /** Where they live. */
   householdId: Id<'households'>,
 ): Promise<void> {
   const home = await ctx.db.get('households', householdId)
@@ -42,7 +39,6 @@ export async function endVisit(
   }))
 }
 
-/** Everybody goes home, because nobody who lives here is there any more. */
 export async function sendAllOut(
   ctx: MutationCtx,
   { _id, visits }: Pick<Doc<'households'>, '_id' | 'visits'>,

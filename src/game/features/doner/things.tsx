@@ -10,11 +10,9 @@ const CRUMB = '#efd9ac'
 const FOIL = '#d3d7da'
 const MEAT = ['#8a4f2c', '#a5652f', '#6f3a1c']
 
-/** A döner in your hands, from whole to nearly gone. */
 export function DonerBody({ bread, bites }: { bread: BreadId; bites: Bites }) {
   const Bread = BODIES[bread]
   return (
-    // Close to the chest, where both hands reach it.
     <group position={[0, 0, -0.08]}>
       <Bread bites={bites} />
     </group>
@@ -33,10 +31,6 @@ const GREENS = [
 ] as const
 const STRIPS = [-0.75, -0.42, -0.1, 0.24, 0.55, 0.85]
 
-/**
- * What looks out at the top: strips of meat between salad, spread over an area
- * of `wide` by `deep` metres. Less of it after every bite.
- */
 function Toppings({
   y,
   wide,
@@ -78,7 +72,6 @@ function Toppings({
   )
 }
 
-/** A quarter of a flatbread, cut open and full. */
 function Pocket({ bites }: { bites: Bites }) {
   const half = useMemo(
     () => new CylinderGeometry(0.125, 0.125, 0.026, 36, 1, false, 0, Math.PI),
@@ -95,7 +88,6 @@ function Pocket({ bites }: { bites: Bites }) {
       scale={[1 - bites * 0.26, 1 - bites * 0.1, 1]}
     >
       {[-1, 1].map((side) => (
-        // Both halves lean outwards, so that everything fits in between.
         <group key={side} rotation={[side * 0.17, 0, 0]}>
           <mesh
             geometry={half}
@@ -112,7 +104,6 @@ function Pocket({ bites }: { bites: Bites }) {
           >
             <meshStandardMaterial color={CRUMB} roughness={0.95} />
           </mesh>
-          {/* Sesame. */}
           {[-0.07, -0.025, 0.03, 0.075].map((x, index) => (
             <Ball
               key={x}
@@ -148,7 +139,6 @@ function Wrap({ bites }: { bites: Bites }) {
         color="#e6cb98"
         rough={0.9}
       />
-      {/* Where it touched the grill. */}
       {[0.15, 0.185, 0.225]
         .filter((y) => y < tall - 0.02)
         .map((y, index) => (
@@ -159,7 +149,6 @@ function Wrap({ bites }: { bites: Bites }) {
             color="#b98645"
           />
         ))}
-      {/* The end of the flatbread, rolled around. */}
       <Block
         at={[0.03, tall / 2 + 0.03, 0.037]}
         size={[0.01, tall - 0.08, 0.008]}

@@ -2,22 +2,14 @@ import { useCallback } from 'react'
 import { meet } from '../ui/boxes.ts'
 import type { Box } from '../ui/boxes.ts'
 
-/** Pieces of the page that stay in front of a point in the town. */
 export type Pin = {
   element: HTMLElement
   at: () => readonly [number, number, number]
-  /**
-   * An `offer` waits at the edge of the picture while its point is outside. A
-   * `tag` stands beside its point, wherever no other tag, no `token` and nothing
-   * else is in the way.
-   */
   kind?: 'offer' | 'tag' | 'token'
-  /** A tag that waits at the edge while its point is outside, with an arrow. */
   stays?: boolean
 }
 export const pins = new Map<string, Pin>()
 
-/** Give the result to `ref`. The point is read again on every frame. */
 export function usePin(
   id: string,
   at: Pin['at'],
@@ -35,9 +27,7 @@ export function usePin(
   )
 }
 
-/** Room between two tags. */
 const GAP_BETWEEN_TAGS = 4
-/** Up and down from its place, as parts of its height. The closest come first. */
 const TAG_SHIFTS = [0, -0.6, 0.6, -1.15, 1.15]
 const TAG_POSITIONS = TAG_SHIFTS.flatMap((shift) => [
   { isLeft: false, shift },
@@ -46,11 +36,6 @@ const TAG_POSITIONS = TAG_SHIFTS.flatMap((shift) => [
 
 export type Way = (typeof TAG_POSITIONS)[number]
 
-/**
- * Where a tag goes: beside its point with its icon on it, or a bit higher or
- * lower. It keeps the way it had, so that nothing flickers while the map moves.
- * Null when there is no room at all.
- */
 export function placeTag(
   point: { x: number; y: number },
   size: { width: number; height: number },
@@ -81,11 +66,6 @@ export function placeTag(
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value))
 
-/**
- * Where a tag waits whose point is outside `area`: at the edge closest to it,
- * clear of the others there. `toward` is which way to go, in degrees clockwise
- * from the right. Null when that edge is full.
- */
 export function waitAtEdge(
   at: { x: number; y: number; behind: boolean },
   size: { width: number; height: number },
@@ -94,7 +74,6 @@ export function waitAtEdge(
 ): { box: Box; toward: number } | null {
   let { x, y } = at
   if (at.behind) {
-    // Only the direction counts, so it leads out of the picture.
     const middle = (area.left + area.right) / 2
     const centre = (area.top + area.bottom) / 2
     const far =

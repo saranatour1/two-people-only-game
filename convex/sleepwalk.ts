@@ -49,7 +49,6 @@ export const buy = mutation({
   },
 })
 
-/** Switches a habit on or off that somebody has bought. */
 export const turn = mutation({
   args: { habit: rules.habitValidator, on: v.boolean() },
   returns: v.null(),
@@ -67,7 +66,6 @@ export const turn = mutation({
   },
 })
 
-/** Time stands still in a flat where nobody is playing. */
 const timeIn = ({ clock }: Home) => clock?.pausedAt ?? Date.now()
 
 const flatOf = (home: Home) => ({
@@ -79,7 +77,6 @@ const flatOf = (home: Home) => ({
   trash: home.trash,
 })
 
-/** The flat and the one who sleeps there, if they still do. */
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
     ctx.db.get('households', householdId),
@@ -90,12 +87,10 @@ async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   return { household, user }
 }
 
-/** A moment after falling asleep: gets up, if there is anything to do. */
 export const begin = internalMutation({
   args: {
     userId: v.id('users'),
     householdId: v.id('households'),
-    /** When they fell asleep. A later sleep has a walk of its own. */
     since: v.number(),
   },
   returns: v.null(),
@@ -125,7 +120,6 @@ export const begin = internalMutation({
   },
 })
 
-/** Back in bed. Whoever was woken on the way has done nothing. */
 export const finish = internalMutation({
   args: {
     userId: v.id('users'),
@@ -140,7 +134,6 @@ export const finish = internalMutation({
     if (!user || night?.at !== at) return null
     await patchSleeper(ctx, who, { night: undefined })
     for (const job of night.jobs) {
-      // Read again: the job before may have changed it, or somebody was faster.
       const home = (await ctx.db.get('households', householdId))!
       if (!rules.isDue(job, flatOf(home), timeIn(home))) continue
       const text = await JOBS[job](ctx, home, user.name ?? 'Someone')
@@ -151,12 +144,10 @@ export const finish = internalMutation({
   },
 })
 
-/** Each does its job, and says how it went. */
 const JOBS: Record<
   rules.HabitId,
   (ctx: MutationCtx, home: Home, name: string) => Promise<string>
 > = {
-  /** Never tells `remember`: the pet knows who was asleep. */
   feed: async (ctx, home, name) => {
     const { petName, species, learned, kitchen, needs } = home
     const tastes = withTasteForNewFoods(home.tastes, Math.random)

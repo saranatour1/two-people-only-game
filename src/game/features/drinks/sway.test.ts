@@ -36,7 +36,6 @@ test('more drinks make you slower and wobblier', () => {
 })
 
 test('even then you get where you want to go, and the picture stays calm', () => {
-  // Less than a quarter turn aside, so every step still goes ahead.
   assert.ok(most((time) => strayAt(time, 1)) < Math.PI / 4)
   assert.ok(most((time) => tiltAt(time, 1)) < 0.035)
   const mean =

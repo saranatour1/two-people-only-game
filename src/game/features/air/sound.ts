@@ -1,6 +1,5 @@
 import { openAudio } from '../../audio'
 
-/** Handles, hinges and heavy furniture, made on the spot like game/sound.ts. */
 let audio: AudioContext | undefined
 
 function noise(length: number) {
@@ -15,7 +14,6 @@ function noise(length: number) {
   return { audio, source }
 }
 
-/** Noise around one pitch. `steps` says how loud it is, evenly spread over it. */
 function rub(
   pitch: number,
   sharp: number,
@@ -41,7 +39,6 @@ function rub(
   source.start(start)
 }
 
-/** The feet of the armchair on the floor, in jerks. */
 export function scrape(seconds: number) {
   const jerks = Array.from({ length: 14 }, (_, index) =>
     index === 13 ? 0 : 0.1 + Math.random() * 0.3,
@@ -50,12 +47,10 @@ export function scrape(seconds: number) {
   rub(640, 9, seconds, [...jerks.map((one) => one * 0.35), 0])
 }
 
-/** The handle, and then the rubber letting go of the frame. */
 export function handle(opens: boolean) {
   rub(1900, 4, 0.05, [0.5, 0], 0)
   if (opens) rub(500, 1, 0.3, [0.3, 0.12, 0], 0.16)
   else rub(130, 1, 0.22, [1.2, 0.3, 0], 0.3)
 }
 
-/** One number further on the thermostat. */
 export const click = () => rub(2600, 6, 0.03, [0.35, 0])

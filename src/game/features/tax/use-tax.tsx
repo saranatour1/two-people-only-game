@@ -58,7 +58,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
 
   const sent = tax?.sent ?? null
   const isPacked = Boolean(sent && !sent.decided && !sent.postedAt)
-  // Your partner was faster, or the Finanzamt did not want to wait.
   const holding = game?.carrying === ENVELOPE
   const carry = game?.carry
   useEffect(() => {
@@ -91,11 +90,9 @@ export function useTax(game: FeatureGame | null): Additions | null {
     game.open()
   }
 
-  /** Nobody has to walk back for an envelope they forgot. */
   const goPost = () => {
     game.close()
     game.go('town', beside(ARRIVE, outfit))
-    // Last, because going to town empties your hands.
     if (isPacked) game.carry(ENVELOPE)
   }
 
@@ -221,7 +218,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
 
   const asked = question && questionOf({ id: question.id, pet: 0 })
   return {
-    // Everything from the envelope to the letter with the money in it.
     pending: sent !== null,
     notice: note ?? news?.text ?? null,
     spots,
@@ -254,7 +250,6 @@ export function useTax(game: FeatureGame | null): Additions | null {
     icon: icon(),
     blocks: { flat: question ? AT_QUAST : [] },
     scenes: {
-      // Nothing stands around in the flat that nobody can use yet.
       flat: (sent || isHere(house.arrived, 'tax')) && (
         <HomeScene
           papers={tax.months}

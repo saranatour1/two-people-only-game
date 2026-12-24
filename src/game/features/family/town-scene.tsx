@@ -10,7 +10,6 @@ import { FLOWERS, REGISTRY_FRONT } from './places'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** The registry office. The flowers are on the budget of last year. */
 export default function TownScene({ wedding }: { wedding: boolean }) {
   return (
     <>
@@ -31,7 +30,6 @@ export default function TownScene({ wedding }: { wedding: boolean }) {
               map={sign('Standesamt', '#fbf7ec', '#7c2d3a')}
             />
           </mesh>
-          {/* A door for two, with an arch of roses over it. */}
           {[-1, 1].map((side) => (
             <group key={side}>
               <Block
@@ -113,7 +111,6 @@ const Tub = ({ at }: { at: [number, number, number] }) => (
 const PIECES = 280
 const COLORS = ['#d9667b', '#ecca52', '#7fb2e0', '#7cc7a2', '#ffffff']
 
-/** The caretaker will ask who is going to sweep that up. */
 function Confetti() {
   const mesh = useRef<InstancedMesh>(null)
   const pieces = useMemo(

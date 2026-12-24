@@ -50,7 +50,6 @@ for (const kind of KINDS) {
     const it = parked()
     go(kind, it, { gas: 1 }, 3)
     go(kind, it, { gas: 1, wheel: -1 }, 0.5)
-    // Facing south, left is east.
     assert.ok(it.x > 0 && it.turn > 0 && it.steer > 0)
   })
 

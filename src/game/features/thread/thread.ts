@@ -1,53 +1,33 @@
 import type { Block, Level } from '../../world/levels'
 import type { Whose } from '../../world/touch'
 
-/** What you carry while you hold it, as your partner's browser hears it. */
 export const THREAD = 'thread'
 
 type Stand = { x: number; z: number; turn: number }
 type Point = { x: number; y: number; z: number }
 
-/** Where the right hand has it, from between the feet, in metres. */
 export const HAND_FROM_FEET = { side: 0.3, y: 0.92, z: 0.3 } as const
 
-/** How long it is from the hand to its end, in metres. */
 export const THREAD_LENGTH_M = 2.5
 const PIECES = 26
 const PIECE = THREAD_LENGTH_M / PIECES
-/** Half of how thick it is, which is how high it lies. */
 const LYING_HEIGHT_M = 0.012
 const GRAVITY = 9.8
-/** What the air leaves of its speed in a frame, and what the floor does. */
 const SPEED_KEPT = 0.97
 const FLOOR = 0.55
 const FRAME = 1 / 60
-/** After a pause it does not catch up for longer than this, in frames. */
 const MAX_FRAMES_CAUGHT_UP = 5
 const ROUNDS = 12
-/** Lower than this it goes round the furniture, and not over it. */
 const GOES_ROUND_FURNITURE_BELOW_M = 0.35
-/** How much of it a pull takes in, and for how long, in seconds. */
 const PULL_ON_THREAD = { share: 0.4, takes: 0.6 }
 
-/**
- * The thread in the flat. The pet, the hands and the scene read it on every
- * frame, so it lives outside React like `walker`. Each browser works it out for
- * itself, from where whoever holds it walks.
- */
 export const thread: {
-  /** Who has the ball. Null while it lies on the table. */
   whose: Whose | null
-  /** Where they are right now. */
   holder: () => Stand | null
-  /** They have called the pet, which is no reason for it to stop playing. */
   hasCalled: boolean
-  /** From the hand to the loose end. Empty until it has been drawn. */
   points: Array<Point>
-  /** Where the pet has the end under its paws. */
   held: Point | null
-  /** How often it has caught it since somebody took the ball. */
   catches: number
-  /** Seconds since somebody last pulled. */
   pulled: number
 } = {
   whose: null,
@@ -59,7 +39,6 @@ export const thread: {
   pulled: Infinity,
 }
 
-/** Somebody else has it now, or nobody. */
 export function pickUp(whose: Whose | null, holder: () => Stand | null) {
   Object.assign(thread, {
     whose,
@@ -71,16 +50,13 @@ export function pickUp(whose: Whose | null, holder: () => Stand | null) {
   })
 }
 
-/** Pulls it out from under its paws. */
 export function pull() {
   thread.held = null
   thread.pulled = 0
 }
 
-/** The loose end, once there is one. */
 export const endOf = (): Point | null => thread.points.at(-1) ?? null
 
-/** How far it is stretched, from 0 to 1. Above that it has to slip. */
 export function strain() {
   const [hand] = thread.points
   const { held } = thread
@@ -90,7 +66,6 @@ export function strain() {
     : 0
 }
 
-/** The hand that has it, in the room. */
 export const handOf = ({ x, z, turn }: Stand): Point => ({
   x:
     x -
@@ -103,11 +78,9 @@ export const handOf = ({ x, z, turn }: Stand): Point => ({
     Math.cos(turn) * HAND_FROM_FEET.z,
 })
 
-/** Where each point was a frame ago, which is how fast it goes. */
 let before: Array<Point> = []
 let late = 0
 
-/** Lets it fall, and drags it after the hand. */
 export function drag(
   floor: Pick<Level, 'bounds' | 'blocks'>,
   hand: Point,
@@ -118,8 +91,6 @@ export function drag(
     !start ||
     Math.hypot(hand.x - start.x, hand.z - start.z) > THREAD_LENGTH_M
   ) {
-    // All of it is still in the hand, and falls out of there. The same when
-    // they were put somewhere else, or it would fly after them.
     thread.held = null
     thread.points = Array.from({ length: PIECES + 1 }, () => ({ ...hand }))
     before = thread.points.map((point) => ({ ...point }))
@@ -156,7 +127,6 @@ function frame(floor: Pick<Level, 'bounds' | 'blocks'>, hand: Point) {
   }
   Object.assign(points[0], hand)
   if (held) Object.assign(points.at(-1)!, held)
-  // What is still too long follows the hand. That is no speed, or it would whip.
   else
     for (let index = 1; index < points.length; index++) {
       const { x, y, z } = points[index]
@@ -170,7 +140,6 @@ function frame(floor: Pick<Level, 'bounds' | 'blocks'>, hand: Point) {
       goRound(floor, point)
 }
 
-/** Brings two points together that are further apart than the piece between. */
 function shorten(one: Point, other: Point, most: number, gives: number) {
   const x = other.x - one.x
   const y = other.y - one.y
@@ -186,7 +155,6 @@ function shorten(one: Point, other: Point, most: number, gives: number) {
   other.z -= z * back * (1 - gives)
 }
 
-/** Out of the furniture on the shortest way, and never through a wall. */
 function goRound(
   { bounds, blocks }: Pick<Level, 'bounds' | 'blocks'>,
   point: Point,

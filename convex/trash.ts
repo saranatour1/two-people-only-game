@@ -16,10 +16,6 @@ import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'trash'> = {}
 
-/**
- * What is left of something a player used. Any feature can call it, and nothing
- * else makes trash. A full pile takes no more.
- */
 export async function addTrash(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -31,7 +27,6 @@ export async function addTrash(
     }))
 }
 
-/** Herr Brammer comes to look, once for each round of mistakes. */
 export async function awaitInspection(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -45,7 +40,6 @@ export async function awaitInspection(
     })
 }
 
-/** Home, free, and downstairs at the bins. */
 async function requireAtBins(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
   const { spot } = caller.user
@@ -87,7 +81,6 @@ export const sort = mutation({
   },
 })
 
-/** Fishes a mistake out again, before Herr Brammer sees it. */
 export const takeOut = mutation({
   args: { piece: rules.pieceValidator, bin: rules.binValidator },
   returns: v.null(),
@@ -113,8 +106,6 @@ export const inspect = internalMutation({
     const someoneIsUp = residents.some(
       (one) => one.online && doingOf(one, household, now).state === 'free',
     )
-    // He only looks while somebody could have done something about it. The next
-    // mistake makes him come again.
     if (!someoneIsUp) {
       await patchHousehold(ctx, household, {
         trash: { ...trash, checkAt: undefined },
@@ -142,7 +133,6 @@ export const inspect = internalMutation({
   },
 })
 
-/** Everything about the bins that both players see. Never reads `users`. */
 export const view = homeView({
   returns: rules.shown,
   of: (home) => rules.trashForBrowser(home.trash ?? {}),

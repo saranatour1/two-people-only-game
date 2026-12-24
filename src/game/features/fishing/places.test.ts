@@ -18,7 +18,6 @@ const town = await loadTown()
 const isWet = (x: number, z: number) =>
   town.water.some((ring) => contains(ring, x, z)) && islandAt({ x, z }) === 0
 
-/** How far a point is from the stones at the edge of the water. */
 function toEdge(x: number, z: number) {
   let least = Infinity
   for (let i = 0; i < town.edging.length; i += 4) {

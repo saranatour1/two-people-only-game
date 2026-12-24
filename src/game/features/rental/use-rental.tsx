@@ -37,29 +37,18 @@ const Ridden = lazy(async () => ({ default: (await import('./scene')).Ridden }))
 const Rows = lazy(async () => ({ default: (await import('./scene')).Rows }))
 
 const NOTICE_SHOWN_MS = 7_000
-/** On the way, the server hears about it this often. */
 const SAVE_EVERY_MS = 20_000
-/** A ride that nobody is on any more is over after this. */
 const RIDE_FORGOTTEN_AFTER_MS = 5_000
-/** Knocks softer than this make no sound, in metres a second. */
 const SOFT_KNOCK_BELOW = 1.2
-/** Slower than this you can get off, in metres a second. */
 const CAN_GET_OFF_BELOW = 0.4
-/** Rings for somebody in the way only from this speed on, and not all the time. */
 const RINGS_BELL = { from: 2.2, every: 3_500 }
-/** From how far away you hear your partner unlock one. */
 const UNLOCKING_HEARD_WITHIN_M = 14
 
-/** Half of what is solid about one that is parked, in metres. */
 const PARKED_RADIUS_M = 0.2
 
 const near = (at: { x: number; z: number }) =>
   Math.hypot(at.x - walker.x, at.z - walker.z)
 
-/**
- * Whether leaving yours where it stands now costs a fine, and which one.
- * The kerb is good enough, and so is the bit of earth around a tree.
- */
 function badSpotHere(): BadSpot | null {
   if (!knowsStreets() || isInRow(own)) return null
   const surface = surfaceAt(own.x, own.z)
@@ -72,7 +61,6 @@ function badSpotHere(): BadSpot | null {
   return surface === 'street' ? 'street' : 'grass'
 }
 
-/** What you read after leaving it there. */
 function finedText(spot: BadSpot, paid: number) {
   const { where, fine } = BAD_SPOTS[spot]
   if (paid === fine)
@@ -92,7 +80,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const myId = game?.me._id
   const park = useMemo(
     () =>
-      // It stays where you left it while the server hears about it.
       tellPark.withOptimisticUpdate((store, { at, leaving }) =>
         showAtOnce(store, ({ views }) => {
           const ride = myId && views?.rental?.rides[myId]
@@ -151,13 +138,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
 
   const isMine = (id: string) => riding !== null && own.id === id
   const theirRide = partnerId ? state?.rides[partnerId] : undefined
-  /** Everything that stands about, with nobody on it. */
   const parked: Array<Vehicle> = state
     ? FLEET.flatMap((one) => {
         if (isMine(one.id)) return []
         if (theirRide?.id !== one.id) return [placeOf(state, one, now)]
         if (theirs) return []
-        // They have just got off, and the server does not know where yet.
         const last = lastSeen('partner', one.kind)
         return [last ? { ...one, ...last } : placeOf(state, one, now)]
       })
@@ -181,7 +166,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const latestMove = useRef(move)
   latestMove.current = move
 
-  /** Set by getting off. Whoever dies on the way pays no fine for it. */
   const leftIn = useRef<BadSpot | null>(null)
   useEffect(() => {
     if (!riding) return
@@ -208,7 +192,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
     }
   }, [riding, park])
 
-  // The page was closed on the way, and the minutes would go on for ever.
   const mine = myId ? state?.rides[myId] : undefined
   const isForgotten = mine !== undefined && !riding
   useEffect(() => {
@@ -229,7 +212,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
     standAt(at)
   }
 
-  // Nobody rides on who has just died, or has to go somewhere else.
   const isFree = game?.doing.state === 'free'
   useEffect(() => {
     if (riding && !isFree)
@@ -290,7 +272,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
     if (carrying && featureItem(carrying)?.beside)
       return setTold('That does not fit in the basket.')
     void run(() => rent({ id: one.id })).then((isRented) => {
-      // You may have walked away meanwhile. Then the ride ends by itself.
       if (isRented && latest.current?.place === 'town' && near(one) < 5)
         getOn(one)
     })
@@ -391,7 +372,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
             KINDS[rented.kind].unlock + minutesCost(mine?.since ?? now, now)
           } so far`,
           Icon,
-          // Goes before what lies in the basket.
           inBag: carrying !== null,
         }
       : null,

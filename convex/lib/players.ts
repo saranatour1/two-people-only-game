@@ -9,7 +9,6 @@ import { usersIn } from './residents'
 
 export type Player = NonNullable<Doc<'households'>['players']>[Id<'users'>]
 
-/** Read again every time: one mutation may change the same flat more than once. */
 async function homeOf(ctx: MutationCtx, userId: Id<'users'>) {
   const user = await ctx.db.get('users', userId)
   const household =
@@ -17,11 +16,6 @@ async function homeOf(ctx: MutationCtx, userId: Id<'users'>) {
   return user && household ? { user, household } : null
 }
 
-/**
- * The only way to change what a flat stores about a player. It works from what
- * is stored now, so two changes in one mutation never undo each other. Does
- * nothing for someone without a flat.
- */
 export async function patchPlayer(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -37,7 +31,6 @@ export async function patchPlayer(
   })
 }
 
-/** Starts a shift, or ends it without pay. The flat keeps a copy of the end time. */
 export async function setShift(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -47,11 +40,6 @@ export async function setShift(
   await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
 }
 
-/**
- * Locks a player up and wakes them. Their shift ends unpaid, and a pet that was
- * with them goes home. Never shortens an older sentence. Someone without a flat
- * takes the sentence along to their next one.
- */
 export async function sendToJail(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -80,10 +68,6 @@ export async function sendToJail(
   }))
 }
 
-/**
- * When one dies, both do. They come back healthy and awake. Only the one who
- * caused it loses their shift: a partner at work is still paid.
- */
 export async function letBothDie(
   ctx: MutationCtx,
   causedBy: Id<'users'>,
@@ -104,10 +88,6 @@ export async function letBothDie(
   }
 }
 
-/**
- * They cannot stand any more. Their shift ends unpaid, and a pet that was with
- * them goes home.
- */
 export async function layDown(
   ctx: MutationCtx,
   who: { userId: Id<'users'>; householdId: Id<'households'> },
@@ -122,7 +102,6 @@ export async function layDown(
   await patchPlayer(ctx, who.userId, { downAt: Date.now() })
 }
 
-/** Nothing bad happens to a flat while nobody is there to do something about it. */
 async function someoneIsUp(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -130,14 +109,12 @@ async function someoneIsUp(
   const now = Date.now()
   const residents = await usersIn(ctx, household._id)
   return residents.some((resident) => {
-    // Asked directly, because work and jail outrank sleep in `doing`.
     const asleep = household.players?.[resident._id]?.asleepSince
     const { state } = doingOf(resident, household, now)
     return resident.online && !asleep && !isGone(state)
   })
 }
 
-/** Takes health away. At 0 the death feature decides what happens. */
 export async function hurt(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -163,7 +140,6 @@ export async function heal(
   }))
 }
 
-/** Notes that a player did something they should not have. */
 export async function offend(
   ctx: MutationCtx,
   userId: Id<'users'>,

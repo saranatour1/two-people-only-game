@@ -63,7 +63,6 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   useEffect(() => setDrinker('own', mine), [mine])
   useEffect(() => setDrinker('partner', theirs || undefined), [theirs])
 
-  // The glass stays at the pub, whatever it was that took you away.
   const { place, carrying = null } = game ?? {}
   const glassIsLost = isServed(carrying) && (place !== 'town' || !busy)
   useEffect(() => {
@@ -75,7 +74,6 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   const free = game.doing.state === 'free' && !busy
   const closed = closedNow('pub', now)
 
-  /** To the mouth, for both of you to see. False if something came between. */
   const sip = async () => {
     const id = latest.current?.seat ? 'sit-drink' : 'drink'
     latest.current?.pose(id)
@@ -87,7 +85,6 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     if (isAtIt) latest.current?.pose(null)
     return isAtIt
   }
-  /** One at a time, however often you press. */
   const once = async (work: () => Promise<void>) => {
     if (drinking.current) return
     drinking.current = true
@@ -117,7 +114,6 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       if (hadEnough(mine, serverNow()))
         return setTold('You have had enough. Wait a few minutes.')
       const before = levelOf(mine, serverNow())
-      // Whoever stops halfway still has the bottle.
       if (!(await sip()) || thingIn(latest.current?.carrying) !== id) return
       if (!(await run(() => drink({ drink: id })))) return
       latest.current?.carry(null)
@@ -156,7 +152,6 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
           }
         : {
             id: 'drink',
-            // You do not have to go anywhere for it, so it goes where you go.
             get x() {
               return walker.x
             },
@@ -164,11 +159,9 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
               return walker.z
             },
             y: 2.1,
-            // Whatever else is within reach comes first.
             away: () => USUAL_REACH_M - 0.01,
             group: 'drink',
             rank: -1,
-            // Offered beside your partner or the sofa, not hidden by them.
             first: true,
             label,
             run,

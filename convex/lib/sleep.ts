@@ -5,11 +5,6 @@ import { isKind } from './rental.ts'
 import type { Kind } from './rental.ts'
 import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
-/**
- * Going to bed, and what the partner gathers in the meantime. All money in here
- * is in whole cents, because that is how Pfand is paid.
- */
-
 const MINUTE = 60_000
 
 export const bagValidator = v.object({
@@ -38,37 +33,24 @@ export const findKind = v.union(
 const energyValidator = v.object({ level: v.number(), at: v.number() })
 
 export const sleeperValidator = v.object({
-  // Never slept when missing, which means rested.
   energy: v.optional(energyValidator),
-  // Bottles they carry around.
   bag: v.optional(bagValidator),
-  // Which finds their partner has already picked up during this sleep.
   found: v.optional(v.array(v.number())),
-  // What waits by their bed.
   pile: v.optional(v.array(findKind)),
-  // Their last sleep.
   slept: v.optional(v.object({ from: v.number(), to: v.number() })),
-  // What they do in their sleep. See lib/sleepwalk.ts.
   habits: v.optional(habitsValidator),
-  // The walk they are on.
   night: v.optional(nightValidator),
 })
 
-/** What a flat stores for sleeping. Every field must be optional. */
 export const home = v.object({
   players: v.optional(v.record(v.id('users'), sleeperValidator)),
-  // Until when a place in town has no bottles, by its number in BOTTLE_SPOTS.
   emptyUntil: v.optional(v.record(v.string(), v.number())),
-  // Bottles in Grandma's car.
   trunk: v.optional(bagValidator),
-  // Cents that do not make a whole euro yet.
   change: v.optional(v.number()),
-  // What the machine has paid out since `from`.
   paid: v.optional(v.object({ from: v.number(), cents: v.number() })),
   gnomes: v.optional(v.number()),
 })
 
-/** What a player takes along to their next flat for sleeping. */
 export const keeps = v.object({
   energy: v.optional(v.number()),
   habits: v.optional(habitsValidator),
@@ -81,21 +63,13 @@ export type FindKind = Infer<typeof findKind>
 export type Energy = Infer<typeof energyValidator>
 
 export const MAX_ENERGY = 100
-/** Sixteen hours, as for everybody. */
 export const AWAKE_MS = 16 * GAME_HOUR
 const REST_MS = 10 * MINUTE
-/** At or below this, a player is tired and drops things. */
 export const TIRED_LEVEL = 25
 export const DROP_CHANCE = 0.3
-/** What a whole night's rest does for someone's health. */
 export const HEALTH_PER_NIGHT = 20
-/** How long after someone was last seen the game puts them to bed. */
 export const PUT_TO_BED_AFTER_MS = 5 * MINUTE
 
-/**
- * How rested someone is, from 0 to 100. Missing means rested. While they sleep,
- * it is what was left when they lay down, plus the rest since then.
- */
 export function energyLevel(
   energy: Energy | undefined | null,
   asleepSince: number | undefined | null,
@@ -111,16 +85,12 @@ export function energyLevel(
 
 export const isTired = (energy: number) => energy <= TIRED_LEVEL
 
-// Bottles
-
-/** What the machine pays for each, as German shops do. */
 export const BOTTLES: Record<BottleId, { name: string; cents: number }> = {
   can: { name: 'Can', cents: 25 },
   water: { name: 'Water bottle', cents: 15 },
   beer: { name: 'Beer bottle', cents: 8 },
 }
 const BOTTLE_IDS = ['can', 'water', 'beer'] as const
-/** What bottles are carried in, and how many fit. A full one is swapped for the next. */
 export const BAGS = [
   { name: 'Small bag', holds: 8 },
   { name: 'Big bag', holds: 20 },
@@ -128,26 +98,20 @@ export const BAGS = [
 ] as const
 export type BagSize = 0 | 1 | 2
 export const MAX_BAG = BAGS[2].holds
-/** What fits on something rented on top of that, while somebody rides it. */
 export const EXTRA_ROOM_WHILE_RIDING: Record<Kind, number> = {
   'e-bike': 30,
   'e-scooter': 15,
 }
 export const roomOn = (move: string | undefined) =>
   MAX_BAG + (isKind(move) ? EXTRA_ROOM_WHILE_RIDING[move] : 0)
-/** How many Grandma's car takes. A day's money from the machine is a bit more. */
 export const TRUNK_HOLDS = 80
-/** How close to the machine the car has to stand to return what is in it. */
 export const CAR_REACH_M = 30
 export const REFILL_MS = 15 * MINUTE
-/** The machine is full after this much, until a day after the first bottle. */
 export const MACHINE_FULL_AT_CENTS = 1_500
-/** How close to something in town you have to be. Browsers report late. */
 export const REACH_IN_TOWN_M = 7
 
 type Point = { x: number; z: number }
 
-/** Next to bins and benches, where people leave them. All can be walked to. */
 export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
   { x: 42.7, z: 37.8 },
   { x: 35.7, z: 105.3 },
@@ -166,10 +130,8 @@ export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
   { x: -125.5, z: 44.4 },
 ]
 
-/** The bottle machine, outside the supermarket. */
 export const BOTTLE_MACHINE: Point = { x: -326.75, z: 228.51 }
 
-/** The same "random" number from 0 to 1 for the same input, on every computer. */
 function steadyRandom(seed: number, salt: number) {
   const value = Math.sin((seed % 86_399) * 12.9898 + salt * 78.233) * 43758.5453
   return value - Math.floor(value)
@@ -180,11 +142,9 @@ export const count = (bag: Bag | undefined) =>
 export const worth = (bag: Bag | undefined) =>
   BOTTLE_IDS.reduce((sum, id) => sum + (bag?.[id] ?? 0) * BOTTLES[id].cents, 0)
 
-/** The smallest bag that all of them fit in. */
 export const bagFor = (bottles: number): BagSize =>
   bottles <= BAGS[0].holds ? 0 : bottles <= BAGS[1].holds ? 1 : 2
 
-/** Moves bottles from a bag into the car, as many as fit. */
 export function intoTrunk(bag: Bag | undefined, trunk: Bag | undefined) {
   const left = { ...bag }
   const next = { ...trunk }
@@ -199,7 +159,6 @@ export function intoTrunk(bag: Bag | undefined, trunk: Bag | undefined) {
   return { left, trunk: next }
 }
 
-/** The bottles at a place, or none while it is empty. */
 export function bottlesAt(
   spot: number,
   emptyUntil: number | undefined,
@@ -214,7 +173,6 @@ export function bottlesAt(
   })
 }
 
-/** Puts bottles in a bag, as many as there is `room` for. */
 export function intoBag(
   bag: Bag | undefined,
   bottles: ReadonlyArray<BottleId>,
@@ -226,10 +184,6 @@ export function intoBag(
   return next
 }
 
-/**
- * Returns bottles one at a time until the machine is full, and pays in whole
- * euros. `change` is what is left over, for next time.
- */
 export function cashIn(
   bag: Bag | undefined,
   {
@@ -265,15 +219,11 @@ export function cashIn(
   }
 }
 
-// Finds
-
-/** What turns up in town for someone who sleeps, and what it does. */
 export const FINDS: Record<
   FindKind,
   {
     name: string
     effect: string
-    /** Points of health or energy, or whole euros, for whoever slept. */
     health?: number
     energy?: number
     money?: number
@@ -300,7 +250,6 @@ export const FIND_EVERY_MS = 90_000
 export const MAX_PILE = 12
 export const MAX_GNOMES = 8
 
-/** Close to home: all in the picture when the map opens, and none under the name of a job. */
 export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: 4.3, z: 35.1 },
   { x: -18.7, z: 34.9 },
@@ -316,7 +265,6 @@ export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: -109.5, z: 10 },
 ]
 
-/** Beside benches and bins all over town, from east to west. */
 export const FAR_SPOTS: ReadonlyArray<Point> = [
   { x: 78.4, z: 207.3 },
   { x: 65.4, z: -147.6 },
@@ -336,10 +284,6 @@ export const FAR_SPOTS: ReadonlyArray<Point> = [
   { x: -540.6, z: 224.4 },
 ]
 
-/**
- * Two rounds of finds, which turn up side by side. Nothing is there twice in one
- * night, because no step shares a factor with the number of places or kinds.
- */
 const ROUNDS: ReadonlyArray<{
   spots: ReadonlyArray<Point>
   kinds: ReadonlyArray<FindKind>
@@ -370,17 +314,11 @@ const ROUNDS: ReadonlyArray<{
     kindStep: 3,
   },
 ]
-/** In each round. */
 const FINDS_A_ROUND = 6
 export const MAX_FINDS = ROUNDS.length * FINDS_A_ROUND
 
 export type Find = Point & { number: number; kind: FindKind }
 
-/**
- * What lies in town for a sleeper: one thing of each round at once and one more
- * of each every 90 seconds, up to twelve a night, in the order they turn up.
- * Worked out from when they fell asleep, so nothing has to run.
- */
 export function findsFor(
   asleepSince: number | undefined | null,
   found: ReadonlyArray<number> | undefined,

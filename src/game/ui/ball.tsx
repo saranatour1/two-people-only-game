@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { STEP, lieAt, roll, spotOn } from './roll'
 import type { Rolling } from './roll'
 
-/** Two dots, so that you can see it roll. */
 const DOTS = [
   [-0.62, 0.12, 0.775],
   [-0.24, 0.5, 0.832],
@@ -10,19 +9,7 @@ const DOTS = [
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/**
- * Lies in the hollow of whatever is chosen, and rolls there when that changes.
- * It goes in a box that is `relative`. Only for the eye: what it lies on says
- * by itself that it is chosen.
- */
-export function Ball({
-  on,
-  size = 16,
-}: {
-  /** Finds what it lies on, inside of that box. */
-  on: string
-  size?: number
-}) {
+export function Ball({ on, size = 16 }: { on: string; size?: number }) {
   const element = useRef<HTMLSpanElement>(null)
   const aim = useRef<() => void>(null)
 
@@ -38,7 +25,6 @@ export function Ball({
       const hollow = box.querySelector(on)?.getBoundingClientRect()
       if (!hollow?.width) return null
       const around = box.getBoundingClientRect()
-      // A sheet is a little smaller while it opens.
       const scale = around.width / box.offsetWidth || 1
       return {
         x: (hollow.x + hollow.width / 2 - around.x) / scale,
@@ -81,7 +67,6 @@ export function Ball({
       }
     }
     const again = () => aim.current?.()
-    // When the lines break elsewhere, it moves along and does not roll.
     const resized = new ResizeObserver(() => {
       if (!frame) now = null
       again()

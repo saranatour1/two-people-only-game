@@ -6,10 +6,6 @@ import { Sleepwalking } from './sheet'
 
 const NOTICE_MS = 5_000
 
-/**
- * Chores that you do in your sleep, once you have bought them. The walk itself
- * is drawn by the stage, from route.ts.
- */
 export const sleepwalk: Feature = {
   use: (game) => {
     const state = useHome(

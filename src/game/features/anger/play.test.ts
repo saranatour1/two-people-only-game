@@ -50,7 +50,6 @@ for (const kind of KINDS)
       )
       assert.ok(times.at(-1)! < play.seconds - 1)
     }
-    // Both of them are in it, and nobody runs off a mark halfway.
     for (const who of ['you', 'them'] as const)
       assert.equal(bodyAt(play, who, play.seconds)?.speed, 0)
     assert.ok(play.lines.every(({ text }) => !text.includes('undefined')))

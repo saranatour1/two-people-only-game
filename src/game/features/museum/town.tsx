@@ -6,7 +6,6 @@ const FRAME = '#efe6d2'
 const LEAF = '#7a3b2c'
 const BRASS = '#c9a24a'
 
-/** The way into the Spielmuseum, on the long green wall. */
 export default function MuseumDoor() {
   const map = sign('Eingang', '#3a2c22', '#f0c23c')
   return (
@@ -41,7 +40,6 @@ export default function MuseumDoor() {
           />
         </group>
       ))}
-      {/* Lantern light on the sign, so that it can be read in the shade. */}
       <Block at={[0, 2.78, 0.12]} size={[2.1, 0.5, 0.08]} color={FRAME} />
       <mesh position={[0, 2.78, 0.165]}>
         <planeGeometry args={[1.84, 0.46]} />
@@ -53,7 +51,6 @@ export default function MuseumDoor() {
           roughness={0.6}
         />
       </mesh>
-      {/* Two giant skittles hold the door open for anyone who is shy. */}
       {[-1.32, 1.32].map((x) => (
         <group key={x} position={[x, 0, 0.55]}>
           <Rod

@@ -6,19 +6,14 @@ import { TUB } from '../../world/levels'
 import { leavesNow, washNow } from './pet'
 import { WATER_HEIGHT_M } from './places'
 
-/** How wide the water is, on either side of its middle, in metres. */
 export const WATER_HALF_SIZE = { x: 0.63, z: 0.335 }
-/** Rings you can see at once. */
 const MAX_RINGS = 14
-/** Seconds between two rings of something that wades around in it. */
 const RING_EVERY_S = 0.4
 
-/** Where each began, when, and how high it is. They go round from there. */
 const rings = Array.from({ length: MAX_RINGS }, () => new Vector4(0, 0, -99, 0))
 let next = 0
 let time = 0
 
-/** Something touches the water there, as hard as `strength`: 1 is a jump. */
 export function ripple(x: number, z: number, strength: number) {
   rings[next++ % MAX_RINGS].set(x, z, time, strength)
 }
@@ -33,7 +28,6 @@ const HEAD = /* glsl */ `#include <common>
   uniform float now;
   uniform float milk;
   varying vec2 place;
-  /** Which way the water slopes there, and how steeply. */
   vec2 slopeAt(vec2 at) {
     vec2 slope = 0.022 * vec2(
       sin(at.x * 21.0 + now * 1.9) + sin(at.y * 34.0 - at.x * 9.0 + now * 2.6),
@@ -56,7 +50,6 @@ const makeWater = () => {
   const uniforms = {
     rings: { value: rings },
     now: { value: 0 },
-    /** How much shampoo is in it, from 0 to 1. */
     milk: { value: 0 },
   }
   const material = new MeshStandardMaterial({
@@ -86,7 +79,6 @@ const makeWater = () => {
         `#include <map_fragment>
         vec2 slope = slopeAt(place);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.94), milk * 0.75);
-        // You see less of the bottom where it slopes, and through shampoo.
         diffuseColor.a = clamp(
           diffuseColor.a + length(slope) * 0.5 + milk * 0.35, 0.0, 0.94
         );`,
@@ -101,7 +93,6 @@ const makeWater = () => {
   return { material, uniforms }
 }
 
-/** Only while there is a bath, and warm, whatever the pet says. */
 export function Water() {
   const water = useRef<Mesh>(null)
   const waded = useRef(0)
@@ -118,13 +109,11 @@ export function Water() {
     water.current.visible = position.y > 0.09
     uniforms.milk.value = MathUtils.damp(
       uniforms.milk.value,
-      // What has been washed off stays in there.
       wash ? Math.max(wash.foam / 100, wash.soaped ? 0.7 : 0) : 0,
       1.2,
       seconds,
     )
     if (!wash || wash.out) return
-    // It treads from one leg to the other, and much more when it wants out.
     const strength = 0.1 + 0.35 * leavesNow()
     waded.current += seconds
     if (waded.current < RING_EVERY_S / (1 + strength * 4)) return

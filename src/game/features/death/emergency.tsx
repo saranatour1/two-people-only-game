@@ -29,7 +29,6 @@ const LOOKS: Record<Sinking['cause'], string> = {
   worn: 'is very pale, and says everything is fine.',
 }
 
-/** Above the phone, for as long as the 112 can still do something. */
 export function Emergency({
   sinking,
   name,
@@ -39,13 +38,10 @@ export function Emergency({
   onCall,
 }: {
   sinking: Sinking
-  /** The partner who is ill. Null when it is you. */
   name: string | null
   isDown: boolean
-  /** Whether you are in the same place as they are. */
   isNear: boolean
   now: number
-  /** Null for whoever cannot call. */
   onCall: (() => void) | null
 }) {
   const { cause, help, until } = sinking
@@ -119,7 +115,6 @@ const Badge = ({ children }: { children: ReactNode }) => (
   </span>
 )
 
-/** It gets dark from the edges. */
 const Fading = ({ share }: { share: number }) => (
   <div
     aria-hidden="true"

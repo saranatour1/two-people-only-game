@@ -11,13 +11,8 @@ import { AWAKE_MS } from './lib/sleep'
 
 const NEEDS: ReadonlyArray<NeedName> = ['food', 'fun']
 const REAL_HOUR = 60 * 60_000
-/** How long energy lasted before an hour took five minutes. */
 const AWAKE_BEFORE_MS = 3 * REAL_HOUR
 
-/**
- * Moves the times from which needs, affection and energy are worked out. For
- * energy, `until` is when that player went to sleep, or now.
- */
 async function moveTimes(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -55,8 +50,6 @@ async function moveTimes(
     }
   })
   const house = (await ctx.db.get('households', householdId))!
-  // The alarms from before see that the time has changed, and stay quiet. Whoever
-  // is dead gets new ones when they come back.
   for (const name of NEEDS) {
     const need = house.needs[name]
     if (need.at <= now && needLevel(name, need, now) > NEED_ALARM_LEVEL)
@@ -64,7 +57,6 @@ async function moveTimes(
   }
 }
 
-/** A shift that began when an hour took an hour ends after what is left in game hours. */
 async function hurryShifts(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -82,7 +74,6 @@ async function hurryShifts(
   }
 }
 
-/** Called when a player arrives: time goes on where it stopped. */
 export async function runClock(
   ctx: MutationCtx,
   { _id, clock }: Pick<Doc<'households'>, '_id' | 'clock'>,
@@ -106,7 +97,6 @@ export async function runClock(
   })
 }
 
-/** Called when the last player in a flat is gone. */
 export async function pauseClock(
   ctx: MutationCtx,
   householdId: Id<'households'>,

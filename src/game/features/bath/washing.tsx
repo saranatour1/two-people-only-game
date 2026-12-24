@@ -48,17 +48,10 @@ const SOUNDS: Partial<Record<Tool, () => void>> = {
   shampoo: lather,
   towel: rubDry,
 }
-/** Where a button puts your hand, one after the other. */
 const ROUND: ReadonlyArray<Place> = ['back', 'belly', 'tail', 'back', 'cheeks']
-/** How far the mouse goes before that counts as a move, in pixels. */
 const MOVE_LENGTH_PX = 60
 export type Outcome = FunctionReturnType<typeof api.bath.wash>
 
-/**
- * The bathtub from close by. The mouse moves your hand with whatever is in it,
- * and so do the buttons. The picture itself is the flat's, with the camera
- * moved.
- */
 export function Washing({
   game,
   wash,
@@ -100,7 +93,6 @@ export function Washing({
       element.close()
     }
   }, [helps])
-  // The next step needs something else, unless you are calming it.
   useEffect(() => {
     if (latest.current.tool !== 'stroke') latest.current.onTool(TOOL_FOR[step])
   }, [step])
@@ -120,7 +112,6 @@ export function Washing({
       const outcome = await act({ tool: what, place })
       if (outcome) onOutcome(outcome)
     } catch {
-      // It has just jumped out, or you were called away.
       latest.current.onClose()
     }
   }

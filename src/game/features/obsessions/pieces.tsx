@@ -8,14 +8,12 @@ import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { cardPrint, label, screen } from './prints'
 
-/** Everything there is to collect, life size, standing on its own origin. */
 export default function PieceBody({ id }: { id: string }) {
   return PIECES[id] ?? null
 }
 
 type Vec = [number, number, number]
 
-/** Something turned on a lathe, from its outline as [radius, height]. */
 function Turned({
   outline,
   at,
@@ -54,9 +52,6 @@ const Plastic = ({
   />
 )
 
-// Traffic cones
-
-/** The radius of a cone at a height, so its bands sit on the slope. */
 const slope = (y: number) => 0.092 - (y - 0.025) * 0.255
 const CONE = [
   [0.099, 0.022],
@@ -130,7 +125,6 @@ const eyes = [-1, 1].map((side) => (
 
 const cones = {
   'cone-plain': <Cone color={ORANGE} />,
-  // Someone drove over it, and it has nearly forgiven them.
   'cone-flat': (
     <group>
       <group
@@ -184,8 +178,6 @@ const cones = {
   ),
 }
 
-// Trading cards, each in a clear case on a little stand
-
 function Card({
   name,
   text,
@@ -198,7 +190,6 @@ function Card({
   name: string
   text: string
   strength: number
-  /** A picture the game already has. */
   art: string
   paper: string
   shiny?: boolean
@@ -219,7 +210,6 @@ function Card({
         round={0.006}
       />
       <group position={[0, 0.022, 0.006]} rotation={[-0.14, 0, 0]}>
-        {/* The case is thicker at its edges, like the ones for grading. */}
         {[-1, 1].map((side) => (
           <Block
             key={side}
@@ -331,8 +321,6 @@ const cards = {
   ),
 }
 
-// Old devices
-
 const BEIGE = '#d8cdb2'
 const DARK = '#232527'
 
@@ -439,7 +427,6 @@ const devices = {
           round={0.003}
         />
       ))}
-      {/* Orange foam headphones, folded in front. */}
       <mesh position={[0, 0.06, 0.055]} castShadow>
         <torusGeometry args={[0.075, 0.0035, 8, 32, Math.PI]} />
         <Plastic color="#c4cacf" rough={0.3} metal={0.9} />
@@ -669,8 +656,6 @@ const devices = {
   ),
 }
 
-// AI
-
 const CLOUD = '#eceff1'
 const GLOW = '#58d5ff'
 
@@ -748,7 +733,6 @@ const ai = {
         rough={0.9}
         round={0.002}
       />
-      {/* One eye, to see your molars with. */}
       <Rod
         at={[0, 0.17, 0.0155]}
         radius={0.0095}
@@ -910,7 +894,6 @@ const ai = {
           emissiveIntensity={1.2}
         />
       </mesh>
-      {/* Both thumbs up, always. */}
       {[-1, 1].map((side) => (
         <group key={side}>
           <Rod
@@ -1026,8 +1009,6 @@ const ai = {
   ),
 }
 
-// Garden gnomes
-
 const SKIN = '#e0a883'
 const BODY = [
   [0.001, 0.035],
@@ -1072,12 +1053,10 @@ function Gnome({
   beard?: string
   boots?: string
   belt?: string
-  /** The colour of the eyes. */
   gaze?: string
   glow?: number
   children?: ReactNode
 }) {
-  // Painted plaster, which shines a little.
   const paint = { rough: 0.42 }
   return (
     <group>
@@ -1089,7 +1068,6 @@ function Gnome({
             color={boots}
             {...paint}
           />
-          {/* Sleeve, cuff and hand, resting on the belly. */}
           <Rod
             at={[side * 0.067, 0.127, 0.03]}
             radius={0.0215}
@@ -1253,7 +1231,6 @@ const gnomes = {
         color="#0c0d0f"
         round={0.001}
       />
-      {/* Something cold, with an umbrella in it. */}
       <Rod
         at={[-0.064, 0.125, 0.075]}
         radius={0.013}
@@ -1288,8 +1265,6 @@ const gnomes = {
   ),
 }
 
-// Sourdough starters
-
 const JAR = [
   [0.001, 0.004],
   [0.066, 0.004],
@@ -1304,7 +1279,6 @@ const JAR = [
   [0.001, 0.009],
 ] as const
 
-/** Bubbles against the glass, the same ones for both players. */
 const BUBBLES = Array.from({ length: 34 }, (_, index) => ({
   angle: index * 2.4,
   up: ((index * 37) % 100) / 100,
@@ -1321,7 +1295,6 @@ function Jar({
 }: {
   name: string
   dough: string
-  /** How far it has risen, in metres. */
   level: number
   lid?: 'cloth' | 'none'
   cloth?: string
@@ -1389,7 +1362,6 @@ function Jar({
           </mesh>
         </group>
       )}
-      {/* A handwritten label, bent around the glass. */}
       <mesh position={[0, 0.082, 0]} rotation={[0, -0.72, 0]}>
         <cylinderGeometry args={[0.0762, 0.0762, 0.05, 24, 1, true, 0, 1.44]} />
         <meshStandardMaterial map={label(name)} roughness={0.85} />
@@ -1452,7 +1424,6 @@ const sourdough = {
   'dough-purple': (
     <Jar name="Petra" dough="#8d5fb0" level={0.12} cloth="#e3c34b" />
   ),
-  // A stoneware crock with a wooden lid.
   'dough-1893': (
     <group>
       <Rod

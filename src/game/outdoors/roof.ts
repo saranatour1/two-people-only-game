@@ -7,17 +7,12 @@ import type { Parts } from './wall'
 import { chance, contains } from './town'
 import type { Point } from './town'
 
-/** Tiled roofs, and what stands on them and hangs from them. */
-
 type Slope = {
-  /** Height of the roof over a point of the ground. */
   height: (x: number, z: number) => number
-  /** The part of an outline under each side of the roof. */
   sides: Array<(x: number, z: number) => number>[]
   uv: (side: number, corner: Vec) => readonly [number, number]
 }
 
-/** The direction of the longest wall, which nearly every ridge follows. */
 export function frameAlongLongestWall(
   ring: ReadonlyArray<Point>,
   sideways = false,
@@ -122,7 +117,6 @@ function clip(
   return result
 }
 
-/** Moves every wall of an outline outwards. */
 export function widen(ring: ReadonlyArray<Point>, by: number): Array<Point> {
   return ring.map((point, index) => {
     const before = ring[(index + ring.length - 1) % ring.length]
@@ -136,7 +130,6 @@ export function widen(ring: ReadonlyArray<Point>, by: number): Array<Point> {
   })
 }
 
-/** Cuts a bent house into straight wings, so that each gets its own ridge. */
 export function cutIntoWings(
   ring: Array<Point>,
   depth = 0,
@@ -196,7 +189,6 @@ export function cutIntoWings(
 type Cover = {
   eave: number
   pitch: number
-  /** 0 for a hipped roof, Infinity for a gable, in between for both. */
   hip: number
   sideways?: boolean
   overhang?: number
@@ -204,11 +196,8 @@ type Cover = {
   gable: { into: Builder; paint: Tint; tile: number; boards?: boolean }
   detail: boolean
   beams?: Tint
-  /** The boards along the edges. */
   edge?: Tint
-  /** Whether a spot is outside, so that no gutter runs through a house. */
   free?: (x: number, z: number) => boolean
-  /** Without a window in the gable. */
   blind?: boolean
   dormers?: boolean
   skylights?: boolean
@@ -226,13 +215,11 @@ const slopeFor = (ring: ReadonlyArray<Point>, look: Shape) => {
     look.sideways ?? false,
   )
 }
-/** How high the roof over a straight wing is at each spot. */
 export const roofOver = (ring: ReadonlyArray<Point>, look: Shape) =>
   slopeFor(ring, look).height
 
 const THICK = 0.12
 
-/** A tiled roof over one straight wing, and the gables that hold it up. */
 export function cover(parts: Parts, ring: Array<Point>, look: Cover) {
   const slope = slopeFor(ring, look)
   const overhang = look.overhang ?? 0.38
@@ -247,7 +234,6 @@ export function cover(parts: Parts, ring: Array<Point>, look: Cover) {
     )
     if (look.detail)
       limits.forEach((limit, at) => {
-        // Each line where two sides meet is seen from both. Once is enough.
         if ((at < side ? at : at + 1) < side) return
         const line = area.filter(([x, z]) => Math.abs(limit(x, z)) < 0.01)
         if (line.length === 2) caps(parts, line[0], line[1], slope, look.paint)
@@ -279,7 +265,6 @@ export function cover(parts: Parts, ring: Array<Point>, look: Cover) {
       return slope.height(x, z)
     }
     if (look.beams) gableBeams(parts, wall, look, middle, peak, roofAt)
-    // One flat under the roof, so one window.
     const free = [-0.9, 0, 0.9].every(
       (off) => look.free?.(...spotOf(wall.at(middle + off, 0, 0.9))) ?? true,
     )
@@ -310,7 +295,6 @@ export function cover(parts: Parts, ring: Array<Point>, look: Cover) {
 
 const spotOf = ([x, , z]: Vec): Point => [x, z]
 
-/** The row of round tiles along a ridge or a hip. */
 function caps(parts: Parts, from: Point, to: Point, slope: Slope, roof: Tint) {
   const clay = tint('#9a5238')
   const paint: Tint = [clay[0] * roof[0], clay[1] * roof[1], clay[2] * roof[2]]
@@ -331,7 +315,6 @@ function caps(parts: Parts, from: Point, to: Point, slope: Slope, roof: Tint) {
     )
 }
 
-/** The boards at the edge of the roof, the gutters and the pipes down. */
 function edges(
   parts: Parts,
   wide: Array<Point>,
@@ -389,7 +372,6 @@ function edges(
       const ends = s1 - s0 > 15 ? [s0, s1] : [s0]
       for (const end of ends) {
         const s = end === s0 ? s0 + overhang + 0.16 : s1 - overhang - 0.16
-        // Only at the corners of the house, not where two of its wings meet.
         const beyond = s + (end === s0 ? -1 : 1) * (overhang + 0.7)
         const corner =
           look.free?.(...spotOf(wall.at(beyond, 0, -overhang - 0.3))) ?? true
@@ -412,7 +394,6 @@ function edges(
   })
 }
 
-/** A half-round gutter of zinc. */
 function gutter(parts: Parts, wall: Wall, s0: number, s1: number, up: number) {
   const r = 0.075
   const around = [0, 1, 2, 3].map((step) => {
@@ -499,7 +480,6 @@ function gableBeams(
   }
 }
 
-/** Rooms under the roof get a dormer or a window that lies in the tiles. */
 function upstairs(
   parts: Parts,
   ring: Array<Point>,
@@ -636,7 +616,6 @@ function skylight(parts: Parts, wall: Wall, pitch: number) {
     )
 }
 
-/** Bricks, a stone lid, two pots and the lead around its foot. */
 export function chimney(
   parts: Parts,
   [x, z]: Point,
@@ -669,7 +648,6 @@ export function chimney(
   }
 }
 
-/** A window laid on a wall instead of cut into it, for gables and far walls. */
 export function surfaceWindow(
   parts: Parts,
   wall: Wall,
@@ -688,7 +666,6 @@ export function surfaceWindow(
   pane(parts, wall, [s0, s1], [y0, y1], 'room', seed, 0.02)
 }
 
-/** Where a wall passes under a ridge or a hip. */
 function split([ax, az]: Point, [bx, bz]: Point, slope: Slope) {
   const steps = [0, 1]
   for (const limits of slope.sides)

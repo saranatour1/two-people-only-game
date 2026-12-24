@@ -21,26 +21,18 @@ import { WINDOW } from './grandma'
 import { lastShady, shadyNow } from './shady'
 
 type Mind = {
-  /** How much they suspect you, from 0 to 1. */
   level: number
-  /** What they think it is. */
   why: ShadyKind | null
-  /** What they saw you do, and when. */
   saw: { kind: ShadyKind; at: number } | null
-  /** Milliseconds left of their call to the police. Null without one. */
   call: number | null
-  /** They do not mind anything until then. */
   calmUntil: number
 }
 
-/** How they look at you: with a raised eyebrow, or with a phone. */
 export type Watching = Readonly<Record<string, 'looks' | 'calls'>>
 
 const TICK_MS = 200
-/** Her wall is no reason not to see the street. */
 const PAST_WINDOW_WALL_M = 1.2
 
-/** What everybody in the street thinks of you right now. */
 const minds = new Map<string, Mind>()
 const mindOf = (id: string): Mind => {
   const mind = minds.get(id) ?? {
@@ -54,7 +46,6 @@ const mindOf = (id: string): Mind => {
   return mind
 }
 
-/** How far the badge over their head is filled, from 0 to 1. */
 export const fillOf = (id: string) => {
   const { call, level } = mindOf(id)
   return call === null ? level : call / PHONES_POLICE_FOR_MS
@@ -70,26 +61,19 @@ const calmDown = (mind: Mind, until = 0) =>
     calmUntil: until,
   })
 
-/** Lets people in the street watch you, and call the police if they have to. */
 export function useWitnesses(options: {
-  /** Whether anybody would tell on you now. */
   isOn: boolean
   isInTown: boolean
   known: Readonly<Record<string, Known>>
-  /** Where grandma looks from. Null while she sees nothing. */
   grandma: 'window' | 'street' | null
-  /** Somebody starts to look at you. */
   onLook: (id: string) => void
   onCall: (id: string) => void
-  /** A friend saw it, and will never say so. */
   onQuiet: (id: string) => void
-  /** They got through to the police. */
   onTold: (id: string, kind: ShadyKind) => void
 }) {
   const [watching, setWatching] = useState<Watching>({})
   const latest = useRef(options)
   latest.current = options
-  /** Whoever is listening to you, and says nothing into the phone meanwhile. */
   const listens = useRef<string | null>(null)
   const { isOn } = options
 
@@ -129,7 +113,6 @@ export function useWitnesses(options: {
 
     const tick = () => {
       const now = serverNow()
-      // A tab in the background is asked less often.
       const passed = Math.min(1_000, Math.max(0, now - before))
       const { isInTown, known, onLook, onCall, onQuiet, onTold } =
         latest.current
@@ -147,7 +130,6 @@ export function useWitnesses(options: {
       for (const id of Object.keys(FOLK)) {
         const mind = mindOf(id)
         if (mind.call !== null) {
-          // Running home does not hang up the phone.
           if (listens.current !== id) mind.call -= passed
           if (mind.call > 0) continue
           const kind = mind.why ?? 'sneaking'
@@ -212,9 +194,7 @@ export function useWitnesses(options: {
 
   return {
     watching,
-    /** Whoever is on the phone with the police about you. */
     caller: Object.keys(watching).find((id) => watching[id] === 'calls'),
-    /** Talks to them, which is rude to interrupt. True makes them hang up. */
     persuade: async (id: string, talk: () => Promise<boolean>) => {
       listens.current = id
       try {

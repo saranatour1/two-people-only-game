@@ -46,7 +46,6 @@ export const hooks: Hooks<'fishing'> = {
   },
 }
 
-/** How far from the bank a browser may still think you are, in metres. */
 const BANK_REACH_M = 4
 
 const isAt = (
@@ -60,7 +59,6 @@ const isAt = (
       ({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < BANK_REACH_M,
     )
 
-/** Writes down the tasks that are done now, and says so to whoever did it. */
 async function announce(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
@@ -85,11 +83,6 @@ async function announce(
   )
 }
 
-/**
- * Something is out of the water. The browser says which cast it was, and the
- * same cast always catches the same: see `biting`. Fish that got away are never
- * mentioned.
- */
 export const land = mutation({
   args: {
     water: rules.waterIdValidator,
@@ -173,10 +166,6 @@ export const land = mutation({
   },
 })
 
-/**
- * The warden stands behind you, says the browser. The server knows as well as it
- * does when he is there, and what it comes to.
- */
 export const check = mutation({
   args: { water: rules.waterIdValidator },
   returns: v.union(v.null(), v.literal('warned'), v.literal('caught')),
@@ -244,7 +233,6 @@ export const check = mutation({
   },
 })
 
-/** The test for the licence. Returns the answer that is wrong, or null. */
 export const takeTest = mutation({
   args: { answers: v.array(v.number()) },
   returns: v.union(v.null(), v.number()),
@@ -282,7 +270,6 @@ export const takeTest = mutation({
   },
 })
 
-/** Tells the police about your partner, who fishes where they may not. */
 export const report = mutation({
   args: {},
   returns: v.null(),
@@ -307,7 +294,6 @@ export const report = mutation({
         : 'Somebody called the police: you have no fishing licence.',
       isPond ? 'poaching' : 'fishing',
     )
-    // Who it was is for the two of you to find out.
     await logEvent(
       ctx,
       household._id,
@@ -318,7 +304,6 @@ export const report = mutation({
   },
 })
 
-/** Something from the tackle shop, for both of you. */
 export const buy = mutation({
   args: { id: rules.tackleIdValidator },
   returns: v.null(),
@@ -345,7 +330,6 @@ export const buy = mutation({
   },
 })
 
-/** A fish from the bucket, at the bowl. Only the pet knows what it thinks of it. */
 export const serve = mutation({
   args: { kind: v.string(), cm: v.number() },
   returns: rules.verdictValidator,
@@ -406,7 +390,6 @@ export const serve = mutation({
   },
 })
 
-/** A fish from the bucket, cut up at the sink. Says how many fillets it gave. */
 export const fillet = mutation({
   args: { kind: v.string(), cm: v.number() },
   returns: v.number(),
@@ -433,7 +416,6 @@ export const fillet = mutation({
   },
 })
 
-/** The fish book and the bucket, which belong to both of you. */
 export const view = homeView({
   returns: v.object({
     book: v.record(

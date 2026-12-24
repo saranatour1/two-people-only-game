@@ -38,13 +38,11 @@ function cleanPetName(raw: string): string {
   if (name.length < 1 || name.length > 20) {
     throw new ConvexError('Pick a pet name between 1 and 20 characters.')
   }
-  // Control and invisible characters could make an empty or misleading name.
   if (/\p{C}/u.test(name)) throw new ConvexError('Use plain letters.')
   return name
 }
 
 export const create = mutation({
-  // `look` is optional so that an older page can still adopt a cat.
   args: { petName: v.string(), look: v.optional(v.string()) },
   returns: renamedValidator,
   handler: async (ctx, args) => {
@@ -92,10 +90,6 @@ export const create = mutation({
   },
 })
 
-/**
- * What an invite link shows before anyone joins. Works signed out, so names are
- * only returned while there is a free place.
- */
 export const invite = query({
   args: { joinCode: v.string() },
   returns: v.union(
@@ -130,10 +124,6 @@ export const invite = query({
   },
 })
 
-/**
- * Moves the caller in with whoever sent the invite. Someone who already has a
- * flat has to say so with `leaveCurrent`; both moves happen or neither does.
- */
 export const join = mutation({
   args: { joinCode: v.string(), leaveCurrent: v.optional(v.boolean()) },
   returns: renamedValidator,
@@ -153,7 +143,6 @@ export const join = mutation({
       if (old) await moveOut(ctx, user, old)
     }
     const { name, isRenamed } = await moveIn(ctx, user, household)
-    // Whoever was already playing does not arrive with their next check-in.
     await arrive(ctx, user._id, { wasEmpty: true })
     await logEvent(
       ctx,
@@ -175,7 +164,6 @@ export const leave = mutation({
   },
 })
 
-/** Deletes the diary of a flat that nobody lives in any more, bit by bit. */
 export const clearDiary = internalMutation({
   args: { householdId: v.id('households') },
   returns: v.null(),
@@ -218,11 +206,8 @@ export const houseValidator = v.object({
   flat: v.union(v.null(), v.number()),
   bell: v.union(v.null(), bellValidator),
   boxOnMat: v.boolean(),
-  /** Parked features that are not finished yet. */
   begun: v.array(v.string()),
-  /** What the evenings have brought so far. See lib/arrivals.ts. */
   arrived: v.array(v.string()),
-  /** The last of it, until somebody has tried it. */
   fresh: v.union(v.null(), v.string()),
   players: v.array(
     v.object({
@@ -235,7 +220,6 @@ export const houseValidator = v.object({
   ),
 })
 
-/** The flat itself, minus the pet's secret tastes. */
 export async function houseOf(
   ctx: QueryCtx,
   house: Doc<'households'>,
@@ -282,7 +266,6 @@ export async function houseOf(
   }
 }
 
-/** Null without a house. For pages from before `game.current`. */
 export const current = query({
   args: {},
   returns: v.union(v.null(), houseValidator),

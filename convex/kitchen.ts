@@ -30,7 +30,6 @@ async function requireInFlat(ctx: MutationCtx) {
   return caller
 }
 
-/** Moves one pet food from the door into the kitchen, or back into a hand. */
 export const putAway = mutation({
   args: { itemId: v.string(), back: v.optional(v.boolean()) },
   returns: v.null(),
@@ -53,7 +52,6 @@ export const putAway = mutation({
   },
 })
 
-/** Everything from the shopping bag, all at once. */
 export const unpack = mutation({
   args: {},
   returns: v.null(),
@@ -62,7 +60,6 @@ export const unpack = mutation({
     const { kitchen = {} } = household
     if (Object.values(kitchen.bag ?? {}).some((count) => count > 0))
       await addTrash(ctx, household._id, 'receipt')
-    // Not out of the hands of the other one.
     const held = (await residentsOf(ctx, household._id)).flatMap(
       ({ _id, spot }) => (_id !== user._id && spot?.carrying) || [],
     )
@@ -83,10 +80,8 @@ export const unpack = mutation({
   },
 })
 
-/** Nobody can hold more than this, whatever their browser says. */
 const MAX_TAKEN_AT_ONCE = 10
 
-/** Puts what you hold on the table, as far as there is room for it. */
 export const put = mutation({
   args: { thing: v.string(), more: v.optional(v.array(v.string())) },
   returns: rules.leftValidator,
@@ -109,7 +104,6 @@ export const put = mutation({
   },
 })
 
-/** Takes it off the table again. */
 export const clear = mutation({
   args: { thing: v.string() },
   returns: v.null(),
@@ -123,7 +117,6 @@ export const clear = mutation({
   },
 })
 
-/** One change to the kitchen by somebody who stands in it. */
 async function changeKitchen(
   ctx: MutationCtx,
   what: (kitchen: rules.Kitchen, now: number) => Partial<rules.Kitchen>,
@@ -135,7 +128,6 @@ async function changeKitchen(
   return { ...caller, kitchen: after }
 }
 
-/** Puts what you hold in the pan, as far as it belongs together. */
 export const addToPan = mutation({
   args: { food: v.string(), more: v.optional(v.array(v.string())) },
   returns: rules.leftValidator,
@@ -162,7 +154,6 @@ export const addToPan = mutation({
   },
 })
 
-/** Changed your mind before the stove was on. */
 export const emptyPan = mutation({
   args: {},
   returns: v.null(),
@@ -187,7 +178,6 @@ export const turnOn = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    // Until now all of it could still go back.
     let used: ReadonlyArray<string> = []
     const { household, kitchen } = await changeKitchen(ctx, (kitchen, now) => {
       const { pan } = kitchen
@@ -216,7 +206,6 @@ export const stir = mutation({
   },
 })
 
-/** Off the heat, and into somebody's hands. */
 export const takeOff = mutation({
   args: {},
   returns: v.null(),
@@ -228,7 +217,6 @@ export const takeOff = mutation({
         return { pan: undefined, meal: cooking.mealFromPan(pan, now) }
       },
     )
-    // Nobody gets out of making dinner with something for the pet.
     if (kitchen.meal && !cooking.isForPet(kitchen.meal.dish))
       await jobDone(ctx, household._id, user._id, 'cook')
     if (kitchen.meal?.how === 'perfect')
@@ -248,7 +236,6 @@ export const takeOff = mutation({
   },
 })
 
-/** On the table, or off it again. */
 export const serve = mutation({
   args: { served: v.boolean() },
   returns: v.null(),
@@ -261,7 +248,6 @@ export const serve = mutation({
   },
 })
 
-/** Nobody wants the rest. */
 export const scrape = mutation({
   args: {},
   returns: v.null(),
@@ -276,7 +262,6 @@ export const scrape = mutation({
   },
 })
 
-/** Something cooked for the pet, out of the pan into its bowl. */
 export const serveToPet = mutation({
   args: {},
   returns: verdictValidator,
@@ -327,7 +312,6 @@ export const serveToPet = mutation({
   },
 })
 
-/** One of the two portions, at one of the two places. */
 export const eat = mutation({
   args: { place: v.union(v.literal(0), v.literal(1)) },
   returns: v.null(),
@@ -347,7 +331,6 @@ export const eat = mutation({
       eaten.length > 0 &&
       isTogether(doner?.players?.[partner._id]?.ate, now)
 
-    // The first one to finish has made the plates dirty, and that is fine.
     const set = rules.isSet(table) && (!dirty || eaten.length > 0)
     const candle = set && table.includes('candle')
     const { health, energy } = cooking.MEAL_DOES[meal.how]
@@ -374,14 +357,12 @@ export const eat = mutation({
         ...(text && { said: { text, at: now } }),
       },
     })
-    // It has burnt down by the time the last plate is empty.
     if (table.includes('candle') && eaten.length + 1 >= cooking.PORTIONS)
       await addTrash(ctx, household._id, 'candle')
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
     if (text) {
       const who = { householdId: household._id, userId: user._id }
-      // One line for both of them, if there are two at once.
       const said = candle ? await learn(ctx, who, 'candle', text) : text
       if (household.family?.married) await learn(ctx, who, 'married', said)
     }
@@ -389,7 +370,6 @@ export const eat = mutation({
   },
 })
 
-/** Everything that is dirty, at the sink. Grandma's bowl too. */
 export const wash = mutation({
   args: {},
   returns: v.null(),
@@ -412,7 +392,6 @@ export const wash = mutation({
   },
 })
 
-/** The kitchen as both players see it. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => {

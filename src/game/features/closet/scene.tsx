@@ -20,26 +20,19 @@ import { closet, isSame } from './state'
 import type { Thing } from './state'
 
 const HUNG = OUTFITS.filter(({ id }) => id !== 'none')
-/** From one hanger to the next, in metres. */
 const HANGERS_APART_M = 0.066
-/** How far clothes are turned towards you, in radians, and all the way. */
 const CLOTHES_TURNED = 0.75
 const FACING = Math.PI / 2
-/** How far they come out of the closet under the mouse. */
 const COMES_OUT_M = 0.34
-/** The hook, above the bar that holds the clothes. */
 const HOOK_ABOVE_BAR_M = 0.1
 
-/** The pairs on the shelf, from left to right. */
 const SHOE_PAIRS = ['red', 'mustard', 'green', 'blue', 'black'] as const
 const PAIRS_APART = 0.262
 
-/** What hangs and stands in the closet. */
 export default function Contents({
   worn,
   dyes,
 }: {
-  /** What whoever stands at it is wearing, so it is not in there. */
   worn: Pick<Look, 'outfit' | 'shoes'>
   dyes: Dyes
 }) {
@@ -71,7 +64,6 @@ export default function Contents({
   )
 }
 
-/** Drawing clothes takes a moment each, so they are not all made in one frame. */
 function useOneByOne(count: number) {
   const [ready, setReady] = useState(0)
   useEffect(() => {
@@ -82,7 +74,6 @@ function useOneByOne(count: number) {
   return ready
 }
 
-/** Comes forward while the mouse is on it. */
 function useComesOut(thing: Thing, turned: number, out: number) {
   const body = useRef<Group>(null)
   const share = useRef(0)
@@ -107,7 +98,6 @@ function Hanger({
   z: number
   isEmpty: boolean
 }) {
-  // A click on the empty hanger puts back what you wear.
   const thing: Thing = { kind: 'outfit', id: isEmpty ? 'none' : outfit }
   const made = useMemo(
     () => makeClothes(outfit, { top, bottom }),
@@ -196,10 +186,6 @@ function Pair({
   )
 }
 
-/**
- * Where the mouse finds a thing. It is not drawn, and stays where it is while
- * the thing comes out, so that nothing jumps to and fro under the mouse.
- */
 const Touch = ({
   thing,
   at,
@@ -223,20 +209,16 @@ const Touch = ({
 )
 const TOUCH = 'closet-touch'
 
-/** The camera, in front of the closet and whoever stands beside it. */
 const CLOSET_CAMERA = { x: -1.85, y: 1.6 }
 const LOOK = { x: -6, y: 0.62 }
-/** How far the picture moves from the closet towards you. */
 const PICTURE_ASIDE_M = 0.3
 const STEPS = 2.4
 
-/** Takes you to your place beside the closet, and the camera in front of it. */
 export function CloseUp({
   stand,
   onReady,
 }: {
   stand: { x: number; z: number }
-  /** You are there, so the doors can open. */
   onReady: () => void
 }) {
   const camera = useThree((state) => state.camera)
@@ -266,7 +248,6 @@ export function CloseUp({
     }
   }, [camera, canvas, scene])
 
-  // Runs after the game has put the camera where it usually is.
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches

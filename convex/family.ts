@@ -11,7 +11,6 @@ import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'family'> = {
-  // A marriage needs both of them.
   movingOut: async (ctx, { householdId }) => {
     await patchFamily(ctx, householdId, () => ({
       ask: undefined,
@@ -23,7 +22,6 @@ export const hooks: Hooks<'family'> = {
   },
 }
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 const patchFamily = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -33,7 +31,6 @@ const patchFamily = (
     family: { ...family, ...change(family) },
   }))
 
-/** Says something to both, and writes it down. */
 async function tell(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -76,7 +73,6 @@ type Question = Ask extends infer One
     : never
   : never
 
-/** Asks the partner something. They answer when they like, or not at all. */
 async function ask(ctx: MutationCtx, question: Question) {
   const { user, household, name } = await requireHousehold(ctx)
   const { theirName } = await requirePartner(ctx, household, user._id)
@@ -111,7 +107,6 @@ export const propose = mutation({
   },
 })
 
-/** Asks for III and V, with `mine` for whoever asks, or back to IV and IV. */
 export const askForClasses = mutation({
   args: { mine: v.union(v.literal('III'), v.literal('IV'), v.literal('V')) },
   returns: v.null(),
@@ -150,7 +145,6 @@ export const takeBack = mutation({
   },
 })
 
-/** Yes, or not now. Saying no costs nothing and is not held against anyone. */
 export const answer = mutation({
   args: { id: v.string(), yes: v.boolean() },
   returns: v.null(),
@@ -212,7 +206,6 @@ export const answer = mutation({
   },
 })
 
-/** At the registry office. It takes two, close together in every sense. */
 export const sayYes = mutation({
   args: {},
   returns: v.union(v.literal('waiting'), v.literal('married')),
@@ -260,7 +253,6 @@ export const sayYes = mutation({
   },
 })
 
-/** The family of a flat. Never reads `users`. */
 export const view = homeView({
   returns: v.object({
     taxClass: rules.taxClassValidator,

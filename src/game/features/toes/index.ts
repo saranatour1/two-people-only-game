@@ -5,7 +5,6 @@ import { onStub } from '../../world/walker'
 import type { Feature } from '../feature'
 import { ow } from './sound'
 
-/** Furniture has corners, and people have toes. */
 export const toes: Feature = {
   use: (game) => {
     const stub = useMutation(api.toes.stub)
@@ -14,7 +13,6 @@ export const toes: Feature = {
       () =>
         onStub((on) => {
           ow()
-          // It hurts all the same when the server does not hear about it.
           if (isHome) void stub({ on }).catch(() => undefined)
         }),
       [isHome, stub],

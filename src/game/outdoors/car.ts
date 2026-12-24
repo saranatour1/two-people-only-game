@@ -6,7 +6,6 @@ import { lying } from './hour'
 import { underSnow } from './snow'
 
 type Outline = ReadonlyArray<readonly [z: number, top: number]>
-/** Height of the outline from nose to windscreen, the same for every car. */
 const NOSE_OUTLINE: Outline = [
   [2.12, 0.64],
   [2.1, 0.73],
@@ -19,7 +18,6 @@ const NOSE_OUTLINE: Outline = [
   [0.12, 1.435],
   [-0.35, 1.475],
 ]
-/** The rest of the way to the tail. */
 const TAIL_OUTLINES = {
   hatchback: [
     [-0.49, 1.475],
@@ -45,7 +43,6 @@ const TAIL_OUTLINES = {
 export type Kind = keyof typeof TAIL_OUTLINES
 export const KINDS = Object.keys(TAIL_OUTLINES) as Array<Kind>
 
-/** Half the width, narrower at both ends. */
 export const wide = (z: number) =>
   0.875 -
   0.16 * Math.max(0, (z - 1.2) / 0.92) ** 2.4 -
@@ -60,23 +57,13 @@ const LAMP = tint('#aebbc4')
 const RED = tint('#9c1511')
 const PLATE = tint('#e8e9e6')
 
-/**
- * What a corner belongs to, as the fourth number of its colour. The shader
- * paints only steel in the colour of the car, and leaves glass free of snow.
- */
 const PART = { steel: 1, loose: 0.75, glass: 0.5, plain: 0 }
 
-/**
- * One smooth skin over cross-sections from nose to tail. Each runs from the
- * bottom to the middle of the top, on one side: the other is its mirror image.
- * Where `paintOf` says null, the skin stays open.
- */
 export function bent(
   sections: ReadonlyArray<ReadonlyArray<Vec>>,
   paintOf: (station: number, row: number) => Tint | null,
 ) {
   const rows = sections[0].length
-  // Smooth like steel: every corner takes the average of the faces around it.
   const smooth = sections.map((section) => section.map(() => [0, 0, 0]))
   const quads: Array<{ corners: Array<[number, number]>; paint: Tint }> = []
   for (let i = 0; i + 1 < sections.length; i++)
@@ -134,17 +121,12 @@ export function bent(
   return geometry
 }
 
-/**
- * An ordinary car, bent out of one skin like pressed steel. The paint is white
- * and gets tinted per car.
- */
 function skin(kind: Kind, detail: boolean) {
   const outline: Outline = [...NOSE_OUTLINE, ...TAIL_OUTLINES[kind]]
   const kept = detail
     ? outline
     : outline.filter((_, index) => [0, 5, 8, 12, 14, 17].includes(index))
   const stations = kept.map(([z, top]) => ({ z, top, isShut: false }))
-  // Both ends are shut by drawing the last section together in the middle.
   const ends = [stations[0], stations[stations.length - 1]].map((end) => ({
     ...end,
     isShut: true,
@@ -184,7 +166,6 @@ function skin(kind: Kind, detail: boolean) {
     return WHITE
   }
   const geometry = bent(sections, paintOf)
-  // The skin has only these three colours, so they say which part it is.
   const color = geometry.getAttribute('color')
   const parts = new Float32Array(color.count * 4)
   for (let i = 0; i < color.count; i++) {
@@ -220,7 +201,6 @@ function wheels(into: Builder, detail: boolean) {
       disc(0.012, 0.32, RUBBER)
       disc(0.02, 0.215, RIM)
       if (!detail) continue
-      // The dark arch lies on the skin, and the tyre stands in it.
       into.facing(
         [side, 0, 0],
         ring.map(([a, b]): Vec => {
@@ -240,7 +220,6 @@ function wheels(into: Builder, detail: boolean) {
         const gap = [at(0.07, 0), at(0.19, -0.36), at(0.19, 0.36)]
         into.facing([side, 0, 0], gap, BLACK)
       }
-      // The lower half of the tread. The rest is inside the arch.
       const [out, inner] = [face + side * 0.012, face - side * 0.2]
       ring.forEach(([a, b], step) => {
         const [nextA, nextB] = ring[(step + 1) % sides]
@@ -264,7 +243,6 @@ function wheels(into: Builder, detail: boolean) {
     }
 }
 
-/** Something flat on the nose (1) or the tail (-1), from `x` to `to`. */
 function plate(
   into: Builder,
   end: number,
@@ -286,7 +264,6 @@ function plate(
   )
 }
 
-/** The gaps of the doors, just off the skin: how far out, and how high. */
 const DOOR_GAP_LINES = [
   [0.862, 0.32],
   [0.879, 0.5],
@@ -294,7 +271,6 @@ const DOOR_GAP_LINES = [
   [0.829, 0.9],
 ] as const
 
-/** Lamps around the corners, plates, bumpers, handles and the gaps of doors. */
 function fittings(into: Builder, detail: boolean) {
   for (const side of [-1, 1]) {
     for (const [end, near, far, low, high, paint] of [
@@ -347,13 +323,11 @@ function mirrors(into: Builder) {
     into.box([side * 0.89, 0.93, 0.62], [0.18, 0.11, 0.09], 0, WHITE)
 }
 
-/** Everything but the skin, all of it the same `part`. */
 function extras(build: (into: Builder) => void, part: number) {
   const into = new Builder()
   into.mark = part
   build(into)
   const geometry = into.geometry()
-  // The skin has the same kind of numbers, or they could not be one mesh.
   for (const name of ['normal', 'color']) {
     const from = geometry.getAttribute(name)
     const { count, itemSize } = from
@@ -368,14 +342,9 @@ function extras(build: (into: Builder) => void, part: number) {
   return geometry
 }
 
-/** How many corners of the shape to draw, up close and from further away. */
 export type Ranges = { close: Range; simple: Range }
 type Range = { start: number; count: number }
 
-/**
- * A car, and behind it in the same mesh another one with hardly any corners,
- * for the distance and for its shadow. Draw only one of the two.
- */
 export function carShape(kind: Kind) {
   const [close, simple] = [true, false].map((detail) => [
     skin(kind, detail),
@@ -395,12 +364,7 @@ export function carShape(kind: Kind) {
   return { geometry: mergeGeometries([...close, ...simple]), ranges }
 }
 
-/** How thick snow lies on a car, in metres. */
 const SNOW_ON_CAR_M = 0.055
-/**
- * Paint in the colour of each car, on its steel and nowhere else. Snow is thick
- * on the roof and the bonnet, thin on the glass, and not on lamps and wheels.
- */
 export function carPaint() {
   const material = new MeshStandardMaterial({
     vertexColors: true,
@@ -425,7 +389,6 @@ export function carPaint() {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        // Not on what is only stuck on, or that would come off.
         if ( vPart > 0.9 || abs( vPart - ${PART.glass.toFixed(2)} ) < 0.1 )
           transformed.y += lying * ${SNOW_ON_CAR_M} * smoothstep( 0.8, 0.98, normal.y );`,
       )

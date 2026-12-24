@@ -13,8 +13,6 @@ import {
   pointsFor,
 } from './favourite.ts'
 
-/** Plays thousands of evenings, to see whether the game is fair to both. */
-
 type Player = GenericId<'users'>
 const ANNA = 'anna' as Player
 const BEN = 'ben' as Player
@@ -22,13 +20,11 @@ const BOTH = [ANNA, BEN] as const
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
 
-/** The same rolls in every run, so that a failure is never bad luck. */
 function seeded(seed = 5) {
   let state = seed
   return () => (state = (state * 16_807) % 2_147_483_647) / 2_147_483_647
 }
 
-/** How often Anna wins, and the longest anybody won without a break. */
 function season(anna: Deeds, ben: Deeds, evenings = 5_000) {
   const random = seeded()
   let favourite: Favourite = {}
@@ -44,7 +40,6 @@ function season(anna: Deeds, ben: Deeds, evenings = 5_000) {
   return { share: wins / evenings, longest }
 }
 
-/** More than anybody gets done in one evening. */
 const EVERYTHING: Deeds = {
   wish: 9,
   loved: 9,
@@ -85,9 +80,13 @@ test('nobody wins for ever, not even against the worst flatmate in Soltau', () =
 })
 
 test('but being good to it pays, and a little better helps a little', () => {
-  const shares = [{}, { chore: 1 }, { box: 1 }, { box: 1, ate: 1 }, EVERYTHING]
-    // Against somebody who does nothing at all.
-    .map((deeds) => season(deeds, {}).share)
+  const shares = [
+    {},
+    { chore: 1 },
+    { box: 1 },
+    { box: 1, ate: 1 },
+    EVERYTHING,
+  ].map((deeds) => season(deeds, {}).share)
   shares.forEach((share, index) => {
     if (index > 0) assert.ok(share > shares[index - 1], String(shares))
   })
@@ -95,7 +94,6 @@ test('but being good to it pays, and a little better helps a little', () => {
 })
 
 test('no single thing beats a bit of everything', () => {
-  // What anybody can do in an evening, once each and without the wishes.
   const allRound = { ate: 1, box: 1, stroked: 5, chore: 1 }
   for (const deed of NICE.filter((one) => one !== 'wish')) {
     const { share } = season({ [deed]: 1_000 }, allRound)
@@ -112,7 +110,6 @@ test('what costs nothing is worth more than what money buys', () => {
 test('everything nice counts for you, and everything else against you', () => {
   for (const deed of NICE) assert.ok(pointsFor(deed, 1) > 0, deed)
   for (const deed of Object.keys(AWFUL)) assert.ok(pointsFor(deed, 1) < 0, deed)
-  // A meal it loves is better than one it only eats, however many there are.
   for (const count of [1, 2, 5])
     assert.ok(pointsFor('loved', count) > pointsFor('ate', count))
 })
@@ -124,7 +121,6 @@ const GRANTS: Record<WishKind, Deed> = {
 }
 const TRIES = Object.values(GRANTS)
 
-/** Does `deeds` in turn, one every second, until it is time for the sofa. */
 function rush(before: Favourite | undefined, start: number, isFull: boolean) {
   const random = seeded()
   let favourite = before
@@ -157,7 +153,6 @@ test('a wish counts from the moment it shows, for whoever is first', () => {
     afterDeed(favourite, { userId, deed: 'box', now, isFull: false }, seeded())
   const early = box(ANNA, from - MINUTE)
   assert.equal(early.met, 0)
-  // It still remembers who gave it a box.
   assert.deepEqual(early.deeds, { [ANNA]: { box: 1 } })
   assert.deepEqual(wishOf(early), wish)
   const first = box(BEN, from, early)

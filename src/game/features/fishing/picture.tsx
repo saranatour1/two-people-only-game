@@ -5,14 +5,12 @@ import { PICTURE_HEIGHT_SHARE, pictureOf } from './paint'
 
 const pictures = new Map<CatchId, string>()
 
-/** Painted once, the first time that somebody looks at it. */
 export function CatchPicture({
   id,
   isUnknown = false,
   className,
 }: {
   id: CatchId
-  /** Only its outline, for one that nobody has caught yet. */
   isUnknown?: boolean
   className?: string
 }) {

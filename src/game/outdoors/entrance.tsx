@@ -21,15 +21,12 @@ import { DOORWAY, STORE_FRONT } from './storefront'
 
 const MIDDLE = (DOORWAY.from + DOORWAY.to) / 2
 const HALF = (DOORWAY.to - DOORWAY.from) / 2
-/** The box over the doors with the motor in it. */
 const MOTOR_BOX = { y: 2.36, tall: 0.2 }
-/** A door, and how far it slides. A bit of it stays in the way, as they do. */
 const SLIDING_DOOR = {
   wide: HALF / 2,
   tall: MOTOR_BOX.y - 0.03,
   slides: HALF / 2 - 0.1,
 }
-/** In front of the pane that shows the shop: what stands still, what slides. */
 const FIXED_PANE_OUT = DOORWAY.out + 0.05
 const SLIDING_PANE_OUT = DOORWAY.out + 0.12
 
@@ -37,13 +34,11 @@ const ALUMINIUM = { color: '#a3a9ad', metal: 0.55, rough: 0.38, round: 0.004 }
 const RUBBER = { color: '#15171a', rough: 0.85, round: 0.002 }
 const RED = '#c4161c'
 
-/** Where the sensor looks, how far, and how the doors move, in seconds. */
 const [x, z] = STORE_FRONT.at(MIDDLE, 1.6)
 const SENSOR = { x, z, reach: 2.9 }
 const OPENS_IN_S = 0.9
 const STAYS_OPEN_S = 1.2
 const CLOSES_IN_S = 1.7
-/** How many metres away you still hear them. */
 const DOORS_HEARD_WITHIN_M = 14
 
 function slide(seconds: number) {
@@ -74,7 +69,6 @@ function painted(
   return texture
 }
 
-/** See-through from the front, and more of a mirror from the side. */
 function clearGlass() {
   const glass = new MeshStandardMaterial({
     color: '#0c1412',
@@ -103,7 +97,6 @@ const sticker = (map: CanvasTexture) =>
 
 const make = () => ({
   glass: clearGlass(),
-  // Two rows of dots, so that nobody walks into a door that is shut.
   dots: sticker(
     painted(512, 256, (pen) => {
       pen.fillStyle = 'rgba(238, 242, 242, 0.8)'
@@ -181,7 +174,6 @@ const make = () => ({
 type Finishes = ReturnType<typeof make>
 let finishes: Finishes | undefined
 
-/** Glass in an aluminium frame, standing on y = 0. */
 function Framed({
   wide,
   tall,
@@ -205,7 +197,6 @@ function Framed({
             {...ALUMINIUM}
           />
         ))}
-        {/* The rail at the bottom is taller, for trolleys that bump into it. */}
         <Block at={[0, 0.06, 0]} size={[wide, 0.12, 0.045]} {...ALUMINIUM} />
         <Block
           at={[0, tall - line / 2, 0]}
@@ -221,11 +212,9 @@ function Framed({
   )
 }
 
-/** The way into the supermarket. Its doors open for whoever comes close, in opening hours. */
 export function Entrance() {
   const look = useMemo(() => (finishes ??= make()), [])
   const leaves = useRef<Array<Group | null>>([])
-  /** From shut at 0 to open at 1, and for how long nobody has been there. */
   const doors = useRef({ open: 0, alone: STAYS_OPEN_S })
   useFrame((_, delta) => {
     const now = doors.current
@@ -295,7 +284,6 @@ export function Entrance() {
               >
                 <planeGeometry args={[0.2, 0.2]} />
               </mesh>
-              {/* Where the two meet. */}
               <Block
                 at={[
                   -side * (SLIDING_DOOR.wide / 2 - 0.004),
@@ -319,7 +307,6 @@ export function Entrance() {
         </group>
       ))}
       <Baked>
-        {/* The outer posts. */}
         {[-1, 1].map((side) => (
           <Block
             key={side}
@@ -338,7 +325,6 @@ export function Entrance() {
           size={[HALF * 2, MOTOR_BOX.tall, 0.2]}
           {...ALUMINIUM}
         />
-        {/* The sensor that sees you coming. */}
         <Block
           at={[0, MOTOR_BOX.y + 0.09, FIXED_PANE_OUT + 0.175]}
           size={[0.26, 0.075, 0.06]}
@@ -351,7 +337,6 @@ export function Entrance() {
           rough={0.5}
           round={0.01}
         />
-        {/* The rail in the floor, and a grate to knock the snow off your shoes. */}
         <Block
           at={[0, 0.01, SLIDING_PANE_OUT]}
           size={[HALF * 2, 0.02, 0.16]}

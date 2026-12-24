@@ -12,7 +12,6 @@ import { INK_COLOR } from './toon'
 
 const { low: BOTTOM, waist: WAIST, collar: COLLAR, high: TALLEST } = PICTURE
 
-/** The color of a hairstyle, if they have not picked one. */
 const DEFAULT_HAIR_COLORS = '#3a3436'
 
 type Own = {
@@ -152,7 +151,6 @@ const OWN: Record<PersonId, Own> = {
   },
 }
 
-/** What is special about the eyes and the mouth of a person. */
 export const faceOfPerson = (person: PersonId) => OWN[person]
 
 const WEAR: Record<
@@ -268,14 +266,11 @@ const colorOf = (
   id: string | null,
 ) => colors.find((one) => one.id === id)?.color
 
-/** The color of every part of someone. */
 export function paletteOf(look: Look, pallor = 0) {
   const [own, wear] = [OWN[look.person], WEAR[look.outfit]]
   const healthy = colorOf(SKIN_COLORS, look.skin) ?? own.skin
   const skin = pallor ? paler(healthy, pallor) : healthy
   const picked = colorOf(HAIR_COLORS, look.hair)
-  // Whoever has a hairstyle picked the color for that. Ears and tips that match
-  // the skin go on matching it.
   const hair =
     (look.hairstyle ? null : picked) ??
     (own.hair === own.skin ? skin : own.hair)
@@ -296,20 +291,17 @@ export function paletteOf(look: Look, pallor = 0) {
   ) as typeof colors
 }
 
-/** What everyone turns who feels that bad, whatever color they were. */
 const ILL_COLOR = '#d3dcb4'
 const PALEST = 0.72
 const paler = (color: string, share: number) =>
   `#${new Color(color).lerp(new Color(ILL_COLOR), share * PALEST).getHexString()}`
 
-/** Sunny rooms wash colors out, so they are drawn a little too strong. */
 function vivid(color: string) {
   const { h, s, l } = new Color(color).getHSL({ h: 0, s: 0, l: 0 })
   return `#${new Color().setHSL(h, Math.min(1, s * 1.2), l * 0.93).getHexString()}`
 }
 export type Palette = ReturnType<typeof paletteOf>
 
-/** The same for everyone, every time: a drawing that stays as it is. */
 function seededDice(seed: number) {
   let state = seed
   return () => {
@@ -334,7 +326,6 @@ export function textureOf(canvas: HTMLCanvasElement) {
 export type Pen = CanvasRenderingContext2D
 type Dot = readonly [x: number, y: number]
 
-/** A line by hand: it wavers, and it is thinner where the pen comes down. */
 function inked(
   pen: Pen,
   points: ReadonlyArray<Dot>,
@@ -381,16 +372,11 @@ const bow = (
   })
 
 const SIZE = 1024
-/** Metres to the side of the front, and above the floor, on the picture. */
 const PICTURE_AROUND_M = 1.75
 const px = (metres: number) => (metres / PICTURE_AROUND_M) * SIZE
 const across = (side: number) => SIZE / 2 + px(side)
 const down = (y: number) => (1 - (y - BOTTOM) / (TALLEST - BOTTOM)) * SIZE
 
-/**
- * What is wrapped around the body: skin and clothes. A big top is made of cloth
- * of its own (see coat.ts) and only drawn where it hangs in the closet.
- */
 export function drawBody(look: Look, colors: Palette, hangs = false) {
   const { canvas, pen } = canvasOf(SIZE, SIZE)
   const { outfit, person } = look
@@ -466,7 +452,6 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
       4.5,
       seed,
     )
-  /** Little lines, as at the edge of something knitted. */
   const ribs = (y: number, tall: number) => {
     for (let i = 0; i < 64; i++) {
       const x = (i / 64 - 0.5) * PICTURE_AROUND_M
@@ -581,7 +566,6 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
         area(strap, bottom)
         draw([strap[1], strap[0]], 4.5)
         draw([strap[2], strap[3]], 4.5)
-        // Crossed at the back.
         const back = side * (PICTURE_AROUND_M / 2)
         area(
           [
@@ -722,7 +706,6 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
         4.5,
       )
       for (const y of [0.84, 0.9]) button(0.026, y, '#f0c33c', 0.012)
-      // A small bow tie.
       for (const side of [-1, 1]) {
         const half: Array<Dot> = [
           [0, 1.13],
@@ -782,7 +765,6 @@ export function drawBody(look: Look, colors: Palette, hangs = false) {
   return textureOf(canvas)
 }
 
-/** The same for clothes on a hanger. Many hang side by side, so it is small. */
 export function drawClothes(look: Look, colors: Palette) {
   const whole = drawBody(look, colors, true)
   const { canvas, pen } = canvasOf(SIZE / 2, SIZE / 2)

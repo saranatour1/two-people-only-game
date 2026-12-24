@@ -141,7 +141,6 @@ test('everything that teaches a recipe teaches one, and no two are alike', () =>
   for (const lesson of Object.keys(LESSONS)) assert.ok(taughtBy(lesson), lesson)
   const all = COOKBOOK.map(({ needs }) => [...needs].sort().join())
   assert.equal(new Set(all).size, all.length)
-  // Whoever cooks for it can cook that.
   for (const { after } of COOKBOOK) {
     const before = COOKBOOK.find(({ id }) => id === after)
     if (before) assert.equal(before.after, undefined)

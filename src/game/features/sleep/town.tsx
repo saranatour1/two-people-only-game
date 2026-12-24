@@ -13,11 +13,9 @@ import { Found, LOOKS, bottleShape } from './things'
 type Cluster = { index: number; x: number; z: number; bottles: Array<BottleId> }
 const IDS = Object.keys(BOTTLES) as Array<BottleId>
 const MOST = 80
-/** A bit larger than life, or nobody would see them from the street. */
 const FIND_SCALE = 1.35
 const FIND_BIGGER = 1.8
 
-/** Bottles, things for a sleeping partner, and the machine. */
 export default function Town({
   clusters,
   finds,
@@ -53,7 +51,6 @@ export default function Town({
   )
 }
 
-/** All bottles of one sort in one go. */
 function Bottles({
   id,
   clusters,
@@ -64,7 +61,6 @@ function Bottles({
   const mesh = useRef<InstancedMesh>(null)
   const shape = useMemo(() => bottleShape(id), [id])
   const material = useMemo(() => new MeshStandardMaterial(LOOKS[id]), [id])
-  // The clock ticks every second, but bottles do not move.
   const key = clusters.map((one) => `${one.index}${one.bottles}`).join()
   useLayoutEffect(() => {
     if (!mesh.current) return
@@ -74,7 +70,6 @@ function Bottles({
       bottles.forEach((bottle, place) => {
         if (bottle !== id || many >= MOST) return
         const angle = place * 1.26 + index
-        // One has always fallen over.
         const fallen = place === 2
         put.position.set(
           x + Math.cos(angle) * 0.17,
@@ -93,7 +88,6 @@ function Bottles({
     <instancedMesh
       ref={mesh}
       args={[shape, material, MOST]}
-      // They are all over town.
       frustumCulled={false}
       castShadow
     />
@@ -116,7 +110,6 @@ function Floating({ children }: { children: ReactNode }) {
   )
 }
 
-/** Shows from across the square that there is money on the ground, or higher up. */
 export const Coin = ({ x, y = 0, z }: { x: number; y?: number; z: number }) => (
   <group position={[x, y, z]}>
     <Floating>
@@ -132,7 +125,6 @@ export const Coin = ({ x, y = 0, z }: { x: number; y?: number; z: number }) => (
   </group>
 )
 
-/** Takes bottles, gives money. It faces the car park. */
 function Machine() {
   return (
     <group

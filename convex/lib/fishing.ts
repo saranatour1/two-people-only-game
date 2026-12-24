@@ -2,36 +2,23 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { hourAt } from './clock.ts'
 
-/** Fishing in the Böhme: where, what bites, and what the pet thinks of it. */
-
-/** A place on the bank with room for two, side by side. */
 export type Water = {
   id: string
   name: string
-  /** Both of them look this way. */
   turn: number
   stands: readonly [
     { readonly x: number; readonly z: number },
     { readonly x: number; readonly z: number },
   ]
-  /** How far out there is water in front of both, in metres. */
   far: number
-  /** Nobody may fish here, not even with a licence. */
   closed?: true
-  /** How far to the left the sign stands, if not in the usual place. */
   signAt?: number
-  /** The way of the warden: to where he stops behind the two, and on. */
   beat: {
     readonly comes: ReadonlyArray<readonly [x: number, z: number]>
     readonly goes: ReadonlyArray<readonly [x: number, z: number]>
   }
 }
 
-/**
- * To fish somewhere else, such as in a lake, add it here. A test checks that
- * both can stand there, that every cast lands in the water, and that the warden
- * gets there with dry feet.
- */
 export const WATERS = [
   {
     id: 'town',
@@ -120,7 +107,6 @@ export const WATERS = [
     },
   },
   {
-    // Past the island, where the otters live.
     id: 'pond',
     name: 'Tiergarten pond',
     turn: -0.79,
@@ -154,7 +140,6 @@ export const waterIdValidator = v.union(
 export const findWater = (id: WaterId): Water =>
   WATERS.find((water) => water.id === id)!
 
-/** The shortest cast, in metres. */
 export const SHORTEST_CAST_M = 4
 export const castTo = ({ far }: Water, power: number) =>
   SHORTEST_CAST_M + (far - SHORTEST_CAST_M) * power
@@ -164,36 +149,23 @@ export type Pace = 'slow' | 'steady' | 'quick'
 type Kind = {
   name: string
   german: string
-  /** From the smallest to the largest that anybody pulls out, in centimetres. */
   cm: readonly [number, number]
-  /** Grams for every cubic decimetre of length: 5 for an eel, 18 for a carp. */
   stout: number
-  /** How hard it fights, from 0 to 1. */
   pull: number
-  /** Quick ones dart about, and slow ones lean on the line. */
   pace?: Pace
-  /** How often it bites, next to the others. */
   often: number
-  /** Only while it is dark, or mostly far out. */
   night?: true
   deep?: true
-  /** Where it bites more than anywhere else. */
   home?: WaterId
-  /** Salmon and trout, which fall for a fly. */
   noble?: true
-  /** The salmon among them only come up a clean river. */
   salmon?: true
-  /** There is only one, and only for whoever has done everything else. */
   old?: true
-  /** Nothing that anybody would eat. */
   junk?: true
-  /** What the depot gives you for it, in euros. */
   pays?: number
   says: string
 }
 
 export const CATCHES = {
-  // Everywhere, all day.
   roach: {
     name: 'Roach',
     german: 'Plötze',
@@ -289,7 +261,6 @@ export const CATCHES = {
     often: 5,
     says: 'Often called a small bream. It minds.',
   },
-  // The small ones at the bank.
   minnow: {
     name: 'Minnow',
     german: 'Elritze',
@@ -372,7 +343,6 @@ export const CATCHES = {
     home: 'meadow',
     says: 'Smells of cucumber. Really.',
   },
-  // Clear, fast water.
   'brown-trout': {
     name: 'Brown trout',
     german: 'Bachforelle',
@@ -498,7 +468,6 @@ export const CATCHES = {
     home: 'meadow',
     says: 'The Danube is 600 kilometres away. It does not want to talk about it.',
   },
-  // Slow water and weeds.
   carp: {
     name: 'Carp',
     german: 'Schuppenkarpfen',
@@ -589,7 +558,6 @@ export const CATCHES = {
     home: 'mill',
     says: 'Named after a snack, dressed for a party.',
   },
-  // Those that eat the others.
   pike: {
     name: 'Pike',
     german: 'Hecht',
@@ -646,7 +614,6 @@ export const CATCHES = {
     home: 'meadow',
     says: 'Its family is older than the dinosaurs.',
   },
-  // At the bend.
   vimba: {
     name: 'Vimba',
     german: 'Zährte',
@@ -711,7 +678,6 @@ export const CATCHES = {
     home: 'mill',
     says: 'Its German name sounds like a very old aunt.',
   },
-  // In the Tiergarten, with the otters.
   'golden-orfe': {
     name: 'Golden orfe',
     german: 'Goldorfe',
@@ -769,7 +735,6 @@ export const CATCHES = {
     home: 'pond',
     says: 'Somebody’s pet, until the aquarium was too small. Or the hamster was gone.',
   },
-  // At night.
   eel: {
     name: 'Eel',
     german: 'Aal',
@@ -827,7 +792,6 @@ export const CATCHES = {
     home: 'town',
     says: 'Nine eyes, says the name. It has two.',
   },
-  // The last one.
   heinz: {
     name: 'Old Heinz',
     german: 'Der alte Heinz',
@@ -840,7 +804,6 @@ export const CATCHES = {
     home: 'meadow',
     says: 'He knows every hook in this river. He let you win.',
   },
-  // What people throw in.
   boot: {
     name: 'Rubber boot',
     german: 'Gummistiefel',
@@ -988,7 +951,6 @@ export const kindOf = (id: CatchId): Kind => CATCHES[id]
 export const FISH_IDS = CATCH_IDS.filter((id) => !kindOf(id).junk)
 export const JUNK_IDS = CATCH_IDS.filter((id) => kindOf(id).junk)
 
-/** What makes you better at it. Once bought, it is there for both of you. */
 export const TACKLE = {
   worms: {
     name: 'Worm farm',
@@ -1035,7 +997,6 @@ export const TACKLE = {
   gold: {
     name: 'Golden rod',
     german: 'Goldene Angel',
-    // Nobody sells it. It is the prize for the last task.
     price: null,
     says: 'From Old Heinz. The line hardly ever snaps.',
   },
@@ -1049,12 +1010,10 @@ export const tackleIdValidator = v.union(
   ...TACKLE_IDS.map((id) => v.literal(id)),
 )
 
-/** A number from 0 to 1 that is always the same for the same text. */
 export function steadyRandom(text: string): number {
   let hash = 0x811c9dc5
   for (let index = 0; index < text.length; index++)
     hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193)
-  // Texts that only differ at the end would be too much alike.
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b)
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b)
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32
@@ -1065,15 +1024,11 @@ export const isDark = (at: number) => {
   return hour >= 20 || hour < 6
 }
 
-/** How much more a fish bites at home, and one of the depths far out. */
 const BITES_MORE_AT_HOME = 3
 const ELSEWHERE = 0.35
-/** Fish that wait for the night still make a mistake now and then. */
 const NIGHT_FISH_BITE_BY_DAY = 0.04
 
-/** How much more salmon and trout bite with a fly on the line. */
 const BITES_MORE_ON_A_FLY = 2.5
-/** And those that wait for the night, with a light on the float. */
 const BITES_MORE_ON_A_LIGHT = 2
 
 const chanceOf = (
@@ -1093,27 +1048,17 @@ const chanceOf = (
 }
 
 export type Cast = {
-  /** Who threw it. */
   by: string
   water: WaterId
-  /** From 0 for right in front of you to 1 for as far as it goes. */
   power: number
-  /** When it landed, by the server's clock. */
   at: number
-  /** Whether there was a salmon fly on it, and how clean the river was. */
   fly?: boolean
   clean?: number
-  /** Whether there was a light on the float. */
   glow?: boolean
-  /** Whether only the last fish is missing, which bites for nobody else. */
   ready?: boolean
 }
 export type Catch = { kind: CatchId; cm: number }
 
-/**
- * What bites. It follows from the cast alone, so the browser knows at once and
- * the server comes to the same answer later. One call for a fish is enough.
- */
 export function catchOf(cast: Cast): Catch {
   const seed = `${cast.by} ${cast.water} ${cast.at}`
   const chances = CATCH_IDS.map((id) => chanceOf(kindOf(id), cast))
@@ -1122,7 +1067,6 @@ export function catchOf(cast: Cast): Catch {
   const index = chances.findIndex((one) => (left -= one) < 0)
   const kind = CATCH_IDS[Math.max(0, index)]
   const { cm } = CATCHES[kind]
-  // Small ones are common, and nobody meets the largest every day.
   const share = steadyRandom(`${seed} size`) ** 2.2
   return { kind, cm: Math.round(cm[0] + (cm[1] - cm[0]) * share) }
 }
@@ -1130,7 +1074,6 @@ export function catchOf(cast: Cast): Catch {
 export const gramsOf = ({ kind, cm }: Catch) =>
   Math.max(1, Math.round((CATCHES[kind].stout * cm ** 3) / 1_000))
 
-/** What the kitchen makes of one: whether it is salmon, and how many fillets. */
 export function filletsOf(fish: Catch) {
   const grams = gramsOf(fish)
   return {
@@ -1139,7 +1082,6 @@ export function filletsOf(fish: Catch) {
   } as const
 }
 
-/** What the pet did with one that was served to it. */
 export const verdictValidator = v.union(
   v.literal('loved'),
   v.literal('ate'),
@@ -1148,42 +1090,29 @@ export const verdictValidator = v.union(
 export type Verdict = Infer<typeof verdictValidator>
 
 const pageValidator = v.object({
-  /** How many of them came out of the water. */
   count: v.number(),
-  /** The longest one, and who caught it. */
   cm: v.number(),
   by: v.id('users'),
-  /** Missing until the pet has tried one. */
   pet: v.optional(verdictValidator),
 })
 export type Page = Infer<typeof pageValidator>
 
 const caughtValidator = v.object({ kind: v.string(), cm: v.number() })
-/** What a flat stores for fishing. Every field must be optional. */
 export const home = v.object({
-  /** By the name of the fish. */
   book: v.optional(v.record(v.string(), pageValidator)),
-  /** What you brought home for the pet. */
   bucket: v.optional(v.array(caughtValidator)),
-  /** What you two have bought for it. */
   tackle: v.optional(v.array(tackleIdValidator)),
-  /** Who has passed the test, and whom the warden has let off once. */
   licences: v.optional(v.array(v.id('users'))),
   warned: v.optional(v.array(v.id('users'))),
-  /** The round on which the warden last caught each player. */
   met: v.optional(v.record(v.id('users'), v.number())),
-  /** The tasks that are done and paid for. */
   tasks: v.optional(v.array(v.string())),
-  /** The cast that each player's last catch came from. */
   last: v.optional(v.record(v.id('users'), v.number())),
 })
 export type Fishing = Infer<typeof home>
 
-/** What a player takes along to their next flat: it is good for life. */
 export const keeps = v.object({ licence: v.optional(v.boolean()) })
 
 export const LICENCE_FEE = 15
-/** The test. Everybody can take it as often as they like. */
 export const EXAM = [
   {
     asks: 'The float goes under. What do you do?',
@@ -1201,13 +1130,11 @@ export const EXAM = [
     right: 2,
   },
 ] as const
-/** The first answer that is wrong, or null for whoever has passed. */
 export function wrongAnswer(answers: ReadonlyArray<number>): number | null {
   const at = EXAM.findIndex(({ right }, index) => answers[index] !== right)
   return at < 0 ? null : at
 }
 
-/** Whether somebody may fish there. */
 export const isAllowed = (
   water: WaterId,
   { licences = [] }: Pick<Fishing, 'licences'>,
@@ -1216,22 +1143,12 @@ export const isAllowed = (
   !findWater(water).closed &&
   (licences as ReadonlyArray<string>).includes(userId)
 
-/**
- * The warden and his dachshund. He walks past every water on a round that
- * follows from the clock alone, so both browsers and the server know where he
- * is, and nothing has to be sent.
- */
 export const WARDEN = {
-  /** One round, in seconds. He does not come on every one of them. */
   round: 110,
   comes: 0.5,
-  /** The otters have complained. */
   comesToPond: 0.8,
-  /** Metres a second. */
   pace: 1.5,
-  /** Seconds that he stands behind you. */
   stays: 6,
-  /** This many seconds before that, everybody can see that he is coming. */
   warns: 9,
 } as const
 
@@ -1243,7 +1160,6 @@ const lengthOf = (path: Water['beat']['comes']) =>
         sum + Math.hypot(x - path[index][0], z - path[index][1]),
       0,
     )
-/** The point that far along a path, and the way it goes there. */
 function pointAlong(path: Water['beat']['comes'], metres: number) {
   let left = metres
   for (let index = 1; ; index++) {
@@ -1267,14 +1183,10 @@ export type Warden = {
   x: number
   z: number
   turn: number
-  /** Metres a second. */
   speed: number
-  /** Seconds until he stands behind you. Below 0 he is there, or was. */
   until: number
-  /** He stands there now, and looks. */
   checks: boolean
 }
-/** Where the warden of this home is, or null while he is somewhere else. */
 export function wardenAt(
   flat: string,
   water: Water,
@@ -1301,12 +1213,7 @@ export function wardenAt(
   return { ...at, round: count, speed: checks ? 0 : pace, until, checks }
 }
 
-/** Seconds that a browser and the server may be apart. */
 const CLOCKS_DIFFER_S = 4
-/**
- * What it comes to when he finds somebody who may not fish there. The first time
- * he only talks about it. Null if he was not there, or has dealt with it.
- */
 export function caughtByWarden(
   warden: Warden | null,
   { warned = [], met }: Pick<Fishing, 'warned' | 'met'>,
@@ -1323,15 +1230,12 @@ export function caughtByWarden(
     ? 'caught'
     : 'warned'
 }
-/** What he takes at once in homes where there are no police yet. */
 export const WARDEN_FINE_WITHOUT_POLICE = 10
 
 type Task = {
   name: string
   says: string
-  /** In euros. */
   pays: number
-  /** How many of what it takes, and how many there are. */
   needs: number
   has: (fishing: Fishing) => number
 }
@@ -1339,10 +1243,6 @@ const caughtOf = (book: Fishing['book'], suits: (kind: Kind) => boolean) =>
   FISH_IDS.filter((id) => book?.[id] && suits(kindOf(id)))
 const OPEN_WATERS = WATERS.filter((water: Water) => !water.closed)
 
-/**
- * What to do next, from the first fish to the last one. Everything follows from
- * what a home has stored anyway, so a task can be added at any time.
- */
 export const TASKS = {
   first: {
     name: 'The first fish',
@@ -1445,11 +1345,9 @@ export const TASKS = {
 export type TaskId = keyof typeof TASKS
 export const TASK_IDS = Object.keys(TASKS) as Array<TaskId>
 
-/** Whether only the last task is left. */
 export const onlyLastTaskLeft = ({ tasks = [], book }: Fishing) =>
   !book?.heinz && TASK_IDS.every((id) => id === 'heinz' || tasks.includes(id))
 
-/** Ticks off what is done by now, and says what it pays. */
 export function payDoneTasks(fishing: Fishing) {
   const { tasks = [], tackle = [] } = fishing
   const done = TASK_IDS.filter(
@@ -1469,10 +1367,8 @@ export function payDoneTasks(fishing: Fishing) {
   }
 }
 
-/** More do not fit in. */
 export const BUCKET_HOLDS = 5
 
-/** So much trash makes the river cleaner, and what the town pays for it. */
 export const TRASH_FOR_CLEANER_RIVER = [
   { at: 10, pays: 25 },
   { at: 25, pays: 50 },
@@ -1480,11 +1376,9 @@ export const TRASH_FOR_CLEANER_RIVER = [
 ] as const
 export const trashIn = (book: Fishing['book']) =>
   JUNK_IDS.reduce((sum, id) => sum + (book?.[id]?.count ?? 0), 0)
-/** From 0 for the river as you found it to 3. */
 export const riverCleanness = (book: Fishing['book']) =>
   TRASH_FOR_CLEANER_RIVER.filter(({ at }) => trashIn(book) >= at).length
 
-/** Nobody can fish with something they do not have. */
 export const isEquipped = (
   {
     fly = false,
@@ -1505,13 +1399,10 @@ export const isEquipped = (
   )
 }
 
-/** Browsers are a little ahead, and a big one can take a while. */
 const BROWSER_AHEAD_MS = 5_000
 const LONGEST_MS = 10 * 60_000
-/** Nobody casts and lands one faster than this. */
 export const FASTEST_CATCH_MS = 3_000
 
-/** Whether a catch from this cast can be true. */
 export const isBelievable = (
   { power, at }: Pick<Cast, 'power' | 'at'>,
   last: number | undefined,
@@ -1524,7 +1415,6 @@ export const isBelievable = (
   at > now - LONGEST_MS &&
   (last === undefined || at >= last + FASTEST_CATCH_MS)
 
-/** What is special about a catch, before it is written down. */
 export function newsOf(
   book: Fishing['book'],
   { kind, cm }: Catch,
@@ -1534,7 +1424,6 @@ export function newsOf(
   return !kindOf(kind).junk && cm > page.cm ? 'record' : null
 }
 
-/** Writes a catch down. */
 export function withCatchInBook(
   book: Fishing['book'],
   { kind, cm }: Catch,
@@ -1553,16 +1442,11 @@ export function withCatchInBook(
   }
 }
 
-/**
- * What this pet thinks of a fish. It never changes, and nobody knows before
- * they have served one.
- */
 export function petVerdictOn(flat: string, kind: CatchId): Verdict {
   const taste = steadyRandom(`${flat} likes ${kind}`)
   return taste < 0.25 ? 'refused' : taste > 0.78 ? 'loved' : 'ate'
 }
 
-/** Two bites are not a meal. In hundredths of a full pet. */
 export function mealOf({ kind, cm }: Catch, verdict: Verdict): number {
   const size = Math.min(1, gramsOf({ kind, cm }) / 400)
   return Math.round((verdict === 'loved' ? 25 : 12) + 22 * size)

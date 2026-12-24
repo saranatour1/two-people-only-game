@@ -3,32 +3,22 @@ import type { AnimationAction, AnimationClip, AnimationMixer } from 'three'
 import { moveOf } from './moves'
 import type { Doing, MoveId } from './moves'
 
-/** How fast each was recorded, in metres a second. */
 const RECORDED_SPEEDS = { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 }
 type Gait = keyof typeof RECORDED_SPEEDS
-/** Blobs bounce along with shorter, quicker steps: see gait.ts. In metres a round. */
 const STEP_ROUND_M: Partial<Record<Gait, number>> = { Run: 1.6, Sprint: 2.4 }
 const GAITS = ['Stride', 'Run', 'Sprint', 'Sneak'] as const
-/** Below this you still walk, however fast your legs go. */
 const FASTEST_WALK = 2.6
 const FADE = 11
 const QUICK_FADE = 26
-/** Seconds before the end at which a gesture hands back to standing. */
 const LEAD_OUT_S = 0.25
 
 const between = (value: number, low: number, high: number) =>
   MathUtils.clamp((value - low) / (high - low), 0, 1)
 
-/**
- * Plays the right mix of animations for how someone moves. Call `update` on
- * every frame, before `mixer.update`. It says how far through a round the feet
- * are, how long that round is, and how much of it is running.
- */
 export function animate(
   mixer: AnimationMixer,
   idle: AnimationClip,
   clips: ReadonlyArray<AnimationClip>,
-  /** How big they are next to whoever recorded the moves. */
   size: number,
 ) {
   const actions = new Map<string, AnimationAction>()
@@ -40,7 +30,6 @@ export function animate(
     weights.set(name, 0)
     return action
   }
-  // Moves join in the first time somebody makes them.
   const actionFor = (name: string) => {
     const known = actions.get(name)
     if (known) return known
@@ -50,7 +39,6 @@ export function animate(
   add('Idle', idle)
   weights.set('Idle', 1)
   actionFor('Crouch')
-  // Their steps are kept together by hand, so that a walk can turn into a run.
   for (const gait of GAITS) actionFor(gait)!.timeScale = 0
 
   let steps = 0
@@ -58,7 +46,6 @@ export function animate(
   let isFirst = true
 
   function start(doing: Doing | null) {
-    // Whoever comes in later does not see a wave that is long over.
     const late = isFirst && doing && !moveOf(doing.id).loops
     isFirst = false
     if (!doing || late) {
@@ -84,10 +71,6 @@ export function animate(
       doing,
     }: { speed: number; crouching: boolean; doing: Doing | null },
     seconds: number,
-    /**
-     * On a chair the body stays as straight as it stands, and only the legs
-     * bend. The recording bends the back of somebody far thinner.
-     */
     onChair = false,
   ) {
     if (
@@ -128,7 +111,6 @@ export function animate(
       }
     }
 
-    // The same share for all of them, so together they always make one body.
     const fade = 1 - Math.exp(-(move?.quick ? QUICK_FADE : FADE) * seconds)
     for (const [name, weight] of weights) {
       const next = weight + ((goal.get(name) ?? 0) - weight) * fade
@@ -136,7 +118,6 @@ export function animate(
       actions.get(name)!.setEffectiveWeight(weights.get(name)!)
     }
 
-    // One step of a mix is as long as the mix of its steps.
     let share = 0
     let metres = 0
     for (const gait of GAITS) {

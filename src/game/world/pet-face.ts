@@ -2,11 +2,9 @@ import type { BufferGeometry, WebGLProgramParametersWithUniforms } from 'three'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import type { Coat } from './coat'
 
-/** A place on the head while the model stands still, and its radius, in metres. */
 type Spot = readonly [x: number, y: number, z: number, radius: number]
 export type Face = { eyes: readonly [Spot, Spot]; nose: Spot }
 
-/** Read off the models. Eyes and noses are painted on, so nothing else knows. */
 // prettier-ignore
 export const FACES: Record<PetLook['body'], Face> = {
   cat: { eyes: [[-0.0265, 0.3546, 0.2443, 0.0105], [0.0235, 0.355, 0.239, 0.0105]], nose: [0.0035, 0.326, 0.2615, 0.007] },
@@ -20,7 +18,6 @@ export const FACES: Record<PetLook['body'], Face> = {
   'mixed-breed': { eyes: [[-0.0516, 0.6584, 0.4281, 0.0105], [0.0252, 0.6594, 0.4295, 0.0105]], nose: [-0.0036, 0.6078, 0.5137, 0.0235] },
 }
 
-/** How round an eye is, against its radius on the face. */
 const EYE_ROUNDNESS = 1.15
 
 type Shader = WebGLProgramParametersWithUniforms
@@ -35,7 +32,6 @@ export function faceVertex(shader: Shader, isHairy: boolean) {
       uniform vec4 eyes[2];
       uniform vec3 gazes[2];
       ${isHairy ? 'attribute vec4 _hair; varying float vHair;' : ''}
-      /** The scans have flat or dented eyes. These are balls. */
       vec3 roundEye(vec3 was, vec4 eye, vec3 gaze) {
         vec3 middle = eye.xyz - gaze * eye.w * ${EYE_ROUNDNESS.toFixed(2)};
         float near = 1.0 - smoothstep(1.2, 1.7, distance(rest, eye.xyz) / eye.w);
@@ -67,7 +63,6 @@ export function faceFragment(shader: Shader, isHairy: boolean) {
     .replace(
       '#include <map_fragment>',
       /* glsl */ `#include <map_fragment>
-      // Between the hairs it is dark.
       ${isHairy ? 'diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(0.05, 0.4, vHair);' : ''}
       float eyeball = 0.0;
       for (int side = 0; side < 2; side++) {
@@ -76,9 +71,7 @@ export function faceFragment(shader: Shader, isHairy: boolean) {
         float far = length(off);
         if (far > 1.35) continue;
         float ball = 1.0 - smoothstep(0.82, 1.0, far);
-        // The upper lid throws a shadow on the eye.
         diffuseColor.rgb *= 1.0 - 0.5 * ball * smoothstep(0.1, 0.95, off.y);
-        // It comes down in a curve and leaves a dark line of lashes.
         float lid = mix(1.5, -0.62, shut) + 0.32 * off.x * off.x;
         float under = smoothstep(-0.06, 0.06, off.y - lid) * smoothstep(0.02, 0.1, shut);
         float skin = under * (1.0 - smoothstep(0.93, 1.05, far));
@@ -103,10 +96,6 @@ export function faceFragment(shader: Shader, isHairy: boolean) {
     )
 }
 
-/**
- * Finds out which way the eyes look, and a place just above each of them that
- * has the colour of its lid. The geometry needs `rest`.
- */
 export function findEyes({ attributes }: BufferGeometry, coat: Coat) {
   const { rest, normal, uv } = attributes
   for (const [side, eye] of coat.eyes.value.entries()) {

@@ -22,20 +22,15 @@ import { makeFigure } from '../../world/blob/figure'
 import { faceHeight, scaleOf } from '../../world/person'
 import { useModel } from '../../world/real'
 
-/** Portrait format, like on the card. */
 const [WIDTH, HEIGHT] = [330, 420]
 const WALL = '#e4e6e3'
 
 type Setup = {
   mood?: Mood
-  /** An animation from `moves`, and how far into it, in seconds. */
   move?: [clip: string, at: number]
   turn?: number
-  /** Metres from the lens to them. */
   away?: number
-  /** How much higher than their eyes the camera looks, in metres. */
   aim?: number
-  /** To the side, for whoever does not know where the middle is. */
   side?: number
   roll?: number
 }
@@ -55,7 +50,6 @@ const SETUPS: Record<ShotId, Setup> = {
 
 let renderer: WebGLRenderer | undefined
 
-/** Takes a photo of somebody, with a flash and without mercy. */
 function snap(
   rig: Object3D,
   clips: ReadonlyArray<AnimationClip>,
@@ -81,7 +75,6 @@ function snap(
   person.rotation.y = setup.turn ?? 0
   person.add(figure)
   scene.add(person)
-  // The gap between the doors of the wardrobe, which the Kasse has approved.
   const gap = new Mesh(
     new PlaneGeometry(0.008, 4),
     new MeshBasicMaterial({ color: '#b4b8b4' }),
@@ -114,7 +107,6 @@ function snap(
   for (let i = 0; i < times; i++) {
     camera.position.x = side + (i - (times - 1) / 2) * 0.028
     renderer.render(scene, camera)
-    // Every one covers its share, so that all of them count the same.
     pen.globalAlpha = 1 / (i + 1)
     pen.drawImage(renderer.domElement, 0, 0)
   }
@@ -140,7 +132,6 @@ function snap(
   return paper.toDataURL('image/jpeg', 0.9)
 }
 
-/** The picture for a card. The same person looks the same on every copy. */
 const taken = new Map<string, string>()
 
 export default function Photo({ look, shot }: { look: Look; shot: ShotId }) {
@@ -153,7 +144,6 @@ export default function Photo({ look, shot }: { look: Look; shot: ShotId }) {
     const idle = rig.animations.find((clip) => clip.name === 'Idle')!
     taken.set(key, snap(rig.scene, clips, idle, look, shot))
     setDone(key)
-    // `key` stands for the look and the shot.
   }, [key, rig, clips])
   const src = taken.get(key)
   return src ? (

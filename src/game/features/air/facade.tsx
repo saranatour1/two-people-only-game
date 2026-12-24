@@ -23,19 +23,14 @@ import { WINDOW } from './places'
 import { LivingWindow } from './window'
 
 const { width, height } = WINDOW
-/** How far the bay stands out of the wall. */
 const BAY_DEPTH_M = 0.55
-/** Room at its sides for the half that swings open. */
 const POST_WIDTH_M = 0.16
-/** The floor of the flat, from the middle of the window. */
 const FLOOR = -WINDOW.y
 const WOOD = '#dfe4da'
-/** The room behind the window, with a lamp on while somebody is home. */
 const HOME = { day: new Color('#54422e'), night: new Color('#d99a55') }
 const EMPTY = { day: new Color('#171c20'), night: new Color('#07090d') }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Your living room window, from the street or from the room behind it. */
 export default function Facade({
   window,
   steam,
@@ -45,18 +40,14 @@ export default function Facade({
 }: {
   window: WindowIs
   steam: number
-  /** You are the one who looks out of it. */
   looksOut: boolean
-  /** Somebody is home. */
   lit: boolean
-  /** Whoever stands behind it. */
   someone: { look: Look; gesture?: Signal } | null
 }) {
   const { x, y, z, turn } = LIVING_ROOM_WINDOW
   return (
     <>
       {looksOut && <Eyes window={window} />}
-      {/* Seen from the room: its right is on the right, and the room is near. */}
       <group position={[x, y, z]} rotation={[0, turn + Math.PI, 0]}>
         {looksOut ? (
           <>
@@ -82,14 +73,12 @@ export default function Facade({
 const place = new Vector3()
 const way = new Vector3()
 
-/** Your eyes. They go to the window first, and out of it when it opens. */
 function Eyes({ window }: { window: WindowIs }) {
   const now = useRef<{ right: number; up: number; at: Vector3 }>(null)
   useFrame(({ camera }, delta) => {
     const seconds = Math.min(delta, 0.1)
     if (!now.current) {
       const { x, y, z } = eyesAt('closed', { right: 0, up: 0 })
-      // A step back into the room.
       const at = new Vector3(x, y, z)
       at.x -= Math.sin(LIVING_ROOM_WINDOW.turn) * 0.9
       at.z -= Math.cos(LIVING_ROOM_WINDOW.turn) * 0.9
@@ -113,7 +102,6 @@ function Eyes({ window }: { window: WindowIs }) {
   return null
 }
 
-/** The wall around the window, from the room. */
 function Inside() {
   const wall = useMemo(() => {
     const [w, h] = [width / 2, height / 2]
@@ -141,7 +129,6 @@ function Inside() {
   )
 }
 
-/** What carries the window out over the street. */
 function Bay({ lit }: { lit: boolean }) {
   const middle = -BAY_DEPTH_M / 2
   const wide = width + POST_WIDTH_M * 2
@@ -157,7 +144,6 @@ function Bay({ lit }: { lit: boolean }) {
         <meshBasicMaterial ref={room} />
       </mesh>
       {[
-        // Below it, above it, and a lid against the rain.
         [-height / 2 - 0.5, 0.94, BAY_DEPTH_M + 0.06, wide, WOOD],
         [-height / 2 - 1, 0.1, BAY_DEPTH_M + 0.14, wide + 0.12, '#c4cbbf'],
         [height / 2 + 0.12, 0.22, BAY_DEPTH_M + 0.06, wide, WOOD],
@@ -198,7 +184,6 @@ function Bay({ lit }: { lit: boolean }) {
 const PETALS = ['#b8202f', '#cf3346', '#ecdfd8', '#a81a3c', '#d0455a']
 const LEAVES = ['#33582c', '#41703a', '#4d7d42']
 
-/** Many small balls in one go: where, how big, and their colour. */
 type Speck = { x: number; y: number; z: number; size: number; color: string }
 
 function Specks({ all }: { all: Array<Speck> }) {
@@ -227,7 +212,6 @@ function Specks({ all }: { all: Array<Speck> }) {
   )
 }
 
-/** The same bunch on every computer. */
 const GERANIUMS = Array.from({ length: 11 }, (_, plant) => {
   const middle = -0.8 + plant * 0.16
   const wild = (step: number) => Math.sin(plant * 12.9 + step * 7.7)
@@ -238,7 +222,6 @@ const GERANIUMS = Array.from({ length: 11 }, (_, plant) => {
     size: 0.045 + Math.abs(wild(leaf + 60)) * 0.02,
     color: LEAVES[(plant + leaf) % LEAVES.length],
   }))
-  // Every flower is a small round bunch on a stalk above the leaves.
   const blooms = [0, 1].flatMap((bloom) => {
     const x = middle + wild(bloom + 80) * 0.08
     const y = 0.17 + Math.abs(wild(bloom + 90)) * 0.06
@@ -254,7 +237,6 @@ const GERANIUMS = Array.from({ length: 11 }, (_, plant) => {
   return [...leaves, ...blooms]
 }).flat()
 
-/** Geraniums, because it is a window in Germany. */
 function Flowers({ out }: { out: number }) {
   return (
     <group position={[0, -height / 2 - 0.16, -out]}>
@@ -269,7 +251,6 @@ function Flowers({ out }: { out: number }) {
   )
 }
 
-/** Raised a bit, or only their hair would show above the sill. */
 const STANDS_HIGHER_M = 0.6
 
 function Someone({ look, gesture }: { look: Look; gesture?: Signal }) {

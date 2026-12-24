@@ -4,7 +4,6 @@ import { ThreadIcon } from './icons'
 import { HAND_FROM_FEET, THREAD } from './thread'
 import { useThread } from './use-thread'
 
-/** A ball of thread to drag through the flat, with the pet after its end. */
 export const thread: Feature = {
   use: useThread,
   items: {

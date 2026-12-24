@@ -1,15 +1,12 @@
 import { Block, Floor, Rod } from '../../world/parts'
 
-/** Five marks make a bundle, and this many bundles fit in a row. */
 const BUNDLES_PER_ROW = 6
 
-/** The visitors' side of the bars, and what you left on the wall. */
 export default function CellScene({ marks }: { marks: number }) {
   return (
     <group>
       <Floor at={[0, 0, 2.85]} size={[4.8, 1.9]} scan="stone" color="#8f9a94" />
       <Block at={[0, -0.23, 2.9]} size={[4.96, 0.24, 1.8]} color="#6f6d64" />
-      {/* Stand behind it. Nobody does. */}
       <Block
         at={[0, 0.004, 2.25]}
         size={[4.8, 0.008, 0.07]}

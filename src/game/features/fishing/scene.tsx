@@ -31,9 +31,7 @@ import { plop, ring, splash } from './sounds'
 import { Warden } from './warden'
 
 export type Angler = {
-  /** `you`, `partner`, or the id of a neighbour. */
   who: string
-  /** Where they are and what they do in this frame. */
   now: () => { x: number; z: number; turn: number; move?: string } | null
 }
 
@@ -44,7 +42,6 @@ export default function Fishing({
 }: {
   flat: string
   anglers: ReadonlyArray<Angler>
-  /** What you two have, which shows on the rod and on the float. */
   tackle: ReadonlyArray<TackleId>
 }) {
   return (
@@ -58,7 +55,6 @@ export default function Fishing({
           ['you', 'partner'].includes(angler.who) && tackle.includes(id)
         return (
           <Tackle
-            // The colour is part of its shape.
             key={`${angler.who} ${has('gold')}`}
             {...angler}
             isGold={has('gold')}
@@ -72,7 +68,6 @@ export default function Fishing({
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** What tells you from afar that this is a place to fish. */
 function Bank({ water }: { water: Water }) {
   const board = useMemo(() => signBoard(water.closed), [water.closed])
   const middle = middleOf(water)
@@ -86,7 +81,6 @@ function Bank({ water }: { water: Water }) {
           <boxGeometry args={[0.09, 1.5, 0.09]} />
           <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
         </mesh>
-        {/* It is read from behind the bank. */}
         <group position={[0, 1.3, -0.07]} rotation={[0, Math.PI, 0]}>
           <mesh position={[0, 0, -0.018]} castShadow>
             <boxGeometry args={[0.92, 0.6, 0.03]} />
@@ -151,10 +145,8 @@ function signBoard(isClosed = false) {
   return board
 }
 
-/** How far out the float of somebody else lies, and how long they pull. */
 const THEIRS = { far: 9, reels: 0.45, nearest: 3 }
 
-/** What the line of somebody else would look like, going by their move. */
 function guess(move: string, time: number): Phase {
   switch (move) {
     case 'fish-back':
@@ -185,7 +177,6 @@ const THREAD = 18
 const RINGS = 6
 const DROPS = 12
 
-/** The rod as a tube that is bent anew for every frame. */
 function newTube(pieces: number, isGold: boolean) {
   const tube = new BufferGeometry()
   const count = (pieces + 1) * SIDES
@@ -243,7 +234,6 @@ function bendTube(tube: BufferGeometry, { points }: Rod) {
       .normalize()
     right.set(along.z, 0, -along.x).normalize()
     up.crossVectors(along, right).normalize()
-    // The cork is thicker than the rest.
     const thick = piece <= 2 ? 0.019 : 0.012 - 0.009 * (piece / last)
     for (let side = 0; side < SIDES; side++) {
       const angle = (side / SIDES) * Math.PI * 2
@@ -275,7 +265,6 @@ function newTackle(isGold: boolean) {
       opacity: 0.75,
     }),
   )
-  // Both change shape all the time, and nobody works out how large they are.
   line.frustumCulled = false
   return {
     rod,
@@ -291,7 +280,6 @@ function newTackle(isGold: boolean) {
   }
 }
 
-/** Somebody's rod, their line, and what happens at the end of it. */
 function Tackle({
   who,
   now,
@@ -310,9 +298,7 @@ function Tackle({
   const state = useRef({
     move: '',
     is: 'ready',
-    /** Seconds that they have been doing this. */
     time: 0,
-    /** Where the float left the tip, and where it is. */
     left: new Vector3(),
     at: new Vector3(),
     wasNibbling: false,
@@ -361,7 +347,6 @@ function Tackle({
       })
     }
 
-    // Whatever is on the water already goes on without them.
     is.ringing.forEach((one, index) => {
       const ring = rings.current[index]
       if (!ring) return
@@ -402,7 +387,6 @@ function Tackle({
     is.is = phase.is
     if (!hasRod(move)) return
 
-    // The rod.
     let steep = 0.62
     let bend = 0.04
     let aside = 0
@@ -441,7 +425,6 @@ function Tackle({
     }
     const tip = rod.points[rod.points.length - 1]
 
-    // The float.
     const { at } = is
     const far = isOwn ? lying(own.line).far : THEIRS.far
     let sinks = 0
@@ -511,10 +494,8 @@ function Tackle({
     float.current.position.copy(at)
     float.current.visible = phase.is !== 'fight'
     if (light.current) light.current.visible = glows && isDark(serverNow())
-    // Far away it grows, or nobody would see it dip.
     const grows = MathUtils.clamp(camera.position.distanceTo(at) / 8, 1, 2.2)
     float.current.scale.setScalar(grows)
-    // On the water it leans a little towards whoever holds it.
     float.current.rotation.set(0, you.turn, 0)
     float.current.rotateX(phase.is === 'wait' ? -0.22 : 0)
     if (shadow.current) {
@@ -537,7 +518,6 @@ function Tackle({
       alarm.current.scale.setScalar(size)
     }
 
-    // The line.
     const place = thread.getAttribute('position')
     for (let index = 0; index <= THREAD; index++) {
       const share = index / THREAD
@@ -553,7 +533,6 @@ function Tackle({
     place.needsUpdate = true
     line.visible = true
 
-    // They look at the float, or up at the rod behind them.
     rod.sees.set(at.x, Math.max(0, at.y), at.z)
     if (phase.is === 'ready' || phase.is === 'swing') {
       const ahead = from(you, you.turn, THEIRS.far)
@@ -582,7 +561,6 @@ function Tackle({
         </group>
         <primitive object={tackle.line} />
         <group ref={float}>
-          {/* White below, red on top, and as large as it has to be to see it. */}
           <mesh castShadow>
             <sphereGeometry args={[0.085, 20, 14]} />
             <meshStandardMaterial color="#fbf8f0" roughness={0.35} />
@@ -668,12 +646,10 @@ function Tackle({
 }
 
 const turned = new Quaternion()
-/** Metres to the left that a fish on the line has got to. */
 const sideOf = ({ time, far }: { time: number; far: number }) =>
   Math.sin(time * 1.15) * Math.min(1.4, far * 0.22)
 
 let sign: CanvasTexture | undefined
-/** The mark over a float that has gone under. */
 function alarmSign() {
   if (sign) return sign
   const canvas = document.createElement('canvas')

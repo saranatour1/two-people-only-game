@@ -4,9 +4,7 @@ import { TUB } from '../../world/levels'
 import { Ball, Block, Rod } from '../../world/parts'
 
 const HALF = TUB.d / 2
-/** How much longer than wide it is. */
 const LENGTH_TO_WIDTH = TUB.w / TUB.d
-/** From the middle of the bottom, over the edge and down to the feet. */
 const OUTLINE = (
   [
     [0, 0.07],
@@ -15,7 +13,6 @@ const OUTLINE = (
     [0.325, 0.18],
     [0.345, 0.34],
     [0.355, 0.47],
-    // The rolled edge.
     [0.362, 0.492],
     [0.378, 0.5],
     [0.394, 0.493],
@@ -32,7 +29,6 @@ const OUTLINE = (
 
 const BRASS = { color: '#b9935a', metal: 0.9, rough: 0.3 }
 
-/** Cast iron with enamel on it, on four feet, as it has been since 1908. */
 export function Tub() {
   const outline = useMemo(() => OUTLINE, [])
   return (
@@ -70,7 +66,6 @@ export function Tub() {
   )
 }
 
-/** At the end by the window, with a hook for the shower. */
 function Taps() {
   return (
     <group position={[TUB.w / 2 + 0.05, 0, 0]}>

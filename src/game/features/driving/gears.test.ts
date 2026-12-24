@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import { TOP_SPEEDS } from './drive.ts'
 import { IDLE_FIRINGS_PER_S, gearFor, turnsAt } from './gears.ts'
 
-/** Every gear on the way from one speed to another. */
 function shifts(from: number, to: number, gear: number) {
   const used = [gear]
   for (let step = 0; step <= 500; step++) {

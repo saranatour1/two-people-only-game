@@ -1,6 +1,5 @@
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
 function tone(
@@ -23,12 +22,10 @@ function tone(
   voice.stop(start + length)
 }
 
-/** Down it goes, twice. */
 export function gulp() {
   for (const after of [0.15, 0.55]) tone(after, [170, 330], 0.1, 0.12)
 }
 
-/** Once, at the end. */
 export function hiccup() {
   tone(0, [340, 760], 0.09, 0.09)
 }

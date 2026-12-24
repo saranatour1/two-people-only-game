@@ -11,7 +11,6 @@ const mirrored = (half: ReactNode) => (
 const LEAF = 'M50 20C44 8 34 9 28 14c4 9 13 12 22 6z'
 const PETALS = [0, 60, 120, 180, 240, 300]
 
-/** What each of them has on its head. It wears the color of their hair. */
 const TOPS: Partial<Record<PersonId, (accent: string) => ReactNode>> = {
   sprout: () => (
     <>
@@ -128,7 +127,6 @@ const HAIR: Record<HairstyleId, ReactNode> = {
   ),
 }
 
-/** A small portrait of a player, in the colors they have picked. */
 export function Face({ look, className }: { look: Look; className?: string }) {
   const { skin, hair, locks, accent, eyes } = paletteOf(look)
   const { glasses, hairstyle } = look

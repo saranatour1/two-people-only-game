@@ -2,20 +2,9 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { TAKE_HOME } from './family.ts'
 
-/**
- * The tax return: a year of work, a shoebox of receipts, a form for two, and an
- * inspector who would like to know more. Shared by the server and the client.
- * The rules are the German ones, made simple. All amounts are whole euros.
- */
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
 
-// The year
-
-/**
- * A tax year is as long as you work. It has twelve months, and each shift is
- * worth a few of them, so two people get through one in an evening.
- */
 export const MONTHS_IN_TAX_YEAR = 12
 const MONTHS_BY_PAY: ReadonlyArray<readonly [pay: number, months: number]> = [
   [20, 1],
@@ -30,35 +19,21 @@ const month = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   timeZone: 'UTC',
 })
-/** The month the tax office thinks it is. A year that is full stays in December. */
 export const monthName = (months: number) =>
   month.format(Date.UTC(2026, Math.min(months, MONTHS_IN_TAX_YEAR - 1), 1))
 
-// What was earned
-
-/** What a player worked for this year, before tax, and what reached the wallet. */
 export const earnedValidator = v.object({ gross: v.number(), net: v.number() })
 export type Earned = Infer<typeof earnedValidator>
 
-/**
- * A job is advertised with what is left of it in class I. This much more is on
- * the payslip, and what is missing in the wallet has gone to the tax office.
- */
 const PAYSLIP_GROSS_FACTOR = 1.5
-/** What two married people keep: a bit more, the less equal their wages are. */
 const MARRIED_KEEPS = { even: TAKE_HOME.IV, uneven: 0.13 }
 
 export type Base = {
-  /** On the payslips of both. */
   wages: number
-  /** What the tax office has had already. */
   paid: number
-  /** What it should have had, before anyone looks into the shoebox. */
   owed: number
-  /** How many people have worked. */
   workers: number
 }
-/** `together` is for couples: one married shift, and the whole year counts. */
 export function baseOf(
   earned: Readonly<Record<string, Earned>>,
   together: boolean,
@@ -68,7 +43,6 @@ export function baseOf(
   const net = all.reduce((sum, one) => sum + one.net, 0)
   const wages = gross * PAYSLIP_GROSS_FACTOR
   const most = Math.max(0, ...all.map((one) => one.gross))
-  // 0 when both earn the same, 1 when one of them earns everything.
   const uneven = gross > 0 ? (2 * most) / gross - 1 : 0
   const keeps = together
     ? MARRIED_KEEPS.even + MARRIED_KEEPS.uneven * uneven
@@ -81,13 +55,9 @@ export function baseOf(
   }
 }
 
-/** Not worth a stamp, to anyone. */
 const NOT_WORTH_FILING_UP_TO = 3
-/** Whoever has paid too little has to file. For everyone else it is a hobby. */
 export const mustFile = ({ paid, owed }: Base) =>
   owed - paid > NOT_WORTH_FILING_UP_TO
-
-// The shoebox
 
 export const pileValidator = v.union(
   v.literal('work'),
@@ -105,14 +75,10 @@ export const PILES: ReadonlyArray<{ id: Pile; name: string; german: string }> =
   ]
 
 type Source = {
-  /** Printed at the top of the receipt. */
   from: string
-  /** Where it belongs. Anything else is a creative decision. */
   fits: Pile
-  /** What the inspector asks when it is on the wrong pile. */
   asks: QuestionId
 }
-/** By the `kind` of the line in the diary. */
 const SOURCE_BY_DIARY_KIND: Record<string, Source> = {
   order: { from: 'Online order', fits: 'private', asks: 'goods' },
   shopping: { from: 'Supermarket', fits: 'private', asks: 'goods' },
@@ -143,7 +109,6 @@ export const sourceOf = (kind: string | undefined): Source =>
     ? SOURCE_BY_DIARY_KIND[kind]
     : UNKNOWN_SOURCE
 
-/** Everything that cost money left a line in the diary, and with it a receipt. */
 export type Line = { id: string; kind?: string; text: string; money?: number }
 export const receiptValidator = v.object({
   id: v.string(),
@@ -153,13 +118,10 @@ export const receiptValidator = v.object({
 })
 export type Receipt = Infer<typeof receiptValidator>
 
-/** The rest is behind the sofa. */
 export const MAX_RECEIPTS = 10
-/** How far back in the diary anybody looks for them. */
 export const MAX_DIARY_LINES = 300
 
 const KINDS_LISTING_A_THING = ['order', 'shopping', 'obsession']
-/** “Anna ordered: Robot mouse.” is a robot mouse. */
 function thingBought({ kind, text }: Line): string {
   const [, thing] = /: (.+?)\.?$/.exec(text) ?? []
   return kind !== undefined && KINDS_LISTING_A_THING.includes(kind) && thing
@@ -167,7 +129,6 @@ function thingBought({ kind, text }: Line): string {
     : text
 }
 
-/** The dearest ones, in the order in which they were thrown in the box. */
 export function receiptsIn(lines: ReadonlyArray<Line>): Array<Receipt> {
   const receipts = lines.flatMap((line) =>
     line.money !== undefined && line.money < 0
@@ -189,8 +150,6 @@ export function receiptsIn(lines: ReadonlyArray<Line>): Array<Receipt> {
   return receipts.filter((receipt) => kept.has(receipt))
 }
 
-// The form
-
 export const fieldValidator = v.union(
   v.literal('way'),
   v.literal('sofa'),
@@ -200,10 +159,8 @@ export type FieldId = Infer<typeof fieldValidator>
 type Option = {
   says: string
   amount: number
-  /** Without it, the answer is true. */
   asks?: QuestionId
 }
-/** The first answer of each is the honest one. */
 export const FIELDS: ReadonlyArray<{
   id: FieldId
   label: string
@@ -242,13 +199,9 @@ export const FIELDS: ReadonlyArray<{
   },
 ]
 
-/** Everything above this, and nothing needs a receipt. For each who works. */
 export const WORK_FLAT_RATE = 12
-/** For every four euros you claim, one comes back. */
 export const CLAIMED_PER_EURO_BACK = 4
-/** For a story that the two of you do not tell the same way. */
 export const FINE_PER_STRUCK_CLAIM = 5
-/** What it adds when the Finanzamt has to guess. */
 export const GUESSED_RETURN_FEE = 10
 
 export const claimValidator = v.object({
@@ -256,9 +209,7 @@ export const claimValidator = v.object({
   pile: pileValidator,
   what: v.string(),
   amount: v.number(),
-  /** Set when it is not quite true. */
   asks: v.optional(v.string()),
-  /** The inspector did not believe it. */
   struck: v.optional(v.boolean()),
 })
 export type Claim = Infer<typeof claimValidator>
@@ -267,7 +218,6 @@ export type Draft = {
   answers?: Partial<Record<FieldId, number>>
   piles?: Record<string, Pile>
 }
-/** What the two of you say you have spent on work, the home and your health. */
 export function claimsOf(
   { answers = {}, piles = {} }: Draft,
   receipts: ReadonlyArray<Receipt>,
@@ -289,12 +239,9 @@ export function claimsOf(
 
 export type Sums = {
   work: number
-  /** The flat rate was more than what you found for work. */
   byRate: boolean
   other: number
-  /** What the claims take off the tax. */
   off: number
-  /** What comes back, or below zero, what is still to pay. */
   refund: number
 }
 export function sumUp(
@@ -310,18 +257,13 @@ export function sumUp(
   const other = total(good.filter(({ pile }) => pile !== 'work'))
   const off = Math.round((work + other) / CLAIMED_PER_EURO_BACK)
   const struck = claims.length - good.length
-  // Nobody gets back more than they paid. That would be a business model.
   const refund =
     Math.min(paid, paid - owed + off) - struck * FINE_PER_STRUCK_CLAIM
   return { work, byRate: rate > found, other, off, refund }
 }
 
-// The inspector
-
-/** What the Finanzamt needs for a form of four pages. */
 export const TAX_OFFICE_READS_MS = 3 * MINUTE
 
-/** How high the eyebrow of the inspector goes, and how often she comes by. */
 export type Brow = 0 | 1 | 2 | 3
 const INSPECTOR_COMES: Record<Brow, number> = {
   0: 0.2,
@@ -343,7 +285,6 @@ type Question = {
   asks: string
   answers: ReadonlyArray<{
     says: string
-    /** What somebody does who may not say it out loud, on two legs or four. */
     hint: string
   }>
 }
@@ -362,10 +303,6 @@ const questionIds = [
   'honest',
 ] as const
 export type QuestionId = (typeof questionIds)[number]
-/**
- * She asks both of you, one at a time. There are no right answers, only two
- * that are the same. Whoever has answered may look at something, very hard.
- */
 export const QUESTIONS: Record<QuestionId, Question> = {
   'way-long': {
     asks: 'The café is 300 metres away. You walk 12 kilometres. How?',
@@ -485,14 +422,11 @@ const isQuestion = (id: string | undefined): id is QuestionId =>
 export const MAX_QUESTIONS = 3
 export const questionValidator = v.object({
   id: v.string(),
-  /** The claim it is about. Nothing, when everything is in order. */
   claim: v.optional(v.string()),
-  /** What the pet would say. It only helps somebody who is on their own. */
   pet: v.number(),
 })
 export type Asked = Infer<typeof questionValidator>
 
-/** What she wants to know: about the dearest stories first. */
 export function questionsFor(
   claims: ReadonlyArray<Claim>,
   random: () => number,
@@ -511,31 +445,22 @@ export function questionsFor(
 export const questionOf = ({ id }: Asked): Question =>
   QUESTIONS[isQuestion(id) ? id : 'other']
 
-/** She comes, or she does not. The eyebrow knows. */
 export const inspectorComes = (brow: Brow, random: number) =>
   random < INSPECTOR_COMES[brow]
 
-// Late
-
-/** Between two letters that ask nicely. */
 export const REMIND_EVERY_MS = 15 * MINUTE
-/** After so many of them, the Finanzamt fills in the form itself. */
 export const MAX_REMINDERS = 2
 export const REMINDERS = [
   'The Finanzamt sent a friendly reminder. It is one page of friendly.',
   'The Finanzamt sent another reminder. The word “friendly” is gone.',
 ] as const
 
-/** When the Finanzamt stops asking nicely, at the earliest. */
 export const lateAt = ({ remindedAt = 0, reminders = 0 }: Tax) =>
   remindedAt + (MAX_REMINDERS - reminders + 1) * REMIND_EVERY_MS
 
-/** What is left after a bill, so that the pet does not go hungry for it. */
 export const LEFT_FOR_FOOD = 4
 export const payable = (wallet: number, bill: number) =>
   Math.max(0, Math.min(wallet - LEFT_FOR_FOOD, bill))
-
-// What is stored
 
 export const baseValidator = v.object({
   wages: v.number(),
@@ -544,7 +469,6 @@ export const baseValidator = v.object({
   workers: v.number(),
 })
 
-/** A return that both have signed. Nothing in it changes any more. */
 export const sentValidator = v.object({
   id: v.string(),
   year: v.number(),
@@ -552,23 +476,16 @@ export const sentValidator = v.object({
   base: baseValidator,
   together: v.boolean(),
   claims: v.array(claimValidator),
-  /** One of the two signatures looks a lot like the other. */
   forged: v.optional(v.boolean()),
-  /** When it fell into the letterbox. Until then it is an envelope. */
   postedAt: v.optional(v.number()),
-  /** What the inspector wants to know. She stands in the flat until then. */
   questions: v.optional(v.array(questionValidator)),
-  /** How many are answered, and what has been said to the next one so far. */
   answered: v.optional(v.number()),
   said: v.optional(v.record(v.id('users'), v.number())),
-  /** The letter is in the mailbox. */
   decided: v.optional(v.boolean()),
-  /** Nobody filed, so the Finanzamt did it for you. */
   guessed: v.optional(v.boolean()),
 })
 export type Sent = Infer<typeof sentValidator>
 
-/** What the letter says in the end. A guess comes with a fee, and no mercy. */
 export const verdictOf = ({
   base,
   claims,
@@ -584,40 +501,32 @@ export const verdictOf = ({
       }
     : sumUp(base, claims)
 
-/** Which option was picked, for each field. */
 export const answersValidator = v.object({
   way: v.optional(v.number()),
   sofa: v.optional(v.number()),
   pet: v.optional(v.number()),
 })
 
-/** What a flat stores for taxes. Every field must be optional. */
 export const home = v.object({
-  /** Which one it is. The first is number 1. */
   year: v.optional(v.number()),
-  /** Older receipts are in the shredder. */
   since: v.optional(v.number()),
   months: v.optional(v.number()),
   earned: v.optional(v.record(v.id('users'), earnedValidator)),
-  /** Somebody worked while the two were married. */
   together: v.optional(v.boolean()),
   answers: v.optional(answersValidator),
   piles: v.optional(v.record(v.string(), pileValidator)),
   signed: v.optional(v.array(v.id('users'))),
   reminders: v.optional(v.number()),
-  /** When the year was full, or the last reminder came. */
   remindedAt: v.optional(v.number()),
   sent: v.optional(sentValidator),
   news: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 export type Tax = Infer<typeof home>
 
-/** What a player takes along to their next flat for taxes. */
 export const keeps = v.object({ earned: v.optional(earnedValidator) })
 
 export const isYearOver = ({ months = 0 }: Pick<Tax, 'months'>) =>
   months >= MONTHS_IN_TAX_YEAR
 
-/** The letterbox of the Finanzamt, for the server to check who is there. */
 export const LETTERBOX = { x: -218.4, z: 76.6 } as const
 export const LETTERBOX_REACH = 5

@@ -62,7 +62,6 @@ test('a refused meal annoys, a loved one soothes, and a chore does neither', () 
   assert.equal(annoyed.level, PET_GRUDGES.refused)
   assert.equal(afterPetDeed(annoyed, 'loved', 1).level, 0)
   assert.equal(afterPetDeed(annoyed, 'chore', 1), annoyed)
-  // Nothing to forgive, so nothing to write down.
   assert.equal(afterPetDeed(FOND, 'loved', 1), FOND)
 })
 

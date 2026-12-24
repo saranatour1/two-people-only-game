@@ -9,11 +9,8 @@ import type { MeshStandardMaterial, Object3D } from 'three'
 import { HANDS_HEAD, TUCK_UNDER_TOWEL, breathe, getWet } from './coat'
 import type { Coat } from './coat'
 
-/** The longest hair the model can ask for, in metres. */
 export const LONGEST_HAIR_M = 0.026
-/** How many pixels high a picture is that shows single hairs. */
 const SINGLE_HAIRS_FROM_PX = 900
-/** How many layers of fur you see up to how far away, in metres. */
 const FUR_LAYERS = [
   { upTo: 2.5, count: 12 },
   { upTo: 5, count: 8 },
@@ -22,25 +19,21 @@ const FUR_LAYERS = [
 ]
 
 const VERTEX_HEAD = /* glsl */ `#include <common>
-  // Which way the hair lies, and how long it is.
   attribute vec4 _hair;
   attribute vec3 rest;
   uniform float layers;
   varying float height;
   varying vec3 vRest;
   varying float vHair;
-  /** The way the hair points, as the camera sees it. */
   varying vec3 vStrand;
   ${HANDS_HEAD}`
 
 const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
-  // From the tips to the skin, so that what is hidden is never coloured.
   height = 1.0 - float(gl_InstanceID) / layers;
   vRest = rest;
   vHair = _hair.w;
   vec3 lie = normalize((skinMatrix * vec4(_hair.xyz, 0.0)).xyz);
   float along = height * _hair.w * ${LONGEST_HAIR_M};
-  // A palm lays it flat, the way it strokes. Water does the same everywhere.
   for (int hand = 0; hand < 2; hand++) {
     float press = pressed(hand, transformed);
     vec3 way = hand == 0 ? ways[0] : ways[1];
@@ -52,7 +45,6 @@ const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
   along *= 1.0 - 0.72 * soaked;
   ${TUCK_UNDER_TOWEL}
   along *= 1.0 - tucked;
-  // Hair rises first and then leans over, so it overlaps like a real coat.
   transformed += normalize(objectNormal) * along * (1.0 - 0.45 * height);
   transformed += lie * along * height * 1.1;
   transformed.y -= along * height * 0.15;
@@ -71,36 +63,24 @@ const FRAGMENT_HEAD = /* glsl */ `#include <common>
 
 const FRAGMENT_CUT = /* glsl */ `#include <map_fragment>
   vec3 strand = vRest * 1050.0;
-  // Hairs and tufts thinner than a pixel blend into each other, and do not
-  // sparkle.
   float pixel = length(fwidth(strand));
   float alone = smoothstep(2.2, 0.8, pixel);
   float one = mix(0.5, hash(floor(strand)), alone);
   float locks = hash(floor(vRest * 210.0) + 7.0);
   float tuft = mix(0.5, locks, smoothstep(9.0, 3.0, pixel));
-  // Wet hair sticks together in tufts.
   float reach = 0.25 + mix(0.5, 0.15, soaked) * one + mix(0.25, 0.6, soaked) * mix(tuft, lockAt(lockPlace), soaked);
   vec3 middle = fract(strand) - 0.5;
   float edge = 0.95 * (1.0 - height / reach) - length(middle);
-  // Hairs thinner than a pixel fade out instead of flickering.
   float blur = clamp(pixel * 0.5, 0.05, 1.0);
   float single = height > reach ? 0.0 : smoothstep(-blur, blur, edge);
-  // From afar it is how many of them reach this far: an even coat towards you,
-  // and tufts along the outline.
   float outline = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
   float thin = mix(1.4, 2.0 + 5.0 * locks, smoothstep(0.35, 0.85, outline));
   float many = 0.85 * pow(1.0 - height, thin);
   diffuseColor.a = mix(many, single, alone);
   if (vHair < 0.02 || diffuseColor.a < 0.05) discard;
-  // Little light reaches the roots, and no two hairs have the same colour.
   float shade = (0.55 + 0.62 * height) * (0.86 + 0.28 * one) * (0.9 + 0.2 * tuft);
   diffuseColor.rgb *= mix(1.0, shade, smoothstep(0.08, 0.35, vHair));`
 
-/**
- * Hair shines in a stripe across the strands and not in a spot, and the light
- * behind an animal glows in the tips. `directLight` still holds the sun here,
- * with its shadow.
- */
 const FRAGMENT_LIGHT = /* glsl */ `#include <lights_fragment_end>
   {
     float edge = 1.0 - saturate(dot(geometryNormal, geometryViewDir));
@@ -120,15 +100,6 @@ const FRAGMENT_LIGHT = /* glsl */ `#include <lights_fragment_end>
     reflectedLight.indirectDiffuse *= 1.0 + 0.55 * edge * edge * edge * tip;
   }`
 
-/**
- * Grows fur on a skinned model: the skin is drawn again in thin layers, each
- * a little further out, and each layer keeps only the hairs that reach it. The
- * graphics card repeats them by itself, so all layers are one thing to draw.
- *
- * A model with fur has a second mesh for it, whose material is called `Fur`:
- * the same skin in fewer triangles, without the places that are bare. Its
- * `_hair` attribute says how the hair lies and how long it is.
- */
 export function growFur(body: Object3D, coat: Coat) {
   const skins: Array<SkinnedMesh> = []
   body.traverse((part) => {
@@ -149,7 +120,6 @@ export function growFur(body: Object3D, coat: Coat) {
     const material = (skin.material as MeshStandardMaterial).clone()
     material.roughness = 1
     material.alphaToCoverage = true
-    // How much of a pixel a hair covers must not make the picture see-through.
     material.blending = CustomBlending
     material.blendSrc = OneFactor
     material.blendDst = ZeroFactor
@@ -178,10 +148,6 @@ export function growFur(body: Object3D, coat: Coat) {
     return fur
   })
   return {
-    /**
-     * Fewer layers look the same from further away or in a small picture, and
-     * none from very far.
-     */
     seenFrom(distance: number, pixels: number) {
       const metres = distance * Math.max(1, SINGLE_HAIRS_FROM_PX / pixels)
       const count = FUR_LAYERS.find(({ upTo }) => metres < upTo)?.count ?? 0

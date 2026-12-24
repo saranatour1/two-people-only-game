@@ -1,14 +1,6 @@
-/**
- * Everything the townspeople write on the forum. `by` is an id from
- * townspeople.ts. They never mention a name or a flat, because the whole town
- * reads along.
- */
-
 export type Line = { by: string; text: string }
-/** 1 when they vote for what they answer, -1 when they vote against it. */
 export type Answer = Line & { vote: 1 | -1 }
 
-/** What is on the forum when the first player opens it, oldest first. */
 export const FIRST_POSTS: ReadonlyArray<
   Line & { score: number; answers: ReadonlyArray<Line> }
 > = [
@@ -81,7 +73,6 @@ export type Topic = {
   answers: ReadonlyArray<Answer>
 }
 
-/** What a rant can be about, in English or German. The first match counts most. */
 export const TOPICS: ReadonlyArray<Topic> = [
   {
     id: 'partner',
@@ -487,7 +478,6 @@ export const TOPICS: ReadonlyArray<Topic> = [
   },
 ]
 
-/** For rants about anything else. */
 export const ANY_ANSWERS: ReadonlyArray<Answer> = [
   { by: 'grandma', text: 'I wrote this down. Under your letter.', vote: 1 },
   { by: 'grandma', text: 'You will feel better after soup.', vote: 1 },
@@ -545,7 +535,6 @@ export const ANY_ANSWERS: ReadonlyArray<Answer> = [
   },
 ]
 
-/** For whoever writes from work or from a cell. */
 export const FROM_WORK: ReadonlyArray<Answer> = [
   { by: 'caretaker', text: 'Posted during working hours. Noted.', vote: -1 },
   {
@@ -563,7 +552,6 @@ export const FROM_JAIL: ReadonlyArray<Answer> = [
   },
 ]
 
-/** When a player argues with them. */
 export const COMEBACKS: ReadonlyArray<Line> = [
   { by: 'grandma', text: 'I am 84. I have time.' },
   { by: 'grandma', text: 'That is not what I saw.' },
@@ -639,10 +627,6 @@ export const COMEBACKS: ReadonlyArray<Line> = [
   { by: 'gardener', text: 'I will trim my answer: no.' },
 ]
 
-/**
- * What the town complains about after something happened in a flat, by the kind
- * of diary event. A feature with events of its own adds its kind here.
- */
 export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   lost: [
     {
@@ -890,7 +874,6 @@ export const RANTS_ABOUT: Readonly<Record<string, ReadonlyArray<Line>>> = {
   ],
 }
 
-/** For players who are angry but do not know at what yet. */
 export const SOMETHING_TO_HATE: ReadonlyArray<string> = [
   'I hate people who clap when the plane lands.',
   'I hate “we need to talk”. Then talk.',

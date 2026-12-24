@@ -19,7 +19,6 @@ const WAYS: Record<string, readonly [right: number, down: number]> = {
   KeyS: [0, 1],
 }
 
-/** The button that lies the most that way, as seen from another. */
 function nextTo(from: HTMLElement, [right, down]: readonly [number, number]) {
   const middle = (element: HTMLElement) => {
     const { x, y, width, height } = element.getBoundingClientRect()
@@ -39,11 +38,6 @@ function nextTo(from: HTMLElement, [right, down]: readonly [number, number]) {
   return best?.button
 }
 
-/**
- * An open fridge or cupboard from close by. The picture is the flat's own, with
- * the camera moved, and there is a button over everything you can take. It stays
- * open while you fill your hands.
- */
 export function LookIn({
   game,
   store,
@@ -57,9 +51,7 @@ export function LookIn({
   game: FeatureGame
   store: StoreId
   things: ReadonlyArray<{ id: string; name: string; count: number }>
-  /** The names of what is in your hands already. */
   held: ReadonlyArray<string>
-  /** Why the last thing stayed on its shelf. */
   refused: string | null
   onTake: (id: string) => void
   onPutBack: (index: number) => void
@@ -81,7 +73,6 @@ export function LookIn({
       latest.current.game.pose(null)
     }
   }, [store])
-  // Whatever you took the last one of has no button any more.
   const lastAt = useRef(0)
   const buttons = `${things.map(({ id }) => id).join()} ${held.length}`
   useEffect(() => {
@@ -150,7 +141,6 @@ export function LookIn({
           )}
         </button>
       ))}
-      {/* Beside the shelves, so that it covers nothing you could take. */}
       {held.length > 0 && (
         <section
           aria-label="In your hands"

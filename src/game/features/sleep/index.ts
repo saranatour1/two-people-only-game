@@ -6,7 +6,6 @@ import { useSleep } from './use-sleep'
 
 const [small, big, huge] = BOTTLE_BAGS
 
-/** Going to bed while your partner gathers things for you. */
 export const sleep: Feature = {
   use: useSleep,
   items: {

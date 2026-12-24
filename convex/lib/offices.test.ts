@@ -91,7 +91,6 @@ test('the board shows different jobs, and changes', () => {
 test('a good answer pays more, and names are unique', () => {
   for (const job of JOBS)
     assert.ok(payFor(job, job.right) > payFor(job, (job.right + 1) % 3))
-  // The map finds a job by its name, those in town as well.
   const names = [...JOBS, ...SHIFTS].map(({ name }) => name)
   assert.equal(new Set(names).size, names.length)
 })

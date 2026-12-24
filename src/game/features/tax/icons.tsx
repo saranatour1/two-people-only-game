@@ -1,6 +1,5 @@
 type IconProps = { className?: string }
 
-/** A receipt, longer than what it was for. */
 export const ReceiptIcon = ({ className = 'size-5' }: IconProps) => (
   <svg
     viewBox="0 0 24 24"

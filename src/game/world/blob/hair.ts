@@ -5,36 +5,28 @@ import { HEAD, NOD_SHARE, headAt, lineOn, listed } from './shape'
 import type { Surface } from './shape'
 
 const { lerp, smoothstep } = MathUtils
-/** Heights on a head from here on: 0 is the chin and 1 is the top. */
 const HEAD_HEIGHT = HEAD.top - HEAD.low
 const upAt = (share: number) => HEAD.low + HEAD_HEIGHT * share
 
-/** Where something ends, all around the head. */
 type Edge = (angle: number) => number
 const around = (angle: number, every: number, shift: number) =>
   MathUtils.euclideanModulo((angle + shift) / every, 1)
-/** Round tips with sharp notches between them. */
 const waves = (angle: number, every: number, deep: number, shift = 0) =>
   deep * (1 - Math.sqrt(1 - (2 * around(angle, every, shift) - 1) ** 2))
-/** Sharp tips. */
 const points = (angle: number, every: number, deep: number, shift = 0) =>
   deep * Math.abs(2 * around(angle, every, shift) - 1) ** 0.8
 
 type Hairstyle = {
   edge: Edge
-  /** How thick it is, and how far it stands out where it hangs down. */
   thick: number
   flare?: number
-  /** Drawn on it. The last one says how far a line leans to a side. */
   strands?: ReadonlyArray<
     readonly [angle: number, from: number, to: number, bend?: number]
   >
-  /** Whatever sticks out. It does not fit under a cap. */
   more?: (clay: Clay, surface: Surface) => void
 }
 
 const HAIR: Record<HairstyleId, Hairstyle> = {
-  /** A straight fringe, and blunt all around. */
   bob: {
     edge: (angle) =>
       lerp(
@@ -52,7 +44,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
       [3.1, 0.1, 0.45],
     ],
   },
-  /** Parted in the middle, and long. */
   curtain: {
     edge: (angle) => {
       const side = Math.abs(angle)
@@ -72,7 +63,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
       [3.1, -0.15, 0.6],
     ],
   },
-  /** Short, and nobody has combed it. */
   messy: {
     edge: (angle) => {
       const side = Math.abs(angle)
@@ -101,7 +91,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
         [0.05, -0.16, 0.05, 0.12],
         [0.25, -0.05, 0.13, 0.08],
       ]) {
-        // The head falls off to the sides.
         const y = HEAD.top - (x / HEAD.w) ** 2 * 0.2
         clay.tube(
           [
@@ -119,7 +108,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
       }
     },
   },
-  /** Swept to one side, and tied low at the back. */
   pony: {
     edge: (angle) => {
       const side = Math.abs(angle)
@@ -142,7 +130,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
     ],
     more(clay) {
       const [y, z] = [HEAD.low + 0.3, -HEAD.d - 0.04]
-      // To the side, so that it shows from the front as well.
       clay.ball([0.16, y, z - 0.02], [0.062, 0.062, 0.05], 'accent', NOD_SHARE)
       clay.tube(
         [
@@ -171,7 +158,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
       for (const side of [1, -1]) {
         const [x, y] = [side * HEAD.w * 0.68, HEAD.top + 0.075]
         clay.ball([x, y, -0.03], [0.15, 0.14, 0.14], 'locks', NOD_SHARE)
-        // Rolled up.
         clay.tube(
           Array.from({ length: 12 }, (_, i) => {
             const angle = (i / 11) * Math.PI * 1.5
@@ -192,7 +178,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
       }
     },
   },
-  /** A cloud of them. */
   curls: {
     edge: (angle) => lerp(0.74, 0.34, smoothstep(Math.abs(angle), 0.7, 1)),
     thick: 0.035,
@@ -236,10 +221,6 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
   },
 }
 
-/**
- * Something that covers the head from `edge` up, and `thick` of it. Below the
- * widest place it hangs straight down, and stands out by `flare`.
- */
 export function shell(
   clay: Clay,
   edge: Edge,
@@ -258,7 +239,6 @@ export function shell(
     )
     return at.setY(y)
   }
-  /** Up the inside and around the edge, before it goes over the outside. */
   const inside = [
     [0.2, -1.3],
     [0.09, -1.15],
@@ -284,7 +264,6 @@ export function shell(
       const share = (i - inside.length) / (outside - 1)
       if (share === 1) return { ...own, at: new Vector3(0, top, 0) }
       const y = lerp(low + 0.02, top, Math.sin((share * Math.PI) / 2))
-      // The head ends before what is on it does.
       const under =
         y > widest
           ? HEAD.low + (HEAD_HEIGHT * (y - HEAD.low)) / (top - HEAD.low)
@@ -296,11 +275,9 @@ export function shell(
   return surface
 }
 
-/** How much higher the top of a head is with that hair. */
 export const hairHeight = (style: HairstyleId | null | undefined) =>
   style ? HAIR[style].thick : 0
 
-/** Under a cap there is only room for what hangs out below it. */
 export function hair(clay: Clay, style: HairstyleId, capped: boolean) {
   const { edge, thick, flare, strands = [], more } = HAIR[style]
   const surface = shell(

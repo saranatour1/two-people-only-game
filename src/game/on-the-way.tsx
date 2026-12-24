@@ -14,7 +14,6 @@ import {
 import { Face } from './ui/face'
 import { paletteOf } from './world/blob/draw'
 
-/** The map: whoever wants to read it has to wait for the pet to get off. */
 const OnTheMap = () => (
   <>
     <Part>
@@ -47,7 +46,6 @@ const OnTheMap = () => (
   </>
 )
 
-/** You on your way, `x` to the side of the middle of the drawing. */
 function Walker({
   look,
   x,
@@ -56,7 +54,6 @@ function Walker({
 }: {
   look: Look
   x: number
-  /** Where the hand is, from the shoulder. */
   arm: string
   lean?: string
 }) {
@@ -97,7 +94,6 @@ function Walker({
 
 const LEAD_COLOR = '#cf3527'
 
-/** You want to go. The cat does not. */
 const CatRefuses = ({ look }: { look: Look }) => (
   <>
     <Together move="tug">
@@ -129,7 +125,6 @@ const CatRefuses = ({ look }: { look: Look }) => (
   </>
 )
 
-/** The dog was ready an hour ago. */
 const DogPulls = ({ look }: { look: Look }) => {
   const leg = (x: number) => <Limb d={`M${x} 152v25`} color={FUR} width={8} />
   return (
@@ -172,7 +167,6 @@ const DogPulls = ({ look }: { look: Look }) => {
   )
 }
 
-/** One stretch of a street in Soltau, which goes past again and again. */
 const Street = () => (
   <>
     <Part move="houses">
@@ -230,7 +224,6 @@ const Pavement = () => (
 
 type Ahead = { text: string; look: Look; pet: 'cat' | 'dog' | null }
 
-/** Until the next place is there: you on your way, with your pet if it comes along. */
 const Walk = ({ text, look, pet }: Ahead) => (
   <Loading soon outside text={text}>
     <Street />
@@ -251,7 +244,6 @@ export const OnTheWay = ({
   ...ahead
 }: Omit<Ahead, 'text'> & {
   to: 'map' | 'window' | 'town' | 'room'
-  /** What the room is called, such as "The supermarket". */
   room: string
 }) =>
   to === 'map' ? (

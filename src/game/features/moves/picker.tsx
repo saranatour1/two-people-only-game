@@ -3,7 +3,6 @@ import { useEffect } from 'react'
 import { Key } from '../../ui/key'
 import type { MoveId } from './moves'
 
-/** In the order of `src/assets/moves/pictures.webp`. */
 const PICTURES = [
   'run',
   'jump',
@@ -28,7 +27,6 @@ const KEYS = [
   { picture: 'crouch', label: 'Crouch', key: 'C' },
 ] as const
 
-/** The number keys, from 1 to 0. */
 export const GESTURES = [
   { id: 'wave', label: 'Wave' },
   { id: 'cheer', label: 'Cheer' },
@@ -61,7 +59,6 @@ function Picture({ of }: { of: (typeof PICTURES)[number] }) {
   )
 }
 
-/** What your body can do, and which key does it. */
 export function MovePicker({
   onGesture,
   onClose,

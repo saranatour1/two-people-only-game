@@ -1,6 +1,5 @@
 import { findPetLook } from '../../convex/lib/petLooks'
 
-/** Fur, muzzle and markings of every coat, for the drawings of your pet. */
 const COAT_COLORS: Record<string, [fur: string, light: string, dark: string]> =
   {
     'ginger-cat': ['#eb9a55', '#fbe3c4', '#c06a2c'],
@@ -30,10 +29,6 @@ const COAT_COLORS: Record<string, [fur: string, light: string, dark: string]> =
 const POINTED_EARS = ['german-shepherd', 'husky']
 const DRAWN_PET_KEY = 'pet-drawn'
 
-/**
- * Draws loading screens with your own pet. It is kept apart from the rest of the
- * last visit, because the page shows it before any of the game is there.
- */
 export function drawPet(look: string | null) {
   const root = document.documentElement
   if (!look) {
@@ -51,10 +46,7 @@ export function drawPet(look: string | null) {
   root.style.cssText = colors
   try {
     localStorage.setItem(DRAWN_PET_KEY, `${pet}|${colors}`)
-  } catch {
-    // Then the next visit starts with the ginger cat.
-  }
+  } catch {}
 }
 
-/** The same from the last visit. Runs in the page itself, ahead of the game. */
 export const DRAW_LAST_PET = `try{const[p,c]=localStorage.getItem('${DRAWN_PET_KEY}').split('|'),r=document.documentElement;r.dataset.pet=p;r.style.cssText=c}catch{}`

@@ -10,19 +10,12 @@ import type {
   WebGLProgramParametersWithUniforms,
 } from 'three'
 
-/** Everything about people is drawn with this pen. */
 export const INK_COLOR = '#17121a'
 
-/** What a color is multiplied with in the shadow, and where the light is from. */
 const SHADOW_LOOK = new Color('#c3bccb')
 const FROM = new Vector3(0.62, 0.32, 0.72).normalize()
-/** The tone curve of the rooms washes colors out, so they go in stronger. */
 const COLOR_BOOST = 1.45
 
-/**
- * One flat color and one flat shadow, like in a cartoon. The room lights it, but
- * all of it alike: otherwise there would be soft shades again.
- */
 export function toon(
   parameters: MeshStandardMaterialParameters = {},
   more?: {
@@ -57,7 +50,6 @@ export function toon(
   return material
 }
 
-/** A thick outline, about as wide on the screen from close by as from far. */
 export function inkMaterial(thick = 0.0125) {
   const material = new MeshBasicMaterial({ color: INK_COLOR, side: BackSide })
   material.onBeforeCompile = (shader) => {

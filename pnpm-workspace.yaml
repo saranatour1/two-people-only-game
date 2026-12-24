@@ -1,4 +1,3 @@
-# Both packages work without their install scripts.
 allowBuilds:
   esbuild: false
   protobufjs: false

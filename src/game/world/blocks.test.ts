@@ -21,7 +21,6 @@ function drawn(blocks: Blocks, camera: PerspectiveCamera) {
     blocks.material as MeshStandardMaterial,
     null!,
   )
-  // What the renderer reads. An update of three may well rename these.
   const { _multiDrawStarts, _multiDrawCounts, _multiDrawCount } =
     blocks as unknown as Record<string, Int32Array> & {
       _multiDrawCount: number

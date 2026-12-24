@@ -47,7 +47,6 @@ function isFree({ x, z }: { x: number; z: number }) {
   )
 }
 
-/** Everywhere you get to on foot from the gate, in steps of 20 cm. */
 function reached() {
   const STEP = 0.2
   const key = (i: number, j: number) => `${i} ${j}`
@@ -123,7 +122,6 @@ test('every seat is on its own bench, and no two are the same', () => {
       )
 })
 
-/** Half of how much room they need, from side to side. */
 const HALF = {
   'red-deer': 0.6,
   'wild-boar': 0.4,

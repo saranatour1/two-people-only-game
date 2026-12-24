@@ -3,7 +3,6 @@ import type { ThingId } from '../../../../convex/lib/errands'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 
-/** What you carry for the townspeople, held at its middle from below. */
 const THINGS: Record<ThingId, ReactNode> = {
   rolls: (
     <>
@@ -495,7 +494,6 @@ function Label({
   )
 }
 
-/** Half a metre wide, sitting on its own middle. */
 export function Pumpkin() {
   return (
     <>
@@ -525,7 +523,6 @@ export function Pumpkin() {
   )
 }
 
-/** The little things that lie around in town, standing on the ground. */
 export const EGG_SHAPES: Record<string, () => ReactNode> = {
   gnome: () => (
     <>
@@ -743,7 +740,6 @@ export const EGG_SHAPES: Record<string, () => ReactNode> = {
   ),
 }
 
-/** For both browsers to draw in your hands. */
 export function Thing({ id }: { id: ThingId }) {
   return THINGS[id]
 }

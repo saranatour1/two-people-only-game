@@ -48,7 +48,6 @@ type Home = NonNullable<Doc<'households'>['trouble']>
 
 const nameOf = (owner: string) => findTownsperson(owner)?.name ?? 'someone'
 
-/** Changes this feature's part of a flat, working from what is stored now. */
 async function patchTrouble(
   ctx: MutationCtx,
   household: Pick<Doc<'households'>, '_id'>,
@@ -59,7 +58,6 @@ async function patchTrouble(
   }))
 }
 
-/** Tells both players, writes it in the diary and moves the money. */
 async function tell(
   ctx: MutationCtx,
   { _id }: Pick<Doc<'households'>, '_id'>,
@@ -74,7 +72,6 @@ async function tell(
     text: string
     diary?: string
     kind?: 'trouble' | 'repair'
-    /** Taken as far as there is any. */
     money?: number
     by?: Id<'users'>
     change?: Partial<Home>
@@ -82,7 +79,6 @@ async function tell(
 ) {
   const { wallet, people } = (await ctx.db.get('households', _id))!
   const moved = money < 0 ? -payable(wallet, -money) : money
-  // Players may have given the townspeople other names.
   const named = (line: string) => withFlatsNames(line, people?.changed ?? {})
   const sum = moved ? ` ${moved < 0 ? '−' : '+'}€${Math.abs(moved)}` : ''
   await patchHousehold(ctx, { _id }, { wallet: wallet + moved })
@@ -116,14 +112,12 @@ export const hooks: Hooks<'trouble'> = {
       { busy: now !== undefined, bikeGone: bike !== undefined, last },
       Math.random(),
     )
-    // Two callers at one door are one too many.
     if (!kind || (kind === 'complaint' && household.police?.visit)) return false
     await start(ctx, household, kind)
     return true
   },
 }
 
-/** Lets a trouble begin, and sees to it that it ends. */
 async function open(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -141,11 +135,6 @@ async function open(
   )
 }
 
-/**
- * The caretaker comes up because of the music, unless he or somebody else is
- * there already. It leaves `last` alone, so other troubles still wait for their
- * evening. See lib/arrivals.ts.
- */
 export async function complainAboutMusic(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -194,7 +183,6 @@ async function start(
   )
 }
 
-/** Whether anyone is around who could have done something about it. */
 async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
   const now = Date.now()
   return (await usersIn(ctx, household._id)).some(
@@ -202,7 +190,6 @@ async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
   )
 }
 
-/** Notes who is around shortly before the end, and then lets it end. */
 export const lastCall = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -220,7 +207,6 @@ export const lastCall = internalMutation({
   },
 })
 
-/** Nobody did anything. It costs something only if somebody could have. */
 export const expire = internalMutation({
   args: {
     householdId: v.id('households'),
@@ -306,11 +292,6 @@ export const bikeReturns = internalMutation({
   },
 })
 
-/**
- * What is going on. The caller passes their own flat, so this never reads
- * `users` and does not run again when somebody walks. The way to a stolen bike
- * is only sent as far as the players have followed it.
- */
 export const view = homeView({
   returns: v.object({
     now: v.union(v.null(), troubleValidator),
@@ -352,7 +333,6 @@ export const current = homeQuery(view)
 
 const TOO_LATE = 'That has been dealt with already.'
 
-/** The trouble that is going on, if it is still the one the player means. */
 async function requireTrouble<Kind extends Trouble['kind']>(
   ctx: MutationCtx,
   kind: Kind,
@@ -436,7 +416,6 @@ export const mop = mutation({
       'leak',
       args.id,
     )
-    // Two mops in one puddle are fine.
     if (!now.puddles.includes(args.puddle)) return null
     if (!canMop(now, args.puddle))
       throw new ConvexError('It comes straight back. Turn the water off first.')
@@ -610,21 +589,18 @@ export const answerScam = mutation({
   },
 })
 
-/** The stolen bike, if it is still the one the player means. */
 function requireBike(household: Doc<'households'>, id: string): StolenBike {
   const bike = household.trouble?.bike
   if (bike?.id !== id) throw new ConvexError(TOO_LATE)
   return bike
 }
 
-/** Looks at the lock or at a clue, which tells where to go next. */
 export const followClue = mutation({
   args: { ...id, step: v.number() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const { household } = await requireHome(ctx)
     const bike = requireBike(household, args.id)
-    // Both looking at the same clue is one step, not two.
     if (args.step !== bike.known || isFound(bike)) return null
     await patchTrouble(ctx, household, {
       bike: { ...bike, known: bike.known + 1 },
@@ -665,10 +641,6 @@ export const getBikeBack = mutation({
   },
 })
 
-/**
- * Remembers where the bike was put down. Also for someone who is no longer
- * free: that is often why they let go of it.
- */
 export const putBikeDown = mutation({
   args: { ...id, x: v.number(), z: v.number(), turn: v.number() },
   returns: v.null(),

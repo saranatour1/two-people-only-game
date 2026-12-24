@@ -6,7 +6,6 @@ import { floorAt } from './floors'
 import { echo, footfall } from './sounds'
 import type { Out } from './sounds'
 
-/** How much bare walls throw back. Rooms with carpets and curtains do not. */
 const ECHOES: Partial<Record<Place, number>> = {
   stairs: 0.55,
   jail: 0.45,
@@ -16,7 +15,6 @@ const ECHOES: Partial<Record<Place, number>> = {
   museum: 0.15,
 }
 
-/** Null until the player has pressed something, as browsers want it. */
 export function heard() {
   if (!navigator.userActivation.hasBeenActive) return null
   const audio = openAudio()
@@ -24,7 +22,6 @@ export function heard() {
 }
 
 let room: { out: Out; walls: GainNode } | undefined
-/** Where sounds inside a place go. */
 function roomFor(audio: AudioContext, place: Place) {
   if (!room) {
     const into = audio.createGain()
@@ -38,10 +35,8 @@ function roomFor(audio: AudioContext, place: Place) {
 }
 
 const IN_THE_AIR: ReadonlyArray<string | undefined> = ['jump', 'roll', 'hop']
-/** How far away somebody's steps are half as loud. */
 const HALF_AS_LOUD_AT_M = 3
 
-/** A foot of somebody landed. Yours are the loudest, because you are there. */
 export function stepped(
   place: Place,
   {

@@ -65,7 +65,6 @@ test('a pet that hates water panics soon, and one that likes it does not', () =>
   }
   assert.ok(showersUntilPanic(1.4) < 12)
   assert.ok(showersUntilPanic(1) < 16)
-  // Longer than a whole bath takes.
   assert.ok(showersUntilPanic(0.4) > 14)
 })
 

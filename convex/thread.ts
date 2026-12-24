@@ -7,10 +7,6 @@ import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { FUN_PER_GAME, countsNow } from './lib/thread'
 
-/**
- * It has caught the thread often enough for a game. Says whether that counted:
- * your partner may have played with it a moment ago.
- */
 export const played = mutation({
   args: {},
   returns: v.boolean(),

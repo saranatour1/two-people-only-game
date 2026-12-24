@@ -16,7 +16,6 @@ export const OFFICERS: ReadonlyArray<Look> = [
   { ...inOriginalColors('sprout', 'shirt'), ...UNIFORM, height: 1 },
 ]
 
-/** Someone in uniform who stands there and waits. */
 export function Officer({
   look,
   x,
@@ -32,7 +31,6 @@ export function Officer({
   const cap = useRef<Group>(null)
   const head = useRef<Object3D>(null)
   const at = useRef(new Vector3())
-  // The cap goes where the head goes, on top of whatever it does.
   useFrame(() => {
     head.current ??= body.current?.getObjectByName('Bip01_Head') ?? null
     if (!head.current || !cap.current) return
@@ -64,7 +62,6 @@ export function Officer({
   )
 }
 
-/** Measured from the joint where the head sits on the neck. */
 function Cap() {
   return (
     <group position={[0, 0.25, 0]} rotation={[-0.08, 0, 0]} scale={1.75}>
@@ -110,7 +107,6 @@ function Cap() {
   )
 }
 
-/** The word on a wall, a car or a door, white on blue. */
 export function PoliceSign({
   at,
   size,

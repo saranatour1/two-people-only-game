@@ -12,7 +12,6 @@ test('a body goes down in one go: first the knees, then the rest', () => {
   const end = fallAt(FALL_S)
   assert.ok(Math.abs(end.tip - 1) < 1e-6)
   assert.equal(end.hangs, 0)
-  // Someone who comes in later finds them like that.
   assert.ok(Math.abs(fallAt(Infinity).tip - 1) < 1e-6)
 })
 
@@ -33,10 +32,8 @@ test('getting up starts on the floor and ends on both feet', () => {
   assert.equal(riseAt(3).knees, 0)
 })
 
-/** Where nobody can stand in the flat, as `canStand` says it in the game. */
 const isFree = (x: number, z: number) => isFreeIn(FLAT_LEVEL, { x, z }, THICK)
 const THICK = 0.24
-/** The head, the feet, and what is in front of them, measured on a body. */
 const BODY = [-0.68, 0, 0.38].flatMap((along) =>
   [0, 0.18].map((ahead) => ({ along, ahead })),
 )
@@ -53,7 +50,6 @@ test('nobody falls into the bathtub, from either place beside it', () => {
     assert.ok(!lies(stands))
     const falls = roomToFall(stands, isFree)
     assert.ok(lies(falls), JSON.stringify(falls))
-    // They stagger, and do not fly.
     assert.ok(Math.hypot(falls.x - stands.x, falls.z - stands.z) < 0.61)
   }
 })

@@ -1,7 +1,6 @@
 import { InstancedMesh, Mesh, SkinnedMesh } from 'three'
 import type { Object3D } from 'three'
 
-/** What moved this recently may do so again, in seconds. */
 const RESTLESS_FOR_S = 1
 
 type Seen = { at: Array<number>; key: string; movedAt: number }
@@ -14,11 +13,6 @@ const keyOf = (mesh: Mesh) => {
     : `${uuid}:${version}`
 }
 
-/**
- * Tells apart what throws a shadow and moves, and what stands still. People and
- * pets always count as moving: `walks` is on their `userData`, or they have a
- * skin with bones in it.
- */
 export function sorter() {
   const seen = new WeakMap<Mesh, Seen>()
   let before: Array<Mesh> = []
@@ -53,7 +47,6 @@ export function sorter() {
       for (const child of part.children) look(child, isWalker)
     }
     look(scene, false)
-    /** Whether anything came, went, or began or stopped moving. */
     const changed =
       still.length !== before.length ||
       still.some((mesh, index) => mesh !== before[index])

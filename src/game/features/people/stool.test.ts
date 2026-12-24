@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import { INDOORS, OUTDOORS } from '../moves/movement.ts'
 import { balance } from './stool.ts'
 
-/** Goes on like this for some seconds, and says how the plate is. */
 function carry(speed: number, seconds: number, doing: 'jump' | null = null) {
   let ran = 0
   for (let at = 0; at < seconds; at += 0.1) {

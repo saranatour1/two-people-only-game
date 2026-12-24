@@ -69,7 +69,6 @@ export function useFamily(game: FeatureGame | null): Additions | null {
   if (engaged && place === 'town' && free)
     spots.push({
       id: 'family-vow',
-      // Right in front of you, or a hug would be closer. That comes after.
       get x() {
         return isAtDoor() ? walker.x : REGISTRY.x
       },

@@ -34,7 +34,6 @@ type Household = Doc<'households'>
 type Home = Infer<typeof rules.home>
 type Stroll = NonNullable<Home['stroll']>
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 export const patchWalkies = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -65,11 +64,9 @@ const patchWalk = (
 const between = (least: number, most: number) =>
   least + Math.random() * (most - least)
 
-/** Everything the browser may know. Never reads `users`, like players.current. */
 export const view = homeView({
   returns: v.object({
     walk: v.union(v.null(), rules.walkValidator),
-    // Where it hides as well: its voice gets louder on the way there.
     lost: v.union(v.null(), rules.lostValidator),
     piles: v.array(rules.pileValidator),
     stroll: rules.strollValidator,
@@ -86,7 +83,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** Puts the pet on the lead of a player, and keeps an eye on them. */
 async function setOut(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -134,7 +130,6 @@ export const start = mutation({
   },
 })
 
-/** Ends a walk at home, and tells the diary. Does nothing the second time. */
 async function endWalk(
   ctx: MutationCtx,
   household: Household,
@@ -179,7 +174,6 @@ export const comeHome = mutation({
   args: { id: v.string() },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    // Not `requireHome`: a shift ends it as well.
     const { user, household } = await requireHousehold(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (walk?.id === id && walk.by === user._id)
@@ -188,7 +182,6 @@ export const comeHome = mutation({
   },
 })
 
-/** Looks after a walk while it lasts, and lets something happen on it. */
 export const lookAfter = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -196,7 +189,6 @@ export const lookAfter = internalMutation({
     const household = await ctx.db.get('households', householdId)
     if (!household || household.walkies?.walk?.id !== id) return null
     const walk = rules.walkOf(household.petAt, household.walkies)
-    // Jail, a death or a new home has taken the pet off the lead.
     if (!walk) {
       await patchWalkies(ctx, householdId, () => ({ walk: undefined }))
       return null
@@ -231,7 +223,6 @@ export const lookAfter = internalMutation({
       },
       Math.random,
     )
-    // Whoever stands still is left alone, and does not get rich.
     if (
       kind &&
       walks &&
@@ -254,7 +245,6 @@ export const lookAfter = internalMutation({
   },
 })
 
-/** Lets something happen where the walker is. */
 async function happens(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -275,7 +265,6 @@ async function happens(
   })
 }
 
-/** Somebody will step in it. */
 async function leavePile(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -290,7 +279,6 @@ async function leavePile(
   await offend(ctx, by, 'pile')
 }
 
-/** Settles what is happening. */
 async function finish(
   ctx: MutationCtx,
   household: Household,
@@ -299,7 +287,6 @@ async function finish(
   ends: Ends,
 ) {
   if (ends === 'bolted') return await runsOff(ctx, household, walk, now)
-  // Being pulled along does not count as walking.
   const spot = (await playerWithSpot(ctx, walk.by))?.spot
   await patchWalk(ctx, household._id, {
     ...(spot && { last: { x: spot.x, z: spot.z } }),
@@ -327,7 +314,6 @@ async function finish(
   }
 }
 
-/** What happens if nobody does anything. */
 export const timeIsUp = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -351,7 +337,6 @@ export const timeIsUp = internalMutation({
   },
 })
 
-/** What the walker does about it. Too late or too early changes nothing. */
 export const answer = mutation({
   args: {
     id: v.string(),
@@ -363,7 +348,6 @@ export const answer = mutation({
       v.literal('carry'),
       v.literal('bag'),
       v.literal('tight'),
-      // They went somewhere else, or indoors without the pet.
       v.literal('gone'),
     ),
   },
@@ -419,7 +403,6 @@ export const answer = mutation({
   },
 })
 
-/** Opens the carrier on the way, for a cat that would rather walk. */
 export const letOut = mutation({
   args: {},
   returns: v.null(),
@@ -436,7 +419,6 @@ export const letOut = mutation({
   },
 })
 
-/** Bismarck is out as well, and wants to know everything. */
 export const meetBismarck = mutation({
   args: {},
   returns: v.null(),
@@ -454,7 +436,6 @@ export const meetBismarck = mutation({
   },
 })
 
-/** Takes away what is left of a walk, whoever left it. */
 export const cleanUp = mutation({
   args: { at: v.number() },
   returns: v.null(),
@@ -466,8 +447,6 @@ export const cleanUp = mutation({
     return null
   },
 })
-
-// Running off
 
 async function runsOff(
   ctx: MutationCtx,
@@ -505,11 +484,9 @@ async function runsOff(
   )
 }
 
-/** Nobody had closed the front door properly. Only people in town know more. */
 async function slipsOut(ctx: MutationCtx, household: Household) {
   const now = Date.now()
   const known = Object.values(household.people?.known ?? {})
-  // One of you is enough, because you can send each other.
   const willing = Object.keys(PET_WITNESSES).filter(
     (id) =>
       known.length === 0 ||
@@ -540,7 +517,6 @@ async function slipsOut(ctx: MutationCtx, household: Household) {
   )
 }
 
-/** Hunger is stronger than freedom. Runs whether anybody is there or not. */
 export const returns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -560,7 +536,6 @@ export const returns = internalMutation({
   },
 })
 
-/** Somebody came too fast. A cat runs on, once. */
 export const startle = mutation({
   args: { id: v.string(), bolts: v.number() },
   returns: v.null(),
@@ -568,7 +543,6 @@ export const startle = mutation({
     const { household } = await requireHome(ctx)
     const lost = rules.lostOf(household.petAt, household.walkies)
     if (household.species !== 'cat' || lost?.id !== id) return null
-    // Both of you came running, and it only ran from one.
     if (lost.bolts !== bolts || bolts >= rules.MAX_BOLTS) return null
     const from = rules.HIDEOUTS[lost.hideout]
     const hideout = rules.rollHideout(from, lost.hideout, Math.random)
@@ -586,7 +560,6 @@ export const startle = mutation({
   },
 })
 
-/** Whoever finds it takes the lead. */
 export const find = mutation({
   args: { id: v.string() },
   returns: v.null(),
@@ -599,7 +572,6 @@ export const find = mutation({
     if (!user.spot || !rules.isWithin(place, user.spot, rules.FIND_REACH))
       throw new ConvexError(`${petName} is not here.`)
     await setOut(ctx, household._id, user._id, 'lead', spotOf(user))
-    // Nobody is thanked for finding what they let run off.
     if (lost.trail) await rememberDeed(ctx, household._id, user._id, 'found')
     await logEvent(
       ctx,
@@ -611,9 +583,6 @@ export const find = mutation({
   },
 })
 
-// Strolling
-
-/** The partner, if they are out in town as well and close by. */
 async function besideMe(
   ctx: MutationCtx,
   household: Household,
@@ -632,7 +601,6 @@ async function besideMe(
     : null
 }
 
-/** Holds out a hand, or takes the one that is held out already. */
 export const takeHand = mutation({
   args: {},
   returns: v.null(),
@@ -671,7 +639,6 @@ export const letGo = mutation({
   },
 })
 
-/** Hand in hand or on one bench, nobody stays angry. The browser asks now and then. */
 export const together = mutation({
   args: {},
   returns: v.null(),
@@ -684,14 +651,12 @@ export const together = mutation({
     if (!partner?.spot || !user.spot) return null
     if (!hands && !rules.onOneBench(user.spot, partner.spot)) return null
     await patchStroll(ctx, household._id, { easedAt: now })
-    // Taking a hand is only the start of it.
     if (easedAt || now - (hands?.at ?? 0) > rules.STROLL_EASES_EVERY_MS / 2)
       await easeAngerOfBoth(ctx, household._id, rules.EASE)
     return null
   },
 })
 
-/** Coffee to go, for you and for a partner who came along. */
 export const buyCoffee = mutation({
   args: { both: v.boolean() },
   returns: v.null(),
@@ -746,7 +711,6 @@ export const hooks: Hooks<'walkies'> = {
     await slipsOut(ctx, household)
     return true
   },
-  // The pet goes home by itself. See petPlaceWithout.
   movingOut: async (ctx, { userId, householdId }) => {
     await patchWalkies(ctx, householdId, ({ walk }) => ({
       walk: walk?.by === userId ? undefined : walk,

@@ -8,7 +8,6 @@ import { THERMOSTAT, WINDOW } from './places'
 import type { ChairIs } from './places'
 import { LivingWindow } from './window'
 
-/** The window that opens, the radiator's knob and the armchair in front of it. */
 export default function Scene({
   window,
   dial,
@@ -22,7 +21,6 @@ export default function Scene({
   steam: number
   chair: ChairIs
   mine: boolean
-  /** Whoever is cold. */
   children?: ReactNode
 }) {
   const { x, y, z } = THERMOSTAT

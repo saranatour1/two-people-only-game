@@ -6,7 +6,6 @@ import { isFree } from '../../world/path.ts'
 import { FLOOR, routeOf, stepAt } from './route.ts'
 
 const at = 1_800_000_000_000
-/** Every choice of jobs that somebody can get up for. */
 const NIGHTS = Array.from({ length: 7 }, (_, bits) => ({
   at,
   jobs: HABITS.filter((_, index) => (bits + 1) & (1 << index)).map(
@@ -20,7 +19,6 @@ test('there is time for every job, and they are in bed before it is over', () =>
     route.forEach((leg, index) => {
       const before = route[index - 1]
       if (!before) return
-      // At least two seconds for whatever they do, so that it can be seen.
       const least = !leg.does ? 0 : leg.does === 'bend' ? 1_400 : 2_000
       assert.ok(
         leg.at - before.at >= least,

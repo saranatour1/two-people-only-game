@@ -13,7 +13,6 @@ import { LEFT_OF_PET_FOOD } from './lib/trash'
 import * as rules from './lib/treats'
 import { addTrash } from './trash'
 
-/** You, a tube of yours, and a pet that could have it. */
 async function requireTube(ctx: MutationCtx, itemId: string) {
   const caller = await requireHome(ctx)
   const { user, household } = caller
@@ -39,14 +38,9 @@ const says = (
   }
 }
 
-/**
- * Holds a tube out. The pet comes to it, and stays for as long as the browser
- * says so again every few seconds.
- */
 export const offer = mutation({
   args: {
     itemId: v.string(),
-    /** Where it sits for that. */
     x: v.number(),
     z: v.number(),
     turn: v.number(),
@@ -64,7 +58,6 @@ export const offer = mutation({
     if (why) throw new ConvexError(says(why, household))
     const tube = rules.withTubeHeldOut(care, user._id, now)
     const { until } = tube
-    // It leaves any other hand for this.
     const held =
       rules.tubeHeldOutAt(care, now) && care.held ? care.held : heldAt(spot)
     await patchHousehold(ctx, household, {
@@ -74,7 +67,6 @@ export const offer = mutation({
   },
 })
 
-/** Takes it away again, with what is left in it. */
 export const withdraw = mutation({
   args: {},
   returns: v.null(),
@@ -89,7 +81,6 @@ export const withdraw = mutation({
   },
 })
 
-/** It has licked the tube empty. */
 export const finish = mutation({
   args: { itemId: v.string() },
   returns: v.null(),
@@ -105,7 +96,6 @@ export const finish = mutation({
       care: {
         ...care,
         tube: undefined,
-        // It stays a moment, in case there is more.
         held: care.held && {
           ...care.held,
           until: now + rules.HOPES_FOR_MORE_MS,

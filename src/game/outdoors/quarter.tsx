@@ -28,7 +28,6 @@ import type { Building, Town } from './town'
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
-/** The shop names on one sheet, two to a row. */
 function signSheet() {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
@@ -85,7 +84,6 @@ function letters({ text, at, turn, size }: Lettering) {
     write(text === 'museum' ? 'MUSEUM' : 'SPIEL', '#d9b56a', 0.8)
   }
   const map = finish(canvas)
-  // The supermarket and the station light their names at dusk.
   const lit = text === 'market' || text === 'station'
   const mesh = new Mesh(
     new PlaneGeometry(...size),
@@ -95,7 +93,6 @@ function letters({ text, at, turn, size }: Lettering) {
       alphaTest: 0.4,
       roughness: 0.6,
       side: lit ? 2 : 0,
-      // Flat, so the back never needs to be drawn before the front.
       forceSinglePass: true,
       emissive: new Color(lit ? '#ffffff' : '#000000'),
       emissiveMap: lit ? map : null,
@@ -115,7 +112,6 @@ function letters({ text, at, turn, size }: Lettering) {
 const NEAR = 128
 const FAR = 640
 
-/** Homes get a third floor and white plaster; you live on Marktstraße. */
 const special = (town: Town) =>
   new Map<Building | undefined, Parameters<typeof build>[4]>([
     [
@@ -126,11 +122,7 @@ const special = (town: Town) =>
       town.inBuilding(-28, 55),
       { wall: 'timber', floors: 2, sign: 0, shop: true },
     ],
-    [
-      // The old felt works, four floors of brick.
-      town.inBuilding(44, 14),
-      { wall: 'brick', floors: 4, shop: false },
-    ],
+    [town.inBuilding(44, 14), { wall: 'brick', floors: 4, shop: false }],
   ])
 
 function meshesFor(town: Town) {

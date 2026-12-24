@@ -1,38 +1,28 @@
 import { CROUCH, moveOf } from './moves.ts'
 import type { Doing, MoveId, Signal } from './moves.ts'
 
-/** Metres a second. */
 export type Pace = { walk: number; run: number }
 export const INDOORS: Pace = { walk: 2.3, run: 4.2 }
 export const OUTDOORS: Pace = { walk: 2.5, run: 5.8 }
 const CROUCHED = 1.2
 
-/** How long each takes in seconds, and how fast it carries you. */
 const DODGES = { time: 0.8, speed: 4 }
 const HOP = { time: 0.5, speed: 3 }
 const JUMP = { time: 0.8 }
 const TOE = { time: 1.9 }
-/** How quickly you get up to speed, and stop again. */
 export const SPEED_CHANGE_RATE = 14
 
 type Way = { x: number; z: number }
 
-/** How one player moves. Changes every frame, so it lives outside React. */
 export type Mover = {
-  /** Metres a second right now. */
   speed: number
   running: boolean
   crouching: boolean
-  /** Carrying something, so rolling is out. */
   handsFull: boolean
   doing: Doing | null
-  /** The latest move, also when it is over. */
   latest: Doing | null
-  /** The way you were last going, for the moment after you let go. */
   way: Way
-  /** Seconds left of a jump, roll or hop. */
   busy: number
-  /** Rolls and hops go one way until they are over. */
   thrown: { way: Way; speed: number } | null
   count: number
 }
@@ -55,14 +45,12 @@ function begin(mover: Mover, id: MoveId) {
   mover.doing = mover.latest = { id, count: mover.count }
 }
 
-/** Starts a gesture, or stops it when it is one that is still going. */
 export function gesture(mover: Mover, id: MoveId) {
   if (mover.busy > 0) return
   if (mover.doing?.id === id && moveOf(id).loops) mover.doing = null
   else begin(mover, id)
 }
 
-/** Holds a pose until the player does something else. Null lets go of it. */
 export function hold(mover: Mover, id: MoveId | null) {
   if (mover.busy > 0 || mover.doing?.id === id) return
   if (id) begin(mover, id)
@@ -75,10 +63,6 @@ export function jump(mover: Mover) {
   begin(mover, 'jump')
 }
 
-/**
- * Rolls the way you are going, or hops backwards when you stand still. With
- * your hands full you hop instead of rolling over what you carry.
- */
 export function dodge(
   mover: Mover,
   { going, turn }: { going: Way | null; turn: number },
@@ -94,7 +78,6 @@ export function dodge(
   begin(mover, rolls ? 'roll' : 'hop')
 }
 
-/** A toe met the furniture. Until that is over, you go nowhere. */
 export function stubToe(mover: Mover) {
   if (mover.busy > 0) return
   mover.busy = TOE.time
@@ -102,7 +85,6 @@ export function stubToe(mover: Mover) {
   begin(mover, 'toe')
 }
 
-/** Lets go of everything, for when you are put somewhere else. */
 export function stop(mover: Mover) {
   mover.speed = 0
   mover.busy = 0
@@ -110,11 +92,6 @@ export function stop(mover: Mover) {
   mover.doing = mover.latest = null
 }
 
-/**
- * One frame. `wanted` is the way the keys point, one metre long, or null. Says
- * how far to go, which way, and which way to look, or null for no change.
- * `goal` is how fast you soon will be, or null in the middle of a dodge.
- */
 export function advance(
   mover: Mover,
   wanted: Way | null,
@@ -122,13 +99,11 @@ export function advance(
   seconds: number,
 ): { way: Way; distance: number; turn: number | null; goal: number | null } {
   if (mover.busy > 0) {
-    // The last frame of a dodge may take longer than the dodge has left.
     const left = Math.min(seconds, mover.busy)
     mover.busy = Math.max(0, mover.busy - seconds)
     if (mover.thrown) {
       const { way, speed } = mover.thrown
       mover.speed = speed
-      // Hopping backwards, you keep looking where you looked.
       const turns = mover.doing?.id === 'roll'
       if (!mover.busy) mover.thrown = mover.doing = null
       return {
@@ -152,7 +127,6 @@ export function advance(
       : mover.running
         ? pace.run
         : pace.walk
-  // A sharp turn costs you speed, and turning back costs all of it.
   if (wanted)
     mover.speed *= (1 + wanted.x * mover.way.x + wanted.z * mover.way.z) / 2
   mover.speed +=
@@ -167,11 +141,6 @@ export function advance(
   }
 }
 
-/**
- * What to tell the partner, or undefined when there is nothing to say. `told`
- * is the count of the last move they heard about: on a slow connection a hop
- * can be over before there was a chance to mention it.
- */
 export function signalOf(
   { doing, latest, crouching }: Mover,
   told = Infinity,
@@ -181,23 +150,16 @@ export function signalOf(
   return crouching ? { id: CROUCH, count: 0 } : undefined
 }
 
-/**
- * Walks the partner on your screen to the place they last reported, which
- * arrives a few times a second. `speed` is smoothed, so their legs keep a
- * steady rhythm in between.
- */
 export function follow(
   shown: { x: number; z: number; turn: number; speed: number },
   target: { x: number; z: number; turn: number },
   seconds: number,
-  /** How closely, which is up to how evenly `target` moves. */
   pull = 7,
 ) {
   const x = target.x - shown.x
   const z = target.z - shown.z
   const distance = Math.hypot(x, z)
   shown.turn = target.turn
-  // Further than anyone runs in a moment: they came through a door.
   if (distance > 5) {
     shown.x = target.x
     shown.z = target.z

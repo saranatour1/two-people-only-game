@@ -6,14 +6,11 @@ import type { Recording } from '../../sounds/recordings'
 import { crunch } from '../../sounds/doors'
 import { hum as noise } from '../sound/sounds'
 
-/** Both loops repeat after `long` seconds, with a little more on each side. */
 const LOOP_MARGIN_S = 0.12
 const LOOPS = {
   motor: { name: 'scooter-motor', long: 3 },
-  /** The clicking of a back wheel that turns while nobody pedals. */
   clicks: { name: 'freewheel', long: 2.5 },
 } satisfies Record<string, { name: Recording; long: number }>
-/** Metres a second at which each was recorded, more or less. */
 const RECORDED_SPEEDS = { motor: 5.5, clicks: 4.5 }
 
 function build() {
@@ -53,14 +50,8 @@ function build() {
     tyres: noise({ audio, into: out }, 'bandpass', 900),
   }
 }
-/** One for each rider that can be heard. */
 const engines = new Map<string, NonNullable<ReturnType<typeof build>>>()
 
-/**
- * What somebody on wheels sounds like: `speed` in metres a second, `push` how
- * much it changes, `pedals` and `volume` from 0 to 1. Call it on every frame. It
- * goes quiet by itself when the calls stop.
- */
 export function whirr(
   who: string,
   kind: Kind,
@@ -91,7 +82,6 @@ export function whirr(
   const isBike = kind === 'e-bike'
   const fast = Math.abs(speed)
   const turns = Math.min(1, fast / 1.2)
-  // It works hardest while they get up to speed, and helps less after that.
   const works = Math.min(1, Math.max(0, 0.35 + push * 0.3))
   const pitch = Math.min(1.7, Math.max(0.35, fast / RECORDED_SPEEDS.motor))
   motor.rate.setTargetAtTime(isBike ? pitch * 0.72 : pitch, now, 0.06)
@@ -129,9 +119,7 @@ export function whirr(
   out.setTargetAtTime(0, now + 0.4, 0.1)
 }
 
-/** For somebody in the way. */
 export const ring = () => play('bike-bell', { volume: 0.26 })
-/** The lock opens and the stand goes up. */
 export function unlocked(volume = 1) {
   play(beeps, { volume: 0.22 * volume })
   play('kickstand-up', { volume: 0.5 * volume, after: 0.45 })
@@ -140,11 +128,9 @@ export function handedBack(volume = 1) {
   play('kickstand-down', { volume: 0.5 * volume })
   play(beeps, { volume: 0.16 * volume, after: 0.55, speed: 0.8 })
 }
-/** Into a wall. `hard` is the speed it happened at. */
 export const bump = (hard: number) =>
   play(crunch, { volume: Math.min(0.7, 0.1 + hard * 0.06) })
 
-/** Two short notes, the second one higher. */
 function beeps(rate: number) {
   const samples = new Float32Array(Math.ceil(rate * 0.3))
   for (const [from, pitch] of [

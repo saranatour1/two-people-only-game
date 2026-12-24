@@ -17,7 +17,6 @@ const CloseUp = lazy(async () => ({
   default: (await import('./scene')).CloseUp,
 }))
 
-/** One turn in front of the mirror, in seconds. */
 const TWIRL_S = 0.6
 
 export function useCloset(game: FeatureGame | null): Additions | null {
@@ -35,7 +34,6 @@ export function useCloset(game: FeatureGame | null): Additions | null {
   const isDressing = isAsked && isHome && stand !== null
   const latest = useRef(game)
   latest.current = game
-  // Something else came up, such as a shift.
   useEffect(() => {
     if (isAsked && !isDressing) latest.current?.close()
   }, [isAsked, isDressing])
@@ -120,10 +118,8 @@ export function useCloset(game: FeatureGame | null): Additions | null {
     ) : undefined,
   }
 }
-/** Your partner's closet holds the clothes as they come. */
 const NOT_DYED: Dyes = {}
 
-/** Turns you around once in new clothes. */
 function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
   const before = useRef(outfit)
   useEffect(() => {
@@ -146,7 +142,6 @@ function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
     frame = requestAnimationFrame(turn)
     return () => {
       cancelAnimationFrame(frame)
-      // All the way round, also when the next clothes came first.
       walker.turn += left
     }
   }, [isThere, outfit])

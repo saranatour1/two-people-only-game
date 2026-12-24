@@ -38,17 +38,14 @@ export const hooks: Hooks<'tiergarten'> = {
     await patchRest(ctx, householdId, userId, () => undefined)
     return { rest }
   },
-  // A new flat does not make anyone need a break again.
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept?.rest) await patchRest(ctx, householdId, userId, () => kept.rest)
   },
 }
 
-/** The bench somebody sits on, as far as the server knows. */
 const benchSatOn = ({ spot }: Doc<'users'>) =>
   spot?.place === 'town' ? rules.benchAt(spot) : null
 
-/** The partner, if they sit on the same bench or on the next one. */
 async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -81,7 +78,6 @@ export const sitDown = mutation({
   },
 })
 
-/** Once a minute, while they sit there. Anything too early changes nothing. */
 export const breathe = mutation({
   args: {},
   returns: v.union(
@@ -113,7 +109,6 @@ export const breathe = mutation({
         'bench',
       )
     }
-    // Side by side it is one break, written down by whoever finishes last.
     if (
       minutes === rules.MINUTES &&
       (!partner || rules.isRelaxed(rests?.[partner._id], now))
@@ -128,7 +123,6 @@ export const breathe = mutation({
   },
 })
 
-/** Your own break. Never reads `users`. */
 export const view = homeView({
   returns: v.object({ minutes: v.number(), at: v.number() }),
   of: (home, userId) => {

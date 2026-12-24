@@ -10,7 +10,6 @@ const Body = lazy(async () => {
   return { default: DonerBody }
 })
 
-/** Three döner shops: order at the counter, eat at a table, share it at home. */
 export const doner: Feature = {
   use: useDoner,
   items: Object.fromEntries(
@@ -21,7 +20,6 @@ export const doner: Feature = {
           name: 'Döner',
           hint: 'Eat it at a table, or on the sofa at home.',
           Icon: FoodIcon,
-          // It would come right back.
           putBack: null,
           width: 0.17,
           Body: () => <Body bread={bread} bites={bites} />,

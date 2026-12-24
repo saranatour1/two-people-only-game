@@ -4,35 +4,22 @@ import type { CSSProperties, ReactNode } from 'react'
 import { beginWait, onProgress, progress } from './progress'
 import { Paw } from './ui/paws'
 
-/**
- * The page shows this before any of the game is there, so nothing big may come
- * along with it, such as three.js. Drawings that need more are in `on-the-way.tsx`.
- */
 export const INK_COLOR = 'var(--foreground)'
 
-/** Two loading screens this close together are one wait, in milliseconds. */
 const SAME_WAIT_WITHIN_MS = 300
 let began: CSSNumberish | null = null
 let endedAt = -Infinity
-/** The last loading screen, while it fades away. */
 let leaving: Element | null = null
 
-/** Lines of small talk in every list, as many as `loading.css` has turns. */
 const LINES_PER_LIST = 6
 const FIRST_LINE = '--first-line'
-/** Begins with another line on every visit. Runs in the page, ahead of the game. */
 export const PICK_LINE = `document.body.style.setProperty('${FIRST_LINE}',Math.floor(Math.random()*${LINES_PER_LIST}))`
 
 const moveFrom = (root: Element, start: CSSNumberish | null) => {
   for (const one of root.getAnimations({ subtree: true })) one.startTime = start
 }
 
-/**
- * Leaves a picture of the loading screen behind that fades, so that the game
- * opens softly. Whatever comes next can be used at once: it is only a picture.
- */
 function fadeAway(root: HTMLElement) {
-  // Nobody has seen a wait that was this short.
   if (Number(getComputedStyle(root).opacity) < 0.5) return
   const picture = root.cloneNode(true) as HTMLElement
   picture.removeAttribute('role')
@@ -44,17 +31,12 @@ function fadeAway(root: HTMLElement) {
   picture
     .animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: 350,
-      // The first frames of the game take the longest.
       delay: 100,
       fill: 'both',
     })
     .finished.finally(() => picture.remove())
 }
 
-/**
- * While the game starts, one loading screen takes over from another a few times.
- * Each goes on where the last one was, instead of starting again.
- */
 function useOneWait() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -64,7 +46,6 @@ function useOneWait() {
     if (performance.now() - endedAt > SAME_WAIT_WITHIN_MS) {
       began = null
       beginWait()
-      // The page itself has picked the very first one.
       if (endedAt > 0)
         document.body.style.setProperty(
           FIRST_LINE,
@@ -83,18 +64,12 @@ function useOneWait() {
   return root
 }
 
-/**
- * One part of a drawing. Every part that moves is an element of its own, so the
- * browser keeps moving it while the game keeps the page busy.
- */
 export function Part({
   move,
   at,
   children,
 }: {
-  /** The name of its animation in `loading.css`. */
   move?: string
-  /** What it turns around, in the drawing. */
   at?: [x: number, y: number]
   children: ReactNode
 }) {
@@ -114,7 +89,6 @@ export function Part({
   )
 }
 
-/** Several parts that move as one. */
 export const Together = ({
   move,
   at,
@@ -143,7 +117,6 @@ const Mirrored = ({ children }: { children: ReactNode }) => (
   </>
 )
 
-/** An arm, a leg or a tail: a thick line with an outline. */
 export const Limb = ({
   d,
   color,
@@ -178,7 +151,6 @@ const Eyes = {
       />
     </Mirrored>
   ),
-  /** One eye, to see whether it is worth getting up. */
   peeking: (
     <>
       <path d="M10 1c3 4 9 4 12 0" />
@@ -209,7 +181,6 @@ const Eyes = {
   ),
 }
 
-/** Your pet's head, with its middle at `x` and `y`. */
 export function Head({
   x,
   y,
@@ -314,7 +285,6 @@ export function Head({
   )
 }
 
-/** At home: it sleeps in the box, whatever you paid for its bed. */
 const Asleep = () => (
   <>
     <Part>
@@ -348,7 +318,6 @@ const Asleep = () => (
   </>
 )
 
-/** What there is to know while you wait. Each list has `LINES` of them. */
 const LINES_AT_HOME = [
   'The box was free. The toy was not.',
   'You pay the rent. It owns the flat.',
@@ -368,7 +337,6 @@ const LINES_ON_THE_ROAD = [
 
 const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
   <div
-    // Between the buttons at the bottom of a small window.
     className="mx-auto mt-1 grid max-w-[max(14rem,calc(100vw-37rem))]"
     aria-hidden="true"
   >
@@ -387,7 +355,6 @@ const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
 const STEPS = 8
 const stepsDone = () => Math.floor(progress() * STEPS)
 
-/** Paw prints that go as far as the loading has. */
 function Trail() {
   const done = useSyncExternalStore(onProgress, stepsDone, () => 0)
   return (
@@ -409,18 +376,14 @@ function Trail() {
   )
 }
 
-/** For the waits that take the whole screen. Nothing in it has to load. */
 export function Loading({
   text = 'Waking the pet…',
   soon = false,
   outside = false,
   children = <Asleep />,
 }: {
-  /** What is on its way. */
   text?: string
-  /** Leaves out a wait that is too short to notice. */
   soon?: boolean
-  /** Draws a street instead of the flat. */
   outside?: boolean
   children?: ReactNode
 }) {
@@ -441,7 +404,6 @@ export function Loading({
             outside ? 'bg-[#b9b4aa]' : 'bg-[#d0985f]',
           )}
         />
-        {/* The skirting board. */}
         {!outside && (
           <div className="absolute inset-x-[-100vw] top-[60%] h-[5.5%] border-t-4 border-foreground bg-[#fbf4e6]" />
         )}

@@ -16,9 +16,7 @@ test('every errand starts with somebody and ends somewhere', () => {
   for (const { id, from, to, at, there, pay } of ERRANDS) {
     assert.ok(Object.hasOwn(FOLK, from), id)
     assert.ok(isErrandPlace(to) || Object.hasOwn(FOLK, to), id)
-    // Only something that was fetched can go to whoever asked for it.
     assert.equal(from === to, at !== undefined, id)
-    // Nobody is there to say thank you.
     assert.equal(isErrandPlace(to), there !== undefined, id)
     assert.ok(Number.isInteger(pay) && pay > 0, id)
   }

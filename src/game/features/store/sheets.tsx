@@ -23,11 +23,9 @@ import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
 
-/** A dialog focuses this when it opens, and not its close button. */
 const first = (button: HTMLElement | null) =>
   button?.setAttribute('autofocus', '')
 
-/** What you know about it from last time. */
 function known(item: Item, house: House) {
   if (item.kind === 'treat') return `${house.petName} licks it out of your hand`
   const verdict = house.learned.find(({ itemId }) => itemId === item.id)
@@ -39,7 +37,6 @@ function known(item: Item, house: House) {
     : `${house.petName} refuses it`
 }
 
-/** How much of it you have, or what the pet thinks of it. */
 function useWord(house: House) {
   const kitchen: Kitchen = useHome('kitchen', { householdId: house._id }) ?? {}
   return ({ id, item, pack }: Ware) => {
@@ -50,7 +47,6 @@ function useWord(house: House) {
   }
 }
 
-/** Off the shelf and in your hand: what it is, before it goes in the basket. */
 export function LookSheet({
   ware,
   house,
@@ -61,7 +57,6 @@ export function LookSheet({
   ware: Ware
   house: House
   basket: ReadonlyArray<string>
-  /** Still says what went wrong when this is closed. */
   onTake: FeatureGame['run']
   onClose: () => void
 }) {
@@ -127,7 +122,6 @@ export function LookSheet({
   )
 }
 
-/** Everything in the basket. At the till you can pay for it too. */
 export function BasketSheet({
   house,
   basket,

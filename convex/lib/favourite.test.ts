@@ -52,7 +52,6 @@ test('after enough wishes it is time for the sofa', () => {
   }
   assert.equal(isTimeForSofa(favourite), true)
   assert.equal(wishOf(favourite), null)
-  // More of it still counts, but there is nothing left to wish for.
   assert.equal(does(favourite, BEN, 'loved').met, WISHES_A_DAY)
 })
 

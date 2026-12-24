@@ -13,12 +13,9 @@ import { THREAD_LENGTH_M, THREAD, pickUp, pull, thread } from './thread'
 
 const Thread = lazy(() => import('./scene'))
 
-/** How often the page looks at what the pet does. */
 const CHECK_PET_EVERY_MS = 150
-/** Long enough for your partner's browser to hear of it. */
 const PULL_TOLD_FOR_MS = 700
 const NOTE_MS = 5_000
-/** As wide as it is for a cat. */
 const BOX: ReadonlyArray<Block> = [boxBlock(1)]
 const NO_BOX: ReadonlyArray<Block> = []
 
@@ -38,7 +35,6 @@ export function useThread(game: FeatureGame | null): Additions | null {
   const isTheirs = spot?.place === 'flat' && spot.carrying === THREAD
   const whose = isMine && inFlat ? 'own' : isTheirs && inFlat ? 'partner' : null
 
-  // It stays at home. And there is only one, if you both took it at once.
   const letsGo = isMine && (!inFlat || (isTheirs && outfit === 1))
   useEffect(() => {
     if (letsGo) carry?.(null)
@@ -85,7 +81,6 @@ export function useThread(game: FeatureGame | null): Additions | null {
     if (!isGame) return
     thread.catches = 0
     setCatches(0)
-    // Refused when it has just left. Then it has to catch it again.
     played()
       .then((counts) => {
         if (counts)
@@ -127,8 +122,6 @@ export function useThread(game: FeatureGame | null): Additions | null {
       ...(whose === 'own' && isHeld
         ? [
             {
-              // Not grouped with the rest you do to the pet: a menu would be
-              // too slow for this. Its place is read when it is needed.
               id: 'tug',
               get x() {
                 return catSpot.x

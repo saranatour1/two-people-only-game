@@ -1,7 +1,3 @@
-/**
- * Common German surnames, handed out by building and door. Real usernames stay
- * private, because they are also what people sign in with.
- */
 const SURNAMES = [
   'Krüger',
   'Petersen',

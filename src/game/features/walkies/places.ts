@@ -6,7 +6,6 @@ import { ENTRANCE } from '../museum/places'
 import { TIMETABLE, WORK_DOOR } from '../offices/places'
 import { placeBeside } from './steer'
 
-/** Benches of the town that stand free, and the way they face. */
 const BENCHES = [
   { x: 41.4, z: 37.8, turn: 0 },
   { x: 48.7, z: 36.2, turn: 0.2 },
@@ -20,7 +19,6 @@ const BENCHES = [
   { x: -30.3, z: 140.7, turn: 0.59 },
 ] as const
 
-/** Room for two on each. */
 export const BENCH_SEATS: ReadonlyArray<Seat> = BENCHES.flatMap(
   (bench, index) =>
     [0.28, -0.28].map((side, half): Seat => ({
@@ -51,9 +49,7 @@ const WAITS_AT: Partial<Record<Place, Door>> = {
   'permit-office': besideDoor(TIMETABLE, 1.6, 1.2),
   'work-office': besideDoor(WORK_DOOR, 1.6, 1.2),
 }
-/** Beside which door in town a pet on the lead has to wait, if it has to. */
 export const waitsAt = (place: Place | null | undefined) =>
   place && isFloor(place) ? AT_MUSEUM : ((place && WAITS_AT[place]) ?? null)
 
-/** The hook with the lead, beside the front door. */
 export const HOOK = { x: -6.93, y: 1.45, z: 3.12 } as const

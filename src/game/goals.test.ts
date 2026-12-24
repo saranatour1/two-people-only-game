@@ -101,7 +101,6 @@ test('food that was put away is still food', () => {
     whereFood({ learned, parcels, away })
   assert.equal(find([], {}), null)
   assert.equal(find(['wand'], { pate: 0 }), null)
-  // It has refused that.
   assert.equal(find(['tuna'], { tuna: 1 }), null)
   assert.equal(find(['tuna'], { tuna: 1, raw: 3 }), 'fridge')
   assert.equal(find([], { kibble: 1 }), 'cupboard')
@@ -142,7 +141,6 @@ test('it sends you to the post office before you pay for the same thing twice', 
   assert.equal(food.opens, 'map')
   const toy = nextGoal({ ...day, wish: 'play', atPost: ['kibble', 'wand'] })
   assert.match(toy.why ?? '', /post office/)
-  // What it has refused before is not worth the way.
   const learned = [{ itemId: 'tuna', verdict: 'no' }]
   const other = nextGoal({ ...day, wish: 'food', atPost: ['tuna'], learned })
   assert.equal(other.opens, 'shop')

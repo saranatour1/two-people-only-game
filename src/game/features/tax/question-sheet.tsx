@@ -9,10 +9,6 @@ import { QuastFace } from './quast'
 import type { Sent } from './types'
 import { Button } from '~/components/ui/button'
 
-/**
- * She asks both of you the same thing. The answers are in another order for
- * your partner, so that “the first one” is not a plan.
- */
 export function QuestionSheet({
   game,
   sent,
@@ -28,7 +24,6 @@ export function QuestionSheet({
   const [hint, setHint] = useState<{ index: number; says: string } | null>(null)
   const { index } = question
 
-  // Both players see how the last answer went, whoever gave it.
   const struck = sent.claims.filter((claim) => claim.struck).length
   const last = useRef({ index, struck })
   const [went, setWent] = useState<string | null>(null)

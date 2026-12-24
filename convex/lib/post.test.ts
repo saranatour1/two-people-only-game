@@ -12,7 +12,6 @@ import {
 
 const now = 1_800_000_000_000
 const unlucky = () => 0
-/** After the first evening, with a pet that is full and wants to be stroked. */
 const favourite = {
   last: { winner: 'anna', at: 0, why: { kind: 'mood' }, deeds: {} },
   wish: { kind: 'stroke', from: 0 },

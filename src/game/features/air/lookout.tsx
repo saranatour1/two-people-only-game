@@ -5,7 +5,6 @@ import { LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { gaze, lookAtPointer, lookTo } from './gaze'
 import { Button } from '~/components/ui/button'
 
-/** Radians for one press of an arrow key. */
 const TURN_PER_KEY_PRESS = 0.16
 const TURNS: Record<string, readonly [right: number, up: number]> = {
   ArrowLeft: [-TURN_PER_KEY_PRESS, 0],
@@ -18,7 +17,6 @@ const TURNS: Record<string, readonly [right: number, up: number]> = {
   KeyS: [0, -TURN_PER_KEY_PRESS / 2],
 }
 
-/** What you can do at the window. The street behind it is drawn by the town. */
 export function Lookout({
   window: is,
   onWave,
@@ -27,7 +25,6 @@ export function Lookout({
 }: {
   window: WindowIs
   onWave: () => void
-  /** Opens or closes the window. Null while something is in the way. */
   onTurn: (() => void) | null
   onClose: () => void
 }) {
@@ -41,7 +38,6 @@ export function Lookout({
     back.current?.focus()
     const down = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey) return
-      // The diary and the phone have keys of their own.
       if (
         event.target instanceof Element &&
         event.target.closest('[role=dialog]')
@@ -63,7 +59,6 @@ export function Lookout({
       lookFrom(null)
     }
   }, [])
-  // Back inside, before the window shuts on your nose.
   useEffect(() => lookTo(is, gaze.right, gaze.up), [is])
   return (
     <div

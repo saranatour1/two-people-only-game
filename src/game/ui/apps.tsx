@@ -5,7 +5,6 @@ import { formatCount } from '~/lib/format'
 import { PHONE, Sheet } from './sheet'
 import { Tile, Tiles } from './tiles'
 
-/** The pictures on a screen. The phone and the computer both start here. */
 export function Apps({
   on,
   apps,
@@ -15,7 +14,6 @@ export function Apps({
   apps: ReadonlyArray<App>
   onClose: () => void
 }) {
-  // The key that takes the phone out puts it away again.
   useEffect(() => {
     if (on !== 'phone') return
     const press = ({ code, repeat }: KeyboardEvent) => {
@@ -69,9 +67,7 @@ export function Apps({
   )
 }
 
-/** What belongs together sits together on the phone, in one color. */
 const GROUPS = [
-  // For every day.
   { group: undefined, color: 'bg-accent text-accent-foreground' },
   { group: 'together', color: 'bg-berry text-white' },
   { group: 'paperwork', color: 'bg-sea text-white' },
@@ -100,7 +96,6 @@ function Picture({
             className,
           )}
         >
-          {/* The heart is red anywhere else, which would not show here. */}
           <Icon className="size-7 transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-hover:scale-112 motion-reduce:transition-none [&[fill^='#']]:fill-current" />
           {count > 0 && (
             <span className="absolute -top-1.5 -right-1.5 grid h-5.5 min-w-5.5 place-items-center rounded-full bg-destructive px-1 text-xs font-bold text-white tabular-nums shadow-sm">

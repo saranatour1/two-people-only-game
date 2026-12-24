@@ -66,7 +66,6 @@ test('where somebody stands says which seat is theirs', () => {
         const seat = { train, row, side }
         const { x, z } = spotOf(seat)
         assert.deepEqual(seatOf({ x, z }), seat)
-        // As the network sends it.
         assert.deepEqual(
           seatOf({
             x: Math.round(x * 100) / 100,

@@ -35,7 +35,6 @@ test('it turns the way it rolls, and stays round', () => {
   let ball = lieAt({ x: 0, y: 0 })
   assert.deepEqual(ball.turned, STRAIGHT)
   while (ball.x < 5) ball = roll(ball, { x: 200, y: 0 }, RADIUS)
-  // What was on top has moved to the right, by as much as it rolled.
   const top = spotOn(ball.turned, [0, 0, 1])
   assert.ok(Math.abs(top.x - Math.sin(ball.x / RADIUS)) < 1e-6)
   assert.ok(Math.abs(Math.hypot(top.x, top.y, top.z) - 1) < 1e-9)

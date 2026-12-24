@@ -3,10 +3,8 @@ import type { PieceId } from '../../../../convex/lib/trash'
 import { PieceBody } from './pieces'
 import { PILE } from './places'
 
-/** A bit larger than life, or nobody would know what it is. */
 const PIECE_SCALE = 1.25
 
-/** Everything stays where it lies when something else is picked up. */
 function usePlaces(pile: ReadonlyArray<PieceId>) {
   const places = useRef(new Map<string, number>())
   const seen: Partial<Record<PieceId, number>> = {}
@@ -26,7 +24,6 @@ function usePlaces(pile: ReadonlyArray<PieceId>) {
   })
 }
 
-/** What waits to be taken down. */
 export default function Scene({ pile }: { pile: ReadonlyArray<PieceId> }) {
   return usePlaces(pile).map(({ id, key, at }) => (
     <group

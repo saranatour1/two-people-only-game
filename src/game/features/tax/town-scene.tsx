@@ -4,7 +4,6 @@ import { LETTERBOX_BESIDE_DOOR_M, TAX_OFFICE } from './places'
 
 const GREY = '#5c6266'
 
-/** The Finanzamt. The door is for people who work there. */
 export default function TownScene() {
   return (
     <group
@@ -47,7 +46,6 @@ export default function TownScene() {
           roughness={0.6}
         />
       </mesh>
-      {/* When they are open. It is a small sign, on purpose. */}
       <mesh position={[-0.48, 1.62, 0.205]}>
         <planeGeometry args={[0.72, 0.18]} />
         <meshStandardMaterial map={sign('Do 9:00–9:20')} roughness={0.8} />
@@ -57,7 +55,6 @@ export default function TownScene() {
   )
 }
 
-/** One slot until midnight, one after. Nobody has ever been before midnight. */
 function Letterbox() {
   return (
     <group position={[LETTERBOX_BESIDE_DOOR_M, 0, 0.24]}>

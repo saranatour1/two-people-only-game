@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** Browsers slow down hidden tabs after this long, so check-ins would come late. */
 const AWAY_AFTER_MS = 5 * 60_000
 
-/** True once this tab has been in the background for a while. */
 export function useAway() {
   const [isAway, setIsAway] = useState(false)
   useEffect(() => {

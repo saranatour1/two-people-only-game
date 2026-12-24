@@ -17,7 +17,6 @@ import type { Aim, Audience, Spot, Step } from './steps.ts'
 const here: Spot = { place: 'flat', x: 0, z: 0, turn: 0, carrying: null }
 const still = (at: number) => ({ at, x: 0, z: 0, turn: 0 })
 
-/** Presses keys, given as seconds and a direction or null, and says what is told. */
 function walk(
   keys: ReadonlyArray<[seconds: number, way: number | null]>,
   { audience = 'close' as Audience, frameMs = 16 } = {},
@@ -68,7 +67,6 @@ test('says one thing for each key, however fast the pictures come', () => {
       ],
       { frameMs },
     )
-    // Where they are at first, and then three starts or turns and two stops.
     assert.equal(told.length, 6, `${told.length} at ${frameMs} ms`)
   }
 })
@@ -169,7 +167,6 @@ test('nobody walks on while the picture stands still', () => {
 test('goes round a bend', () => {
   const going = { at: 0, x: 0, z: 2, turn: 1 }
   const spot = carryOn({ spot: here, going }, 1_000)
-  // A circle two metres wide on each side of its middle.
   assert.ok(Math.abs(spot.x - 2 * (1 - Math.cos(1))) < 0.1, `${spot.x}`)
   assert.ok(Math.abs(spot.z - 2 * Math.sin(1)) < 0.1, `${spot.z}`)
   assert.equal(spot.turn, 1)
@@ -180,7 +177,6 @@ test('does not walk on for ever when the line is lost', () => {
   assert.equal(carryOn(step, 60_000).z, (2 * STEP_TRUSTED_FOR_MS) / 1_000)
 })
 
-/** What others see, over a line that takes 40 to 70 ms. `ahead` is their clock. */
 function watch(told: ReadonlyArray<Step>, until: number, ahead = 0) {
   const follower = newFollower()
   const line = told.map((step, i) => ({
@@ -206,7 +202,6 @@ test('they see the same walk about a tenth of a second later', () => {
     [1.5, 4.5],
     [2, null],
   ])
-  // Two computers hardly ever agree on what time it is.
   for (const ahead of [0, 3_600_000, -5_000]) {
     const seen = watch(told, was.at(-1)!.at, ahead)
     for (const [i, { at, spot }] of seen.entries()) {

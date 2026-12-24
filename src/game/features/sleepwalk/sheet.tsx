@@ -10,7 +10,6 @@ import { JOB_ICONS } from '../settle/icons'
 import { Button } from '~/components/ui/button'
 import { capital, formatMoney } from '~/lib/format'
 
-/** What you can learn to do in your sleep. */
 export function Sleepwalking({
   house,
   habits,

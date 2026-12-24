@@ -4,7 +4,6 @@ import { mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { TIP, momentOfAnswer } from './lib/moments'
 
-/** Handles what happens at work right now. Returns the tip, which may be nothing. */
 export const answer = mutation({
   args: { number: v.number(), choice: v.union(v.literal(0), v.literal(1)) },
   returns: v.number(),

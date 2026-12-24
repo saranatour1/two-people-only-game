@@ -38,7 +38,6 @@ import { VISIT_FROM_POINTS, fineFor, heatOf } from './police.ts'
 const anna = 'anna' as GenericId<'users'>
 const ben = 'ben' as GenericId<'users'>
 
-/** What `count` casts catch, all of them at the same hour. */
 function casts(water: WaterId, hour: number, count: number, power = 0.5) {
   const caught = new Map<CatchId, number>()
   for (let day = 0; day < count; day++) {
@@ -190,7 +189,6 @@ test('a big fish fills it more than a small one', () => {
   assert.ok(small >= 10 && big > small && big < 50)
 })
 
-/** Every second in which the warden is at a water within a few hours. */
 function patrols(water: WaterId, hours = 6) {
   const seen = []
   for (let second = 0; second < hours * 3_600; second++) {

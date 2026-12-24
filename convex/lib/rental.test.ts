@@ -28,7 +28,6 @@ test('only full minutes count, and never more than the most', () => {
   assert.equal(minutesCost(NOW, NOW + MINUTE), 1)
   assert.equal(minutesCost(NOW, NOW + 3.5 * MINUTE), 3)
   assert.equal(minutesCost(NOW, NOW + 500 * MINUTE), MOST)
-  // The clocks of two computers are never quite the same.
   assert.equal(minutesCost(NOW + 2_000, NOW), 0)
 })
 

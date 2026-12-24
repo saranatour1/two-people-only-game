@@ -24,7 +24,6 @@ import { seenUntilOf } from './lib/whereabouts'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** Changes one player's part from what is stored now, and nobody else's. */
 export async function patchSleeper(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
@@ -79,7 +78,6 @@ export async function lieDown(
 ) {
   const who = { userId: user._id, householdId: household._id }
   const now = Date.now()
-  // Energy from before it was stored starts counting here.
   const { energy, habits } = household.sleep?.players?.[user._id] ?? {}
   await patchPlayer(ctx, user._id, { asleepSince: now })
   await patchSleeper(ctx, who, {
@@ -98,10 +96,6 @@ export async function lieDown(
   })
 }
 
-/**
- * Ends someone's sleep and gives them the rest they got. Every feature that
- * wakes a player calls this. Returns false if they were not asleep.
- */
 export async function wakeUp(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
@@ -128,7 +122,6 @@ export async function wakeUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
-  // Someone who is not there goes back to bed when they can.
   const user = await ctx.db.get('users', userId)
   if (!user || user.online) return true
   const seenUntil = await seenUntilOf(ctx, user)
@@ -144,11 +137,9 @@ export async function wakeUp(
   return true
 }
 
-/** Makes someone fully rested from `at` on, wherever they got their sleep. */
 export const rest = (ctx: MutationCtx, who: Resident, at: number) =>
   patchSleeper(ctx, who, { energy: { level: rules.MAX_ENERGY, at } })
 
-/** Wakes somebody up a little, as coffee does. */
 export async function refresh(
   ctx: MutationCtx,
   who: Resident,
@@ -178,13 +169,11 @@ export const wake = mutation({
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
-    // Someone else may have been faster.
     await wakeUp(ctx, { userId: user._id, householdId: household._id })
     return null
   },
 })
 
-/** Not popular with whoever is asleep. */
 export const wakePartner = mutation({
   args: {},
   returns: v.null(),
@@ -213,10 +202,6 @@ export const wakePartner = mutation({
   },
 })
 
-/**
- * Puts someone to bed who closed the game. `seenUntil` belongs to the visit that
- * ended: whoever came back since then has a later one.
- */
 export const bedtime = internalMutation({
   args: { userId: v.id('users'), seenUntil: v.number() },
   returns: v.null(),
@@ -230,7 +215,6 @@ export const bedtime = internalMutation({
     const now = Date.now()
     const { state, until } = doingOf(user, household, now)
     if (state === 'free') await lieDown(ctx, user, household)
-    // Work, jail and death come first, and all of them end.
     else if (until !== null)
       await ctx.scheduler.runAt(
         Math.max(until, now) + 60_000,
@@ -241,7 +225,6 @@ export const bedtime = internalMutation({
   },
 })
 
-/** Home, free, and close enough to something in town. */
 async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
   const caller = await requireHome(ctx)
   const { spot } = caller.user
@@ -254,7 +237,6 @@ type Caller = Pick<
   Awaited<ReturnType<typeof requireHome>>['user'],
   '_id' | 'spot'
 >
-/** Puts bottles in somebody's bag, or says that it is full. Returns the bag. */
 export async function gather(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -308,7 +290,6 @@ export const collect = mutation({
   },
 })
 
-/** Puts the bottles from your bag in Grandma's car. */
 export const loadCar = mutation({
   args: {},
   returns: v.object({ loaded: v.number(), left: v.number() }),
@@ -340,7 +321,6 @@ export const loadCar = mutation({
   },
 })
 
-/** Returns what is in your bag, and in the car if it stands close by. */
 export const cashIn = mutation({
   args: {},
   returns: v.object({ cents: v.number(), left: v.number() }),
@@ -395,7 +375,6 @@ export const cashIn = mutation({
   },
 })
 
-/** Picks up something for the partner, who is asleep. */
 export const pickUp = mutation({
   args: { number: v.number() },
   returns: v.null(),
@@ -444,7 +423,6 @@ export const openPile = mutation({
     if (pile.length === 0) return null
     const many = (kind: rules.FindKind) =>
       pile.filter((one) => one === kind).length
-    /** What all of it does together. */
     const sum = (what: 'health' | 'energy' | 'money') =>
       pile.reduce((total, kind) => total + (rules.FINDS[kind][what] ?? 0), 0)
     const money = sum('money')
@@ -491,7 +469,6 @@ export const openPile = mutation({
 
 const amount = v.number()
 
-/** Everything about sleeping that both players see. Never reads `users`. */
 export const view = homeView({
   returns: v.object({
     players: v.record(v.id('users'), rules.sleeperValidator),
@@ -513,10 +490,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/**
- * What the partner did during your sleep, or during the last one, and what you
- * did yourself without knowing.
- */
 export const meanwhile = query({
   args: { householdId: v.id('households') },
   returns: v.array(
@@ -535,7 +508,6 @@ export const meanwhile = query({
     const last = home.sleep?.players?.[userId]?.slept
     const from = since ?? last?.from
     if (from === undefined) return []
-    // Being woken is written down a moment after waking up.
     const to = since || !last ? Number.MAX_VALUE : last.to + 1_000
     const events = await ctx.db
       .query('events')
@@ -560,5 +532,4 @@ export const meanwhile = query({
   },
 })
 const MAX_LINES = 8
-/** What they brought is in the pile, and their own bed is their business. */
 const QUIET = ['sleep', 'pile', 'find']

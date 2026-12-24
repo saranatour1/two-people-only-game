@@ -10,13 +10,11 @@ import { PlaceLight } from './real'
 const STILL = { x: 0, z: 0, turn: 0, speed: 0, crouching: false, doing: null }
 const WHOLE = { look: new Vector3(0, 0.7, 0), far: 3.8 }
 
-/** You, life size, in the light of the flat. Drag to turn around. */
 export default function Mirror({
   look,
   close,
 }: {
   look: Look
-  /** Steps up to the mirror, to see the face. */
   close: boolean
 }) {
   return (
@@ -54,7 +52,6 @@ export default function Mirror({
   )
 }
 
-/** The last person stays in the mirror until the next one has arrived. */
 function Reflection({ look }: { look: Look }) {
   const shown = useDeferredValue(look)
   return <Person look={shown} motion={() => STILL} carrying={null} />

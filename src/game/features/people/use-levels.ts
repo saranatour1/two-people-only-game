@@ -7,7 +7,6 @@ type All = Readonly<Record<string, Known>>
 
 const rankOf = (known: Known) => LEVELS.indexOf(levelOf(known))
 
-/** Says for a moment who has just become a better friend, or a worse one. */
 export function useLevels(
   homeId: string | undefined,
   known: All | undefined,
@@ -21,9 +20,7 @@ export function useLevels(
     if (!known) return
     const before = seen.current
     seen.current = { homeId, known }
-    // What you moved in with is not new.
     if (!before || before.homeId !== homeId) return
-    // Everybody they have ever met is in `known`, and nobody leaves it.
     const lines = Object.keys(known).flatMap((id) => {
       const [was, is] = [before.known[id] ?? STRANGER, known[id]].map(rankOf)
       if (was === is) return []

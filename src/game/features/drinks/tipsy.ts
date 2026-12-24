@@ -4,16 +4,11 @@ import { serverNow } from '../../clock'
 import { calm } from '../moves/poses'
 import { slowed, strayAt, tiltAt } from './sway'
 
-/**
- * How drunk the two of you are right now. Read on every frame, so it lives
- * outside React, like `walker`.
- */
 type Who = 'own' | 'partner'
 const had: Record<Who, Drinker | undefined> = {
   own: undefined,
   partner: undefined,
 }
-/** What the screen shows, which takes a few seconds to catch up. */
 const shown = {
   own: { share: 0, at: 0 },
   partner: { share: 0, at: 0 },
@@ -24,7 +19,6 @@ export function setDrinker(who: Who, drinker: Drinker | undefined) {
   had[who] = drinker
 }
 
-/** From 0 for sober to 1. It creeps up on you after a drink. */
 export function drunkNow(who: Who) {
   const now = performance.now()
   const is = shown[who]
@@ -36,7 +30,6 @@ export function drunkNow(who: Who) {
   return is.share
 }
 
-/** How a drunk player walks. It only wobbles if the browser lets things move. */
 export function staggerNow() {
   const share = drunkNow('own')
   return {
@@ -45,7 +38,6 @@ export function staggerNow() {
   }
 }
 
-/** How far your own picture tilts, in radians. */
 export function pictureTilt() {
   const share = drunkNow('own')
   return share && !calm() ? tiltAt(performance.now() / 1_000, share) : 0

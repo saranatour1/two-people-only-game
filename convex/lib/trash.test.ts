@@ -49,7 +49,6 @@ test('a pack is only trash once the last one is out of it', () => {
     'eggbox',
   ])
   assert.deepEqual(leftWhenEaten({ stock: { cheese: 1 } }, ['cheese']), [])
-  // The last one of it lies on the table.
   assert.deepEqual(
     leftWhenEaten({ stock: { cheese: 1 }, table: ['cheese'] }, ['cheese']),
     ['cheese'],

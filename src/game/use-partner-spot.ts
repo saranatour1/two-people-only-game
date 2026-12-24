@@ -4,23 +4,13 @@ import { api } from '../../convex/_generated/api'
 import { newFollowers } from './followers'
 import type { Spot, Step } from './steps'
 
-/** How often the page around the partner hears where they are. */
 const TELL_PAGE_EVERY_MS = 200
-/** For so long after the relay broke, the server may know less than it said. */
 const SERVER_CATCHES_UP_MS = 10_000
 
-/** Where the partner is, as they walk. */
-export function usePartnerSpot(
-  isWatching: boolean,
-  /** The relay brings their steps, so nobody has to ask the server. */
-  isRelayed: boolean,
-) {
+export function usePartnerSpot(isWatching: boolean, isRelayed: boolean) {
   const convex = useConvex()
   const [followers] = useState(newFollowers)
-  /** The last step over the relay, by their clock and by this one. */
   const relayed = useRef({ at: 0, heardAt: -Infinity })
-  // Not with `useQuery`: then the whole page would render first, and that takes
-  // longer than the news did to get here.
   useEffect(() => {
     if (!isWatching || isRelayed) return
     const watch = convex.watchQuery(api.presence.partnerStep, {})
@@ -48,7 +38,6 @@ export function usePartnerSpot(
     },
     [followers],
   )
-  /** For every frame. Does not make anything render. */
   const partnerNow = useCallback(() => followers.now('partner'), [followers])
 
   const [partnerSpot, setPartnerSpot] = useState<Spot | null>(null)

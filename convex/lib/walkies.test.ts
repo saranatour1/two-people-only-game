@@ -31,7 +31,6 @@ const MINUTE = 60_000
 const by = 'anna' as Walk['by']
 const walk: Walk = { id: 'w', by, at: 0, how: 'lead', seen: [] }
 const always = (value: number) => () => value
-/** One value after the other. */
 const inTurn =
   (...values: Array<number>) =>
   () =>
@@ -59,7 +58,6 @@ test('cats sit and dogs do not, and sometimes nothing happens', () => {
   assert.equal(rollKind('dog', {}, inTurn(0, 0.1)), 'smell')
   assert.equal(rollKind('dog', {}, inTurn(0, 0.6)), 'pile')
   assert.equal(rollKind('dog', {}, inTurn(0, 0.9)), 'meet')
-  // Hand in hand, less of it.
   assert.equal(rollKind('dog', { hands: true }, always(0.6)), null)
 })
 
@@ -100,7 +98,6 @@ test('only force and other animals make it run off', () => {
   assert.equal(rollPull(always(0)), 'bolted')
   assert.equal(rollPull(always(0.9)), null)
   assert.equal(rollMeet({ tight: false, seen: [] }, always(0.99)), 'bolted')
-  // Held tight, whatever happens.
   for (const luck of [0, 0.3, 0.6, 0.99])
     assert.notEqual(rollMeet({ tight: true, seen: [] }, always(luck)), 'bolted')
 })
@@ -121,7 +118,6 @@ test('a walk is fun by its length, up to a point', () => {
   assert.deepEqual(day, { fun: 45, joy: 8 })
   const carried = worthOfWalk({ ...walk, how: 'carrier' }, 5 * MINUTE)
   assert.ok(carried.fun < worthOfWalk(walk, 5 * MINUTE).fun)
-  // Out for the last minute, or in for it: only the time counts.
   const out = {
     ...walk,
     ...withWayOfCarrying({ ...walk, how: 'carrier' }, 'lead', 8 * MINUTE),

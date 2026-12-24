@@ -1,5 +1,4 @@
 import { asset } from '~/assets'
-/** Real animals, lips, doors, a car and a bike, from `src/assets/sounds`. Where they are from: CREDITS.md. */
 const RECORDING_FILES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
@@ -24,20 +23,16 @@ const RECORDING_FILES = {
 } satisfies Record<string, ReadonlyArray<string>>
 export type Recording = keyof typeof RECORDING_FILES
 
-/** How long both recordings of the purr are. */
 export const PURR_SECONDS = 4.2
 
 const loaded = new Map<string, AudioBuffer>()
 let loading = false
 
-/** About 530 KB, once. A sound that has not arrived yet is not heard. */
 export function loadRecordings() {
   if (loading) return
   loading = true
-  // Unlike the speakers, this needs nobody to press something first.
   const decoder = new OfflineAudioContext(1, 1, 44_100)
   for (const file of Object.values(RECORDING_FILES).flat())
-    // The flat is seen before anything in it is heard.
     void fetch(asset(`/sounds/${file}.mp3`), { priority: 'low' })
       .then((answer) => {
         if (!answer.ok) throw new Error(`${file}: ${answer.status}`)

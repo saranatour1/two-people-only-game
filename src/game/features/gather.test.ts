@@ -134,7 +134,6 @@ test('the pet comes first, on the sofa and beside it', () => {
   assert.deepEqual(ids([sofa, bed, pet], pet), ['stroke', 'sit'])
   assert.deepEqual(ids([sofa, bed, pet], sofa), ['sit', 'stroke'])
   assert.deepEqual(ids([sofa, bed, { ...pet, x: 1.25 }], sofa), ['sit'])
-  // Things without a group keep the key for themselves.
   assert.deepEqual(ids([spot('bowl', 0), pet], spot('bowl', 0)), ['bowl'])
 })
 

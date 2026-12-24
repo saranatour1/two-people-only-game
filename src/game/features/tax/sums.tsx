@@ -1,6 +1,5 @@
 import { cn } from 'cn'
 
-/** One line of a sum, on the form and in the letter. */
 export const Row = ({
   name,
   sum,
@@ -9,7 +8,6 @@ export const Row = ({
 }: {
   name: string
   sum: string
-  /** Somebody at the Finanzamt had a ruler. */
   isStruck?: boolean
   isSmall?: boolean
 }) => (

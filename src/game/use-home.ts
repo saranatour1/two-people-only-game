@@ -7,11 +7,6 @@ type Views = NonNullable<Current['views']>
 
 const settled = keepSame<Views>()
 
-/**
- * What one feature shows of the flat. Undefined while it loads. All features
- * share one query, so a change in the flat is one call and not one for each. A
- * view stays the same object until something in it changes.
- */
 export function useHome<Name extends keyof Views>(
   name: Name,
   args: { householdId: Id<'households'> } | 'skip',

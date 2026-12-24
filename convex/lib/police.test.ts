@@ -75,12 +75,10 @@ test('the same crime has to wait, and others do not', () => {
 
 test('quiet time follows the clock in Germany, summer and winter', () => {
   const at = (month: number, hour: number) => Date.UTC(2026, month, 10, hour)
-  // January: one hour ahead of UTC.
   assert.equal(isQuietTime(at(0, 12)), true)
   assert.equal(isQuietTime(at(0, 14)), false)
   assert.equal(isQuietTime(at(0, 21)), true)
   assert.equal(isQuietTime(at(0, 5)), false)
-  // July: two hours.
   assert.equal(isQuietTime(at(6, 11)), true)
   assert.equal(isQuietTime(at(6, 13)), false)
   assert.equal(isQuietTime(at(6, 20)), true)

@@ -25,7 +25,6 @@ const Status = ({ children }: { children: ReactNode }) => (
   </p>
 )
 
-/** What you have, what is missing, and where to get it. */
 export function FolderSheet({
   papers,
   asked,
@@ -35,7 +34,6 @@ export function FolderSheet({
 }: {
   papers: ReadonlyArray<Paper>
   asked: number | undefined
-  /** Milliseconds until the card is printed, or null before that. */
   readyIn: number | null
   hasPermit: boolean
   onClose: () => void
@@ -92,7 +90,6 @@ export function FormSheet({
   onClose,
 }: {
   problem: string | null
-  /** Gives back the field that is wrong, null if none is, undefined if it failed. */
   onHandIn: (answers: Array<number>) => Promise<number | null | undefined>
   onClose: () => void
 }) {
@@ -153,7 +150,6 @@ const FACES = [
     eyes: 6,
   },
 ] as const
-/** Not in order, so that nobody can count along. */
 const ANSWER_ORDER = [0, 3, 1, 2, 0, 1, 3, 2, 1, 0, 2, 3]
 const FACE_MS = 850
 
@@ -224,7 +220,6 @@ export function PhotoSheet({
   )
 }
 
-/** What the clerk had to say about it. */
 export function AnswerSheet({
   title,
   text,
@@ -246,7 +241,6 @@ export function AnswerSheet({
   )
 }
 
-/** The jobs on the board. At the counter you can take one. */
 export function JobsSheet({
   jobs,
   payOf,
@@ -255,10 +249,8 @@ export function JobsSheet({
   onClose,
 }: {
   jobs: ReadonlyArray<Job>
-  /** What is left of it after tax. */
   payOf: (pay: number) => number
   problem: string | null
-  /** Only at the counter, when it is your turn. */
   onTake: ((job: Job, answer: number) => void) | null
   onClose: () => void
 }) {

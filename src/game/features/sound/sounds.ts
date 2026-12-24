@@ -1,13 +1,6 @@
-/**
- * What a town and a flat sound like, made on the spot. All of it is quieter than
- * anything that happens in the game: it should be missed, not noticed.
- */
-
-/** Where a sound goes: straight to the speakers, or through a wall first. */
 export type Out = { audio: BaseAudioContext; into: AudioNode }
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>()
-/** Four seconds of noise, with more of it down low, as in wind and in shoes. */
 function noiseOf(audio: BaseAudioContext) {
   const known = noises.get(audio)
   if (known) return known
@@ -20,7 +13,6 @@ function noiseOf(audio: BaseAudioContext) {
     low = low * 0.96 + white * 0.04
     samples[index] = white * 0.35 + low * 2.2
   }
-  // The end runs into the beginning, so that nobody hears where it starts again.
   const seam = Math.floor(audio.sampleRate / 4)
   for (let index = 0; index < seam; index++) {
     const share = index / seam
@@ -31,7 +23,6 @@ function noiseOf(audio: BaseAudioContext) {
   return buffer
 }
 
-/** A short burst of noise around one pitch. */
 function brush(
   { audio, into }: Out,
   {
@@ -66,7 +57,6 @@ function brush(
   source.stop(start + length)
 }
 
-/** One clean note that dies away, sliding if it is told to. */
 function note(
   { audio, into }: Out,
   {
@@ -98,12 +88,9 @@ function note(
   voice.stop(start + length)
 }
 
-/** What is under somebody's shoes. */
 export type Floor = 'stone' | 'grass' | 'snow' | 'wood' | 'rug' | 'tiles'
 
-/** One step. `volume` is 1 for your own at a walk. */
 export function footfall(out: Out, floor: Floor, volume: number) {
-  // No two steps are the same.
   const own = 0.85 + Math.random() * 0.3
   const loud = volume * own
   if (floor === 'grass') {
@@ -116,7 +103,6 @@ export function footfall(out: Out, floor: Floor, volume: number) {
     })
     note(out, { pitch: 85, to: 55, volume: 0.04 * loud, length: 0.07 })
   } else if (floor === 'snow') {
-    // It gives way in two goes, with a creak.
     for (const after of [0, 0.07])
       brush(out, {
         pitch: (after ? 1500 : 2300) * own,
@@ -139,7 +125,6 @@ export function footfall(out: Out, floor: Floor, volume: number) {
       length: 0.05,
     })
   } else {
-    // A heel, and a little grit under the rest of the shoe.
     const bright = floor === 'tiles' ? 2100 : 1500
     brush(out, {
       pitch: bright * own,
@@ -159,9 +144,7 @@ export function footfall(out: Out, floor: Floor, volume: number) {
   }
 }
 
-/** Seconds from one stroke of the church bell to the next. */
 const BELL_STROKE_EVERY_S = 1.9
-/** A bell is a few notes that do not belong together. */
 const BELL_NOTES = [
   [0.5, 0.5, 5],
   [1, 1, 3.6],
@@ -182,7 +165,6 @@ export function bell(out: Out, strokes: number) {
       })
 }
 
-/** A cricket: three quick rubs, and then it listens. */
 export function cricket(out: Out, pitch: number) {
   for (let rub = 0; rub < 3; rub++)
     note(out, {
@@ -194,7 +176,6 @@ export function cricket(out: Out, pitch: number) {
     })
 }
 
-/** A tawny owl: one long call, a pause, and one that trembles. */
 export function owl(out: Out) {
   note(out, { pitch: 430, to: 395, volume: 0.016, length: 0.8, rise: 0.2 })
   note(out, {
@@ -216,7 +197,6 @@ export function owl(out: Out) {
     })
 }
 
-/** The clock on the wall, for whoever stands next to it. */
 export const tick = (out: Out, tock: boolean, volume: number) =>
   brush(out, {
     pitch: tock ? 1700 : 2300,
@@ -226,7 +206,6 @@ export const tick = (out: Out, tock: boolean, volume: number) =>
     rise: 0.002,
   })
 
-/** Something that goes on: wind, or a row of fridges. Starts silent. */
 export function hum(
   { audio, into }: Out,
   type: 'lowpass' | 'bandpass',
@@ -245,7 +224,6 @@ export function hum(
   return loudness.gain
 }
 
-/** Bare walls that throw everything back, for `seconds`. */
 export function echo(audio: BaseAudioContext, seconds: number) {
   const size = Math.ceil(audio.sampleRate * seconds)
   const buffer = audio.createBuffer(2, size, audio.sampleRate)

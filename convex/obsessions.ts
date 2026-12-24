@@ -53,7 +53,6 @@ function requirePiece(id: string): Piece {
   return piece
 }
 
-/** The caller, home and free, and obsessed. */
 async function requireCollector(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
   const collector = collectorIn(caller.household, caller.user._id)
@@ -63,7 +62,6 @@ async function requireCollector(ctx: MutationCtx) {
   return { ...caller, collector, obsession }
 }
 
-/** Changes one collector, working from what is stored now. */
 async function patchCollector(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -95,7 +93,6 @@ const tell = async (
     obsessions: { ...obsessions, news: { ...news, at: Date.now() } },
   }))
 
-/** Pays from the shared wallet, as it is now. */
 async function payFromWallet(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -108,7 +105,6 @@ async function payFromWallet(
   })
 }
 
-/** Puts a piece in a collection. The last one missing is worth a line. */
 async function givePiece(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -122,7 +118,6 @@ async function givePiece(
     completed = !isComplete(obsession, pieces) && isComplete(obsession, after)
     return { pieces: after, fedAt: Date.now() }
   })
-  // The one it replaces, which never had an opinion.
   if (pieceId === 'ai-toothbrush')
     await addTrash(ctx, householdId, 'toothbrush')
   if (!completed) return
@@ -139,7 +134,6 @@ async function givePiece(
   )
 }
 
-/** What both residents collect, and what waits outside. Never reads `users`. */
 export const view = homeView({
   returns: v.object({
     players: v.record(v.id('users'), collectorValidator),
@@ -156,7 +150,6 @@ export const current = homeQuery(view)
 const spare = (collector: Collector | undefined, piece: string | undefined) =>
   piece !== undefined && (collector?.pieces[piece] ?? 0) > 1
 
-/** One fewer of a piece. The last one comes off the board on the landing. */
 const withoutOnePiece =
   (piece: string) =>
   ({ pieces, swap: up }: Collector) => ({
@@ -164,14 +157,12 @@ const withoutOnePiece =
     swap: up === piece && pieces[piece] <= 2 ? undefined : up,
   })
 
-/** The spare pieces that neighbours put up on the landing. */
 export const board = query({
   args: { householdId: v.id('households') },
   returns: v.array(
     v.object({
       flat: v.number(),
       piece: v.string(),
-      /** The obsession they want something for in return. */
       wants: v.string(),
       mine: v.boolean(),
     }),
@@ -203,7 +194,6 @@ export const board = query({
   },
 })
 
-/** Starts an obsession, or gets over one for the next. The pieces stay. */
 export const choose = mutation({
   args: { obsession: v.string() },
   returns: v.null(),
@@ -253,7 +243,6 @@ export const choose = mutation({
   },
 })
 
-/** Something out of a box that somebody in this flat collects. */
 function rollFind({ obsessions }: Doc<'households'>) {
   const collectors = Object.values(obsessions?.players ?? {})
   const obsession = collectors.length
@@ -262,7 +251,6 @@ function rollFind({ obsessions }: Doc<'households'>) {
   return obsession && rollPiece(obsession, 'pavement', Math.random).id
 }
 
-/** Somebody puts a box out on the pavement, unless it is too soon. */
 async function putOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
   const household = await ctx.db.get('households', householdId)
   if (!household || household.obsessions?.find) return
@@ -281,7 +269,6 @@ async function putOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
   }))
 }
 
-/** Changes what is in the box when nobody collects such things any more. */
 async function sortOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
   await patchHousehold(ctx, { _id: householdId }, (house) => {
     const { obsessions } = house
@@ -300,7 +287,6 @@ async function sortOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
   })
 }
 
-/** No box before then, and one as soon as it is time. */
 async function waitForBox(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -326,10 +312,6 @@ export const placeFind = internalMutation({
   },
 })
 
-/**
- * Takes what is in the box. It belongs to whoever collects such things, so you
- * can find something for your partner without an obsession of your own.
- */
 export const takeFind = mutation({
   args: { id: v.string() },
   returns: v.null(),
@@ -372,7 +354,6 @@ export const takeFind = mutation({
   },
 })
 
-/** Puts new things up for sale, once the old ones have been there a while. */
 export const browse = mutation({
   args: {},
   returns: v.null(),
@@ -437,7 +418,6 @@ export const buy = mutation({
   },
 })
 
-/** Asks for a better price. They may take it badly. */
 export const haggle = mutation({
   args: { offerId: v.string() },
   returns: v.string(),
@@ -463,7 +443,6 @@ export const haggle = mutation({
   },
 })
 
-/** A closed box with something in it. Nobody has ever bought only one. */
 export const surprise = mutation({
   args: {},
   returns: v.string(),
@@ -482,7 +461,6 @@ export const surprise = mutation({
   },
 })
 
-/** Sells one too many back to town, for much less than it cost. */
 export const sell = mutation({
   args: { piece: v.string() },
   returns: v.null(),
@@ -510,7 +488,6 @@ export const sell = mutation({
   },
 })
 
-/** Listening to your partner go on about it. It helps them, not you. */
 export const listen = mutation({
   args: {},
   returns: v.null(),
@@ -547,7 +524,6 @@ export const listen = mutation({
   },
 })
 
-/** Talking to someone in town with the same obsession helps as well. */
 export async function soothedByTown(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -560,7 +536,6 @@ export async function soothedByTown(
   )
 }
 
-/** Puts a spare piece up on the landing, or takes it down with null. */
 export const offerSwap = mutation({
   args: { piece: v.union(v.null(), v.string()) },
   returns: v.null(),
@@ -575,10 +550,6 @@ export const offerSwap = mutation({
   },
 })
 
-/**
- * Swaps a spare piece for a neighbour's, only one for one and equally rare, so
- * that nothing of value can be given away. Both get something they collect.
- */
 export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
   returns: v.null(),
@@ -649,7 +620,6 @@ export const swap = mutation({
 })
 
 export const hooks: Hooks<'obsessions'> = {
-  /** The grumpy buy something by accident. The others are only tempted. */
   event: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     const user = await ctx.db.get('users', userId)
@@ -661,7 +631,6 @@ export const hooks: Hooks<'obsessions'> = {
       const common = piecesForSale(obsession, {}, Math.random).find(
         ({ piece }) => findPiece(piece)?.rarity === 'common',
       )
-      // Never more than a third of what there is, so there is still cat food.
       if (common && common.price * 3 <= household.wallet) {
         await payFromWallet(ctx, householdId, common.price)
         await tell(ctx, householdId, {
@@ -687,7 +656,6 @@ export const hooks: Hooks<'obsessions'> = {
       until: now + DEAL_MS,
     }
     await patchCollector(ctx, householdId, userId, ({ offers }) => ({
-      // The one before it has run out, and nobody asks two prices for one.
       offers: [
         bargain,
         ...offers.filter(
@@ -739,7 +707,6 @@ export const hooks: Hooks<'obsessions'> = {
     }))
     const home = await ctx.db.get('households', householdId)
     const until = kept.nextFindAt ?? 0
-    // A box that is there already may stay.
     if (
       !home?.obsessions?.find &&
       until > Math.max(Date.now(), home?.obsessions?.nextFindAt ?? 0)

@@ -6,12 +6,9 @@ import {
 import type { Move } from '../../../../convex/lib/museum.ts'
 import { BOARD } from './places.ts'
 
-/** The board is seven fields wide and seven deep. */
 const CELL = BOARD.size / 7.6
 
-/** Once around the cross, from where the first side comes in. */
 const RING_CELLS: ReadonlyArray<readonly [number, number]> = (() => {
-  // A quarter of the way, which the other three repeat a quarter turn on.
   const quarter = [
     [2, 6],
     [2, 5],
@@ -35,7 +32,6 @@ const HOUSE_CELLS = [
   [1, 5.75],
 ] as const
 
-/** The second side sits across from the first and sees it the other way round. */
 const across = ([x, z]: readonly [number, number], side: number) =>
   side ? ([6 - x, 6 - z] as const) : ([x, z] as const)
 const place = ([x, z]: readonly [number, number]) => ({
@@ -43,7 +39,6 @@ const place = ([x, z]: readonly [number, number]) => ({
   z: (z - 3) * CELL,
 })
 
-/** Where a piece stands, in metres from the middle of the board. */
 export function placeOf(side: number, piece: number, step: number) {
   if (step === WAITING_IN_HOUSE) return place(across(HOUSE_CELLS[piece], side))
   if (step >= RING_FIELDS)
@@ -51,7 +46,6 @@ export function placeOf(side: number, piece: number, step: number) {
   return place(across(RING_CELLS[step], side))
 }
 
-/** Every field a piece touches on its way, one after the other. */
 export function wayOf(from: number, to: number): Array<number> {
   if (from === WAITING_IN_HOUSE || to === WAITING_IN_HOUSE) return [from, to]
   const way = Math.sign(to - from)
@@ -71,7 +65,6 @@ export const HOUSES = [0, 1].map((side) =>
   HOUSE_CELLS.map((_, piece) => placeOf(side, piece, WAITING_IN_HOUSE)),
 )
 
-/** What a move does, in words. `own` is where your pieces stand before it. */
 export function describe(
   { piece, from, to, kicks }: Move,
   own: ReadonlyArray<number>,

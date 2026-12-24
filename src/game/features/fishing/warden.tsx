@@ -15,11 +15,9 @@ const LOOK: Look = {
   bottom: 'brown',
   glasses: 'square',
 }
-/** Metres from which he is drawn, and up to which he stays. */
 const WARDEN_APPEARS_WITHIN_M = 55
 const VANISH = 65
 
-/** The water that he walks along right now and that you can see, if any. */
 function useNearest(flat: string) {
   const [id, setId] = useState<Water['id'] | null>(null)
   const wait = useRef(0)
@@ -38,7 +36,6 @@ function useNearest(flat: string) {
   return WATERS.find((water) => water.id === id)
 }
 
-/** The man with the dachshund, on his way along the water. */
 export function Warden({ flat }: { flat: string }) {
   const water = useNearest(flat)
   return water ? (
@@ -54,7 +51,6 @@ function Walks({ flat, water }: { flat: string; water: Water }) {
   const count = useRef(0)
   const now = () => {
     const at = wardenAt(flat, water, serverNow())
-    // Until somebody notices that he is gone, he stands where he was.
     if (at) last.current = at
     else last.current.speed = 0
     return {

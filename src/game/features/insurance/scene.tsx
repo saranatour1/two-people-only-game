@@ -3,7 +3,6 @@ import { Block, Rod } from '../../world/parts'
 
 const TAPE = '#e8c53a'
 
-/** A cross of tape in front of the wardrobe, and a phone on three legs. */
 export default function PhotoCorner() {
   return (
     <>
@@ -40,7 +39,6 @@ export default function PhotoCorner() {
           color="#1c1e20"
           rough={0.3}
         />
-        {/* The lens looks at the wardrobe. */}
         <Rod
           at={[-0.013, 1, 0.03]}
           radius={0.016}

@@ -3,7 +3,6 @@ import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** Somebody calls and needs a favour. */
 export function AskSheet({
   name,
   says,
@@ -16,7 +15,6 @@ export function AskSheet({
   says: string
   onYes: () => void
   onNo: () => void
-  /** Thinks about it. They wait a few minutes. */
   onClose: () => void
 } & Pick<Errand, 'pay'>) {
   return (

@@ -9,7 +9,6 @@ import {
 import type { BufferGeometry, InstancedMesh } from 'three'
 
 type Shape = 'box' | 'jar' | 'ball'
-/** One thing on a shelf, standing on `at`. */
 export type Ware = {
   shape: Shape
   at: [number, number, number]
@@ -25,7 +24,6 @@ const SHAPES: Record<Shape, () => BufferGeometry> = {
 }
 const KINDS = Object.keys(SHAPES) as Array<Shape>
 
-/** The same "random" numbers on both screens, so you see the same shelves. */
 export function seededDice(seed: number) {
   let state = seed * 7919 + 17
   return () => {
@@ -34,13 +32,11 @@ export function seededDice(seed: number) {
   }
 }
 
-/** Hundreds of things, drawn in three strokes. */
 export const Stock = ({
   wares,
   lit = false,
 }: {
   wares: ReadonlyArray<Ware>
-  /** Behind glass, with a light of its own. */
   lit?: boolean
 }) =>
   KINDS.map((shape) => {
@@ -95,7 +91,6 @@ function OfOneShape({
   )
 }
 
-/** A shelf full of runs of the same thing, the way a shop fills it. */
 export function rows({
   seed,
   from,
@@ -129,7 +124,6 @@ export function rows({
         color = colors[Math.floor(random() * colors.length)]
         tall = height * (0.82 + random() * 0.3)
       }
-      // Someone has taken one here and there.
       const gone = random() < 0.08 ? 1 : 0
       for (let row = gone; row < deep; row++)
         wares.push({

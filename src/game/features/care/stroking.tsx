@@ -26,12 +26,9 @@ const MEANS: Record<Feeling, string> = {
   hates: 'hates this',
   enough: 'has had enough',
 }
-/** How far the mouse goes in one stroke, in pixels. */
 const STROKE_LENGTH_PX = 90
-/** How long you see that it has had enough. */
 const LEAVING_SHOWN_MS = 1_300
 
-/** Beside its shoulder, on the side where you are, so that all of it is in reach. */
 function atItsSide() {
   const { x, z, turn } = hand.at
   const right =
@@ -40,10 +37,6 @@ function atItsSide() {
   return { x: x + Math.sin(way), z: z + Math.cos(way) }
 }
 
-/**
- * The pet from close by. Moving the mouse over it strokes it, and so do the
- * buttons. The picture itself is the flat's, with the camera moved.
- */
 export function Stroking({
   game,
   affection,
@@ -53,9 +46,7 @@ export function Stroking({
 }: {
   game: FeatureGame
   affection: number
-  /** It has had enough, of either of you. */
   cross: boolean
-  /** While the phone rings. */
   onAnswer: (() => void) | null
   onClose: () => void
 }) {
@@ -85,7 +76,6 @@ export function Stroking({
     }
   }, [])
   useEffect(() => {
-    // It has gone from under your hand.
     if (!cross) return
     hand.mouse = null
     hand.doing.own.stroke = null
@@ -95,7 +85,6 @@ export function Stroking({
     const timer = setTimeout(() => latest.current.onClose(), LEAVING_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [cross])
-  // Down to its height, unless one of you is on something.
   const kneels = !seat && (!catSpot.on || catSpot.on === 'box')
   useEffect(() => {
     if (!kneels) return
@@ -119,13 +108,11 @@ export function Stroking({
     const now = performance.now()
     if (cross || now - sentAt.current < STROKE_EVERY_MS + 50) return
     sentAt.current = now
-    // The mouse shows where the hand goes. A button does not.
     if (!hand.mouse) hand.doing.own.stroke = { place, at: now }
     try {
       const feels = await stroke({ place })
       const { cheeks, back } = hand.places
       if (!feels || !cheeks || !back) return
-      // Beside its head, and not over its face.
       const side = cheeks.x < back.x ? -1 : 1
       const x = cheeks.x + side * hand.reach * 1.25
       setFelt((before) => ({
@@ -135,7 +122,6 @@ export function Stroking({
         count: (before?.count ?? 0) + 1,
       }))
     } catch {
-      // It went out, or you were called away.
       latest.current.onClose()
     }
   }

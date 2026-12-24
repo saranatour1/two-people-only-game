@@ -41,14 +41,11 @@ import { wakeUp } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** What shouting at it does to its affection. */
 const AFFECTION_FOR_SCOLDING = -3
 
 type Anger = NonNullable<Doc<'households'>['anger']>
 
 export const hooks: Hooks<'anger'> = {
-  // An argument needs both of them, so it ends when one moves out. The flowers
-  // stay, and so do whatever the other one bought and their anger at the pet.
   movingOut: async (ctx, { userId, householdId }) => {
     const { anger } = (await ctx.db.get('households', householdId))!
     if (!anger) return undefined
@@ -61,7 +58,6 @@ export const hooks: Hooks<'anger'> = {
   },
 }
 
-/** Reads the flat again, because one mutation may change it more than once. */
 async function patchAnger(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -83,7 +79,6 @@ const patchMood = (
     moods: { ...moods, [userId]: change(moods?.[userId] ?? CALM) },
   }))
 
-/** The pet did something to them, or for them. Any feature can call it. */
 export async function feelAboutPet(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -129,7 +124,6 @@ async function requirePartner(
   return partner
 }
 
-/** The partner, close enough to touch and able to notice. */
 async function requireNearby(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -152,10 +146,6 @@ async function requireNearby(
   return { partner, theirName, here, there }
 }
 
-/**
- * Something a player did that their partner will hold against them. Any feature
- * can call it. Does nothing for someone who lives alone.
- */
 export async function annoyPartner(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -176,7 +166,6 @@ export async function annoyPartner(
   )
 }
 
-/** Takes a little off both of them. Any feature can call it, and says how often. */
 export const easeAngerOfBoth = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -196,10 +185,6 @@ export const easeAngerOfBoth = (
     }
   })
 
-/**
- * Who is angry at whom. Never reads `users`, like players.current. Of what the
- * partner holds against you, you only hear the last thing.
- */
 export const view = homeView({
   returns: v.object({
     mine: moodValidator,
@@ -210,7 +195,6 @@ export const view = homeView({
     gift: v.union(v.null(), giftValidator),
     theirGift: v.union(v.null(), giftValidator),
     flowers: v.boolean(),
-    /** How angry you both are at the pet, and what it did to you. */
     atPet: petMoodValidator,
     theirsAtPet: petMoodValidator.omit('grudges'),
   }),
@@ -236,7 +220,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** For when they did nothing wrong. That they can remember. */
 export const getAngry = mutation({
   args: {},
   returns: v.null(),
@@ -253,7 +236,6 @@ export const getAngry = mutation({
   },
 })
 
-/** Lets it out. Only for the angry, and it helps a bit. */
 async function actOut(ctx: MutationCtx) {
   const { user, household, name } = await requireHome(ctx)
   const partner = await requirePartner(ctx, household, user._id)
@@ -279,10 +261,6 @@ export const sulk = mutation({
   },
 })
 
-/**
- * Lets out the anger at the pet. Telling it off costs you some of its love,
- * and it wants to be alone afterwards. Crossed arms it does not even notice.
- */
 export const actOutAtPet = mutation({
   args: { how: v.union(v.literal('scold'), v.literal('sulk')) },
   returns: v.null(),
@@ -326,7 +304,6 @@ export const actOutAtPet = mutation({
   },
 })
 
-/** What someone is doing when a noise in the flat reaches them, or null. */
 function notices(
   player: Doc<'users'>,
   household: Doc<'households'>,
@@ -375,7 +352,6 @@ const inRoom = ({ x, z }: { x: number; z: number }) => {
   }
 }
 
-/** It lands on the floor beside them. Nobody is ever hit. */
 export const throwPillow = mutation({
   args: {
     from: v.object({ x: v.number(), z: v.number() }),
@@ -409,7 +385,6 @@ export const pickUpPillow = mutation({
   },
 })
 
-/** Starts or ends the silent treatment. */
 export const setSilent = mutation({
   args: { silent: v.boolean() },
   returns: v.null(),
@@ -432,7 +407,6 @@ export const setSilent = mutation({
   },
 })
 
-/** Puts on a play about what they did, and lets them watch it too. */
 export const show = mutation({
   args: { grudgeId: v.string() },
   returns: v.null(),
@@ -446,7 +420,6 @@ export const show = mutation({
   },
 })
 
-/** Opens your arms, or steps into open ones. */
 export const hug = mutation({
   args: {},
   returns: v.null(),
@@ -464,7 +437,6 @@ export const hug = mutation({
       there.gesture?.id,
       now,
     )
-    // Whoever wants a hug has started talking again.
     await patchMood(ctx, household._id, user._id, (mood) => ({
       ...mood,
       silent: undefined,
@@ -503,7 +475,6 @@ export const hug = mutation({
   },
 })
 
-/** Waits on the partner's phone until they answer, even while they are away. */
 export const saySorry = mutation({
   args: { sorry: sorryValidator },
   returns: v.null(),
@@ -531,7 +502,6 @@ export const answerSorry = mutation({
     const { user, household, name } = await requireHousehold(ctx)
     const partner = await requirePartner(ctx, household, user._id)
     const mood = household.anger?.moods?.[user._id] ?? CALM
-    // It cooled down on its own, or a hug came first.
     if (!mood.sorry) return null
     await patchMood(ctx, household._id, user._id, (before) =>
       forgive ? { ...CALM, at: Date.now() } : { ...before, sorry: undefined },
@@ -551,7 +521,6 @@ export const answerSorry = mutation({
   },
 })
 
-/** Paid from the shared wallet, as they will surely point out. */
 export const buyGift = mutation({
   args: { gift: giftValidator },
   returns: v.null(),
@@ -592,7 +561,6 @@ export const giveGift = mutation({
     await patchMood(ctx, household._id, partner._id, (mood) =>
       eased(mood, GIFTS[gift].helps, now),
     )
-    // In the vase, new flowers take the place of the old ones.
     if (gift === 'chocolates') await addTrash(ctx, household._id, 'chocolates')
     else if (household.anger?.vaseAt !== undefined)
       await addTrash(ctx, household._id, 'bouquet')

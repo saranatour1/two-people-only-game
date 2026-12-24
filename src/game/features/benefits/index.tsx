@@ -11,7 +11,6 @@ const BenefitsSheet = onDemand(
   async () => (await import('./sheet')).BenefitsSheet,
 )
 
-/** Money from the state, for whoever can fill in the forms. */
 export const benefits: Feature = {
   use: (game) => {
     const known = useHome(

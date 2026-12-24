@@ -13,9 +13,7 @@ const OAK = '#e8cfae'
 const BRASS = '#a38a5c'
 const DEPTH = 0.58
 const HEIGHT = 2.06
-/** How thick its boards are. */
 const BOARD_THICKNESS_M = 0.022
-/** Heights inside it, in metres above the floor. */
 export const RAIL_HEIGHT_M = 1.62
 export const SHOE_SHELF = 0.44
 const TOP_SHELF = 1.76
@@ -25,7 +23,6 @@ const BLANKETS = [
   ['#d9c4a4', -0.05, 0],
 ] as const
 
-/** The closet without its doors, to be baked with the rest of the furniture. */
 export function ClosetBody() {
   const inside = WIDTH - BOARD_THICKNESS_M * 2
   const board = { color: OAK, scan: 'oak', round: 0.003 } as const
@@ -101,7 +98,6 @@ export function ClosetBody() {
         metal={0.9}
         rough={0.3}
       />
-      {/* Folded blankets. */}
       {BLANKETS.map(([color, z, layer]) => (
         <Block
           key={color}
@@ -122,7 +118,6 @@ export function ClosetBody() {
   )
 }
 
-/** Its two doors. They open while somebody stands at it. */
 export function ClosetDoors() {
   const isOpen = useIsOpen()
   const doors = useRef<Array<Group | null>>([])
@@ -160,7 +155,6 @@ export function ClosetDoors() {
             rough={0.45}
             round={0.004}
           />
-          {/* A raised panel in each half, inside and out. */}
           {[-0.49, 0.46].map((y) =>
             [-0.012, 0.012].map((x) => (
               <Block

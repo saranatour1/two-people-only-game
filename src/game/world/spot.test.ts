@@ -30,7 +30,6 @@ test('a rank counts for the whole group, before how close it is', () => {
     spot('let-go', 0.6, { group: 'partner', rank: -1 }),
   ]
   assert.equal(nearestSpot([...hands, spot('door', 1.5)], you, 2)?.id, 'door')
-  // With nothing else there, they still have it.
   assert.equal(nearestSpot(hands, you, 2)?.id, 'hug')
   const offered = spot('take', 1.5, { rank: 1 })
   assert.equal(nearestSpot([...hands, offered], you, 2)?.id, 'take')

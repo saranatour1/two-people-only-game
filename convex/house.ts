@@ -48,7 +48,6 @@ export function raised(
   return { level: Math.min(100, needLevel(name, need, now) + by), at: now }
 }
 
-/** Puts an open box on the floor. One that stood there before is flattened. */
 async function putBoxDown(ctx: MutationCtx, household: Doc<'households'>) {
   await patchHousehold(ctx, household, { floorBox: { since: Date.now() } })
   if (household.floorBox) await addTrash(ctx, household._id, 'cardboard')
@@ -58,9 +57,7 @@ export function withLearned(learned: Array<string>, itemId: string) {
   return learned.includes(itemId) ? learned : [...learned, itemId]
 }
 
-/** Buys all of it at once. The money goes now, and one box arrives later. */
 export const order = mutation({
-  // `itemId` is what an older page sends, for one thing at a time.
   args: {
     itemIds: v.optional(v.array(v.string())),
     itemId: v.optional(v.string()),
@@ -195,7 +192,6 @@ export const feed = mutation({
     })
     await rememberDeed(ctx, household._id, user._id, loved ? 'loved' : 'ate')
     await scheduleNeedAlarm(ctx, household._id, 'food', food)
-    // One it refused does not count: they have to try again.
     await jobDone(ctx, household._id, user._id, 'feed')
     await logEvent(
       ctx,
@@ -209,7 +205,6 @@ export const feed = mutation({
   },
 })
 
-/** Unboxes a toy. Unless it is the one toy the pet loves, the box wins. */
 export const play = mutation({
   args: { itemId: v.string() },
   returns: v.null(),
@@ -228,14 +223,12 @@ export const play = mutation({
       await addTrash(ctx, household._id, 'wrap')
     if (household.tastes.lovedToy === itemId) {
       const fun = raised('fun', household.needs.fun, 45, now)
-      // A loved toy stays in the house and can be used again.
       await patchHousehold(ctx, household, {
         learned,
         needs: { ...household.needs, fun },
         lastReaction: {
           kind: 'played',
           itemId,
-          // The first time, it is still being unpacked on the rug.
           atToys: household.learned.includes(itemId),
           at: now,
         },
@@ -325,7 +318,6 @@ export const playWithBox = mutation({
   },
 })
 
-/** Takes the box off the floor, to put it down again or give it away. */
 export const pickUpBox = mutation({
   args: {},
   returns: v.null(),
@@ -358,7 +350,6 @@ export const startShift = mutation({
     const endsAt = Date.now() + shift.durationMs
     await setShift(ctx, user._id, {
       name: shift.name,
-      // What you agreed on when you left counts, whatever you sign meanwhile.
       pay: wages(shift.pay, user._id, household),
       gross: shift.pay,
       endsAt,
@@ -376,7 +367,6 @@ export const startShift = mutation({
   },
 })
 
-/** Walks out of a shift early, unpaid. */
 export const quitShift = mutation({
   args: {},
   returns: v.null(),
@@ -401,7 +391,6 @@ export const finishShift = internalMutation({
   returns: v.null(),
   handler: async (ctx, { userId, householdId, endsAt }) => {
     const user = await ctx.db.get('users', userId)
-    // Moving out ends a shift early, so a leftover alarm must not pay anyone.
     if (
       !user?.shift ||
       user.shift.endsAt !== endsAt ||
@@ -434,7 +423,6 @@ export const needAlarm = internalMutation({
   handler: async (ctx, { householdId, name, setAt }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.needs[name].at !== setAt) return null
-    // Nobody is playing, so it is not getting hungrier either.
     if (household.clock?.pausedAt !== undefined) return null
     await logEvent(
       ctx,

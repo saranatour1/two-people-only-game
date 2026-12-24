@@ -8,7 +8,6 @@ import { Field } from './entry'
 import { Paws } from './paws'
 import { Button } from '~/components/ui/button'
 
-/** Says what happens to the flat, and asks for the password. */
 export function DeleteAccount({
   house,
   partnerName,
@@ -28,7 +27,6 @@ export function DeleteAccount({
     setIsPending(true)
     try {
       const result = await remove({ password })
-      // The game sees that nobody is signed in any more, and shows the first card.
       if (result.status === 'deleted') return localStorage.clear()
       setProblem(
         result.status === 'wrong'

@@ -1,19 +1,12 @@
-/**
- * The people of the town. Shared by the server and the client, so it must stay
- * free of secrets.
- */
-
 export type Townsperson = {
   id: string
   name: string
-  /** Things they say, whether or not anyone asked. */
   opinions: ReadonlyArray<string>
   obsession: string
 }
 
 export const TOWNSPEOPLE: ReadonlyArray<Townsperson> = [
   {
-    // Always at the window. She also looks after pets that got lost.
     id: 'grandma',
     name: 'Grandma Hilde',
     opinions: [

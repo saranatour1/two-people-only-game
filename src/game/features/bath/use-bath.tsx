@@ -29,28 +29,20 @@ import { useHome } from '../../use-home'
 const BathScene = lazy(() => import('./scene'))
 const CloseUp = lazy(() => import('../care/close-up'))
 
-/** Something the server says happened this long ago is still news. */
 const STILL_NEWS_MS = 4_000
-/** How long you see that, and read about it. */
 const SLASHES_SHOWN_MS = 900
 const NOTE_MS = 6_000
-/** It has run into you when it is this close, in metres. */
 const RUNS_INTO_YOU_M = 0.42
 const LOOKS_EVERY_MS = 60
-/** Nobody has to dodge what they are still holding. */
 const HEAD_START_SECONDS = 1.2
-/** How long the partner's hand keeps the tool it had. */
 const PARTNER_HOLDS_TOOL_MS = 2_600
-/** How loud the pet is from across the flat. */
 const PET_VOLUME = 0.8
 
-/** The wash that is going on, for features that want something else of the pet. */
 export function useWash(game: FeatureGame | null) {
   const state =
     useHome('bath', game ? { householdId: game.house._id } : 'skip') ?? null
   const now = useNow()
   const { petAt } = game ?? {}
-  // It may be over because the pet has gone somewhere without it.
   const isHere = petAt === null || petAt?.at === 'flat'
   return { state, wash: isHere ? washAt(state ?? undefined, now) : null }
 }
@@ -72,11 +64,9 @@ export function useBath(game: FeatureGame | null): Additions | null {
   const inFlat = game?.place === 'flat'
   const isIn = wash !== null && !wash.out
   const shows = washing && isIn && inFlat && !game.carrying
-  // It jumped out, it is done, or something else came up, such as a shift.
   useEffect(() => {
     if (washing && wash && !shows) setWashing(false)
   }, [washing, wash, shows])
-  // Nor does the next bath open by itself.
   const isGone = state !== null && wash === null
   useEffect(() => {
     if (!isGone) return () => setWashing(false)
@@ -87,7 +77,6 @@ export function useBath(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [note])
 
-  // The other pair of hands.
   const partnerId = game?.partner?.id
   const partner = partnerId ? state?.hands?.[partnerId] : undefined
   useEffect(() => {
@@ -107,7 +96,6 @@ export function useBath(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [partner?.at, inFlat])
 
-  // Out it goes.
   const panicAt = state?.panic?.at
   const isOut = wash?.out === true
   useEffect(() => {
@@ -141,7 +129,6 @@ export function useBath(game: FeatureGame | null): Additions | null {
     return () => clearInterval(timer)
   }, [isRacing, inFlat, bumped, bump])
 
-  // Rinsed, or back from a run: off with the water.
   const step = wash && !wash.out ? stepOf(wash) : null
   const before = useRef(step)
   useEffect(() => {
@@ -152,7 +139,6 @@ export function useBath(game: FeatureGame | null): Additions | null {
     if (inFlat) setTimeout(shakeOff, 500)
   }, [step, inFlat])
 
-  // Claws.
   const scratch = state?.scratch
   useEffect(() => {
     if (!scratch || serverNow() - scratch.at > STILL_NEWS_MS) return
@@ -229,7 +215,6 @@ export function useBath(game: FeatureGame | null): Additions | null {
         z: TUB.z,
         y: 1.05,
         reach: 1.55,
-        // From any side of it.
         away: ({ x, z }) =>
           Math.hypot(
             Math.max(0, Math.abs(x - TUB.x) - TUB.w / 2),

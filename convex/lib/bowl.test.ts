@@ -28,7 +28,6 @@ test('she keeps it for a while, and brings it back full', () => {
   }
   assert.equal(bowlOf(home, now), 'away')
   assert.equal(bowlOf(home, now + REFILL_MS), 'fresh')
-  // Nothing goes off as long as nobody can die of it.
   assert.equal(bowlOf(home, now + REFILL_MS + 30 * MINUTE), 'dirty')
   assert.equal(
     bowlOf({ ...home, tempts: true }, now + REFILL_MS + 30 * MINUTE),

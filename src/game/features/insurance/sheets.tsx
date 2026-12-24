@@ -35,7 +35,6 @@ const Problem = ({ children }: { children: string | null }) =>
     </p>
   )
 
-/** The Kasse worries about you, on paper. */
 export function LetterSheet({
   name,
   until,
@@ -46,11 +45,9 @@ export function LetterSheet({
   name: string
   until: number
   now: number
-  /** What to do about it. */
   next: string
   onClose: () => void
 }) {
-  // It says what it said when it was opened.
   const [{ subject, text }] = useState(() => letterText(until, now))
   return (
     <Sheet title={`Post from the ${KASSE}`} className={width} onClose={onClose}>
@@ -82,7 +79,6 @@ export function LetterSheet({
   )
 }
 
-/** Whoever took the photos decides which one lasts for years. */
 export function PickSheet({
   name,
   look,
@@ -146,7 +142,6 @@ export function PickSheet({
 
 const COUNT_MS = 900
 
-/** For whoever has nobody to press the button. */
 export function TimerSheet({
   look,
   problem,
@@ -155,7 +150,6 @@ export function TimerSheet({
 }: {
   look: Look
   problem: string | null
-  /** Gives back what the app chose, or nothing if it failed. */
   onTake: () => Promise<ShotId | undefined>
   onClose: () => void
 }) {
@@ -200,7 +194,6 @@ export function TimerSheet({
   )
 }
 
-/** The envelope, and then what is in it. */
 export function EnvelopeSheet({
   holder,
   now,
@@ -211,7 +204,6 @@ export function EnvelopeSheet({
 }: {
   holder: Holder
   now: number
-  /** Whether the card in `holder` is the new one. */
   isOpen: boolean
   problem: string | null
   onOpen: () => void
@@ -270,7 +262,6 @@ export function EnvelopeSheet({
   )
 }
 
-/** Both cards, and what happens next with each of them. */
 export function KasseSheet({
   holders,
   now,
@@ -302,7 +293,6 @@ const Text = ({ children }: { children: ReactNode }) => (
   <p className="text-sm">{children}</p>
 )
 
-/** The front desk, which is as far as most people get. */
 export function DoctorSheet({
   holder,
   now,
@@ -313,7 +303,6 @@ export function DoctorSheet({
 }: {
   holder: Holder
   now: number
-  /** What they said, once you have been in. */
   answer: string | null
   problem: string | null
   onShow: () => void

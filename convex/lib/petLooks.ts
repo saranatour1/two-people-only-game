@@ -1,10 +1,7 @@
-/** The pets waiting to be adopted. Shared by the server and the client. */
 export type PetLook = {
-  /** Also the file name of its coat and its picture. */
   id: string
   species: 'cat' | 'dog'
   name: string
-  /** The model that wears this coat. */
   body:
     | 'cat'
     | 'maine-coon'
@@ -44,7 +41,6 @@ export const PET_LOOKS: ReadonlyArray<PetLook> = [
   { id: 'mixed-breed', species: 'dog', name: 'Mixed breed', body: 'mixed-breed' },
 ]
 
-/** Too big for a lap. These lie across the sofa instead, with their front on you. */
 const TOO_BIG_FOR_LAP: ReadonlyArray<PetLook['body']> = [
   'golden-retriever',
   'labrador',
@@ -55,6 +51,5 @@ const TOO_BIG_FOR_LAP: ReadonlyArray<PetLook['body']> = [
 export const isBig = (look: string | undefined) =>
   TOO_BIG_FOR_LAP.includes(findPetLook(look).body)
 
-/** Flats from before there was a choice have the first cat. */
 export const findPetLook = (id: string | undefined): PetLook =>
   PET_LOOKS.find((look) => look.id === id) ?? PET_LOOKS[0]

@@ -111,13 +111,11 @@ const route = getRouteApi('/')
 const HAS_WALKED_KEY = 'has-walked'
 const TITLE = 'Two people, one pet'
 const ABOUT = 'Share a flat with someone, and a pet that likes only one of you.'
-/** The flat whose first card you have closed already, by the card's name. */
 const CLOSED_CARD_KEYS = {
   invite: 'closed-invite',
   evening: 'closed-evening',
 } as const
 const LATE_AFTER_MS = 2_000
-/** With less than this, the list says how to earn some. */
 const SHORT_OF_MONEY = 15
 
 const GOAL_ICONS: Record<Goal['about'], Icon> = {
@@ -143,7 +141,6 @@ type Sheet =
   | 'invite'
   | 'evening'
   | FeatureName
-/** For someone who lies in bed without a browser to say so. */
 const LYING_ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function Game() {
@@ -164,12 +161,10 @@ export function Game() {
   const [place, setPlace] = useState<Place>('flat')
   const [carrying, setCarrying] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
-  /** The new names you have not heard about yet. */
   const [renamed, setRenamed] = useState<Renamed | null>(null)
   const [movesOpen, setMovesOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
-  /** The spot whose choice of actions is open. */
   const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
   const [walked, setWalked] = useState(
@@ -181,11 +176,9 @@ export function Game() {
   const house = current?.house ?? null
   const homeless = me !== null && house === null
   const home = me && house ? { me, house } : null
-  /** The same, once it can be trusted. Whatever you do needs this one. */
   const liveHome = isLive ? home : null
   const isLate = useIsLate(home !== null && !isLive)
   const alreadyIn = invite?.status === 'yours'
-  // An invite waits for an answer, except the one to your own flat.
   const outfit = home && home.house.players[0]?._id !== home.me._id ? 1 : 0
   const otherOutfit = outfit ? 0 : 1
   const look = me?.look ?? defaultLook(outfit)
@@ -198,7 +191,6 @@ export function Game() {
   const inJail = doing.state === 'jail'
   const isDown = doing.state === 'down'
   const mapFrom = home?.me.shift ? jobAt(home.me.shift) : DOORS_ON_MAP[place]
-  // The map opens anywhere, but there is only one way out of a cell.
   const canLeave = doing.state === 'free' && place !== 'jail'
   const overTown =
     home !== null && ((mapOpen && canLeave) || (place === 'town' && working))
@@ -206,7 +198,6 @@ export function Game() {
   const petAt =
     useHome('pet', home ? { householdId: home.house._id } : 'skip') ?? null
   const petHome = petAt === null || petAt.at === 'flat' || petAt.at === 'lap'
-  // Nobody is given a look: the first thing you do is choose one.
   const arriving = playing && me !== null && !me?.look
   const dressing = arriving || (playing && sheet === 'wardrobe')
 
@@ -222,7 +213,6 @@ export function Game() {
     if (names.player || names.pet) setRenamed(names)
   }, [])
 
-  // Signing up from an invite moves you in as well: one form, one button.
   const joinOnArrival = useRef(false)
   useEffect(() => {
     if (!homeless || !joinCode || !joinOnArrival.current) return
@@ -230,21 +220,15 @@ export function Game() {
     void run(async () => hearNames(await join({ joinCode })))
   }, [homeless, joinCode, join, run, hearNames])
 
-  // Everyone comes in through the front door.
   const homeId = home?.house._id ?? (homeless ? 'empty' : null)
   useEffect(() => {
     standAt(inHall(outfit))
     setPlace('flat')
     setCarrying(null)
     setSheet(null)
-    // Only when the flat changes, not when the partner list does.
   }, [homeId])
-  /** The flat you live in, while you are at work. */
   const workedFrom = useRef<string | null>(null)
-  // Work happens in town and jail in a cell. After work you are still in town,
-  // and go home when you like. Jail ends in your own hallway.
   useEffect(() => {
-    // Not if you moved out, or died while you were there.
     const staysOut =
       !working &&
       !inJail &&
@@ -265,7 +249,6 @@ export function Game() {
       standAt(inHall(outfit))
     }
     setCarrying(null)
-    // Moving house does not get anyone out of jail.
   }, [homeId, working, inJail])
 
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
@@ -290,18 +273,14 @@ export function Game() {
     partner?.online &&
     !partner.shift &&
     !isGone(partnerDoing.state) &&
-    // A place from before they were locked up or let out. Visitors are free.
     (partnerDoing.state === 'jail') ===
       (partnerSpot?.place === 'jail' && behindBars(partnerSpot)) &&
-    // You may each be visiting somebody else.
     !(
       partnerSpot?.place === 'visit' && visits?.partnerIn !== visits?.mine?.flat
     )
       ? partnerSpot
       : null
-  // Whoever closes the game in a cell lies on a bunk there.
   const onBunk = partnerDoing.state === 'jail' && !partner?.online
-  // Whoever closes the game or falls asleep is in bed, on their own side.
   const inBed =
     partner &&
     (onBunk ||
@@ -317,7 +296,6 @@ export function Game() {
       ? sleepwalkerOf(partner?._id, partnerDoing.state === 'asleep')
       : null
   const partnerStep = partnerWalks?.live()
-  /** Where the partner is on every frame, up to the moment they lie down. */
   const partnerAsleep = () => {
     const step = partnerWalks?.live()
     return step ? spotOf(step) : null
@@ -340,7 +318,6 @@ export function Game() {
   const partnerInTown =
     !inBed && partnerHere?.place === 'town' ? partnerHere : null
   const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
-  // Both sat down at the same moment: the second player gets up again.
   useEffect(() => {
     if (outfit && seat && seat.id === takenId) getUp()
   }, [outfit, seat, takenId])
@@ -363,7 +340,6 @@ export function Game() {
     api.neighbours.people,
     liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
   )
-  // Apart, because this changes with every step, and the others hardly ever.
   const steps = useQuery(api.neighbours.steps, people?.length ? {} : 'skip')
   const about = useMemo(() => {
     const stepOf = new Map(steps?.map((one) => [one.userId, one]))
@@ -385,7 +361,6 @@ export function Game() {
       live: () => followers.now(id),
       look: look ?? defaultLook(resident ? 1 : 0),
       tag: {
-        // What it says on their door.
         name: surname(home?.house.building ?? 0, flat),
         second: resident === 1,
       },
@@ -416,7 +391,6 @@ export function Game() {
     partnerHere?.carrying ?? null,
   ])
   const sit = (on: Seat) => {
-    // Nobody takes a parcel to bed.
     if (on.pose === 'lie') setCarrying(null)
     sitOn(on)
   }
@@ -425,7 +399,6 @@ export function Game() {
     at: { x: number; z: number; turn: number },
     how?: 'silently',
   ) => {
-    // Of what the shop sells, nothing comes along into town.
     if (to === 'town' && place !== 'town' && !staysInHandsOutside(carrying))
       setCarrying(null)
     standAt(at)
@@ -488,7 +461,6 @@ export function Game() {
         openMap,
       },
   )
-  /** The sheet that shows, if it is one of the game's own. */
   const ownSheet = isFeature(sheet) ? null : sheet
   const covered = ownSheet !== null || renamed !== null || Boolean(added.sheet)
   const looksOut = place === 'flat' && Boolean(added.lookout)
@@ -579,13 +551,11 @@ export function Game() {
     open: choosing,
     onOpen: (open: boolean) => setChoosingAt(open ? near.id : null),
   }
-  // Closed for good once you walk away from it, or something covers it.
   useEffect(() => {
     if (!choosing) setChoosingAt(null)
   }, [choosing])
   const hasHome = useRef(false)
   hasHome.current = home !== null
-  // At home, with empty hands and nothing going on. A reload puts you in the hall.
   const isIdle =
     home !== null &&
     place === 'flat' &&
@@ -600,8 +570,6 @@ export function Game() {
     !added.panel &&
     !added.call
   const isOutdated = useNewVersion(isIdle)
-  // A new flat first asks for its second person. Once both have a face, it says
-  // what the evening is about, until the pet has picked a lap for the first time.
   const intro =
     !liveHome || !me?.look || tonight?.last !== null
       ? null
@@ -621,7 +589,6 @@ export function Game() {
     if (homeId) localStorage.setItem(CLOSED_CARD_KEYS[card], homeId)
     setSheet(null)
   }
-  // Somebody came in while you were still looking at the link, or left again.
   const isShared = partner !== undefined
   useEffect(() => {
     const isOver = isShared ? 'invite' : 'evening'
@@ -635,13 +602,11 @@ export function Game() {
   useEffect(() => {
     if (playing && !covered && !choosing && !looksOut) main.current?.focus()
   }, [playing, isLive, place, covered, choosing, looksOut])
-  // Your body looks at the phone while you do.
   const usesPhone = sheet === 'phone'
   useEffect(() => {
     if (!usesPhone) return
     strike('text')
     return () => {
-      // Unless the app you opened has given you something else to do.
       if (mover.doing?.id.endsWith('text')) strike(null)
     }
   }, [usesPhone])
@@ -675,11 +640,9 @@ export function Game() {
 
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
   const step =
-    // The carrier is all there is to walk to, so it shows from the start.
     (walked || homeless) && playing && !covered && !arriving
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
-  /** What the game itself has to say, before what the features have. */
   const ownIcons = (): Array<FeatureIcon> => {
     if (!home || !canLeave) return []
     const about = step
@@ -691,10 +654,7 @@ export function Game() {
             kitchen?.away ?? {},
             waitingIn(post ?? {}),
             now,
-          ).filter(
-            // Out of the flat there is enough to do that is close by.
-            ({ urgent }) => place === 'flat' || urgent,
-          )
+          ).filter(({ urgent }) => place === 'flat' || urgent)
         : []
     const icons: Array<FeatureIcon> = about.map((one) => ({
       label: one.label,
@@ -747,7 +707,6 @@ export function Game() {
   if (!current && (isLoading || (isAuthenticated && !isLive)))
     return <Loading />
 
-  // A pet that is lost or with grandma does not come along.
   const onTheWay = (
     <OnTheWay
       to={
@@ -775,7 +734,6 @@ export function Game() {
     <main
       ref={main}
       tabIndex={-1}
-      // What you saw last time is only there to look at.
       inert={home !== null && !isLive}
       aria-label={
         playing
@@ -841,8 +799,7 @@ export function Game() {
                   : null
                 : invite?.status === 'open'
                   ? invite.look
-                  : // Not some other pet, while the invite is still loading.
-                    joinCode && !invite
+                  : joinCode && !invite
                     ? null
                     : PET_LOOKS[0].id
             }
@@ -865,7 +822,6 @@ export function Game() {
                       : inBed
                         ? undefined
                         : partnerNow,
-                    // Nobody sleeps with their glasses on.
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
@@ -958,7 +914,6 @@ export function Game() {
                   ...added.beckon,
                   run: () => {
                     added.beckon?.run()
-                    // Or Space would call again instead of jumping.
                     main.current?.focus()
                   },
                 }
@@ -989,7 +944,6 @@ export function Game() {
         <MovePicker
           onGesture={(id) => {
             makeMove(id)
-            // Back to the game, so that the keys keep working.
             main.current?.focus()
           }}
           onClose={closeMoves}
@@ -1174,7 +1128,6 @@ export function Game() {
   )
 }
 
-/** Whether something has taken long enough to say so. */
 function useIsLate(isWaiting: boolean) {
   const [isLate, setIsLate] = useState(false)
   useEffect(() => {
@@ -1185,7 +1138,6 @@ function useIsLate(isWaiting: boolean) {
   return isLate
 }
 
-/** Where the map shows you while you are indoors. */
 const DOORS_ON_MAP: Record<Place, { x: number; z: number } | null> = {
   town: null,
   flat: FRONT_DOOR,
@@ -1193,7 +1145,6 @@ const DOORS_ON_MAP: Record<Place, { x: number; z: number } | null> = {
   stairs: FRONT_DOOR,
   jail: FRONT_DOOR,
   store: ENTRANCE,
-  // The train takes you to this one, so it starts at the station.
   'permit-office': OUTSIDE.permit,
   'work-office': OUTSIDE.work,
   museum: MUSEUM,
@@ -1219,7 +1170,6 @@ const NO_ENTRY = {
   missing: 'That invite does not work',
 }
 
-/** A finished bowl is soon empty. A refused one stays, as a reproach. */
 function hasFoodOut(house: House | undefined, now: number) {
   const last = house?.lastReaction
   if (!last) return false
@@ -1234,7 +1184,6 @@ const lovedToys = (house?: House) =>
     )
     .map(({ itemId }) => itemId) ?? []
 
-/** Things that happen by themselves: someone moving in, the courier, the bell, payday. */
 function useNews(
   house: House | undefined,
   partnerName: string | undefined,
@@ -1267,14 +1216,12 @@ function useNews(
       setNews(`${surname(house.building, house.bell.fromFlat)} rang`)
     }
     if (parcels < before.parcels) knock()
-    // The rest of `house` changes all the time and is not news.
   }, [id, partnerName, parcels, rang])
 
   const worked = useRef<Me['shift']>(null)
   useEffect(() => {
     const before = worked.current
     worked.current = shift
-    // Whoever leaves early or is locked up gets nothing.
     if (before && !shift && serverNow() >= before.endsAt)
       setNews(`${before.name} is done. ${formatSignedMoney(before.pay)}`)
   }, [shift])

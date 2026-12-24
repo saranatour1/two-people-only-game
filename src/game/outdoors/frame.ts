@@ -1,7 +1,6 @@
 import type { Builder, Tint, Vec } from './builder'
 import type { Point } from './town'
 
-/** A grid that lies along a building: u along it, v to its right. */
 export class Frame {
   readonly turn: number
   private readonly cos: number
@@ -29,7 +28,6 @@ export class Frame {
   }
 }
 
-/** The four corners of a rectangle, walked the way outlines are. */
 export const rectangle = (
   frame: Frame,
   [u0, u1]: readonly [number, number],

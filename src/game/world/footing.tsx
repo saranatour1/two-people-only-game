@@ -15,24 +15,11 @@ import {
 import type { Object3D } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 
-/**
- * The soft darkness under furniture and people, without which they seem to
- * float. Unlike `Finish` it costs next to nothing, so every computer has it.
- */
-
-/** Whatever walks brings its own shade: `userData={WALKS}`. */
 export const WALKS = { walks: true }
 
-/**
- * Just above the thickest rug, which is 0.024 metres. At the same height the
- * rug would hide the shade.
- */
 const SHADE_HEIGHT_M = 0.027
-/** Things this high above the floor no longer darken it. */
 const DARKENS_FLOOR_BELOW_M = 0.55
-/** Seconds between two looks. Furniture seldom moves. */
 const LOOKS_EVERY_S = 0.8
-/** Metres to one dot of the picture. */
 const METRES_PER_DOT = 0.02
 
 const passes = /* glsl */ `
@@ -42,7 +29,6 @@ const passes = /* glsl */ `
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }`
 
-/** How close whatever stands there is to the floor, seen from below. */
 const closeness = () =>
   new ShaderMaterial({
     side: DoubleSide,
@@ -61,7 +47,6 @@ const closeness = () =>
     fragmentShader: /* glsl */ `
       varying float high;
       void main() {
-        // The inside of something: it goes right through the floor.
         float close = gl_FrontFacing
           ? max(0.0, 1.0 - high / ${DARKENS_FLOOR_BELOW_M.toFixed(2)})
           : 1.0;
@@ -95,7 +80,6 @@ const blurring = () =>
 
 export type Ground = { x: number; z: number; w: number; d: number }
 
-/** Darkens the floor of a place around everything that stands on it. */
 export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   const parts = useMemo(() => {
     const size = [
@@ -110,7 +94,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
       0,
       DARKENS_FLOOR_BELOW_M,
     )
-    // On its back, with its feet towards you.
     camera.up.set(0, 0, 1)
     camera.position.set(x, SHADE_HEIGHT_M + 0.004, z)
     camera.lookAt(x, 1, z)
@@ -138,7 +121,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
         vertexShader: /* glsl */ `
           varying vec2 vUv;
           void main() {
-            // Seen from below, near and far have changed places.
             vUv = vec2(uv.x, 1.0 - uv.y);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }`,
@@ -149,8 +131,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
           void main() {
             float close = texture2D(near, vUv).r;
             float dark = close * 0.5 + texture2D(wide, vUv).r * 0.6;
-            // Lamps shine through furniture, so right under it, such as under
-            // the bed, it has to be darker than around it.
             float under = smoothstep(0.12, 0.5, close);
             dark = min(mix(0.62, 0.86, under), dark + 0.32 * under);
             gl_FragColor = vec4(vec3(0.05, 0.03, 0.02), dark);
@@ -170,7 +150,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   )
   const wait = useRef(0)
   const clear = useRef(new Color())
-  // Two floors can be of the same size, with other things on them.
   useEffect(() => {
     wait.current = 0
   }, [place])
@@ -191,7 +170,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
     const alpha = gl.getClearAlpha()
     scene.background = null
     scene.overrideMaterial = seen
-    // Or the shadows would be drawn now, without anybody who walks.
     gl.shadowMap.autoUpdate = gl.shadowMap.needsUpdate = false
     gl.setClearColor(0x000000, 1)
     gl.setRenderTarget(near)
@@ -225,7 +203,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
     <mesh
       position={[x, SHADE_HEIGHT_M, z]}
       rotation={[-Math.PI / 2, 0, 0]}
-      // Before everything else that you can see through.
       renderOrder={-1}
       userData={{ footing: true }}
       material={parts.shade}
@@ -236,7 +213,6 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
 }
 
 let soft: { shape: PlaneGeometry; picture: CanvasTexture } | null = null
-/** A dark spot that fades to nothing, the same one for everybody. */
 function spot() {
   if (soft) return soft
   const canvas = document.createElement('canvas')
@@ -260,10 +236,6 @@ function spot() {
   return soft
 }
 
-/**
- * The shade that somebody casts on the floor right under them. It belongs in
- * their group. `lie` keeps it on the floor and lightens it as they leave it.
- */
 export function makeShade(width: number, length = width) {
   const { shape, picture } = spot()
   const material = new MeshBasicMaterial({
@@ -277,7 +249,6 @@ export function makeShade(width: number, length = width) {
   mesh.renderOrder = -1
   return {
     mesh,
-    /** `high` is how far their group is above the floor, `off` their feet. */
     lie(high: number, off = 0) {
       mesh.position.y = SHADE_HEIGHT_M + 0.001 - high
       const share = Math.max(0, 1 - Math.max(0, high + off) / 0.5)

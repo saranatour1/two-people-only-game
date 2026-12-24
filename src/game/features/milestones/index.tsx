@@ -8,11 +8,9 @@ import { MilestoneSheet } from './sheet'
 import { formatSignedMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
 
-/** After the line about what you did to deserve it. */
 const SHOWN_AFTER_MS = 6_000
 const SHOWN_MS = 5_000
 
-/** New ones one after the other, and which of them you have not looked at. */
 function useFresh(reached: Record<string, number> | null | undefined) {
   const known = useRef<ReadonlySet<string>>(undefined)
   const [queue, setQueue] = useState<ReadonlyArray<Milestone>>([])
@@ -27,7 +25,6 @@ function useFresh(reached: Record<string, number> | null | undefined) {
     }
     const before = known.current
     known.current = new Set(Object.keys(reached))
-    // What was reached before you came is no news.
     if (!before) return
     const fresh = Object.keys(reached).filter((id) => !before.has(id))
     if (fresh.length === 0) return
@@ -56,7 +53,6 @@ function useFresh(reached: Record<string, number> | null | undefined) {
   return { shown, unseen, look: () => setUnseen([]) }
 }
 
-/** What the two of you have done with your lives so far. */
 export const milestones: Feature = {
   use: (game) => {
     const reached = useHome(
@@ -72,7 +68,6 @@ export const milestones: Feature = {
     return {
       notice:
         shown &&
-        // Some of their names are whole sentences.
         `Milestone: ${shown.name.replace(/\.$/, '')}. ${formatSignedMoney(shown.reward)}`,
       apps: [
         {

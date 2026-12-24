@@ -39,7 +39,6 @@ const CLERKS: Record<OfficeId, Look> = {
   work: inOriginalColors('pear', 'shirt'),
 }
 
-/** An office: number machine, chairs, a table, and one counter that is open. */
 export default function Room({
   office,
   number,
@@ -47,10 +46,8 @@ export default function Room({
   cardReady,
 }: {
   office: OfficeId
-  /** On the board above the counter. */
   number: number
   isYours: boolean
-  /** Whether a card waits in the boxes. */
   cardReady: boolean
 }) {
   const style = STYLES[office]
@@ -85,7 +82,6 @@ export default function Room({
         </>
       )}
       <Model name="plant-tall" at={[4.6, 0, 3.1]} scale={1.1} />
-      {/* The clerk has been here longer than the plant. */}
       <Person
         look={CLERKS[office]}
         carrying={null}
@@ -137,7 +133,6 @@ function Wall({
   )
 }
 
-/** Paper taped to a wall. */
 const Notice = ({
   at,
   text,
@@ -202,7 +197,6 @@ function Counter({
       />
       <Block at={[0, 1.02, -1.92]} size={[3.1, 0.05, 0.84]} color="#ece9e1" />
       <Block at={[0, 0.5, -1.59]} size={[3, 0.1, 0.02]} color={style.band} />
-      {/* Glass, with a gap for paper and none for arguments. */}
       <mesh position={[0, 1.55, -1.95]}>
         <boxGeometry args={[3, 0.8, 0.02]} />
         <meshStandardMaterial
@@ -224,7 +218,6 @@ function Counter({
       ))}
       <Block at={[1.05, 1.3, -2.12]} size={[0.5, 0.32, 0.03]} color={DARK} />
       <Rod at={[1.05, 1.1, -2.12]} radius={0.03} height={0.12} color={DARK} />
-      {/* What came in this week. */}
       {[0, 1, 2, 3, 4, 5].map((index) => (
         <Block
           key={index}
@@ -247,7 +240,6 @@ function Counter({
   )
 }
 
-/** The one picture everybody in here looks at. It is painted over, not remade. */
 function Board({ number, isYours }: { number: number; isYours: boolean }) {
   const { pen, texture } = useMemo(() => {
     const canvas = document.createElement('canvas')
@@ -372,7 +364,6 @@ function Table({ office }: { office: OfficeId }) {
           round={0.002}
         />
       ))}
-      {/* One pen, on a chain, because of last time. */}
       <Rod
         at={[0.22, 0.785, 0.2]}
         radius={0.008}
@@ -400,7 +391,6 @@ function Booth() {
       <Block at={[0.35, 1.05, -0.45]} size={[1, 2.1, 0.08]} color="#2e5f86" />
       <Block at={[0.88, 1.05, 0]} size={[0.06, 2.1, 1]} color="#2e5f86" />
       <Block at={[0, 2.13, 0]} size={[1.84, 0.1, 1.06]} color="#244c6c" />
-      {/* The curtain that never closes all the way. */}
       {[0, 1, 2, 3].map((fold) => (
         <Rod
           key={fold}
@@ -496,7 +486,6 @@ function JobBoard() {
         ink="#ffffff"
         paper="#b3261e"
       />
-      {/* A screen for searching, out of order. */}
       <Block at={[0, 0.45, 0.45]} size={[0.7, 0.9, 0.5]} color="#cfd2d0" />
       <Block
         at={[0, 1.02, 0.42]}

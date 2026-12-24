@@ -11,14 +11,11 @@ import { findPetLook } from './lib/petLooks'
 import { tubeHeldOutAt } from './lib/treats'
 import * as rules from './lib/trick'
 
-/** Where it sits for it. */
 const seatForLesson = { x: v.number(), z: v.number(), turn: v.number() }
-/** A browser is a little late, but not by more than this. */
 const BROWSER_LATE_MS = 4_000
 
 const trickOf = ({ care }: Doc<'households'>) => care?.trick ?? rules.NEW
 
-/** You, and a pet that has time for you. */
 async function requirePupil(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
   const { user, household } = caller
@@ -40,10 +37,6 @@ async function requirePupil(ctx: MutationCtx) {
   return { ...caller, now }
 }
 
-/**
- * Starts a lesson. The pet comes and sits down, and stays for as long as the
- * browser says so again every few seconds.
- */
 export const teach = mutation({
   args: seatForLesson,
   returns: v.null(),
@@ -65,7 +58,6 @@ export const teach = mutation({
   },
 })
 
-/** "Good!" The browser says when, because the way here takes a moment. */
 export const praise = mutation({
   args: { at: v.number() },
   returns: v.null(),
@@ -82,7 +74,6 @@ export const praise = mutation({
       care: {
         ...care,
         trick: said.trick,
-        // It does it once more right away, for whoever is there.
         ...(learned && {
           trick: {
             ...said.trick,
@@ -108,7 +99,6 @@ export const praise = mutation({
   },
 })
 
-/** The lesson is over, whoever had enough of it. */
 export const stop = mutation({
   args: {},
   returns: v.null(),
@@ -127,7 +117,6 @@ export const stop = mutation({
   },
 })
 
-/** Asks for its paw. Says whether you get it. */
 export const ask = mutation({
   args: seatForLesson,
   returns: v.boolean(),

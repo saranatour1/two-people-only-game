@@ -6,15 +6,10 @@ import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
 type Ctx = QueryCtx | MutationCtx
 type Spot = NonNullable<Doc<'whereabouts'>['spot']>
 
-// A player has two rows in `whereabouts`: where they are, which changes with
-// their steps, and when they were last here, which changes with their check-ins.
-// In one row, whoever read the one ran into every write of the other.
-
 const spotRow = async (ctx: Ctx, userId: Id<'users'>) =>
   await ctx.db
     .query('whereabouts')
     .withIndex('by_userId_and_place', (q) =>
-      // Anywhere at all, which leaves out the other row.
       q.eq('userId', userId).gt('spot.place', undefined),
     )
     .unique()
@@ -29,19 +24,11 @@ const visitRow = async (ctx: Ctx, userId: Id<'users'>) =>
 
 type Known = Pick<Doc<'users'>, '_id' | 'spot' | 'seenUntil'>
 
-/**
- * Where someone is and which way they go, for queries. Runs again whenever they
- * say something new.
- */
 export async function stepOf(ctx: Ctx, userId: Id<'users'>) {
   const row = await spotRow(ctx, userId)
   return row?.spot && { spot: row.spot, going: row.going ?? null }
 }
 
-/**
- * A player with where they are. For mutations only: a query that reads this runs
- * again with every step they take.
- */
 export async function withSpot(
   ctx: MutationCtx,
   user: Doc<'users'>,
@@ -50,11 +37,6 @@ export async function withSpot(
   return row ? { ...user, spot: row.spot } : user
 }
 
-/**
- * Players with where they are at this moment, for rules about somebody else than
- * the caller. Whoever moves on meanwhile does not undo the mutation: Convex would
- * run it again for every step, and a step is not worth that.
- */
 export async function seenFromAfar(
   ctx: MutationCtx,
   users: Array<Doc<'users'>>,
@@ -67,7 +49,6 @@ export async function seenFromAfar(
   return users.map((user, at) => ({ ...user, spot: spots[at] ?? undefined }))
 }
 
-/** The same, for one you only have the id of. */
 export async function playerWithSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -76,10 +57,8 @@ export async function playerWithSpot(
   return user && (await seenFromAfar(ctx, [user]))[0]
 }
 
-/** The same as `seenUntilOf`, without what is left of the old ways. */
 export const visitOf = visitRow
 
-/** Notes when the server looks whether a player is still here. */
 export async function noteNextLook(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -89,10 +68,6 @@ export async function noteNextLook(
   if (row) await ctx.db.patch('whereabouts', row._id, { looksAt })
 }
 
-/**
- * Notes that a player leaves earlier than they had said, if they are here at all.
- * True if the server has to look earlier than it was going to.
- */
 export async function endVisitEarlier(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -105,13 +80,11 @@ export async function endVisitEarlier(
   return (row.looksAt ?? Infinity) > seenUntil
 }
 
-/** Until when a player counts as here. Undefined if they never were. */
 export async function seenUntilOf(
   ctx: MutationCtx,
   user: Known,
 ): Promise<number | undefined> {
   const row = await visitRow(ctx, user._id)
-  // Both were in one row before, and with the player before that.
   return (
     row?.seenUntil ??
     (await spotRow(ctx, user._id))?.seenUntil ??
@@ -119,10 +92,6 @@ export async function seenUntilOf(
   )
 }
 
-/**
- * Notes where a player is, if that is stored already, and asks for nothing else.
- * False for the first step in a flat.
- */
 export async function updateStoredSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -134,7 +103,6 @@ export async function updateStoredSpot(
   return row !== null
 }
 
-/** Notes where a player is, and which way they go on from there. */
 export async function storeSpot(
   ctx: MutationCtx,
   user: Known,
@@ -145,7 +113,6 @@ export async function storeSpot(
     await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
 }
 
-/** Copies the address of a flat to one who lives there, once it has one. */
 export async function storeAddress(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -157,11 +124,6 @@ export async function storeAddress(
       await ctx.db.patch('whereabouts', row._id, { home: { building, flat } })
 }
 
-/**
- * Where the people from the other flats of the caller's building are, if that is
- * one of these places. Runs again when one of them says something new there, and
- * not for what they do anywhere else or for the caller's own steps.
- */
 export async function neighboursIn(
   ctx: QueryCtx,
   userId: Id<'users'>,
@@ -196,11 +158,6 @@ export async function neighboursIn(
   return found.flat()
 }
 
-/**
- * Notes that a player is still here. False if they were not, or no longer: only
- * `checkOut` ends a visit, and never before its time is up. Also false until
- * their address is known.
- */
 export async function extendVisit(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -212,7 +169,6 @@ export async function extendVisit(
   return true
 }
 
-/** For someone who moves out: their place in the flat means nothing any more. */
 export async function forgetSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -231,7 +187,6 @@ export async function forgetSpot(
   if (user?.spot) await ctx.db.patch('users', userId, { spot: undefined })
 }
 
-/** For someone whose account is deleted. */
 export async function forgetWhereabouts(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -240,10 +195,6 @@ export async function forgetWhereabouts(
     if (row) await ctx.db.delete('whereabouts', row._id)
 }
 
-/**
- * Notes that a player is here. Takes them as they are stored, not with their
- * spot, and says whether this was the first time since both were in one row.
- */
 export async function storeVisit(
   ctx: MutationCtx,
   user: Known,
@@ -255,7 +206,6 @@ export async function storeVisit(
     return { isFirst: false }
   }
   await ctx.db.insert('whereabouts', { userId: user._id, seenUntil })
-  // What is left of the old ways would only get older.
   const old = await spotRow(ctx, user._id)
   if (old?.seenUntil !== undefined)
     await ctx.db.patch('whereabouts', old._id, { seenUntil: undefined })

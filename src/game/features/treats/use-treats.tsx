@@ -28,7 +28,6 @@ import { tube } from './tube'
 const Treat = lazy(() => import('./scene'))
 const CloseUp = lazy(() => import('../care/close-up'))
 
-/** It smells a tube from further away than it lets you reach for it, in metres. */
 const SMELLS_TUBE_WITHIN_M = 2.6
 const THERE = 0.12
 const NOTE_MS = 6_000
@@ -56,7 +55,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
   const canHave = petIsHere && itemId !== null && !cross && !wash
   const holds = offered !== null && canHave && !game?.isOpen
 
-  // Something else came up, such as a shift, or a hand it did not like.
   useEffect(() => {
     if (offered && !holds) setOffered(null)
   }, [offered, holds])
@@ -68,7 +66,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     if (!scene || !itemId) return
     const { x, z, turn } = scene
     const again = setInterval(() => {
-      // The other one got there first, or it was called away.
       offer({ itemId, x, z, turn }).catch(() => setOffered(null))
     }, HOLD_AGAIN_MS)
     latest.current?.pose('treat')
@@ -79,9 +76,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     }
   }, [scene, itemId, offer, withdraw])
 
-  // What the pet, the hands and the scene see of it, on both screens.
   const held = care && tubeHeldOutAt({ tube: care.tube ?? undefined }, now)
-  // Your own hand does not wait for the server.
   const whose = scene
     ? 'own'
     : held && inFlat && held.by !== me?._id
@@ -105,7 +100,6 @@ export function useTreats(game: FeatureGame | null): Additions | null {
   }, [whose, gesture])
   useEffect(() => {
     if (!scene) return setThere(false)
-    // Nobody has to see what it wishes for, over your head.
     setFeels({ isClose: true })
     const timer = setInterval(
       () =>

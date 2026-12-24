@@ -15,10 +15,8 @@ import { DOORWAY, HER } from './grandma'
 
 const FRAME = '#f1efe8'
 
-/** How narrow the door gets when it swings into her hallway. */
 const DOOR_AJAR_WIDTH = 0.07
 
-/** Grandma's front door, with her in it once somebody rang. */
 export default function Doorway({
   look,
   name,
@@ -30,12 +28,10 @@ export default function Doorway({
 }: {
   look: Look
   name: string
-  /** Somebody broke her cookies. */
   isMad: boolean
   isOpen: boolean
   isHome: boolean
   speech: Speech | null
-  /** The look of the pet she is minding. */
   pet: string | null
 }) {
   const gesture = useGesture(speech)
@@ -44,7 +40,6 @@ export default function Doorway({
   useFrame((_, delta) => {
     const seconds = Math.min(delta, 0.1)
     doing.current = gesture(seconds)
-    // There is only a picture of a hallway behind it, so it gets narrower.
     if (leaf.current)
       leaf.current.scale.x = MathUtils.damp(
         leaf.current.scale.x,
@@ -59,7 +54,6 @@ export default function Doorway({
         position={[DOORWAY.x, 0, DOORWAY.z]}
         rotation={[0, Math.PI / 2, 0]}
       >
-        {/* Her hallway, as far as anyone has ever seen it. */}
         <mesh position={[0, 1.02, 0.012]}>
           <planeGeometry args={[0.92, 2.04]} />
           <meshStandardMaterial
@@ -86,7 +80,6 @@ export default function Doorway({
             metal={0.85}
             rough={0.3}
           />
-          {/* The best-used peephole in Lower Saxony. */}
           <Rod
             at={[0.46, 1.5, 0.02]}
             radius={0.02}
@@ -97,7 +90,6 @@ export default function Doorway({
             rough={0.3}
           />
         </group>
-        {/* Light under the door: someone is in. */}
         <mesh position={[0, 0.013, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.86, 0.26]} />
           <meshBasicMaterial

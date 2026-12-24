@@ -6,11 +6,8 @@ import type { Out } from '../sound/sounds'
 import { frameAt, seatOf, trainAt } from './track'
 import type { Frame, TrainId } from './track'
 
-/** As fast as it gets, in metres a second. */
 const TOP_SPEED = 30
-/** How far away from the track it is half as loud. */
 const HALF_AS_LOUD_AT_M = 14
-/** Seconds between two clacks of the chain that pulls it up. */
 const CHAIN_CLACK_EVERY_S = 0.22
 const LOUD = { rumble: 0.55, wind: 0.16, clack: 0.5 }
 
@@ -34,7 +31,6 @@ function begin(audio: AudioContext) {
   return playing
 }
 
-/** What the trains sound like from where you are, on every frame. */
 function go(now: number, seconds: number) {
   const audio = heard()
   if (!audio) return
@@ -46,7 +42,6 @@ function go(now: number, seconds: number) {
     frame = frameAt(metres, frame)
     const { x, y, z } = frame.at
     const away = own === id ? 0 : Math.hypot(x - walker.x, y, z - walker.z)
-    // Whoever rides hears nothing of the other one.
     const near =
       own === null || own === id
         ? HALF_AS_LOUD_AT_M / (HALF_AS_LOUD_AT_M + away)
@@ -67,7 +62,6 @@ function go(now: number, seconds: number) {
   tick(out, isTock, clacks * LOUD.clack)
 }
 
-/** Silence, for when you have left the park. */
 function stop() {
   playing?.master.disconnect()
   playing = undefined

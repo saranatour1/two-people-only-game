@@ -1,21 +1,14 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
-/**
- * The rules for small misfortunes. The browser reads this file too, so nothing
- * in here may be secret. The way to a stolen bike is: only the server knows it.
- */
-
 const MINUTE = 60_000
 
 const begun = { id: v.string(), startedAt: v.number(), endsAt: v.number() }
 
-/** What is going on right now, one thing at a time. */
 export const troubleValidator = v.union(
   v.object({
     ...begun,
     kind: v.literal('wallet'),
-    /** Which of WALLET_PLACES it lies at, and who it belongs to. */
     place: v.string(),
     owner: v.string(),
     cash: v.number(),
@@ -26,14 +19,12 @@ export const troubleValidator = v.union(
     ...begun,
     kind: v.literal('leak'),
     open: v.boolean(),
-    /** The puddles that are still there, by number. */
     puddles: v.array(v.number()),
   }),
   v.object({ ...begun, kind: v.literal('parcel'), owner: v.string() }),
   v.object({
     ...begun,
     kind: v.literal('complaint'),
-    /** Which of COMPLAINTS it is, or the music. */
     about: v.union(v.number(), v.literal('music')),
   }),
   v.object({ ...begun, kind: v.literal('scam'), asks: v.number() }),
@@ -49,37 +40,25 @@ const spotValidator = v.object({
   turn: v.number(),
 })
 
-/** A bike that is not where it belongs. */
 export const bikeValidator = v.object({
   id: v.string(),
-  /** Two clues, and then the place where it is for sale. */
   route: v.array(v.string()),
-  /** How many of those the players know. */
   known: v.number(),
-  /** Theirs again, and on its way home. */
   back: v.boolean(),
-  /** Where it was last put down. The place it was found at when missing. */
   at: v.optional(spotValidator),
 })
 export type StolenBike = Infer<typeof bikeValidator>
 
-/** What a flat stores for small misfortunes. Every field must be optional. */
 export const home = v.object({
   now: v.optional(troubleValidator),
-  /** The last thing that happened, so that it is not next as well. */
   last: v.optional(v.string()),
-  /** Missing while the bike is locked up in front of the house. */
   bike: v.optional(bikeValidator),
-  /** How many more thieves the better lock keeps off. */
   lock: v.optional(v.number()),
-  /** What both players are told, for a few seconds. */
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 
-/** What a player takes along to their next flat for small misfortunes. */
 export const keeps = v.object({})
 
-/** How long each waits for someone to do something about it. */
 export const LASTS_MS = {
   wallet: 20 * MINUTE,
   leak: 5 * MINUTE,
@@ -87,15 +66,12 @@ export const LASTS_MS = {
   complaint: 3 * MINUTE,
   scam: 10 * MINUTE,
 } as const satisfies Record<Trouble['kind'], number>
-/** Only who was there this long before the end, and still is, pays for it. */
 export const PRESENT_BEFORE_END_MS = MINUTE
-/** After this the lost property office brings the bike back. */
 export const STOLEN_BIKE_RETURNS_MS = 60 * MINUTE
 
 export const WALLET_PLACES = ['market', 'square', 'corner', 'lane'] as const
 export const CLUES = ['bell', 'flyer', 'basket'] as const
 export const HIDEOUTS = ['yard', 'alley', 'corner'] as const
-/** The townspeople who lose wallets and wait for parcels. */
 export const WALLET_AND_PARCEL_OWNERS = [
   'baker',
   'barista',
@@ -136,14 +112,9 @@ const ABOUT_MUSIC = 'I can hear your music in the cellar. The cellar is locked.'
 export const complaint = ({ about }: Of<'complaint'>) =>
   about === 'music' ? ABOUT_MUSIC : COMPLAINTS[about]
 
-/** `random` is always a number from 0 to 1, as Math.random gives it. */
 export const pickOne = <T>(list: ReadonlyArray<T>, random: number): T =>
   list[Math.min(list.length - 1, Math.floor(random * list.length))]
 
-/**
- * What happens next, or null when nothing fits. The bike has a trouble of its
- * own, so that other things can go wrong while it is gone.
- */
 export function nextKind(
   state: { busy: boolean; bikeGone: boolean; last: string | undefined },
   random: number,
@@ -156,7 +127,6 @@ export function nextKind(
   return fresh.length ? pickOne(fresh, random) : null
 }
 
-/** Starts a trouble. `roll` gives a new random number every time. */
 export function beginTrouble(
   kind: Trouble['kind'],
   { id, now, roll }: { id: string; now: number; roll: () => number },
@@ -189,7 +159,6 @@ export function beginTrouble(
   }
 }
 
-/** Nothing else brings the caretaker up the stairs so fast. */
 export const beginAboutMusic = (id: string, now: number): Trouble => ({
   id,
   startedAt: now,
@@ -198,33 +167,27 @@ export const beginAboutMusic = (id: string, now: number): Trouble => ({
   about: 'music',
 })
 
-/** Two different clues, and then the place where the bike is. */
 export function bikeRoute(roll: () => number): Array<string> {
   const first = pickOne(CLUES, roll())
   const rest = CLUES.filter((clue) => clue !== first)
   return [first, pickOne(rest, roll()), pickOne(HIDEOUTS, roll())]
 }
 
-/** The places of a stolen bike that the players may know about. */
 export const knownPlaces = ({ route, known }: StolenBike) =>
   route.slice(0, known)
 export const isFound = ({ route, known }: StolenBike) => known >= route.length
 
-/** Honesty pays about a third. */
 export const finderReward = (cash: number) => Math.round(cash / 3)
 
-/** What a flat can pay, so that its wallet never goes below 0. */
 export const payable = (wallet: number, amount: number) =>
   Math.max(0, Math.min(wallet, amount))
 
-/** The puddle by the sink comes back for as long as the water runs. */
 export const canMop = (leak: Leak, puddle: number) =>
   leak.puddles.includes(puddle) && !(leak.open && puddle === 0)
 export const isDry = (leak: Leak) => !leak.open && leak.puddles.length === 0
 
 export const parcelTip = (random: number) => 6 + Math.floor(random * 5)
 
-/** What is in somebody else's parcel. Money, food for the pet, or nothing. */
 export const PARCEL_CONTENTS = [
   { what: 'eleven modem cables. You sold them', money: 11 },
   { what: 'a tin of tuna, somehow', item: 'tuna' },
@@ -239,7 +202,6 @@ export const PARCEL_CONTENTS = [
 
 export type Answer = 'sorry' | 'partner' | 'pet' | 'argue'
 
-/** What the caretaker does with an answer, and what it costs. */
 export function caretakersVerdict(
   answer: Answer,
   random: number,
@@ -260,13 +222,10 @@ export function caretakersVerdict(
   }
 }
 
-/** How playing along with a scammer ends. */
 export const scamOutcome = (random: number) =>
   random < 0.45 ? 8 : random < 0.85 ? 0 : -10
 
-/** Taking your own bike back without paying: did anyone see it? */
 export const isTheftSeen = (random: number) => random < 0.4
 
-/** Somewhere in town, for a bike that was put down. */
 export const isInTown = ({ x, z, turn }: Infer<typeof spotValidator>) =>
   Number.isFinite(turn) && x >= -650 && x <= 105 && z >= -212 && z <= 292

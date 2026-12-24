@@ -12,12 +12,10 @@ import { serverNow } from '../clock'
 import { weatherAt } from '../world/weather'
 import { night } from './hour'
 
-/** Rain and snow only fall around the camera, in a box that comes along. */
 const BOX_AROUND_CAMERA = new Vector3(34, 17, 34)
 const FLAKES = 5200
 const DROPS = 2600
 
-/** Puts each drop somewhere in the box. Those with a high `turn` fall last. */
 const PLACE_IN_BOX = `
   attribute float turn;
   uniform vec3 box;
@@ -88,7 +86,6 @@ const uniforms = () => ({
   night,
 })
 
-/** `ends` is how many corners each drop has. */
 function drops(count: number, ends: number) {
   const position = new Float32Array(count * ends * 3)
   const turn = new Float32Array(count * ends)
@@ -109,7 +106,6 @@ function drops(count: number, ends: number) {
   return geometry
 }
 
-/** Whatever comes down from the sky right now. */
 export function Fall() {
   const { snow, rain } = useMemo(
     () => ({

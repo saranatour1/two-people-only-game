@@ -85,7 +85,6 @@ test('the search begins with somebody who talks to you', () => {
     for (const id of [...saw, next!]) assert.ok(willing.includes(id), id)
   }
   assert.equal(newTrail(EVERYBODY, () => 0.5).next, 'caretaker')
-  // Everybody hates you. Somebody saw it all the same.
   assert.equal(newTrail([], () => 0.5).saw.length, CLUES_TO_FIND_IT)
 })
 

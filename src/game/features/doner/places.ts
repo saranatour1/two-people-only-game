@@ -2,7 +2,6 @@ import { SHOPS, SHOP_IDS } from '../../../../convex/lib/doner.ts'
 import type { ShopId } from '../../../../convex/lib/doner'
 import type { Block } from '../../world/levels'
 
-/** Measured from the middle of the counter, with z towards the customers. */
 export const FRONT = { width: 3.9, depth: 1.72 } as const
 export const TABLES = [
   { x: -1.35, z: 2.05 },
@@ -11,14 +10,12 @@ export const TABLES = [
 export const BOARD = { x: 2.35, z: 0.75, turn: -0.35 } as const
 export const BIN = { x: -2.25, z: 0.1 } as const
 
-/** From a shop's own measurements to those of the town. */
 export function inTown(id: ShopId, at: { x: number; z: number }) {
   const { x, z, turn } = SHOPS[id]
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
   return { x: x + at.x * cos + at.z * sin, z: z - at.x * sin + at.z * cos }
 }
 
-/** Blocks only run north to south, so a shop at an angle is a few short ones. */
 const BLOCKS_PER_SHOP = 6
 function blocksOf(id: ShopId): Array<Block> {
   const { turn } = SHOPS[id]
@@ -49,7 +46,6 @@ export const COUNTERS = SHOP_IDS.map((id) => ({
 export const TABLE_SPOTS = SHOP_IDS.flatMap((id) =>
   TABLES.map((at, index) => ({ id: `${id}-${index}`, ...inTown(id, at) })),
 )
-/** Where the map takes you: behind the tables, with the shop in view. */
 export const ARRIVALS = SHOP_IDS.map((id) => ({
   id,
   name: SHOPS[id].name,

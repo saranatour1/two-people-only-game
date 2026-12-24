@@ -23,7 +23,6 @@ const DUSK = new Color('#e0a07c')
 const NIGHT = new Color('#2a3450')
 const GREY = new Color('#dfe3e8')
 
-/** What is around the glass. */
 export function WindowFrame({
   width,
   height,
@@ -32,9 +31,7 @@ export function WindowFrame({
 }: {
   width: number
   height: number
-  /** How far the board below it comes into the room. */
   sill?: number
-  /** How long the strap of the shutter is, from the top of the window. */
   strap?: number
 }) {
   return (
@@ -67,7 +64,6 @@ export function WindowFrame({
   )
 }
 
-/** The weather behind every window. */
 const now = {
   lying: { value: 0 },
   clouds: { value: 0 },
@@ -76,7 +72,6 @@ const now = {
   time: { value: 0 },
 }
 
-/** Greys the sky of a summer photo, whitens what is green, tiled or flat. */
 function throughWeather(shader: WebGLProgramParametersWithUniforms) {
   Object.assign(shader.uniforms, now)
   shader.fragmentShader = shader.fragmentShader
@@ -91,7 +86,6 @@ function throughWeather(shader: WebGLProgramParametersWithUniforms) {
         float dice( vec2 p ) {
           return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
         }
-        // One flake or drop in every square of a sheet that slides down.
         float falling( vec2 at, float much, vec2 size ) {
           vec2 cell = floor( at );
           vec2 in2 = fract( at ) - 0.25 - 0.5 * vec2( dice( cell ), dice( cell + 7.0 ) );
@@ -118,7 +112,6 @@ function throughWeather(shader: WebGLProgramParametersWithUniforms) {
     )
 }
 
-/** A photo of the street or the town, at this hour and in this weather. */
 export function Outside({ map }: { map: Texture }) {
   const picture = useRef<MeshBasicMaterial>(null)
   useFrame(() => {
@@ -133,7 +126,6 @@ export function Outside({ map }: { map: Texture }) {
     now.clouds.value = clouds
     now.snow.value = snow
     now.rain.value = rain
-    // The number stays small enough for a shader to be exact with it.
     now.time.value = (performance.now() / 1000) % 3600
   })
   return (
@@ -146,7 +138,6 @@ export function Outside({ map }: { map: Texture }) {
   )
 }
 
-/** A picture of what is outside, a step behind the glass. */
 export function View({
   of,
   width,
@@ -159,7 +150,6 @@ export function View({
   const view = useLoader(PictureLoader, asset(`/textures/${of}.webp`))
   view.colorSpace = SRGBColorSpace
   return (
-    // Its top stays below the wall, or you would see it from above.
     <mesh position={[0, height / 2 - 0.95, -0.4]}>
       <planeGeometry args={[width + 1.4, 1.9]} />
       <Outside map={view} />
@@ -167,10 +157,8 @@ export function View({
   )
 }
 
-/** How wide each half of a window is. */
 export const sashOf = (width: number) => width / 2 - 0.05
 
-/** One half of a window, standing on the middle of its lower edge. */
 export function Sash({
   width,
   height,
@@ -178,7 +166,6 @@ export function Sash({
 }: {
   width: number
   height: number
-  /** A handle, and anything else on the glass. */
   children?: ReactNode
 }) {
   return (
@@ -208,7 +195,6 @@ export function Sash({
         <meshStandardMaterial
           color="#dbeaf0"
           transparent
-          // The streets behind it are drawn later.
           depthWrite={false}
           opacity={0.16}
           roughness={0.05}
@@ -219,7 +205,6 @@ export function Sash({
   )
 }
 
-/** On the edge that opens. It hangs down while the window is closed. */
 export const Handle = ({
   sash,
   height,
@@ -227,7 +212,6 @@ export const Handle = ({
 }: {
   sash: number
   height: number
-  /** To turn it by. */
   ref?: Ref<Group>
 }) => (
   <group ref={ref} position={[-sash / 2 + 0.035, height / 2 + 0.04, 0.055]}>
@@ -241,7 +225,6 @@ export const Handle = ({
   </group>
 )
 
-/** A window that stays closed. The one that opens is in features/air. */
 export function Window({
   width,
   height,

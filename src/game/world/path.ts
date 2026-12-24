@@ -3,14 +3,12 @@ import type { Block, Level } from './levels'
 export type Point = { x: number; z: number }
 type Floor = Pick<Level, 'bounds' | 'blocks'>
 
-/** How far apart the places are that a path is made of, in metres. */
 const GRID_STEP_M = 0.1
 const DIAGONAL = Math.SQRT2
 const AROUND = [-1, 0, 1]
   .flatMap((right) => [-1, 0, 1].map((down) => [right, down] as const))
   .filter(([right, down]) => right || down)
 
-/** Whether a body this wide can stand here. */
 export function isFree(
   { bounds, blocks }: Floor,
   { x, z }: Point,
@@ -26,7 +24,6 @@ export function isFree(
   )
 }
 
-/** Whether it can walk straight from one place to the other. */
 export function isClear(floor: Floor, from: Point, to: Point, radius: number) {
   const steps = Math.ceil(
     Math.hypot(to.x - from.x, to.z - from.z) / (GRID_STEP_M / 2),
@@ -42,7 +39,6 @@ export function isClear(floor: Floor, from: Point, to: Point, radius: number) {
   return true
 }
 
-/** The closest place to stand, for getting onto a seat or out of a corner. */
 export function nearestFree(floor: Floor, to: Point, radius: number): Point {
   if (isFree(floor, to, radius)) return to
   for (let away = GRID_STEP_M / 2; away < 4; away += GRID_STEP_M / 2)
@@ -57,10 +53,6 @@ export function nearestFree(floor: Floor, to: Point, radius: number): Point {
   return to
 }
 
-/**
- * The way from one free place to another, round everything that is in between.
- * Leaves out the start and ends with the goal. Null when there is no way.
- */
 export function findPath(
   floor: Floor,
   from: Point,
@@ -83,7 +75,6 @@ export function findPath(
     free.set(cell, open)
     return open
   }
-  /** The nearest grid place that can be reached in a straight line. */
   const cellAt = (point: Point) => {
     const column = Math.round((point.x - minX) / GRID_STEP_M)
     const row = Math.round((point.z - minZ) / GRID_STEP_M)
@@ -124,7 +115,6 @@ export function findPath(
       const cell = next + down * columns + right
       if (cell < 0 || cell >= columns * rows) continue
       if (done.has(cell) || !isOpen(cell)) continue
-      // Not between two corners that touch.
       if (right && down && !(isOpen(next + right) && isOpen(cell - right)))
         continue
       const length = walked.get(next)! + (right && down ? DIAGONAL : 1)
@@ -142,7 +132,6 @@ export function findPath(
     way.unshift(placeOf(back))
     back = cameFrom.get(back)
   }
-  // Straight lines instead of steps along the grid.
   const path: Array<Point> = []
   let at = from
   for (let i = 0; i < way.length;) {

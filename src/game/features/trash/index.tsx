@@ -15,7 +15,6 @@ const Crate = lazy(async () => {
   return { default: Crate }
 })
 const TO_THE_BINS = 'The bins are outside, by your front door.'
-/** How wide each is in your hands, if it is not 0.2 metres. */
 const WIDTHS: Partial<Record<PieceId, number>> = {
   cardboard: 0.4,
   pizza: 0.34,
@@ -43,7 +42,6 @@ const crate = (id: PieceId) => ({
   Body: () => <Crate id={id} />,
 })
 
-/** Mülltrennung: five bins outside, and a caretaker who looks into all of them. */
 export const trash: Feature = {
   use: useTrash,
   items: Object.fromEntries(

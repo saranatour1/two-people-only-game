@@ -1,14 +1,12 @@
 import { openAudio } from '../../audio'
 import { play } from '../../sounds/play'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
 export function hiss(
   pitch: number,
   sharp: number,
   length: number,
-  /** How loud it is, evenly spread over its length. */
   steps: ReadonlyArray<number>,
 ) {
   audio ??= openAudio()
@@ -40,12 +38,10 @@ export const shower = () => hiss(3200, 0.5, 0.8, [0.09, 0.1, 0.09, 0])
 export const lather = () => hiss(900, 2.5, 0.5, [0.1, 0.03, 0.12, 0.02, 0])
 export const rubDry = () => hiss(420, 1, 0.5, [0.22, 0.05, 0.22, 0])
 export const splash = () => hiss(700, 0.6, 0.9, [0.5, 0.25, 0.14, 0.05, 0])
-/** Water coming off a coat, from side to side. */
 export const shakeOff = () =>
   hiss(1500, 0.7, 1.2, [0.02, 0.2, 0.03, 0.24, 0.03, 0.22, 0.03, 0.12, 0])
 export const slash = () => hiss(2600, 1.4, 0.22, [0.5, 0.12, 0.35, 0])
 
-/** No, no, no, no. A cat howls it, and a dog keeps repeating it, higher. */
 export function protest(species: string, volume: number) {
   if (species === 'cat') play('yowl', { volume })
   else

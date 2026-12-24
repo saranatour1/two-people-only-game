@@ -2,29 +2,18 @@ import type { Block } from './levels'
 
 type Point = { x: number; z: number }
 
-/**
- * Everybody who is about right now, so that nobody stands inside anybody. Each
- * body on the screen says where it is on every frame.
- */
 type Body = Point & {
-  /** Half of how wide it is, in metres. */
   room: number
-  /** When it last took a step. */
   moved: number
-  /** When it last said so. One that is no longer drawn is not in the way. */
   seen: number
 }
 const bodies = new Map<object, Body>()
 const FORGOTTEN_MS = 400
-/** Metres in a frame. Less than this is standing still. */
 const STANDS_STILL_BELOW_M = 0.002
 const JUST_MS = 150
-/** Metres. */
 const LOST_BEYOND_M = 4
 
-/** How much room a person takes up among others. Shoulders may touch. */
 export const PERSON_ROOM_M = 0.24
-/** You, on your own screen. */
 export const YOU = {}
 
 export const isAt = (
@@ -40,17 +29,11 @@ export const isAt = (
 }
 export const hasGone = (who: object) => void bodies.delete(who)
 
-/** Everybody but one. */
 const others = (who: object, now: number) =>
   [...bodies]
     .filter(([key, { seen }]) => key !== who && now - seen < FORGOTTEN_MS)
     .map(([, body]) => body)
 
-/**
- * Where a step ends that others may stand in the way of. Whoever walks straight
- * into somebody goes round them. Whoever already stands too close, such as in
- * each other's arms, can only move apart.
- */
 export function roundOthers(
   who: object,
   room: number,
@@ -66,7 +49,6 @@ export function roundOthers(
     const near = Math.hypot(after.x, after.z)
     const least = Math.min(far, room + body.room)
     if (near >= least || far < 0.01) continue
-    // What is lost towards them is walked to the side that is closer.
     const across = before.x * after.z - before.z * after.x
     const turn =
       Math.atan2(before.x, before.z) -
@@ -84,10 +66,6 @@ export function roundOthers(
   return at
 }
 
-/**
- * One frame of catching up with a place that moves on by itself, round whoever
- * is in between. `most` is how far it can get.
- */
 export function trail(
   who: object,
   room: number,
@@ -97,7 +75,6 @@ export function trail(
   now = performance.now(),
 ): Point {
   const far = Math.hypot(to.x - from.x, to.z - from.z)
-  // Too far to have been walked: it came from somewhere else.
   if (far > LOST_BEYOND_M) return to
   const share = far > most ? most / far : 1
   return roundOthers(
@@ -112,7 +89,6 @@ export function trail(
   )
 }
 
-/** Whether anybody at all is that close to a place. */
 export const isSomebodyAt = (
   { x, z }: Point,
   reach: number,
@@ -124,7 +100,6 @@ export const isSomebodyAt = (
       Math.hypot(body.x - x, body.z - z) < reach,
   )
 
-/** Whether anybody that close to a place is walking, or has only just stopped. */
 export const isSomebodyMoving = (
   { x, z }: Point,
   reach: number,
@@ -135,11 +110,9 @@ export const isSomebodyMoving = (
       now - body.moved < JUST_MS && Math.hypot(body.x - x, body.z - z) < reach,
   )
 
-/** Everybody else as things that stand there, to plan a way round them. */
 export const asBlocks = (who: object, now = performance.now()): Array<Block> =>
   others(who, now).map(({ x, z, room }) => ({ x, z, w: room * 2, d: room * 2 }))
 
-/** Whether somebody else is where this one wants to stand. */
 export const isTaken = (
   who: object,
   room: number,

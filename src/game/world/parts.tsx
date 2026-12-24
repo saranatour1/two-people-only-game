@@ -13,7 +13,6 @@ type Look = {
   metal?: number
   map?: Texture
   glow?: number
-  /** Uses a scanned material, tinted with `color`. */
   scan?: Scan
 }
 
@@ -39,7 +38,6 @@ export function Surface({
   )
 }
 
-/** A box with softened edges: real furniture always catches light there. */
 export function Block({
   at,
   size,
@@ -70,10 +68,6 @@ export function Block({
   )
 }
 
-/**
- * A board of any outline, with a hole in it if it has one. It stands upright
- * and faces you, or lies flat with its outline seen from above.
- */
 export function Sheet({
   at,
   outline,
@@ -82,9 +76,7 @@ export function Sheet({
   lies = false,
   ...look
 }: Look & {
-  /** The middle of its back, or of its underside. */
   at: [number, number, number]
-  /** Corners, counted against the clock, to the right and up from `at`. */
   outline: ReadonlyArray<readonly [number, number]>
   hole?: ReadonlyArray<readonly [number, number]>
   thick: number
@@ -110,7 +102,6 @@ export function Sheet({
   )
 }
 
-/** A flat piece of floor, with its scan at life size. */
 export function Floor({
   at,
   size: [width, depth],

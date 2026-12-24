@@ -18,7 +18,6 @@ const trees = Array.from({ length: town.trees.length / 4 }, (_, i) => ({
   x: town.trees[i * 4] / 10,
   z: town.trees[i * 4 + 1] / 10,
 })).filter(isNear)
-/** Houses, water, trees and cars, with a little room around them. */
 const blocked = (x: number, z: number) =>
   [
     [0, 0],
@@ -72,7 +71,6 @@ for (const stand of STANDS) {
 
 test('you get off where there is room, and not into a wall', () => {
   const it = { x: 0, z: 0, turn: 0 }
-  // The left is where most people get off.
   assert.ok(besideIt(it, 0.8, () => true)!.x > 0)
   assert.ok(besideIt(it, 0.8, (x) => x < 0)!.x < 0)
   assert.equal(

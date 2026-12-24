@@ -23,7 +23,6 @@ import { homeQuery, homeView } from './lib/homeView'
 type Home = Infer<typeof rules.home>
 type Part = NonNullable<Home['players']>[Id<'users'>]
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 const patchDeath = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -48,7 +47,6 @@ const patchPart = (
 const warn = (ctx: MutationCtx, who: Resident, warning: rules.Warnings) =>
   patchPart(ctx, who, ({ warned }) => ({ warned: { ...warned, ...warning } }))
 
-/** Nothing left in it, whoever it was. Until dying arrives nobody refills it. */
 async function emptyBowl(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -64,10 +62,6 @@ async function emptyBowl(
     }))
 }
 
-/**
- * Lets both players die. Grandma takes the pet, and its needs wait. Whoever
- * calls this has made sure that there was a warning.
- */
 async function die(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
@@ -81,15 +75,12 @@ async function die(
   const now = Date.now()
   const residents = await usersIn(ctx, householdId)
   const { at } = petPlace(household)
-  // Nobody can bring grandma a pet that is lost.
   const taken = at !== 'grandma' && at !== 'lost'
   if (taken) await setPetPlace(ctx, householdId, { at: 'grandma' })
-  // She may still have it because of a death that is not over yet.
   const unfinished = before?.death?.last
   const petAway =
     taken || (unfinished?.bill === undefined && unfinished?.petAway === true)
   const id = crypto.randomUUID()
-  // A need that starts in the future does not fall until then.
   const paused = (
     name: 'food' | 'fun',
     need: { level: number; at: number },
@@ -114,7 +105,6 @@ async function die(
   }))
   for (const { _id } of residents) {
     const who = { userId: _id, householdId }
-    // Ten minutes in a hospital bed are a good night's sleep.
     await rest(ctx, who, until)
     const wasDead = (before?.players?.[_id]?.deadUntil ?? 0) > now
     await patchPart(ctx, who, ({ deaths }) => ({
@@ -152,11 +142,6 @@ const sinkingArgs = {
   id: v.string(),
 }
 
-/**
- * Their body gives up, a little at a time: first they feel it, then they lie
- * on the floor, and then it is too late. Until then anyone can call the 112.
- * Whoever calls this has made sure that there was a warning.
- */
 async function startSinking(
   ctx: MutationCtx,
   who: Resident,
@@ -172,7 +157,6 @@ async function startSinking(
   })
 }
 
-/** Their legs give in. */
 export const collapse = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
@@ -185,7 +169,6 @@ export const collapse = internalMutation({
     const patient = residents.find(({ _id }) => _id === who.userId)
     const isAsleep = Boolean(household.players?.[who.userId]?.asleepSince)
     const isInBed = isAsleep || patient?.spot?.gesture?.id === 'lie'
-    // Bed was the right idea, and just in time.
     if (patient && isInBed && sinking.cause === 'sleepless') {
       await patchPart(ctx, who, () => ({ sinking: undefined }))
       if (!isAsleep) await lieDown(ctx, patient, household)
@@ -213,7 +196,6 @@ export const collapse = internalMutation({
   },
 })
 
-/** Nobody called. With nobody there at all, the neighbours do. */
 export const tooLate = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
@@ -229,7 +211,6 @@ export const tooLate = internalMutation({
   },
 })
 
-/** Calls the 112, for yourself while you can still stand or for your partner. */
 export const callHelp = mutation({
   args: {},
   returns: v.null(),
@@ -237,7 +218,6 @@ export const callHelp = mutation({
     const { user, household, name } = await requireHousehold(ctx)
     const now = Date.now()
     const { state } = doingOf(user, household, now)
-    // A phone also works at work.
     if (state !== 'free' && state !== 'work')
       throw new ConvexError(REFUSALS[state])
     const residents = await usersIn(ctx, household._id)
@@ -269,7 +249,6 @@ export const callHelp = mutation({
   },
 })
 
-/** It is there, and takes them along. */
 export const ambulance = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
@@ -282,7 +261,6 @@ export const ambulance = internalMutation({
   },
 })
 
-/** Into a hospital bed, for one person and only for a few minutes. */
 async function admitToHospital(
   ctx: MutationCtx,
   who: Resident,
@@ -319,7 +297,6 @@ async function admitToHospital(
   })
 }
 
-/** A cold cloth, some tea, and being told to sit down. */
 export const nurse = mutation({
   args: {},
   returns: v.null(),
@@ -361,13 +338,8 @@ export const nurse = mutation({
     return null
   },
 })
-/** Browsers report where you are a moment late. */
 const NURSE_REACH_M = 2.5
 
-/**
- * Claws. The first scratch is a warning, whatever it costs. One soon after it
- * takes them to the floor.
- */
 export async function scratched(
   ctx: MutationCtx,
   who: Resident,
@@ -386,7 +358,6 @@ export async function scratched(
   return 'hurt'
 }
 
-/** The end of being dead or in hospital: the pet comes home, and so does the bill. */
 export const comeBack = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -398,21 +369,17 @@ export const comeBack = internalMutation({
       last.who.includes(_id),
     )
     const now = Date.now()
-    // Said here as well, for browsers whose clock is slow.
     for (const { _id } of residents)
       await patchPlayer(ctx, _id, ({ deadUntil }) => ({
         hospitalUntil: undefined,
-        // They may have died again since, in another flat.
         ...((deadUntil ?? 0) <= last.until && { deadUntil: undefined }),
       }))
-    // Unless someone has fetched it, or left it with her themselves since then.
     if (
       last.petAway &&
       petPlace(household).at === 'grandma' &&
       household.people?.leftAt === undefined
     )
       await setPetPlace(ctx, householdId, { at: 'flat' })
-    // Someone who fed it at grandma's has set the alarm already.
     for (const name of ['food', 'fun'] as const)
       if (household.needs[name].at === last.until)
         await scheduleNeedAlarm(ctx, householdId, name, household.needs[name])
@@ -441,7 +408,6 @@ export const comeBack = internalMutation({
   },
 })
 
-/** Eats grandma's potato salad, however old it is. */
 export const eatSalad = mutation({
   args: {},
   returns: v.union(
@@ -461,7 +427,6 @@ export const eatSalad = mutation({
     const kills = rules.saladKills(stage, health)
     const warnedAt = household.death?.players?.[user._id]?.warned?.salad
     if (kills && !rules.saladWarned(warnedAt, saladAt, now)) {
-      // Pressing again at once does not start the warning over.
       if (warnedAt === undefined || warnedAt < saladAt)
         await warn(ctx, who, { salad: now })
       return 'warned'
@@ -510,7 +475,6 @@ export const binSalad = mutation({
   },
 })
 
-/** Picks up the coin between the rails. Safe while the light is green. */
 export const takeCoin = mutation({
   args: {},
   returns: v.union(v.literal('coin'), v.literal('warned')),
@@ -544,10 +508,6 @@ export const takeCoin = mutation({
   },
 })
 
-/**
- * The train has reached someone on the rails. Their own browser says so, because
- * it draws the train. The first time they get away with it.
- */
 export const meetTrain = mutation({
   args: {},
   returns: v.union(v.literal('jumped'), v.literal('dead')),
@@ -567,7 +527,6 @@ export const meetTrain = mutation({
   },
 })
 
-/** Someone who is back has seen how it happened. */
 export const getUp = mutation({
   args: { id: v.string() },
   returns: v.null(),
@@ -582,13 +541,11 @@ export const getUp = mutation({
   },
 })
 
-/** Everything about dying that this player sees. Never reads `users`. */
 export const view = homeView({
   returns: v.object({
     last: v.union(v.null(), rules.lastValidator),
     deaths: v.number(),
     warned: v.optional(rules.warningsValidator),
-    /** What both of them can see of how the other one is. */
     ill: v.record(
       v.id('users'),
       v.object({
@@ -623,7 +580,6 @@ export const current = homeQuery(view)
 
 export const hooks: Hooks<'death'> = {
   healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),
-  /** What going without sleep does: two warnings, some minutes apart, then this. */
   event: async (ctx, who) => {
     const { userId, householdId } = who
     const household = await ctx.db.get('households', householdId)
@@ -643,7 +599,6 @@ export const hooks: Hooks<'death'> = {
     if (stage === 2) await hurt(ctx, userId, rules.doorHurts(health))
     return true
   },
-  /** Leaving and coming back does not heal anyone. */
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     const deaths = household?.death?.players?.[userId]?.deaths

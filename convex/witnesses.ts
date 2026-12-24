@@ -22,7 +22,6 @@ import {
 import { inWordsOfFlat, knownTo, nameOf, pick, reply } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
 
-/** Whether anybody in town would call the police about this player now. */
 function wouldTell(
   household: Doc<'households'>,
   userId: Id<'users'>,
@@ -37,10 +36,6 @@ function wouldTell(
   )
 }
 
-/**
- * Somebody in the street has told the police about the caller. The browser says
- * who it was, because only there it is known who stood where and saw it.
- */
 export const tellOn = mutation({
   args: { personId: v.string(), kind: shadyValidator },
   returns: v.null(),
@@ -65,7 +60,6 @@ export const tellOn = mutation({
   },
 })
 
-/** Talks to whoever is on the phone, or pays them. Says whether they hang up. */
 export const talkOut = mutation({
   args: { personId: v.string(), pay: v.boolean() },
   returns: v.object({ ...reply.fields, hangsUp: v.boolean() }),

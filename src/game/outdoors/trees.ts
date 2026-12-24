@@ -1,6 +1,5 @@
 import { chance } from './town'
 
-/** The shape of a leafy tree: a trunk, a few limbs, and cards of real twigs. */
 import {
   BufferAttribute,
   BufferGeometry,
@@ -34,10 +33,8 @@ function limb(
   return piece
 }
 
-/** How many clumps make a crown. The leaves go round them, one for each. */
 export const CLUMPS_IN_CROWN = 22
 
-/** About 10 m tall. `cards` sets how dense the crown is. */
 export function treeShape(seed: number, cards: number) {
   const random = (index: number, salt: number) => chance(index, seed, salt)
   const fork = new Vector3(0.1, 2.9, 0)
@@ -64,7 +61,6 @@ export function treeShape(seed: number, cards: number) {
     }
   })
   wood.push(limb(fork, new Vector3(0, 8.2, 0.1), 0.17, 0.04))
-  // Leaves hide these. In winter they are all there is to see of the crown.
   lobes.forEach((lobe, index) => {
     const root = new Vector3(0, 3.4 + (lobe.y - 3.4) * 0.45, 0.04)
     const elbow = root

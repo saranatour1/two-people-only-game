@@ -53,7 +53,6 @@ test('knows what a patch has changed, as the database keeps it', async () => {
   assert.deepEqual(Object.keys(after.players.me), ['asleepSince'])
   assert.deepEqual(after, docs.a)
   assert.equal(reads.length, 1)
-  // The caller may go on using what it has written.
   players.me.asleepSince = 8
   assert.equal((await db.get('households', 'a')).players.me.asleepSince, 7)
 })

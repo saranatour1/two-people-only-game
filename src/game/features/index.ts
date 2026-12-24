@@ -45,7 +45,6 @@ import { trouble } from './trouble'
 import { visits } from './visits'
 import { walkies } from './walkies'
 
-/** The most pressing first: only one sheet and two icons fit at a time. */
 const FEATURES = {
   death,
   police,
@@ -54,15 +53,12 @@ const FEATURES = {
   store,
   bath,
   care,
-  // Its hand and its hold on the pet are those of care.
   treats,
   trick,
   thread,
-  // After care, which holds the pet that this one moves about.
   favourite,
   anger,
   settle,
-  // Somebody waits at the door.
   visits,
   trouble,
   post,
@@ -99,10 +95,6 @@ const all = () =>
 export const isFeature = (name: string | null): name is FeatureName =>
   name !== null && Object.hasOwn(FEATURES, name)
 
-/**
- * Runs every feature's hook, always all of them and in the same order.
- * `gameFor` gives each its own view of the game.
- */
 export const useFeatures = (
   gameFor: (name: FeatureName) => FeatureGame | null,
 ) =>
@@ -123,11 +115,9 @@ export const useFeatures = (
   )
 
 let seats: Array<Seat> | undefined
-/** Every seat in the game, with those of the features. */
 export const allSeats = () =>
   (seats ??= [...SEATS, ...all().flatMap(([, feature]) => feature.seats ?? [])])
 
-/** Something to carry that belongs to a feature and not to the shop. */
 export const featureItem = (itemId: string) => {
   for (const [, { items, madeItem }] of all()) {
     if (items && Object.hasOwn(items, itemId)) return items[itemId]

@@ -1,10 +1,5 @@
 import { ISLAND, POND, hillAt, islandAt } from './places.ts'
 
-/**
- * Where every animal is at a moment. Worked out from the clock alone, so both
- * players see the same deer do the same thing without anything being sent.
- */
-
 export type Species =
   | 'red-deer'
   | 'wild-boar'
@@ -20,24 +15,16 @@ export type Clip = 'Idle' | 'Walk' | 'Look' | 'Sniff' | 'Chew' | 'Sit' | 'Lie'
 
 export type Stroll = {
   species: Species
-  /** They go from one to the next, and from the last back to the first. */
   path: ReadonlyArray<Point>
-  /** Metres a second. */
   pace: number
-  /** Seconds they stay at each place, more or less. */
   rest: number
-  /** What they do there, one after the other. */
   does: ReadonlyArray<Clip>
-  /** Where in their day they begin, in seconds. */
   ahead: number
   size: number
-  /** Makes a coat lighter, darker or redder. */
   coat: string
-  /** The ground under them, where it is not flat. */
   ground?: (at: { x: number; z: number }) => number
 }
 
-/** Each keeps to its own part of the enclosure, so nobody walks through anybody. */
 export const STROLLS: ReadonlyArray<Stroll> = [
   {
     species: 'red-deer',
@@ -226,14 +213,11 @@ export type Whereabouts = {
   y: number
   z: number
   turn: number
-  /** Metres a second, and a little while they turn on the spot. */
   speed: number
   does: Clip
 }
 
-/** How long they take to look the other way before they leave, in seconds. */
 const TURNS_FOR_S = 2.2
-/** And to get going, or to stop. */
 const SPEEDS_UP_FOR_S = 0.9
 
 const headingOf = ([ax, az]: Point, [bx, bz]: Point) =>
@@ -315,15 +299,12 @@ export function whereabouts(stroll: Stroll, seconds: number): Whereabouts {
   }
 }
 
-/** Birds on the pond, round and round the island. */
 export type Swimmer = {
   species: 'duck' | 'swan'
-  /** Metres from the island's shore line, and seconds for one round. */
   out: number
   round: number
   ahead: number
   size: number
-  /** How deep it lies in the water. */
   deep: number
 }
 export const SWIMMERS: ReadonlyArray<Swimmer> = [
@@ -338,7 +319,6 @@ export const SWIMMERS: ReadonlyArray<Swimmer> = [
 export function afloat(bird: Swimmer, seconds: number) {
   const path = (time: number) => {
     const share = (time + bird.ahead) / bird.round
-    // They are in no hurry, and stop for a while now and then.
     const angle = share * Math.PI * 2 + 0.22 * Math.sin(share * Math.PI * 10)
     const sway = 0.25 * Math.sin(share * Math.PI * 14 + bird.ahead)
     return {
@@ -350,7 +330,6 @@ export function afloat(bird: Swimmer, seconds: number) {
   return { ...now, turn: Math.atan2(soon.x - now.x, soon.z - now.z) }
 }
 
-/** Those that stay where they are and only look around. */
 export type Sitter = {
   species: 'meerkat' | 'snowy-owl'
   x: number
@@ -359,7 +338,6 @@ export type Sitter = {
   turn: number
   size: number
 }
-/** Larger than life, or you would not see them from the bench. */
 const meerkat = (x: number, z: number, turn: number, size: number): Sitter => ({
   species: 'meerkat',
   x,
@@ -385,10 +363,6 @@ export const SITTERS: ReadonlyArray<Sitter> = [
   },
 ]
 
-/**
- * Which way a head points, in radians. It holds still, and then it is suddenly
- * somewhere else, as with everything that keeps watch.
- */
 export function glance(seconds: number, seed: number, wide: number) {
   const every = 2.4 + (seed % 1.7)
   const at = seconds / every + seed

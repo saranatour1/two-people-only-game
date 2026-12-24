@@ -22,16 +22,13 @@ import { announcement, horn } from './sound'
 import { Car } from './train'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-/** How far the station can be heard, in metres. */
 const STATION_HEARD_WITHIN_M = 90
 
-/** The line past the station, its light, and what somebody dropped there. */
 export default function Railway({
   coin,
   onHit,
 }: {
   coin: boolean
-  /** Once for each train that reaches you. Null while none can. */
   onHit: (() => void) | null
 }) {
   const cars = useRef<Array<Group | null>>([])
@@ -41,12 +38,10 @@ export default function Railway({
   const before = useRef<number | null>(null)
   const met = useRef(false)
   useFrame(({ clock: { elapsedTime } }) => {
-    // Its trains are the ones that count.
     const now = serverNow()
     const front = trainFront(now)
     if (front === null) met.current = false
     else if (onHit && isInTrain(walker, front)) {
-      // Nobody stands inside a train, not even for one picture.
       const aside = besideRails(walker, canStand)
       if (aside) standAt({ ...aside, turn: walker.turn })
       if (!met.current) onHit()
@@ -59,7 +54,6 @@ export default function Railway({
       const at = front - (index * TRAIN_LENGTH) / 2
       const { x, z } = onTrack(at)
       car.position.set(x, 0, z)
-      // The way its middle points, so it bends where the track does.
       car.rotation.y = onTrack(at - TRAIN_LENGTH / 4).turn
     })
     const light = railwayLight(now)
@@ -69,7 +63,6 @@ export default function Railway({
       floating.current.position.y = 1.1 + Math.sin(elapsedTime * 3) * 0.08
       floating.current.rotation.y = elapsedTime * 1.5
     }
-    // Each sound once, as its moment goes by.
     const since = before.current
     before.current = light.since
     if (since === null) return
@@ -105,7 +98,6 @@ export default function Railway({
           { y: 2.94, glass: '#2b0805', color: '#ff2a1c', light: red },
           { y: 2.46, glass: '#05200f', color: '#1fd15f', light: green },
         ].map(({ y, glass, color, light }) => (
-          // Seen from both sides: from the station and from the rails.
           <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.15, 0.15, 0.28, 24]} />
             <meshStandardMaterial ref={light} color={glass} emissive={color} />

@@ -52,7 +52,6 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   const madeAt = doner?.madeAt
   const bread = doner?.order.bread
   const isLoaded = state !== undefined
-  // It comes out of the bag again wherever you go, if your hands are free.
   useEffect(() => {
     const game = latest.current
     if (!game || !isLoaded || place === 'jail') return
@@ -69,7 +68,6 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   const full = msUntilHungry(eater?.ate, now)
   const closed = closedNow('doner', now)
 
-  /** Bite by bite, for both to see, and then the server knows. */
   const eatIt = async () => {
     if (!bread || eating) return
     setEating(true)

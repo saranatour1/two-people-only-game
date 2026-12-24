@@ -1,7 +1,6 @@
 import { finish, resonance } from '../../sounds/shape'
 import type { Dice } from '../../sounds/shape'
 
-/** The clicker of a dog school: a bit of sheet metal that goes in, and out again. */
 export function click(rate: number, dice: Dice) {
   const samples = new Float32Array(Math.ceil(rate * 0.12))
   for (const { at, pitch, loud } of [

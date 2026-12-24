@@ -7,7 +7,6 @@ import { useObsessions } from './use-obsessions'
 
 const PieceBody = lazy(() => import('./pieces'))
 
-/** Collecting things you do not need, and showing them off. */
 export const obsessions: Feature = {
   use: useObsessions,
   items: Object.fromEntries(

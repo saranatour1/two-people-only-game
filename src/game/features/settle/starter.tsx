@@ -11,7 +11,6 @@ import { JOB_ICONS } from './icons'
 import { WAY_NAMES } from './words'
 import { capital } from '~/lib/format'
 
-/** What it is about, and how to settle it. */
 export default function Starter({
   jobs,
   house,
@@ -19,7 +18,6 @@ export default function Starter({
   onStart,
   onClose,
 }: {
-  /** Whatever there is to do right now and nobody has lost yet. */
   jobs: ReadonlyArray<Job>
   house: House
   look: Look
@@ -28,7 +26,6 @@ export default function Starter({
 }) {
   const [chosen, setChosen] = useState<Job | null>(null)
   const colors = useMemo(() => handsOf(look), [look])
-  // Somebody may have done it in the meantime.
   const job = chosen && jobs.includes(chosen) ? chosen : jobs[0]
   return (
     <Sheet

@@ -64,7 +64,6 @@ export const knownTo = (
   personId: string,
 ): Known => townOf(household).known?.[userId]?.[personId] ?? STRANGER
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 export const patchTown = (
   ctx: MutationCtx,
   household: Pick<Home, '_id'>,
@@ -104,13 +103,11 @@ function requirePerson(personId: string) {
   return { ...person, ...FOLK[personId] }
 }
 
-/** The name this flat gave them. */
 export const nameOf = (household: Home, personId: string) =>
   townOf(household).changed?.[personId]?.name ??
   findTownsperson(personId)?.name ??
   'Someone'
 
-/** A new friend leaves something on the doormat, once for every player. */
 async function giveFriendsPresent(
   ctx: MutationCtx,
   household: Home,
@@ -122,12 +119,10 @@ async function giveFriendsPresent(
   if (known.gifted || moodOf(known) !== 'friend') return
   const { gift } = FOLK[personId]
   const { money = 0, heal: health = 0, box } = gift
-  // No room for it yet. They keep it until you bring them something again.
   if (box && now.boxes >= MAX_BOXES) return
   const text = withFlatsNames(gift.text, townOf(now).changed)
   await remember(ctx, now, userId, personId, { ...known, gifted: true })
   const at = Date.now()
-  // Two people can become a friend with the same favour.
   await patchTown(ctx, now, ({ news }) => ({
     news: { text: news?.at === at ? `${news.text} ${text}` : text, at },
   }))
@@ -144,10 +139,6 @@ async function giveFriendsPresent(
   })
 }
 
-/**
- * Who thinks what of you, and how your flat changed the townspeople. The caller
- * passes their own flat, so this never reads `users`, like players.current.
- */
 export const view = homeView({
   returns: v.object({
     known: v.record(v.string(), knownValidator),
@@ -157,16 +148,12 @@ export const view = homeView({
     ),
     eggs: v.array(v.string()),
     empties: v.record(v.string(), v.number()),
-    /** The errand you are on. */
     favour: v.union(v.null(), v.string()),
-    /** The last one somebody asked you for. It may be too late for it. */
     ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
     news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    /** When you took the pet back from grandma, and rang at her door. */
     fetchedAt: v.number(),
     rangAt: v.number(),
     cookies: v.union(v.null(), cookiesValidator),
-    /** When one of you last made her furious. */
     furiousAt: v.number(),
   }),
   of: (household, userId) => {
@@ -202,18 +189,15 @@ export const town = homeQuery(view)
 
 export const reply = v.object({
   says: v.string(),
-  /** How they say it. */
   feels: v.union(
     v.literal('glad'),
     v.literal('fine'),
     v.literal('cross'),
     v.literal('furious'),
   ),
-  /** Whether they like you more than before, and let you know it. */
   liked: v.boolean(),
 })
 
-/** A line in the words of this flat: its pet, and its names for people. */
 export const inWordsOfFlat = (
   household: Home,
   line: string,
@@ -231,7 +215,6 @@ export const inWordsOfFlat = (
 export const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
 
-/** What grandma noticed about a player, or null when she missed it. */
 async function gossip(
   ctx: MutationCtx,
   household: Home,
@@ -253,7 +236,6 @@ async function gossip(
   )
 }
 
-/** Says hello, listens to an opinion, or makes fun of somebody. */
 export const talk = mutation({
   args: {
     personId: v.string(),
@@ -266,14 +248,12 @@ export const talk = mutation({
     const before = knownTo(household, user._id, personId)
     const mood = moodOf(before)
 
-    // There is no talking to her now, and a hello does not help.
     if (how !== 'tease' && isFurious(before, Date.now()))
       return inWordsOfFlat(household, pick(RANTS), 'furious')
     if (how === 'tease') {
       const after = teased(before)
       if (after.likes !== before.likes)
         await remember(ctx, household, user._id, personId, after)
-      // In Germany this is an actual crime.
       if (mood === 'fedUp') await offend(ctx, user._id, 'insult')
       return inWordsOfFlat(
         household,
@@ -298,10 +278,8 @@ export const talk = mutation({
         after.likes > before.likes,
       )
     }
-    // Being listened to helps, whatever it is about.
     await soothedByTown(ctx, user._id, personId)
     if (mood === 'fedUp') return inWordsOfFlat(household, person.cold, 'cross')
-    // Grandma would rather talk about you.
     const seen =
       personId === 'grandma' && Math.random() < 0.6
         ? await gossip(ctx, household, user._id)
@@ -312,7 +290,6 @@ export const talk = mutation({
 
 const HELLOS = ['Moin.', 'Moin moin.', 'Na?', 'Tach.', 'Moin. Cold today.']
 
-/** Says yes to an errand. A new one replaces the last one. */
 export const takeFavour = mutation({
   args: { errandId: v.string() },
   returns: reply,
@@ -333,7 +310,6 @@ export const takeFavour = mutation({
   },
 })
 
-/** Says no to whoever asked over the phone. Nobody minds. */
 export const declineFavour = mutation({
   args: {},
   returns: v.null(),
@@ -346,7 +322,6 @@ export const declineFavour = mutation({
   },
 })
 
-/** What the diary says about an errand that is done. */
 function errandLine(
   household: Home,
   name: string,
@@ -359,10 +334,6 @@ function errandLine(
     : `${name} brought ${nameOf(household, to)} the ${thing} from ${sender}.`
 }
 
-/**
- * Brings it where it belongs: to a person or a place, by its id. Whoever asked
- * pays and likes you for it, and so does whoever gets it.
- */
 export const handOver = mutation({
   args: { to: v.string() },
   returns: reply,
@@ -376,7 +347,6 @@ export const handOver = mutation({
       favours: without(favours, user._id),
     }))
     const sender = knownTo(household, user._id, from)
-    // Agreed on before this favour made you better friends.
     const pay = payFor(errand, sender)
     await remember(ctx, household, user._id, from, helped(sender, now))
     const taker = isErrandPlace(to) || to === from ? null : to
@@ -407,7 +377,6 @@ export const handOver = mutation({
   },
 })
 
-/** Takes the bottle somebody has finished, for the Pfand on it. */
 export const takeEmpty = mutation({
   args: { personId: v.string() },
   returns: reply,
@@ -429,7 +398,6 @@ export const takeEmpty = mutation({
   },
 })
 
-/** Gives a townsperson another name and look, for your flat only. */
 export const restyle = mutation({
   args: { personId: v.string(), name: v.string(), look: lookValidator },
   returns: v.null(),
@@ -447,7 +415,6 @@ export const restyle = mutation({
   },
 })
 
-/** They change back into who they were. */
 export const unstyle = mutation({
   args: { personId: v.string() },
   returns: v.null(),
@@ -461,7 +428,6 @@ export const unstyle = mutation({
   },
 })
 
-/** Something small that somebody left lying around. Counts once for a flat. */
 export const findOne = mutation({
   args: { eggId: v.string() },
   returns: v.null(),
@@ -490,7 +456,6 @@ export const findOne = mutation({
   },
 })
 
-/** Grandma's bell. The door opens for both of you. */
 export const ring = mutation({
   args: {},
   returns: v.null(),
@@ -529,7 +494,6 @@ export const leavePet = mutation({
   },
 })
 
-/** Her bowl, washed. She is glad, and it does not stay empty for long. */
 export const returnBowl = mutation({
   args: {},
   returns: reply,
@@ -562,13 +526,11 @@ export const returnBowl = mutation({
   },
 })
 
-/** Grandma hears a hungry pet through the wall. She feeds it and keeps it. */
 export const rescue = internalMutation({
   args: { householdId: v.id('households'), setAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, setAt }) => {
     const household = await ctx.db.get('households', householdId)
-    // Somebody has fed it, nobody is playing, or it is not there to be taken.
     if (
       household?.needs.food.at !== setAt ||
       household.clock?.pausedAt !== undefined ||
@@ -581,7 +543,6 @@ export const rescue = internalMutation({
     await setPetPlace(ctx, householdId, { at: 'grandma' })
     await patchTown(ctx, household, () => ({
       leftAt: at,
-      // This was the meal. There is no second one for being late.
       spoiledAt: at,
       news: {
         text: `${grandma} has taken ${petName} in. It was starving.`,
@@ -645,10 +606,8 @@ export const fetchPet = mutation({
   },
 })
 
-/** How often it is a favour, for someone who also has friends or enemies. */
 const CHANCE_OF_FAVOUR = 0.6
 
-/** Somebody has a small job for a player, and calls them about it. */
 async function askFavour(
   ctx: MutationCtx,
   household: Home,
@@ -658,7 +617,6 @@ async function askFavour(
   const now = Date.now()
   const { known, favours, asks } = townOf(household)
   const open = asks?.[userId]
-  // One thing at a time.
   if (favours?.[userId] || (open && isOpen(open, now))) return false
   const errands = TOWNSPEOPLE.flatMap(({ id }) =>
     wantsHelp(known?.[userId]?.[id] ?? STRANGER, now)
@@ -673,7 +631,6 @@ async function askFavour(
 }
 
 export const hooks: Hooks<'people'> = {
-  /** Somebody needs a favour, or thinks of you, one way or the other. */
   event: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household) return false
@@ -699,7 +656,6 @@ export const hooks: Hooks<'people'> = {
     await logEvent(ctx, householdId, text, { kind: 'visit', by: userId })
     return true
   },
-  /** People remember you, wherever you live. */
   movingOut: async (ctx, { userId, householdId }) => {
     const household = (await ctx.db.get('households', householdId))!
     const kept = townOf(household).known?.[userId]

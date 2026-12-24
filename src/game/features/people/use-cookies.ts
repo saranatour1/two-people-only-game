@@ -31,12 +31,9 @@ type Town = NonNullable<FunctionReturnType<typeof api.people.town>>
 type Said = Omit<Speech, 'id' | 'count'>
 
 const LOOKS_EVERY_MS = 100
-/** Metres from which she sees you, and how long she needs to breathe in. */
 const GRANDMA_SEES_WITHIN_M = 11
 const BREATHES_MS = 14_000
-/** Until she tears her door open again. */
 const DOOR_AGAIN_MS = 30_000
-/** How loud it is from the next room. */
 const VOLUME_THROUGH_WALL = 0.35
 
 const PLACES = ['flat', 'stairs', 'town'] as const
@@ -44,7 +41,6 @@ const PLACES = ['flat', 'stairs', 'town'] as const
 const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
 
-/** Grandma's cookies: carrying them, breaking them, and what she says then. */
 export function useCookies({
   game,
   town,
@@ -60,7 +56,6 @@ export function useCookies({
   game: FeatureGame | null
   town: Town | null | undefined
   now: number
-  /** Whether she is there to open her door, or to be met in the street. */
   isHome: boolean
   inTown: boolean
   isTalking: boolean
@@ -86,7 +81,6 @@ export function useCookies({
   ) => {
     const seen = PLACES.find((one) => one === place)
     if (holds) game?.carry(null)
-    // Without the server the plate is back on its stool, as if nothing was.
     void smash({ how, crumbs: seen ? { place: seen, x, z } : null }).catch(
       () => undefined,
     )
@@ -94,7 +88,6 @@ export function useCookies({
   const latest = useRef({ breakThem, note, say, ring, onStool, place })
   latest.current = { breakThem, note, say, ring, onStool, place }
 
-  // A plate in your hands does not like it when you run.
   useEffect(() => {
     if (!holds) return
     let ran = 0
@@ -120,7 +113,6 @@ export function useCookies({
     return () => clearInterval(timer)
   }, [holds])
 
-  // Nor does a stool that somebody runs into.
   useEffect(
     () =>
       onStub((on) => {
@@ -132,14 +124,12 @@ export function useCookies({
     [],
   )
 
-  // Both of you hear it, and then her.
   const broken = useNews(
     town && (cookies?.broken !== undefined ? { at: cookies.goneAt } : null),
   )
   const crumbs = cookies?.broken
   const heard = useRef({ crumbs, isHome, inTown })
   heard.current = { crumbs, isHome, inTown }
-  /** When she last shouted, and last tore her door open. */
   const shouted = useRef({ at: 0, door: 0 })
   useEffect(() => {
     if (!broken) return
@@ -157,13 +147,11 @@ export function useCookies({
     })
   }, [broken])
 
-  // Whoever did it does not get past her any more.
   const isFree = game?.doing.state === 'free' && !game.isOpen
   const species = game?.house.species ?? 'cat'
   const brokeAt = cookies?.goneAt ?? 0
   useEffect(() => {
     if (!isMad || !isFree || isTalking) return
-    // She is still busy with the outburst itself.
     const at = Math.max(shouted.current.at, brokeAt)
     const door = Math.max(shouted.current.door, brokeAt)
     const { say, ring } = latest.current
@@ -187,7 +175,6 @@ export function useCookies({
   const stool = {
     group: 'people-cookies',
     name: `${name}’s cookies`,
-    // In front of it: the cork board and the sign are on either side.
     x: STOOL.x + 0.35,
     z: STOOL.z,
     y: 0.85,
@@ -221,7 +208,6 @@ export function useCookies({
     spots,
     onStool,
     isMad,
-    /** Whether she is furious at one of you, which both of you can see. */
     looksMad:
       town != null && isFurious({ likes: 0, furiousAt: town.furiousAt }, now),
     crumbs:
@@ -234,7 +220,6 @@ export function useCookies({
           hint: `Take them to ${name}. Walk, do not run or jump.`,
         }
       : null,
-    /** What you can do about it when you talk to her. */
     withHer: [
       ...(holds
         ? [

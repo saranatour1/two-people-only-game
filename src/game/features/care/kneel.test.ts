@@ -24,7 +24,6 @@ test('there is room for both of you at every place of the pet', () => {
       assert.ok(apart(first, second) >= 0.85)
       for (const at of [first, second]) {
         assert.ok(Math.abs(apart(at, pet) - away) < 0.001)
-        // Facing it.
         assert.ok(Math.abs(at.x + Math.sin(at.turn) * away - pet.x) < 0.001)
       }
     }

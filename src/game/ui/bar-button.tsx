@@ -1,13 +1,11 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-/** A button inside one of the bars at the bottom. */
 export function BarButton({
   strong = false,
   onClick,
   children,
 }: {
-  /** The thing to do, and not the way out. */
   strong?: boolean
   onClick: () => void
   children: ReactNode

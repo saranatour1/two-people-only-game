@@ -24,12 +24,9 @@ import { GAME_DAY } from './clock.ts'
 import { OPEN_SHIFTS } from './parked.ts'
 import { withTasteForNewFoods, rollTastes } from './tastes.ts'
 
-/** Whether two people can feed a pet with what they earn, and nothing is free money. */
-
 const MINUTE = 60_000
 const even = (count: number) =>
   Array.from({ length: count }, (_, index) => (index + 0.5) / count)
-/** Every love there can be, with what it puts up with rolled in many ways. */
 const PETS = even(2).flatMap((safe) =>
   even(FOODS.length).flatMap((loved) =>
     even(9).flatMap((one) =>
@@ -85,7 +82,6 @@ test('a pet from before there was more to buy likes some of that too', () => {
       const added = after.okayFoods.slice(okayFoods.length)
       assert.equal(new Set(after.okayFoods).size, 3)
       assert.ok(added.every((id) => !FIRST.includes(id)))
-      // It makes up its mind once.
       assert.equal(
         withTasteForNewFoods(after, () => 0),
         after,
@@ -96,7 +92,6 @@ test('a pet from before there was more to buy likes some of that too', () => {
 test('there is always something cheap that it eats', () => {
   const dearest = Math.max(...PETS.map(cheapest))
   assert.ok(dearest <= flyers.pay, 'one round of flyers buys a meal')
-  // Even if the first one that they try is the wrong one.
   const [first, second] = FOODS.map(({ price }) => price).sort((a, b) => a - b)
   assert.ok(first + second <= STARTING_WALLET)
 })
@@ -105,9 +100,7 @@ test('one short job feeds it for longer than the job takes', () => {
   const hungry = { level: NEED_ALARM_LEVEL, at: 0 }
   const fed = { level: needLevel('food', hungry, 0) + MEALS.ate, at: 0 }
   assert.ok(msUntilAlarm('food', fed)! > 5 * flyers.durationMs)
-  // Nor do they spend the evening running to the bowl.
   assert.equal(msUntilAlarm('food', fed), 25 * MINUTE)
-  // Whatever it loves, even the dearest, takes no more than one café shift.
   assert.ok(Math.max(...FOODS.map(({ price }) => price)) <= cafe.pay)
 })
 
@@ -116,7 +109,6 @@ test('a new pet is not starving yet, and gets hungry the same day', () => {
   assert.ok(soon > 5 * MINUTE, String(soon))
   const late = msUntilAlarm('food', { level: 100, at: 0 })!
   assert.ok(late < GAME_DAY)
-  // Nobody can fill it up once and be done with it.
   assert.ok(MEALS.loved < FULL_LEVEL - NEED_ALARM_LEVEL)
   assert.ok(MEALS.loved > MEALS.ate)
 })

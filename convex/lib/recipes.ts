@@ -8,15 +8,12 @@ import {
 import { FOOD, isOnlyFromRiver, isFood, stockOf, withStock } from './kitchen.ts'
 import type { FoodId, Kitchen } from './kitchen.ts'
 
-/** What the game says about the food in the pan. */
-
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
 export const named = (foods: ReadonlyArray<string>) =>
   listFormat.format(
     foods.map((id) => (isFood(id) ? FOOD[id].name.toLowerCase() : id)),
   )
 
-/** Where to get what is not at home: out of the shop, or out of the river. */
 function whereToGet(foods: ReadonlyArray<string>) {
   const sold = foods.filter((id) => !isOnlyFromRiver(id))
   if (sold.length === foods.length) return `The supermarket has ${named(sold)}`
@@ -24,7 +21,6 @@ function whereToGet(foods: ReadonlyArray<string>) {
   return `Catch ${fish} in the Böhme${sold.length > 0 ? ` and buy ${named(sold)}` : ''}`
 }
 
-/** What to do next, such as "Add milk for Rührei." */
 export function nextStepTip(kitchen: Kitchen, foods: ReadonlyArray<string>) {
   const idea = suggestDish(
     foods,
@@ -40,7 +36,6 @@ export function nextStepTip(kitchen: Kitchen, foods: ReadonlyArray<string>) {
   return `${foods.length > 0 ? 'Add' : 'Put in'} ${next}`
 }
 
-/** Why something stays out of the pan. Null if it may go in. */
 export function whyNotInPan(
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,
@@ -54,7 +49,6 @@ export function whyNotInPan(
     : `No recipe has ${named([food])} with ${named(foods)}. ${nextStepTip(kitchen, foods)}`
 }
 
-/** Puts whatever of an armful belongs together in the pan, and keeps the rest. */
 export function addArmfulToPan(
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,

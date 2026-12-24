@@ -36,9 +36,7 @@ const Counter = lazy(() => import('./flat'))
 
 const NOTICE_MS = 7_000
 const NURSE_MS = 2_500
-/** Long enough to reach the ground and come up again. */
 const BENDS_DOWN_MS = 900
-/** A warning older than this is no news. */
 const STILL_NEWS_MS = 60_000
 const VERY_WEAK = 30
 const SLEEPLESS = [
@@ -46,7 +44,6 @@ const SLEEPLESS = [
   'You walked into a door and said sorry to it. Go to bed, or this ends badly.',
 ]
 
-/** The heart is red, and so is an urgent button. */
 const PaleHeart = ({ className = '' }: { className?: string }) => (
   <HeartIcon className={`${className} fill-current`} />
 )
@@ -77,17 +74,14 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   const me = game?.me._id
   const last =
     state?.last && me && state.last.who.includes(me) ? state.last : null
-  // The server says when it is over, whatever time this browser thinks it is.
   const waiting = last !== null && last.bill === undefined
   const dead = waiting || (game !== null && isGone(game.doing.state))
   const isOpen = game?.isOpen ?? false
   useEffect(() => {
     const game = latest.current
     if (!dead || !game) return
-    // Closes whatever else was open.
     game.open()
     game.carry(null)
-    // A partner at work finishes their shift, and is there again afterwards.
     if (!game.me.shift) game.go('flat', inHall(game.outfit), 'silently')
   }, [dead])
   const wasDead = useRef(false)
@@ -96,7 +90,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     wasDead.current = dead
   }, [dead])
 
-  // How ill both of you look. See ill.ts.
   const partnerId = game?.partner?.id
   const healthOf = (id: string | undefined) =>
     times?.find(({ _id }) => _id === id)?.health ?? MAX_HEALTH
@@ -122,14 +115,12 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     const game = latest.current
     if (!isDown || !game) return
-    // Closes whatever else was open.
     game.open()
     game.close()
     game.carry(null)
     Object.assign(walker, roomToFall(walker, canStand))
     const fall = () => latest.current?.pose('collapse')
     fall()
-    // Whatever else they were in the middle of ends on the floor as well.
     const again = setInterval(fall, 500)
     const lands = setTimeout(thud, LANDS_S * 1_000)
     return () => {
@@ -145,7 +136,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     if (!theyAreDown || !isNear) return
     const lands = setTimeout(thud, LANDS_S * 1_000)
     return () => clearTimeout(lands)
-    // Coming home to it later makes no sound.
   }, [theyAreDown])
   const theyAreIn = game?.partner?.doing.state === 'hospital'
   const wasWithThem = useRef(false)
@@ -170,21 +160,17 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (!sleepless || serverNow() - sleepless.at > STILL_NEWS_MS) return
     setSaid(SLEEPLESS[sleepless.stage - 1] ?? null)
-    // One line for each warning, however often the rest changes.
   }, [warnedAt])
 
-  /** Nobody puts out salad or a coin on the first evenings. */
   const tempts = game !== null && isHere(game.house.arrived, 'death')
   const bowl = useBowl(game) ?? 'dirty'
   const stage = isFull(bowl) ? bowl : null
   const emptied = view === 'salad' && isOpen && !stage && !dead
-  // Somebody has given it back already.
   const isReturned = game?.carrying === BOWL && bowl !== 'clean'
   useEffect(() => {
     if (isReturned) latest.current?.carry(null)
   }, [isReturned])
   useEffect(() => {
-    // Their partner was faster, so the next bowl does not open by itself.
     if (emptied) latest.current?.close()
   }, [emptied])
 
@@ -221,7 +207,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   }
 
   const hit = async () => {
-    // Not through `run`: a train does not wait for something else to finish.
     const result = await meetTrain().catch(() => null)
     if (result === 'jumped')
       setSaid(`You jumped, just in time. The next train takes ${us}.`)
@@ -245,7 +230,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
       spots.push({
         ...beside,
         id: 'comfort',
-        // The body lies a little to the side of where they stood.
         y: 1,
         reach: 1.6,
         rank: 1,
@@ -289,7 +273,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
       x: 1.7,
       z: -4,
       y: 1.75,
-      // It stands right under the pantry, so E offers both.
       group: 'kitchen-pantry',
       name: 'Pantry',
       ...(stage
@@ -340,7 +323,6 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     const other = last?.who.find((id) => id !== me)
     const theirs = actor(other, game.outfit ? 0 : 1) ?? null
     const caller = last?.savedBy
-    // Whoever caused it may have moved out since.
     const byMe = !last || last.by === me || !theirs
     return (
       <Afterlife

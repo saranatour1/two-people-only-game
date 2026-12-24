@@ -28,7 +28,6 @@ import { arrivedIn, isHere } from './arrivals'
 import { isParked } from './parked'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
-/** Hooks get ids, not documents, so nobody works with an old copy of a flat. */
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 
 export type FeatureName =
@@ -57,19 +56,9 @@ export type FeatureName =
   | 'trouble'
   | 'walkies'
 
-/** What a feature can do when something happens elsewhere. All of it is optional. */
 export type Hooks<Name extends FeatureName> = {
-  /**
-   * Lets something happen to a player who is home and free. Returns false, and
-   * changes nothing, when it has nothing for them right now.
-   */
   event?: (ctx: MutationCtx, who: Resident) => Promise<boolean>
-  /** A player has no health left. */
   healthGone?: (ctx: MutationCtx, who: Resident) => Promise<void>
-  /**
-   * Cleans up while the player still lives there. What it returns goes with them
-   * and is given to `movedIn` at their next flat.
-   */
   movingOut?: (
     ctx: MutationCtx,
     who: Resident,
@@ -81,10 +70,6 @@ export type Hooks<Name extends FeatureName> = {
   ) => Promise<void>
 }
 
-/**
- * A function and not a constant: the features import helpers that import this
- * file, so while it loads, some of them do not exist yet.
- */
 function features(): { [Name in FeatureName]: Hooks<Name> } {
   return {
     air: air.hooks,
@@ -114,7 +99,6 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
   }
 }
 
-/** Asks the features in random order until one has something to happen. */
 export async function oneEvent(ctx: MutationCtx, who: Resident): Promise<void> {
   const household = await ctx.db.get('households', who.householdId)
   if (!household) return
@@ -136,7 +120,6 @@ export async function healthGone(
     await hooks.healthGone?.(ctx, who)
 }
 
-/** Lets every feature clean up, and collects what the leaver takes along. */
 export async function movingOut(
   ctx: MutationCtx,
   who: Resident,

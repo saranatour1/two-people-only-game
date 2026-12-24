@@ -16,7 +16,6 @@ import {
 } from './lib/store'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** What is in the basket that you both fill. */
 export const view = homeView({
   returns: v.object({ basket: v.array(v.string()) }),
   of: (home) => {
@@ -25,7 +24,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** Walks in. A basket nobody stayed with has been put away in the meantime. */
 export const enter = mutation({
   args: {},
   returns: v.null(),
@@ -48,7 +46,6 @@ export const take = mutation({
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
-    // Whoever is still inside may pay for what they have, and no more.
     requireOpen('market')
     if (!wareOf(itemId)) throw new ConvexError('The shop does not sell that.')
     const basket = household.store?.basket ?? []
@@ -73,10 +70,6 @@ export const putBack = mutation({
   },
 })
 
-/**
- * Pays for everything at once. `total` is what the player saw: a partner may
- * have put something in since, and nobody pays for what they did not check.
- */
 export const pay = mutation({
   args: { total: v.number() },
   returns: v.null(),
@@ -106,7 +99,6 @@ export const pay = mutation({
       `${name} went to the supermarket: ${receiptText(basket, household.species)}.`,
       { kind: 'shopping', by: user._id, money: -total },
     )
-    // Whoever stood next to it when it was paid has nothing to say.
     const residents = await residentsOf(ctx, household._id)
     const together = residents.some(
       ({ _id, online, spot }) =>

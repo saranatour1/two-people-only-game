@@ -17,7 +17,6 @@ import type { OpensId } from './hours.ts'
 import { OPEN_SHIFTS } from './parked.ts'
 
 const ALL = Object.keys(HOURS) as Array<OpensId>
-/** Midnight at the start of a Sunday in the game. */
 const sunday =
   Array.from({ length: 7 }, (_, day) => (9_000 + day) * GAME_DAY).find(
     isSunday,
@@ -60,7 +59,6 @@ test('a closed door says when it opens again', () => {
     closedNow('market', day + hour * GAME_HOUR)
   assert.equal(at(monday, 6), 'Closed until 07:00')
   assert.equal(at(monday, 23), 'Closed until 07:00')
-  // Tomorrow is Sunday, so it is the day after.
   assert.equal(at(saturday, 23), 'Closed until Monday, 07:00')
 })
 

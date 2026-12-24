@@ -32,15 +32,12 @@ function tone(
   voice.stop(start + length)
 }
 
-/** The die on the boards. */
 export function clack() {
   for (const [index, after] of [0, 0.34, 0.6, 0.78].entries())
     tone(210 - index * 22, after, 0.06, { volume: 0.12 - index * 0.02 })
 }
-/** One field further, and a little higher each time. */
 export const hop = (field: number) =>
   tone(360 + field * 45, 0, 0.08, { volume: 0.07 })
-/** Somebody has to start over. */
 export function boing() {
   tone(180, 0, 0.35, { to: 620, volume: 0.09, type: 'sine' })
   tone(640, 0.35, 0.35, { to: 150, volume: 0.07, type: 'sine' })
@@ -49,7 +46,6 @@ export function fanfare() {
   for (const [index, pitch] of [523, 659, 784, 1047].entries())
     tone(pitch, index * 0.13, index === 3 ? 0.6 : 0.16, { volume: 0.06 })
 }
-/** Wood on wood, when the string is pulled. */
 export function rattle() {
   for (let index = 0; index < 7; index++)
     tone(520 - index * 25, index * 0.13, 0.05, { volume: 0.08 })
@@ -61,7 +57,6 @@ export function whistle() {
   }
 }
 
-/** "O du lieber Augustin", which is older than the carousel. Beats and pitches. */
 const AUGUSTIN = [
   [1.5, 784],
   [0.5, 880],
@@ -78,10 +73,6 @@ const AUGUSTIN = [
   [1, 523],
 ] as const
 const BEAT = 0.42
-/**
- * Plays it through a few times, slower and slower as the spring runs down.
- * Returns what shuts it up.
- */
 export function musicBox(seconds: number) {
   audio ??= openAudio()
   const into = audio.createGain()

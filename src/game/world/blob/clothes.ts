@@ -10,33 +10,25 @@ import { inkMaterial, toon } from './toon'
 
 const { low: BOTTOM, waist: WAIST, collar: COLLAR, high: TALLEST } = PICTURE
 
-/** Half as wide as clothes are at a height, on the picture of them. */
 function widthAt(y: number) {
   const [belly, wide] = [0.8, 0.372]
   const [span, power] = y > belly ? [1.66 - belly, 2.5] : [belly - BOTTOM, 2.8]
   const off = Math.min(1, Math.abs(y - belly) / span)
   return wide * (1 - off ** power) ** (1 / power)
 }
-/** Skirts and coats: how far they flare out below the waist. */
 const SKIRT_FLARE: Partial<Record<OutfitId, number>> = {
   dress: 0.075,
   raincoat: 0.055,
   cardigan: 0.05,
 }
 
-/** How much smaller clothes are than they are on their picture, and flat. */
 const SCALE_ON_HANGER = [0.62, 0.76, 0.24] as const
-/** The outline of something this small. */
 const SMALL_OUTLINE = 0.007
-/** Where the hanger holds them, in metres above their own floor. */
 export const HANGER_HOLDS_AT = (COLLAR - 0.02) * SCALE_ON_HANGER[1]
 
-/** Nothing pulls at clothes that nobody wears. */
 const NO_PULL: Pull = []
-/** From here up, shoulders slope towards the hook. */
 const SHOULDERS_SLOPE_FROM = 0.98
 const NECK = 0.12
-/** Where trousers part, and where they end. */
 const CROTCH = 0.56
 const ENDS = {
   long: 0.2,
@@ -46,12 +38,10 @@ const ENDS = {
   baggy: 0.36,
 }
 
-/** An outfit as it hangs in the closet, without anybody in it. */
 function clothesOf(outfit: OutfitId) {
   const body = new Clay()
   const limbs = new Clay()
   if (outfit === 'scarf') {
-    // Over the bar, with one end longer than the other.
     const drop = [0.5, 0.66, 0.82, 0.98, 1.08, 1.13, 1.08, 0.96, 0.78, 0.62]
     limbs.tube(
       drop.map((y, i) => ({
@@ -78,7 +68,6 @@ function clothesOf(outfit: OutfitId) {
     )
     const wide = widthAt(Math.max(y, 0.6)) + flare * low
     const w = wide + (NECK - wide) * slope ** 1.2
-    // Loose cloth falls in folds, deeper towards the hem.
     const fold = 1 + Math.sin(angle * 9) * 0.05 * (low + 0.25) * (1 - slope)
     return {
       at: new Vector3(Math.sin(angle) * w, y, Math.cos(angle) * w * fold),
@@ -120,14 +109,11 @@ function clothesOf(outfit: OutfitId) {
   return { body, limbs }
 }
 
-/** The colors of clothes, which is all that matters about whoever owns them. */
 export type Dye = Pick<Look, 'top' | 'bottom'>
 
-/** Clothes for the closet, with their front towards +z. */
 export function makeClothes(outfit: OutfitId, dye: Dye) {
   const look: Look = { ...inOriginalColors('sprout', outfit), ...dye }
   const colors = paletteOf(look)
-  // Where a neck would show, you look inside them.
   colors.skin = `#${new Color(colors.top).multiplyScalar(0.45).getHexString()}`
   const { body, limbs } = clothesOf(outfit)
   const ink = inkMaterial(SMALL_OUTLINE)
@@ -165,7 +151,6 @@ export function makeClothes(outfit: OutfitId, dye: Dye) {
   }
 }
 
-/** A pair of shoes, small enough for five on a shelf, standing on its own floor with the toes towards +z. */
 export function makeShoes(color: string) {
   const clay = new Clay()
   for (const side of [-1, 1])

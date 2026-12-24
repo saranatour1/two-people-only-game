@@ -35,7 +35,6 @@ const HIGH = 2.9
 const BACK = -3.6
 const [LEFT, RIGHT] = [-6.5, 5.3]
 
-/** The yellow box on top: a schoolroom that looks as if it could take off. */
 export function Top({
   active,
   chalk,
@@ -43,7 +42,6 @@ export function Top({
 }: {
   active: boolean
   chalk: Home['chalk']
-  /** Whether the chess piece is back. */
   honoured: boolean
 }) {
   return (
@@ -57,7 +55,6 @@ export function Top({
           ]}
           color="#cfa878"
         />
-        {/* The back wall ends where the glass begins. */}
         <Planks
           at={[(LEFT + GLASS.from) / 2, BACK]}
           length={GLASS.from - LEFT}
@@ -120,7 +117,6 @@ export function Top({
   )
 }
 
-/** Yellow boards on end, as outside. */
 function Planks({
   at: [x, z],
   length,
@@ -165,7 +161,6 @@ function Planks({
   )
 }
 
-/** Radians. The glass leans out over the street. */
 const GLASS_LEANS_OUT = 0.2
 const WIDE = GLASS.to - GLASS.from
 const TALL = HIGH / Math.cos(GLASS_LEANS_OUT)
@@ -197,7 +192,6 @@ const Frames = () => (
   </group>
 )
 
-/** Soltau, as you see it from up here. The picture is from the game's own town. */
 function Outlook() {
   const map = useTexture(asset('/soltau/from-museum.webp'))
   map.colorSpace = SRGBColorSpace
@@ -249,7 +243,6 @@ const Slate = () => (
 const HAND =
   '"Chalkboard SE", "Comic Sans MS", "Segoe Print", system-ui, sans-serif'
 
-/** In chalk, as large as it fits, with what is left of the last lesson. */
 function Writing({ text }: { text: string }) {
   const map = useMemo(() => {
     const canvas = document.createElement('canvas')
@@ -298,7 +291,6 @@ function Writing({ text }: { text: string }) {
   )
 }
 
-/** The largest letters with which all of it stays on the board. */
 function fit(
   pen: CanvasRenderingContext2D,
   text: string,
@@ -321,7 +313,6 @@ function fit(
   }
 }
 
-/** Desk and seat in one piece, with an inkwell, so that nobody runs away. */
 const SchoolBench = ({ at: [x, z] }: { at: [number, number] }) => (
   <group position={[x, 0, z]}>
     <Block
@@ -389,7 +380,6 @@ const SchoolBench = ({ at: [x, z] }: { at: [number, number] }) => (
 const BLACK = '#1d1b1a'
 const FIELD = 0.5
 
-/** What stands around the gap. The pawn was last seen in the park. */
 const PIECES = [
   { column: -1, row: -1, is: 'rook' },
   { column: 0, row: -1, is: 'queen' },
@@ -398,7 +388,6 @@ const PIECES = [
   { column: 1, row: 0, is: 'pawn' },
 ] as const
 
-/** All but the one in the middle. */
 function Chess() {
   return (
     <group position={[CHESS.x, 0, CHESS.z]}>
@@ -487,11 +476,9 @@ function Chess() {
   )
 }
 
-/** Where the pawn belongs: a card, until somebody brings it back. */
 const Gap = ({ honoured }: { honoured: boolean }) => (
   <group position={[CHESS.x, 0, CHESS.z]}>
     {honoured ? (
-      // It has a medal now, and stands a little apart from the others.
       <group position={[0.03, 0.065, 0.04]} rotation={[0, 0.5, 0]} scale={0.92}>
         <Turned />
         <Ball at={[0, 0.79, 0]} size={0.135} color={BLACK} rough={0.25} />
@@ -533,7 +520,6 @@ const Gap = ({ honoured }: { honoured: boolean }) => (
   </group>
 )
 
-/** The foot and body they all share with the one that ran away. */
 const Turned = () =>
   (
     [

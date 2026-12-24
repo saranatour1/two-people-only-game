@@ -15,7 +15,6 @@ import type { Debt, Round, Settle, Way } from './settle.ts'
 
 const anna = 'anna' as Round['by']
 const ben = 'ben' as Round['by']
-/** Anna has asked. */
 const round = (way: Way, one?: string, other?: string): Round => ({
   id: 'round',
   job: 'dishes',
@@ -102,7 +101,6 @@ test('no way is kinder to whoever asks', () => {
 })
 
 test('no pick is better than another against somebody who picks at random', () => {
-  // Every pick of Anna's against every one of Ben's, and both sides of a coin.
   const all = (way: Way, id: Round['by']) =>
     way === 'dice'
       ? [0, 1, 2, 3, 4, 5].map((side) => pickToStore(ROLL, () => side / 6))
@@ -112,7 +110,6 @@ test('no pick is better than another against somebody who picks at random', () =
       [anna, ben],
       [ben, anna],
     ]) {
-      // Nobody chooses what the die shows, so all its sides count as one pick.
       const mine =
         way === 'dice' ? [all(way, me)] : all(way, me).map((one) => [one])
       for (const picks of mine) {
@@ -148,7 +145,6 @@ test('you see that the other one has picked, but never what', () => {
         assert.equal(seen(pick).picked, false)
         assert.deepEqual(seen(pick), seen(picks[0]), way)
       }
-      // Not even your own die, or you would call a bad one off.
       const own = (pick: string) =>
         roundAsSeenBy({ ...round(way), picks: { [me]: pick } }, me)
       assert.deepEqual(own('1'), own('6'))

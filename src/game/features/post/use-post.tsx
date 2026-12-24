@@ -23,7 +23,6 @@ export function usePost(game: FeatureGame | null): Additions | null {
   const collect = useMutation(api.post.collect)
   const now = useNow()
   const closed = closedNow('post', now)
-  /** The one whose card you have put away. Until then it stays. */
   const [read, setRead] = useState<number | null>(null)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -81,7 +80,6 @@ export function usePost(game: FeatureGame | null): Additions | null {
                 void run(async () => {
                   const { itemId } = await collect()
                   const free = handsFree(carrying)
-                  // Otherwise it is by the door at home, like all the others.
                   if (free) game.carry(itemId)
                   const says =
                     CLERK_SAYS[Math.floor(Math.random() * CLERK_SAYS.length)]

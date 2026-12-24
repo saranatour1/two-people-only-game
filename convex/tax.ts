@@ -21,7 +21,6 @@ import { addTrash } from './trash'
 
 type Home = Doc<'households'>
 
-/** Works from what is stored now, so two changes in one mutation both count. */
 const patchTax = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -31,7 +30,6 @@ const patchTax = (
     tax: { ...tax, ...change(tax) },
   }))
 
-/** Says something to both, and writes it down. */
 async function tell(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -42,7 +40,6 @@ async function tell(
   await logEvent(ctx, householdId, text, { kind: 'tax-form', ...about })
 }
 
-/** The year as it is now: what was earned, and by which rules it is taxed. */
 function baseOf({ tax, family, residents = [] }: Home) {
   const together =
     residents.length > 1 && Boolean(tax?.together || family?.married)
@@ -52,7 +49,6 @@ function baseOf({ tax, family, residents = [] }: Home) {
   }
 }
 
-/** What is in the shoebox. Every line in the diary that cost money. */
 async function shoebox(ctx: QueryCtx, { _id, tax }: Home) {
   const lines = await ctx.db
     .query('events')
@@ -71,7 +67,6 @@ const claimsOf = (
   receipts: ReadonlyArray<rules.Receipt>,
 ) => rules.claimsOf(tax, receipts, petName)
 
-/** The shredder has been. The next year starts now. */
 const nextYear = ({ year = 1 }: Tax): Partial<Tax> => ({
   year: year + 1,
   since: Date.now(),
@@ -85,7 +80,6 @@ const nextYear = ({ year = 1 }: Tax): Partial<Tax> => ({
   remindedAt: Date.now(),
 })
 
-/** Says that the year is full, and what comes of it. */
 async function yearOver(ctx: MutationCtx, household: Home) {
   const { year = 1 } = household.tax ?? {}
   await patchTax(ctx, household._id, () => ({
@@ -101,7 +95,6 @@ async function yearOver(ctx: MutationCtx, household: Home) {
   )
 }
 
-/** Every shift ends up on a payslip. Called when its money arrives. */
 export async function addPayslip(
   ctx: MutationCtx,
   {
@@ -123,16 +116,13 @@ export async function addPayslip(
       [userId]: { gross: before.gross + gross, net: before.net + net },
     },
     ...(family?.married && { together: true }),
-    // What was signed before this shift is not true any more.
     signed: undefined,
   }))
   if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
-  // The payslips are kept, but nobody is asked for a form they cannot see yet.
   const household = (await ctx.db.get('households', householdId))!
   if (isHere(arrivedIn(household), 'tax')) await yearOver(ctx, household)
 }
 
-/** The letter was opened, or the Finanzamt did not wait for that. */
 async function settle(
   ctx: MutationCtx,
   { _id, wallet }: Home,
@@ -161,7 +151,6 @@ async function settle(
   )
 }
 
-/** The Finanzamt has waited long enough, and fills in the form itself. */
 async function guess(ctx: MutationCtx, household: Home, envelope?: Sent) {
   const { tax = {} } = household
   const now = baseOf(household)
@@ -188,7 +177,6 @@ async function guess(ctx: MutationCtx, household: Home, envelope?: Sent) {
   )
 }
 
-/** What the Finanzamt waits for, if it waits for anything. */
 function owedBy(household: Home): 'form' | 'bill' | null {
   const { tax = {} } = household
   const { sent } = tax
@@ -201,7 +189,6 @@ function owedBy(household: Home): 'form' | 'bill' | null {
 }
 
 export const hooks: Hooks<'tax'> = {
-  /** Only those who owe something get letters. Everyone else is forgotten. */
   event: async (ctx, { householdId }) => {
     const household = (await ctx.db.get('households', householdId))!
     const { tax } = household
@@ -210,7 +197,6 @@ export const hooks: Hooks<'tax'> = {
     const now = Date.now()
     if (!owedBy(household) || now < remindedAt + rules.REMIND_EVERY_MS)
       return false
-    // The year was full before there was a form for it.
     if (!sent && remindedAt === 0) await yearOver(ctx, household)
     else if (reminders < rules.MAX_REMINDERS) {
       await patchTax(ctx, householdId, () => ({
@@ -222,7 +208,6 @@ export const hooks: Hooks<'tax'> = {
     else await guess(ctx, household, sent)
     return true
   },
-  // Everybody takes their own payslips along. The receipts stay.
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     const tax = household?.tax
@@ -245,7 +230,6 @@ export const hooks: Hooks<'tax'> = {
   },
 }
 
-/** Whoever lives here and is not there to be asked. */
 async function partnerOf(
   ctx: MutationCtx,
   household: Home,
@@ -262,7 +246,6 @@ async function partnerOf(
   }
 }
 
-/** Fills in a field. Whatever was signed has to be signed again. */
 export const fill = mutation({
   args: { field: rules.fieldValidator, option: v.number() },
   returns: v.null(),
@@ -295,10 +278,8 @@ export const sort = mutation({
   },
 })
 
-/** Signs, also for a partner who is away. The last signature seals it. */
 export const sign = mutation({
   args: {
-    /** What you were shown. Nobody signs something they have not read. */
     refund: v.number(),
     forPartner: v.boolean(),
   },
@@ -352,7 +333,6 @@ export const sign = mutation({
   },
 })
 
-/** Into the letterbox of the Finanzamt. */
 export const post = mutation({
   args: {},
   returns: v.null(),
@@ -395,7 +375,6 @@ export const post = mutation({
 const DECIDED =
   'The mailbox on the landing clicked. There is a letter from the Finanzamt.'
 
-/** Somebody at the Finanzamt has read it. All of it. */
 export const read = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
@@ -424,7 +403,6 @@ export const read = internalMutation({
   },
 })
 
-/** The question she is waiting to have answered. */
 function requireQuestion({ tax }: Home, index: number) {
   const sent = tax?.sent
   const question =
@@ -435,10 +413,6 @@ function requireQuestion({ tax }: Home, index: number) {
   return { sent, question }
 }
 
-/**
- * Both answer. The second one only sees where the first one is looking. Whoever
- * is on their own has to say what the pet thinks.
- */
 export const answer = mutation({
   args: { index: v.number(), says: v.number() },
   returns: v.union(
@@ -498,7 +472,6 @@ export const answer = mutation({
   },
 })
 
-/** The pet knows what to say. It only tells somebody who has nobody else. */
 export const lookAtPet = mutation({
   args: { index: v.number() },
   returns: v.string(),
@@ -515,7 +488,6 @@ export const lookAtPet = mutation({
   },
 })
 
-/** Opens the letter, and takes the money or pays it. */
 export const open = mutation({
   args: { id: v.string() },
   returns: v.null(),
@@ -529,14 +501,12 @@ export const open = mutation({
   },
 })
 
-/** The flat of the caller, without reading `users`. */
 async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
   const flat = await ctx.db.get('households', householdId)
   return userId && flat?.residents?.includes(userId) ? flat : null
 }
 
-/** The tax year of a flat. Never tells what the inspector heard, only hints. */
 export const view = homeView({
   returns: v.object({
     year: v.number(),
@@ -558,14 +528,12 @@ export const view = homeView({
             id: v.string(),
             claim: v.optional(v.string()),
             said: v.array(v.id('users')),
-            /** What whoever answered first is doing now, for the other. */
             hint: v.union(v.null(), v.string()),
           }),
         ),
       }),
     ),
     news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    /** For the calendar: what is late after which moment. */
     due: v.union(
       v.null(),
       v.object({
@@ -615,7 +583,6 @@ function shown({ questions, said = {}, answered: index = 0, ...sent }: Sent) {
   }
 }
 
-/** What is in the shoebox. Only read while somebody has the lid off. */
 export const receipts = query({
   args: { householdId: v.id('households') },
   returns: v.union(v.null(), v.array(rules.receiptValidator)),

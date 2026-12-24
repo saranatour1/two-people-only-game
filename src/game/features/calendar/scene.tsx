@@ -18,7 +18,6 @@ const HOLE = '#ecdcb4'
 const HOLE_SUNDAY = '#e6b3a0'
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
-/** The same page as in `sheet.tsx`, as much of it as you see from the room. */
 function drawPage(pen: CanvasRenderingContext2D, today: string) {
   const scale = PIXELS / 540
   pen.setTransform(scale, 0, 0, scale, 0, 0)
@@ -41,7 +40,6 @@ function drawPage(pen: CanvasRenderingContext2D, today: string) {
   pen.fillText(monthName(today), 508, 120)
 
   const days = daysOf(monthOf(today))
-  // Mondays are first, and `getUTCDay` counts from Sunday.
   const before = (new Date(days[0]).getUTCDay() + 6) % 7
   days.forEach((day, index) => {
     const x = 66 + ((index + before) % 7) * 68
@@ -57,7 +55,6 @@ function drawPage(pen: CanvasRenderingContext2D, today: string) {
   })
 }
 
-/** What hangs on the wall. It shows today, for both of you. */
 export default function OnTheWall({ today }: { today: string }) {
   const page = useMemo(() => {
     const canvas = document.createElement('canvas')

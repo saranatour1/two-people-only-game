@@ -22,7 +22,6 @@ function tone(
   voice.stop(start + length)
 }
 
-/** The three notes before an announcement nobody understands. */
 export function announcement(volume: number) {
   for (const [index, pitch] of [784, 659, 523].entries())
     tone(pitch, index * 0.35, 0.9, 0.1 * volume)
@@ -33,7 +32,6 @@ export function horn(volume: number) {
   tone(311, 0, 0.9, 0.12 * volume, 'sawtooth')
 }
 
-/** What an ambulance sounds like in Germany: two notes, over and over. */
 export function siren(seconds: number) {
   const NOTE = 0.45
   for (let index = 0; index * NOTE < seconds; index++)
@@ -41,7 +39,6 @@ export function siren(seconds: number) {
       index % 2 ? 585 : 440,
       index * NOTE,
       NOTE * 1.1,
-      // It comes closer.
       0.012 + 0.03 * ((index * NOTE) / seconds),
       'square',
     )

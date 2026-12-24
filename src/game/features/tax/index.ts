@@ -4,7 +4,6 @@ import { EnvelopeIcon } from './icons'
 import { ENVELOPE } from './places'
 import { useTax } from './use-tax'
 
-/** The tax return: a shoebox, a form for two, and an inspector. */
 export const tax: Feature = {
   use: useTax,
   items: {

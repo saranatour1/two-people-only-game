@@ -32,13 +32,10 @@ import { forkTurn, pedalAt, riderOf } from './riders'
 import { BASKET, BRAND_COLOR, FRAMES, piecesOf } from './shape'
 import { whirr } from './sound'
 
-/** How far away they are drawn and heard, in metres. */
 const RIDES_DRAWN_WITHIN_M = 130
 const EARSHOT = 26
-/** Leaning on its stand, to the left. */
 const LEAN_ON_STAND: Record<Kind, number> = { 'e-bike': 0.09, 'e-scooter': 0.1 }
 
-/** Shines as the fourth number of each colour says: see STUFF in shape.ts. */
 function surface() {
   const material = new MeshStandardMaterial({ vertexColors: true })
   material.onBeforeCompile = (shader) => {
@@ -57,7 +54,6 @@ function surface() {
   return material
 }
 
-/** Something written, in the colours of the company. */
 function written(
   [wide, high]: readonly [number, number],
   draw: (pen: CanvasRenderingContext2D) => void,
@@ -113,7 +109,6 @@ const poster = () =>
     )
   })
 
-/** The painted ground that they stand on. */
 const paint = () =>
   written([1024, 512], (pen) => {
     pen.strokeStyle = '#fff6e8'
@@ -126,7 +121,6 @@ const paint = () =>
     pen.fillText(BRAND, 512, 456)
   })
 
-/** Where the name is on each of them: on both sides, from its middle. */
 const LABELS: Record<
   Kind,
   { at: readonly [number, number, number]; size: readonly [number, number] }
@@ -136,7 +130,6 @@ const LABELS: Record<
 }
 
 const REACH = 9
-/** What the lamp throws on the ground, for whoever looks from behind. */
 const beam = () =>
   new ShaderMaterial({
     transparent: true,
@@ -205,12 +198,10 @@ function Names({ kind }: { kind: Kind }) {
   ))
 }
 
-/** Lies under one of them, softer than the shadow of the sun. */
 function useShade(kind: Kind) {
   const shade = useMemo(() => {
     const long = kind === 'e-bike' ? 1.9 : 1.3
     const made = makeShade(0.6, long)
-    // After the streets, which would cover it.
     made.mesh.renderOrder = 4
     return made
   }, [kind])
@@ -221,7 +212,6 @@ function useShade(kind: Kind) {
   return shade.mesh
 }
 
-/** One that nobody rides, on its stand. */
 export function Parked({ kind, x, z, turn }: Vehicle) {
   const root = useRef<Group>(null)
   const shade = useShade(kind)
@@ -245,13 +235,11 @@ export function Parked({ kind, x, z, turn }: Vehicle) {
   )
 }
 
-/** Where a bag of bottles hangs on a scooter: in front of the handlebars. */
 const BAG_HOOK = [0, 0.42, 0.52] as const
 
 const pedalPlace = new Vector3()
 const forkPlace = new Matrix4()
 
-/** The one that somebody rides. `who` is `you`, `partner` or a neighbour. */
 export function Ridden({
   who,
   kind,
@@ -259,7 +247,6 @@ export function Ridden({
 }: {
   who: string
   kind: Kind
-  /** What lies in the basket. */
   carrying: string | null
 }) {
   const pieces = piecesOf(kind)
@@ -304,7 +291,6 @@ export function Ridden({
     )
     const on = MathUtils.smoothstep(night.value, 0.15, 0.5)
     lights.front.emissiveIntensity = 0.15 + on * 3
-    // Brighter while they brake.
     lights.back.emissiveIntensity = on * 1.2 + (motion.push < -2 ? 1.6 : 0.1)
     lights.beam.uniforms.on.value = on
     const far = who === 'you' ? 0 : away(pose)
@@ -399,7 +385,6 @@ export function Ridden({
   )
 }
 
-/** The painted ground of a row, and the sign beside it. */
 export function Row({ x, z, turn }: Stand) {
   const root = useRef<Group>(null)
   useFrame(() => {

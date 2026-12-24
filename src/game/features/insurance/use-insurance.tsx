@@ -47,7 +47,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const openCard = useMutation(api.insurance.openCard)
   const seeDoctor = useMutation(api.insurance.seeDoctor)
   const now = useNow()
-  // Problems belong inside a dialog while one is open, and not behind it.
   const inSheet = useAction()
   const [view, setView] = useState<View>('cards')
   const [opened, setOpened] = useState(false)
@@ -78,7 +77,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     }
   }, [phase])
 
-  // Whether you took it yourself, which is no news to you.
   const selfie = useRef(false)
   const { run: runInSheet } = inSheet
   const onTake = useCallback(async () => {
@@ -112,7 +110,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
         id === me._id
           ? (me.look ?? defaultLook(outfit))
           : (partner?.look ?? defaultLook(outfit ? 0 : 1)),
-      // The number on every specimen in the country, and the one after it.
       number: `X08154711${Math.max(0, index)}`,
       card: shown.card,
     }
@@ -305,7 +302,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const photoWanted = phase === 'photo' || theirPhase === 'photo'
   const hasPost = phase === 'letter' || phase === 'card'
   return {
-    // The doctor still owes you money.
     pending: owed > 0,
     spots,
     scenes: {
@@ -358,7 +354,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   }
 }
 
-/** What they tell you on your way out. */
 function diagnosis(
   {
     valid,

@@ -7,7 +7,6 @@ import { whereabouts } from './routes.ts'
 
 const HOUR = GAME_HOUR / 1000
 const DAY = 24 * HOUR
-/** Midnight on some day. */
 const MIDNIGHT = 249_000 * DAY
 const at = (hour: number) => MIDNIGHT + hour * HOUR
 const everySecond = Array.from(
@@ -53,7 +52,6 @@ test('she is back before the next thing, and every day is the same', () => {
 test('a pet is never alone at her place', () => {
   for (const second of everySecond)
     assert.ok(['window', 'home'].includes(herDay(second, { minds: true }).at))
-  // Fetched while she would have been out: she does not appear in the street.
   const middle = at(ERRANDS[0].from) + 40
   assert.equal(herDay(middle + 5, { fetchedAt: middle }).at, 'window')
   assert.equal(herDay(at(ERRANDS[1].from) + 5, { fetchedAt: middle }).at, 'out')

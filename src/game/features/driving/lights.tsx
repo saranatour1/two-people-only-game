@@ -14,7 +14,6 @@ import { night } from '../../outdoors/hour'
 import { HEADLIGHTS, lampShapes } from './shape'
 
 const WARM = '#ffe2ad'
-/** How far the headlights reach along the street, in metres. */
 const HEADLIGHTS_REACH_M = 34
 
 const glass = (emissive: string) =>
@@ -25,7 +24,6 @@ const glass = (emissive: string) =>
     emissiveIntensity: 0,
   })
 
-/** The two bright cones on the asphalt. `at` is in metres, from the bumper. */
 const beam = () =>
   new ShaderMaterial({
     transparent: true,
@@ -58,16 +56,11 @@ const beam = () =>
 
 let shapes: ReturnType<typeof lampShapes> | undefined
 
-/** On from dusk till dawn, while somebody sits at the wheel. */
 export function Lights({
   driven,
   shines,
 }: {
   driven: boolean
-  /**
-   * Lights up houses and people too, and not only the street. A car that comes
-   * and goes must not: with every light more, the whole town is prepared again.
-   */
   shines: boolean
 }) {
   const { front, back } = useMemo(() => (shapes ??= lampShapes()), [])

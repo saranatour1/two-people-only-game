@@ -9,10 +9,6 @@ import type { Doing } from '../moves/moves'
 import { HALL } from './places'
 import { BRASS, DARK, Sign } from './shell'
 
-/**
- * Dingley Hall, the museum's pride: three metres wide, two metres high, with
- * fifteen rooms. In the real one nobody looks like you.
- */
 const PLINTH_HEIGHT_M = 0.3
 const WIDE = 0.57
 const TALL = 0.44
@@ -74,9 +70,7 @@ const books = (x: number): Array<Piece> => [
 ]
 
 type Room = { wall: string; floor: string; things: ReadonlyArray<Piece> }
-/** From the cellar up, and from left to right. */
 const ROOMS: ReadonlyArray<Room> = [
-  // A kitchen with more copper than food.
   {
     wall: '#dfe7dc',
     floor: '#a9a394',
@@ -101,7 +95,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ['box', 0.11, 0.245, -0.29, 0.28, 0.012, 0.06, WOOD],
     ],
   },
-  // The dining room, laid for people who never come.
   {
     wall: '#8c3b36',
     floor: '#8a5a38',
@@ -117,7 +110,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ...picture(0.13, 0.22, '#7d6a4a'),
     ],
   },
-  // This one. The sofa, the shelf, the bowl by the wall.
   {
     wall: '#e9e1cf',
     floor: '#b98f62',
@@ -133,7 +125,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ...picture(0.12, 0.24, '#c98a4a'),
     ],
   },
-  // The library, with a ladder to the good ones.
   {
     wall: '#3f5d4a',
     floor: '#6f4a30',
@@ -145,7 +136,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ...lamp(-0.05, 0.13),
     ],
   },
-  // The wash house. One sock is missing.
   {
     wall: '#c9d6da',
     floor: '#8f8d84',
@@ -165,7 +155,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ]),
     ],
   },
-  // A drawing room with a piano nobody can play.
   {
     wall: '#5b7f9b',
     floor: '#9a6a42',
@@ -178,7 +167,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ...picture(0.13, 0.22, '#c9b98a'),
     ],
   },
-  // The ballroom.
   {
     wall: '#e6cf9c',
     floor: '#d9c08e',
@@ -201,7 +189,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ['box', 0, 0.095, -0.308, 0.145, 0.24, 0.012, '#dceef0'],
     ],
   },
-  // The hall, with a clock that is right twice a day.
   {
     wall: '#7f9a6c',
     floor: '#5c4630',
@@ -220,7 +207,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ]),
     ],
   },
-  // A bathroom.
   {
     wall: '#a9d0cf',
     floor: '#e6e6e0',
@@ -232,7 +218,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ['box', 0.19, 0.08, -0.25, 0.08, 0.09, 0.03, WHITE],
     ],
   },
-  // The study. All of it is unanswered mail.
   {
     wall: '#6b4a5c',
     floor: '#7d5434',
@@ -252,7 +237,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ...picture(0, 0.24, '#8d9a6a'),
     ],
   },
-  // Four bedrooms and a nursery under the roof.
   {
     wall: '#e3b7b0',
     floor: '#b98f62',
@@ -273,7 +257,6 @@ const ROOMS: ReadonlyArray<Room> = [
       ['box', 0.15, 0, -0.1, 0.05, 0.05, 0.05, '#e2ae3c'],
       ['box', 0.15, 0.05, -0.1, 0.045, 0.045, 0.045, '#b8402f'],
       ['box', 0.15, 0.095, -0.1, 0.04, 0.04, 0.04, '#548f62'],
-      // A doll's house inside the doll's house. Better not think about it.
       ['box', 0.02, 0, -0.25, 0.13, 0.12, 0.06, '#f6f1e6'],
       ['box', 0.02, 0.12, -0.25, 0.1, 0.03, 0.05, '#7d4a3a'],
       ['box', -0.01, 0.02, -0.218, 0.03, 0.03, 0.004, '#8c3b36'],
@@ -293,7 +276,6 @@ const ROOMS: ReadonlyArray<Room> = [
     things: [...bed('#8a63ab', 0.12), ...lamp(-0.16, -0.24)],
   },
 ]
-/** Whose room looks a lot like yours. */
 const YOUR_ROOM = 2
 
 const floorOf = (row: number) => PLINTH_HEIGHT_M + 0.03 + row * (TALL + 0.03)
@@ -314,14 +296,11 @@ const WARES: ReadonlyArray<Ware> = ROOMS.flatMap(({ things }, index) =>
 
 const ROOF = floorOf(3)
 const FULL = 5 * (WIDE + 0.025) + 0.03
-/** How far the front of the house is from its middle. */
 const HOUSE_FRONT_M = 0.36
-/** How much smaller the dolls are than who they look like. */
 const DOLL_SCALE = 0.235
 
 export type Copied = {
   look: Look
-  /** What they are doing right now, somewhere in the museum. */
   doing: () => Doing | null
 }
 
@@ -366,7 +345,6 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
                 color={floor}
                 round={0.002}
               />
-              {/* A dado in the colour of the walls, only deeper. */}
               <Block
                 at={[x, y + 0.02, -0.315]}
                 size={[WIDE, 0.04, 0.012]}
@@ -394,7 +372,6 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
             round={0.004}
           />
         ))}
-        {/* A stepped gable in the middle, chimneys at the ends. */}
         {[1.4, 1, 0.6].map((width, step) => (
           <Block
             key={width}
@@ -422,7 +399,6 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
             />
           )),
         )}
-        {/* Do not touch. Everybody does. */}
         {[-1.55, 0, 1.55].map((x) => (
           <group key={x} position={[x, 0, 0.86]}>
             <Rod
@@ -478,7 +454,6 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
   )
 }
 
-/** Hangs a little between two posts. */
 function Rope({ from, to }: { from: number; to: number }) {
   const parts = 9
   const point = (index: number) => {

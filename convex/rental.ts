@@ -10,10 +10,6 @@ import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/rental'
 import { residentsOf } from './lib/residents'
 
-/**
- * Ends a ride and takes the money for its minutes, as far as there is any. The
- * same goes for the fine, if it was left in a bad spot. Returns what that came to.
- */
 async function handBack(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -34,7 +30,6 @@ async function handBack(
   })
   const name = rider.name ?? 'Someone'
   const thing = rules.KINDS[rules.findVehicle(ride.id)!.kind].name.toLowerCase()
-  // Unlocking has its own line already.
   if (cost > 0)
     await logEvent(
       ctx,
@@ -56,7 +51,6 @@ async function handBack(
   return fine
 }
 
-/** Unlocks one that is close by and that nobody is riding. */
 export const rent = mutation({
   args: { id: v.string() },
   returns: v.null(),
@@ -83,7 +77,6 @@ export const rent = mutation({
       if (!isMine && ride.id !== id) continue
       if (!isMine && rider && rules.isRiding(rider, ride.since, now))
         throw new ConvexError(`${rider.name ?? 'Your partner'} has that one.`)
-      // They vanished on the way, and pay for as long as anybody knows of.
       await handBack(
         ctx,
         household._id,
@@ -119,12 +112,6 @@ export const rent = mutation({
   },
 })
 
-/**
- * Remembers where it is: now and then on the way, in case the rider disappears,
- * and for good when they get off. Without `at` it stays where it was last seen,
- * for a rider whose page was closed on the way. Only the browser can see what
- * the ground is made of, so it says when that is a bad spot. Returns the fine.
- */
 export const park = mutation({
   args: {
     at: v.optional(parkingValidator),
@@ -133,7 +120,6 @@ export const park = mutation({
   },
   returns: v.number(),
   handler: async (ctx, { at, leaving, badSpot }) => {
-    // Also for someone who has just died or gone to jail on the way.
     const { user, household } = await requireHousehold(ctx)
     const { rental = rules.NOTHING } = household
     const ride = rental.rides[user._id]
@@ -159,7 +145,6 @@ export const park = mutation({
   },
 })
 
-/** Which ones are not in their rows, and who has one. Never reads `users`. */
 export const view = homeView({
   returns: rules.stateValidator,
   of: ({ rental }) => rental ?? rules.NOTHING,

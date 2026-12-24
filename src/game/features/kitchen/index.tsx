@@ -27,7 +27,6 @@ const Armful = lazy(() =>
 
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
 const armfuls = new Map<string, Carried>()
-/** Several things at once, which everybody carries on a tray. */
 function armful(itemId: string): Carried | null {
   const things = thingsIn(itemId)
   if (things.length < 2) return null
@@ -53,7 +52,6 @@ function armful(itemId: string): Carried | null {
   return item
 }
 
-/** A fridge, a cupboard, a stove, and a table to put it all on. */
 export const kitchen: Feature = {
   use: useKitchen,
   items: {
@@ -70,7 +68,6 @@ export const kitchen: Feature = {
           Icon: isBottled(id) ? BeerIcon : FoodIcon,
           putBack: 'Put it back',
           width: WIDTHS[id],
-          // These look like whatever has become of them.
           Body: id === 'plates' ? HeldPlates : () => <Thing id={id} />,
         },
       ]),

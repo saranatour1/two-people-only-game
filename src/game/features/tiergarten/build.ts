@@ -26,9 +26,6 @@ import {
 } from './places'
 import type { Pen } from './places'
 
-/** Everything in the Tiergarten that does not move, in as few meshes as it takes. */
-
-/** Metres that one repeat of the scanned oak covers. */
 const WOOD_REPEATS_EVERY_M = 1.2
 const WOOD = tint('#e2cfae')
 const DARK = tint('#8d7458')
@@ -37,7 +34,6 @@ const WHITE = tint('#ffffff')
 
 type Parts = { wood: Builder; metal: Builder; glass: Builder; stone: Builder }
 
-/** A place on a bench, a sign or a roof, turned the way it faces. */
 const turned =
   (x: number, z: number, turn: number) =>
   (aside: number, y: number, ahead: number): Vec => [
@@ -46,7 +42,6 @@ const turned =
     z - Math.sin(turn) * aside + Math.cos(turn) * ahead,
   ]
 
-/** Boards on iron legs, with a back to lean on. */
 function bench({ wood, metal }: Parts, x: number, z: number, turn: number) {
   const at = turned(x, z, turn)
   const paint = (index: number) =>
@@ -60,7 +55,6 @@ function bench({ wood, metal }: Parts, x: number, z: number, turn: number) {
       paint(i),
       WOOD_REPEATS_EVERY_M,
     )
-  // The boards of the back lean away from you.
   for (let i = 0; i < 3; i++) {
     const [y, back] = [0.5 + i * 0.13, -0.245 - i * 0.03]
     const [w, h, d] = [long / 2, 0.108, 0.03]
@@ -105,7 +99,6 @@ function bench({ wood, metal }: Parts, x: number, z: number, turn: number) {
     metal.bar(at(side, 0, -0.27), at(side, 0.4, -0.2), 0.045, IRON)
     metal.bar(at(side, 0.38, -0.2), at(side, 0.88, -0.32), 0.04, IRON)
     metal.bar(at(side, 0.36, 0.24), at(side, 0.36, -0.22), 0.04, IRON)
-    // Something to put an arm on.
     metal.bar(at(side, 0.37, 0.17), at(side, 0.6, 0.19), 0.03, IRON)
     metal.bar(at(side, 0.6, 0.21), at(side, 0.62, -0.26), 0.035, IRON)
   }
@@ -124,7 +117,6 @@ const sidesOf = ({
   { from: [minX, maxZ], to: [minX, minZ] },
 ]
 
-/** Calls back for posts at even distances, and for the gaps between them. */
 function along(
   { from, to }: Line,
   apart: number,
@@ -144,7 +136,6 @@ function along(
   }
 }
 
-/** Round logs, split once, between posts that stand not quite straight. */
 function fence(
   { wood }: Parts,
   line: Line,
@@ -172,7 +163,6 @@ function fence(
   post(...line.to)
 }
 
-/** A low wall with glass on it, for whoever could climb over anything else. */
 function pane({ stone, metal, glass }: Parts, line: Line, top: number) {
   const [low, thick] = [0.42, 0.24]
   const post = (x: number, z: number) =>
@@ -199,7 +189,6 @@ function pane({ stone, metal, glass }: Parts, line: Line, top: number) {
   })
 }
 
-/** Low boards all around, for a meerkat to look over. */
 function box({ wood }: Parts, line: Line) {
   const nothing = () => undefined
   along(line, 2, nothing, ([ax, az], [bx, bz]) => {
@@ -224,7 +213,6 @@ function box({ wood }: Parts, line: Line) {
   })
 }
 
-/** A trunk on the ground, round enough, with its rings at both ends. */
 function log(into: Builder, from: Vec, to: Vec, radius: number, paint: Tint) {
   const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
   const long = Math.hypot(dx, dz)
@@ -274,7 +262,6 @@ function aviary({ wood, metal }: Parts) {
     )
     const back = line.from[1] === maxZ && line.to[1] === maxZ
     if (back) {
-      // Boards behind it keep the wind out.
       wood.box(
         [(minX + maxX) / 2, 0, maxZ],
         [maxX - minX, CAGE, 0.05],
@@ -310,7 +297,6 @@ function aviary({ wood, metal }: Parts) {
     low: CAGE,
     rise: 0.75,
   })
-  // A trunk with a branch to sit on.
   const bark = shade(DARK, 0.8)
   const { x, y, z } = PERCH
   wood.bar([x - 1.5, 0, z + 0.7], [x - 1.2, 2.5, z + 0.5], 0.24, bark)
@@ -323,7 +309,6 @@ function aviary({ wood, metal }: Parts) {
   )
 }
 
-/** Two slopes of boards. The ridge runs from side to side. */
 function roof(
   into: Builder,
   at: { x: number; z: number; w: number; d: number; low: number; rise: number },
@@ -383,7 +368,6 @@ function shelter({ wood }: Parts, { x, z, w, d }: (typeof SHELTERS)[number]) {
     WOOD_REPEATS_EVERY_M,
   )
   roof(wood, { x, z, w: w + 0.6, d: d + 0.7, low: 2.3, rise: 0.8 })
-  // Hay for later.
   const hay = tint('#d8bd74')
   for (const [aside, y, turn] of [
     [-0.75, 0, 0.1],
@@ -399,7 +383,6 @@ function shelter({ wood }: Parts, { x, z, w, d }: (typeof SHELTERS)[number]) {
     )
 }
 
-/** Tall enough to read over somebody's head. */
 export const ARCH = { low: 2.45, wide: 3.5, high: 0.7 }
 function gate(parts: Parts) {
   const { wood } = parts
@@ -436,7 +419,6 @@ function gate(parts: Parts) {
     )
 }
 
-/** The post under each name board. */
 function post({ wood }: Parts, { sign: { x, z, turn } }: Pen) {
   const at = turned(x, z, turn)
   for (const side of [-0.42, 0.42])
@@ -456,7 +438,6 @@ function post({ wood }: Parts, { sign: { x, z, turn } }: Pen) {
   )
 }
 
-/** Every blade is a bent, pointed strip. */
 function blade(
   into: Builder,
   [x, y, z]: Vec,
@@ -488,12 +469,10 @@ function blade(
   into.face([at(0.55, -1), at(0.55, 1), at(1, 0)], paint)
 }
 
-/** Reeds and lilies in the pond, and long grass where nobody mows. */
 function green() {
   const plants = new Builder()
   const reed = tint('#8fa65a')
   const grass = tint('#86a24e')
-  // Not in front of the two benches at the water.
   for (const middle of [0.62, 1.05, 2.3, 2.75, 3.6, 4.05, 5.3])
     for (let i = 0; i < 46; i++) {
       const angle = middle + (chance(middle, i, 1) - 0.5) * 0.34
@@ -535,7 +514,6 @@ function green() {
         z + (chance(z, i, 3) - 0.5) * 0.8,
       ]
       const from = chance(x, i, 4) * 6.28
-      // A round leaf with a slice cut out of it.
       const leaf: Array<Vec> = [[px, 0.022, pz]]
       for (let step = 0; step <= 14; step++) {
         const angle = from + 0.25 + (step / 14) * 5.8
@@ -609,7 +587,6 @@ function green() {
   return plants.geometry()
 }
 
-/** Ground that rises: a grid pulled up in the middle, down to just below the rest. */
 function mound(
   { x, z, rx, rz }: { x: number; z: number; rx: number; rz: number },
   high: (at: { x: number; z: number }) => number,
@@ -643,7 +620,6 @@ function mound(
   return softened(built.geometry())
 }
 
-/** Rounds off the light on a surface made of separate faces. */
 function softened(geometry: BufferGeometry) {
   const at = geometry.getAttribute('position')
   const normal = geometry.getAttribute('normal')
@@ -669,7 +645,6 @@ function softened(geometry: BufferGeometry) {
   return geometry
 }
 
-/** One big stone, lumpy and half in the ground. */
 function boulder({ x, z, size }: (typeof BOULDERS)[number]) {
   const stone = new IcosahedronGeometry(size, 5)
   const at = stone.getAttribute('position')
@@ -683,7 +658,6 @@ function boulder({ x, z, size }: (typeof BOULDERS)[number]) {
       0.13 * Math.sin(px * 3.1 + x) * Math.cos(pz * 2.7 + z) +
       0.08 * Math.sin(py * 5.3 + z + px * 2) +
       0.03 * Math.sin(px * 11 + py * 9) * Math.cos(pz * 12)
-    // Flatter on top and at the sides, as if something had split it.
     const cut = (value: number, most: number) =>
       value > most ? most + (value - most) * 0.25 : value
     const spot = {
@@ -720,7 +694,6 @@ export function build() {
   }
   for (const one of SHELTERS) shelter(parts, one)
   gate(parts)
-  // Something to drink from.
   for (const [x, z, turn] of [
     [-166.6, -90.95, 0],
     [-150.6, -46.2, 0.05],
@@ -744,7 +717,6 @@ export function build() {
       )
     parts.metal.box(at(0, 0.3, 0), [1.64, 0.02, 0.36], turn, tint('#3d4f52'))
   }
-  // Two logs for the bear, and one where the meerkats live.
   const bark = shade(DARK, 0.75)
   log(parts.wood, [-186.8, 0.2, -73.6], [-187.6, 0.24, -66.4], 0.23, bark)
   log(parts.wood, [-141.6, 0.1, -84.6], [-145.8, 0.13, -84.4], 0.12, bark)
@@ -764,10 +736,6 @@ export function build() {
 }
 
 const SHARP = 16
-/**
- * What the ground is made of, seen from above: red where there is gravel,
- * green where hooves have left mud, blue where there is sand.
- */
 export function groundMask() {
   const canvas = document.createElement('canvas')
   canvas.width = (AREA.maxX - AREA.minX) * SHARP
@@ -778,7 +746,6 @@ export function groundMask() {
   pen.globalCompositeOperation = 'lighter'
   pen.setTransform(SHARP, 0, 0, SHARP, -AREA.minX * SHARP, -AREA.minZ * SHARP)
   pen.lineCap = pen.lineJoin = 'round'
-  // Soft edges, for grass that grows into it.
   const soft = (paint: string, wide: number, draw: () => void) => {
     pen.filter = `blur(${wide * SHARP}px)`
     pen.fillStyle = pen.strokeStyle = paint
@@ -800,7 +767,6 @@ export function groundMask() {
       [AREA.maxX - 1.4, GATE.z],
     ])
     pen.stroke()
-    // A place to put your feet at every bench, and a way to the owl.
     for (const { x, z, turn } of BENCHES) {
       pen.save()
       pen.translate(x + Math.sin(turn) * 0.35, z + Math.cos(turn) * 0.35)
@@ -848,7 +814,6 @@ export function groundMask() {
   ])
   patches('#009000', 0.7, [
     [(boar.minX + boar.maxX) / 2, (boar.minZ + boar.maxZ) / 2, 8.4, 6.4],
-    // Where the others stand all day.
     [-166.6, -91.8, 1.8, 0.9],
     [-180, -100, 2.6, 1.2],
     [-145.2, -49.8, 2.2, 1.3],
@@ -868,7 +833,6 @@ export function groundMask() {
     [-143.6, -68.3, 2.3, 1.6],
     [-186.4, -68, 1.6, 2.4],
   ])
-  // A narrow edge of trodden ground around the water.
   soft('#005000', 0.2, () => {
     trace(SHORE)
     pen.closePath()

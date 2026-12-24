@@ -4,26 +4,20 @@ import type { Palette, Pen } from './draw'
 import { EYE_HEIGHT, FACE } from './shape'
 import { INK_COLOR } from './toon'
 
-/** The faces that everyone can make, side by side in one picture. */
 export const MOODS = [
   'plain',
   'shut',
   'glad',
   'sad',
-  /** A quiet smile, for something soft under your hand. */
   'tender',
   'worried',
-  /** Shouting. */
   'furious',
-  /** Clenched teeth. */
   'annoyed',
-  /** A look from the side. */
   'jealous',
   'drunk',
   'ill',
 ] as const
 export type Mood = (typeof MOODS)[number]
-/** Calm people have dots for eyes. In these moods, their eyes pop open. */
 const MOODS_WITH_WIDE_EYES = [
   'sad',
   'worried',
@@ -38,11 +32,9 @@ const doesPop = (mood: Mood): mood is Pop =>
   (MOODS_WITH_WIDE_EYES as ReadonlyArray<Mood>).includes(mood)
 
 const SIZE = { w: 640, h: 480 }
-/** How the faces lie beside each other in the picture. */
 const [ACROSS, DOWN] = [2, Math.ceil(MOODS.length / 2)]
 export const FACES = { across: ACROSS, down: DOWN }
 
-/** Where on the picture that face is. */
 export const placeOf = (mood: Mood): [number, number] => {
   const index = MOODS.indexOf(mood)
   return [
@@ -51,9 +43,7 @@ export const placeOf = (mood: Mood): [number, number] => {
   ]
 }
 
-/** From the middle of the face to each eye, in centimetres. */
 const EYES_APART_CM = 21.5
-/** Where the eyes are in one picture of a face, from 0 to 1. */
 export const EYES_AT = {
   side: EYES_APART_CM / 100 / FACE.w,
   up: 0.5 + (EYE_HEIGHT - FACE.middle) / FACE.h,
@@ -65,7 +55,6 @@ const [WHITE, BLUSH, TONGUE, MOUTH] = [
   '#e8737b',
   '#3a1220',
 ]
-/** How thick a line is. */
 const LINE_WIDTH = 1.5
 
 type Dot = readonly [x: number, y: number]
@@ -83,7 +72,6 @@ export function drawFaces(look: Look, colors: Palette) {
     pen.beginPath()
     pen.rect(1, 1, SIZE.w - 2, SIZE.h - 2)
     pen.clip()
-    // From here on in centimetres from between the eyes, and down is more.
     pen.translate(SIZE.w / 2, SIZE.h * (1 - EYES_AT.up))
     pen.scale(SIZE.w / FACE.w / 100, SIZE.h / FACE.h / 100)
     drawMood(pen, look, colors, mood)
@@ -115,7 +103,6 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
   if (look.glasses) drawGlasses(pen, look.glasses)
 }
 
-/** Red cheeks, and green ones. */
 function skinTone(pen: Pen, mood: Mood) {
   pen.save()
   if (mood === 'ill') {
@@ -144,7 +131,6 @@ function skinTone(pen: Pen, mood: Mood) {
   pen.restore()
 }
 
-/** Eyes that are only a dot, a little different for everybody. */
 function calmEyes(
   pen: Pen,
   kind: ReturnType<typeof faceOfPerson>['eyes'],
@@ -184,7 +170,6 @@ function calmEyes(
   }
 }
 
-/** Half the size of a white, and one for each eye where they differ. */
 const EYE_WHITE_SIZES: Partial<Record<Pop, readonly [right: Dot, left: Dot]>> =
   {
     worried: [
@@ -201,17 +186,14 @@ const USUAL = [
   [8.4, 7.8],
 ] as const
 
-/** Eyes with white around the dot, for whenever something gets to them. */
 function wideEyes(pen: Pen, look: Look, colors: Palette, mood: Pop) {
   const white = mood === 'ill' ? '#f3f0cc' : WHITE
   SIDES.forEach((side, i) => {
-    // They have to fit into their glasses.
     const x = side * (look.glasses ? EYES_APART_CM : EYES_APART_CM - 4.5)
     const tight = look.glasses ? 0.8 : 1
     const [w, h] = (EYE_WHITE_SIZES[mood] ?? USUAL)[i].map(
       (part) => part * tight,
     )
-    /** Where they look, and how big the dot is. Then the lid and its tilt. */
     const { at, r, lid }: { at: Dot; r: number; lid?: Dot } = {
       furious: {
         at: [-side * 2, 1.8] as const,
@@ -280,7 +262,6 @@ function drawMouth(
   kind: ReturnType<typeof faceOfPerson>['mouth'],
   mood: Mood,
 ) {
-  /** An open one, with what is in it. */
   const open = (
     shape: string,
     { tongue, teeth }: { tongue?: Dot; teeth?: number } = {},
@@ -334,7 +315,6 @@ function drawMouth(
       break
     case 'drunk': {
       open('M-10-1 C-4 2.4 5-3.4 11-2.4 C12 7-3 9-10-1 Z', { tongue: [4.6, 6] })
-      // The tongue is out.
       const tongue = new Path2D('M1.6 3.4 C.8 12 9.4 12 8.6 2.2')
       pen.fillStyle = TONGUE
       pen.fill(tongue)
@@ -386,7 +366,6 @@ function drawGlasses(pen: Pen, kind: NonNullable<Look['glasses']>) {
       kind === 'sun' ? 'rgba(35, 28, 36, 0.96)' : 'rgba(255, 255, 255, 0.25)'
     pen.fill()
     ink(pen, 1.7, undefined, color)
-    // Around to where ears would be.
     const end = side * (EYES_APART_CM + w)
     line(pen, [end, -1], [side * 40, 0], [side * 60, 1], 1.7, color)
   }
@@ -414,7 +393,6 @@ function egg(
   pen.fill()
 }
 
-/** Draws along `path`, or along the last one there was. */
 function ink(pen: Pen, thick: number, path?: Path2D, color = INK_COLOR) {
   pen.strokeStyle = color
   pen.lineWidth = thick
@@ -422,7 +400,6 @@ function ink(pen: Pen, thick: number, path?: Path2D, color = INK_COLOR) {
   else pen.stroke()
 }
 
-/** A line that bends towards `by` on its way. */
 function line(
   pen: Pen,
   from: Dot,

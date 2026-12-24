@@ -8,7 +8,6 @@ import { usePay } from '../family/use-pay'
 import { Button } from '~/components/ui/button'
 import { formatMinutes, formatMoney } from '~/lib/format'
 
-/** Above the phone while it rings, with everything you need to decide. */
 export function CallCard({
   house,
   shiftId,
@@ -20,7 +19,6 @@ export function CallCard({
   shiftId: string
   onAnswer: () => void
   onIgnore: () => void
-  /** Opens the setting for how often they may call. */
   onFewer: () => void
 }) {
   const payOf = usePay(house)

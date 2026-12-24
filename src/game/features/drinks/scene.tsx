@@ -19,7 +19,6 @@ const HANNES: Look = {
   glasses: 'round',
   width: 2,
 }
-/** Every body costs time to draw, so he waits until you come close. */
 const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
@@ -27,12 +26,10 @@ const GREETS = 7
 const { width: W, depth: D } = FRONT
 const TALL = 2.9
 const COUNTER = 1.02
-/** He stands on a step, or he could not look over the counter. */
 const HOST_STEP_HEIGHT_M = 0.62
 const GREEN = '#28473a'
 const OAK = '#9a6b3f'
 const DARK = '#4a2f1d'
-/** How far the house has sunk on one side, in radians. */
 const HOUSE_TILT = 0.035
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -51,7 +48,6 @@ function paint(
   return texture
 }
 
-/** The pub in the lane: a counter with a roof, and barrels to stand at. */
 export default function Pub({ isOpen }: { isOpen: boolean }) {
   const [near, setNear] = useState(false)
   const wait = useRef(0)
@@ -109,7 +105,6 @@ function Shell() {
           />
         </group>
       ))}
-      {/* The counter, with a tap on it. */}
       <Block
         at={[0, COUNTER / 2, 0]}
         size={[W - 0.36, COUNTER, 0.34]}
@@ -168,7 +163,6 @@ function Shell() {
           </group>
         ))}
       </group>
-      {/* Bottles on two boards behind him. */}
       {[1.55, 2.02].map((y, board) => (
         <group key={y}>
           <Block
@@ -187,7 +181,6 @@ function Shell() {
           ))}
         </group>
       ))}
-      {/* The roof hangs over to one side. */}
       <group position={[0, TALL, 0]} rotation={[0, 0, HOUSE_TILT]}>
         <Block
           at={[0, 0.08, -D / 2 + 0.3]}
@@ -238,7 +231,6 @@ const Barrel = ({ x, z }: { x: number; z: number }) => (
   </group>
 )
 
-/** The name over the counter, not quite level, and what it costs. */
 function Lettering() {
   const [name, menu] = useMemo(
     () => [
@@ -298,7 +290,6 @@ const GERMAN: Record<keyof typeof DRINKS, string> = {
 
 const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** Waves when you walk up, and looks at you as long as you are there. */
 function Host() {
   const greeted = useRef(0)
   const here = useRef(false)

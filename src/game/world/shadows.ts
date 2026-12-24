@@ -12,7 +12,6 @@ import type { DirectionalLight, Mesh, WebGLRenderer } from 'three'
 import { isDue } from './pace'
 import { sorter } from './still'
 
-/** Things can also change in ways that nobody notices here, so look again. */
 const REFRESH_EVERY_S = 3
 
 const without = (meshes: ReadonlyArray<Mesh>, draw: () => void) => {
@@ -21,7 +20,6 @@ const without = (meshes: ReadonlyArray<Mesh>, draw: () => void) => {
   for (const mesh of meshes) mesh.castShadow = true
 }
 
-/** Where a light shines, to know when all of its shadows move. */
 const aimOf = ({ matrixWorld, target, shadow }: DirectionalLight) => {
   const { left, right, top, bottom } = shadow.camera
   return [
@@ -31,11 +29,6 @@ const aimOf = ({ matrixWorld, target, shadow }: DirectionalLight) => {
   ].join()
 }
 
-/**
- * What three.js would make by itself, but with one byte for the colour of each
- * dot instead of four, because nobody reads it, and two for how far away it is.
- * That is exact to a few centimetres on the map. At 4096 it saves 80 MB.
- */
 function shadowPicture({ x, y }: { x: number; y: number }) {
   const depthTexture = new DepthTexture(x, y, UnsignedShortType)
   depthTexture.compareFunction = LessEqualCompare
@@ -43,10 +36,6 @@ function shadowPicture({ x, y }: { x: number; y: number }) {
   return new WebGLRenderTarget(x, y, { format: RedFormat, depthTexture })
 }
 
-/**
- * Keeps a picture of the shadows of everything that stands still. Each time
- * that shadows are due, it is copied, and only what moves is drawn on top.
- */
 function keepShadows(gl: WebGLRenderer) {
   const { shadowMap } = gl
   const drawAll = shadowMap.render
@@ -55,11 +44,8 @@ function keepShadows(gl: WebGLRenderer) {
   let lit: DirectionalLight['shadow'] | null = null
   let aim = ''
   let keptAt = -Infinity
-  /** Whether the kept picture is no longer right. */
   let isStale = true
-  /** Whether something stood or shone differently the last time already. */
   let wasNew = false
-  /** Whether something that moves is on the last picture. */
   let hadMoving = false
 
   shadowMap.render = (lights, scene, camera) => {
@@ -82,7 +68,6 @@ function keepShadows(gl: WebGLRenderer) {
     shadow.map ??= shadowPicture(shadow.mapSize)
     aim = newAim
     isStale ||= isNew || now - keptAt > REFRESH_EVERY_S
-    // While the light goes along with somebody, keeping it is of no use.
     if (isNew && wasNew) {
       hadMoving = true
       return draw()
@@ -105,7 +90,6 @@ function keepShadows(gl: WebGLRenderer) {
       return
     }
     hadMoving = moving.length > 0
-    // Every picture begins with an empty one. This one begins with the kept one.
     const { clear } = gl
     gl.clear = () => {
       gl.copyTextureToTexture(kept!.depthTexture!, shadow.map!.depthTexture!)
@@ -120,17 +104,11 @@ function keepShadows(gl: WebGLRenderer) {
   return () => {
     shadowMap.render = drawAll
     kept?.dispose()
-    // The light itself can stay around for long after this.
     lit?.map?.dispose()
     if (lit) lit.map = null
   }
 }
 
-/**
- * Draws the shadows only when they are due, because each time costs as much as
- * the picture itself. `every` is read on every frame: how many seconds they may
- * be old by now, and 0 while something moves that you would see it on.
- */
 export function useShadows(every: () => number) {
   const gl = useThree((state) => state.gl)
   const since = useRef(Infinity)

@@ -16,7 +16,6 @@ import { formatLeft, formatMoney, formatSignedMoney } from '~/lib/format'
 
 const READING_MS = 5_000
 
-/** Below the map while you work: how far you are, and what happens there. */
 export function AtWork({
   shift,
   run,
@@ -101,11 +100,9 @@ function Happening({
   latest.current = onAnswer
   useEffect(() => {
     ding()
-    // Before the game, where these keys are gestures.
     const press = (event: KeyboardEvent) => {
       const digit = /^(?:Digit|Numpad)([12])$/.exec(event.code)
       if (!digit || event.ctrlKey || event.altKey || event.metaKey) return
-      // The phone lies over this, and has keys of its own.
       if (document.querySelector('dialog[open]')) return
       event.stopPropagation()
       if (!event.repeat) latest.current(digit[1] === '1' ? 0 : 1)

@@ -44,7 +44,6 @@ import {
 } from './track'
 import type { Frame, TrainId } from './track'
 
-/** All of it is placed around the middle of the park. See build.ts. */
 export default function Park() {
   useEffect(() => carries((spot) => seatedAt(spot, rideTime())), [])
   useEffect(() => roar.stop, [])
@@ -66,7 +65,6 @@ const POSTS = LAMPS.map(
   ({ x, z }) => [x, z, seededDice(x, z) * Math.PI * 2] as const,
 )
 
-/** A copy, because others use the same picture in their own way. */
 function repeating(picture: Texture, isColour = false) {
   const copy = picture.clone()
   copy.wrapS = copy.wrapT = RepeatWrapping
@@ -81,10 +79,8 @@ const WHERE = {
     '#include <begin_vertex>\nvGround = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
 }
 
-/** Drawn once, because every visit would leave another one behind. */
 let mask: Texture | undefined
 
-/** Grass, gravel paths, paved squares, and what lies between the rails. */
 function earth(scans: Record<string, Texture>) {
   const material = new MeshStandardMaterial({
     roughness: 1,
@@ -124,7 +120,6 @@ function earth(scans: Record<string, Texture>) {
         float fine = dot( texture2D( grit, vGround / 1.1 ).rgb, vec3( 5.0 ) );
         float coarse = dot( texture2D( grit, vGround / 7.3 + 0.37 ).rgb, vec3( 5.0 ) );
         float wide2 = dot( texture2D( grit, vGround / 41.0 + 0.71 ).rgb, vec3( 5.0 ) );
-        // Grass grows into the gravel, but not over the stones.
         float frays = ( fine - 0.9 ) * 0.4 + ( coarse - 0.9 ) * 0.4;
         float stones = smoothstep( 0.4, 0.6, kind.g );
         float gravel = smoothstep( 0.36, 0.64, kind.r + frays ) * ( 1.0 - stones );
@@ -154,7 +149,6 @@ function earth(scans: Record<string, Texture>) {
   return underSnow(material, 'dot( share, vec4( 0.42, 0.5, 0.75, 1.2 ) )', true)
 }
 
-/** The lakes, with ripples that go the same way as those of the Böhme. */
 function lake(ripples: Texture) {
   const material = new MeshStandardMaterial({
     color: '#27403f',
@@ -289,7 +283,6 @@ function Grounds() {
           0.004,
           GROUND.minZ + GROUND.deep / 2 - MIDDLE.z,
         ]}
-        // Right after the pictures of the town and its surroundings.
         renderOrder={5}
         material={materials.earth}
         receiveShadow

@@ -8,25 +8,15 @@ import type { Face } from './pet-face'
 import { SOAK_HEAD, makeSoak } from './soak'
 import type { Touch } from './touch'
 
-/**
- * What happens to the coat of one pet: how wet it is, and the hands that press
- * it down. Its materials share this, so change the values and not the objects.
- */
 export const makeCoat = (body: keyof typeof FACES) => ({
   wet: { value: 0 },
   soap: { value: 0 },
-  /** Where on it the water and the lather are. */
   ...makeSoak(),
-  /** Where a hand is, and how firmly it presses. */
   hands: { value: [new Vector4(), new Vector4()] },
-  /** Where a towel lies: from, to, how far down it hangs, and if it is there. */
   towels: { value: [new Vector4(), new Vector4()] },
-  /** Which way it strokes. */
   ways: { value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)] },
-  /** How far the ribs are out, in metres, and where they are. */
   breath: { value: 0 },
   ribs: { value: new Vector3() },
-  /** How far the eyes are shut, from 0 to 1. */
   shut: { value: 0 },
   ...faceOf(FACES[body]),
 })
@@ -35,7 +25,6 @@ export type Coat = ReturnType<typeof makeCoat>
 const faceOf = ({ eyes, nose }: Face) => ({
   eyes: { value: eyes.map((eye) => new Vector4(...eye)) },
   nose: { value: new Vector4(...nose) },
-  /** Which way the eyes look, and where the picture has the colour of the lids. */
   gazes: { value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)] },
   lids: { value: [new Vector2(), new Vector2()] },
 })
@@ -52,7 +41,6 @@ export function feelHands(coat: Coat, hands: ReadonlyArray<Touch>) {
   }
 }
 
-/** For the head of a vertex shader: `pressed` and what it needs. */
 export const HANDS_HEAD = /* glsl */ `
   uniform vec4 hands[2];
   uniform vec3 ways[2];
@@ -61,13 +49,11 @@ export const HANDS_HEAD = /* glsl */ `
   uniform float soap;
   varying float soaked;
   ${SOAK_HEAD}
-  /** How much a hand presses on a place, given in the space of the model. */
   float pressed(int hand, vec3 place) {
     vec4 there = modelMatrix * vec4(place, 1.0);
     vec4 it = hand == 0 ? hands[0] : hands[1];
     return it.w * smoothstep(0.15, 0.03, distance(there.xyz, it.xyz));
   }
-  /** 1 under a towel, for a place on the body as it stands. */
   float tuckedIn(vec3 place) {
     float most = 0.0;
     for (int index = 0; index < 2; index++) {
@@ -81,15 +67,12 @@ export const HANDS_HEAD = /* glsl */ `
     return most;
   }`
 
-/** Nothing of the pet comes through a towel that a hand presses down. */
 export const TUCK_UNDER_TOWEL = /* glsl */ `
   float tucked = tuckedIn(rest);
   transformed -= tucked * (skinMatrix * vec4(
-    // The legs even more than the back.
     rest.x * mix(0.38, 0.6, smoothstep(0.0, -0.05, rest.y - soakBox.z)), max(0.0, rest.y - soakBox.z) * 0.3, 0.0, 0.0
   )).xyz;`
 
-/** The skin gives way under a palm. */
 export const DENT_UNDER_PALM = /* glsl */ `
   transformed -= normalize(objectNormal) * 0.012 / length(modelMatrix[0].xyz)
     * max(pressed(0, transformed), pressed(1, transformed));`
@@ -103,7 +86,6 @@ export const WET_HEAD = /* glsl */ `#include <common>
     p += dot(p, p.yxz + 33.33);
     return fract((p.x + p.y) * p.z);
   }
-  /** Wet hair hangs together in pointed strands: 1 on one, 0 between two. */
   float lockAt(vec3 place) {
     vec3 cell = floor(place);
     vec3 part = place - cell;
@@ -124,7 +106,6 @@ export const WET_HEAD = /* glsl */ `#include <common>
       part.z
     );
   }`
-/** Wet hair is much darker, most of all between the strands, and it shines. */
 export const WET_COLOR = /* glsl */ `
   float lock = smoothstep(0.25, 0.75, lockAt(lockPlace));
   diffuseColor.rgb = mix(
@@ -132,7 +113,6 @@ export const WET_COLOR = /* glsl */ `
     pow(diffuseColor.rgb, vec3(1.3)) * (0.3 + 0.42 * lock),
     soaked
   );
-  // Lather sits between the hairs, thicker in some places than in others.
   float lather = foamy *
     (0.2 + 0.6 * smoothstep(0.25, 0.8, lockAt(lockPlace * 0.45 + 9.0)));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), lather);`
@@ -141,7 +121,6 @@ export const WET_SHINE = /* glsl */ `#include <roughnessmap_fragment>
 
 type Shader = WebGLProgramParametersWithUniforms
 
-/** Says how wet a place is, and which strand it is part of. It needs `rest`. */
 const soakVertex = (shader: Shader, isHairy: boolean) => {
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -157,14 +136,12 @@ const soakVertex = (shader: Shader, isHairy: boolean) => {
       foamy = rubbedInAt(rest, soap);
       {
         vec3 down = ${isHairy ? 'normalize(_hair.xyz + vec3(0.0, -0.001, 0.0))' : 'vec3(0.0, -0.8, -0.6)'};
-        // Long along the hair, and thin across it.
         float along = dot(rest, down);
         lockPlace = (rest - down * along) * 150.0 + down * along * 22.0;
       }`,
     )
 }
 
-/** The ribs go out and in, on the skin and the fur alike. It needs `rest`. */
 export function breathe(shader: Shader) {
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -191,17 +168,14 @@ export function getWet(shader: Shader, isHairy: boolean) {
     .replace('#include <roughnessmap_fragment>', WET_SHINE)
     .replace(
       '#include <emissivemap_fragment>',
-      // Light comes through it, so it is never grey.
       `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(0.16) * lather;`,
     )
 }
 
-/** Lets the skin get wet, feel hands, breathe and look at you. */
 export function feelCoat(
   material: MeshStandardMaterial,
   coat: Coat,
-  /** Whether fur grows on it, which keeps the light from the skin. */
   isHairy: boolean,
 ) {
   material.onBeforeCompile = (shader) => {

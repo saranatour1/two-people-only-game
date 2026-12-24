@@ -10,17 +10,12 @@ import type { Beckoning, FeatureGame } from '../feature'
 import { setCalled } from './come'
 import { heard } from '../sound/room'
 
-/** One breath. Calling faster than that is not heard. */
 const CALL_EVERY_MS = 1_300
-/** A call from before you came in is not heard any more. */
 const OLD_CALL_AFTER_MS = 4_000
 const SAYS_MS = 4_000
-/** How long you stay on your knees with your fingers out. */
 const KNEELS_MS = 12_000
-/** How far away somebody's call is half as loud, in metres. */
 const HALF_AS_LOUD_AT_M = 5
 
-/** Why it does not come. */
 const says = (
   answer: Answer,
   petName: string,
@@ -40,7 +35,6 @@ const says = (
   }
 }
 
-/** Calling the pet: what you hear and do, and where it goes on both screens. */
 export function useBeckon(
   game: FeatureGame | null,
   beckon: Beckon | null,
@@ -76,7 +70,6 @@ export function useBeckon(
     play(isDog ? whistle : 'psps', {
       volume: HALF_AS_LOUD_AT_M / (HALF_AS_LOUD_AT_M + away),
     })
-    // Once for each call.
   }, [at])
 
   useEffect(() => {
@@ -114,7 +107,6 @@ export function useBeckon(
   }
 }
 
-/** Down on your knees with your fingers out, unless you are busy or on your way. */
 function holdOutHand({ seat, carrying }: FeatureGame) {
   if (seat || carrying || walker.walking || mover.busy || mover.doing)
     return () => undefined

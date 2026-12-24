@@ -2,17 +2,14 @@ import { useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { Block } from '../../world/parts'
 
-/** What a family adds to the flat. */
 export default function HomeScene({
   certificate,
 }: {
-  /** Who is married, and since when. */
   certificate: { names: string; on: string } | null
 }) {
   return certificate && <Certificate {...certificate} />
 }
 
-/** Where it hangs. */
 const WALL = { x: -5.55, y: 1.8, z: -4.94 }
 
 function Certificate({ names, on }: { names: string; on: string }) {
@@ -54,7 +51,6 @@ function print(names: string, on: string) {
   write('Eheurkunde', 100, 50)
   write(names, 390, 38)
   write(on, 440, 28)
-  // Two rings, and a stamp that says it counts.
   pen.lineWidth = 13
   for (const x of [172, 244]) {
     pen.beginPath()

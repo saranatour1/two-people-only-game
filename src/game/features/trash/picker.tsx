@@ -10,7 +10,6 @@ import { capital } from '~/lib/format'
 
 const INK = '#22282a'
 
-/** The five bins as they stand there, each with its own number key. */
 export function BinPicker({
   piece,
   onPick,
@@ -22,7 +21,6 @@ export function BinPicker({
 }) {
   const latest = useRef(onPick)
   latest.current = onPick
-  // Before the game, where these keys are gestures.
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       const digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code)
@@ -92,7 +90,6 @@ const Wheelie = ({ body, lid }: Colors) => (
   </svg>
 )
 
-/** One opening for each color of glass. */
 const Bank = ({ body, lid }: Colors) => (
   <svg viewBox="0 0 64 64" className="h-12" aria-hidden="true">
     <path d="M4 14h56v44H4z" fill={body} />

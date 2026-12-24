@@ -10,8 +10,6 @@ import { internalMutation, mutation } from './lib/functions'
 import { blobLook, isWearable, lookValidator } from './lib/look'
 import { shiftValidator } from './schema'
 
-// A day starts at midnight UTC. In shards, because hashing a password takes long
-// enough for two people who sign up at once to run into each other's count.
 const rateLimiter = new RateLimiter(components.rateLimiter, {
   signUp: {
     kind: 'fixed window',
@@ -22,10 +20,6 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   },
 })
 
-/**
- * Runs for new accounts only, never when somebody signs in. Throwing undoes the
- * whole sign-up, so one that fails does not count.
- */
 export const createUser = internalMutation({
   args: {
     method: v.object({
@@ -47,7 +41,6 @@ export const meValidator = v.object({
   look: v.union(v.null(), lookValidator),
 })
 
-/** What players see of themselves. */
 export const meOf = (user: Doc<'users'>): Infer<typeof meValidator> => ({
   _id: user._id,
   householdId: user.householdId ?? null,
@@ -55,7 +48,6 @@ export const meOf = (user: Doc<'users'>): Infer<typeof meValidator> => ({
   look: blobLook(user.look),
 })
 
-/** For pages from before `game.current`. */
 export const me = query({
   args: {},
   returns: v.union(v.null(), meValidator),
@@ -66,7 +58,6 @@ export const me = query({
   },
 })
 
-/** Changes how the caller looks, for themselves and for their partner. */
 export const dress = mutation({
   args: { look: lookValidator },
   returns: v.null(),

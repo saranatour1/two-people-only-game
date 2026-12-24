@@ -17,7 +17,6 @@ import type { Air } from './air.ts'
 const now = 1_800_000_000_000
 const MINUTE = 60_000
 const later = (minutes: number) => now + minutes * MINUTE
-/** Closed and heated for an hour, with nobody opening anything. */
 const stuffy = heated({}, 3, now - 60 * MINUTE)
 
 test('a new flat is as warm as its thermostat says', () => {
@@ -48,7 +47,6 @@ test('an open window is fast, cold and fresh, and a tilted one is neither', () =
   assert.ok(tilted.fresh < 0.4 && tilted.degrees > BREATH_SHOWS_BELOW)
 })
 
-/** Opens the window, waits, and closes it again. */
 const airing = (air: Air, minutes: number) =>
   windowTurned(windowTurned(air, 'open', now).air, 'closed', later(minutes))
     .aired
@@ -57,7 +55,6 @@ test('airing properly takes a while, stale air and the heating off', () => {
   const off = heated(stuffy, 0, now)
   assert.deepEqual(airing(off, 2), { minutes: 2, done: true, bill: 0 })
   assert.equal(airing(off, 0.1)?.done, false)
-  // Once more, right after it.
   const { air } = windowTurned(
     windowTurned(off, 'open', now).air,
     'closed',

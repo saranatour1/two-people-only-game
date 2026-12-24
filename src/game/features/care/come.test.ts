@@ -10,7 +10,6 @@ const PERSON = 0.26
 const CAT = { radius: petRadius(true), reach: 0.52 }
 const DOG = { radius: petRadius(false), reach: 0.66 }
 
-/** Everywhere somebody can stand, each time looking another way. */
 const stands = Array.from({ length: 14 * 2 }, (_, right) =>
   Array.from({ length: 10 * 2 }, (_, down) => ({
     x: -7 + right / 2,

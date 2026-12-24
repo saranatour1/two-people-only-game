@@ -16,7 +16,6 @@ import { formatMoney } from '~/lib/format'
 
 const Theatre = lazy(() => import('./theatre'))
 const Ward = lazy(() => import('./ward'))
-/** How long each line in the hospital stays. */
 const LINE_SHOWN_MS = 9_000
 
 const narrow = 'w-[min(380px,calc(100vw-2rem))]'
@@ -28,10 +27,6 @@ const left = new Intl.DateTimeFormat('en-GB', {
 
 type Actor = { name: string; look: Look }
 
-/**
- * While you are dead or in hospital, and once more when you are back: first how
- * it happened, and then the room where you wake up.
- */
 export function Afterlife({
   cause,
   them,
@@ -43,30 +38,24 @@ export function Afterlife({
   bill,
   onUp,
 }: {
-  /** Null when nobody here remembers, because you died in another flat. */
   cause: Cause | null
-  /** Whoever caused it, and their partner. */
   them: Actor
   you: Actor | null
   pet: { name: string; look: string; atGrandmas: boolean }
   deaths: number
-  /** Somebody called in time. Then nobody died, and you lie there alone. */
   saved: { by: 'you' | 'partner' | 'neighbours'; visitor: Actor | null } | null
-  /** Null once you are back. */
   msLeft: number | null
   bill: number
   onUp: () => void
 }) {
   const [line, setLine] = useState<string | null>(null)
   const [over, setOver] = useState(false)
-  /** Counts the performances. */
   const [night, setNight] = useState(0)
   const scene = useMemo(
     () => cause && sceneOf(cause, { them: them.name, you: you?.name ?? null }),
     [cause, them.name, you?.name],
   )
   const isWaiting = msLeft !== null
-  // Nobody has to see how it happened if they were there for all of it.
   const inWard = over || !scene || saved !== null
   const said = useLines(
     inWard,
@@ -163,7 +152,6 @@ export function Afterlife({
   )
 }
 
-/** One line after the other, from the first one whenever they change. */
 function useLines(isOn: boolean, lines: ReadonlyArray<string>) {
   const [index, setIndex] = useState(0)
   const all = lines.join()
@@ -186,7 +174,6 @@ export function SaladSheet({
 }: {
   stage: Exclude<SaladStage, 'none'>
   health: number
-  /** Their stomach has already said something about this bowl. */
   warned: boolean
   onEat: () => void
   onBin: () => void

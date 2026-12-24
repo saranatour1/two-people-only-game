@@ -20,7 +20,6 @@ const Icon = ({
   </svg>
 )
 
-/** A blue light, going round. */
 export const BeaconIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M7 17v-4a5 5 0 0 1 10 0v4M4 20.5h16M5 17h14M12 2.5V5M3.5 6l1.8 1.6M20.5 6l-1.8 1.6" />

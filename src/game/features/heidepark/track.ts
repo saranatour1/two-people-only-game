@@ -1,13 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { COASTER } from './layout.ts'
 
-/**
- * The track of the wooden roller coaster, and where its two trains are. All of
- * it follows from the server's clock, so both players sit in the same train
- * without a word being sent.
- */
-
-/** The way it goes, seen from above. It starts in the station, heading north. */
 const START = { x: 0, z: 30 }
 const NORTH = Math.PI
 type Piece = { long: number } | { r: number; side: 'left' | 'right' }
@@ -22,12 +15,10 @@ const PIECES: ReadonlyArray<Piece> = [
   { r: 55, side: 'right' },
   { long: 32 },
 ]
-/** How high it is there, in metres along the way as seen from above. */
 const STATION_TRACK_HEIGHT_M = 0.42
 const HEIGHTS: ReadonlyArray<readonly [at: number, high: number]> = [
   [0, STATION_TRACK_HEIGHT_M],
   [40, STATION_TRACK_HEIGHT_M],
-  // The lift goes up here, see `heightAt`.
   [174, 50],
   [215, 49],
   [281, 3.4],
@@ -59,7 +50,6 @@ function heightAt(s: number) {
   const t = (s - from) / (to - from)
   if (from !== LIFT.from)
     return low + (high - low) * (0.5 - Math.cos(t * Math.PI) / 2)
-  // Straight up, with a bend at both ends.
   const { bend } = LIFT
   const steep = 1 / (1 - bend)
   const share =
@@ -71,7 +61,6 @@ function heightAt(s: number) {
   return low + (high - low) * share
 }
 
-/** Metres between two points that are worked out. */
 const TRACK_POINT_EVERY_M = 0.5
 type Dot = { at: Vector3; turn: number; bend: number }
 
@@ -119,15 +108,10 @@ function lay() {
 }
 
 const GRAVITY = 9.81
-/** Speeds in metres a second: just before it stops, in the station, up the lift. */
 const TRAIN_SPEEDS = { slow: 0.6, station: 4, lift: 8.5 }
-/** What rolling and the wind take away. */
 const TRACK_DRAG = { rolls: 0.012, wind: 0.00045 }
-/** How hard the brakes are, before the station and in it. */
 const BRAKE_STRENGTHS = { before: 9, inside: 3 }
-/** The nose of a train in the station is this far along the track. */
 export const TRAIN_STOPS_AT_M = 28
-/** How long the track is, how fast it goes where, and when it gets there. */
 function run(dots: ReadonlyArray<Dot>) {
   const count = dots.length
   const along = [0]
@@ -156,7 +140,6 @@ function run(dots: ReadonlyArray<Dot>) {
       const lost =
         (TRACK_DRAG.rolls * GRAVITY + TRACK_DRAG.wind * v * v) * metres
       v = Math.sqrt(Math.max(9, v * v + 2 * GRAVITY * down - 2 * lost))
-      // Slow enough for the station, however fast it came.
       const rest = long - along[i]
       v = Math.min(
         v,
@@ -174,9 +157,7 @@ function run(dots: ReadonlyArray<Dot>) {
   return { along, speeds, times, long, takes: times[count] }
 }
 
-/** Steepest that the track leans into a bend. */
 const MAX_BANKING = 1.05
-/** How far before a bend the track begins to lean, in points. */
 const BANKING_EASES_POINTS = 26
 
 function make() {
@@ -208,27 +189,19 @@ function make() {
       .normalize()
     side.crossVectors(up, ahead).normalize()
     over.crossVectors(ahead, side)
-    return (
-      new Quaternion()
-        .setFromRotationMatrix(basis.makeBasis(side, over, ahead))
-        // Left is +x here, so leaning to the left is a turn against the clock.
-        .multiply(
-          new Quaternion().setFromAxisAngle(
-            new Vector3(0, 0, 1),
-            -lean / weight,
-          ),
-        )
-    )
+    return new Quaternion()
+      .setFromRotationMatrix(basis.makeBasis(side, over, ahead))
+      .multiply(
+        new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -lean / weight),
+      )
   })
   return { ...ran, spots: dots.map(({ at }) => at), turns }
 }
 let made: ReturnType<typeof make> | undefined
-/** Worked out the first time somebody asks. */
 export const track = () => (made ??= make())
 
 export type Frame = { at: Vector3; turn: Quaternion }
 
-/** The first point of a rising list that is not below a value. */
 function indexIn(list: ReadonlyArray<number>, value: number) {
   let [low, high] = [1, list.length - 1]
   while (low < high) {
@@ -239,7 +212,6 @@ function indexIn(list: ReadonlyArray<number>, value: number) {
   return low
 }
 
-/** Where the track is after so many metres, and which way it looks. */
 export function frameAt(metres: number, into?: Frame): Frame {
   const { along, spots, turns, long } = track()
   const s = ((metres % long) + long) % long
@@ -254,17 +226,14 @@ export function frameAt(metres: number, into?: Frame): Frame {
 
 const TRAINS = [0, 1] as const
 export type TrainId = (typeof TRAINS)[number]
-/** One train is out while the other one waits, for the same time each. */
 export const ROUND_MS = 104_000
 
 const ridesMs = () => track().takes * 1000
-/** How long a train waits for people. */
 export const waitsMs = () => ROUND_MS - ridesMs()
 
 const phaseOf = (train: TrainId, now: number) =>
   (now + (train * ROUND_MS) / 2) % ROUND_MS
 
-/** Where a train's nose is, how fast it goes, and when it leaves or is back. */
 export function trainAt(train: TrainId, now: number) {
   const phase = phaseOf(train, now)
   const waits = waitsMs()
@@ -278,7 +247,6 @@ export function trainAt(train: TrainId, now: number) {
       back: now + ROUND_MS - phase,
     }
   const { along, times, speeds, takes } = track()
-  // The first metres of the track are behind the nose when it leaves.
   const begins = times[indexIn(along, TRAIN_STOPS_AT_M)]
   const time = ((phase - waits) / 1000 + begins) % takes
   const next = indexIn(times, time)
@@ -295,29 +263,19 @@ export function trainAt(train: TrainId, now: number) {
   }
 }
 
-/** The train that stands in the station, if one does. */
 export const waitingTrain = (now: number) =>
   TRAINS.find((train) => trainAt(train, now).isIn) ?? null
-/** When people can get into a train again. */
 export const nextIn = (now: number) =>
   Math.min(...TRAINS.map((train) => trainAt(train, now).back))
 
-/** Five cars with two rows each, and one row for every flat of the building. */
 export const CARS_PER_TRAIN = 5
 export const ROW = 1.45
 export const CAR = ROW * 2
 export const ROWS = CARS_PER_TRAIN * 2
-/** Metres from the nose to the first row, and from the middle to a seat. */
 export const NOSE_TO_FIRST_ROW = 1.15
 export const ASIDE = 0.36
-/** The floor of a car, above the rails. */
 export const CAR_FLOOR_HEIGHT_M = 0.3
 
-/**
- * Whoever rides stands still for the server, at their seat in the station. The
- * second train has its own places there, a hand's width beside the others, so
- * where somebody is says all of it: the train, the row and the side.
- */
 const SECOND_TRAIN_OFFSET_M = 0.4
 export type SeatIn = { train: TrainId; row: number; side: 0 | 1 }
 export const spotOf = ({ train, row, side }: SeatIn) => ({
@@ -342,7 +300,6 @@ export function seatOf({ x, z }: { x: number; z: number }): SeatIn {
 }
 
 const frame: Frame = { at: new Vector3(), turn: new Quaternion() }
-/** The frame of the track under a row. Each call uses the same one again. */
 export const rowFrame = ({ train, row }: SeatIn, now: number, back = 0) =>
   frameAt(
     trainAt(train, now).metres - NOSE_TO_FIRST_ROW - row * ROW - back,
@@ -351,11 +308,9 @@ export const rowFrame = ({ train, row }: SeatIn, now: number, back = 0) =>
 
 const out = new Vector3()
 const lean = new Euler()
-/** Where somebody in a seat is, for their body. */
 export function seatedAt(spot: { x: number; z: number }, now: number) {
   const seat = seatOf(spot)
   const { at, turn } = rowFrame(seat, now)
-  // West is on the left, for whoever looks north.
   out
     .set(seat.side ? -ASIDE : ASIDE, CAR_FLOOR_HEIGHT_M, 0)
     .applyQuaternion(turn)

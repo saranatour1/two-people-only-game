@@ -10,7 +10,6 @@ import type { Texture, WebGLProgramParametersWithUniforms } from 'three'
 import { awake, night } from './hour'
 import { underSnow } from './snow'
 
-/** Soft, seamless spots in four sizes. Rain and dirt are painted with them. */
 export function spots() {
   const size = 128
   const data = new Uint8Array(size * size * 4)
@@ -52,7 +51,6 @@ export function spots() {
 
 type Shader = WebGLProgramParametersWithUniforms
 
-/** Tells every pixel where in town it is, and which way its wall faces. */
 function place(shader: Shader, grain: Texture, more: string) {
   Object.assign(shader.uniforms, { grain: { value: grain }, night, awake })
   shader.vertexShader = shader.vertexShader
@@ -76,10 +74,6 @@ function place(shader: Shader, grain: Texture, more: string) {
   )
 }
 
-/**
- * Light that the street throws back up at a wall. Without it, everything in
- * the shade is as blue as the sky.
- */
 const LIGHT_FROM_STREET = `
   {
     float grey = dot( irradiance, vec3( 0.3, 0.55, 0.15 ) );
@@ -88,9 +82,7 @@ const LIGHT_FROM_STREET = `
     irradiance += vec3( 1.0, 0.82, 0.62 ) * down * 1.5 * ( 1.0 - night * 0.96 ) * cover * exp( - max( 0.0, vPlace.y ) * 0.1 );
   }`
 
-/** What years outside do to each surface. */
 const WEAR_OUTSIDE = {
-  // Darker in patches, with rain running down from the roof.
   brick: `
     vec3 pale = vec3( dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, pale * vec3( 1.25, 1.12, 1.0 ), smoothstep( 0.55, 0.85, broad.g ) * 0.28 );
@@ -99,7 +91,6 @@ const WEAR_OUTSIDE = {
   plaster: `
     diffuseColor.rgb *= 0.86 + broad.r * 0.2 + ( close.a - 0.5 ) * 0.1;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.7, 0.68, 0.6 ), smoothstep( 0.46, 0.9, rain ) * 0.55 );`,
-  // Moss sits where the roof stays wet.
   roof: `
     diffuseColor.rgb *= 0.68 + broad.r * 0.5 + ( close.a - 0.5 ) * 0.34;
     float moss = smoothstep( 0.52, 0.8, close.g * 0.6 + broad.b * 0.5 );
@@ -111,7 +102,6 @@ const WEAR_OUTSIDE = {
     diffuseColor.rgb *= 0.86 + close.a * 0.2;`,
 } as const
 
-/** A wall, a roof or a beam that has been out in the rain. */
 export function weathered(
   kind: keyof typeof WEAR_OUTSIDE,
   grain: Texture,
@@ -142,7 +132,6 @@ export function weathered(
           vec4 close = texture2D( grain, sheet * 0.17 );
           float rain = texture2D( grain, sheet * vec2( 0.42, 0.016 ) ).r;
           ${WEAR_OUTSIDE[kind]}
-          // Splashes from the pavement, and the shade under the roof.
           float low = max( 0.0, vPlace.y );
           float top = vColor.a * 32.0 - vPlace.y;
           float wall = 1.0 - smoothstep( 0.3, 0.8, abs( vFacing.y ) );
@@ -161,10 +150,6 @@ export function weathered(
   return underSnow(material)
 }
 
-/**
- * Panes with a room behind them. Nothing in there is built: every pixel works
- * out which wall, curtain or shelf its line of sight would meet.
- */
 export function windowGlass(grain: Texture) {
   const material = new MeshStandardMaterial({
     vertexColors: true,
@@ -189,16 +174,13 @@ export function windowGlass(grain: Texture) {
         mirror = 1.0;
         if ( vColor.a > 0.97 ) {
           diffuseColor.rgb = vColor.rgb;
-          // Lamps are the only warm white glass.
           if ( vColor.r > 0.85 && vColor.b < 0.6 )
             totalEmissiveRadiance += vec3( 3.4, 2.1, 0.95 ) * night;
         } else {
           vec2 size = vColor.rg * 8.0;
           vec2 at = vUv * size;
-          // Rounded, because it is not quite the same in every corner.
           float seed = floor( vColor.a * 255.0 + 0.5 ) * 0.37;
           bool shop = vColor.b > 0.25 && vColor.b < 0.55;
-          // A shop with its door open, so there is no glass in the way.
           bool entry = shop && vColor.b > 0.45;
           if ( entry ) mirror = 0.0;
           bool framed = vColor.b > 0.55;
@@ -207,7 +189,6 @@ export function windowGlass(grain: Texture) {
           vec3 ray = vec3( dot( look, along ), look.y, max( 0.02, - dot( look, vFacing ) ) );
           float soft = max( fwidth( at.x ), fwidth( at.y ) );
 
-          // The room, in metres from the lower left corner of the pane.
           vec3 low = shop ? vec3( -0.6, -0.45, 0.0 ) : vec3( -0.7 - dice( seed ), -0.9, 0.0 );
           vec3 high = shop
             ? vec3( size.x + 0.6, size.y + 0.5, 3.2 )
@@ -224,7 +205,6 @@ export function windowGlass(grain: Texture) {
           if ( t == reach.y ) inside = ray.y > 0.0 ? vec3( 0.75, 0.73, 0.68 ) : vec3( 0.3, 0.2, 0.12 );
           else {
             inside = paint * ( t == reach.z ? 0.9 : 0.7 );
-            // A cupboard or a picture on the back wall.
             if ( t == reach.z && ! shop ) {
               float middle = mix( 0.2, size.x - 0.2, dice( seed + 4.0 ) );
               if ( dice( seed + 5.0 ) > 0.5 ) {
@@ -236,7 +216,6 @@ export function windowGlass(grain: Texture) {
           if ( entry ) {
             inside = vec3( 0.74, 0.72, 0.67 );
             if ( t == reach.y && ray.y < 0.0 ) {
-              // Pale tiles, behind a mat for wet shoes.
               vec2 joint = abs( fract( hit.xz / 0.6 ) - 0.5 );
               float line = smoothstep( 0.485, 0.495, max( joint.x, joint.y ) ) * ( 1.0 - smoothstep( 0.004, 0.02, soft ) );
               inside = hit.z < 1.7
@@ -248,7 +227,6 @@ export function windowGlass(grain: Texture) {
           inside *= glow * mix( 1.0, 0.35, clamp( hit.z / high.z, 0.0, 1.0 ) * ( shop ? 0.5 : 1.0 ) );
 
           if ( shop ) {
-            // Shelves along the walls, with gaps between them and all sorts on them.
             if ( t == reach.z || t == reach.x ) {
               float s = t == reach.z ? hit.x : hit.z + 40.0;
               float unit = s / 1.7 + dice( seed + 12.0 );
@@ -266,14 +244,12 @@ export function windowGlass(grain: Texture) {
                 inside = mix( shelf, good, mix( full, 0.3, smoothstep( 0.02, 0.1, soft ) ) ) * 0.5;
               }
             }
-            // Lamps in the ceiling.
             if ( t == reach.y && ray.y > 0.0 ) {
               vec2 lamp = abs( fract( vec2( hit.x / 1.3, hit.z / 1.1 ) ) - 0.5 );
               inside += entry
                 ? vec3( 2.6, 2.5, 2.3 ) * step( abs( fract( hit.x / 1.7 ) - 0.5 ), 0.05 )
                 : vec3( 2.4, 2.0, 1.5 ) * step( length( lamp ), 0.13 );
             }
-            // Fruit in crates to the left and right of the way in.
             vec3 stand = vec3( at, 0.0 ) + ray * ( 3.0 / ray.z );
             float aside = abs( stand.x - size.x * 0.5 );
             if ( entry && t > 3.0 / ray.z && aside > 1.0 && aside < 3.0 && stand.y < 1.02 ) {
@@ -288,7 +264,6 @@ export function windowGlass(grain: Texture) {
               else if ( stand.y < 0.92 || length( round3 ) < 0.5 )
                 inside = peel * ( 1.0 - 1.3 * dot( round3, round3 ) );
             }
-            // A table with goods just behind the glass.
             vec3 front = vec3( at, 0.0 ) + ray * ( 0.55 / ray.z );
             float thing = floor( front.x / 0.36 );
             float pick = dice( thing + seed );
@@ -302,7 +277,6 @@ export function windowGlass(grain: Texture) {
             }
           }
 
-          // Curtains hang just behind the pane and catch the daylight.
           vec3 cloth = vec3( 0.0 );
           float hung = 0.0;
           if ( ! shop ) {
@@ -317,7 +291,6 @@ export function windowGlass(grain: Texture) {
             if ( kind >= 0.38 && kind < 0.78 ) hung = sides * 0.97;
             cloth = mix( vec3( 0.86, 0.84, 0.79 ), mix( vec3( 0.72, 0.62, 0.48 ), vec3( 0.5, 0.56, 0.58 ), dice( seed + 8.0 ) ), sides * step( 0.38, kind ) );
             cloth *= 0.5 + 0.34 * fold;
-            // Plants and vases on the sill.
             float pot = floor( near.x / 0.33 );
             float grows = dice( pot + seed * 3.0 );
             vec2 leaf = vec2( ( fract( near.x / 0.33 ) - 0.5 ) * 0.33, near.y );
@@ -331,12 +304,10 @@ export function windowGlass(grain: Texture) {
           }
           diffuseColor.rgb = cloth * hung * 0.62;
           totalEmissiveRadiance += inside * ( 1.0 - hung ) * ( entry ? 0.6 : shop ? 0.42 : 0.26 ) * ( 1.0 - night * 0.96 );
-          // Shop windows stay lit all night, homes while somebody is up.
           float on = night * ( shop ? 0.4 : step( dice( seed + 14.0 ), awake ) );
           vec3 bulb = mix( vec3( 1.0, 0.62, 0.3 ), vec3( 1.0, 0.8, 0.56 ), dice( seed + 15.0 ) );
           totalEmissiveRadiance += on * bulb * ( inside * ( 1.0 - hung ) * 3.0 + cloth * hung * 0.8 );
 
-          // Roller shutters, let down a little or almost all the way.
           float shut = shop ? 0.0 : dice( seed + 10.0 );
           shut = shut > 0.72 ? ( shut > 0.93 ? 0.94 : 0.12 + ( shut - 0.72 ) * 1.4 ) : 0.0;
           if ( at.y > size.y * ( 1.0 - shut ) ) {
@@ -355,7 +326,6 @@ export function windowGlass(grain: Texture) {
           }
         }`,
       )
-      // No two panes hang perfectly straight, so each shows another bit of sky.
       .replace(
         '#include <normal_fragment_maps>',
         `{
@@ -371,7 +341,6 @@ export function windowGlass(grain: Texture) {
       .replace(
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
-        // Two sheets of glass throw back more than one.
         material.specularColor = material.specularColorBlended = vec3( mix( 0.03, 0.24, mirror ) );
         material.roughness = mix( 0.6, material.roughness, mirror );`,
       )
@@ -379,7 +348,6 @@ export function windowGlass(grain: Texture) {
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
         {
-          // The houses across the street, which the sky picture leaves out.
           vec3 back = ( vec4( reflect( - geometryViewDir, normal ), 0.0 ) * viewMatrix ).xyz;
           float round2 = atan( back.z, back.x ) * 1.9;
           vec2 blur = texture2D( grain, vec2( round2 * 0.32 + vPlace.x * 0.004, 0.37 ) ).rg;

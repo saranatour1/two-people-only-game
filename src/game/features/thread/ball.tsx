@@ -3,12 +3,10 @@ import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { HAND_FROM_FEET } from './thread'
 
 export const WOOL = '#c4402f'
-/** Half of how wide the ball is, in metres. */
 export const BALL_RADIUS_M = 0.075
 const TURNS = 9
 const THICK = 0.0075
 
-/** Thread that goes round and round, a little further over with every turn. */
 function wind() {
   const points = Array.from({ length: TURNS * 24 }, (_, index) => {
     const share = index / (TURNS * 24)
@@ -28,7 +26,6 @@ function wind() {
   )
 }
 
-/** The ball itself, around the middle of it. */
 export function Ball() {
   const wound = useMemo(wind, [])
   return (
@@ -44,7 +41,6 @@ export function Ball() {
   )
 }
 
-/** In somebody's right hand. */
 export default function InHand() {
   return (
     <group

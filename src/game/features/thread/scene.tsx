@@ -8,7 +8,6 @@ import { BALL_RADIUS_M, Ball, WOOL } from './ball'
 import { ON_TABLE } from './places'
 import { drag, handOf, thread } from './thread'
 
-/** Half of how thick it is, in metres. Real thread would not show from here. */
 const THREAD_RADIUS_M = 0.009
 const MOST = 40
 
@@ -19,13 +18,11 @@ const size = new Vector3()
 const spin = new Quaternion()
 const place = new Matrix4()
 
-/** The ball on the coffee table, or the thread behind whoever has it. */
 export default function Thread({
   isOut,
   blocks,
 }: {
   isOut: boolean
-  /** What stands in its way besides the furniture. */
   blocks: ReadonlyArray<Block>
 }) {
   return isOut ? (
@@ -59,7 +56,6 @@ function Line({ blocks }: { blocks: ReadonlyArray<Block> }) {
       const long = to.length()
       from.addScaledVector(to, 0.5)
       if (long > 0.0001) spin.setFromUnitVectors(UP, to.divideScalar(long))
-      // Long enough to close the gap where it bends.
       place.compose(
         from,
         spin,
@@ -82,7 +78,6 @@ function Line({ blocks }: { blocks: ReadonlyArray<Block> }) {
         <cylinderGeometry args={[1, 1, 1, 6]} />
         <meshStandardMaterial color={WOOL} roughness={0.9} />
       </instancedMesh>
-      {/* A knot with loose ends, which is what it is after. */}
       <group ref={end}>
         <mesh castShadow>
           <sphereGeometry args={[0.03, 14, 10]} />

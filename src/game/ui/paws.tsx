@@ -16,7 +16,6 @@ export const Paw = ({ x, y }: { x: number; y: number }) => (
   </g>
 )
 
-/** Paw prints walking by, for a short wait. In the color of the text. */
 export const Paws = ({ className = 'h-5' }: { className?: string }) => (
   <svg
     viewBox="0 0 64 24"
@@ -32,7 +31,6 @@ export const Paws = ({ className = 'h-5' }: { className?: string }) => (
   </svg>
 )
 
-/** In place of something small, once the wait is long enough to notice. */
 export const Fetching = ({ className }: { className?: string }) => (
   <div
     role="status"
@@ -43,7 +41,6 @@ export const Fetching = ({ className }: { className?: string }) => (
   </div>
 )
 
-/** In place of a sheet that is on its way. */
 export const FetchingSheet = () => (
   <div className="pointer-events-none fixed inset-0 z-30 grid place-items-center">
     <Fetching className="h-16 rounded-2xl bg-card px-6 text-card-foreground shadow-lg" />

@@ -1,6 +1,3 @@
-/** How the ball rolls from one hollow to the next. It knows no screen. */
-
-/** Three rows of a rotation, which say how the ball is turned. */
 export type Turned = ReadonlyArray<number>
 export type Rolling = {
   x: number
@@ -11,13 +8,10 @@ export type Rolling = {
 }
 export type Point = { x: number; y: number }
 
-/** Seconds in one step. */
 export const STEP = 1 / 120
-/** Pixels a second, and what it speeds up and brakes by. */
 const TOP_SPEED = 1_500
 const BRAKES = 4_200
 const PUSH = 14_000
-/** In the hollow it swings to and fro a little before it lies still. */
 const HOLLOW = 520
 const DRAG = 21
 
@@ -31,11 +25,9 @@ export const lieAt = ({ x, y }: Point): Rolling => ({
   turned: STRAIGHT,
 })
 
-/** Turned a little further, the way something round does on paper. */
 function turn(m: Turned, dx: number, dy: number, radius: number): Turned {
   const far = Math.hypot(dx, dy)
   if (far < 1e-6) return m
-  // The axis lies on the paper, across the way it goes.
   const [ux, uy] = [-dy / far, dx / far]
   const c = Math.cos(far / radius)
   const s = Math.sin(far / radius)
@@ -50,7 +42,6 @@ function turn(m: Turned, dx: number, dy: number, radius: number): Turned {
   )
 }
 
-/** One step closer. The same ball comes back once it lies still. */
 export function roll(ball: Rolling, to: Point, radius: number): Rolling {
   const dx = to.x - ball.x
   const dy = to.y - ball.y
@@ -83,7 +74,6 @@ export function roll(ball: Rolling, to: Point, radius: number): Rolling {
   }
 }
 
-/** Where a spot on the ball is now. `z` is above zero while you can see it. */
 export const spotOn = (
   m: Turned,
   [x, y, z]: readonly [number, number, number],

@@ -49,7 +49,6 @@ export function useSound(game: FeatureGame | null): Additions | null {
 function Volume({ onClose }: { onClose: () => void }) {
   const volume = useVolume()
   const percent = Math.round(volume * 100)
-  // Something to hear it by, once you are done moving it.
   const trying = useRef<ReturnType<typeof setTimeout>>(undefined)
   const tryOut = () => {
     clearTimeout(trying.current)

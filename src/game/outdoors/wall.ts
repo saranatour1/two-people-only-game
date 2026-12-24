@@ -2,14 +2,12 @@ import { Builder, tint } from './builder'
 import type { Tint, Vec } from './builder'
 import type { Point } from './town'
 
-/** One mesh per material, so a whole quarter is a handful of draw calls. */
 const MATERIALS = [
   'brick',
   'plaster',
   'roof',
   'wood',
   'trim',
-  // As trim, but too small or too flat to throw a shadow.
   'detail',
   'glass',
   'signs',
@@ -21,7 +19,6 @@ export const newParts = () =>
     MATERIALS.map((name) => [name, new Builder()]),
   ) as unknown as Parts
 
-/** Metres that one repeat of each scan covers. */
 export const SCAN_REPEATS_EVERY_M = {
   brick: 1.14,
   plaster: 2.5,
@@ -29,7 +26,6 @@ export const SCAN_REPEATS_EVERY_M = {
   wood: 1.2,
 }
 
-/** The wall under a roof is darker, so a wall knows how high its roof is. */
 const TALLEST_ROOF_M = 32
 export function under<T>(parts: Parts, eave: number, make: () => T) {
   const walls = [parts.brick, parts.plaster, parts.wood]
@@ -45,7 +41,6 @@ export const ZINC = tint('#8d9599')
 type Span = readonly [from: number, to: number]
 type Flat = { out?: number; tile?: number; turned?: boolean }
 
-/** A wall as a drawing board: metres along it, metres up, metres out of it. */
 export class Wall {
   readonly length: number
   readonly nx: number
@@ -72,12 +67,10 @@ export class Wall {
       this.from[1] + this.dz * along + this.nz * out,
     ]
   }
-  /** Where a point of the ground is, along the wall and out of it. */
   find([x, z]: Point) {
     const [a, b] = [x - this.from[0], z - this.from[1]]
     return { along: a * this.dx + b * this.dz, out: a * this.nx + b * this.nz }
   }
-  /** A direction, given along the wall, up and out of it. */
   way(along: number, up: number, out: number): Vec {
     return [
       this.dx * along + this.nx * out,
@@ -85,11 +78,9 @@ export class Wall {
       this.dz * along + this.nz * out,
     ]
   }
-  /** Turns the front of a box or model to face out of the wall. */
   get turn() {
     return Math.atan2(this.nx, this.nz)
   }
-  /** A rectangle on the wall, its scan in metres. */
   panel(
     into: Builder,
     [s0, s1]: Span,
@@ -110,7 +101,6 @@ export class Wall {
       look,
     )
   }
-  /** Any flat shape on the wall, given from bottom left and clockwise. */
   shape(
     into: Builder,
     points: ReadonlyArray<readonly [number, number]>,
@@ -126,7 +116,6 @@ export class Wall {
       },
     )
   }
-  /** A flat piece with edges you can see: it starts at `back` and is `deep`. */
   slab(
     into: Builder,
     [s0, s1]: Span,
@@ -143,7 +132,6 @@ export class Wall {
       deep?: number
       tile?: number
       turned?: boolean
-      /** Which sides can be seen. The others are left out. */
       edges?: 'all' | 'top' | 'bottom' | 'left' | 'right' | 'sides' | 'none'
     } = {},
   ) {
@@ -176,7 +164,6 @@ export class Wall {
     if (seen('left')) edge([s0, y0], [s0, y1], this.way(-1, 0, 0))
     if (seen('right')) edge([s1, y0], [s1, y1], this.way(1, 0, 0))
   }
-  /** A box that sticks out of the wall. */
   block(
     into: Builder,
     along: number,
@@ -197,13 +184,8 @@ export type Opening = {
   kind: 'window' | 'shop' | 'door'
 }
 
-/** What is behind a pane. The numbers are read by the glass in materials.ts. */
 const BEHIND_PANE = { room: 0.1, shop: 0.4, entry: 0.5, framed: 0.7 } as const
 
-/**
- * A pane with a room behind it. `framed` ones draw their own window frame,
- * which is enough for houses that nobody gets close to.
- */
 export function pane(
   parts: Parts,
   wall: Wall,
@@ -222,7 +204,6 @@ export function pane(
   shapedPane(parts, wall, span, behind, seed, out)
 }
 
-/** The same for a pane that is not square, given clockwise. */
 export function shapedPane(
   { glass }: Parts,
   wall: Wall,

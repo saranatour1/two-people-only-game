@@ -5,25 +5,15 @@ import type { Need } from './catalog.ts'
 import { wishOf } from './favourite.ts'
 import type { Favourite } from './favourite.ts'
 
-/**
- * Parcels that the courier did not deliver. They wait at the post office, and
- * never get lost. Shared by the server and the client.
- */
-
 const MINUTE = 60_000
 
-/** The middle of the counter in town, `turn` towards the customers. */
 export const POST_OFFICE = { x: 40.84, z: 7.08, turn: -1.342 }
-/** How close to the counter you have to be. Browsers report late. */
 export const POST_COUNTER_REACH_M = 7
 
-/** What a flat stores for this. Every field must be optional. */
 export const home = v.object({
-  /** One at a time: while it waits, everything else gets delivered. */
   waiting: v.optional(
     v.object({
       itemId: v.string(),
-      /** What else is in the same box. */
       more: v.optional(v.array(v.string())),
       says: v.string(),
     }),
@@ -32,15 +22,11 @@ export const home = v.object({
 })
 export type Post = Infer<typeof home>
 
-/** Everything that waits, by id. */
 export const waitingIn = ({ waiting }: Post): Array<string> =>
   waiting ? [waiting.itemId, ...(waiting.more ?? [])] : []
 
-/** How often the courier cannot be bothered, when it would do no harm. */
 export const CHANCE_PARCEL_IS_MISSED = 0.25
-/** After a missed parcel, all of them arrive for this long. */
 export const NO_MISSED_PARCELS_FOR_MS = 25 * MINUTE
-/** A pet with less food in it than this does not have to wait for more. */
 export const PET_CAN_WAIT_FROM_FOOD = 60
 
 type Home = {
@@ -49,10 +35,6 @@ type Home = {
   needs: { food: Need }
 }
 
-/**
- * Whether a box ends up at the post office. Never on the first evening, and
- * never with something in it that the pet needs or wishes for.
- */
 export function isMissed(
   { post = {}, favourite, needs }: Home,
   itemIds: ReadonlyArray<string>,
@@ -74,7 +56,6 @@ export function isMissed(
   return itemIds.every(canWait) && random() < CHANCE_PARCEL_IS_MISSED
 }
 
-/** What the courier says when somebody was at home all along. */
 const YOU_WERE_IN = [
   'Whoops! Nobody opened. I knocked very quietly.',
   'Whoops! The light was on and I heard voices, so I thought nobody was in.',
@@ -89,7 +70,6 @@ export function excuse(someoneWasIn: boolean, random: () => number) {
   return all[Math.floor(random() * all.length)]
 }
 
-/** Across the counter, while they hand it over. */
 export const CLERK_SAYS = [
   'Sign here. And here. Is that your real signature?',
   'It has been here for a while. We have grown fond of it.',

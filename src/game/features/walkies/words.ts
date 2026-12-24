@@ -42,7 +42,6 @@ const ENDS: Record<
   bolted: (pet) => `${pet} is gone.`,
 }
 
-/** One line for what happens, or for how it ended. */
 export function tell(now: Happening, pet: string, species?: string) {
   const who = now.who ? STRANGERS[now.who].name : 'the other one'
   const isCat = species === 'cat'

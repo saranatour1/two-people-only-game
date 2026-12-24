@@ -12,30 +12,21 @@ import type { Place } from './world/levels'
 import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
 
-/** A tab in the background draws no frames, and looks this often instead. */
 const LOOK_WHEN_HIDDEN_EVERY_MS = 250
-/** On a slow line, what you do meanwhile is told in one go. */
 const MOST_UNDER_WAY = 2
 const TRY_AGAIN_MS = 1_000
 
 let tellNow: (() => void) | null = null
-/**
- * Tells the server where you are, if it does not know yet. Goes before every
- * other mutation, see app.tsx, because many of them ask whether you are close.
- */
 export const tellWhere = () => tellNow?.()
 
-/** Tells the partner where you are while you move, and reads where they are. */
 export function usePresence(
   householdId: string | undefined,
   place: Place,
   carrying: string | null,
-  /** Whether the server counts you as playing. */
   isOnline: boolean,
   isPartnerOnline: boolean,
 ) {
   const walk = useMutation(api.presence.walk)
-  // A tab that nobody looks at counts as gone, and does not follow anyone.
   const isAway = useAway()
   const isWatching = Boolean(householdId) && !isAway
   const hear = useRef<((step: Step) => void) | null>(null)
@@ -60,11 +51,9 @@ export function usePresence(
   useEffect(() => {
     if (!householdId) return
     const teller = newTeller()
-    /** The same for the relay, which starts anew with every line. */
     let nearby = newTeller()
     let wasUp = false
     let hasTold = false
-    /** The last moves the server and the relay were told about. */
     let toldMove = 0
     let relayedMove = 0
     const tellRelay = (time: number) => {
@@ -90,8 +79,6 @@ export function usePresence(
     let underWay = 0
     let failedAt = -Infinity
     const look = (time: number, isAsked = false) => {
-      // In the background you still answer a hug and lower your arms. A tab that
-      // was never looked at has nothing to say.
       if (!hasTold && document.visibilityState === 'hidden') return
       const isRelayed = tellRelay(time)
       if (!isAsked) {
@@ -114,7 +101,6 @@ export function usePresence(
       underWay++
       carried.count('Convex')
       walk(step)
-        // Moved out, or a bad moment.
         .catch(() => {
           failedAt = performance.now()
           teller.forget()
@@ -138,9 +124,7 @@ export function usePresence(
 
   return {
     partnerSpot,
-    /** The same, for every frame. */
     partnerNow,
-    /** Says who has to know where you are: your partner, and everybody else. */
     setAudience: (partner: Audience, others: Audience) => {
       Object.assign(latest.current, { partner, others })
     },

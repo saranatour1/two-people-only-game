@@ -11,7 +11,6 @@ import { RIDES, bendOf } from './roll'
 import type { Rolling } from './roll'
 import { DECK_HEIGHT_M, FRAMES } from './shape'
 
-/** What you ride yourself. It changes every frame, so it is not state. */
 export const own: Rolling & { id: string } = {
   id: '',
   x: 0,
@@ -21,20 +20,14 @@ export const own: Rolling & { id: string } = {
   steer: 0,
 }
 
-/** What moves on a rider and what they ride. Angles are in radians. */
 export type Motion = {
   steer: number
-  /** To the left, into the bend. */
   lean: number
-  /** How quickly the lean changes. */
   leaning: number
-  /** How far the wheels and the pedals have gone round. */
   rolled: number
   crank: number
-  /** From 0 to 1: how much they pedal, and how far a foot is on the ground. */
   pedals: number
   foot: number
-  /** How much the speed changes, in metres a second, each second. */
   push: number
 }
 const still = (): Motion => ({
@@ -52,7 +45,6 @@ export type Rider = {
   kind: Kind
   pose: Pose & { speed: number }
   motion: Motion
-  /** From the middle of it, on the ground, into the world. */
   place: Matrix4
 }
 type Known = Rider & {
@@ -64,20 +56,15 @@ type Known = Rider & {
 }
 export type Feet = Record<'L' | 'R', { at: Vector3; pitch: number }>
 
-/** Where everybody else is this very frame, by who they are. */
 const others = new Map<string, () => Neighbour['spot'] | null>()
 const known = new Map<string, Known>()
-/** Whoever was out of sight for longer starts anew. */
 const FORGETS_MS = 1_000
-/** Where they got off, until they ride again. */
 const left = new Map<string, Pose & { kind: Kind }>()
-/** Where somebody was when they got off one of these, as far as you saw it. */
 export function lastSeen(who: string, kind: Kind): Pose | null {
   const one = left.get(who)
   return one?.kind === kind ? { x: one.x, z: one.z, turn: one.turn } : null
 }
 
-/** Hears who else is about. `partner` is one of them. */
 export function follow(who: string, now: () => Neighbour['spot'] | null) {
   others.set(who, now)
   return () => {
@@ -95,13 +82,9 @@ const newFoot = () => ({ at: new Vector3(), pitch: 0 })
 
 const GRAVITY = 9.8
 const STEEPEST = 0.42
-/** How quickly they lean over, like something with a little swing in it. */
 const LEAN_SPRING = { stiff: 11, damped: 0.8 }
-/** How far it tips to the side of the foot that is down. */
 const STANDING_TILT = 0.075
-/** Metres for one round of the pedals. A motor helps, so nobody has to hurry. */
 const PEDAL_ROUND_M = 6.2
-/** Slower than this a foot comes down, in metres a second. */
 const FOOT_DOWN_BELOW_SPEED = 0.55
 
 function newKnown(kind: Kind, pose: Pose): Known {
@@ -118,10 +101,6 @@ function newKnown(kind: Kind, pose: Pose): Known {
   }
 }
 
-/**
- * Somebody on wheels in this frame, or null. `you` is yourself. The same for
- * everybody who asks in one frame, so that hands and handlebars stay together.
- */
 export function riderOf(who: string): Rider | null {
   return find(who)
 }
@@ -155,7 +134,6 @@ function find(who: string): Known | null {
   return one
 }
 
-/** Goes on with what moves on it, for one frame. */
 function goOn(
   one: Known,
   before: Known['pose'],
@@ -193,7 +171,6 @@ function goOn(
   const leans =
     MathUtils.clamp(Math.atan(pushes / GRAVITY), -STEEPEST, STEEPEST) +
     STANDING_TILT * motion.foot
-  // In small steps, or a slow computer would throw it over.
   const parts = Math.ceil(seconds / 0.012)
   for (let i = 0; i < parts; i++) {
     const time = seconds / parts
@@ -204,13 +181,11 @@ function goOn(
       time
     motion.lean += motion.leaning * time
   }
-  // Nobody pedals while they brake or roll to a stop.
   const works = speed > FOOT_DOWN_BELOW_SPEED && motion.push > -0.55
   motion.pedals = MathUtils.damp(motion.pedals, works ? 1 : 0, 7, seconds)
   motion.crank +=
     (Math.max(0, metres) / PEDAL_ROUND_M) * Math.PI * 2 * motion.pedals
   if (motion.foot > 0.2) {
-    // Ready to push off: the right pedal is up in front.
     const ready = Math.round((motion.crank - 0.6) / (Math.PI * 2))
     motion.crank = MathUtils.damp(
       motion.crank,
@@ -221,14 +196,11 @@ function goOn(
   }
 }
 
-/** Half of how wide a sole is apart from the other one, and how it stands. */
 const SOLE_ON_GROUND = { side: 0.2, ahead: 0.02 }
-/** On the deck: the left foot in front, and the right one behind it. */
 const ON_DECK = {
   L: { side: 0.03, ahead: 0.09 },
   R: { side: -0.035, ahead: -0.16 },
 }
-/** Where a body is on each of them, in metres above the ground and ahead. */
 const BODY: Record<Kind, { up: number; ahead: number; stoop: number }> = {
   'e-bike': { up: 0.19, ahead: -0.2, stoop: 0.1 },
   'e-scooter': { up: DECK_HEIGHT_M - 0.02, ahead: -0.05, stoop: 0.05 },
@@ -246,7 +218,6 @@ const over = new Matrix4()
 const axis = new Vector3()
 const down = new Vector3()
 
-/** How the handlebars and the front wheel stand, seen from the frame. */
 export function forkTurn(kind: Kind, steer: number, into: Matrix4) {
   const { head, rake } = FRAMES[kind]
   axis.set(0, Math.cos(rake), -Math.sin(rake))
@@ -256,11 +227,9 @@ export function forkTurn(kind: Kind, steer: number, into: Matrix4) {
     .multiply(over.makeTranslation(-head[0], -head[1], -head[2]))
 }
 
-/** Where a pedal is, seen from the frame. The right one is half a round ahead. */
 export function pedalAt(crank: number, side: 'L' | 'R', into: Vector3) {
   const { at, long, side: aside } = FRAMES['e-bike'].crank!
   const way = side === 'L' ? 1 : -1
-  // Forward over the top.
   return into.set(
     way * aside,
     at[1] + way * Math.cos(crank + Math.PI) * long,
@@ -272,7 +241,6 @@ const fork = new Matrix4()
 function settle(one: Known) {
   const { kind, pose, motion, place, grips, feet, sees } = one
   upright.setFromAxisAngle(UP, pose.turn)
-  // Leaning to the left is a turn the other way round the axis that goes ahead.
   roll.setFromAxisAngle(AHEAD, -motion.lean)
   turn.copy(upright).multiply(roll)
   place.compose(position.set(pose.x, 0, pose.z), turn, ONE)
@@ -283,7 +251,6 @@ function settle(one: Known) {
     const way = side === 'L' ? 1 : -1
     const hand = grips[side]
     hand.at.set(way * grip[0], grip[1] + 0.016, grip[2]).applyMatrix4(fork)
-    // From above and behind, around the grip.
     hand.out.set(0, 0.9, -0.45).normalize().transformDirection(fork)
     hand.fingers.set(way * -0.12, 0.3, 0.8).transformDirection(fork)
 
@@ -306,7 +273,6 @@ function settle(one: Known) {
         SOLE_ON_GROUND.ahead + BODY[kind].ahead + 0.1,
       )
       down.applyQuaternion(upright).add(position)
-      // In a small arch, and not through the frame.
       const lifted = 0.06 * Math.sin(Math.PI * motion.foot)
       foot.at.lerp(down, motion.foot)
       foot.at.y += lifted
@@ -323,16 +289,13 @@ function settle(one: Known) {
 }
 
 const hips = new Vector3()
-/** What the body of somebody on wheels does, or nothing if they are on foot. */
 export function mounted(who: string) {
   const one = find(who)
   if (!one) return null
   const { kind, pose, motion, place, grips, feet, sees } = one
   const { up, ahead, stoop } = BODY[kind]
-  // A bump or a push goes through soft knees.
   const gives =
     kind === 'e-scooter' ? 0.012 * Math.min(1, Math.abs(motion.push) / 5) : 0
-  // They come down a little to reach the ground.
   const sinks = kind === 'e-bike' ? 0.13 * motion.foot : 0
   hips.set(0, up - gives - sinks, ahead).applyMatrix4(place)
   return {
@@ -345,7 +308,6 @@ export function mounted(who: string) {
     grips,
     feet,
     sees,
-    // Into the wind, and more so while they get up to speed.
     stoop:
       stoop +
       0.012 * Math.min(9, Math.abs(pose.speed)) +

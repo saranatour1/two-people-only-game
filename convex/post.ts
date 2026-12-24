@@ -12,10 +12,6 @@ import * as rules from './lib/post'
 import { residentsOf, usersIn } from './lib/residents'
 import { receiptText } from './lib/store'
 
-/**
- * The courier may take a box to the post office instead. True if so, and
- * then it is no longer on its way. Never while nobody is there to hear of it.
- */
 export async function missed(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -23,13 +19,11 @@ export async function missed(
   itemIds: ReadonlyArray<string>,
 ): Promise<boolean> {
   const now = Date.now()
-  // He would have to keep it until somebody is there to take it.
   if (!isOpenAt('post', now)) return false
   const isUp = (user: Doc<'users'>) =>
     user.online === true && doingOf(user, household, now).state === 'free'
   if (!(await usersIn(ctx, household._id)).some(isUp)) return false
   if (!rules.isMissed(household, itemIds, now, Math.random)) return false
-  // Only now, because it collides with every step that somebody takes.
   const wasIn = (await residentsOf(ctx, household._id)).some(
     (user) => isUp(user) && user.spot?.place === 'flat',
   )
@@ -54,10 +48,6 @@ export async function missed(
   return true
 }
 
-/**
- * Hands the parcel over at the counter. It belongs to both, so either can go.
- * `itemId` is what they can carry, and the rest goes to the front door.
- */
 export const collect = mutation({
   args: {},
   returns: v.object({ itemId: v.string() }),
@@ -88,7 +78,6 @@ export const collect = mutation({
   },
 })
 
-/** What waits at the post office, for both of you. */
 export const view = homeView({
   returns: rules.home,
   of: ({ post }) => post ?? {},

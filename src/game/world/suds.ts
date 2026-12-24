@@ -11,14 +11,12 @@ import { HANDS_HEAD } from './coat'
 import { LONGEST_HAIR_M } from './fur'
 import { SOAK_HEAD } from './soak'
 
-/** Smooth heaps that run into each other, and nothing like single balls. */
 const HEAPS_SHADER = /* glsl */ `
   float sudsHash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
     return fract((p.x + p.y) * p.z);
   }
-  /** From 0 between the heaps to 1 on top of one. */
   float heaps(vec3 place) {
     vec3 cell = floor(place);
     vec3 inside = place - cell;
@@ -53,33 +51,26 @@ const HEAPS_SHADER = /* glsl */ `
       part.z
     );
   }
-  /** How deep it lies there: below 0 there is none. It spreads in patches. */
   float depthAt(vec3 place, float holds, float soap) {
     return holds * soap * 1.1 - 0.1 - 0.85 * soft(place * 24.0)
       - 0.3 * (soft(place * 85.0) - 0.5);
   }`
 
-/** On wet hair it lies this much higher than on skin, times how long that is. */
 const HIGHER_ON_HAIR = (LONGEST_HAIR_M * 0.24).toFixed(4)
 
-/** A material for lather. It needs `rest` and `holds` on every vertex. */
 export function makeLather(
   soap: { value: number },
 
-  /** How high it piles up, in metres, on the skin and on its heaps. */
   { least, most }: { least: number; most: number },
-  /** The coat it is on, which says where it is and which hands are in it. */
   coat?: Coat,
   isHairy = false,
 ) {
   const material = new MeshStandardMaterial({
     color: '#ffffff',
     roughness: 0.55,
-    // Light comes through it, so no side of it is ever grey.
     emissive: '#ffffff',
     emissiveIntensity: 0.14,
   })
-  // Thin lather lets the hair show through.
   material.alphaToCoverage = true
   const here = (place: string) => (coat ? `foamAt(${place}, soap)` : 'soap')
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
@@ -101,7 +92,6 @@ export function makeLather(
         `vRest = rest;
         vHolds = holds;
         float deep = smoothstep(0.0, 0.6, depthAt(rest, holds, ${here('rest')}));
-        // Fingers go into it.
         ${coat ? 'deep *= 1.0 - 0.9 * max(pressed(0, transformed), pressed(1, transformed));' : ''}
         transformed += normalize(objectNormal) * deep *
           (${isHairy ? `_hair.w * ${HIGHER_ON_HAIR} + ` : ''}${least.toFixed(4)} + ${most.toFixed(4)} * heaps(rest * 21.0));
@@ -123,9 +113,7 @@ export function makeLather(
         if (deep < 0.02) discard;
         float heap = heaps(vRest * 21.0);
         float fine = heaps(vRest * 120.0);
-        // Thin at its edges, with holes between the bubbles.
         diffuseColor.a = smoothstep(0.0, 0.4, deep + 0.25 * (fine - 0.5));
-        // Light gets lost between the heaps.
         diffuseColor.rgb *= mix(vec3(0.86, 0.92, 0.96), vec3(1.0), heap * 0.6 + fine * 0.4);`,
       )
       .replace(
@@ -146,17 +134,12 @@ export function makeLather(
   return material
 }
 
-/** The bones that a bone carries, and itself. */
 function carriedBy(bone: Object3D | undefined) {
   const all = new Set<Object3D>()
   bone?.traverse((part) => all.add(part))
   return all
 }
 
-/**
- * Grows lather on a skinned model: its skin once more, piled up in heaps. The
- * face, the ears and the feet stay free, so that it still looks like itself.
- */
 export function growSuds(body: Object3D, coat: Coat, head: string) {
   let skin: SkinnedMesh | null = null
   body.traverse((part) => {
@@ -207,7 +190,6 @@ export function growSuds(body: Object3D, coat: Coat, head: string) {
   )
   suds.bind(skeleton, bindMatrix)
   suds.frustumCulled = false
-  // Not the pet itself, for whoever looks for its skin.
   suds.userData.isFur = true
   suds.castShadow = true
   suds.receiveShadow = true

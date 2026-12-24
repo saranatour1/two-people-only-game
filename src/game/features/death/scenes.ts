@@ -2,26 +2,17 @@ import type { Cause } from '../../../../convex/lib/death.ts'
 import { COIN_MONEY } from '../../../../convex/lib/death.ts'
 import type { Play } from '../anger/play.ts'
 
-/**
- * How each death looks on stage. `them` is whoever caused it and `you` is the
- * partner, who never leaves them alone with it.
- */
 export type Reenactment = Play & {
   place: 'kitchen' | 'railway' | 'room' | 'bath'
-  /** When each of their legs give in. The train takes both off the rails. */
   falls: { them: number; you: number }
-  /** What it feels like before that. The train comes without a feeling. */
   feels?: 'belly' | 'tired'
   train?: number
-  /** When the pet has had enough, and leaves the bathtub. */
   leaps?: number
 }
 
-/** Stands in for a partner in lines that are left out without one. */
 const NOBODY = '\0'
 const [RIGHT, LEFT] = [Math.PI / 2, -Math.PI / 2]
 const [HALF_RIGHT, HALF_LEFT] = [0.8, -0.8]
-/** Towards the bowl on the counter, from either side of it. */
 const [BOWL_RIGHT, BOWL_LEFT] = [2.2, -2.1]
 
 export function sceneOf(
@@ -39,7 +30,6 @@ export function sceneOf(
   }
 }
 
-/** What there is to say in a hospital, one after the other. */
 export function hospitalLines({
   isAwake,
   isAlone,
@@ -47,7 +37,6 @@ export function hospitalLines({
 }: {
   isAwake: boolean
   isAlone: boolean
-  /** Who called, if somebody did in time. */
   saved: { by: 'you' | 'partner' | 'neighbours'; name: string | null } | null
 }): Array<string> {
   if (isAwake)
@@ -91,7 +80,6 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       you: { x: 4.3, z: 0.5, turn: LEFT },
     },
     cues: [
-      // A hand into the bowl, and then to the mouth.
       { at: 0.2, who: 'them', to: [-0.4, -0.5], turn: BOWL_RIGHT },
       { at: 2, who: 'them', move: 'point' },
       { at: 2.9, who: 'them', move: 'text', turn: HALF_RIGHT },

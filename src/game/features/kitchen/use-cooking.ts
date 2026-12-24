@@ -35,7 +35,6 @@ import {
 import { chew, putDown, scrub, stirred } from './sound'
 import { useHome } from '../../use-home'
 
-/** For each thing in the sink. */
 const SCRUB_EACH_MS = 1_600
 const BITES = 4
 const BITE_MS = 1_200
@@ -43,7 +42,6 @@ const SAID_MS = 7_000
 const MINUTE = 60_000
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** The stove, dinner, and washing up afterwards. */
 export function useCooking(
   game: FeatureGame | null,
   kitchen: Kitchen & { bowlIsDirty: boolean },
@@ -66,7 +64,6 @@ export function useCooking(
   const serveToPet = useMutation(api.kitchen.serveToPet)
   const wash = useMutation(api.kitchen.wash)
   const [busy, setBusy] = useState(false)
-  /** Whether you are at it, and whether you pressed again in the meantime. */
   const stirring = useRef({ now: false, again: false })
   const latest = useRef(game)
   latest.current = game
@@ -74,12 +71,10 @@ export function useCooking(
   const { pan, meal, dirty, greasy, bowlIsDirty, table = [], said } = kitchen
   const stage = stageOf(pan, now)
   const { place, carrying = null } = game ?? {}
-  // Somebody else ate it, or scraped it out.
   const isGone = carrying === MEAL && !meal
   useEffect(() => {
     if (isGone) latest.current?.carry(null)
   }, [isGone])
-  // The clock on the stove. Only for who is there to hear it.
   const isDone = stage === 'done' && place === 'flat'
   const dish = pan && cookedName(dishOf(pan.in))
   const latestTell = useRef({ tell, dish })
@@ -88,7 +83,6 @@ export function useCooking(
     const { tell, dish } = latestTell.current
     if (isDone) tell(`${dish}: done. Take the pan off the stove.`)
   }, [isDone])
-  // Only for whoever has the spoon.
   const isStirred =
     stage === 'cooking' && (pan?.stirs ?? 0) >= STIRS_FOR_PERFECT
   useEffect(() => {
@@ -108,7 +102,6 @@ export function useCooking(
   const foods = things.filter(
     (id): id is FoodId => isFood(id) && !isBottled(id),
   )
-  /** Once through the pan, and on for as long as you keep pressing. */
   const stirOn = async () => {
     if (stirring.current.now) {
       stirring.current.again = true
@@ -120,7 +113,6 @@ export function useCooking(
       stirring.current = { now: true, again: false }
       stirred()
       await pause(STIR_ONCE_TAKES_MS)
-      // Unless you walked away from it.
       if (mover.doing?.id !== 'stir') break
       void run(() => stir())
     } while (stirring.current.again)
@@ -135,14 +127,12 @@ export function useCooking(
       group: 'stove',
       name: 'Stove',
       label,
-      // Grandma's bowl stands right beside it, and dinner does not wait.
       ...(stage !== 'cold' && !carrying && { rank: 1 as const }),
       run: () => {
         if (!busy) act()
       },
     })
   const onStove = meal && !meal.served && partner?.spot?.carrying !== MEAL
-  /** Why there is no pan to cook in. */
   const tellOfMeal = () =>
     meal &&
     tell(
@@ -151,7 +141,6 @@ export function useCooking(
   const inPan = pan?.in ?? []
   const stirs = pan?.stirs ?? 0
   if (seat) {
-    // From a chair you reach the table, and nothing else.
   } else if (carrying === MEAL)
     stove('back', 'Put the pan back', () => {
       game.carry(null)
@@ -170,7 +159,6 @@ export function useCooking(
           const [food, ...more] = foods
           const { left, why } = await addToPan({ food, more })
           const kept: Array<string> = [...left]
-          // Dishes and bottles stay in your hands, and so does what did not fit.
           latest.current?.carry(
             armfulOf(
               things.filter((id) => {
@@ -191,7 +179,6 @@ export function useCooking(
         tell('It is cooking already. Nothing else goes in now.'),
       )
   } else if (carrying) {
-    // Something else to put down first.
   } else if (onStove) {
     stove('take', 'Take the pan', () => game.carry(MEAL))
     stove('scrape', 'Scrape it out', () => void run(() => scrape()))
@@ -296,7 +283,6 @@ export function useCooking(
         chew()
         await pause(BITE_MS)
       }
-      // Unless the plate was left alone in the meantime.
       if (latest.current?.seat?.group === DINING) {
         await run(() => eat({ place: side === 0 ? 0 : 1 }))
         latest.current.pose(null)
@@ -327,7 +313,6 @@ export function useCooking(
     for (const _ of toWash) {
       scrub()
       await pause(SCRUB_EACH_MS)
-      // Unless you walked away from it.
       if (mover.doing?.id !== 'scrub') {
         setBusy(false)
         return

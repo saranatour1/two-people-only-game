@@ -13,7 +13,6 @@ import { useHome } from '../../use-home'
 type Paint = (color: string) => string
 const COAL = '#2b2320'
 
-/** The same mess on both screens. */
 const scatter = (count: number, wide: number) =>
   Array.from({ length: count }, (_, index) => {
     const turn = index * 2.4
@@ -46,7 +45,6 @@ const FriedEgg = ({
   </group>
 )
 
-/** A heap of noodles: loops on top of each other. */
 const Strands = ({ color, wide = 0.055 }: { color: string; wide?: number }) =>
   scatter(11, wide * 0.6).map(({ x, z, turn }, index) => (
     <mesh
@@ -118,7 +116,6 @@ const Slice = ({
   </group>
 )
 
-/** Set egg, in lumps. */
 const Egg = ({ paint, count, y }: { paint: Paint; count: number; y: number }) =>
   scatter(count, 0.05).map(({ x, z, turn }, index) => (
     <Ball
@@ -130,7 +127,6 @@ const Egg = ({ paint, count, y }: { paint: Paint; count: number; y: number }) =>
     />
   ))
 
-/** Off the heat, with a crust along the lines. */
 const Fried = ({
   paint,
   x = 0,
@@ -152,12 +148,10 @@ const Fried = ({
     />
   </group>
 )
-/** Green on top, which makes anything look cooked. */
 const Herbs = ({ paint, y }: { paint: Paint; y: number }) => (
   <Bits color={paint('#4f7d35')} count={8} wide={0.05} size={0.005} y={y} />
 )
 
-/** Something to eat with a spoon. */
 const Broth = ({ color }: { color: string }) => (
   <Rod
     at={[0, 0.005, 0]}
@@ -170,7 +164,6 @@ const Broth = ({ color }: { color: string }) => (
   />
 )
 
-/** Straight out of the pan, with the marks to show for it. */
 const Wurst = ({
   paint,
   at,
@@ -211,7 +204,6 @@ const Wurst = ({
   </group>
 )
 
-/** Mushrooms, cut in half. */
 const Caps = ({
   paint,
   count,
@@ -445,7 +437,6 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
         color={paint('#f0d67a')}
         rough={0.8}
       />
-      {/* What the spoon left behind. */}
       {[0.045, 0.028].map((radius, index) => (
         <mesh
           key={radius}
@@ -870,7 +861,6 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
           position={[x, 0.006 + (index % 3) * 0.007, z]}
           rotation={[0, turn, 0]}
         >
-          {/* A little fish, for those who can read it. */}
           <Ball
             at={[0, 0, 0]}
             size={[0.013, 0.005, 0.008]}
@@ -1151,7 +1141,6 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
   ),
 }
 
-/** A dish, about as wide as the pan. */
 export function Cooked({ dish, how }: { dish: string; how: How }) {
   const paint: Paint = (color) => (how === 'burnt' ? COAL : color)
   return LOOKS[isCooked(dish) ? dish : 'leftovers'](paint)
@@ -1174,7 +1163,6 @@ const WHOLE: ReadonlyArray<FoodId> = [
 ]
 const same: Paint = (color) => color
 
-/** What just went in, before it has become anything. */
 export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
   return foods.map((food, index) => {
     if (!isFood(food)) return null
@@ -1240,7 +1228,6 @@ export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
   })
 }
 
-/** What sticks to the pan afterwards. */
 export const Grease = () => (
   <>
     <Rod
@@ -1255,7 +1242,6 @@ export const Grease = () => (
   </>
 )
 
-/** How thick the bottom of the pan is. */
 export const PAN_BOTTOM_THICKNESS = 0.008
 export const Pan = ({ children }: { children?: ReactNode }) => (
   <group>
@@ -1269,11 +1255,9 @@ const useOwnKitchen = () => {
   return useHome('kitchen', house ? { householdId: house._id } : 'skip')
 }
 
-/** The pan in somebody's hands, with whatever is in it. */
 export function HeldMeal() {
   const meal = useOwnKitchen()?.meal
   return (
-    // Up between your hands, with the handle to the side.
     <group position={[0, 0.08, 0]} rotation={[0, Math.PI / 2, 0]}>
       <Pan>{meal && <Cooked {...meal} />}</Pan>
     </group>
@@ -1293,7 +1277,6 @@ export function HeldPlates() {
   )
 }
 
-/** Several things at once, on a tray. */
 export function HeldArmful({ things }: { things: ReadonlyArray<ThingId> }) {
   const { full, scale, placed } = onTray(things)
   const { deep, thick } = TRAY

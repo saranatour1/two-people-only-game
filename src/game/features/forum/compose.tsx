@@ -9,10 +9,8 @@ import { Input } from '~/components/ui/input'
 const area =
   'block field-sizing-content max-h-48 min-h-16 w-full resize-none rounded-lg border border-input bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/80'
 
-/** What was typed and not sent, for as long as the game is open. */
 export type Drafts = Map<string, string>
 
-/** Writing something. The first time, you also pick the name it goes under. */
 export function Compose({
   label,
   placeholder,
@@ -29,10 +27,8 @@ export function Compose({
   placeholder: string
   button: string
   maxLength: number
-  /** Texts to start from, for whoever cannot think of any. */
   ideas?: ReadonlyArray<string>
   drafts: Drafts
-  /** Where this one is kept. */
   draft: string
   name: string | null
   run: Run
@@ -74,7 +70,6 @@ export function Compose({
         onChange={(event) => write(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.shiftKey) return
-          // Enter also picks a word in some languages.
           if (event.nativeEvent.isComposing) return
           event.preventDefault()
           event.currentTarget.form?.requestSubmit()

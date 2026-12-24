@@ -17,10 +17,8 @@ const INK = '#2b2a2c'
 const { width: W, depth: D } = FRONT
 const TALL = 3.14
 const COUNTER = 1.04
-/** What the clerk stands on, or only the top of them would show. */
 const CLERK_STEP_HEIGHT_M = 0.62
 
-/** Every body costs time to draw, so nobody stands there until you come close. */
 const CLERK_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
@@ -35,7 +33,6 @@ const CLERK: Look = {
 const away = () =>
   Math.hypot(walker.x - POST_OFFICE.x, walker.z - POST_OFFICE.z)
 
-/** The post office. Your parcel is on the counter while it `isWaiting`. */
 export default function Office({
   isWaiting,
   isOpen,
@@ -150,7 +147,6 @@ function Shell() {
   )
 }
 
-/** For parcels, and for elbows. */
 const Scales = () => (
   <group position={[-1.35, COUNTER + 0.045, 0]}>
     <Block at={[0, 0.05, 0]} size={[0.44, 0.1, 0.38]} color="#4c5154" />
@@ -164,7 +160,6 @@ const Scales = () => (
   </group>
 )
 
-/** It has never made anybody come faster. */
 const Bell = () => (
   <group position={[-0.72, COUNTER + 0.045, 0.12]}>
     <Rod at={[0, 0.012, 0]} radius={0.065} height={0.024} color={INK} />
@@ -201,7 +196,6 @@ function Letterbox() {
   )
 }
 
-/** Other people who were not at home either. */
 const PARCELS = [
   [-1.7, 0, 0.4],
   [-1.2, 0, 0.32],
@@ -240,7 +234,6 @@ const Shelves = () => (
 
 const wrapped = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** Waves when you walk up, and follows you with her eyes. */
 function Clerk() {
   const greeted = useRef(0)
   const here = useRef(false)

@@ -1,7 +1,6 @@
 import type { StoreId } from './places'
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 let hiss: AudioBuffer | undefined
 
@@ -39,7 +38,6 @@ function brush(after: number, pitch: number, volume: number, length: number) {
   voice.stop(start + length)
 }
 
-/** A fridge lets go of its seal with a smack. A cupboard only knocks. */
 export function creak(store: StoreId, opens: boolean) {
   audio ??= openAudio()
   if (store === 'fridge') {
@@ -48,7 +46,6 @@ export function creak(store: StoreId, opens: boolean) {
   } else thud(opens ? 0 : 0.2, 210, 0.07, 0.09)
 }
 
-/** China, steel or cardboard on wood. */
 export function putDown(id: string) {
   audio ??= openAudio()
   if (id === 'plates') {
@@ -63,20 +60,17 @@ export function putDown(id: string) {
   } else thud(0, 170, 0.08, 0.1)
 }
 
-/** Something in hot butter. */
 export function sizzle(volume: number) {
   audio ??= openAudio()
   brush(0, 5200, volume, 1.5)
   brush(0.3 + Math.random() * 0.6, 3400, volume * 0.8, 0.12)
 }
 
-/** The smoke alarm. */
 export function scream() {
   audio ??= openAudio()
   for (const after of [0, 0.25, 0.5]) thud(after, 3050, 0.03, 0.16)
 }
 
-/** Wood on iron, once for every time round. */
 export function stirred() {
   audio ??= openAudio()
   for (const after of [0.1, 0.6, 1.1, 1.6]) brush(after, 1100, 0.05, 0.32)

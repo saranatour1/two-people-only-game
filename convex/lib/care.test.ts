@@ -179,7 +179,6 @@ test('when both call at once, it chooses, and stays with that', () => {
   assert.equal(at(0.6, {}, { lastPicked: me }), 'comes')
   assert.equal(at(0.4, {}, { lastPicked: you }), 'partner')
   assert.equal(at(0, { chosen: true }), 'partner')
-  // It is yours again, or long ago, or it did not go to them at all.
   assert.equal(at(0.99, { by: me }), 'comes')
   assert.equal(at(0.99, {}, { now: 20_000 }), 'comes')
   assert.equal(at(0.99, { comes: false }), 'comes')

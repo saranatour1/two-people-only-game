@@ -1,42 +1,27 @@
-/**
- * The ball on the calendar: it rolls over the paper, falls into the dimples and
- * can be picked up and thrown. All lengths are in pixels of the paper, all times
- * in seconds, and `z` is how high it is above the paper.
- */
-
 export const RADIUS = 18
-/** Of a dimple. */
 const DIMPLE_RADIUS = 21
 const DEPTH = 3.2
 const GRAVITY = 7850
 const BOUNCE = 0.58
-/** How much of its speed along the paper is left after a bounce. */
 const SPEED_KEPT_IN_BOUNCE = 0.72
-/** Slower than this it does not bounce again. */
 const BOUNCES_FROM_SPEED = 95
 const WALL = 0.5
-/** How high a hand holds it. */
 const CARRIED_HEIGHT = 104
-/** A rolling ball puts part of the slope into turning. */
 const ROLLING_SHARE_OF_SLOPE = 5 / 7
 const WELL =
   (ROLLING_SHARE_OF_SLOPE * GRAVITY * 2 * DEPTH) /
   (DIMPLE_RADIUS * DIMPLE_RADIUS)
 const WELL_DRAG = 9
-/** The paper sinks a little towards the dimples, so that it always ends in one. */
 const PULL_TO_DIMPLES = 700
 const RESIST = 420
 const DRAG = 1.2
 const FASTEST = 3200
 const EDGE = 0.5 * WELL * DIMPLE_RADIUS * DIMPLE_RADIUS
-/** From where you look at it, which makes it bigger in the hand. */
 const EYE_HEIGHT = 440
 const MARGIN = Math.ceil((RADIUS * EYE_HEIGHT) / (EYE_HEIGHT - CARRIED_HEIGHT))
-/** How long it looks for its way to a day before it takes any other. */
 const GIVES_UP_ON_DAY_AFTER_S = 2.5
 const STEP = 1 / 120
 
-/** A day on the paper: the middle of its dimple, and its edges. */
 export type Cell = {
   day: string
   x: number
@@ -65,7 +50,6 @@ export function createBall(
   const hand = { x: 0, y: 0 }
   let state: 'rests' | 'rolls' | 'flies' | 'held' = 'rests'
   let turned = STRAIGHT
-  /** The cell it is on its way to, or -1. */
   let target = -1
   let searching = 0
   let caught = 0
@@ -107,7 +91,6 @@ export function createBall(
     }
   }
 
-  /** Turns it around an axis that lies in the paper. */
   const turn = (ax: number, ay: number) => {
     const angle = Math.hypot(ax, ay)
     if (angle < 1e-7) return
@@ -137,7 +120,6 @@ export function createBall(
     at.x += speed.x * h
     at.y += speed.y * h
   }
-  /** Without slipping. */
   const rollAlong = () => {
     spin.x = -speed.y / RADIUS
     spin.y = speed.x / RADIUS
@@ -215,7 +197,6 @@ export function createBall(
     move(h)
     rollAlong()
 
-    // Too slow to get out of the dimple again.
     const energy =
       0.5 * (speed.x ** 2 + speed.y ** 2) + 0.5 * WELL * near.distance ** 2
     if (near.distance >= DIMPLE_RADIUS || energy >= 0.45 * EDGE) {
@@ -230,7 +211,6 @@ export function createBall(
     if (near.distance < 0.35 && pace < 3) rest(near.index)
   }
 
-  /** The edges of the paper. A hand cannot push it through them either. */
   function stayOn(axis: 'x' | 'y', size: number) {
     const kept = clamp(at[axis], RADIUS, size - RADIUS)
     if (kept === at[axis]) return
@@ -262,12 +242,10 @@ export function createBall(
   }
 
   return {
-    /** Lets time pass, in even steps whatever the screen does. */
     pass(seconds: number) {
       left += clamp(seconds, 0, 1 / 30)
       for (; left >= STEP; left -= STEP) step(STEP)
     },
-    /** Where it is now, a little ahead of the last step. */
     look() {
       const ahead = state === 'rests' ? 0 : left
       const falls = speed.z * ahead - 0.5 * GRAVITY * ahead * ahead
@@ -286,7 +264,6 @@ export function createBall(
     get held() {
       return state === 'held'
     },
-    /** Rolls it to a day. */
     send(one: string) {
       const index = indexOf(one)
       if (index < 0 || state === 'held') return
@@ -294,10 +271,8 @@ export function createBall(
       target = index
       searching = 0
       caught = 0
-      // In the air it lands first.
       if (state === 'rests') state = 'rolls'
     },
-    /** Puts it there without any way in between. */
     put(one: string) {
       const index = indexOf(one)
       if (index < 0) return
@@ -312,13 +287,11 @@ export function createBall(
       return { x: at.x, y: at.y }
     },
     reach,
-    /** Lets go of it, with the speed of the hand. */
     drop(x: number, y: number) {
       if (state !== 'held') return
       state = 'flies'
       if (Math.hypot(x, y) > 30) Object.assign(speed, { x, y })
     },
-    /** Lets go of it above the closest day, for whoever wants less motion. */
     lay() {
       const { index } = nearest()
       settleOn(index)

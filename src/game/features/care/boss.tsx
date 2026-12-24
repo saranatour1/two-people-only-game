@@ -30,7 +30,6 @@ const CAUGHT: Record<ExcuseId, string> = {
   internet: 'Nobody has ever seen that technician.',
 }
 
-/** On the phone with work: they called, or you do. */
 export function Boss({
   game,
   call,
@@ -40,10 +39,8 @@ export function Boss({
 }: {
   game: FeatureGame
   call: Call | null
-  /** The pet is on your lap, whatever you are about to say. */
   onLap: boolean
   offUntil: number
-  /** Called without luck. The boss does not pick up before then. */
   triedUntil: number
 }) {
   const { run, close, pose, house } = game
@@ -64,7 +61,6 @@ export function Boss({
   latest.current = pose
   useEffect(() => {
     if (!talks) return
-    // After the phone itself was put away, which ends in a pose as well.
     const timer = setTimeout(() => latest.current('phone'))
     return () => {
       clearTimeout(timer)
@@ -73,11 +69,9 @@ export function Boss({
   }, [talks])
 
   const leave = () => {
-    // Closing the window on someone who is talking is hanging up.
     if (call) void run(() => hangUp())
     close()
   }
-  /** The note of the game is behind this sheet, so it says it here as well. */
   const ask = (move: () => Promise<unknown>) => {
     setRefusal(null)
     return run(async () => {
@@ -206,7 +200,6 @@ function Talk({
   children,
 }: {
   says: string
-  /** Why the last thing you said did not go through. */
   refusal?: string | null
   onClose: () => void
   children?: ReactNode

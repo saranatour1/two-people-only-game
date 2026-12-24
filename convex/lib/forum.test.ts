@@ -104,7 +104,6 @@ test('the town answers what a rant is about, in both languages', () => {
   assert.equal(topicOf(answer('Ich hasse Müll')), 'rubbish')
   assert.equal(topicOf(answer('My boyfriend snores')), 'partner')
   assert.ok(ANY_ANSWERS.includes(answer('I hate buttons')!))
-  // Not about trains, work or cats.
   assert.ok(ANY_ANSWERS.includes(answer('Training a network of catalogues')!))
 })
 

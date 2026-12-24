@@ -19,11 +19,6 @@ import { chance, contains } from './town'
 import type { Parts } from './wall'
 import type { Building, Point, Town } from './town'
 
-/**
- * The places people in Soltau would recognise, built by hand on their real
- * outlines. Everything else comes from `build` in houses.ts.
- */
-
 const STEEL = tint('#3a3f45')
 const WHITE = tint('#f0ede4')
 
@@ -32,7 +27,6 @@ const walls = (ring: ReadonlyArray<Point>, base = 0) =>
     (point, index) => new Wall(point, ring[(index + 1) % ring.length], base),
   )
 
-/** Upright bars with a rail on top. */
 function railing(into: Builder, line: ReadonlyArray<Vec>, paint = STEEL) {
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]]
@@ -53,7 +47,6 @@ function railing(into: Builder, line: ReadonlyArray<Vec>, paint = STEEL) {
   }
 }
 
-/** The toy museum: a green wooden house, a stair tower and a yellow box. */
 function toyMuseum(parts: Parts, town: Town, house: Building) {
   const green = tint('#4a8d74')
   const pale = tint('#d5d4c8')
@@ -84,11 +77,9 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
 
   const ground = new Frame([-102.7, -158], [-108.3, -147.4])
   const long = 12
-  // Local v grows towards the north-west, away from the green house.
   const wide = -6.6
   const block = (u: readonly [number, number], v: readonly [number, number]) =>
     rectangle(ground, u, v)
-  // Rough concrete behind a net, with red creeper climbing up it.
   const tower = block([6.3, long - 0.2], [wide + 0.5, -0.4])
   const concrete = tint('#a3a19a')
   walls(tower).forEach((wall, side) => {
@@ -106,7 +97,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
       })
     creeper(parts, wall, side)
   })
-  // The box: flat, yellow, and hanging far out over the old house.
   const yellow = tint('#d9cb8d')
   const low = 9
   const high = 14.6
@@ -139,7 +129,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t,
   ]
-  // Long panels, laid like bricks, with dark gaps between them.
   const gaps = shade(yellow, 0.4)
   for (const [from, to, topFrom, topTo, away] of [
     [bottom.a, bottom.b, top.a, top.b, 1],
@@ -173,7 +162,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
     parts.trim.bar(mix(bottom.d, bottom.a, t), mix(top.d, top.a, t), 0.14, seam)
   parts.trim.bar(bottom.d, bottom.a, 0.14, seam)
   parts.trim.bar(top.d, top.a, 0.14, seam)
-  // Its one window is a triangle.
   const pane = [
     corner(2.6, 13.7, v1 + 0.04),
     corner(5.6, 13.5, v1 + 0.04),
@@ -190,7 +178,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
     tint('#6a4b38'),
   )
 
-  // Three landings and the flights between them, wrapped round the tower.
   const out = 1.5
   const [t0, t1] = [6.3, long - 0.2]
   for (let level = 0; level < 3; level++) {
@@ -229,7 +216,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
     ])
     if (level < 2)
       railing(parts.trim, [corner(2.4, next, out), corner(t0, next, out)])
-    // The way back along the wall to the foot of the next flight.
     if (level < 2)
       ground.box(
         parts.trim,
@@ -241,7 +227,6 @@ function toyMuseum(parts: Parts, town: Town, house: Building) {
   toySoldier(parts, house)
 }
 
-/** Thin stems that wander upwards, with fewer leaves the higher they get. */
 function creeper(parts: Parts, wall: Wall, side: number) {
   const stems = Math.round(wall.length * 1.9)
   for (let stem = 0; stem < stems; stem++) {
@@ -290,7 +275,6 @@ function creeper(parts: Parts, wall: Wall, side: number) {
   }
 }
 
-/** The gable that the wooden man hangs on, and the spot behind him. */
 const soldierWall = (house: Building) =>
   walls(house.ring).reduce((best, one) => {
     const facing = (each: Wall) => -each.nx * Math.min(1, each.length / 6)
@@ -301,7 +285,6 @@ const manAt = (wall: Wall): Point => {
   return [x, z]
 }
 
-/** The jointed wooden man on the wall, between SPIEL and MUSEUM. */
 function toySoldier(parts: Parts, house: Building) {
   const wall = soldierWall(house)
   const s = wall.length * 0.68
@@ -337,7 +320,6 @@ function toySoldier(parts: Parts, house: Building) {
     limb([-0.12, button], [0.12, button], 0.06, tint('#e3c46a'))
 }
 
-/** An opening with a round top and a white surround, as on the station. */
 function arched(
   parts: Parts,
   wall: Wall,
@@ -381,7 +363,6 @@ function arched(
         shade(WHITE, 0.85),
       )
   })
-  // The stone at the top, those where the arch starts, and the sill.
   const top = sill + height
   wall.slab(
     trim,
@@ -466,12 +447,10 @@ function roundWindow(
   shapedPane(parts, wall, ring(radius), 'room', 0.6, 0.07)
 }
 
-/** Soltau (Han): yellow render, ochre bands, slate roofs, round arches. */
 function station(parts: Parts) {
   const yellow = tint('#eddca0')
   const ochre = tint('#d8bd74')
   const slate = tint('#6a6462')
-  // u runs east along the building, v towards the tracks.
   const site = new Frame([-616, 229.5], [-555.1, 245.7])
   type Wing = {
     u: readonly [number, number]
@@ -616,8 +595,6 @@ function station(parts: Parts) {
   ] as const)
     chimney(parts, site.at(u, 5), site.turn, y, tint('#ffd9c4'))
 
-  // The platforms, their shelters and the station sign.
-  // Level with the rails, or everybody would wade through it.
   const slab = tint('#8f8c86')
   const top = 0.05
   const platform = (
@@ -663,13 +640,11 @@ function station(parts: Parts) {
   }
 }
 
-/** Under its canopy, and on two posts by the parked cars. */
 export const storeLamps = (): Array<Vec> => [
   STORE_FRONT.up(26.5, 4.2, 4),
   ...LAMP_POSTS.map(([u, v]) => STORE_FRONT.up(u, 4.9, v)),
 ]
 
-/** The supermarket on Walsroder Straße: brick, red tiles and a steel gate. */
 function supermarket(parts: Parts, store: Building) {
   const red = tint('#eab8a6')
   const brick = tint('#ffd6c4')
@@ -687,7 +662,6 @@ function supermarket(parts: Parts, store: Building) {
       surfaceWindow(parts, wall, hole, dark, i / count)
     }
   })
-  // A band of red roof runs round the hall and hides the flat middle.
   const inner = (point: Point, index: number, by: number): Point => {
     const ring = store.ring
     const a = new Wall(ring[(index + ring.length - 1) % ring.length], point)
@@ -793,8 +767,6 @@ function supermarket(parts: Parts, store: Building) {
         0.2,
       )
   }
-  // A dark porch, clad in tall sheets. What is behind its doors is only drawn on
-  // a pane; the doors themselves move, so they are in entrance.tsx.
   front.box(
     parts.trim,
     [(PORCH.from + PORCH.to) / 2, 0, PORCH.out - 0.25],
@@ -814,7 +786,6 @@ function supermarket(parts: Parts, store: Building) {
     front.at(DOORWAY.from, DOORWAY.out),
   )
   pane(parts, inside, [0, inside.length], [0, DOORWAY.tall], 'entry', 0.31, 0)
-  // The canopy, and the tall steel gate that carries the name.
   for (let u = 21.6; u <= 31.5; u += 0.75)
     parts.trim.bar(front.up(u, 4.7, 0.5), front.up(u, 4.7, 7.4), 0.12, dark)
   for (const v of [0.6, 4, 7.4])
@@ -839,7 +810,6 @@ function supermarket(parts: Parts, store: Building) {
     )
 }
 
-/** Where lettering hangs, for the text meshes in scene.tsx. */
 export type Lettering = {
   text: 'museum-top' | 'museum' | 'market' | 'station'
   at: Vec
@@ -892,7 +862,6 @@ export function letterings(museum: Building | undefined): Array<Lettering> {
 
 const at = (town: Town, x: number, z: number) => town.inBuilding(x, z)
 
-/** Builds the landmarks and returns the outlines they replace. */
 export function buildLandmarks(parts: Parts, town: Town) {
   const done = new Set<Building>()
   const museum = at(town, -90, -144)
@@ -914,7 +883,6 @@ export function buildLandmarks(parts: Parts, town: Town) {
     done.add(hall)
   }
   if (gable) {
-    // The black timbered house with the long tiled roof next to the museum.
     build(parts, town, gable, 'street', {
       wall: 'timber',
       paint: tint('#ffd9c2'),
@@ -927,7 +895,6 @@ export function buildLandmarks(parts: Parts, town: Town) {
     })
     done.add(gable)
   }
-  // The roofs over the platforms stand on posts.
   for (const shelter of town.buildings.filter(({ open }) => open)) {
     done.add(shelter)
     const { ring } = shelter

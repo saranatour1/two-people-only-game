@@ -17,7 +17,6 @@ import { Input } from '~/components/ui/input'
 
 const WIDTH = 'w-[min(27rem,calc(100vw-2rem))]'
 
-/** Right after adopting: without a second person there is no game. */
 export function InviteSheet({
   house: { petName, joinCode },
   onClose,
@@ -33,7 +32,6 @@ export function InviteSheet({
       await navigator.clipboard.writeText(link)
       setCopied(true)
     } catch {
-      // The link is selected instead, ready to be copied by hand.
       document.querySelector<HTMLInputElement>('#invite-link')?.select()
     }
   }
@@ -69,7 +67,6 @@ export function InviteSheet({
   )
 }
 
-/** Your name was an ad, or your pet's was, and the server picked another. */
 export function RenamedSheet({
   renamed: { player, pet },
   onClose,
@@ -96,7 +93,6 @@ export function RenamedSheet({
   )
 }
 
-/** What the two of you are up to, once, as soon as you both live there. */
 export function EveningSheet({
   house: { petName, look, players },
   partnerName,

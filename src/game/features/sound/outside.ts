@@ -11,10 +11,8 @@ import { heard } from './room'
 import { bell, cricket, hum, owl, tick } from './sounds'
 import type { Out } from './sounds'
 
-/** How often the sounds around you are looked after. */
 export const LISTEN_MS = 250
 
-/** How much of the street comes in, and the highest pitch that does. */
 const HEARD_THROUGH_WALLS = {
   closed: { through: 0.07, highest: 500 },
   tilted: { through: 0.3, highest: 2_600 },
@@ -61,7 +59,6 @@ function build(audio: AudioContext) {
 
 let around: ReturnType<typeof build> | undefined
 
-/** From somewhere on your left or right, from -1 to 1. */
 function aside({ audio, into }: Out, side: number): Out {
   const pan = audio.createStereoPanner()
   pan.pan.value = side
@@ -76,7 +73,6 @@ const isInGarden = () =>
   walker.z > AREA.minZ &&
   walker.z < AREA.maxZ
 
-/** Call it every `LISTEN_MS`. */
 export function listen(place: Place, window: WindowIs) {
   const audio = heard()
   if (!audio) return
@@ -106,19 +102,15 @@ export function listen(place: Place, window: WindowIs) {
   }
   if (strokes) bell(aside(out, 0.35), strokes)
 
-  /** Something that happens `times` a minute, now and then. */
   const happens = (times: number) =>
     Math.random() < (times / 60_000) * LISTEN_MS
-  // The Tiergarten has birds of its own.
   if (!(place === 'town' && isInGarden()) && happens(birdsAt(hour, weather)))
     birdsong(0.016, aside(out, anywhere()).into)
   if (happens(owlsAt(hour))) owl(aside(out, anywhere()))
-  // No cricket sings in the cold or in the rain.
   const awake =
     weather.bare || weather.rain > 0 ? 0 : cricketsAt(hour) * CRICKETS.length
   CRICKETS.forEach(({ pitch, side, every }, index) => {
     if (index >= awake || now < rubs[index]) return
-    // Now and then one of them stops to think.
     rubs[index] = now + every * (Math.random() < 0.06 ? 5 : 1)
     cricket(aside(out, side), pitch)
   })

@@ -9,7 +9,6 @@ import { patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** Where the car is right now, also with somebody at the wheel. */
 export async function carAt(
   ctx: MutationCtx,
   { _id, driving }: Doc<'households'>,
@@ -21,11 +20,9 @@ export async function carAt(
     (await residentsOf(ctx, _id)).find(
       (one) => one._id === driver.id && rules.isAtWheel(one, driver.since, now),
     )
-  // Whoever has just got in is still beside it.
   return atWheel?.spot?.gesture?.id === 'drive' ? atWheel.spot : parked
 }
 
-/** Sits down at the wheel, unless somebody already does. */
 export const take = mutation({
   args: {},
   returns: v.null(),
@@ -57,15 +54,10 @@ export const take = mutation({
   },
 })
 
-/**
- * Remembers where the car stands: every few seconds on the way, in case the
- * driver disappears, and for good when they get out.
- */
 export const park = mutation({
   args: { at: rules.parkingValidator, leaving: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { at, leaving }) => {
-    // Also for someone who has just died or gone to jail at the wheel.
     const { user, household } = await requireHousehold(ctx)
     const { driver } = household.driving ?? {}
     if (driver?.id !== user._id) return null
@@ -77,7 +69,6 @@ export const park = mutation({
   },
 })
 
-/** Where the car was last parked. Never reads `users`. */
 export const view = homeView({
   returns: rules.parkingValidator,
   of: (home) => {

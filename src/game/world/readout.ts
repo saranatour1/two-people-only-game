@@ -2,23 +2,14 @@ import { CompressedTexture, Material, Mesh, Texture } from 'three'
 import type { DirectionalLight, Object3D, WebGLRenderer } from 'three'
 import { carried } from '../carried'
 
-/**
- * What drawing costs, in numbers. Only there with `?stats` in the address, for
- * finding out why a computer is slow that nobody else can look at.
- */
-
 const MB = 1_048_576
-/** Uncompressed, with the smaller copies that go with every picture. */
 const BYTES_PER_PICTURE_DOT = 4 * 1.33
-/** How many times smaller a compressed picture is. */
 const COMPRESSED_TIMES_SMALLER = 4
-/** Four samples of colour and depth, and the two pictures that get shown. */
 const BYTES_PER_SCREEN_DOT = 4 * 8 + 8
 const REFRESH_MS = 1_000
 
 type Canvas = {
   pictures: number
-  /** Milliseconds of work by the page, for all of these pictures. */
   took: number
   calls: number
   triangles: number
@@ -30,7 +21,6 @@ const isWanted =
   typeof location !== 'undefined' &&
   new URLSearchParams(location.search).has('stats')
 
-/** The graphics chip. One with "SwiftShader" or "Basic" in it is none at all. */
 function chipOf(gl: WebGLRenderer) {
   const context = gl.getContext()
   const names = context.getExtension('WEBGL_debug_renderer_info')
@@ -39,13 +29,11 @@ function chipOf(gl: WebGLRenderer) {
   )
 }
 
-/** Roughly how much a scene takes on the graphics chip, in megabytes. */
 function memoryOf({ gl, scene }: Canvas) {
   const pictures = new Set<Texture>()
   let bytes = gl.domElement.width * gl.domElement.height * BYTES_PER_SCREEN_DOT
   scene.traverse((part) => {
     const { map } = (part as Partial<DirectionalLight>).shadow ?? {}
-    // One picture of the shadows, and one of those that stand still.
     if (map) bytes += map.width * map.height * 3 * 2
     if (!(part instanceof Mesh)) return
     for (const material of [part.material].flat())
@@ -112,7 +100,6 @@ function build() {
 
   return {
     begin(gl: WebGLRenderer) {
-      // One picture is drawn in several passes.
       gl.info.autoReset = false
       gl.info.reset()
       began = performance.now()

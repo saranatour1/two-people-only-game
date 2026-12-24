@@ -1,17 +1,11 @@
 import { Bone, InstancedMesh, Mesh } from 'three'
 import type { Camera, Object3D } from 'three'
 
-/**
- * Metres from the camera at home to what it looks at. Whatever is further away
- * has to be faster to be seen moving.
- */
 const HOME_CAMERA_DISTANCE_M = 8
-/** What changes its shape and not its place counts as this fast, in metres a second. */
 const RESHAPING_COUNTS_AS_SPEED = 0.15
 
 type Seen = { at: Array<number>; shape: number }
 
-/** Goes up whenever a mesh gets other corners, or other copies of itself. */
 const shapeOf = (part: Object3D) => {
   if (!(part instanceof Mesh)) return 0
   const { id, attributes } = part.geometry
@@ -21,11 +15,9 @@ const shapeOf = (part: Object3D) => {
     : id * 1e6 + version
 }
 
-/** Measures how fast the fastest thing in a scene moved since the last time. */
 export function speedometer() {
   const seen = new WeakMap<Object3D, Seen>()
 
-  /** Metres that the furthest corner of something moved. */
   const wayOf = (part: Object3D, radius: number) => {
     const { elements } = part.matrixWorld
     const last = seen.get(part)

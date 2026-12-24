@@ -7,15 +7,12 @@ import { CRATE } from '../trash/use-trash'
 import { stepAt } from './route'
 import type { Step } from './route'
 
-/** Somebody who walks about in their sleep. */
 export type Sleepwalker = {
-  /** Where they are this very frame. Null once they are back in bed. */
   live: () => Step | null
   carrying: string | null
   isOut: boolean
 }
 
-/** A step, as the browser hears it from somebody who is awake. */
 export const spotOf = ({ x, z, turn, does }: Step) => ({
   place: 'flat' as Place,
   x,
@@ -24,7 +21,6 @@ export const spotOf = ({ x, z, turn, does }: Step) => ({
   gesture: { id: does ?? 'sleepwalk', count: 0 },
 })
 
-/** Says who of the two is up right now, once a second. */
 export function useSleepwalkers(
   householdId: Id<'households'> | undefined,
   now: number,

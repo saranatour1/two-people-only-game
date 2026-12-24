@@ -22,7 +22,6 @@ const patchMuseum = (
   }))
 
 export const hooks: Hooks<'museum'> = {
-  // A game takes both of them. Whoever stays keeps the card and the chalk.
   movingOut: async (ctx, { userId, householdId }) => {
     await patchMuseum(ctx, { _id: householdId }, ({ wins = {}, game }) => {
       const { [userId]: _, ...left } = wins
@@ -35,7 +34,6 @@ export const hooks: Hooks<'museum'> = {
   },
 }
 
-/** Home, free, and on one of the floors. */
 async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
   const caller = await requireHome(ctx)
   if (caller.user.spot?.place !== floor)
@@ -54,7 +52,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** Walks in. The first one of the day buys a card for you both. */
 export const enter = mutation({
   args: {},
   returns: v.null(),
@@ -80,7 +77,6 @@ export const enter = mutation({
   },
 })
 
-/** Pulls a string or winds something up. It runs for both of you. */
 export const wind = mutation({
   args: { toy: rules.toyValidator },
   returns: v.null(),
@@ -96,7 +92,6 @@ export const wind = mutation({
   },
 })
 
-/** Writes on the blackboard for whoever comes up next. Nothing wipes it. */
 export const write = mutation({
   args: { text: v.string() },
   returns: v.null(),
@@ -133,7 +128,6 @@ export const returnPawn = mutation({
 
 const die = () => 1 + Math.floor(Math.random() * 6)
 
-/** Stores what happened in the game, and everything that follows from it. */
 async function storeGame(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -193,7 +187,6 @@ async function finish(
   )
 }
 
-/** Sets the pieces up, against your partner if they are here too. */
 export const newGame = mutation({
   args: {},
   returns: v.null(),
@@ -214,7 +207,6 @@ export const newGame = mutation({
       running.players.includes(partner._id)
     )
       throw new ConvexError('Finish this game first.')
-    // Whoever asks for a game lets the other one begin.
     await storeGame(ctx, household, {
       id: crypto.randomUUID(),
       players: [user._id, partner?._id ?? rules.FRAU_EBEL],
@@ -226,7 +218,6 @@ export const newGame = mutation({
   },
 })
 
-/** The running game, if it is the caller's turn in it. */
 async function requireTurn(ctx: MutationCtx) {
   const { user, household } = await requireInside(ctx, 'museum-up')
   const game = household.museum?.game
@@ -263,7 +254,6 @@ export const move = mutation({
   },
 })
 
-/** One step of Frau Ebel's turn. Does nothing if the game has moved on. */
 export const deskPlays = internalMutation({
   args: { householdId: v.id('households'), id: v.string(), count: v.number() },
   returns: v.null(),

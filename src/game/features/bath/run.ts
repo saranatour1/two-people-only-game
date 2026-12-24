@@ -6,15 +6,11 @@ import { FURNITURE, petRadius } from '../../world/pet-places.ts'
 import type { Scene } from '../../world/pet-places'
 import { HIDEOUTS, tubScene } from './places.ts'
 
-/** Metres a second. */
 const SPEED = { climbs: 3.3, big: 3.1 } as const
 const JUMP_SECONDS = 0.36
-/** How high it goes over the edge of the tub, and over that of anything else. */
 const JUMP_HEIGHT = { tub: 0.32, rest: 0.22 }
-/** How often it goes over the furniture instead of round it. */
 const CHANCE_OVER_FURNITURE = 0.4
 
-/** Where it could turn round. There is hardly a corner it leaves out. */
 const CORNERS: ReadonlyArray<Point> = [
   { x: -5.2, z: 2.6 },
   { x: -4.6, z: -1.6 },
@@ -31,14 +27,11 @@ const CORNERS: ReadonlyArray<Point> = [
 
 type Stop = Point & { y: number; at: number; over?: number }
 export type Track = {
-  /** Where it is after a number of seconds. */
   at: (seconds: number) => Point & { y: number; turn: number; runs: boolean }
-  /** Where it hides, and when it gets there. */
   end: Scene
   seconds: number
 }
 
-/** The same numbers from the same seed, in every browser. */
 function seededDice(seed: number) {
   let state = seed >>> 0
   return () => {
@@ -50,7 +43,6 @@ function seededDice(seed: number) {
   }
 }
 
-/** Out of the tub, all over the flat and into a corner, before the panic ends. */
 export function trackOf(
   seed: number,
   climbs: boolean,
@@ -65,7 +57,6 @@ export function trackOf(
   const last = () => stops.at(-1)!
   const jump = (to: Point, y: number, over: number) =>
     stops.push({ ...to, y, over, at: last().at + JUMP_SECONDS })
-  /** The way to a place on the floor, and how long it takes. */
   const wayTo = (from: Point, to: Point) => {
     const free = nearestFree(floor, to, radius)
     const way = findPath(floor, from, free, radius) ?? []
@@ -100,7 +91,6 @@ export function trackOf(
     const goal = up ?? pick(CORNERS)
     const { way, takes } = wayTo(last(), goal)
     const foot = way.at(-1)
-    // Turning round on the spot is no way to run.
     if (!foot || takes < 0.5) continue
     const there = last().at + takes + (up ? JUMP_SECONDS * 2 : 0)
     if (there + wayTo(foot, hideout).takes > longest) break

@@ -44,6 +44,7 @@ import type * as lib_bowl from "../lib/bowl.js";
 import type * as lib_box from "../lib/box.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
+import type * as lib_checkIn from "../lib/checkIn.js";
 import type * as lib_clock from "../lib/clock.js";
 import type * as lib_cookbook from "../lib/cookbook.js";
 import type * as lib_cookies from "../lib/cookies.js";
@@ -184,6 +185,7 @@ declare const fullApi: ApiFromModules<{
   "lib/box": typeof lib_box;
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
+  "lib/checkIn": typeof lib_checkIn;
   "lib/clock": typeof lib_clock;
   "lib/cookbook": typeof lib_cookbook;
   "lib/cookies": typeof lib_cookies;

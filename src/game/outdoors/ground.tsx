@@ -18,7 +18,6 @@ import { underSnow } from './snow'
 import { DETAILED_PART } from './town'
 import type { Town } from './town'
 
-/** Metres that one repeat of each scan covers. */
 const SCAN_REPEATS_EVERY_M = [
   ['asphalt', 2.1],
   ['street-pavers', 2],
@@ -33,13 +32,11 @@ const tiled = (texture: Texture, colour: boolean) => {
   return texture
 }
 
-/** Fades a square picture out towards its edges, so no seam shows. */
 const FADE_AT_EDGES = `
   vec2 edge = abs( vMapUv - 0.5 ) * 2.0;
   diffuseColor.a *= 1.0 - smoothstep( FADE_FROM, 1.0, max( edge.x, edge.y ) );
 `
 
-/** From above, snow is on the green parts, and roads and woods stay dark. */
 const SNOW_ON_GREEN =
   '0.3 + 0.55 * smoothstep( 0.0, 0.05, diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )'
 
@@ -62,7 +59,6 @@ function picture(map: Texture, fadeFrom: number) {
   return material
 }
 
-/** The old town and the way to the station, with scanned stone and grass. */
 function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
   const material = picture(town, 0.96)
   const uniforms = {
@@ -147,14 +143,9 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
       )
   }
   material.customProgramCacheKey = () => 'streets'
-  // Cars keep the road clear, and feet the pavement, more or less.
   return underSnow(material, 'dot( share, vec4( 0.34, 0.5, 1.2, 0.46 ) )', true)
 }
 
-/**
- * A sheet of ground without the middle that a sharper sheet covers. Triangles
- * of many kilometres right under the camera would shine through people's feet.
- */
 function sheetOf(
   span: number,
   pieces: number,
@@ -255,10 +246,8 @@ export function Ground({ town }: { town: Town }) {
   )
 }
 
-/** Clock for the ripples, moved along by the scene. */
 export const flow = { value: 0 }
 
-/** Dark, slow water. Bridges are kept dry by the same picture as the streets. */
 function river(surfaces: Texture, ripples: Texture) {
   const material = new MeshStandardMaterial({
     color: '#26332d',

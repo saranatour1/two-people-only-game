@@ -55,7 +55,6 @@ test('both flights lead from one floor to the next without a jump', () => {
         const z = start.z + (end.z - start.z) * share
         const next = floorAt(place, x, z)
         if (next !== place) {
-          // The same steps, one storey apart.
           before += next === high ? -STOREY_HEIGHT_M : STOREY_HEIGHT_M
           place = next
           changes++
@@ -121,7 +120,6 @@ test('neighbours on the ring touch, also at its end', () => {
   }
   for (let step = 1; step < RING_FIELDS + HOME_LANE_FIELDS; step++)
     assert.ok(near(step - 1, step) < 0.67, `${step}`)
-  // Both sides stand on the same field there.
   assert.deepEqual(placeOf(0, 0, RING_FIELDS / 2), placeOf(1, 0, 0))
 })
 

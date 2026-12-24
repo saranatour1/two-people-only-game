@@ -36,7 +36,6 @@ test('holding it out goes on for as long as the browser says so', () => {
   assert.equal(later.since, NOW)
   assert.ok(tubeHeldOutAt({ tube: later }, NOW + HOLD_MS + 1))
   assert.equal(tubeHeldOutAt({ tube }, NOW + HOLD_MS + 1), null)
-  // After a break it starts from the beginning.
   assert.equal(
     withTubeHeldOut({ tube }, ANNA, NOW + HOLD_MS + 1).since,
     NOW + HOLD_MS + 1,
@@ -75,6 +74,5 @@ test('nobody empties a tube at once, or that of the other one', () => {
 test('love cannot be bought: the third tube of an evening is for nothing', () => {
   assert.ok(pointsFor('licked', 1) > 0)
   assert.equal(pointsFor('licked', 3), pointsFor('licked', 2))
-  // Less than one meal that it loves.
   assert.ok(pointsFor('licked', 99) < pointsFor('loved', 1))
 })

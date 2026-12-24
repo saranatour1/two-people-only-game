@@ -16,7 +16,6 @@ import {
 
 const FRAME = 1 / 60
 const RADIUS = 0.2
-/** Room in every direction, and the same with the furniture. */
 const EMPTY = { ...FLAT_LEVEL, blocks: [] }
 const holder = { x: 0, z: 0, turn: Math.PI / 2 }
 const pet = { x: -3, z: 0, turn: 0 }
@@ -44,7 +43,6 @@ const wait = (
   }
 }
 
-/** One frame of a pet that can run straight to where it wants to be. */
 const hunt = () => {
   const does = chase(
     EMPTY,
@@ -99,7 +97,6 @@ test('it never gets much longer than it is', () => {
 })
 
 test('the end goes round the furniture, where a pet can get at it', () => {
-  // Past the front of the sofa and the coffee table.
   Object.assign(holder, { x: 1.7, z: 4.3, turn: Math.PI })
   wait(2.5, {
     speed: 2,
@@ -126,7 +123,6 @@ test('it slips out from under its paws when you walk on', () => {
   assert.ok(thread.held)
   wait(1.5, { speed: 2.3, each: hunt })
   assert.equal(thread.held, null)
-  // And then it runs after you again.
   wait(4, { each: hunt })
   assert.equal(thread.catches, 2)
 })

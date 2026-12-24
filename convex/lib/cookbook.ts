@@ -4,10 +4,6 @@ import { taughtBy } from './cooking'
 import { logEvent, patchHousehold } from './house'
 import { named } from './recipes'
 
-/**
- * Call it where something happens that teaches a flat a recipe, with what the
- * game says about that anyway. Nothing happens for those who know it already.
- */
 export async function learn(
   ctx: MutationCtx,
   {

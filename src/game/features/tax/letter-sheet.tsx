@@ -13,7 +13,6 @@ import type { Sent } from './types'
 import { Button } from '~/components/ui/button'
 import { formatMoney, formatSignedMoney } from '~/lib/format'
 
-/** What they made of it. In real life it is longer, and says less. */
 export function LetterSheet({
   sent,
   onClose,
@@ -26,7 +25,6 @@ export function LetterSheet({
   const { base, claims, guessed } = sent
   const { refund, off, byRate, work } = verdictOf(sent)
   const struck = claims.filter((claim) => claim.struck)
-  // The flat rate stands for everything for work that was believed.
   const isCounted = ({ pile, struck: isStruck }: (typeof claims)[number]) =>
     !byRate || isStruck || pile !== 'work'
   return (

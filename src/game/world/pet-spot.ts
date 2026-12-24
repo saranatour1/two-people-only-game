@@ -2,14 +2,6 @@ import type { Spot } from './spot'
 import { SHARED_PLACES } from './levels'
 import { catSpot } from './walker'
 
-/**
- * Something to do with the pet at home. Its place is read when it is needed,
- * because the pet walks about on its own. Leave it out while `petAt` is not the
- * flat or a lap: the pet is not drawn then, and its last place stays behind.
- *
- * On the bed or the sofa it shares the button with them, or the nearer of the
- * two would take the key from the other.
- */
 export const petSpot = (
   name: string,
   action: Pick<Spot, 'id' | 'label' | 'off' | 'reach' | 'run'>,
@@ -30,9 +22,7 @@ export const petSpot = (
   get z() {
     return catSpot.z
   },
-  // Below its feet, so that you see its face.
   get y() {
-    // In a box, that is in front of the box.
     return catSpot.on === 'box' ? 0 : catSpot.y + 0.05
   },
   reach: action.reach ?? 1.2,

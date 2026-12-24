@@ -2,7 +2,6 @@ import { BINS_AT } from '../../../../convex/lib/trash.ts'
 import type { BinId } from '../../../../convex/lib/trash.ts'
 import type { Block } from '../../world/levels'
 
-/** The way the wall faces: across the street. */
 export const WALL_FACES = -1.386
 const APART = 0.7
 
@@ -10,13 +9,11 @@ type BinLook = {
   id: BinId
   body: string
   lid: string
-  /** The middle of it, and the way it faces. */
   x: number
   z: number
   turn: number
 }
 
-/** Four at the wall, from left to right when you stand in front of them. */
 const ROW_LOOKS: ReadonlyArray<Pick<BinLook, 'id' | 'body' | 'lid'>> = [
   { id: 'paper', body: '#33383a', lid: '#2f6da8' },
   { id: 'yellow', body: '#33383a', lid: '#e5bd1c' },
@@ -32,7 +29,6 @@ export const WHEELED: ReadonlyArray<BinLook> = ROW_LOOKS.map((look, index) => {
     turn: WALL_FACES,
   }
 })
-/** Nobody has glass at the house. The whole street shares this one. */
 export const GLASS: BinLook = {
   id: 'glass',
   body: '#3c6b50',
@@ -47,17 +43,14 @@ export const BLOCKS: ReadonlyArray<Block> = [
   { x: GLASS.x, z: GLASS.z, w: 1.9, d: 1.5 },
 ]
 
-/** `out` is how far in front of the middle, in metres. */
 export const inFront = ({ x, z, turn }: BinLook, out: number) => ({
   x: x + Math.sin(turn) * out,
   z: z + Math.cos(turn) * out,
 })
 
-/** On top of a lid. */
 export const LID_HEIGHT_M = 1.12
 export const GLASS_TOP = 1.5
 
-/** On the floor in front of the bin, further back first. */
 export const PILE: ReadonlyArray<{ x: number; z: number; turn: number }> = [
   { x: 6.15, z: -4.22, turn: 0.2 },
   { x: 6.7, z: -4.2, turn: -0.12 },

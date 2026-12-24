@@ -12,7 +12,6 @@ const apart = (
   other: { x: number; z: number },
 ) => Math.hypot(one.x - other.x, one.z - other.z)
 
-/** Lets time pass, and says where the body was on every frame. */
 function play(
   body: ReturnType<typeof sitter>,
   seat: typeof sofa | null,

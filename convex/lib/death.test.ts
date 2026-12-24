@@ -81,7 +81,6 @@ test('nobody dies before they could read the warning', () => {
   assert.equal(trainKills(HOUR - 1_000, HOUR), false)
   assert.equal(saladWarned(HOUR - 1_000, 0, HOUR), false)
   assert.equal(saladWarned(HOUR - 3_000, 0, HOUR), true)
-  // About the bowl before this one.
   assert.equal(saladWarned(1, MINUTE, HOUR), false)
   assert.equal(saladWarned(undefined, 0, HOUR), false)
 })
@@ -99,12 +98,10 @@ test('a scratch only kills someone who was scratched a moment ago', () => {
     more: Partial<typeof claws> = {},
     luck = 0,
   ) => scratchKills(warnedAt, { ...claws, ...more }, HOUR, () => luck)
-  // The first one never does, however weak they are.
   assert.equal(kills(undefined, { health: 1 }), false)
   assert.equal(kills(HOUR - 1_000, { health: 1 }), false)
   assert.equal(kills(HOUR - 11 * MINUTE, { health: 1 }), false)
   assert.equal(scratchWarned(HOUR - 11 * MINUTE, HOUR), false)
-  // After that it depends on their health, and on luck.
   assert.equal(kills(HOUR - MINUTE), true)
   assert.equal(kills(HOUR - MINUTE, {}, 0.9), false)
   assert.equal(kills(HOUR - MINUTE, { health: 30 }, 0.9), true)

@@ -16,14 +16,11 @@ import {
   STATION,
 } from './places'
 
-/** The station, and the things in town that ask for trouble. */
 export default function TownScene({
   painted,
   cones,
 }: {
-  /** The look of the pet on the power box, if it is there. */
   painted: string | null
-  /** How many still stand around the hole. */
   cones: number
 }) {
   return (
@@ -47,7 +44,6 @@ function Station() {
           rough={0.4}
         />
         <PoliceSign at={[0, 2.95, 0.235]} size={[2.3, 0.575]} />
-        {/* A blue lamp on an arm beside the door. */}
         <Rod
           at={[1, 2.35, 0.24]}
           radius={0.02}
@@ -91,7 +87,6 @@ function Roadworks({ cones }: { cones: number }) {
           rough={1}
           round={0.12}
         />
-        {/* A red and white barrier behind it. */}
         {[-1, 1].map((side) => (
           <Block
             key={side}
@@ -162,7 +157,6 @@ function Painting({ look }: { look: string }) {
   )
 }
 
-/** Sprayed in a hurry: a round face, ears, whiskers and an opinion. */
 function paintPet(dog: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 512
@@ -224,7 +218,6 @@ function paintPet(dog: boolean) {
     pen.moveTo(215, 372)
     pen.quadraticCurveTo(256, 345, 297, 372)
   })
-  // What ran down before it was dry.
   stroke('#f08a24', 9, () => {
     pen.moveTo(195, 405)
     pen.lineTo(195, 470)
@@ -236,7 +229,6 @@ function paintPet(dog: boolean) {
   return texture
 }
 
-/** A table of special offers that nobody watches. */
 function Offers() {
   return (
     <group

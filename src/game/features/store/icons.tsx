@@ -1,4 +1,3 @@
-/** A shopping basket, for the button under the names. */
 export const BasketIcon = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 24 24"

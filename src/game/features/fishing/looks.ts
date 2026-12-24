@@ -1,16 +1,10 @@
 import type { CatchId } from '../../../../convex/lib/fishing.ts'
 
-/** What each fish looks like, for the picture in the book and for the body. */
-
 type Fin = {
-  /** Where it begins and ends, from 0 at the nose to 1 at the tail. */
   from: number
   to: number
-  /** How far it stands out, in parts of the length. */
   high: number
-  /** Spines that stick out of it. */
   spiny?: true
-  /** Highest at its end and not at its beginning. */
   sail?: true
   color?: string
 }
@@ -21,45 +15,32 @@ type Mark =
       color: string
       count: number
       size: number
-      /** A ring around each. */
       ring?: string
-      /** How far down they go, from 0 for the back to 1 for the belly. */
       down?: number
     }
   | { is: 'stripe'; color: string; at: number; wide: number }
   | { is: 'patches'; color: string; count: number; size: number }
-  /** A few huge scales. */
   | { is: 'mirrors' }
 
 export type FishLook = {
-  /** How high it is, next to its length without the tail. */
   deep: number
-  /** Where it is highest, from the nose to the tail. */
   hump: number
-  /** How high it is where the tail begins, in parts of its height. */
   root: number
-  /** How much of its height is above the middle. */
   arch: number
-  /** From 0 for a pointed nose to 1 for a blunt one. */
   blunt: number
-  /** How wide it is, next to its height. */
   thick: number
   back: string
   side: string
   belly: string
   fins: string
   eye: string
-  /** Next to the usual size. */
   eyes?: number
-  /** Next to the usual contrast. 0 for bare skin. */
   scales: number
   tail: 'forked' | 'straight' | 'round' | 'point' | 'shark'
   top: ReadonlyArray<Fin>
   under: ReadonlyArray<Fin>
   marks?: ReadonlyArray<Mark>
-  /** How long they are, from the front ones to those behind. */
   whiskers?: ReadonlyArray<number>
-  /** The lower jaw, or the nose, sticks out. */
   jaw?: 'under' | 'over' | 'beak'
 }
 
@@ -70,7 +51,6 @@ const fin = (
   more: Partial<Fin> = {},
 ): Fin => ({ from, to, high, ...more })
 
-/** Most of the fish in a river are cousins of the roach. */
 const COUSIN: FishLook = {
   deep: 0.29,
   hump: 0.4,
@@ -99,7 +79,6 @@ const TROUT: FishLook = {
   eye: '#d8b04a',
   scales: 0.25,
   tail: 'straight',
-  // The small one at the back has no bones in it.
   top: [fin(0.44, 0.58, 0.11), fin(0.82, 0.87, 0.045)],
   under: [fin(0.54, 0.61, 0.08), fin(0.74, 0.84, 0.09)],
 }
@@ -378,7 +357,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     fins: '#cbb27c',
     eye: '#dcc673',
     eyes: 1.35,
-    // The seam.
     marks: [
       { is: 'stripe', color: '#2f3a35', at: 0.52, wide: 0.05 },
       { is: 'stripe', color: '#e2dfcc', at: 0.6, wide: 0.02 },
@@ -631,7 +609,6 @@ export const LOOKS: Record<FishId, FishLook> = {
       { is: 'spots', color: '#1b2328', count: 20, size: 0.01, down: 0.38 },
     ],
   },
-  // The hump is where its German name comes from.
   'pink-salmon': {
     ...TROUT,
     deep: 0.33,
@@ -697,7 +674,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     eyes: 1.3,
     scales: 0.3,
     tail: 'round',
-    // The one black spot that gives it away.
     top: [
       fin(0.32, 0.44, 0.1, { spiny: true, color: '#2f2d25' }),
       fin(0.48, 0.86, 0.09),
@@ -705,7 +681,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     under: [fin(0.3, 0.38, 0.08), fin(0.56, 0.86, 0.07)],
     marks: [{ is: 'patches', color: '#5c5340', count: 18, size: 0.032 }],
   },
-  // Seen from above, which is its side.
   flounder: {
     ...PERCH,
     deep: 0.56,
@@ -871,7 +846,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     fins: '#a5793c',
     eye: '#e2c24c',
     scales: 0.3,
-    // Far back, like the feathers on an arrow.
     top: [fin(0.76, 0.9, 0.11)],
     under: [fin(0.52, 0.58, 0.07), fin(0.78, 0.91, 0.1)],
     marks: [{ is: 'spots', color: '#e3dc93', count: 70, size: 0.014 }],
@@ -954,7 +928,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     top: [fin(0.34, 0.42, 0.06), fin(0.45, 0.97, 0.07)],
     under: [fin(0.28, 0.34, 0.08), fin(0.5, 0.97, 0.06)],
     marks: [{ is: 'patches', color: '#3a2f17', count: 34, size: 0.035 }],
-    // One, in the middle of its chin.
     whiskers: [0.05],
   },
   heinz: {
@@ -969,7 +942,6 @@ export const LOOKS: Record<FishId, FishLook> = {
       { is: 'patches', color: '#5a615b', count: 20, size: 0.035 },
       { is: 'patches', color: '#c9cbbf', count: 9, size: 0.018 },
     ],
-    // He has had time to grow them.
     whiskers: [0.32, 0.16, 0.13, 0.1],
   },
   eel: EEL,
@@ -983,7 +955,6 @@ export const LOOKS: Record<FishId, FishLook> = {
     eye: '#cfd2c0',
     top: [fin(0.5, 0.66, 0.035), fin(0.7, 1, 0.05)],
     under: [fin(0.86, 1, 0.03)],
-    // The other seven eyes.
     marks: [{ is: 'mirrors' }],
   },
 }

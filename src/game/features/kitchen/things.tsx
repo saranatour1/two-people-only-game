@@ -10,7 +10,6 @@ type At = [number, number, number]
 const CHINA = { color: '#f4f1ea', rough: 0.25 }
 const STEEL = { color: '#c9cdcf', metal: 0.9, rough: 0.25 }
 
-/** A printed strip on a pack, on the side that faces the room. */
 function Label({
   text,
   at,
@@ -52,7 +51,6 @@ const Milk = () => (
       rough={0.4}
       round={0.004}
     />
-    {/* The top folds together to a ridge. */}
     <mesh position={[0, 0.187, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
       <cylinderGeometry args={[0.012, 0.056, 0.035, 4]} />
       <Surface color="#2c6fb0" rough={0.4} />
@@ -107,7 +105,6 @@ const WEDGE = [
     (turn) => [Math.cos(turn) * 0.16, Math.sin(turn) * 0.16] as const,
   ),
 ] as const
-/** A wedge out of a wheel. Its holes are on the cut. */
 const Cheese = () => (
   <group position={[-0.055, 0, 0.045]} rotation={[0, -0.75, 0]}>
     <Sheet
@@ -463,7 +460,6 @@ const Apples = () => (
   </group>
 )
 
-/** A cardboard box with a window that shows what is in it. */
 const DryGoods = ({
   text,
   paper,
@@ -531,7 +527,6 @@ const Kraut = () => (
   </group>
 )
 
-/** From the thick end behind the head to where the tail was. */
 const FILLET = [
   [-0.085, 0.022],
   [-0.075, 0.036],
@@ -546,7 +541,6 @@ const FILLET = [
   [-0.075, -0.036],
   [-0.085, -0.022],
 ] as const
-/** Half a fish without its bones, skin down. */
 export const Fillet = ({
   meat,
   lines,
@@ -622,7 +616,6 @@ export const Plate = () => (
   </group>
 )
 
-/** What is left on a plate afterwards. */
 export const Dirt = () => (
   <group position={[0, 0.0205, 0]}>
     {[
@@ -735,7 +728,6 @@ const CutleryBundle = () => (
         <Knife />
       </group>
     ))}
-    {/* Wrapped in a napkin. */}
     <Block
       at={[0.004, 0.012, 0.045]}
       size={[0.08, 0.024, 0.07]}
@@ -791,7 +783,6 @@ const BODIES: Record<ThingId, () => ReactNode> = {
   candle: () => <Candle />,
 }
 
-/** Anything from the kitchen, standing on its own origin. */
 export default function Thing({ id }: { id: ThingId }) {
   const Body = BODIES[id]
   return <Body />

@@ -22,7 +22,6 @@ import {
 } from './lib/benefits'
 import type { FormId, Paper } from './lib/benefits'
 
-// Papers are about the flat, so they stay when one moves.
 export const hooks: Hooks<'benefits'> = {}
 
 type Benefits = Infer<typeof home>
@@ -36,7 +35,6 @@ const patchBenefits = (
     benefits: { ...benefits, ...change(benefits) },
   }))
 
-/** Files a paper, and lets the office think about it for a while. */
 async function send(
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -78,7 +76,6 @@ export const apply = mutation({
   },
 })
 
-/** Goes to the same desk again. This time it works. */
 export const objectTo = mutation({
   args: { form: formValidator },
   returns: v.null(),
@@ -129,7 +126,6 @@ export const answer = internalMutation({
   },
 })
 
-/** Puts everything that waits in the wallet. */
 export const fetchMoney = mutation({
   args: {},
   returns: v.null(),
@@ -155,7 +151,6 @@ export const fetchMoney = mutation({
   },
 })
 
-/** What was applied for, and how it went. Never reads `users`. */
 export const view = homeView({
   returns: v.object({
     papers: v.record(v.string(), paperValidator),

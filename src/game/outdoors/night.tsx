@@ -24,7 +24,6 @@ import { weatherAt } from '../world/weather'
 import { awake, bare, clouds, lying, night, wet } from './hour'
 import { watcher } from './viewer'
 
-/** Where the sun stands in the photographed sky, as an angle on the ground. */
 const SUN_ANGLE_IN_PHOTO = Math.atan2(0.3767, 0.5546)
 const HAZE = {
   day: new Color('#a9b4c4'),
@@ -33,11 +32,6 @@ const HAZE = {
   grey: new Color('#b3b9c1'),
 }
 
-/**
- * The photographed sky by day. The rest is worked out: the red around a low
- * sun, the stars and the moon. The photo turns with the sun, and its clouds
- * stay there at night.
- */
 const drawSky = () =>
   new ShaderMaterial({
     side: BackSide,
@@ -58,7 +52,6 @@ const drawSky = () =>
       void main() {
         way = position;
         gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 );
-        // Behind everything, however far away that is.
         gl_Position.z = gl_Position.w;
       }`,
     fragmentShader: `
@@ -94,7 +87,6 @@ const drawSky = () =>
         float near = dot( to, moon );
         space += ( smoothstep( 0.99984, 0.99989, near ) * 0.9 + pow( max( 0.0, near ), 900.0 ) * 0.12 ) * vec3( 0.95, 0.95, 0.86 );
 
-        // The lower the sun, the more of its light is red, most of all around it.
         float round2 = 0.5 + 0.5 * dot( normalize( to.xz + 1e-5 ), normalize( sun.xz ) );
         vec3 red = mix( vec3( 0.95, 0.36, 0.11 ), vec3( 0.42, 0.2, 0.32 ), smoothstep( 0.0, 0.32, up ) );
         float band = exp( - abs( to.y ) * 3.4 ) * ( 0.22 + 0.78 * round2 * round2 );
@@ -105,7 +97,6 @@ const drawSky = () =>
         float facing = max( 0.0, dot( to, sun ) );
         float low = glow * step( 0.0, to.y );
         sky += low * ( smoothstep( 0.99965, 0.9998, facing ) * vec3( 1.0, 0.75, 0.42 ) + pow( facing, 120.0 ) * vec3( 0.5, 0.22, 0.06 ) );
-        // A lid of cloud, a little brighter low down and never quite even.
         vec3 lid = mix( vec3( 0.5, 0.53, 0.58 ), vec3( 0.34, 0.37, 0.42 ), smoothstep( 0.0, 0.7, up ) ) * ( 0.88 + 0.24 * cloud );
         lid = mix( lid, vec3( 0.03, 0.033, 0.045 ) * ( 0.8 + 0.5 * cloud ), dark );
         sky = mix( sky, lid, clouds * 0.96 );
@@ -114,7 +105,6 @@ const drawSky = () =>
       }`,
   })
 
-/** The sky, the haze far away, and how much light comes from all around. */
 export function Sky() {
   const scene = useThree((state) => state.scene)
   const photo = useLoader(PictureLoader, asset('/soltau/sky.webp'))
@@ -153,22 +143,17 @@ export function Sky() {
         .lerp(HAZE.night, dark)
   })
   return (
-    // After the houses, so that only what they leave free has to be worked out.
     <mesh material={material} renderOrder={10} frustumCulled={false}>
       <sphereGeometry args={[1, 32, 16]} />
     </mesh>
   )
 }
 
-/** Every lamp more would cost time in every pixel of the town. */
 const LIT_LAMPS = 3
-/** How far a lamp lights up the ground, in metres. */
 const LAMP_LIGHTS_UP_M = 6.5
-/** And a shop window the pavement. */
 const SHOP_LIGHTS_UP_M = 4.5
 const WARM = '#ffb562'
 
-/** Lamps on at dusk. All of them light the ground, and the closest everything. */
 export function LampLight({
   lamps,
   spills,
@@ -221,7 +206,6 @@ export function LampLight({
     lamps.forEach(([x, , z], index) =>
       mesh.setMatrixAt(index, flat.clone().setPosition(x, 0.06, z)),
     )
-    // The half that lies inside the shop is under its floor.
     spills.forEach(({ x, z, turn, width }, index) =>
       mesh.setMatrixAt(
         lamps.length + index,
@@ -256,7 +240,6 @@ export function LampLight({
       .map((lamp) => ({ lamp, far: Math.hypot(lamp[0] - x, lamp[2] - z) }))
       .sort((a, b) => a.far - b.far)
       .slice(0, LIT_LAMPS + 1)
-    // The last one is only here to fade the others before it takes their place.
     const edge = near.at(-1)?.far ?? 1
     lights.current.forEach((light, index) => {
       const one = near.at(index)

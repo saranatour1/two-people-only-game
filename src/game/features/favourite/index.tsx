@@ -18,22 +18,17 @@ const PickSheet = onDemand(async () => (await import('./pick-sheet')).PickSheet)
 
 const CloseUp = lazy(() => import('../care/close-up'))
 
-/** Long enough to lean back first. */
 const CALL_PET_AFTER_MS = 1_200
-/** Asks again when it had something better to do. */
 const CALL_PET_AGAIN_MS = 5_000
 const PACE_MS = 100
-/** It may come from the other end of the flat. Nobody waits longer than this. */
 const MAX_CLIMB_MS = 10_000
 const LOOKS_AGAIN_MS = 200
-/** Turns around once before anybody reads why. */
 const SHEET_AFTER_CLIMB_MS = 1_500
 
 export type Tonight = NonNullable<
   FunctionReturnType<typeof api.favourite.current>
 >
 
-/** The pet asks for things, remembers who did them, and picks a lap. */
 export const favourite: Feature = {
   use: (game) => {
     const tonight =
@@ -101,14 +96,12 @@ export const favourite: Feature = {
             onClose={close}
           />
         ) : watches ? (
-          // Nobody gets up or picks up the phone now.
           <></>
         ) : undefined,
     }
   },
 }
 
-/** Both of you, each on one half. */
 const areOnSofa = (game: FeatureGame | null) => {
   if (!game?.partner?.spot || game.seat?.group !== 'sofa') return false
   const { spot, online, doing } = game.partner
@@ -120,12 +113,10 @@ const areOnSofa = (game: FeatureGame | null) => {
   )
 }
 
-/** Calls it over once you both sit there. Either browser may be the first. */
 function useGather(ready: boolean) {
   const gather = useMutation(api.favourite.gather)
   useEffect(() => {
     if (!ready) return
-    // It is busy, or the connection is gone. It is asked again.
     const ask = () => void gather().catch(() => undefined)
     let again: ReturnType<typeof setInterval> | undefined
     const first = setTimeout(() => {
@@ -139,7 +130,6 @@ function useGather(ready: boolean) {
   }, [ready, gather])
 }
 
-/** Walks it from one of you to the other, until it has to decide. */
 function usePacing(until: number | null) {
   useEffect(() => {
     if (until === null) return
@@ -152,11 +142,9 @@ function usePacing(until: number | null) {
   }, [until])
 }
 
-/** What it has picked while you were watching, until you have seen it. */
 function useNews(tonight: Tonight | null) {
   const at = tonight?.last?.at ?? 0
   const loaded = tonight !== null
-  /** Undefined until the server has answered: that one was before our time. */
   const [seenAt, setSeenAt] = useState<number>()
   const [climbed, setClimbed] = useState(0)
   useEffect(() => {
@@ -165,7 +153,6 @@ function useNews(tonight: Tonight | null) {
   const isNew = seenAt !== undefined && at > seenAt
   useEffect(() => {
     if (!isNew) return
-    // Read why once it lies there, and not while it is on its way.
     let left = MAX_CLIMB_MS
     const timer = setInterval(() => {
       if (catSpot.on === 'sofa') left = Math.min(left, SHEET_AFTER_CLIMB_MS)

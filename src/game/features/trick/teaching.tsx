@@ -7,10 +7,8 @@ import { Key } from '../../ui/key'
 import { stopWalking } from '../../world/walker'
 import { PawIcon } from '../walkies/icons'
 
-/** The keys that praise it, besides the button. */
 const KEYS = ['Space', 'Enter', 'KeyE']
 
-/** A lesson from close by. You say "Good!" whenever the paw is up. */
 export function Teaching({
   petName,
   knows,
@@ -20,11 +18,8 @@ export function Teaching({
   onClose,
 }: {
   petName: string
-  /** From 0 to 100. */
   knows: number
-  /** The pet has come. */
   isThere: boolean
-  /** What the last "Good!" did. Null before there was one. */
   wasRight: boolean | null
   onPraise: () => void
   onClose: () => void
@@ -61,7 +56,6 @@ export function Teaching({
         event.preventDefault()
         if (!event.repeat) onPraise()
       }}
-      // A focused button is pressed when the key goes up, which is once too often.
       onKeyUp={(event) => {
         if (KEYS.includes(event.code) && !isStop(event.target))
           event.preventDefault()

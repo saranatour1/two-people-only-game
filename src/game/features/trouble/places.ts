@@ -4,10 +4,8 @@ import type {
   WALLET_PLACES,
 } from '../../../../convex/lib/trouble'
 
-/** Where trouble happens. In town, `turn` faces the street. */
 export type Stand = { x: number; z: number; turn: number }
 
-/** In the flat: the tap under the sink, the puddles, and somebody's parcel. */
 export const SINK = { x: 4.5, z: -4.37 }
 export const PUDDLE_SPOTS = [
   { x: 4.3, z: -3.55, size: 0.62 },
@@ -15,14 +13,11 @@ export const PUDDLE_SPOTS = [
   { x: 2.2, z: -1.9, size: 0.56 },
   { x: 5.5, z: -0.7, size: 0.46 },
 ] as const
-/** Herr Brammer, just inside your front door. */
 export const CALLER = { x: -6.45, z: 3.9, turn: Math.PI / 2 }
 export const PARCEL_SPOT = { x: -5.75, z: 2.7 }
 
-/** Your bike, against the wall of your house. */
 export const RACK: Stand = { x: 25.7, z: 53.4, turn: 0 }
 
-/** Where a wallet lies, and the place nearby that the map knows. */
 export const WALLETS: Record<
   (typeof WALLET_PLACES)[number],
   { x: number; z: number; near: { x: number; z: number } }
@@ -34,7 +29,6 @@ export const WALLETS: Record<
 }
 
 type Step = Stand & {
-  /** What E says there. */
   label: string
 }
 export const CLUE_SPOTS: Record<(typeof CLUES)[number], Step> = {
@@ -48,13 +42,11 @@ export const HIDEOUT_SPOTS: Record<(typeof HIDEOUTS)[number], Stand> = {
   corner: { x: -38, z: 73.6, turn: -1.79 },
 }
 
-/** A few steps in front of a place, so that you arrive looking at it. */
 export const before = ({ x, z, turn }: Stand, by = 2.4) => ({
   x: x + Math.sin(turn) * by,
   z: z + Math.cos(turn) * by,
 })
 
-/** What you make of each clue. The first is what is left of the lock. */
 export const FINDS = {
   lock: 'Cut with garden shears. Whoever did it went further into town, and lost something on the way.',
   bell: 'Your bell. It fell off where somebody took the corner too fast.',

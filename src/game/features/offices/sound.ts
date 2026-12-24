@@ -2,7 +2,6 @@ import { openAudio } from '../../audio'
 
 let audio: AudioContext | undefined
 
-/** Two notes that wake up everyone in a waiting room. */
 export function gong() {
   audio ??= openAudio()
   for (const [pitch, after] of [

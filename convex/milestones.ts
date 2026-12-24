@@ -6,7 +6,6 @@ import { findMilestone, mergeMilestones } from './lib/milestones'
 import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'milestones'> = {
-  // Nobody can take back what you did together, and nobody pays for it twice.
   movingOut: async (ctx, { householdId }) =>
     (await ctx.db.get('households', householdId))?.milestones,
   movedIn: async (ctx, { householdId }, kept) => {
@@ -19,7 +18,6 @@ export const hooks: Hooks<'milestones'> = {
   },
 }
 
-/** Called by logEvent, on its own, once the mutation that earned it is done. */
 export const reach = internalMutation({
   args: { householdId: v.id('households'), ids: v.array(v.string()) },
   returns: v.null(),
@@ -27,7 +25,6 @@ export const reach = internalMutation({
     const household = await ctx.db.get('households', householdId)
     if (!household) return null
     const { reached = {} } = household.milestones ?? {}
-    // Two lines in one go can earn the same one.
     const fresh = ids.flatMap((id) =>
       Object.hasOwn(reached, id) ? [] : (findMilestone(id) ?? []),
     )
@@ -42,7 +39,6 @@ export const reach = internalMutation({
         },
       },
     })
-    // Not with logEvent: a milestone is not worth another milestone.
     for (const { name, reward } of fresh)
       await ctx.db.insert('events', {
         householdId,
@@ -54,7 +50,6 @@ export const reach = internalMutation({
   },
 })
 
-/** What this flat has reached, by id. Never reads `users`. */
 export const view = homeView({
   returns: v.record(v.string(), v.number()),
   of: (home) => {

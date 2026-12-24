@@ -11,7 +11,6 @@ import { Ball, Block, Rod } from '../../world/parts'
 import { ClosedBox } from '../../world/items'
 import { Gift } from './gifts'
 
-/** Outlines from the floor up: how wide, and how high, in metres. */
 const OUTLINES: Record<BottleId, Array<[number, number]>> = {
   can: [
     [0, 0],
@@ -126,7 +125,6 @@ function Gnome() {
   )
 }
 
-/** Something your partner found, about 30 centimetres wide. */
 export function Found({ kind }: { kind: FindKind }) {
   switch (kind) {
     case 'rolls':
@@ -238,7 +236,6 @@ export function Found({ kind }: { kind: FindKind }) {
   }
 }
 
-/** Half as wide and half as deep, from the floor up, in metres. */
 const SACK = [
   [0.12, 0.05, 0],
   [0.165, 0.085, 0.012],
@@ -250,7 +247,6 @@ const SACK = [
 ] as const
 const ROUND = 48
 
-/** A soft sack, open at the top, with creases where the bottles push. */
 function sackShape() {
   const points: Array<number> = [0, 0, 0]
   const faces: Array<number> = []
@@ -258,7 +254,6 @@ function sackShape() {
     for (let step = 0; step < ROUND; step++) {
       const angle = (step / ROUND) * Math.PI * 2
       const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-      // Between a circle and a rectangle.
       const square = (value: number) =>
         Math.sign(value) * Math.abs(value) ** 0.6
       const crease =
@@ -292,7 +287,6 @@ function sackShape() {
 }
 
 type Neck = [id: BottleId, x: number, z: number]
-/** How much wider, higher and deeper than the big one, and what sticks out. */
 const BAG_LOOKS: Record<
   BagSize,
   {
@@ -343,11 +337,9 @@ const BAG_LOOKS: Record<
   },
 }
 
-/** A carrier bag with bottle necks sticking out. */
 export function BottleBag({ size }: { size: BagSize }) {
   const sack = useMemo(sackShape, [])
   const { scale, color, handles, necks } = BAG_LOOKS[size]
-  // The bottles are as large as ever and lie on more of them.
   const rim = 0.31 * scale[1]
   return (
     <group>
@@ -359,7 +351,6 @@ export function BottleBag({ size }: { size: BagSize }) {
             side={DoubleSide}
           />
         </mesh>
-        {/* The handles hang down over the sides. */}
         {[-1, 1].map((side) => (
           <mesh
             key={side}

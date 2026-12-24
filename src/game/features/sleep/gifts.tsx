@@ -9,7 +9,6 @@ type FarKind = Exclude<
   'rolls' | 'coffee' | 'flower' | 'coins' | 'box' | 'gnome'
 >
 
-/** One long roll of dough, lying flat: two loops and a twist. */
 const DOUGH = new TubeGeometry(
   new CatmullRomCurve3(
     [
@@ -45,7 +44,6 @@ const SALT = [
   [0.12, -0.078],
 ] as const
 
-/** Counted against the clock from the tip, and `size` times as large. */
 const heart = (size: number) =>
   Array.from({ length: 40 }, (_, step) => {
     const angle = Math.PI + (step / 40) * Math.PI * 2
@@ -67,7 +65,6 @@ const FUR = '#b98350'
 const WOOL = '#a8402f'
 const CANOPY = '#2f6fa3'
 
-/** What turns up all over town. Each stands on its own origin. */
 const GIFTS: Record<FarKind, ReactNode> = {
   pretzel: (
     <>
@@ -137,7 +134,6 @@ const GIFTS: Record<FarKind, ReactNode> = {
         color="#f6efdc"
         round={0.002}
       />
-      {/* The bee on the label. */}
       <Ball
         at={[0, 0.075, 0.066]}
         size={[0.02, 0.013, 0.004]}
@@ -166,7 +162,6 @@ const GIFTS: Record<FarKind, ReactNode> = {
         ] as const
       ).map(([y, height, color]) => (
         <mesh key={y} position={[0, y, -0.05]} castShadow receiveShadow>
-          {/* The half that is left, with its cut to the front. */}
           <cylinderGeometry
             args={[0.14, 0.14, height, 32, 1, false, Math.PI / 2, Math.PI]}
           />
@@ -284,7 +279,6 @@ const GIFTS: Record<FarKind, ReactNode> = {
         color="#17110d"
         rough={0.2}
       />
-      {/* Where the other eye was, there are two stitches now. */}
       {[-0.8, 0.8].map((turn) => (
         <group
           key={turn}
@@ -349,7 +343,6 @@ const GIFTS: Record<FarKind, ReactNode> = {
   ),
   balloon: (
     <>
-      {/* A stone holds it down, or it would be gone. */}
       <Ball at={[0, 0.025, 0]} size={[0.05, 0.03, 0.04]} color="#8b8d88" />
       <Rod
         at={[0, 0.2, 0]}
@@ -374,7 +367,6 @@ const GIFTS: Record<FarKind, ReactNode> = {
     </>
   ),
   umbrella: (
-    // Open, and lying on its side where the wind left it.
     <group position={[0, 0.115, 0]} rotation={[0.95, 0, 0.25]}>
       <mesh castShadow>
         <sphereGeometry args={[0.17, 8, 8, 0, Math.PI * 2, 0, Math.PI / 2.4]} />

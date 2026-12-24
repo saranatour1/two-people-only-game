@@ -1,7 +1,6 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-/** Drawn as the key itself, so that it also shows on a button. */
 export function Key({
   children,
   className,

@@ -21,9 +21,7 @@ import { useHome } from '../../use-home'
 const Town = lazy(() => import('./scene'))
 
 const TOLD_MS = 9_000
-/** Long enough to read it, look up, and see what it is about. */
 const NEXT_THOUGHT_EVERY_MS = 20_000
-/** The server may not know yet that you sit here. */
 const ASK_SERVER_AGAIN_MS = 4_000
 const BIRDS_MS = 6_500
 
@@ -51,7 +49,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
   const benchId = bench?.id
   const relaxed = isRelaxed(rest ?? undefined, now)
 
-  /** When the server was last asked, or was told that you sat down. */
   const asked = useRef(0)
   useEffect(() => {
     if (!benchId) {
@@ -59,7 +56,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
       return
     }
     asked.current = Date.now()
-    // Without an answer you still sit here. It only does not count.
     sitDown().catch(() => undefined)
   }, [benchId, sitDown])
   useEffect(() => {
@@ -75,7 +71,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
     )
   }, [benchId, rest, now, breathe])
 
-  // Nobody notices the birds until everything else is quiet.
   const seated = benchId !== undefined
   useEffect(() => {
     if (place !== 'town') return
@@ -97,7 +92,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
         id: 'tiergarten-up',
         x: seat.x,
         z: seat.z,
-        // On the back of the bench, or it would hide what you came to see.
         y: 0.62,
         label: 'Get up',
         run: () => game.getUp(),
@@ -118,7 +112,6 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
   let notice = null
   if (bench) {
     const thoughts = THOUGHTS[bench.sees]
-    // By the clock, so that two people on one bench think the same.
     const thought =
       thoughts[Math.floor(now / NEXT_THOUGHT_EVERY_MS) % thoughts.length]
     const minutes = relaxed ? MINUTES : (rest?.minutes ?? 0)

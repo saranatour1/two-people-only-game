@@ -20,7 +20,6 @@ import { DonerPicture } from './picture'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-/** What you order, and what they say about it. */
 export function Counter({
   shop,
   stamps,

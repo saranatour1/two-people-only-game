@@ -9,7 +9,6 @@ import type { Speech } from './folk'
 
 const point = new Vector3()
 
-/** Where this is on the screen, or right beside whatever would cover it there. */
 function inSight(
   words: HTMLElement | null,
   over: Object3D,
@@ -24,7 +23,6 @@ function inSight(
   const box = {
     left: x - offsetWidth / 2,
     right: x + offsetWidth / 2,
-    // It stands on its place.
     top: y - offsetHeight,
     bottom: y,
   }
@@ -32,7 +30,6 @@ function inSight(
   return [x + way.x, y + way.y]
 }
 
-/** What somebody says, over their head. */
 export function Bubble({ speech, y }: { speech: Speech; y: number }) {
   const words = useRef<HTMLParagraphElement>(null)
   return (

@@ -37,7 +37,6 @@ const patchEater = (
     players: { ...players, [userId]: { ...players?.[userId], ...change } },
   }))
 
-/** Somebody had a meal of any kind, and is full for a while. */
 export const hasEaten = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
@@ -57,7 +56,6 @@ export const hooks: Hooks<'doner'> = {
     })
     return { ateAt: ate?.at }
   },
-  // A new flat does not make anyone hungry again.
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (kept?.ateAt !== undefined)
       await patchEater(ctx, householdId, userId, {
@@ -66,7 +64,6 @@ export const hooks: Hooks<'doner'> = {
   },
 }
 
-/** The partner, if they are up and close enough to share a table. */
 export async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -167,13 +164,11 @@ export const eat = mutation({
     }))
     if (together)
       await logEvent(ctx, household._id, text, { kind: 'doner', by: user._id })
-    // In town there is a bin at the counter.
     if (user.spot?.place === 'flat') await addTrash(ctx, household._id, 'foil')
     return null
   },
 })
 
-/** Hands it over, for someone who is hungry or loved. */
 export const give = mutation({
   args: {},
   returns: v.null(),
@@ -192,7 +187,6 @@ export const give = mutation({
   },
 })
 
-/** Both players' döner and the stamp card. Never reads `users`. */
 export const view = homeView({
   returns: rules.home,
   of: (home) => {

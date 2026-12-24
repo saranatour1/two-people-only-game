@@ -31,7 +31,6 @@ import {
   Wall,
 } from './shell'
 
-/** She has seen every child in Soltau lose at board games. */
 export const EBEL: Look = {
   ...inOriginalColors('daisy', 'cardigan'),
   skin: 'lilac',
@@ -47,7 +46,6 @@ const AT_DESK = {
   doing: null,
 }
 
-/** The ground floor: tickets, the ark, the bears and Dingley Hall. */
 export function Ground({
   active,
   toys,
@@ -117,7 +115,6 @@ export function Ground({
   )
 }
 
-/** So that nobody has to ask how to get upstairs. */
 const Way = () => (
   <group position={[1.4, 0, -3.1]}>
     <Rod
@@ -194,7 +191,6 @@ function Entrance() {
   )
 }
 
-/** Postcards, a bell, and a till that is an exhibit itself. */
 function Desk() {
   return (
     <group position={[DESK.x, 0, DESK.z]} rotation={[0, EAST, 0]}>
@@ -214,7 +210,6 @@ function Desk() {
         color={OAK}
         scan="oak"
       />
-      {/* The till. */}
       <Block
         at={[-0.7, 1.08, -0.05]}
         size={[0.42, 0.24, 0.36]}
@@ -250,7 +245,6 @@ function Desk() {
           sides={12}
         />
       ))}
-      {/* A bell. Ringing it changes nothing. */}
       <Ball
         at={[0.1, 0.96, 0.18]}
         size={[0.07, 0.055, 0.07]}
@@ -259,7 +253,6 @@ function Desk() {
         rough={0.25}
       />
       <Rod at={[0.1, 1.02, 0.18]} radius={0.01} height={0.03} color={DARK} />
-      {/* Postcards. */}
       <Block
         at={[0.75, 1.13, 0]}
         size={[0.46, 0.34, 0.05]}
@@ -300,7 +293,6 @@ function Desk() {
   )
 }
 
-/** The ark, with a house on it and a ramp down to the queue. */
 function Ship() {
   return (
     <group position={[-1.05, CASE_TOP, 0]}>
@@ -345,7 +337,6 @@ function Ship() {
           round={0.004}
         />
       </group>
-      {/* The dove, back early. */}
       <Ball at={[-0.03, 0.6, 0]} size={[0.035, 0.026, 0.022]} color="#ffffff" />
       <Ball at={[0.003, 0.625, 0]} size={0.015} color="#ffffff" />
     </group>
@@ -354,9 +345,7 @@ function Ship() {
 
 type Beast = {
   color: string
-  /** Length, height of the legs, thickness of the body. */
   body: readonly [number, number, number]
-  /** How long and how steep the neck is. */
   neck?: number
   head?: number
   extra?: 'trunk' | 'ears' | 'stripes' | 'mane' | 'beak' | 'horns'
@@ -401,7 +390,6 @@ const BEASTS: ReadonlyArray<Beast> = [
   },
 ]
 
-/** Two by two, up the ramp. The last one has found something better. */
 const ANIMALS: ReadonlyArray<Ware> = [
   ...BEASTS.flatMap((beast, index) =>
     [-0.13, 0.13].flatMap((side) =>
@@ -432,7 +420,6 @@ const ANIMALS: ReadonlyArray<Ware> = [
   ),
 ]
 
-/** Turned wood and a drop of paint. They all walk to the left, to the ship. */
 function animal(
   { color, body: [long, legs, thick], neck = 0, head = 0.05, extra }: Beast,
   x: number,
@@ -536,7 +523,6 @@ const TEDDIES = [
   { x: 1.36, size: 0.95, color: '#8d8a86', bow: RED },
 ]
 
-/** Sits, and has done so since 1908. */
 export function Teddy({
   x,
   y = CASE_TOP,
@@ -624,7 +610,6 @@ export function Teddy({
   )
 }
 
-/** The jointed man from the front of the house. Pull the string. */
 function Jack({
   startedAt,
   active,
@@ -637,7 +622,6 @@ function Jack({
   useFrame(() => {
     if (!active) return
     const share = runShare(startedAt, 'jack', serverNow())
-    // Up at once, and then swinging out.
     const swing =
       share === null
         ? 0

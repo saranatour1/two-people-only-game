@@ -29,7 +29,6 @@ import type { TaxYear } from './types'
 import { Button } from '~/components/ui/button'
 import { formatLeft, formatMoney } from '~/lib/format'
 
-/** The form, the shoebox and whatever became of the last one. */
 export function TaxSheet({
   game,
   tax,
@@ -39,7 +38,6 @@ export function TaxSheet({
 }: {
   game: FeatureGame
   tax: TaxYear
-  /** Milliseconds until the Finanzamt has finished reading. */
   readingFor: number
   onPost: () => void
   onAnswer: () => void
@@ -50,7 +48,6 @@ export function TaxSheet({
   const full = isYearOver(tax)
   const claims = claimsOf(tax, receipts ?? [], house.petName)
   const sums = sumUp(tax.base, claims)
-  /** Before the first shift there is nothing to add up. */
   const hasSums = tax.base.wages > 0 || sums.off > 0 || sums.refund !== 0
   return (
     <Sheet
@@ -69,7 +66,6 @@ export function TaxSheet({
           />
         )}
         <Months count={tax.months} />
-        {/* What you say on the left, what comes of it on the right. */}
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="grid min-w-0 gap-5">
             <Shoebox
@@ -186,7 +182,6 @@ function Months({ count }: { count: number }) {
   )
 }
 
-/** The return before this one, wherever it is. */
 function LastOne({
   sent,
   readingFor,
@@ -239,7 +234,6 @@ const Heading = ({ children }: { children: string }) => (
   <h3 className="mb-2 font-black">{children}</h3>
 )
 
-/** Paper is a comfortable place. On some receipts there is a pet. */
 const isUnderPet = (receipt: Receipt, index: number) =>
   (receipt.amount + index) % 3 === 0
 
@@ -261,7 +255,6 @@ function Shoebox({
   const { house, petAt, outfit } = game
   const all = receipts ?? []
   const unsorted = all.filter(({ id }) => !piles[id])
-  // From both ends, so that two people do not pull at the same receipt.
   const now =
     all.find(({ id }) => id === taken) ?? unsorted.at(outfit ? -1 : 0) ?? null
   const petHome = petAt === null || petAt.at === 'flat'
@@ -357,7 +350,6 @@ function Shoebox({
   )
 }
 
-/** Thermal paper. It fades while you look at it. */
 const Slip = ({ receipt }: { receipt: Receipt }) => (
   <div className="w-60 -rotate-2 animate-in bg-white px-4 py-3 font-mono text-[#33302c] shadow-md duration-200 slide-in-from-top-6 motion-reduce:animate-none">
     <p className="text-center text-xs font-semibold uppercase">
@@ -446,7 +438,6 @@ function Signatures({
     if (!isReady) return
     void run(() => sign({ refund, forPartner })).then((ok) => ok && stamp())
   }
-  // Somebody changed a number, and now the signatures are gone.
   const [had, setHad] = useState(signed.length)
   const [isUndone, setUndone] = useState(false)
   useEffect(() => {
@@ -494,7 +485,6 @@ function Signatures({
   )
 }
 
-/** A signature. Every name has its own, and nobody can read any of them. */
 function Scribble({ name }: { name: string }) {
   const points = Array.from(name.toLowerCase()).map((letter, index) => {
     const height = (letter.codePointAt(0)! % 11) - 5

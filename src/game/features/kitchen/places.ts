@@ -2,20 +2,14 @@ import type { Block } from '../../world/levels'
 import type { Seat } from '../../world/seats'
 import type { Spot } from '../../world/spot'
 
-/** Where everything in the kitchen is, in metres. */
-
 export type At = readonly [x: number, y: number, z: number]
 export type StoreId = 'fridge' | 'cupboard' | 'pantry'
 
-/** Something with a door. Its shelves are measured from `at`. */
 type Store = {
   at: At
   name: string
-  /** Where you press E. */
   spot: Pick<Spot, 'x' | 'z' | 'y' | 'away'>
-  /** Where you stand while you look, beside what the camera sees. */
   stand: { x: number; z: number; turn: number }
-  /** Where you stand to put something in, out of the way of the door. */
   front: { x: number; z: number; turn: number }
   eye: At
   look: At
@@ -39,7 +33,6 @@ export const STORES: Record<StoreId, Store> = {
     eye: [3.3, 2.3, -2.6],
     look: [3.3, 2.06, -4.8],
   },
-  // Between the fridge and the hood.
   pantry: {
     at: [1.8, 1.6, -4.98],
     name: 'pantry',
@@ -47,7 +40,6 @@ export const STORES: Record<StoreId, Store> = {
       x: 1.72,
       z: -4.05,
       y: 2.7,
-      // Whoever cooks beside it means the stove.
       away: ({ x, z }) => Math.hypot(x - 1.72, z + 4.05) + 0.15,
     },
     stand: { x: 2.55, z: -4.02, turn: -2.6 },
@@ -58,24 +50,18 @@ export const STORES: Record<StoreId, Store> = {
 }
 export const STORE_IDS = Object.keys(STORES) as Array<StoreId>
 
-/** How wide they are inside, and where their shelves are. */
 export const FRIDGE = { wide: 0.7, high: 1.9, deep: 0.7, freezer: 0.62 }
 export const FRIDGE_SHELVES = [0.69, 0.99, 1.27, 1.55] as const
 export const CUPBOARD = { wide: 0.6, high: 0.95, deep: 0.34 }
 export const PANTRY = { ...CUPBOARD, wide: 0.86 }
-/** The pantry hangs beside it and has the same ones. */
 export const CUPBOARD_SHELVES = [0.02, 0.255, 0.475, 0.705] as const
 
-/** Where something stands, and how many of it you can see. */
 type Pile = {
   store: StoreId
   at: At
-  /** Where the second, third and so on go, from the first. */
   more?: ReadonlyArray<At>
   turn?: number
-  /** On its back, with its top to the left. */
   lies?: true
-  /** Of what your mouse has to hit, all of them together. */
   size: readonly [width: number, height: number]
 }
 const behind = (count: number, step: number): Array<At> =>
@@ -111,7 +97,6 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.2),
     size: [0.14, 0.1],
   },
-  // Nose first, between the bottles and the meat.
   salmon: {
     store: 'fridge',
     at: [0.02, HIGH, 0.14],
@@ -144,7 +129,6 @@ export const PILES: Record<string, Pile> = {
     ],
     size: [0.21, 0.1],
   },
-  // End first, like the fish.
   sausage: {
     store: 'fridge',
     at: [0, MIDDLE, 0.14],
@@ -244,7 +228,6 @@ export const PILES: Record<string, Pile> = {
     size: [0.11, 0.14],
   },
   kibble: { store: 'cupboard', at: [0.219, BOTTOM, 0.18], size: [0.12, 0.18] },
-  // A shelf of its own, at the height of your eyes.
   tuna: {
     store: 'cupboard',
     at: [-0.205, PET_SHELF, 0.2],
@@ -272,7 +255,6 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.14),
     size: [0.13, 0.15],
   },
-  // Along the edge, where they hide nothing.
   cream: {
     store: 'cupboard',
     at: [-0.06, PET_SHELF + 0.008, 0.302],
@@ -360,7 +342,6 @@ export const PILES: Record<string, Pile> = {
     size: [0.12, 0.12],
   },
 }
-/** Bags of pet food are bigger than people's. */
 export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
   kibble: 0.42,
   tuna: 0.55,
@@ -376,12 +357,7 @@ export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
   caviar: 0.7,
 }
 
-/** The middle of the table top, and the chairs that the table is set for. */
 export const TABLE: At = [3.9, 0.75, -1.7]
-/**
- * Beside the other end of the table, clear of the chairs. What counts is how far
- * its edge is, or plates in your hands would go back into the cupboard behind you.
- */
 export const TABLE_SPOT = {
   x: 3.9,
   z: -1.7,
@@ -397,19 +373,13 @@ export const PLACES_LAID = [
   { x: 0.42, z: 0.26, turn: 0 },
   { x: 0.42, z: -0.26, turn: Math.PI },
 ] as const
-/** Shopping that nobody has put away yet waits here, before the parcels. */
 export const BAG_AT = { x: -6.4, z: 4.68 }
-/** The pan on its burner, and between the plates. */
 export const PAN_AT: At = [2.21, 0.9, -4.54]
-/** The bottom of the sink under the tap, and how far the water falls. */
 export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
 export const SERVED_AT: At = [0.42, 0, 0]
-/** Where you stand to stir, with your right hand in front of the pan. */
 export const COOK_AT = { x: 2.02, z: -3.98, turn: Math.PI }
-/** Where you stand to wash up. */
 export const SINK_AT = { x: 4.27, z: -3.98, turn: Math.PI }
 export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
-/** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]
 export const LOOSE: ReadonlyArray<At> = [
   [-0.3, 0, -0.32],
@@ -421,7 +391,6 @@ export const LOOSE: ReadonlyArray<At> = [
 ]
 
 export const DINING = 'dining'
-/** The two chairs at the end with room for plates. */
 export const DINING_SEATS: ReadonlyArray<Seat> = [1, -1].map((side) => ({
   id: `${DINING}-${side > 0 ? 0 : 1}`,
   place: 'flat',
@@ -437,5 +406,4 @@ export const DINING_SEATS: ReadonlyArray<Seat> = [1, -1].map((side) => ({
   ],
 }))
 
-/** What the open door of the fridge takes up. */
 export const OPEN_DOOR: Block = { x: 0.68, z: -3.95, w: 0.1, d: 0.62 }

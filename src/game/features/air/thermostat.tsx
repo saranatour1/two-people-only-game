@@ -10,7 +10,6 @@ const degrees = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 })
 
-/** From lower left over the top to lower right, in degrees round the knob. */
 const DIAL_START_DEGREES = -125
 const STEP = 50
 const angleOf = (dial: number) => DIAL_START_DEGREES + dial * STEP
@@ -23,7 +22,6 @@ const airIs = (fresh: number) =>
       ? 'Air is fine'
       : 'Fresh air'
 
-/** The knob on the radiator, from close by. */
 export function Thermostat({
   dial,
   air,
@@ -36,7 +34,6 @@ export function Thermostat({
   onClose: () => void
 }) {
   const now = useRef<HTMLInputElement>(null)
-  // The arrow keys turn it straight away.
   useEffect(() => now.current?.focus(), [])
   return (
     <Sheet

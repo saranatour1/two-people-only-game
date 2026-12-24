@@ -40,7 +40,6 @@ test('energy lasts sixteen hours in the game and never drops below nothing', () 
   const energy = { level: 100, at: now }
   assert.equal(energyLevel(energy, null, now + 8 * GAME_HOUR), 50)
   assert.equal(energyLevel(energy, null, now + 72 * HOUR), 0)
-  // A clock that is a little behind does not give anything away.
   assert.equal(energyLevel(energy, null, now - HOUR), 100)
 })
 
@@ -89,7 +88,6 @@ test('a bike and a scooter take more than a bag, and the bike the most', () => {
   assert.ok(roomOn('e-bike') > roomOn('e-scooter'))
   const more = intoBag({ can: MAX_BAG }, ['beer', 'beer'], MAX_BAG + 1)
   assert.equal(count(more), MAX_BAG + 1)
-  // Whoever gets off keeps all of it, but takes no more.
   assert.equal(count(intoBag(more, ['can'])), MAX_BAG + 1)
 })
 

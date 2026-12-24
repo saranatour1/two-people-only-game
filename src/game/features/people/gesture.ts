@@ -3,10 +3,8 @@ import type { MoveId } from '../moves/moves'
 import type { Speech } from './folk'
 
 const GESTURE_SECONDS = 2.6
-/** She means it, for as long as the bubble is there. */
 const FURIOUS_SECONDS = 6
 
-/** The gesture that goes with what somebody just said. */
 const answerWith = ({ feels, says }: Speech): MoveId =>
   feels === 'glad'
     ? 'wave'
@@ -16,7 +14,6 @@ const answerWith = ({ feels, says }: Speech): MoveId =>
         ? 'shrug'
         : 'no'
 
-/** How long ago they said it, for the gesture to end by itself. */
 export function useGesture(speech: Speech | null) {
   const said = useRef({ count: -1, for: 0 })
   return (seconds: number) => {

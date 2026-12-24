@@ -6,11 +6,9 @@ import type { Point } from '../../world/path'
 import type { MoveId } from '../moves/moves'
 import { PILES } from '../sleep/places.ts'
 
-/** Metres a second. Nobody hurries in their sleep. */
 const SLEEPWALK_SPEED = 1.15
 const RADIUS = 0.26
 
-/** The flat with everything in it that may stand in the way, there or not. */
 export const FLOOR = {
   ...FLAT_EITHER_WAY,
   blocks: [
@@ -23,13 +21,10 @@ export const FLOOR = {
 type Stop = Point & {
   turn: number
   does: MoveId | 'out'
-  /** At least this long, in seconds. The last one of a job fills its time. */
   takes: number
-  /** They have the trash in their arms on the way here. */
   carries?: true
 }
 
-/** Where they stand up from the bed, and get back in. */
 export const BEDSIDE = { x: -4.6, z: -2.9 }
 const STOPS: Record<HabitId, ReadonlyArray<Stop>> = {
   feed: [
@@ -58,15 +53,12 @@ type Leg = Point & {
 }
 export type Step = Point & {
   turn: number
-  /** Metres a second. */
   speed: number
   does: MoveId | null
   carries: boolean
-  /** Downstairs at the bins. */
   isOut: boolean
 }
 
-/** Every corner they walk round, and when. The same in both browsers. */
 export function routeOf({ at, jobs }: Night): Array<Leg> {
   const legs: Array<Leg> = [{ ...BEDSIDE, at, turn: 0 }]
   const walk = (to: Point, carries?: true) => {
@@ -107,7 +99,6 @@ export function routeOf({ at, jobs }: Night): Array<Leg> {
 }
 
 let known: Array<{ key: string; route: Array<Leg> }> = []
-/** Worked out once for each night. Two people can be about at once. */
 function routeFor(night: Night) {
   const key = `${night.at} ${night.jobs}`
   const found = known.find((one) => one.key === key)
@@ -117,7 +108,6 @@ function routeFor(night: Night) {
   return route
 }
 
-/** Where a sleepwalker is. Null once they lie in bed again. */
 export function stepAt(night: Night | undefined, now: number): Step | null {
   if (!night || !isWalking(night, now)) return null
   const route = routeFor(night)

@@ -8,7 +8,6 @@ const HeldBowl = lazy(() =>
   import('./salad').then((made) => ({ default: made.HeldBowl })),
 )
 
-/** Dying together, seeing how it happened and coming back later. */
 export const death: Feature = {
   use: useDeath,
   items: {

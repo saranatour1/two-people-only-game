@@ -38,10 +38,6 @@ import { loadTown } from './town.ts'
 const town = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
 const cars = parked(town.cars)
 
-/**
- * What every feature puts in the streets. Whoever adds something that stands
- * there adds it here, with the room that it takes up.
- */
 const FEATURES: Record<string, ReadonlyArray<Block>> = {
   doner: DONER,
   pub: PUB,
@@ -135,7 +131,6 @@ test('the front of the supermarket is as solid as it looks', async () => {
   const { inBuilding } = await loadTown()
   const isWall = (u: number, v: number) =>
     inBuilding(...STORE_FRONT.at(u, v)) !== undefined
-  // Under each window of the two gables, right up to the bricks.
   for (const [from, to] of GABLES)
     for (let u = from + 0.1; u < to; u += 0.5) {
       for (let v = 0; v < 2.6; v += 0.2) assert.ok(isWall(u, v), `${u}, ${v}`)
@@ -150,7 +145,6 @@ test('the front of the supermarket is as solid as it looks', async () => {
 test('both of you can walk away from every job', async () => {
   globalThis.fetch = async () => Response.json(town)
   const { inBuilding } = await loadTown()
-  // The last one stands for every job from the Agentur für Arbeit.
   for (const name of [...SHIFTS.map((shift) => shift.name), 'Salt pretzels'])
     for (const outfit of [0, 1] as const) {
       const at = beside(jobAt({ name }), outfit)

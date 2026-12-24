@@ -33,14 +33,12 @@ const tabValidator = v.union(
   v.literal('hidden'),
   v.literal('closed'),
 )
-/** For older pages, which check in every 40 s and do not say goodbye. */
 const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
 type Spot = Infer<typeof spotValidator>
 type Going = Infer<typeof goingValidator>
 
-/** Lights in the windows follow whether anyone in the flat is playing. So does time. */
 async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   if (!user.householdId) return
   const household = await ctx.db.get('households', user.householdId)
@@ -54,10 +52,6 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   await pauseClock(ctx, household._id)
 }
 
-/**
- * Whatever a flat needs once when a player turns up in it: an address, the
- * clock, the next event. Nothing, as long as nobody is playing there.
- */
 export async function arrive(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -67,15 +61,11 @@ export async function arrive(
   const household =
     user?.householdId && (await ctx.db.get('households', user.householdId))
   if (!user || !household?.lit) return
-  // A new flat gets its address here and not when it is made, or it would get two
-  // at once. Scheduled, because many new flats compete for the same address and
-  // the same end of the ranking, and scheduled work is retried.
   if (household.building === undefined) {
     await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
       householdId: household._id,
     })
   }
-  // A shift from before flats kept a copy of its end.
   const copy = household.players?.[userId]?.shiftEndsAt
   if (user.shift && copy !== user.shift.endsAt)
     await patchPlayer(ctx, userId, { shiftEndsAt: user.shift.endsAt })
@@ -83,7 +73,6 @@ export async function arrive(
   await awaitEvent(ctx, household, wasEmpty)
 }
 
-/** Only the last one scheduled for a player counts, so there is always one. */
 async function scheduleCheckOut(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -93,14 +82,8 @@ async function scheduleCheckOut(
   await ctx.scheduler.runAt(at, internal.presence.checkOut, { userId, at })
 }
 
-/**
- * Says that a player is still here, or about to go. Between the first one and
- * the last one it reads and writes one row, which nobody else writes, so that it
- * never runs into what happens to the player or in the flat meanwhile.
- */
 export const checkIn = mutation({
   args: { tab: v.optional(tabValidator) },
-  // The server's time, for browsers whose clock is wrong.
   returns: v.number(),
   handler: async (ctx, { tab }) => {
     const seenUntil =
@@ -129,9 +112,7 @@ export const checkIn = mutation({
   },
 })
 
-/** Runs once per visit, and again later for as long as check-ins keep coming. */
 export const checkOut = internalMutation({
-  // Without a time if it was scheduled before there could be more than one.
   args: { userId: v.id('users'), at: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { userId, at }) => {
@@ -160,10 +141,6 @@ export const checkOut = internalMutation({
   },
 })
 
-/**
- * Notes where the caller is. Asks who they are and where they live only for the
- * first step in a flat, because the row for it goes when they move out.
- */
 async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
     throw new ConvexError('Nobody can move like that.')
@@ -176,7 +153,6 @@ async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (household) await storeAddress(ctx, user._id, household)
 }
 
-/** For pages from before `walk` said which way, which send every step. */
 export const walked = mutation({
   args: {
     samples: v.array(v.object({ t: v.number(), v: spotValidator })),
@@ -190,11 +166,6 @@ export const walked = mutation({
   },
 })
 
-/**
- * Where a player is, and which way they go on. Whoever watches walks them on
- * from there, so this is only sent when they turn, stop, start or do something.
- * It writes one row and nothing else. See `src/game/steps.ts`.
- */
 export const walk = mutation({
   args: { spot: spotValidator, going: v.optional(goingValidator) },
   returns: v.null(),
@@ -204,7 +175,6 @@ export const walk = mutation({
   },
 })
 
-/** The other person in the caller's flat. */
 async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await ctx.db.get('users', userId))
@@ -213,10 +183,6 @@ async function partnerOf(ctx: QueryCtx) {
   return players.find(({ _id }) => _id !== userId) ?? null
 }
 
-/**
- * Where the other person in your flat is and which way they go. The only query
- * that runs with their steps, and once for each `walk`.
- */
 export const partnerStep = query({
   args: {},
   returns: v.union(
@@ -229,13 +195,11 @@ export const partnerStep = query({
   ),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
-    // Never the caller's own row, or this would run with every step they take.
     const step = other && (await stepOf(ctx, other._id))
     return step ? { userId: other._id, ...step } : null
   },
 })
 
-/** The same for pages from before `partnerStep`, which ease to the last place. */
 export const partnerSteps = query({
   args: {},
   returns: v.union(
@@ -252,7 +216,6 @@ export const partnerSteps = query({
           samples: v.array(v.object({ t: v.number(), v: spotValidator })),
         }),
       ),
-      // Where they stand, when they have not moved for a while.
       spot: v.union(v.null(), spotValidator),
     }),
   ),
@@ -264,7 +227,6 @@ export const partnerSteps = query({
   },
 })
 
-/** Where players are, for `seenFromAfar` in lib/whereabouts.ts. */
 export const spots = internalQuery({
   args: { userIds: v.array(v.id('users')) },
   returns: v.array(v.union(v.null(), spotValidator)),
@@ -274,7 +236,6 @@ export const spots = internalQuery({
     ),
 })
 
-/** Only where they are, for pages from before `partnerSteps`. */
 export const partner = query({
   args: {},
   returns: v.union(v.null(), spotValidator),

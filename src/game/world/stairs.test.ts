@@ -21,7 +21,6 @@ test('the stairs lead down without a jump', () => {
   assert.equal(height(HALL.door.x, HALL.door.z), HALL.floor)
   for (let z = 0.5; z > HALL.door.z; z -= 0.02)
     assert.ok(height(HALL.door.x, z) - height(HALL.door.x, z - 0.02) < 0.02)
-  // Beside them is the landing.
   assert.equal(height(0, -1.2), 0)
 })
 

@@ -13,7 +13,6 @@ import { useAction } from '../../use-action'
 import { Button } from '~/components/ui/button'
 import { formatLeft, formatMoney, formatStamp } from '~/lib/format'
 
-/** Every form there is. In real life there are more. */
 export function BenefitsSheet({
   house,
   papers,

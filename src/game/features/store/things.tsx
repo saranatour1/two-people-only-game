@@ -10,7 +10,6 @@ import { useHome } from '../../use-home'
 const RED = '#ad0c13'
 const SHOWN = 5
 
-/** Red plastic with slots, and what you both put in it. */
 export function Basket() {
   const house = useCurrent().current?.house
   const state = useHome('store', house ? { householdId: house._id } : 'skip')
@@ -79,7 +78,6 @@ export function EmptyBasket() {
   )
 }
 
-/** Paper, for the way home. */
 export function PaperBag() {
   return (
     <group position={[0, -0.1, 0]}>
@@ -97,7 +95,6 @@ export function PaperBag() {
           roughness={0.9}
         />
       </mesh>
-      {/* Leeks, because every shopping bag has leeks. */}
       {[-0.07, -0.03, 0.02].map((x, index) => (
         <Rod
           key={x}

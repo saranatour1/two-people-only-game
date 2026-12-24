@@ -1,9 +1,7 @@
 import { openAudio } from '../../audio'
 
-/** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
-/** The lid falls shut, and then you know. */
 export function lid(right: boolean) {
   audio ??= openAudio()
   const { currentTime: now, destination } = audio

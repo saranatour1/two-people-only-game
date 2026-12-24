@@ -28,13 +28,10 @@ const Scene = lazy(() => import('./scene'))
 const Town = lazy(() => import('./town'))
 
 const NOTICE_MS = 5_000
-/** Herr Brammer takes longer to read. */
 const REPORT_SHOWN_MS = 9_000
 const BEND_MS = 900
-/** Close enough to a bin to mean that one. */
 const BIN_REACH = 1.4
 
-/** One piece on its own, and the crate with one on top that comes next. */
 export const PIECE = 'piece-'
 export const CRATE = 'crate-'
 function holds(carrying: string | null | undefined) {
@@ -45,7 +42,6 @@ function holds(carrying: string | null | undefined) {
   return null
 }
 
-/** The pile, without what somebody holds on its own. */
 function without(
   pile: ReadonlyArray<PieceId>,
   ...hands: ReadonlyArray<ReturnType<typeof holds>>
@@ -77,7 +73,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
   const mine = holds(game?.carrying)
   const theirs = holds(game?.partner?.spot?.carrying)
   const { pile, wrong } = wholePile(trash)
-  // Somebody else may have dealt with it in the meantime.
   const gone = Boolean(trash && mine && !pile.includes(mine.piece))
   const [next] = mine?.all ? without(pile, theirs) : []
   useEffect(() => {
@@ -86,7 +81,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   if (!game || !trash) return null
   const { run, carrying, place } = game
-  // Whoever has the crate has everything.
   const lying = mine?.all || theirs?.all ? [] : without(pile, mine, theirs)
 
   const drop = (piece: PieceId, bin: BinId) =>
@@ -97,7 +91,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         : []
       latest.current?.carry(after ? CRATE + after : null)
       lid(right)
-      // The end of a row is Herr Brammer's to announce.
       setTold(
         right && trash.row === RIGHT_IN_A_ROW_TO_MOVE_HIM - 1
           ? null
@@ -136,7 +129,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         group: `bin-${bin}`,
         name: BINS[bin].name,
       }
-      // With a piece in your hands, the picker at the bottom asks.
       if (!mine && handsFree(carrying))
         wrong.forEach(({ piece, bin: of }, index) => {
           if (of !== bin) return
@@ -175,7 +167,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         ]
       : [],
     icon:
-      // Once somebody has lost a round over it, the list says who.
       place === 'flat' &&
       free &&
       !mine &&

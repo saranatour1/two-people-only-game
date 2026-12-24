@@ -39,17 +39,12 @@ const change = (ctx: MutationCtx, home: Pick<Home, '_id'>, affection: number) =>
 
 const speciesOf = ({ look }: Home) => findPetLook(look).species
 
-/** The wash that is going on, for whoever wants to do something about it. */
 function requireWash(household: Home): rules.Wash {
   const wash = washOf(household, Date.now())
   if (!wash) throw new ConvexError(`${household.petName} is not in the bath.`)
   return wash
 }
 
-/**
- * The claws come out. Nobody finishes a bath from the hospital, and grandma
- * dries whatever is left of it.
- */
 async function scratch(
   ctx: MutationCtx,
   household: Home,
@@ -79,7 +74,6 @@ async function scratch(
   return end
 }
 
-/** Everything the browser may know. Never reads `users`, like players.current. */
 export const view = homeView({
   returns: v.object({
     now: v.optional(rules.home.fields.now),
@@ -87,7 +81,6 @@ export const view = homeView({
     hands: v.optional(rules.home.fields.hands),
     damp: v.optional(rules.home.fields.damp),
     scratch: v.optional(rules.home.fields.scratch),
-    /** Whether you have run into it in this panic. */
     bumped: v.boolean(),
   }),
   of: (home, userId) => {
@@ -104,7 +97,6 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** Puts the pet in the bathtub. */
 export const start = mutation({
   args: {},
   returns: v.null(),
@@ -112,7 +104,6 @@ export const start = mutation({
     const { user, household } = await requireHome(ctx)
     const now = Date.now()
     const { petName } = household
-    // Both of you at once, or it is in there already.
     if (washOf(household, now)) return null
     requirePet(household)
     if (petPlace(household).at === 'lap')
@@ -151,7 +142,6 @@ const outcome = v.union(
   v.literal('done'),
 )
 
-/** One move of a hand with something in it. Null when it came too soon. */
 export const wash = mutation({
   args: { tool: rules.toolValidator, place: placeValidator },
   returns: v.union(v.null(), outcome),
@@ -165,7 +155,6 @@ export const wash = mutation({
     if (now - (bath?.hands?.[user._id]?.at ?? 0) < rules.WASH_EVERY_MS)
       return null
     const minds = bath?.minds ?? rules.rollFearOfWater(species, Math.random)
-    // A bath teaches you as much about it as stroking does.
     const touch = care?.touch ?? rollLovedAndHatedPlace(Math.random)
     const fear = rules.fearAfterMove(
       before.fear,
@@ -230,7 +219,6 @@ export const wash = mutation({
   },
 })
 
-/** Somebody was in its way. Their own browser says so, because it draws it. */
 export const bump = mutation({
   args: {},
   returns: v.union(v.null(), v.literal('hurt'), v.literal('down')),
@@ -249,7 +237,6 @@ export const bump = mutation({
   },
 })
 
-/** Takes it back to the bathtub, claws or no claws. */
 export const fetch = mutation({
   args: {},
   returns: v.union(v.literal('back'), v.literal('hurt'), v.literal('down')),
@@ -267,7 +254,6 @@ export const fetch = mutation({
       fear,
       Math.random,
     )
-    // It calms down a little from having done that, but it stays where it is.
     const level = hurts ? fear / 2 : Math.min(fear, rules.FEAR_BACK_IN_BATH)
     await patchBath(ctx, household, () => ({
       now: {
@@ -282,7 +268,6 @@ export const fetch = mutation({
   },
 })
 
-/** Gives up on it. It dries by itself, all over the furniture. */
 export const stop = mutation({
   args: {},
   returns: v.null(),

@@ -26,18 +26,15 @@ import {
   townOf,
 } from './people'
 
-/** Grandma's plate of cookies is in pieces, and she knows who it was. */
 export const smash = mutation({
   args: {
     how: howValidator,
-    /** Null where nobody will see the crumbs. */
     crumbs: v.union(v.null(), crumbsValidator),
   },
   returns: v.null(),
   handler: async (ctx, { how, crumbs }) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
-    // Your partner was quicker.
     if (!areCookiesOut(townOf(household).cookies ?? null, now)) return null
     const grandma = nameOf(household, 'grandma')
     const text = {
@@ -55,7 +52,6 @@ export const smash = mutation({
     )
     await patchTown(ctx, household, () => ({
       cookies: { goneAt: now, broken: crumbs },
-      // Nobody has to ring for this.
       rangAt: now,
       news: { text, at: now },
     }))
@@ -64,7 +60,6 @@ export const smash = mutation({
   },
 })
 
-/** Brings her the plate in one piece. There is one cookie in it for you. */
 export const bringIn = mutation({
   args: {},
   returns: reply,
@@ -92,7 +87,6 @@ export const bringIn = mutation({
   },
 })
 
-/** Pays for the butter, and for her nerves. */
 export const sorry = mutation({
   args: {},
   returns: reply,
