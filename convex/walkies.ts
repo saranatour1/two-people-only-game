@@ -9,8 +9,16 @@ import { requireHome, requireHousehold } from './lib/access'
 import { affectionAfter } from './lib/care'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
+import { STRANGER, moodOf } from './lib/people'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import {
+  FRONT_DOOR,
+  MISSING_MS,
+  WITNESSES,
+  maySlipOut,
+  newTrail,
+} from './lib/missing'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
@@ -27,7 +35,7 @@ type Home = Infer<typeof rules.home>
 type Stroll = NonNullable<Home['stroll']>
 
 /** Works from what is stored now, so two changes in one mutation both count. */
-const patchWalkies = (
+export const patchWalkies = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
   change: (walkies: Home) => Partial<Home>,
@@ -492,6 +500,41 @@ async function runsOff(
   )
 }
 
+/** Nobody had closed the front door properly. Only people in town know more. */
+async function slipsOut(ctx: MutationCtx, household: Household) {
+  const now = Date.now()
+  const known = Object.values(household.people?.known ?? {})
+  // One of you is enough, because you can send each other.
+  const willing = Object.keys(WITNESSES).filter(
+    (id) =>
+      known.length === 0 ||
+      known.some((folk) => moodOf(folk[id] ?? STRANGER) !== 'fedUp'),
+  )
+  const hideout = rules.rollHideout(FRONT_DOOR, null, Math.random, 8)
+  const lost: Lost = {
+    id: crypto.randomUUID(),
+    at: now,
+    until: now + MISSING_MS,
+    from: FRONT_DOOR,
+    hideout,
+    near: rules.roughly(rules.HIDEOUTS[hideout], Math.random),
+    bolts: 0,
+    trail: newTrail(willing, Math.random),
+  }
+  await patchHousehold(ctx, household, { petAt: { at: 'lost' } })
+  await patchWalkies(ctx, household._id, () => ({ lost, slippedAt: now }))
+  await ctx.scheduler.runAt(lost.until, internal.walkies.returns, {
+    householdId: household._id,
+    id: lost.id,
+  })
+  await logEvent(
+    ctx,
+    household._id,
+    `${household.petName} slipped out. The front door was not quite shut.`,
+    { kind: 'lost' },
+  )
+}
+
 /** Hunger is stronger than freedom. Runs whether anybody is there or not. */
 export const returns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
@@ -551,6 +594,8 @@ export const find = mutation({
     if (!user.spot || !rules.isWithin(place, user.spot, rules.FIND_REACH))
       throw new ConvexError(`${petName} is not here.`)
     await setOut(ctx, household._id, user._id, 'lead', spotOf(user))
+    // Nobody is thanked for finding what they let run off.
+    if (lost.trail) await remember(ctx, household._id, user._id, 'found')
     await logEvent(
       ctx,
       household._id,
@@ -688,6 +733,12 @@ export const buyCoffee = mutation({
 })
 
 export const hooks: Hooks<'walkies'> = {
+  event: async (ctx, { householdId }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (!household || !maySlipOut(household, Date.now())) return false
+    await slipsOut(ctx, household)
+    return true
+  },
   // The pet goes home by itself. See petPlaceWithout.
   movingOut: async (ctx, { userId, householdId }) => {
     await patchWalkies(ctx, householdId, ({ walk }) => ({

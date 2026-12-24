@@ -112,6 +112,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     'people',
     game ? { householdId: game.house._id } : 'skip',
   )
+  /** Set while the pet has slipped out and somebody may have seen it. */
+  const trail = useHome(
+    'walkies',
+    game ? { householdId: game.house._id } : 'skip',
+  )?.lost?.trail
   const talk = useMutation(api.people.talk)
   const takeFavour = useMutation(api.people.takeFavour)
   const declineFavour = useMutation(api.people.declineFavour)
@@ -120,6 +125,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const fetchPet = useMutation(api.people.fetchPet)
   const returnBowl = useMutation(api.people.returnBowl)
   const findOne = useMutation(api.people.findOne)
+  const askAbout = useMutation(api.missing.ask)
   const ringHers = useMutation(api.people.ring)
   const now = useNow()
   const count = useRef(0)
@@ -308,6 +314,14 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
         }),
       )
+    if (trail)
+      spots.push(
+        action(
+          'seen',
+          `Ask about ${house.petName}`,
+          () => void ask(id, () => askAbout({ personId: id })),
+        ),
+      )
     if (id === 'grandma')
       spots.push(
         ...cookies.withHer.map(({ what, label, act }) =>
@@ -477,17 +491,29 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       )
     }
 
+  /** Behind her curtains you only reach her from the landing. */
+  const placeOf = (id: string) =>
+    id === 'grandma' && her.at === 'home' ? HOME : bodyOf(id)
+
   /** The person or the place you have to go to next. */
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []
+  if (trail?.next) {
+    const { x, z } = placeOf(trail.next)
+    pins.push({
+      id: 'people-seen',
+      name: nameOf(trail.next),
+      detail: `May have seen ${house.petName}`,
+      Icon: PersonIcon,
+      x,
+      z,
+      stays: true,
+      strong: true,
+    })
+  }
   if (errand && goal) {
     const isPlace = isErrandPlace(goal)
-    const { x, z } = isPlace
-      ? ERRAND_SPOTS[goal]
-      : // Behind her curtains you only reach her from the landing.
-        goal === 'grandma' && her.at === 'home'
-        ? HOME
-        : bodyOf(goal)
+    const { x, z } = isPlace ? ERRAND_SPOTS[goal] : placeOf(goal)
     pins.push({
       id: 'people-favour',
       name: isPlace
