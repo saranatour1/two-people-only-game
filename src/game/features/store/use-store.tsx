@@ -18,10 +18,13 @@ import {
   TILL,
   TREAT_STAND,
 } from './places'
-import { BasketSheet, LookSheet } from './sheets'
 import { useHome } from '../../use-home'
 import { useClosing } from '../../use-closing'
 import { useNow } from '../../use-now'
+import { onDemand } from '../../ui/on-demand'
+
+const BasketSheet = onDemand(async () => (await import('./sheets')).BasketSheet)
+const LookSheet = onDemand(async () => (await import('./sheets')).LookSheet)
 
 const Room = lazy(() => import('./room'))
 

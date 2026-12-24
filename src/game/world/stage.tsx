@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useReducer, useRef } from 'react'
+import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
@@ -152,6 +152,30 @@ type StageProps = {
   onWalked: () => void
   /** Shows until a place is there that a feature draws. */
   waiting: ReactNode
+  /** Shows until the furniture is there, the first time you come home. */
+  furnishing: ReactNode
+}
+
+/** On a slow connection an empty flat is better than none, in milliseconds. */
+const FURNISHING_MS = 4_000
+/** Once it has been there, or taken too long, nothing covers the flat again. */
+let wasFurnished = false
+function useFurnishing() {
+  const [open, count] = useReducer(add, 0)
+  const [isOver, setIsOver] = useState(wasFurnished)
+  useEffect(() => {
+    if (open === 0) return
+    const finish = () => {
+      wasFurnished = true
+      setIsOver(true)
+    }
+    const timer = setTimeout(finish, FURNISHING_MS)
+    return () => {
+      clearTimeout(timer)
+      finish()
+    }
+  }, [open])
+  return { isFurnishing: open > 0 && !isOver, count }
 }
 
 /** What the pet in the flat is up to. Changes outside React, like `walker`. */
@@ -310,7 +334,10 @@ export default function Stage(props: StageProps) {
   const bubble = useRef<HTMLDivElement>(null)
   const coming = useRef<HTMLDivElement>(null)
   const [rooms, countRooms] = useReducer(add, 0)
+  const { isFurnishing, count: countFurniture } = useFurnishing()
   const [pets, countPets] = useReducer(add, 0)
+  /** Drawn, but still covered by a loading screen. */
+  const isCovered = isFurnishing && playing && place === 'flat'
   const isChoosing = props.choosing !== null && pets > 0
   return (
     <>
@@ -353,6 +380,7 @@ export default function Stage(props: StageProps) {
           <>
             <Flat
               {...props.flat}
+              onWait={countFurniture}
               sofaTaken={seats.some(({ group }) => group === 'sofa')}
             />
             {/* The walls and the floor do not wait for what comes after them. */}
@@ -428,7 +456,7 @@ export default function Stage(props: StageProps) {
           )}
         </Suspense>
         <Neighbours list={props.neighbours} />
-        {offer && !props.hidden && (
+        {offer && !props.hidden && !isCovered && (
           <Pin
             element={label}
             inside
@@ -447,12 +475,13 @@ export default function Stage(props: StageProps) {
         {props.next && <Marker {...props.next} />}
       </Canvas>
       {rooms > 0 && props.waiting}
+      {isCovered && props.furnishing}
       {isChoosing && (
         <div ref={coming} className="invisible absolute top-0 left-0 z-[5]">
           <Fetching className="h-12 rounded-full bg-card px-4 text-card-foreground shadow-md" />
         </div>
       )}
-      {says && cat && !props.paused && !props.hidden && (
+      {says && cat && !isCovered && !props.paused && !props.hidden && (
         <div
           ref={bubble}
           className="pointer-events-none invisible absolute top-0 left-0 z-[5]"

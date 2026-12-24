@@ -716,6 +716,10 @@ export function Game() {
         }
       : null
 
+  const outside = place === 'town' || overTown || looksOut
+  const hasBeenOut = useRef(false)
+  if (home && outside) hasBeenOut.current = true
+
   if (!current && (isLoading || (isAuthenticated && !isLive)))
     return <Loading />
 
@@ -731,6 +735,7 @@ export function Game() {
               ? 'town'
               : 'room'
       }
+      room={ROOMS[place === 'town' ? 'flat' : place]}
       look={look}
       pet={
         place !== 'town' || !petHome || !home
@@ -853,6 +858,7 @@ export function Game() {
             offer={place === 'town' ? null : offer}
             next={step}
             waiting={onTheWay}
+            furnishing={<Loading />}
             onNear={setNearId}
             onWalked={() => {
               localStorage.setItem(WALKED, 'yes')
@@ -860,9 +866,10 @@ export function Game() {
             }}
           />
         </Suspense>
-        {home && (place === 'town' || overTown || looksOut) && (
-          <Suspense fallback={onTheWay}>
+        {home && hasBeenOut.current && (
+          <Suspense fallback={outside && onTheWay}>
             <Outdoors
+              hidden={!outside}
               waiting={onTheWay}
               view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               from={mapFrom}

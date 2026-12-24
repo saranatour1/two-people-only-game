@@ -10,9 +10,11 @@ import { catSpot } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
 import { hand, setFeels } from '../care/hand'
 import type { Feature, FeatureGame } from '../feature'
-import { PickSheet } from './pick-sheet'
 import { pacing, sofaView } from './sofa'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const PickSheet = onDemand(async () => (await import('./pick-sheet')).PickSheet)
 
 const CloseUp = lazy(() => import('../care/close-up'))
 

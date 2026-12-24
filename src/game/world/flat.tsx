@@ -2,6 +2,7 @@ import { asset } from '~/assets'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { Suspense } from 'react'
+import { Waits } from '../features/scenes'
 import { TextureLoader } from 'three'
 import { Baked } from './baked'
 import { ClosetBody, ClosetDoors } from './closet'
@@ -74,12 +75,18 @@ export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
 
 type Contents = Omit<FlatState, 'floorBox'> & { sofaTaken: boolean }
 
-export const Flat = (contents: Contents) => (
+export const Flat = ({
+  onWait,
+  ...contents
+}: Contents & {
+  /** Hears when the furniture begins and stops to load. */
+  onWait?: (change: 1 | -1) => void
+}) => (
   <group>
     <Baked>
       <Shell />
     </Baked>
-    <Suspense>
+    <Suspense fallback={onWait && <Waits onWait={onWait} />}>
       <Furnished {...contents} />
     </Suspense>
   </group>

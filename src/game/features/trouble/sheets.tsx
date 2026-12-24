@@ -11,7 +11,6 @@ import {
   finderReward,
 } from '../../../../convex/lib/trouble'
 import type { Answer, Trouble } from '../../../../convex/lib/trouble'
-import { findTownsperson } from '../../../../convex/lib/townspeople'
 import { Sheet } from '../../ui/sheet'
 import { FINDS, SALE_HINT } from './places'
 import { Button } from '~/components/ui/button'
@@ -39,8 +38,6 @@ export type Choices = {
   getBike: (pay: boolean) => void
   buyLock: () => void
 }
-
-export const ownerName = (id: string) => findTownsperson(id)?.name ?? 'Someone'
 
 function Page({
   title,

@@ -715,8 +715,11 @@ function nowAndThen(least: number, most: number) {
 }
 
 function useBody(id: string, model: PetLook['body']) {
+  const coatUrl = asset(`/coats/${id}.webp`)
+  // Next to the body, instead of after it.
+  useLoader.preload(TextureLoader, coatUrl)
   const { scene, animations } = useModel(model)
-  const coat = useLoader(TextureLoader, asset(`/coats/${id}.webp`))
+  const coat = useLoader(TextureLoader, coatUrl)
   return useMemo(() => {
     coat.flipY = false
     coat.colorSpace = SRGBColorSpace

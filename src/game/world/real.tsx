@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { preload as preloadFile } from 'react-dom'
 import {
   Box3,
+  DefaultLoadingManager,
   EquirectangularReflectionMapping,
   FrontSide,
   MathUtils,
@@ -17,7 +18,10 @@ import type { Mesh, Object3D, Texture } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
+import { countFiles } from '../progress'
 import { daylight } from './daylight'
+
+countFiles(DefaultLoadingManager)
 
 /** Scanned models, materials and light. Where they come from: CREDITS.md. */
 

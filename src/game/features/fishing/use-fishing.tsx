@@ -39,9 +39,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { SINK_AT } from '../kitchen/places'
 import { scrub } from '../kitchen/sound'
 import { hold as holdMove } from '../moves/movement'
-import { Book } from './book'
 import { itemFor } from './items'
-import { Licence } from './licence'
 import { again } from './line'
 import { begin, change, equip, newsNow, own, pass, watch } from './own'
 import { Panel } from './panel'
@@ -50,6 +48,10 @@ import { isFishing, moveFor } from './rod'
 import type { Angler } from './scene'
 import { click, snap, whoosh } from './sounds'
 import { formatLong, verdictOn } from './words'
+import { onDemand } from '../../ui/on-demand'
+
+const Book = onDemand(async () => (await import('./book')).Book)
+const Licence = onDemand(async () => (await import('./licence')).Licence)
 
 const Scene = lazy(() => import('./scene'))
 

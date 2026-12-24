@@ -239,8 +239,13 @@ const Walk = ({ text, look, pet }: Ahead) => (
 
 export const OnTheWay = ({
   to,
+  room,
   ...ahead
-}: Omit<Ahead, 'text'> & { to: 'map' | 'window' | 'town' | 'room' }) =>
+}: Omit<Ahead, 'text'> & {
+  to: 'map' | 'window' | 'town' | 'room'
+  /** What the room is called, such as "The supermarket". */
+  room: string
+}) =>
   to === 'map' ? (
     <Loading soon text="Opening the map…">
       <OnTheMap />
@@ -248,5 +253,12 @@ export const OnTheWay = ({
   ) : to === 'window' ? (
     <Loading soon text="Looking out…" />
   ) : (
-    <Walk text={to === 'town' ? 'Going out…' : 'Going in…'} {...ahead} />
+    <Walk
+      text={
+        to === 'town'
+          ? 'Going out…'
+          : `To ${room[0].toLowerCase()}${room.slice(1)}…`
+      }
+      {...ahead}
+    />
   )

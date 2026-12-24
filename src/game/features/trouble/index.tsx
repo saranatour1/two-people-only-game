@@ -3,7 +3,7 @@ import type { Feature } from '../feature'
 import { OWNERS } from '../../../../convex/lib/trouble'
 import { BoxIcon } from '../../ui/icons'
 import { BikeIcon } from './icons'
-import { ownerName } from './sheets'
+import { ownerName } from './owner'
 import { BIKE, parcelFor, useTrouble } from './use-trouble'
 
 const LabelledBox = lazy(async () => ({
