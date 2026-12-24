@@ -25,6 +25,9 @@ test('a dish is what its recipe says, in any order', () => {
   assert.equal(dishOf(['egg', 'milk']), 'scrambled')
   assert.equal(dishOf(['flour', 'egg', 'milk']), 'pancakes')
   assert.equal(dishOf(['ham', 'potato', 'onion']), 'potatoes')
+  assert.equal(dishOf(['potato']), 'boiled')
+  assert.equal(dishOf(['butter', 'potato']), 'roast')
+  assert.equal(dishOf(['potato', 'milk', 'butter']), 'mash')
 })
 
 test('nothing else makes a dish', () => {
@@ -89,6 +92,17 @@ test('it says kindly why something stays out', () => {
   assert.equal(
     tipFor({}, ['egg', 'ham']),
     'No recipe has all of that. Take it out again.',
+  )
+})
+
+test('potatoes are a dinner by themselves, from the first evening', () => {
+  assert.equal(
+    tipFor({}, ['potato']),
+    'That makes Salzkartoffeln. Or add butter for Röstkartoffeln.',
+  )
+  assert.equal(
+    tipFor({}, ['potato', 'butter']),
+    'That makes Röstkartoffeln. Or add milk for Kartoffelpüree.',
   )
 })
 
