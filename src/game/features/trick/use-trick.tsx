@@ -40,8 +40,22 @@ const CloseUp = lazy(() => import('../care/close-up'))
 const ARM = 0.42
 /** A paw lands closer than its nose does when it stands: this much of `reach`. */
 const PAW = 0.62
-/** The camera looks lower than for a tube: at the paw, above the panel. */
-const AIMS = { ahead: 1.3, high: 0.45 }
+/**
+ * The camera looks lower than for a tube: at the paw, above the panel. In a
+ * small window it looks at the pet, which today's card would hide otherwise.
+ */
+const AIMS = {
+  wide: { ahead: 1.3, high: 0.45 },
+  tall: { ahead: 0.9, high: 0.75 },
+  low: { ahead: 0.3, high: 0.45 },
+}
+/** A window lower than this is a phone on its side, in pixels. */
+const LOW = 500
+
+function aimsFor(width: number, height: number) {
+  if (width < height) return AIMS.tall
+  return height < LOW ? AIMS.low : AIMS.wide
+}
 const LOOKS_MS = 150
 /** How long it shows what it thinks of a "Good!". */
 const FEELS_MS = 1_100
@@ -218,12 +232,14 @@ export function useTrick(game: FeatureGame | null): Additions | null {
         turn: Math.atan2(x - walker.x, z - walker.z),
       })
       setNote(null)
+      const side = sideOf(level, there, reach)
       setSession({
         place: there,
-        view: viewFrom(there, sideOf(level, there, reach), {
-          reach: reach * AIMS.ahead,
-          top: top * AIMS.high,
-        }),
+        view: (width, height) => {
+          const { ahead, high } = aimsFor(width, height)
+          const aims = { reach: reach * ahead, top: top * high }
+          return viewFrom(there, side, aims)(width, height)
+        },
         at: serverNow(),
       })
     })
