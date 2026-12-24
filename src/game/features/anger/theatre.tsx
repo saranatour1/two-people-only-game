@@ -69,6 +69,8 @@ export default function Theatre({
       <div className="relative aspect-video max-h-[calc(100dvh-13rem)] w-full overflow-hidden rounded-xl bg-[#1a0d0e]">
         <Canvas
           shadows
+          // The sheet is still growing when this opens, so its size on screen is too small.
+          resize={{ offsetSize: true }}
           role="img"
           aria-label={`A play about what ${them.name} did`}
           dpr={[1, 1.5]}

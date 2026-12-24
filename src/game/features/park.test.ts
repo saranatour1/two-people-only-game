@@ -20,7 +20,7 @@ test('a parked feature leaves nothing to press', () => {
     'scenes',
     'blocks',
   ])
-  assert.deepEqual(park('milestones', added, false), { notice: 'New' })
+  assert.deepEqual(park('milestones', added, false), {})
 })
 
 test('it stays while money is on its way, and lets you out of its rooms', () => {

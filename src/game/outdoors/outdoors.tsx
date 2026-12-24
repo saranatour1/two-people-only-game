@@ -19,6 +19,7 @@ import { Fall } from './fall'
 import { PlaceLight } from '../world/real'
 import { isAboard } from '../world/aboard'
 import { YOU, isSomebodyMoving } from '../world/bodies'
+import { serverNow } from '../clock'
 import { Pace, Strain, useDots } from '../world/frames'
 import { LAZY } from '../world/pace'
 import { useShadows } from '../world/shadows'
@@ -36,6 +37,7 @@ import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { isKind } from '../../../convex/lib/rental'
+import { isInTrain, trainFront } from '../features/death/railway'
 import { carNow, isSeat } from '../features/driving/car'
 import { MIDDLE, inPark } from '../features/heidepark/layout'
 import { covers } from '../features/toes/stub'
@@ -558,7 +560,7 @@ function Walk({
       forest.around(you.x, you.z)
     }
 
-    // Behind the player's shoulder, but never inside a house.
+    // Behind the player's shoulder, but never inside a house or a train.
     const head = new Vector3(you.x, follows?.height ?? 1.55, you.z)
     const seen =
       riding && view === 'walk'
@@ -582,12 +584,16 @@ function Walk({
       Math.sin(now.tilt),
       -Math.cos(now.yaw) * flat,
     )
+    const train = trainFront(serverNow())
     let reach = far
     for (let r = 0.5; r <= far + 0.4; r += 0.2) {
       const [x, z] = [head.x + back.x * r, head.z + back.z * r]
       if (seen) break
-      if (!town.inBuilding(x, z) && !tall.some((block) => covers(block, x, z)))
-        continue
+      const isInside =
+        town.inBuilding(x, z) ||
+        tall.some((block) => covers(block, x, z)) ||
+        (train !== null && isInTrain({ x, z }, train))
+      if (!isInside) continue
       reach = Math.max(0.6, r - 0.45)
       break
     }

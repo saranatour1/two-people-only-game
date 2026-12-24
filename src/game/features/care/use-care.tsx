@@ -10,6 +10,7 @@ import {
 } from '../../../../convex/lib/care'
 import { isGone } from '../../../../convex/lib/doing'
 import { isBig } from '../../../../convex/lib/petLooks'
+import { isTurnOf } from '../../../../convex/lib/settle'
 import { PhoneIcon, WorkIcon } from '../../ui/icons'
 import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
@@ -75,6 +76,12 @@ export function useCare(game: FeatureGame | null): Additions | null {
     call && !call.caught && call.until !== ignored && !game?.isOpen && !isBusy
       ? call
       : null
+  const round = useHome(
+    'settle',
+    game ? { householdId: game.house._id } : 'skip',
+  )?.round
+  /** Your partner waits for your half of a game, and the boss can wait for that. */
+  const isYourTurn = Boolean(game && round && isTurnOf(round, game.me._id))
   const isRinging = rings !== null
   useEffect(() => {
     if (!isRinging) return
@@ -160,9 +167,9 @@ export function useCare(game: FeatureGame | null): Additions | null {
         run: show('calls'),
       },
     ],
-    // The card above the phone says it already, unless the pet is in the way.
+    // The card above the phone says it already, unless something is in the way.
     icon:
-      call && !game.isOpen && (!rings || strokes)
+      call && !game.isOpen && (!rings || strokes || isYourTurn)
         ? {
             label: 'Answer the boss',
             Icon: PhoneIcon,
@@ -170,7 +177,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
             run: showBoss,
           }
         : null,
-    call: rings && (
+    call: rings && !isYourTurn && (
       <CallCard
         house={game.house}
         shiftId={rings.shiftId}

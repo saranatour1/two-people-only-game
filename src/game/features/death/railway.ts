@@ -101,3 +101,9 @@ export function trainFront(now: number): number | null {
   const metres = COIN_AT + ((since - TRAIN_ARRIVES_MS) / 1_000) * SPEED
   return metres > TRAIN_LENGTH && metres < LENGTH ? metres : null
 }
+
+/** Whether a train whose front is this far along the track is at this point. */
+export function isInTrain(point: { x: number; z: number }, front: number) {
+  const at = onRails(point)
+  return at !== null && at.metres <= front && at.metres >= front - TRAIN_LENGTH
+}

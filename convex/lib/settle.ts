@@ -103,6 +103,12 @@ export function choicesFor(
   }
 }
 
+/** Whether a round waits for this player to pick something. */
+export const isTurnOf = (
+  round: Pick<Round, 'way' | 'by'> & { picked: boolean },
+  player: UserId,
+) => !round.picked && choicesFor(round, player).length > 0
+
 const oneOf = (many: number, random: () => number) =>
   Math.min(many - 1, Math.floor(random() * many))
 

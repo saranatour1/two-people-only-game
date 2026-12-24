@@ -23,8 +23,8 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   forum: [],
   heidepark: [],
   insurance: [],
-  // The reward still arrives, and somebody should say where it came from.
-  milestones: ['notice'],
+  // The reward still arrives, and the diary says where it came from.
+  milestones: [],
   // Doors and signs of houses that are still there.
   museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
@@ -88,6 +88,6 @@ export function isAwake(
   if (isInside(game) || game.house.begun.includes(name)) return true
   if (!isParked(name) && !SLEEPY.includes(name)) return true
   // What is left of them shows everywhere, or only in the town.
-  if (name === 'air' || name === 'milestones') return true
+  if (name === 'air') return true
   return game.place === 'town' && LEFT[name].length > 0
 }

@@ -26,6 +26,9 @@ export const SULKING: ReadonlyArray<Scene> = [
 /** Where it plays. */
 export const ON_RUG = { x: FLAT.rug.x, z: FLAT.rug.z, turn: 0.6 }
 
+/** The same in front of the toys that stay, clear of all four of them. */
+export const AT_TOYS = { x: FLAT.toys.x + 0.3, z: 2.45, turn: 0.6 }
+
 /**
  * In the open box, on the crumpled paper. `size` and `back` are those of its
  * body.
@@ -58,6 +61,8 @@ export function sceneFor(mood: Exclude<Mood, 'content'>, reach: number): Scene {
       return { x: 5, z: -0.2, turn: -0.9 }
     case 'bored':
       return { x: 4.6, z: 0.4, turn: 0.4 }
+    case 'atToys':
+      return AT_TOYS
     case 'played':
     // Somebody was very quick to take it away again.
     case 'box':

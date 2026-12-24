@@ -60,6 +60,8 @@ export const reactionValidator = v.object({
     v.literal('box'),
   ),
   itemId: v.string(),
+  /** It played with a toy that stands in the flat already, and not on the rug. */
+  atToys: v.optional(v.boolean()),
   at: v.number(),
 })
 

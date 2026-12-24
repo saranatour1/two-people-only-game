@@ -71,7 +71,9 @@ export const milestones: Feature = {
     }
     return {
       notice:
-        shown && `Milestone: ${shown.name}. ${formatSignedMoney(shown.reward)}`,
+        shown &&
+        // Some of their names are whole sentences.
+        `Milestone: ${shown.name.replace(/\.$/, '')}. ${formatSignedMoney(shown.reward)}`,
       apps: [
         {
           id: 'milestones',
