@@ -148,7 +148,25 @@ export const beside = (
 
 /** One landing, four front doors, and the stairs down to the street. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
-export const STAIRS = { x: 5, z: 0.7 } as const
+/** Steps from the landing down to the hall, each `rise` high and `tread` deep. */
+export const STAIRS = {
+  x: 5,
+  width: 1.8,
+  steps: 8,
+  rise: 0.17,
+  tread: 0.28,
+} as const
+/** The little hall at the bottom, with the door to the street in its back wall. */
+export const HALL = {
+  floor: -STAIRS.steps * STAIRS.rise,
+  back: -3.5,
+  door: { x: STAIRS.x, z: -3.1 },
+} as const
+/** How high the floor is on the way down. The landing is at 0. */
+export const stairsHeight = (x: number, z: number) =>
+  Math.abs(x - STAIRS.x) < STAIRS.width / 2
+    ? Math.max(HALL.floor, Math.min(0, (z / STAIRS.tread) * STAIRS.rise))
+    : 0
 /**
  * Your own mailbox, beside the door. Several features put post in it, so spread
  * this like FIXED: `{ ...mailboxOf(flat), id: 'tax-letter', label, run }`. A
@@ -172,21 +190,25 @@ export const onLanding = (flat: number, outfit: 0 | 1) => ({
   z: -1.2,
   turn: 0,
 })
-/** At the top of the stairs, coming in from the street. */
-export const upstairs = (outfit: 0 | 1) => ({
-  x: STAIRS.x - (outfit ? 1.9 : 1),
-  z: 0.9,
-  turn: -Math.PI / 2,
+/** Just inside the front door, coming in from the street. */
+export const inFrontDoor = (outfit: 0 | 1) => ({
+  x: STAIRS.x + (outfit ? 0.36 : -0.36),
+  z: -2.8,
+  turn: 0,
 })
 
+/** The wall behind the landing, which the hall reaches further back than. */
+export const LANDING = { back: -2.2, right: STAIRS.x - STAIRS.width / 2 }
 export const STAIRS_LEVEL: Level = {
-  bounds: { minX: -4.9, maxX: 5.8, minZ: -2.2, maxZ: 2.2 },
+  bounds: { minX: -4.9, maxX: 5.8, minZ: HALL.back, maxZ: 2.2 },
   blocks: [
-    { x: 5, z: -1.1, w: 1.8, d: 2.4 },
+    { x: -0.4, z: (HALL.back + LANDING.back) / 2, w: 9, d: 1.3 }, // the flats
+    { x: LANDING.right, z: -1.1, w: 0.1, d: 2.3 }, // banister
     { x: -4.6, z: -1.9, w: 0.3, d: 0.3 }, // umbrella stand
   ],
   start: { x: 0, z: -1.2, turn: 0 },
-  camera: { x: 1.5, z: 0 },
+  camera: { x: 4, z: 1.5 },
+  height: stairsHeight,
 }
 
 const BARS = { x: 0, z: 1.9, w: 4.8, d: 0.1 }

@@ -21,12 +21,12 @@ import {
   DRAWN_BY_FEATURES,
   FIXED,
   FLAT,
-  STAIRS,
+  HALL,
   doorX,
+  inFrontDoor,
   inHall,
   onLanding,
   parcelSpot,
-  upstairs,
 } from './world/levels'
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
@@ -188,8 +188,8 @@ export function useSpots(hands: Hands): Array<Spot> {
       ...doors,
       {
         id: 'street',
-        ...STAIRS,
-        y: 1.6,
+        ...HALL.door,
+        y: HALL.floor + 1.6,
         label: 'Town',
         run: () => go('town', homeStep(hands.outfit)),
       },
@@ -204,7 +204,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         y: 1.6,
         reach: 3.2,
         label: 'Go in',
-        run: () => go('stairs', upstairs(hands.outfit)),
+        run: () => go('stairs', inFrontDoor(hands.outfit)),
       },
       ...OPEN_SHIFTS.map((job) => ({
         id: `job-${job.id}`,

@@ -9,6 +9,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
+import type { Group } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import { HIDEOUTS, SQUATS_MS, STRANGERS } from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
@@ -17,6 +18,7 @@ import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { roundOthers } from '../../world/bodies'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
+import { stairsHeight } from '../../world/levels'
 import { canStand, mover, strike, walker } from '../../world/walker'
 import type { Partner } from '../feature'
 import { GRIP, follow } from '../moves/movement'
@@ -77,6 +79,7 @@ export function Companion({
   partner,
   now,
   side,
+  onStairs = false,
 }: {
   look: string
   /** Where the partner is if they have the lead, or null if you do. */
@@ -84,7 +87,10 @@ export function Companion({
   now: Happening | undefined
   /** The hand that is free for the lead. */
   side: Side
+  /** In the stairwell, where the floor is not the same height everywhere. */
+  onStairs?: boolean
 }) {
+  const floor = useRef<Group>(null)
   const leader = useLeader(partner)
   const traits = petTraits(look)
   const isDog = findPetLook(look).species === 'dog'
@@ -170,6 +176,8 @@ export function Companion({
     else if (stands && by.speed === 0 && does[0] === 'Sit' && !isOn(now))
       it.turn = turned(it.turn, by.turn, seconds)
     Object.assign(pal, { x: it.x, z: it.z, turn: it.turn })
+    if (floor.current)
+      floor.current.position.y = onStairs ? stairsHeight(it.x, it.z) : 0
     return {
       x: it.x,
       z: it.z,
@@ -181,9 +189,12 @@ export function Companion({
   }
   return (
     <>
-      <PetBody look={look} motion={motion} onBody={setBody} who={pal} />
+      <group ref={floor}>
+        <PetBody look={look} motion={motion} onBody={setBody} who={pal} />
+      </group>
       <Rope
         leader={() => leader(0)}
+        floorAt={onStairs ? stairsHeight : undefined}
         side={side}
         neck={useMemo(
           () => body?.getObjectByName(traits.lie.neck) ?? null,
@@ -280,10 +291,12 @@ function useHand(side: Side) {
 /** From the hand that holds it to the neck, over the ground in between. */
 function Rope({
   leader,
+  floorAt = () => 0,
   side,
   neck,
 }: {
   leader: () => Point & { turn: number }
+  floorAt?: (x: number, z: number) => number
   side: Side
   neck: Object3D | null
 }) {
@@ -316,14 +329,17 @@ function Rope({
     // Until there is a body with hands.
     else {
       const { x, z } = placeBeside(by, SIDES[side] * HANGS, 0.1)
-      from.set(x, 0.56, z)
+      from.set(x, floorAt(x, z) + 0.56, z)
     }
     neck.getWorldPosition(to)
     const spare = Math.max(0, LENGTH - from.distanceTo(to))
     const sag = Math.min(spare * 0.45, 0.6)
     const at = (into: Vector3, share: number) => {
       into.lerpVectors(from, to, share)
-      into.y = Math.max(0.03, into.y - sag * 4 * share * (1 - share))
+      into.y = Math.max(
+        floorAt(into.x, into.z) + 0.03,
+        into.y - sag * 4 * share * (1 - share),
+      )
       return into
     }
     for (let i = 0; i < LINKS; i++) {
