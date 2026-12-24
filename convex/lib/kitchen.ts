@@ -96,7 +96,7 @@ export const FOOD = {
     start: 4,
     price: 2,
     pack: 4,
-    blurb: 'The firm kind, which is right for frying.',
+    blurb: 'Four of them. Boil them, fry them or mash them.',
   },
   onion: {
     name: 'Onion',

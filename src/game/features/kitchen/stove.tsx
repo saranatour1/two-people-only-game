@@ -77,6 +77,17 @@ export function Stove({
               pan && <InPan foods={pan.in} />
             )}
           </group>
+          {stage === 'cooking' && dishOf(pan!.in) === 'boiled' && (
+            <mesh position={[0, 0.021, 0]}>
+              <cylinderGeometry args={[0.075, 0.072, 0.004, 32]} />
+              <meshStandardMaterial
+                color="#cfe6ec"
+                roughness={0.08}
+                transparent
+                opacity={0.45}
+              />
+            </mesh>
+          )}
         </Pan>
       </group>
       {isHot && <Spoon isStirred={isStirred} />}
