@@ -1,4 +1,5 @@
-import { Suspense, lazy, useMemo } from 'react'
+import { lazy, useMemo } from 'react'
+import { onDemand } from '../../ui/on-demand'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import type { Additions, FeatureGame } from '../feature'
@@ -6,7 +7,7 @@ import { dayAt, notesFrom } from './days'
 import { CALENDAR_SPOT } from './places'
 
 const OnTheWall = lazy(() => import('./scene'))
-const CalendarSheet = lazy(() => import('./sheet'))
+const CalendarSheet = onDemand(async () => (await import('./sheet')).default)
 
 export function useCalendar(game: FeatureGame | null): Additions | null {
   const args = game ? { householdId: game.house._id } : 'skip'
@@ -34,9 +35,7 @@ export function useCalendar(game: FeatureGame | null): Additions | null {
         : [],
     scenes: { flat: <OnTheWall today={today} /> },
     sheet: notes && (
-      <Suspense>
-        <CalendarSheet today={today} notes={notes} onClose={game.close} />
-      </Suspense>
+      <CalendarSheet today={today} notes={notes} onClose={game.close} />
     ),
   }
 }
