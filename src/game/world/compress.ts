@@ -226,7 +226,16 @@ function setUp(): Press | null {
 let press: Press | null | undefined
 let last: Promise<unknown> = Promise.resolve()
 
-type Picture = HTMLImageElement | ImageBitmap
+type Picture = HTMLImageElement | ImageBitmap | HTMLCanvasElement
+
+const FREED_WHEN_IDLE_FOR_MS = 5_000
+let running = 0
+let idle: ReturnType<typeof setTimeout> | undefined
+function freePress() {
+  if (running || !press) return
+  press.gl.getExtension('WEBGL_lose_context')?.loseContext()
+  press = undefined
+}
 
 async function done(gl: WebGL2RenderingContext) {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
@@ -343,7 +352,16 @@ export function compress(
   const { width, height } = picture
   if (Math.max(width, height) < WORTH_FROM_PX || width % 4 || height % 4)
     return Promise.resolve(null)
-  const start = () => squeeze(picture, kind, isFlipped).catch(() => null)
+  running++
+  clearTimeout(idle)
+  const start = () =>
+    squeeze(picture, kind, isFlipped)
+      .catch(() => null)
+      .finally(() => {
+        running--
+        clearTimeout(idle)
+        idle = setTimeout(freePress, FREED_WHEN_IDLE_FOR_MS)
+      })
   if (Math.max(width, height) < TAKES_TURNS_FROM_PX) return start()
   const mine = last.then(start)
   last = mine
