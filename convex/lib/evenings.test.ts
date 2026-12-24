@@ -52,6 +52,7 @@ const EVERYTHING: Deeds = {
   played: 9,
   box: 9,
   walked: 9,
+  found: 9,
   stroked: 99,
   chore: 9,
 }

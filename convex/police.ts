@@ -38,6 +38,7 @@ import {
   remembered,
   visitValidator,
 } from './lib/police'
+import { TOLD } from './lib/witnesses'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
@@ -63,7 +64,7 @@ async function patchPolice(
   }))
 }
 
-async function patchCrook(
+export async function patchCrook(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
   change: (player: PolicePlayer) => Partial<PolicePlayer>,
@@ -91,7 +92,7 @@ async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
 }
 
 /** Notes an offence. When it is one too many, the police set off. */
-async function commit(ctx: MutationCtx, who: Resident, kind: string) {
+export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   await offend(ctx, who.userId, kind)
   const home = await ctx.db.get('households', who.householdId)
   const offences = home?.players?.[who.userId]?.offences
@@ -679,6 +680,8 @@ export const view = homeView({
     cones: v.number(),
     paintedAt: nullable,
     marks: v.number(),
+    /** When somebody in the street last told on you. See witnesses.ts. */
+    toldAt: nullable,
     news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
     /** The harmonica of whoever played it last, for whoever is near. */
     cells: v.array(
@@ -699,6 +702,7 @@ export const view = homeView({
       cones: cones ?? 0,
       paintedAt: paintedAt ?? null,
       marks: marks ?? 0,
+      toldAt: players?.[userId]?.done?.[TOLD] ?? null,
       news: players?.[userId]?.news ?? null,
       cells: home.residents.flatMap((one) => {
         const cell = players?.[one]?.cell

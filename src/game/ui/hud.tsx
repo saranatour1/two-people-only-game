@@ -9,6 +9,7 @@ import {
   findItem,
   needLevel,
 } from '../../../convex/lib/catalog'
+import { isSunday } from '../../../convex/lib/hours'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import type {
   Additions,
@@ -35,7 +36,12 @@ import {
 import { Paws } from './paws'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
-import { formatCount, formatGameTime, formatLeft } from '~/lib/format'
+import {
+  formatCount,
+  formatGameDay,
+  formatGameTime,
+  formatLeft,
+} from '~/lib/format'
 
 /** The same card for everything that lies over the game. */
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
@@ -127,12 +133,16 @@ export function Hud({
                 {formatCount(house.wallet)}
               </p>
               <p
-                title="Time in the game"
+                title={
+                  isSunday(now)
+                    ? 'Time in the game. On Sundays everything is closed.'
+                    : 'Time in the game'
+                }
                 className="flex h-8 items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1.5 text-lg font-black text-background tabular-nums"
               >
                 <ClockIcon className="size-5.5" />
                 <span className="sr-only">Time in the game</span>
-                {formatGameTime(now)}
+                {formatGameDay(now)} {formatGameTime(now)}
               </p>
             </div>
           </div>

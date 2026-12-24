@@ -64,11 +64,13 @@ import type * as lib_functions from "../lib/functions.js";
 import type * as lib_health from "../lib/health.js";
 import type * as lib_heidepark from "../lib/heidepark.js";
 import type * as lib_homeView from "../lib/homeView.js";
+import type * as lib_hours from "../lib/hours.js";
 import type * as lib_house from "../lib/house.js";
 import type * as lib_insurance from "../lib/insurance.js";
 import type * as lib_kitchen from "../lib/kitchen.js";
 import type * as lib_look from "../lib/look.js";
 import type * as lib_milestones from "../lib/milestones.js";
+import type * as lib_missing from "../lib/missing.js";
 import type * as lib_moments from "../lib/moments.js";
 import type * as lib_museum from "../lib/museum.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
@@ -100,7 +102,9 @@ import type * as lib_visiting from "../lib/visiting.js";
 import type * as lib_visits from "../lib/visits.js";
 import type * as lib_walkies from "../lib/walkies.js";
 import type * as lib_whereabouts from "../lib/whereabouts.js";
+import type * as lib_witnesses from "../lib/witnesses.js";
 import type * as milestones from "../milestones.js";
+import type * as missing from "../missing.js";
 import type * as move from "../move.js";
 import type * as museum from "../museum.js";
 import type * as neighbours from "../neighbours.js";
@@ -127,6 +131,7 @@ import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
 import type * as visits from "../visits.js";
 import type * as walkies from "../walkies.js";
+import type * as witnesses from "../witnesses.js";
 import type * as work from "../work.js";
 
 import type {
@@ -192,11 +197,13 @@ declare const fullApi: ApiFromModules<{
   "lib/health": typeof lib_health;
   "lib/heidepark": typeof lib_heidepark;
   "lib/homeView": typeof lib_homeView;
+  "lib/hours": typeof lib_hours;
   "lib/house": typeof lib_house;
   "lib/insurance": typeof lib_insurance;
   "lib/kitchen": typeof lib_kitchen;
   "lib/look": typeof lib_look;
   "lib/milestones": typeof lib_milestones;
+  "lib/missing": typeof lib_missing;
   "lib/moments": typeof lib_moments;
   "lib/museum": typeof lib_museum;
   "lib/obsessions": typeof lib_obsessions;
@@ -228,7 +235,9 @@ declare const fullApi: ApiFromModules<{
   "lib/visits": typeof lib_visits;
   "lib/walkies": typeof lib_walkies;
   "lib/whereabouts": typeof lib_whereabouts;
+  "lib/witnesses": typeof lib_witnesses;
   milestones: typeof milestones;
+  missing: typeof missing;
   move: typeof move;
   museum: typeof museum;
   neighbours: typeof neighbours;
@@ -255,6 +264,7 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   visits: typeof visits;
   walkies: typeof walkies;
+  witnesses: typeof witnesses;
   work: typeof work;
 }>;
 

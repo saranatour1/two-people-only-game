@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import * as rules from './lib/drinks'
 import type { Hooks, Resident } from './lib/features'
 import { mutation } from './lib/functions'
@@ -43,6 +43,7 @@ export const order = mutation({
       Math.hypot(spot.x - x, spot.z - z) > rules.REACH
     )
       throw new ConvexError('You are too far from the counter.')
+    requireOpen('pub')
     const now = Date.now()
     const drinker = household.drinks?.players?.[user._id]
     if (rules.hadEnough(drinker, now)) throw new ConvexError(enough)

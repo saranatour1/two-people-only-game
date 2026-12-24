@@ -23,6 +23,8 @@ import { bodyOf, catchUp, liveOn } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
 import type { HerDay } from './grandma'
+import { Suspicion } from './suspicion'
+import type { Watching } from './witnesses'
 import { Baked } from '../../world/baked'
 import { EGG_SHAPES, Thing } from './things'
 
@@ -45,6 +47,12 @@ const APPEAR = 55
 const VANISH = 65
 /** They stop for you when you are this close. */
 const POLITE_DISTANCE = 2.3
+
+/** What they do while they tell on you. The number belongs to nothing else. */
+const ON_THE_PHONE = { id: 'phone', count: -0.5 } as const
+
+const faceFor = (watches: Watching[string] | undefined) =>
+  watches === 'calls' ? 'annoyed' : watches ? 'jealous' : null
 
 /** Metres a second at most, on the way round somebody. */
 const HURRIES = 2.6
@@ -88,6 +96,7 @@ function useClosest(hers: boolean) {
 export default function Crowd({
   looks,
   speech,
+  watching,
   drinks,
   waiting,
   her,
@@ -96,6 +105,8 @@ export default function Crowd({
 }: {
   looks: Looks
   speech: Speech | null
+  /** Whoever thinks that you are up to something. */
+  watching: Watching
   /** Who holds a bottle, by id. */
   drinks: Readonly<Record<string, Drink>>
   /** What you came to fetch for somebody. */
@@ -125,12 +136,18 @@ export default function Crowd({
           // One that is still loading does not take the others away.
           <Suspense key={id}>
             {id === 'grandma' && looksOut ? (
-              <InWindow look={look} speech={says} isMad={steams} />
+              <InWindow
+                look={look}
+                speech={says}
+                watches={watching[id]}
+                isMad={steams}
+              />
             ) : (
               <Somebody
                 id={id}
                 look={look}
                 speech={says}
+                watches={watching[id]}
                 drink={drinks[id] ?? null}
                 isMad={steams}
               />
@@ -173,12 +190,14 @@ function Somebody({
   id,
   look,
   speech,
+  watches,
   drink,
   isMad,
 }: {
   id: string
   look: Look
   speech: Speech | null
+  watches: Watching[string] | undefined
   drink: Drink | null
   isMad: boolean
 }) {
@@ -210,11 +229,12 @@ function Somebody({
     const body = liveOn(id, {
       isNear,
       isTalking,
+      isWatching: watches !== undefined,
       isBlocked: isBlocked(bodyOf(id)),
     })
     const { x, z, turn, does, round, waits } = body
     body.facing =
-      waits && (isNear || isTalking)
+      waits && (isNear || isTalking || watches)
         ? Math.atan2(watcher().x - x, watcher().z - z)
         : turn
     sips.current = (sips.current + seconds) % SIP.every
@@ -228,6 +248,7 @@ function Somebody({
         : does
     doing.current =
       gesture(seconds) ??
+      (watches === 'calls' ? ON_THE_PHONE : null) ??
       // Gestures of their own have negative numbers, apart from the answers.
       (own && { id: own, count: -1 - round })
     shown.current = trail(
@@ -254,10 +275,11 @@ function Somebody({
             turn: facing,
             crouching: false,
             doing: doing.current,
-            mood: isMad ? 'furious' : null,
+            mood: isMad ? 'furious' : faceFor(watches),
           }
         }}
-        carrying={drink?.itemId ?? null}
+        // One hand has to be free for the phone.
+        carrying={watches === 'calls' ? null : (drink?.itemId ?? null)}
         who={shown}
       />
       <group ref={over}>
@@ -266,8 +288,18 @@ function Somebody({
             <Steam y={faceHeight(look) + STEAM_OVER} />
           </group>
         )}
-        {speech && <Bubble speech={speech} y={faceHeight(look) + 0.4} />}
-        {drink?.isYours && !speech && (
+        {speech ? (
+          <Bubble speech={speech} y={faceHeight(look) + 0.4} />
+        ) : (
+          watches && (
+            <Suspicion
+              id={id}
+              isCalling={watches === 'calls'}
+              y={faceHeight(look) + 0.45}
+            />
+          )
+        )}
+        {drink?.isYours && !speech && !watches && (
           <Coin x={0} y={faceHeight(look) + COIN_OVER} z={0} />
         )}
       </group>
@@ -444,10 +476,12 @@ function Curtains() {
 function InWindow({
   look,
   speech,
+  watches,
   isMad,
 }: {
   look: Look
   speech: Speech | null
+  watches: Watching[string] | undefined
   isMad: boolean
 }) {
   const gesture = useGesture(speech)
@@ -455,7 +489,10 @@ function InWindow({
   useFrame((_, delta) => {
     const move = gesture(Math.min(delta, 0.1))
     // There is no room for more between the window and the sill.
-    doing.current = move && move.id !== 'wave' ? { ...move, id: 'no' } : move
+    doing.current =
+      move && move.id !== 'wave'
+        ? { ...move, id: 'no' }
+        : (move ?? (watches === 'calls' ? ON_THE_PHONE : null))
   })
   return (
     <group
@@ -482,13 +519,18 @@ function InWindow({
           speed: 0,
           crouching: false,
           doing: doing.current,
-          mood: isMad ? 'furious' : null,
+          mood: isMad ? 'furious' : faceFor(watches),
         })}
         carrying={null}
       />
       {isMad && (
         <group position={[0, 0, 0.3]}>
           <Steam y={faceHeight(look) + STEAM_OVER} />
+        </group>
+      )}
+      {!speech && watches && (
+        <group position={[0, 0, 0.7]}>
+          <Suspicion id="grandma" isCalling={watches === 'calls'} y={-0.8} />
         </group>
       )}
       {speech && (

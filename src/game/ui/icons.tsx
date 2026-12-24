@@ -253,6 +253,12 @@ export const SearchIcon = (props: IconProps) => (
     <path d="M15.5 15.5l5 5" />
   </Icon>
 )
+export const EyeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="2.75" />
+  </Icon>
+)
 export const TrashIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6" />
