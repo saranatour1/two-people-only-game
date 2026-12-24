@@ -187,7 +187,16 @@ export default defineSchema({
     // Missing from pages that tell every step instead.
     going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
-  }).index('by_userId_and_place', ['userId', 'spot.place']),
+    // A copy of where they live, so that neighbours are found without reading
+    // any flat. In both rows, and missing until the flat has an address.
+    home: v.optional(v.object({ building: v.number(), flat: v.number() })),
+  })
+    .index('by_userId_and_place', ['userId', 'spot.place'])
+    .index('by_building_and_place', [
+      'home.building',
+      'spot.place',
+      'home.flat',
+    ]),
 
   households: defineTable({
     joinCode: v.string(),
