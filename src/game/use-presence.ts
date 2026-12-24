@@ -1,10 +1,8 @@
-import { Sender } from '@convex-dev/batched-replay'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
 import { setServerTime } from './clock'
-import type { Spot } from './partner-steps'
-import { LOOK_EVERY_MS, SEND_EVERY_MS, isWorthTelling } from './sending'
+import { newTeller } from './steps'
 import { useAway } from './use-away'
 import { usePartnerSpot } from './use-partner-spot'
 import type { Place } from './world/levels'
@@ -12,6 +10,11 @@ import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
 
 const CHECK_IN_EVERY_MS = 25_000
+/** A tab in the background draws no frames, and looks this often instead. */
+const LOOK_EVERY_MS = 250
+/** On a slow line, what you do meanwhile is told in one go. */
+const MOST_UNDER_WAY = 2
+const TRY_AGAIN_MS = 1_000
 
 let tellNow: (() => void) | null = null
 /**
@@ -27,7 +30,6 @@ export function usePresence(
   carrying: string | null,
 ) {
   const walk = useMutation(api.presence.walk)
-  const walked = useMutation(api.presence.walked)
   const checkIn = useMutation(api.presence.checkIn)
   // A tab that nobody looks at counts as gone, and does not follow anyone.
   const isAway = useAway()
@@ -39,65 +41,54 @@ export function usePresence(
 
   useEffect(() => {
     if (!householdId) return
-    let told: Spot | null = null
-    let before: Spot | null = null
-    let toldAt = 0
+    const teller = newTeller()
+    let hasTold = false
     /** The last move the partner was told about. */
     let toldMove = 0
-    /** What is on its way to the server, or there. */
-    let known: Spot | null = null
-    const sender = new Sender<Spot>({
-      flushMs: SEND_EVERY_MS,
-      send: (batch) => {
-        known = batch.samples.at(-1)?.v ?? null
-        return walked(batch)
-      },
-      // Moved out, or a bad moment. The sender tries again by itself.
-      onError: () => {
-        known = null
-      },
-    })
-    const round = (value: number) => Math.round(value * 100) / 100
-    const look = (isSeen: boolean) => {
+    let underWay = 0
+    let failedAt = -Infinity
+    const look = (time: number, isAsked = false) => {
       // In the background you still answer a hug and lower your arms. A tab that
       // was never looked at has nothing to say.
-      if (!told && document.visibilityState === 'hidden') return
-      const spot = {
-        place: latest.current.place,
-        carrying: latest.current.carrying,
-        x: round(walker.x),
-        z: round(walker.z),
-        turn: round(walker.turn),
-        gesture: signalOf(mover, toldMove),
+      if (!hasTold && document.visibilityState === 'hidden') return
+      if (!isAsked) {
+        if (underWay >= MOST_UNDER_WAY) return
+        if (time < failedAt + TRY_AGAIN_MS) return
       }
-      const sinceMs = Date.now() - toldAt
-      if (isWorthTelling({ spot, told, before, isSeen, sinceMs })) {
-        told = spot
-        toldAt = Date.now()
-        toldMove = Math.max(toldMove, spot.gesture?.count ?? 0)
-        sender.push(spot)
-        // Nobody watches these steps one by one, so there is nothing to collect.
-        if (!latest.current.isSeen) void sender.flush()
-      }
-      before = spot
+      const { place, carrying, isSeen } = latest.current
+      const { x, z, turn, aim } = walker
+      const gesture = signalOf(mover, toldMove)
+      const step = teller.look(
+        { place, carrying, x, z, turn, gesture },
+        performance.timeOrigin + time,
+        { isSeen, isAsked, aim },
+      )
+      if (!step) return
+      hasTold = true
+      toldMove = Math.max(toldMove, gesture?.count ?? 0)
+      underWay++
+      walk(step)
+        // Moved out, or a bad moment.
+        .catch(() => {
+          failedAt = performance.now()
+          teller.forget()
+        })
+        .finally(() => underWay--)
     }
-    const timer = setInterval(() => look(latest.current.isSeen), LOOK_EVERY_MS)
-    tellNow = () => {
-      look(true)
-      if (told === known) return
-      void sender.flush()
-      // Another batch is still under way, and these steps wait for it.
-      if (told && told !== known) {
-        known = told
-        void walk({ spot: told }).catch(() => undefined)
-      }
-    }
+    let frame = requestAnimationFrame(function next(time) {
+      look(time)
+      frame = requestAnimationFrame(next)
+    })
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden') look(performance.now())
+    }, LOOK_EVERY_MS)
+    tellNow = () => look(performance.now(), true)
     return () => {
+      cancelAnimationFrame(frame)
       clearInterval(timer)
-      sender.dispose()
       tellNow = null
     }
-  }, [householdId, walk, walked])
+  }, [householdId, walk])
 
   useEffect(() => {
     if (!householdId || isAway) return

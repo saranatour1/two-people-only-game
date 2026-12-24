@@ -96,7 +96,7 @@ export const FOOD = {
     start: 4,
     price: 2,
     pack: 4,
-    blurb: 'The firm kind, which is right for frying.',
+    blurb: 'Four of them. Boil them, fry them or mash them.',
   },
   onion: {
     name: 'Onion',
@@ -105,6 +105,23 @@ export const FOOD = {
     price: 1,
     pack: 3,
     blurb: 'Three of them. Worth a few tears.',
+  },
+  // What these do to you is in lib/drinks.ts.
+  beer: {
+    name: 'Beer',
+    at: 'fridge',
+    start: 0,
+    price: 5,
+    pack: 6,
+    blurb: 'Six bottles. Take one out of the fridge to drink it.',
+  },
+  wine: {
+    name: 'Wine',
+    at: 'fridge',
+    start: 0,
+    price: 4,
+    pack: 1,
+    blurb: 'Red, and stronger than beer. The label has a castle on it.',
   },
 } as const satisfies Record<string, Food>
 export type FoodId = keyof typeof FOOD

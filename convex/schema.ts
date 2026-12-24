@@ -8,9 +8,11 @@ import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
+import * as drinks from './lib/drinks'
 import * as driving from './lib/driving'
 import * as family from './lib/family'
 import * as favourite from './lib/favourite'
+import * as fishing from './lib/fishing'
 import * as forum from './lib/forum'
 import * as heidepark from './lib/heidepark'
 import * as insurance from './lib/insurance'
@@ -75,6 +77,14 @@ export const shiftValidator = v.object({
 })
 
 /** Where a player stands and what they hold, so their partner can see them. */
+/** Which way a player goes, a second, and when that was by their own clock. */
+export const goingValidator = v.object({
+  at: v.number(),
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+})
+
 export const spotValidator = v.object({
   place: v.union(
     v.literal('flat'),
@@ -144,6 +154,7 @@ export default defineSchema({
         care: v.optional(care.keeps),
         death: v.optional(death.keeps),
         doner: v.optional(doner.keeps),
+        drinks: v.optional(drinks.keeps),
         family: v.optional(family.keeps),
         favourite: v.optional(favourite.keeps),
         forum: v.optional(forum.keeps),
@@ -171,6 +182,8 @@ export default defineSchema({
   whereabouts: defineTable({
     userId: v.id('users'),
     spot: v.optional(spotValidator),
+    // Missing from pages that tell every step instead.
+    going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
   }).index('by_userId_and_place', ['userId', 'spot.place']),
 
@@ -222,9 +235,11 @@ export default defineSchema({
     care: v.optional(care.home),
     death: v.optional(death.home),
     doner: v.optional(doner.home),
+    drinks: v.optional(drinks.home),
     driving: v.optional(driving.home),
     family: v.optional(family.home),
     favourite: v.optional(favourite.home),
+    fishing: v.optional(fishing.home),
     forum: v.optional(forum.home),
     heidepark: v.optional(heidepark.home),
     museum: v.optional(museum.home),

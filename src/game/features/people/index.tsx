@@ -23,6 +23,7 @@ import {
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useLooksOut } from '../../outdoors/viewer'
 import { PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
+import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
@@ -505,7 +506,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       )
     const id = view.styling
     return (
-      <Suspense>
+      <Suspense fallback={<FetchingSheet />}>
         <Restyle
           key={id}
           id={id}

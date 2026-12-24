@@ -7,6 +7,7 @@ import {
   isHere,
   nextArrival,
 } from './arrivals.ts'
+import { beginAboutMusic } from './trouble.ts'
 
 const ids = ARRIVALS.map(({ id }) => id)
 
@@ -26,7 +27,14 @@ test('a new flat has none of them, and everything else', () => {
   assert.equal(isHere([], 'driving'), false)
   assert.equal(isHere([], 'benefits'), false)
   assert.equal(isHere(['offices'], 'benefits'), true)
-  for (const name of ['kitchen', 'trash', 'walkies', 'people', 'settle'])
+  for (const name of [
+    'kitchen',
+    'trash',
+    'walkies',
+    'people',
+    'settle',
+    'obsessions',
+  ])
     assert.equal(isHere([], name), true)
 })
 
@@ -52,6 +60,7 @@ test('empty lists of somebody who moved out are not a beginning', () => {
     doner: { players: {} },
     tiergarten: { rests: {} },
     police: { players: {}, visit: undefined },
+    trouble: { said: { text: 'He left.', at: 5 } },
     family: { ask: undefined },
     people: { known: {}, favours: {}, asks: {} },
   }
@@ -64,6 +73,18 @@ test('talking to people is not doing them a favour', () => {
   })
   assert.deepEqual(arrivedIn(known({})), [])
   assert.deepEqual(arrivedIn(known({ helpedAt: 5 })), ['favours'])
+})
+
+test('loud music brings neither the police nor the bike thieves', () => {
+  const crook = (crime: string) => ({
+    police: { players: { mia: { done: { [crime]: 5 } } } },
+  })
+  assert.deepEqual(arrivedIn(crook('music')), [])
+  assert.deepEqual(arrivedIn(crook('bell')), ['police'])
+  const now = beginAboutMusic('a', 5)
+  assert.deepEqual(arrivedIn({ trouble: { now } as object }), [])
+  assert.deepEqual(arrivedIn({ trouble: { last: 'leak' } }), ['trouble'])
+  assert.deepEqual(arrivedIn({ trouble: { lock: 2 } }), ['trouble'])
 })
 
 test('something is new until somebody has tried it', () => {

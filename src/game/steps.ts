@@ -1,0 +1,261 @@
+import { GRIP } from './features/moves/movement.ts'
+import type { Place } from './world/levels.ts'
+
+export type Spot = {
+  place: Place
+  x: number
+  z: number
+  turn: number
+  carrying: string | null
+  gesture?: { id: string; count: number }
+}
+
+/**
+ * Which way somebody is going, in metres and turns a second, and when that was
+ * by their own clock. All zero while they stand.
+ */
+export type Going = { at: number; x: number; z: number; turn: number }
+/**
+ * What you are up to: how fast you will be in a moment, in metres a second, and
+ * how much further than that you will have got by then.
+ */
+export type Aim = { x: number; z: number; ahead: { x: number; z: number } }
+/** Where somebody was, and how they went on from there. */
+export type Step = { spot: Spot; going: Going }
+type Where = Pick<Spot, 'place' | 'x' | 'z' | 'turn'>
+
+/** A step is good for this long. After that they have probably lost the line. */
+export const TRUSTED_MS = 2_000
+/** So whoever goes straight on says so again before that. */
+export const AGAIN_MS = 1_500
+/** Never more often than this, however wildly somebody runs about. */
+export const GAP_MS = 100
+const UNSEEN_GAP_MS = 1_000
+/** How long a way is measured over, in milliseconds. */
+const MEASURED_MS = 45
+/** Metres that others may be wrong about you, and more the faster you are. */
+const OFF = 0.1
+const OFF_BY_SPEED = 0.02
+const UNSEEN_OFF = 1
+/** The same for which way you look. */
+const TURNED = 0.3
+/** Faster than this nobody turns: they looked the other way at once. */
+const SNAP = 6
+/** Metres a second. Less is the end of a walk, and not a way to go on. */
+const STILL = 0.15
+/** Further than anything drives in a moment: they were put there. */
+const LEAP = 5
+
+const turnTo = (from: number, to: number) =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from))
+const speedOf = ({ x, z }: Going) => Math.hypot(x, z)
+const isWalk = (from: Where, to: Where) =>
+  from.place === to.place && Math.hypot(to.x - from.x, to.z - from.z) <= LEAP
+
+const round = (value: number) => Math.round(value * 100) / 100
+
+/** Where somebody has got to, if they have gone on like that since. */
+export function goOn({ spot, going }: Step, at: number): Spot {
+  const seconds = Math.min(Math.max(at - going.at, 0), TRUSTED_MS) / 1_000
+  if (!seconds) return spot
+  // Whoever turns goes round a bend. Half of the turn is the way across it.
+  const half = (going.turn * seconds) / 2
+  const [sin, cos] = [Math.sin(half), Math.cos(half)]
+  return {
+    ...spot,
+    x: spot.x + (going.x * cos + going.z * sin) * seconds,
+    z: spot.z + (going.z * cos - going.x * sin) * seconds,
+    turn: spot.turn + going.turn * seconds,
+  }
+}
+
+/**
+ * Decides when the others have to hear about you. They go on the way you were
+ * going, so there is nothing to say until that is no longer where you are.
+ */
+export function newTeller() {
+  let told: Step | null = null
+  let seen: Array<{ at: number; spot: Spot }> = []
+
+  function goingOf(spot: Spot, at: number): Going {
+    if (seen.length && !isWalk(seen.at(-1)!.spot, spot)) seen = []
+    seen.push({ at, spot })
+    while (seen.length > 2 && seen[1].at <= at - MEASURED_MS) seen.shift()
+    const from = seen[0]
+    const seconds = (at - from.at) / 1_000
+    // A tab in the background looks up now and then, which says nothing.
+    if (!seconds || seconds > 0.5) return { at, x: 0, z: 0, turn: 0 }
+    const spin = turnTo(from.spot.turn, spot.turn) / seconds
+    return {
+      at,
+      x: (spot.x - from.spot.x) / seconds,
+      z: (spot.z - from.spot.z) / seconds,
+      turn: Math.abs(spin) > SNAP ? 0 : round(spin),
+    }
+  }
+
+  return {
+    /** For when it did not get through. The next look tells it again. */
+    forget() {
+      told = null
+    },
+    /**
+     * What to tell them now, or null. `isAsked` is for when they have to know
+     * exactly, and then the only reason not to tell is that they do.
+     */
+    look(
+      spot: Spot,
+      at: number,
+      {
+        isSeen,
+        isAsked = false,
+        aim = null,
+      }: { isSeen: boolean; isAsked?: boolean; aim?: Aim | null },
+    ): Step | null {
+      const step = stepOf(spot, goingOf(spot, at), aim)
+      if (told && isAsked && isSame(told.spot, step.spot)) return null
+      if (told && !isAsked && !isNews(told, step, isSeen)) return null
+      told = step
+      return step
+    },
+  }
+}
+
+/**
+ * Somebody who starts or stops does it over a moment, and `newFollower` shows a
+ * surprise over the same moment. So they can hear at once how it will end.
+ */
+function stepOf(spot: Spot, measured: Going, aim: Aim | null): Step {
+  const { at, turn } = measured
+  // Round a bend it is never quite that fast. And whoever has not moved goes
+  // nowhere, whatever they were up to when the picture stopped.
+  const isStraight = !turn && speedOf(measured) > 0
+  const { x, z } =
+    isStraight && aim
+      ? aim
+      : speedOf(measured) < STILL
+        ? { x: 0, z: 0 }
+        : measured
+  return {
+    spot: {
+      ...spot,
+      x: round(spot.x + (isStraight && aim ? aim.ahead.x : 0)),
+      z: round(spot.z + (isStraight && aim ? aim.ahead.z : 0)),
+      turn: round(spot.turn),
+    },
+    going: { at, x: round(x), z: round(z), turn: x || z ? round(turn) : 0 },
+  }
+}
+
+const isSameDoing = (a: Spot, b: Spot) =>
+  a.place === b.place &&
+  a.carrying === b.carrying &&
+  a.gesture?.id === b.gesture?.id &&
+  a.gesture?.count === b.gesture?.count
+const isSame = (a: Spot, b: Spot) =>
+  a.x === b.x && a.z === b.z && a.turn === b.turn && isSameDoing(a, b)
+
+function isNews(told: Step, { spot, going }: Step, isSeen: boolean) {
+  if (!isSameDoing(spot, told.spot)) return true
+  const since = going.at - told.going.at
+  const speed = speedOf(going)
+  const went = speedOf(told.going)
+  const expected = goOn(told, going.at)
+  const off = Math.hypot(spot.x - expected.x, spot.z - expected.z)
+  const turned = Math.abs(turnTo(expected.turn, spot.turn))
+  if (!speed) {
+    // Where a walk ends is always told, and exactly.
+    if (went) return true
+    return since >= GAP_MS && (off > 0.04 || turned > 0.04)
+  }
+  if (since < (isSeen ? GAP_MS : UNSEEN_GAP_MS)) return false
+  if (since >= AGAIN_MS || !went) return true
+  return isSeen
+    ? off > OFF + OFF_BY_SPEED * speed || turned > TURNED
+    : off > UNSEEN_OFF
+}
+
+/** The way takes longer one time than the next. Most news comes in by then. */
+const SLACK_MS = 50
+/** How far back the quickest news counts, for how long the way takes. */
+const REMEMBERED_MS = 20_000
+/** How long a change takes to smooth out. As long as getting up to speed. */
+const EASES_MS = 1_000 / GRIP
+const KEPT = 8
+
+type Slip = { x: number; z: number; turn: number; since: number }
+const NONE: Slip = { x: 0, z: 0, turn: 0, since: 0 }
+
+/** How far `before` is from `after`, to be made up for from then on. */
+const slipOf = (
+  before: Spot | null,
+  after: Spot | null,
+  since: number,
+): Slip =>
+  before && after && isWalk(before, after)
+    ? {
+        x: before.x - after.x,
+        z: before.z - after.z,
+        turn: turnTo(after.turn, before.turn),
+        since,
+      }
+    : NONE
+
+function eased(spot: Spot, slip: Slip, at: number): Spot {
+  const left = Math.exp((slip.since - at) / EASES_MS)
+  if (left < 0.001) return spot
+  return {
+    ...spot,
+    x: spot.x + slip.x * left,
+    z: spot.z + slip.z * left,
+    turn: spot.turn + slip.turn * left,
+  }
+}
+
+/**
+ * Shows somebody as they were a moment ago, which is as long as news takes to
+ * get here. When there is none, they go on as they said.
+ */
+export function newFollower() {
+  /** Each with how far it was from what the one before had led to expect. */
+  let steps: Array<Step & { slip: Slip }> = []
+  /** How much longer than none the way took. The clocks may differ as well. */
+  let ways: Array<{ heardAt: number; took: number }> = []
+  let quickest = 0
+  /** What came too late to be shown in its time. */
+  let late = NONE
+
+  /** Where they were by their own clock. */
+  function then(at: number): Spot | null {
+    const next = steps.findIndex(({ going }) => going.at > at)
+    const step = steps.at(next < 0 ? -1 : Math.max(0, next - 1))
+    return step ? eased(goOn(step, at), step.slip, at) : null
+  }
+  const plain = (now: number) => then(now - quickest - SLACK_MS)
+  function at(now: number): Spot | null {
+    const spot = plain(now)
+    return spot && eased(spot, late, now)
+  }
+
+  return {
+    /** For every answer, also when it says the same as the last one. */
+    hear(step: Step, now: number) {
+      const last = steps.at(-1)
+      if (step.going.at === last?.going.at) return
+      const before = at(now)
+      // Their clock was set back, or it is another computer.
+      if (last && step.going.at < last.going.at) {
+        steps = []
+        ways = []
+      }
+      const slip = slipOf(then(step.going.at), step.spot, step.going.at)
+      steps = [...steps, { ...step, slip }].slice(-KEPT)
+      ways = ways.filter(({ heardAt }) => heardAt > now - REMEMBERED_MS)
+      ways.push({ heardAt: now, took: now - step.going.at })
+      quickest = Math.min(...ways.map(({ took }) => took))
+      late = slipOf(before, plain(now), now)
+    },
+    /** Where they are in this frame. */
+    at,
+  }
+}

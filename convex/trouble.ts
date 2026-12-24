@@ -24,6 +24,7 @@ import {
   NOTE_FINE,
   PLUMBER_PRICE,
   begin,
+  beginAboutMusic,
   bikeRoute,
   canMop,
   finderReward,
@@ -122,6 +123,37 @@ export const hooks: Hooks<'trouble'> = {
   },
 }
 
+/** Lets a trouble begin, and sees to it that it ends. */
+async function open(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  now: Trouble,
+  change: Partial<Home> = {},
+) {
+  await tell(ctx, household, {
+    text: STARTS[now.kind],
+    change: { ...change, now },
+  })
+  await ctx.scheduler.runAt(
+    now.endsAt - LAST_CALL_MS,
+    internal.trouble.lastCall,
+    { householdId: household._id, id: now.id },
+  )
+}
+
+/**
+ * The caretaker comes up because of the music, unless he or somebody else is
+ * there already. It leaves `last` alone, so other troubles still wait for their
+ * evening. See lib/arrivals.ts.
+ */
+export async function complainAboutMusic(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+) {
+  if (household.trouble?.now || household.police?.visit) return
+  await open(ctx, household, beginAboutMusic(crypto.randomUUID(), Date.now()))
+}
+
 async function start(
   ctx: MutationCtx,
   household: Doc<'households'>,
@@ -131,15 +163,7 @@ async function start(
   const id = crypto.randomUUID()
   if (kind !== 'bike') {
     const now = begin(kind, { id, now: at, roll: Math.random })
-    await tell(ctx, household, {
-      text: STARTS[kind],
-      change: { now, last: kind },
-    })
-    await ctx.scheduler.runAt(
-      now.endsAt - LAST_CALL_MS,
-      internal.trouble.lastCall,
-      { householdId: household._id, id },
-    )
+    await open(ctx, household, now, { last: kind })
     return
   }
   const { lock = 0 } = household.trouble ?? {}

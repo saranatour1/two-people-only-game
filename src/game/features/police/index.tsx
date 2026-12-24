@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { isHere } from '../../../../convex/lib/arrivals'
 import {
   MAX_CONES,
   MUSIC_MS,
+  NOISE_AFTER_MS,
   PAINT_MS,
   bailFor,
 } from '../../../../convex/lib/police'
@@ -112,6 +114,13 @@ function usePolice(game: FeatureGame | null): Additions | null {
     }
   }, [waiting, atHome])
 
+  // Both of you hear the neighbour, and not only whoever turned it on.
+  const isTooLoud =
+    Boolean(playing) && atHome && now >= state!.musicAt! + NOISE_AFTER_MS
+  useEffect(() => {
+    if (isTooLoud) knock()
+  }, [isTooLoud])
+
   const partner = game?.partner ?? null
   const doingNow = game?.doing.state
   const inJail = doingNow === 'jail'
@@ -158,6 +167,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
   if (!game || !state) return null
   const { me, house, doing, carrying, seat, run, go, carry, pose } = game
   const free = doing.state === 'free'
+  /** Until then nobody does anything worse here than playing loud music. */
+  const hasPolice = isHere(house.arrived, 'police')
   const sealed = partner?.doing.state === 'jail' ? partner.doing.until : null
   const price = sealed ? bailFor(sealed - now) : 0
 
@@ -230,7 +241,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
       label: 'Talk to the police',
       run: answer,
     })
-  if (place === 'stairs' && landing && !carrying && free)
+  if (hasPolice && place === 'stairs' && landing && !carrying && free)
     for (const { flat } of landing.flats)
       if (flat !== landing.myFlat)
         spots.push({
@@ -260,7 +271,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
         ...bailOut.map((one) => ({ ...door, ...one })),
       )
     }
-    if (!carrying) {
+    if (hasPolice && !carrying) {
       spots.push({
         id: 'steal',
         x: OFFERS.x,
@@ -382,17 +393,19 @@ function usePolice(game: FeatureGame | null): Additions | null {
         { x: OFFERS.x, z: OFFERS.z, w: 1.8, d: 0.9 },
       ],
     },
-    pins: [
-      {
-        id: 'station',
-        name: 'Police station',
-        detail: sealed ? `${partner!.name} is here` : undefined,
-        Icon: ShieldIcon,
-        x: AT_STATION.x,
-        z: AT_STATION.z,
-        y: 11,
-      },
-    ],
+    pins: hasPolice
+      ? [
+          {
+            id: 'station',
+            name: 'Police station',
+            detail: sealed ? `${partner!.name} is here` : undefined,
+            Icon: ShieldIcon,
+            x: AT_STATION.x,
+            z: AT_STATION.z,
+            y: 11,
+          },
+        ]
+      : [],
     icon:
       visit && free
         ? {

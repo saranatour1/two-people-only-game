@@ -246,6 +246,77 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
       />
     </>
   ),
+  boiled: (paint) => (
+    <>
+      {scatter(7, 0.05).map(({ x, z, turn }, index) => (
+        <group key={index} position={[x, 0.016, z]} rotation={[0, turn, 0]}>
+          <Ball
+            at={[0, 0, 0]}
+            size={[0.024, 0.016, 0.018]}
+            color={paint(index % 3 ? '#ecc954' : '#f3da78')}
+            rough={0.4}
+          />
+        </group>
+      ))}
+      <Bits
+        color={paint('#4f7d35')}
+        count={9}
+        wide={0.036}
+        size={0.005}
+        y={0.032}
+      />
+    </>
+  ),
+  roast: (paint) => (
+    <>
+      {scatter(15, 0.055).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[x, 0.01 + (index % 3) * 0.006, z]}
+          size={[0.013, 0.01, 0.017 + (index % 2) * 0.004]}
+          color={paint(index % 3 ? '#db8f1c' : '#9a5612')}
+          rough={0.45}
+        />
+      ))}
+      <Bits
+        color={paint('#4f7d35')}
+        count={8}
+        wide={0.045}
+        size={0.005}
+        y={0.03}
+      />
+    </>
+  ),
+  mash: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.006, 0]}
+        size={[0.066, 0.022, 0.064]}
+        color={paint('#f0d67a')}
+        rough={0.8}
+      />
+      {/* What the spoon left behind. */}
+      {[0.045, 0.028].map((radius, index) => (
+        <mesh
+          key={radius}
+          position={[0, 0.021 + index * 0.005, 0]}
+          rotation={[Math.PI / 2, 0, index * 2]}
+          castShadow
+        >
+          <torusGeometry args={[radius, 0.0065, 8, 30, 5.2]} />
+          <meshStandardMaterial color={paint('#f5e094')} roughness={0.8} />
+        </mesh>
+      ))}
+      <Block
+        at={[0.002, 0.031, 0.002]}
+        size={[0.02, 0.009, 0.018]}
+        color={paint('#f7cf4e')}
+        rough={0.25}
+        round={0.003}
+        turn={0.4}
+      />
+    </>
+  ),
   potatoes: (paint) => (
     <>
       {scatter(16, 0.058).map(({ x, z, turn }, index) => (

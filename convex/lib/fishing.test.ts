@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { GenericId } from 'convex/values'
+import { GAME_DAY, GAME_HOUR } from './clock.ts'
+import {
+  CATCHES,
+  CATCH_IDS,
+  CLEANER,
+  FISH_IDS,
+  JUNK_IDS,
+  WATERS,
+  biting,
+  cleanOf,
+  gramsOf,
+  isBelievable,
+  isEquipped,
+  kindOf,
+  mealOf,
+  newsOf,
+  verdictOf,
+  writtenDown,
+} from './fishing.ts'
+import type { CatchId, WaterId } from './fishing.ts'
+
+const anna = 'anna' as GenericId<'users'>
+const ben = 'ben' as GenericId<'users'>
+
+/** What `count` casts catch, all of them at the same hour. */
+function casts(water: WaterId, hour: number, count: number, power = 0.5) {
+  const caught = new Map<CatchId, number>()
+  for (let day = 0; day < count; day++) {
+    const at = day * GAME_DAY + hour * GAME_HOUR
+    const { kind } = biting({ by: anna, water, power, at })
+    caught.set(kind, (caught.get(kind) ?? 0) + 1)
+  }
+  return caught
+}
+
+test('the same cast always catches the same', () => {
+  const cast = { by: anna, power: 0.42, at: 123_456 } as const
+  assert.deepEqual(biting(cast), biting({ ...cast }))
+})
+
+test('there are plenty of fish, and each of them can be caught', () => {
+  assert.ok(FISH_IDS.length >= 40)
+  const seen = new Set<CatchId>()
+  for (const { id } of WATERS)
+    for (const hour of [12, 23])
+      for (const kind of casts(id, hour, 4_000, 0.8).keys()) seen.add(kind)
+  assert.deepEqual(
+    CATCH_IDS.filter((id) => !seen.has(id)),
+    [],
+  )
+})
+
+test('every catch is as long as its kind gets', () => {
+  for (let at = 0; at < 3_000; at++) {
+    const { kind, cm } = biting({ by: ben, water: 'mill', power: 1, at })
+    const [least, most] = CATCHES[kind].cm
+    assert.ok(cm >= least && cm <= most, `${cm} cm for a ${kind}`)
+  }
+})
+
+test('eels come at night, carp live by the mill, salmon far out', () => {
+  const by = (id: CatchId, caught: Map<CatchId, number>) => caught.get(id) ?? 0
+  const [day, night] = [casts('town', 12, 4_000), casts('town', 23, 4_000)]
+  assert.ok(by('eel', night) > 5 * by('eel', day))
+  assert.ok(by('carp', casts('mill', 12, 4_000)) > 3 * by('carp', day))
+  assert.ok(
+    by('salmon', casts('town', 12, 8_000, 1)) >
+      by('salmon', casts('town', 12, 8_000, 0)),
+  )
+})
+
+test('a fly and a clean river bring salmon', () => {
+  const salmon = (extra: { fly?: boolean; clean?: number }) => {
+    let count = 0
+    for (let at = 0; at < 4_000; at++) {
+      const cast = { by: anna, water: 'town', power: 0.9, at: at * 7_919 }
+      const { kind } = biting({ ...cast, water: 'town', ...extra })
+      if (kindOf(kind).salmon) count++
+    }
+    return count
+  }
+  const plain = salmon({})
+  assert.ok(plain > 4_000 * 0.02 && plain < 4_000 * 0.12)
+  assert.ok(salmon({ fly: true }) > 1.5 * plain)
+  assert.ok(salmon({ clean: 3 }) > 1.5 * plain)
+})
+
+test('nobody fishes with a fly they do not have, or in a cleaner river', () => {
+  assert.ok(isEquipped({}, {}))
+  assert.ok(!isEquipped({ fly: true }, {}))
+  assert.ok(isEquipped({ fly: true, clean: 0 }, { tackle: ['fly'] }))
+  assert.ok(!isEquipped({ clean: 1 }, {}))
+  assert.ok(!isEquipped({ clean: 0.5 }, {}))
+})
+
+test('trash is worth something, and cleans the river', () => {
+  for (const id of JUNK_IDS) assert.ok(kindOf(id).pays! > 0, id)
+  const cans = { count: 9, cm: 11, by: anna }
+  assert.equal(cleanOf({ can: cans }), 0)
+  assert.equal(cleanOf({ can: cans, perch: cans }), 0)
+  assert.equal(cleanOf({ can: cans, boot: { ...cans, count: 1 } }), 1)
+  assert.equal(cleanOf({ can: { ...cans, count: 400 } }), CLEANER.length)
+})
+
+test('little of it is junk', () => {
+  const caught = [...casts('meadow', 12, 4_000)]
+  const junk = caught
+    .filter(([id]) => !FISH_IDS.includes(id))
+    .reduce((sum, [, count]) => sum + count, 0)
+  assert.ok(junk > 0 && junk < 4_000 * 0.15)
+})
+
+test('they weigh about what they weigh in a river', () => {
+  const between = (kind: CatchId, cm: number, low: number, high: number) => {
+    const grams = gramsOf({ kind, cm })
+    assert.ok(grams > low && grams < high, `${grams} g for a ${kind}`)
+  }
+  between('pike', 100, 6_000, 9_000)
+  between('carp', 80, 7_500, 11_000)
+  between('eel', 70, 450, 800)
+  between('perch', 30, 250, 450)
+  between('catfish', 180, 32_000, 48_000)
+})
+
+test('only a cast that was just made counts, and only once', () => {
+  const now = 10_000_000
+  const cast = { power: 0.5, at: now - 20_000 }
+  assert.ok(isBelievable(cast, undefined, now))
+  assert.ok(!isBelievable(cast, cast.at, now))
+  assert.ok(!isBelievable({ ...cast, at: now + 60_000 }, undefined, now))
+  assert.ok(!isBelievable({ ...cast, at: now - 3_600_000 }, undefined, now))
+  assert.ok(!isBelievable({ ...cast, power: 2 }, undefined, now))
+  assert.ok(!isBelievable({ ...cast, at: now - 0.5 }, undefined, now))
+})
+
+test('the book keeps the longest one and whoever caught it', () => {
+  const perch = (cm: number) => ({ kind: 'perch', cm }) as const
+  assert.equal(newsOf(undefined, perch(20)), 'first')
+  let book = writtenDown(undefined, perch(20), anna)
+  assert.equal(newsOf(book, perch(20)), null)
+  assert.equal(newsOf(book, perch(31)), 'record')
+  book = writtenDown(book, perch(31), ben)
+  book = writtenDown(book, perch(12), anna)
+  assert.deepEqual(book.perch, { count: 3, cm: 31, by: ben })
+})
+
+test('a second verdict on the same fish is still there after the next catch', () => {
+  const first = writtenDown(undefined, { kind: 'eel', cm: 50 }, anna)
+  const tried = { ...first, eel: { ...first.eel, pet: 'refused' as const } }
+  const after = writtenDown(tried, { kind: 'eel', cm: 60 }, ben)
+  assert.equal(after.eel.pet, 'refused')
+})
+
+test('every pet is fussy about some fish and mad about others', () => {
+  for (const flat of ['one', 'two', 'three']) {
+    const all = FISH_IDS.map((id) => verdictOf(flat, id))
+    assert.deepEqual(
+      all,
+      FISH_IDS.map((id) => verdictOf(flat, id)),
+    )
+    for (const verdict of ['loved', 'ate', 'refused'] as const)
+      assert.ok(all.filter((one) => one === verdict).length >= 3)
+  }
+})
+
+test('a big fish fills it more than a small one', () => {
+  const small = mealOf({ kind: 'minnow', cm: 6 }, 'ate')
+  const big = mealOf({ kind: 'pike', cm: 90 }, 'ate')
+  assert.ok(small >= 10 && big > small && big < 50)
+})

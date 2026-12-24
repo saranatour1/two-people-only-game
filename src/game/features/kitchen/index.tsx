@@ -5,7 +5,8 @@ import {
   isFood,
   thingName,
 } from '../../../../convex/lib/kitchen'
-import { FoodIcon } from '../../ui/icons'
+import { isBottled } from '../../../../convex/lib/drinks'
+import { BeerIcon, FoodIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
 import { MEAL, WIDTHS, itemOf } from './items'
 import { DINING_SEATS } from './places'
@@ -28,10 +29,12 @@ export const kitchen: Feature = {
         itemOf(id),
         {
           name: thingName(id),
-          hint: isFood(id)
-            ? 'Put it in the pan or on the table, then get the next thing.'
-            : 'Put it on the table, or back in the cupboard.',
-          Icon: FoodIcon,
+          hint: isBottled(id)
+            ? 'Drink it here, on the sofa or at the table.'
+            : isFood(id)
+              ? 'Put it in the pan or on the table, then get the next thing.'
+              : 'Put it on the table, or back in the cupboard.',
+          Icon: isBottled(id) ? BeerIcon : FoodIcon,
           putBack: 'Put it back',
           width: WIDTHS[id],
           // These look like whatever has become of them.

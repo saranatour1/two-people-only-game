@@ -20,8 +20,8 @@ export const POWER_BOX = { x: 15.05, z: 63.4, turn: EAST }
 /** Special offers beside the entrance, where nobody looks. */
 export const OFFERS = { x: -325, z: 228.7, turn: 3.024 }
 
-/** Between the drawers and the fridge. */
-export const SPEAKER = { x: 0.46, z: -4.7 }
+/** Beside the bookshelf, where the whole room sees it. */
+export const SPEAKER = { x: -3.48, z: -2.82 }
 /** Cones at home, in a row along the wall behind the bowl. */
 export const coneAt = (index: number) => ({ x: 6.7, z: -1.2 + index * 0.45 })
 

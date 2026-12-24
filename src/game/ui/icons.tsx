@@ -186,6 +186,11 @@ export const FoodIcon = (props: IconProps) => (
     <path d="M7 3v7M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2 1-3 3.5-3 7h3zM17 3v18" />
   </Icon>
 )
+export const BeerIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 8.5h10.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM15.5 11H18a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-2.5M8.5 12v5.5M12 12v5.5M5 8.5A2.6 2.6 0 0 1 7 4a3.5 3.5 0 0 1 6.5 0 2.6 2.6 0 0 1 2 4.5" />
+  </Icon>
+)
 export const TrainIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M6.5 3.5h11v13h-11zM6.5 11h11M9.5 14h.1M14.5 14h.1M8.5 16.5l-2 4M15.5 16.5l2 4" />
@@ -201,6 +206,11 @@ export const CarIcon = (props: IconProps) => (
 export const TreeIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3a5 5 0 0 0-4.6 7A4 4 0 0 0 9 17.5h6A4 4 0 0 0 16.6 10 5 5 0 0 0 12 3zM12 11.5V21M9 21h6" />
+  </Icon>
+)
+export const FishIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 12c3-4.5 9.5-6 14-1.5L21 7v10l-4-3.5C12.5 18 6 16.5 3 12zM7.5 11h.1M11 9c1 2 1 4 0 6" />
   </Icon>
 )
 export const TicketIcon = (props: IconProps) => (

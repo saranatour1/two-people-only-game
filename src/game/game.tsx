@@ -6,7 +6,15 @@ import {
   useMutation,
   useQuery,
 } from 'convex/react'
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { api } from '../../convex/_generated/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
@@ -14,7 +22,8 @@ import { PET_LOOKS } from '../../convex/lib/petLooks'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock, throughDoor } from './sound'
-import { Splash } from './splash'
+import { Loading } from './loading'
+import { OnTheWay } from './on-the-way'
 import { HOME, jobAt } from './outdoors/places'
 import { surname } from './surname'
 import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
@@ -29,6 +38,7 @@ import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
+import { newFollowers } from './followers'
 import { behindBars, beside, inCell, inHall } from './world/levels'
 import type { Place } from './world/levels'
 import { SEATS, freeSeat, seatAt } from './world/seats'
@@ -53,6 +63,7 @@ import { toDo } from './features/gather'
 import type { App, FeatureIcon, Icon, Partner } from './features/feature'
 import { SofaIcon } from './features/anger/icons'
 import { PawIcon } from './features/walkies/icons'
+import { spotOf, useSleepwalkers } from './features/sleepwalk/use-sleepwalker'
 import { OUTSIDE } from './features/offices/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
@@ -262,8 +273,26 @@ export function Game() {
     (onBunk ||
       partnerDoing.state === 'asleep' ||
       (partnerDoing.state === 'free' && !partner.online))
-  const partnerInRoom =
-    inBed && place === (onBunk ? 'jail' : 'flat')
+  const sleepwalkerOf = useSleepwalkers(home?.house._id, now)
+  const sleepwalker =
+    place === 'flat'
+      ? sleepwalkerOf(home?.me._id, doing.state === 'asleep')
+      : null
+  const partnerWalks =
+    place === 'flat'
+      ? sleepwalkerOf(partner?._id, partnerDoing.state === 'asleep')
+      : null
+  const partnerStep = partnerWalks?.live()
+  /** Where the partner is on every frame, up to the moment they lie down. */
+  const partnerAsleep = () => {
+    const step = partnerWalks?.live()
+    return step ? spotOf(step) : null
+  }
+  const partnerInRoom = partnerWalks
+    ? partnerStep && !partnerWalks.isOut
+      ? { ...spotOf(partnerStep), carrying: partnerWalks.carrying }
+      : null
+    : inBed && place === (onBunk ? 'jail' : 'flat')
       ? {
           ...SEATS.find(
             ({ id }) => id === (onBunk ? 'bunk-0' : `bed-${otherOutfit}`),
@@ -296,16 +325,25 @@ export function Game() {
       : 'skip',
   )
   const isOut = place === 'stairs' || place === 'town'
-  const neighbours = (
-    useQuery(
-      api.neighbours.outside,
-      liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
-    ) ?? []
+  const outside = useQuery(
+    api.neighbours.outside,
+    liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
   )
-    .filter(({ spot }) => spot.place === place)
-    .map(({ flat, resident, look, spot }) => ({
-      id: `${flat}-${resident}`,
+  const about = useMemo(
+    () =>
+      new Map(
+        outside?.map((one) => [`${one.flat}-${one.resident}`, one] as const),
+      ),
+    [outside],
+  )
+  const [followers] = useState(newFollowers)
+  useEffect(() => followers.hear(about), [followers, about])
+  const neighbours = [...about]
+    .filter(([, { spot }]) => spot.place === place)
+    .map(([id, { flat, resident, look, spot }]) => ({
+      id,
       spot,
+      live: () => followers.now(id),
       look: look ?? defaultLook(resident ? 1 : 0),
       tag: {
         // What it says on their door.
@@ -607,7 +645,31 @@ export function Game() {
         }
       : null
 
-  if (!current && (isLoading || (isAuthenticated && !isLive))) return <Splash />
+  if (!current && (isLoading || (isAuthenticated && !isLive)))
+    return <Loading />
+
+  // A pet that is lost or with grandma does not come along.
+  const onTheWay = (
+    <OnTheWay
+      to={
+        overTown
+          ? 'map'
+          : looksOut
+            ? 'window'
+            : place === 'town'
+              ? 'town'
+              : 'room'
+      }
+      look={look}
+      pet={
+        place !== 'town' || !petHome || !home
+          ? null
+          : home.house.species === 'dog'
+            ? 'dog'
+            : 'cat'
+      }
+    />
+  )
 
   return (
     <main
@@ -625,7 +687,9 @@ export function Game() {
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
     >
       <SceneBoundary>
-        <Suspense fallback={<Splash />}>
+        <Suspense
+          fallback={!playing || place === 'flat' ? <Loading /> : onTheWay}
+        >
           <Stage
             playing={playing}
             paused={dressing || looksOut}
@@ -683,21 +747,28 @@ export function Game() {
               partnerInRoom && place !== 'town'
                 ? {
                     spot: partnerInRoom,
-                    live: inBed ? undefined : partnerNow,
+                    live: partnerWalks
+                      ? partnerAsleep
+                      : inBed
+                        ? undefined
+                        : partnerNow,
                     // Nobody sleeps with their glasses on.
                     look: inBed
                       ? { ...partnerLook, glasses: null }
                       : partnerLook,
                     tag: partnerTag,
                     carrying: partnerInRoom.carrying,
-                    inBed: Boolean(inBed),
+                    inBed: Boolean(inBed) && !partnerWalks,
+                    isAsleep: partnerWalks !== null,
                   }
                 : null
             }
+            sleepwalker={sleepwalker}
             neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
             next={step}
+            waiting={onTheWay}
             onNear={setNearId}
             onWalked={() => {
               localStorage.setItem(WALKED, 'yes')
@@ -706,8 +777,9 @@ export function Game() {
           />
         </Suspense>
         {home && (place === 'town' || overTown || looksOut) && (
-          <Suspense fallback={null}>
+          <Suspense fallback={onTheWay}>
             <Outdoors
+              waiting={onTheWay}
               view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               from={mapFrom}
               hasList={!home.me.shift}
@@ -944,11 +1016,12 @@ export function Game() {
         </Button>
       )}
       <Note
+        waits={(hasEverConnected && !isWebSocketConnected) || isLate}
         text={
           hasEverConnected && !isWebSocketConnected
-            ? 'Reconnecting…'
+            ? 'Reconnecting'
             : isLate
-              ? 'Connecting…'
+              ? 'Connecting'
               : covered
                 ? null
                 : (problem ?? added.notice ?? news)

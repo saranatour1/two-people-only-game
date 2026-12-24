@@ -4,7 +4,7 @@ import { play } from '../../sounds/play'
 /** Made on the spot, like those in src/game/sound.ts. */
 let audio: AudioContext | undefined
 
-function hiss(
+export function hiss(
   pitch: number,
   sharp: number,
   length: number,
