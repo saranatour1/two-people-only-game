@@ -1,5 +1,6 @@
 import { CompressedTexture, Material, Mesh, Texture } from 'three'
 import type { DirectionalLight, Object3D, WebGLRenderer } from 'three'
+import { carried } from '../carried'
 
 /**
  * What drawing costs, in numbers. Only there with `?stats` in the address, for
@@ -100,6 +101,7 @@ function build() {
     const { memory } = performance as { memory?: { usedJSHeapSize: number } }
     text.textContent = [
       ...lines,
+      carried.says(),
       memory && `Page: ${Math.round(memory.usedJSHeapSize / MB)} MB`,
       first && `Graphics: ${chipOf(first.gl)}`,
       `Screen: ${innerWidth} x ${innerHeight} at ${devicePixelRatio}`,

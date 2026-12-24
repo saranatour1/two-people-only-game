@@ -1,32 +1,53 @@
 import { useConvex } from 'convex/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { newFollowers } from './followers'
-import type { Spot } from './steps'
+import type { Spot, Step } from './steps'
 
 /** How often the page around the partner hears where they are. */
 const TELL_PAGE_MS = 200
+/** For so long after the relay broke, the server may know less than it said. */
+const CATCHES_UP_MS = 10_000
 
 /** Where the partner is, as they walk. */
-export function usePartnerSpot(isWatching: boolean) {
+export function usePartnerSpot(
+  isWatching: boolean,
+  /** The relay brings their steps, so nobody has to ask the server. */
+  isRelayed: boolean,
+) {
   const convex = useConvex()
   const [followers] = useState(newFollowers)
+  /** The last step over the relay, by their clock and by this one. */
+  const relayed = useRef({ at: 0, heardAt: -Infinity })
   // Not with `useQuery`: then the whole page would render first, and that takes
   // longer than the news did to get here.
   useEffect(() => {
-    if (!isWatching) return
+    if (!isWatching || isRelayed) return
     const watch = convex.watchQuery(api.presence.partnerStep, {})
     const hear = () => {
       const said = watch.localQueryResult()
+      if (said === undefined) return
+      const { at, heardAt } = relayed.current
+      const isOld = (said?.going?.at ?? Infinity) < at
+      if (isOld && performance.now() < heardAt + CATCHES_UP_MS) return
       followers.hear(said ? [['partner', said]] : [])
     }
     const stop = watch.onUpdate(hear)
     hear()
     return () => {
       stop()
-      followers.hear([])
     }
-  }, [convex, followers, isWatching])
+  }, [convex, followers, isWatching, isRelayed])
+  useEffect(() => {
+    if (isWatching) return () => followers.hear([])
+  }, [followers, isWatching])
+  const hearStep = useCallback(
+    (step: Step) => {
+      relayed.current = { at: step.going.at, heardAt: performance.now() }
+      followers.hear([['partner', step]])
+    },
+    [followers],
+  )
   /** For every frame. Does not make anything render. */
   const partnerNow = useCallback(() => followers.now('partner'), [followers])
 
@@ -43,5 +64,5 @@ export function usePartnerSpot(isWatching: boolean) {
     return () => clearInterval(timer)
   }, [partnerNow])
 
-  return { partnerSpot, partnerNow }
+  return { partnerSpot, partnerNow, hearStep }
 }
