@@ -26,7 +26,7 @@ export const ARRIVALS: ReadonlyArray<Arrival> = [
   {
     id: 'offices',
     name: 'The offices',
-    says: 'Get a better job at the Agentur für Arbeit.',
+    says: 'Get a better job at the Agentur für Arbeit, and file your taxes.',
     onMap: true,
   },
   {
@@ -84,7 +84,7 @@ export const findArrival = (id: string | null | undefined) =>
   ARRIVALS.find((one) => one.id === id)
 
 /** Features that come along with another one. */
-const WITH: Record<string, ArrivalId> = { benefits: 'offices' }
+const WITH: Record<string, ArrivalId> = { benefits: 'offices', tax: 'offices' }
 
 /** What a flat has stored for what may arrive. */
 type Stored = {

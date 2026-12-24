@@ -7,7 +7,7 @@ import type { Additions, FeatureGame } from './feature'
 
 /** These have parts of their own that wait, and look at `house.arrived` for it. */
 type Partly = 'favours' | 'death' | 'police'
-type Waits = Exclude<ArrivalId, Partly> | 'benefits'
+type Waits = Exclude<ArrivalId, Partly> | 'benefits' | 'tax'
 
 /**
  * What shows of a feature that is parked or has not arrived yet, because the
@@ -28,7 +28,8 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   // Doors and signs of houses that are still there.
   museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
-  tax: [],
+  // The Finanzamt. The hook itself leaves out the shoebox.
+  tax: ['scenes'],
   tiergarten: ['scenes', 'blocks'],
   // What came of it, once somebody has dealt with a neighbour.
   trouble: ['scenes', 'blocks', 'notice'],

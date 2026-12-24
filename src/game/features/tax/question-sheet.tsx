@@ -76,7 +76,7 @@ export function QuestionSheet({
           </p>
         </div>
         {!waiting && (
-          <div className="grid gap-2">
+          <div className="grid gap-3">
             {order.map((says) => (
               <Button
                 key={says}

@@ -5,14 +5,15 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { requireHome } from './lib/access'
+import { arrivedIn, isHere } from './lib/arrivals'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
+import { isOpenAt } from './lib/hours'
 import { logEvent, patchHousehold } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
-import { isParked } from './lib/parked'
 import { usersIn } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
@@ -83,6 +84,22 @@ const nextYear = ({ year = 1 }: Tax): Partial<Tax> => ({
   remindedAt: Date.now(),
 })
 
+/** Says that the year is full, and what comes of it. */
+async function yearOver(ctx: MutationCtx, household: Home) {
+  const { year = 1 } = household.tax ?? {}
+  await patchTax(ctx, household._id, () => ({
+    reminders: undefined,
+    remindedAt: Date.now(),
+  }))
+  await tell(
+    ctx,
+    household._id,
+    rules.mustFile(baseOf(household).base)
+      ? `Tax year ${year} is over. You have to file a tax return. The Finanzamt used the word “have”.`
+      : `Tax year ${year} is over. There is money in that shoebox, if you file a tax return.`,
+  )
+}
+
 /** Every shift ends up on a payslip. Called when its money arrives. */
 export async function addPayslip(
   ctx: MutationCtx,
@@ -108,21 +125,10 @@ export async function addPayslip(
     // What was signed before this shift is not true any more.
     signed: undefined,
   }))
-  // The payslips are kept, but nobody is asked for a form they cannot see.
-  if (isParked('tax')) return
   if (rules.isFull(tax) || !rules.isFull({ months })) return
-  await patchTax(ctx, householdId, () => ({
-    reminders: undefined,
-    remindedAt: Date.now(),
-  }))
-  const { base } = baseOf((await ctx.db.get('households', householdId))!)
-  await tell(
-    ctx,
-    householdId,
-    rules.mustFile(base)
-      ? `Tax year ${tax.year ?? 1} is over. You have to file a tax return. The Finanzamt used the word “have”.`
-      : `Tax year ${tax.year ?? 1} is over. There is money in that shoebox, if you file a tax return.`,
-  )
+  // The payslips are kept, but nobody is asked for a form they cannot see yet.
+  const household = (await ctx.db.get('households', householdId))!
+  if (isHere(arrivedIn(household), 'tax')) await yearOver(ctx, household)
 }
 
 /** The letter was opened, or the Finanzamt did not wait for that. */
@@ -195,7 +201,9 @@ export const hooks: Hooks<'tax'> = {
         : sent.postedAt === undefined && rules.mustFile(sent.base)
     const now = Date.now()
     if (!due || now < remindedAt + rules.REMIND_EVERY_MS) return false
-    if (reminders < rules.MAX_REMINDERS) {
+    // The year was full before there was a form for it.
+    if (!sent && remindedAt === 0) await yearOver(ctx, household)
+    else if (reminders < rules.MAX_REMINDERS) {
       await patchTax(ctx, householdId, () => ({
         reminders: reminders + 1,
         remindedAt: now,
@@ -393,9 +401,11 @@ export const read = internalMutation({
     await tell(
       ctx,
       householdId,
-      comes
-        ? 'Frau Quast from the Finanzamt is in your living room. Nobody let her in. She has questions.'
-        : DECIDED,
+      !comes
+        ? DECIDED
+        : isOpenAt('office', Date.now())
+          ? 'Frau Quast from the Finanzamt is in your living room. Nobody let her in. She has questions.'
+          : 'The Finanzamt is closed. Frau Quast is in your living room anyway. She has questions.',
     )
     return null
   },
@@ -461,7 +471,8 @@ export const answer = mutation({
     }))
     if (!decided) return same ? 'same' : 'different'
     const struck = claims.filter((claim) => claim.struck).length
-    if (struck > 1) await offend(ctx, sent.by, 'tax')
+    if (struck > 1 && isHere(arrivedIn(household), 'police'))
+      await offend(ctx, sent.by, 'tax')
     await tell(
       ctx,
       household._id,

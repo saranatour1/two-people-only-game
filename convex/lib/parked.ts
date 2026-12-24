@@ -1,7 +1,6 @@
 import { SHIFTS } from './catalog.ts'
 import type { ShiftId } from './catalog.ts'
 import type { home as insurance } from './insurance.ts'
-import type { home as tax } from './tax.ts'
 import type { Infer } from 'convex/values'
 
 /**
@@ -11,14 +10,7 @@ import type { Infer } from 'convex/values'
  */
 
 /** Features that show nothing and start nothing. See `park` in the browser. */
-const PARKED = [
-  'air',
-  'forum',
-  'insurance',
-  'milestones',
-  'museum',
-  'tax',
-] as const
+const PARKED = ['air', 'forum', 'insurance', 'milestones', 'museum'] as const
 export type Parked = (typeof PARKED)[number]
 
 export const isParked = (feature: string): feature is Parked =>
@@ -40,7 +32,6 @@ export const OPEN_SHIFTS = SHIFTS.filter(
 /** What a flat has stored for the features that can owe it something. */
 type Begun = {
   insurance?: Infer<typeof insurance>
-  tax?: Infer<typeof tax>
 }
 
 /**
@@ -48,10 +39,9 @@ type Begun = {
  * the server about these and leaves the others alone. Rather one too many: the
  * feature itself knows the time, and has the last word with `pending`.
  */
-export function begunIn({ insurance, tax }: Begun): Array<Parked> {
+export function begunIn({ insurance }: Begun): Array<Parked> {
   const begun: Partial<Record<Parked, boolean>> = {
     insurance: Object.values(insurance?.players ?? {}).some(({ bill }) => bill),
-    tax: tax?.sent !== undefined,
   }
   return PARKED.filter((name) => isParked(name) && begun[name])
 }
