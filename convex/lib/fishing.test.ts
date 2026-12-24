@@ -6,8 +6,15 @@ import {
   CATCHES,
   EXAM,
   LICENCE_FEE,
-  REPORTED,
-  minded,
+  TASKS,
+  TASK_IDS,
+  WARDEN,
+  checkedBy,
+  findWater,
+  isAllowed,
+  isReady,
+  tickOff,
+  wardenAt,
   wrongAnswer,
   CATCH_IDS,
   CLEANER,
@@ -25,7 +32,7 @@ import {
   verdictOf,
   writtenDown,
 } from './fishing.ts'
-import type { CatchId, WaterId } from './fishing.ts'
+import type { CatchId, Fishing, WaterId } from './fishing.ts'
 import { VISIT_AT_HEAT, fineFor, heatOf } from './police.ts'
 
 const anna = 'anna' as GenericId<'users'>
@@ -48,11 +55,13 @@ test('the same cast always catches the same', () => {
 })
 
 test('there are plenty of fish, and each of them can be caught', () => {
-  assert.ok(FISH_IDS.length >= 40)
+  assert.ok(FISH_IDS.length >= 55)
   const seen = new Set<CatchId>()
   for (const { id } of WATERS)
     for (const hour of [12, 23])
       for (const kind of casts(id, hour, 4_000, 0.8).keys()) seen.add(kind)
+  assert.ok(!seen.has('heinz'))
+  seen.add('heinz')
   assert.deepEqual(
     CATCH_IDS.filter((id) => !seen.has(id)),
     [],
@@ -178,25 +187,112 @@ test('a big fish fills it more than a small one', () => {
   assert.ok(small >= 10 && big > small && big < 50)
 })
 
-test('nobody minds whoever has a licence, or cleans up', () => {
-  const who = { userId: 'mika', hasPolice: true, luck: 0 }
-  const warned = ['mika'] as never
-  assert.equal(minded({}, who), 'asked')
-  assert.equal(minded({ warned }, who), 'reported')
-  assert.equal(minded({ warned }, { ...who, luck: REPORTED }), null)
-  assert.equal(minded({ warned }, { ...who, junk: true }), null)
-  assert.equal(minded({ warned, licences: warned }, who), null)
+/** Every second in which the warden is at a water within a few hours. */
+function patrols(water: WaterId, hours = 6) {
+  const seen = []
+  for (let second = 0; second < hours * 3_600; second++) {
+    const now = 1_798_000_000_000 + second * 1_000
+    seen.push(wardenAt('flat', findWater(water), now))
+  }
+  return seen
+}
+
+test('the warden walks past every water, and jumps nowhere', () => {
+  for (const { id } of WATERS) {
+    const seen = patrols(id)
+    const rounds = new Set(seen.flatMap((at) => (at?.checks ? [at.round] : [])))
+    const share = rounds.size / ((6 * 3_600) / WARDEN.round)
+    const expected = id === 'pond' ? WARDEN.comesToPond : WARDEN.comes
+    assert.ok(Math.abs(share - expected) < 0.12, `${id}: ${share}`)
+    seen.forEach((at, index) => {
+      const next = seen[index + 1]
+      if (!at || !next || at.round !== next.round) return
+      const moved = Math.hypot(next.x - at.x, next.z - at.z)
+      assert.ok(moved <= WARDEN.pace + 0.01, `${id}: ${moved} m in a second`)
+    })
+  }
 })
 
-test('before there are police, somebody only asks, and only once', () => {
-  const who = { userId: 'mika', hasPolice: false, luck: 0 }
-  assert.equal(minded({}, who), 'asked')
-  assert.equal(minded({ warned: ['mika'] as never }, who), null)
+test('everybody has time to pack up when they see him', () => {
+  for (const { id } of WATERS) {
+    const seen = patrols(id)
+    seen.forEach((at, index) => {
+      if (!at?.checks || seen[index - 1]?.checks) return
+      const early = seen[index - WARDEN.warns]
+      assert.ok(early && early.round === at.round && early.until > 0)
+    })
+  }
 })
 
-test('one call brings the police, and a licence costs less than that', () => {
+test('he lets you off once, and looks at you once on every round', () => {
+  const there = patrols('town').find((at) => at?.checks)!
+  assert.equal(checkedBy(there, {}, anna), 'warned')
+  assert.equal(checkedBy(there, { warned: [anna] }, anna), 'caught')
+  assert.equal(checkedBy(there, { warned: [ben] }, anna), 'warned')
+  const met = { [anna]: there.round }
+  assert.equal(checkedBy(there, { warned: [anna], met }, anna), null)
+  assert.equal(checkedBy(null, { warned: [anna] }, anna), null)
+  assert.equal(checkedBy({ ...there, until: 12 }, {}, anna), null)
+})
+
+test('a licence is good everywhere but at the pond', () => {
+  const licences = [anna]
+  assert.ok(isAllowed('town', { licences }, anna))
+  assert.ok(!isAllowed('town', { licences }, ben))
+  assert.ok(!isAllowed('pond', { licences }, anna))
+})
+
+test('every task can be done, and is paid once', () => {
+  const page = { count: 1, cm: 100, by: anna, pet: 'loved' as const }
+  const book = Object.fromEntries(CATCH_IDS.map((id) => [id, page]))
+  book.roach = { ...page, by: ben }
+  const { heinz, ...others } = book
+  const all: Fishing = { book: others, licences: [anna] }
+  const once = tickOff(all)
+  assert.deepEqual(
+    once.done,
+    TASK_IDS.filter((id) => id !== 'heinz'),
+  )
+  assert.ok(isReady(once.fishing))
+  assert.deepEqual(tickOff(once.fishing).done, [])
+  const last = tickOff({ ...once.fishing, book: { ...others, heinz } })
+  assert.deepEqual(last.done, ['heinz'])
+  assert.equal(last.pays, TASKS.heinz.pays)
+  assert.ok(last.fishing.tackle?.includes('gold'))
+  assert.ok(!isReady(last.fishing))
+  assert.deepEqual(tickOff({}).done, [])
+})
+
+test('Old Heinz only bites once everything else is done', () => {
+  const cast = { by: anna, water: 'meadow', power: 0.8 } as const
+  const count = (ready: boolean) =>
+    Array.from({ length: 1_000 }, (_, at) =>
+      biting({ ...cast, at: at * 7_919, ready }),
+    ).filter(({ kind }) => kind === 'heinz').length
+  assert.equal(count(false), 0)
+  assert.ok(count(true) > 100 && count(true) < 500)
+  assert.ok(!isEquipped({ ready: true }, {}))
+})
+
+test('a light on the float brings more of those that bite at night', () => {
+  const nightly = (glow: boolean, hour: number) => {
+    let count = 0
+    for (let day = 0; day < 4_000; day++) {
+      const at = day * GAME_DAY + hour * GAME_HOUR
+      const cast = { by: anna, water: 'meadow', power: 0.5, at, glow } as const
+      if (kindOf(biting(cast).kind).night) count++
+    }
+    return count
+  }
+  assert.ok(nightly(true, 23) > 1.3 * nightly(false, 23))
+  assert.equal(nightly(true, 12), nightly(false, 12))
+  assert.ok(!isEquipped({ glow: true }, {}))
+})
+
+test('one call brings the police, for the pond too, and a licence costs less than that', () => {
   const heat = heatOf([{ kind: 'fishing', at: 0 }], 1)
   assert.ok(heat >= VISIT_AT_HEAT)
+  assert.ok(heatOf([{ kind: 'poaching', at: 0 }], 1) >= VISIT_AT_HEAT)
   assert.ok(LICENCE_FEE < fineFor(heat))
 })
 

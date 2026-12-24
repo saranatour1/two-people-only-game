@@ -10,31 +10,50 @@ import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/rental'
 import { residentsOf } from './lib/residents'
 
-/** Ends a ride and takes the money for its minutes, as far as there is any. */
+/**
+ * Ends a ride and takes the money for its minutes, as far as there is any. The
+ * same goes for the fine, if it was left in a bad spot. Returns what that came to.
+ */
 async function handBack(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   rider: Pick<Doc<'users'>, '_id' | 'name'>,
   endedAt: number,
-) {
+  badSpot?: rules.BadSpot,
+): Promise<number> {
   const household = (await ctx.db.get('households', householdId))!
   const { rental = rules.NOTHING, wallet } = household
   const { [rider._id]: ride, ...rides } = rental.rides
-  if (!ride) return
+  if (!ride) return 0
   const cost = Math.min(wallet, rules.minutesCost(ride.since, endedAt))
+  const bad = badSpot && rules.BAD_SPOTS[badSpot]
+  const fine = Math.min(wallet - cost, bad?.fine ?? 0)
   await patchHousehold(ctx, household, {
     rental: { ...rental, rides },
-    ...(cost > 0 && { wallet: wallet - cost }),
+    ...(cost + fine > 0 && { wallet: wallet - cost - fine }),
   })
+  const name = rider.name ?? 'Someone'
+  const thing = rules.KINDS[rules.findVehicle(ride.id)!.kind].name.toLowerCase()
   // Unlocking has its own line already.
-  if (cost === 0) return
-  const { kind } = rules.findVehicle(ride.id)!
-  await logEvent(
-    ctx,
-    householdId,
-    `${rider.name ?? 'Someone'} handed the ${rules.KINDS[kind].name.toLowerCase()} back. The minutes came to €${cost}.`,
-    { kind: 'rental', by: rider._id, money: -cost },
-  )
+  if (cost > 0)
+    await logEvent(
+      ctx,
+      householdId,
+      `${name} handed the ${thing} back. The minutes came to €${cost}.`,
+      { kind: 'rental', by: rider._id, money: -cost },
+    )
+  if (bad)
+    await logEvent(
+      ctx,
+      householdId,
+      `${name} left the ${thing} ${bad.where}. ${rules.BRAND} sent a photo and a fine.`,
+      {
+        kind: 'rental',
+        by: rider._id,
+        ...(fine > 0 && { money: -fine }),
+      },
+    )
+  return fine
 }
 
 /** Unlocks one that is close by and that nobody is riding. */
@@ -103,17 +122,22 @@ export const rent = mutation({
 /**
  * Remembers where it is: now and then on the way, in case the rider disappears,
  * and for good when they get off. Without `at` it stays where it was last seen,
- * for a rider whose page was closed on the way.
+ * for a rider whose page was closed on the way. Only the browser can see what
+ * the ground is made of, so it says when that is a bad spot. Returns the fine.
  */
 export const park = mutation({
-  args: { at: v.optional(parkingValidator), leaving: v.boolean() },
-  returns: v.null(),
-  handler: async (ctx, { at, leaving }) => {
+  args: {
+    at: v.optional(parkingValidator),
+    leaving: v.boolean(),
+    badSpot: v.optional(rules.badSpotValidator),
+  },
+  returns: v.number(),
+  handler: async (ctx, { at, leaving, badSpot }) => {
     // Also for someone who has just died or gone to jail on the way.
     const { user, household } = await requireHousehold(ctx)
     const { rental = rules.NOTHING } = household
     const ride = rental.rides[user._id]
-    if (!ride) return null
+    if (!ride) return 0
     const now = Date.now()
     if (at) {
       if (!isInTown(at)) throw new ConvexError('That is not in town.')
@@ -124,14 +148,14 @@ export const park = mutation({
         },
       })
     }
-    if (leaving)
-      await handBack(
-        ctx,
-        household._id,
-        user,
-        at ? now : (rental.parked[ride.id]?.at ?? ride.since),
-      )
-    return null
+    if (!leaving) return 0
+    return await handBack(
+      ctx,
+      household._id,
+      user,
+      at ? now : (rental.parked[ride.id]?.at ?? ride.since),
+      at && !rules.isInRow(at) ? badSpot : undefined,
+    )
   },
 })
 
