@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { Loading } from '~/game/loading'
 
 /** Who the law calls responsible, and how to reach them. Both have to be real. */
 const OWNER = '[NAME COMES HERE]'
@@ -9,6 +10,9 @@ const UPDATED = new Date('2026-12-24T12:00:00Z')
 
 export const Route = createFileRoute('/privacy')({
   head: () => ({ meta: [{ title: 'Privacy · Two people, one pet' }] }),
+  // The built page is one file for every address, and starts with the loading screen.
+  ssr: false,
+  pendingComponent: () => <Loading />,
   component: Privacy,
 })
 
