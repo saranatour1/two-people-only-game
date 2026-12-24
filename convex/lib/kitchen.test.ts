@@ -12,6 +12,7 @@ import {
   isSet,
   moved,
   put,
+  putAll,
   stockOf,
   bought,
   unpacked,
@@ -81,4 +82,16 @@ test('shopping comes in packs, and counts once it is out of the bag', () => {
   assert.equal(stockOf(home, 'egg'), FOOD.egg.start + 12)
   assert.equal(stockOf(home, 'milk'), FOOD.milk.start + 1)
   assert.equal(home.bag, undefined)
+})
+
+test('an armful goes on the table at once, and what does not fit stays', () => {
+  const all = putAll({}, ['plates', 'glasses', 'cutlery'])
+  assert.equal(isSet(all.kitchen.table), true)
+  assert.deepEqual([all.left, all.why], [[], null])
+
+  const some = putAll({}, ['egg', 'egg', 'bread'])
+  assert.deepEqual(some.kitchen.table, ['egg', 'bread'])
+  assert.deepEqual(some.left, ['egg'])
+  assert.equal(typeof some.why, 'string')
+  assert.equal(stockOf(some.kitchen, 'egg'), stockOf({}, 'egg') - 1)
 })

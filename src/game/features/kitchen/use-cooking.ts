@@ -13,8 +13,8 @@ import {
 import { fullFor } from '../../../../convex/lib/doner'
 import { isBottled } from '../../../../convex/lib/drinks'
 import { GREASY, isFood } from '../../../../convex/lib/kitchen'
-import type { Kitchen } from '../../../../convex/lib/kitchen'
-import { tipFor, whyNot } from '../../../../convex/lib/recipes'
+import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
+import { addAll, tipFor } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
 import { isFull } from '../../spots'
 import { FIXED, FLAT } from '../../world/levels'
@@ -23,7 +23,7 @@ import { mover, standAt } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
 import type { FeatureGame } from '../feature'
 import { verdictOn } from '../fishing/words'
-import { MEAL, thingIn } from './items'
+import { MEAL, armfulOf, thingsIn } from './items'
 import {
   COOK_AT,
   DINING,
@@ -103,7 +103,10 @@ export function useCooking(
     return { spots, notice }
 
   const { run, seat, partner, me } = game
-  const food = thingIn(carrying)
+  const things = thingsIn(carrying)
+  const foods = things.filter(
+    (id): id is FoodId => isFood(id) && !isBottled(id),
+  )
   /** Once through the pan, and on for as long as you keep pressing. */
   const stirOn = async () => {
     if (stirring.current.now) {
@@ -153,20 +156,32 @@ export function useCooking(
       game.carry(null)
       putDown('')
     })
-  else if (food && isFood(food) && !isBottled(food)) {
+  else if (foods.length > 0) {
     if (greasy) stove('greasy', 'Put in the pan', () => tell(GREASY))
     else if (!meal && stage === 'cold')
       stove('add', 'Put in the pan', () => {
-        const reason = whyNot(kitchen, inPan, food)
-        if (reason) {
-          tell(reason)
+        const { added, why } = addAll(kitchen, inPan, foods)
+        if (added.length === 0) {
+          if (why) tell(why)
           return
         }
         void run(async () => {
-          await addToPan({ food })
-          latest.current?.carry(null)
+          const [food, ...more] = foods
+          const { left, why } = await addToPan({ food, more })
+          const kept: Array<string> = [...left]
+          // Dishes and bottles stay in your hands, and so does what did not fit.
+          latest.current?.carry(
+            armfulOf(
+              things.filter((id) => {
+                if (!foods.some((one) => one === id)) return true
+                const at = kept.indexOf(id)
+                if (at >= 0) kept.splice(at, 1)
+                return at >= 0
+              }),
+            ),
+          )
           putDown('')
-          tell(tipFor(kitchen, [...inPan, food]))
+          tell(why ?? tipFor(kitchen, [...inPan, ...added]))
         })
       })
     else if (meal) stove('full', 'Put in the pan', tellOfMeal)
@@ -318,11 +333,15 @@ export function useCooking(
       tell('Grandma’s bowl is clean. Bring it back to her, across the landing.')
     setBusy(false)
   }
-  const partnerHasPlates = thingIn(partner?.spot?.carrying) === 'plates'
+  const partnerHasPlates = thingsIn(partner?.spot?.carrying).includes('plates')
   const toWash = [dirty && !partnerHasPlates, greasy, bowlIsDirty].filter(
     Boolean,
   )
-  if (!seat && toWash.length > 0 && (!carrying || (food === 'plates' && dirty)))
+  if (
+    !seat &&
+    toWash.length > 0 &&
+    (!carrying || (things.includes('plates') && dirty))
+  )
     spots.push({
       ...FIXED.window,
       x: SINK_AT.x,

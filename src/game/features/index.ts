@@ -125,7 +125,10 @@ export const allSeats = () =>
 
 /** Something to carry that belongs to a feature and not to the shop. */
 export const featureItem = (itemId: string) => {
-  for (const [, { items }] of all())
+  for (const [, { items, madeItem }] of all()) {
     if (items && Object.hasOwn(items, itemId)) return items[itemId]
+    const made = madeItem?.(itemId)
+    if (made) return made
+  }
   return null
 }

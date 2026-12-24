@@ -269,6 +269,27 @@ export function put(kitchen: Kitchen, id: ThingId): Kitchen | string {
   return withStock(next, id, -1)
 }
 
+/** What of an armful stayed in your hands, and why. */
+export const leftValidator = v.object({
+  left: v.array(v.string()),
+  why: v.union(v.null(), v.string()),
+})
+
+/** Puts down whatever of an armful there is room for, and keeps the rest. */
+export function putAll(kitchen: Kitchen, ids: ReadonlyArray<ThingId>) {
+  let after = kitchen
+  let why: string | null = null
+  const left: Array<ThingId> = []
+  for (const id of ids) {
+    const next = put(after, id)
+    if (typeof next === 'string') {
+      why ??= next
+      left.push(id)
+    } else after = next
+  }
+  return { kitchen: after, left, why }
+}
+
 /** Takes something off the table again. Null when somebody else was faster. */
 export function clear(kitchen: Kitchen, id: ThingId): Kitchen | null {
   const table = kitchen.table ?? []

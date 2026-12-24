@@ -1,6 +1,6 @@
 import { belongs, cookedName, dishOf, ideaFor, isRecipe } from './cooking.ts'
-import { FOOD, isCaught, isFood, stockOf } from './kitchen.ts'
-import type { Kitchen } from './kitchen.ts'
+import { FOOD, isCaught, isFood, stockOf, withStock } from './kitchen.ts'
+import type { FoodId, Kitchen } from './kitchen.ts'
 
 /** What the game says about the food in the pan. */
 
@@ -46,4 +46,29 @@ export function whyNot(
   return belongs(after)
     ? `You have no recipe with ${named(after)} yet. The cookbook knows how to get one.`
     : `No recipe has ${named([food])} with ${named(foods)}. ${tipFor(kitchen, foods)}`
+}
+
+/** Puts whatever of an armful belongs together in the pan, and keeps the rest. */
+export function addAll(
+  kitchen: Kitchen,
+  foods: ReadonlyArray<string>,
+  more: ReadonlyArray<FoodId>,
+) {
+  let after = kitchen
+  let why: string | null = null
+  const added: Array<FoodId> = []
+  const left: Array<FoodId> = []
+  for (const food of more) {
+    const reason =
+      whyNot(after, [...foods, ...added], food) ??
+      (stockOf(after, food) < 1 ? 'That is all gone.' : null)
+    if (reason) {
+      why ??= reason
+      left.push(food)
+    } else {
+      after = withStock(after, food, -1)
+      added.push(food)
+    }
+  }
+  return { kitchen: after, added, left, why }
 }

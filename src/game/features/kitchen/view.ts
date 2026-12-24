@@ -3,7 +3,7 @@ import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { mover } from '../../world/walker'
 import type { Partner } from '../feature'
 import type { Signal } from '../moves/moves'
-import { thingIn } from './items'
+import { thingsIn } from './items'
 import type { StoreId } from './places'
 
 /** Changes every frame, so it lives outside React. */
@@ -42,7 +42,7 @@ export function shelvesOf(
   kitchen: Kitchen,
   held: ReadonlyArray<string | null | undefined>,
 ): Record<string, number> {
-  const inHands = held.map(thingIn)
+  const inHands = held.flatMap(thingsIn)
   const holding = (id: ThingId) => inHands.filter((one) => one === id).length
   return {
     ...kitchen.away,
