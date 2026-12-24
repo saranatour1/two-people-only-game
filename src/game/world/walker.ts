@@ -329,7 +329,7 @@ const isTyping = (target: EventTarget | null) =>
 const isButton = (target: EventTarget | null) =>
   target instanceof Element && target.closest('button, a') !== null
 
-/** Listens for the keys that move you, E, Q, M, G and P, unless a form or dialog has them. */
+/** Listens for the keys that move you, E, Q, M, G, H and P, unless a form or dialog has them. */
 export function useKeys(
   /** Null while there is nobody to walk with. */
   place: Place | null,
@@ -340,6 +340,7 @@ export function useKeys(
     onMoves,
     canMove,
     onPhone,
+    onBeckon,
   }: {
     onUse: () => void
     onDrop: () => void
@@ -348,6 +349,7 @@ export function useKeys(
     /** False while you are looking at the map instead. */
     canMove: () => boolean
     onPhone: () => void
+    onBeckon: () => void
   },
 ) {
   const walks = place !== null
@@ -388,6 +390,7 @@ export function useKeys(
       else if (event.repeat || !canMove() || ride) return
       else if (event.code === 'KeyF') dodging = true
       else if (event.code === 'KeyG') onMoves()
+      else if (event.code === 'KeyH') onBeckon()
       else if (pose) makeMove(pose)
     }
     const up = (event: KeyboardEvent) => {
@@ -405,7 +408,7 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [walks, onUse, onDrop, onMap, onMoves, onPhone, canMove])
+  }, [walks, onUse, onDrop, onMap, onMoves, onPhone, onBeckon, canMove])
 }
 
 /** Stops walking, for when a dialog opens while a key is still down. */

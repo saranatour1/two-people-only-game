@@ -17,7 +17,7 @@ import type { Mood } from './blob/draw'
 import { PERSON_ROOM, hasGone, isAt } from './bodies'
 import { makeFigure } from './blob/figure'
 import { holdAt } from './blob/hold'
-import { EYES, TALLEST, outlineOf } from './blob/shape'
+import { EYES, SEAT, TALLEST, outlineOf } from './blob/shape'
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { LAZY, isDue } from './pace'
@@ -231,8 +231,10 @@ const BREATH = { tall: 0.009, every: 3.6 }
 /** Standing about, the weight goes from one foot to the other. */
 const SHIFTS = { far: 0.016, every: 5.3 }
 
+/** How high the cushion of a seat is that does not lift them, once it gave in. */
+const CUSHION = 0.4
 /** On a seat they lean against its back, which is this far from upright. */
-const LEANS_BACK = 0.1
+const LEANS_BACK = 0.07
 
 /** Whether a seat stands somewhere in the room. The ones in a car do not. */
 const isChair = (seat: Motion['seat']): seat is Chair & typeof seat =>
@@ -367,7 +369,7 @@ export function Person({
     else root.current.rotation.set(0, root.current.rotation.y + turned, 0)
     last.current = { x, z, turn: root.current.rotation.y }
 
-    const gait = play(moving, seconds)
+    const gait = play(moving, seconds, way !== null)
     const foot = Math.floor(gait.steps * 2)
     if (foot !== planted.current && moving.speed > 0.5) onStep?.(now)
     planted.current = foot
@@ -471,7 +473,8 @@ export function Person({
       )
       back.current.position.y -= KNEELS * down + shown.crouch
     }
-    figure.position.y = up.current * short()
+    figure.position.y =
+      up.current * (way ? CUSHION - SEAT * figure.scale.y : short())
     const { doing } = moving
     hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
     figure.position.y +=
@@ -564,6 +567,7 @@ export function Person({
     settle(
       Math.max(holding.current, reach, knelt.current, now.grips ? 1 : 0),
       knelt.current,
+      way && shown.up,
     )
     shade.lie(
       raised.current,

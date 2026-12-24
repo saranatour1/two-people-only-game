@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three'
 import type { Object3D } from 'three'
+import { spoonHand } from '../kitchen/spoon'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 type Offset = readonly [side: number, up: number, front: number]
@@ -29,30 +30,33 @@ type Pose = {
   nod?: number
   /** Curls all fingers but the first. */
   points?: true
+  /** Closes the whole hand around something. */
+  fist?: true
   phone?: true
   /** Reaches around the belly, further than the arm is long. */
   far?: true
   /** The left hand goes slowly to and fro. */
   strokes?: true
   /**
-   * The right hand goes round in circles, from the plate to the mouth, or up
-   * and down.
+   * The right hand goes round with the spoon in the pan, round in circles, from
+   * the plate to the mouth, or up and down.
    */
-  works?: 'stirs' | 'eats' | 'pumps'
+  works?: 'stirs' | 'scrubs' | 'eats' | 'pumps'
   /** Lifts the right leg. Where knee and foot go, in metres from the hip. */
   leg?: { knee: Offset; foot: Offset }
 }
 
 const HOLD = {
-  elbow: [0.2, -0.14, 0.08],
-  hand: [0.04, 0.03, 0.26],
-  grip: { fingers: [0.2, -0.35, 0.9], palm: [0, -1, -0.35] },
+  elbow: [0.18, 0.1, 0.04],
+  hand: [0.12, 0.25, 0.22],
+  grip: { fingers: [0.1, -0.3, 1], palm: [0, -1, -0.3] },
   nod: 0.2,
+  far: true,
 } satisfies Omit<Pose, 'arm'>
 
 const STROKE = {
   arm: 'both',
-  elbow: [0.13, -0.24, 0.02],
+  elbow: [0.12, 0.02, 0.12],
   grip: { fingers: [-0.55, -0.2, 0.8], palm: [0, -1, -0.2] },
   nod: 0.3,
   far: true,
@@ -96,14 +100,24 @@ const POSES = {
     arm: 'R',
     elbow: [0.2, -0.06, 0.16],
     hand: [-0.16, 0.1, 0.46],
+    grip: { fingers: [-0.5, -0.1, 0.85], palm: [-0.85, 0, -0.5] },
+    nod: 0.35,
+    far: true,
+    fist: true,
+    works: 'stirs',
+  },
+  scrub: {
+    arm: 'R',
+    elbow: [0.2, -0.06, 0.16],
+    hand: [-0.16, 0.1, 0.46],
     nod: 0.3,
     far: true,
-    works: 'stirs',
+    works: 'scrubs',
   },
   eat: {
     arm: 'R',
-    elbow: [0.2, -0.04, 0.2],
-    hand: [-0.2, 0.1, 0.44],
+    elbow: [0.2, 0.1, 0.16],
+    hand: [-0.2, 0.2, 0.37],
     nod: 0.15,
     far: true,
     works: 'eats',
@@ -116,10 +130,10 @@ const POSES = {
     works: 'pumps',
   },
   /** Hands on the pet on your lap, stroking it a little. */
-  lap: { ...STROKE, hand: [-0.11, -0.01, 0.38] },
+  lap: { ...STROKE, hand: [-0.15, 0.17, 0.32] },
   /** The same for one that is thicker, and for one that is not as thick. */
-  lapHigh: { ...STROKE, hand: [-0.11, 0.07, 0.38] },
-  lapLow: { ...STROKE, hand: [-0.11, -0.08, 0.38] },
+  lapHigh: { ...STROKE, hand: [-0.15, 0.24, 0.35] },
+  lapLow: { ...STROKE, hand: [-0.15, 0.12, 0.34] },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
@@ -259,8 +273,8 @@ const angles = new Euler()
 const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
 /** Hands on the thighs, for whoever sits on something with room for them. */
 const ON_THIGHS = {
-  elbow: [0.12, -0.16, 0.08],
-  hand: [-0.19, -0.1, 0.3],
+  elbow: [0.12, -0.08, 0.12],
+  hand: [-0.15, 0.02, 0.33],
   grip: { fingers: [-0.35, -0.12, 1], palm: [0.1, -1, -0.1] },
 } as const
 /** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
@@ -290,6 +304,8 @@ const FURTHEST = 2.4
 const WRIST = 0.05
 /** From there to where a flat hand lies on something: under its knuckles. */
 const KNUCKLES = 0.065
+/** How thick a hand is around something it holds. */
+const IN_FIST = 0.022
 /** How far each joint of a curled finger bends, in radians. */
 const CURL = 1.15
 
@@ -322,7 +338,16 @@ export function poser(figure: Object3D) {
   const curled = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map(
     (joint) => bone(`R_Finger${joint}`),
   )
-  const bent = [head, ...arms.L, ...arms.R, ...curled, ...legs.L, ...legs.R]
+  const pointing = ['1', '11', '12'].map((joint) => bone(`R_Finger${joint}`))
+  const bent = [
+    head,
+    ...arms.L,
+    ...arms.R,
+    ...curled,
+    ...pointing,
+    ...legs.L,
+    ...legs.R,
+  ]
   // Nobody has moved yet, so this is how the head sits when it looks ahead.
   figure.updateWorldMatrix(true, true)
   const ahead = figure
@@ -604,13 +629,18 @@ export function poser(figure: Object3D) {
           const along = Math.sin(performance.now() / 700) * 0.05
           goal.add(toward(target, [along, 0, 0]))
         }
-        if (more.works && !calm()) {
+        if (more.works === 'stirs' && more.grip)
+          spoonHand(goal)
+            .sub(joint)
+            .addScaledVector(toward(target, more.grip.fingers), -KNUCKLES)
+            .addScaledVector(toward(target, more.grip.palm), -IN_FIST)
+        else if (more.works && !calm()) {
           const beat = performance.now()
           const lifted = Math.max(0, Math.sin(beat / 190))
           goal.add(
             toward(
               target,
-              more.works === 'stirs'
+              more.works === 'scrubs'
                 ? [Math.sin(beat / 170) * 0.05, 0, Math.cos(beat / 170) * 0.05]
                 : more.works === 'pumps'
                   ? [0, 0.2 * Math.abs(Math.sin(beat / 145)), 0]
@@ -625,7 +655,9 @@ export function poser(figure: Object3D) {
         fold(arms[arm], share)
         if (more.grip) turnHand(end, lower, toward, more.grip, share)
       }
-      if (more.points) for (const joint of curled) joint.rotateZ(CURL * share)
+      if (more.points || more.fist)
+        for (const joint of curled) joint.rotateZ(CURL * share)
+      if (more.fist) for (const joint of pointing) joint.rotateZ(CURL * share)
       if (more.nod !== undefined) {
         own
           .copy(facing)

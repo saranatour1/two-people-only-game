@@ -25,7 +25,7 @@ const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
  * the other.
  */
 const DANGLES = {
-  knee: { side: 0.015, up: -0.03, ahead: 0.43 },
+  knee: { side: 0.03, up: -0.02, ahead: 0.47 },
   down: 0.31,
   out: 0.2,
   swings: 0.09,

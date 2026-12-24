@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import {
@@ -357,6 +358,7 @@ export const handOver = mutation({
     })
     await befriend(ctx, household, user._id, from)
     if (taker) await befriend(ctx, household, user._id, taker)
+    await learn(ctx, { householdId: household._id, userId: user._id }, 'favour')
     return answer(household, there?.done ?? FOLK[to].thanks, 'glad', true)
   },
 })
