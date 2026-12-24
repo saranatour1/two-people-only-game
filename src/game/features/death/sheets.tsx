@@ -7,6 +7,7 @@ import {
 } from '../../../../convex/lib/death'
 import type { Cause, SaladStage } from '../../../../convex/lib/death'
 import type { Look } from '../../../../convex/lib/look'
+import { Fetching } from '../../ui/paws'
 import { Sheet } from '../../ui/sheet'
 import { sceneOf } from './scenes'
 import { Button } from '~/components/ui/button'
@@ -79,7 +80,7 @@ export function Afterlife({
       {scene && (
         <>
           <div className="relative aspect-video max-h-[calc(100dvh-13rem)] w-full overflow-hidden rounded-xl bg-[#2a2c2b]">
-            <Suspense>
+            <Suspense fallback={<Fetching className="h-full text-white" />}>
               <Theatre
                 key={night}
                 scene={scene}

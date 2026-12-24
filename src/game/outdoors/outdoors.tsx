@@ -2,7 +2,7 @@ import { asset } from '~/assets'
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentRef, Ref, RefObject } from 'react'
+import type { ComponentRef, ReactNode, Ref, RefObject } from 'react'
 import {
   Fog,
   MathUtils,
@@ -82,6 +82,8 @@ type OutdoorsProps = {
   spots: () => Array<Spot>
   offer: Offered | null
   onNear: (id: string | null) => void
+  /** Shows until the town is there. */
+  waiting: ReactNode
 }
 
 const REACH = 2.4
@@ -127,26 +129,11 @@ const UP = new Vector3(0, 1, 0)
 export default function Outdoors(props: OutdoorsProps) {
   return (
     <div className="absolute inset-0 bg-[#a9b4c4]">
-      <Suspense fallback={<Arriving text={WAITING[props.view]} />}>
+      <Suspense fallback={props.waiting}>
         <Scene {...props} town={use(loadTown())} />
       </Suspense>
     </div>
   )
-}
-
-const Arriving = ({ text = 'Going out…' }: { text?: string }) => (
-  <p
-    role="status"
-    className="absolute inset-0 grid place-items-center text-lg font-semibold text-[#22303a]"
-  >
-    {text}
-  </p>
-)
-
-const WAITING = {
-  walk: 'Going out…',
-  map: 'Opening the map…',
-  window: 'Looking out…',
 }
 
 /** Seconds that the map lies still before it is drawn less often. */
@@ -257,7 +244,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
-      {!arrived && <Arriving text={WAITING[view]} />}
+      {!arrived && props.waiting}
       {offer && view === 'walk' && <Use key={offer.at.id} {...offer} />}
     </>
   )

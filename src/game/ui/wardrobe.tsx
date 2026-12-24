@@ -18,6 +18,7 @@ import {
 } from '../../../convex/lib/look'
 import type { Look } from '../../../convex/lib/look'
 import type { Run } from '../use-action'
+import { Fetching } from './paws'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
 
@@ -82,7 +83,7 @@ export function Wardrobe({
     >
       <div className="grid gap-5 md:grid-cols-[20rem_1fr]">
         <div className="h-[34dvh] overflow-hidden rounded-xl bg-[#c9c3b8] md:h-[min(36rem,calc(100dvh-7.5rem))]">
-          <Suspense>
+          <Suspense fallback={<Fetching className="h-full text-[#4d473d]" />}>
             {look ? (
               <Mirror look={look} close={tab === 'face'} />
             ) : (

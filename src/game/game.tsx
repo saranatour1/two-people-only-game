@@ -14,7 +14,8 @@ import { PET_LOOKS } from '../../convex/lib/petLooks'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock, throughDoor } from './sound'
-import { Splash } from './splash'
+import { Loading } from './loading'
+import { OnTheWay } from './on-the-way'
 import { HOME, jobAt } from './outdoors/places'
 import { surname } from './surname'
 import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
@@ -607,7 +608,31 @@ export function Game() {
         }
       : null
 
-  if (!current && (isLoading || (isAuthenticated && !isLive))) return <Splash />
+  if (!current && (isLoading || (isAuthenticated && !isLive)))
+    return <Loading />
+
+  // A pet that is lost or with grandma does not come along.
+  const onTheWay = (
+    <OnTheWay
+      to={
+        overTown
+          ? 'map'
+          : looksOut
+            ? 'window'
+            : place === 'town'
+              ? 'town'
+              : 'room'
+      }
+      look={look}
+      pet={
+        place !== 'town' || !petHome || !home
+          ? null
+          : home.house.species === 'dog'
+            ? 'dog'
+            : 'cat'
+      }
+    />
+  )
 
   return (
     <main
@@ -625,7 +650,9 @@ export function Game() {
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
     >
       <SceneBoundary>
-        <Suspense fallback={<Splash />}>
+        <Suspense
+          fallback={!playing || place === 'flat' ? <Loading /> : onTheWay}
+        >
           <Stage
             playing={playing}
             paused={dressing || looksOut}
@@ -698,6 +725,7 @@ export function Game() {
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
             next={step}
+            waiting={onTheWay}
             onNear={setNearId}
             onWalked={() => {
               localStorage.setItem(WALKED, 'yes')
@@ -706,8 +734,9 @@ export function Game() {
           />
         </Suspense>
         {home && (place === 'town' || overTown || looksOut) && (
-          <Suspense fallback={null}>
+          <Suspense fallback={onTheWay}>
             <Outdoors
+              waiting={onTheWay}
               view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
               from={mapFrom}
               hasList={!home.me.shift}
@@ -944,11 +973,12 @@ export function Game() {
         </Button>
       )}
       <Note
+        waits={(hasEverConnected && !isWebSocketConnected) || isLate}
         text={
           hasEverConnected && !isWebSocketConnected
-            ? 'Reconnecting…'
+            ? 'Reconnecting'
             : isLate
-              ? 'Connecting…'
+              ? 'Connecting'
               : covered
                 ? null
                 : (problem ?? added.notice ?? news)

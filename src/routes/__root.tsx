@@ -1,9 +1,11 @@
 import {
   HeadContent,
   Outlet,
+  ScriptOnce,
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
+import { DRAW_LAST_PET } from '~/game/pet-drawn'
 import appCss from '../styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -28,11 +30,13 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    <html lang="en">
+    // The script puts the colors of your pet on it.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
+        <ScriptOnce>{DRAW_LAST_PET}</ScriptOnce>
         <Outlet />
         <Scripts />
       </body>

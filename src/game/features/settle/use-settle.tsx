@@ -12,6 +12,7 @@ import {
 import type { Debt, Way } from '../../../../convex/lib/settle'
 import { pileAt } from '../../../../convex/lib/trash'
 import { DiceIcon } from '../../ui/icons'
+import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import { makeMove, mover, strike, walker } from '../../world/walker'
@@ -143,7 +144,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       />
     </Suspense>
   ) : game.isOpen ? (
-    <Suspense>
+    <Suspense fallback={<FetchingSheet />}>
       <Starter
         jobs={jobs}
         house={house}

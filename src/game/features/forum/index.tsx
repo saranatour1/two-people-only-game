@@ -5,6 +5,7 @@ import { FORUM_NAME } from '../../../../convex/lib/forum'
 import type { News } from '../../../../convex/lib/forum'
 import type { App, Feature, FeatureGame } from '../feature'
 import type { Drafts } from './compose'
+import { FetchingSheet } from '../../ui/paws'
 import { RantIcon } from './icons'
 
 const Forum = lazy(() => import('./forum'))
@@ -83,7 +84,7 @@ function useForum(game: FeatureGame | null) {
       : null,
     notice,
     sheet: game.isOpen && (
-      <Suspense>
+      <Suspense fallback={<FetchingSheet />}>
         <Forum
           householdId={game.house._id}
           name={mine?.name ?? null}

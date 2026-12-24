@@ -1,5 +1,6 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../../convex/_generated/api'
+import { Fetching } from './paws'
 import { Sheet } from './sheet'
 import { formatCount, formatDay, formatSignedMoney } from '~/lib/format'
 
@@ -29,6 +30,7 @@ export function Diary({
           money wasted on a {species}.
         </p>
       )}
+      {!events && <Fetching className="py-12" />}
       <div className="grid gap-6">
         {[...days].map(([day, list]) => (
           <section key={day}>
