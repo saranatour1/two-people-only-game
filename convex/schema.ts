@@ -77,6 +77,14 @@ export const shiftValidator = v.object({
 })
 
 /** Where a player stands and what they hold, so their partner can see them. */
+/** Which way a player goes, a second, and when that was by their own clock. */
+export const goingValidator = v.object({
+  at: v.number(),
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+})
+
 export const spotValidator = v.object({
   place: v.union(
     v.literal('flat'),
@@ -174,6 +182,8 @@ export default defineSchema({
   whereabouts: defineTable({
     userId: v.id('users'),
     spot: v.optional(spotValidator),
+    // Missing from pages that tell every step instead.
+    going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
   }).index('by_userId_and_place', ['userId', 'spot.place']),
 

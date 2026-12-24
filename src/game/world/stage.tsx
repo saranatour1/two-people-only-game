@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import { Suspense, useEffect, useReducer, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
@@ -65,7 +65,6 @@ import { drunkNow, pictureTilt } from '../features/drinks/tipsy'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { holding } from '../features/fishing/rod'
 import { follow } from '../features/moves/movement'
-import { evenly } from '../partner-steps'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
 import { besideYou } from '../features/walkies/led'
@@ -642,6 +641,9 @@ function Light({ indoors }: { indoors: boolean }) {
   )
 }
 
+/** How closely the body follows where they are, which is smooth already. */
+const CLOSELY = 20
+
 /** Between a head and the name over it, and how much lower heads are in a seat. */
 const TAG_GAP = 0.12
 const SITTING = 0.3
@@ -683,7 +685,12 @@ export function PartnerBody({
     const now = live?.()
     // Through a door already, while the page still shows this room.
     if (now?.place === target.current.place) target.current = now
-    follow(shown.current, target.current, Math.min(delta, 0.1))
+    follow(
+      shown.current,
+      target.current,
+      Math.min(delta, 0.1),
+      now ? CLOSELY : undefined,
+    )
     const { x, z, seat, floor } = motion()
     // Down and up with the head, which takes its time.
     lower.current = MathUtils.damp(
@@ -748,23 +755,14 @@ export function PartnerBody({
 export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
   list.map(({ id, ...body }) => (
     <Suspense key={id}>
-      <NeighbourBody {...body} id={id} />
+      <PartnerBody
+        {...body}
+        car={() => carOf(id)}
+        rod={id}
+        shownAt={(stranger) => stranger}
+      />
     </Suspense>
   ))
-
-/** You only hear their last step, a few times a second. */
-function NeighbourBody({ id, ...body }: Neighbour) {
-  const [even] = useState(() => evenly<Partner['spot']>())
-  return (
-    <PartnerBody
-      {...body}
-      live={() => even(body.spot, performance.now())}
-      car={() => carOf(id)}
-      rod={id}
-      shownAt={(stranger) => stranger}
-    />
-  )
-}
 
 /** Shows a new player where to go next, without a word. */
 function Marker({ x, z }: { x: number; z: number }) {

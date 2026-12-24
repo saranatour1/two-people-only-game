@@ -3,13 +3,13 @@ import { START } from '../../../../convex/lib/driving'
 import { CAR } from '../../outdoors/obstacles'
 import type { Obstacle } from '../../outdoors/obstacles'
 import type { Neighbour } from '../../world/stage'
+import { frameTime } from '../../clock'
 import { mover } from '../../world/walker'
 import { fromCar } from './drive'
 import type { Moving } from './drive'
 import { newSeen } from './seen'
 import { newSway, swayed } from './sway'
 import type { Sway } from './sway'
-import { newTrail } from './trail'
 import { gripOn, wayAhead } from './wheel'
 
 /** The two seats, by the move that somebody on them makes. */
@@ -38,12 +38,6 @@ const partnerDrives = () => {
   return spot?.place === 'town' && spot.gesture?.id === 'drive' ? spot : null
 }
 
-/**
- * The time of this frame. Whoever asks a little later still gets the same, or
- * people would tremble in their seats.
- */
-export const frameTime = () => Number(document.timeline.currentTime ?? 0)
-
 /** What moves on a car besides the car. The scene that draws it changes this. */
 export type Body = { steer: number; sway: Sway }
 const newBody = (): Body => ({ steer: 0, sway: newSway() })
@@ -60,13 +54,16 @@ export function carNow(): Car {
 /** The cars of other flats of the building, while somebody is in them. */
 const others = new Map<
   string,
-  { trail: ReturnType<typeof newTrail>; body: Body }
+  { one: Neighbour; seen: ReturnType<typeof newSeen>; body: Body }
 >()
+type Other = NonNullable<ReturnType<typeof others.get>>
+const seenAt = ({ one, seen }: Other) =>
+  seen.at(frameTime(), () => one.live?.() ?? one.spot)
 /** Neighbours are called after their flat, and which of the two they are. */
 const flatOf = (neighbour: string) => neighbour.split('-')[0]
 export function carOf(neighbour: string): Car {
   const car = others.get(flatOf(neighbour))
-  return car ? { ...car.trail.at(frameTime()), body: car.body } : carNow()
+  return car ? { ...seenAt(car), body: car.body } : carNow()
 }
 
 /**
@@ -84,19 +81,17 @@ export function followOthers(
     if (id === 'drive' || !cars.has(flat)) cars.set(flat, one)
   }
   for (const flat of others.keys()) if (!cars.has(flat)) others.delete(flat)
-  for (const [flat, { spot }] of cars) {
+  for (const [flat, one] of cars) {
     const car = others.get(flat)
-    if (car) car.trail.push(spot, performance.now())
-    else others.set(flat, { trail: newTrail(spot), body: newBody() })
+    if (car) car.one = one
+    else others.set(flat, { one, seen: newSeen(one.spot), body: newBody() })
   }
   return [...cars.values()].map(({ id }) => id)
 }
 
 /** What the cars are to someone on foot. Nobody bumps into theirs from inside. */
 export function bodywork(): Array<Obstacle> {
-  const cars: Array<Parking> = [...others.values()].map(({ trail }) =>
-    trail.at(frameTime()),
-  )
+  const cars: Array<Parking> = [...others.values()].map(seenAt)
   if (!isSeat(mover.doing?.id)) cars.push(carNow())
   return cars.map(({ x, z, turn }) => ({ x, z, turn, ...CAR }))
 }

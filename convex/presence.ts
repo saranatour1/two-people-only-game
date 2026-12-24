@@ -12,8 +12,8 @@ import { requireUser } from './lib/access'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
-import { putSpot, putVisit, seenUntilOf, spotOf } from './lib/whereabouts'
-import { spotValidator } from './schema'
+import { putSpot, putVisit, seenUntilOf, stepOf } from './lib/whereabouts'
+import { goingValidator, spotValidator } from './schema'
 
 /** Two missed check-ins and a player counts as gone. The client sends one every 25 s. */
 export const AWAY_AFTER_MS = 60_000
@@ -24,10 +24,9 @@ const LATEST_BATCHES = 3
 type Spot = Infer<typeof spotValidator>
 
 /**
- * How everybody walks: a room for each flat, a stream for each player. The
- * component asks for a stream per tab, but only one tab of yours is walking,
- * and this way nobody has to watch a list of streams. Old steps go after ten
- * minutes; `whereabouts` keeps where they ended.
+ * How everybody walks on pages from before `walk` said which way: a room for
+ * each flat, a stream for each player. Can go together with `walked` and
+ * `partnerSteps` once no such page is open any more.
  */
 const steps = new BatchedReplay<Spot>(components.batchedReplay, {
   retentionMs: 10 * 60_000,
@@ -140,11 +139,7 @@ async function requireWalker(ctx: MutationCtx, spots: Array<Spot>) {
 
 const isTooLong = (gesture: string) => gesture.length > MAX_GESTURE_LENGTH
 
-/**
- * The steps of the last moment, with when each was taken. Sent two or three
- * times a second while somebody can see a player move, about once a second when
- * nobody can, and never while they stand still.
- */
+/** The steps of the last moment, from pages from before `walk` said which way. */
 export const walked = mutation({
   args: {
     samples: v.array(v.object({ t: v.number(), v: spotValidator })),
@@ -169,15 +164,16 @@ export const walked = mutation({
 })
 
 /**
- * Only where a player is now. Goes ahead of something they do while their steps
- * are still under way. Pages from before `walked` send every step like this.
+ * Where a player is, and which way they go on. Whoever watches walks them on
+ * from there, so this is only sent when they turn, stop, start or do something.
+ * It writes one row and nothing else. See `src/game/steps.ts`.
  */
 export const walk = mutation({
-  args: { spot: spotValidator },
+  args: { spot: spotValidator, going: v.optional(goingValidator) },
   returns: v.null(),
-  handler: async (ctx, { spot }) => {
+  handler: async (ctx, { spot, going }) => {
     const { user } = await requireWalker(ctx, [spot])
-    await putSpot(ctx, user, spot)
+    await putSpot(ctx, user, spot, going)
     return null
   },
 })
@@ -192,9 +188,28 @@ async function partnerOf(ctx: QueryCtx) {
 }
 
 /**
- * How the other person in your flat just walked, to play back a moment later.
- * The only query that runs with their steps, and once for each batch.
+ * Where the other person in your flat is and which way they go. The only query
+ * that runs with their steps, and once for each `walk`.
  */
+export const partnerStep = query({
+  args: {},
+  returns: v.union(
+    v.null(),
+    v.object({
+      userId: v.id('users'),
+      spot: spotValidator,
+      going: v.union(v.null(), goingValidator),
+    }),
+  ),
+  handler: async (ctx) => {
+    const other = await partnerOf(ctx)
+    // Never the caller's own row, or this would run with every step they take.
+    const step = other && (await stepOf(ctx, other._id))
+    return step ? { userId: other._id, ...step } : null
+  },
+})
+
+/** The same for pages from before `partnerStep`, which play steps back. */
 export const partnerSteps = query({
   args: {},
   returns: v.union(
@@ -233,21 +248,20 @@ export const partnerSteps = query({
         samples,
       }),
     )
-    // Only then, or this would run twice with every batch.
-    const spot = batches.length
-      ? null
-      : ((await spotOf(ctx, partner._id)) ?? null)
-    return { userId: partner._id, batches, spot }
+    const step = await stepOf(ctx, partner._id)
+    // Somebody on a newer page does not send any steps to play back.
+    return step?.going || !batches.length
+      ? { userId: partner._id, batches: [], spot: step?.spot ?? null }
+      : { userId: partner._id, batches, spot: null }
   },
 })
 
-/** Where the other person in your flat is, for pages from before `partnerSteps`. */
+/** Only where they are, for pages from before `partnerSteps`. */
 export const partner = query({
   args: {},
   returns: v.union(v.null(), spotValidator),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
-    // Never the caller's own row, or this would run with every step they take.
-    return other && ((await spotOf(ctx, other._id)) ?? null)
+    return (other && (await stepOf(ctx, other._id)))?.spot ?? null
   },
 })

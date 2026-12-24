@@ -6,7 +6,15 @@ import {
   useMutation,
   useQuery,
 } from 'convex/react'
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { api } from '../../convex/_generated/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
@@ -30,6 +38,7 @@ import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
+import { newFollowers } from './followers'
 import { behindBars, beside, inCell, inHall } from './world/levels'
 import type { Place } from './world/levels'
 import { SEATS, freeSeat, seatAt } from './world/seats'
@@ -316,16 +325,25 @@ export function Game() {
       : 'skip',
   )
   const isOut = place === 'stairs' || place === 'town'
-  const neighbours = (
-    useQuery(
-      api.neighbours.outside,
-      liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
-    ) ?? []
+  const outside = useQuery(
+    api.neighbours.outside,
+    liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
   )
-    .filter(({ spot }) => spot.place === place)
-    .map(({ flat, resident, look, spot }) => ({
-      id: `${flat}-${resident}`,
+  const about = useMemo(
+    () =>
+      new Map(
+        outside?.map((one) => [`${one.flat}-${one.resident}`, one] as const),
+      ),
+    [outside],
+  )
+  const [followers] = useState(newFollowers)
+  useEffect(() => followers.hear(about), [followers, about])
+  const neighbours = [...about]
+    .filter(([, { spot }]) => spot.place === place)
+    .map(([id, { flat, resident, look, spot }]) => ({
+      id,
       spot,
+      live: () => followers.now(id),
       look: look ?? defaultLook(resident ? 1 : 0),
       tag: {
         // What it says on their door.
