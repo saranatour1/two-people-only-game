@@ -49,6 +49,42 @@ test('some are about what you have', () => {
   ])
 })
 
+test('newer things count as well', () => {
+  assert.deepEqual(ids({}, { kind: 'dinner' }), ['dinner'])
+  assert.deepEqual(ids({ visits: { guests: [{}] } }), ['guests'])
+  assert.deepEqual(ids({ care: { chasedAt: 1 } }), ['thread'])
+  assert.deepEqual(ids({ fishing: { tasks: ['first'] } }), ['fish'])
+  assert.deepEqual(ids({ fishing: { tasks: ['first', 'heinz'] } }), [
+    'fish',
+    'heinz',
+  ])
+  assert.deepEqual(ids({}, { kind: 'heidepark' }), ['coaster'])
+})
+
+test('evenings on the sofa: one lap, both laps, and always the same', () => {
+  const evening = (wins: Record<string, number>, streak: number) =>
+    ids({ favourite: { wins, streak } })
+  assert.deepEqual(evening({}, 0), [])
+  assert.deepEqual(evening({ anna: 1 }, 1), ['picked'])
+  assert.deepEqual(evening({ anna: 1, ben: 1 }, 1), ['picked', 'fair'])
+  assert.deepEqual(evening({ anna: 3 }, 3), ['picked', 'streak'])
+})
+
+test('a friend is not yet a best friend', () => {
+  const liked = (likes: number) =>
+    ids({ people: { known: { anna: { baker: { likes } } } } })
+  assert.deepEqual(liked(3), [])
+  assert.deepEqual(liked(4), ['friend'])
+  assert.deepEqual(liked(10), ['friend', 'best'])
+})
+
+test('a bottle from somebody in town counts once it is returned', () => {
+  const people = { empties: { baker: 1 } }
+  assert.deepEqual(ids({ people }), [])
+  assert.deepEqual(ids({}, { kind: 'pfand' }), ['pfand'])
+  assert.deepEqual(ids({ people }, { kind: 'pfand' }), ['pfand', 'empties'])
+})
+
 test('two who move in together have both of their milestones', () => {
   assert.deepEqual(together({ box: 5, two: 9 }, { two: 3 }), { box: 5, two: 3 })
 })

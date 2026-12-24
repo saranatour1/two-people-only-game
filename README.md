@@ -122,7 +122,7 @@ Lüften and the heating, at the window in the living room.
 
 Getting angry at your partner, acting it out and making up.
 
-- **Parked** features are switched off but not deleted: the Spielmuseum, the insurance card, the forum, the list of milestones, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
+- **Parked** features are switched off but not deleted: the Spielmuseum, the insurance card, the forum, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
 - **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits and the tax return, döner, the Tiergarten, the Heide Park, trouble, favours, Grandma's car, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours, dying and the police are parts of features that are always there, and look at `house.arrived` themselves.
 - **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
 - **The favourite** is what the game is about. The pet makes three wishes, which show over its head, and remembers who did what for it. After that it waits for both of you on the sofa and picks a lap. Any feature can add to its memory with `remember` in `convex/favourite.ts`. What each deed is worth, and how fickle the pet is, is in `convex/lib/favourite.ts`. The step under "Tonight" on the screen comes from `src/game/goals.ts`.
@@ -292,7 +292,7 @@ Things worth remembering, reached together and paid once, under Milestones on th
 
 - **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
 - **They move along** with a player, so nobody is paid for the same one twice.
-- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`.
+- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`. With `needs`, the list says "Not yet" until that has arrived in the flat.
 
 ### Museum
 
@@ -391,7 +391,7 @@ Going to bed while your partner gathers things for you.
 - **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`, and townspeople give you their empty ones. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day in the game per flat. The wallet only holds whole euros, so spare cents wait in `change`.
 - **Bags** grow with what you find: small, big and huge, see `BAGS`. Once even the huge one is full, there are two ways to take more. A rented e-bike or e-scooter adds `ON_BOARD` for as long as you ride it, and you collect and return from the saddle, because getting off hands it back. Whoever gets off keeps every bottle. Grandma's car takes up to `MAX_TRUNK`, and either of you can load it, also while the other one waits at the wheel. A flat that does not have the car yet does without. What is in the car belongs to both of you, and the machine takes it while the car stands within `CAR_REACH`. Whatever puts bottles in a bag calls `gather` in `convex/sleep.ts`.
 - **`aboard`** on a spot offers it while you ride a bike or a scooter, in the list with getting off.
-- **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
+- **Finds** turn up in town for whoever is asleep, two at once, then two every 90 seconds, twelve a night. One of the two is close to home, in `FIND_SPOTS`, and the other can be anywhere in town, in `FAR_SPOTS`. What there is and what it does is in `FINDS`, and `ROUNDS` says which half it belongs to. A new one also needs a shape, see `Found`. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Sleepwalking
 

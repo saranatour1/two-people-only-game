@@ -10,7 +10,7 @@ import type { Infer } from 'convex/values'
  */
 
 /** Features that show nothing and start nothing. See `park` in the browser. */
-const PARKED = ['air', 'forum', 'insurance', 'milestones', 'museum'] as const
+const PARKED = ['air', 'forum', 'insurance', 'museum'] as const
 export type Parked = (typeof PARKED)[number]
 
 export const isParked = (feature: string): feature is Parked =>

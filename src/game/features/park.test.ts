@@ -20,7 +20,6 @@ test('a parked feature leaves nothing to press', () => {
     'scenes',
     'blocks',
   ])
-  assert.deepEqual(park('milestones', added, false), {})
 })
 
 test('it stays while money is on its way, and lets you out of its rooms', () => {
@@ -30,7 +29,14 @@ test('it stays while money is on its way, and lets you out of its rooms', () => 
 })
 
 test('what the two of you need is never parked', () => {
-  for (const name of ['favourite', 'care', 'trash', 'store', 'kitchen'])
+  for (const name of [
+    'favourite',
+    'care',
+    'trash',
+    'store',
+    'kitchen',
+    'milestones',
+  ])
     assert.equal(isParked(name), false)
   assert.deepEqual(
     OPEN_SHIFTS.map(({ id }) => id),
