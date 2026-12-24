@@ -4,10 +4,11 @@ import { MathUtils } from 'three'
 import type { Group } from 'three'
 import type { Look } from '../../../../convex/lib/look'
 import { Block, Rod } from '../../world/parts'
-import { Person } from '../../world/person'
+import { Person, faceHeight } from '../../world/person'
 import { PetBody } from '../../world/pet-body'
 import { sign } from '../../world/textures'
 import { Bubble } from './bubble'
+import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import type { Speech } from './folk'
 import { useGesture } from './gesture'
 import { DOORWAY, HER } from './grandma'
@@ -21,6 +22,7 @@ const AJAR = 0.07
 export default function Doorway({
   look,
   name,
+  isMad,
   isOpen,
   isHome,
   speech,
@@ -28,6 +30,8 @@ export default function Doorway({
 }: {
   look: Look
   name: string
+  /** Somebody broke her cookies. */
+  isMad: boolean
   isOpen: boolean
   isHome: boolean
   speech: Speech | null
@@ -133,9 +137,10 @@ export default function Doorway({
       <Suspense>
         {isOpen && (
           <Person
-            look={look}
+            look={isMad ? { ...look, skin: MAD_SKIN } : look}
             motion={() => ({
               ...HER,
+              mood: isMad ? 'furious' : null,
               speed: 0,
               crouching: false,
               doing: doing.current,
@@ -144,6 +149,11 @@ export default function Doorway({
           />
         )}
       </Suspense>
+      {isOpen && isMad && (
+        <group position={[HER.x, 0, HER.z]} rotation={[0, HER.turn, 0]}>
+          <Steam y={faceHeight(look) + STEAM_OVER} />
+        </group>
+      )}
       {speech && (
         <group position={[HER.x + 1.7, 0, HER.z]}>
           <Bubble speech={speech} y={1.6} />
