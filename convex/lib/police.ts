@@ -77,6 +77,7 @@ const OFFENCES: Record<string, OffenceRule> = {
   bike: { weight: 1, text: 'Taking a bike without a receipt' },
   // Enough for a visit on its own, because somebody has called them.
   fishing: { weight: VISIT_AT_HEAT, text: 'Fishing without a licence' },
+  poaching: { weight: 5, text: 'Fishing in the Tiergarten' },
   pile: { weight: 1, text: 'Leaving it for others to step in' },
 }
 /** For what other features report, which this list may not know. */
@@ -135,7 +136,7 @@ export const EXCUSES = [
   { id: 'art', text: 'It is art', fits: ['graffiti', 'cone-theft'] },
   { id: 'wind', text: 'That was the wind', fits: ['bell-prank'] },
   { id: 'twin', text: 'I have a twin', fits: ['lying'] },
-  { id: 'boot', text: 'I only wanted the boot', fits: ['fishing'] },
+  { id: 'boot', text: 'I only wanted the boot', fits: ['fishing', 'poaching'] },
   { id: 'app', text: 'An app told me to', fits: [] },
 ] as const satisfies ReadonlyArray<{
   id: string

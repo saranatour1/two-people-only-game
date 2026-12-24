@@ -6,6 +6,8 @@ import {
   grudgeTitle,
 } from '../../../../convex/lib/anger'
 import type { GiftId, Grudge, SorryId } from '../../../../convex/lib/anger'
+import { petGrudgeTitle } from '../../../../convex/lib/petAnger'
+import type { PetGrudge } from '../../../../convex/lib/petAnger'
 import { Sheet } from '../../ui/sheet'
 import { ChocolatesIcon, CurtainIcon, FlowersIcon } from './icons'
 import { Button } from '~/components/ui/button'
@@ -18,9 +20,17 @@ export type Act = {
   run: () => void
 }
 
-/** Everything between the two of you, on one screen. */
+type AtPet = {
+  name: string
+  anger: number
+  grudges: ReadonlyArray<PetGrudge>
+  acts: ReadonlyArray<Act>
+}
+
+/** Everything between the two of you and the pet, on one screen. */
 export function Phone({
   partnerName,
+  pet,
   species,
   anger,
   theirAnger,
@@ -39,6 +49,7 @@ export function Phone({
 }: {
   /** Null while you live alone. */
   partnerName: string | null
+  pet: AtPet
   species: string
   anger: number
   theirAnger: number
@@ -57,10 +68,16 @@ export function Phone({
   onBuy: (gift: GiftId) => void
   onClose: () => void
 }) {
+  const atPet = pet.anger > 0 && (
+    <AngryAtPet {...pet} species={species} partnerName={partnerName} />
+  )
   if (!partnerName)
     return (
       <Sheet title="Anger" className={WIDTH} onClose={onClose}>
-        <p>Invite your partner first. Then you can get angry at them.</p>
+        {atPet}
+        <p className={atPet ? 'mt-5' : undefined}>
+          Invite your partner first. Then you can get angry at them.
+        </p>
       </Sheet>
     )
   return (
@@ -125,21 +142,11 @@ export function Phone({
           </section>
         )}
 
-        {acts.length > 0 && (
-          <section>
-            <h3 className={HEADING}>Let it out</h3>
-            <ul className="grid grid-cols-3 gap-3.5">
-              {acts.map(({ id, label, Icon, run }) => (
-                <li key={id}>
-                  <Tile label={label} Icon={Icon} onClick={run} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <LetItOut acts={acts} />
+        {atPet}
         {anger === 0 && (
           <Button variant="outline" className="h-11" onClick={onAngry}>
-            Get angry for no reason
+            Get angry at {partnerName} for no reason
           </Button>
         )}
 
@@ -179,6 +186,45 @@ export function Phone({
     </Sheet>
   )
 }
+
+const LetItOut = ({ acts }: { acts: ReadonlyArray<Act> }) =>
+  acts.length > 0 && (
+    <section>
+      <h3 className={HEADING}>Let it out</h3>
+      <ul className="grid grid-cols-3 gap-3.5">
+        {acts.map(({ id, label, Icon, run }) => (
+          <li key={id}>
+            <Tile label={label} Icon={Icon} onClick={run} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+
+/** It has no meter of its own. It is never angry, only disappointed. */
+const AngryAtPet = ({
+  name,
+  anger,
+  grudges,
+  acts,
+  species,
+  partnerName,
+}: AtPet & { species: string; partnerName: string | null }) => (
+  <div className="grid gap-5">
+    <Meter name={`You, at ${name}`} level={anger} />
+    <section>
+      <h3 className={HEADING}>What {name} did</h3>
+      <ul className="grid gap-1.5">
+        {[...grudges].reverse().map((grudge) => (
+          <li key={grudge.at}>
+            {petGrudgeTitle(grudge, species, partnerName ?? undefined)}
+          </li>
+        ))}
+      </ul>
+    </section>
+    <LetItOut acts={acts} />
+  </div>
+)
 
 const WIDTH = 'w-[min(27rem,calc(100vw-2rem))]'
 const HEADING = 'mb-2 text-sm font-semibold text-muted-foreground'

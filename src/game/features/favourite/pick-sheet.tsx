@@ -18,6 +18,7 @@ import {
 } from '../../ui/icons'
 import { Sheet } from '../../ui/sheet'
 import type { FeatureGame, Icon } from '../feature'
+import { StormIcon } from '../anger/icons'
 import { ShowerIcon } from '../bath/icons'
 import { TubeIcon } from '../treats/icons'
 import { formatCount } from '~/lib/format'
@@ -38,6 +39,7 @@ const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   enough: { means: 'Did not stop stroking', Icon: HandIcon },
   bathed: { means: 'Gave it a bath', Icon: ShowerIcon },
   gotUp: { means: 'Got up with it on the lap', Icon: RunIcon },
+  scolded: { means: 'Shouted at it', Icon: StormIcon },
 }
 
 /** Who it picked and what it remembered, for the two of you to argue about. */

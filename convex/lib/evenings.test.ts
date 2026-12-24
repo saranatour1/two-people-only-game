@@ -63,6 +63,7 @@ const AWFUL: Deeds = {
   enough: 9,
   bathed: 9,
   gotUp: 9,
+  scolded: 9,
 }
 
 test('two who do the same win the same, wherever they sit', () => {

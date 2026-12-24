@@ -12,6 +12,7 @@ import {
   PILE_STAYS_MS,
 } from '../../../../convex/lib/walkies'
 import { isTracked } from '../../../../convex/lib/missing'
+import { closedNow } from '../../../../convex/lib/hours'
 import type { How } from '../../../../convex/lib/walkies'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useNow } from '../../use-now'
@@ -492,20 +493,24 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         run: () => game.sit(group),
       }),
     )
+    const cafeClosed = closedNow('cafe', now)
     const buy = (both: boolean): Spot => ({
       ...CAFE,
       id: `walkies-coffee-${both}`,
       group: 'walkies-cafe',
       name: 'Café',
       y: 1.3,
-      label: both
-        ? `Two coffees, €${2 * COFFEE_PRICE}`
-        : `Coffee to go, €${COFFEE_PRICE}`,
-      run: () => void run(() => buyCoffee({ both })),
+      label:
+        cafeClosed ??
+        (both
+          ? `Two coffees, €${2 * COFFEE_PRICE}`
+          : `Coffee to go, €${COFFEE_PRICE}`),
+      off: cafeClosed !== null,
+      run: () => !cafeClosed && void run(() => buyCoffee({ both })),
     })
     const isHere =
       beside && Math.hypot(beside.x - CAFE.x, beside.z - CAFE.z) < 8
-    spots.push(...(isHere ? [buy(true)] : []), buy(false))
+    spots.push(...(isHere && !cafeClosed ? [buy(true)] : []), buy(false))
   }
 
   /** The door it sits at, while your partner is behind it. */
@@ -541,6 +546,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         now={place === 'town' ? happening : undefined}
         // Whoever was taken by the hand has only the left one free.
         side={touches && hands?.follow === walk.by ? 'L' : 'R'}
+        onStairs={place === 'stairs'}
       />
     </Suspense>
   )

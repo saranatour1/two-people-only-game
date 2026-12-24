@@ -46,12 +46,15 @@ export function attention(
     z,
     doing,
     touches,
+    angry = false,
   }: {
     x: number
     z: number
     doing: Doing | null
     /** Their hand is on it. */
     touches: boolean
+    /** At the pet, for something it did or would not do. */
+    angry?: boolean
   },
 ): { sees: Vector3 | null; mood: Face | null } {
   const nothing = { sees: null, mood: null }
@@ -61,12 +64,17 @@ export function attention(
     return away < NOTICES_RACE && doing?.id !== 'toe'
       ? { sees: pet.head, mood: 'worried' }
       : nothing
-  const isWithIt = touches || (doing !== null && WITH_IT.includes(doing.id))
+  const shouts = angry && doing?.id === 'argue'
+  const isWithIt =
+    touches || shouts || (doing !== null && WITH_IT.includes(doing.id))
   if (
     away > (isWithIt ? NOTICES_RACE : NOTICES) ||
     (doing && BUSY.includes(doing.id))
   )
     return nothing
+  if (shouts) return { sees: pet.head, mood: 'furious' }
+  // Not for long, with a hand in that fur.
+  if (angry && pet.bond !== 'loves') return { sees: pet.head, mood: 'annoyed' }
   return { sees: pet.head, mood: faceFor(pet, isWithIt) }
 }
 

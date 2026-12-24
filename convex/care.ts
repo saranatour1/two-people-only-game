@@ -3,6 +3,7 @@ import { api, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
+import { feelAboutPet } from './anger'
 import { bothOnSofa, remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
@@ -53,6 +54,7 @@ import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
+import { SOOTHES, annoyedBy, soothed } from './lib/petAnger'
 import { isBig } from './lib/petLooks'
 import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
@@ -198,6 +200,17 @@ export const beckon = mutation({
       },
       Math.random,
     )
+    const comes = answer === 'comes'
+    await feelAboutPet(ctx, household._id, user._id, (mood) =>
+      comes
+        ? soothed(mood, SOOTHES.comes, now)
+        : isOnLapOf(household, user._id)
+          ? mood
+          : annoyedBy(mood, {
+              kind: answer === 'cross' ? 'ignored' : 'partner',
+              at: now,
+            }),
+    )
     if (answer === 'partner') {
       // It goes on to them, and does not think about it again.
       await patchCare(ctx, household, ({ beckon }) => ({
@@ -206,7 +219,6 @@ export const beckon = mutation({
       return answer
     }
     const { x, z, turn } = heldAt(spot)
-    const comes = answer === 'comes'
     await patchCare(ctx, household, () => ({
       beckon: {
         by: user._id,
@@ -304,6 +316,9 @@ export const climb = mutation({
       held: undefined,
       affection: affectionAfter(affection, LAP_JOY, now),
     }))
+    await feelAboutPet(ctx, household._id, user._id, (mood) =>
+      soothed(mood, SOOTHES.lap, now),
+    )
     const stays = LAP_MS.min + Math.random() * (LAP_MS.max - LAP_MS.min)
     await ctx.scheduler.runAfter(stays, internal.care.hopOff, {
       householdId: household._id,

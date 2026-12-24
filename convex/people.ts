@@ -8,6 +8,7 @@ import { learn } from './lib/cookbook'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import { RANTS, cookiesValidator } from './lib/cookies'
+import { EMPTIES, drinkOf } from './lib/empties'
 import {
   ERRAND_PLACES,
   errandOf,
@@ -45,8 +46,10 @@ import {
 import type { Known } from './lib/people'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, offend } from './lib/players'
+import { MAX_BAG, count, intoBag } from './lib/sleep'
 import { TOWNSPEOPLE, findTownsperson } from './lib/townspeople'
 import { soothe } from './obsessions'
+import { patchSleeper } from './sleep'
 import type * as people from './lib/people'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -152,6 +155,7 @@ export const view = homeView({
       v.object({ name: v.string(), look: v.optional(lookValidator) }),
     ),
     eggs: v.array(v.string()),
+    empties: v.record(v.string(), v.number()),
     /** The errand you are on. */
     favour: v.union(v.null(), v.string()),
     /** The last one somebody asked you for. It may be too late for it. */
@@ -167,7 +171,7 @@ export const view = homeView({
   of: (household, userId) => {
     const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
       townOf(household)
-    const { cookies } = townOf(household)
+    const { cookies, empties } = townOf(household)
     return {
       known: known?.[userId] ?? {},
       changed: Object.fromEntries(
@@ -177,6 +181,7 @@ export const view = homeView({
         ]),
       ),
       eggs: eggs ?? [],
+      empties: empties ?? {},
       favour: favours?.[userId] ?? null,
       ask: asks?.[userId] ?? null,
       news: news ?? null,
@@ -383,6 +388,35 @@ export const handOver = mutation({
     if (taker) await befriend(ctx, household, user._id, taker)
     await learn(ctx, { householdId: household._id, userId: user._id }, 'favour')
     return answer(household, there?.done ?? FOLK[to].thanks, 'glad', true)
+  },
+})
+
+/** Takes the bottle somebody has finished, for the Pfand on it. */
+export const takeEmpty = mutation({
+  args: { personId: v.string() },
+  returns: reply,
+  handler: async (ctx, { personId }) => {
+    const { user, household } = await requireHome(ctx)
+    const { cold } = requirePerson(personId)
+    if (user.spot?.place !== 'town') throw new ConvexError('Get a bit closer.')
+    if (moodOf(knownTo(household, user._id, personId)) === 'fedUp')
+      throw new ConvexError(cold)
+    const taken = townOf(household).empties?.[personId]
+    const drink = drinkOf(personId, Date.now(), taken)
+    if (!drink) throw new ConvexError('The bottle is gone.')
+    if (!drink.isEmpty) throw new ConvexError('They are still drinking.')
+    const { bag } = household.sleep?.players?.[user._id] ?? {}
+    if (count(bag) >= MAX_BAG)
+      throw new ConvexError('Your bag is full. Off to the machine.')
+    await patchTown(ctx, household, ({ empties }) => ({
+      empties: { ...empties, [personId]: drink.round },
+    }))
+    await patchSleeper(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      { bag: intoBag(bag, [drink.bottle]) },
+    )
+    return answer(household, EMPTIES[personId].says, 'glad')
   },
 })
 

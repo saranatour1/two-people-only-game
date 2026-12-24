@@ -584,6 +584,46 @@ function paintJunk(pen: Pen, id: JunkId, size: number) {
       for (let key = 0; key < 12; key++)
         pen.fillRect(-13 + (key % 3) * 9.5, 1 + Math.floor(key / 3) * 10, 7, 6)
       break
+    case 'trolley':
+      shape('#dfe3e4', 'M-40-26H34L26 16H-26Z')
+      pen.lineWidth = 1.6
+      pen.beginPath()
+      for (let bar = 1; bar < 7; bar++) {
+        pen.moveTo(-40 + bar * 10.6, -26)
+        pen.lineTo(-26 + bar * 7.4, 16)
+      }
+      for (const row of [-15, -5, 5]) {
+        pen.moveTo(-36 + (row + 15) * 0.33, row)
+        pen.lineTo(32 - (row + 15) * 0.2, row)
+      }
+      pen.stroke()
+      pen.lineWidth = 2.4
+      shape('#d3352a', 'M-54-34H-38V-27H-54Z')
+      shape('#8d9293', 'M-26 16H26L30 28H-28Z')
+      shape('#2b2f2a', 'M-28 34A6 6 0 1 1-16 34A6 6 0 1 1-28 34Z')
+      shape('#2b2f2a', 'M18 34A6 6 0 1 1 30 34A6 6 0 1 1 18 34Z')
+      break
+    case 'umbrella':
+      shape(
+        '#8a5a33',
+        'M-2-2H2V34Q2 44-8 44Q-17 44-17 35H-12Q-12 39-8 39Q-2 39-2 34Z',
+      )
+      shape(
+        '#2f62a8',
+        'M-44 4Q-40-38 0-40Q40-38 44 4Q36-5 29 4Q22-5 14 4Q7-5 0 4Q-7-5-14 4Q-22-5-29 4Q-36-5-44 4Z',
+      )
+      shape('#4f83c9', 'M-14 4Q-12-30 0-40Q12-30 14 4Q7-5 0 4Q-7-5-14 4Z')
+      shape('#2a1e20', 'M-1.5-46H1.5V-39H-1.5Z')
+      break
+    case 'teeth':
+      shape('#e27f86', 'M-36-20Q0-44 36-20L32-4H-32Z')
+      shape('#e27f86', 'M-36 22Q0 46 36 22L32 6H-32Z')
+      for (let tooth = 0; tooth < 6; tooth++) {
+        const left = -30 + tooth * 10
+        shape('#fbf7e6', `M${left}-12H${left + 10}V-3Q${left + 5} 3 ${left}-3Z`)
+        shape('#fbf7e6', `M${left} 14H${left + 10}V6Q${left + 5} 0 ${left} 6Z`)
+      }
+      break
     case 'chest':
       shape('#8a5a33', 'M-42-2H42V36H-42Z')
       shape('#a06b3f', 'M-42-2Q-42-34 0-34Q42-34 42-2Z')

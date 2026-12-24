@@ -10,6 +10,7 @@ export function Licence({
   isYours,
   hasPolice,
   poacher,
+  isAtPond,
   problem,
   onTest,
   onReport,
@@ -17,8 +18,9 @@ export function Licence({
   isYours: boolean
   /** Whether anybody would come for that. */
   hasPolice: boolean
-  /** The name of your partner, while they fish without a licence. */
+  /** The name of your partner, while they fish where they may not. */
   poacher: string | null
+  isAtPond: boolean
   problem: string | null
   /** The answer that is wrong, null for a pass, undefined if it went wrong. */
   onTest: (answers: ReadonlyArray<number>) => Promise<number | null | undefined>
@@ -44,10 +46,8 @@ export function Licence({
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-48 flex-1 text-sm leading-snug">
               {isYours
-                ? 'You have one, and it is good for life. Nobody asks for the photo.'
-                : hasPolice
-                  ? 'You have none. You can fish anyway, but if somebody minds, they call the police.'
-                  : 'You have none. You can fish anyway, and so far nobody minds.'}
+                ? 'You have one, and it is good for life. It does not count at the Tiergarten pond.'
+                : `You have none. You can fish anyway, but a warden with a dachshund walks along the water. Pack up before he gets to you. The first time he only asks. After that he ${hasPolice ? 'calls the police' : 'wants money'}, and the dachshund eats your fish.`}
             </p>
             {isYours ? (
               <p className="text-sm font-bold">Yours</p>
@@ -106,7 +106,9 @@ export function Licence({
         {poacher && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
             <p className="min-w-48 flex-1 text-sm leading-snug">
-              {poacher} is at the river right now, without a licence. Nobody
+              {poacher} is{' '}
+              {isAtPond ? 'at the Tiergarten pond' : 'at the river'} right now,{' '}
+              {isAtPond ? 'next to the sign' : 'without a licence'}. Nobody
               would find out that it was you.
             </p>
             <BarButton onClick={onReport}>Call the police</BarButton>

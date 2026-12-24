@@ -35,6 +35,7 @@ const DEEDS = {
   enough: { points: -8, most: 24, grants: null },
   bathed: { points: -10, most: 20, grants: null },
   gotUp: { points: -12, most: 24, grants: null },
+  scolded: { points: -6, most: 12, grants: null },
 } as const satisfies Record<
   string,
   { points: number; most: number; grants: WishKind | null }
@@ -323,6 +324,7 @@ const NEGATIVE: Partial<Record<Deed, string>> = {
   enough: 'being stroked for too long',
   bathed: 'the bath',
   gotUp: 'being thrown off that lap',
+  scolded: 'being shouted at',
 }
 
 /** Why it picked, in one short sentence. */

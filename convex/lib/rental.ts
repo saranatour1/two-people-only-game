@@ -100,6 +100,19 @@ export const minutesCost = (since: number, now: number) =>
     Math.max(0, Math.floor((now - since) / MINUTE_MS)) * PER_MINUTE,
   )
 
+/** Where nobody may leave one, and what the company takes for it. */
+export const BAD_SPOTS = {
+  street: { where: 'in the road', fine: 15 },
+  grass: { where: 'on the grass', fine: 10 },
+} as const
+export type BadSpot = keyof typeof BAD_SPOTS
+export const badSpotValidator = v.union(v.literal('street'), v.literal('grass'))
+
+/** From the middle of a row, in metres. Whatever stands there is where it belongs. */
+const ROW = 2.5
+export const isInRow = ({ x, z }: { x: number; z: number }) =>
+  STANDS.some((stand) => Math.hypot(stand.x - x, stand.z - z) < ROW)
+
 /** How far from one somebody can be and still unlock it, in metres. */
 export const REACH = 4
 

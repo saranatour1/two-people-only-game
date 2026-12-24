@@ -12,14 +12,21 @@ import {
   isSilent,
 } from '../../../../convex/lib/anger'
 import type { GiftId, Grudge, Scene } from '../../../../convex/lib/anger'
+import {
+  PET_FURIOUS,
+  petAngerNow,
+  petGrudgeTitle,
+} from '../../../../convex/lib/petAnger'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useNow } from '../../use-now'
 import { FIXED, FLAT_EITHER_WAY, onLanding } from '../../world/levels'
 import type { Place } from '../../world/levels'
+import { petSpot } from '../../world/pet-spot'
 import type { Seat } from '../../world/seats'
 import type { Spot } from '../../world/spot'
 import {
   canStand,
+  catSpot,
   makeMove,
   mover,
   solid,
@@ -28,6 +35,7 @@ import {
   strike,
   walker,
 } from '../../world/walker'
+import { hand } from '../care/hand'
 import { handsFree } from '../feature'
 import type { Feature, FeatureGame } from '../feature'
 import { isResting } from '../moves/moves'
@@ -57,6 +65,8 @@ const Theatre = lazy(() => import('./theatre'))
 /** How long a scene is acted out, and its news stays up. */
 const SCENE_MS = 4_500
 const HUG_MS = 3_600
+/** How long you shout at the pet, which stops listening much earlier. */
+const SCOLD_MS = 3_800
 /** By then the other browser has shown that they hug you too. */
 const HUG_SEEN_MS = 1_500
 /** By then their open arms have arrived here too. */
@@ -167,6 +177,7 @@ function useAnger(game: FeatureGame | null) {
     game ? { householdId: game.house._id } : 'skip',
   )
   const getAngry = useMutation(api.anger.getAngry)
+  const actOutAtPet = useMutation(api.anger.actOutAtPet)
   const sulk = useMutation(api.anger.sulk)
   const slamDoor = useMutation(api.anger.slamDoor)
   const throwPillow = useMutation(api.anger.throwPillow)
@@ -345,6 +356,16 @@ function useAnger(game: FeatureGame | null) {
     sayTaken()
   }, [sofaTaken, onSofa])
 
+  const atPet = state ? petAngerNow(state.atPet, now) : 0
+  const theirsAtPet = state ? petAngerNow(state.theirsAtPet, now) : 0
+  const [glares, theyGlare] = [atPet > 0, theirsAtPet > 0]
+  useEffect(() => {
+    hand.angry = { own: glares, partner: theyGlare }
+    return () => {
+      hand.angry = { own: false, partner: false }
+    }
+  }, [glares, theyGlare])
+
   if (!game || !state) return null
   const { partner, place, carrying, seat, house, me, run } = game
   const { mine, theirs, pillow } = state
@@ -386,6 +407,45 @@ function useAnger(game: FeatureGame | null) {
     game.sit(SOFA_BED.group)
     void run(() => sulk({ how: 'sofa' }))
   }
+
+  const { petName } = house
+  /** Its back, or its face, depending on what you do to it. */
+  const turnToPet = (away: boolean) => {
+    stopWalking()
+    const [x, z] = [catSpot.x - walker.x, catSpot.z - walker.z]
+    walker.turn = away ? Math.atan2(-x, -z) : Math.atan2(x, z)
+  }
+  const petIsHere = atHome && (!game.petAt || game.petAt.at === 'flat')
+  const scold = async () => {
+    turnToPet(false)
+    holdFor(SCOLD_MS, 'argue')
+    if (!(await run(() => actOutAtPet({ how: 'scold' })))) letGo('argue')
+  }
+  const petActs: Array<Act> =
+    atPet > 0 && free && !seat && handsFree(carrying)
+      ? [
+          ...(petIsHere
+            ? [
+                {
+                  id: 'scold',
+                  label: `Tell ${petName} off`,
+                  Icon: StormIcon,
+                  run: () => void scold(),
+                },
+              ]
+            : []),
+          {
+            id: 'sulk-pet',
+            label: petIsHere ? 'Turn your back' : 'Cross your arms',
+            Icon: ArmsIcon,
+            run: () => {
+              if (petIsHere) turnToPet(true)
+              game.pose('crossed')
+              void run(() => actOutAtPet({ how: 'sulk' }))
+            },
+          },
+        ]
+      : []
 
   const acts: Array<Act | false> = [
     angry > 0 &&
@@ -445,6 +505,11 @@ function useAnger(game: FeatureGame | null) {
   const act = (id: string) => open.find((one) => one.id === id)
 
   const spots: Array<Spot> = []
+  const tellOff = petActs.find(({ id }) => id === 'scold')
+  if (tellOff)
+    spots.push(
+      petSpot(petName, { id: 'scold', label: 'Tell off', run: tellOff.run }),
+    )
   const [slamIt, throwIt, sleepHere] = ['slam', 'pillow', 'sofa'].map(act)
   if (slamIt) spots.push({ ...FIXED.door, ...slamIt })
   if (throwIt) spots.push({ ...FIXED.sofa, ...throwIt, id: 'throw-pillow' })
@@ -541,8 +606,14 @@ function useAnger(game: FeatureGame | null) {
   const name = partner?.name ?? 'Someone'
   const self = { name: 'You', look: me.look ?? defaultLook(game.outfit) }
   const ownName = house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'
-  const temper = (level: number, quiet: boolean): Temper =>
-    quiet ? 'silent' : level >= FURIOUS ? 'cloud' : null
+  const temper = (level: number, quiet: boolean, pet: number): Temper =>
+    quiet ? 'silent' : level >= FURIOUS || pet >= PET_FURIOUS ? 'cloud' : null
+  const lastFromPet = state.atPet.grudges.at(-1)
+  /** It has done something so nice that there is nothing left to be angry about. */
+  const melted =
+    state.atPet.at > 0 &&
+    state.atPet.level === 0 &&
+    now - state.atPet.at < SCENE_MS
 
   const sheet =
     game.isOpen &&
@@ -577,6 +648,18 @@ function useAnger(game: FeatureGame | null) {
     ) : (
       <Phone
         partnerName={partner?.name ?? null}
+        pet={{
+          name: petName,
+          anger: atPet,
+          grudges: state.atPet.grudges,
+          acts: petActs.map((one) => ({
+            ...one,
+            run: () => {
+              close()
+              one.run()
+            },
+          })),
+        }}
         species={house.species}
         anger={angry}
         theirAnger={theirAngry}
@@ -623,8 +706,8 @@ function useAnger(game: FeatureGame | null) {
         <AngerScene
           place={place}
           partner={here}
-          mine={temper(angry, silent)}
-          theirs={temper(theirAngry, isSilent(theirs, now))}
+          mine={temper(angry, silent, atPet)}
+          theirs={temper(theirAngry, isSilent(theirs, now), theirsAtPet)}
           silent={silent && !seat && !hugging}
           scene={fresh}
           pillow={pillow}
@@ -671,14 +754,27 @@ function useAnger(game: FeatureGame | null) {
               Icon: StormIcon,
               run: game.open,
             }
-          : null,
+          : atPet > 0 && lastFromPet
+            ? {
+                label: `You are angry at ${petName}`,
+                detail: petGrudgeTitle(
+                  lastFromPet,
+                  house.species,
+                  partner?.name,
+                ),
+                Icon: StormIcon,
+                run: game.open,
+              }
+            : null,
     mood:
       theirAngry > 0
         ? {
             text: isSilent(theirs, now) ? 'Not talking' : 'Angry',
             run: game.open,
           }
-        : null,
+        : theirsAtPet > 0
+          ? { text: `Angry at ${petName}`, run: game.open }
+          : null,
     sheet: sheet || null,
     notice:
       (walkedOff && `You walked off, so ${name} cannot hug you back`) ||
@@ -695,7 +791,9 @@ function useAnger(game: FeatureGame | null) {
           fresh.by === me._id,
           name,
           free || game.doing.state === 'asleep' ? place : null,
+          petName,
         )) ||
+      (melted && `Nobody stays angry at ${petName}. You forgot why.`) ||
       (newGrudge && accuse(newGrudge, house.species, name)) ||
       (theirNewGrudge && blame(theirNewGrudge, house.species, name)),
   }
@@ -725,6 +823,7 @@ function tell(
   name: string,
   /** Where you are, unless you are too busy to notice. */
   place: Place | null,
+  petName: string,
 ): string | null {
   switch (scene.kind) {
     case 'sulk':
@@ -757,5 +856,9 @@ function tell(
       return mine ? null : `${name} is not ready yet`
     case 'show':
       return mine ? null : `${name} has put on a play about you`
+    case 'scold':
+      return mine
+        ? `${petName} looked at you, and then at the wall`
+        : `${name} told ${petName} off`
   }
 }

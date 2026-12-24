@@ -23,10 +23,15 @@ export const middleOf = ({ stands: [one, other] }: Water): At => ({
 
 /** What stands on the bank, in metres from the middle, and how wide it is. */
 export const BUCKET = { ahead: -0.55, left: 0, wide: 0.34 }
-export const SIGN = { ahead: -0.2, left: 3, wide: 0.16 }
+const SIGN = { ahead: -0.2, left: 3, wide: 0.16 }
 
-export const BLOCKS: ReadonlyArray<Block> = WATERS.flatMap((water) =>
-  [BUCKET, SIGN].map(({ ahead, left, wide }) => ({
+export const signOf = ({ signAt }: Water) => ({
+  ...SIGN,
+  left: signAt ?? SIGN.left,
+})
+
+export const BLOCKS: ReadonlyArray<Block> = WATERS.flatMap((water: Water) =>
+  [BUCKET, signOf(water)].map(({ ahead, left, wide }) => ({
     ...from(middleOf(water), water.turn, ahead, left),
     w: wide,
     d: wide,

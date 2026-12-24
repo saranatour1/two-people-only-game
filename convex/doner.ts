@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { easeBoth } from './anger'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import * as rules from './lib/doner'
@@ -99,6 +99,7 @@ export const order = mutation({
       Math.hypot(spot.x - x, spot.z - z) > rules.REACH
     )
       throw new ConvexError('You are too far from the counter.')
+    requireOpen('doner')
     const { players, stamps } = household.doner ?? {}
     if (players?.[user._id]?.doner)
       throw new ConvexError('You still have a döner. One after the other.')
