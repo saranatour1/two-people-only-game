@@ -22,7 +22,7 @@ export function lapOf(seat: Seat | null, look: string) {
     const side = Math.sign(seat.z - SOFA_Z)
     return {
       x: seat.x + 0.32,
-      z: seat.z - side * 0.46,
+      z: seat.z - side * 0.54,
       y: ON_LAP + seat.y,
       turn: side > 0 ? 0 : Math.PI,
       // Past everybody's feet, and up between the two of you.

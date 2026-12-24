@@ -47,15 +47,16 @@ type Pose = {
 }
 
 const HOLD = {
-  elbow: [0.2, -0.14, 0.08],
-  hand: [0.04, 0.03, 0.26],
-  grip: { fingers: [0.2, -0.35, 0.9], palm: [0, -1, -0.35] },
+  elbow: [0.18, 0.1, 0.04],
+  hand: [0.12, 0.25, 0.22],
+  grip: { fingers: [0.1, -0.3, 1], palm: [0, -1, -0.3] },
   nod: 0.2,
+  far: true,
 } satisfies Omit<Pose, 'arm'>
 
 const STROKE = {
   arm: 'both',
-  elbow: [0.13, -0.24, 0.02],
+  elbow: [0.12, 0.02, 0.12],
   grip: { fingers: [-0.55, -0.2, 0.8], palm: [0, -1, -0.2] },
   nod: 0.3,
   far: true,
@@ -115,8 +116,8 @@ const POSES = {
   },
   eat: {
     arm: 'R',
-    elbow: [0.2, -0.04, 0.2],
-    hand: [-0.2, 0.1, 0.44],
+    elbow: [0.2, 0.1, 0.16],
+    hand: [-0.2, 0.2, 0.37],
     nod: 0.15,
     far: true,
     works: 'eats',
@@ -129,10 +130,10 @@ const POSES = {
     works: 'pumps',
   },
   /** Hands on the pet on your lap, stroking it a little. */
-  lap: { ...STROKE, hand: [-0.11, -0.01, 0.38] },
+  lap: { ...STROKE, hand: [-0.15, 0.17, 0.32] },
   /** The same for one that is thicker, and for one that is not as thick. */
-  lapHigh: { ...STROKE, hand: [-0.11, 0.07, 0.38] },
-  lapLow: { ...STROKE, hand: [-0.11, -0.08, 0.38] },
+  lapHigh: { ...STROKE, hand: [-0.15, 0.24, 0.35] },
+  lapLow: { ...STROKE, hand: [-0.15, 0.12, 0.34] },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
@@ -257,8 +258,8 @@ const angles = new Euler()
 const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
 /** Hands on the thighs, for whoever sits on something with room for them. */
 const ON_THIGHS = {
-  elbow: [0.12, -0.16, 0.08],
-  hand: [-0.19, -0.1, 0.3],
+  elbow: [0.12, -0.08, 0.12],
+  hand: [-0.15, 0.02, 0.33],
   grip: { fingers: [-0.35, -0.12, 1], palm: [0.1, -1, -0.1] },
 } as const
 /** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
