@@ -6,9 +6,9 @@ import {
   STAIRS_LEVEL,
   beside,
   inCell,
+  inFrontDoor,
   inHall,
   onLanding,
-  upstairs,
 } from './levels.ts'
 import type { Level } from './levels.ts'
 import { SEATS, freeSeat, seatAt } from './seats.ts'
@@ -68,7 +68,7 @@ test('two players arrive side by side, never on the same spot', () => {
     ...[0, 1, 2, 3].map(
       (flat) => [(o: 0 | 1) => onLanding(flat, o), STAIRS_LEVEL] as const,
     ),
-    [upstairs, STAIRS_LEVEL],
+    [inFrontDoor, STAIRS_LEVEL],
     [inHall, FLAT_LEVEL],
     [inCell, JAIL_LEVEL],
   ] as const

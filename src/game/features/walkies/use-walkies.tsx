@@ -510,6 +510,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       now={place === 'town' ? happening : undefined}
       // Whoever was taken by the hand has only the left one free.
       side={touches && hands?.follow === walk.by ? 'L' : 'R'}
+      onStairs={place === 'stairs'}
     />
   )
   return {
