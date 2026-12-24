@@ -1,5 +1,5 @@
 import { serverNow } from '../../clock'
-import { frameTime } from '../driving/car'
+import { frameTime } from '../../clock'
 
 /** Milliseconds that the two clocks may drift before it shows. */
 const DRIFT = 40

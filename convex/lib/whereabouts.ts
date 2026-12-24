@@ -26,9 +26,14 @@ const visitRow = async (ctx: Ctx, userId: Id<'users'>) =>
 
 type Known = Pick<Doc<'users'>, '_id' | 'spot' | 'seenUntil'>
 
-/** Where someone is, for queries. Runs again with every step they take. */
-export const spotOf = async (ctx: Ctx, userId: Id<'users'>) =>
-  (await spotRow(ctx, userId))?.spot
+/**
+ * Where someone is and which way they go, for queries. Runs again whenever they
+ * say something new.
+ */
+export async function stepOf(ctx: Ctx, userId: Id<'users'>) {
+  const row = await spotRow(ctx, userId)
+  return row?.spot && { spot: row.spot, going: row.going ?? null }
+}
 
 /**
  * A player with where they are. For mutations only: a query that reads this runs
@@ -65,15 +70,16 @@ export async function seenUntilOf(
   )
 }
 
-/** Notes where a player is. */
+/** Notes where a player is, and which way they go on from there. */
 export async function putSpot(
   ctx: MutationCtx,
   user: Known,
   spot: NonNullable<Doc<'whereabouts'>['spot']>,
+  going?: Doc<'whereabouts'>['going'],
 ): Promise<void> {
   const row = await spotRow(ctx, user._id)
-  if (row) await ctx.db.patch('whereabouts', row._id, { spot })
-  else await ctx.db.insert('whereabouts', { userId: user._id, spot })
+  if (row) await ctx.db.patch('whereabouts', row._id, { spot, going })
+  else await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
 }
 
 /** For someone who moves out: their place in the flat means nothing any more. */
@@ -83,7 +89,10 @@ export async function forgetSpot(
 ): Promise<void> {
   const row = await spotRow(ctx, userId)
   if (row && row.seenUntil !== undefined && !(await visitRow(ctx, userId)))
-    await ctx.db.patch('whereabouts', row._id, { spot: undefined })
+    await ctx.db.patch('whereabouts', row._id, {
+      spot: undefined,
+      going: undefined,
+    })
   else if (row) await ctx.db.delete('whereabouts', row._id)
   const user = await ctx.db.get('users', userId)
   if (user?.spot) await ctx.db.patch('users', userId, { spot: undefined })

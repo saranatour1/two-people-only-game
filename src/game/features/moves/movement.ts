@@ -113,13 +113,14 @@ export function stop(mover: Mover) {
 /**
  * One frame. `wanted` is the way the keys point, one metre long, or null. Says
  * how far to go, which way, and which way to look, or null for no change.
+ * `goal` is how fast you soon will be, or null in the middle of a dodge.
  */
 export function advance(
   mover: Mover,
   wanted: Way | null,
   pace: Pace,
   seconds: number,
-): { way: Way; distance: number; turn: number | null } {
+): { way: Way; distance: number; turn: number | null; goal: number | null } {
   if (mover.busy > 0) {
     // The last frame of a dodge may take longer than the dodge has left.
     const left = Math.min(seconds, mover.busy)
@@ -134,6 +135,7 @@ export function advance(
         way,
         distance: speed * left,
         turn: turns ? Math.atan2(way.x, way.z) : null,
+        goal: null,
       }
     }
     if (!mover.busy) mover.doing = null
@@ -160,6 +162,7 @@ export function advance(
     way: mover.way,
     distance: mover.speed * seconds,
     turn: wanted ? Math.atan2(wanted.x, wanted.z) : null,
+    goal,
   }
 }
 
@@ -186,6 +189,8 @@ export function follow(
   shown: { x: number; z: number; turn: number; speed: number },
   target: { x: number; z: number; turn: number },
   seconds: number,
+  /** How closely, which is up to how evenly `target` moves. */
+  pull = 7,
 ) {
   const x = target.x - shown.x
   const z = target.z - shown.z
@@ -198,7 +203,7 @@ export function follow(
     shown.speed = 0
     return
   }
-  const share = 1 - Math.exp(-7 * seconds)
+  const share = 1 - Math.exp(-pull * seconds)
   shown.x += x * share
   shown.z += z * share
   const now = seconds > 0 ? (distance * share) / seconds : 0
