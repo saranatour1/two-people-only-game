@@ -72,6 +72,8 @@ export type PetMotion = {
   /** Shakes the water off, or trembles, from 0 to 1. */
   shakes?: number
   trembles?: number
+  /** Somebody calls it from there: a way like `turn`. */
+  listens?: number
 }
 
 type Body = {
@@ -473,6 +475,8 @@ const NEAR_HAND = 0.3
 const GALLOP = { every: 0.36, legs: 0.85, knees: 0.95, back: 0.24 }
 /** Meanwhile the neck is low, the face looks ahead, and the tail flies behind. */
 const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
+/** How far its head goes round to whoever calls, and its ears forward. */
+const LISTENS = { side: 1.05, ears: 0.22 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
 const SHAKES = 34
 
@@ -640,6 +644,10 @@ function feltBy(
   return felt
 }
 
+/** The short way round from one way it faces to another. */
+const turnTo = (from: number, to: number) =>
+  MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
+
 /**
  * Any pet from PET_LOOKS, in the flat or in town. It decides nothing itself:
  * `motion` is read on every frame and says where it is and what it does.
@@ -722,6 +730,7 @@ function Body({
   }, [body, onBody])
   const looks = useRef({
     side: 0,
+    listens: 0,
     lean: 0,
     nod: 0,
     ears: 0,
@@ -807,13 +816,19 @@ function Body({
           ? touched.press
             ? -Math.sign(aside || 1) * 0.75
             : -0.75
-          : feels === 'loves'
-            ? touched.press
-              ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
-              : Math.sin(time * 1.6) * 0.22
-            : busy
-              ? 0
-              : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
+          : now.listens !== undefined && !walking
+            ? MathUtils.clamp(
+                turnTo(root.current.rotation.y, now.listens),
+                -LISTENS.side,
+                LISTENS.side,
+              )
+            : feels === 'loves'
+              ? touched.press
+                ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
+                : Math.sin(time * 1.6) * 0.22
+              : busy
+                ? 0
+                : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
     )
     const lean = soften(
       'lean',
@@ -905,6 +920,11 @@ function Body({
     const width = traits.wag * (swishes ? 2.4 : 1 - round * 0.4)
     for (const [part, turn] of tail.entries())
       turn(0, Math.sin(time * wag - part * 0.5) * width, 0)
+    const pricked =
+      soften('listens', now.listens === undefined || hates ? 0 : 1, 12) *
+      (1 - flat)
+    if (pricked > 0.01)
+      for (const ear of ears) ear(LISTENS.ears * pricked, 0, 0)
   })
 
   return (

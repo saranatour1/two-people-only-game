@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import * as calls from './calls.ts'
 import * as doors from './doors.ts'
 import type { Dice } from './shape.ts'
 
@@ -14,7 +15,7 @@ function loaded(): Dice {
   }
 }
 
-for (const [name, make] of Object.entries(makes))
+for (const [name, make] of Object.entries({ ...makes, ...calls }))
   test(`${name} can be heard, is not too loud and does not click`, () => {
     const samples = make(RATE, loaded())
     const peak = samples.reduce((most, one) => Math.max(most, Math.abs(one)), 0)

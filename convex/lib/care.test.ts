@@ -7,6 +7,8 @@ import {
   STARTING_AFFECTION,
   affectionAfter,
   affectionAt,
+  answerTo,
+  beckonedBy,
   believes,
   heldAt,
   mayCall,
@@ -132,4 +134,49 @@ test('the boss calls as often as you allow, and once an hour if you never said',
   assert.equal(mayCall({ ...since(9), calls: 'often' }, now), false)
   assert.equal(mayCall({ calls: 'never' }, now), false)
   assert.equal(mayCall({ calls: 'often', offUntil: now + 1 }, now), false)
+})
+
+type Id = NonNullable<Parameters<typeof beckonedBy>[0]>['by']
+const [me, you] = ['me', 'you'] as Array<Id>
+const call = { by: you, at: 1_000, x: 0, z: 0, turn: 0, comes: true }
+const asks = { userId: me, onLap: false, lastPicked: undefined, now: 2_000 }
+
+test('the pet comes when you call, unless it has a reason not to', () => {
+  const never = () => 0.99
+  const answer = (care: Parameters<typeof answerTo>[0], more = {}) =>
+    answerTo(care, { ...asks, ...more }, never).answer
+  assert.equal(answer({}), 'comes')
+  assert.equal(answer({ crossUntil: 1_500 }), 'comes')
+  assert.equal(answer({ crossUntil: 2_500 }), 'cross')
+  assert.equal(answer({}, { onLap: true }), 'lap')
+  const held = { x: 0, z: 0, turn: 0, until: 3_000 }
+  const stroke = { feels: 'likes', at: 1_500 } as const
+  assert.equal(answer({ held }), 'stroked')
+  assert.equal(answer({ held, stroke: { ...stroke, by: you } }), 'stroked')
+  assert.equal(answer({ held, stroke: { ...stroke, by: me } }), 'comes')
+})
+
+test('when both call at once, it chooses, and stays with that', () => {
+  const at = (chance: number, beckon = {}, more = {}) =>
+    answerTo(
+      { beckon: { ...call, ...beckon } },
+      { ...asks, ...more },
+      () => chance,
+    ).answer
+  assert.equal(at(0.4), 'comes')
+  assert.equal(at(0.6), 'partner')
+  assert.equal(at(0.6, {}, { lastPicked: me }), 'comes')
+  assert.equal(at(0.4, {}, { lastPicked: you }), 'partner')
+  assert.equal(at(0, { chosen: true }), 'partner')
+  // It is yours again, or long ago, or it did not go to them at all.
+  assert.equal(at(0.99, { by: me }), 'comes')
+  assert.equal(at(0.99, {}, { now: 20_000 }), 'comes')
+  assert.equal(at(0.99, { comes: false }), 'comes')
+})
+
+test('it stays with whoever called for half a minute', () => {
+  assert.equal(beckonedBy(call, 30_000), you)
+  assert.equal(beckonedBy(call, 31_000), null)
+  assert.equal(beckonedBy({ ...call, comes: false }, 1_100), null)
+  assert.equal(beckonedBy(undefined, 0), null)
 })
