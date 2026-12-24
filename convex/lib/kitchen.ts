@@ -106,6 +106,23 @@ export const FOOD = {
     pack: 3,
     blurb: 'Three of them. Worth a few tears.',
   },
+  // What these do to you is in lib/drinks.ts.
+  beer: {
+    name: 'Beer',
+    at: 'fridge',
+    start: 0,
+    price: 5,
+    pack: 6,
+    blurb: 'Six bottles. Take one out of the fridge to drink it.',
+  },
+  wine: {
+    name: 'Wine',
+    at: 'fridge',
+    start: 0,
+    price: 4,
+    pack: 1,
+    blurb: 'Red, and stronger than beer. The label has a castle on it.',
+  },
 } as const satisfies Record<string, Food>
 export type FoodId = keyof typeof FOOD
 export const FOOD_IDS = Object.keys(FOOD) as Array<FoodId>

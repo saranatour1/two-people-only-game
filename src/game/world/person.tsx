@@ -4,6 +4,7 @@ import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh, Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { featureItem } from '../features'
+import { leanAt } from '../features/drinks/sway'
 import { animate } from '../features/moves/animate'
 import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
@@ -49,6 +50,8 @@ type Motion = {
   lean?: { pitch: number; roll: number }
   /** What both hands hold on to, such as a steering wheel. */
   grips?: Record<'L' | 'R', Contact>
+  /** How drunk they are, from 0 to 1. Whoever is drunk does not stand still. */
+  drunk?: number
   /** What they think of it. Without it, their face goes with what they do. */
   mood?: Mood | null
 }
@@ -226,6 +229,11 @@ const [HEAD_PACE, EYE_PACE] = [5, 16]
 /** Heads lean over a little when they like what they see. */
 const TILTS = 0.09
 
+/** From here on it shows on their face. */
+const TIPSY = 0.2
+/** Drinking: how far below the eyes the mouth is, in metres, and the tilt. */
+const SIPS = { below: 0.11, tilt: 0.95, ahead: 0.05 }
+
 /** Breathing: how much taller, and seconds for one breath. */
 const BREATH = { tall: 0.009, every: 3.6 }
 /** Standing about, the weight goes from one foot to the other. */
@@ -297,6 +305,7 @@ export function Person({
   const load = useRef<Group>(null)
   const holding = useRef(0)
   const hopping = useRef(0)
+  const sipping = useRef(0)
   const held = useRef<ReturnType<typeof holdAt>>(null)
   const knelt = useRef(0)
   /** A hand with something to do that is not on the pet. */
@@ -458,11 +467,18 @@ export function Person({
         (1 + BREATH.tall * breath) *
         (1 - shown.squash)
       const wide = 1 / Math.sqrt(tall)
+      // On a chair there is less of them that can sway.
+      const sways = leanAt(
+        alive.current,
+        calm()
+          ? 0
+          : (now.drunk ?? 0) * (1 - flat.current) * (1 - 0.6 * up.current),
+      )
       back.current.scale.set(wide, tall, wide)
       back.current.rotation.set(
-        (-Math.PI / 2) * flat.current + leans + tips + over,
+        (-Math.PI / 2) * flat.current + leans + tips + over + sways.pitch,
         twist,
-        -bank.current - runs * SWAYS * side + shifts + aside,
+        -bank.current - runs * SWAYS * side + shifts + aside + sways.roll,
       )
       // Leaning forward, the hips stay above the feet.
       back.current.position.set(
@@ -498,7 +514,10 @@ export function Person({
         time: calm() ? 0 : alive.current,
       })
     blink.current = (blink.current + seconds) % BLINK.every
-    const mood = now.mood ?? (doing && FACES[doing.id]) ?? 'plain'
+    const mood =
+      now.mood ??
+      (doing && FACES[doing.id]) ??
+      ((now.drunk ?? 0) > TIPSY ? 'tender' : 'plain')
     const opens = mood !== 'glad' && mood !== 'shut'
     const shut = lying || (opens && blink.current < BLINK.takes)
     wear(shut ? 'shut' : mood)
@@ -515,8 +534,31 @@ export function Person({
         const tall = figure.scale.y / SMALL
         const width = heldWidth(carrying)
         held.current = holdAt(size, width, deepAt, tall, up.current)
-        const { y: high, z: ahead } = held.current.load
-        load.current.position.set(0, high + lifted, ahead)
+        const { load: rests, hand } = held.current
+        const drinks = doing?.id === 'drink' || doing?.id === 'sit-drink'
+        sipping.current = MathUtils.damp(
+          sipping.current,
+          drinks ? 1 : 0,
+          5,
+          seconds,
+        )
+        // The top of it goes to the mouth, and the hands go with it.
+        const mouth = (EYES - SIPS.below) * figure.scale.y
+        const tilt = SIPS.tilt * sipping.current
+        const lift =
+          sipping.current * (mouth - size.high * Math.cos(SIPS.tilt) - rests.y)
+        const out =
+          sipping.current *
+          (deepAt(mouth) +
+            size.high * Math.sin(SIPS.tilt) +
+            SIPS.ahead -
+            rests.z)
+        rests.y += lift
+        rests.z += out
+        hand.y += lift
+        hand.z += out
+        load.current.rotation.x = -tilt
+        load.current.position.set(0, rests.y + lifted, rests.z)
       }
     }
 

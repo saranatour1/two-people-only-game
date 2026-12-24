@@ -58,6 +58,7 @@ import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
+import { drunkNow, pictureTilt } from '../features/drinks/tipsy'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { follow } from '../features/moves/movement'
 import { evenly } from '../partner-steps'
@@ -92,6 +93,8 @@ export type Partner = {
   shownAt?: typeof besideYou
   /** What their hand is on. */
   touch?: Touch
+  /** How drunk they are right now, from 0 to 1. */
+  drunk?: () => number
 }
 
 /** Someone from another flat of the building. */
@@ -181,6 +184,7 @@ export const ownMotion = (place: Place) => ({
   floor: floorUnder(place, walker),
   ...(seated(mover.doing?.id) ?? aboard(mover.doing?.id, walker)),
   touch: touches.own,
+  drunk: drunkNow('own'),
 })
 
 /** The seat under someone, if they are resting on one. */
@@ -363,7 +367,13 @@ export default function Stage(props: StageProps) {
           )}
         </Suspense>
         <Suspense>
-          {partner && <PartnerBody {...partner} touch={touches.partner} />}
+          {partner && (
+            <PartnerBody
+              {...partner}
+              touch={touches.partner}
+              drunk={partnerDrunk}
+            />
+          )}
         </Suspense>
         <Neighbours list={props.neighbours} />
         {offer && !props.hidden && (
@@ -547,6 +557,7 @@ function Loop({
     camera.position.lerp(eyeAt, follow)
     look.current.lerp(lookAt, follow)
     camera.lookAt(look.current)
+    if (playing && !choosing) camera.rotateZ(pictureTilt())
   })
   return null
 }
@@ -588,6 +599,8 @@ function Light({ indoors }: { indoors: boolean }) {
 const TAG_GAP = 0.12
 const SITTING = 0.3
 
+export const partnerDrunk = () => drunkNow('partner')
+
 /** Glides towards where somebody is, frame by frame. */
 export function PartnerBody({
   spot,
@@ -599,6 +612,7 @@ export function PartnerBody({
   car = carNow,
   shownAt = besideYou,
   touch,
+  drunk,
 }: Partner) {
   const over = useRef<Group>(null)
   // Beside you in the car it is plain who that is, and it hides the street.
@@ -657,6 +671,7 @@ export function PartnerBody({
       ...(seated(signal.doing?.id, car()) ??
         aboard(signal.doing?.id, target.current)),
       touch,
+      drunk: drunk?.(),
     }
   }
   return (

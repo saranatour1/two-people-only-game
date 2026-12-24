@@ -1,0 +1,210 @@
+import { useMutation } from 'convex/react'
+import { lazy, useEffect, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import {
+  PUB,
+  drunkOf,
+  feels,
+  hadEnough,
+  isBottled,
+  levelOf,
+  soberIn,
+} from '../../../../convex/lib/drinks'
+import type { DrinkId } from '../../../../convex/lib/drinks'
+import { serverNow } from '../../clock'
+import { BeerIcon } from '../../ui/icons'
+import { useHome } from '../../use-home'
+import { useNow } from '../../use-now'
+import { REACH } from '../../world/spot'
+import type { Spot } from '../../world/spot'
+import { mover, walker } from '../../world/walker'
+import { handsFree } from '../feature'
+import type { Additions, FeatureGame } from '../feature'
+import { thingIn } from '../kitchen/items'
+import { isServed, servedAs } from './items'
+import { ARRIVAL, BLOCKS, COUNTER } from './places'
+import { Bar } from './sheet'
+import { gulp, hiccup } from './sounds'
+import { setDrinker } from './tipsy'
+
+const Town = lazy(() => import('./scene'))
+
+const NOTICE_MS = 6_000
+const SIPS = 3
+const SIP_MS = 1_100
+const MINUTE = 60_000
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+export function useDrinks(game: FeatureGame | null): Additions | null {
+  const now = useNow()
+  const state = useHome(
+    'drinks',
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const order = useMutation(api.drinks.order)
+  const drink = useMutation(api.drinks.drink)
+  const [told, setTold] = useState<string | null>(null)
+  const drinking = useRef(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!told) return
+    const timer = setTimeout(() => setTold(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [told])
+  const latest = useRef(game)
+  latest.current = game
+
+  const mine = game ? state?.players?.[game.me._id] : undefined
+  const partnerId = game?.partner?.id
+  const theirs = partnerId && state?.players?.[partnerId]
+  useEffect(() => setDrinker('own', mine), [mine])
+  useEffect(() => setDrinker('partner', theirs || undefined), [theirs])
+
+  // The glass stays at the pub, whatever it was that took you away.
+  const { place, carrying = null } = game ?? {}
+  const glassIsLost = isServed(carrying) && (place !== 'town' || !busy)
+  useEffect(() => {
+    if (glassIsLost) latest.current?.carry(null)
+  }, [glassIsLost])
+
+  if (!game || !state) return null
+  const { run, seat } = game
+  const free = game.doing.state === 'free' && !busy
+
+  /** To the mouth, for both of you to see. False if something came between. */
+  const sip = async () => {
+    const id = latest.current?.seat ? 'sit-drink' : 'drink'
+    latest.current?.pose(id)
+    for (let sip = 0; sip < SIPS; sip++) {
+      gulp()
+      await pause(SIP_MS)
+    }
+    const isAtIt = mover.doing?.id === id
+    if (isAtIt) latest.current?.pose(null)
+    return isAtIt
+  }
+  /** One at a time, however often you press. */
+  const once = async (work: () => Promise<void>) => {
+    if (drinking.current) return
+    drinking.current = true
+    setBusy(true)
+    await work()
+    drinking.current = false
+    setBusy(false)
+  }
+  const tellOf = (id: DrinkId, before: number) => {
+    if (before >= 1) hiccup()
+    setTold(feels(before + (id === 'beer' ? 1 : 2)))
+  }
+
+  const orderOne = (id: DrinkId) =>
+    once(async () => {
+      const before = levelOf(mine, serverNow())
+      if (!(await run(() => order({ drink: id })))) return
+      latest.current?.carry(servedAs(id))
+      await sip()
+      if (latest.current?.place === 'town') latest.current.carry(null)
+      tellOf(id, before)
+    })
+
+  const bottle = thingIn(carrying)
+  const drinkUp = (id: DrinkId) =>
+    once(async () => {
+      if (hadEnough(mine, serverNow()))
+        return setTold('You have had enough. Wait a few minutes.')
+      const before = levelOf(mine, serverNow())
+      // Whoever stops halfway still has the bottle.
+      if (!(await sip()) || thingIn(latest.current?.carrying) !== id) return
+      if (!(await run(() => drink({ drink: id })))) return
+      latest.current?.carry(null)
+      tellOf(id, before)
+    })
+
+  const spots: Array<Spot> = []
+  if (free && place === 'town')
+    spots.push({
+      id: 'pub',
+      ...COUNTER,
+      y: 1.7,
+      reach: 1.9,
+      label: 'Order a drink',
+      run: () => {
+        if (handsFree(carrying)) game.open()
+        else setTold('Your hands are full. Put that down first.')
+      },
+    })
+  if (free && place === 'flat' && isBottled(bottle)) {
+    const label = `Drink the ${bottle}`
+    const run = () => void drinkUp(bottle)
+    spots.push(
+      seat
+        ? {
+            id: 'drink',
+            group: seat.group,
+            x: seat.x,
+            z: seat.z,
+            y: 1.75,
+            first: true,
+            label,
+            run,
+          }
+        : {
+            id: 'drink',
+            // You do not have to go anywhere for it, so it goes where you go.
+            get x() {
+              return walker.x
+            },
+            get z() {
+              return walker.z
+            },
+            y: 2.1,
+            // Whatever else is within reach comes first.
+            away: () => REACH - 0.01,
+            group: 'drink',
+            rank: -1,
+            // Offered beside your partner or the sofa, not hidden by them.
+            first: true,
+            label,
+            run,
+          },
+    )
+  }
+
+  const drunk = drunkOf(mine, now)
+  const minutes = Math.ceil(soberIn(mine, now) / MINUTE)
+  return {
+    spots,
+    blocks: { town: BLOCKS },
+    scenes: { town: <Town /> },
+    pins: [
+      {
+        id: 'pub',
+        name: PUB.name,
+        detail: 'Drinks',
+        Icon: BeerIcon,
+        x: ARRIVAL.x,
+        z: ARRIVAL.z,
+        y: 4,
+      },
+    ],
+    icon:
+      drunk > 0
+        ? {
+            label: drunk > 0.5 ? 'You are drunk' : 'You are tipsy',
+            detail: `Sober in about ${minutes} min.`,
+            Icon: BeerIcon,
+          }
+        : null,
+    notice: told,
+    sheet: game.isOpen ? (
+      <Bar
+        enough={hadEnough(mine, now)}
+        onClose={game.close}
+        onOrder={(id) => {
+          game.close()
+          void orderOne(id)
+        }}
+      />
+    ) : null,
+  }
+}

@@ -63,6 +63,8 @@ export const MOVES = {
   'hand-right': { clip: 'Idle', pose: 'handRight', loops: true, walks: true },
   /** Both hands on something heavy, such as the armchair. */
   push: { clip: 'Idle', pose: 'push', loops: true, walks: true },
+  /** What both hands hold goes up to the mouth. See world/person.tsx. */
+  drink: { clip: 'Idle', loops: true, walks: true },
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
@@ -91,6 +93,7 @@ export const MOVES = {
   'sit-hold-left': { clip: 'Sit', pose: 'holdLeft', loops: true },
   'sit-hold-right': { clip: 'Sit', pose: 'holdRight', loops: true },
   'sit-eat': { clip: 'Sit', pose: 'eat', loops: true },
+  'sit-drink': { clip: 'Sit', loops: true },
   'sit-text': { clip: 'Sit', pose: 'text', loops: true },
   lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>

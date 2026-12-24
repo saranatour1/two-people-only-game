@@ -39,10 +39,17 @@ export const GREENS = [
   { id: 'potato', bin: 5 },
 ] as const
 
-/** Where you stand to take what people eat. */
+/** Among the crates, by the middle of its own. See `CRATES` in room.tsx. */
+export const DRINKS = [
+  { id: 'beer', x: 5.05 },
+  { id: 'wine', x: 7.25 },
+] as const
+
+/** Where you stand to take what people eat and drink. */
 export const GROCERIES = [
   ...COOL.map(({ id, x }) => ({ id, x, z: COOLER.z + 0.75 })),
   ...DRY.map(({ id, x }) => ({ id, x, z: TOY_SHELF.z + 0.75 })),
+  ...DRINKS.map(({ id, x }) => ({ id, x: Math.min(x, 7), z: -4.4 })),
   { id: 'bread', x: BAKERY.x, z: BAKERY.z + 0.75 },
   ...GREENS.map(({ id, bin }) => ({ id, x: -6.25, z: BINS[bin] })),
 ]

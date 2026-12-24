@@ -11,6 +11,8 @@ import {
   stop,
   stubToe,
 } from '../features/moves/movement'
+import { LOOKS_ALONG } from '../features/drinks/sway'
+import { staggerNow } from '../features/drinks/tipsy'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
 import {
@@ -242,6 +244,12 @@ function pressed() {
   return { right: Math.sign(right), up: Math.sign(up) }
 }
 
+/** The same way, but this many radians further round. */
+const turned = ({ x, z }: { x: number; z: number }, by: number) => ({
+  x: x * Math.cos(by) + z * Math.sin(by),
+  z: z * Math.cos(by) - x * Math.sin(by),
+})
+
 /** Moves the player for one frame. `away` is the direction the camera looks. */
 export function step(
   level: Level,
@@ -267,12 +275,19 @@ export function step(
   }
   if (dodging) dodge(mover, { going: wanted, turn: walker.turn })
   dodging = false
-  const { way, distance, turn } = advance(
+  const { walk, run } = level.pace ?? INDOORS
+  const { pace, stray } = staggerNow()
+  const went = advance(
     mover,
     wanted,
-    level.pace ?? INDOORS,
+    { walk: walk * pace, run: run * pace },
     seconds,
   )
+  const { distance } = went
+  // A roll goes where it goes. Only feet miss the way.
+  const aside = mover.thrown ? 0 : stray
+  const way = turned(went.way, aside)
+  const turn = went.turn === null ? null : went.turn + aside * LOOKS_ALONG
   walker.walking = distance > 0
   if (turn !== null) walker.turn = turn
   if (!distance) return 0

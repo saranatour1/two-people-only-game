@@ -122,6 +122,24 @@ export const PILES: Record<string, Pile> = {
     ],
     size: [0.32, 0.14],
   },
+  beer: {
+    store: 'fridge',
+    at: [-0.24, HIGH, 0.16],
+    more: [
+      [0.085, 0, 0],
+      [0.17, 0, 0],
+      [0, 0, -0.1],
+      [0.085, 0, -0.1],
+      [0.17, 0, -0.1],
+    ],
+    size: [0.25, 0.25],
+  },
+  wine: {
+    store: 'fridge',
+    at: [0.24, LOW, 0.14],
+    more: behind(1, 0.1),
+    size: [0.1, 0.28],
+  },
   plates: { store: 'cupboard', at: [-0.15, BOTTOM, 0.17], size: [0.26, 0.09] },
   glasses: {
     store: 'cupboard',

@@ -27,6 +27,7 @@ import {
   COOLER,
   CRATE,
   DOOR,
+  DRINKS,
   DRY,
   FOOD_SHELF,
   GREENS,
@@ -831,14 +832,15 @@ function IceCream() {
   )
 }
 
-/** Crates of water and beer, stacked as high as anyone dares. */
+const [WATER, WINE] = ['#2459a6', '#7a5533']
+/** Crates of beer, water and wine, stacked as high as anyone dares. */
 const CRATES = [
   { x: 4.5, high: 4, color: '#235c43' },
   { x: 5.05, high: 5, color: '#24282b' },
   { x: 5.6, high: 5, color: '#24282b' },
-  { x: 6.15, high: 3, color: '#2459a6' },
-  { x: 6.7, high: 5, color: '#2459a6' },
-  { x: 7.25, high: 4, color: '#b3261f' },
+  { x: 6.15, high: 3, color: WATER },
+  { x: 6.7, high: 5, color: WATER },
+  { x: 7.25, high: 4, color: WINE },
 ]
 function Drinks() {
   return (
@@ -867,6 +869,9 @@ function Drinks() {
           </group>
         )),
       )}
+      {DRINKS.map(({ id, x }) => (
+        <Price key={id} euros={FOOD[id].price} at={[x, 0.88, 0.225]} />
+      ))}
     </group>
   )
 }
@@ -877,7 +882,8 @@ const bottles = (): Array<Ware> =>
         shape: 'jar',
         at: [x + side, 0.1 + (high - 1) * 0.31 + 0.295, -5.55 + back],
         size: [0.07, 0.13, 0.07],
-        color: color === '#2459a6' ? '#9cc4dd' : '#4b3218',
+        color:
+          color === WATER ? '#9cc4dd' : color === WINE ? '#1f3d2a' : '#4b3218',
       })),
     ),
   )
