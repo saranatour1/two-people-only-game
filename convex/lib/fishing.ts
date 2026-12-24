@@ -16,11 +16,21 @@ export type Water = {
   ]
   /** How far out there is water in front of both, in metres. */
   far: number
+  /** Nobody may fish here, not even with a licence. */
+  closed?: true
+  /** How far to the left the sign stands, if not in the usual place. */
+  signAt?: number
+  /** The way of the warden: to where he stops behind the two, and on. */
+  beat: {
+    readonly comes: ReadonlyArray<readonly [x: number, z: number]>
+    readonly goes: ReadonlyArray<readonly [x: number, z: number]>
+  }
 }
 
 /**
  * To fish somewhere else, such as in a lake, add it here. A test checks that
- * both can stand there and that every cast lands in the water.
+ * both can stand there, that every cast lands in the water, and that the warden
+ * gets there with dry feet.
  */
 export const WATERS = [
   {
@@ -32,6 +42,18 @@ export const WATERS = [
       { x: 71.5, z: -18 },
     ],
     far: 15,
+    beat: {
+      comes: [
+        [103.6, -2.8],
+        [77.6, -4.8],
+        [72.6, -10.8],
+        [72.6, -15.8],
+      ],
+      goes: [
+        [72.6, -15.8],
+        [38.6, -15.8],
+      ],
+    },
   },
   {
     id: 'meadow',
@@ -42,6 +64,20 @@ export const WATERS = [
       { x: 74.6, z: 210.9 },
     ],
     far: 15,
+    beat: {
+      comes: [
+        [89, 237.4],
+        [81, 214.4],
+        [79, 211.4],
+        [76, 208.4],
+        [75, 208.4],
+      ],
+      goes: [
+        [75, 208.4],
+        [81, 208.4],
+        [103, 192.4],
+      ],
+    },
   },
   {
     id: 'mill',
@@ -52,6 +88,63 @@ export const WATERS = [
       { x: -102.8, z: 99.9 },
     ],
     far: 13,
+    beat: {
+      comes: [
+        [-105, 132.5],
+        [-105, 98.5],
+      ],
+      goes: [
+        [-105, 98.5],
+        [-105, 64.5],
+      ],
+    },
+  },
+  {
+    id: 'bend',
+    name: 'Böhme, at the bend',
+    turn: 0.53,
+    stands: [
+      { x: -41.9, z: 157 },
+      { x: -43.9, z: 158.2 },
+    ],
+    far: 15,
+    beat: {
+      comes: [
+        [-74, 171.7],
+        [-44, 155.7],
+      ],
+      goes: [
+        [-44, 155.7],
+        [-14, 139.7],
+      ],
+    },
+  },
+  {
+    // Past the island, where the otters live.
+    id: 'pond',
+    name: 'Tiergarten pond',
+    turn: -0.79,
+    stands: [
+      { x: -154.2, z: -76.78 },
+      { x: -155.46, z: -78.06 },
+    ],
+    far: 10,
+    closed: true,
+    signAt: -2.6,
+    beat: {
+      comes: [
+        [-116, -75],
+        [-137.6, -75],
+        [-151, -77.8],
+        [-153.2, -79.05],
+      ],
+      goes: [
+        [-153.2, -79.05],
+        [-151, -77.8],
+        [-137.6, -75],
+        [-116, -75],
+      ],
+    },
   },
 ] as const satisfies ReadonlyArray<Water>
 export type WaterId = (typeof WATERS)[number]['id']
@@ -90,6 +183,8 @@ type Kind = {
   noble?: true
   /** The salmon among them only come up a clean river. */
   salmon?: true
+  /** There is only one, and only for whoever has done everything else. */
+  old?: true
   /** Nothing that anybody would eat. */
   junk?: true
   /** What the depot gives you for it, in euros. */
@@ -551,6 +646,129 @@ export const CATCHES = {
     home: 'meadow',
     says: 'Its family is older than the dinosaurs.',
   },
+  // At the bend.
+  vimba: {
+    name: 'Vimba',
+    german: 'Zährte',
+    cm: [18, 48],
+    stout: 11,
+    pull: 0.3,
+    often: 3.5,
+    home: 'bend',
+    says: 'A nase that decided against the nose.',
+  },
+  schneider: {
+    name: 'Schneider',
+    german: 'Schneider',
+    cm: [7, 15],
+    stout: 9,
+    pull: 0.02,
+    pace: 'quick',
+    often: 3.5,
+    home: 'bend',
+    says: 'German for tailor. It even has a seam down its side.',
+  },
+  houting: {
+    name: 'Houting',
+    german: 'Nordseeschnäpel',
+    cm: [25, 56],
+    stout: 9,
+    pull: 0.4,
+    pace: 'quick',
+    often: 2,
+    deep: true,
+    home: 'bend',
+    says: 'Was gone for eighty years. It does not say where.',
+  },
+  flounder: {
+    name: 'Flounder',
+    german: 'Flunder',
+    cm: [15, 48],
+    stout: 13,
+    pull: 0.35,
+    pace: 'slow',
+    often: 2,
+    home: 'bend',
+    says: 'Lay on its side once, and stayed like that.',
+  },
+  goby: {
+    name: 'Round goby',
+    german: 'Schwarzmundgrundel',
+    cm: [8, 24],
+    stout: 13,
+    pull: 0.06,
+    often: 4,
+    says: 'Came by ship, invited nobody, and is now everywhere.',
+  },
+  sunbleak: {
+    name: 'Sunbleak',
+    german: 'Moderlieschen',
+    cm: [4, 11],
+    stout: 7,
+    pull: 0.01,
+    pace: 'quick',
+    often: 3,
+    home: 'mill',
+    says: 'Its German name sounds like a very old aunt.',
+  },
+  // In the Tiergarten, with the otters.
+  'golden-orfe': {
+    name: 'Golden orfe',
+    german: 'Goldorfe',
+    cm: [20, 56],
+    stout: 13,
+    pull: 0.35,
+    often: 5,
+    home: 'pond',
+    says: 'It has a name. It is not going to tell you.',
+  },
+  sterlet: {
+    name: 'Sterlet',
+    german: 'Sterlet',
+    cm: [35, 96],
+    stout: 5,
+    pull: 0.65,
+    pace: 'slow',
+    often: 3,
+    deep: true,
+    home: 'pond',
+    says: 'A sturgeon for people with less room.',
+  },
+  'tiger-trout': {
+    name: 'Tiger trout',
+    german: 'Tigerforelle',
+    cm: [22, 56],
+    stout: 12,
+    pull: 0.6,
+    pace: 'quick',
+    often: 3,
+    noble: true,
+    home: 'pond',
+    says: 'Its parents were two kinds of trout. Nobody talks about it.',
+  },
+  char: {
+    name: 'Arctic char',
+    german: 'Seesaibling',
+    cm: [20, 62],
+    stout: 10,
+    pull: 0.5,
+    pace: 'quick',
+    often: 3,
+    noble: true,
+    home: 'pond',
+    says: 'Finds Soltau in winter rather mild.',
+  },
+  piranha: {
+    name: 'Piranha',
+    german: 'Piranha',
+    cm: [14, 34],
+    stout: 20,
+    pull: 0.55,
+    pace: 'quick',
+    often: 1.5,
+    home: 'pond',
+    says: 'Somebody’s pet, until the aquarium was too small. Or the hamster was gone.',
+  },
   // At night.
   eel: {
     name: 'Eel',
@@ -608,6 +826,19 @@ export const CATCHES = {
     night: true,
     home: 'town',
     says: 'Nine eyes, says the name. It has two.',
+  },
+  // The last one.
+  heinz: {
+    name: 'Old Heinz',
+    german: 'Der alte Heinz',
+    cm: [231, 231],
+    stout: 7,
+    pull: 1,
+    pace: 'slow',
+    often: 45,
+    old: true,
+    home: 'meadow',
+    says: 'He knows every hook in this river. He let you win.',
   },
   // What people throw in.
   boot: {
@@ -702,6 +933,41 @@ export const CATCHES = {
     pays: 8,
     says: 'Still has two bars of battery, and 38 missed calls from Mum.',
   },
+  trolley: {
+    name: 'Shopping trolley',
+    german: 'Einkaufswagen',
+    cm: [90, 90],
+    stout: 25,
+    pull: 0.55,
+    pace: 'slow',
+    often: 1.5,
+    junk: true,
+    pays: 7,
+    says: 'The one euro is still in it.',
+  },
+  umbrella: {
+    name: 'Umbrella',
+    german: 'Regenschirm',
+    cm: [80, 80],
+    stout: 1,
+    pull: 0.3,
+    pace: 'quick',
+    often: 1.8,
+    junk: true,
+    pays: 3,
+    says: 'Wetter than it was ever meant to be.',
+  },
+  teeth: {
+    name: 'False teeth',
+    german: 'Gebiss',
+    cm: [6, 6],
+    stout: 250,
+    pull: 0,
+    often: 1,
+    junk: true,
+    pays: 9,
+    says: 'Technically, they bit.',
+  },
   chest: {
     name: 'Treasure chest',
     german: 'Schatzkiste',
@@ -748,7 +1014,35 @@ export const TACKLE = {
     price: 80,
     says: 'Feathers that only salmon and trout believe in.',
   },
-} as const
+  glow: {
+    name: 'Glow stick',
+    german: 'Knicklicht',
+    price: 25,
+    says: 'On the float at night. Twice as many night fish come to look.',
+  },
+  net: {
+    name: 'Landing net',
+    german: 'Kescher',
+    price: 35,
+    says: 'Helps over the last metres, where most lines snap.',
+  },
+  bell: {
+    name: 'Bite bell',
+    german: 'Aalglocke',
+    price: 40,
+    says: 'Rings when something bites, and you have longer to strike.',
+  },
+  gold: {
+    name: 'Golden rod',
+    german: 'Goldene Angel',
+    // Nobody sells it. It is the prize for the last task.
+    price: null,
+    says: 'From Old Heinz. The line hardly ever snaps.',
+  },
+} as const satisfies Record<
+  string,
+  { name: string; german: string; price: number | null; says: string }
+>
 export type TackleId = keyof typeof TACKLE
 export const TACKLE_IDS = Object.keys(TACKLE) as Array<TackleId>
 export const tackleIdValidator = v.union(
@@ -779,17 +1073,24 @@ const BY_DAY = 0.04
 
 /** How much more salmon and trout bite with a fly on the line. */
 const FOR_A_FLY = 2.5
+/** And those that wait for the night, with a light on the float. */
+const FOR_A_LIGHT = 2
 
 const chanceOf = (
-  { often, night, deep, home, noble, salmon }: Kind,
-  { water, power, at, fly, clean = 0 }: Omit<Cast, 'by'>,
-) =>
-  often *
-  (noble && fly ? FOR_A_FLY : 1) *
-  (salmon ? 1 + 0.6 * clean : 1) *
-  (night && !isDark(at) ? BY_DAY : 1) *
-  (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
-  (home ? (home === water ? AT_HOME : ELSEWHERE) : 1)
+  { often, night, deep, home, noble, salmon, old }: Kind,
+  { water, power, at, fly, glow, ready, clean = 0 }: Omit<Cast, 'by'>,
+) => {
+  if (old) return ready && home === water ? often : 0
+  return (
+    often *
+    (night && glow && isDark(at) ? FOR_A_LIGHT : 1) *
+    (noble && fly ? FOR_A_FLY : 1) *
+    (salmon ? 1 + 0.6 * clean : 1) *
+    (night && !isDark(at) ? BY_DAY : 1) *
+    (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
+    (home ? (home === water ? AT_HOME : ELSEWHERE) : 1)
+  )
+}
 
 export type Cast = {
   /** Who threw it. */
@@ -802,6 +1103,10 @@ export type Cast = {
   /** Whether there was a salmon fly on it, and how clean the river was. */
   fly?: boolean
   clean?: number
+  /** Whether there was a light on the float. */
+  glow?: boolean
+  /** Whether only the last fish is missing, which bites for nobody else. */
+  ready?: boolean
 }
 export type Catch = { kind: CatchId; cm: number }
 
@@ -861,9 +1166,13 @@ export const home = v.object({
   bucket: v.optional(v.array(caughtValidator)),
   /** What you two have bought for it. */
   tackle: v.optional(v.array(tackleIdValidator)),
-  /** Who has passed the test, and who was told that there is one. */
+  /** Who has passed the test, and whom the warden has let off once. */
   licences: v.optional(v.array(v.id('users'))),
   warned: v.optional(v.array(v.id('users'))),
+  /** The round on which the warden last caught each player. */
+  met: v.optional(v.record(v.id('users'), v.number())),
+  /** The tasks that are done and paid for. */
+  tasks: v.optional(v.array(v.string())),
   /** The cast that each player's last catch came from. */
   last: v.optional(v.record(v.id('users'), v.number())),
 })
@@ -897,25 +1206,265 @@ export function wrongAnswer(answers: ReadonlyArray<number>): number | null {
   return at < 0 ? null : at
 }
 
-/** How often somebody on the bank minds a fish that was caught without one. */
-export const REPORTED = 0.25
+/** Whether somebody may fish there. */
+export const isAllowed = (
+  water: WaterId,
+  { licences = [] }: Pick<Fishing, 'licences'>,
+  userId: string,
+) =>
+  !findWater(water).closed &&
+  (licences as ReadonlyArray<string>).includes(userId)
+
 /**
- * What happens to whoever lands something. Nobody minds trash, and the first
- * time they only ask. Without police in the game yet, it stays at that.
+ * The warden and his dachshund. He walks past every water on a round that
+ * follows from the clock alone, so both browsers and the server know where he
+ * is, and nothing has to be sent.
  */
-export function minded(
-  { licences = [], warned = [] }: Pick<Fishing, 'licences' | 'warned'>,
-  {
-    userId,
-    junk = false,
-    hasPolice,
-    luck: chance,
-  }: { userId: string; junk?: boolean; hasPolice: boolean; luck: number },
-): 'asked' | 'reported' | null {
-  const has = (list: ReadonlyArray<string>) => list.includes(userId)
-  if (junk || has(licences) || chance >= REPORTED) return null
-  if (!has(warned)) return 'asked'
-  return hasPolice ? 'reported' : null
+export const WARDEN = {
+  /** One round, in seconds. He does not come on every one of them. */
+  round: 110,
+  comes: 0.5,
+  /** The otters have complained. */
+  comesToPond: 0.8,
+  /** Metres a second. */
+  pace: 1.5,
+  /** Seconds that he stands behind you. */
+  stays: 6,
+  /** This many seconds before that, everybody can see that he is coming. */
+  warns: 9,
+} as const
+
+const lengthOf = (path: Water['beat']['comes']) =>
+  path
+    .slice(1)
+    .reduce(
+      (sum, [x, z], index) =>
+        sum + Math.hypot(x - path[index][0], z - path[index][1]),
+      0,
+    )
+/** The point that far along a path, and the way it goes there. */
+function along(path: Water['beat']['comes'], metres: number) {
+  let left = metres
+  for (let index = 1; ; index++) {
+    const [ax, az] = path[index - 1]
+    const [bx, bz] = path[index]
+    const length = Math.hypot(bx - ax, bz - az)
+    if (left <= length || index === path.length - 1) {
+      const share = Math.min(1, left / length)
+      return {
+        x: ax + (bx - ax) * share,
+        z: az + (bz - az) * share,
+        turn: Math.atan2(bx - ax, bz - az),
+      }
+    }
+    left -= length
+  }
+}
+
+export type Warden = {
+  round: number
+  x: number
+  z: number
+  turn: number
+  /** Metres a second. */
+  speed: number
+  /** Seconds until he stands behind you. Below 0 he is there, or was. */
+  until: number
+  /** He stands there now, and looks. */
+  checks: boolean
+}
+/** Where the warden of this home is, or null while he is somewhere else. */
+export function wardenAt(
+  flat: string,
+  water: Water,
+  now: number,
+): Warden | null {
+  const { round, comes, comesToPond, pace, stays } = WARDEN
+  const seconds = now / 1_000
+  const count = Math.floor(seconds / round)
+  const seed = `${flat} ${water.id} ${count}`
+  if (luck(`${seed} comes`) >= (water.closed ? comesToPond : comes)) return null
+  const { beat } = water
+  const [there, on] = [lengthOf(beat.comes) / pace, lengthOf(beat.goes) / pace]
+  const starts = luck(`${seed} starts`) * (round - there - stays - on)
+  const time = seconds - count * round - starts
+  if (time < 0 || time > there + stays + on) return null
+  const until = there - time
+  const checks = until <= 0 && until > -stays
+  const at = checks
+    ? { ...along(beat.comes, Infinity), turn: water.turn }
+    : until > 0
+      ? along(beat.comes, time * pace)
+      : along(beat.goes, (-until - stays) * pace)
+  return { ...at, round: count, speed: checks ? 0 : pace, until, checks }
+}
+
+/** Seconds that a browser and the server may be apart. */
+const APART = 4
+/**
+ * What it comes to when he finds somebody who may not fish there. The first time
+ * he only talks about it. Null if he was not there, or has dealt with it.
+ */
+export function checkedBy(
+  warden: Warden | null,
+  { warned = [], met }: Pick<Fishing, 'warned' | 'met'>,
+  userId: string,
+): 'warned' | 'caught' | null {
+  if (
+    !warden ||
+    warden.until > APART ||
+    warden.until < -WARDEN.stays - APART ||
+    (met as Record<string, number> | undefined)?.[userId] === warden.round
+  )
+    return null
+  return (warned as ReadonlyArray<string>).includes(userId)
+    ? 'caught'
+    : 'warned'
+}
+/** What he takes at once in homes where there are no police yet. */
+export const ON_THE_SPOT = 10
+
+type Task = {
+  name: string
+  says: string
+  /** In euros. */
+  pays: number
+  /** How many of what it takes, and how many there are. */
+  needs: number
+  has: (fishing: Fishing) => number
+}
+const caughtOf = (book: Fishing['book'], suits: (kind: Kind) => boolean) =>
+  FISH_IDS.filter((id) => book?.[id] && suits(kindOf(id)))
+const OPEN_WATERS = WATERS.filter((water: Water) => !water.closed)
+
+/**
+ * What to do next, from the first fish to the last one. Everything follows from
+ * what a home has stored anyway, so a task can be added at any time.
+ */
+export const TASKS = {
+  first: {
+    name: 'The first fish',
+    says: 'Catch any fish.',
+    pays: 5,
+    needs: 1,
+    has: ({ book }) => caughtOf(book, () => true).length,
+  },
+  licence: {
+    name: 'Papers, please',
+    says: 'One of you passes the test for the licence.',
+    pays: 10,
+    needs: 1,
+    has: ({ licences }) => licences?.length ?? 0,
+  },
+  trash: {
+    name: 'Spring cleaning',
+    says: 'Pull five pieces of trash out of the water.',
+    pays: 10,
+    needs: 5,
+    has: ({ book }) => trashIn(book),
+  },
+  ten: {
+    name: 'A page full',
+    says: 'Catch ten kinds of fish.',
+    pays: 20,
+    needs: 10,
+    has: ({ book }) => caughtOf(book, () => true).length,
+  },
+  both: {
+    name: 'Two rods',
+    says: 'Each of you holds a record in the fish book.',
+    pays: 15,
+    needs: 2,
+    has: ({ book }) =>
+      new Set(caughtOf(book, () => true).map((id) => book![id].by)).size,
+  },
+  loved: {
+    name: 'Fussy eater',
+    says: 'Serve your pet a fish that it loves.',
+    pays: 20,
+    needs: 1,
+    has: ({ book }) =>
+      Object.values(book ?? {}).filter(({ pet }) => pet === 'loved').length,
+  },
+  places: {
+    name: 'All along the Böhme',
+    says: 'Catch a fish that lives near home, in the meadow, by the road and at the bend.',
+    pays: 30,
+    needs: OPEN_WATERS.length,
+    has: ({ book }) =>
+      OPEN_WATERS.filter(
+        ({ id }) => caughtOf(book, ({ home }) => home === id).length,
+      ).length,
+  },
+  night: {
+    name: 'Night shift',
+    says: 'Catch three kinds of fish that bite at night.',
+    pays: 30,
+    needs: 3,
+    has: ({ book }) => caughtOf(book, ({ night }) => night === true).length,
+  },
+  metre: {
+    name: 'Longer than the pet',
+    says: 'Catch a fish of one metre or more.',
+    pays: 30,
+    needs: 1,
+    has: ({ book }) =>
+      FISH_IDS.filter((id) => (book?.[id]?.cm ?? 0) >= 100).length,
+  },
+  salmon: {
+    name: 'The king of the river',
+    says: 'Catch any kind of salmon. They like a clean river.',
+    pays: 30,
+    needs: 1,
+    has: ({ book }) => caughtOf(book, ({ salmon }) => salmon === true).length,
+  },
+  pond: {
+    name: 'Forbidden waters',
+    says: 'Catch two kinds of fish that live in the Tiergarten pond. Mind the warden.',
+    pays: 40,
+    needs: 2,
+    has: ({ book }) => caughtOf(book, ({ home }) => home === 'pond').length,
+  },
+  thirty: {
+    name: 'Half the river',
+    says: 'Catch thirty kinds of fish.',
+    pays: 60,
+    needs: 30,
+    has: ({ book }) => caughtOf(book, () => true).length,
+  },
+  heinz: {
+    name: 'Old Heinz',
+    says: 'He is 2.31 metres long, lives in the meadow, and now he is curious.',
+    pays: 100,
+    needs: 1,
+    has: ({ book }) => (book?.heinz ? 1 : 0),
+  },
+} as const satisfies Record<string, Task>
+export type TaskId = keyof typeof TASKS
+export const TASK_IDS = Object.keys(TASKS) as Array<TaskId>
+
+/** Whether only the last task is left. */
+export const isReady = ({ tasks = [], book }: Fishing) =>
+  !book?.heinz && TASK_IDS.every((id) => id === 'heinz' || tasks.includes(id))
+
+/** Ticks off what is done by now, and says what it pays. */
+export function tickOff(fishing: Fishing) {
+  const { tasks = [], tackle = [] } = fishing
+  const done = TASK_IDS.filter(
+    (id) => !tasks.includes(id) && TASKS[id].has(fishing) >= TASKS[id].needs,
+  )
+  if (!done.length) return { fishing, done, pays: 0 }
+  return {
+    fishing: {
+      ...fishing,
+      tasks: [...tasks, ...done],
+      ...(done.includes('heinz') && {
+        tackle: [...tackle, 'gold' as const],
+      }),
+    },
+    done,
+    pays: done.reduce((sum, id) => sum + TASKS[id].pays, 0),
+  }
 }
 
 /** More do not fit in. */
@@ -935,13 +1484,24 @@ export const cleanOf = (book: Fishing['book']) =>
 
 /** Nobody can fish with something they do not have. */
 export const isEquipped = (
-  { fly = false, clean = 0 }: Pick<Cast, 'fly' | 'clean'>,
-  { tackle = [], book }: Fishing,
-) =>
-  (!fly || tackle.includes('fly')) &&
-  Number.isInteger(clean) &&
-  clean >= 0 &&
-  clean <= cleanOf(book)
+  {
+    fly = false,
+    glow = false,
+    ready = false,
+    clean = 0,
+  }: Pick<Cast, 'fly' | 'glow' | 'ready' | 'clean'>,
+  fishing: Fishing,
+) => {
+  const { tackle = [], book } = fishing
+  return (
+    (!fly || tackle.includes('fly')) &&
+    (!glow || tackle.includes('glow')) &&
+    (!ready || isReady(fishing)) &&
+    Number.isInteger(clean) &&
+    clean >= 0 &&
+    clean <= cleanOf(book)
+  )
+}
 
 /** Browsers are a little ahead, and a big one can take a while. */
 const EARLY_MS = 5_000

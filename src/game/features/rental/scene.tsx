@@ -13,7 +13,13 @@ import {
   Vector3,
 } from 'three'
 import type { Group, Mesh } from 'three'
-import { BRAND, KINDS, PER_MINUTE, STANDS } from '../../../../convex/lib/rental'
+import {
+  BAD_SPOTS,
+  BRAND,
+  KINDS,
+  PER_MINUTE,
+  STANDS,
+} from '../../../../convex/lib/rental'
 import type { Kind, Stand, Vehicle } from '../../../../convex/lib/rental'
 import { night } from '../../outdoors/hour'
 import { watcher } from '../../outdoors/viewer'
@@ -97,7 +103,13 @@ const poster = () =>
     pen.textAlign = 'center'
     pen.fillText(`+ €${PER_MINUTE} a minute`, 256, 500)
     pen.font = `500 32px ${FONT}`
-    pen.fillText('Leave it where you like.', 256, 566)
+    const { street, grass } = BAD_SPOTS
+    pen.fillText(
+      `Fines: road €${street.fine}, grass €${grass.fine}`,
+      256,
+      566,
+      450,
+    )
   })
 
 /** The painted ground that they stand on. */

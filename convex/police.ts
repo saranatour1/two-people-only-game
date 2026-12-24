@@ -100,14 +100,15 @@ export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
 }
 
-/** Somebody has called the police about a player who fishes without a licence. */
+/** Somebody has called the police about a player who fishes where they may not. */
 export async function reportFishing(
   ctx: MutationCtx,
   who: Resident,
   text: string,
+  kind: 'fishing' | 'poaching' = 'fishing',
 ) {
   await tell(ctx, who, text)
-  await commit(ctx, who, 'fishing')
+  await commit(ctx, who, kind)
 }
 
 /** Whether they would come for that, and are not already on it. */
@@ -119,7 +120,9 @@ export function canReport(
   return (
     isHere(arrivedIn(household), 'police') &&
     !household.police?.visit &&
-    !remembered(offences, Date.now()).some(({ kind }) => kind === 'fishing')
+    !remembered(offences, Date.now()).some(({ kind }) =>
+      ['fishing', 'poaching'].includes(kind),
+    )
   )
 }
 

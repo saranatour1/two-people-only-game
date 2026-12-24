@@ -4,6 +4,7 @@ import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { Group } from 'three'
 import type { ThingId } from '../../../../convex/lib/errands'
 import type { Look } from '../../../../convex/lib/look'
+import type { PetLook } from '../../../../convex/lib/petLooks'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { watcher } from '../../outdoors/viewer'
 import { inLoose } from '../../outdoors/obstacles'
@@ -135,7 +136,9 @@ export default function Crowd({
                 isMad={steams}
               />
             )}
-            {id === 'dogwalker' && <Dog of={id} />}
+            {id === 'dogwalker' && (
+              <Dog look="red-dachshund" of={() => bodyOf(id)} />
+            )}
           </Suspense>
         )
       })}
@@ -272,8 +275,21 @@ function Somebody({
   )
 }
 
-/** Bismarck. He walks beside her, and a little behind when it suits him. */
-function Dog({ of }: { of: string }) {
+/** On a lead beside somebody, and a little behind when it suits him. */
+export function Dog({
+  look,
+  of,
+}: {
+  look: PetLook['id']
+  /** Whoever holds the lead, in this frame. */
+  of: () => {
+    x: number
+    z: number
+    turn: number
+    speed: number
+    facing: number
+  }
+}) {
   const shown = useRef({ x: 0, z: 0, turn: 0, speed: 0 })
   const lead = useMemo(() => {
     const line = new Line(
@@ -293,10 +309,10 @@ function Dog({ of }: { of: string }) {
   return (
     <>
       <PetBody
-        look="red-dachshund"
+        look={look}
         who={shown}
         motion={(seconds) => {
-          const { x, z, turn, speed, facing } = bodyOf(of)
+          const { x, z, turn, speed, facing } = of()
           const beside = { x: Math.cos(turn), z: -Math.sin(turn) }
           const before = { ...shown.current }
           follow(
@@ -311,7 +327,7 @@ function Dog({ of }: { of: string }) {
           const dog = shown.current
           Object.assign(dog, roundOthers(shown, SLIM, before, dog))
           const { position } = lead.geometry.attributes
-          // It stays in her hand when she turns around to you.
+          // It stays in the hand when they turn around to you.
           position.setXYZ(
             0,
             x + Math.cos(facing) * 0.3,
