@@ -15,8 +15,10 @@ import {
   PLUMBER_PRICE,
   PUDDLES,
   begin,
+  beginAboutMusic,
   bikeRoute,
   canMop,
+  complaint,
   finderReward,
   isDry,
   isFound,
@@ -142,4 +144,14 @@ test('a bike can only be left in town', () => {
   assert.equal(isInTown({ x: 25, z: 53, turn: 0 }), true)
   assert.equal(isInTown({ x: 2_000, z: 0, turn: 0 }), false)
   assert.equal(isInTown({ x: NaN, z: 0, turn: 0 }), false)
+})
+
+test('the caretaker who comes because of the music talks about the music', () => {
+  const caller = beginAboutMusic('a', now)
+  assert.ok(caller.kind === 'complaint')
+  assert.equal(caller.endsAt, now + LASTS_MS.complaint)
+  assert.match(complaint(caller), /music/)
+  const other = start('complaint', 0)
+  assert.ok(other.kind === 'complaint')
+  assert.equal(complaint(other), COMPLAINTS[0])
 })

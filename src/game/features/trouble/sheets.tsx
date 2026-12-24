@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import {
   APOLOGY_PRICE,
   BIKE_PRICE,
-  COMPLAINTS,
+  complaint,
   DETAILS,
   PLUMBER_PRICE,
   LOCK_LASTS,
@@ -201,7 +201,7 @@ export function TroubleSheet({
     case 'complaint':
       return (
         <Page title="Herr Brammer" onClose={onClose} onBike={onBike}>
-          <p>“{COMPLAINTS[now.about]}”</p>
+          <p>“{complaint(now)}”</p>
           {atHome ? (
             <Choosing>
               <Choice main onClick={() => choices.answerDoor('sorry')}>

@@ -306,6 +306,25 @@ export const climb = mutation({
   },
 })
 
+/** Something at home was too much for the pet, which wants to be alone for a while. */
+export async function upset(ctx: MutationCtx, household: Doc<'households'>) {
+  const now = Date.now()
+  const { at } = petPlace(household)
+  // Out for a walk, in the bath, or about to pick one of you.
+  if (
+    (at !== 'flat' && at !== 'lap') ||
+    washOf(household, now) ||
+    (household.favourite?.pickingUntil ?? 0) > now
+  )
+    return
+  if (at === 'lap')
+    await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
+  await patchCare(ctx, household, () => ({
+    crossUntil: now + CROSS_MS,
+    held: undefined,
+  }))
+}
+
 /** Takes the pet off a lap. It minds, unless the player was carried off too. */
 async function putDown(
   ctx: MutationCtx,
