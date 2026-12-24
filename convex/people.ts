@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation, mutation } from './_generated/server'
 import { requireHome } from './lib/access'
+import { REFILL_MS, bowlIn } from './lib/bowl'
 import { learn } from './lib/cookbook'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
@@ -38,6 +39,7 @@ import {
   moodOf,
   sawLine,
   teased,
+  thanked,
   wantsHelp,
 } from './lib/people'
 import type { Known } from './lib/people'
@@ -481,6 +483,38 @@ export const leavePet = mutation({
       'Come in, little one. What have they done to you? The cat is too thin.',
       'glad',
     )
+  },
+})
+
+/** Her bowl, washed. She is glad, and it does not stay empty for long. */
+export const returnBowl = mutation({
+  args: {},
+  returns: reply,
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx)
+    const now = Date.now()
+    if (bowlIn(household, now) !== 'clean')
+      throw new ConvexError('Wash it up first.')
+    await patchHousehold(ctx, household, ({ kitchen }) => ({
+      kitchen: { ...kitchen, bowl: { fullAt: now + REFILL_MS } },
+    }))
+    const known = knownTo(household, user._id, 'grandma')
+    await remember(ctx, household, user._id, 'grandma', thanked(known))
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} washed up ${nameOf(household, 'grandma')}'s bowl and brought it back.`,
+      { kind: 'grandma', by: user._id },
+    )
+    await befriend(ctx, household, user._id, 'grandma')
+    return moodOf(known) === 'fedUp'
+      ? answer(household, 'Hm. At least it is clean.')
+      : answer(
+          household,
+          'My bowl! And clean, even under the rim. I will fill it again.',
+          'glad',
+          true,
+        )
   },
 })
 

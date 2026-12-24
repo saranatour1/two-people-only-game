@@ -527,6 +527,21 @@ export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
   })
 }
 
+/** What sticks to the pan afterwards. */
+export const Grease = () => (
+  <>
+    <Rod
+      at={[0.004, 0.0015, -0.003]}
+      radius={0.056}
+      height={0.003}
+      color="#4a2c17"
+      rough={0.35}
+      sides={17}
+    />
+    <Bits color="#8a5526" count={9} wide={0.06} size={0.009} y={0.003} />
+  </>
+)
+
 /** How thick the bottom of the pan is. */
 export const PAN_FLOOR = 0.008
 export const Pan = ({ children }: { children?: ReactNode }) => (

@@ -9,7 +9,7 @@ import {
   howValidator,
 } from './lib/cookies'
 import { logEvent, patchHousehold } from './lib/house'
-import { broughtIn, brokeCookies, forgiven, isFurious } from './lib/people'
+import { brokeCookies, forgiven, isFurious, thanked } from './lib/people'
 import { heal } from './lib/players'
 import {
   answer,
@@ -69,7 +69,7 @@ export const bringIn = mutation({
     if (!areOut(townOf(household).cookies ?? null, now))
       throw new ConvexError('That plate is long gone.')
     const known = knownTo(household, user._id, 'grandma')
-    await remember(ctx, household, user._id, 'grandma', broughtIn(known))
+    await remember(ctx, household, user._id, 'grandma', thanked(known))
     await patchTown(ctx, household, () => ({ cookies: { goneAt: now } }))
     await heal(ctx, user._id, COOKIE_HEALS)
     await logEvent(

@@ -103,6 +103,12 @@ export const teased = (known: Known): Known => ({
   likes: bounded(known.likes - 1),
 })
 
+/** For something small that nobody asked you to do. */
+export const thanked = (known: Known): Known => ({
+  ...known,
+  likes: bounded(known.likes + 1),
+})
+
 export const helped = (known: Known, now: number): Known => ({
   ...known,
   likes: bounded(known.likes + HELP_LIKES),
@@ -123,12 +129,6 @@ export const isFurious = ({ furiousAt }: Known, now: number) =>
 export const forgiven = ({ furiousAt: _over, ...known }: Known): Known => ({
   ...known,
   likes: Math.max(known.likes, FED_UP + 1),
-})
-
-/** She lets you know that she counted them, and that it was the right number. */
-export const broughtIn = (known: Known): Known => ({
-  ...known,
-  likes: bounded(known.likes + 1),
 })
 
 /** Whether they would let you do them a favour. */
