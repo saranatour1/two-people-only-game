@@ -8,6 +8,8 @@ import { bondNow, hand } from '../features/care/hand'
 import type { Bond } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
+import { HUNTS, chase, giveUp } from '../features/thread/chase'
+import { endOf, thread } from '../features/thread/thread'
 import { licksNow, tube } from '../features/treats/tube'
 import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
@@ -210,6 +212,52 @@ function Living({
     const goesTo = called?.goesTo
     const holds = strange ? strange.held : hand.held
     const held = holds?.on === 'box' ? inBox : holds
+    /** Somebody drags a thread over the floor, and nothing matters more. */
+    const plays =
+      isOwn &&
+      !inBath &&
+      !lap &&
+      !held &&
+      bond !== 'cross' &&
+      !REACTS.includes(mood) &&
+      thread.whose !== null &&
+      (!called || !(goesTo || called.isDeciding) || thread.hasCalled)
+    if (isOwn && !plays) giveUp()
+    const hunts =
+      plays && !now.jump && now.y < 0.02
+        ? chase(
+            floor,
+            now,
+            {
+              radius,
+              reach: traits.reach,
+              isTaken: (at) => isTaken(now, radius, at),
+            },
+            seconds,
+          )
+        : null
+    if (hunts && 'at' in hunts) {
+      const { at, turn, does } = hunts
+      Object.assign(now, at, { turn, y: 0, goal: '', way: [] })
+      now.target = { x: at.x, z: at.z, turn }
+      hand.at = now.target
+      Object.assign(catSpot, at, { turn, top: traits.top, on: null })
+      const leaps = does === 'leap'
+      return {
+        ...at,
+        turn,
+        speed: leaps ? traits.speed : 0,
+        races: leaps,
+        does: [does === 'has' ? 'Eat' : does === 'watches' ? 'Sit' : 'Idle'],
+        // Down at the front and wiggling, as they do before they jump.
+        ducks: does === 'crouch' ? 1 : 0,
+        shakes: does === 'crouch' ? 0.18 : 0,
+        feels: 'glad',
+        wet,
+      }
+    }
+    const end = plays ? endOf() : null
+    const prey = hunts?.runs ?? end
     // For the bowl or a toy it leaves any lap, corner or hand, and comes back
     // afterwards.
     const wanted: Scene = inBath
@@ -225,9 +273,11 @@ function Living({
                 ? held
                 : // Somebody sat down there. It waits for the hand beside it.
                   nearest(FLOOR, held)
-              : goesTo
-                ? comeTo(floor, goesTo, { radius, reach: traits.reach })
-                : usual
+              : prey
+                ? { x: prey.x, z: prey.z, turn: now.turn }
+                : goesTo
+                  ? comeTo(floor, goesTo, { radius, reach: traits.reach })
+                  : usual
     const isTreat =
       isOwn && held !== null && wanted === held && tube.whose !== null
     if (bond !== 'cross') now.sulks = null
@@ -235,7 +285,7 @@ function Living({
     const before = { x: now.x, z: now.z }
 
     /** Stops where it is to find out who that was. */
-    const stops = called?.isDeciding && !now.jump
+    const stops = called?.isDeciding && !now.jump && !plays
     if (goal !== now.goal && !now.jump && !stops) {
       now.goal = goal
       // Off a lap past the knees, the way it came.
@@ -244,7 +294,7 @@ function Living({
       const foot = nearestFree(crowded, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
-      now.hurry = inBath || isTreat ? HURRY : goesTo ? TROT : 1
+      now.hurry = prey ? HUNTS : inBath || isTreat ? HURRY : goesTo ? TROT : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         const found =
@@ -388,7 +438,7 @@ function Living({
       shakes: isOwn ? shakeNow() : 0,
       ...inBath?.more,
       // Too fast for its usual steps.
-      ...(inBath && walking && now.hurry > HURRY && { races: true }),
+      ...((inBath || prey) && walking && now.hurry > HURRY && { races: true }),
     }
   }
 

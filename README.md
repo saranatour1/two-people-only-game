@@ -412,6 +412,15 @@ A tax return, Steuererklärung in German, for the two of you. The shoebox at the
 - **The Finanzamt** has moved into another public building, because the real one, on Rühberg, is outside of the map. Its letter comes to your mailbox. Nobody has to file, except who owes something. They get two reminders and then an estimate, and only while somebody plays.
 - **To add a receipt**, give the diary line a `kind` and a negative `money`, and add the kind to `SOURCES` in `convex/lib/tax.ts`. Questions and form fields are there as well.
 
+### Thread
+
+A ball of thread on the coffee table. Whoever takes it drags the end over the floor, and the pet hunts it.
+
+- **The hunt** is in `chase.ts`. It runs after the end, makes itself small, jumps, and holds on until you pull it away with E, walk off with it, or it gets bored. An end that lies still after that is not alive, until it moves again. It does not play while it is cross, in the bath or on a lap.
+- **The thread** is a rope of points in `thread.ts` that is kept outside of React. Each browser works it out on its own from where the holder stands, so nothing about it is sent. Your partner sees the same game, but not to the centimetre.
+- **What it is worth**: three catches are one game, and `thread.played` counts one every 90 seconds. It is free, so it is worth less than a bought toy or a box. The numbers are in `convex/lib/thread.ts`.
+- **It stays at home.** There is one ball, so only one of you can play with it at a time.
+
 ### Tiergarten
 
 A small zoo in the grove between the toy museum and the old town, with red deer, wild boars, alpacas, a brown bear, otters, ducks, swans, meerkats and a snowy owl. It is the calm place in the game: sit down, watch, and feel better.
