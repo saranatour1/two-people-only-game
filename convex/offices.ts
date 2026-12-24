@@ -269,6 +269,8 @@ export const takeJob = mutation({
   returns: v.object({ liked: v.boolean(), pay: v.number() }),
   handler: async (ctx, { jobId, answer }) => {
     const { user, household, name } = await requireTurn(ctx, 'work')
+    // Your turn can come after closing time, but the work would start right away.
+    requireOpen('office')
     const now = Date.now()
     const hasPermit = household.offices?.permits?.includes(user._id) ?? false
     const job = rules.offersAt(now, hasPermit).find(({ id }) => id === jobId)
