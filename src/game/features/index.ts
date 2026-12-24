@@ -40,6 +40,7 @@ import { toes } from './toes'
 import { trash } from './trash'
 import { sound } from './sound'
 import { treats } from './treats'
+import { trick } from './trick'
 import { trouble } from './trouble'
 import { visits } from './visits'
 import { walkies } from './walkies'
@@ -55,6 +56,7 @@ const FEATURES = {
   care,
   // Its hand and its hold on the pet are those of care.
   treats,
+  trick,
   thread,
   // After care, which holds the pet that this one moves about.
   favourite,

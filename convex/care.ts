@@ -58,6 +58,7 @@ import { petPlace, requirePet, washOf } from './lib/pet'
 import { SOOTHES, annoyedBy, soothed } from './lib/petAnger'
 import { isBig } from './lib/petLooks'
 import { usersIn } from './lib/residents'
+import { trickValidator, trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** A stroke that is only nice is forgotten at once. */
@@ -130,6 +131,8 @@ export const view = homeView({
     treatedAt: v.union(v.null(), v.number()),
     /** When it last had a game with the thread. */
     chasedAt: v.union(v.null(), v.number()),
+    /** How well it gives paw, and to whom right now. */
+    trick: v.union(v.null(), trickValidator),
     beckon: v.union(v.null(), beckonValidator),
     lapAgainAt: v.union(v.null(), v.number()),
     call: v.union(v.null(), callValidator),
@@ -149,6 +152,7 @@ export const view = homeView({
       tube: home.care?.tube ?? null,
       treatedAt: home.care?.treatedAt ?? null,
       chasedAt: home.care?.chasedAt ?? null,
+      trick: home.care?.trick ?? null,
       beckon: home.care?.beckon ?? null,
       lapAgainAt: home.care?.lapAgainAt ?? null,
       call: mine?.call ?? null,
@@ -620,12 +624,13 @@ export const hooks: Hooks<'care'> = {
     { userId, householdId },
   ): Promise<Infer<typeof keeps> | undefined> => {
     const household = await ctx.db.get('households', householdId)
-    const mine = household?.care?.players?.[userId]
-    if (!household || !mine) return undefined
-    await patchCare(ctx, household, ({ players }) => {
+    if (!household?.care) return undefined
+    const mine = household.care.players?.[userId]
+    await patchCare(ctx, household, ({ players, trick }) => {
       const { [userId]: _gone, ...rest } = players ?? {}
-      return { players: rest }
+      return { players: rest, trick: trick && trickWithout(trick, userId) }
     })
+    if (!mine) return undefined
     const { calls, trust, excuses, offUntil, triedUntil } = mine
     return { calls, trust, excuses, offUntil, triedUntil }
   },

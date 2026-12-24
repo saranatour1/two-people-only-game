@@ -84,6 +84,8 @@ export type PetMotion = {
    * it. Leave it out when there is nothing.
    */
   licks?: number
+  /** Lifts a front paw to whoever is in front of it, from 0 to 1. */
+  paw?: number
   /** Shakes the water off, or trembles, from 0 to 1. */
   shakes?: number
   trembles?: number
@@ -502,6 +504,8 @@ const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
 const DUCKS = { down: 0.24, legs: 0.62 }
 /** Up on its hind legs with the front paws on an edge, in radians. */
 const REARS = { back: 0.66, reach: 0.95, paddle: 0.16, neck: 0.3 }
+/** Giving paw: how far that leg goes up and bends, and the body leans over. */
+const PAW = { up: 1.3, bends: 0.25, leans: 0.07 }
 /** How far its head goes round to whoever calls, and its ears forward. */
 const LISTENS = { side: 1.05, ears: 0.22 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
@@ -597,6 +601,13 @@ function reactor(
         hind[0](REARS.back * 0.9 * share, 0, 0)
       }
       neck(REARS.neck * share, 0, 0)
+    },
+    /** The left one, across from somebody's right hand. */
+    givePaw(share: number) {
+      const { front } = legs[0]
+      front[0](-PAW.up * share, 0, 0)
+      front[1](PAW.bends * share, 0, 0)
+      spine(0, 0, PAW.leans * share)
     },
     /** Its neck goes out to what somebody holds in front of it. */
     reach: (share: number) => neck(HOLD_UP.neck * share, 0, 0),
@@ -768,6 +779,9 @@ function useBody(id: string, model: PetLook['body']) {
     body.updateMatrixWorld(true)
     const traits = BODIES[model]
     const bend = bender(body)
+    body.userData.paw = body.getObjectByName(
+      traits.lie.front.at(-1)!.replace('*', 'L'),
+    )
     const hip = body.getObjectByName(traits.lie.hind[0].replace('*', 'L'))!
     return {
       /** How far behind its middle the hind legs are, in metres. */
@@ -933,6 +947,7 @@ function Body({
     spray: 0,
     lick: 0,
     offered: 0,
+    paw: 0,
   })
   const [blinks] = useState(() => nowAndThen(1.5, 7))
   const [flicks] = useState(() => [nowAndThen(3, 12), nowAndThen(3, 12)])
@@ -1088,6 +1103,7 @@ function Body({
       4,
     )
     const lick = soften('lick', now.licks ?? 0, 12)
+    const paw = soften('paw', walking ? 0 : (now.paw ?? 0), 11)
     const offered = soften('offered', now.licks === undefined ? 0 : 1, 5)
     licks.current += step * LICKS[isCat ? 'cat' : 'dog']
     tongue.lick(calm ? 0 : lick, licks.current)
@@ -1139,6 +1155,7 @@ function Body({
       root.current.updateWorldMatrix(true, true)
       layDown(at.y + lift, lie, round, snug)
     }
+    if (paw > 0.01) react.givePaw(paw)
     if (offered > 0.01) react.reach(offered)
     head(
       nod * (1 - offered) +

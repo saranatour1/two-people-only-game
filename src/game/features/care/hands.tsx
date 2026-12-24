@@ -8,8 +8,9 @@ import type { Skin } from '../../world/skin'
 import { letGo, touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { walker } from '../../world/walker'
+import { pawUp } from '../trick/paw'
 import { PALM, hand, isClose } from './hand'
-import { headOf, mouthOf, noseOf, strokeAt } from './parts'
+import { headOf, mouthOf, noseOf, pawOf, strokeAt } from './parts'
 
 /** How long a hand takes over one stroke and the way back, and how many it does. */
 const STROKE_TAKES_MS = 1_300
@@ -37,6 +38,17 @@ const HIGHER = 0.13
 
 /** How far from its mouth the hand on a tube is, in metres, and how it slopes. */
 const TUBE_AT = { back: 0.162, slope: 0.5 }
+
+/**
+ * A hand that waits for a paw: how far ahead of it and how high, how far its toes
+ * are from the bone, and how thick it is, in metres.
+ */
+const PAW_AT = {
+  ahead: 0.16,
+  toes: 0.015,
+  waits: 0.17,
+  under: 0.015,
+}
 
 /** Where that mouth is, without its nodding, and when that was. */
 const offered = { at: new Vector3(), when: -Infinity }
@@ -96,6 +108,21 @@ export default function Hands() {
       goal.at.copy(offered.at).addScaledVector(step, -back)
       goal.at.y -= slope * back
       goal.out.copy(step).multiplyScalar(-slope).setY(1).normalize()
+      goal.press = 0
+      return goal
+    }
+    if (hand.doing[whose].paw) {
+      // In front of it at first, and under its paw as soon as that comes up.
+      pawOf(body, goal.at)
+      const lifted = pawUp() ? 1 : 0
+      step.set(from.x - goal.at.x, 0, from.z - goal.at.z).normalize()
+      goal.at.addScaledVector(
+        step,
+        MathUtils.lerp(PAW_AT.ahead, PAW_AT.toes, lifted),
+      )
+      goal.at.y =
+        MathUtils.lerp(PAW_AT.waits, goal.at.y, lifted) - PALM - PAW_AT.under
+      goal.out.set(0, -1, 0)
       goal.press = 0
       return goal
     }

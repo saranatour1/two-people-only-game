@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { GAME_HOUR } from './clock.ts'
+import { trickValidator } from './trick.ts'
 
 /** Where a hand can be on a pet. Each pet loves one place and hates another. */
 export const PLACES = ['chin', 'cheeks', 'back', 'belly', 'tail'] as const
@@ -117,6 +118,8 @@ export const home = v.object({
   treatedAt: v.optional(v.number()),
   /** When it last had a whole game with the thread. See thread.ts. */
   chasedAt: v.optional(v.number()),
+  /** What it has learned from you. See trick.ts. */
+  trick: v.optional(trickValidator),
   beckon: v.optional(beckonValidator),
   // The last stroke, so that the partner sees it too.
   stroke: v.optional(

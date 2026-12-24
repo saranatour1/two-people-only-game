@@ -10,6 +10,7 @@ import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
 import { HUNTS, chase, giveUp } from '../features/thread/chase'
 import { endOf, thread } from '../features/thread/thread'
+import { declines, pawUp, trick } from '../features/trick/paw'
 import { licksNow, tube } from '../features/treats/tube'
 import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
@@ -280,6 +281,9 @@ function Living({
                   : usual
     const isTreat =
       isOwn && held !== null && wanted === held && tube.whose !== null
+    /** The same for a hand that waits for its paw. */
+    const isPupil =
+      isOwn && held !== null && wanted === held && trick.whose !== null
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
     const before = { x: now.x, z: now.z }
@@ -294,7 +298,13 @@ function Living({
       const foot = nearestFree(crowded, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
-      now.hurry = prey ? HUNTS : inBath || isTreat ? HURRY : goesTo ? TROT : 1
+      now.hurry = prey
+        ? HUNTS
+        : inBath || isTreat || isPupil
+          ? HURRY
+          : goesTo
+            ? TROT
+            : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         const found =
@@ -365,7 +375,10 @@ function Living({
     const { target } = now
     const high = (target.y ?? 0) > 0
     const arrived = settled(now, target)
-    if (isOwn) tube.isThere = arrived && isTreat
+    if (isOwn) {
+      tube.isThere = arrived && isTreat
+      trick.isThere = arrived && isPupil
+    }
     const boxed = arrived && target.on === 'box'
     const washed = arrived && target.on === 'tub'
     /** Down in there, with only its ears over the edge. */
@@ -419,7 +432,9 @@ function Living({
               ? ['Sit']
               : isTreat
                 ? [traits.stands ? 'Idle' : 'Sit']
-                : pose(mood),
+                : isPupil
+                  ? ['Sit']
+                  : pose(mood),
       feels:
         bond === 'loves' ||
         bond === 'likes' ||
@@ -429,7 +444,8 @@ function Living({
           : bond === 'cross' || mood === 'refused' || mood === 'bored'
             ? 'cross'
             : undefined,
-      refuses: mood === 'refused' && !bond,
+      refuses: (mood === 'refused' && !bond) || (isPupil && declines()),
+      paw: isPupil && pawUp() ? 1 : 0,
       snug: boxed,
       licks: arrived && isTreat ? (licksNow() ? 1 : 0) : undefined,
       hand: bond === 'cross' || bond === null ? undefined : bond,
