@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { annoyPartner } from './anger'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import { BIG_SPENDING } from './lib/anger'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
@@ -31,6 +31,7 @@ export const enter = mutation({
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
+    requireOpen('market')
     if (!household.store?.basket?.length) return null
     const others = await residentsOf(ctx, household._id)
     const kept = others.some(
@@ -47,6 +48,8 @@ export const take = mutation({
   returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
+    // Whoever is still inside may pay for what they have, and no more.
+    requireOpen('market')
     if (!wareOf(itemId)) throw new ConvexError('The shop does not sell that.')
     const basket = household.store?.basket ?? []
     if (basket.length >= MAX_BASKET)

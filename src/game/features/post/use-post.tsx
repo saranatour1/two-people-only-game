@@ -2,9 +2,11 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { CLERK_SAYS } from '../../../../convex/lib/post'
 import { BoxIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
+import { useNow } from '../../use-now'
 import { beside } from '../../world/levels'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
@@ -19,6 +21,8 @@ const NOTICE_MS = 6_000
 export function usePost(game: FeatureGame | null): Additions | null {
   const state = useHome('post', game ? { householdId: game.house._id } : 'skip')
   const collect = useMutation(api.post.collect)
+  const now = useNow()
+  const closed = closedNow('post', now)
   /** The one whose card you have put away. Until then it stays. */
   const [read, setRead] = useState<number | null>(null)
   const [told, setTold] = useState<string | null>(null)
@@ -40,18 +44,21 @@ export function usePost(game: FeatureGame | null): Additions | null {
   }
 
   return {
-    scenes: { town: <Office isWaiting={waiting !== undefined} /> },
+    scenes: {
+      town: <Office isWaiting={waiting !== undefined} isOpen={!closed} />,
+    },
     blocks: { town: BLOCKS },
     pins: [
       {
         id: 'post',
         name: 'Post office',
         detail: waiting && 'Has your parcel',
+        opens: opensAgain('post', now),
         Icon: BoxIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,
         y: 4,
-        strong: waiting !== undefined,
+        strong: waiting !== undefined && !closed,
         stays: waiting !== undefined,
         run: () => {
           setRead(missedAt)
@@ -67,8 +74,10 @@ export function usePost(game: FeatureGame | null): Additions | null {
               ...COUNTER,
               y: 1.62,
               reach: 1.9,
-              label: 'Collect your parcel',
+              label: closed ?? 'Collect your parcel',
+              off: closed !== null,
               run: () =>
+                !closed &&
                 void run(async () => {
                   const { itemId } = await collect()
                   const free = handsFree(carrying)
@@ -87,7 +96,9 @@ export function usePost(game: FeatureGame | null): Additions | null {
       waiting && isFree
         ? {
             label: 'Fetch your parcel',
-            detail: `${name}, at the post office.`,
+            detail: closed
+              ? `Post office. ${opensAgain('post', now)}.`
+              : `${name}, at the post office.`,
             Icon: BoxIcon,
             run: showMap,
           }

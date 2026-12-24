@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_DAY, GAME_HOUR, GAME_MINUTE } from '../../../convex/lib/clock.ts'
-import { formatGameTime } from '../../lib/format.ts'
+import { isSunday } from '../../../convex/lib/hours.ts'
+import { formatGameDay, formatGameTime } from '../../lib/format.ts'
 
 test('the clock on the screen says the hour that the sun goes by', () => {
   const midnight = 9_000 * GAME_DAY
@@ -12,4 +13,12 @@ test('the clock on the screen says the hour that the sun goes by', () => {
     '18:05',
   )
   assert.equal(formatGameTime(midnight + GAME_DAY - 1), '23:59')
+})
+
+test('the screen says Sunday when the shops do', () => {
+  for (let day = 9_000; day < 9_007; day++)
+    assert.equal(
+      formatGameDay(day * GAME_DAY) === 'Sun',
+      isSunday(day * GAME_DAY),
+    )
 })

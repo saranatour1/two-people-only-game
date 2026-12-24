@@ -7,6 +7,7 @@ import type { Look } from '../../../../convex/lib/look'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
+import { Shutter } from '../../world/shutter'
 import { walker } from '../../world/walker'
 import { BARRELS, FRONT } from './places'
 import { BeerBottle, WineBottle } from './things'
@@ -51,7 +52,7 @@ function paint(
 }
 
 /** The pub in the lane: a counter with a roof, and barrels to stand at. */
-export default function Pub() {
+export default function Pub({ isOpen }: { isOpen: boolean }) {
   const [near, setNear] = useState(false)
   const wait = useRef(0)
   useFrame((_, delta) => {
@@ -70,7 +71,10 @@ export default function Pub() {
         ))}
       </Baked>
       <Lettering />
-      {near && (
+      {!isOpen && (
+        <Shutter width={W - 0.36} from={COUNTER + 0.06} to={2.6} z={0.27} />
+      )}
+      {near && isOpen && (
         <Suspense>
           <Host />
         </Suspense>

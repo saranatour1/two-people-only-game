@@ -3,7 +3,7 @@ import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
 import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
@@ -82,6 +82,7 @@ export const takeNumber = mutation({
   returns: v.null(),
   handler: async (ctx, { office }) => {
     const { household } = await requireInside(ctx, office)
+    requireOpen('office')
     const now = Date.now()
     const { offices } = household
     const ticket = offices?.tickets?.[office]

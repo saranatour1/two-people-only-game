@@ -8,6 +8,8 @@ import {
   SRGBColorSpace,
 } from 'three'
 import type { Group } from 'three'
+import { isOpenAt } from '../../../convex/lib/hours'
+import { serverNow } from '../clock'
 import { SLIDING_SECONDS, slidingDoor } from '../sounds/doors'
 import { play } from '../sounds/play'
 import { isSomebodyAt } from '../world/bodies'
@@ -213,7 +215,7 @@ function Framed({
   )
 }
 
-/** The way into the supermarket. Its doors open for whoever comes close. */
+/** The way into the supermarket. Its doors open for whoever comes close, in opening hours. */
 export function Entrance() {
   const look = useMemo(() => (finishes ??= make()), [])
   const leaves = useRef<Array<Group | null>>([])
@@ -223,7 +225,9 @@ export function Entrance() {
     const now = doors.current
     const seconds = Math.min(delta, 0.1)
     const opened = now.alone < WAITS
-    now.alone = isSomebodyAt(SENSOR, SENSOR.reach) ? 0 : now.alone + seconds
+    const called =
+      isSomebodyAt(SENSOR, SENSOR.reach) && isOpenAt('market', serverNow())
+    now.alone = called ? 0 : now.alone + seconds
     const opens = now.alone < WAITS
     if (opens !== opened) slide(opens ? OPENS : CLOSES)
     now.open = MathUtils.clamp(

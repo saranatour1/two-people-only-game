@@ -1,11 +1,12 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import { findItem, itemName } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
+import { isOpenAt } from './lib/hours'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/post'
 import { residentsOf, usersIn } from './lib/residents'
@@ -25,6 +26,8 @@ export async function missed(
   { id, itemId }: Doc<'households'>['deliveries'][number],
 ): Promise<boolean> {
   const now = Date.now()
+  // He would have to keep it until somebody is there to take it.
+  if (!isOpenAt('post', now)) return false
   const isUp = (user: Doc<'users'>) =>
     user.online === true && doingOf(user, household, now).state === 'free'
   if (!(await usersIn(ctx, household._id)).some(isUp)) return false
@@ -62,6 +65,7 @@ export const collect = mutation({
       Math.hypot(spot.x - x, spot.z - z) > rules.REACH
     )
       throw new ConvexError('You are too far from the counter.')
+    requireOpen('post')
     const { waiting, missedAt } = household.post ?? {}
     if (!waiting) throw new ConvexError('Your partner was faster.')
     const { itemId } = waiting
