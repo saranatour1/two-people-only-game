@@ -48,10 +48,9 @@ import {
 import type { Known } from './lib/people'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, offend } from './lib/players'
-import { MAX_BAG, count, intoBag } from './lib/sleep'
 import { TOWNSPEOPLE, findTownsperson } from './lib/townspeople'
 import { soothe } from './obsessions'
-import { patchSleeper } from './sleep'
+import { gather } from './sleep'
 import type * as people from './lib/people'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -413,17 +412,10 @@ export const takeEmpty = mutation({
     const drink = drinkOf(personId, Date.now(), taken)
     if (!drink) throw new ConvexError('The bottle is gone.')
     if (!drink.isEmpty) throw new ConvexError('They are still drinking.')
-    const { bag } = household.sleep?.players?.[user._id] ?? {}
-    if (count(bag) >= MAX_BAG)
-      throw new ConvexError('Your bag is full. Off to the machine.')
+    await gather(ctx, household, user, [drink.bottle])
     await patchTown(ctx, household, ({ empties }) => ({
       empties: { ...empties, [personId]: drink.round },
     }))
-    await patchSleeper(
-      ctx,
-      { userId: user._id, householdId: household._id },
-      { bag: intoBag(bag, [drink.bottle]) },
-    )
     return answer(household, EMPTIES[personId].says, 'glad')
   },
 })

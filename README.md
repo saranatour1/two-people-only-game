@@ -379,6 +379,8 @@ Going to bed while your partner gathers things for you.
 - **Sleeping:** choose it at the bed. Closing the game does it for you after five minutes, or once your shift is over. You sleep until you wake up, or until your partner wakes you.
 - **Energy** lasts 16 hours in the game, which are 80 minutes, and is full after ten minutes asleep. `energyLevel` in `convex/lib/sleep.ts` works it out from stored times. Tired people drop bottles.
 - **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`, and townspeople give you their empty ones. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day in the game per flat. The wallet only holds whole euros, so spare cents wait in `change`.
+- **Bags** grow with what you find: small, big and huge, see `BAGS`. Once even the huge one is full, there are two ways to take more. A rented e-bike or e-scooter adds `ON_BOARD` for as long as you ride it, and you collect and return from the saddle, because getting off hands it back. Whoever gets off keeps every bottle. Grandma's car takes up to `MAX_TRUNK`, and either of you can load it, also while the other one waits at the wheel. A flat that does not have the car yet does without. What is in the car belongs to both of you, and the machine takes it while the car stands within `CAR_REACH`. Whatever puts bottles in a bag calls `gather` in `convex/sleep.ts`.
+- **`aboard`** on a spot offers it while you ride a bike or a scooter, in the list with getting off.
 - **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
 ### Sleepwalking

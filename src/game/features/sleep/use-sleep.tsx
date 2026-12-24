@@ -3,23 +3,32 @@ import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
+  BAGS,
   BOTTLE_SPOTS,
+  CAR_REACH,
   FINDS,
   MACHINE,
-  MAX_BAG,
+  MAX_TRUNK,
+  bagFor,
   bottlesAt,
   count,
   energyLevel,
   findsFor,
+  isNear,
   isTired,
+  roomOn,
   worth,
 } from '../../../../convex/lib/sleep'
+import { isHere } from '../../../../convex/lib/arrivals'
+import { KINDS, isKind } from '../../../../convex/lib/rental'
 import { isWalking } from '../../../../convex/lib/sleepwalk'
-import { BottleIcon, BoxIcon } from '../../ui/icons'
+import { BikeIcon, BottleIcon, BoxIcon, CarIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { BOTTLES as BAG, handsFree } from '../feature'
+import { useRide, walker } from '../../world/walker'
+import { carNow } from '../driving/car'
+import { BOTTLE_BAGS, handsFree, isBottleBag } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
@@ -35,6 +44,12 @@ const NOTICE_MS = 4_000
 /** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
 const MAX_PINS = 3
+/** From the saddle, the bottles only have to be close to it, in metres. */
+const FROM_SADDLE = 2.6
+/** The machine is larger, and getting off in front of it costs a fine. */
+const AT_MACHINE = { foot: 3, saddle: 5 }
+/** What you can do without getting off is offered together with getting off. */
+const ABOARD = { group: 'ride', aboard: true }
 
 export type SleepState = NonNullable<
   FunctionReturnType<typeof api.sleep.current>
@@ -97,13 +112,19 @@ export function useSleep(game: FeatureGame | null): Additions | null {
 
   // The bag is for the street. Indoors it would keep your hands full.
   const bottles = count(mine?.bag)
+  const bag = BOTTLE_BAGS[bagFor(bottles)]
+  const move = useRide()?.move
+  const ride = isKind(move) ? move : null
   useEffect(() => {
     const game = latest.current
     if (!game) return
-    if (place === 'town' && bottles > 0 && !game.carrying) game.carry(BAG)
-    if ((place === 'flat' || bottles === 0) && game.carrying === BAG)
-      game.carry(null)
-  }, [place, bottles])
+    const { carrying } = game
+    const isMine = isBottleBag(carrying)
+    if (place === 'town' && bottles > 0) {
+      // A larger one takes the place of the one that got full.
+      if (carrying !== bag && (!carrying || isMine)) game.carry(bag)
+    } else if ((place === 'flat' || bottles === 0) && isMine) game.carry(null)
+  }, [place, bottles, bag])
 
   const partner = game?.partner ?? null
   const partnerAsleep = partner?.doing.state === 'asleep'
@@ -134,10 +155,24 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     bottles: bottlesAt(index, state.emptyUntil[index], now),
   })).filter((one) => one.bottles.length > 0)
 
+  const inCar = count(state.trunk)
+  const hasCar = isHere(game.house.arrived, 'driving')
+  const room = roomOn(ride ?? undefined)
+  const isFull = bottles >= room
+  /** Whether it is within reach, for the list on a bike or a scooter. */
+  const inReach = (at: { x: number; z: number }, reach: number) =>
+    !ride || isNear(walker, at, reach)
+  const isCarHere = inCar > 0 && isNear(carNow(), MACHINE, CAR_REACH)
+  const toReturn = bottles + (isCarHere ? inCar : 0)
+  const total = worth(mine?.bag) + worth(state.trunk)
+
   /** Bends down, and tells what came of it. */
   const reach = async (move: () => Promise<string>) => {
-    game.pose('bend')
-    setTimeout(() => latest.current?.pose(null), BEND_MS)
+    // A pose would throw you off what you ride.
+    if (!ride) {
+      game.pose('bend')
+      setTimeout(() => latest.current?.pose(null), BEND_MS)
+    }
     await run(async () => setSaid(await move()))
   }
   const spots: Array<Spot> = []
@@ -172,8 +207,10 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   }
   if (place === 'town' && free) {
     if (handsFree(carrying))
-      for (const { index, x, z } of clusters)
+      for (const { index, x, z } of clusters) {
+        if (!inReach({ x, z }, FROM_SADDLE)) continue
         spots.push({
+          ...(ride && ABOARD),
           id: `bottles-${index}`,
           x,
           z,
@@ -183,22 +220,34 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             void reach(async () => {
               const { picked, dropped } = await collect({ spot: index })
               if (dropped) return 'You yawned and dropped one. Smash.'
-              if (bottles + picked >= MAX_BAG) return 'Your bag is full.'
-              return `${picked} ${picked === 1 ? 'bottle' : 'bottles'}`
+              const has = bottles + picked
+              if (has >= room)
+                return ride
+                  ? `The ${KINDS[ride].name.toLowerCase()} is full. Off to the machine.`
+                  : hasCar
+                    ? 'The huge bag is full. Get Grandma’s car, a bike or a scooter.'
+                    : 'The huge bag is full. Rent a bike or a scooter to take more.'
+              const some = `${picked} ${picked === 1 ? 'bottle' : 'bottles'}`
+              const size = bagFor(has)
+              return bottles > 0 && size > bagFor(bottles)
+                ? `${some}. You need the ${BAGS[size].name.toLowerCase()} now.`
+                : some
             }),
         })
-    if (bottles > 0)
+      }
+    if (toReturn > 0 && inReach(MACHINE, AT_MACHINE.saddle))
       spots.push({
         ...MACHINE,
+        ...(ride && ABOARD),
         id: 'machine',
         y: 2.3,
-        reach: 3,
-        label: `Return, ${formatCents(worth(mine?.bag))}`,
+        reach: AT_MACHINE.foot,
+        label: `Return, ${formatCents(isCarHere ? total : worth(mine?.bag))}`,
         run: () =>
           void run(async () => {
             const { cents, left } = await cashIn()
-            clink(bottles - left)
-            game.pose('cheer')
+            clink(toReturn - left)
+            if (!ride) game.pose('cheer')
             setSaid(
               left > 0
                 ? `${formatCents(cents)}. The machine is full now.`
@@ -206,7 +255,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             )
           }),
       })
-    for (const { number, kind, x, z } of finds)
+    for (const { number, kind, x, z } of ride ? [] : finds)
       spots.push({
         id: `find-${number}`,
         x,
@@ -233,11 +282,11 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       z: z - 1.1,
       y: 6,
     }))
-  if (bottles > 0)
+  if (bottles + inCar > 0)
     pins.push({
       id: 'machine',
       name: 'Bottle machine',
-      detail: `${formatCents(worth(mine?.bag))} to collect`,
+      detail: `${formatCents(total)} to collect`,
       Icon: BottleIcon,
       x: MACHINE.x,
       z: MACHINE.z - 1.8,
@@ -252,7 +301,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const bedside = {
     piles,
     gnomes: state.gnomes,
-    bag: place === 'flat' && bottles > 0,
+    bag: place === 'flat' && bottles > 0 ? bagFor(bottles) : null,
   }
   const tired = free && isTired(energy)
 
@@ -277,12 +326,33 @@ export function useSleep(game: FeatureGame | null): Additions | null {
             game.open()
           },
         }
-      : null,
-    inHand:
-      bottles > 0 && place === 'town' && (!carrying || carrying === BAG)
+      : hasCar && inCar >= MAX_TRUNK
         ? {
-            name: `${bottles} ${bottles === 1 ? 'bottle' : 'bottles'}, ${formatCents(worth(mine?.bag))}`,
-            hint: 'Return them at the supermarket.',
+            label: 'Return the bottles',
+            detail: 'Drive Grandma’s car to the machine.',
+            Icon: CarIcon,
+            run: game.openMap,
+          }
+        : isFull && !ride
+          ? {
+              label: hasCar ? 'Get Grandma’s car' : 'Rent a bike or a scooter',
+              detail: hasCar
+                ? 'Or a bike or a scooter, for more bottles.'
+                : 'For more bottles than a bag can hold.',
+              Icon: hasCar ? CarIcon : BikeIcon,
+              run: game.openMap,
+            }
+          : null,
+    inHand:
+      bottles > 0 && place === 'town' && handsFree(carrying)
+        ? {
+            name: `${bottles}${bottles > room ? '' : ` of ${ride ? room : BAGS[bagFor(bottles)].holds}`} bottles, ${formatCents(worth(mine?.bag))}`,
+            hint:
+              !isFull || ride
+                ? 'Return them at the supermarket.'
+                : hasCar
+                  ? 'Full. Grandma’s car, a bike or a scooter takes more.'
+                  : 'Full. A bike or a scooter takes more.',
             Icon: BottleIcon,
             inBag: true,
             run: game.openMap,

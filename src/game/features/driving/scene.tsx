@@ -15,6 +15,8 @@ import { mover } from '../../world/walker'
 import type { carNow } from './car'
 import { isSeat, own } from './car'
 import { AXLES, LOCK, WHEEL } from './drive'
+import { MAX_TRUNK } from '../../../../convex/lib/sleep'
+import { BottleBag } from '../sleep/things'
 import { Lights } from './lights'
 import { readStreets, roughAt } from './roads'
 import { ARCH, bodyShape, panelShape, trimShape } from './shape'
@@ -30,6 +32,10 @@ const EARSHOT = 45
 const STANDS = [0, 0, 0] as const
 /** How dark it is under the car, as wide and as long as that is, in metres. */
 const SHADE = { wide: 2.5, long: 5.3 }
+/** Bags of bottles stand side by side behind the seats. */
+const SACKS = [-0.36, 0.36]
+const SACK_FLOOR = 0.78
+const SACK_BEHIND = -0.81
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const PLATE = 'HK·OM 62'
 
@@ -106,6 +112,7 @@ export default function Car({
   driver,
   onMoving,
   isTheirs = false,
+  bottles = 0,
 }: {
   /** Where it is, asked for every frame. */
   at: () => ReturnType<typeof carNow>
@@ -114,6 +121,8 @@ export default function Car({
   onMoving?: (isMoving: boolean) => void
   /** Belongs to neighbours, who painted it. You do not hear it. */
   isTheirs?: boolean
+  /** How many bottles for the machine are behind the seats. */
+  bottles?: number
 }) {
   const streets = useLoader(TextureLoader, asset('/soltau/surfaces.webp'))
   useEffect(() => readStreets(streets), [streets])
@@ -216,6 +225,17 @@ export default function Car({
           castShadow
           receiveShadow
         />
+        {SACKS.slice(0, Math.ceil((bottles / MAX_TRUNK) * SACKS.length)).map(
+          (x, index) => (
+            <group
+              key={x}
+              position={[x, SACK_FLOOR, SACK_BEHIND]}
+              rotation={[0, index % 2 ? 0.06 : -0.05, 0]}
+            >
+              <BottleBag size={2} />
+            </group>
+          ),
+        )}
         <Lights driven={driver !== null} shines={!isTheirs} />
         {/* The windscreen leans back between its two posts. */}
         <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>

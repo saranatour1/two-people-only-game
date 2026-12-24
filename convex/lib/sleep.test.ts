@@ -6,7 +6,10 @@ import {
   DAILY_CENTS,
   FIND_EVERY_MS,
   FIND_SPOTS,
+  BAGS,
   MAX_BAG,
+  MAX_TRUNK,
+  bagFor,
   MAX_FINDS,
   REFILL_MS,
   bottlesAt,
@@ -15,6 +18,8 @@ import {
   energyLevel,
   findsFor,
   intoBag,
+  intoTrunk,
+  roomOn,
   isNear,
   isTired,
   worth,
@@ -73,6 +78,32 @@ test('a bag holds no more than it can', () => {
   assert.equal(count(full), MAX_BAG)
   assert.equal(full.can, 1)
   assert.equal(count(intoBag(full, ['water'])), MAX_BAG)
+})
+
+test('a bike and a scooter take more than a bag, and the bike the most', () => {
+  assert.equal(roomOn(undefined), MAX_BAG)
+  assert.equal(roomOn('drive'), MAX_BAG)
+  assert.ok(roomOn('e-scooter') > MAX_BAG)
+  assert.ok(roomOn('e-bike') > roomOn('e-scooter'))
+  const more = intoBag({ can: MAX_BAG }, ['beer', 'beer'], MAX_BAG + 1)
+  assert.equal(count(more), MAX_BAG + 1)
+  // Whoever gets off keeps all of it, but takes no more.
+  assert.equal(count(intoBag(more, ['can'])), MAX_BAG + 1)
+})
+
+test('a bag that is full is swapped for the next size', () => {
+  assert.deepEqual([0, BAGS[0].holds].map(bagFor), [0, 0])
+  assert.deepEqual([BAGS[0].holds + 1, BAGS[1].holds].map(bagFor), [1, 1])
+  assert.deepEqual([BAGS[1].holds + 1, MAX_BAG].map(bagFor), [2, 2])
+})
+
+test('the car takes what fits, and the rest stays in the bag', () => {
+  const all = intoTrunk({ can: 3, beer: 2 }, undefined)
+  assert.deepEqual([count(all.left), all.trunk], [0, { can: 3, beer: 2 }])
+  const some = intoTrunk({ can: 1, water: 5 }, { beer: MAX_TRUNK - 3 })
+  assert.deepEqual([count(some.left), count(some.trunk)], [3, MAX_TRUNK])
+  const none = intoTrunk({ can: 1 }, some.trunk)
+  assert.deepEqual([none.left, count(none.trunk)], [{ can: 1 }, MAX_TRUNK])
 })
 
 test('Pfand pays whole euros and keeps the spare cents', () => {

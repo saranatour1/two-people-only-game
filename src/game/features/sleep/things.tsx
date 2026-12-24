@@ -6,7 +6,7 @@ import {
   LatheGeometry,
   Vector2,
 } from 'three'
-import type { BottleId, FindKind } from '../../../../convex/lib/sleep'
+import type { BagSize, BottleId, FindKind } from '../../../../convex/lib/sleep'
 import { Ball, Block, Rod } from '../../world/parts'
 import { ClosedBox } from '../../world/items'
 
@@ -288,46 +288,95 @@ function sackShape() {
   return shape
 }
 
-/** A blue carrier bag with bottle necks sticking out. */
-export function BottleBag() {
+type Neck = [id: BottleId, x: number, z: number]
+/** How much wider, higher and deeper than the big one, and what sticks out. */
+const BAG_LOOKS: Record<
+  BagSize,
+  {
+    scale: [number, number, number]
+    color: string
+    handles: string
+    necks: ReadonlyArray<Neck>
+  }
+> = {
+  0: {
+    scale: [0.72, 0.8, 0.85],
+    color: '#e9e4d6',
+    handles: '#d3ccba',
+    necks: [
+      ['beer', -0.075, 0.015],
+      ['can', 0.005, -0.02],
+      ['water', 0.075, 0.01],
+    ],
+  },
+  1: {
+    scale: [1, 1, 1],
+    color: '#2c4f7f',
+    handles: '#1d3557',
+    necks: [
+      ['beer', -0.11, 0.02],
+      ['water', -0.045, -0.025],
+      ['beer', 0.04, 0.025],
+      ['can', 0.09, -0.03],
+      ['water', 0.12, 0.02],
+    ],
+  },
+  2: {
+    scale: [1.4, 1.45, 1.55],
+    color: '#a8372c',
+    handles: '#6f221b',
+    necks: [
+      ['water', -0.19, 0.03],
+      ['beer', -0.15, -0.055],
+      ['can', -0.1, 0.06],
+      ['water', -0.07, -0.02],
+      ['beer', -0.015, 0.055],
+      ['can', 0.005, -0.06],
+      ['beer', 0.06, 0],
+      ['water', 0.105, 0.055],
+      ['can', 0.12, -0.05],
+      ['beer', 0.19, 0.01],
+    ],
+  },
+}
+
+/** A carrier bag with bottle necks sticking out. */
+export function BottleBag({ size }: { size: BagSize }) {
   const sack = useMemo(sackShape, [])
+  const { scale, color, handles, necks } = BAG_LOOKS[size]
+  // The bottles are as large as ever and lie on more of them.
+  const rim = 0.31 * scale[1]
   return (
     <group>
-      <mesh geometry={sack} castShadow receiveShadow>
-        <meshStandardMaterial
-          color="#2c4f7f"
-          roughness={0.62}
-          side={DoubleSide}
-        />
-      </mesh>
-      {(
-        [
-          ['beer', -0.11, 0.02],
-          ['water', -0.045, -0.025],
-          ['beer', 0.04, 0.025],
-          ['can', 0.09, -0.03],
-          ['water', 0.12, 0.02],
-        ] as const
-      ).map(([id, x, z], index) => (
+      <group scale={scale}>
+        <mesh geometry={sack} castShadow receiveShadow>
+          <meshStandardMaterial
+            color={color}
+            roughness={0.62}
+            side={DoubleSide}
+          />
+        </mesh>
+        {/* The handles hang down over the sides. */}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[0, 0.285, side * 0.092]}
+            rotation={[side * 0.12, 0, Math.PI]}
+            scale={[1, 1.25, 0.45]}
+            castShadow
+          >
+            <torusGeometry args={[0.075, 0.011, 8, 24, Math.PI]} />
+            <meshStandardMaterial color={handles} roughness={0.75} />
+          </mesh>
+        ))}
+      </group>
+      {necks.map(([id, x, z], index) => (
         <Bottle
           key={x}
           id={id}
-          at={[x, id === 'can' ? 0.17 : 0.09, z]}
+          at={[x, rim - (id === 'can' ? 0.09 : 0.21), z]}
           tilt={index % 2 ? 0.12 : -0.12}
         />
-      ))}
-      {/* The handles hang down over the sides. */}
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[0, 0.285, side * 0.092]}
-          rotation={[side * 0.12, 0, Math.PI]}
-          scale={[1, 1.25, 0.45]}
-          castShadow
-        >
-          <torusGeometry args={[0.075, 0.011, 8, 24, Math.PI]} />
-          <meshStandardMaterial color="#1d3557" roughness={0.75} />
-        </mesh>
       ))}
     </group>
   )

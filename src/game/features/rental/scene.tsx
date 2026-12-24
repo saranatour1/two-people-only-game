@@ -25,6 +25,7 @@ import { night } from '../../outdoors/hour'
 import { watcher } from '../../outdoors/viewer'
 import { makeShade } from '../../world/footing'
 import { Held } from '../../world/items'
+import { isBottleBag } from '../feature'
 import { roughAt } from '../driving/roads'
 import { POST } from './places'
 import { forkTurn, pedalAt, riderOf } from './riders'
@@ -243,6 +244,9 @@ export function Parked({ kind, x, z, turn }: Vehicle) {
   )
 }
 
+/** Where a bag of bottles hangs on a scooter: in front of the handlebars. */
+const HOOK = [0, 0.42, 0.52] as const
+
 const pedalPlace = new Vector3()
 const forkPlace = new Matrix4()
 
@@ -378,6 +382,11 @@ export function Ridden({
           >
             <sphereGeometry args={[0.02, 12, 10]} />
           </mesh>
+          {kind === 'e-scooter' && isBottleBag(carrying) && (
+            <group position={HOOK} scale={0.62}>
+              <Held itemId={carrying!} />
+            </group>
+          )}
           {carrying && kind === 'e-bike' && (
             <group position={[0, BASKET.up + 0.02, BASKET.ahead]} scale={0.72}>
               <Held itemId={carrying} />

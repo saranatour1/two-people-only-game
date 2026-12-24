@@ -1,4 +1,4 @@
-import type { FindKind } from '../../../../convex/lib/sleep'
+import type { BagSize, FindKind } from '../../../../convex/lib/sleep'
 import { BAG_SPOT, IN_PILE, PILES, gnomeAt } from './places'
 import { BottleBag, Found } from './things'
 
@@ -13,7 +13,7 @@ export default function Bedside({
 }: {
   piles: ReadonlyArray<{ of: 0 | 1; pile: ReadonlyArray<FindKind> }>
   gnomes: number
-  bag: boolean
+  bag: BagSize | null
 }) {
   return (
     <>
@@ -49,12 +49,12 @@ export default function Bedside({
           <Found kind="gnome" />
         </group>
       ))}
-      {bag && (
+      {bag !== null && (
         <group
           position={[BAG_SPOT.x, 0, BAG_SPOT.z]}
           rotation={[0, Math.PI / 2, 0]}
         >
-          <BottleBag />
+          <BottleBag size={bag} />
         </group>
       )}
     </>
