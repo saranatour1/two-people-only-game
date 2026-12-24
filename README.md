@@ -342,6 +342,7 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 E-bikes and e-scooters of Husch, a company that is made up. Six rows of them stand about in town, two of each kind, so that both of you can ride at the same time.
 
 - **Renting**: stand next to one and press E. Unlocking costs €2 or €1, every full minute €1, and the minutes never more than €10. `KINDS` and the other prices are in `convex/lib/rental.ts`. Stop anywhere to get off. It stays there for a day in the game, and then it is back in its row.
+- **Fines**: the pavement and the rows are free. Whoever leaves one in the road pays €15, and on the grass €10, see `BAD_SPOTS`. The button says so before you press it. The browser says what the ground is made of, because only it has the picture of the town. Whoever dies or closes the page on the way pays no fine.
 - **How they ride** is in `roll.ts`. The bike is faster and does not mind grass much, the scooter gets away quicker and hates it. Both brake and ring by themselves for people in the way.
 - **Riders**: `riders.ts` works out the lean, the pedals, the handlebars and where hands and feet go, for you, your partner and the neighbours. Everybody else only hears where the rider is, as with the car, and sees the rest follow from that. In `world/person.tsx`, `grips` and `feet` put hands and soles on anything that moves.
 - **Things to carry** lie in the basket of the bike. A scooter needs both hands. The pet does not come along, and nobody rides after a drink.
