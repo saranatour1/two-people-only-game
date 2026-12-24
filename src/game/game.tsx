@@ -1,4 +1,3 @@
-import { useAuthActions } from '@convex-dev/auth/react'
 import { getRouteApi } from '@tanstack/react-router'
 import {
   useConvexAuth,
@@ -148,7 +147,6 @@ export function Game() {
     api.households.invite,
     joinCode ? { joinCode } : 'skip',
   )
-  const { signOut } = useAuthActions()
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
   const { problem, run } = useAction()
@@ -993,7 +991,7 @@ export function Game() {
           <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
             <HangerIcon />
           </IconButton>
-          <IconButton label="Sign out" onClick={() => void signOut()}>
+          <IconButton label="Leave" onClick={() => setSheet('leave')}>
             <DoorIcon />
           </IconButton>
         </div>
@@ -1118,8 +1116,8 @@ export function Game() {
       {home && sheet === 'diary' && (
         <Diary species={home.house.species} onClose={() => setSheet(null)} />
       )}
-      {home && sheet === 'leave' && (
-        <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
+      {playing && me && sheet === 'leave' && (
+        <Leave me={me} house={house} run={run} onClose={() => setSheet(null)} />
       )}
       {isOutdated && !covered && !dressing && (
         <Button
