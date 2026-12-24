@@ -12,7 +12,7 @@ import { catSpot } from './walker'
  */
 export const petSpot = (
   name: string,
-  action: Pick<Spot, 'id' | 'label' | 'run'>,
+  action: Pick<Spot, 'id' | 'label' | 'off' | 'reach' | 'run'>,
 ): Spot => ({
   ...action,
   get group() {
@@ -33,6 +33,6 @@ export const petSpot = (
     // In a box, that is in front of the box.
     return catSpot.on === 'box' ? 0 : catSpot.y + 0.05
   },
-  reach: 1.2,
+  reach: action.reach ?? 1.2,
   first: true,
 })

@@ -17,6 +17,8 @@ type Work = {
   over?: number
   /** How far it rubs round and round on the way, in metres. */
   rubs?: number
+  /** It holds a cream tube in front of its mouth instead. */
+  tube?: boolean
   /** How thick the cloth is that it rubs with, in metres. */
   cloth?: number
 }
