@@ -2,13 +2,14 @@ import { Suspense, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
-import { FOODS, TOYS } from '../../../../convex/lib/catalog'
+import { FOODS, TOYS, TREATS } from '../../../../convex/lib/catalog'
 import { SUPERMARKET } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
 import {
   CatTree,
   Castle,
   ClosedBox,
+  CreamTube,
   Held,
   Mouse,
   Wand,
@@ -33,6 +34,7 @@ import {
   GREENS,
   SHELVES,
   TOY_SHELF,
+  TREAT_STAND,
 } from './places'
 import { Stock, dice, rows } from './stock'
 import type { Ware } from './stock'
@@ -70,6 +72,7 @@ export default function Room({ species }: { species: string }) {
         <Produce />
         <Bread />
         <PetFood species={species} />
+        <Treats />
         <Toys />
         <Dry />
         <Cool />
@@ -606,6 +609,54 @@ function PetFood({ species }: { species: string }) {
         )
       })}
     </>
+  )
+}
+
+/** Cardboard, in the way of whoever goes to pay, and at the height of children. */
+function Treats() {
+  const [{ price }] = TREATS
+  const paper = { color: '#2f78b7', rough: 0.75, round: 0.006 }
+  return (
+    <group position={[TREAT_STAND.x, 0, TREAT_STAND.z]} rotation={[0, EAST, 0]}>
+      <Block at={[0, 0.19, 0]} size={[0.56, 0.38, 0.5]} {...paper} />
+      <Block at={[0, 0.8, -0.235]} size={[0.56, 1.3, 0.03]} {...paper} />
+      {[0, 1].map((level) => (
+        <group key={level} position={[0, 0.38 + level * 0.36, 0]}>
+          {level > 0 && (
+            <Block at={[0, -0.02, 0]} size={[0.55, 0.03, 0.48]} {...paper} />
+          )}
+          <Block
+            at={[0, 0.05, 0.24]}
+            size={[0.56, 0.1, 0.02]}
+            {...paper}
+            color="#fff3df"
+          />
+          {[-0.275, 0.275].map((side) => (
+            <Block
+              key={side}
+              at={[side, 0.12, 0]}
+              size={[0.015, 0.28, 0.49]}
+              {...paper}
+            />
+          ))}
+          {[-0.2, -0.12, -0.04, 0.04, 0.12, 0.2].map((side) =>
+            [0.17, 0.02].map((deep) => (
+              <group key={`${side}${deep}`} position={[side, 0, deep]}>
+                <CreamTube />
+              </group>
+            )),
+          )}
+          <Price euros={price} at={[0, 0.05, 0.255]} />
+        </group>
+      ))}
+      <Board
+        text="Schlabbini"
+        at={[0, 1.33, -0.215]}
+        width={0.54}
+        ink="#1f5a91"
+        paper="#fff3df"
+      />
+    </group>
   )
 }
 

@@ -9,7 +9,7 @@ import { letGo, touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { walker } from '../../world/walker'
 import { PALM, hand, isClose } from './hand'
-import { headOf, noseOf, strokeAt } from './parts'
+import { headOf, mouthOf, noseOf, strokeAt } from './parts'
 
 /** How long a hand takes over one stroke and the way back, and how many it does. */
 const STROKE_TAKES_MS = 1_300
@@ -35,6 +35,11 @@ const SUDS = 0.012
 /** How much further up the towel hand goes than it was told to, in metres. */
 const HIGHER = 0.13
 
+/** How far from its mouth the hand on a tube is, in metres, and how it slopes. */
+const TUBE_AT = { back: 0.162, slope: 0.5 }
+
+/** Where that mouth is, without its nodding, and when that was. */
+const offered = { at: new Vector3(), when: -Infinity }
 const mouse = new Vector2()
 const pointer = new Raycaster()
 const before = new Vector3()
@@ -78,6 +83,22 @@ export default function Hands() {
       scratch: 0,
     }
     const { stroke, over: tool = 0, rubs = 0, cloth = 0 } = hand.doing[whose]
+    if (hand.doing[whose].tube) {
+      const mouth = mouthOf(body)
+      if (!mouth) return null
+      // Its head goes up and down with every lick. Your hand does not.
+      const gone = (performance.now() - offered.when) / 1_000
+      const share = gone > 0.5 ? 1 : 1 - Math.exp(-4 * gone)
+      offered.at.lerp(mouth.at, share)
+      offered.when = performance.now()
+      const { back, slope } = TUBE_AT
+      step.set(offered.at.x - from.x, 0, offered.at.z - from.z).normalize()
+      goal.at.copy(offered.at).addScaledVector(step, -back)
+      goal.at.y -= slope * back
+      goal.out.copy(step).multiplyScalar(-slope).setY(1).normalize()
+      goal.press = 0
+      return goal
+    }
     const time = performance.now()
     const passed = stroke ? (time - stroke.at) / STROKE_TAKES_MS : Infinity
     if (stroke && passed < TIMES) {

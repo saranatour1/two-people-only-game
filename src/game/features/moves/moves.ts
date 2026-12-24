@@ -19,6 +19,8 @@ type Move = {
   reaches?: 'bowl' | 'floor' | 'hand'
   /** Goes down onto the floor and stays there. */
   falls?: true
+  /** What they carry is in their right hand, where the feature draws it. */
+  holds?: true
   /** Blends in and out in an instant, because the body is already moving. */
   quick?: true
 }
@@ -55,6 +57,9 @@ export const MOVES = {
   /** The same with a hand on the bowl, or with fingers for it to catch. */
   serve: { clip: 'Idle', loops: true, kneels: true, reaches: 'bowl' },
   tease: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
+  /** With a cream tube held out to the pet, and squeezing it. See features/treats. */
+  treat: { clip: 'Idle', loops: true, kneels: true, holds: true },
+  squeeze: { clip: 'Idle', loops: true, kneels: true, holds: true },
   /** Busy with something on the ground, such as a pumpkin or a radio. */
   tend: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
   point: { clip: 'Idle', pose: 'point', loops: true },
@@ -76,6 +81,9 @@ export const MOVES = {
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  // On wheels from the street. See features/rental.
+  'e-bike': { clip: 'Idle', loops: true, quick: true },
+  'e-scooter': { clip: 'Idle', loops: true, quick: true },
   // With a rod at the water, and then with what was on it. See features/fishing.
   'fish-rod': { clip: 'Idle', loops: true },
   'fish-back': { clip: 'Idle', loops: true },

@@ -45,6 +45,9 @@ export const DRINKS = [
   { id: 'wine', x: 7.25 },
 ] as const
 
+/** A stand of its own at the end of the pet food, on the way to the till. */
+export const TREAT_STAND = { id: 'cream', x: 3.22, z: 0.3 } as const
+
 /** Where you stand to take what people eat and drink. */
 export const GROCERIES = [
   ...COOL.map(({ id, x }) => ({ id, x, z: COOLER.z + 0.75 })),

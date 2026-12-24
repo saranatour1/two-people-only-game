@@ -89,6 +89,15 @@ export const beckonValidator = v.object({
 })
 export type Beckon = Infer<typeof beckonValidator>
 
+/** A cream tube that somebody holds out to it. See treats.ts. */
+export const tubeValidator = v.object({
+  by: v.id('users'),
+  since: v.number(),
+  /** Renewed for as long as they do. */
+  until: v.number(),
+})
+export type Tube = Infer<typeof tubeValidator>
+
 /** What a flat stores for looking after the pet. Every field must be optional. */
 export const home = v.object({
   affection: v.optional(level),
@@ -103,6 +112,9 @@ export const home = v.object({
   // Somebody strokes it, so it stays there on both screens. The browser of
   // whoever does renews this every few seconds.
   held: v.optional(heldValidator),
+  tube: v.optional(tubeValidator),
+  /** When it last licked one empty. */
+  treatedAt: v.optional(v.number()),
   beckon: v.optional(beckonValidator),
   // The last stroke, so that the partner sees it too.
   stroke: v.optional(

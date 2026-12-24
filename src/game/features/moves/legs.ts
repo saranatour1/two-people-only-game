@@ -34,6 +34,9 @@ const DANGLES = {
 /** How far the knees of somebody who bends them are ahead of the leg. */
 const BENDS = 0.7
 
+/** Where the middle of each sole is, and how far the toes point down. */
+export type Soles = Record<'L' | 'R', { at: Vector3; pitch: number }>
+
 const other = new Vector3()
 const target = new Vector3()
 const hip = new Vector3()
@@ -109,7 +112,6 @@ export function legs(figure: Object3D) {
     root.updateWorldMatrix(true, true)
     root.getWorldQuaternion(facing)
     for (const leg of both) {
-      const { thigh, calf, foot, toes, lengths } = leg
       const step = footAt(steps + leg.late, metres)
       target
         .set(
@@ -119,40 +121,58 @@ export function legs(figure: Object3D) {
         )
         .applyMatrix4(root.matrixWorld)
 
-      thigh.getWorldPosition(hip)
-      const upper = calf.getWorldPosition(knee).distanceTo(hip)
-      const lower = foot.getWorldPosition(down).distanceTo(knee)
-      const way = target.distanceTo(hip)
-      const size = MathUtils.clamp(
-        (way * BENT) / (upper + lower),
-        SHORTEST,
-        LONGEST,
-      )
-      const real = MathUtils.lerp(1, size, share)
-      calf.position.copy(lengths[0]).multiplyScalar(real)
-      foot.position.copy(lengths[1]).multiplyScalar(real)
+      reach(leg, step.pitch, share)
+    }
+  }
 
-      // The knee is in front of the line from the hip to the foot.
-      const [one, two] = [upper * size, lower * size]
-      const reach = Math.min(way, (one + two) * 0.999)
-      down.copy(target).sub(hip).normalize()
-      const middle = (one ** 2 - two ** 2 + reach ** 2) / (2 * reach)
-      ahead.set(0, 0, 1).applyQuaternion(facing)
-      ahead.addScaledVector(down, -ahead.dot(down)).normalize()
-      knee
-        .copy(hip)
-        .addScaledVector(down, middle)
-        .addScaledVector(ahead, Math.sqrt(Math.max(0, one ** 2 - middle ** 2)))
-      aim(thigh, calf, knee, share)
-      aim(calf, foot, target, share)
+  /** Brings the shoe of a leg to `target`, with the knee in front. */
+  function reach(
+    { thigh, calf, foot, toes, lengths, flat, toe }: (typeof both)[number],
+    pitch: number,
+    share: number,
+  ) {
+    thigh.getWorldPosition(hip)
+    const upper = calf.getWorldPosition(knee).distanceTo(hip)
+    const lower = foot.getWorldPosition(down).distanceTo(knee)
+    const way = target.distanceTo(hip)
+    const size = MathUtils.clamp(
+      (way * BENT) / (upper + lower),
+      SHORTEST,
+      LONGEST,
+    )
+    const real = MathUtils.lerp(1, size, share)
+    calf.position.copy(lengths[0]).multiplyScalar(real)
+    foot.position.copy(lengths[1]).multiplyScalar(real)
 
-      own
-        .copy(facing)
-        .multiply(tilt.setFromAxisAngle(SIDE, step.pitch))
-        .multiply(leg.flat)
-      calf.getWorldQuaternion(parent).invert()
-      foot.quaternion.slerp(own.premultiply(parent), share)
-      toes.quaternion.slerp(leg.toe, share)
+    // The knee is in front of the line from the hip to the foot.
+    const [one, two] = [upper * size, lower * size]
+    const far = Math.min(way, (one + two) * 0.999)
+    down.copy(target).sub(hip).normalize()
+    const middle = (one ** 2 - two ** 2 + far ** 2) / (2 * far)
+    ahead.set(0, 0, 1).applyQuaternion(facing)
+    ahead.addScaledVector(down, -ahead.dot(down)).normalize()
+    knee
+      .copy(hip)
+      .addScaledVector(down, middle)
+      .addScaledVector(ahead, Math.sqrt(Math.max(0, one ** 2 - middle ** 2)))
+    aim(thigh, calf, knee, share)
+    aim(calf, foot, target, share)
+
+    own.copy(facing).multiply(tilt.setFromAxisAngle(SIDE, pitch)).multiply(flat)
+    calf.getWorldQuaternion(parent).invert()
+    foot.quaternion.slerp(own.premultiply(parent), share)
+    toes.quaternion.slerp(toe, share)
+  }
+
+  /** Puts both soles somewhere in the room, such as on the pedals of a bike. */
+  function stand(root: Object3D, soles: Soles) {
+    keep()
+    root.updateWorldMatrix(true, true)
+    root.getWorldQuaternion(facing)
+    for (const leg of both) {
+      const { at, pitch } = soles[leg.side > 0 ? 'L' : 'R']
+      target.set(0, SHOE.up, -SHOE.ahead).applyQuaternion(facing).add(at)
+      reach(leg, pitch, 1)
     }
   }
 
@@ -266,5 +286,5 @@ export function legs(figure: Object3D) {
     }
   }
 
-  return { before, after, kneel, keep, sit }
+  return { before, after, kneel, keep, sit, stand }
 }

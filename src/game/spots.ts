@@ -258,6 +258,8 @@ export function useSpots(hands: Hands): Array<Spot> {
       off: full,
       run: use(() => feed({ itemId: item.id }), serve),
     })
+  } else if (item?.kind === 'treat') {
+    // See features/treats.
   } else if (item || carrying === 'box') {
     spots.push({
       id: 'rug',

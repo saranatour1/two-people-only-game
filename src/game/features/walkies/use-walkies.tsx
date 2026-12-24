@@ -18,6 +18,7 @@ import { FIXED, onLanding } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { canStand, mover, useRide, walker } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
+import { isKind } from '../../../../convex/lib/rental'
 import { isSeat } from '../driving/car'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
@@ -222,7 +223,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     myId !== undefined &&
     (hands.lead === myId || hands.follow === myId)
   /** There is a hand to take, which is not on the wheel of a car. */
-  const hasHand = beside !== null && !isRiding && !isSeat(beside.gesture?.id)
+  const hasHand =
+    beside !== null &&
+    !isRiding &&
+    !isSeat(beside.gesture?.id) &&
+    !isKind(beside.gesture?.id)
   const touches =
     holds &&
     hasHand &&

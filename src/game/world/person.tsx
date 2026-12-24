@@ -14,6 +14,7 @@ import { moveOf } from '../features/moves/moves'
 import type { Doing } from '../features/moves/moves'
 import { bodyAt, wobble } from '../features/moves/gait'
 import { legs } from '../features/moves/legs'
+import type { Soles } from '../features/moves/legs'
 import { calm, poser } from '../features/moves/poses'
 import type { Contact } from '../features/moves/poses'
 import { sitter } from '../features/moves/sitting'
@@ -60,6 +61,10 @@ type Motion = {
   ill?: Ill
   /** Lying down with their eyes open. */
   awake?: boolean
+  /** What their feet stand on, if that is not the floor, such as pedals. */
+  feet?: Soles
+  /** How far they lean forward meanwhile, in radians. */
+  stoop?: number
   /** What they think of it. Without it, their face goes with what they do. */
   mood?: Mood | null
 }
@@ -182,6 +187,8 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   arms: 'glad',
   'fish-show': 'glad',
   'coaster-up': 'glad',
+  treat: 'tender',
+  squeeze: 'tender',
   'hug-over': 'shut',
   'hug-under': 'shut',
   stretch: 'shut',
@@ -505,7 +512,7 @@ export function Person({
         aside = touch.reach * MathUtils.clamp(-off * 0.16, -0.1, 0.1)
       }
       over -= COUNTERS * holding.current * (1 - up.current)
-      over += shown.lean - LEANS_BACK * shown.lift
+      over += shown.lean - LEANS_BACK * shown.lift + (now.stoop ?? 0)
       over += down * BOWS.always
       if (!fell.current) over += SWINGS * 4 * down * (1 - down)
       over += fall.hangs
@@ -585,6 +592,7 @@ export function Person({
       tips ? under.current! : root.current,
       knelt.current * (1 - (1 - ON_SIDE.knees) * fall.tip),
     )
+    if (now.feet) stumps.stand(root.current, now.feet)
     if (way) stumps.keep()
     limbs.after(
       tips ? back.current! : root.current,
@@ -620,7 +628,9 @@ export function Person({
     // What they carry goes down and up with them.
     const lifted = rise() + figure.position.y
     const beside = carrying && featureItem(carrying)?.beside
-    if (load.current && carrying) {
+    const isOut = Boolean(doing && moveOf(doing.id).holds)
+    if (load.current) load.current.visible = !isOut
+    if (load.current && carrying && !isOut) {
       const size = beside ? null : sizeOf(load.current)
       if (beside) {
         held.current = { load: { y: 0, z: 0 }, hand: beside }
@@ -659,7 +669,7 @@ export function Person({
 
     holding.current = MathUtils.damp(
       holding.current,
-      carrying ? 1 : 0,
+      carrying && !isOut ? 1 : 0,
       12,
       seconds,
     )

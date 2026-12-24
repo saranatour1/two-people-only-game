@@ -43,6 +43,7 @@ import {
   sitsOnSofa,
   stroked,
   trustAfter,
+  tubeValidator,
   withExcuse,
 } from './lib/care'
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
@@ -120,6 +121,10 @@ export const view = homeView({
       }),
     ),
     held: v.union(v.null(), heldValidator),
+    /** Somebody holds a cream tube out to it. */
+    tube: v.union(v.null(), tubeValidator),
+    /** When it last had one. */
+    treatedAt: v.union(v.null(), v.number()),
     beckon: v.union(v.null(), beckonValidator),
     lapAgainAt: v.union(v.null(), v.number()),
     call: v.union(v.null(), callValidator),
@@ -136,6 +141,8 @@ export const view = homeView({
       crossUntil: home.care?.crossUntil ?? null,
       stroke: home.care?.stroke ?? null,
       held: home.care?.held ?? null,
+      tube: home.care?.tube ?? null,
+      treatedAt: home.care?.treatedAt ?? null,
       beckon: home.care?.beckon ?? null,
       lapAgainAt: home.care?.lapAgainAt ?? null,
       call: mine?.call ?? null,

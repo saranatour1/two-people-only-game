@@ -35,6 +35,7 @@ import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
 import type { Spot } from '../world/spot'
+import { isKind } from '../../../convex/lib/rental'
 import { carNow, isSeat } from '../features/driving/car'
 import { MIDDLE, inPark } from '../features/heidepark/layout'
 import { covers } from '../features/toes/stub'
@@ -190,7 +191,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const [arrived, setArrived] = useState(false)
   // Nobody drives with a parcel in their arms. It lies in the back.
   const { move } = useRide() ?? {}
-  const isSeated = isSeat(move) || isAboard(move)
+  const isSeated = isSeat(move) || isAboard(move) || isKind(move)
   return (
     <>
       <Canvas
@@ -232,7 +233,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               {...partner}
               carrying={
                 isSeat(partner.spot.gesture?.id) ||
-                isAboard(partner.spot.gesture?.id)
+                isAboard(partner.spot.gesture?.id) ||
+                isKind(partner.spot.gesture?.id)
                   ? null
                   : partner.carrying
               }
@@ -562,7 +564,9 @@ function Walk({
       riding && view === 'walk'
         ? rideView(turnTo(walker.turn, now.yaw), now.tilt)
         : null
-    const drives = isSeat(riding?.move) ? carNow().speed : 0
+    const drives = isSeat(riding?.move)
+      ? carNow().speed
+      : (riding?.speed?.() ?? 0)
     const speed = calm() ? 0 : Math.abs(seen ? seen.speed : drives)
     used.current = MathUtils.damp(used.current, speed, RUSH.pace, seconds)
     const rush = Math.min(1, used.current / RUSH.full)
@@ -681,7 +685,9 @@ function Walk({
       view === 'map' ||
       rideView(0, 0) !== null ||
       Math.abs(carNow().speed) > 0.1 ||
-      neighbours.some(({ spot }) => isSeat(spot.gesture?.id)) ||
+      neighbours.some(
+        ({ spot }) => isSeat(spot.gesture?.id) || isKind(spot.gesture?.id),
+      ) ||
       isSomebodyMoving(walker, CLOSE_BY)
     return moves ? 0 : LAZY
   })

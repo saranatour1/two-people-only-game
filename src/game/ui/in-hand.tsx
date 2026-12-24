@@ -66,11 +66,13 @@ export function Hands({
       <InHandBar
         name={itemName(item, house.species)}
         hint={
-          item.kind === 'toy'
-            ? 'Unbox it on the rug.'
-            : isFull(house, now)
-              ? `Save it for when ${house.petName} is hungry.`
-              : 'Serve it at the bowl in the kitchen.'
+          item.kind === 'treat'
+            ? `Hold it out to ${house.petName}.`
+            : item.kind === 'toy'
+              ? 'Unbox it on the rug.'
+              : isFull(house, now)
+                ? `Save it for when ${house.petName} is hungry.`
+                : 'Serve it at the bowl in the kitchen.'
         }
         picture={<ItemPicture itemId={item.id} />}
         className={className}

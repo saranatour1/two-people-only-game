@@ -336,6 +336,17 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 - **The loudspeaker** beside the bookshelf works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
 
+### Rental
+
+E-bikes and e-scooters of Husch, a company that is made up. Six rows of them stand about in town, two of each kind, so that both of you can ride at the same time.
+
+- **Renting**: stand next to one and press E. Unlocking costs €2 or €1, every full minute €1, and the minutes never more than €10. `KINDS` and the other prices are in `convex/lib/rental.ts`. Stop anywhere to get off. It stays there for a day in the game, and then it is back in its row.
+- **How they ride** is in `roll.ts`. The bike is faster and does not mind grass much, the scooter gets away quicker and hates it. Both brake and ring by themselves for people in the way.
+- **Riders**: `riders.ts` works out the lean, the pedals, the handlebars and where hands and feet go, for you, your partner and the neighbours. Everybody else only hears where the rider is, as with the car, and sees the rest follow from that. In `world/person.tsx`, `grips` and `feet` put hands and soles on anything that moves.
+- **Things to carry** lie in the basket of the bike. A scooter needs both hands. The pet does not come along, and nobody rides after a drink.
+- **Closing the page on the way** ends the ride where the server last heard of it, and only the minutes until then count.
+- **To add a row**, add it to `STANDS`. Tests check that there is room to stand, to park and to ride away.
+
 ### Post
 
 Now and then the courier says "Whoops!" and takes a parcel to the post office in town instead of to your door.

@@ -34,13 +34,15 @@ export function useGoal(
   const post = useHome('post', householdId)
   if (!home || !tonight || !doner || !kitchen || !post) return null
   const { me, house } = home
+  const held = carrying ? findItem(carrying) : undefined
   return nextGoal({
     petName: house.petName,
     me: me._id,
     partner,
     petAt,
     learned: house.learned,
-    holds: (carrying && findItem(carrying)?.kind) || null,
+    // A treat makes no wish come true. The bar about it says what it is for.
+    holds: held && held.kind !== 'treat' ? held.kind : null,
     has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
     atPost: post.waiting?.itemId ?? null,
     hasBox: house.boxes > 0,

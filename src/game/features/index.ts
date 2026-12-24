@@ -26,6 +26,7 @@ import { offices } from './offices'
 import { asNew, isAwake, isInside, offName, park } from './park'
 import { people } from './people'
 import { police } from './police'
+import { rental } from './rental'
 import { post } from './post'
 import { settle } from './settle'
 import { sleep } from './sleep'
@@ -36,6 +37,7 @@ import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
 import { sound } from './sound'
+import { treats } from './treats'
 import { trouble } from './trouble'
 import { walkies } from './walkies'
 
@@ -48,6 +50,8 @@ const FEATURES = {
   store,
   bath,
   care,
+  // Its hand and its hold on the pet are those of care.
+  treats,
   // After care, which holds the pet that this one moves about.
   favourite,
   anger,
@@ -60,6 +64,7 @@ const FEATURES = {
   doner,
   drinks,
   driving,
+  rental,
   fishing,
   walkies,
   tiergarten,

@@ -93,6 +93,13 @@ The car is a Volkswagen from 1974 in
 CC0 1.0. Changes: cut into starting, idling and stopping, and a loop with gas put
 together from single turns of the engine.
 
+The e-bikes and e-scooters are
+[Electric Scooter Loop](https://freesound.org/s/587511/) by pkri,
+[Bicycle - rear hub ratchet clicking](https://freesound.org/s/459463/) by jodybruchon,
+[Rotating Bicycle Bell](https://freesound.org/s/188032/) by AntumDeluge and
+[Kickstand3](https://freesound.org/s/78980/) by RoofDog, all CC0 1.0. Changes: cut
+into loops and single sounds, and made equally loud.
+
 The other sounds are made by the game itself.
 
 ## Soltau
