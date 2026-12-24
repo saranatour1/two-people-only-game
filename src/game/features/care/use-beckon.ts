@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import type { Answer, Beckon } from '../../../../convex/lib/care'
 import { serverNow } from '../../clock'
-import { psps, whistle } from '../../sounds/calls'
+import { whistle } from '../../sounds/calls'
 import { play } from '../../sounds/play'
 import { mover, strike, walker } from '../../world/walker'
 import type { Beckoning, FeatureGame } from '../feature'
@@ -73,7 +73,7 @@ export function useBeckon(
     if (!beckon || isMine || place !== 'flat' || !heard()) return
     if (serverNow() - beckon.at > LATE_MS) return
     const away = Math.hypot(beckon.x - walker.x, beckon.z - walker.z)
-    play(isDog ? whistle : psps, { volume: HALF / (HALF + away) })
+    play(isDog ? whistle : 'psps', { volume: HALF / (HALF + away) })
     // Once for each call.
   }, [at])
 
@@ -91,7 +91,7 @@ export function useBeckon(
     if (now - calledAt.current < BREATH_MS) return
     calledAt.current = now
     setAnswer(null)
-    play(isDog ? whistle : psps)
+    play(isDog ? whistle : 'psps')
     const letGo = holdOutHand(game)
     let comes = false
     void game
