@@ -1,5 +1,10 @@
-import { COOKBOOK, LESSONS, isKnown } from '../../../../convex/lib/cooking'
-import { FOOD, isFood, stockOf } from '../../../../convex/lib/kitchen'
+import {
+  COOKBOOK,
+  LESSONS,
+  isForPet,
+  isKnown,
+} from '../../../../convex/lib/cooking'
+import { FOOD, isCaught, isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { ItemPicture } from '../../ui/item-picture'
 import { Sheet } from '../../ui/sheet'
@@ -9,19 +14,23 @@ type Page = (typeof COOKBOOK)[number]
 /** Every dish: what it takes, what is missing, and how to learn the others. */
 export function Cookbook({
   kitchen,
+  petName,
   onClose,
 }: {
   kitchen: Kitchen
+  petName: string
   onClose: () => void
 }) {
   const isMissing = (food: FoodId) => stockOf(kitchen, food) < 1
   const known = COOKBOOK.filter((dish) => isKnown(dish, kitchen.learned))
+  const yours = known.filter(({ id }) => !isForPet(id))
   const isReady = ({ needs }: Page) => !needs.filter(isFood).some(isMissing)
   const parts = [
-    { title: 'You can cook', dishes: known.filter(isReady) },
+    { title: 'You can cook', dishes: yours.filter(isReady) },
+    { title: `For ${petName}`, dishes: known.filter(({ id }) => isForPet(id)) },
     {
       title: 'Something is missing',
-      dishes: known.filter((dish) => !isReady(dish)),
+      dishes: yours.filter((dish) => !isReady(dish)),
     },
   ]
   const others = COOKBOOK.filter((dish) => !known.includes(dish))
@@ -93,6 +102,10 @@ const Ingredient = ({ food, missing }: { food: FoodId; missing: boolean }) => (
       <ItemPicture itemId={food} />
     </span>
     {FOOD[food].name}
-    {missing && <span className="font-bold text-destructive">Buy it</span>}
+    {missing && (
+      <span className="font-bold text-destructive">
+        {isCaught(food) ? 'Catch it' : 'Buy it'}
+      </span>
+    )}
   </li>
 )
