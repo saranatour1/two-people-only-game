@@ -186,6 +186,18 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 - **The stamp card** belongs to the flat and counts in all three shops. A full one, ten stamps, makes the next döner free.
 - **To add a shop**, add it to `SHOPS` with its place on a wall, and its colors and host to `STYLES` in `src/game/features/doner/scene.tsx`.
 
+### Drinks
+
+Beer, wine and schnapps, and what they do to the way you walk.
+
+- **Two ways to buy.** The supermarket sells beer and wine from the crates by the back wall, and they land in the fridge. The pub "Zum schiefen Eck", in the street next to the house, pours one glass at a time at the counter.
+- **To drink at home**, take a bottle out of the fridge and press E, standing or on a seat.
+- **How drunk somebody is** comes from what they had and when, stored on the household and computed in `convex/lib/drinks.ts`. Nothing runs in the background. Two and a half minutes wear off one beer, and wine or schnapps count twice.
+- **Slow and wobbly**: `sway.ts` has every number. Your own browser slows you down and leads you off your way in `step` of `walker.ts`. Both browsers draw the sway of the body, from the same stored drinks.
+- **Reduced motion** keeps you slow, without any swaying, tilting or straying.
+- **Too much**: from four beers on, neither the pub nor the bottle gives you more until some of it has worn off.
+- **No driving**: whoever has had a drink cannot take the wheel until almost all of it has worn off.
+
 ### Driving
 
 Grandma's old convertible, which belongs to the flat. One of you drives it through town, and the other rides along.
@@ -213,6 +225,9 @@ Three places on the Böhme with room for two each: near home, in the meadow and 
 - **Everything about a line** is in `line.ts`: how long a bite takes, how fast a line wears out and when it snaps. It knows nothing about the screen, so tests can fish with it.
 - **What bites** follows from the cast alone, in `biting` in `convex/lib/fishing.ts`. The browser knows it at once and the server comes to the same answer, so a fish costs one call, and one that got away costs none.
 - **The fish book**, under Fish on the phone, belongs to both of you. It keeps the longest of every kind and who caught it.
+- **Speeds.** `pace` in `CATCHES` says whether a fish darts or leans on the line. The reel turns faster the longer you hold, and whoever strikes within half a second has half the work.
+- **Tackle** is bought in the same place and belongs to both of you: `TACKLE` has the prices, and `line.ts` says what each of them does. Only the fly changes what bites, so it is part of the cast.
+- **Trash** pays what `pays` in `CATCHES` says. Every step in `CLEANER` makes the river cleaner, which the town pays for, and which brings more salmon.
 - **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes.
 - **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.

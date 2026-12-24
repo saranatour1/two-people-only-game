@@ -99,6 +99,12 @@ export const teased = (known: Known): Known => ({
   likes: bounded(known.likes - 1),
 })
 
+/** For something small that nobody asked you to do. */
+export const thanked = (known: Known): Known => ({
+  ...known,
+  likes: bounded(known.likes + 1),
+})
+
 export const helped = (known: Known, now: number): Known => ({
   ...known,
   likes: bounded(known.likes + HELP_LIKES),

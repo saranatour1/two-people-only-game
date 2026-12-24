@@ -12,7 +12,7 @@ import {
 import type { Texture } from 'three'
 import type { CatchId } from '../../../../convex/lib/fishing'
 import { LOOKS } from './looks'
-import type { FishId } from './looks'
+import type { FishId, JunkId } from './looks'
 import { BODY, EDGE, HIGH, edgesAt, isFish, pictureOf } from './paint'
 
 /** What came out of the water, in your hands. Its picture is painted around it. */
@@ -133,7 +133,7 @@ const round = (points: ReadonlyArray<readonly [number, number]>) =>
     20,
   )
 
-function Junk({ id }: { id: Exclude<CatchId, FishId> }) {
+function Junk({ id }: { id: JunkId }) {
   const shapes = useMemo(
     () => ({
       hat: round([
@@ -146,6 +146,14 @@ function Junk({ id }: { id: Exclude<CatchId, FishId> }) {
         [0.055, 0.17],
         [0.09, 0.08],
         [0.1, 0],
+        [0, 0],
+      ]),
+      bottle: round([
+        [0.014, 0.255],
+        [0.014, 0.225],
+        [0.036, 0.18],
+        [0.04, 0.15],
+        [0.04, 0.005],
         [0, 0],
       ]),
     }),
@@ -261,6 +269,121 @@ function Junk({ id }: { id: Exclude<CatchId, FishId> }) {
           ))}
           <mesh geometry={shapes.hat} position={[0, 0.02, 0]} castShadow>
             {paint('#d3352a')}
+          </mesh>
+        </group>
+      )
+    case 'can':
+      return (
+        <group>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.055, 0.055, 0.13, 24, 1, true]} />
+            {paint('#b9bcbd', 0.3)}
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[0.0562, 0.0562, 0.08, 24, 1, true]} />
+            {paint('#c6452f', 0.6)}
+          </mesh>
+          <mesh position={[0, -0.063, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.055, 24]} />
+            {paint('#8d9293', 0.4)}
+          </mesh>
+          <mesh position={[-0.03, 0.1, 0]} rotation={[Math.PI / 2, 1.05, 0]}>
+            <circleGeometry args={[0.052, 24]} />
+            {paint('#d5d8d8', 0.3)}
+          </mesh>
+        </group>
+      )
+    case 'bottle':
+      return (
+        <group position={[0, -0.13, 0]}>
+          <mesh geometry={shapes.bottle} castShadow>
+            <meshStandardMaterial
+              color="#7fb98f"
+              roughness={0.15}
+              transparent
+              opacity={0.75}
+              side={DoubleSide}
+            />
+          </mesh>
+          <mesh position={[0, 0.1, 0]}>
+            <cylinderGeometry args={[0.0405, 0.0405, 0.07, 24, 1, true]} />
+            {paint('#f4f1e6', 0.8)}
+          </mesh>
+          <mesh position={[0, 0.262, 0]}>
+            <cylinderGeometry args={[0.017, 0.017, 0.022, 16]} />
+            {paint('#2f6fae', 0.4)}
+          </mesh>
+        </group>
+      )
+    case 'tyre':
+      return (
+        <group>
+          <mesh scale={[1, 1, 1.35]} castShadow>
+            <torusGeometry args={[0.19, 0.065, 16, 40]} />
+            {paint('#2d2f31', 0.9)}
+          </mesh>
+          <mesh position={[0.09, 0.2, 0.05]} rotation={[0, 0, -0.5]}>
+            <capsuleGeometry args={[0.012, 0.16, 4, 8]} />
+            {paint('#5f8f45', 0.8)}
+          </mesh>
+        </group>
+      )
+    case 'phone':
+      return (
+        <group>
+          <mesh castShadow>
+            <boxGeometry args={[0.07, 0.16, 0.03]} />
+            {paint('#39465a', 0.4)}
+          </mesh>
+          <mesh position={[0, 0.038, 0.0155]}>
+            <planeGeometry args={[0.052, 0.05]} />
+            {paint('#a9c77a', 0.3)}
+          </mesh>
+          {Array.from({ length: 12 }, (_, key) => (
+            <mesh
+              key={key}
+              position={[
+                ((key % 3) - 1) * 0.019,
+                -0.006 - Math.floor(key / 3) * 0.019,
+                0.016,
+              ]}
+            >
+              <boxGeometry args={[0.013, 0.01, 0.004]} />
+              {paint('#e8e4d6')}
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'chest':
+      return (
+        <group position={[0, -0.02, 0]}>
+          <mesh position={[0, -0.04, 0]} castShadow>
+            <boxGeometry args={[0.32, 0.14, 0.2]} />
+            {paint('#8a5a33', 0.85)}
+          </mesh>
+          <mesh
+            position={[0, 0.03, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.1, 0.1, 0.32, 24]} />
+            {paint('#a06b3f', 0.85)}
+          </mesh>
+          {[-0.11, 0.11].map((side) => (
+            <group key={side} position={[side, 0, 0]}>
+              <mesh position={[0, -0.04, 0]}>
+                <boxGeometry args={[0.03, 0.142, 0.206]} />
+                {paint('#e0b23c', 0.3)}
+              </mesh>
+              <mesh position={[0, 0.03, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.103, 0.103, 0.03, 24]} />
+                {paint('#e0b23c', 0.3)}
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.02, 0.1]}>
+            <boxGeometry args={[0.05, 0.06, 0.02]} />
+            {paint('#f4d263', 0.3)}
           </mesh>
         </group>
       )

@@ -2,7 +2,13 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
-import { WATERS, isCatch, kindOf } from '../../../../convex/lib/fishing'
+import {
+  WATERS,
+  cleanOf,
+  isCatch,
+  kindOf,
+  trashIn,
+} from '../../../../convex/lib/fishing'
 import type { Water } from '../../../../convex/lib/fishing'
 import { isFull } from '../../spots'
 import { FishIcon } from '../../ui/icons'
@@ -18,7 +24,7 @@ import { hold as holdMove } from '../moves/movement'
 import { Book } from './book'
 import { itemFor } from './items'
 import { again } from './line'
-import { begin, change, newsNow, own, pass, watch } from './own'
+import { begin, change, equip, newsNow, own, pass, watch } from './own'
 import { Panel } from './panel'
 import { BLOCKS, arrivalAt, middleOf } from './places'
 import { isFishing, moveFor } from './rod'
@@ -54,6 +60,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   )
   const land = useMutation(api.fishing.land)
   const serve = useMutation(api.fishing.serve)
+  const buy = useMutation(api.fishing.buy)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
     if (!told) return
@@ -90,10 +97,15 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     if (isOut && !isFree) standAt(walker)
   }, [isOut, isFree])
 
+  const clean = cleanOf(kept?.book)
+  useEffect(() => {
+    if (kept) equip(kept.tackle, clean)
+  }, [kept, clean, isOut])
+
   if (!game || !kept) return null
   const { me, house, partner, neighbours, place, petAt, carrying, run } = game
   const { petName } = house
-  const { book, bucket } = kept
+  const { book, bucket, tackle } = kept
 
   const start = (water: Water, index: number) => () => {
     if (petAt?.at === 'out' && petAt.userId === me._id)
@@ -115,7 +127,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         if (mover.doing?.id !== move) holdMove(mover, move)
         Object.assign(follow, line.phase.is === 'landed' ? SHOWN : fishes)
         if (line.phase.is !== 'fight' || !line.held) return
-        clicks += seconds
+        clicks += seconds * (0.6 + line.phase.spin)
         if (clicks < CLICKS) return
         clicks = 0
         click()
@@ -128,8 +140,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     const { cast } = own.line
     change(again)
     if (cast) {
-      const { water, power, at } = cast
-      void run(() => land({ water, power, at, keep }))
+      const { by: _by, ...rest } = cast
+      void run(() => land({ ...rest, keep }))
     }
   }
   const stop = () => {
@@ -256,6 +268,10 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     sheet: game.isOpen ? (
       <Book
         petName={petName}
+        tackle={tackle}
+        wallet={house.wallet}
+        trash={trashIn(book)}
+        onBuy={(id) => void run(() => buy({ id }))}
         book={book}
         nameOf={(id) =>
           id === me._id

@@ -6,7 +6,7 @@ import { DONE_MS, dishOf, stageOf } from '../../../../convex/lib/cooking'
 import type { Meal, Pan as InThePan } from '../../../../convex/lib/cooking'
 import { useNow } from '../../use-now'
 import { Ball, Rod } from '../../world/parts'
-import { Cooked, InPan, Pan } from './cooked'
+import { Cooked, Grease, InPan, Pan } from './cooked'
 import { PAN_AT } from './places'
 import { scream, sizzle } from './sound'
 import { spoonHand, spoonTip, stirTurn } from './spoon'
@@ -21,14 +21,20 @@ const STEAM = {
 export function Stove({
   pan,
   meal,
+  isGreasy,
   here,
   isStirred,
+  isInSink,
 }: {
   pan: InThePan | undefined
   /** Off the heat, and still standing here. */
   meal: Meal | undefined
+  /** Eaten out of, and not washed up yet. */
+  isGreasy: boolean | undefined
   here: boolean
   isStirred: () => boolean
+  /** Whether what is dirty is being washed up right now. */
+  isInSink: () => boolean
 }) {
   const now = useNow()
   const stage = stageOf(pan, now)
@@ -36,9 +42,11 @@ export function Stove({
   const half = pan?.hotAt !== undefined && now - pan.hotAt > DONE_MS * 0.6
   const ring = useRef<Mesh>(null)
   const food = useRef<Group>(null)
+  const whole = useRef<Group>(null)
   const turned = useRef(0)
   const nextSound = useRef(0)
   useFrame(({ clock }) => {
+    if (whole.current) whole.current.visible = !isGreasy || !isInSink()
     if (ring.current)
       (ring.current.material as MeshBasicMaterial).opacity = isHot ? 0.7 : 0
     // Food goes along with the spoon, only not as fast.
@@ -63,8 +71,9 @@ export function Stove({
           toneMapped={false}
         />
       </mesh>
-      <group rotation={[0, 0.5, 0]} position={[0, 0.004, 0]}>
+      <group ref={whole} rotation={[0, 0.5, 0]} position={[0, 0.004, 0]}>
         <Pan>
+          {isGreasy && <Grease />}
           <group ref={food}>
             {meal ? (
               <Cooked {...meal} />
@@ -77,6 +86,17 @@ export function Stove({
               pan && <InPan foods={pan.in} />
             )}
           </group>
+          {stage === 'cooking' && dishOf(pan!.in) === 'boiled' && (
+            <mesh position={[0, 0.021, 0]}>
+              <cylinderGeometry args={[0.075, 0.072, 0.004, 32]} />
+              <meshStandardMaterial
+                color="#cfe6ec"
+                roughness={0.08}
+                transparent
+                opacity={0.45}
+              />
+            </mesh>
+          )}
         </Pan>
       </group>
       {isHot && <Spoon isStirred={isStirred} />}

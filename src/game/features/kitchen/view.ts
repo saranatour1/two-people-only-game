@@ -1,3 +1,5 @@
+import { mover } from '../../world/walker'
+import type { Partner } from '../feature'
 import type { Signal } from '../moves/moves'
 import type { StoreId } from './places'
 
@@ -22,3 +24,12 @@ export const openedBy = (
       ? 'fridge'
       : 'cupboard'
     : null
+
+/** Whether anybody's hands go round, over the stove or over the sink. */
+export const isAtIt = (
+  move: 'stir' | 'scrub',
+  here: boolean,
+  partner: Partner | null,
+) =>
+  (here && mover.doing?.id === move) ||
+  (partner?.spot?.place === 'flat' && partner.spot.gesture?.id === move)

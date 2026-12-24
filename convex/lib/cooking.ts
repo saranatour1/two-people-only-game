@@ -64,6 +64,9 @@ export const DISHES_COOKED = {
     needs: ['noodles', 'tomato', 'onion'],
   },
   spaetzle: { name: 'Käsespätzle', needs: ['noodles', 'cheese', 'onion'] },
+  boiled: { name: 'Salzkartoffeln', needs: ['potato'] },
+  roast: { name: 'Röstkartoffeln', needs: ['potato', 'butter'] },
+  mash: { name: 'Kartoffelpüree', needs: ['potato', 'butter', 'milk'] },
   potatoes: { name: 'Bratkartoffeln', needs: ['potato', 'onion', 'ham'] },
   schmarrn: {
     name: 'Kaiserschmarrn',

@@ -23,7 +23,13 @@ import { Pace, Strain, useDots } from '../world/frames'
 import { LAZY } from '../world/pace'
 import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
-import { Neighbours, PartnerBody, ownMotion } from '../world/stage'
+import { pictureTilt } from '../features/drinks/tipsy'
+import {
+  Neighbours,
+  PartnerBody,
+  ownMotion,
+  partnerDrunk,
+} from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
 import { nearestSpot } from '../world/spot'
@@ -230,6 +236,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                   : partner.carrying
               }
               tag={view === 'map' ? undefined : partner.tag}
+              drunk={partnerDrunk}
             />
           )}
           <Neighbours
@@ -619,6 +626,7 @@ function Walk({
       camera.position.lerpVectors(streetEye, overview.current.eye, t)
       look.current.lerpVectors(streetLook, overview.current.look, t)
       camera.lookAt(look.current)
+      if (!seen) camera.rotateZ(pictureTilt() * (1 - t))
     }
     const distance = camera.position.distanceTo(look.current)
     if (camera instanceof PerspectiveCamera) {
