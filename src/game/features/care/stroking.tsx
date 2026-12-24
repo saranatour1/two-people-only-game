@@ -194,7 +194,7 @@ export function Stroking({
           </span>
         </p>
       )}
-      <div className="absolute bottom-6 left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-2xl bg-card p-2 max-sm:bottom-29 max-sm:w-max max-sm:justify-center text-card-foreground shadow-lg">
+      <div className="absolute bottom-6 left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-2xl bg-card p-2 w-max max-sm:bottom-29 max-sm:justify-center text-card-foreground shadow-lg">
         <span
           role="meter"
           aria-label={`How much ${game.house.petName} loves you two`}

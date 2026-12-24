@@ -48,21 +48,33 @@ export function Card({
 
 export function Field({
   label,
+  hint,
   error,
   ...input
 }: {
   label: string
+  /** What to know before typing. */
+  hint?: string
   error?: string | null
 } & ComponentProps<'input'>) {
   const id = useId()
+  const notes = [hint && `${id}-hint`, error && `${id}-note`]
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
+      {hint && (
+        <p
+          id={`${id}-hint`}
+          className="text-sm leading-snug text-muted-foreground"
+        >
+          {hint}
+        </p>
+      )}
       <Input
         id={id}
         className="h-12 text-base md:text-base"
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-note` : undefined}
+        aria-describedby={notes.filter(Boolean).join(' ') || undefined}
         {...input}
       />
       {error ? (
@@ -132,7 +144,11 @@ export function SignIn({
       <form onSubmit={submit} noValidate className="grid gap-4">
         <Field
           label="Username"
-          placeholder={isNew ? 'A pseudonym, others see it' : undefined}
+          hint={
+            isNew
+              ? 'Others see it, so use a pseudonym. Self-promotion gets swapped for a silly name.'
+              : undefined
+          }
           name="username"
           autoComplete="username"
           autoCapitalize="none"
