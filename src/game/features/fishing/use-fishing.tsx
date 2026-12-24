@@ -74,6 +74,10 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     latest.current?.carry(held)
     return () => latest.current?.carry(null)
   }, [held])
+  // The fish are ready before the first one bites.
+  useEffect(() => {
+    if (isOut) void import('./body')
+  }, [isOut])
   useEffect(() => {
     if (!isOut) return
     if (is === 'fly') whoosh()
@@ -234,8 +238,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
             inBag: true,
             name: bucket.length > 1 ? `${bucket.length} fish` : '1 fish',
             hint: isFull(house, now)
-              ? `Save them for when ${petName} is hungry.`
-              : 'Serve them at the bowl in the kitchen.',
+              ? `Keep it cold until ${petName} is hungry.`
+              : 'Serve it at the bowl in the kitchen.',
             Icon: FishIcon,
           }
         : null,

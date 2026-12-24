@@ -35,7 +35,7 @@ export function Book({
       className="w-[min(52rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {[...FISH_IDS, ...junk].map((id) => (
           <Page key={id} {...{ id, petName, nameOf }} page={book[id]} />
         ))}
