@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { STEP_STARTS } from './relay-words.ts'
+import { NEEDS_STARTS, STEP_STARTS } from './relay-words.ts'
 import { readStep } from './relay.ts'
 import { newTeller } from './steps.ts'
 
@@ -27,4 +27,8 @@ test('reads steps, and nothing else', () => {
     { spot, going: { ...going, at: undefined } },
   ])
     assert.equal(readStep(wrong), null)
+})
+
+test('saying that Convex is late starts the way the relay lets it through', () => {
+  assert.ok(JSON.stringify({ needs: true }).startsWith(NEEDS_STARTS))
 })

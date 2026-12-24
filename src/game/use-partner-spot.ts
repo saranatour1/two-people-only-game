@@ -1,24 +1,36 @@
 import { useConvex } from 'convex/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { newDelays } from './delivery'
 import { newFollowers } from './followers'
 import type { Spot, Step } from './steps'
 
 const TELL_PAGE_EVERY_MS = 200
 const SERVER_CATCHES_UP_MS = 10_000
 
-export function usePartnerSpot(isWatching: boolean, isRelayed: boolean) {
+export function usePartnerSpot(
+  isWatching: boolean,
+  onServerStep: (delayMs: number) => void,
+) {
   const convex = useConvex()
   const [followers] = useState(newFollowers)
   const relayed = useRef({ at: 0, heardAt: -Infinity })
+  const [delayOf] = useState(newDelays)
+  const lastServerStepAt = useRef(0)
   useEffect(() => {
-    if (!isWatching || isRelayed) return
+    if (!isWatching) return
     const watch = convex.watchQuery(api.presence.partnerStep, {})
     const hear = () => {
       const said = watch.localQueryResult()
       if (said === undefined) return
+      const stepAt = said?.going?.at
+      if (stepAt && stepAt !== lastServerStepAt.current) {
+        lastServerStepAt.current = stepAt
+        const now = performance.timeOrigin + performance.now()
+        onServerStep(delayOf(now - stepAt, now))
+      }
       const { at, heardAt } = relayed.current
-      const isOld = (said?.going?.at ?? Infinity) < at
+      const isOld = (stepAt ?? Infinity) < at
       if (isOld && performance.now() < heardAt + SERVER_CATCHES_UP_MS) return
       followers.hear(said ? [['partner', said]] : [])
     }
@@ -27,7 +39,7 @@ export function usePartnerSpot(isWatching: boolean, isRelayed: boolean) {
     return () => {
       stop()
     }
-  }, [convex, followers, isWatching, isRelayed])
+  }, [convex, followers, isWatching, delayOf, onServerStep])
   useEffect(() => {
     if (isWatching) return () => followers.hear([])
   }, [followers, isWatching])

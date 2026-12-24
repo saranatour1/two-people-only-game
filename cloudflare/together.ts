@@ -1,8 +1,10 @@
 import {
-  SIGN_IN_AGAIN_CODE,
+  NEEDS_STARTS,
   PING,
   PONG,
+  PROOF_LASTS_MS,
   PROTOCOL,
+  SIGN_IN_AGAIN_CODE,
   STEP_STARTS,
 } from '../src/game/relay-words.ts'
 
@@ -31,7 +33,6 @@ export type Env = {
 type Who = { userId: string; until: number }
 
 const USER = 'x-user'
-const PROOF_LASTS_MS = 30 * 60_000
 const MOST_OPEN_LINES = 8
 const LONGEST = 600
 const MOST_STEPS_PER_S = 60
@@ -59,9 +60,9 @@ export async function join(request: Request, env: Env): Promise<Response> {
   const headers = new Headers(request.headers)
   headers.set(USER, value.me._id)
   headers.delete('sec-websocket-protocol')
-  return env.TOGETHER.get(env.TOGETHER.idFromName(value.house._id)).fetch(
-    new Request(request, { headers }),
-  )
+  return env.TOGETHER.get(
+    env.TOGETHER.idFromName(`${PROTOCOL}:${value.house._id}`),
+  ).fetch(new Request(request, { headers }))
 }
 
 export class Together {
@@ -91,7 +92,7 @@ export class Together {
     if (
       typeof said !== 'string' ||
       said.length > LONGEST ||
-      !said.startsWith(STEP_STARTS)
+      !(said.startsWith(STEP_STARTS) || said.startsWith(NEEDS_STARTS))
     )
       return this.hangUp(line, 1008)
     const now = Date.now()
