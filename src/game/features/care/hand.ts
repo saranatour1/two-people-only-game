@@ -46,6 +46,8 @@ export const hand: {
   mouse: { x: number; y: number } | null
   /** What each of you does to it. */
   doing: Record<Whose, Work>
+  /** Who is angry at it. See features/anger. */
+  angry: Record<Whose, boolean>
 } = {
   body: null,
   head: null,
@@ -56,6 +58,7 @@ export const hand: {
   reach: 0,
   mouse: null,
   doing: { own: { stroke: null }, partner: { stroke: null } },
+  angry: { own: false, partner: false },
 }
 
 /** The part of the pet that is under the mouse. */

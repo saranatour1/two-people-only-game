@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { annoyPartner } from './anger'
+import { annoyPartner, feelAboutPet } from './anger'
 import { BIG_SPENDING } from './lib/anger'
 import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
@@ -24,6 +24,7 @@ import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { RESCUE_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
+import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
@@ -236,6 +237,9 @@ export const play = mutation({
     await putBoxDown(ctx, household)
     await worldTotals.inc(ctx, 'boxesChosen')
     await annoyPartner(ctx, user._id, { kind: 'toy', itemId })
+    await feelAboutPet(ctx, household._id, user._id, (mood) =>
+      annoyedBy(mood, { kind: 'box', at: now, itemId }),
+    )
     await remember(ctx, household._id, user._id, 'box')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
