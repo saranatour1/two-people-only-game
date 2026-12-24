@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Vector3 } from 'three'
 import {
   INDOORS,
+  GRIP,
   advance,
   dodge,
   gesture,
@@ -21,6 +22,7 @@ import {
   stubbedOn,
 } from '../features/toes/stub'
 import { PERSON_ROOM, YOU, roundOthers } from './bodies'
+import type { Aim } from '../steps'
 import { areJoined } from './levels'
 import type { Level, Place } from './levels'
 import type { Seat } from './seats'
@@ -29,7 +31,14 @@ import type { Seat } from './seats'
  * Where this browser's player is. It changes every frame, so it lives outside
  * React; the 3D scene and the network read it when they need it.
  */
-export const walker = { x: 0, z: 0, turn: 0, walking: false }
+export const walker: {
+  x: number
+  z: number
+  turn: number
+  walking: boolean
+  /** Where the keys take you. Null when something else moves you, or stops you. */
+  aim: Aim | null
+} = { x: 0, z: 0, turn: 0, walking: false, aim: null }
 /** How they move: running, jumping, waving. */
 export const mover = newMover()
 let dodging = false
@@ -130,7 +139,7 @@ export function standAt({
   z: number
   turn: number
 }) {
-  Object.assign(walker, { x, z, turn, walking: false })
+  Object.assign(walker, { x, z, turn, walking: false, aim: null })
   runUp = 0
   stop(mover)
   takeSeat(null)
@@ -279,13 +288,14 @@ export function step(
   }
   if (dodging) dodge(mover, { going: wanted, turn: walker.turn })
   dodging = false
-  const { way, distance, turn } = advance(
+  const { way, distance, turn, goal } = advance(
     mover,
     wanted,
     level.pace ?? INDOORS,
     seconds,
   )
   walker.walking = distance > 0
+  walker.aim = null
   if (turn !== null) walker.turn = turn
   if (!distance) return 0
   const from = { x: walker.x, z: walker.z }
@@ -314,6 +324,15 @@ export function step(
   Object.assign(walker, hits(level, round.x, round.z) ? from : round)
   const moved = Math.hypot(walker.x - from.x, walker.z - from.z)
   runUp += moved
+  if (goal !== null && moved > distance * 0.95) {
+    // You get up to speed, or lose it, as in `advance`. This much is left of it.
+    const ahead = (mover.speed - goal) / GRIP
+    walker.aim = {
+      x: way.x * goal,
+      z: way.z * goal,
+      ahead: { x: way.x * ahead, z: way.z * ahead },
+    }
+  }
   // Sliding along the side of it does not hurt.
   if (moved < distance * 0.6) {
     const on = stubbedOn(

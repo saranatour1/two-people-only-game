@@ -1,46 +1,34 @@
-import { Player } from '@convex-dev/batched-replay'
-import { useQuery } from 'convex/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useConvex } from 'convex/react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { between, evenly } from './partner-steps'
-import type { Spot } from './partner-steps'
-import { PLAY_BEHIND_MS, SLACK_MS } from './sending'
+import { newFollowers } from './followers'
+import type { Spot } from './steps'
 
 /** How often the page around the partner hears where they are. */
 const TELL_PAGE_MS = 200
 
-/** Plays back the partner's steps, a moment after they took them. */
+/** Where the partner is, as they walk. */
 export function usePartnerSpot(isWatching: boolean) {
-  const answer = useQuery(api.presence.partnerSteps, isWatching ? {} : 'skip')
-  // Whoever looks again after a while starts with a new clock.
-  const [player, even] = useMemo(
-    () => [new Player<Spot>(), evenly<Spot>()] as const,
-    [isWatching],
-  )
-  const latest = useRef(answer)
+  const convex = useConvex()
+  const [followers] = useState(newFollowers)
+  // Not with `useQuery`: then the whole page would render first, and that takes
+  // longer than the news did to get here.
   useEffect(() => {
-    latest.current = answer
-    if (!answer) return
-    // On a slow line a batch waits for the one before, and gets longer.
-    const longest = Math.max(
-      0,
-      ...answer.batches.map(({ start, end }) => end - start),
-    )
-    player.configure({
-      interpolate: between,
-      delayMs: Math.max(PLAY_BEHIND_MS, longest + SLACK_MS),
-    })
-    player.ingest(answer.userId, answer.batches)
-  }, [answer, player])
-
+    if (!isWatching) return
+    const watch = convex.watchQuery(api.presence.partnerStep, {})
+    const hear = () => {
+      const said = watch.localQueryResult()
+      followers.hear(said ? [['partner', said]] : [])
+    }
+    const stop = watch.onUpdate(hear)
+    hear()
+    return () => {
+      stop()
+      followers.hear([])
+    }
+  }, [convex, followers, isWatching])
   /** For every frame. Does not make anything render. */
-  const partnerNow = useCallback(() => {
-    if (!latest.current) return null
-    const { userId, spot } = latest.current
-    player.tick()
-    if (spot) return even(spot, performance.now())
-    return player.value(userId) ?? null
-  }, [player, even])
+  const partnerNow = useCallback(() => followers.now('partner'), [followers])
 
   const [partnerSpot, setPartnerSpot] = useState<Spot | null>(null)
   useEffect(() => {

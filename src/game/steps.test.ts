@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { GRIP, INDOORS, advance, newMover } from './features/moves/movement.ts'
+import { TRUSTED_MS, goOn, newFollower, newTeller } from './steps.ts'
+import type { Aim, Spot, Step } from './steps.ts'
+
+const here: Spot = { place: 'flat', x: 0, z: 0, turn: 0, carrying: null }
+const still = (at: number) => ({ at, x: 0, z: 0, turn: 0 })
+
+/** Presses keys, given as seconds and a direction or null, and says what is told. */
+function walk(
+  keys: ReadonlyArray<[seconds: number, way: number | null]>,
+  { isSeen = true, frameMs = 16 } = {},
+) {
+  const mover = newMover()
+  const teller = newTeller()
+  const was: Array<{ at: number; spot: Spot }> = []
+  const told: Array<Step> = []
+  let spot = here
+  let at = 0
+  for (const [seconds, way] of keys)
+    for (const end = at + seconds * 1_000; at < end; at += frameMs) {
+      const wanted =
+        way === null ? null : { x: Math.sin(way), z: Math.cos(way) }
+      const went = advance(mover, wanted, INDOORS, frameMs / 1_000)
+      const goal = went.goal!
+      const ahead = (mover.speed - goal) / GRIP
+      const aim: Aim | null = went.distance
+        ? {
+            x: went.way.x * goal,
+            z: went.way.z * goal,
+            ahead: { x: went.way.x * ahead, z: went.way.z * ahead },
+          }
+        : null
+      spot = {
+        ...spot,
+        x: spot.x + went.way.x * went.distance,
+        z: spot.z + went.way.z * went.distance,
+        turn: went.turn ?? spot.turn,
+      }
+      was.push({ at, spot })
+      const step = teller.look(spot, at, { isSeen, aim })
+      if (step) told.push(step)
+    }
+  return { was, told }
+}
+
+test('says one thing for each key, however fast the pictures come', () => {
+  for (const frameMs of [4, 8, 16, 33]) {
+    const { told } = walk(
+      [
+        [0.5, null],
+        [1, 0],
+        [1, Math.PI / 2],
+        [2, null],
+        [1, 3],
+        [3, null],
+      ],
+      { frameMs },
+    )
+    // Where they are at first, and then three starts or turns and two stops.
+    assert.equal(told.length, 6, `${told.length} at ${frameMs} ms`)
+  }
+})
+
+test('goes on by itself, and says so now and then', () => {
+  const { told } = walk([[12, 0]])
+  assert.ok(told.length <= 10, `${told.length}`)
+})
+
+test('says little while nobody sees it, but always where it ended', () => {
+  const zigzag = Array.from(
+    { length: 40 },
+    (_, i) => [0.25, i % 2 ? 0 : 1.5] as [number, number],
+  )
+  const { told, was } = walk([...zigzag, [2, null]], { isSeen: false })
+  assert.ok(told.length <= 12, `${told.length}`)
+  const [last, end] = [told.at(-1)!, was.at(-1)!]
+  assert.deepEqual({ ...last.going, at: 0 }, still(0))
+  assert.ok(
+    Math.hypot(last.spot.x - end.spot.x, last.spot.z - end.spot.z) < 0.04,
+  )
+})
+
+test('tells doors, gestures and full hands at once, seen or not', () => {
+  for (const isSeen of [true, false]) {
+    const teller = newTeller()
+    let at = 0
+    const look = (more: Partial<Spot>) =>
+      teller.look({ ...here, ...more }, ++at, { isSeen })
+    assert.ok(look({}))
+    assert.equal(look({}), null)
+    assert.ok(look({ place: 'stairs' }))
+    assert.ok(look({ carrying: 'box' }))
+    assert.ok(look({ carrying: 'box', gesture: { id: 'wave', count: 1 } }))
+    assert.ok(look({ carrying: 'box', gesture: { id: 'wave', count: 2 } }))
+  }
+})
+
+test('says exactly where you are when it matters, but not twice', () => {
+  const teller = newTeller()
+  const asked = { isSeen: false, isAsked: true }
+  assert.ok(teller.look(here, 0, asked))
+  assert.equal(teller.look({ ...here, x: 0.03 }, 500, { isSeen: false }), null)
+  assert.equal(teller.look({ ...here, x: 0.03 }, 516, asked)?.spot.x, 0.03)
+  assert.equal(teller.look({ ...here, x: 0.03 }, 532, asked), null)
+})
+
+test('nobody walks on while the picture stands still', () => {
+  const teller = newTeller()
+  const aim = { x: 0, z: 2.3, ahead: { x: 0, z: 0 } }
+  for (let at = 0; at <= 160; at += 16)
+    teller.look({ ...here, z: at * 0.0023 }, at, { isSeen: true, aim })
+  let last: Step | null = null
+  for (let at = 176; at <= 400; at += 16)
+    last = teller.look({ ...here, z: 0.368 }, at, { isSeen: true, aim }) ?? last
+  assert.equal(last?.going.z, 0)
+})
+
+test('goes round a bend', () => {
+  const going = { at: 0, x: 0, z: 2, turn: 1 }
+  const spot = goOn({ spot: here, going }, 1_000)
+  // A circle two metres wide on each side of its middle.
+  assert.ok(Math.abs(spot.x - 2 * (1 - Math.cos(1))) < 0.1, `${spot.x}`)
+  assert.ok(Math.abs(spot.z - 2 * Math.sin(1)) < 0.1, `${spot.z}`)
+  assert.equal(spot.turn, 1)
+})
+
+test('does not walk on for ever when the line is lost', () => {
+  const step = { spot: here, going: { at: 0, x: 0, z: 2, turn: 0 } }
+  assert.equal(goOn(step, 60_000).z, (2 * TRUSTED_MS) / 1_000)
+})
+
+/** What others see, over a line that takes 40 to 70 ms. `ahead` is their clock. */
+function watch(told: ReadonlyArray<Step>, until: number, ahead = 0) {
+  const follower = newFollower()
+  const line = told.map((step, i) => ({
+    step,
+    at: step.going.at + 40 + ((i * 17) % 31),
+  }))
+  const seen: Array<{ at: number; spot: Spot }> = []
+  for (let at = 0; at < until; at += 16) {
+    while (line[0]?.at <= at) follower.hear(line.shift()!.step, at + ahead)
+    const spot = follower.at(at + ahead)
+    if (spot) seen.push({ at, spot })
+  }
+  return seen
+}
+
+test('they see the same walk about a tenth of a second later', () => {
+  const { was, told } = walk([
+    [0.5, null],
+    [1.2, 0],
+    [0.8, 1.6],
+    [0.3, 3],
+    [0.7, null],
+    [1.5, 4.5],
+    [2, null],
+  ])
+  // Two computers hardly ever agree on what time it is.
+  for (const ahead of [0, 3_600_000, -5_000]) {
+    const seen = watch(told, was.at(-1)!.at, ahead)
+    for (const [i, { at, spot }] of seen.entries()) {
+      const then = was.find((one) => one.at >= at - 95)!.spot
+      const off = Math.hypot(spot.x - then.x, spot.z - then.z)
+      assert.ok(off < 0.2, `${off} m off at ${at}`)
+      const before = seen[i - 1]?.spot ?? spot
+      const metres = Math.hypot(spot.x - before.x, spot.z - before.z)
+      assert.ok(metres < 0.08, `${metres} m in one picture at ${at}`)
+    }
+    const [end, last] = [was.at(-1)!.spot, seen.at(-1)!.spot]
+    assert.ok(Math.hypot(end.x - last.x, end.z - last.z) < 0.04)
+  }
+})
+
+test('does not glide through a door, or into bed', () => {
+  const follower = newFollower()
+  follower.hear({ spot: here, going: still(0) }, 50)
+  const street = { ...here, place: 'town', x: 2 } as const
+  follower.hear({ spot: street, going: still(1_000) }, 1_050)
+  assert.deepEqual(follower.at(1_110), street)
+  const bed = { ...street, x: 9 }
+  follower.hear({ spot: bed, going: still(2_000) }, 2_050)
+  assert.deepEqual(follower.at(2_110), bed)
+})
