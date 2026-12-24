@@ -17,6 +17,7 @@ import { requirePet } from './lib/pet'
 import { addAll, tipFor } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { leftBy, leftOfDish } from './lib/trash'
 import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
@@ -59,6 +60,8 @@ export const unpack = mutation({
   handler: async (ctx) => {
     const { user, household } = await requireInFlat(ctx)
     const { kitchen = {} } = household
+    if (Object.values(kitchen.bag ?? {}).some((count) => count > 0))
+      await addTrash(ctx, household._id, 'receipt')
     // Not out of the hands of the other one.
     const held = (await residentsOf(ctx, household._id)).flatMap(
       ({ _id, spot }) => (_id !== user._id && spot?.carrying) || [],
@@ -120,12 +123,6 @@ export const clear = mutation({
   },
 })
 
-/** Things that leave something behind when they go in the pan. */
-const LEAVES: Partial<Record<rules.FoodId, 'eggshells' | 'milk'>> = {
-  egg: 'eggshells',
-  milk: 'milk',
-}
-
 /** One change to the kitchen by somebody who stands in it. */
 async function change(
   ctx: MutationCtx,
@@ -146,7 +143,7 @@ export const addToPan = mutation({
     const foods = [food, ...more.slice(0, MAX_MORE)]
     if (!foods.every(rules.isFood)) throw new ConvexError('Not in the pan.')
     let result: ReturnType<typeof addAll> | undefined
-    const { household } = await change(ctx, (kitchen, now) => {
+    await change(ctx, (kitchen, now) => {
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
@@ -160,11 +157,7 @@ export const addToPan = mutation({
         pan: { ...pan, in: [...pan.in, ...added] },
       }
     })
-    const { added = [], left = [], why = null } = result ?? {}
-    for (const one of added) {
-      const trash = LEAVES[one]
-      if (trash) await addTrash(ctx, household._id, trash)
-    }
+    const { left = [], why = null } = result ?? {}
     return { left, why }
   },
 })
@@ -194,14 +187,18 @@ export const turnOn = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, (kitchen, now) => {
+    // Until now all of it could still go back.
+    let used: ReadonlyArray<string> = []
+    const { household, kitchen } = await change(ctx, (kitchen, now) => {
       const { pan } = kitchen
       if (!pan?.in.length) throw new ConvexError('The pan is empty.')
       if (pan.hotAt) return {}
       if (!cooking.isRecipe(pan.in))
         throw new ConvexError(tipFor(kitchen, pan.in))
+      used = pan.in
       return { pan: { ...pan, hotAt: now } }
     })
+    await addTrash(ctx, household._id, ...leftBy(kitchen, used))
     return null
   },
 })
@@ -269,10 +266,12 @@ export const scrape = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, ({ meal, greasy }) => ({
-      meal: undefined,
-      greasy: greasy || meal !== undefined,
-    }))
+    let scraped: string | undefined
+    const { household } = await change(ctx, ({ meal, greasy }) => {
+      scraped = meal?.dish
+      return { meal: undefined, greasy: greasy || meal !== undefined }
+    })
+    if (scraped) await addTrash(ctx, household._id, leftOfDish(scraped))
     return null
   },
 })
@@ -308,7 +307,8 @@ export const serveToPet = mutation({
       lastReaction: { kind: verdict, itemId: 'cooked', at: now },
     })
     await remember(ctx, _id, user._id, verdict)
-    if (verdict !== 'refused') {
+    if (verdict === 'refused') await addTrash(ctx, _id, leftOfDish(meal.dish))
+    else {
       await scheduleNeedAlarm(ctx, _id, 'food', food)
       await jobDone(ctx, _id, user._id, 'feed')
     }
@@ -370,6 +370,9 @@ export const eat = mutation({
         ...(text && { said: { text, at: now } }),
       },
     })
+    // It has burnt down by the time the last plate is empty.
+    if (table.includes('candle') && eaten.length + 1 >= cooking.PORTIONS)
+      await addTrash(ctx, household._id, 'candle')
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
     if (text) {

@@ -13,6 +13,7 @@ import { requirePet } from './lib/pet'
 import { residentsOf } from './lib/residents'
 import { canReport, reportFishing, tellPlayer } from './police'
 import { jobDone } from './settle'
+import { addTrash } from './trash'
 
 export const hooks: Hooks<'fishing'> = {
   movingOut: async (ctx, { userId, householdId }) => {
@@ -379,6 +380,7 @@ export const serve = mutation({
     })
     await remember(ctx, _id, user._id, verdict)
     if (isEaten) {
+      await addTrash(ctx, _id, 'fishbones')
       await scheduleNeedAlarm(ctx, _id, 'food', food)
       await jobDone(ctx, _id, user._id, 'feed')
     }
@@ -420,6 +422,7 @@ export const fillet = mutation({
       fishing: { ...fishing, bucket: bucket.filter((_, at) => at !== index) },
       kitchen: withStock(kitchen, food, count),
     })
+    await addTrash(ctx, household._id, 'fishbones')
     return count
   },
 })

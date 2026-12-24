@@ -17,6 +17,7 @@ import { offend } from './lib/players'
 import { usersIn } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
+import { addTrash } from './trash'
 
 type Home = Doc<'households'>
 
@@ -511,6 +512,7 @@ export const open = mutation({
     const sent = household.tax?.sent
     if (sent?.id !== id || !sent.decided) return null
     await settle(ctx, household, sent, { userId: user._id, name })
+    await addTrash(ctx, household._id, 'envelope')
     return null
   },
 })

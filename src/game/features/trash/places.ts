@@ -65,4 +65,8 @@ export const PILE: ReadonlyArray<{ x: number; z: number; turn: number }> = [
   { x: 6.68, z: -3.65, turn: 0.1 },
   { x: 6.13, z: -3.66, turn: -0.2 },
   { x: 5.58, z: -3.52, turn: 1.4 },
+  { x: 6.12, z: -3.13, turn: 0.3 },
+  { x: 5.58, z: -2.99, turn: -0.25 },
+  { x: 5.05, z: -4.05, turn: 0.15 },
+  { x: 5.05, z: -3.5, turn: -0.1 },
 ]
