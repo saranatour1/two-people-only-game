@@ -29,6 +29,7 @@ import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
 import type { Feature, MapPin } from '../feature'
+import { BOWL } from '../death/use-bowl'
 import { useNews } from '../use-news'
 import { AskSheet } from './ask-sheet'
 import { useCalling } from './calling'
@@ -106,6 +107,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const handOver = useMutation(api.people.handOver)
   const leavePet = useMutation(api.people.leavePet)
   const fetchPet = useMutation(api.people.fetchPet)
+  const returnBowl = useMutation(api.people.returnBowl)
   const findOne = useMutation(api.people.findOne)
   const ringHers = useMutation(api.people.ring)
   const now = useNow()
@@ -274,6 +276,14 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           if (!(await ask(id, () => handOver({ to: id })))) return
           game.carry(null)
           setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
+        }),
+      )
+    if (id === 'grandma' && carrying === BOWL)
+      spots.push(
+        action('bowl', 'Give the bowl back', async () => {
+          if (!(await ask(id, () => returnBowl()))) return
+          game.carry(null)
+          setNote('She brings it back full in a few minutes.')
         }),
       )
     if (id === 'grandma' && place === 'stairs') {

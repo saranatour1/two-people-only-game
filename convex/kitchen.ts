@@ -4,6 +4,7 @@ import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
 import { requireHome } from './lib/access'
+import { bowlIn } from './lib/bowl'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { PEACE, fullFor, isTogether } from './lib/doner'
@@ -138,6 +139,7 @@ export const addToPan = mutation({
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
+      if (kitchen.greasy) throw new ConvexError(rules.GREASY)
       if (stage !== 'cold') throw new ConvexError('It is cooking already.')
       const reason = whyNot(kitchen, pan.in, food)
       if (reason) throw new ConvexError(reason)
@@ -252,7 +254,10 @@ export const scrape = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, () => ({ meal: undefined }))
+    await change(ctx, ({ meal, greasy }) => ({
+      meal: undefined,
+      greasy: greasy || meal !== undefined,
+    }))
     return null
   },
 })
@@ -290,6 +295,7 @@ export const eat = mutation({
       energy + extra,
     )
     await hasEaten(ctx, household._id, user._id)
+    const isLast = eaten.length + 1 >= cooking.PORTIONS
     const text =
       together &&
       cooking.review([partner.name ?? 'Someone', name], meal, { set, candle })
@@ -298,10 +304,8 @@ export const eat = mutation({
       kitchen: {
         ...kitchen,
         dirty: dirty || table.includes('plates'),
-        meal:
-          eaten.length + 1 < cooking.PORTIONS
-            ? { ...meal, eaten: [...eaten, place] }
-            : undefined,
+        meal: isLast ? undefined : { ...meal, eaten: [...eaten, place] },
+        greasy: isLast,
         ...(text && { said: { text, at: now } }),
       },
     })
@@ -318,13 +322,25 @@ export const eat = mutation({
   },
 })
 
-/** The plates, at the sink. */
+/** Everything that is dirty, at the sink. Grandma's bowl too. */
 export const wash = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const { user, household } = await change(ctx, () => ({ dirty: false }))
-    await jobDone(ctx, household._id, user._id, 'dishes')
+    const { user, household } = await requireInFlat(ctx)
+    const { kitchen = {} } = household
+    await patchHousehold(ctx, household, {
+      kitchen: {
+        ...kitchen,
+        dirty: false,
+        greasy: false,
+        ...(bowlIn(household, Date.now()) === 'dirty' && {
+          bowl: { clean: true },
+        }),
+      },
+    })
+    if (rules.needsWashing(kitchen))
+      await jobDone(ctx, household._id, user._id, 'dishes')
     return null
   },
 })

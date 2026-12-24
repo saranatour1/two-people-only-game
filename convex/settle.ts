@@ -5,6 +5,7 @@ import { mutation } from './_generated/server'
 import { remember } from './favourite'
 import { requireHousehold } from './lib/access'
 import { logEvent, patchHousehold } from './lib/house'
+import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import { usersIn } from './lib/residents'
 import * as rules from './lib/settle'
@@ -86,7 +87,7 @@ export const start = mutation({
         ['flat', 'lap'].includes(petPlace(household).at) &&
         !washOf(household, now),
       cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
-      dirty: kitchen?.dirty ?? false,
+      dirty: needsWashing(kitchen),
       trash: pileAt(trash ?? {}, now).pile.length,
     })
     if (!open) throw new ConvexError('Nobody has to do that right now.')
