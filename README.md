@@ -61,6 +61,7 @@ The rest of the setup is in `wrangler.jsonc`. `cloudflare/missing.ts` answers fo
 - **The box stays.** An open box on the rug is `households.floorBox` and not part of the pet, so it stands there until somebody takes it away, which only works while the pet is out of it. A cat leaves it for food, its favourite toy, a walk or, once the box is 20 minutes old, a lap, and comes back. A dog sits in it for two minutes and then only now and then. The times are in `convex/lib/box.ts`.
 - **Files are kept by the browser.** Models, textures, sounds and pictures are in `src/assets`, and the code gets their address from `asset('/models/cat.glb')`. The build puts a hash of the contents in every name, so a second visit asks the server for the page alone, and a new version only downloads what changed. Never put them in `public`: those are asked for on every visit.
 - **Needs are calculated.** The house stores a level and a time, and `needLevel` in `convex/lib/catalog.ts` works out the value now. Idle houses run nothing.
+- **One order is one box.** The shop on the phone and the computer collects up to `MAX_BASKET` things and sends them to `house.order` together. They are one row each in `households.deliveries`, all with the same id, and `boxesOf` puts them back together. So the courier comes once, and a box he takes to the post office waits there with everything in it.
 - **Moments are scheduled.** Deliveries, shift ends and hunger alarms are each one scheduled function in `convex/house.ts`. So is the next event, in `convex/events.ts`, for as long as somebody is playing.
 - **Jobs in town** are `SHIFTS` in `convex/lib/catalog.ts`. To add one, give it a line there and a place in `JOBS` in `src/game/outdoors/places.ts`. When a shift ends, you stand there and go on through town from there.
 - **Tastes stay secret.** The server decides what the pet likes and never sends unlearned tastes to the browser.
@@ -358,7 +359,7 @@ E-bikes and e-scooters of Husch, a company that is made up. Six rows of them sta
 
 Now and then the courier says "Whoops!" and takes a parcel to the post office in town instead of to your door.
 
-- **When it happens** is `isMissed` in `convex/lib/post.ts`: one parcel in four, but never on the first evening, never within 25 minutes of the last one, and never with something the pet needs or wishes for. Shopping at the supermarket is not affected.
+- **When it happens** is `isMissed` in `convex/lib/post.ts`: one box in four, but never on the first evening, never within 25 minutes of the last one, and never with something in it that the pet needs or wishes for. Shopping at the supermarket is not affected.
 - **Nothing gets lost.** The parcel waits in `households.post` for as long as it takes, for either of you, and everything else is delivered meanwhile. Whoever collects it carries it home. Put down on the way, it lies by your front door like any other parcel.
 - **The office** is a counter on the way north from your house, at `OFFICE`. The map marks it, and so does the to-do list of both players.
 

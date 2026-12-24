@@ -16,9 +16,10 @@ import {
   useState,
 } from 'react'
 import { api } from '../../convex/_generated/api'
-import { NEED_ALARM_LEVEL, needLevel } from '../../convex/lib/catalog'
+import { NEED_ALARM_LEVEL, boxesOf, needLevel } from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
+import { waitingIn } from '../../convex/lib/post'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock, throughDoor } from './sound'
@@ -663,7 +664,7 @@ export function Game() {
             home.house,
             parcels,
             kitchen?.away ?? {},
-            post?.waiting?.itemId,
+            waitingIn(post ?? {}),
             now,
           ).filter(
             // Out of the flat there is enough to do that is close by.
@@ -1211,7 +1212,7 @@ function useNews(
   }>(undefined)
 
   const id = house?._id
-  const parcels = house?.deliveries.length ?? 0
+  const parcels = boxesOf(house?.deliveries ?? []).length
   const rang = house?.bell?.at ?? 0
   useEffect(() => {
     if (!id || !house) {

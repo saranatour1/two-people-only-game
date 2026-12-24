@@ -13,7 +13,7 @@ const day: Facts = {
   learned: [],
   holds: null,
   has: () => false,
-  atPost: null,
+  atPost: [],
   hasBox: false,
   wallet: 100,
   wish: null,
@@ -127,13 +127,13 @@ test('it waits for both of you', () => {
 })
 
 test('it sends you to the post office before you pay for the same thing twice', () => {
-  const food = nextGoal({ ...day, wish: 'food', atPost: 'tuna' })
+  const food = nextGoal({ ...day, wish: 'food', atPost: ['tuna'] })
   assert.match(food.why ?? '', /tuna from the post office/)
   assert.equal(food.opens, 'map')
-  const toy = nextGoal({ ...day, wish: 'play', atPost: 'wand' })
+  const toy = nextGoal({ ...day, wish: 'play', atPost: ['kibble', 'wand'] })
   assert.match(toy.why ?? '', /post office/)
   // What it has refused before is not worth the way.
   const learned = [{ itemId: 'tuna', verdict: 'no' }]
-  const other = nextGoal({ ...day, wish: 'food', atPost: 'tuna', learned })
+  const other = nextGoal({ ...day, wish: 'food', atPost: ['tuna'], learned })
   assert.equal(other.opens, 'shop')
 })

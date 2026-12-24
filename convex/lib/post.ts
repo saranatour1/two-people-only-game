@@ -20,10 +20,21 @@ export const REACH = 7
 /** What a flat stores for this. Every field must be optional. */
 export const home = v.object({
   /** One at a time: while it waits, everything else gets delivered. */
-  waiting: v.optional(v.object({ itemId: v.string(), says: v.string() })),
+  waiting: v.optional(
+    v.object({
+      itemId: v.string(),
+      /** What else is in the same box. */
+      more: v.optional(v.array(v.string())),
+      says: v.string(),
+    }),
+  ),
   missedAt: v.optional(v.number()),
 })
 export type Post = Infer<typeof home>
+
+/** Everything that waits, by id. */
+export const waitingIn = ({ waiting }: Post): Array<string> =>
+  waiting ? [waiting.itemId, ...(waiting.more ?? [])] : []
 
 /** How often the courier cannot be bothered, when it would do no harm. */
 export const MISSED = 0.25
@@ -39,24 +50,27 @@ type Home = {
 }
 
 /**
- * Whether a parcel ends up at the post office. Never on the first evening, and
- * never with something that the pet needs or wishes for.
+ * Whether a box ends up at the post office. Never on the first evening, and
+ * never with something in it that the pet needs or wishes for.
  */
 export function isMissed(
   { post = {}, favourite, needs }: Home,
-  itemId: string,
+  itemIds: ReadonlyArray<string>,
   now: number,
   random: () => number,
 ): boolean {
   if (!favourite?.last || post.waiting) return false
   if (now - (post.missedAt ?? 0) < PAUSE_MS) return false
-  const kind = findItem(itemId)?.kind
   const wish = wishOf(favourite)?.kind
-  if (kind === 'food') {
-    if (wish === 'food') return false
-    if (needLevel('food', needs.food, now) < PATIENT_LEVEL) return false
-  } else if (kind !== 'toy' || wish === 'play') return false
-  return random() < MISSED
+  const canWait = (itemId: string) => {
+    const kind = findItem(itemId)?.kind
+    if (kind === 'food')
+      return (
+        wish !== 'food' && needLevel('food', needs.food, now) >= PATIENT_LEVEL
+      )
+    return kind === 'toy' && wish !== 'play'
+  }
+  return itemIds.every(canWait) && random() < MISSED
 }
 
 /** What the courier says when somebody was at home all along. */

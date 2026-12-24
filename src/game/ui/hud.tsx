@@ -6,10 +6,11 @@ import {
   DELIVERY_MS,
   FULL_LEVEL,
   NEED_ALARM_LEVEL,
-  findItem,
+  boxesOf,
   needLevel,
 } from '../../../convex/lib/catalog'
 import { isSunday } from '../../../convex/lib/hours'
+import { listOf } from '../../../convex/lib/store'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import type {
   Additions,
@@ -157,15 +158,20 @@ export function Hud({
         )}
         {!mapOpen && house.deliveries.length > 0 && (
           <ul data-over-map aria-label="On the way" className="flex gap-3">
-            {house.deliveries.map((parcel) => (
+            {boxesOf(house.deliveries).map((box) => (
               <li
-                key={parcel.id}
-                title={`${findItem(parcel.itemId)?.name ?? 'Parcel'}, on the way`}
+                key={box[0].id}
+                title={`On the way: ${
+                  listOf(
+                    box.map(({ itemId }) => itemId),
+                    house.species,
+                  ) || 'Parcel'
+                }`}
                 className={cn(card, 'flex h-9 items-center gap-2 px-2.5')}
               >
                 <BoxIcon className="size-5" />
                 <Bar
-                  share={1 - (parcel.arrivesAt - now) / DELIVERY_MS}
+                  share={1 - (box[0].arrivesAt - now) / DELIVERY_MS}
                   className="w-12"
                 />
               </li>

@@ -2,6 +2,7 @@ import { findArrival } from '../../convex/lib/arrivals'
 import { findItem } from '../../convex/lib/catalog'
 import { fullFor } from '../../convex/lib/doner'
 import { isOpenAt, isWorthATrip } from '../../convex/lib/hours'
+import { waitingIn } from '../../convex/lib/post'
 import type { PetPlace } from '../../convex/lib/pet'
 import type { Partner } from './features/feature'
 import { nextGoal } from './goals'
@@ -46,7 +47,7 @@ export function useGoal(
     holds: held && held.kind !== 'treat' ? held.kind : null,
     has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
     // While it is shut, there is another way to feed the pet.
-    atPost: isOpenAt('post', now) ? (post.waiting?.itemId ?? null) : null,
+    atPost: isOpenAt('post', now) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
     wallet: house.wallet,
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,

@@ -29,7 +29,7 @@ export function MissedCard({
         <div className="grid min-w-0 gap-1">
           <h2 className="text-lg leading-tight font-black">The courier</h2>
           <p>“{says}”</p>
-          <p className="text-sm">{name} waits for you at the post office.</p>
+          <p className="text-sm">At the post office: {name}.</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
