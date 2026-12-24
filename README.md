@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 ## Run it
 
@@ -98,6 +98,7 @@ export const care: Feature = {
 - **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
 - **`notice`**: one short line at the top.
 - **`alone`**: only this feature's spots count for now, because you sit in the car.
+- **`beckon`**: calls the pet, with H or the button beside the map.
 - **`onPhone`**: answers the phone instead of opening it, while it rings.
 
 A feature can also have `items` to carry and `seats` to sit on, which both browsers need to know. Give an item a `name` and a `hint` about what to do with it. `feature.ts` describes all of it, and what the hook gets to work with.
@@ -146,6 +147,7 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 Stroking the pet, having it on your lap and calling in sick because of it.
 
 - **Stroking** brings the camera close. Move the mouse over the pet, or use the buttons. You kneel down beside it and hold out your hand for it to smell. Then your hand follows the fur, which gives way under it, and the pet leans into it, lifts its tail or pulls away. `skin.ts` in `src/game/world` finds the fur under the mouse, and `touches` in `touch.ts` is where both players' hands are. Every pet loves one place and hates another, which only the server knows. Too much of it, and it leaves: its ears and tail warn you first. While a hand is there, `care.held` keeps the pet in one place for both of you.
+- **Calling it** with H: "pspsps" for a cat, a whistle for a dog. It stops, turns its head and ears to you, and sets off about a second later. It comes to where you stood still last, for half a minute. It only stays where it is on a lap, under your partner's hand or when it wants to be left alone, and the game says so. When you both call within eight seconds, it chooses, and likes whoever it picked last a little better. One call is one mutation, `care.beckon`, and both browsers work out the rest from it in `come.ts`. The sounds are made in `src/game/sounds/calls.ts`.
 - **Feeding and playing** bring you to your knees too, beside the bowl or on the rug, for a few seconds. See `helping.ts`.
 - **Your lap** is where a content pet comes when you sit still on the sofa or in a chair. Big dogs lie across the sofa with their front on you. Getting up offends it. `lap.ts` says where they lie and where your hands go, and `Lie` in `pet-body.tsx` folds their legs.
 - **The boss** calls now and then, and remembers your excuses. A pet that really is on your lap is almost always believed. Chances, pay and trust are in `convex/lib/care.ts`.

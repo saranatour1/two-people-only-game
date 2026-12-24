@@ -1,5 +1,5 @@
 import { FLOORS } from '../../../convex/lib/museum.ts'
-import type { Additions, App, FeatureIcon, MapPin } from './feature'
+import type { Additions, App, Beckoning, FeatureIcon, MapPin } from './feature'
 import type { Block, Place } from '../world/levels'
 import type { Spot } from '../world/spot'
 import type { ReactNode } from 'react'
@@ -22,6 +22,7 @@ export type Gathered = {
   lookout: ReactNode
   notice: string | null
   onPhone: (() => void) | null
+  beckon: Beckoning | null
 }
 
 const PLACES = [
@@ -96,5 +97,6 @@ export function gather(
     lookout: list.find(({ lookout }) => lookout)?.lookout ?? null,
     notice: list.find(({ notice }) => notice)?.notice ?? null,
     onPhone: list.find(({ onPhone }) => onPhone)?.onPhone ?? null,
+    beckon: list.find(({ beckon }) => beckon)?.beckon ?? null,
   }
 }

@@ -135,6 +135,9 @@ export type InHand = {
   Icon?: Icon
 }
 
+/** A button and a key to call the pet with. */
+export type Beckoning = { name: string; label: string; run: () => void }
+
 /** What a feature adds to the game right now. All of it is optional. */
 export type Additions = {
   /**
@@ -176,6 +179,8 @@ export type Additions = {
   notice?: string | null
   /** Picks up the phone instead of opening it, while it rings. */
   onPhone?: (() => void) | null
+  /** Calls the pet, while it can hear you. */
+  beckon?: Beckoning | null
 }
 
 /** Something in somebody's arms, and what the bar at the bottom says about it. */

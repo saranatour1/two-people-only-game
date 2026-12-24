@@ -75,6 +75,20 @@ export const heldAt = <T extends { x: number; z: number; turn: number }>(
 })
 export const heldValidator = v.object({ ...heldSpot, until: v.number() })
 
+/** Somebody calls the pet. It has heard that, whether it comes or not. */
+export const beckonValidator = v.object({
+  by: v.id('users'),
+  at: v.number(),
+  /** Where they were. From there on their steps say where they are. */
+  x: v.number(),
+  z: v.number(),
+  turn: v.number(),
+  comes: v.boolean(),
+  /** You both called, and it has made its choice. */
+  chosen: v.optional(v.boolean()),
+})
+export type Beckon = Infer<typeof beckonValidator>
+
 /** What a flat stores for looking after the pet. Every field must be optional. */
 export const home = v.object({
   affection: v.optional(level),
@@ -89,6 +103,7 @@ export const home = v.object({
   // Somebody strokes it, so it stays there on both screens. The browser of
   // whoever does renews this every few seconds.
   held: v.optional(heldValidator),
+  beckon: v.optional(beckonValidator),
   // The last stroke, so that the partner sees it too.
   stroke: v.optional(
     v.object({
@@ -217,6 +232,65 @@ export function stroked(
     patience: { level: Math.max(0, left), at: now },
     affection: affectionAfter(affection, change.affection, now),
   }
+}
+
+// Calling it
+
+/** It comes to you for this long after you called, and stays there. */
+export const COMES_MS = 30 * SECOND
+/** When you both call within this time, it has to choose. */
+const BOTH_CALL_MS = 8 * SECOND
+/** How likely it goes to whoever calls second, if neither had its lap last. */
+const EVEN = 0.5
+/** What it adds to that to have been picked last, and takes away otherwise. */
+const FAVOURED = 0.2
+
+/** Whom it is with, or on its way to, because they called. */
+export const beckonedBy = (beckon: Beckon | undefined, now: number) =>
+  beckon?.comes && now - beckon.at < COMES_MS ? beckon.by : null
+
+/** Why it stays where it is. */
+export const answerValidator = v.union(
+  v.literal('comes'),
+  v.literal('lap'),
+  v.literal('cross'),
+  v.literal('stroked'),
+  v.literal('partner'),
+)
+export type Answer = Infer<typeof answerValidator>
+
+/** Whether it comes when `userId` calls. Nearly always, as long as it can. */
+export function answerTo(
+  { beckon, crossUntil = 0, held, stroke }: Infer<typeof home>,
+  {
+    userId,
+    onLap,
+    lastPicked,
+    now,
+  }: {
+    userId: Beckon['by']
+    onLap: boolean
+    /** Whose lap it chose last. */
+    lastPicked: Beckon['by'] | undefined
+    now: number
+  },
+  random: () => number,
+): { answer: Answer; chosen?: true } {
+  if (onLap) return { answer: 'lap' }
+  if (crossUntil > now) return { answer: 'cross' }
+  // Your own hand may still be on it.
+  if (held && held.until > now && stroke?.by !== userId)
+    return { answer: 'stroked' }
+  const other = beckonedBy(beckon, now)
+  if (!beckon || !other || other === userId || now - beckon.at > BOTH_CALL_MS)
+    return { answer: 'comes' }
+  const favoured = !lastPicked
+    ? 0
+    : lastPicked === userId
+      ? FAVOURED
+      : -FAVOURED
+  const switches = !beckon.chosen && random() < EVEN + favoured
+  return { answer: switches ? 'comes' : 'partner', chosen: true }
 }
 
 // On your lap
