@@ -5,7 +5,8 @@ import { FULL_LEVEL, MAX_BOXES, needLevel } from './lib/catalog'
 import * as rules from './lib/fishing'
 import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
-import type { Hooks } from './lib/features'
+import type { Hooks, Resident } from './lib/features'
+import type { MutationCtx } from './_generated/server'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { withStock } from './lib/kitchen'
 import { requirePet } from './lib/pet'
@@ -56,6 +57,31 @@ const isAt = (
     .findWater(water)
     .stands.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < NEAR)
 
+/** Writes down the tasks that are done now, and says so to whoever did it. */
+async function announce(
+  ctx: MutationCtx,
+  { userId, householdId }: Resident,
+  name: string,
+  { done, pays }: ReturnType<typeof rules.tickOff>,
+) {
+  if (!done.length) return
+  const names = done.map((id) => rules.TASKS[id].name)
+  const list = new Intl.ListFormat('en-GB').format(names)
+  await tellPlayer(
+    ctx,
+    { userId, householdId },
+    `${done.length > 1 ? 'Tasks' : 'Task'} done: ${list}. That is €${pays}${done.includes('heinz') ? ' and a golden rod' : ''}.`,
+  )
+  await logEvent(
+    ctx,
+    householdId,
+    done.includes('heinz')
+      ? `${name} caught Old Heinz, shook his fin and let him go. There is nothing left to prove on the Böhme, and a golden rod for each of you.`
+      : `${name} did a job for the fish book: ${list}. It paid €${pays}.`,
+    { kind: 'fishing', by: userId, money: pays },
+  )
+}
+
 /**
  * Something is out of the water. The browser says which cast it was, and the
  * same cast always catches the same: see `biting`. Fish that got away are never
@@ -68,6 +94,8 @@ export const land = mutation({
     at: v.number(),
     fly: v.optional(v.boolean()),
     clean: v.optional(v.number()),
+    glow: v.optional(v.boolean()),
+    ready: v.optional(v.boolean()),
     keep: v.boolean(),
   },
   returns: v.null(),
@@ -85,9 +113,9 @@ export const land = mutation({
 
     const caught = rules.biting({ ...cast, by: user._id })
     const { kind, cm } = caught
-    const { name: fish, junk, pays = 0 } = rules.kindOf(kind)
+    const { name: fish, junk, old, pays = 0 } = rules.kindOf(kind)
     const bucket = fishing.bucket ?? []
-    const isKept = keep && !junk
+    const isKept = keep && !junk && !old
     if (isKept && bucket.length >= rules.BUCKET)
       throw new ConvexError('The bucket is full.')
     const isBox = keep && kind === 'box' && household.boxes < MAX_BOXES
@@ -96,23 +124,15 @@ export const land = mutation({
     const clean = rules.cleanOf(book)
     const prize =
       clean > rules.cleanOf(fishing.book) ? rules.CLEANER[clean - 1].pays : 0
-    const money = (isBox ? 0 : pays) + prize
-    const minded = rules.minded(fishing, {
-      userId: user._id,
-      junk,
-      hasPolice: canReport(household, user._id),
-      luck: Math.random(),
+    const ticked = rules.tickOff({
+      ...fishing,
+      book,
+      bucket: isKept ? [...bucket, caught] : bucket,
+      last: { ...fishing.last, [user._id]: cast.at },
     })
+    const money = (isBox ? 0 : pays) + prize + ticked.pays
     await patchHousehold(ctx, household, {
-      fishing: {
-        ...fishing,
-        book,
-        bucket: isKept ? [...bucket, caught] : bucket,
-        last: { ...fishing.last, [user._id]: cast.at },
-        ...(minded === 'asked' && {
-          warned: [...(fishing.warned ?? []), user._id],
-        }),
-      },
+      fishing: ticked.fishing,
       ...(isBox && { boxes: household.boxes + 1 }),
       ...(money > 0 && { wallet: household.wallet + money }),
     })
@@ -143,26 +163,77 @@ export const land = mutation({
         about,
       )
     const who = { userId: user._id, householdId: household._id }
-    if (minded === 'asked')
+    await announce(ctx, who, name, ticked)
+    return null
+  },
+})
+
+/**
+ * The warden stands behind you, says the browser. The server knows as well as it
+ * does when he is there, and what it comes to.
+ */
+export const check = mutation({
+  args: { water: rules.waterIdValidator },
+  returns: v.union(v.null(), v.literal('warned'), v.literal('caught')),
+  handler: async (ctx, { water }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const { fishing = {}, wallet } = household
+    const now = Date.now()
+    if (!isAt(water, user.spot) || rules.isAllowed(water, fishing, user._id))
+      return null
+    const place = rules.findWater(water)
+    const warden = rules.wardenAt(household._id, place, now)
+    const verdict = rules.checkedBy(warden, fishing, user._id)
+    if (!warden || !verdict) return null
+    const who = { userId: user._id, householdId: household._id }
+    const met = { ...fishing.met, [user._id]: warden.round }
+    if (verdict === 'warned') {
+      await patchHousehold(ctx, household, {
+        fishing: {
+          ...fishing,
+          met,
+          warned: [...(fishing.warned ?? []), user._id],
+        },
+      })
       await tellPlayer(
         ctx,
         who,
-        'A man with a dachshund asks for your licence. The test is in the Fish app.',
+        place.closed
+          ? 'The warden points at the sign. This time he only reads it out to you.'
+          : 'The warden asks for your licence. This time he only asks. The test is in the Fish app.',
       )
-    if (minded === 'reported') {
+      return verdict
+    }
+    const hasPolice = canReport(household, user._id)
+    const fine = hasPolice ? 0 : Math.min(wallet, rules.ON_THE_SPOT)
+    const fish = fishing.bucket?.length ?? 0
+    await patchHousehold(ctx, household, {
+      fishing: { ...fishing, met, bucket: [] },
+      wallet: wallet - fine,
+    })
+    const lost = fish ? ' His dachshund has eaten what was in your bucket.' : ''
+    if (hasPolice)
       await reportFishing(
         ctx,
         who,
-        'You have no licence, and the man with the dachshund is on the phone.',
+        `Caught. The warden is calling the police.${lost}`,
+        place.closed ? 'poaching' : 'fishing',
       )
-      await logEvent(
+    else
+      await tellPlayer(
         ctx,
-        household._id,
-        `Somebody with a dachshund called the police: ${name} fishes without a licence.`,
-        about,
+        who,
+        `Caught.${fine ? ` That is €${fine}, says the warden.` : ' The warden writes down your name.'}${lost}`,
       )
-    }
-    return null
+    await logEvent(
+      ctx,
+      household._id,
+      place.closed
+        ? `The warden caught ${name} at the Tiergarten pond, right next to the sign.`
+        : `The warden caught ${name} on the Böhme without a licence.`,
+      { kind: 'fishing', by: user._id, ...(fine > 0 && { money: -fine }) },
+    )
+    return verdict
   },
 })
 
@@ -180,9 +251,13 @@ export const takeTest = mutation({
     if (wrong !== null) return wrong
     if (wallet < rules.LICENCE_FEE)
       throw new ConvexError(`You are €${rules.LICENCE_FEE - wallet} short.`)
+    const ticked = rules.tickOff({
+      ...fishing,
+      licences: [...licences, user._id],
+    })
     await patchHousehold(ctx, household, {
-      wallet: wallet - rules.LICENCE_FEE,
-      fishing: { ...fishing, licences: [...licences, user._id] },
+      wallet: wallet - rules.LICENCE_FEE + ticked.pays,
+      fishing: ticked.fishing,
     })
     await logEvent(
       ctx,
@@ -190,11 +265,17 @@ export const takeTest = mutation({
       `${name} passed the fishing test. The photo on the licence looks a bit like a carp.`,
       { kind: 'fishing', by: user._id, money: -rules.LICENCE_FEE },
     )
+    await announce(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      name,
+      ticked,
+    )
     return null
   },
 })
 
-/** Tells the police about your partner, who is at the water without a licence. */
+/** Tells the police about your partner, who fishes where they may not. */
 export const report = mutation({
   args: {},
   returns: v.null(),
@@ -203,23 +284,27 @@ export const report = mutation({
     const partner = (await residentsOf(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
-    const isFishing = rules.WATERS.some(({ id }) => isAt(id, partner?.spot))
-    if (!partner?.online || !isFishing)
+    const water = rules.WATERS.find(({ id }) => isAt(id, partner?.spot))
+    if (!partner?.online || !water)
       throw new ConvexError('Nobody is fishing there any more.')
-    if (household.fishing?.licences?.includes(partner._id))
+    const isPond = rules.findWater(water.id).closed
+    if (rules.isAllowed(water.id, household.fishing ?? {}, partner._id))
       throw new ConvexError(`${partner.name} has a licence. How annoying.`)
     if (!canReport(household, partner._id))
       throw new ConvexError('The police know about it.')
     await reportFishing(
       ctx,
       { userId: partner._id, householdId: household._id },
-      'Somebody called the police: you have no fishing licence.',
+      isPond
+        ? 'Somebody called the police: that pond belongs to the otters.'
+        : 'Somebody called the police: you have no fishing licence.',
+      isPond ? 'poaching' : 'fishing',
     )
     // Who it was is for the two of you to find out.
     await logEvent(
       ctx,
       household._id,
-      `Somebody told the police that ${partner.name ?? 'someone'} fishes without a licence. They did not give their name.`,
+      `Somebody told the police that ${partner.name ?? 'someone'} fishes ${isPond ? 'in the Tiergarten' : 'without a licence'}. They did not give their name.`,
       { kind: 'fishing' },
     )
     return null
@@ -236,6 +321,7 @@ export const buy = mutation({
     const tackle = fishing.tackle ?? []
     if (tackle.includes(id)) throw new ConvexError('You two have one already.')
     const { name: thing, price } = rules.TACKLE[id]
+    if (price === null) throw new ConvexError('Nobody sells that.')
     if (wallet < price)
       throw new ConvexError(`You are €${price - wallet} short.`)
     await patchHousehold(ctx, household, {
@@ -278,14 +364,16 @@ export const serve = mutation({
           at: now,
         }
       : needs.food
+    const ticked = rules.tickOff({
+      ...fishing,
+      bucket: bucket.filter((_, at) => at !== index),
+      ...(page && {
+        book: { ...fishing.book, [kind]: { ...page, pet: verdict } },
+      }),
+    })
     await patchHousehold(ctx, household, {
-      fishing: {
-        ...fishing,
-        bucket: bucket.filter((_, at) => at !== index),
-        ...(page && {
-          book: { ...fishing.book, [kind]: { ...page, pet: verdict } },
-        }),
-      },
+      fishing: ticked.fishing,
+      ...(ticked.pays > 0 && { wallet: household.wallet + ticked.pays }),
       needs: { ...needs, food },
       lastReaction: { kind: verdict, itemId: 'fish', at: now },
     })
@@ -305,6 +393,7 @@ export const serve = mutation({
       }[verdict],
       { kind: 'meal', by: user._id },
     )
+    await announce(ctx, { userId: user._id, householdId: _id }, name, ticked)
     return verdict
   },
 })
@@ -350,11 +439,13 @@ export const view = homeView({
     bucket: v.array(v.object({ kind: v.string(), cm: v.number() })),
     tackle: v.array(rules.tackleIdValidator),
     licences: v.array(v.id('users')),
+    tasks: v.array(v.string()),
   }),
   of: ({ fishing }) => ({
     book: fishing?.book ?? {},
     bucket: fishing?.bucket ?? [],
     tackle: fishing?.tackle ?? [],
     licences: fishing?.licences ?? [],
+    tasks: fishing?.tasks ?? [],
   }),
 })

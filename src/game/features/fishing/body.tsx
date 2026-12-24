@@ -354,6 +354,123 @@ function Junk({ id }: { id: JunkId }) {
           ))}
         </group>
       )
+    case 'trolley':
+      return (
+        <group position={[0, -0.05, 0]}>
+          {/* A cage of wire: thin bars along, across and upright. */}
+          {[0, 0.09, 0.18, 0.27].flatMap((y, row) =>
+            [-1, 1].map((side) => (
+              <mesh
+                key={`${row} ${side}`}
+                position={[0, y, side * (0.12 + row * 0.012)]}
+                castShadow
+              >
+                <boxGeometry args={[0.46 + row * 0.04, 0.008, 0.008]} />
+                {paint('#c9cdd0', 0.3)}
+              </mesh>
+            )),
+          )}
+          {Array.from({ length: 10 }, (_, bar) =>
+            [-1, 1].map((side) => (
+              <mesh
+                key={`${bar} ${side}`}
+                position={[-0.23 + bar * 0.051, 0.135, side * 0.138]}
+                rotation={[side * 0.13, 0, 0]}
+              >
+                <boxGeometry args={[0.006, 0.28, 0.006]} />
+                {paint('#c9cdd0', 0.3)}
+              </mesh>
+            )),
+          )}
+          {[-1, 1].map((end) => (
+            <mesh key={end} position={[end * 0.255, 0.135, 0]}>
+              <boxGeometry args={[0.012, 0.27, 0.27]} />
+              <meshStandardMaterial
+                color="#c9cdd0"
+                transparent
+                opacity={0.45}
+              />
+            </mesh>
+          ))}
+          <mesh position={[0, -0.01, 0]}>
+            <boxGeometry args={[0.46, 0.012, 0.24]} />
+            {paint('#9ea4a7', 0.4)}
+          </mesh>
+          <mesh position={[-0.32, 0.33, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.014, 0.014, 0.3, 12]} />
+            {paint('#d3352a', 0.4)}
+          </mesh>
+          {[-1, 1].flatMap((end) =>
+            [-1, 1].map((side) => (
+              <mesh
+                key={`${end} ${side}`}
+                position={[end * 0.19, -0.13, side * 0.1]}
+                rotation={[Math.PI / 2, 0, 0]}
+              >
+                <cylinderGeometry args={[0.035, 0.035, 0.02, 16]} />
+                {paint('#2b2f2a')}
+              </mesh>
+            )),
+          )}
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[0, -0.09, side * 0.1]}>
+              <boxGeometry args={[0.42, 0.012, 0.012]} />
+              {paint('#9ea4a7', 0.4)}
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'umbrella':
+      return (
+        <group position={[0, -0.1, 0]}>
+          <mesh position={[0, 0.2, 0]} castShadow>
+            <coneGeometry args={[0.36, 0.18, 8, 1, true]} />
+            {paint('#2f62a8', 0.4)}
+          </mesh>
+          <mesh position={[0, 0.03, 0]}>
+            <cylinderGeometry args={[0.007, 0.007, 0.58, 10]} />
+            {paint('#c9cdd0', 0.3)}
+          </mesh>
+          <mesh position={[0.035, -0.26, 0]} rotation={[0, 0, Math.PI]}>
+            <torusGeometry args={[0.035, 0.011, 10, 18, Math.PI]} />
+            {paint('#8a5a33', 0.5)}
+          </mesh>
+        </group>
+      )
+    case 'teeth':
+      return (
+        <group>
+          {[1, -1].map((jaw) => (
+            <group
+              key={jaw}
+              position={[0, jaw * 0.028, 0]}
+              rotation={[jaw * -0.18, 0, 0]}
+            >
+              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+                <torusGeometry args={[0.05, 0.016, 12, 24, Math.PI]} />
+                {paint('#e27f86', 0.3)}
+              </mesh>
+              {Array.from({ length: 9 }, (_, tooth) => {
+                const angle = ((tooth + 0.5) / 9) * Math.PI
+                return (
+                  <mesh
+                    key={tooth}
+                    position={[
+                      Math.cos(angle) * 0.054,
+                      jaw * -0.014,
+                      Math.sin(angle) * 0.054,
+                    ]}
+                    rotation={[0, Math.PI / 2 - angle, 0]}
+                  >
+                    <boxGeometry args={[0.016, 0.022, 0.01]} />
+                    {paint('#fbf7e6', 0.2)}
+                  </mesh>
+                )
+              })}
+            </group>
+          ))}
+        </group>
+      )
     case 'chest':
       return (
         <group position={[0, -0.02, 0]}>
