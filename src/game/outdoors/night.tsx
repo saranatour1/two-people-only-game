@@ -41,7 +41,6 @@ const HAZE = {
 const drawSky = () =>
   new ShaderMaterial({
     side: BackSide,
-    depthTest: false,
     depthWrite: false,
     toneMapped: false,
     fog: false,
@@ -59,7 +58,8 @@ const drawSky = () =>
       void main() {
         way = position;
         gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 );
-        gl_Position.z = gl_Position.w * 0.9999;
+        // Behind everything, however far away that is.
+        gl_Position.z = gl_Position.w;
       }`,
     fragmentShader: `
       varying vec3 way;
@@ -153,7 +153,8 @@ export function Sky() {
         .lerp(HAZE.night, dark)
   })
   return (
-    <mesh material={material} renderOrder={-10} frustumCulled={false}>
+    // After the houses, so that only what they leave free has to be worked out.
+    <mesh material={material} renderOrder={10} frustumCulled={false}>
       <sphereGeometry args={[1, 32, 16]} />
     </mesh>
   )

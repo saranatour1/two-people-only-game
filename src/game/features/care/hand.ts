@@ -19,6 +19,8 @@ type Work = {
   rubs?: number
   /** It holds a cream tube in front of its mouth instead. */
   tube?: boolean
+  /** It is held out for the pet's paw. */
+  paw?: boolean
   /** How thick the cloth is that it rubs with, in metres. */
   cloth?: number
 }
