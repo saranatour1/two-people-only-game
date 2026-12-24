@@ -51,6 +51,7 @@ import type * as lib_doing from "../lib/doing.js";
 import type * as lib_doner from "../lib/doner.js";
 import type * as lib_drinks from "../lib/drinks.js";
 import type * as lib_driving from "../lib/driving.js";
+import type * as lib_empties from "../lib/empties.js";
 import type * as lib_errands from "../lib/errands.js";
 import type * as lib_events from "../lib/events.js";
 import type * as lib_family from "../lib/family.js";
@@ -175,6 +176,7 @@ declare const fullApi: ApiFromModules<{
   "lib/doner": typeof lib_doner;
   "lib/drinks": typeof lib_drinks;
   "lib/driving": typeof lib_driving;
+  "lib/empties": typeof lib_empties;
   "lib/errands": typeof lib_errands;
   "lib/events": typeof lib_events;
   "lib/family": typeof lib_family;

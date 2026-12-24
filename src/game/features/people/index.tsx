@@ -10,6 +10,7 @@ import {
   isOpen,
 } from '../../../../convex/lib/errands'
 import type { Errand, ThingId } from '../../../../convex/lib/errands'
+import { EMPTIES, OFFER, drinkOf } from '../../../../convex/lib/empties'
 import {
   EGGS,
   FOLK,
@@ -20,6 +21,8 @@ import {
   moodOf,
   wantsHelp,
 } from '../../../../convex/lib/people'
+import { BOTTLES } from '../../../../convex/lib/sleep'
+import type { BottleId } from '../../../../convex/lib/sleep'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useLooksOut } from '../../outdoors/viewer'
 import { PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
@@ -29,8 +32,10 @@ import { stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
+import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
 import { BOWL } from '../death/use-bowl'
+import { formatCents } from '../sleep/money'
 import { useNews } from '../use-news'
 import { AskSheet } from './ask-sheet'
 import { useCalling } from './calling'
@@ -57,6 +62,9 @@ const Crumbs = lazy(() =>
 )
 const Thing = lazy(() =>
   import('./things').then(({ Thing }) => ({ default: Thing })),
+)
+const Bottle = lazy(() =>
+  import('../sleep/things').then(({ Bottle }) => ({ default: Bottle })),
 )
 const Restyle = lazy(() =>
   import('./restyle').then(({ Restyle }) => ({ default: Restyle })),
@@ -92,6 +100,7 @@ const WIDTHS: Record<ThingId, number> = {
 }
 const OURS = 'people-'
 const itemOf = (thing: ThingId) => `${OURS}${thing}`
+const bottleOf = (id: BottleId) => `${OURS}drink-${id}`
 
 type Said = Omit<Speech, 'id' | 'count'>
 
@@ -120,6 +129,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const leavePet = useMutation(api.people.leavePet)
   const fetchPet = useMutation(api.people.fetchPet)
   const returnBowl = useMutation(api.people.returnBowl)
+  const takeEmpty = useMutation(api.people.takeEmpty)
   const findOne = useMutation(api.people.findOne)
   const ringHers = useMutation(api.people.ring)
   const now = useNow()
@@ -172,17 +182,25 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
   const favours = game !== null && isHere(game.house.arrived, 'favours')
+  /** What they hold, and whether you would get it. */
+  const drinkIn = (id: string) => drinkOf(id, now, town?.empties[id])
+  const hasEmpty = (id: string) =>
+    drinkIn(id)?.isEmpty === true &&
+    moodOf(town?.known[id] ?? STRANGER) !== 'fedUp'
   useCalling({
     isListening:
       game?.place === 'town' && isFree && !game.isOpen && !errand && !speech,
     now,
     wants: (id) =>
-      favours &&
-      (id !== 'grandma' || hersInTown) &&
-      wantsHelp(town?.known[id] ?? STRANGER, now),
+      (hasEmpty(id) && handsFree(game?.carrying)) ||
+      (favours &&
+        (id !== 'grandma' || hersInTown) &&
+        wantsHelp(town?.known[id] ?? STRANGER, now)),
     onCall: (id) => {
-      const pay = formatMoney(errandOf(id, now)!.pay)
-      const says = `Have you got a minute? There is ${pay} in it.`
+      const says =
+        hasEmpty(id) && handsFree(game?.carrying)
+          ? OFFER
+          : `Have you got a minute? There is ${formatMoney(errandOf(id, now)!.pay)} in it.`
       setSpeech({
         id,
         says,
@@ -309,6 +327,16 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
         }),
       )
+    if (hasEmpty(id) && handsFree(carrying)) {
+      const { name, cents } = BOTTLES[EMPTIES[id].bottle]
+      const thing = name.toLowerCase()
+      spots.push(
+        action('empty', `Take the empty ${thing}`, async () => {
+          if (await ask(id, () => takeEmpty({ personId: id })))
+            setNote(`${name}, ${formatCents(cents)} Pfand. It is in your bag.`)
+        }),
+      )
+    }
     if (id === 'grandma')
       spots.push(
         ...cookies.withHer.map(({ what, label, act }) =>
@@ -594,6 +622,23 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               Object.keys(FOLK).map((id) => [id, lookOf(id)]),
             )}
             speech={speech}
+            drinks={Object.fromEntries(
+              Object.keys(EMPTIES).flatMap((id) => {
+                const drink = drinkIn(id)
+                return drink
+                  ? [
+                      [
+                        id,
+                        {
+                          itemId: bottleOf(drink.bottle),
+                          isEmpty: drink.isEmpty,
+                          isYours: hasEmpty(id),
+                        },
+                      ],
+                    ]
+                  : []
+              }),
+            )}
             waiting={
               waiting?.at
                 ? { thing: waiting.thing, ...ERRAND_SPOTS[waiting.at] }
@@ -664,6 +709,16 @@ export const people: Feature = {
   use: usePeople,
   items: {
     [COOKIES]: { putBack: 'Put them back', width: 0.29, Body: Plate },
+    ...Object.fromEntries(
+      (Object.keys(BOTTLES) as Array<BottleId>).map((id) => [
+        bottleOf(id),
+        {
+          putBack: null,
+          width: 0.07,
+          Body: () => <Bottle id={id} at={[0, 0, 0]} />,
+        },
+      ]),
+    ),
     ...Object.fromEntries(
       (Object.keys(WIDTHS) as Array<ThingId>).map((id) => [
         itemOf(id),

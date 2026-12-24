@@ -116,9 +116,9 @@ function Floating({ children }: { children: ReactNode }) {
   )
 }
 
-/** Shows from across the square that there is money on the ground. */
-const Coin = ({ x, z }: { x: number; z: number }) => (
-  <group position={[x, 0, z]}>
+/** Shows from across the square that there is money on the ground, or higher up. */
+export const Coin = ({ x, y = 0, z }: { x: number; y?: number; z: number }) => (
+  <group position={[x, y, z]}>
     <Floating>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.13, 0.13, 0.03, 28]} />
