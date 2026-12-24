@@ -6,17 +6,22 @@ import type { MutationCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
+import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
+import { REACH as CAR_DOOR } from './lib/driving'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
+import { carAt } from './driving'
 import { heal, patchPlayer } from './lib/players'
+import { KINDS, isKind } from './lib/rental'
 import { usersIn } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
 import { BEGIN_MS } from './lib/sleepwalk'
 import { seenUntilOf } from './lib/whereabouts'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
@@ -241,6 +246,33 @@ async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
   return caller
 }
 
+type Caller = Pick<
+  Awaited<ReturnType<typeof requireHome>>['user'],
+  '_id' | 'spot'
+>
+/** Puts bottles in somebody's bag, or says that it is full. Returns the bag. */
+export async function gather(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  { _id: userId, spot }: Caller,
+  bottles: ReadonlyArray<rules.BottleId>,
+): Promise<rules.Bag> {
+  const { bag } = household.sleep?.players?.[userId] ?? {}
+  const move = spot?.gesture?.id
+  const room = rules.roomOn(move)
+  if (rules.count(bag) >= room)
+    throw new ConvexError(
+      isKind(move)
+        ? `The ${KINDS[move].name.toLowerCase()} is full. Off to the machine.`
+        : isHere(arrivedIn(household), 'driving')
+          ? 'The huge bag is full. Get Grandma’s car, a bike or a scooter.'
+          : 'The huge bag is full. Rent a bike or a scooter to take more.',
+    )
+  const next = rules.intoBag(bag, bottles, room)
+  await patchSleeper(ctx, { userId, householdId: household._id }, { bag: next })
+  return next
+}
+
 export const collect = mutation({
   args: { spot: v.number() },
   returns: v.object({ picked: v.number(), dropped: v.number() }),
@@ -254,24 +286,17 @@ export const collect = mutation({
     const bottles = rules.bottlesAt(args.spot, sleep?.emptyUntil?.[key], now)
     if (bottles.length === 0) throw new ConvexError('Someone was faster.')
     const { bag } = sleep?.players?.[user._id] ?? {}
-    if (rules.count(bag) >= rules.MAX_BAG)
-      throw new ConvexError('Your bag is full. Off to the machine.')
     const clumsy =
       rules.isTired(energyOf(household, user._id, now)) &&
       Math.random() < rules.DROP_CHANCE
     const picked = clumsy ? bottles.slice(1) : bottles
-    const next = rules.intoBag(bag, picked)
-    await patchHousehold(ctx, household, {
+    const next = await gather(ctx, household, user, picked)
+    await patchHousehold(ctx, household, ({ sleep }) => ({
       sleep: {
         ...sleep,
         emptyUntil: { ...sleep?.emptyUntil, [key]: now + rules.REFILL_MS },
       },
-    })
-    await patchSleeper(
-      ctx,
-      { userId: user._id, householdId: household._id },
-      { bag: next },
-    )
+    }))
     return {
       picked: rules.count(next) - rules.count(bag),
       dropped: bottles.length - picked.length,
@@ -279,6 +304,39 @@ export const collect = mutation({
   },
 })
 
+/** Puts the bottles from your bag in Grandma's car. */
+export const loadCar = mutation({
+  args: {},
+  returns: v.object({ loaded: v.number(), left: v.number() }),
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    const car = await carAt(ctx, household, Date.now())
+    const { spot } = user
+    if (
+      !isHere(arrivedIn(household), 'driving') ||
+      spot?.place !== 'town' ||
+      !rules.isNear(spot, car, CAR_DOOR)
+    )
+      throw new ConvexError('You are too far from the car.')
+    const { sleep } = household
+    const { bag } = sleep?.players?.[user._id] ?? {}
+    const had = rules.count(bag)
+    if (had === 0) throw new ConvexError('Your bag is empty.')
+    const { left, trunk } = rules.intoTrunk(bag, sleep?.trunk)
+    const loaded = had - rules.count(left)
+    if (loaded === 0)
+      throw new ConvexError('The car is full. Drive it to the machine.')
+    await patchHousehold(ctx, household, { sleep: { ...sleep, trunk } })
+    await patchSleeper(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      { bag: left },
+    )
+    return { loaded, left: had - loaded }
+  },
+})
+
+/** Returns what is in your bag, and in the car if it stands close by. */
 export const cashIn = mutation({
   args: {},
   returns: v.object({ cents: v.number(), left: v.number() }),
@@ -286,32 +344,47 @@ export const cashIn = mutation({
     const { user, household, name } = await requireNear(ctx, rules.MACHINE)
     const { sleep } = household
     const { bag } = sleep?.players?.[user._id] ?? {}
-    const had = rules.count(bag)
+    const now = Date.now()
+    const isCarHere =
+      rules.count(sleep?.trunk) > 0 &&
+      rules.isNear(
+        await carAt(ctx, household, now),
+        rules.MACHINE,
+        rules.CAR_REACH,
+      )
+    const had = rules.count(bag) + (isCarHere ? rules.count(sleep?.trunk) : 0)
     if (had === 0) throw new ConvexError('Your bag is empty.')
-    const { left, cents, euros, change, paid } = rules.cashIn(bag, {
+    const mine = rules.cashIn(bag, {
       change: sleep?.change,
       paid: sleep?.paid,
-      now: Date.now(),
+      now,
     })
+    const { change, paid, ...cars } = rules.cashIn(
+      isCarHere ? sleep?.trunk : undefined,
+      { change: mine.change, paid: mine.paid, now },
+    )
+    const cents = mine.cents + cars.cents
+    const euros = mine.euros + cars.euros
     if (cents === 0)
       throw new ConvexError('The machine is full. Try again tomorrow.')
     await patchHousehold(ctx, household, {
       wallet: household.wallet + euros,
-      sleep: { ...sleep, change, paid },
+      sleep: { ...sleep, change, paid, ...(isCarHere && { trunk: cars.left }) },
     })
     await patchSleeper(
       ctx,
       { userId: user._id, householdId: household._id },
-      { bag: left },
+      { bag: mine.left },
     )
-    const returned = had - rules.count(left)
+    const left = rules.count(mine.left) + rules.count(cars.left)
+    const returned = had - left
     await logEvent(
       ctx,
       household._id,
       `${name} returned ${returned} ${returned === 1 ? 'bottle' : 'bottles'}.`,
       { kind: 'pfand', by: user._id, ...(euros > 0 && { money: euros }) },
     )
-    return { cents, left: rules.count(left) }
+    return { cents, left }
   },
 })
 
@@ -393,6 +466,12 @@ export const openPile = mutation({
       { pile: [], energy: { level, at: now } },
     )
     await heal(ctx, user._id, sum('health'))
+    await addTrash(
+      ctx,
+      household._id,
+      ...(many('coffee') > 0 ? (['cup'] as const) : []),
+      ...(many('rolls') > 0 ? (['breadbag'] as const) : []),
+    )
     if (money > 0)
       await logEvent(ctx, household._id, 'There was money by the bed.', {
         kind: 'pile',
@@ -410,6 +489,7 @@ export const view = homeView({
   returns: v.object({
     players: v.record(v.id('users'), rules.sleeperValidator),
     emptyUntil: v.record(v.string(), v.number()),
+    trunk: rules.bagValidator,
     change: amount,
     gnomes: amount,
   }),
@@ -418,6 +498,7 @@ export const view = homeView({
     return {
       players: sleep?.players ?? {},
       emptyUntil: sleep?.emptyUntil ?? {},
+      trunk: sleep?.trunk ?? {},
       change: sleep?.change ?? 0,
       gnomes: sleep?.gnomes ?? 0,
     }

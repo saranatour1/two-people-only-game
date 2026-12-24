@@ -165,6 +165,7 @@ function useLook(look: Look, pallor: { current: number }) {
 const all = new Box3()
 const one = new Box3()
 const home = new Matrix4()
+const inHand = new Matrix4()
 /** How big something is, seen from where it is held. Null while it loads. */
 function sizeOf(thing: Object3D) {
   thing.updateWorldMatrix(true, true)
@@ -174,8 +175,9 @@ function sizeOf(thing: Object3D) {
     if (!(part instanceof Mesh)) return
     const { geometry } = part
     if (!geometry.boundingBox) geometry.computeBoundingBox()
-    one.copy(geometry.boundingBox).applyMatrix4(part.matrixWorld)
-    all.union(one.applyMatrix4(home))
+    // In one step: a box around it in the world is larger, unless they face north.
+    inHand.multiplyMatrices(home, part.matrixWorld)
+    all.union(one.copy(geometry.boundingBox!).applyMatrix4(inHand))
   })
   if (all.isEmpty()) return null
   const { min, max } = all

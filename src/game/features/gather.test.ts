@@ -112,6 +112,17 @@ test('in a car, only what the car offers counts', () => {
   assert.ok(!from({ spots: [spot('shop', 0)] }).alone)
 })
 
+test('on a bike, what you can reach from it counts as well', () => {
+  const bike = from(
+    { spots: [spot('shop', 0), { ...spot('bottles', 0), aboard: true }] },
+    { spots: [spot('get-off', 0)], alone: true },
+  )
+  assert.deepEqual(
+    bike.spots.map(({ id }) => id),
+    ['bottles', 'get-off'],
+  )
+})
+
 test('the pet comes first, on the sofa and beside it', () => {
   const pet = { ...spot('stroke', 0.6, 'pet'), first: true, reach: 1.2 }
   const sofa = spot('sit', 0, 'sofa')

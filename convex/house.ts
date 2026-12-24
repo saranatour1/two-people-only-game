@@ -31,6 +31,7 @@ import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
 import { MAX_BASKET, linesOf, listOf, totalOf } from './lib/store'
+import { grownUp } from './lib/tastes'
 import { LEFT_OF_FOOD } from './lib/trash'
 import { missed } from './post'
 import { jobDone } from './settle'
@@ -148,13 +149,15 @@ export const feed = mutation({
       throw new ConvexError('There is none of that in the pantry.')
     }
     const now = Date.now()
-    const { petName, tastes } = household
+    const { petName } = household
+    const tastes = grownUp(household.tastes, Math.random)
     if (needLevel('food', household.needs.food, now) >= FULL_LEVEL) {
       throw new ConvexError(`${petName} is full. Save it for later.`)
     }
     const loved = tastes.lovedFood === itemId
     const okay = tastes.okayFoods.includes(itemId)
     const used = {
+      tastes,
       inventory: { ...household.inventory, [itemId]: stock - 1 },
       learned: withLearned(household.learned, itemId),
     }
@@ -219,6 +222,8 @@ export const play = mutation({
     const now = Date.now()
     const { petName } = household
     const learned = withLearned(household.learned, itemId)
+    if (!household.learned.includes(itemId))
+      await addTrash(ctx, household._id, 'wrap')
     if (household.tastes.lovedToy === itemId) {
       const fun = raised('fun', household.needs.fun, 45, now)
       // A loved toy stays in the house and can be used again.

@@ -7,6 +7,8 @@ import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { stockOf, withStock } from './lib/kitchen'
+import { leftBy } from './lib/trash'
+import { addTrash } from './trash'
 
 const setDrinker = (
   ctx: MutationCtx,
@@ -81,13 +83,20 @@ export const drink = mutation({
       throw new ConvexError('You have had enough. Wait a few minutes.')
     const kitchen = household.kitchen ?? {}
     if (stockOf(kitchen, id) < 1) throw new ConvexError('That is all gone.')
-    await patchHousehold(ctx, household, {
-      kitchen: withStock(kitchen, id, -1),
-    })
+    const left = withStock(kitchen, id, -1)
+    await patchHousehold(ctx, household, { kitchen: left })
+    const after = rules.afterDrink(drinker, id, now)
     await setDrinker(
       ctx,
       { userId: user._id, householdId: household._id },
-      rules.afterDrink(drinker, id, now),
+      after,
+    )
+    await addTrash(
+      ctx,
+      household._id,
+      ...leftBy(left, [id]),
+      // Nobody holds on to a glass in that state.
+      ...(rules.hadEnough(after, now) ? (['tumbler'] as const) : []),
     )
     return null
   },

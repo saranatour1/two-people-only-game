@@ -1,6 +1,8 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
+import { isKind } from './rental.ts'
+import type { Kind } from './rental.ts'
 import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
 /**
@@ -10,7 +12,7 @@ import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
 const MINUTE = 60_000
 
-const bagValidator = v.object({
+export const bagValidator = v.object({
   can: v.optional(v.number()),
   water: v.optional(v.number()),
   beer: v.optional(v.number()),
@@ -57,6 +59,8 @@ export const home = v.object({
   players: v.optional(v.record(v.id('users'), sleeperValidator)),
   // Until when a place in town has no bottles, by its number in BOTTLE_SPOTS.
   emptyUntil: v.optional(v.record(v.string(), v.number())),
+  // Bottles in Grandma's car.
+  trunk: v.optional(bagValidator),
   // Cents that do not make a whole euro yet.
   change: v.optional(v.number()),
   // What the machine has paid out since `from`.
@@ -116,7 +120,22 @@ export const BOTTLES: Record<BottleId, { name: string; cents: number }> = {
   beer: { name: 'Beer bottle', cents: 8 },
 }
 const BOTTLE_IDS = ['can', 'water', 'beer'] as const
-export const MAX_BAG = 30
+/** What bottles are carried in, and how many fit. A full one is swapped for the next. */
+export const BAGS = [
+  { name: 'Small bag', holds: 8 },
+  { name: 'Big bag', holds: 20 },
+  { name: 'Huge bag', holds: 40 },
+] as const
+export type BagSize = 0 | 1 | 2
+export const MAX_BAG = BAGS[2].holds
+/** What fits on something rented on top of that, while somebody rides it. */
+export const ON_BOARD: Record<Kind, number> = { 'e-bike': 30, 'e-scooter': 15 }
+export const roomOn = (move: string | undefined) =>
+  MAX_BAG + (isKind(move) ? ON_BOARD[move] : 0)
+/** How many Grandma's car takes. A day's money from the machine is a bit more. */
+export const MAX_TRUNK = 80
+/** How close to the machine the car has to stand to return what is in it. */
+export const CAR_REACH = 30
 export const REFILL_MS = 15 * MINUTE
 /** The machine is full after this much, until a day after the first bottle. */
 export const DAILY_CENTS = 1_500
@@ -158,6 +177,25 @@ export const count = (bag: Bag | undefined) =>
 export const worth = (bag: Bag | undefined) =>
   BOTTLE_IDS.reduce((sum, id) => sum + (bag?.[id] ?? 0) * BOTTLES[id].cents, 0)
 
+/** The smallest bag that all of them fit in. */
+export const bagFor = (bottles: number): BagSize =>
+  bottles <= BAGS[0].holds ? 0 : bottles <= BAGS[1].holds ? 1 : 2
+
+/** Moves bottles from a bag into the car, as many as fit. */
+export function intoTrunk(bag: Bag | undefined, trunk: Bag | undefined) {
+  const left = { ...bag }
+  const next = { ...trunk }
+  let room = MAX_TRUNK - count(trunk)
+  for (const id of BOTTLE_IDS) {
+    const many = Math.max(0, Math.min(room, left[id] ?? 0))
+    if (many === 0) continue
+    left[id] = left[id]! - many
+    next[id] = (next[id] ?? 0) + many
+    room -= many
+  }
+  return { left, trunk: next }
+}
+
 /** The bottles at a place, or none while it is empty. */
 export function bottlesAt(
   spot: number,
@@ -173,13 +211,14 @@ export function bottlesAt(
   })
 }
 
-/** Puts bottles in a bag, as many as fit. */
+/** Puts bottles in a bag, as many as there is `room` for. */
 export function intoBag(
   bag: Bag | undefined,
   bottles: ReadonlyArray<BottleId>,
+  room: number = MAX_BAG,
 ): Bag {
   const next = { ...bag }
-  for (const id of bottles.slice(0, Math.max(0, MAX_BAG - count(bag))))
+  for (const id of bottles.slice(0, Math.max(0, room - count(bag))))
     next[id] = (next[id] ?? 0) + 1
   return next
 }
@@ -364,5 +403,5 @@ export function findsFor(
     .filter(({ number }) => !found?.includes(number))
 }
 
-export const isNear = (one: Point, other: Point) =>
-  Math.hypot(one.x - other.x, one.z - other.z) <= REACH
+export const isNear = (one: Point, other: Point, reach = REACH) =>
+  Math.hypot(one.x - other.x, one.z - other.z) <= reach

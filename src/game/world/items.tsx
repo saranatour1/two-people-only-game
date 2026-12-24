@@ -1,8 +1,10 @@
 import { Suspense, useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { DoubleSide, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, MeshStandardMaterial, Object3D } from 'three'
 import { findItem } from '../../../convex/lib/catalog'
 import { featureItem } from '../features'
+import type { ToyId } from './clutter'
 import { Ball, Block, Rod, Sheet, Surface } from './parts'
 import { Model, castShadows, useModel } from './real'
 import { sign } from './textures'
@@ -241,8 +243,67 @@ export function Held({ itemId }: { itemId: string }) {
           />
         </group>
       )
+    case 'sardines':
+      return <Sardines />
+    case 'mousse':
+      return <Tin radius={0.11} height={0.085} label="MOUSSE" paper="#d9812b" />
+    case 'crickets':
+      return (
+        <group>
+          <Block
+            at={[0, 0.17, 0]}
+            size={[0.24, 0.33, 0.12]}
+            color="#5f8a3c"
+            rough={0.4}
+            round={0.045}
+          />
+          <Block
+            at={[0, 0.345, 0]}
+            size={[0.23, 0.04, 0.03]}
+            color="#48692d"
+            rough={0.4}
+            round={0.012}
+          />
+          <mesh position={[0, 0.19, 0.0615]}>
+            <planeGeometry args={[0.18, 0.045]} />
+            <meshStandardMaterial
+              map={sign('CRICKETS', '#fdf6dc', '#38551f')}
+              roughness={0.5}
+            />
+          </mesh>
+        </group>
+      )
+    case 'caviar':
+      return (
+        <group>
+          <Rod
+            at={[0, 0.03, 0]}
+            radius={0.075}
+            height={0.05}
+            color="#1b1d24"
+            rough={0.2}
+          />
+          <Rod
+            at={[0, 0.064, 0]}
+            radius={0.079}
+            height={0.022}
+            color="#d2a53c"
+            metal={0.85}
+            rough={0.25}
+          />
+          <Rod
+            at={[0, 0.03, 0]}
+            radius={0.0757}
+            height={0.03}
+            color="#ffffff"
+            map={sign('CAVIAR', '#f0cf7a', '#1d3a5f')}
+            rough={0.35}
+          />
+        </group>
+      )
     case 'cream':
-      return <CreamTube />
+    case 'cheeseCream':
+      return <CreamTube flavour={itemId} />
     default:
       return <ClosedBox size={findItem(itemId) ? 0.46 : 0.42} />
   }
@@ -250,7 +311,11 @@ export function Held({ itemId }: { itemId: string }) {
 
 /** How big a cream tube is, in metres. */
 export const TUBE = { wide: 0.062, high: 0.225, thick: 0.024 }
-const PEEL = '#2f78b7'
+export type Flavour = 'cream' | 'cheeseCream'
+const FLAVOURS: Record<Flavour, { peel: string; ink: string }> = {
+  cream: { peel: '#2f78b7', ink: '#1f5a91' },
+  cheeseCream: { peel: '#e0a32b', ink: '#8a5a10' },
+}
 const SHAPE = [
   [-0.031, 0.012],
   [0.031, 0.012],
@@ -262,16 +327,20 @@ const SHAPE = [
   [-0.031, 0.165],
 ] as const
 
+export const flavourOf = (itemId: string | null | undefined) =>
+  itemId && Object.hasOwn(FLAVOURS, itemId) ? (itemId as Flavour) : undefined
+
 /** It stands on its seam, with its opening at the top. */
-export function CreamTube() {
+export function CreamTube({ flavour = 'cream' }: { flavour?: Flavour }) {
   const { wide, thick } = TUBE
+  const { peel, ink } = FLAVOURS[flavour]
   return (
     <group>
       <Sheet
         at={[0, 0, -thick / 2]}
         outline={SHAPE}
         thick={thick}
-        color={PEEL}
+        color={peel}
         rough={0.3}
       />
       <Block
@@ -289,7 +358,7 @@ export function CreamTube() {
           >
             <planeGeometry args={[0.14, 0.035]} />
             <meshStandardMaterial
-              map={sign('SCHLABBINI', '#1f5a91', '#fff3df')}
+              map={sign('SCHLABBINI', ink, '#fff3df')}
               roughness={0.35}
             />
           </mesh>
@@ -298,6 +367,49 @@ export function CreamTube() {
     </group>
   )
 }
+
+const FLAT_TIN = Array.from({ length: 24 }, (_, index) => {
+  const turn = (index / 24) * Math.PI * 2
+  // Round corners, and straight in between.
+  const bend = (way: number) => Math.sign(way) * Math.sqrt(Math.abs(way))
+  return [bend(Math.cos(turn)) * 0.125, bend(Math.sin(turn)) * 0.08] as const
+})
+/** Flat, with a ring to pull and nothing to hold on to afterwards. */
+const Sardines = () => (
+  <group>
+    <Sheet
+      at={[0, 0.004, 0]}
+      outline={FLAT_TIN}
+      thick={0.042}
+      lies
+      color="#b9432f"
+      rough={0.35}
+      metal={0.3}
+    />
+    <group position={[0, 0.046, 0]} scale={[0.97, 1, 0.96]}>
+      <Sheet
+        at={[0, 0, 0]}
+        outline={FLAT_TIN}
+        thick={0.004}
+        lies
+        color="#d8b65a"
+        rough={0.25}
+        metal={0.8}
+      />
+    </group>
+    <mesh position={[0.07, 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[0.017, 0.003, 8, 20]} />
+      <Surface color="#c9ced0" metal={0.9} rough={0.25} />
+    </mesh>
+    <mesh position={[0, 0.025, 0.0805]}>
+      <planeGeometry args={[0.13, 0.03]} />
+      <meshStandardMaterial
+        map={sign('SARDINEN', '#fff3df', '#b9432f')}
+        roughness={0.4}
+      />
+    </mesh>
+  </group>
+)
 
 /** A tin with a paper label wrapped around it. */
 function Tin({
@@ -432,4 +544,152 @@ export function Mouse() {
       <Ball at={[0.05, 0.14, 0.06]} size={0.035} color="#d98a8a" />
     </group>
   )
+}
+
+/** Foil, crumpled by hand, so no two are round. */
+const Crinkle = () => (
+  <group position={[0, 0.07, 0]}>
+    {[0, 1, 2, 3].map((layer) => (
+      <group key={layer} rotation={[layer * 0.9, layer * 1.3, layer * 0.5]}>
+        <Block
+          at={[0, 0, 0]}
+          size={[0.105, 0.105, 0.105]}
+          color={['#c04b9a', '#d765b2', '#a93c86', '#e58ac8'][layer]}
+          rough={0.2}
+          metal={0.55}
+          round={0.012}
+        />
+      </group>
+    ))}
+  </group>
+)
+
+/** Hoops with cloth in between, open at both ends. */
+const Tunnel = () => (
+  <group position={[0, 0.2, 0]} rotation={[0, 0, Math.PI / 2]}>
+    <mesh castShadow receiveShadow>
+      <cylinderGeometry args={[0.185, 0.185, 0.86, 28, 1, true]} />
+      <meshStandardMaterial
+        color="#2f8f86"
+        roughness={0.55}
+        side={DoubleSide}
+      />
+    </mesh>
+    {[-0.43, -0.215, 0, 0.215, 0.43].map((y) => (
+      <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.187, 0.011, 8, 32]} />
+        <Surface color="#f0c23c" rough={0.5} />
+      </mesh>
+    ))}
+  </group>
+)
+
+const TAIL = [
+  [0, 0],
+  [-0.1, 0.075],
+  [-0.075, 0],
+  [-0.1, -0.075],
+] as const
+/** Plush, with a motor where the bones would be. */
+const Flopper = () => (
+  <group>
+    <Ball
+      at={[0.02, 0.045, 0]}
+      size={[0.15, 0.045, 0.068]}
+      color="#7f97a6"
+      rough={0.9}
+    />
+    <Ball
+      at={[0.02, 0.034, 0]}
+      size={[0.145, 0.034, 0.07]}
+      color="#dfe5e4"
+      rough={0.9}
+    />
+    <Sheet
+      at={[-0.1, 0.035, 0]}
+      outline={TAIL}
+      thick={0.02}
+      lies
+      color="#6a8292"
+      rough={0.9}
+    />
+    {[-1, 1].map((side) => (
+      <group key={side}>
+        <Ball
+          at={[0.125, 0.062, side * 0.034]}
+          size={0.013}
+          color="#fbfaf5"
+          rough={0.3}
+        />
+        <Ball
+          at={[0.133, 0.066, side * 0.039]}
+          size={0.007}
+          color="#14181a"
+          rough={0.15}
+        />
+      </group>
+    ))}
+    {[0.05, 0.005, -0.04].map((x) => (
+      <Block
+        key={x}
+        at={[x, 0.086, 0]}
+        size={[0.01, 0.006, 0.045]}
+        color="#5b7282"
+        rough={0.9}
+        round={0.002}
+      />
+    ))}
+  </group>
+)
+
+/** A mat to walk on. Every step is a note, and none of them fits the last. */
+const Piano = () => (
+  <group>
+    <Block
+      at={[0, 0.012, 0]}
+      size={[0.7, 0.024, 0.38]}
+      color="#c0392f"
+      rough={0.6}
+      round={0.01}
+    />
+    {Array.from({ length: 8 }, (_, key) => (
+      <Block
+        key={key}
+        at={[(key - 3.5) * 0.08, 0.026, 0.03]}
+        size={[0.075, 0.014, 0.27]}
+        color="#fbfaf5"
+        rough={0.35}
+        round={0.004}
+      />
+    ))}
+    {[0, 1, 3, 4, 5].map((key) => (
+      <Block
+        key={key}
+        at={[(key - 3) * 0.08, 0.036, -0.03]}
+        size={[0.042, 0.014, 0.15]}
+        color="#1d1f22"
+        rough={0.35}
+        round={0.004}
+      />
+    ))}
+    <Block
+      at={[0.27, 0.026, -0.148]}
+      size={[0.09, 0.012, 0.04]}
+      color="#f0c23c"
+      rough={0.4}
+      round={0.004}
+    />
+  </group>
+)
+
+/** Every toy, out of its box and standing on its own origin. */
+export const TOY_BODIES: Record<ToyId, () => ReactNode> = {
+  tree: CatTree,
+  castle: Castle,
+  wand: Wand,
+  mouse: Mouse,
+  ball: Crinkle,
+  tunnel: Tunnel,
+  flopper: Flopper,
+  piano: Piano,
 }
