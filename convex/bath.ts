@@ -49,14 +49,14 @@ async function scratch(
   ctx: MutationCtx,
   household: Home,
   user: Doc<'users'>,
-): Promise<'hurt' | 'dead'> {
+): Promise<'hurt' | 'down'> {
   const now = Date.now()
   const who = { userId: user._id, householdId: household._id }
   await patchBath(ctx, household, () => ({
     scratch: { who: user._id, at: now },
   }))
   const end = await scratched(ctx, who, rules.claws(speciesOf(household)))
-  if (end === 'dead')
+  if (end === 'down')
     await patchBath(ctx, household, () => ({
       now: undefined,
       panic: undefined,
@@ -140,7 +140,7 @@ const outcome = v.union(
   v.literal('goes on'),
   v.literal('panics'),
   v.literal('scratched'),
-  v.literal('dead'),
+  v.literal('down'),
   v.literal('done'),
 )
 
@@ -187,7 +187,7 @@ export const wash = mutation({
       await remember(ctx, household._id, user._id, 'bathed')
       if (!rules.scratchesLeaving(species, Math.random)) return 'panics'
       const end = await scratch(ctx, household, user)
-      return end === 'dead' ? 'dead' : 'scratched'
+      return end === 'down' ? 'down' : 'scratched'
     }
     if (rules.isDone(after)) {
       const again = rules.isClean(bath?.cleanAt, now)
@@ -221,7 +221,7 @@ export const wash = mutation({
 /** Somebody was in its way. Their own browser says so, because it draws it. */
 export const bump = mutation({
   args: {},
-  returns: v.union(v.null(), v.literal('hurt'), v.literal('dead')),
+  returns: v.union(v.null(), v.literal('hurt'), v.literal('down')),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { bath } = household
@@ -240,7 +240,7 @@ export const bump = mutation({
 /** Takes it back to the bathtub, claws or no claws. */
 export const fetch = mutation({
   args: {},
-  returns: v.union(v.literal('back'), v.literal('hurt'), v.literal('dead')),
+  returns: v.union(v.literal('back'), v.literal('hurt'), v.literal('down')),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { petName, bath } = household

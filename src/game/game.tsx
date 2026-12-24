@@ -68,6 +68,7 @@ import { OUTSIDE } from './features/offices/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
 import { useDoing } from './use-doing'
+import { isGone } from '../../convex/lib/doing'
 import { Apps } from './ui/apps'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
@@ -177,6 +178,7 @@ export function Game() {
   const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
+  const isDown = doing.state === 'down'
   const mapFrom = home?.me.shift ? jobAt(home.me.shift) : DOORS[place]
   // The map opens anywhere, but there is only one way out of a cell.
   const canLeave = doing.state === 'free' && place !== 'jail'
@@ -259,7 +261,7 @@ export function Game() {
   const partnerHere =
     partner?.online &&
     !partner.shift &&
-    partnerDoing.state !== 'dead' &&
+    !isGone(partnerDoing.state) &&
     // A place from before they were locked up or let out. Visitors are free.
     (partnerDoing.state === 'jail') ===
       (partnerSpot?.place === 'jail' && behindBars(partnerSpot))
@@ -513,7 +515,7 @@ export function Game() {
   const latestSpots = useRef(spots)
   latestSpots.current = spots
   const near: Spot | null =
-    covered || overTown || looksOut
+    covered || overTown || looksOut || isDown
       ? null
       : (spots.find((spot) => spot.id === nearId) ?? null)
   const lookingAtMap = useRef(overTown)
@@ -566,7 +568,13 @@ export function Game() {
     }
   }, [usesPhone])
   useKeys(
-    playing && isLive && !covered && !choosing && !arriving && !looksOut
+    playing &&
+      isLive &&
+      !covered &&
+      !choosing &&
+      !arriving &&
+      !looksOut &&
+      !isDown
       ? place
       : null,
     useRef({

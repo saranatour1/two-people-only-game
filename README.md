@@ -164,16 +164,20 @@ The closet beside the bed. Open it, and wear what hangs in it.
 
 ### Death
 
-Dying together, seeing how it happened and coming back later. When one dies, both do, for ten minutes.
+Getting ill, collapsing, and dying together if nobody calls an ambulance in time. When one dies, both do, for ten minutes.
 
 - **Four ways to die**, each with a warning first: grandma's potato salad on the kitchen counter once it is old, a coin between the rails at the station while the light is red, going on without sleep long after the energy is gone, and the claws of a pet that did not want a bath. Any other loss of all health, through `hurt` in `convex/lib/players.ts`, ends the same way.
+- **Not at once.** All but the train call `sink` in `convex/death.ts`: first they feel it for 12 to 25 seconds, then their legs give in, and 75 seconds later it is too late (15 if no partner is around). The times are in `convex/lib/death.ts`. If nobody at all is online by then, the neighbours call.
+- **Calling 112** works for yourself while you still stand, and for your partner from anywhere, also from work. The ambulance takes 12 seconds. Then nobody dies: only the ill one is gone, for three minutes in hospital.
+- **You see it coming.** Below half health, and after the warnings about sleep, a body goes pale, bends over, holds its belly or nods off, and walks slowly. `illness` says how much, `ill.ts` tells it to every frame, `aches.ts` has the movements and `fall.ts` the collapse. A partner beside them can look after them every five minutes, which heals 20.
+- **Too tired** is the one that needs no ambulance: whoever is in bed before their legs give in just sleeps.
 - **The salad** is fresh for 20 minutes, smells until it is 90 minutes old, and is alive after that. Fresh salad heals. Eaten or thrown away, it is back after 15 minutes.
 - **Trains** run every 45 seconds by the server's clock. `signal` in `convex/lib/death.ts` says when the light is red, and `railway.ts` where the train is.
 - **The train is what kills**, not the light. Pressing E on red only warns. The player's own browser calls `meetTrain` when the train reaches them: the first time they jump aside, and within the next ten minutes they die. No warning counts before there was time to read it.
 - **Meanwhile** grandma has the pet and its needs wait. A partner at work is still paid. Whoever was away sees the scene when they are back.
-- **Coming back** costs €10 each, once a day in the game at most, and always leaves enough for pet food. Both are healthy and rested.
+- **Coming back** happens in a hospital bed, drawn by `ward.tsx`. It costs €10 each, once a day in the game at most, and always leaves enough for pet food. Both are healthy and rested.
 - **Health and the number of deaths** move along to the next flat, so moving out heals nobody.
-- **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, and call `die` in `convex/death.ts` after a warning.
+- **To add a way to die**, add a cause and its diary line in `convex/lib/death.ts`, a scene in `scenes.ts`, its lines in `emergency.tsx`, and call `sink` in `convex/death.ts` after a warning.
 
 ### Döner
 

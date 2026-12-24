@@ -61,6 +61,8 @@ import { seatAt } from './seats'
 import { REACH, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
+import { illNow } from '../features/death/ill'
+import type { Ill } from '../features/death/ill'
 import { drunkNow, pictureTilt } from '../features/drinks/tipsy'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { holding } from '../features/fishing/rod'
@@ -102,6 +104,8 @@ export type Partner = {
   touch?: Touch
   /** How drunk they are right now, from 0 to 1. */
   drunk?: () => number
+  /** How ill they look right now. */
+  ill?: () => Ill
 }
 
 /** Someone from another flat of the building. */
@@ -197,6 +201,7 @@ export const ownMotion = (place: Place) => ({
   ...holding('you', mover.doing?.id),
   touch: touches.own,
   drunk: drunkNow('own'),
+  ill: illNow('own'),
 })
 
 /** You, while you walk about in your sleep. In bed again a moment early. */
@@ -405,6 +410,7 @@ export default function Stage(props: StageProps) {
               {...partner}
               touch={touches.partner}
               drunk={partnerDrunk}
+              ill={partnerIll}
             />
           )}
         </Suspense>
@@ -647,8 +653,10 @@ const CLOSELY = 20
 /** Between a head and the name over it, and how much lower heads are in a seat. */
 const TAG_GAP = 0.12
 const SITTING = 0.3
+const FALLEN = 0.55
 
 export const partnerDrunk = () => drunkNow('partner')
+export const partnerIll = () => illNow('partner')
 
 /** Glides towards where somebody is, frame by frame. */
 export function PartnerBody({
@@ -664,6 +672,7 @@ export function PartnerBody({
   shownAt = besideYou,
   touch,
   drunk,
+  ill,
 }: Partner) {
   const over = useRef<Group>(null)
   // Beside you in the car it is plain who that is, and it hides the street.
@@ -695,7 +704,11 @@ export function PartnerBody({
     // Down and up with the head, which takes its time.
     lower.current = MathUtils.damp(
       lower.current,
-      seat ? SITTING - (seat.pose === 'sit' ? seat.y : 0) : 0,
+      target.current.gesture?.id === 'collapse'
+        ? FALLEN
+        : seat
+          ? SITTING - (seat.pose === 'sit' ? seat.y : 0)
+          : 0,
       5,
       delta,
     )
@@ -731,6 +744,7 @@ export function PartnerBody({
       ...holding(rod, signal.doing?.id),
       touch,
       drunk: drunk?.(),
+      ill: ill?.(),
     }
   }
   return (

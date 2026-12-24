@@ -13,6 +13,7 @@ import {
   stubToe,
 } from '../features/moves/movement'
 import { LOOKS_ALONG } from '../features/drinks/sway'
+import { illPace } from '../features/death/ill'
 import { staggerNow } from '../features/drinks/tipsy'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
@@ -297,7 +298,8 @@ export function step(
   if (dodging) dodge(mover, { going: wanted, turn: walker.turn })
   dodging = false
   const { walk, run } = level.pace ?? INDOORS
-  const { pace, stray } = staggerNow()
+  const { pace: steady, stray } = staggerNow()
+  const pace = steady * illPace()
   const went = advance(
     mover,
     wanted,

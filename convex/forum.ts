@@ -88,11 +88,11 @@ async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
 
-/** People complain from work and even from jail, but not in their sleep. */
+/** People complain from work, jail and hospital, but not in their sleep. */
 async function requireWriter(ctx: MutationCtx) {
   const { user, household } = await requireHousehold(ctx)
   const { state } = doingOf(user, household, Date.now())
-  if (state === 'dead' || state === 'asleep')
+  if (state === 'dead' || state === 'down' || state === 'asleep')
     throw new ConvexError(REFUSALS[state])
   const forum = household.forum?.players?.[user._id] ?? {}
   return { user, household, forum, state }

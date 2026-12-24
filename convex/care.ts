@@ -47,7 +47,7 @@ import {
   withExcuse,
 } from './lib/care'
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
-import { doingOf } from './lib/doing'
+import { doingOf, isGone } from './lib/doing'
 import { isReady } from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
@@ -336,7 +336,7 @@ async function putDown(
   const now = Date.now()
   await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
   const { state } = doingOf(user, household, now)
-  if (!gotUp || state === 'jail' || state === 'dead') return
+  if (!gotUp || state === 'jail' || state === 'down' || isGone(state)) return
   await patchCare(ctx, household, ({ affection }) => ({
     crossUntil: now + CROSS_MS,
     affection: affectionAfter(affection, LAP_LOST, now),

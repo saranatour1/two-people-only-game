@@ -8,6 +8,7 @@ import {
   STARTING_AFFECTION,
   affectionAt,
 } from '../../../../convex/lib/care'
+import { isGone } from '../../../../convex/lib/doing'
 import { isBig } from '../../../../convex/lib/petLooks'
 import { PhoneIcon, WorkIcon } from '../../ui/icons'
 import { serverNow } from '../../clock'
@@ -63,7 +64,11 @@ export function useCare(game: FeatureGame | null): Additions | null {
 
   const call = care?.call && care.call.until > now ? care.call : null
   /** Nobody picks up when they are dead, or already doing what the boss wants. */
-  const isBusy = game?.doing.state === 'dead' || game?.doing.state === 'work'
+  const isBusy =
+    game !== null &&
+    (isGone(game.doing.state) ||
+      game.doing.state === 'down' ||
+      game.doing.state === 'work')
   /** The call you let ring. The next one is heard again. */
   const [ignored, setIgnored] = useState<number | null>(null)
   const rings =

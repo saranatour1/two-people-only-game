@@ -2,13 +2,19 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from './clock.ts'
 import {
+  AMBULANCE_MS,
   COIN,
+  NURSE_EVERY_MS,
   SALAD_HURTS,
   TRAIN_ARRIVES_MS,
   TRAIN_EVERY_MS,
+  WEAK,
+  canNurse,
   doorHurts,
   hospitalBill,
   hurtsAtMost,
+  illness,
+  lastsUntil,
   nearCoin,
   obituary,
   saladKills,
@@ -17,12 +23,15 @@ import {
   scratchKills,
   scratchWarned,
   signal,
+  sinkingFrom,
   sleeplessStage,
+  tiredness,
   trainKills,
 } from './death.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
+const NOW = 1_000_000
 
 test('the hospital asks once a day and always leaves enough for food', () => {
   const now = 100 * GAME_HOUR
@@ -123,4 +132,49 @@ test('the diary mentions a partner only if there is one', () => {
   assert.match(obituary('train', 'Anna', 'Ben'), /Ben died too/)
   assert.doesNotMatch(obituary('train', 'Anna', null), /died too/)
   assert.match(obituary('scratch', 'Anna', 'Ben'), /Anna.*bath.*Ben died too/)
+})
+
+test('nobody hits the floor without time to feel it, or dies there at once', () => {
+  for (const cause of ['salad', 'sleepless', 'scratch', 'worn'] as const) {
+    const { at, downAt, until } = sinkingFrom(cause, 'one', NOW)
+    assert.equal(at, NOW)
+    assert.ok(downAt - at >= 10_000, cause)
+    assert.ok(until > downAt, cause)
+  }
+})
+
+test('an ambulance is faster than dying, even for someone alone', () => {
+  assert.ok(lastsUntil(NOW, false) - NOW > AMBULANCE_MS)
+  assert.ok(lastsUntil(NOW, true) > lastsUntil(NOW, false))
+})
+
+test('it shows more and more how ill somebody is', () => {
+  const well = { health: 100, tired: 0 }
+  assert.equal(illness(well, NOW), 0)
+  const sinking = sinkingFrom('salad', 'one', NOW)
+  const steps = [
+    illness({ ...well, health: 45 }, NOW),
+    illness({ ...well, health: 10 }, NOW),
+    illness({ ...well, health: 10, sinking }, NOW + 5_000),
+    illness({ ...well, health: 10, sinking }, sinking.downAt),
+  ]
+  assert.ok(steps[0] > 0)
+  for (const [index, step] of steps.slice(1).entries())
+    assert.ok(step > steps[index])
+  assert.equal(steps.at(-1), 1)
+  assert.ok(illness({ health: 100, tired: 1 }, NOW) > 0)
+})
+
+test('tired is only who has not slept since they were warned', () => {
+  const warned = { stage: 2, at: NOW }
+  assert.equal(tiredness(warned, NOW - 1), 2)
+  assert.equal(tiredness(warned, NOW + 1), 0)
+  assert.equal(tiredness(undefined, undefined), 0)
+})
+
+test('tea helps those who need it, and not twice in a row', () => {
+  assert.ok(canNurse({ health: WEAK }, NOW))
+  assert.ok(!canNurse({ health: WEAK + 1 }, NOW))
+  assert.ok(!canNurse({ health: 10, nursedAt: NOW - 1_000 }, NOW))
+  assert.ok(canNurse({ health: 10, nursedAt: NOW - NURSE_EVERY_MS }, NOW))
 })

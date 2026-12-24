@@ -16,7 +16,9 @@ type Move = {
   /** On both knees, with the body leaning over whatever is there. */
   kneels?: true
   /** What the right hand does meanwhile, in front of the knees. */
-  reaches?: 'bowl' | 'floor'
+  reaches?: 'bowl' | 'floor' | 'hand'
+  /** Goes down onto the floor and stays there. */
+  falls?: true
   /** Blends in and out in an instant, because the body is already moving. */
   quick?: true
 }
@@ -56,6 +58,10 @@ export const MOVES = {
   /** Busy with something on the ground, such as a pumpkin or a radio. */
   tend: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
   point: { clip: 'Idle', pose: 'point', loops: true },
+  /** The legs give in. See features/death/fall.ts. */
+  collapse: { clip: 'Idle', loops: true, quick: true, falls: true },
+  /** Beside somebody on the floor, holding their hand. */
+  comfort: { clip: 'Idle', loops: true, kneels: true, reaches: 'hand' },
   /** Hopping on one foot and holding the other, after it met the furniture. */
   toe: { clip: 'Idle', pose: 'toe', loops: true, quick: true },
   /** Holding hands with someone beside you, on your left or on your right. */

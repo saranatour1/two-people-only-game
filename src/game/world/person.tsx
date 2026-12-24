@@ -4,6 +4,10 @@ import { AnimationMixer, Box3, MathUtils, Matrix4, Mesh, Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { featureItem } from '../features'
+import { crampAt, nodAt } from '../features/death/aches'
+import { fallAt, isUp, riseAt } from '../features/death/fall'
+import type { Fall } from '../features/death/fall'
+import type { Ill } from '../features/death/ill'
 import { leanAt } from '../features/drinks/sway'
 import { animate } from '../features/moves/animate'
 import { moveOf } from '../features/moves/moves'
@@ -52,6 +56,10 @@ type Motion = {
   grips?: Record<'L' | 'R', Contact>
   /** How drunk they are, from 0 to 1. Whoever is drunk does not stand still. */
   drunk?: number
+  /** How ill they are, from 0 to 1, and where it hurts. */
+  ill?: Ill
+  /** Lying down with their eyes open. */
+  awake?: boolean
   /** What they think of it. Without it, their face goes with what they do. */
   mood?: Mood | null
 }
@@ -119,11 +127,14 @@ function useBody(person: Look['person'], outfit: Look['outfit']) {
   }, [scene, animations, moves, person, outfit])
 }
 
-function useLook(look: Look) {
+/** Their color changes in steps, as each one is a new drawing. */
+const PALER = 0.5
+
+function useLook(look: Look, pallor: { current: number }) {
   const made = useBody(look.person, look.outfit)
   const { skin, eyes, hair, top, bottom, shoes, glasses, height, width } = look
   useLayoutEffect(() => {
-    made.paint(look)
+    made.paint(look, pallor.current)
     // `look` is a new object on every update, with the same things in it.
   }, [made, skin, eyes, hair, top, bottom, shoes, glasses])
   useLayoutEffect(() => {
@@ -179,6 +190,7 @@ const FACES: Partial<Record<Doing['id'], Mood>> = {
   argue: 'sad',
   crossed: 'sad',
   toe: 'sad',
+  comfort: 'worried',
 }
 /** Hopping on one foot: how high, in metres, and seconds a hop. */
 const HOPS = { high: 0.09, every: 0.38 }
@@ -216,6 +228,7 @@ const ON_KNEE = { side: 0.15, up: 0.165, ahead: 0.25 }
 const AT_WORK = {
   bowl: { side: -0.06, up: 0.15, ahead: 0.5, sways: 0.015, every: 1.6 },
   floor: { side: -0.12, up: 0.05, ahead: 0.52, sways: 0.13, every: 1.1 },
+  hand: { side: -0.08, up: 0.24, ahead: 0.46, sways: 0.012, every: 2.4 },
 }
 /** How far they lean back under what they carry. */
 const COUNTERS = 0.06
@@ -234,6 +247,14 @@ const TILTS = 0.09
 const TIPSY = 0.2
 /** Drinking: how far below the eyes the mouth is, in metres, and the tilt. */
 const SIPS = { below: 0.11, tilt: 0.95, ahead: 0.05 }
+
+/** From here on it shows how ill they are. */
+const ILL = 0.25
+/** How far they stoop, how much of a drunk's sway they have, and how they breathe. */
+const ACHES = { stoops: 0.2, cramps: 0.26, nods: 0.2, sways: 0.45, pants: 3 }
+/** On their side: how far round, how thick a body is there, and how far it slides. */
+const ON_SIDE = { turn: 1.5, thick: 0.19, along: 0.5, knees: 0.6 }
+const STANDS: Fall = { knees: 0, tip: 0, hangs: 0 }
 
 /** Breathing: how much taller, and seconds for one breath. */
 const BREATH = { tall: 0.009, every: 3.6 }
@@ -273,6 +294,11 @@ export function Person({
   who?: object
 }) {
   const root = useRef<Group>(null)
+  const pallor = useRef(0)
+  /** Seconds since their legs gave in, and since they began to get up again. */
+  const fell = useRef<{ since: number; up: number | null }>(null)
+  /** Under the knees, wherever the body is. */
+  const under = useRef<Group>(null)
   const {
     figure,
     limbs,
@@ -286,7 +312,8 @@ export function Person({
     glance,
     loosen,
     settle,
-  } = useLook(look)
+    paint,
+  } = useLook(look, pallor)
   // So that people beside each other do not blink together.
   const blink = useRef(Math.random() * BLINK.every)
   const back = useRef<Group>(null)
@@ -341,6 +368,26 @@ export function Person({
     const seconds = Math.min(waits.current, 0.1)
     waits.current = 0
     const chair = isChair(seat) ? seat : null
+    const falls = Boolean(now.doing && moveOf(now.doing.id).falls)
+    if (falls && fell.current?.up !== null)
+      // Whoever comes in later finds them on the floor already.
+      fell.current = { since: last.current ? 0 : Infinity, up: null }
+    if (fell.current) {
+      if (falls) fell.current.since += seconds
+      else fell.current.up = (fell.current.up ?? 0) + seconds
+      if (isUp(fell.current.up ?? 0)) fell.current = null
+    }
+    const fall = !fell.current
+      ? STANDS
+      : fell.current.up === null
+        ? fallAt(fell.current.since)
+        : riseAt(fell.current.up)
+    const ill = now.ill && now.ill.share > ILL ? now.ill : null
+    const pales = Math.round((now.ill?.share ?? 0) / PALER) * PALER
+    if (pales !== pallor.current) {
+      pallor.current = pales
+      paint(look, pales)
+    }
     // On their way to a seat or away from it, and for as long as they sit.
     const way = sits.go(chair, now, last.current, seconds, calm())
     const { x, z, turn } = way ?? now
@@ -392,6 +439,7 @@ export function Person({
     )
     knelt.current = MathUtils.damp(knelt.current, kneels ? 1 : 0, 6, seconds)
     if (knelt.current < 0.001) knelt.current = 0
+    if (fell.current) knelt.current = fall.knees
     const reaches = kneels && moveOf(moving.doing!.id).reaches
     const { current: works } = work
     works.reach = MathUtils.damp(works.reach, reaches ? 1 : 0, 6, seconds)
@@ -424,6 +472,9 @@ export function Person({
       10,
       seconds,
     )
+    const time = calm() ? 0 : alive.current
+    const nods =
+      ill?.kind === 'tired' && !moving.doing ? ill.share * nodAt(time) : 0
     if (back.current) {
       const { bounce, side } = bodyAt(gait.steps, gait.metres)
       const runs = gait.share * (1 - flat.current)
@@ -453,10 +504,18 @@ export function Person({
       }
       over -= COUNTERS * holding.current * (1 - up.current)
       over += shown.lean - LEANS_BACK * shown.lift
-      over += down * BOWS.always + SWINGS * 4 * down * (1 - down)
+      over += down * BOWS.always
+      if (!fell.current) over += SWINGS * 4 * down * (1 - down)
+      over += fall.hangs
+      if (ill && !lying && !fell.current) {
+        const cramps = ill.kind === 'belly' ? crampAt(time) : 0
+        over +=
+          ill.share * (ACHES.stoops + ACHES.cramps * cramps) + ACHES.nods * nods
+      }
       const still = (1 - Math.min(1, speed)) * (1 - flat.current)
-      const time = calm() ? 0 : alive.current
-      const breath = Math.sin((time / BREATH.every) * Math.PI * 2)
+      const breath =
+        Math.sin((time / BREATH.every) * Math.PI * 2) *
+        (1 + ACHES.pants * (now.ill?.share ?? 0))
       const shifts =
         SHIFTS.far *
         still *
@@ -473,22 +532,33 @@ export function Person({
         alive.current,
         calm()
           ? 0
-          : (now.drunk ?? 0) * (1 - flat.current) * (1 - 0.6 * up.current),
+          : Math.max(now.drunk ?? 0, ACHES.sways * (ill?.share ?? 0)) *
+              (1 - flat.current) *
+              (1 - fall.tip) *
+              (1 - 0.6 * up.current),
       )
       back.current.scale.set(wide, tall, wide)
       back.current.rotation.set(
         (-Math.PI / 2) * flat.current + leans + tips + over + sways.pitch,
         twist,
-        -bank.current - runs * SWAYS * side + shifts + aside + sways.roll,
+        -bank.current -
+          runs * SWAYS * side +
+          shifts +
+          aside +
+          sways.roll +
+          ON_SIDE.turn * fall.tip,
       )
       // Leaning forward, the hips stay above the feet.
       back.current.position.set(
-        0,
-        BACK * flat.current + runs * BOUNCES * bounce,
+        ON_SIDE.along * fall.tip,
+        BACK * flat.current +
+          ON_SIDE.thick * fall.tip +
+          runs * BOUNCES * bounce,
         HIPS * flat.current -
           MathUtils.lerp(HIPS, KNEES_UP, down) * Math.sin(leans + over),
       )
-      back.current.position.y -= KNEELS * down + shown.crouch
+      back.current.position.y -= KNEELS * down * (1 - fall.tip) + shown.crouch
+      under.current?.position.set(0, KNEELS * down, 0)
     }
     figure.position.y =
       up.current * (way ? CUSHION - SEAT * figure.scale.y : short())
@@ -496,13 +566,27 @@ export function Person({
     hopping.current = doing?.id === 'toe' ? hopping.current + seconds : 0
     figure.position.y +=
       HOPS.high * Math.abs(Math.sin((hopping.current / HOPS.every) * Math.PI))
-    const pose = doing && !lying ? moveOf(doing.id).pose : null
+    const own = doing && !lying ? moveOf(doing.id).pose : null
+    const aches =
+      fall.tip > 0.3
+        ? 'fallen'
+        : fell.current || (ill?.kind === 'belly' && !doing)
+          ? 'ache'
+          : ill && !doing
+            ? 'droop'
+            : null
+    const pose = own ?? (carrying || lying ? null : aches)
     stumps.after(root.current, gait)
-    stumps.kneel(root.current, knelt.current)
+    // Whoever tips over takes their knees along.
+    const tips = fall.tip > 0
+    stumps.kneel(
+      tips ? under.current! : root.current,
+      knelt.current * (1 - (1 - ON_SIDE.knees) * fall.tip),
+    )
     if (way) stumps.keep()
     limbs.after(
-      root.current,
-      pose ?? null,
+      tips ? back.current! : root.current,
+      pose,
       doing?.id === 'phone',
       up.current,
       seconds,
@@ -518,9 +602,17 @@ export function Person({
     const mood =
       now.mood ??
       (doing && FACES[doing.id]) ??
-      ((now.drunk ?? 0) > TIPSY ? 'tender' : 'plain')
+      (ill || fell.current
+        ? 'ill'
+        : (now.drunk ?? 0) > TIPSY
+          ? 'tender'
+          : 'plain')
     const opens = mood !== 'glad' && mood !== 'shut'
-    const shut = lying || (opens && blink.current < BLINK.takes)
+    const shut =
+      (lying && !now.awake) ||
+      fall.tip > 0.5 ||
+      nods > 0.3 ||
+      (opens && blink.current < BLINK.takes)
     wear(shut ? 'shut' : mood)
     watch(now.sees && !lying ? now.sees : null, mood, seconds)
     // What they carry goes down and up with them.
@@ -578,7 +670,7 @@ export function Person({
         Boolean(beside),
       )
     const reach = touch?.reach ?? 0
-    if (knelt.current > 0.01) {
+    if (knelt.current > 0.01 && !fell.current) {
       // A hand that has nothing to do rests on the knee.
       const { side, up, ahead } = ON_KNEE
       for (const which of ['L', 'R'] as const) {
@@ -655,6 +747,7 @@ export function Person({
       <primitive object={shade.mesh} />
       <group ref={back}>
         <primitive object={figure} />
+        <group ref={under} />
         {carrying && (
           <group ref={load} position={[0, 0.6, 0.4]}>
             <Held itemId={carrying} />

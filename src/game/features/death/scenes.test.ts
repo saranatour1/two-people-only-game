@@ -37,10 +37,10 @@ test('nobody walks through anybody else', () => {
   }
 })
 
-test('whoever stays for the train stands on the rails', () => {
+test('the train finds both of them on the rails', () => {
   const scene = sceneOf('train', names)
   assert.ok(Math.abs(bodyAt(scene, 'them', scene.train!)!.z + 0.4) < 0.1)
-  assert.ok(bodyAt(scene, 'you', scene.train!)!.z > 1)
+  assert.ok(Math.abs(bodyAt(scene, 'you', scene.train!)!.z + 0.4) < 0.1)
 })
 
 test('the pet leaves the bathtub before anybody falls over', () => {

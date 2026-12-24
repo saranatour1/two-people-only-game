@@ -8,8 +8,10 @@ import type { Play } from '../anger/play.ts'
  */
 export type Reenactment = Play & {
   place: 'kitchen' | 'railway' | 'room' | 'bath'
-  /** When each of them falls over. The train takes whoever stands on the rails. */
+  /** When each of their legs give in. The train takes both off the rails. */
   falls: { them: number; you: number }
+  /** What it feels like before that. The train comes without a feeling. */
+  feels?: 'belly' | 'tired'
   train?: number
   /** When the pet has had enough, and leaves the bathtub. */
   leaps?: number
@@ -35,6 +37,48 @@ export function sceneOf(
     cues: scene.cues.filter(({ who }) => who !== 'you'),
     lines: scene.lines.filter(({ text }) => !text.includes(NOBODY)),
   }
+}
+
+/** What there is to say in a hospital, one after the other. */
+export function hospitalLines({
+  isAwake,
+  isAlone,
+  saved,
+}: {
+  isAwake: boolean
+  isAlone: boolean
+  /** Who called, if somebody did in time. */
+  saved: { by: 'you' | 'partner' | 'neighbours'; name: string | null } | null
+}): Array<string> {
+  if (isAwake)
+    return saved
+      ? ['The doctor says to take it easy. You nod, like everybody does.']
+      : isAlone
+        ? ['Your heart is beating again. Nobody here can explain it.']
+        : ['Both hearts are beating again. Nobody here can explain it.']
+  if (!saved)
+    return [
+      isAlone
+        ? 'The doctors are not giving up on you.'
+        : 'The doctors are not giving up on you two.',
+      'Dinner is at five. It is bread.',
+      'Someone has turned the machine off and on again.',
+      isAlone
+        ? 'The other bed is for whoever tries the salad next.'
+        : 'You got beds next to each other. The nurse thinks that is sweet.',
+    ]
+  const { by, name } = saved
+  const partner = name ?? 'Your partner'
+  return [
+    by === 'you'
+      ? 'You called in time, and told them to take their time.'
+      : by === 'partner'
+        ? `${partner} called in time. You will hear about it for years.`
+        : 'The neighbours heard the thud. They called 112 first and complained later.',
+    ...(name ? [`${name} came to visit, and found the wifi.`] : []),
+    'You are staying a few minutes, just to be sure.',
+    'Dinner is at five. It is bread.',
+  ]
 }
 
 const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
@@ -63,13 +107,14 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 4, text: `${them}: “Still good!”` },
       { at: 6.4, text: 'It was not still good.' },
       { at: 8.6, text: `${you}: “It cannot be that bad.”` },
-      { at: 11.2, text: `${you} tried some too, to be sure.` },
+      { at: 11.2, text: `${you} tried some first, and then nobody called.` },
     ],
     falls: { them: 7.4, you: 11.6 },
+    feels: 'belly',
   }),
   train: (them, you) => ({
     place: 'railway',
-    seconds: 14,
+    seconds: 11.5,
     set: [],
     starts: {
       them: { x: -2.4, z: 1.6, turn: RIGHT },
@@ -81,17 +126,16 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 3.2, who: 'them', to: [-0.5, -0.4], turn: 0.2 },
       { at: 4.6, who: 'them', move: 'bend' },
       { at: 5.6, who: 'them', move: 'cheer', turn: 0.2 },
-      { at: 5.8, who: 'you', move: 'argue' },
-      { at: 8.6, who: 'you', move: 'sad', turn: HALF_LEFT },
+      { at: 5.3, who: 'you', to: [0.4, -0.4], turn: LEFT },
     ],
     lines: [
       { at: 0.3, text: `The light was red. The coin was €${COIN_MONEY}.` },
       { at: 1.9, text: `${you}: “Leave it.”` },
       { at: 5.6, text: `${them}: “Got it!”` },
-      { at: 8.4, text: 'So did the 14:32 to Buchholz.' },
-      { at: 10.4, text: `${you} could not live with the timetable.` },
+      { at: 6.2, text: `${you} went to get ${them}.` },
+      { at: 8.4, text: 'The 14:32 to Buchholz was on time, for once.' },
     ],
-    falls: { them: 7, you: 10.4 },
+    falls: { them: 7, you: 7.1 },
     train: 7,
   }),
   sleepless: (them, you) => ({
@@ -107,15 +151,17 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 3.4, who: 'them', move: 'argue', turn: HALF_LEFT },
       { at: 4.6, who: 'you', to: [0.9, 0.4], turn: HALF_LEFT },
       { at: 6.6, who: 'them', move: 'sad', turn: 0.2 },
-      { at: 9, who: 'you', move: 'stretch' },
+      { at: 8.2, who: 'you', move: 'comfort', turn: -1 },
+      { at: 9.8, who: 'you', move: null, turn: HALF_LEFT },
     ],
     lines: [
       { at: 0.4, text: `${them}: “I am not even tired.”` },
       { at: 3.4, text: `${them} explained this to the lamp.` },
       { at: 7.4, text: 'The lamp won.' },
-      { at: 9, text: `Yawning is catching. ${you} caught it.` },
+      { at: 9.6, text: `${you} lay down too, just for a minute.` },
     ],
     falls: { them: 7.4, you: 11 },
+    feels: 'tired',
   }),
   scratch: (them, you) => ({
     place: 'bath',
@@ -141,11 +187,12 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 10, text: 'The poor wet thing was not finished.' },
     ],
     falls: { them: 5.2, you: 10.6 },
+    feels: 'belly',
     leaps: 3.9,
   }),
   worn: (them, you) => ({
     place: 'room',
-    seconds: 13,
+    seconds: 13.5,
     set: [],
     starts: {
       them: { x: -2.6, z: 0.4, turn: RIGHT },
@@ -155,14 +202,18 @@ const scenes: Record<Cause, (them: string, you: string) => Reenactment> = {
       { at: 0.3, who: 'them', to: [-0.8, 0.4], turn: HALF_RIGHT },
       { at: 2.4, who: 'them', move: 'shrug' },
       { at: 4.6, who: 'them', move: 'sad' },
-      { at: 7.4, who: 'you', move: 'shrug' },
+      { at: 7, who: 'you', to: [0.35, 0.4], turn: LEFT },
+      { at: 7.8, who: 'you', move: 'comfort' },
+      { at: 9.6, who: 'you', move: null, turn: HALF_LEFT },
     ],
     lines: [
       { at: 0.4, text: `${them} had not been feeling well.` },
       { at: 2.4, text: `${them}: “It is only a scratch.”` },
       { at: 6, text: 'It was several.' },
-      { at: 7.6, text: `${you}: “Then I am not staying either.”` },
+      { at: 7.6, text: `${you}: “Should I call someone?”` },
+      { at: 10, text: `${you} saw how pale ${them} was, and fainted.` },
     ],
-    falls: { them: 5.6, you: 9.4 },
+    falls: { them: 5.6, you: 10.4 },
+    feels: 'belly',
   }),
 }

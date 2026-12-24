@@ -12,7 +12,8 @@ import { Model, PlaceLight } from '../../world/real'
 import { Tub } from '../bath/tub'
 import { bodyAt, lineAt } from '../anger/play'
 import { WATER } from '../bath/places'
-import { Ghost } from './ghost'
+import { LANDS_S } from './fall'
+import type { Ill } from './ill'
 import { Salad } from './salad'
 import type { Reenactment } from './scenes'
 import { horn, thud } from './sound'
@@ -21,10 +22,10 @@ import { Trackside } from './trackside'
 import { Car } from './train'
 
 type Role = 'them' | 'you'
-/** After the fall, before the sheet comes up. A train has to pass first. */
-const RISES_AFTER = 1.3
-const RISES_AFTER_TRAIN = 2.3
 const TRAIN_SPEED = 27
+/** How long they feel it coming, and how they lie: facing the audience. */
+const FEELS_S = 3.5
+const LIES = { them: 0.25, you: -0.2 }
 const RAILS_Z = -0.4
 
 /** How it happened, played by the people it happened to. */
@@ -89,7 +90,12 @@ function Stage({
       onLine(next)
     }
     for (const role of ['them', 'you'] as const)
-      if (scene.starts[role] && passes(scene.falls[role] + 0.3)) thud()
+      if (
+        scene.starts[role] &&
+        scene.train === undefined &&
+        passes(scene.falls[role] + LANDS_S)
+      )
+        thud()
     if (scene.train !== undefined) {
       if (passes(scene.train - 1.2)) horn(1)
       if (passes(scene.train)) setTaken(true)
@@ -100,18 +106,23 @@ function Stage({
     }
   })
   const motion = (role: Role) => () => {
-    const down = time.current >= scene.falls[role]
-    const body = bodyAt(scene, role, Math.min(time.current, scene.falls[role]))!
-    if (!down) return { ...body, crouching: false, seat: null }
-    return {
-      ...body,
-      speed: 0,
-      // On their backs, head to head.
-      turn: ((role === 'them' ? -1 : 1) * Math.PI) / 2,
-      doing: { id: 'lie' as const, count: 99 },
-      crouching: false,
-      seat: { y: 0, pose: 'lie' as const },
-    }
+    const fall = scene.falls[role]
+    const body = bodyAt(scene, role, Math.min(time.current, fall))!
+    const calm = { ...body, crouching: false, seat: null }
+    const { feels } = scene
+    if (!feels) return calm
+    const share = MathUtils.smoothstep(time.current, fall - FEELS_S, fall)
+    const ill: Ill = { share, kind: feels }
+    if (time.current >= fall)
+      return {
+        ...calm,
+        ill,
+        speed: 0,
+        turn: LIES[role],
+        doing: { id: 'collapse' as const, count: 99 },
+      }
+    const sees = role === 'you' && time.current > scene.falls.them + LANDS_S
+    return { ...calm, ill, ...(sees && share < 0.3 && WORRIED) }
   }
   const roles = (['them', 'you'] as const).filter((role) => scene.starts[role])
   return (
@@ -134,7 +145,7 @@ function Stage({
       />
       <Set scene={scene} time={() => time.current} />
       {roles
-        .filter((role) => !(taken && role === 'them'))
+        .filter(() => !taken)
         .map((role) => (
           <Person
             key={role}
@@ -143,23 +154,6 @@ function Stage({
             carrying={null}
           />
         ))}
-      {roles.map((role) => {
-        const { x, z } = bodyAt(scene, role, scene.falls[role])!
-        return (
-          <Rising
-            key={role}
-            from={{ x, z }}
-            side={roles.length === 1 ? 0 : role === 'them' ? -1 : 1}
-            since={() =>
-              time.current -
-              scene.falls[role] -
-              (scene.train !== undefined && role === 'them'
-                ? RISES_AFTER_TRAIN
-                : RISES_AFTER)
-            }
-          />
-        )
-      })}
       {scene.leaps !== undefined ? (
         <PetBody look={pet} motion={() => petLeaps(scene, time.current)} />
       ) : (
@@ -183,6 +177,8 @@ function Stage({
     </>
   )
 }
+
+const WORRIED = { mood: 'worried' } as const
 
 /** Where the bathtub is, and where the pet goes from there. */
 const BATH = { x: 0.35, z: -0.6 }
@@ -235,43 +231,6 @@ function petLeaps(
     cries: !inBath && from.over + to.over > 0 ? 1 : 0,
     trembles: inBath ? Math.max(0, now / leaps) : 0,
   }
-}
-
-/** Up out of the body, and then to each other. */
-function Rising({
-  from,
-  side,
-  since,
-}: {
-  from: { x: number; z: number }
-  side: -1 | 0 | 1
-  since: () => number
-}) {
-  const ghost = useRef<Group>(null)
-  useFrame(() => {
-    if (!ghost.current) return
-    const now = since()
-    ghost.current.visible = now > 0
-    const up = MathUtils.smoothstep(now, 0, 1.8)
-    const together = MathUtils.smoothstep(now, 1.4, 3.2)
-    ghost.current.scale.setScalar(MathUtils.lerp(0.3, 0.9, up))
-    ghost.current.position.set(
-      MathUtils.lerp(from.x, side * 0.5, together),
-      MathUtils.lerp(0, 0.62, up) + Math.sin(now * 1.8 + side) * 0.06 * up,
-      // Close to the audience, wherever they fell.
-      MathUtils.lerp(from.z - 0.15, 0.4, together),
-    )
-    ghost.current.rotation.set(
-      0,
-      side * -0.45 * together,
-      Math.sin(now * 1.3 + side) * 0.06,
-    )
-  })
-  return (
-    <group ref={ghost} visible={false}>
-      <Ghost />
-    </group>
-  )
 }
 
 /** Not there any more, or not yet. */

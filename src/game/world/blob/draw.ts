@@ -227,9 +227,10 @@ const colorOf = (
 ) => colors.find((one) => one.id === id)?.color
 
 /** The color of every part of someone. */
-export function paletteOf(look: Look) {
+export function paletteOf(look: Look, pallor = 0) {
   const [own, wear] = [OWN[look.person], WEAR[look.outfit]]
-  const skin = colorOf(SKIN_COLORS, look.skin) ?? own.skin
+  const healthy = colorOf(SKIN_COLORS, look.skin) ?? own.skin
+  const skin = pallor ? paler(healthy, pallor) : healthy
   // Ears and tips that match the skin go on matching it.
   const hair =
     colorOf(HAIR_COLORS, look.hair) ?? (own.hair === own.skin ? skin : own.hair)
@@ -247,6 +248,12 @@ export function paletteOf(look: Look) {
     Object.entries(colors).map(([part, color]) => [part, vivid(color)]),
   ) as typeof colors
 }
+
+/** What everyone turns who feels that bad, whatever color they were. */
+const PALE = '#d3dcb4'
+const PALEST = 0.72
+const paler = (color: string, share: number) =>
+  `#${new Color(color).lerp(new Color(PALE), share * PALEST).getHexString()}`
 
 /** Sunny rooms wash colors out, so they are drawn a little too strong. */
 function vivid(color: string) {
@@ -734,6 +741,8 @@ export const MOODS = [
   'tender',
   /** Raised brows and a small round mouth. */
   'worried',
+  /** Heavy lids, a mouth that is not sure, and a drop of sweat. */
+  'ill',
 ] as const
 export type Mood = (typeof MOODS)[number]
 const FACE_SIZE = 512
@@ -834,7 +843,7 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
     else if (mood === 'glad') arc(x, -0.012, 0.027, -0.032, line, INK, 2 + side)
     else {
       // Under the lid only the lower part of the eye is left.
-      const lid = mood === 'tender'
+      const lid = mood === 'tender' || mood === 'ill'
       const [w, h] = {
         dots: [0.0215, 0.029],
         round: [0.027, 0.033],
@@ -884,7 +893,7 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
         arc(x, lidded - 0.004, w * 1.1, -0.013, line * 0.8, INK, 2 + side)
       }
     }
-    if (mood === 'worried')
+    if (mood === 'worried' || mood === 'ill')
       inked(
         pen,
         [at(x - side * 0.022, 0.078), at(x + side * 0.018, 0.064)],
@@ -914,7 +923,27 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
       6,
     )
   } else if (mood === 'tender') arc(0, low + 0.002, 0.031, 0.022, 7.5)
-  else if (mood === 'glad' || own.mouth === 'open') {
+  else if (mood === 'ill') {
+    // Up and down, like the rest of them.
+    const wave = Array.from({ length: 17 }, (_, i) =>
+      at(
+        (i / 16 - 0.5) * 0.062,
+        low - 0.012 + Math.sin((i / 16) * Math.PI * 3) * 0.006,
+      ),
+    )
+    inked(pen, wave, 7.5, INK, 6)
+    const [x, y] = [-(apart + 0.066), 0.03]
+    const tip = at(x, y + 0.026)
+    pen.fillStyle = '#9fd3ee'
+    pen.beginPath()
+    pen.moveTo(...tip)
+    pen.quadraticCurveTo(...at(x - 0.016, y + 0.004), ...at(x, y - 0.012))
+    pen.quadraticCurveTo(...at(x + 0.016, y + 0.004), ...tip)
+    pen.fill()
+    pen.lineWidth = 4
+    pen.strokeStyle = INK
+    pen.stroke()
+  } else if (mood === 'glad' || own.mouth === 'open') {
     const open = mood === 'glad' ? 0.036 : 0.027
     const mouth = bow(at(0, low + 0.008), wide(0.03), tall(open))
     pen.fillStyle = '#8c2f3d'
