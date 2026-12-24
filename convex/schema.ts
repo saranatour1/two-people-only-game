@@ -157,6 +157,7 @@ export default defineSchema({
         drinks: v.optional(drinks.keeps),
         family: v.optional(family.keeps),
         favourite: v.optional(favourite.keeps),
+        fishing: v.optional(fishing.keeps),
         forum: v.optional(forum.keeps),
         museum: v.optional(museum.keeps),
         insurance: v.optional(insurance.keeps),

@@ -861,10 +861,62 @@ export const home = v.object({
   bucket: v.optional(v.array(caughtValidator)),
   /** What you two have bought for it. */
   tackle: v.optional(v.array(tackleIdValidator)),
+  /** Who has passed the test, and who was told that there is one. */
+  licences: v.optional(v.array(v.id('users'))),
+  warned: v.optional(v.array(v.id('users'))),
   /** The cast that each player's last catch came from. */
   last: v.optional(v.record(v.id('users'), v.number())),
 })
 export type Fishing = Infer<typeof home>
+
+/** What a player takes along to their next flat: it is good for life. */
+export const keeps = v.object({ licence: v.optional(v.boolean()) })
+
+export const LICENCE_FEE = 15
+/** The test. Everybody can take it as often as they like. */
+export const EXAM = [
+  {
+    asks: 'The float goes under. What do you do?',
+    options: ['Strike', 'Applaud', 'Wait for the ambulance'],
+    right: 0,
+  },
+  {
+    asks: 'The fish is smaller than your thumb. What do you do?',
+    options: ['Feed it up', 'Let it go', 'Hold it closer to the camera'],
+    right: 1,
+  },
+  {
+    asks: 'You pull out a boot. What do you do?',
+    options: ['Throw it back', 'Fish for the other one', 'Take it along'],
+    right: 2,
+  },
+] as const
+/** The first answer that is wrong, or null for whoever has passed. */
+export function wrongAnswer(answers: ReadonlyArray<number>): number | null {
+  const at = EXAM.findIndex(({ right }, index) => answers[index] !== right)
+  return at < 0 ? null : at
+}
+
+/** How often somebody on the bank minds a fish that was caught without one. */
+export const REPORTED = 0.25
+/**
+ * What happens to whoever lands something. Nobody minds trash, and the first
+ * time they only ask. Without police in the game yet, it stays at that.
+ */
+export function minded(
+  { licences = [], warned = [] }: Pick<Fishing, 'licences' | 'warned'>,
+  {
+    userId,
+    junk = false,
+    hasPolice,
+    luck: chance,
+  }: { userId: string; junk?: boolean; hasPolice: boolean; luck: number },
+): 'asked' | 'reported' | null {
+  const has = (list: ReadonlyArray<string>) => list.includes(userId)
+  if (junk || has(licences) || chance >= REPORTED) return null
+  if (!has(warned)) return 'asked'
+  return hasPolice ? 'reported' : null
+}
 
 /** More do not fit in. */
 export const BUCKET = 5
