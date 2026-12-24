@@ -8,11 +8,11 @@ import {
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
+  TextureLoader,
   Vector2,
   Vector4,
 } from 'three'
 import type { Texture } from 'three'
-import { PictureLoader } from '../../world/pictures'
 import { ANIMALS } from '../../../../convex/lib/tiergarten'
 import { underSnow } from '../../outdoors/snow'
 import { Scatter } from '../../outdoors/streetlife'
@@ -55,9 +55,6 @@ function repeating(picture: Texture, colour = false) {
   return copy
 }
 
-/** Drawn once, because every visit would leave another one behind. */
-let mask: Texture | undefined
-
 /** Gravel, mud and sand, drawn over the grass that is there already. */
 function earth(grit: Texture, bumps: Texture) {
   const material = new MeshStandardMaterial({
@@ -66,7 +63,7 @@ function earth(grit: Texture, bumps: Texture) {
     depthWrite: false,
   })
   const uniforms = {
-    mask: { value: (mask ??= groundMask()) },
+    mask: { value: groundMask() },
     grit: { value: grit },
     bumps: { value: bumps },
     area: {
@@ -116,7 +113,6 @@ function earth(grit: Texture, bumps: Texture) {
       .replace(
         '#include <normal_fragment_maps>',
         `vec3 grain = texture2D( bumps, vGround / 1.1 ).xyz * 2.0 - 1.0;
-        grain.z = sqrt( max( 0.0, 1.0 - dot( grain.xy, grain.xy ) ) );
         grain.xy *= 0.7 + share.r * 1.1;
         normal = normalize( ( viewMatrix * vec4( grain.x, grain.z, - grain.y, 0.0 ) ).xyz );`,
       )
@@ -131,7 +127,7 @@ function earth(grit: Texture, bumps: Texture) {
 }
 
 function Grounds() {
-  const [oak, grain, grit, bumps, turf, blades] = useLoader(PictureLoader, [
+  const [oak, grain, grit, bumps, turf, blades] = useLoader(TextureLoader, [
     asset('/textures/oak-color.webp'),
     asset('/textures/oak-normal.webp'),
     asset('/textures/asphalt-color.webp'),

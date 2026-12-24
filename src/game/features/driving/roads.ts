@@ -1,3 +1,4 @@
+import type { Texture } from 'three'
 import { DETAIL } from '../../outdoors/town'
 import { AXLES, FASTEST, fromCar } from './drive'
 import type { Moving } from './drive'
@@ -10,13 +11,13 @@ const SURFACES: ReadonlyArray<Surface> = ['street', 'paved', 'beside']
 let streets: Uint8Array | null = null
 
 /** Reads off the picture that the ground is drawn from what is where. */
-export function readStreets(picture: HTMLImageElement) {
+export function readStreets({ image }: Texture) {
   if (streets) return
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIDE
   const pen = canvas.getContext('2d', { willReadFrequently: true })
   if (!pen) return
-  pen.drawImage(picture, 0, 0, SIDE, SIDE)
+  pen.drawImage(image as CanvasImageSource, 0, 0, SIDE, SIDE)
   const { data } = pen.getImageData(0, 0, SIDE, SIDE)
   // Red stands for asphalt there, and blue for grass. See ground.tsx.
   streets = Uint8Array.from({ length: SIDE * SIDE }, (_, at) => {

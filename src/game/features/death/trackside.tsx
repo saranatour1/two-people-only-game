@@ -7,9 +7,9 @@ import {
   Color,
   RepeatWrapping,
   SRGBColorSpace,
+  TextureLoader,
 } from 'three'
 import type { Texture } from 'three'
-import { PictureLoader } from '../../world/pictures'
 import { Block, Floor, Rod } from '../../world/parts'
 
 const SLEEPERS = Array.from({ length: 49 }, (_, index) => (index - 24) * 0.65)
@@ -101,7 +101,7 @@ function Track({ z }: { z: number }) {
 
 /** The station by day, seen from across the rails. */
 export function Trackside({ z }: { z: number }) {
-  const [sky, trees, grit, bumps, turf] = useLoader(PictureLoader, [
+  const [sky, trees, grit, bumps, turf] = useLoader(TextureLoader, [
     asset('/soltau/sky.webp'),
     asset('/soltau/trees.webp'),
     asset('/textures/asphalt-color.webp'),

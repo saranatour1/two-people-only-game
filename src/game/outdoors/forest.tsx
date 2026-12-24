@@ -16,6 +16,7 @@ import {
   RGBADepthPacking,
   Sphere,
   SRGBColorSpace,
+  TextureLoader,
   Vector3,
 } from 'three'
 import type {
@@ -23,7 +24,6 @@ import type {
   Texture,
   WebGLProgramParametersWithUniforms,
 } from 'three'
-import { PictureLoader } from '../world/pictures'
 import type { Town } from './town'
 import { isWithin } from './places'
 import { chance, once } from './town'
@@ -311,7 +311,7 @@ export function nearForest(town: Town, twigs: Texture) {
 export type NearForest = ReturnType<typeof nearForest>
 
 export function Forest({ town, near }: { town: Town; near: NearForest }) {
-  const sheet = useLoader(PictureLoader, asset('/soltau/trees.webp'))
+  const sheet = useLoader(TextureLoader, asset('/soltau/trees.webp'))
   const far = once(town, 'cards', () => {
     sheet.colorSpace = SRGBColorSpace
     sheet.anisotropy = 4

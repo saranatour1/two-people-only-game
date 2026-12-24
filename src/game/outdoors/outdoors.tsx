@@ -9,11 +9,10 @@ import {
   MathUtils,
   PerspectiveCamera,
   SRGBColorSpace,
+  TextureLoader,
   Vector3,
 } from 'three'
 import type { Camera, DirectionalLight, Group } from 'three'
-import { LetGo } from '../world/let-go'
-import { PictureLoader } from '../world/pictures'
 import type { Look } from '../../../convex/lib/look'
 import { OUTDOORS } from '../features/moves/movement'
 import { daylight } from '../world/daylight'
@@ -279,11 +278,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                   : props.neighbours.map((one) => ({ ...one, tag: undefined }))
             }
           />
-          {!hidden && (
-            <LetGo>
-              <Scenes list={props.scenes} />
-            </LetGo>
-          )}
+          {!hidden && <Scenes list={props.scenes} />}
           <Specks />
           {!props.paused && !hidden && <Asks view={view} onStrain={giveIn} />}
           <Arrived onArrive={() => setArrived(true)} />
@@ -318,7 +313,7 @@ function Use(offer: Offered) {
 
 /** The real trees around whoever looks at the town. */
 function useForest(town: Town) {
-  const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
+  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
   return once(town, 'forest', () => {
     twigs.colorSpace = SRGBColorSpace
     return nearForest(town, twigs)

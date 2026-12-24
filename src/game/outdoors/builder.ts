@@ -229,10 +229,6 @@ export class Builder {
     return this.index.length === 0
   }
 
-  /**
-   * All of it as one shape. This can be done once, because the lists are emptied:
-   * those of the whole town together are 250 MB.
-   */
   geometry() {
     const geometry = new BufferGeometry()
     const attribute = (values: Array<number>, size: number) =>
@@ -259,11 +255,6 @@ export class Builder {
     )
     geometry.setIndex(this.index)
     geometry.computeBoundingSphere()
-    this.position = []
-    this.normal = []
-    this.uv = []
-    this.color = []
-    this.index = []
     return geometry
   }
 }

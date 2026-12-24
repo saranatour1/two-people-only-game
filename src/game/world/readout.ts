@@ -1,4 +1,4 @@
-import { CompressedTexture, Material, Mesh, Texture } from 'three'
+import { Material, Mesh, Texture } from 'three'
 import type { DirectionalLight, Object3D, WebGLRenderer } from 'three'
 import { carried } from '../carried'
 
@@ -10,8 +10,6 @@ import { carried } from '../carried'
 const MB = 1_048_576
 /** Uncompressed, with the smaller copies that go with every picture. */
 const BYTES = 4 * 1.33
-/** How many times smaller a compressed picture is. */
-const SQUEEZED = 4
 /** Four samples of colour and depth, and the two pictures that get shown. */
 const SHARP = 4 * 8 + 8
 const REFRESH_MS = 1_000
@@ -46,19 +44,16 @@ function memoryOf({ gl, scene }: Canvas) {
   scene.traverse((part) => {
     const { map } = (part as Partial<DirectionalLight>).shadow ?? {}
     // One picture of the shadows, and one of those that stand still.
-    if (map) bytes += map.width * map.height * 3 * 2
+    if (map) bytes += map.width * map.height * 5 * 2
     if (!(part instanceof Mesh)) return
     for (const material of [part.material].flat())
       if (material instanceof Material)
         for (const value of Object.values(material))
           if (value instanceof Texture) pictures.add(value)
   })
-  for (const picture of pictures) {
-    const { image } = picture
+  for (const { image } of pictures) {
     const { width = 0, height = 0 } = (image ?? {}) as Partial<ImageData>
-    bytes +=
-      (width * height * BYTES) /
-      (picture instanceof CompressedTexture ? SQUEEZED : 1)
+    bytes += width * height * BYTES
   }
   return Math.round(bytes / MB)
 }

@@ -1,8 +1,7 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { memo, useRef } from 'react'
-import { SRGBColorSpace } from 'three'
+import { SRGBColorSpace, TextureLoader } from 'three'
 import type { Group } from 'three'
-import { PictureLoader } from '../../world/pictures'
 import { OpenBox } from '../../world/items'
 import { Block } from '../../world/parts'
 import { sign } from '../../world/textures'
@@ -142,7 +141,7 @@ export const FreeBox = memo(
 
 /** A photo of something, held by a pin. */
 function Note({ id, index }: { id: string; index: number }) {
-  const photo = useLoader(PictureLoader, pictureOf(id))
+  const photo = useLoader(TextureLoader, pictureOf(id))
   photo.colorSpace = SRGBColorSpace
   return (
     <group

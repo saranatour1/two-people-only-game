@@ -12,10 +12,10 @@ import {
   Matrix4,
   SRGBColorSpace,
   ShaderMaterial,
+  TextureLoader,
   Vector3,
 } from 'three'
 import type { Mesh, PointLight } from 'three'
-import { PictureLoader } from '../world/pictures'
 import { daylight } from '../world/daylight'
 import type { Vec } from './builder'
 import type { Spill } from './lanterns'
@@ -117,7 +117,7 @@ const drawSky = () =>
 /** The sky, the haze far away, and how much light comes from all around. */
 export function Sky() {
   const scene = useThree((state) => state.scene)
-  const photo = useLoader(PictureLoader, asset('/soltau/sky.webp'))
+  const photo = useLoader(TextureLoader, asset('/soltau/sky.webp'))
   const material = useMemo(drawSky, [])
   useEffect(() => () => material.dispose(), [material])
   useEffect(() => {

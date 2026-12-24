@@ -6,7 +6,7 @@ import {
   MathUtils,
   MeshStandardMaterial,
   SRGBColorSpace,
-  ImageLoader,
+  TextureLoader,
 } from 'three'
 import type { Group } from 'three'
 import { watcher } from '../../outdoors/viewer'
@@ -124,7 +124,7 @@ export default function Car({
   /** How many bottles for the machine are behind the seats. */
   bottles?: number
 }) {
-  const streets = useLoader(ImageLoader, asset('/soltau/surfaces.webp'))
+  const streets = useLoader(TextureLoader, asset('/soltau/surfaces.webp'))
   useEffect(() => readStreets(streets), [streets])
   const parts = useMemo(() => (made ??= make()), [])
   const root = useRef<Group>(null)
