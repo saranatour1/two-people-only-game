@@ -3,6 +3,7 @@
  * a point on Marktstraße. The files in `src/assets/soltau` hold decimetres.
  */
 
+import { parkTrees } from '../features/heidepark/layout.ts'
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
 import { BUILT_ON } from './storefront.ts'
 
@@ -148,7 +149,7 @@ function prepare(raw: Raw): Town {
         spots.map(([x, z]): Point => [x / 10, z / 10]),
       ]),
     ),
-    trees: gardened(raw.trees),
+    trees: [...gardened(raw.trees), ...parkTrees()],
     cars: raw.cars,
     inBuilding: (x, z) =>
       grid.get(cell(x, z))?.find(({ ring }) => contains(ring, x, z))?.building,

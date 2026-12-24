@@ -1,0 +1,35 @@
+import { v } from 'convex/values'
+import { mutation } from './_generated/server'
+import { easeBoth } from './anger'
+import { requireHome } from './lib/access'
+import * as rules from './lib/heidepark'
+import { logEvent, patchHousehold } from './lib/house'
+import { residentsOf } from './lib/residents'
+
+/**
+ * Told when somebody gets off the roller coaster. While it goes round, nobody
+ * asks the server anything: where the train is follows from the clock.
+ */
+export const rode = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx)
+    if (!rules.isAtPlatform(user.spot)) return null
+    const done = rules.gotOff(household.heidepark ?? {}, user._id, Date.now())
+    if (!done) return null
+    await patchHousehold(ctx, household, () => ({ heidepark: done.home }))
+    if (!done.together) return null
+    await easeBoth(ctx, household._id, rules.PEACE)
+    if (!done.tells) return null
+    const residents = await residentsOf(ctx, household._id)
+    const partner = residents.find(({ _id }) => _id !== user._id)
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} and ${partner?.name ?? 'someone'} rode the big roller coaster in the Heide Park. Both say the other one screamed.`,
+      { kind: 'heidepark', by: user._id },
+    )
+    return null
+  },
+})

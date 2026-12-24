@@ -21,6 +21,7 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   driving: ['scenes', 'blocks'],
   family: ['scenes', 'blocks'],
   forum: [],
+  heidepark: [],
   insurance: [],
   // The reward still arrives, and somebody should say where it came from.
   milestones: ['notice'],
