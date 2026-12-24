@@ -413,6 +413,8 @@ export function Person({
       : MathUtils.damp(up.current, seat?.pose === 'sit' ? 1 : 0, 9, seconds)
     // Lying down turns them on their back, with the hips where they stood.
     const lying = seat?.pose === 'lie'
+    // Whoever comes in later finds them lying already.
+    if (lying && !last.current) flat.current = 1
     flat.current = MathUtils.damp(flat.current, lying ? 1 : 0, 7, seconds)
     if (flat.current < 0.001) flat.current = 0
     // The short way round, so nobody spins when they turn past north.

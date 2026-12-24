@@ -37,6 +37,8 @@ export default function Ward({
   return (
     <Canvas
       shadows
+      // The sheet is still growing when this opens, so its size on screen is too small.
+      resize={{ offsetSize: true }}
       role="img"
       aria-label={
         awake
