@@ -25,6 +25,10 @@ import {
   TRUST,
   TRY_AGAIN_MS,
   affectionAfter,
+  answerTo,
+  answerValidator,
+  beckonValidator,
+  beckonedBy,
   believes,
   callValidator,
   callsValidator,
@@ -116,6 +120,7 @@ export const view = homeView({
       }),
     ),
     held: v.union(v.null(), heldValidator),
+    beckon: v.union(v.null(), beckonValidator),
     lapAgainAt: v.union(v.null(), v.number()),
     call: v.union(v.null(), callValidator),
     offUntil: v.union(v.null(), v.number()),
@@ -131,6 +136,7 @@ export const view = homeView({
       crossUntil: home.care?.crossUntil ?? null,
       stroke: home.care?.stroke ?? null,
       held: home.care?.held ?? null,
+      beckon: home.care?.beckon ?? null,
       lapAgainAt: home.care?.lapAgainAt ?? null,
       call: mine?.call ?? null,
       offUntil: mine?.offUntil ?? null,
@@ -160,6 +166,53 @@ export const hold = mutation({
       return { held: { ...there, until: now + HOLD_MS } }
     })
     return null
+  },
+})
+
+/** "Pspsps." Says whether it comes, and lets both browsers see it. */
+export const beckon = mutation({
+  args: {},
+  returns: answerValidator,
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    requirePet(household)
+    const { spot } = user
+    if (spot?.place !== 'flat')
+      throw new ConvexError(`${household.petName} cannot hear you from here.`)
+    const now = Date.now()
+    const { care = {}, favourite } = household
+    const { answer, chosen } = answerTo(
+      care,
+      {
+        userId: user._id,
+        onLap: petPlace(household).at === 'lap',
+        lastPicked: favourite?.last?.winner,
+        now,
+      },
+      Math.random,
+    )
+    if (answer === 'partner') {
+      // It goes on to them, and does not think about it again.
+      await patchCare(ctx, household, ({ beckon }) => ({
+        beckon: beckon && { ...beckon, chosen },
+      }))
+      return answer
+    }
+    const { x, z, turn } = heldAt(spot)
+    const comes = answer === 'comes'
+    await patchCare(ctx, household, () => ({
+      beckon: {
+        by: user._id,
+        at: now,
+        x,
+        z,
+        turn,
+        comes,
+        ...(chosen && { chosen }),
+      },
+      ...(comes && { held: undefined }),
+    }))
+    return answer
   },
 })
 
@@ -225,6 +278,8 @@ export const climb = mutation({
     const content =
       (care?.crossUntil ?? 0) <= now &&
       (care?.lapAgainAt ?? 0) <= now &&
+      // Nor away from whoever has just called it.
+      (beckonedBy(care?.beckon, now) ?? user._id) === user._id &&
       // Not out of somebody's hands.
       (care?.held?.until ?? 0) <= now &&
       needLevel('food', needs.food, now) > NEED_ALARM_LEVEL &&

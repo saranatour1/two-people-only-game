@@ -66,6 +66,9 @@ export const MOVES = {
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  // On the roller coaster. See features/heidepark.
+  coaster: { clip: 'Sit', pose: 'bar', loops: true, quick: true },
+  'coaster-up': { clip: 'Sit', pose: 'handsUp', loops: true, quick: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

@@ -83,6 +83,8 @@ export type PetMotion = {
   /** Shakes the water off, or trembles, from 0 to 1. */
   shakes?: number
   trembles?: number
+  /** Somebody calls it from there: a way like `turn`. */
+  listens?: number
 }
 
 type Body = {
@@ -166,6 +168,8 @@ const COON_LIES = {
 
 /** From the chest bone to the middle of the ribs, in metres. */
 const RIBS = new Vector3(0, -0.03, -0.1)
+/** How far the lids of a cat are down while it is awake, or it would stare. */
+const CALM_LIDS = 0.47
 /** How far they go out, in metres, and how many breaths a second. */
 const BREATH = { deep: 0.0035, calm: 0.42, busy: 1.1 }
 
@@ -490,6 +494,8 @@ const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
 const DUCKS = { down: 0.24, legs: 0.62 }
 /** Up on its hind legs with the front paws on an edge, in radians. */
 const REARS = { back: 0.66, reach: 0.95, paddle: 0.16, neck: 0.3 }
+/** How far its head goes round to whoever calls, and its ears forward. */
+const LISTENS = { side: 1.05, ears: 0.22 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
 const SHAKES = 34
 
@@ -729,6 +735,10 @@ function feltBy(
   return felt
 }
 
+/** The short way round from one way it faces to another. */
+const turnTo = (from: number, to: number) =>
+  MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
+
 /**
  * Any pet from PET_LOOKS, in the flat or in town. It decides nothing itself:
  * `motion` is read on every frame and says where it is and what it does.
@@ -812,6 +822,7 @@ function Body({
   }, [body, onBody])
   const looks = useRef({
     side: 0,
+    listens: 0,
     lean: 0,
     nod: 0,
     ears: 0,
@@ -922,13 +933,19 @@ function Body({
           ? touched.press
             ? -Math.sign(aside || 1) * 0.75
             : -0.75
-          : feels === 'loves'
-            ? touched.press
-              ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
-              : Math.sin(time * 1.6) * 0.22
-            : busy
-              ? 0
-              : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
+          : now.listens !== undefined && !walking
+            ? MathUtils.clamp(
+                turnTo(root.current.rotation.y, now.listens),
+                -LISTENS.side,
+                LISTENS.side,
+              )
+            : feels === 'loves'
+              ? touched.press
+                ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
+                : Math.sin(time * 1.6) * 0.22
+              : busy
+                ? 0
+                : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
     )
     const lean = soften(
       'lean',
@@ -1041,14 +1058,19 @@ function Body({
       hates || cry > 0.1
         ? 0
         : feels === 'loves'
-          ? 0.5
+          ? 0.65
           : lie > 0.5 || feels === 'likes'
             ? 0.22
             : 0,
       3,
     )
     const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)
-    feel.shut.value = Math.max(sleepy, blink, spray * 0.45)
+    feel.shut.value = Math.max(
+      isCat ? CALM_LIDS : 0,
+      sleepy,
+      blink,
+      spray * 0.45,
+    )
     const pants = soften('pants', walking ? 1 : 0, walking ? 0.6 : 0.25)
     breaths.current +=
       step * Math.PI * 2 * MathUtils.lerp(BREATH.calm, BREATH.busy, pants)
@@ -1071,6 +1093,11 @@ function Body({
     const width = traits.wag * (swishes ? 2.4 : 1 - round * 0.4)
     for (const [part, turn] of tail.entries())
       turn(0, Math.sin(time * wag - part * 0.5) * width, 0)
+    const pricked =
+      soften('listens', now.listens === undefined || hates ? 0 : 1, 12) *
+      (1 - flat)
+    if (pricked > 0.01)
+      for (const ear of ears) ear(LISTENS.ears * pricked, 0, 0)
   })
 
   return (

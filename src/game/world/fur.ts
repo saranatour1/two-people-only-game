@@ -10,7 +10,7 @@ import { HANDS_HEAD, breathe, getWet } from './coat'
 import type { Coat } from './coat'
 
 /** The longest hair the model can ask for, in metres. */
-const LONGEST = 0.026
+export const LONGEST = 0.026
 /** How many pixels high a picture is that shows single hairs. */
 const FULL = 900
 /** How many layers of fur you see up to how far away, in metres. */

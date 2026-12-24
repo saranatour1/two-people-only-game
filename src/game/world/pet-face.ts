@@ -10,7 +10,7 @@ export type Face = { eyes: readonly [Spot, Spot]; nose: Spot }
 // prettier-ignore
 export const FACES: Record<PetLook['body'], Face> = {
   cat: { eyes: [[-0.0265, 0.3546, 0.2443, 0.0105], [0.0235, 0.355, 0.239, 0.0105]], nose: [0.0035, 0.326, 0.2615, 0.007] },
-  'maine-coon': { eyes: [[-0.009, 0.5383, 0.4599, 0.0115], [0.0486, 0.5399, 0.4446, 0.0105]], nose: [0.0294, 0.5023, 0.4948, 0.0085] },
+  'maine-coon': { eyes: [[-0.0086, 0.5373, 0.4613, 0.0112], [0.0494, 0.5385, 0.4458, 0.0112]], nose: [0.0329, 0.5019, 0.4954, 0.0095] },
   sphynx: { eyes: [[-0.0219, 0.4751, 0.3934, 0.0115], [0.0465, 0.4708, 0.3927, 0.0125]], nose: [0.0153, 0.4401, 0.4392, 0.012] },
   dachshund: { eyes: [[-0.0343, 0.3386, 0.3017, 0.0085], [0.0281, 0.3394, 0.2932, 0.0085]], nose: [0.0034, 0.2895, 0.3733, 0.0185] },
   'german-shepherd': { eyes: [[0.0157, 0.6882, 0.5423, 0.0095], [0.08, 0.6856, 0.5328, 0.0095]], nose: [0.0422, 0.6174, 0.6474, 0.021] },
@@ -82,7 +82,7 @@ export function faceFragment(shader: Shader, isHairy: boolean) {
         float lid = mix(1.5, -0.62, shut) + 0.32 * off.x * off.x;
         float under = smoothstep(-0.06, 0.06, off.y - lid) * smoothstep(0.02, 0.1, shut);
         float skin = under * (1.0 - smoothstep(0.93, 1.05, far));
-        vec3 color = textureLod(map, side == 0 ? lids[0] : lids[1], 4.0).rgb;
+        vec3 color = textureLod(map, side == 0 ? lids[0] : lids[1], 2.5).rgb;
         color *= 0.64 + 0.2 * off.y;
         color *= 1.0 - 0.75 * (1.0 - smoothstep(0.05, 0.24, off.y - lid));
         diffuseColor.rgb = mix(diffuseColor.rgb, color, skin);
@@ -94,7 +94,7 @@ export function faceFragment(shader: Shader, isHairy: boolean) {
       '#include <roughnessmap_fragment>',
       /* glsl */ `#include <roughnessmap_fragment>
       roughnessFactor = mix(roughnessFactor, 0.36, snout);
-      roughnessFactor = mix(roughnessFactor, 0.06, eyeball);`,
+      roughnessFactor = mix(roughnessFactor, 0.14, eyeball);`,
     )
     .replace(
       '#include <normal_fragment_maps>',
@@ -121,7 +121,7 @@ export function findEyes({ attributes }: BufferGeometry, coat: Coat) {
         gaze.y += normal.getY(at)
         gaze.z += normal.getZ(at)
       }
-      const off = Math.hypot(x, y - eye.w * 1.9, z)
+      const off = Math.hypot(x, y - eye.w * 2.4, z)
       if (off > closest) continue
       closest = off
       coat.lids.value[side].set(uv.getX(at), uv.getY(at))
