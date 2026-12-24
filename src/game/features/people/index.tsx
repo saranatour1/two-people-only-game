@@ -23,7 +23,9 @@ import {
   findEgg,
   forSpecies,
   inNames,
+  levelOf,
   moodOf,
+  payFor,
   wantsHelp,
 } from '../../../../convex/lib/people'
 import { BOTTLES } from '../../../../convex/lib/sleep'
@@ -47,7 +49,9 @@ import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
 import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
+import { FriendsSheet } from './friends-sheet'
 import { COOKIES, useCookies } from './use-cookies'
+import { useLevels } from './use-levels'
 import { STOOL_BLOCK } from './stool'
 import { useWitnesses } from './witnesses'
 import type { Speech } from './folk'
@@ -154,8 +158,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const count = useRef(0)
   const [speech, setSpeech] = useFor<Speech>(({ says }) => readingTime(says))
   const [note, setNote] = useFor<string>(() => NOTE_MS)
-  /** What the sheet is about: a call, or somebody's looks. */
-  const [view, setView] = useState<'ask' | { styling: string } | null>(null)
+  /** What the sheet is about: a call, your friends, or somebody's looks. */
+  const [view, setView] = useState<
+    'ask' | 'friends' | { styling: string } | null
+  >(null)
 
   // News from before you opened the game is in the diary.
   const newsAt = town?.news?.at
@@ -197,6 +203,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }, [hersOpen, her.at, onStairs, setNote])
 
   const errand = findErrand(town?.favour)
+  const payOf = (one: Errand) => payFor(one, town?.known[one.from] ?? STRANGER)
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
   const favours = game !== null && isHere(game.house.arrived, 'favours')
@@ -218,7 +225,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       const says =
         hasEmpty(id) && handsFree(game?.carrying)
           ? OFFER
-          : `Have you got a minute? There is ${formatMoney(errandOf(id, now)!.pay)} in it.`
+          : `Have you got a minute? There is ${formatMoney(payOf(errandOf(id, now)!))} in it.`
       setSpeech({
         id,
         says,
@@ -254,6 +261,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const nameOf = (id: string) =>
     town?.changed[id]?.name ?? TOWNSPEOPLE.find((one) => one.id === id)!.name
+  const levelNews = useLevels(homeId, town?.known, nameOf)
   const isWarned = useRef(false)
   /** Whom you have explained it to. Nobody listens to that twice. */
   const [explained, setExplained] = useState<string | null>(null)
@@ -366,6 +374,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       id: `people-${id}-${what}`,
       group: `people-${id}`,
       name: nameOf(id),
+      note: levelOf(known).name,
       // Read when it is needed: they walk about.
       get x() {
         return at.x
@@ -411,7 +420,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         action('give', `Hand over the ${errand.name}`, async () => {
           if (!(await ask(id, () => handOver({ to: id })))) return
           game.carry(null)
-          setNote(`${formatMoney(errand.pay)} for the ${errand.name}.`)
+          setNote(`${formatMoney(payOf(errand))} for the ${errand.name}.`)
         }),
       )
     if (trail)
@@ -482,7 +491,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         )
     } else if (favours && next && wantsHelp(known, now))
       spots.push(
-        action('help', `Do a favour, ${formatMoney(next.pay)}`, async () => {
+        action('help', `Do a favour, ${formatMoney(payOf(next))}`, async () => {
           if (await ask(id, () => takeFavour({ errandId: next.id })))
             begin(next, true)
         }),
@@ -658,7 +667,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               if (!worked || !answer) return
               makeMove('bend')
               game.carry(null)
-              setNote(`${answer.says} ${formatMoney(errand.pay)}`)
+              setNote(`${answer.says} ${formatMoney(payOf(errand))}`)
             }
           : () => take(errand),
       })
@@ -679,12 +688,26 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           <AskSheet
             name={nameOf(call.from)}
             says={inNames(forSpecies(call.ask, house.species), town.changed)}
-            pay={call.pay}
+            pay={payOf(call)}
             onYes={() => void answerCall(true)}
             onNo={() => void answerCall(false)}
             onClose={game.close}
           />
         )
+      )
+    if (view === 'friends')
+      return (
+        <FriendsSheet
+          folk={Object.keys(FOLK).map((id) => ({
+            id,
+            name: nameOf(id),
+            look: lookOf(id),
+            where: whereIs(id),
+            known: town.known[id] ?? STRANGER,
+          }))}
+          hasFavours={favours}
+          onClose={game.close}
+        />
       )
     const id = view.styling
     return (
@@ -801,7 +824,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       : call && isFree
         ? {
             label: `Help ${nameOf(call.from)}`,
-            detail: `They pay ${formatMoney(call.pay)}.`,
+            detail: `They pay ${formatMoney(payOf(call))}.`,
             Icon: WorkIcon,
             run: () => {
               setView('ask')
@@ -809,10 +832,23 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             },
           }
         : null,
+    apps: [
+      {
+        id: 'friends',
+        label: 'Friends',
+        group: 'together',
+        Icon: PersonIcon,
+        on: 'phone',
+        run: () => {
+          setView('friends')
+          game.open()
+        },
+      },
+    ],
     notice:
-      note ??
+      ([levelNews, note].filter(Boolean).join(' ') || null) ??
       (asked && call
-        ? `${nameOf(call.from)} needs a favour and pays ${formatMoney(call.pay)}.`
+        ? `${nameOf(call.from)} needs a favour and pays ${formatMoney(payOf(call))}.`
         : null),
     sheet: sheet(),
   }

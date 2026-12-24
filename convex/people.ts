@@ -37,7 +37,9 @@ import {
   isFurious,
   isSpoiled,
   knownValidator,
+  levelOf,
   moodOf,
+  payFor,
   sawLine,
   teased,
   thanked,
@@ -284,7 +286,11 @@ export const talk = mutation({
       if (mood === 'fedUp') return answer(household, person.cold, 'cross')
       return answer(
         household,
-        mood === 'friend' ? person.warm : pick(HELLOS),
+        levelOf(before).id === 'best-friend'
+          ? pick([person.best, person.warm])
+          : mood === 'friend'
+            ? person.warm
+            : pick(HELLOS),
         'glad',
         after.likes > before.likes,
       )
@@ -361,12 +367,14 @@ export const handOver = mutation({
     const { user, household, name } = await requireHome(ctx)
     const errand = findErrand(townOf(household).favours?.[user._id])
     if (errand?.to !== to) throw new ConvexError('That does not go there.')
-    const { from, pay, there } = errand
+    const { from, there } = errand
     const now = Date.now()
     await patchTown(ctx, household, ({ favours }) => ({
       favours: without(favours, user._id),
     }))
     const sender = knownTo(household, user._id, from)
+    // Agreed on before this favour made you better friends.
+    const pay = payFor(errand, sender)
     await remember(ctx, household, user._id, from, helped(sender, now))
     const taker = isErrandPlace(to) || to === from ? null : to
     if (taker) {
