@@ -35,6 +35,9 @@ export function surfaceAt(x: number, z: number): Surface {
   return streets ? SURFACES[streets[row * SIDE + column]] : 'street'
 }
 
+/** Whether `surfaceAt` is more than a guess yet. */
+export const knowsStreets = () => streets !== null
+
 const ROUGH = { street: 0.15, paved: 0.6, beside: 1 }
 /** How uneven the ground is there, from 0 to 1. */
 export const roughAt = ({ x, z }: { x: number; z: number }) =>

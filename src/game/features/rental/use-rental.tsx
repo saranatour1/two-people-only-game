@@ -2,16 +2,19 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
+  BAD_SPOTS,
+  BRAND,
   FLEET,
   KINDS,
   PER_MINUTE,
   STANDS,
   findVehicle,
+  isInRow,
   isKind,
   minutesCost,
   placeOf,
 } from '../../../../convex/lib/rental'
-import type { State, Vehicle } from '../../../../convex/lib/rental'
+import type { BadSpot, State, Vehicle } from '../../../../convex/lib/rental'
 import { loose } from '../../outdoors/obstacles'
 import { BikeIcon, ScooterIcon } from '../../ui/icons'
 import { showAtOnce } from '../../use-current'
@@ -19,7 +22,7 @@ import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import { board, canStand, standAt, useRide, walker } from '../../world/walker'
-import { surfaceAt } from '../driving/roads'
+import { knowsStreets, surfaceAt } from '../driving/roads'
 import { onFoot } from '../driving/use-driving'
 import type { Additions, FeatureGame } from '../feature'
 import { handsFree } from '../feature'
@@ -52,6 +55,32 @@ const WIDE = 0.2
 
 const near = (at: { x: number; z: number }) =>
   Math.hypot(at.x - walker.x, at.z - walker.z)
+
+/**
+ * Whether leaving yours where it stands now costs a fine, and which one.
+ * The kerb is good enough, and so is the bit of earth around a tree.
+ */
+function badSpotHere(): BadSpot | null {
+  if (!knowsStreets() || isInRow(own)) return null
+  const surface = surfaceAt(own.x, own.z)
+  const isEdge = [-1, 1].some(
+    (side) =>
+      surfaceAt(own.x + side, own.z) !== surface ||
+      surfaceAt(own.x, own.z + side) !== surface,
+  )
+  if (surface === 'paved' || isEdge) return null
+  return surface === 'street' ? 'street' : 'grass'
+}
+
+/** What you read after leaving it there. */
+function finedText(spot: BadSpot, paid: number) {
+  const { where, fine } = BAD_SPOTS[spot]
+  if (paid === fine)
+    return `You left it ${where}. ${BRAND} took €${fine} for that.`
+  return paid > 0
+    ? `You left it ${where}. ${BRAND} wanted €${fine} and took your last €${paid}.`
+    : `You left it ${where}. ${BRAND} wanted €${fine}, but you have nothing.`
+}
 
 export function useRental(game: FeatureGame | null): Additions | null {
   const state = useHome(
@@ -152,22 +181,30 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const latestMove = useRef(move)
   latestMove.current = move
 
+  /** Set by getting off. Whoever dies on the way pays no fine for it. */
+  const leftIn = useRef<BadSpot | null>(null)
   useEffect(() => {
     if (!riding) return
-    const save = (leaving: boolean) => {
-      const { x, z, turn } = own
-      park({ at: { x, z, turn }, leaving }).catch(() => undefined)
+    leftIn.current = null
+    const whereItIs = () => ({ x: own.x, z: own.z, turn: own.turn })
+    const handBack = async (badSpot: BadSpot | null) => {
+      const paid = await park({
+        at: whereItIs(),
+        leaving: true,
+        ...(badSpot && { badSpot }),
+      })
+      if (badSpot) setTold(finedText(badSpot, paid))
     }
     let saved = { x: own.x, z: own.z }
     const timer = setInterval(() => {
       if (Math.hypot(own.x - saved.x, own.z - saved.z) < 2) return
       saved = { x: own.x, z: own.z }
-      save(false)
+      park({ at: whereItIs(), leaving: false }).catch(() => undefined)
     }, SAVE_EVERY_MS)
     return () => {
       clearInterval(timer)
       setMoving(false)
-      save(true)
+      handBack(leftIn.current).catch(() => undefined)
     }
   }, [riding, park])
 
@@ -183,10 +220,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [isForgotten, park])
 
-  const getOff = () => {
+  const getOff = (badSpot: BadSpot | null) => () => {
     if (!riding) return
     const at = besideIt(own, RIDES[riding].long, canStand)
     if (!at) return setTold('There is no room to get off here.')
+    leftIn.current = badSpot
     handedBack()
     standAt(at)
   }
@@ -270,16 +308,21 @@ export function useRental(game: FeatureGame | null): Additions | null {
           run: take(one),
         })
       }
-    else if (!isMoving)
+    else if (!isMoving) {
+      const badSpot = badSpotHere()
+      const bad = badSpot && BAD_SPOTS[badSpot]
       spots.push({
         id: 'rental-off',
         x: own.x,
         z: own.z,
         y: 1.95,
         reach: 2,
-        label: 'Get off and hand it back',
-        run: getOff,
+        label: bad
+          ? `Leave it ${bad.where}, €${bad.fine} fine`
+          : 'Get off and hand it back',
+        run: getOff(badSpot),
       })
+    }
   }
 
   const closest = STANDS.reduce((best, one) =>
