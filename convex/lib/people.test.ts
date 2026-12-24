@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { BAKE_MS, CRUMBS_MS, FURY_MS, areOut } from './cookies.ts'
 import { isWearable } from './look.ts'
 import {
   EGGS,
@@ -14,11 +15,14 @@ import {
   SPOIL_AFTER_MS,
   SPOIL_EVERY_MS,
   STRANGER,
+  brokeCookies,
   cleanName,
   forSpecies,
+  forgiven,
   greeted,
   helped,
   inNames,
+  isFurious,
   isSpoiled,
   moodOf,
   sawLine,
@@ -121,4 +125,21 @@ test('townspeople use the names your flat gave them', () => {
   assert.equal(inNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
   assert.equal(inNames('Gerlinde’s cousin.', changed), 'Gerlinde’s cousin.')
   assert.equal(inNames('A letter for Petersen.'), 'A letter for Petersen.')
+})
+
+test('she is furious about her cookies, and sorry helps', () => {
+  const broke = brokeCookies({ likes: 5, gifted: true }, now)
+  assert.equal(moodOf(broke), 'fedUp')
+  assert.ok(isFurious(broke, now) && isFurious(broke, now + FURY_MS - 1))
+  assert.ok(!isFurious(broke, now + FURY_MS))
+  const after = forgiven(broke)
+  assert.ok(!isFurious(after, now) && moodOf(after) === 'fine')
+  assert.equal(after.gifted, true)
+})
+
+test('she has calmed down before the next plate is out', () => {
+  assert.ok(FURY_MS < BAKE_MS && CRUMBS_MS < BAKE_MS)
+  assert.ok(areOut(null, 0))
+  assert.ok(!areOut({ goneAt: 1 }, BAKE_MS))
+  assert.ok(areOut({ goneAt: 1 }, BAKE_MS + 1))
 })

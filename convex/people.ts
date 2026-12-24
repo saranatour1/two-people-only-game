@@ -7,6 +7,7 @@ import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
+import { RANTS, cookiesValidator } from './lib/cookies'
 import {
   ERRAND_PLACES,
   errandOf,
@@ -31,6 +32,7 @@ import {
   greeted,
   helped,
   inNames,
+  isFurious,
   isSpoiled,
   knownValidator,
   moodOf,
@@ -49,15 +51,15 @@ import { homeQuery, homeView } from './lib/homeView'
 type Home = Doc<'households'>
 type Town = Infer<typeof people.home>
 
-const townOf = (household: Home): Town => household.people ?? {}
-const knownTo = (
+export const townOf = (household: Home): Town => household.people ?? {}
+export const knownTo = (
   household: Home,
   userId: Id<'users'>,
   personId: string,
 ): Known => townOf(household).known?.[userId]?.[personId] ?? STRANGER
 
 /** Works from what is stored now, so two changes in one mutation both count. */
-const patchTown = (
+export const patchTown = (
   ctx: MutationCtx,
   household: Pick<Home, '_id'>,
   change: (town: Town) => Partial<Town>,
@@ -67,7 +69,7 @@ const patchTown = (
     return { people: { ...town, ...change(town) } }
   })
 
-const remember = (
+export const remember = (
   ctx: MutationCtx,
   household: Home,
   userId: Id<'users'>,
@@ -97,7 +99,7 @@ function requirePerson(personId: string) {
 }
 
 /** The name this flat gave them. */
-const nameOf = (household: Home, personId: string) =>
+export const nameOf = (household: Home, personId: string) =>
   townOf(household).changed?.[personId]?.name ??
   findTownsperson(personId)?.name ??
   'Someone'
@@ -156,10 +158,14 @@ export const view = homeView({
     /** When you took the pet back from grandma, and rang at her door. */
     fetchedAt: v.number(),
     rangAt: v.number(),
+    cookies: v.union(v.null(), cookiesValidator),
+    /** When one of you last made her furious. */
+    furiousAt: v.number(),
   }),
   of: (household, userId) => {
     const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
       townOf(household)
+    const { cookies } = townOf(household)
     return {
       known: known?.[userId] ?? {},
       changed: Object.fromEntries(
@@ -174,21 +180,33 @@ export const view = homeView({
       news: news ?? null,
       fetchedAt: fetchedAt ?? 0,
       rangAt: rangAt ?? 0,
+      cookies: cookies ?? null,
+      furiousAt: Math.max(
+        0,
+        ...Object.values(known ?? {}).map(
+          ({ grandma }) => grandma?.furiousAt ?? 0,
+        ),
+      ),
     }
   },
 })
 export const town = homeQuery(view)
 
-const reply = v.object({
+export const reply = v.object({
   says: v.string(),
   /** How they say it. */
-  feels: v.union(v.literal('glad'), v.literal('fine'), v.literal('cross')),
+  feels: v.union(
+    v.literal('glad'),
+    v.literal('fine'),
+    v.literal('cross'),
+    v.literal('furious'),
+  ),
   /** Whether they like you more than before, and let you know it. */
   liked: v.boolean(),
 })
 
 /** A line in the words of this flat: its pet, and its names for people. */
-const answer = (
+export const answer = (
   household: Home,
   line: string,
   feels: Infer<typeof reply>['feels'] = 'fine',
@@ -199,7 +217,7 @@ const answer = (
   liked,
 })
 
-const pick = <T>(list: ReadonlyArray<T>) =>
+export const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]
 
 /** What grandma noticed about a player, or null when she missed it. */
@@ -237,6 +255,9 @@ export const talk = mutation({
     const before = knownTo(household, user._id, personId)
     const mood = moodOf(before)
 
+    // There is no talking to her now, and a hello does not help.
+    if (how !== 'tease' && isFurious(before, Date.now()))
+      return answer(household, pick(RANTS), 'furious')
     if (how === 'tease') {
       const after = teased(before)
       if (after.likes !== before.likes)
@@ -441,6 +462,10 @@ export const leavePet = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { petName } = household
+    if (isFurious(knownTo(household, user._id, 'grandma'), Date.now()))
+      throw new ConvexError(
+        'She minds nobody’s pet today. She has crumbs to sweep.',
+      )
     if (petPlace(household).at !== 'flat')
       throw new ConvexError(`${petName} cannot come along right now.`)
     await setPetPlace(ctx, household._id, { at: 'grandma' })

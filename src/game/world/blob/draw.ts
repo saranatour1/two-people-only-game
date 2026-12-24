@@ -734,6 +734,8 @@ export const MOODS = [
   'tender',
   /** Raised brows and a small round mouth. */
   'worried',
+  /** Brows down in the middle, and a mouth wide open to shout. */
+  'furious',
 ] as const
 export type Mood = (typeof MOODS)[number]
 const FACE_SIZE = 512
@@ -900,13 +902,29 @@ function drawMood(pen: Pen, look: Look, colors: Palette, mood: Mood) {
         INK,
         5,
       )
+    else if (mood === 'furious')
+      inked(
+        pen,
+        [at(x - side * 0.03, 0.034), at(x + side * 0.03, 0.068)],
+        13,
+        INK,
+        5,
+      )
     else if (mood === 'glad' || own.eyes !== 'wide')
       arc(x, 0.056, 0.016, -0.008, 5, INK, 7)
   }
 
   const low = -0.052
   if (mood === 'sad') arc(0, low - 0.022, 0.02, -0.014, 7.5)
-  else if (mood === 'worried') {
+  else if (mood === 'furious') {
+    egg(0, low - 0.018, 0.032, 0.026, '#8c2f3d')
+    egg(0, low - 0.002, 0.022, 0.006, '#fffdf6')
+    inked(
+      pen,
+      bow(at(0, low - 0.018), wide(0.032), tall(0.026), 0, Math.PI * 2.05),
+      8,
+    )
+  } else if (mood === 'worried') {
     egg(0, low - 0.012, 0.0125, 0.0145, '#8c2f3d')
     inked(
       pen,
