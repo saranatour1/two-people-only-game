@@ -1,5 +1,6 @@
 import { FLAT, FLAT_EITHER_WAY } from '../../world/levels'
-import { ON_RUG } from '../../world/pet-places'
+import { clutterBlocks } from '../../world/clutter'
+import { AT_TOYS, ON_RUG } from '../../world/pet-places'
 import { mover, standAt, stopWalking, strike, walker } from '../../world/walker'
 import { hand } from './hand'
 import { floorWith, kneelAt } from './kneel'
@@ -35,16 +36,32 @@ function getDown(id: keyof typeof STAYS, at: Parameters<typeof standAt>[0]) {
 /** Puts its food in front of it, and watches what it thinks of that. */
 export const serve = () => getDown('serve', facing(AT_BOWL, BOWL))
 
-/** Moves your fingers over the floor, which no pet can resist. */
-export function tease(hasBox: boolean) {
+/** Moves your fingers over the floor on the rug, which no pet can resist. */
+export const tease = (hasBox: boolean) =>
+  teaseAt(ON_RUG, hasBox ? floorWith(BIGGEST) : FLAT_EITHER_WAY)
+
+/** The same in front of the toys that it loves. */
+export const teaseAtToys = (lovedToys: ReadonlyArray<string>) =>
+  teaseAt(AT_TOYS, {
+    bounds: FLAT_EITHER_WAY.bounds,
+    blocks: [
+      ...FLAT_EITHER_WAY.blocks,
+      ...clutterBlocks({ boxes: 0, parcels: [], lovedToys }),
+    ],
+  })
+
+function teaseAt(
+  pet: { x: number; z: number },
+  floor: Parameters<typeof kneelAt>[0],
+) {
   const { x, z } = walker
-  const isNear = Math.hypot(ON_RUG.x - x, ON_RUG.z - z) < NEAR
+  const isNear = Math.hypot(pet.x - x, pet.z - z) < NEAR
   const at =
     isNear &&
-    kneelAt(hasBox ? floorWith(BIGGEST) : FLAT_EITHER_WAY, ON_RUG, {
+    kneelAt(floor, pet, {
       you: walker,
       partner: hand.partner,
       away: PLAYS_AT,
     })
-  getDown('tease', at || facing({ x, z }, ON_RUG))
+  getDown('tease', at || facing({ x, z }, pet))
 }

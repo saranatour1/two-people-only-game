@@ -10,7 +10,7 @@ import {
   SIGNAL,
   TRAIN_LENGTH,
   besideRails,
-  onRails,
+  isInTrain,
   onTrack,
   trainFront,
 } from './railway'
@@ -40,14 +40,8 @@ export default function Railway({
     // Its trains are the ones that count.
     const now = serverNow()
     const front = trainFront(now)
-    const here = front === null || !onHit ? null : onRails(walker)
     if (front === null) met.current = false
-    else if (
-      here &&
-      onHit &&
-      here.metres <= front &&
-      here.metres >= front - TRAIN_LENGTH
-    ) {
+    else if (onHit && isInTrain(walker, front)) {
       // Nobody stands inside a train, not even for one picture.
       const aside = besideRails(walker, canStand)
       if (aside) standAt({ ...aside, turn: walker.turn })

@@ -9,6 +9,7 @@ import {
   choicesFor,
   duty,
   isOpen,
+  isTurnOf,
 } from '../../../../convex/lib/settle'
 import type { Debt, Way } from '../../../../convex/lib/settle'
 import { pileAt } from '../../../../convex/lib/trash'
@@ -161,8 +162,8 @@ export function useSettle(game: FeatureGame | null): Additions | null {
 
   // The round that goes on
 
-  const choices = round && !round.picked ? choicesFor(round, me._id) : []
-  const yourTurn = choices.length > 0
+  const yourTurn = round !== null && isTurnOf(round, me._id)
+  const choices = yourTurn ? choicesFor(round, me._id) : []
   const mine = round?.by === me._id
   const waits = partner.online
     ? `Waiting for ${partner.name}`

@@ -14,7 +14,7 @@ import { licksNow, tube } from '../features/treats/tube'
 import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
-import { REACTS } from './mood'
+import { REACTS, isPlaying } from './mood'
 import type { Mood } from './mood'
 import { findPath, isFree as hasRoom, nearestFree } from './path'
 import type { Point } from './path'
@@ -379,7 +379,7 @@ function Living({
     const walking = Math.hypot(dx, dz) > 0.0001
     if (walking) now.turn = Math.atan2(dx, dz)
     const hops =
-      arrived && mood === 'played' && !lap && bond !== 'cross' && !inBath
+      arrived && isPlaying(mood) && !lap && bond !== 'cross' && !inBath
     const y = now.y + (hops ? Math.abs(Math.sin(time * 6)) * 0.16 : 0)
     if (!waiting) {
       const lands = now.jump ? now.jump.to.y > 0 : high && arrived
@@ -424,7 +424,7 @@ function Living({
         bond === 'loves' ||
         bond === 'likes' ||
         mood === 'loved' ||
-        mood === 'played'
+        isPlaying(mood)
           ? 'glad'
           : bond === 'cross' || mood === 'refused' || mood === 'bored'
             ? 'cross'

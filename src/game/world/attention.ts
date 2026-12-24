@@ -80,7 +80,7 @@ export function attention(
 
 /** Only a hand on the pet, or something it just did, shows in a face. */
 function faceFor({ bond, mood, fear }: Pet, isWithIt: boolean): Face | null {
-  if (mood === 'loved' || mood === 'played') return 'glad'
+  if (mood === 'loved' || mood === 'played' || mood === 'atToys') return 'glad'
   if (mood === 'refused') return 'sad'
   if (!isWithIt) return null
   if (bond === 'cross') return 'sad'

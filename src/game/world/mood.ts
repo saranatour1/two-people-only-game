@@ -18,6 +18,8 @@ export type Mood =
   | 'ate'
   | 'refused'
   | 'played'
+  /** The same, in the corner where the toys stand. */
+  | 'atToys'
   | 'box'
   | 'hungry'
   | 'bored'
@@ -31,6 +33,7 @@ const THOUGHTS: Record<Exclude<Mood, 'content'>, Thought> = {
   ate: { means: 'will eat it', Icon: CheckIcon },
   refused: { means: 'refuses it', Icon: CrossIcon },
   played: { means: 'loves this toy', Icon: HeartIcon },
+  atToys: { means: 'loves this toy', Icon: HeartIcon },
   box: { means: 'loves the box', Icon: BoxIcon },
   hungry: { means: 'is hungry', Icon: BowlIcon },
   bored: { means: 'is bored', Icon: PlayIcon },
@@ -50,6 +53,7 @@ export const REACTS: ReadonlyArray<Mood> = [
   'ate',
   'refused',
   'played',
+  'atToys',
   'box',
 ]
 export function useMood({
@@ -67,11 +71,15 @@ export function useMood({
     return () => clearTimeout(timer)
   }, [at, seenAt])
 
-  if (lastReaction && lastReaction.at !== finishedAt) return lastReaction.kind
+  if (lastReaction && lastReaction.at !== finishedAt)
+    return lastReaction.atToys ? 'atToys' : lastReaction.kind
   if (hungry) return 'hungry'
   if (bored) return 'bored'
   return 'content'
 }
+
+/** Whether it is having fun with a toy, wherever that is. */
+export const isPlaying = (mood: Mood) => mood === 'played' || mood === 'atToys'
 
 /** The picture over the pet's head, and what it means in words. */
 export function thought(

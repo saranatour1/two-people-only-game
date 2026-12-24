@@ -35,7 +35,7 @@ import { showAtOnce } from './use-current'
 import { useNow } from './use-now'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
-import { serve, tease } from './features/care/helping'
+import { serve, tease, teaseAtToys } from './features/care/helping'
 import { OPEN_SHIFTS } from '../../convex/lib/parked'
 import { HOME, JOBS, homeStep } from './outdoors/places'
 
@@ -317,20 +317,21 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Take box',
         run: pickUp(() => pickUpBox()),
       })
-    const toy = house.learned.find(
-      ({ itemId, verdict }) =>
-        verdict === 'loves' &&
-        findItem(itemId)?.kind === 'toy' &&
-        house.inventory[itemId],
+    const toys = house.learned.flatMap(({ itemId, verdict }) =>
+      verdict === 'loves' &&
+      findItem(itemId)?.kind === 'toy' &&
+      house.inventory[itemId]
+        ? [itemId]
+        : [],
     )
-    if (toy)
+    if (toys.length > 0)
       spots.push({
         id: 'toy',
         ...FLAT.toys,
         y: 1.1,
         label: 'Play',
         run: async () => {
-          if (await run(() => play({ itemId: toy.itemId }))) withIt()
+          if (await run(() => play({ itemId: toys[0] }))) teaseAtToys(toys)
         },
       })
   }

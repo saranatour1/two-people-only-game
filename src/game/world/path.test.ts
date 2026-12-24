@@ -25,6 +25,7 @@ const MOODS = [
   'refused',
   'bored',
   'played',
+  'atToys',
   'box',
 ] as const
 

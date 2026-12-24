@@ -131,6 +131,8 @@ export function useCooking(
       group: 'stove',
       name: 'Stove',
       label,
+      // Grandma's bowl stands right beside it, and dinner does not wait.
+      ...(stage !== 'cold' && !carrying && { rank: 1 as const }),
       run: () => {
         if (!busy) act()
       },

@@ -225,7 +225,13 @@ export const play = mutation({
       await patchHousehold(ctx, household, {
         learned,
         needs: { ...household.needs, fun },
-        lastReaction: { kind: 'played', itemId, at: now },
+        lastReaction: {
+          kind: 'played',
+          itemId,
+          // The first time, it is still being unpacked on the rug.
+          atToys: household.learned.includes(itemId),
+          at: now,
+        },
       })
       await remember(ctx, household._id, user._id, 'played')
       await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
