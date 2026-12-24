@@ -2,9 +2,9 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { PORTIONS, mealValidator, panValidator } from './cooking.ts'
 
-/** What is in the fridge and the cupboard, and what is on the table. */
+/** What is in the fridge, the cupboard and the pantry, and what is on the table. */
 
-type Store = 'fridge' | 'cupboard'
+type Store = 'fridge' | 'cupboard' | 'pantry'
 
 type Food = {
   name: string
@@ -126,6 +126,71 @@ export const FOOD = {
     blurb: 'It came all the way from the sea for this.',
     caught: true,
   },
+  // Nobody has these until they buy them.
+  sausage: {
+    name: 'Bratwurst',
+    at: 'fridge',
+    start: 0,
+    price: 4,
+    pack: 2,
+    blurb: 'Two of them. Good with Sauerkraut, better with curry.',
+  },
+  quark: {
+    name: 'Quark',
+    at: 'fridge',
+    start: 0,
+    price: 1,
+    pack: 1,
+    blurb: 'Not yoghurt, and not cheese. Do not ask, just eat it.',
+  },
+  mushroom: {
+    name: 'Mushrooms',
+    at: 'pantry',
+    start: 0,
+    price: 2,
+    pack: 3,
+    blurb: 'Three of them, and they are the legal kind.',
+  },
+  carrot: {
+    name: 'Carrots',
+    at: 'pantry',
+    start: 0,
+    price: 1,
+    pack: 3,
+    blurb: 'Three of them. Good for your eyes, says every grandma.',
+  },
+  apple: {
+    name: 'Apples',
+    at: 'pantry',
+    start: 0,
+    price: 2,
+    pack: 4,
+    blurb: 'Four of them, from the Altes Land. One is always bruised.',
+  },
+  rice: {
+    name: 'Rice',
+    at: 'pantry',
+    start: 0,
+    price: 2,
+    pack: 2,
+    blurb: 'Enough for two pans. It sticks to both.',
+  },
+  lentils: {
+    name: 'Lentils',
+    at: 'pantry',
+    start: 0,
+    price: 2,
+    pack: 2,
+    blurb: 'Enough for two pans, and for not going out afterwards.',
+  },
+  kraut: {
+    name: 'Sauerkraut',
+    at: 'pantry',
+    start: 0,
+    price: 2,
+    pack: 1,
+    blurb: 'Cabbage that somebody forgot on purpose.',
+  },
   // What these do to you is in lib/drinks.ts.
   beer: {
     name: 'Beer',
@@ -170,7 +235,12 @@ export const PET_FOOD: Readonly<Record<string, Store>> = {
   pate: 'cupboard',
   vet: 'cupboard',
   raw: 'fridge',
+  sardines: 'pantry',
+  mousse: 'pantry',
+  crickets: 'pantry',
+  caviar: 'pantry',
   cream: 'cupboard',
+  cheeseCream: 'pantry',
 }
 
 export type ThingId = FoodId | DishId
@@ -250,7 +320,7 @@ export function bought(kitchen: Kitchen, ids: ReadonlyArray<FoodId>): Kitchen {
   return { ...kitchen, bag }
 }
 
-/** Everything out of the bag, into the fridge and the cupboard. */
+/** Everything out of the bag, to where it belongs. */
 export function unpacked({ bag = {}, ...kitchen }: Kitchen): Kitchen {
   return FOOD_IDS.reduce(
     (after, id) => (bag[id] ? withStock(after, id, bag[id]) : after),

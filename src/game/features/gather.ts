@@ -77,7 +77,11 @@ export function gather(
   const list = all.map(([, added]) => added)
   const only = list.find(({ alone }) => alone)
   return {
-    spots: (only ? [only] : list).flatMap(({ spots }) => spots ?? []),
+    spots: list.flatMap((added) =>
+      (added.spots ?? []).filter(
+        ({ aboard }) => !only || added === only || aboard,
+      ),
+    ),
     alone: only !== undefined,
     scenes: perPlace((place) =>
       all.flatMap(([name, { scenes }]) =>

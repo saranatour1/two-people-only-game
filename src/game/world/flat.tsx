@@ -6,9 +6,9 @@ import { TextureLoader } from 'three'
 import { Baked } from './baked'
 import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
-import { Castle, CatTree, ClosedBox, Mouse, Tea, Wand } from './items'
+import { ClosedBox, TOY_BODIES, Tea } from './items'
 import { Lamp } from './lamp'
-import { TOWER, TOYS, parcelSize } from './clutter'
+import { TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, hurry, preload, preloadLight } from './real'
@@ -165,21 +165,17 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
   )
 }
 
-const TOY_BODIES = [
-  ['tree', CatTree],
-  ['castle', Castle],
-  ['wand', Wand],
-  ['mouse', Mouse],
-] as const
-
 /** The toy the cat really likes stays out, instead of going back in a parcel. */
 function Toys({ loved }: { loved: Array<string> }) {
-  return TOY_BODIES.filter(([id]) => loved.includes(id)).map(([id, Toy]) => (
-    // On the rug, not in it.
-    <group key={id} position={[TOYS[id].x, 0.02, TOYS[id].z]}>
-      <Toy />
-    </group>
-  ))
+  return TOY_IDS.filter((id) => loved.includes(id)).map((id) => {
+    const Toy = TOY_BODIES[id]
+    return (
+      // On the rug, not in it.
+      <group key={id} position={[TOYS[id].x, 0.02, TOYS[id].z]}>
+        <Toy />
+      </group>
+    )
+  })
 }
 
 function Shell() {
@@ -733,14 +729,6 @@ function Kitchen() {
         <Model name="kettle" at={[0.2, 0.9, 0.02]} turn={-0.6} />
         {/* In the corner beyond the window, clear of the draining board. */}
         <Model name="wine" at={[1.74, 0.9, -0.18]} turn={-0.7} scale={0.85} />
-        {/* As high as the cupboard that opens, on the other side of the hood. */}
-        <Block
-          at={[-1.75, 2.075, -0.13]}
-          size={[0.86, 0.95, 0.34]}
-          color="#9aa69c"
-          rough={0.5}
-          round={0.006}
-        />
         <Block
           at={[-0.95, 1.75, -0.08]}
           size={[0.62, 0.08, 0.44]}

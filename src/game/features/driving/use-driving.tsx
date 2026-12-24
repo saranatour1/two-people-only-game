@@ -1,10 +1,11 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { MAX_TRUNK, count } from '../../../../convex/lib/sleep'
 import { FOLK } from '../../../../convex/lib/people'
 import { board, canStand, standAt, useRide, walker } from '../../world/walker'
 import type { Spot } from '../../world/spot'
-import { CarIcon } from '../../ui/icons'
+import { BottleIcon, CarIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
 import { frameTime } from '../../clock'
 import { showAtOnce } from '../../use-current'
@@ -23,6 +24,7 @@ import {
 } from './car'
 import type { SeatId } from './car'
 import { drive, fromCar, mustStopFor } from './drive'
+import { clink } from '../sleep/clink'
 import { limitFor } from './roads'
 import { bump, door } from './sound'
 import { loose } from '../../outdoors/obstacles'
@@ -68,6 +70,12 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     'driving',
     game ? { householdId: game.house._id } : 'skip',
   )
+  const sleep = useHome(
+    'sleep',
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const inCar = count(sleep?.trunk)
+  const loadCar = useMutation(api.sleep.loadCar)
   const take = useMutation(api.driving.take)
   const tellPark = useMutation(api.driving.park)
   const park = useMemo(
@@ -203,11 +211,30 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     })
   }
 
+  const bottles = count(sleep?.players[game.me._id]?.bag)
+  const load = () =>
+    void run(async () => {
+      const { loaded, left } = await loadCar()
+      clink(loaded)
+      setTold(
+        left > 0 || inCar + loaded >= MAX_TRUNK
+          ? 'The car is full. Drive it to the bottle machine.'
+          : `${inCar + loaded} of ${MAX_TRUNK} bottles are in the car.`,
+      )
+    })
+
   const spots: Array<Spot> = []
   if (place === 'town' && isFree && !isMoving) {
     // It stands still, so where it is now is where it stays.
     const { x, z } = carNow()
     const spot = { group: 'car', name: NAME, x, z, y: 1.95, reach: 2.9 }
+    if (!seat && bottles > 0 && inCar < MAX_TRUNK)
+      spots.push({
+        ...spot,
+        id: 'car-load',
+        label: bottles === 1 ? 'Put the bottle in' : 'Put the bottles in',
+        run: load,
+      })
     if (seat !== 'drive' && theirSeat !== 'drive')
       spots.push({
         ...spot,
@@ -235,6 +262,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
           <Car
             at={carNow}
             driver={driverOf(seat, theirSeat)}
+            bottles={inCar}
             onMoving={setMoving}
           />
           {others.map((id) => (
@@ -250,7 +278,10 @@ export function useDriving(game: FeatureGame | null): Additions | null {
             {
               id: 'car',
               name: NAME,
-              Icon: CarIcon,
+              Icon: inCar > 0 ? BottleIcon : CarIcon,
+              ...(inCar > 0 && {
+                detail: `${inCar} of ${MAX_TRUNK} bottles in it`,
+              }),
               x: parked.x,
               z: parked.z,
               y: 5,

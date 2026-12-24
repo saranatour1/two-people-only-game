@@ -313,6 +313,8 @@ export function useRental(game: FeatureGame | null): Additions | null {
       const bad = badSpot && BAD_SPOTS[badSpot]
       spots.push({
         id: 'rental-off',
+        group: 'ride',
+        name: KINDS[riding].name,
         x: own.x,
         z: own.z,
         y: 1.95,

@@ -89,7 +89,7 @@ test('a toy that it loves says nothing about food', () => {
     ],
   })
   assert.equal(goal.label, 'Find the food Pixel loves')
-  assert.match(goal.why ?? '', /stew/i)
+  assert.match(goal.why ?? '', /sardines/i)
 })
 
 test('food that was put away is still food', () => {
