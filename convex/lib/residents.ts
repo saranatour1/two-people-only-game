@@ -9,7 +9,8 @@ import { isAd, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
-import { forgetSpot, seenFromAfar } from './whereabouts'
+import { deleteRoom, syncRoom } from './rooms'
+import { forgetSpot, seenFromAfar } from './sessions'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 12
@@ -94,6 +95,7 @@ export async function moveIn(
     lit: players.some((player) => player.online),
     nextEventAt: undefined,
   })
+  await syncRoom(ctx, household._id)
   await patchPlayer(ctx, user._id, {
     deadUntil: keeps?.deadUntil,
     jailUntil: keeps?.jailUntil,
@@ -128,6 +130,7 @@ export async function moveOut(
     await sendAllOut(ctx, household)
     await wastedRanking.deleteIfExists(ctx, household, RANKING_WRITE_QUEUE)
     await ctx.db.delete('households', household._id)
+    await deleteRoom(ctx, household._id)
     await ctx.scheduler.runAfter(0, internal.households.clearDiary, {
       householdId: household._id,
     })
@@ -145,6 +148,7 @@ export async function moveOut(
     players,
     petAt: petPlaceWithout(household.petAt, user._id),
   })
+  await syncRoom(ctx, household._id)
   await logEvent(
     ctx,
     household._id,

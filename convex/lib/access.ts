@@ -5,7 +5,7 @@ import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
 import { closedNow } from './hours'
 import type { OpensId } from './hours'
-import { withSpot } from './whereabouts'
+import { withSpot } from './sessions'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
