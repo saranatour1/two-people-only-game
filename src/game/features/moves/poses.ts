@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three'
 import type { Object3D } from 'three'
+import { ROLL } from '../../world/blob/shape'
 import { spoonHand } from '../kitchen/spoon'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
@@ -327,6 +328,8 @@ const BELOW = [0.14, -0.26, 0.04] as const
 /** How far the joints of a finger bend on something, and when they scratch it. */
 const LAID = [0.1, 0.16, 0.12] as const
 const SCRATCHING = [0.35, 0.75, 0.5] as const
+/** The same around something they hold on to. */
+const CLOSED = [1.25, 1.2, 0.6] as const
 /** Seconds for one scratch. */
 const SCRATCHES = 0.26
 /** The most that arms stretch to get around something. */
@@ -337,10 +340,14 @@ const FURTHEST = 2.4
 const WRIST = 0.05
 /** From there to where a flat hand lies on something: under its knuckles. */
 const KNUCKLES = 0.065
-/** And how far above it the middle of the hand is, as mittens are thick. */
+/** And how far above it the middle of the hand is, as hands are thick. */
 const THICK = 0.03
 /** How thick a hand is around something it holds. */
 const IN_FIST = 0.045
+/** Which way the fingers go, seen from the bone of a hand. */
+const ALONG = new Vector3(1, 0, 0)
+/** From that bone to a phone on the palm, in the centimetres of the bones. */
+const IN_PALM = 9.5
 /** How far each joint of a curled finger bends, in radians. */
 const CURL = 1.15
 
@@ -403,13 +410,14 @@ export function poser(figure: Object3D) {
   const weights = new Map<PoseId, number>()
 
   const phone = new Mesh(
-    new RoundedBoxGeometry(7.4, 0.9, 15, 2, 0.4),
+    new RoundedBoxGeometry(9.5, 1.1, 20, 2, 0.5),
     new MeshStandardMaterial({ color: '#17191b', roughness: 0.25 }),
   )
   phone.castShadow = true
   phone.visible = false
-  // In the palm, across the fingers.
-  phone.position.set(8, 6.4, 1.6)
+  // On the palm, across the fingers.
+  phone.position.set(9, IN_PALM * Math.cos(ROLL), -IN_PALM * Math.sin(ROLL))
+  phone.rotation.x = -ROLL
   arms.R[2].add(phone)
 
   /** Brings the end of a limb to `goal` and its middle joint towards `bend`. */
@@ -499,12 +507,13 @@ export function poser(figure: Object3D) {
 
   /**
    * Lays a hand on something, wherever that is in the room, with the fingers
-   * along it. Call it last.
+   * along it. With `closed` they go around it. Call it last.
    */
   function touch(
     root: Object3D,
     { at, out, reach, scratch = 0, fingers: points }: Contact,
     which: 'L' | 'R' = 'R',
+    closed = false,
   ) {
     if (reach < 0.01) return
     const arm = arms[which]
@@ -543,7 +552,9 @@ export function poser(figure: Object3D) {
       // One after the other, or it looks like a rake.
       const pull = 0.5 + 0.5 * Math.sin((beat - index * 0.12) * Math.PI * 2)
       finger.forEach((part, joint) => {
-        const bends = LAID[joint] + SCRATCHING[joint] * scratch * pull
+        const bends = closed
+          ? CLOSED[joint]
+          : LAID[joint] + SCRATCHING[joint] * scratch * pull
         part.quaternion.slerp(
           swing.setFromEuler(angles.set(0, 0, bends, 'XYZ')),
           reach,
@@ -619,6 +630,9 @@ export function poser(figure: Object3D) {
     across.crossVectors(along, target).normalize()
     target.crossVectors(across, along)
     own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
+    // The hand sits turned on its bone, and here the palm itself has to fit.
+    const roll = end === arms.L[2] ? -ROLL : ROLL
+    own.multiply(swing.setFromAxisAngle(ALONG, roll))
     lower.getWorldQuaternion(parent).invert()
     end.quaternion.slerp(own.premultiply(parent), share)
   }

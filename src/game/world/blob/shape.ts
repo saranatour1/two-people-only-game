@@ -47,10 +47,15 @@ export const ARM = 0.66
 export const LEG = (HIPS - 0.085) / (0.9 - 0.085)
 const LEGS_APART = 0.14
 /**
- * The bones of three fingers. A mitten goes with the first one. How far each is
- * towards the thumb, seen from the wrist, in the centimetres of the bones.
+ * The bones of three fingers, and how far each is towards the thumb, seen from
+ * the wrist, in the centimetres of the bones.
  */
 export const FINGERS = { Finger1: 3.2, Finger2: 0.1, Finger3: -3 } as const
+/**
+ * How far a hand is turned on its bone, in radians, so that hanging arms show
+ * the back of it to the front and not its edge.
+ */
+export const ROLL = 0.6
 /** From the wrist to the middle of the hand. */
 export const PALM = 0.06
 
