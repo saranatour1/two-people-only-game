@@ -6,7 +6,7 @@ import type { Fishing } from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
-import { LANDED, lying } from './line'
+import { LANDED, lying, paceOf } from './line'
 import { hold, letGo, newsNow, own, pause, watch } from './own'
 import { CatchPicture } from './picture'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
@@ -68,7 +68,12 @@ export function Panel({
     return (
       <Landed {...{ petName, book, bucket, hasRoomForBox, caught, onDone }} />
     )
-  return <Reel says={miss ? MISSED[miss] : hintFor(phase)} onStop={onStop} />
+  return (
+    <Reel
+      says={miss ? MISSED[miss] : hintFor(phase, paceOf(own.line))}
+      onStop={onStop}
+    />
+  )
 }
 
 function Reel({ says, onStop }: { says: string; onStop: () => void }) {
@@ -212,7 +217,7 @@ function Landed({
 }) {
   const since = useRef(performance.now())
   const { kind, cm } = caught
-  const { name, german, junk, says } = kindOf(kind)
+  const { name, german, junk, pays, says } = kindOf(kind)
   // As the book was before this one went into it.
   const news = useRef(newsOf(book, caught)).current
   const verdict = book?.[kind]?.pet
@@ -266,13 +271,13 @@ function Landed({
             </BarButton>
             <BarButton onClick={() => onDone(false)}>
               <Key>Q</Key>
-              Let it go
+              {isBox ? `Hand it in for €${pays}` : 'Let it go'}
             </BarButton>
           </>
         ) : (
           <BarButton strong onClick={() => onDone(false)}>
             <Key>Space</Key>
-            {junk ? 'Put it aside' : 'Let it go'}
+            {junk ? `Hand it in for €${pays}` : 'Let it go'}
           </BarButton>
         )}
       </div>
