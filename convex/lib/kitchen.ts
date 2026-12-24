@@ -202,10 +202,29 @@ export const home = v.object({
   learned: v.optional(v.array(v.string())),
   /** Somebody has eaten off the plates. */
   dirty: v.optional(v.boolean()),
+  /** Something was cooked in the pan, and it has not been washed since. */
+  greasy: v.optional(v.boolean()),
+  /**
+   * Grandma's bowl, once somebody washed it: clean and still here, or back with
+   * her until she brings it full. See lib/bowl.ts.
+   */
+  bowl: v.optional(
+    v.object({
+      clean: v.optional(v.boolean()),
+      fullAt: v.optional(v.number()),
+    }),
+  ),
   /** What came of the last dinner for two, or a new recipe, for both to read. */
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 export type Kitchen = Infer<typeof home>
+
+/** Why nothing goes in the pan right now. */
+export const GREASY = 'The pan is dirty. Do the dishes at the sink first.'
+
+/** Whether anything of your own has to be washed up. */
+export const needsWashing = ({ dirty, greasy }: Kitchen = {}) =>
+  Boolean(dirty || greasy)
 
 export const stockOf = ({ stock }: Kitchen, id: FoodId) =>
   stock?.[id] ?? FOOD[id].start

@@ -2,19 +2,22 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { isHere } from '../../../../convex/lib/arrivals'
-import { COIN, COIN_MONEY, saladStage } from '../../../../convex/lib/death'
+import { isFull } from '../../../../convex/lib/bowl'
+import { COIN, COIN_MONEY } from '../../../../convex/lib/death'
 import { MAX_HEALTH } from '../../../../convex/lib/health'
 import { defaultLook } from '../../../../convex/lib/look'
-import { HeartIcon } from '../../ui/icons'
+import { BowlIcon, HeartIcon } from '../../ui/icons'
 import { serverNow } from '../../clock'
 import { useNow } from '../../use-now'
 import { inHall } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import type { Additions, FeatureGame } from '../feature'
+import { isAtIt } from '../kitchen/view'
 import { SIGNAL } from './railway'
 import { Afterlife, HealthSheet, SaladSheet } from './sheets'
 import { formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
+import { BOWL, useBowl } from './use-bowl'
 
 const Railway = lazy(() => import('./town'))
 const Counter = lazy(() => import('./flat'))
@@ -89,8 +92,14 @@ export function useDeath(game: FeatureGame | null): Additions | null {
 
   /** Nobody puts out salad or a coin on the first evenings. */
   const tempts = game !== null && isHere(game.house.arrived, 'death')
-  const stage = state && tempts ? saladStage(state.saladAt, now) : 'none'
-  const emptied = view === 'salad' && isOpen && stage === 'none' && !dead
+  const bowl = useBowl(game) ?? 'dirty'
+  const stage = isFull(bowl) ? bowl : null
+  const emptied = view === 'salad' && isOpen && !stage && !dead
+  // Somebody has given it back already.
+  const isGone = game?.carrying === BOWL && bowl !== 'clean'
+  useEffect(() => {
+    if (isGone) latest.current?.carry(null)
+  }, [isGone])
   useEffect(() => {
     // Their partner was faster, so the next bowl does not open by itself.
     if (emptied) latest.current?.close()
@@ -136,23 +145,31 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   }
 
   const spots: Array<Spot> = []
-  if (
-    place === 'flat' &&
-    free &&
-    stage !== 'none' &&
-    !game.carrying &&
-    !game.seat
-  )
+  const partnerHasBowl = game.partner?.spot?.carrying === BOWL
+  const bowlIsHere = bowl !== 'away' && !partnerHasBowl
+  if (place === 'flat' && free && bowlIsHere && !game.carrying && !game.seat)
     spots.push({
       id: 'salad',
       x: 1.7,
       z: -4,
       y: 1.75,
-      label: 'Potato salad',
-      run: () => {
-        setView('salad')
-        game.open()
-      },
+      ...(stage
+        ? {
+            label: 'Potato salad',
+            run: () => {
+              setView('salad')
+              game.open()
+            },
+          }
+        : bowl === 'clean'
+          ? { label: 'Take Grandma’s bowl', run: () => game.carry(BOWL) }
+          : {
+              label: 'Grandma’s bowl',
+              run: () =>
+                setSaid(
+                  'It is empty. Wash it up at the sink, then bring it back to her.',
+                ),
+            }),
     })
   const coin = tempts && state.coinAt <= now
   if (place === 'town' && free && coin)
@@ -213,7 +230,14 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     spots,
     scenes: {
       town: <Railway coin={coin} onHit={free ? () => void hit() : null} />,
-      flat: <Counter stage={stage} />,
+      flat: bowlIsHere && game.carrying !== BOWL && (
+        <Counter
+          bowl={bowl}
+          isInSink={() =>
+            bowl === 'dirty' && isAtIt('scrub', place === 'flat', game.partner)
+          }
+        />
+      ),
     },
     blocks: { town: [{ ...SIGNAL, w: 0.2, d: 0.2 }] },
     icon:
@@ -228,13 +252,23 @@ export function useDeath(game: FeatureGame | null): Additions | null {
               game.open()
             },
           }
-        : null,
+        : free && bowl === 'clean' && !partnerHasBowl
+          ? {
+              leads: game.carrying === BOWL,
+              label: 'Bring Grandma’s bowl back',
+              detail:
+                game.carrying === BOWL
+                  ? 'She lives across the landing.'
+                  : 'It is clean, on the kitchen counter.',
+              Icon: BowlIcon,
+            }
+          : null,
     notice: said,
     sheet:
       dead || unseen ? (
         afterlife()
       ) : !isOpen || !free ? null : view === 'salad' ? (
-        stage !== 'none' && (
+        stage && (
           <SaladSheet
             stage={stage}
             health={health}

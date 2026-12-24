@@ -21,6 +21,7 @@ import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { SINK_AT } from '../kitchen/places'
 import { scrub } from '../kitchen/sound'
 import { hold as holdMove } from '../moves/movement'
 import { Book } from './book'
@@ -227,6 +228,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         run: async () => {
           if (filleting.current) return
           filleting.current = true
+          standAt(SINK_AT)
           game.pose('scrub')
           scrub()
           await new Promise((done) => setTimeout(done, FILLET_MS))

@@ -28,11 +28,12 @@ import {
 } from './places'
 import type { StoreId } from './places'
 import { PaperBag } from '../store/things'
-import { Cooked, Pan } from './cooked'
+import { Salad } from '../death/salad'
+import { Cooked, Grease, Pan } from './cooked'
 import { creak } from './sound'
 import { Stove } from './stove'
 import Thing, { Candle, Dirt, Fork, Glass, Knife, Plate } from './things'
-import { openedBy, view } from './view'
+import { isAtIt, openedBy, view } from './view'
 
 const WHITE = { color: '#eef0ee', rough: 0.3 }
 /** Lit from inside, without a lamp of its own. */
@@ -50,6 +51,8 @@ export default function KitchenScene({
   kitchen,
   shelves,
   panIsOut,
+  platesAreOut,
+  bowlIsDirty,
   bagWaits,
   partner,
   here,
@@ -60,6 +63,10 @@ export default function KitchenScene({
   shelves: Shelves
   /** Somebody carries the pan around. */
   panIsOut: boolean
+  /** So are the plates. */
+  platesAreOut: boolean
+  /** Grandma's bowl waits to be washed up. */
+  bowlIsDirty: boolean
   /** There is shopping by the door. */
   bagWaits: boolean
   partner: Partner | null
@@ -67,7 +74,7 @@ export default function KitchenScene({
   here: boolean
   looking: StoreId | null
 }) {
-  const { pan, meal } = kitchen
+  const { pan, meal, dirty, greasy } = kitchen
   const who = useRef({ partner, here })
   who.current = { partner, here }
   const isOpen = (store: StoreId) => {
@@ -79,12 +86,8 @@ export default function KitchenScene({
       openedBy(spot?.place === 'flat' ? spot : undefined) === store
     )
   }
-  /** Whether anybody's hands go round, over the stove or over the sink. */
-  const works = (move: 'stir' | 'scrub') => {
-    const { partner, here } = who.current
-    const spot = partner?.spot?.place === 'flat' ? partner.spot : null
-    return (here && mover.doing?.id === move) || spot?.gesture?.id === move
-  }
+  const works = (move: 'stir' | 'scrub') =>
+    isAtIt(move, who.current.here, who.current.partner)
   return (
     <group>
       <Fridge isOpen={() => isOpen('fridge')}>
@@ -95,6 +98,7 @@ export default function KitchenScene({
       </Cupboard>
       <Laid
         kitchen={kitchen}
+        isInSink={() => works('scrub')}
         toes={() => [
           here ? { ...walker, gesture: mover.doing } : null,
           partner?.spot?.place === 'flat' ? partner.spot : null,
@@ -104,8 +108,10 @@ export default function KitchenScene({
         <Stove
           pan={pan}
           meal={meal}
+          isGreasy={greasy}
           here={here}
           isStirred={() => works('stir')}
+          isInSink={() => works('scrub')}
         />
       )}
       {bagWaits && (
@@ -113,14 +119,43 @@ export default function KitchenScene({
           <PaperBag />
         </group>
       )}
-      <Water runs={() => works('scrub')} />
+      <Water runs={() => works('scrub')}>
+        {dirty && !platesAreOut && (
+          <group position={[-0.1, 0.045, 0.02]} rotation={[0.35, 0, 0.3]}>
+            <Plate />
+            <Dirt />
+          </group>
+        )}
+        {greasy && (
+          // With its handle up over the edge.
+          <group position={[0.07, 0.05, 0.05]} rotation={[0, 0, 0.75]}>
+            <group rotation={[0, -Math.PI / 2, 0]}>
+              <Pan>
+                <Grease />
+              </Pan>
+            </group>
+          </group>
+        )}
+        {bowlIsDirty && (
+          <group position={[-0.07, 0.03, 0.14]} rotation={[0.3, 0, 0]}>
+            <Salad stage="none" left />
+          </group>
+        )}
+      </Water>
       {looking && <CloseUp key={looking} store={looking} />}
     </group>
   )
 }
 
 /** The tap runs into some foam while somebody washes up. */
-function Water({ runs }: { runs: () => boolean }) {
+function Water({
+  runs,
+  children,
+}: {
+  runs: () => boolean
+  /** What stands in it. */
+  children: ReactNode
+}) {
   const water = useRef<Group>(null)
   useFrame(() => {
     if (water.current) water.current.visible = runs()
@@ -155,6 +190,7 @@ function Water({ runs }: { runs: () => boolean }) {
           rough={0.6}
         />
       ))}
+      {children}
     </group>
   )
 }
@@ -538,15 +574,21 @@ const RATTLE = { time: 0.7, high: 0.012 }
 /** The table as you two have set it. A toe against its leg shakes it. */
 function Laid({
   kitchen: { table = [], meal, dirty },
+  isInSink,
   toes,
 }: {
   kitchen: Kitchen
+  /** Whether what is dirty is being washed up right now. */
+  isInSink: () => boolean
   toes: () => ReadonlyArray<Someone>
 }) {
   const has = (id: string) => table.includes(id)
   const things = useRef<Group>(null)
   const since = useRef(Infinity)
+  const plates = useRef(new Set<Group>())
   useFrame((_, delta) => {
+    const stays = !dirty || !isInSink()
+    for (const plate of plates.current) plate.visible = stays
     const [x, y, z] = TABLE
     const isHit = toes().some(
       (one) =>
@@ -566,13 +608,24 @@ function Laid({
     <group ref={things} position={[...TABLE]}>
       {PLACES_LAID.map(({ x, z, turn }, side) => (
         <group key={z} position={[x, 0, z]} rotation={[0, turn, 0]}>
-          {has('plates') && <Plate />}
-          {has('plates') && meal?.served && !meal.eaten?.includes(side) ? (
-            <group position={[0, 0.021, 0]} scale={0.95}>
-              <Cooked {...meal} />
+          {has('plates') && (
+            <group
+              ref={(plate) => {
+                const all = plates.current
+                if (!plate) return
+                all.add(plate)
+                return () => void all.delete(plate)
+              }}
+            >
+              <Plate />
+              {meal?.served && !meal.eaten?.includes(side) ? (
+                <group position={[0, 0.021, 0]} scale={0.95}>
+                  <Cooked {...meal} />
+                </group>
+              ) : (
+                dirty && <Dirt />
+              )}
             </group>
-          ) : (
-            has('plates') && dirty && <Dirt />
           )}
           {has('cutlery') && (
             <>

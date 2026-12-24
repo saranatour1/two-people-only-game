@@ -271,6 +271,8 @@ export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
 export const SERVED_AT: At = [0.42, 0, 0]
 /** Where you stand to stir, with your right hand in front of the pan. */
 export const COOK_AT = { x: 2.02, z: -3.98, turn: Math.PI }
+/** Where you stand to wash up. */
+export const SINK_AT = { x: 4.27, z: -3.98, turn: Math.PI }
 export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
 /** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]
