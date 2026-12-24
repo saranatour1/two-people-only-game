@@ -1,7 +1,7 @@
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-import { wastedRanking } from '../stats'
+import { QUEUED, wastedRanking } from '../stats'
 import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
 import { newlyReached } from './milestones'
@@ -70,6 +70,6 @@ export async function patchHousehold(
   await ctx.db.patch('households', _id, patch)
   if (patch.wasted !== undefined && patch.wasted !== before.wasted) {
     const after = (await ctx.db.get('households', _id))!
-    await wastedRanking.replaceOrInsert(ctx, before, after)
+    await wastedRanking.replaceOrInsert(ctx, before, after, QUEUED)
   }
 }

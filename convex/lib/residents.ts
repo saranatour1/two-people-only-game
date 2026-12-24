@@ -1,7 +1,7 @@
 import { components, internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { wastedRanking } from '../stats'
+import { QUEUED, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
@@ -132,7 +132,7 @@ export async function moveOut(
   const staying = await usersIn(ctx, household._id)
   if (staying.length === 0) {
     await sendAllOut(ctx, household)
-    await wastedRanking.deleteIfExists(ctx, household)
+    await wastedRanking.deleteIfExists(ctx, household, QUEUED)
     await ctx.db.delete('households', household._id)
     await ctx.scheduler.runAfter(0, internal.households.clearDiary, {
       householdId: household._id,
