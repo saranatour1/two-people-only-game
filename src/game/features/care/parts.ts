@@ -62,6 +62,10 @@ export function mouthOf(body: Object3D) {
   }
 }
 
+/** The paw that it gives. */
+export const pawOf = (body: Object3D, at: Vector3) =>
+  (body.userData.paw as Object3D).getWorldPosition(at)
+
 /**
  * Where a hand is in one stroke over a place, with `share` from 0 to 1. The
  * hand comes from the side of whoever it belongs to, and goes with the fur.

@@ -117,6 +117,7 @@ const DEEDS: Partial<Record<Deed, PetGrudgeKind | number>> = {
   loved: 30,
   played: 30,
   licked: 25,
+  paw: 20,
   ate: 15,
   chased: 15,
   walked: 10,

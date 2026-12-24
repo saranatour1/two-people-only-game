@@ -22,6 +22,7 @@ import { StormIcon } from '../anger/icons'
 import { ShowerIcon } from '../bath/icons'
 import { ThreadIcon } from '../thread/icons'
 import { TubeIcon } from '../treats/icons'
+import { PawIcon } from '../walkies/icons'
 import { formatCount } from '~/lib/format'
 
 /** What it remembers, as a picture. A wish is in there as something else. */
@@ -35,6 +36,7 @@ const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   found: { means: 'Found it when it was gone', Icon: PinIcon },
   stroked: { means: 'Stroked it where it likes it', Icon: HandIcon },
   licked: { means: 'Held the cream tube', Icon: TubeIcon },
+  paw: { means: 'Got its paw', Icon: PawIcon },
   chore: { means: 'Did a chore', Icon: HomeIcon },
   refused: { means: 'Served something awful', Icon: BowlIcon },
   hated: { means: 'Touched it in the wrong place', Icon: HandIcon },

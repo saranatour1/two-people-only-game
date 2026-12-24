@@ -462,6 +462,15 @@ Mülltrennung: carrying the flat's trash down to five bins outside the house, an
 - **Ten in a row** by the two of you together pay €5, and the sign goes away.
 - **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts` and model it in `src/game/features/trash/pieces.tsx`.
 
+### Trick
+
+Teaching the pet to give paw. Both of you teach the same pet, and it remembers who did how much of it.
+
+- **A lesson** is five lifts of the paw. Say "Good!" while it is up and the pet learns something, say it at any other time and it forgets a little. Then it needs a break, whoever teaches next. A dog needs two good lessons, a cat three.
+- **When the paw goes up** follows from the start of the lesson, in `liftAt` in `convex/lib/trick.ts`, so both screens show the same and the server knows whether the praise came in time.
+- **Asking for it** works from then on, and not always. Whoever taught more has better chances, and whoever just had the paw has worse ones, see `gives`. Getting it counts a little for the evening, as `paw` in `convex/lib/favourite.ts`.
+- **The paw and the hand** are `givePaw` in `world/pet-body.tsx` and `paw` in `features/care/hands.tsx`. They work with every body, so a new pet needs nothing for it.
+
 ### Trouble
 
 Lost wallets, stolen bikes, leaking pipes and complaining neighbours.

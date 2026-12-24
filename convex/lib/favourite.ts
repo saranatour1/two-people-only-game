@@ -31,6 +31,7 @@ const DEEDS = {
   found: { points: 15, most: 15, grants: null },
   stroked: { points: 2, most: 24, grants: 'stroke' },
   licked: { points: 6, most: 12, grants: null },
+  paw: { points: 6, most: 12, grants: null },
   chore: { points: 5, most: 15, grants: null },
   hated: { points: -4, most: 20, grants: null },
   enough: { points: -8, most: 24, grants: null },
@@ -318,6 +319,7 @@ const POSITIVE: Partial<Record<Deed, string>> = {
   found: 'the rescue',
   stroked: 'all the stroking',
   licked: 'that little tube',
+  paw: 'holding hands',
   chore: 'the tidy flat',
 }
 const NEGATIVE: Partial<Record<Deed, string>> = {
