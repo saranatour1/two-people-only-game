@@ -188,6 +188,18 @@ async function guess(ctx: MutationCtx, household: Home, envelope?: Sent) {
   )
 }
 
+/** What the Finanzamt waits for, if it waits for anything. */
+function owedBy(household: Home): 'form' | 'bill' | null {
+  const { tax = {} } = household
+  const { sent } = tax
+  const waits = !sent
+    ? rules.isFull(tax) && rules.mustFile(baseOf(household).base)
+    : sent.decided
+      ? rules.verdictOf(sent).refund < 0
+      : sent.postedAt === undefined && rules.mustFile(sent.base)
+  return waits ? (sent?.decided ? 'bill' : 'form') : null
+}
+
 export const hooks: Hooks<'tax'> = {
   /** Only those who owe something get letters. Everyone else is forgotten. */
   event: async (ctx, { householdId }) => {
@@ -195,13 +207,9 @@ export const hooks: Hooks<'tax'> = {
     const { tax } = household
     if (!tax) return false
     const { sent, reminders = 0, remindedAt = 0 } = tax
-    const due = !sent
-      ? rules.isFull(tax) && rules.mustFile(baseOf(household).base)
-      : sent.decided
-        ? rules.verdictOf(sent).refund < 0
-        : sent.postedAt === undefined && rules.mustFile(sent.base)
     const now = Date.now()
-    if (!due || now < remindedAt + rules.REMIND_EVERY_MS) return false
+    if (!owedBy(household) || now < remindedAt + rules.REMIND_EVERY_MS)
+      return false
     // The year was full before there was a form for it.
     if (!sent && remindedAt === 0) await yearOver(ctx, household)
     else if (reminders < rules.MAX_REMINDERS) {
@@ -553,10 +561,19 @@ export const view = homeView({
       }),
     ),
     news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
+    /** For the calendar: what is late after which moment. */
+    due: v.union(
+      v.null(),
+      v.object({
+        what: v.union(v.literal('form'), v.literal('bill')),
+        at: v.number(),
+      }),
+    ),
   }),
   of: (flat) => {
     const { tax = {} } = flat
     const { sent, news } = tax
+    const what = owedBy(flat)
     return {
       year: tax.year ?? 1,
       months: tax.months ?? 0,
@@ -567,6 +584,7 @@ export const view = homeView({
       signed: tax.signed ?? [],
       sent: sent ? shown(sent) : null,
       news: news ?? null,
+      due: what && tax.remindedAt ? { what, at: rules.lateAt(tax) } : null,
     }
   },
 })
