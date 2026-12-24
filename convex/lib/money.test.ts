@@ -77,6 +77,8 @@ test('one short job feeds it for longer than the job takes', () => {
   const hungry = { level: NEED_ALARM_LEVEL, at: 0 }
   const fed = { level: needLevel('food', hungry, 0) + MEALS.ate, at: 0 }
   assert.ok(msUntilAlarm('food', fed)! > 5 * flyers.durationMs)
+  // Nor do they spend the evening running to the bowl.
+  assert.equal(msUntilAlarm('food', fed), 25 * MINUTE)
   // Whatever it loves, even the dearest, takes no more than one café shift.
   assert.ok(Math.max(...FOODS.map(({ price }) => price)) <= cafe.pay)
 })

@@ -211,7 +211,8 @@ export const MEALS = { loved: 50, ate: 25 } as const
 /** Above this, the pet is full and will not even look at food. */
 export const FULL_LEVEL = 90
 
-export const NEED_LOSS_PER_HOUR = { food: 10, fun: 16 } as const
+/** An ordinary meal keeps it going for 25 minutes, and one it loves for 50. */
+export const NEED_LOSS_PER_HOUR = { food: 5, fun: 16 } as const
 export type NeedName = keyof typeof NEED_LOSS_PER_HOUR
 
 /** A need as stored: its level at a moment. Everything later is calculated. */

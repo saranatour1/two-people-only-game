@@ -19,7 +19,7 @@ test('work is over in minutes', () => {
 })
 
 test('a pet gets hungry in game hours', () => {
-  assert.equal(needLevel('food', { level: 50, at: 0 }, GAME_HOUR), 40)
+  assert.equal(needLevel('food', { level: 50, at: 0 }, GAME_HOUR), 45)
 })
 
 test('nobody gets hungrier during a pause', () => {
@@ -27,7 +27,7 @@ test('nobody gets hungrier during a pause', () => {
   const pausedAt = 2 * GAME_HOUR
   const now = pausedAt + 500 * GAME_HOUR
   const at = afterPause(need.at, pausedAt, now)
-  assert.equal(needLevel('food', { ...need, at }, now), 30)
+  assert.equal(needLevel('food', { ...need, at }, now), 40)
 })
 
 test('a pause only counts from when something began', () => {
@@ -40,8 +40,8 @@ test('a pause only counts from when something began', () => {
 
 test('changing the clock changes no level', () => {
   const now = 50 * GAME_HOUR
-  const old = now - 24 * GAME_HOUR // Two real hours: 20 less, before.
+  const old = now - 24 * GAME_HOUR // Two real hours: 10 less, before.
   const at = closer(old, now, 12)
-  assert.equal(needLevel('food', { level: 80, at }, now), 60)
+  assert.equal(needLevel('food', { level: 80, at }, now), 70)
   assert.equal(closer(now + 12 * MINUTE, now, 12), now + MINUTE)
 })
