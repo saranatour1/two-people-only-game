@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as account from "../account.js";
 import type * as air from "../air.js";
 import type * as anger from "../anger.js";
 import type * as auth from "../auth.js";
@@ -33,6 +34,7 @@ import type * as households from "../households.js";
 import type * as insurance from "../insurance.js";
 import type * as kitchen from "../kitchen.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_account from "../lib/account.js";
 import type * as lib_air from "../lib/air.js";
 import type * as lib_anger from "../lib/anger.js";
 import type * as lib_arrivals from "../lib/arrivals.js";
@@ -73,6 +75,7 @@ import type * as lib_milestones from "../lib/milestones.js";
 import type * as lib_missing from "../lib/missing.js";
 import type * as lib_moments from "../lib/moments.js";
 import type * as lib_museum from "../lib/museum.js";
+import type * as lib_names from "../lib/names.js";
 import type * as lib_obsessions from "../lib/obsessions.js";
 import type * as lib_offices from "../lib/offices.js";
 import type * as lib_parked from "../lib/parked.js";
@@ -143,6 +146,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
   air: typeof air;
   anger: typeof anger;
   auth: typeof auth;
@@ -168,6 +172,7 @@ declare const fullApi: ApiFromModules<{
   insurance: typeof insurance;
   kitchen: typeof kitchen;
   "lib/access": typeof lib_access;
+  "lib/account": typeof lib_account;
   "lib/air": typeof lib_air;
   "lib/anger": typeof lib_anger;
   "lib/arrivals": typeof lib_arrivals;
@@ -208,6 +213,7 @@ declare const fullApi: ApiFromModules<{
   "lib/missing": typeof lib_missing;
   "lib/moments": typeof lib_moments;
   "lib/museum": typeof lib_museum;
+  "lib/names": typeof lib_names;
   "lib/obsessions": typeof lib_obsessions;
   "lib/offices": typeof lib_offices;
   "lib/parked": typeof lib_parked;

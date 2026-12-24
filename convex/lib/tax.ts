@@ -508,6 +508,10 @@ export const REMINDERS = [
   'The Finanzamt sent another reminder. The word “friendly” is gone.',
 ] as const
 
+/** When the Finanzamt stops asking nicely, at the earliest. */
+export const lateAt = ({ remindedAt = 0, reminders = 0 }: Tax) =>
+  remindedAt + (MAX_REMINDERS - reminders + 1) * REMIND_EVERY_MS
+
 /** What is left after a bill, so that the pet does not go hungry for it. */
 export const LEFT_FOR_FOOD = 4
 export const payable = (wallet: number, bill: number) =>
