@@ -1,2 +1,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Cloudflare only compresses the types on its list, and models are not on it.
+# The game reads the bytes and never looks at the type.
+/assets/*.glb
+  Content-Type: application/wasm
+
+/assets/*.hdr
+  Content-Type: application/wasm
