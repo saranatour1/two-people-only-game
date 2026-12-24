@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOODS } from './catalog.ts'
+import { isBottled } from './drinks.ts'
 import {
   FOOD,
   FOOD_IDS,
@@ -19,7 +20,7 @@ import type { Kitchen } from './kitchen.ts'
 
 test('a flat that never bought anything has something to cook with', () => {
   for (const id of FOOD_IDS)
-    assert.equal(stockOf({}, id) > 0, !isCaught(id), id)
+    assert.equal(stockOf({}, id) > 0, !isBottled(id) && !isCaught(id), id)
 })
 
 test('food on the table is no longer in the fridge, and goes back', () => {

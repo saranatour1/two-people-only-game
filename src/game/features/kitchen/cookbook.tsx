@@ -23,12 +23,14 @@ export function Cookbook({
 }) {
   const isMissing = (food: FoodId) => stockOf(kitchen, food) < 1
   const known = COOKBOOK.filter((dish) => isKnown(dish, kitchen.learned))
+  const yours = known.filter(({ id }) => !isForPet(id))
   const isReady = ({ needs }: Page) => !needs.filter(isFood).some(isMissing)
   const parts = [
-    { title: 'You can cook', dishes: known.filter(isReady) },
+    { title: 'You can cook', dishes: yours.filter(isReady) },
+    { title: `For ${petName}`, dishes: known.filter(({ id }) => isForPet(id)) },
     {
       title: 'Something is missing',
-      dishes: known.filter((dish) => !isReady(dish)),
+      dishes: yours.filter((dish) => !isReady(dish)),
     },
   ]
   const others = COOKBOOK.filter((dish) => !known.includes(dish))
@@ -56,14 +58,7 @@ export function Cookbook({
                         key={id}
                         className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-muted px-4 py-2"
                       >
-                        <span className="mr-auto font-bold">
-                          {name}
-                          {isForPet(id) && (
-                            <span className="block text-xs font-medium">
-                              For {petName}
-                            </span>
-                          )}
-                        </span>
+                        <span className="mr-auto font-bold">{name}</span>
                         <ul className="flex gap-1">
                           {needs.filter(isFood).map((food) => (
                             <Ingredient

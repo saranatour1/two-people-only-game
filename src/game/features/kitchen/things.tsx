@@ -3,6 +3,7 @@ import { DoubleSide } from 'three'
 import type { ThingId } from '../../../../convex/lib/kitchen'
 import { Ball, Block, Rod, Sheet, Surface } from '../../world/parts'
 import { sign } from '../../world/textures'
+import { BeerBottle, WineBottle } from '../drinks/things'
 
 type At = [number, number, number]
 
@@ -529,6 +530,8 @@ const BODIES: Record<ThingId, () => ReactNode> = {
   onion: Onion,
   fish: () => <Fillet {...FILLETS.fish} />,
   salmon: () => <Fillet {...FILLETS.salmon} />,
+  beer: BeerBottle,
+  wine: WineBottle,
   plates: () => (
     <>
       <Plate />

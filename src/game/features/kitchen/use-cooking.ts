@@ -11,6 +11,7 @@ import {
   stageOf,
 } from '../../../../convex/lib/cooking'
 import { fullFor } from '../../../../convex/lib/doner'
+import { isBottled } from '../../../../convex/lib/drinks'
 import { isFood } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { tipFor, whyNot } from '../../../../convex/lib/recipes'
@@ -142,7 +143,7 @@ export function useCooking(
       game.carry(null)
       putDown('')
     })
-  else if (food && isFood(food)) {
+  else if (food && isFood(food) && !isBottled(food)) {
     if (!meal && stage === 'cold')
       stove('add', 'Put in the pan', () => {
         const reason = whyNot(kitchen, inPan, food)

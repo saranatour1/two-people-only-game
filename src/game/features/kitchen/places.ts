@@ -89,17 +89,26 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.2),
     size: [0.14, 0.1],
   },
+  // Nose first, between the bottles and the meat.
   salmon: {
     store: 'fridge',
-    at: [-0.21, HIGH, 0.12],
-    more: [[0, 0.026, 0], ...behind(1, 0.13)],
-    size: [0.18, 0.1],
+    at: [0.02, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
   },
   fish: {
     store: 'fridge',
-    at: [0.03, HIGH, 0.12],
-    more: [[0, 0.026, 0], ...behind(1, 0.13)],
-    size: [0.18, 0.1],
+    at: [0.12, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
   },
   egg: {
     store: 'fridge',
@@ -133,6 +142,24 @@ export const PILES: Record<string, Pile> = {
       [0.05, 0.06, -0.03],
     ],
     size: [0.32, 0.14],
+  },
+  beer: {
+    store: 'fridge',
+    at: [-0.24, HIGH, 0.16],
+    more: [
+      [0.085, 0, 0],
+      [0.17, 0, 0],
+      [0, 0, -0.1],
+      [0.085, 0, -0.1],
+      [0.17, 0, -0.1],
+    ],
+    size: [0.25, 0.25],
+  },
+  wine: {
+    store: 'fridge',
+    at: [0.24, LOW, 0.14],
+    more: behind(1, 0.1),
+    size: [0.1, 0.28],
   },
   plates: { store: 'cupboard', at: [-0.15, BOTTOM, 0.17], size: [0.26, 0.09] },
   glasses: {

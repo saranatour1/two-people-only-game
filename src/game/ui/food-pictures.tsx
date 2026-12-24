@@ -154,6 +154,28 @@ export const FOOD_PICTURES: Record<FoodId, ReactNode> = {
       ))}
     </>
   ),
+  beer: (
+    <>
+      <path
+        d="M53 12h14v26c0 8 11 12 11 26v40H42V64c0-14 11-18 11-26z"
+        fill="#6b3a18"
+      />
+      <rect x="51" y="8" width="18" height="9" rx="3" fill="#d2a53c" />
+      <rect x="42" y="68" width="36" height="24" fill="#f0e2b8" />
+      <circle cx="60" cy="80" r="7" fill="#c9502f" />
+    </>
+  ),
+  wine: (
+    <>
+      <path
+        d="M54 8h12v32c0 7 12 9 12 22v42H42V62c0-13 12-15 12-22z"
+        fill="#1f3d2a"
+      />
+      <path d="M53 6h14v18H53z" fill="#8c1f2b" />
+      <rect x="42" y="66" width="36" height="28" fill="#efe6d2" />
+      <path d="M50 88V76h4v-4h4v4h4v-4h4v4h4v12z" fill="#7b6a4a" />
+    </>
+  ),
   onion: (
     <>
       <path
