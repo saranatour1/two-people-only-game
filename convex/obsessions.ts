@@ -37,6 +37,7 @@ import {
 } from './lib/obsessions'
 import type { Collector, Piece } from './lib/obsessions'
 import { usersIn } from './lib/residents'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 type News = typeof newsValidator.type
@@ -121,6 +122,9 @@ async function give(
     completed = !isComplete(obsession, pieces) && isComplete(obsession, after)
     return { pieces: after, fedAt: Date.now() }
   })
+  // The one it replaces, which never had an opinion.
+  if (pieceId === 'ai-toothbrush')
+    await addTrash(ctx, householdId, 'toothbrush')
   if (!completed) return
   await tell(ctx, householdId, {
     kind: 'complete',

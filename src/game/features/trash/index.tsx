@@ -15,12 +15,23 @@ const Crate = lazy(async () => {
   return { default: Crate }
 })
 const TO_THE_BINS = 'The bins are outside, by your front door.'
+/** How wide each is in your hands, if it is not 0.2 metres. */
+const WIDTHS: Partial<Record<PieceId, number>> = {
+  cardboard: 0.4,
+  pizza: 0.34,
+  kibble: 0.26,
+  wrap: 0.28,
+  chocolates: 0.27,
+  envelope: 0.24,
+  sausage: 0.24,
+  fishbones: 0.24,
+}
 const single = (id: PieceId) => ({
   name: capital(PIECES[id].name),
   hint: TO_THE_BINS,
   Icon: TrashIcon,
   putBack: 'Put it back',
-  width: id === 'cardboard' ? 0.4 : id === 'pizza' ? 0.34 : 0.2,
+  width: WIDTHS[id] ?? 0.2,
   Body: () => <Body id={id} />,
 })
 const crate = (id: PieceId) => ({

@@ -6,9 +6,9 @@ import {
   BINS_AT,
   PIECES,
   ROW,
+  allOf,
   isNear,
   isPiece,
-  pileAt,
 } from '../../../../convex/lib/trash'
 import type { BinId, PieceId } from '../../../../convex/lib/trash'
 import { TrashIcon } from '../../ui/icons'
@@ -76,7 +76,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   const mine = holds(game?.carrying)
   const theirs = holds(game?.partner?.spot?.carrying)
-  const pile = trash ? pileAt(trash, now).pile : []
+  const { pile, wrong } = allOf(trash)
   // Somebody else may have dealt with it in the meantime.
   const gone = Boolean(trash && mine && !pile.includes(mine.piece))
   const [next] = mine?.all ? without(pile, theirs) : []
@@ -86,7 +86,6 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   if (!game || !trash) return null
   const { run, carrying, place } = game
-  const wrong = trash.wrong ?? []
   // Whoever has the crate has everything.
   const lying = mine?.all || theirs?.all ? [] : without(pile, mine, theirs)
 

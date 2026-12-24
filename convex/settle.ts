@@ -10,7 +10,6 @@ import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import { usersIn } from './lib/residents'
 import * as rules from './lib/settle'
-import { pileAt } from './lib/trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 /**
@@ -95,7 +94,7 @@ export const start = mutation({
         !washOf(household, now),
       cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
       dirty: needsWashing(kitchen),
-      trash: pileAt(trash ?? {}, now).pile.length,
+      trash: trash?.pile?.length ?? 0,
     })
     if (!open) throw new ConvexError('Nobody has to do that right now.')
     await patchHousehold(ctx, household, {

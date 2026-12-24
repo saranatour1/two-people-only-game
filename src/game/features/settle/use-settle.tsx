@@ -12,10 +12,9 @@ import {
   isTurnOf,
 } from '../../../../convex/lib/settle'
 import type { Debt, Way } from '../../../../convex/lib/settle'
-import { pileAt } from '../../../../convex/lib/trash'
+import { allOf } from '../../../../convex/lib/trash'
 import { DiceIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
-import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import { makeMove, mover, strike, walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -43,7 +42,6 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const start = useMutation(api.settle.start)
   const pick = useMutation(api.settle.pick)
   const callOff = useMutation(api.settle.callOff)
-  const now = useNow()
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
   const [note, setNote] = useState<string | null>(null)
   /** You want to see a round that waits for somebody who is away. */
@@ -104,7 +102,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
         hasPet: game.petAt?.at === 'flat' || game.petAt?.at === 'lap',
         cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
         dirty: needsWashing(kitchen ?? undefined),
-        trash: trash ? pileAt(trash, now).pile.length : 0,
+        trash: allOf(trash).pile.length,
       }),
   )
   const free = game.doing.state === 'free'
