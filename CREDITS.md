@@ -120,13 +120,6 @@ The buildings, the landmarks, the cars and the train are modelled for this game,
 and `from-museum.webp` is a picture of them.
 Names on shops are invented.
 
-## Typeface
-
-`src/assets/fonts/martian-mono.woff2` is the Latin part of
-[Martian Mono](https://github.com/evilmartians/mono), copyright 2020 The Martian
-Mono Project Authors, under the
-[SIL Open Font License 1.1](https://openfontlicense.org).
-
 ## Everything else
 
 The other files in `src/assets/models`, `src/assets/textures` and `src/assets/light`, and

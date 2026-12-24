@@ -155,7 +155,7 @@ The calendar on the wall above the phone. It shows today from across the room, a
 - **Days** are those of the game, from `gameDate` in `convex/lib/hours.ts`, for this month and the next. The year is never shown, because the short days have taken it far from ours.
 - **What is on a day** comes from the features that know: Sundays, the last day for a tax return or a bill, and Wohngeld. To add something, give it to `notesFrom` in `days.ts`.
 - **The ball** lies on the day you look at. Click on another one and it rolls there, or pick it up and throw it. How it moves is in `ball.ts`, which knows nothing about the page, and `paint.ts` draws it. Nothing runs while it lies still, and it does not roll for whoever wants less motion.
-- **The grid** with its keys and labels is the Calendar of [UI SDK](https://ui-sdk.dev), which brings no styles. The paper is in `calendar.css`, with a typeface of its own.
+- **The grid** with its keys and labels is the Calendar of [UI SDK](https://ui-sdk.dev), which brings no styles. Everything around it is `Sheet` and the colors of the game.
 
 ### Care
 

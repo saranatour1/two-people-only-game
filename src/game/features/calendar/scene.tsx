@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { Block, Rod } from '../../world/parts'
-import './calendar.css'
 import {
   daysOf,
   isSunday,
@@ -13,10 +12,11 @@ import {
 import { CALENDAR } from './places'
 
 const PIXELS = 512
-const PAPER = '#eceae6'
-const INK = '#141413'
-const SOFT = '#8b8983'
-const FONT = "'Martian Mono', monospace"
+const PAPER = '#fff8e8'
+const INK = '#2a1e20'
+const HOLE = '#ecdcb4'
+const HOLE_SUNDAY = '#e6b3a0'
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
 /** The same page as in `sheet.tsx`, as much of it as you see from the room. */
 function drawPage(pen: CanvasRenderingContext2D, today: string) {
@@ -24,33 +24,36 @@ function drawPage(pen: CanvasRenderingContext2D, today: string) {
   pen.setTransform(scale, 0, 0, scale, 0, 0)
   pen.fillStyle = PAPER
   pen.fillRect(0, 0, 540, 540)
+  pen.fillStyle = '#0d7672'
+  pen.fillRect(0, 0, 540, 150)
   pen.fillStyle = INK
-  pen.textBaseline = 'alphabetic'
-  pen.font = `300 106px ${FONT}`
-  pen.fillText(numberOf(today), 27, 126)
-  pen.font = `400 26px ${FONT}`
-  pen.textAlign = 'right'
-  pen.fillText(weekdayName(today), 508, 88)
-  pen.fillStyle = SOFT
-  pen.fillText(monthName(today), 508, 124)
+  pen.fillRect(0, 144, 540, 10)
+  pen.lineWidth = 16
+  pen.strokeStyle = INK
+  pen.strokeRect(0, 0, 540, 540)
+  pen.fillStyle = '#ffffff'
+  pen.font = `900 118px ${FONT}`
   pen.textAlign = 'left'
+  pen.fillText(numberOf(today), 30, 118)
+  pen.textAlign = 'right'
+  pen.font = `900 42px ${FONT}`
+  pen.fillText(weekdayName(today), 508, 70)
+  pen.fillText(monthName(today), 508, 120)
 
   const days = daysOf(monthOf(today))
   // Mondays are first, and `getUTCDay` counts from Sunday.
   const before = (new Date(days[0]).getUTCDay() + 6) % 7
   days.forEach((day, index) => {
-    const x = 32 + ((index + before) % 7) * 68 + 34
-    const y = 166 + Math.floor((index + before) / 7) * 60 + 30
+    const x = 66 + ((index + before) % 7) * 68
+    const y = 192 + Math.floor((index + before) / 7) * 61
     const isToday = day === today
     pen.beginPath()
-    pen.arc(x, y, isToday ? 22 : 17, 0, Math.PI * 2)
-    pen.fillStyle = isToday ? '#f2c81a' : isSunday(day) ? '#b9b6ae' : '#d8d5ce'
+    pen.arc(x, y, isToday ? 25 : 20, 0, Math.PI * 2)
+    pen.fillStyle = isToday ? '#ffc93c' : isSunday(day) ? HOLE_SUNDAY : HOLE
     pen.fill()
     if (!isToday) return
-    pen.beginPath()
-    pen.arc(x, y, 14, 0, Math.PI * 2)
-    pen.fillStyle = INK
-    pen.fill()
+    pen.lineWidth = 8
+    pen.stroke()
   })
 }
 
@@ -66,18 +69,8 @@ export default function OnTheWall({ today }: { today: string }) {
   }, [])
   useEffect(() => () => page.texture.dispose(), [page])
   useEffect(() => {
-    let isOld = false
-    const draw = () => {
-      if (isOld) return
-      drawPage(page.pen, today)
-      page.texture.needsUpdate = true
-    }
-    draw()
-    // Once more in its own typeface, as soon as that is there.
-    void document.fonts.load(`300 106px ${FONT}`).then(draw, () => {})
-    return () => {
-      isOld = true
-    }
+    drawPage(page.pen, today)
+    page.texture.needsUpdate = true
   }, [page, today])
 
   const { x, y, z, size } = CALENDAR

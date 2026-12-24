@@ -9,13 +9,13 @@ import {
   CalendarWeekdays,
   CalendarWeeks,
 } from '@ui-sdk/react/calendar'
+import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { CrossIcon } from '../../ui/icons'
-import { stopWalking } from '../../world/walker'
+import { ArrowIcon } from '../../ui/icons'
+import { Sheet } from '../../ui/sheet'
 import { createBall } from './ball'
 import type { Ball } from './ball'
-import './calendar.css'
 import {
   daysOf,
   fullName,
@@ -29,14 +29,19 @@ import {
 } from './days'
 import type { Notes } from './days'
 import { createHand } from './hand'
-import { PIXELS, painter } from './paint'
+import { BOX, PIXELS, painter } from './paint'
 
-const WIDTH = 540
-/** For five weeks. A month with a sixth one is a row longer. */
-const HEIGHT = 540
+/** Of the board that the ball rolls on, before it is made to fit the screen. */
+const WIDTH = 476
+const HEAD = 116
 const ROW = 68
-/** Left free around it on a small screen. */
-const AROUND = 32
+/** What the sheet and the edge of the screen need around it. */
+const AROUND = { x: 72, y: 136 }
+
+const WEEKDAYS = 28
+
+const turn =
+  'press grid size-9 shrink-0 place-items-center rounded-xl bg-white focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring data-disabled:opacity-40'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -45,8 +50,8 @@ function useFit(height: number) {
   const fit = () =>
     Math.min(
       1,
-      (window.innerWidth - AROUND) / WIDTH,
-      (window.innerHeight - AROUND) / height,
+      (window.innerWidth - AROUND.x) / WIDTH,
+      (window.innerHeight - AROUND.y) / height,
     )
   const [, setSize] = useState(fit)
   useEffect(() => {
@@ -72,38 +77,30 @@ export default function CalendarSheet({
 }) {
   const [month, setMonth] = useState(() => monthOf(today))
   const [day, setDay] = useState(today)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const paper = useRef<HTMLDivElement>(null)
+  const board = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLCanvasElement>(null)
+  const grab = useRef<HTMLElement>(null)
+  const shadow = useRef<HTMLElement>(null)
   const ball = useRef<Ball>(null)
   const wake = useRef<() => void>(null)
-  const height = HEIGHT + Math.max(0, weeksOf(month) - 5) * ROW
+  const height = HEAD + weeksOf(month) * ROW
   const fit = useFit(height)
 
+  // The sheet has opened by now, and put the focus on its first button.
   useEffect(() => {
-    const element = dialog.current!
-    stopWalking()
-    element.showModal()
-    element.querySelector<HTMLElement>('.cal-day[tabindex="0"]')?.focus()
-    return () => element.close()
+    board.current!.querySelector<HTMLElement>('td[tabindex="0"]')?.focus()
   }, [])
 
   useEffect(() => {
-    const element = paper.current!
-    const find = <E extends HTMLElement>(name: string) =>
-      element.querySelector<E>(name)!
-    const body = find<HTMLCanvasElement>('.cal-ball')
-    const grab = find('.cal-grab')
-    const shadow = find('.cal-shadow')
-    const contact = find('.cal-contact')
-    const paint = painter(body)
-
+    const element = board.current!
+    const paint = painter(body.current!)
     const box = element.getBoundingClientRect()
     const scale = box.width / WIDTH
     const cells = [
-      ...element.querySelectorAll<HTMLElement>('.cal-day[data-value]'),
+      ...element.querySelectorAll<HTMLElement>('td[data-value]'),
     ].map((cell) => {
       const edge = cell.getBoundingClientRect()
-      const hole = cell.querySelector('.cal-dimple')!.getBoundingClientRect()
+      const hole = cell.querySelector('[data-dimple]')!.getBoundingClientRect()
       const across = (x: number) => (x - box.left) / scale
       const down = (y: number) => (y - box.top) / scale
       return {
@@ -122,15 +119,13 @@ export default function CalendarSheet({
     const draw = () => {
       const { x, y, z, scale: size, turned } = made.look()
       const at = `translate(${x}px, ${y}px)`
-      body.style.transform = `${at} scale(${size})`
-      grab.style.transform = at
+      body.current!.style.transform = `${at} scale(${size})`
+      grab.current!.style.transform = at
       // The higher it is, the further away and the softer its shadow.
-      const off = 4.5 + 0.66 * z
-      shadow.style.transform = `translate(${x + off}px, ${y + off}px) rotate(45deg) scale(${1.3 + z * 0.0022}, ${1 + z * 0.0022})`
-      shadow.style.filter = `blur(${1.6 + z * 0.07}px)`
-      shadow.style.opacity = String(0.52 / (1 + z / 115))
-      contact.style.transform = `translate(${x + 1.5}px, ${y + 1.5}px)`
-      contact.style.opacity = String(Math.max(0, 1 - z / 12))
+      const { style } = shadow.current!
+      style.transform = `translate(${x + 0.5 * z}px, ${y + 4 + 0.6 * z}px)`
+      style.filter = `blur(${z * 0.03}px)`
+      style.opacity = String(0.35 / (1 + z / 150))
       paint(turned)
     }
 
@@ -164,7 +159,7 @@ export default function CalendarSheet({
     if (event.button !== 0 || !held || held.held) return
     event.preventDefault()
     const { pointerId } = event
-    const grab: HTMLElement = event.currentTarget
+    const { currentTarget: knob }: { currentTarget: HTMLElement } = event
     const hand = createHand()
     const pointAt = ({
       clientX,
@@ -173,14 +168,14 @@ export default function CalendarSheet({
       clientX: number
       clientY: number
     }) => {
-      const box = paper.current!.getBoundingClientRect()
+      const box = board.current!.getBoundingClientRect()
       const scale = box.width / WIDTH
       return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale }
     }
     const from = pointAt(event)
     const at = held.grab()
-    grab.setPointerCapture(pointerId)
-    grab.dataset.held = ''
+    knob.setPointerCapture(pointerId)
+    knob.dataset.held = ''
     hand.moved(from.x, from.y)
     wake.current?.()
 
@@ -188,13 +183,13 @@ export default function CalendarSheet({
     const { signal } = letGo
     const drop = () => {
       letGo.abort()
-      delete grab.dataset.held
+      delete knob.dataset.held
       const { x, y } = hand.speed()
       if (calm()) held.lay()
       else held.drop(x, y)
       wake.current?.()
     }
-    grab.addEventListener(
+    knob.addEventListener(
       'pointermove',
       (moved) => {
         const { x, y } = pointAt(moved)
@@ -204,125 +199,132 @@ export default function CalendarSheet({
       { signal },
     )
     for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'])
-      grab.addEventListener(end, drop, { signal })
+      knob.addEventListener(end, drop, { signal })
   }
 
   const thisMonth = monthOf(today)
   const nextMonth = daysOf(thisMonth, 1)
   const note = notesOn(notes, day).join('. ')
   return (
-    <dialog
-      ref={dialog}
-      aria-label="Calendar"
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onClose={() => {
-        if (dialog.current?.open === false) onClose()
-      }}
-      onClick={(event) => {
-        if (event.target === dialog.current) onClose()
-      }}
-      className="m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-foreground/55"
-      style={{ width: WIDTH * fit, height: height * fit }}
-    >
-      <div
-        ref={paper}
-        className="cal"
-        style={{ width: WIDTH, height, transform: `scale(${fit})` }}
-      >
-        <Calendar
-          className="cal-page"
-          value={day}
-          onValueChange={(to) => {
-            if (typeof to === 'string') send(to)
-          }}
-          month={month}
-          onMonthChange={(to) => {
-            setMonth(to)
-            setDay(to === thisMonth ? today : daysOf(to)[0])
-          }}
-          min={`${thisMonth}-01`}
-          max={nextMonth.at(-1)}
-          today={today}
-          locale="en-GB"
-          weekStartsOn={1}
-          weekdayFormat="short"
-          showOutsideDays={false}
+    <Sheet title="Calendar" onClose={onClose}>
+      <div style={{ width: WIDTH * fit, height: height * fit }}>
+        <div
+          ref={board}
+          className="relative origin-top-left select-none"
+          style={{ width: WIDTH, height, transform: `scale(${fit})` }}
         >
-          <div className="cal-head">
-            <div className="cal-caption" aria-live="polite">
-              <span className="cal-date">{numberOf(day)}</span>
-              <span className="cal-weekday">
-                <span className="cal-note">{note}</span>
-                {weekdayName(day)}
-              </span>
-            </div>
-            <div className="cal-turn">
-              <CalendarPrevious className="cal-button">
-                <Arrow left />
+          <Calendar
+            value={day}
+            onValueChange={(to) => {
+              if (typeof to === 'string') send(to)
+            }}
+            month={month}
+            onMonthChange={(to) => {
+              setMonth(to)
+              setDay(to === thisMonth ? today : daysOf(to)[0])
+            }}
+            min={`${thisMonth}-01`}
+            max={nextMonth.at(-1)}
+            today={today}
+            locale="en-GB"
+            weekStartsOn={1}
+            weekdayFormat="short"
+            showOutsideDays={false}
+          >
+            <div className="flex h-18 items-center gap-3">
+              <div
+                aria-live="polite"
+                className="mr-auto flex min-w-0 items-center gap-3"
+              >
+                <span className="text-6xl leading-none font-black tracking-tight tabular-nums">
+                  {numberOf(day)}
+                </span>
+                <span className="grid text-xl leading-tight font-black">
+                  {weekdayName(day)}
+                  <span className="text-sm leading-snug font-semibold text-muted-foreground">
+                    {note}
+                  </span>
+                </span>
+              </div>
+              <CalendarPrevious className={turn}>
+                <ArrowIcon className="size-5 rotate-180" />
               </CalendarPrevious>
-              <CalendarHeading className="cal-month">
+              <CalendarHeading className="text-lg font-black">
                 {monthName(`${month}-01`)}
               </CalendarHeading>
-              <CalendarNext className="cal-button">
-                <Arrow />
+              <CalendarNext className={turn}>
+                <ArrowIcon />
               </CalendarNext>
             </div>
-          </div>
-          <CalendarGrid
-            className="cal-grid"
-            aria-label={monthName(`${month}-01`)}
-          >
-            <CalendarWeekdays>
-              {(index) => <CalendarWeekday index={index} className="cal-wd" />}
-            </CalendarWeekdays>
-            <CalendarWeeks>
-              {({ date }) => {
-                const said = notesOn(notes, date)
-                return (
-                  <CalendarDay
-                    value={date}
-                    className="cal-day"
-                    aria-label={[fullName(date), ...said].join('. ')}
-                    data-sunday={isSunday(date) ? '' : undefined}
-                    // Also when it is chosen already, but the ball has left.
-                    onClick={() => send(date)}
-                  >
-                    <span className="cal-num">{numberOf(date)}</span>
-                    {notes.has(date) && <i className="cal-mark" />}
-                    <i className="cal-dimple" />
-                  </CalendarDay>
-                )
-              }}
-            </CalendarWeeks>
-          </CalendarGrid>
-        </Calendar>
-        <i className="cal-shadow" aria-hidden="true" />
-        <i className="cal-contact" aria-hidden="true" />
-        <canvas
-          className="cal-ball"
-          width={PIXELS}
-          height={PIXELS}
-          aria-hidden="true"
-        />
-        <i className="cal-grab" aria-hidden="true" onPointerDown={pickUp} />
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="cal-button cal-close"
-        >
-          <CrossIcon />
-        </button>
+            <CalendarGrid
+              className="absolute inset-x-0 w-full table-fixed border-collapse [&_tbody_tr]:border-t-2"
+              style={{ top: HEAD - WEEKDAYS }}
+              aria-label={monthName(`${month}-01`)}
+            >
+              <CalendarWeekdays>
+                {(index) => (
+                  <CalendarWeekday
+                    index={index}
+                    className="p-0 text-left align-top text-sm font-bold text-muted-foreground"
+                    style={{ height: WEEKDAYS }}
+                  />
+                )}
+              </CalendarWeekdays>
+              <CalendarWeeks>
+                {({ date }) => {
+                  const said = notesOn(notes, date)
+                  return (
+                    <CalendarDay
+                      value={date}
+                      className="group relative cursor-pointer p-0 outline-none"
+                      style={{ height: ROW }}
+                      aria-label={[fullName(date), ...said].join('. ')}
+                      // Also when it is chosen already, but the ball has left.
+                      onClick={() => send(date)}
+                    >
+                      <span
+                        className={cn(
+                          'absolute top-1 left-0 z-1 grid h-5 min-w-5 place-items-center rounded-md px-1 text-sm leading-none font-bold tabular-nums group-data-[selected]:bg-foreground group-data-[selected]:text-background',
+                          // Sundays are red on every calendar in Germany.
+                          isSunday(date) && 'text-destructive',
+                        )}
+                      >
+                        {numberOf(date)}
+                      </span>
+                      {notes.has(date) && (
+                        <i className="absolute top-2 right-2 z-1 size-2.5 rounded-full bg-second shadow-sm" />
+                      )}
+                      <i
+                        data-dimple
+                        className="absolute top-5 left-3.5 size-10.5 rounded-full bg-secondary shadow-[inset_0_4px_0_rgb(42_30_32/0.16)] group-hover:brightness-95 group-focus-visible:outline-3 group-focus-visible:outline-offset-3 group-focus-visible:outline-ring group-data-today:shadow-[inset_0_4px_0_rgb(42_30_32/0.16),0_0_0_2.5px_var(--foreground)]"
+                      />
+                    </CalendarDay>
+                  )
+                }}
+              </CalendarWeeks>
+            </CalendarGrid>
+          </Calendar>
+          <i
+            ref={shadow}
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-5 -left-5 z-2 size-10 rounded-full bg-foreground"
+          />
+          <canvas
+            ref={body}
+            width={PIXELS}
+            height={PIXELS}
+            aria-hidden="true"
+            className="pointer-events-none absolute z-2"
+            style={{ width: BOX, height: BOX, top: -BOX / 2, left: -BOX / 2 }}
+          />
+          <i
+            ref={grab}
+            aria-hidden="true"
+            onPointerDown={pickUp}
+            className="absolute -top-6 -left-6 z-2 size-12 cursor-grab touch-none rounded-full data-held:cursor-grabbing"
+          />
+        </div>
       </div>
-    </dialog>
+    </Sheet>
   )
 }
-
-const Arrow = ({ left = false }: { left?: boolean }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={left ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
-  </svg>
-)

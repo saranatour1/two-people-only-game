@@ -1,18 +1,24 @@
 import { RADIUS } from './ball'
 
 /**
- * Draws the ball: black rubber with a seam and two yellow dots, lit from the
- * upper left like the paper it lies on.
+ * Draws the ball like everything else in the game: flat colors, an ink outline
+ * and one hard shade. The paw prints on it show how it turns.
  */
 
 type Vector = readonly [number, number, number]
 
 /** The canvas is this wide on the page, and has more pixels than that. */
-const BOX = 44
+export const BOX = 44
 const SHARP = 4
 export const PIXELS = BOX * SHARP
 const MIDDLE = PIXELS / 2
 const SIZE = RADIUS * SHARP
+const OUTLINE = 2.5 * SHARP
+
+const INK = '#2a1e20'
+const YELLOW = '#ffc93c'
+const SHADE = 'rgb(190 104 20 / 0.45)'
+const SHINE = 'rgb(255 255 255 / 0.75)'
 
 const unit = ([x, y, z]: Vector): Vector => {
   const length = Math.hypot(x, y, z) || 1
@@ -29,68 +35,40 @@ const mix = (a: Vector, along: number, b: Vector, aside: number): Vector => [
   a[1] * along + b[1] * aside,
   a[2] * along + b[2] * aside,
 ]
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
-const LIGHT = unit([-0.5, -0.5, 0.76])
-const SEAM_ACROSS = unit([0.75, -0.6, 0.28])
-const SEAM_FROM = unit([0.6, 0.75, 0])
-const SEAM_TO = cross(SEAM_ACROSS, SEAM_FROM)
-/** The dark groove, and the light on its edge. */
-const GROOVE = [
-  { off: 0.45 * SHARP, color: 'rgba(0,0,0,0.5)' },
-  { off: -0.3 * SHARP, color: 'rgba(255,255,255,0.27)' },
+/** A paw from its middle: how far to the side and down, and how big. */
+const PAW = [
+  { x: 0, y: 0.16, size: 0.27 },
+  { x: -0.38, y: -0.1, size: 0.13 },
+  { x: -0.14, y: -0.33, size: 0.14 },
+  { x: 0.14, y: -0.33, size: 0.14 },
+  { x: 0.38, y: -0.1, size: 0.13 },
 ]
-const BETWEEN_DOTS = unit([-0.46, 0.3, 0.83])
-const DOTS_LIE = unit([0.5, 0.83, 0.02])
-const DOTS = [0.21, -0.21].map((aside) =>
-  unit(mix(BETWEEN_DOTS, 1, DOTS_LIE, aside)),
-)
-const DOT = 0.125
-
-/** Light that reaches a little around the edge. */
-const lit = (x: number, y: number, z: number) =>
-  clamp((x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2] + 0.28) / 1.28)
-
-/** The rubber, which looks the same however the ball has turned. */
-function makeRubber() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = PIXELS
-  const pen = canvas.getContext('2d')!
-  const image = pen.createImageData(PIXELS, PIXELS)
-  const half = unit([LIGHT[0], LIGHT[1], LIGHT[2] + 1])
-  for (let row = 0; row < PIXELS; row++)
-    for (let column = 0; column < PIXELS; column++) {
-      const u = (column + 0.5 - MIDDLE) / SIZE
-      const v = (row + 0.5 - MIDDLE) / SIZE
-      const out = Math.hypot(u, v)
-      const cover = clamp((1 - out) * SIZE + 0.5)
-      if (cover <= 0) continue
-      const x = u / Math.max(1, out)
-      const y = v / Math.max(1, out)
-      const z = Math.sqrt(Math.max(0, 1 - x * x - y * y))
-      const sheen = Math.max(0, x * half[0] + y * half[1] + z * half[2]) ** 9
-      const rim = (1 - z) ** 3
-      const grain = (((column * 73856093) ^ (row * 19349663)) >>> 0) % 7
-      const grey =
-        13 +
-        52 * lit(x, y, z) ** 1.35 +
-        20 * sheen +
-        20 * rim +
-        (grain - 3) * 0.5
-      image.data.set(
-        [grey, grey, grey * 1.03 + 1, cover * 255],
-        (row * PIXELS + column) * 4,
-      )
-    }
-  pen.putImageData(image, 0, 0)
-  return canvas
-}
+/** One faces you to begin with, and the others are as far apart as they can be. */
+const PADS = (
+  [
+    [0, 0, 1],
+    [0.94, 0, -0.33],
+    [-0.47, 0.82, -0.33],
+    [-0.47, -0.82, -0.33],
+  ] as const
+).flatMap((middle) => {
+  const right = unit(cross([0.1, 1, 0], middle))
+  const down = cross(middle, right)
+  return PAW.map(({ x, y, size }) => ({
+    size,
+    middle: unit(mix(mix(middle, 1, right, x), 1, down, y)),
+  }))
+})
 
 /** Gives back what draws the ball on `canvas` as it has turned. */
 export function painter(canvas: HTMLCanvasElement) {
   const pen = canvas.getContext('2d')!
-  const rubber = makeRubber()
   let drawn: ReadonlyArray<number> | null = null
+  const disc = (x: number, y: number, radius: number) => {
+    pen.beginPath()
+    pen.arc(MIDDLE + x * SIZE, MIDDLE + y * SIZE, radius, 0, Math.PI * 2)
+  }
 
   return (turned: ReadonlyArray<number>) => {
     if (turned === drawn) return
@@ -101,61 +79,61 @@ export function painter(canvas: HTMLCanvasElement) {
       turned[6] * x + turned[7] * y + turned[8] * z,
     ]
     pen.clearRect(0, 0, PIXELS, PIXELS)
-    pen.drawImage(rubber, 0, 0)
     pen.save()
-    pen.beginPath()
-    pen.arc(MIDDLE, MIDDLE, SIZE - 0.5, 0, Math.PI * 2)
+    disc(0, 0, SIZE)
+    pen.fillStyle = YELLOW
+    pen.fill()
     pen.clip()
 
-    pen.lineWidth = 0.55 * SHARP
-    for (const { off, color } of GROOVE) {
-      pen.beginPath()
-      let isDown = false
-      for (let index = 0; index <= 72; index++) {
-        const angle = (index / 72) * Math.PI * 2
-        const [x, y, z] = facing(
-          mix(SEAM_FROM, Math.cos(angle), SEAM_TO, Math.sin(angle)),
-        )
-        // Around the back.
-        if (z < 0.02) {
-          isDown = false
-          continue
-        }
-        const to = [
-          MIDDLE + x * SIZE + off * 0.7,
-          MIDDLE + y * SIZE + off * 0.7,
-        ] as const
-        if (isDown) pen.lineTo(...to)
-        else pen.moveTo(...to)
-        isDown = true
-      }
-      pen.strokeStyle = color
-      pen.stroke()
-    }
-
-    for (const dot of DOTS) {
-      const middle = facing(dot)
-      if (middle[2] < -DOT) continue
-      const side = unit([middle[1], -middle[0], 0.0001])
-      const up = cross(middle, side)
+    pen.fillStyle = INK
+    for (const { middle, size } of PADS) {
+      const at = facing(middle)
+      if (at[2] < -size) continue
+      const side = unit([at[1], -at[0], 0.0001])
+      const up = cross(at, side)
       pen.beginPath()
       for (let index = 0; index < 24; index++) {
         const angle = (index / 24) * Math.PI * 2
         const around = mix(side, Math.cos(angle), up, Math.sin(angle))
-        const [x, y, z] = mix(middle, Math.cos(DOT), around, Math.sin(DOT))
+        const [x, y, z] = mix(at, Math.cos(size), around, Math.sin(size))
         // What is behind the edge ends at the edge.
         const out = z < 0 ? Math.hypot(x, y) || 1 : 1
         pen.lineTo(MIDDLE + (x / out) * SIZE, MIDDLE + (y / out) * SIZE)
       }
       pen.closePath()
-      const light =
-        0.42 + 0.58 * lit(middle[0], middle[1], Math.max(0, middle[2]))
-      const [red, green, blue] = [246, 204, 22].map((one) =>
-        Math.round(one * light),
-      )
-      pen.fillStyle = `rgb(${red},${green},${blue})`
       pen.fill()
     }
+
+    // The light stays where it is, however the ball has turned.
+    pen.beginPath()
+    pen.rect(0, 0, PIXELS, PIXELS)
+    pen.arc(
+      MIDDLE - 0.24 * SIZE,
+      MIDDLE - 0.28 * SIZE,
+      SIZE * 1.02,
+      0,
+      Math.PI * 2,
+      true,
+    )
+    pen.fillStyle = SHADE
+    pen.fill()
+    pen.beginPath()
+    pen.ellipse(
+      MIDDLE - 0.42 * SIZE,
+      MIDDLE - 0.5 * SIZE,
+      0.2 * SIZE,
+      0.11 * SIZE,
+      -0.7,
+      0,
+      Math.PI * 2,
+    )
+    pen.fillStyle = SHINE
+    pen.fill()
     pen.restore()
+
+    disc(0, 0, SIZE - OUTLINE / 2 + SHARP)
+    pen.strokeStyle = INK
+    pen.lineWidth = OUTLINE
+    pen.stroke()
   }
 }
