@@ -46,7 +46,7 @@ import { usersIn } from './lib/residents'
 import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
 import { complainAboutMusic } from './trouble'
-import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
+import { playerWithSpot, presenceOf } from './lib/sessions'
 import { homeQuery, homeView } from './lib/homeView'
 
 const LOOT = FOODS.filter(({ price }) => price <= 12)
@@ -196,7 +196,7 @@ export const giveUp = internalMutation({
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
     const suspect = await ctx.db.get('users', visit.suspect)
-    const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
+    const { seenUntil } = await presenceOf(ctx, visit.suspect)
     const leftAt = (seenUntil ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())

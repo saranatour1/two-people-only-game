@@ -27,7 +27,7 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
-import { playerWithSpot } from './lib/whereabouts'
+import { playerWithSpot } from './lib/sessions'
 import { homeQuery, homeView } from './lib/homeView'
 
 type Household = Doc<'households'>

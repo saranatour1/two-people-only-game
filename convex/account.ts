@@ -7,7 +7,7 @@ import { requireUser } from './lib/access'
 import { forgetName, withoutName } from './lib/account'
 import { internalMutation, mutation } from './lib/functions'
 import { moveOut } from './lib/residents'
-import { forgetWhereabouts } from './lib/whereabouts'
+import { forgetSession } from './lib/sessions'
 
 const BATCH = 200
 
@@ -32,7 +32,7 @@ export const remove = mutation({
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (household) await moveOut(ctx, user, household)
-    await forgetWhereabouts(ctx, user._id)
+    await forgetSession(ctx, user._id)
     await forgetSignIn(ctx, user._id)
     await ctx.db.replace('users', user._id, { name: user.name })
     await ctx.scheduler.runAfter(0, internal.account.forget, {
