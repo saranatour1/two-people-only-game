@@ -69,14 +69,6 @@ export const SIGHTS = [
   stand: Stand
 }>
 
-export const PLACES_ONLY_ON_MAP = [
-  { name: 'Soltau Therme', x: 87, z: -696 },
-  { name: 'Heide Park', x: 2330, z: -4430 },
-  { name: 'Designer Outlet', x: 5768, z: 295 },
-  { name: 'Golfpark', x: -386, z: 2958 },
-  { name: 'Breidings Garten', x: 183, z: 887 },
-] as const
-
 export const WALKING_LIMITS = { minX: -650, maxX: 105, minZ: -212, maxZ: 292 }
 export const isWithin = (x: number, z: number, room = 0) =>
   (x > WALKING_LIMITS.minX - room &&

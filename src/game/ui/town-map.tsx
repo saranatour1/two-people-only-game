@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { jobStarts, opensAgain } from '../../../convex/lib/hours'
@@ -9,21 +10,21 @@ import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
 import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
-import { usePin } from '../outdoors/pins'
-import type { Pin } from '../outdoors/pins'
-import {
-  FRONT_DOOR,
-  JOBS,
-  PLACES_ONLY_ON_MAP,
-  SIGHTS,
-  jobAt,
-} from '../outdoors/places'
+import { inPark } from '../features/heidepark/layout'
+import { useMark } from '../map/marks'
+import type { MapPoint, Mark } from '../map/marks'
+import { DRAWABLE, Picture } from '../map/picture'
+import { along } from '../map/streets'
+import type { Point } from '../map/streets'
+import { useWays } from '../map/use-ways'
+import { PARK, TOWN } from '../map/view'
+import { FRONT_DOOR, JOBS, SIGHTS, jobAt } from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
 import { useNow } from '../use-now'
 import { beside } from '../world/levels'
-import { walker } from '../world/walker'
+import { useRide, walker } from '../world/walker'
 import { AtWork } from './at-work'
 import { Face } from './face'
 import { card } from './hud'
@@ -38,6 +39,9 @@ import {
 import { formatMinutes, formatMoney } from '~/lib/format'
 
 const WALK_MS = 1_500
+const STREET_LOOK: MapPoint = [-20, 0, -8]
+const PARK_LOOK: MapPoint = [PARK.middle.x, 0, PARK.middle.z]
+const NEAREST_M = 2
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
@@ -59,10 +63,17 @@ type Goal = {
   detail?: string
   Icon: Icon
   color?: string
-  at: Point
+  at: MapPoint
+  stand: Point
   strong?: boolean
   stays?: boolean
   go: () => void
+}
+type Aim = {
+  onPointerEnter: () => void
+  onPointerLeave: () => void
+  onFocus: () => void
+  onBlur: () => void
 }
 
 export function TownMap({
@@ -75,6 +86,7 @@ export function TownMap({
   run,
   go,
   onHome,
+  waiting,
 }: {
   me: Me
   house: House
@@ -85,6 +97,7 @@ export function TownMap({
   run: Run
   go: (at: Stand) => void
   onHome: () => void
+  waiting: ReactNode
 }) {
   const startShift = useMutation(api.house.startShift)
   const quitShift = useMutation(api.house.quitShift)
@@ -93,6 +106,16 @@ export function TownMap({
   const [goingTo, setGoingTo] = useState<ShiftId | null>(null)
   const { shift } = me
   const partner = house.players.find((player) => player._id !== me._id)
+  const isRiding = useRide() !== null
+  const here = from ?? walker
+  const wayTo = useWays(
+    Math.round(here.x / NEAREST_M) * NEAREST_M,
+    Math.round(here.z / NEAREST_M) * NEAREST_M,
+  )
+  const latestWay = useRef(wayTo)
+  latestWay.current = wayTo
+  const [aim, setAim] = useState<string | null>(null)
+  const [walked, setWalked] = useState<ReadonlyArray<Point> | null>(null)
   const start = useRef(from)
   start.current = from
 
@@ -100,6 +123,11 @@ export function TownMap({
     if (!goingTo) return
     const { x, z } = start.current ?? walker
     const to = JOBS[goingTo]
+    const line = latestWay.current([to.x, to.z]) ?? [
+      [x, z],
+      [to.x, to.z],
+    ]
+    setWalked(line)
     const began = performance.now()
     let frame = 0
     const walk = async () => {
@@ -107,7 +135,8 @@ export function TownMap({
         ? 1
         : Math.min(1, (performance.now() - began) / WALK_MS)
       const eased = share * share * (3 - 2 * share)
-      token.current = { x: x + (to.x - x) * eased, z: z + (to.z - z) * eased }
+      const [nowX, nowZ] = along(line, eased)
+      token.current = { x: nowX, z: nowZ }
       if (share < 1) {
         frame = requestAnimationFrame(() => void walk())
         return
@@ -115,6 +144,7 @@ export function TownMap({
       await run(() => startShift({ shiftId: goingTo }))
       token.current = null
       setGoingTo(null)
+      setWalked(null)
     }
     void walk()
     return () => cancelAnimationFrame(frame)
@@ -146,6 +176,7 @@ export function TownMap({
       detail: opens ?? detail,
       Icon,
       at: [x, y, z] as const,
+      stand: [x, z] as const,
       strong,
       stays,
       go: run ?? (() => go(beside({ x, z, turn: 0 }, outfit))),
@@ -163,6 +194,7 @@ export function TownMap({
           name: 'Home',
           Icon: HomeIcon,
           at: [FRONT_DOOR.x + 3, 15, FRONT_DOOR.z],
+          stand: [FRONT_DOOR.x, FRONT_DOOR.z],
           go: onHome,
         },
         ...SIGHTS.filter(({ id }) => !isParked(id)).map(
@@ -173,6 +205,7 @@ export function TownMap({
               id === 'market' ? (opensAgain(id, now) ?? undefined) : undefined,
             Icon: SIGHT_ICONS[id],
             at: [x, y, z] as const,
+            stand: [stand.x, stand.z] as const,
             stays: id === 'market',
             go: () => go(beside(stand, outfit)),
           }),
@@ -190,6 +223,7 @@ export function TownMap({
           `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
+        stand: [JOBS[id].x, JOBS[id].z],
         go: () =>
           jobStarts(id, now)
             ? void run(() => startShift({ shiftId: id }))
@@ -208,40 +242,59 @@ export function TownMap({
         ] as const,
     )
 
+  const aimed = shown.flatMap(([, goals]) => goals).find(({ id }) => id === aim)
+  const way = walked ?? (aimed && !shift ? wayTo(aimed.stand) : null)
+  const aimAt = (id: string): Aim => {
+    const leave = () => setAim((now) => (now === id ? null : now))
+    return {
+      onPointerEnter: () => setAim(id),
+      onPointerLeave: leave,
+      onFocus: () => setAim(id),
+      onBlur: leave,
+    }
+  }
+  const isInPark = !from && inPark(walker)
+  const area = isInPark ? PARK : TOWN
+
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {PLACES_ONLY_ON_MAP.filter(
-        ({ name }) => !pins.some((pin) => pin.name === name),
-      ).map(({ name, x, z }) => (
-        <Label key={name} at={[x, 14, z]}>
-          {name}
-        </Label>
-      ))}
-      {shown
-        .flatMap(([, goals]) => goals)
-        .map((goal) => (
-          <Tag
-            key={goal.id}
-            {...goal}
-            stays={goal.stays && !shift}
-            away={Boolean(shift)}
+      <Picture
+        key={area.name}
+        area={area}
+        middle={isInPark ? PARK_LOOK : STREET_LOOK}
+        you={you}
+        way={way}
+        hasList={!shift}
+        isMoving={goingTo !== null || isRiding}
+        waiting={waiting}
+      >
+        {shown
+          .flatMap(([, goals]) => goals)
+          .map((goal) => (
+            <Tag
+              key={goal.id}
+              {...goal}
+              aim={aimAt(goal.id)}
+              stays={goal.stays && !shift}
+              away={Boolean(shift)}
+            />
+          ))}
+        {partner && partnerAt && (
+          <Token
+            name={partner.name}
+            look={partner.look}
+            second={house.players[0]?._id !== partner._id}
+            partner
+            at={() => [partnerAt.x + (partner.shift ? 4 : 0), 1, partnerAt.z]}
           />
-        ))}
-      {partner && partnerAt && (
+        )}
         <Token
-          name={partner.name}
-          look={partner.look}
-          second={house.players[0]?._id !== partner._id}
-          partner
-          at={() => [partnerAt.x + (partner.shift ? 4 : 0), 1, partnerAt.z]}
+          name={house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'}
+          look={house.players.find(({ _id }) => _id === me._id)?.look ?? null}
+          second={house.players[0]?._id !== me._id}
+          at={you}
         />
-      )}
-      <Token
-        name={house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'}
-        look={house.players.find(({ _id }) => _id === me._id)?.look ?? null}
-        second={house.players[0]?._id !== me._id}
-        at={you}
-      />
+      </Picture>
       {!shift && (
         <nav
           aria-label="Places"
@@ -257,7 +310,11 @@ export function TownMap({
               <ul className="grid gap-1.5 [@media(max-height:64rem)]:gap-0.5">
                 {goals.map((goal, index) => (
                   <li key={goal.id}>
-                    <Row {...goal} first={group + index === 0} />
+                    <Row
+                      {...goal}
+                      aim={aimAt(goal.id)}
+                      first={group + index === 0}
+                    />
                   </li>
                 ))}
               </ul>
@@ -293,12 +350,14 @@ function Row({
   strong,
   go,
   first,
-}: Goal & { first: boolean }) {
+  aim,
+}: Goal & { first: boolean; aim: Aim }) {
   return (
     <button
       type="button"
       autoFocus={first}
       onClick={go}
+      {...aim}
       className={cn(
         'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         strong
@@ -330,31 +389,16 @@ const Badge = ({ Icon, color }: Pick<Goal, 'Icon' | 'color'>) => (
   </span>
 )
 
-type Point = readonly [number, number, number]
-
-function usePlacePin(
+function usePlaceMark(
   id: string,
-  at: Point,
-  kind?: Pin['kind'],
+  at: MapPoint,
+  kind: Mark['kind'],
   stays?: boolean,
 ) {
   const latest = useRef(at)
   latest.current = at
   const point = useRef(() => latest.current).current
-  return usePin(id, point, kind, stays)
-}
-
-function Label({ at, children }: { at: Point; children: string }) {
-  return (
-    <span
-      ref={usePlacePin(`label-${children}`, at)}
-      className="invisible absolute top-0 left-0"
-    >
-      <span className="block -translate-x-1/2 -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-white [text-shadow:0_0_3px_#10201a,0_1px_5px_#10201a]">
-        {children}
-      </span>
-    </span>
-  )
+  return useMark(id, point, kind, stays)
 }
 
 function Tag({
@@ -367,28 +411,35 @@ function Tag({
   stays,
   go,
   away,
-}: Goal & { away: boolean }) {
+  aim,
+}: Goal & { away: boolean; aim: Aim }) {
   return (
-    <button
-      ref={usePlacePin(`place-${id}`, at, 'tag', stays)}
-      type="button"
-      tabIndex={-1}
-      aria-hidden="true"
-      onClick={away ? undefined : go}
-      className={cn(
-        'group press invisible absolute top-0 left-0 flex h-9 items-center gap-2 rounded-xl px-1.5 text-sm font-bold whitespace-nowrap data-left:flex-row-reverse',
-        away ? 'pointer-events-none' : 'pointer-events-auto',
-        strong && !away
-          ? 'bg-accent text-accent-foreground'
-          : 'bg-card text-card-foreground',
-      )}
+    <span
+      ref={usePlaceMark(`place-${id}`, at, 'tag', stays)}
+      {...DRAWABLE}
+      className="group absolute top-0 left-0 block p-2"
     >
-      {stays && (
-        <ArrowIcon className="hidden size-4 rotate-(--toward) group-data-away:block" />
-      )}
-      <Badge Icon={Icon} color={color} />
-      <span className="px-0.5">{name}</span>
-    </button>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={away ? undefined : go}
+        {...aim}
+        className={cn(
+          'press flex h-9 items-center gap-2 rounded-xl px-1.5 text-sm font-bold whitespace-nowrap group-data-left:flex-row-reverse',
+          away && 'pointer-events-none',
+          strong && !away
+            ? 'bg-accent text-accent-foreground'
+            : 'bg-card text-card-foreground',
+        )}
+      >
+        {stays && (
+          <ArrowIcon className="hidden size-4 rotate-(--toward) group-data-away:block" />
+        )}
+        <Badge Icon={Icon} color={color} />
+        <span className="px-0.5">{name}</span>
+      </button>
+    </span>
   )
 }
 
@@ -399,7 +450,7 @@ function Token({
   second,
   partner = false,
 }: {
-  at: Pin['at']
+  at: Mark['at']
   name: string
   look: Look | null
   second: boolean
@@ -410,14 +461,15 @@ function Token({
   const now = useRef(() => latest.current()).current
   return (
     <span
-      ref={usePin(partner ? 'partner' : 'you', now, 'token')}
+      ref={useMark(partner ? 'partner' : 'you', now, 'token', partner)}
+      {...DRAWABLE}
       role="img"
       aria-label={name}
-      className="invisible absolute top-0 left-0 z-[5]"
+      className="absolute top-0 left-0 z-[5] block p-2"
     >
       <span
         className={cn(
-          'block size-12 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-lg',
+          'block size-12 overflow-hidden rounded-full shadow-md',
           second ? 'bg-second' : 'bg-primary',
         )}
       >
