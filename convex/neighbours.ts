@@ -4,7 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { requireHome } from './lib/access'
-import { FLATS_PER_BUILDING, MAX_BOXES } from './lib/catalog'
+import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { internalMutation, mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
@@ -12,11 +12,21 @@ import { blobLook, lookValidator } from './lib/look'
 import { petPlace } from './lib/pet'
 import { freeFlat, usersIn } from './lib/residents'
 import { patchVisits } from './lib/visiting'
-import { neighboursIn, storeAddress } from './lib/whereabouts'
+import { doorsAround, syncRoom } from './lib/rooms'
+import { neighboursIn, stepOf } from './lib/sessions'
 import { goingValidator, spotValidator } from './schema'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
+
+async function livesIn(
+  ctx: QueryCtx,
+  householdId: Id<'households'>,
+): Promise<boolean> {
+  const userId = await getAuthUserId(ctx)
+  const user = userId && (await ctx.db.get('users', userId))
+  return user ? user.householdId === householdId : false
+}
 
 export const landing = query({
   args: { householdId: v.id('households') },
@@ -31,38 +41,22 @@ export const landing = query({
     }),
   ),
   handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return null
-    const { building, flat: myFlat } = home
+    if (!(await livesIn(ctx, householdId))) return null
+    const around = await doorsAround(ctx, householdId)
+    if (!around) return null
+    const { building, flat: myFlat } = around.mine
     if (building === undefined || myFlat === undefined) return null
-    const flats = await ctx.db
-      .query('households')
-      .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-      .take(FLATS_PER_BUILDING)
     return {
       building,
       myFlat,
-      flats: flats.map((flat) => ({
-        flat: flat.flat!,
-        lit: flat.lit ?? false,
-        boxOnMat: flat.mat !== undefined,
+      flats: around.doors.map(({ flat, lit, boxOnMat }) => ({
+        flat: flat!,
+        lit,
+        boxOnMat,
       })),
     }
   },
 })
-
-const spotIn = async (
-  ctx: QueryCtx,
-  userId: Id<'users'>,
-  place: 'stairs' | 'town',
-) =>
-  await ctx.db
-    .query('whereabouts')
-    .withIndex('by_userId_and_place', (q) =>
-      q.eq('userId', userId).eq('spot.place', place),
-    )
-    .unique()
 
 export const people = query({
   args: { householdId: v.id('households') },
@@ -75,15 +69,15 @@ export const people = query({
     }),
   ),
   handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return []
-    return (await aboutIn(ctx, home)).map(({ user, flat, resident }) => ({
-      userId: user._id,
-      flat,
-      resident,
-      look: blobLook(user.look),
-    }))
+    if (!(await livesIn(ctx, householdId))) return []
+    return (await aboutIn(ctx, householdId)).map(
+      ({ user, flat, resident }) => ({
+        userId: user._id,
+        flat,
+        resident,
+        look: blobLook(user.look),
+      }),
+    )
   },
 })
 
@@ -97,27 +91,30 @@ export const steps = query({
     }),
   ),
   handler: async (ctx) => {
-    const me = await getAuthUserId(ctx)
-    const rows = me ? await neighboursIn(ctx, me, ['town', 'stairs']) : []
+    const userId = await getAuthUserId(ctx)
+    const user = userId && (await ctx.db.get('users', userId))
+    const home = user && user.householdId
+    const rows = home ? await neighboursIn(ctx, home, ['town', 'stairs']) : []
     return rows.flatMap(({ userId, spot, going = null }) =>
       spot ? [{ userId, spot, going }] : [],
     )
   },
 })
 
-async function aboutIn(
-  ctx: QueryCtx,
-  { _id: mine, building }: Doc<'households'>,
-) {
-  if (building === undefined) return []
-  const flats = await ctx.db
-    .query('households')
-    .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-    .take(FLATS_PER_BUILDING)
+async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
+  const { doors = [] } = (await doorsAround(ctx, mine)) ?? {}
+  const litNeighbours = doors.filter(
+    ({ householdId, lit }) => lit && householdId !== mine,
+  )
+  const households = await Promise.all(
+    litNeighbours.map(({ householdId }) =>
+      ctx.db.get('households', householdId),
+    ),
+  )
   const now = Date.now()
   const people = await Promise.all(
-    flats
-      .filter(({ _id }) => _id !== mine)
+    households
+      .filter((household) => household !== null)
       .flatMap((household) =>
         (household.residents ?? []).map(async (_id, resident) => {
           const user = await ctx.db.get('users', _id)
@@ -142,18 +139,16 @@ export const outside = query({
     }),
   ),
   handler: async (ctx, { householdId }) => {
-    const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
-    if (!userId || !home?.residents?.includes(userId)) return []
+    if (!(await livesIn(ctx, householdId))) return []
     const found = await Promise.all(
-      (await aboutIn(ctx, home)).map(async ({ user, flat, resident }) => {
-        const row =
-          (await spotIn(ctx, user._id, 'town')) ??
-          (await spotIn(ctx, user._id, 'stairs'))
-        if (!row?.spot) return []
-        const { spot, going = null } = row
-        return [{ flat, resident, look: blobLook(user.look), spot, going }]
-      }),
+      (await aboutIn(ctx, householdId)).map(
+        async ({ user, flat, resident }) => {
+          const step = await stepOf(ctx, user._id)
+          if (step?.spot.place !== 'town' && step?.spot.place !== 'stairs')
+            return []
+          return [{ flat, resident, look: blobLook(user.look), ...step }]
+        },
+      ),
     )
     return found.flat()
   },
@@ -176,7 +171,7 @@ export const settle = internalMutation({
       ...address,
       residents: players.map((player) => player._id),
     })
-    for (const { _id } of players) await storeAddress(ctx, _id, address)
+    await syncRoom(ctx, householdId)
     return null
   },
 })
@@ -249,6 +244,7 @@ export const leaveBox = mutation({
     if (neighbour.mat) throw new ConvexError('There is a box there already.')
     await patchHousehold(ctx, household, { boxes: household.boxes - 1 })
     await patchHousehold(ctx, neighbour, { mat: { fromFlat: household.flat! } })
+    await syncRoom(ctx, neighbour._id)
     return null
   },
 })
@@ -265,6 +261,7 @@ export const takeBox = mutation({
       mat: undefined,
       boxes: household.boxes + 1,
     })
+    await syncRoom(ctx, household._id)
     return null
   },
 })

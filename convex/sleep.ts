@@ -20,7 +20,7 @@ import { usersIn } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
 import { BEGIN_MS } from './lib/sleepwalk'
-import { seenUntilOf } from './lib/whereabouts'
+import { presenceOf } from './lib/sessions'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -124,7 +124,7 @@ export async function wakeUp(
   )
   const user = await ctx.db.get('users', userId)
   if (!user || user.online) return true
-  const seenUntil = await seenUntilOf(ctx, user)
+  const { seenUntil } = await presenceOf(ctx, userId)
   if (seenUntil !== undefined)
     await ctx.scheduler.runAt(
       now + rules.PUT_TO_BED_AFTER_MS,
@@ -208,7 +208,7 @@ export const bedtime = internalMutation({
   handler: async (ctx, { userId, seenUntil }) => {
     const user = await ctx.db.get('users', userId)
     if (!user || user.online) return null
-    if ((await seenUntilOf(ctx, user)) !== seenUntil) return null
+    if ((await presenceOf(ctx, userId)).seenUntil !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (!household) return null

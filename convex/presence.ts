@@ -12,20 +12,20 @@ import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
+import { openRoom, syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
 import {
   endVisitEarlier,
-  noteNextLook,
-  updateStoredSpot,
-  storeAddress,
-  storeSpot,
-  storeVisit,
-  seenUntilOf,
-  stepOf,
   extendVisit,
-  visitOf,
-} from './lib/whereabouts'
+  looksLater,
+  noteNextLook,
+  partnerStepOf,
+  presenceOf,
+  stepOf,
+  storeSession,
+  updateStoredSpot,
+} from './lib/sessions'
 import { goingValidator, spotValidator } from './schema'
 
 const tabValidator = v.union(
@@ -45,8 +45,10 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   if (!household) return
   const players = await usersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
-  if (household.lit !== lit)
+  if (household.lit !== lit) {
     await ctx.db.patch('households', household._id, { lit })
+    await syncRoom(ctx, household._id)
+  }
   if (lit) return
   await sendAllOut(ctx, household)
   await pauseClock(ctx, household._id)
@@ -98,14 +100,17 @@ export const checkIn = mutation({
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
-    const { isFirst } = await storeVisit(ctx, user, seenUntil)
+    const before = await presenceOf(ctx, userId)
+    const isFirst = before.seenUntil === undefined
     const household = await ctx.db.get('households', user.householdId)
-    if (household) await storeAddress(ctx, user._id, household)
+    await storeSession(ctx, userId, { seenUntil })
+    await syncRoom(ctx, user.householdId)
+    if (!user.online || !looksLater(before.looksAt))
+      await scheduleCheckOut(ctx, userId, seenUntil)
     if (user.online && !isFirst) return Date.now()
     if (!user.online) {
       await ctx.db.patch('users', user._id, { online: true })
       await updateLights(ctx, user)
-      await scheduleCheckOut(ctx, user._id, seenUntil)
     }
     await arrive(ctx, user._id, { wasEmpty: isFirst || !household?.lit })
     return Date.now()
@@ -116,16 +121,14 @@ export const checkOut = internalMutation({
   args: { userId: v.id('users'), at: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { userId, at }) => {
-    const visit = await visitOf(ctx, userId)
-    if (visit?.looksAt !== at) return null
-    const again = visit?.seenUntil ?? 0
-    if (again > Date.now()) {
-      await scheduleCheckOut(ctx, userId, again)
+    const { looksAt, seenUntil = Date.now() } = await presenceOf(ctx, userId)
+    if (looksAt !== at) return null
+    if (seenUntil > Date.now()) {
+      await scheduleCheckOut(ctx, userId, seenUntil)
       return null
     }
     const user = await ctx.db.get('users', userId)
     if (!user?.online) return null
-    const seenUntil = (await seenUntilOf(ctx, user)) ?? Date.now()
     await ctx.db.patch('users', userId, { online: false })
     if (user.householdId) await endVisit(ctx, userId, user.householdId)
     await updateLights(ctx, user)
@@ -148,9 +151,8 @@ async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   const user = await requireUser(ctx)
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
-  await storeSpot(ctx, user, spot, going)
-  const household = await ctx.db.get('households', user.householdId)
-  if (household) await storeAddress(ctx, user._id, household)
+  await storeSession(ctx, user._id, { spot, going })
+  await openRoom(ctx, user.householdId)
 }
 
 export const walked = mutation({
@@ -178,9 +180,7 @@ export const walk = mutation({
 async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await ctx.db.get('users', userId))
-  if (!user || !user.householdId) return null
-  const players = await usersIn(ctx, user.householdId)
-  return players.find(({ _id }) => _id !== userId) ?? null
+  return user ? await partnerStepOf(ctx, user) : null
 }
 
 export const partnerStep = query({
@@ -195,8 +195,7 @@ export const partnerStep = query({
   ),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
-    const step = other && (await stepOf(ctx, other._id))
-    return step ? { userId: other._id, ...step } : null
+    return other?.step ? { userId: other.userId, ...other.step } : null
   },
 })
 
@@ -222,8 +221,8 @@ export const partnerSteps = query({
   handler: async (ctx) => {
     const partner = await partnerOf(ctx)
     if (!partner) return null
-    const spot = (await stepOf(ctx, partner._id))?.spot ?? null
-    return { userId: partner._id, batches: [], spot }
+    const spot = partner.step?.spot ?? null
+    return { userId: partner.userId, batches: [], spot }
   },
 })
 
@@ -241,6 +240,6 @@ export const partner = query({
   returns: v.union(v.null(), spotValidator),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
-    return (other && (await stepOf(ctx, other._id)))?.spot ?? null
+    return other?.step?.spot ?? null
   },
 })
