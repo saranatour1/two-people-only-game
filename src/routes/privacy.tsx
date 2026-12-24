@@ -34,22 +34,14 @@ function Privacy() {
             ask for your real name or your email address. There are no ads, no
             tracking and no cookies.
           </p>
-        </header>
-
-        <Part title="Who is responsible">
           <p>
-            {OWNER}
-            <br />
-            {CONTACT}
+            Run by {OWNER}, {CONTACT}.
           </p>
-        </Part>
+        </header>
 
         <Part title="What is saved">
           <List>
-            <li>
-              Your username and your password. The password is scrambled, so
-              nobody can read it.
-            </li>
+            <li>Your username, and what you need to sign in.</li>
             <li>
               How your character looks, your pet and its name, your flat and
               your money.
@@ -113,9 +105,9 @@ function Privacy() {
           </p>
           <List>
             <li>
-              Your username, password, character and everything else about you
-              are deleted right away. Your name leaves the diaries of the flats
-              you lived in shortly after.
+              Your username, character and everything else about you are deleted
+              right away. Your name leaves the diaries of the flats you lived in
+              shortly after.
             </li>
             <li>
               If you live alone, the flat, the pet and the diary are deleted
