@@ -14,11 +14,12 @@ import { heal, patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
+import { BEGIN_MS } from './lib/sleepwalk'
 import { seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
-async function patchSleeper(
+export async function patchSleeper(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
   change: Partial<Sleeper>,
@@ -50,15 +51,17 @@ export const hooks: Hooks<'sleep'> = {
     const household = await ctx.db.get('households', householdId)
     if (!household) return undefined
     const energy = energyOf(household, userId, Date.now())
+    const { habits } = household.sleep?.players?.[userId] ?? {}
     await patchHousehold(ctx, household, ({ sleep }) => {
       const { [userId]: _, ...players } = sleep?.players ?? {}
       return { sleep: { ...sleep, players } }
     })
-    return { energy }
+    return { energy, habits }
   },
   movedIn: async (ctx, who, kept) => {
     await patchSleeper(ctx, who, {
       energy: { level: kept?.energy ?? rules.MAX_ENERGY, at: Date.now() },
+      habits: kept?.habits,
     })
   },
 }
@@ -71,12 +74,18 @@ async function lieDown(
   const who = { userId: user._id, householdId: household._id }
   const now = Date.now()
   // Energy from before it was stored starts counting here.
-  const { energy } = household.sleep?.players?.[user._id] ?? {}
+  const { energy, habits } = household.sleep?.players?.[user._id] ?? {}
   await patchPlayer(ctx, user._id, { asleepSince: now })
   await patchSleeper(ctx, who, {
     energy: energy ?? { level: rules.MAX_ENERGY, at: now },
     found: [],
+    night: undefined,
   })
+  if (Object.values(habits ?? {}).includes(true))
+    await ctx.scheduler.runAt(now + BEGIN_MS, internal.sleepwalk.begin, {
+      ...who,
+      since: now,
+    })
   await logEvent(ctx, household._id, `${user.name ?? 'Someone'} fell asleep.`, {
     kind: 'sleep',
     by: user._id,
@@ -101,7 +110,12 @@ export async function wakeUp(
   await patchSleeper(
     ctx,
     { userId, householdId },
-    { energy: { level: energy, at: now }, slept: { from, to: now }, found: [] },
+    {
+      energy: { level: energy, at: now },
+      slept: { from, to: now },
+      found: [],
+      night: undefined,
+    },
   )
   await heal(
     ctx,
@@ -406,7 +420,10 @@ export const view = homeView({
 })
 export const current = homeQuery(view)
 
-/** What the partner did during your sleep, or during the last one. */
+/**
+ * What the partner did during your sleep, or during the last one, and what you
+ * did yourself without knowing.
+ */
 export const meanwhile = query({
   args: { householdId: v.id('households') },
   returns: v.array(
@@ -439,7 +456,10 @@ export const meanwhile = query({
       .take(100)
     return events
       .filter(
-        ({ by, kind }) => by && by !== userId && !QUIET.includes(kind ?? ''),
+        ({ by, kind }) =>
+          by &&
+          (by !== userId || kind === 'sleepwalk') &&
+          !QUIET.includes(kind ?? ''),
       )
       .slice(0, MAX_LINES)
       .reverse()

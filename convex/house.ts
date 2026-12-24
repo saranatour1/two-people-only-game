@@ -32,7 +32,7 @@ import { worldTotals } from './stats'
 import { addPayslip } from './tax'
 import { addTrash } from './trash'
 
-function raised(
+export function raised(
   name: NeedName,
   need: { level: number; at: number },
   by: number,
@@ -47,7 +47,7 @@ async function putBoxDown(ctx: MutationCtx, household: Doc<'households'>) {
   if (household.floorBox) await addTrash(ctx, household._id, 'cardboard')
 }
 
-function withLearned(learned: Array<string>, itemId: string) {
+export function withLearned(learned: Array<string>, itemId: string) {
   return learned.includes(itemId) ? learned : [...learned, itemId]
 }
 

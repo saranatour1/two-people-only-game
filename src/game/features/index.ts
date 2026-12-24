@@ -25,6 +25,7 @@ import { people } from './people'
 import { police } from './police'
 import { settle } from './settle'
 import { sleep } from './sleep'
+import { sleepwalk } from './sleepwalk'
 import { store } from './store'
 import { tax } from './tax'
 import { tiergarten } from './tiergarten'
@@ -39,6 +40,7 @@ const FEATURES = {
   death,
   police,
   sleep,
+  sleepwalk,
   store,
   bath,
   care,
