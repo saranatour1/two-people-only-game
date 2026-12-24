@@ -12,6 +12,7 @@ import {
   itemName,
   needLevel,
 } from '../../convex/lib/catalog'
+import { jobClosed } from '../../convex/lib/hours'
 import { whereFood } from './goals'
 import { surname } from './surname'
 import type { House, Landing, Me } from './types'
@@ -31,6 +32,7 @@ import {
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import { showAtOnce } from './use-current'
+import { useNow } from './use-now'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease } from './features/care/helping'
@@ -96,6 +98,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   const takeBox = useMutation(api.neighbours.takeBox)
   const startShift = useMutation(api.house.startShift)
   const payOf = usePay(hands.house)
+  const now = useNow()
 
   const { house, landing, place, carrying, parcels, run, go, onCarry } = hands
   if (!house) {
@@ -206,15 +209,20 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Go in',
         run: () => go('stairs', inFrontDoor(hands.outfit)),
       },
-      ...OPEN_SHIFTS.map((job) => ({
-        id: `job-${job.id}`,
-        x: JOBS[job.id].x,
-        z: JOBS[job.id].z,
-        y: 1.5,
-        reach: 3,
-        label: `${job.name}, ${formatMoney(payOf(job.pay))}`,
-        run: () => void run(() => startShift({ shiftId: job.id })),
-      })),
+      ...OPEN_SHIFTS.map((job): Spot => {
+        const closed = jobClosed(job.id, now)
+        return {
+          id: `job-${job.id}`,
+          x: JOBS[job.id].x,
+          z: JOBS[job.id].z,
+          y: 1.5,
+          reach: 3,
+          label: `${job.name}${closed ? `. ${closed}` : `, ${formatMoney(payOf(job.pay))}`}`,
+          off: closed !== null,
+          // Pressing it anyway makes the server say the same.
+          run: () => void run(() => startShift({ shiftId: job.id })),
+        }
+      }),
     ]
 
   const spots: Array<Spot> = [

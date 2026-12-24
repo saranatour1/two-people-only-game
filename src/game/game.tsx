@@ -38,6 +38,7 @@ import type { Goal } from './goals'
 import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
+import { noWork } from '../../convex/lib/hours'
 import { usePresence } from './use-presence'
 import { newFollowers } from './followers'
 import { behindBars, beside, inCell, inHall } from './world/levels'
@@ -691,7 +692,7 @@ export function Game() {
         Icon: PawIcon,
         leads: true,
       })
-    if (partner && home.house.wallet < SHORT_OF_MONEY)
+    if (partner && home.house.wallet < SHORT_OF_MONEY && !noWork(now))
       icons.push({
         label: 'Earn some money',
         detail: 'Pick a job on the map.',

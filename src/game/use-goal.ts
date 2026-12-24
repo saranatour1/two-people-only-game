@@ -1,8 +1,8 @@
 import { findArrival } from '../../convex/lib/arrivals'
 import { findItem } from '../../convex/lib/catalog'
 import { fullFor } from '../../convex/lib/doner'
-import { isOpenAt, isWorthATrip } from '../../convex/lib/hours'
 import { waitingIn } from '../../convex/lib/post'
+import { isOpenAt, isWorthATrip, noWork } from '../../convex/lib/hours'
 import type { PetPlace } from '../../convex/lib/pet'
 import type { Partner } from './features/feature'
 import { nextGoal } from './goals'
@@ -50,6 +50,7 @@ export function useGoal(
     atPost: isOpenAt('post', now) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
     wallet: house.wallet,
+    noWork: noWork(now),
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,
     ready: tonight.ready,
     full: fullFor(doner.players?.[me._id]?.ate, now) > 0,

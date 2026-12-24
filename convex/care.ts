@@ -49,6 +49,7 @@ import {
 } from './lib/care'
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
 import { doingOf, isGone } from './lib/doing'
+import { jobClosed } from './lib/hours'
 import { isReady } from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
@@ -594,8 +595,14 @@ export const hooks: Hooks<'care'> = {
     const players = await usersIn(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
+    // Only for work that has not ended for the day by the time you say yes.
+    const short = (['flyers', 'cafe'] as const).filter(
+      (id) => !jobClosed(id, now) && !jobClosed(id, until + CAUGHT_MS),
+    )
+    if (short.length === 0) return false
+    const shiftId = short[Math.random() < 0.6 ? 0 : short.length - 1]
     await patchMine(ctx, household, userId, () => ({
-      call: { shiftId: Math.random() < 0.6 ? 'flyers' : 'cafe', until },
+      call: { shiftId, until },
       calledAt: now,
     }))
     await ctx.scheduler.runAt(until, internal.care.callEnds, {
