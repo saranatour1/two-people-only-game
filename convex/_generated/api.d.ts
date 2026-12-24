@@ -16,7 +16,6 @@ import type * as benefits from "../benefits.js";
 import type * as care from "../care.js";
 import type * as clock from "../clock.js";
 import type * as death from "../death.js";
-import type * as devtest from "../devtest.js";
 import type * as doner from "../doner.js";
 import type * as driving from "../driving.js";
 import type * as events from "../events.js";
@@ -127,7 +126,6 @@ declare const fullApi: ApiFromModules<{
   care: typeof care;
   clock: typeof clock;
   death: typeof death;
-  devtest: typeof devtest;
   doner: typeof doner;
   driving: typeof driving;
   events: typeof events;
