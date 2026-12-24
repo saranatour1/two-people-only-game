@@ -185,3 +185,27 @@ test('quick fish change their mind more often than slow ones', () => {
   }
   assert.ok(turns({ kind: 'salmon', cm: 80 }) > turns({ kind: 'carp', cm: 60 }))
 })
+
+test('a net, a golden rod and a bell each make it easier', () => {
+  const pike = { kind: 'pike', cm: 110 } as const
+  const lost = (tackle: Array<TackleId>) => {
+    let count = 0
+    for (let round = 0; round < 40; round++) {
+      const line = hooked(pike, () => round / 40, tackle)
+      // Somebody who lets go too late.
+      play(line, 0.97)
+      if (line.miss === 'snap') count++
+    }
+    return count
+  }
+  assert.ok(lost(['gold']) <= lost(['rod']))
+  assert.ok(landing(pike, ['net']) <= landing(pike))
+  assert.ok(landing(pike, ['gold']) < landing(pike, ['rod']))
+  const line = newLine(['bell'])
+  press(line)
+  until(line, () => line.phase.is === 'swing' && line.phase.power > 0.8)
+  release(line, thrown(), () => 0.5)
+  line.caught = pike
+  until(line, () => line.phase.is === 'bite')
+  assert.ok(line.phase.is === 'bite' && line.phase.left > 1.5)
+})
