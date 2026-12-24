@@ -29,6 +29,7 @@ const first = (button: HTMLElement | null) =>
 
 /** What you know about it from last time. */
 function known(item: Item, house: House) {
+  if (item.kind === 'treat') return `${house.petName} licks it out of your hand`
   const verdict = house.learned.find(({ itemId }) => itemId === item.id)
   if (!verdict) return `${house.petName} has not tried it yet`
   if (verdict.verdict === 'loves') return `${house.petName} loves it`

@@ -216,6 +216,7 @@ export const STORE_LEVEL: Level = {
     { x: 5.8, z: -5.3, w: 3.4, d: 1.3 }, // crates of drinks
     { x: -0.6, z: -2.9, w: 7, d: 1.1 }, // toys, and jars
     { x: -0.6, z: 0.3, w: 7, d: 1.1 }, // pet food
+    { x: 3.22, z: 0.3, w: 0.56, d: 0.62 }, // cream tubes
     { x: 6, z: -0.9, w: 1.1, d: 4.6 }, // chest freezers
     { x: 0.4, z: 3.7, w: 0.75, d: 2.4 }, // till 1
     { x: -0.4, z: 3.9, w: 0.85, d: 1.3 }, // its cashier

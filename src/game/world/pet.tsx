@@ -7,6 +7,7 @@ import { calledNow, comeTo } from '../features/care/come'
 import { bondNow, hand } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
+import { licksNow, tube } from '../features/treats/tube'
 import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
@@ -213,6 +214,7 @@ function Living({
               : goesTo
                 ? comeTo(floor, goesTo, { radius, reach: traits.reach })
                 : usual
+    const isTreat = held !== null && wanted === held && tube.whose !== null
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
     const before = { x: now.x, z: now.z }
@@ -227,7 +229,7 @@ function Living({
       const foot = nearestFree(crowded, wanted.foot ?? wanted, radius)
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
-      now.hurry = inBath ? HURRY : goesTo ? TROT : 1
+      now.hurry = inBath || isTreat ? HURRY : goesTo ? TROT : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
         const found =
@@ -298,6 +300,7 @@ function Living({
     const { target } = now
     const high = (target.y ?? 0) > 0
     const arrived = settled(now, target)
+    if (!waiting) tube.isThere = arrived && isTreat
     const boxed = arrived && target.on === 'box'
     const washed = arrived && target.on === 'tub'
     /** Down in there, with only its ears over the edge. */
@@ -349,7 +352,9 @@ function Living({
             ? ['Lie']
             : bond === 'cross'
               ? ['Sit']
-              : pose(mood),
+              : isTreat
+                ? [traits.stands ? 'Idle' : 'Sit']
+                : pose(mood),
       feels:
         bond === 'loves' ||
         bond === 'likes' ||
@@ -361,6 +366,7 @@ function Living({
             : undefined,
       refuses: mood === 'refused' && !bond,
       snug: boxed,
+      licks: arrived && isTreat ? (licksNow() ? 1 : 0) : undefined,
       hand: bond === 'cross' || bond === null ? undefined : bond,
       hands: waiting ? undefined : HANDS,
       wet,

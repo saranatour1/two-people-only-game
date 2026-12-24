@@ -18,6 +18,7 @@ import {
 import { Sheet } from '../../ui/sheet'
 import type { FeatureGame, Icon } from '../feature'
 import { ShowerIcon } from '../bath/icons'
+import { TubeIcon } from '../treats/icons'
 import { formatCount } from '~/lib/format'
 
 /** What it remembers, as a picture. A wish is in there as something else. */
@@ -28,6 +29,7 @@ const PICTURES: Record<Exclude<Deed, 'wish'>, { means: string; Icon: Icon }> = {
   box: { means: 'Gave it a box', Icon: BoxIcon },
   walked: { means: 'Took it for a walk', Icon: TreeIcon },
   stroked: { means: 'Stroked it where it likes it', Icon: HandIcon },
+  licked: { means: 'Held the cream tube', Icon: TubeIcon },
   chore: { means: 'Did a chore', Icon: HomeIcon },
   refused: { means: 'Served something awful', Icon: BowlIcon },
   hated: { means: 'Touched it in the wrong place', Icon: HandIcon },

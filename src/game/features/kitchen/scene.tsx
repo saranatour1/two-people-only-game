@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { MathUtils, Vector3 } from 'three'
+import { Euler, MathUtils, Vector3 } from 'three'
 import type { Group, PerspectiveCamera } from 'three'
 import { isFood, isThing } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
@@ -538,6 +538,9 @@ function Cupboard({
   )
 }
 
+/** On its back, and then a quarter round. */
+const LIES = new Euler(-Math.PI / 2, 0, Math.PI / 2)
+
 const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
   Object.entries(PILES).map(([id, pile]) => {
     if (pile.store !== store) return null
@@ -555,7 +558,7 @@ const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
           {isThing(id) ? (
             <Thing id={id} />
           ) : (
-            <group scale={PET_FOOD_SCALE[id]}>
+            <group scale={PET_FOOD_SCALE[id]} rotation={pile.lies && LIES}>
               <Held itemId={id} />
             </group>
           )}

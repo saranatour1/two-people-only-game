@@ -9,23 +9,22 @@ import {
   Euler,
   MathUtils,
   Mesh,
+  MeshStandardMaterial,
+  Object3D,
   Quaternion,
   SkinnedMesh,
+  SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
 } from 'three'
-import type {
-  AnimationAction,
-  Group,
-  MeshStandardMaterial,
-  Object3D,
-} from 'three'
+import type { AnimationAction, Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import type { PetLook } from '../../../convex/lib/petLooks'
 import { feelCoat, feelHands, makeCoat } from './coat'
-import { findEyes } from './pet-face'
+import { LICKS } from '../features/treats/tube'
+import { FACES, findEyes } from './pet-face'
 import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
 import { petRadius } from './pet-places'
@@ -80,6 +79,11 @@ export type PetMotion = {
   races?: boolean
   /** Opens its mouth, from 0 to 1. */
   cries?: number
+  /**
+   * Licks at what is in front of its mouth, from 0 to 1. At 0 it still looks at
+   * it. Leave it out when there is nothing.
+   */
+  licks?: number
   /** Shakes the water off, or trembles, from 0 to 1. */
   shakes?: number
   trembles?: number
@@ -101,6 +105,8 @@ type Body = {
   box: number
   /** How far back it sits in there, in metres, to be in the middle. */
   back?: number
+  /** Sitting, its mouth disappears in its own collar. */
+  stands?: boolean
   /** Small ones sleep on the bed and the sofa. */
   climbs: boolean
   head: string
@@ -197,6 +203,7 @@ const COON: Body = {
   box: 1.15,
   back: 0.09,
   climbs: true,
+  stands: true,
   head: 'head',
   tail: ['tail1', 'tail2', 'tail3', 'tail4'],
   wag: 0.1,
@@ -239,6 +246,7 @@ const BODIES: Record<PetLook['body'], Body> = {
     // Without fur, folded paws would vanish under it.
     lie: { ...COON_LIES, down: 0.24, tucks: false },
     size: 0.95,
+    stands: false,
     stride: 0.36,
     reach: 0.44,
     top: 0.8,
@@ -590,6 +598,8 @@ function reactor(
       }
       neck(REARS.neck * share, 0, 0)
     },
+    /** Its neck goes out to what somebody holds in front of it. */
+    reach: (share: number) => neck(HOLD_UP.neck * share, 0, 0),
     arch: (share: number) => spine(0.16 * share, 0, 0),
     /** Straight up, with a hook at the end: a cat that is pleased. */
     raiseTail(share: number) {
@@ -601,6 +611,78 @@ function reactor(
       legs[0].hind[0](-(0.3 + Math.sin(time * 38) * 0.22) * share, 0, 0),
   }
 }
+
+const HOLD_UP = { neck: 0.1, head: -0.08 }
+/** What a tongue does: how long and wide it is, how far it bends, in metres. */
+const TONGUES = {
+  cat: {
+    long: 0.038,
+    wide: 0.0095,
+    thick: 0.0028,
+    nods: 0.055,
+    below: 1.55,
+    back: 0.9,
+  },
+  dog: {
+    long: 0.075,
+    wide: 0.0185,
+    thick: 0.005,
+    nods: 0.085,
+    below: 1.7,
+    back: 0.9,
+  },
+  // The muzzle of a dachshund is thin.
+  small: {
+    long: 0.05,
+    wide: 0.0125,
+    thick: 0.0035,
+    nods: 0.06,
+    below: 0.95,
+    back: 1.7,
+  },
+} as const
+
+/** A tongue where the mouth is, which only shows while it licks. */
+function growTongue(body: Object3D, model: PetLook['body'], isCat: boolean) {
+  const size = TONGUES[isCat ? 'cat' : model === 'dachshund' ? 'small' : 'dog']
+  const [x, y, z, radius] = FACES[model].nose
+  const mouth = new Object3D()
+  mouth.position.set(x, y - radius * size.below, z - radius * size.back)
+  body.updateMatrixWorld(true)
+  body.add(mouth)
+  // From here on it goes where the head goes.
+  body.getObjectByName(BODIES[model].head)!.attach(mouth)
+  body.userData.mouth = mouth
+  const tongue = new Mesh(TONGUE, TONGUE_SKIN)
+  tongue.castShadow = true
+  tongue.visible = false
+  mouth.add(tongue)
+  return {
+    nods: size.nods,
+    lick(share: number, beat: number) {
+      const turn = beat * Math.PI * 2
+      const out = share * Math.max(0, Math.sin(turn)) ** 0.7
+      tongue.visible = out > 0.05
+      // Down to the cream, and up with it.
+      tongue.rotation.x = 0.55 * Math.cos(turn) + 0.1
+      tongue.scale.set(size.wide, size.thick, size.long * out)
+    },
+  }
+}
+/** Two metres wide and high and one long, from its root, with a soft tip. */
+const TONGUE = new SphereGeometry(
+  1,
+  20,
+  14,
+  0,
+  Math.PI * 2,
+  0,
+  Math.PI / 2,
+).rotateX(Math.PI / 2)
+const TONGUE_SKIN = new MeshStandardMaterial({
+  color: '#d9717c',
+  roughness: 0.32,
+})
 
 const REST = new WeakMap<object, BufferAttribute>()
 /** Writes down where every point of a mesh is while the model stands still. */
@@ -690,6 +772,7 @@ function useBody(id: string, model: PetLook['body']) {
       body,
       feel,
       react: reactor(bend, body, traits),
+      tongue: growTongue(body, model, traits.cross > 0),
       fur,
       suds,
       mixer,
@@ -787,6 +870,7 @@ function Body({
     body,
     feel,
     react,
+    tongue,
     fur,
     suds,
     mixer,
@@ -844,9 +928,12 @@ function Body({
     low: 0,
     up: 0,
     spray: 0,
+    lick: 0,
+    offered: 0,
   })
   const [blinks] = useState(() => nowAndThen(1.5, 7))
   const [flicks] = useState(() => [nowAndThen(3, 12), nowAndThen(3, 12)])
+  const licks = useRef(0)
   const breaths = useRef(0)
   const isNew = useRef(true)
 
@@ -944,7 +1031,7 @@ function Body({
               ? touched.press
                 ? aside * 0.4 + Math.sin(time * 1.6) * 0.1
                 : Math.sin(time * 1.6) * 0.22
-              : busy
+              : busy || now.licks !== undefined
                 ? 0
                 : Math.sin(time * 0.6) * 0.35 * (1 - lie * 0.5),
     )
@@ -997,6 +1084,13 @@ function Body({
         : 0,
       4,
     )
+    const lick = soften('lick', now.licks ?? 0, 12)
+    const offered = soften('offered', now.licks === undefined ? 0 : 1, 5)
+    licks.current += step * LICKS[isCat ? 'cat' : 'dog']
+    tongue.lick(calm ? 0 : lick, licks.current)
+    const nods = calm
+      ? 0
+      : Math.sin(licks.current * Math.PI * 2 - 0.9) * tongue.nods * lick
     const up = soften('up', now.leaves ?? 0, 7)
     const low =
       soften('low', Math.max(now.ducks ?? 0, spray * 0.4), 3) * (1 - up)
@@ -1042,8 +1136,14 @@ function Body({
       root.current.updateWorldMatrix(true, true)
       layDown(at.y + lift, lie, round, snug)
     }
+    if (offered > 0.01) react.reach(offered)
     head(
-      nod + 0.16 * spray - 0.3 * chin + STRETCHED.head * race,
+      nod * (1 - offered) +
+        HOLD_UP.head * offered +
+        nods +
+        0.16 * spray -
+        0.3 * chin +
+        STRETCHED.head * race,
       side,
       lean * (touched.press ? Math.sign(aside || 1) : 1) +
         Math.sin(time * SHAKES) * 0.34 * shake,
@@ -1058,11 +1158,13 @@ function Body({
       'shut',
       hates || cry > 0.1
         ? 0
-        : feels === 'loves'
-          ? 0.65
-          : lie > 0.5 || feels === 'likes'
-            ? 0.22
-            : 0,
+        : now.licks
+          ? 0.6
+          : feels === 'loves'
+            ? 0.65
+            : lie > 0.5 || feels === 'likes'
+              ? 0.22
+              : 0,
       3,
     )
     const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)

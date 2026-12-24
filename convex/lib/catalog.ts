@@ -20,7 +20,15 @@ export type Toy = {
   blurb: string
   price: number
 }
-export type Item = Food | Toy
+/** Eaten out of your hand. It is no meal, and never goes in the bowl. */
+export type Treat = {
+  id: string
+  kind: 'treat'
+  name: string
+  blurb: string
+  price: number
+}
+export type Item = Food | Treat | Toy
 
 export const FOODS: ReadonlyArray<Food> = [
   {
@@ -67,6 +75,16 @@ export const FOODS: ReadonlyArray<Food> = [
   },
 ]
 
+export const TREATS: ReadonlyArray<Treat> = [
+  {
+    id: 'cream',
+    kind: 'treat',
+    name: 'Schlabbini cream tube',
+    blurb: 'Salmon, more or less. You hold it, they lick it.',
+    price: 5,
+  },
+]
+
 export const TOYS: ReadonlyArray<Toy> = [
   {
     id: 'wand',
@@ -98,7 +116,7 @@ export const TOYS: ReadonlyArray<Toy> = [
   },
 ]
 
-export const ITEMS: ReadonlyArray<Item> = [...FOODS, ...TOYS]
+export const ITEMS: ReadonlyArray<Item> = [...FOODS, ...TREATS, ...TOYS]
 
 export function findItem(id: string): Item | undefined {
   return ITEMS.find((item) => item.id === id)

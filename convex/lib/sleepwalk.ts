@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { needLevel } from './catalog.ts'
+import { FOODS, needLevel } from './catalog.ts'
 import type { Need } from './catalog'
 import { BIN_IDS, isRight, pileAt, sorted } from './trash.ts'
 import type { Trash } from './trash'
@@ -86,6 +86,10 @@ type Flat = {
   trash?: Trash
 }
 
+/** What there is for a bowl. Nobody squeezes a cream tube in their sleep. */
+const mealsIn = (away: Readonly<Record<string, number>>) =>
+  FOODS.map(({ id }) => id).filter((id) => away[id] > 0)
+
 /** Whether there is anything to do about a job tonight. */
 export function isDue(
   id: HabitId,
@@ -97,7 +101,7 @@ export function isDue(
       return (
         hasPet &&
         needLevel('food', food, now) <= HUNGRY_LEVEL &&
-        Object.values(away).some((count) => count > 0)
+        mealsIn(away).length > 0
       )
     case 'dishes':
       return dirty
@@ -130,7 +134,7 @@ export function grabbed(
   eats: ReadonlyArray<string>,
   random: () => number,
 ): string | null {
-  const there = Object.keys(away).filter((id) => away[id] > 0)
+  const there = mealsIn(away)
   if (there.length === 0) return null
   const good = there.filter((id) => eats.includes(id))
   const slips = random() < SLIP_CHANCE

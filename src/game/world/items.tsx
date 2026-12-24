@@ -3,7 +3,7 @@ import { DoubleSide, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, MeshStandardMaterial, Object3D } from 'three'
 import { findItem } from '../../../convex/lib/catalog'
 import { featureItem } from '../features'
-import { Ball, Block, Rod, Surface } from './parts'
+import { Ball, Block, Rod, Sheet, Surface } from './parts'
 import { Model, castShadows, useModel } from './real'
 import { sign } from './textures'
 
@@ -135,10 +135,10 @@ export function Tea({
   )
 }
 
+const WIDTHS = { food: 0.27, treat: 0.1, toy: 0.46 }
 /** How far apart the hands are, in metres. */
 export const heldWidth = (itemId: string) =>
-  featureItem(itemId)?.width ??
-  (findItem(itemId)?.kind === 'food' ? 0.27 : 0.46)
+  featureItem(itemId)?.width ?? WIDTHS[findItem(itemId)?.kind ?? 'toy']
 
 /** What a player holds. Food comes out of its parcel, toys stay in the box. */
 export function Held({ itemId }: { itemId: string }) {
@@ -241,9 +241,62 @@ export function Held({ itemId }: { itemId: string }) {
           />
         </group>
       )
+    case 'cream':
+      return <CreamTube />
     default:
       return <ClosedBox size={findItem(itemId) ? 0.46 : 0.42} />
   }
+}
+
+/** How big a cream tube is, in metres. */
+export const TUBE = { wide: 0.062, high: 0.225, thick: 0.024 }
+const PEEL = '#2f78b7'
+const SHAPE = [
+  [-0.031, 0.012],
+  [0.031, 0.012],
+  [0.031, 0.165],
+  [0.013, 0.205],
+  [0.013, TUBE.high],
+  [-0.013, TUBE.high],
+  [-0.013, 0.205],
+  [-0.031, 0.165],
+] as const
+
+/** It stands on its seam, with its opening at the top. */
+export function CreamTube() {
+  const { wide, thick } = TUBE
+  return (
+    <group>
+      <Sheet
+        at={[0, 0, -thick / 2]}
+        outline={SHAPE}
+        thick={thick}
+        color={PEEL}
+        rough={0.3}
+      />
+      <Block
+        at={[0, 0.008, 0]}
+        size={[wide, 0.016, 0.006]}
+        color="#f7efe2"
+        rough={0.35}
+        round={0.002}
+      />
+      {[1, -1].map((side) => (
+        <group key={side} rotation={[0, side > 0 ? 0 : Math.PI, 0]}>
+          <mesh
+            position={[0, 0.09, thick / 2 + 0.0006]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <planeGeometry args={[0.14, 0.035]} />
+            <meshStandardMaterial
+              map={sign('SCHLABBINI', '#1f5a91', '#fff3df')}
+              roughness={0.35}
+            />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
 }
 
 /** A tin with a paper label wrapped around it. */
