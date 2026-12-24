@@ -6,6 +6,7 @@ import { board, canStand, standAt, useRide, walker } from '../../world/walker'
 import type { Spot } from '../../world/spot'
 import { CarIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
+import { frameTime } from '../../clock'
 import { showAtOnce } from '../../use-current'
 import { bodyOf, theirTime } from '../people/folk'
 import { whereabouts } from '../people/routes'
@@ -17,7 +18,6 @@ import {
   followOthers,
   isSeat,
   own,
-  frameTime,
   partner as driver,
   seen,
 } from './car'
@@ -43,10 +43,12 @@ function onFoot(game: FeatureGame | null) {
     // Grandma is in nobody's way while she is at home.
     .filter((id) => id !== 'grandma' || whereabouts(id, theirTime(id)))
     .map(bodyOf)
-  const others = [game?.partner, ...(game?.neighbours ?? [])]
-  for (const one of others)
-    if (one?.spot?.place === 'town' && !isSeat(one.spot.gesture?.id))
-      people.push(one.spot)
+  const others = [
+    game?.partner?.spot && game.partner.now(),
+    ...(game?.neighbours ?? []).map(({ live, spot }) => live?.() ?? spot),
+  ]
+  for (const spot of others)
+    if (spot?.place === 'town' && !isSeat(spot.gesture?.id)) people.push(spot)
   return people
 }
 

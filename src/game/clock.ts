@@ -2,6 +2,12 @@
 let behind = 0
 const SLOW_ANSWER_MS = 3_000
 
+/**
+ * The time of this frame, counted like `performance.now()`. Whoever asks a little
+ * later still gets the same, or people would tremble in their seats.
+ */
+export const frameTime = () => Number(document.timeline.currentTime ?? 0)
+
 /** The server's time. Everything that ends at a stored moment is measured with it. */
 export const serverNow = () => Date.now() + behind
 

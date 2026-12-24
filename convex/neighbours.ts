@@ -9,7 +9,7 @@ import { doingOf } from './lib/doing'
 import { patchHousehold } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
 import { freeFlat, usersIn } from './lib/residents'
-import { spotValidator } from './schema'
+import { goingValidator, spotValidator } from './schema'
 import { wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
@@ -57,19 +57,17 @@ export const landing = query({
  * Where someone is, if it is there. Asks for the place, so that a query does not
  * run again with every step they take anywhere else.
  */
-const spotIn = async (
+const stepIn = async (
   ctx: QueryCtx,
   userId: Id<'users'>,
   place: 'stairs' | 'town',
 ) =>
-  (
-    await ctx.db
-      .query('whereabouts')
-      .withIndex('by_userId_and_place', (q) =>
-        q.eq('userId', userId).eq('spot.place', place),
-      )
-      .unique()
-  )?.spot
+  await ctx.db
+    .query('whereabouts')
+    .withIndex('by_userId_and_place', (q) =>
+      q.eq('userId', userId).eq('spot.place', place),
+    )
+    .unique()
 
 /**
  * The people from the other flats of your building who are on the stairs or out
@@ -86,6 +84,7 @@ export const outside = query({
       resident: v.number(),
       look: v.union(v.null(), lookValidator),
       spot: spotValidator,
+      going: v.union(v.null(), goingValidator),
     }),
   ),
   handler: async (ctx, { householdId }) => {
@@ -107,12 +106,13 @@ export const outside = query({
             const user = await ctx.db.get('users', _id)
             if (!user?.online || doingOf(user, household, now).state !== 'free')
               return []
-            const spot =
-              (await spotIn(ctx, _id, 'town')) ??
-              (await spotIn(ctx, _id, 'stairs'))
-            if (!spot) return []
+            const row =
+              (await stepIn(ctx, _id, 'town')) ??
+              (await stepIn(ctx, _id, 'stairs'))
+            if (!row?.spot) return []
+            const { spot, going = null } = row
             const look = blobLook(user.look)
-            return [{ flat: household.flat!, resident, look, spot }]
+            return [{ flat: household.flat!, resident, look, spot, going }]
           }),
         ),
     )
