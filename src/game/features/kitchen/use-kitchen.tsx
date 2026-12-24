@@ -19,7 +19,7 @@ import { BowlIcon } from '../../ui/icons'
 import { useBowl } from '../death/use-bowl'
 import { BAG } from '../store/use-store'
 import { Cookbook } from './cookbook'
-import { MEAL, itemOf, thingIn } from './items'
+import { MAX_ARMFUL, MEAL, armfulOf, itemOf, thingsIn } from './items'
 import { LookIn } from './look-in'
 import { BAG_AT, DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
 import type { StoreId } from './places'
@@ -48,6 +48,8 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const [store, setStore] = useState<StoreId | 'cookbook'>('fridge')
   const [busy, setBusy] = useState(false)
   const [told, setTold] = useState<string | null>(null)
+  /** Why something stayed on its shelf. The notice does not show over them. */
+  const [refused, setRefused] = useState<string | null>(null)
   useEffect(() => {
     if (!told) return
     const timer = setTimeout(() => setTold(null), NOTICE_MS)
@@ -58,8 +60,8 @@ export function useKitchen(game: FeatureGame | null): Additions {
 
   // Butter and plates stay at home, whatever it was that took you out.
   const { place, carrying = null } = game ?? {}
-  const thing = thingIn(carrying)
-  const staysHome = thing !== null || carrying === MEAL
+  const things = thingsIn(carrying)
+  const staysHome = things.length > 0 || carrying === MEAL
   useEffect(() => {
     if (place !== 'flat' && staysHome) latest.current?.carry(null)
   }, [place, staysHome])
@@ -94,8 +96,8 @@ export function useKitchen(game: FeatureGame | null): Additions {
             hasBag && carrying !== BAG && partner?.spot?.carrying !== BAG
           }
           panIsOut={carrying === MEAL || partner?.spot?.carrying === MEAL}
-          platesAreOut={[carrying, partner?.spot?.carrying].some(
-            (one) => thingIn(one) === 'plates',
+          platesAreOut={[carrying, partner?.spot?.carrying].some((one) =>
+            thingsIn(one).includes('plates'),
           )}
           bowlIsDirty={bowlIsDirty}
           partner={partner}
@@ -113,7 +115,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
               hint: `Take it to the bowl of ${game?.house.petName}.`,
             }),
           }
-        : thing === 'plates' && dirty
+        : carrying === itemOf('plates') && dirty
           ? { name: 'Dirty plates', hint: 'Wash them up at the sink.' }
           : null,
     icon:
@@ -157,14 +159,19 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }
 
   /** Opens the door, puts it in, and shuts the door again. */
-  const putIn = async (into: StoreId, move: () => Promise<unknown>) => {
+  const putIn = async (
+    into: StoreId,
+    move: () => Promise<unknown>,
+    /** What belongs behind the other door and stays in your hands. */
+    left: string | null = null,
+  ) => {
     if (busy) return
     setBusy(true)
     standAt(STORES[into].front)
     pose(RUMMAGE)
     await pause(PUT_IN.lands)
     if (await run(move)) {
-      latest.current?.carry(null)
+      latest.current?.carry(left)
       putDown('')
     }
     await pause(PUT_IN.shuts - PUT_IN.lands)
@@ -177,10 +184,15 @@ export function useKitchen(game: FeatureGame | null): Additions {
     into: StoreId,
   ): { label: string; run: () => void } | null => {
     const label = `Put in the ${STORES[into].name}`
-    if (thing) {
-      const home = isFood(thing) ? FOOD[thing].at : 'cupboard'
-      return home === into
-        ? { label, run: () => void putIn(into, async () => null) }
+    if (things.length > 0) {
+      const left = things.filter(
+        (id) => (isFood(id) ? FOOD[id].at : 'cupboard') !== into,
+      )
+      return left.length < things.length
+        ? {
+            label,
+            run: () => void putIn(into, async () => null, armfulOf(left)),
+          }
         : null
     }
     if (carrying === BAG)
@@ -219,9 +231,15 @@ export function useKitchen(game: FeatureGame | null): Additions {
         spots.push({
           ...at,
           id: `kitchen-${id}`,
-          label: own ? 'Swap for something else' : `Open the ${name}`,
+          label:
+            things.length > 0
+              ? `Take more from the ${name}`
+              : own
+                ? 'Swap for something else'
+                : `Open the ${name}`,
           run: () => {
             if (busy) return
+            setRefused(null)
             setStore(id)
             game.open()
           },
@@ -248,16 +266,18 @@ export function useKitchen(game: FeatureGame | null): Additions {
       label: 'Get up',
       run: game.getUp,
     })
-  else if (!seat && thing)
+  else if (!seat && things.length > 0)
     spots.push({
       ...at,
       id: 'table-put',
       label: 'Put on the table',
       run: () =>
         void run(async () => {
-          await put({ thing })
-          latest.current?.carry(null)
+          const [thing, ...more] = things
+          const { left, why } = await put({ thing, more })
+          latest.current?.carry(armfulOf(left.filter(isThing)))
           putDown(thing)
+          if (why) setTold(why)
         }),
     })
   else if (!seat && !carrying) {
@@ -286,16 +306,20 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const take = (id: string) => {
     // What came out of here goes back. Anything else has to go first.
     const petFood = carrying && PET_FOOD[carrying] ? carrying : null
-    if (!handsFree(carrying) && !thing && !petFood) {
+    if (!handsFree(carrying) && things.length === 0 && !petFood) {
       // The notice does not show over the shelves.
       game.close()
       setTold('Your hands are full. Put that down first.')
       return
     }
     if (isThing(id) && !petFood) {
-      carry(itemOf(id))
-      game.close()
-    } else
+      // The door stays open, for as many more as you can hold.
+      const isFull = things.length >= MAX_ARMFUL
+      setRefused(isFull ? 'You cannot hold any more.' : null)
+      if (!isFull) carry(armfulOf([...things, id]))
+    } else if (things.length > 0)
+      setRefused('Pet food goes on its own. Put the rest back first.')
+    else
       void run(async () => {
         if (petFood) {
           await putAway({ itemId: petFood })
@@ -303,7 +327,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
         }
         if (!isThing(id)) await putAway({ itemId: id, back: true })
         latest.current?.carry(isThing(id) ? itemOf(id) : id)
-        latest.current?.close()
+        if (!isThing(id)) latest.current?.close()
       })
   }
 
@@ -327,7 +351,13 @@ export function useKitchen(game: FeatureGame | null): Additions {
                 ? [{ id, name: nameOf(id), count: shelves[id] }]
                 : [],
             )}
+            held={things.map((id) => nameOf(id))}
+            refused={refused}
             onTake={take}
+            onPutBack={(index) => {
+              setRefused(null)
+              carry(armfulOf(things.filter((_, at) => at !== index)))
+            }}
             onClose={game.close}
           />
         )

@@ -14,7 +14,7 @@ import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { mutation } from './lib/functions'
 import * as rules from './lib/kitchen'
 import { requirePet } from './lib/pet'
-import { tipFor, whyNot } from './lib/recipes'
+import { addAll, tipFor } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { jobDone } from './settle'
@@ -80,16 +80,20 @@ export const unpack = mutation({
   },
 })
 
-/** Puts what you hold on the table. */
+/** Nobody can hold more than this, whatever their browser says. */
+const MAX_MORE = 10
+
+/** Puts what you hold on the table, as far as there is room for it. */
 export const put = mutation({
-  args: { thing: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { thing }) => {
+  args: { thing: v.string(), more: v.optional(v.array(v.string())) },
+  returns: rules.leftValidator,
+  handler: async (ctx, { thing, more = [] }) => {
     const { user, household, name } = await requireInFlat(ctx)
-    if (!rules.isThing(thing)) throw new ConvexError('Not on the table.')
+    const things = [thing, ...more.slice(0, MAX_MORE)]
+    if (!things.every(rules.isThing)) throw new ConvexError('Not on the table.')
     const before = household.kitchen ?? {}
-    const after = rules.put(before, thing)
-    if (typeof after === 'string') throw new ConvexError(after)
+    const { kitchen: after, left, why } = rules.putAll(before, things)
+    if (why && left.length === things.length) throw new ConvexError(why)
     await patchHousehold(ctx, household, { kitchen: after })
     if (rules.isSet(after.table) && !rules.isSet(before.table))
       await logEvent(
@@ -98,7 +102,7 @@ export const put = mutation({
         `${name} set the table. For two, with glasses.`,
         { kind: 'table', by: user._id },
       )
-    return null
+    return { left, why }
   },
 })
 
@@ -134,29 +138,34 @@ async function change(
   return { ...caller, kitchen: after }
 }
 
+/** Puts what you hold in the pan, as far as it belongs together. */
 export const addToPan = mutation({
-  args: { food: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { food }) => {
-    if (!rules.isFood(food)) throw new ConvexError('Not in the pan.')
+  args: { food: v.string(), more: v.optional(v.array(v.string())) },
+  returns: rules.leftValidator,
+  handler: async (ctx, { food, more = [] }) => {
+    const foods = [food, ...more.slice(0, MAX_MORE)]
+    if (!foods.every(rules.isFood)) throw new ConvexError('Not in the pan.')
+    let result: ReturnType<typeof addAll> | undefined
     const { household } = await change(ctx, (kitchen, now) => {
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
       if (kitchen.greasy) throw new ConvexError(rules.GREASY)
       if (stage !== 'cold') throw new ConvexError('It is cooking already.')
-      const reason = whyNot(kitchen, pan.in, food)
-      if (reason) throw new ConvexError(reason)
-      if (rules.stockOf(kitchen, food) < 1)
-        throw new ConvexError('That is all gone.')
+      result = addAll(kitchen, pan.in, foods)
+      const { added, why } = result
+      if (why && added.length === 0) throw new ConvexError(why)
       return {
-        ...rules.withStock(kitchen, food, -1),
-        pan: { ...pan, in: [...pan.in, food] },
+        ...result.kitchen,
+        pan: { ...pan, in: [...pan.in, ...added] },
       }
     })
-    const left = LEAVES[food]
-    if (left) await addTrash(ctx, household._id, left)
-    return null
+    const { added = [], left = [], why = null } = result ?? {}
+    for (const one of added) {
+      const trash = LEAVES[one]
+      if (trash) await addTrash(ctx, household._id, trash)
+    }
+    return { left, why }
   },
 })
 

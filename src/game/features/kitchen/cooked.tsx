@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { isCooked } from '../../../../convex/lib/cooking'
 import type { CookedId, How } from '../../../../convex/lib/cooking'
 import { isFood } from '../../../../convex/lib/kitchen'
-import type { FoodId } from '../../../../convex/lib/kitchen'
+import type { FoodId, ThingId } from '../../../../convex/lib/kitchen'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Model } from '../../world/real'
+import { TRAY, onTray } from './armful'
 import Thing, { Dirt, FILLETS, Fillet, Plate } from './things'
 import { useCurrent } from '../../use-current'
 import { useHome } from '../../use-home'
@@ -1002,5 +1003,45 @@ export function HeldPlates() {
         {dirty && <Dirt />}
       </group>
     </>
+  )
+}
+
+/** Several things at once, on a tray. */
+export function HeldArmful({ things }: { things: ReadonlyArray<ThingId> }) {
+  const { full, scale, placed } = onTray(things)
+  const { deep, thick } = TRAY
+  return (
+    <group scale={scale}>
+      <Block
+        at={[0, thick / 2, 0]}
+        size={[full, thick, deep]}
+        color="#a9713f"
+        rough={0.7}
+        round={0.005}
+      />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Block
+            at={[(side * (full - 0.012)) / 2, 0.02, 0]}
+            size={[0.012, 0.04, deep]}
+            color="#8f5c30"
+            rough={0.7}
+            round={0.004}
+          />
+          <Block
+            at={[0, 0.016, (side * (deep - 0.012)) / 2]}
+            size={[full, 0.032, 0.012]}
+            color="#8f5c30"
+            rough={0.7}
+            round={0.004}
+          />
+        </group>
+      ))}
+      {placed.map(({ id, x, z }, index) => (
+        <group key={index} position={[x, thick, z]}>
+          {id === 'plates' ? <HeldPlates /> : <Thing id={id} />}
+        </group>
+      ))}
+    </group>
   )
 }

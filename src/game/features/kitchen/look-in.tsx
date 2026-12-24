@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CrossIcon } from '../../ui/icons'
 import { Key } from '../../ui/key'
 import { standAt, stopWalking } from '../../world/walker'
+import { MAX_ARMFUL } from './items'
 import { STORES } from './places'
 import type { StoreId } from './places'
 import { RUMMAGE, view } from './view'
@@ -40,19 +41,28 @@ function nextTo(from: HTMLElement, [right, down]: readonly [number, number]) {
 
 /**
  * An open fridge or cupboard from close by. The picture is the flat's own, with
- * the camera moved, and there is a button over everything you can take.
+ * the camera moved, and there is a button over everything you can take. It stays
+ * open while you fill your hands.
  */
 export function LookIn({
   game,
   store,
   things,
+  held,
+  refused,
   onTake,
+  onPutBack,
   onClose,
 }: {
   game: FeatureGame
   store: StoreId
   things: ReadonlyArray<{ id: string; name: string; count: number }>
+  /** The names of what is in your hands already. */
+  held: ReadonlyArray<string>
+  /** Why the last thing stayed on its shelf. */
+  refused: string | null
   onTake: (id: string) => void
+  onPutBack: (index: number) => void
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -71,6 +81,17 @@ export function LookIn({
       latest.current.game.pose(null)
     }
   }, [store])
+  // Whatever you took the last one of has no button any more.
+  const lastAt = useRef(0)
+  const buttons = `${things.map(({ id }) => id).join()} ${held.length}`
+  useEffect(() => {
+    const element = dialog.current!
+    const now = document.activeElement
+    if (now !== element && element.contains(now)) return
+    const all = element.querySelectorAll('button')
+    const next = all[Math.min(lastAt.current, all.length - 1)]
+    next?.focus({ preventScroll: true })
+  }, [buttons])
 
   return (
     <dialog
@@ -109,7 +130,10 @@ export function LookIn({
           type="button"
           autoFocus={index === 0}
           aria-label={count > 1 ? `${name}, ${count}` : name}
-          onFocus={() => setActive(id)}
+          onFocus={() => {
+            lastAt.current = index
+            setActive(id)
+          }}
           onBlur={() => setActive((one) => (one === id ? null : one))}
           onPointerEnter={(event) =>
             event.currentTarget.focus({ preventScroll: true })
@@ -126,15 +150,47 @@ export function LookIn({
           )}
         </button>
       ))}
-      <button
-        type="button"
-        onClick={onClose}
-        className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold text-card-foreground shadow-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
-      >
-        <Key>Q</Key>
-        Close
-        <CrossIcon className="size-4" />
-      </button>
+      {/* Beside the shelves, so that it covers nothing you could take. */}
+      {held.length > 0 && (
+        <section
+          aria-label="In your hands"
+          className="absolute top-1/2 right-6 grid -translate-y-1/2 justify-items-start gap-2 rounded-2xl bg-card px-3.5 py-3 text-base text-card-foreground shadow-lg max-md:top-4 max-md:right-4 max-md:left-4 max-md:flex max-md:translate-y-0 max-md:flex-wrap max-md:items-center"
+        >
+          <span className="font-semibold tabular-nums">
+            In your hands, {held.length} of {MAX_ARMFUL}
+          </span>
+          {held.map((name, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-label={`Put back: ${name}`}
+              onClick={() => onPutBack(index)}
+              className="flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 font-semibold hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
+            >
+              {name}
+              <CrossIcon className="size-3.5" />
+            </button>
+          ))}
+        </section>
+      )}
+      <div className="absolute bottom-6 left-1/2 grid w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 justify-items-center gap-3">
+        <p role="status" className="contents">
+          {refused && (
+            <span className="rounded-xl bg-card px-3.5 py-1.5 text-base font-semibold text-card-foreground shadow-lg">
+              {refused}
+            </span>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex items-center gap-2 rounded-xl bg-card py-1.5 pr-3.5 pl-1.5 text-base font-semibold text-card-foreground shadow-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+        >
+          <Key>Q</Key>
+          {held.length > 0 ? 'Done' : 'Close'}
+          {held.length === 0 && <CrossIcon className="size-4" />}
+        </button>
+      </div>
     </dialog>
   )
 }

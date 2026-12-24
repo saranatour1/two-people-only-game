@@ -1,14 +1,25 @@
-import { isThing } from '../../../../convex/lib/kitchen'
-import type { ThingId } from '../../../../convex/lib/kitchen'
+import { isThing } from '../../../../convex/lib/kitchen.ts'
+import type { ThingId } from '../../../../convex/lib/kitchen.ts'
 
 const PREFIX = 'kitchen-'
+const AND = '+'
+/** How many things from the kitchen somebody can carry at once. */
+export const MAX_ARMFUL = 6
 
 export const itemOf = (id: ThingId) => PREFIX + id
-/** What a kitchen thing in somebody's hands is, if it is one. */
+/** Several things in somebody's hands, as one item to carry. Null for none. */
+export const armfulOf = (things: ReadonlyArray<ThingId>) =>
+  things.length > 0 ? PREFIX + things.join(AND) : null
+/** Every kitchen thing in somebody's hands, in the order they took them. */
+export function thingsIn(carrying: string | null | undefined): Array<ThingId> {
+  if (!carrying?.startsWith(PREFIX)) return []
+  const ids = carrying.slice(PREFIX.length).split(AND)
+  return ids.every(isThing) ? ids : []
+}
+/** The one kitchen thing in somebody's hands. Null for none or several. */
 export function thingIn(carrying: string | null | undefined): ThingId | null {
-  if (!carrying?.startsWith(PREFIX)) return null
-  const id = carrying.slice(PREFIX.length)
-  return isThing(id) ? id : null
+  const things = thingsIn(carrying)
+  return things.length === 1 ? things[0] : null
 }
 /** How far apart the hands are, in metres. */
 export const WIDTHS: Record<ThingId, number> = {

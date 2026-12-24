@@ -211,6 +211,11 @@ export type Feature = {
    * a `Body` with `lazy`, like scenes. Lying down, work and jail empty your hands.
    */
   items?: Record<string, Carried>
+  /**
+   * The same for things that are put together while you play, such as an armful.
+   * Gives the same `Body` every time for the same id, and null for any other id.
+   */
+  madeItem?: (itemId: string) => Carried | null
   /** More places to sit or lie down, for both browsers to know. */
   seats?: ReadonlyArray<Seat>
 }
