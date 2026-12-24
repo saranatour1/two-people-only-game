@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
+import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
 /**
  * Going to bed, and what the partner gathers in the meantime. All money in here
@@ -35,6 +36,10 @@ export const sleeperValidator = v.object({
   pile: v.optional(v.array(findKind)),
   // Their last sleep.
   slept: v.optional(v.object({ from: v.number(), to: v.number() })),
+  // What they do in their sleep. See lib/sleepwalk.ts.
+  habits: v.optional(habitsValidator),
+  // The walk they are on.
+  night: v.optional(nightValidator),
 })
 
 /** What a flat stores for sleeping. Every field must be optional. */
@@ -50,7 +55,10 @@ export const home = v.object({
 })
 
 /** What a player takes along to their next flat for sleeping. */
-export const keeps = v.object({ energy: v.optional(v.number()) })
+export const keeps = v.object({
+  energy: v.optional(v.number()),
+  habits: v.optional(habitsValidator),
+})
 
 export type Sleeper = Infer<typeof sleeperValidator>
 export type Bag = Infer<typeof bagValidator>

@@ -315,6 +315,16 @@ Going to bed while your partner gathers things for you.
 - **Pfand:** bottles stand next to bins and benches in `BOTTLE_SPOTS`. The machine at the supermarket pays 8, 15 or 25 cents each, up to €15 a day in the game per flat. The wallet only holds whole euros, so spare cents wait in `change`.
 - **Finds** turn up in town for whoever is asleep, one at once, then one every 90 seconds, six a night. They are worked out from when that person fell asleep, so nothing has to run. What the partner brings home waits by the bed.
 
+### Sleepwalking
+
+Chores somebody does while asleep, once they have paid to learn them.
+
+- **Habits** are bought once in the Sleepwalking app, with the money of the flat: feeding the pet, washing up and taking out the trash. Each player has their own in `households.sleep`, switches them on and off, and keeps them when moving out.
+- **The walk** starts 30 seconds after falling asleep, if something needs doing, and each chore is done once a sleep. `convex/sleepwalk.ts` runs twice for it: once to see what is due, and once to do it all when they are back in bed. Waking up on the way leaves everything as it was. Both screens work out the steps in between from when it started, in `route.ts`.
+- **Mistakes:** one time in four a chore goes a little wrong. The pet gets the wrong food, a mug breaks, or one thing lands in the wrong bin.
+- **No love for it:** the pet eats, but does not count the meal for anybody.
+- **A new habit** needs a line in `HABITS` (`convex/lib/sleepwalk.ts`), what it does in `JOBS` (`convex/sleepwalk.ts`) and where it happens in `STOPS` (`route.ts`).
+
 ### Store
 
 The supermarket you walk into, modelled on the one on Walsroder Straße. The phone and the computer still order from the same catalog.

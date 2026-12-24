@@ -26,6 +26,20 @@ export const addTrash = (
     trash: rules.withPiece(trash ?? {}, piece, Date.now()),
   }))
 
+/** Herr Brammer comes to look, once for each round of mistakes. */
+export async function awaitInspection(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  before: rules.Trash,
+  { checkAt }: rules.Trash,
+) {
+  if (checkAt !== undefined && checkAt !== before.checkAt)
+    await ctx.scheduler.runAt(checkAt, internal.trash.inspect, {
+      householdId,
+      checkAt,
+    })
+}
+
 /** Home, free, and downstairs at the bins. */
 async function requireAtBins(ctx: MutationCtx) {
   const caller = await requireHome(ctx)
@@ -46,12 +60,7 @@ export const sort = mutation({
     const { trash, right, paid } = done
     if (trash.pile?.length === 0)
       await jobDone(ctx, household._id, user._id, 'trash')
-    const { checkAt } = trash
-    if (checkAt !== undefined && checkAt !== before.checkAt)
-      await ctx.scheduler.runAt(checkAt, internal.trash.inspect, {
-        householdId: household._id,
-        checkAt,
-      })
+    await awaitInspection(ctx, household._id, before, trash)
     if (!paid) {
       await patchHousehold(ctx, household, { trash })
       return { right }
