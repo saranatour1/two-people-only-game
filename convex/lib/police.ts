@@ -39,6 +39,8 @@ export const RUN_MS = 5 * SECOND
 export const GRANDMA_CHANCE = 0.3
 /** Loud music is an offence once it has played this long, and stops by itself. */
 export const NOISE_AFTER_MS = 15 * SECOND
+/** After the first bang on the wall. Then the caretaker comes up the stairs. */
+export const CARETAKER_AFTER_MS = 12 * SECOND
 export const MUSIC_MS = MINUTE
 export const MAX_CONES = 3
 export const MAX_MARKS = 60

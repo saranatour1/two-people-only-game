@@ -5,7 +5,6 @@ export type ArrivalId =
   | 'trouble'
   | 'favours'
   | 'driving'
-  | 'obsessions'
   | 'police'
   | 'death'
   | 'family'
@@ -58,11 +57,6 @@ export const ARRIVALS: ReadonlyArray<Arrival> = [
     onMap: true,
   },
   {
-    id: 'obsessions',
-    name: 'A hobby each',
-    says: 'Pick one at the shelf in the living room.',
-  },
-  {
     id: 'police',
     name: 'The police',
     says: 'They arrest you if you break the rules.',
@@ -88,13 +82,24 @@ const WITH: Record<string, ArrivalId> = { benefits: 'offices' }
 /** What a flat has stored for what may arrive. */
 type Stored = {
   favourite?: { arrived?: ReadonlyArray<string>; last?: { brings?: string } }
+  police?: {
+    cones?: number
+    paintedAt?: number
+    marks?: number
+    players?: Record<string, { done?: Record<string, number> }>
+  }
+  trouble?: { bike?: object; lock?: number; last?: string }
   people?: {
     favours?: object
     asks?: object
     known?: Record<string, Record<string, { helpedAt?: number }>>
   }
   players?: Record<string, { jailUntil?: number }>
-} & { [Name in Exclude<ArrivalId, 'favours'> | 'benefits']?: object }
+} & {
+  [
+    Name in Exclude<ArrivalId, 'favours' | 'police' | 'trouble'> | 'benefits'
+  ]?: object
+}
 
 /** Moving out leaves empty lists behind, and those say nothing. */
 const hasAnything = (value: unknown): boolean =>
@@ -117,11 +122,22 @@ function isBegun(house: Stored, id: ArrivalId): boolean {
     )
   }
   if (id === 'offices') return hasAnything([house.offices, house.benefits])
-  if (id === 'police')
+  // Everybody may play loud music. That it is an offence comes later.
+  if (id === 'police') {
+    const { cones, paintedAt, marks, players } = house.police ?? {}
     return (
-      hasAnything(house.police) ||
+      hasAnything([cones, paintedAt, marks]) ||
+      Object.values(players ?? {}).some(({ done }) =>
+        Object.keys(done ?? {}).some((crime) => crime !== 'music'),
+      ) ||
       Object.values(house.players ?? {}).some(({ jailUntil }) => jailUntil)
     )
+  }
+  // Nor is a neighbour who complains about it the first of many troubles.
+  if (id === 'trouble') {
+    const { bike, lock, last } = house.trouble ?? {}
+    return hasAnything([bike, lock, last])
+  }
   return hasAnything(house[id])
 }
 
