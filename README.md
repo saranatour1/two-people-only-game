@@ -225,6 +225,9 @@ Three places on the Böhme with room for two each: near home, in the meadow and 
 - **Everything about a line** is in `line.ts`: how long a bite takes, how fast a line wears out and when it snaps. It knows nothing about the screen, so tests can fish with it.
 - **What bites** follows from the cast alone, in `biting` in `convex/lib/fishing.ts`. The browser knows it at once and the server comes to the same answer, so a fish costs one call, and one that got away costs none.
 - **The fish book**, under Fish on the phone, belongs to both of you. It keeps the longest of every kind and who caught it.
+- **Speeds.** `pace` in `CATCHES` says whether a fish darts or leans on the line. The reel turns faster the longer you hold, and whoever strikes within half a second has half the work.
+- **Tackle** is bought in the same place and belongs to both of you: `TACKLE` has the prices, and `line.ts` says what each of them does. Only the fly changes what bites, so it is part of the cast.
+- **Trash** pays what `pays` in `CATCHES` says. Every step in `CLEANER` makes the river cleaner, which the town pays for, and which brings more salmon.
 - **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes.
 - **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.

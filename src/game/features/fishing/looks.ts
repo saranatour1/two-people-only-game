@@ -193,7 +193,17 @@ const EEL: FishLook = {
   under: [fin(0.46, 1, 0.03)],
 }
 
-export type FishId = Exclude<CatchId, 'boot' | 'box' | 'duck' | 'gnome'>
+export type JunkId =
+  | 'boot'
+  | 'bottle'
+  | 'box'
+  | 'can'
+  | 'chest'
+  | 'duck'
+  | 'gnome'
+  | 'phone'
+  | 'tyre'
+export type FishId = Exclude<CatchId, JunkId>
 export const LOOKS: Record<FishId, FishLook> = {
   roach: COUSIN,
   rudd: {
@@ -527,6 +537,37 @@ export const LOOKS: Record<FishId, FishLook> = {
     tail: 'forked',
     marks: [
       { is: 'spots', color: '#1b2328', count: 20, size: 0.01, down: 0.38 },
+    ],
+  },
+  // The hump is where its German name comes from.
+  'pink-salmon': {
+    ...TROUT,
+    deep: 0.33,
+    arch: 0.68,
+    hump: 0.36,
+    root: 0.27,
+    blunt: 0.25,
+    back: '#4f5d58',
+    side: '#d99aa0',
+    belly: '#f2e9e2',
+    fins: '#6f6a63',
+    tail: 'forked',
+    marks: [
+      { is: 'spots', color: '#272c2b', count: 34, size: 0.013, down: 0.36 },
+    ],
+  },
+  huchen: {
+    ...TROUT,
+    deep: 0.185,
+    root: 0.42,
+    blunt: 0.45,
+    thick: 0.85,
+    back: '#6b4a38',
+    side: '#c98a63',
+    belly: '#efe0cf',
+    fins: '#a2573f',
+    marks: [
+      { is: 'spots', color: '#2a1c18', count: 46, size: 0.008, down: 0.6 },
     ],
   },
   perch: {

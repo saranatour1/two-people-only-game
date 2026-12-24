@@ -1,7 +1,7 @@
 import { luck } from '../../../../convex/lib/fishing.ts'
 import type { CatchId } from '../../../../convex/lib/fishing.ts'
 import { LOOKS } from './looks.ts'
-import type { FishId, FishLook } from './looks.ts'
+import type { FishId, FishLook, JunkId } from './looks.ts'
 
 /**
  * Draws a fish from the side, nose to the right. The same picture is in the book
@@ -475,7 +475,7 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
 }
 
 /** Everything else that hangs on a hook. */
-function paintJunk(pen: Pen, id: Exclude<CatchId, FishId>, size: number) {
+function paintJunk(pen: Pen, id: JunkId, size: number) {
   const high = size * HIGH
   pen.save()
   pen.translate(size / 2, high / 2)
@@ -534,6 +534,68 @@ function paintJunk(pen: Pen, id: Exclude<CatchId, FishId>, size: number) {
         pen.arc(side, -8, 1.8, 0, 7)
         pen.fill()
       }
+      break
+    case 'can':
+      shape('#b9bcbd', 'M-24-26V30Q0 42 24 30V-26Z')
+      shape('#c6452f', 'M-24-14Q0-4 24-14V18Q0 30-24 18Z')
+      shape('#8d9293', 'M-24-26A24 8 0 1 1 24-26A24 8 0 1 1-24-26Z')
+      shape('#d5d8d8', 'M-22-30Q-26-50-2-46Q18-42 20-31Q0-38-22-30Z')
+      shape('#f3d06a', 'M-10 6A10 7 0 1 1 10 6A10 7 0 1 1-10 6Z')
+      break
+    case 'bottle':
+      shape('#7fb98f', 'M-9-34V-22Q-20-14-20 0V40Q0 47 20 40V0Q20-14 9-22V-34Z')
+      shape('#2f6fae', 'M-11-46H11V-34H-11Z')
+      shape('#f4f1e6', 'M-20 4Q0 11 20 4V26Q0 33-20 26Z')
+      pen.beginPath()
+      pen.moveTo(-9, 18)
+      pen.quadraticCurveTo(0, 8, 9, 16)
+      pen.moveTo(9, 16)
+      pen.lineTo(9, 9)
+      pen.moveTo(9, 16)
+      pen.lineTo(2, 17)
+      pen.stroke()
+      break
+    case 'tyre':
+      shape('#2d2f31', 'M-44 0A44 44 0 1 1 44 0A44 44 0 1 1-44 0Z')
+      shape('#46494c', 'M-33 0A33 33 0 1 1 33 0A33 33 0 1 1-33 0Z')
+      shape('#ffffff', 'M-22 0A22 22 0 1 1 22 0A22 22 0 1 1-22 0Z')
+      pen.lineWidth = 3
+      for (let turn = 0; turn < 24; turn++) {
+        const angle = (turn / 24) * Math.PI * 2
+        const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
+        pen.beginPath()
+        pen.moveTo(cos * 36, sin * 36)
+        pen.lineTo(cos * 43, sin * 43)
+        pen.stroke()
+      }
+      shape('#5f8f45', 'M20-34Q36-46 30-18Q26-6 34 8Q20 0 22-16Q24-26 20-34Z')
+      break
+    case 'phone':
+      shape(
+        '#39465a',
+        'M-19-40Q-19-46-13-46H13Q19-46 19-40V40Q19 46 13 46H-13Q-19 46-19 40Z',
+      )
+      shape('#a9c77a', 'M-13-34H13V-8H-13Z')
+      pen.fillStyle = '#2a1e20'
+      pen.fillRect(-9, -29, 3, 6)
+      pen.fillRect(-4, -31, 3, 8)
+      pen.fillRect(-9, -18, 16, 3)
+      pen.fillStyle = '#e8e4d6'
+      for (let key = 0; key < 12; key++)
+        pen.fillRect(-13 + (key % 3) * 9.5, 1 + Math.floor(key / 3) * 10, 7, 6)
+      break
+    case 'chest':
+      shape('#8a5a33', 'M-42-2H42V36H-42Z')
+      shape('#a06b3f', 'M-42-2Q-42-34 0-34Q42-34 42-2Z')
+      shape('#e0b23c', 'M-42-6H42V4H-42Z')
+      shape('#e0b23c', 'M-32-22Q-28-28-22-30V36H-32Z')
+      shape('#e0b23c', 'M32-22Q28-28 22-30V36H32Z')
+      shape('#f4d263', 'M-9-8H9V8Q9 16 0 16Q-9 16-9 8Z')
+      pen.fillStyle = '#2a1e20'
+      pen.beginPath()
+      pen.arc(0, 1, 3, 0, 7)
+      pen.fill()
+      pen.fillRect(-1.2, 1, 2.4, 8)
   }
   pen.restore()
 }

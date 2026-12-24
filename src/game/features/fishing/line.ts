@@ -3,8 +3,15 @@ import {
   NEAREST,
   biting,
   castTo,
+  kindOf,
 } from '../../../../convex/lib/fishing.ts'
-import type { Cast, Catch, Water } from '../../../../convex/lib/fishing.ts'
+import type {
+  Cast,
+  Catch,
+  Pace,
+  TackleId,
+  Water,
+} from '../../../../convex/lib/fishing.ts'
 
 /**
  * One line in the water, from the throw to the fish in your hands. There is one
@@ -32,6 +39,10 @@ export type Phase =
       left: number
       /** It pulls away right now. */
       runs: boolean
+      /** How fast the reel turns, from 0 to 1. It takes a moment. */
+      spin: number
+      /** You pressed right when it bit. */
+      clean: boolean
     }
   | { is: 'landed' }
 
@@ -52,9 +63,10 @@ export type Line = {
   /** When this fish pulls and when it rests, in seconds. */
   rhythm: number
   miss: Miss | null
+  tackle: ReadonlyArray<TackleId>
 }
 
-export const newLine = (): Line => ({
+export const newLine = (tackle: Line['tackle'] = []): Line => ({
   phase: { is: 'ready' },
   held: false,
   cast: null,
@@ -63,6 +75,7 @@ export const newLine = (): Line => ({
   nibbles: [],
   rhythm: 0,
   miss: null,
+  tackle,
 })
 
 /** Seconds from no swing to a full one. */
@@ -72,13 +85,32 @@ const FLIES = { least: 0.45, each: 0.035 }
 export const flightTime = (far: number) => FLIES.least + far * FLIES.each
 /** Seconds until something bites. */
 const WAITS = { least: 3.5, most: 12 }
+/** The worms halve that. */
+const WORMS = 0.5
 /** Seconds that a nibble shows, and that the float stays under. */
 export const NIBBLE = 0.45
 const UNDER = { weak: 1.7, strong: 1.05 }
 
+/** Whoever strikes this soon hooks it well, and has half the work. */
+export const CLEAN_STRIKE = 0.5
+const HALF_TIRED = 0.55
+
 /** Metres a second that you reel in, and that it takes back. */
 const REELS = 2.6
 const TAKES = 1.5
+/** Seconds until the reel turns at full speed, and until it stands still. */
+const SPINS = { up: 1.6, down: 0.35 }
+/** How much slower it is before that, and how much kinder to the line. */
+const SPINNING = { speed: [0.75, 1.4], strain: [0.85, 1.3] } as const
+/** With the better reel, and with the better rod. */
+const FAST_REEL = 1.5
+const CARBON_ROD = 0.68
+/** How often each kind of fish pulls, how far it gets, and how fast it comes in. */
+const PACES: Record<Pace, { beat: number; takes: number; comes: number }> = {
+  slow: { beat: 0.6, takes: 0.6, comes: 0.85 },
+  steady: { beat: 1, takes: 1, comes: 1 },
+  quick: { beat: 1.7, takes: 1.8, comes: 1.2 },
+}
 /** What a second does to the line. */
 const STRAINS = { reeling: 0.17, weight: 0.2, running: 0.36 }
 const EASES = 0.6
@@ -100,14 +132,17 @@ export function press(line: Line): void {
     line.phase = { is: 'swing', time: 0, power: 0 }
   } else if (phase.is === 'bite') {
     const { far } = lying(line)
+    const clean = underFor(line) - phase.left <= CLEAN_STRIKE
     line.phase = {
       is: 'fight',
       time: 0,
       far,
       strain: 0.3,
       slack: 0,
-      left: 1,
+      left: clean ? HALF_TIRED : 1,
       runs: false,
+      spin: 0,
+      clean,
     }
   } else if (phase.is === 'wait') {
     const { time } = phase
@@ -128,15 +163,22 @@ export function release(
   if (phase.is !== 'swing') return
   // The server hears this number, and has to come to the same fish.
   const power = Math.round(phase.power * 100) / 100
-  const cast = { ...who, power, at: Math.round(now) }
+  const cast = {
+    ...who,
+    power,
+    at: Math.round(now),
+    fly: line.tackle.includes('fly'),
+  }
   line.cast = cast
   line.caught = biting(cast)
-  line.bites = WAITS.least + (WAITS.most - WAITS.least) * random()
+  line.bites =
+    (WAITS.least + (WAITS.most - WAITS.least) * random()) *
+    (line.tackle.includes('worms') ? WORMS : 1)
   // Never right before it bites, or nobody could tell them apart.
   line.nibbles = Array.from(
     { length: Math.floor(random() * 3) },
-    () => 1.5 + random() * Math.max(0, line.bites - 3.2),
-  )
+    () => 1.5 + random() * (line.bites - 3.2),
+  ).filter((at) => at > 0.8 && at + 1 < line.bites)
   line.rhythm = random() * 10
   line.phase = { is: 'fly', time: 0, far: castTo(place, power) }
   distances.set(line, castTo(place, power))
@@ -184,7 +226,7 @@ export function goOn(line: Line, seconds: number): void {
       if (phase.time >= line.bites)
         line.phase = {
           is: 'bite',
-          left: UNDER.weak + (UNDER.strong - UNDER.weak) * pullOf(line),
+          left: underFor(line),
         }
       return
     case 'bite':
@@ -193,11 +235,21 @@ export function goOn(line: Line, seconds: number): void {
       return
     case 'fight': {
       const pull = pullOf(line)
+      const { beat: often, takes, comes } = PACES[paceOf(line)]
       phase.time += seconds
+      phase.spin = Math.min(
+        1,
+        Math.max(
+          0,
+          phase.spin + (line.held ? seconds / SPINS.up : -seconds / SPINS.down),
+        ),
+      )
+      const turning = ([least, most]: readonly [number, number]) =>
+        least + (most - least) * phase.spin
       // Every fish has a rhythm, and a tired one gives up more often.
       const beat =
-        Math.sin(phase.time * 1.9 + line.rhythm) +
-        0.6 * Math.sin(phase.time * 3.1 + line.rhythm * 2.3)
+        Math.sin(phase.time * 1.9 * often + line.rhythm) +
+        0.6 * Math.sin(phase.time * 3.1 * often + line.rhythm * 2.3)
       phase.runs = phase.time > 0.6 && beat > 0.55 + 0.7 * (1 - phase.left)
       const force = pull * (0.35 + 0.65 * phase.left)
       phase.left = Math.max(
@@ -210,13 +262,21 @@ export function goOn(line: Line, seconds: number): void {
       if (line.held) {
         phase.strain +=
           seconds *
+          (line.tackle.includes('rod') ? CARBON_ROD : 1) *
+          turning(SPINNING.strain) *
           (STRAINS.reeling * (0.35 + force) +
             STRAINS.weight * force +
             (phase.runs ? STRAINS.running * (0.4 + force) : 0))
-        phase.far -= seconds * REELS * (phase.runs ? 0.15 : 1 - 0.55 * force)
+        phase.far -=
+          seconds *
+          REELS *
+          (line.tackle.includes('reel') ? FAST_REEL : 1) *
+          turning(SPINNING.speed) *
+          comes *
+          (phase.runs ? 0.15 : 1 - 0.55 * force)
       } else {
         phase.strain -= seconds * EASES
-        phase.far += seconds * TAKES * force * (phase.runs ? 1.6 : 0.35)
+        phase.far += seconds * TAKES * takes * force * (phase.runs ? 1.6 : 0.35)
       }
       phase.far = Math.min(phase.far, lying(line).far + OUTER)
       if (phase.strain >= 1) return lose(line, 'snap')
@@ -227,6 +287,13 @@ export function goOn(line: Line, seconds: number): void {
     }
   }
 }
+
+/** How long the float stays under. */
+const underFor = (line: Line) =>
+  UNDER.weak + (UNDER.strong - UNDER.weak) * pullOf(line)
+
+export const paceOf = ({ caught }: Line): Pace =>
+  (caught && kindOf(caught.kind).pace) ?? 'steady'
 
 const pullOf = ({ caught }: Line) => {
   if (!caught) return 0

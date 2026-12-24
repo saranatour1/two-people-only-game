@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WATERS } from '../../../../convex/lib/fishing.ts'
-import type { Catch } from '../../../../convex/lib/fishing.ts'
+import type { Catch, TackleId } from '../../../../convex/lib/fishing.ts'
 import { again, goOn, isNibble, newLine, press, release } from './line.ts'
 import type { Line } from './line.ts'
 
@@ -22,15 +22,28 @@ const until = (line: Line, isDone: () => boolean, most = 120) => {
   return time
 }
 /** A line with this on it, at the moment it bites. */
-function hooked(caught: Catch, random = () => 0.5) {
-  const line = newLine()
+function hooked(
+  caught: Catch,
+  random = () => 0.5,
+  tackle: Array<TackleId> = [],
+  late = 0,
+) {
+  const line = newLine(tackle)
   press(line)
   until(line, () => line.phase.is === 'swing' && line.phase.power > 0.8)
   release(line, thrown(), random)
   line.caught = caught
   until(line, () => line.phase.is === 'bite')
+  if (late) goOn(line, late)
   press(line)
   return line
+}
+/** How long it takes on average to land one, in seconds. */
+function landing(caught: Catch, tackle: Array<TackleId> = [], late = 0) {
+  let time = 0
+  for (let round = 0; round < 20; round++)
+    time += play(hooked(caught, () => round / 20, tackle, late)) / 20
+  return time
 }
 /** Reels in, and lets go for as long as the line is about to snap. */
 function play(line: Line, careful = 0.75) {
@@ -102,7 +115,7 @@ test('a small fish comes in at once, and a big one takes a while', () => {
   const big = hooked({ kind: 'catfish', cm: 150 })
   const slow = play(big)
   assert.equal(big.phase.is, 'landed')
-  assert.ok(slow > 12 && slow < 60, `${slow} s for a catfish`)
+  assert.ok(slow > 10 && slow < 60, `${slow} s for a catfish`)
 })
 
 test('everybody can land anything who watches the line', () => {
@@ -136,4 +149,39 @@ test('after a catch it starts again without casting by itself', () => {
   again(line)
   goOn(line, 1)
   assert.equal(line.phase.is, 'ready')
+})
+
+test('a perfect strike, a better reel and a better rod all save time', () => {
+  const pike = { kind: 'pike', cm: 90 } as const
+  const plain = landing(pike, [], 0.8)
+  assert.ok(landing(pike) < plain)
+  assert.ok(landing(pike, ['reel'], 0.8) < plain)
+  assert.ok(landing(pike, ['rod'], 0.8) < plain)
+})
+
+test('with worms something bites sooner, and still not at once', () => {
+  for (let round = 0; round < 200; round++) {
+    const line = newLine(['worms'])
+    press(line)
+    release(line, thrown(round), Math.random)
+    assert.ok(line.bites >= 1.7 && line.bites <= 6)
+    for (const at of line.nibbles) assert.ok(at > 0 && at + 1 < line.bites)
+  }
+})
+
+test('quick fish change their mind more often than slow ones', () => {
+  const turns = (caught: Catch) => {
+    const line = hooked(caught)
+    let [count, was] = [0, false]
+    for (let time = 0; time < 40 && line.phase.is === 'fight'; time += FRAME) {
+      line.held = line.phase.strain < 0.5
+      line.phase.far = 8
+      line.phase.left = 1
+      if (line.phase.runs && !was) count++
+      was = line.phase.runs
+      goOn(line, FRAME)
+    }
+    return count
+  }
+  assert.ok(turns({ kind: 'salmon', cm: 80 }) > turns({ kind: 'carp', cm: 60 }))
 })
