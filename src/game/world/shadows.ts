@@ -5,7 +5,7 @@ import {
   LessEqualCompare,
   LinearFilter,
   RedFormat,
-  UnsignedIntType,
+  UnsignedShortType,
   WebGLRenderTarget,
 } from 'three'
 import type { DirectionalLight, Mesh, WebGLRenderer } from 'three'
@@ -33,10 +33,11 @@ const aimOf = ({ matrixWorld, target, shadow }: DirectionalLight) => {
 
 /**
  * What three.js would make by itself, but with one byte for the colour of each
- * dot instead of four, because nobody reads it. At 4096 that saves 48 MB.
+ * dot instead of four, because nobody reads it, and two for how far away it is.
+ * That is exact to a few centimetres on the map. At 4096 it saves 80 MB.
  */
 function shadowPicture({ x, y }: { x: number; y: number }) {
-  const depthTexture = new DepthTexture(x, y, UnsignedIntType)
+  const depthTexture = new DepthTexture(x, y, UnsignedShortType)
   depthTexture.compareFunction = LessEqualCompare
   depthTexture.minFilter = depthTexture.magFilter = LinearFilter
   return new WebGLRenderTarget(x, y, { format: RedFormat, depthTexture })
@@ -51,6 +52,7 @@ function keepShadows(gl: WebGLRenderer) {
   const drawAll = shadowMap.render
   const sort = sorter()
   let kept: DirectionalLight['shadow']['map'] = null
+  let lit: DirectionalLight['shadow'] | null = null
   let aim = ''
   let keptAt = -Infinity
   /** Whether the kept picture is no longer right. */
@@ -72,6 +74,7 @@ function keepShadows(gl: WebGLRenderer) {
       return draw()
     }
     const { shadow } = light
+    lit = shadow
     const now = performance.now() / 1_000
     const { moving, still, changed } = sort(scene, now)
     const newAim = aimOf(light)
@@ -117,6 +120,9 @@ function keepShadows(gl: WebGLRenderer) {
   return () => {
     shadowMap.render = drawAll
     kept?.dispose()
+    // The light itself can stay around for long after this.
+    lit?.map?.dispose()
+    if (lit) lit.map = null
   }
 }
 

@@ -11,11 +11,11 @@ import {
   Quaternion,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
   Vector2,
   Vector3,
 } from 'three'
 import type { BufferGeometry, Material, Mesh, Texture } from 'three'
+import { PictureLoader } from '../world/pictures'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
 import { night } from './hour'
@@ -449,7 +449,7 @@ function greenery() {
 }
 
 export function Streetlife({ town }: { town: Town }) {
-  const [twigs, stones, bumps] = useLoader(TextureLoader, [
+  const [twigs, stones, bumps] = useLoader(PictureLoader, [
     asset('/soltau/twigs.webp'),
     asset('/textures/asphalt-color.webp'),
     asset('/textures/asphalt-normal.webp'),

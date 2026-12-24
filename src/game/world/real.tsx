@@ -12,12 +12,12 @@ import {
   MeshPhysicalMaterial,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
 } from 'three'
 import type { Mesh, Object3D, Texture } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
+import { PictureLoader, PicturesInside } from './pictures'
 import { countFiles } from '../progress'
 import { daylight } from './daylight'
 
@@ -27,6 +27,7 @@ countFiles(DefaultLoadingManager)
 
 const unpack = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder)
+  loader.register((parser) => new PicturesInside(parser))
 }
 const modelUrl = (name: string) => asset(`/models/${name}.glb`)
 
@@ -139,7 +140,7 @@ export function preload(
 ) {
   for (const name of models)
     useLoader.preload(GLTFLoader, modelUrl(name), unpack)
-  for (const scan of scans) useLoader.preload(TextureLoader, scanUrls(scan))
+  for (const scan of scans) useLoader.preload(PictureLoader, scanUrls(scan))
 }
 
 /** For what is seen first: browsers leave pictures until after everything else. */
@@ -154,7 +155,7 @@ export function hurry(
       crossOrigin: 'anonymous',
     })
   preload([], scans)
-  for (const url of pictures) useLoader.preload(TextureLoader, url)
+  for (const url of pictures) useLoader.preload(PictureLoader, url)
 }
 
 const lightUrl = (name: string) => asset(`/light/${name}.hdr`)
@@ -167,7 +168,7 @@ export function Scanned({
   metres = SCANS[scan],
   ...rest
 }: ThreeElements['meshStandardMaterial'] & { scan: Scan; metres?: number }) {
-  const [map, normalMap, arm] = useLoader(TextureLoader, scanUrls(scan))
+  const [map, normalMap, arm] = useLoader(PictureLoader, scanUrls(scan))
   useMemo(() => {
     map.colorSpace = SRGBColorSpace
     repeatPerMetre([map, normalMap, arm], metres)

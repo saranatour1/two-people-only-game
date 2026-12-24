@@ -8,9 +8,9 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
 } from 'three'
 import type { Texture } from 'three'
+import { PictureLoader } from '../world/pictures'
 import { Blocks } from '../world/blocks'
 import { SIGNS, build } from './houses'
 import { hangLanterns, shopLight } from './lanterns'
@@ -179,9 +179,9 @@ const scan = (texture: Texture, colour = false) => {
 }
 
 export function Quarters({ town }: { town: Town }) {
-  const twigs = useLoader(TextureLoader, asset('/soltau/twigs.webp'))
+  const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
   const maps = useLoader(
-    TextureLoader,
+    PictureLoader,
     ['brick', 'plaster', 'roof-tiles', 'oak'].flatMap((name) =>
       ['color', 'normal', 'arm'].map((kind) =>
         asset(`/textures/${name}-${kind}.webp`),

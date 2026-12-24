@@ -7,13 +7,13 @@ import {
   SRGBColorSpace,
   Shape,
   ShapeGeometry,
-  TextureLoader,
   Vector2,
   Vector4,
   PlaneGeometry,
 } from 'three'
 import type { Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { PictureLoader } from '../world/pictures'
 import { underSnow } from './snow'
 import { DETAIL } from './town'
 import type { Town } from './town'
@@ -138,6 +138,7 @@ function streets([surfaces, shades, ...scans]: Array<Texture>, town: Texture) {
           + share.z * texture2D( bump2, flat2 / ${SURFACES[2][1].toFixed(2)} ).xyz
           + share.w * texture2D( bump3, flat2 / ${SURFACES[3][1].toFixed(2)} ).xyz;
         grain = grain * 2.0 - 1.0;
+        grain.z = sqrt( max( 0.0, 1.0 - dot( grain.xy, grain.xy ) ) );
         normal = normalize( ( viewMatrix * vec4( grain.x, grain.z, - grain.y, 0.0 ) ).xyz );`,
       )
       .replace(
@@ -184,7 +185,7 @@ const STREETS = sheetOf(DETAIL.span, 10)
 
 export function Ground({ town }: { town: Town }) {
   const [region, near, surfaces, shades, ripples, ...scans] = useLoader(
-    TextureLoader,
+    PictureLoader,
     [
       asset('/soltau/region.webp'),
       asset('/soltau/town.webp'),

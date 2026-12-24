@@ -2,7 +2,8 @@ import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { DoubleSide, SRGBColorSpace, TextureLoader, Vector2 } from 'three'
+import { DoubleSide, SRGBColorSpace, Vector2 } from 'three'
+import { PictureLoader } from '../../world/pictures'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { cardPrint, label, screen } from './prints'
@@ -203,7 +204,7 @@ function Card({
   shiny?: boolean
   flipped?: boolean
 }) {
-  const picture = useLoader(TextureLoader, art)
+  const picture = useLoader(PictureLoader, art)
   const print = useMemo(() => {
     picture.colorSpace = SRGBColorSpace
     return cardPrint({ name, text, strength, paper, shiny })
