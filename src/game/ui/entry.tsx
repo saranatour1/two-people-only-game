@@ -146,7 +146,7 @@ export function SignIn({
           label="Username"
           hint={
             isNew
-              ? 'Others see it, so better use a pseudonym. Self-promotion, like links or @handles, gets swapped for a silly name.'
+              ? 'Others see it, so use a pseudonym. Self-promotion gets swapped for a silly name.'
               : undefined
           }
           name="username"

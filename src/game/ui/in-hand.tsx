@@ -125,7 +125,7 @@ function InHandBar({
         className,
       )}
     >
-      <span className="grid size-15 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-sm">
+      <span className="grid size-15 shrink-0 place-items-center rounded-xl bg-muted text-primary">
         {picture ? (
           <span className="size-13">{picture}</span>
         ) : (

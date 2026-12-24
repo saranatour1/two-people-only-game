@@ -14,6 +14,7 @@ import {
   remark,
 } from '../../../../convex/lib/doner'
 import type { Order, ShopId } from '../../../../convex/lib/doner'
+import { Option } from '../../ui/option'
 import { Sheet } from '../../ui/sheet'
 import { DonerPicture } from './picture'
 import { Button } from '~/components/ui/button'
@@ -148,16 +149,14 @@ const Pick = ({
   onChange: (on: boolean) => void
   children: ReactNode
 }) => (
-  <label className="cursor-pointer rounded-lg border border-border px-3 py-2 font-medium select-none hover:bg-muted has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
-    <input
-      type={type}
-      name={name}
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-      className="sr-only"
-    />
+  <Option
+    type={type}
+    name={name}
+    checked={checked}
+    onChange={(event) => onChange(event.target.checked)}
+  >
     {children}
-  </label>
+  </Option>
 )
 
 const StampCard = ({ stamps }: { stamps: number }) => (

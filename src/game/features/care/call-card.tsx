@@ -32,7 +32,7 @@ export function CallCard({
       className={cn(card, 'grid w-80 gap-3.5 p-4')}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white shadow-md">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white">
           <PhoneIcon className="size-6" />
         </span>
         <div className="min-w-0">

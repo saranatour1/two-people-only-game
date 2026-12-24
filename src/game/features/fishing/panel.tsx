@@ -177,7 +177,7 @@ function Reel({
           <div
             aria-hidden="true"
             className={cn(
-              'h-4 overflow-hidden rounded-full border-3 border-foreground bg-white',
+              'h-3.5 overflow-hidden rounded-full bg-secondary pressed',
               isLying && 'invisible',
             )}
           >
@@ -221,9 +221,7 @@ function Reel({
         </button>
       </div>
       {task && phase.is === 'ready' && !warning && (
-        <p className="border-t-2 border-foreground/15 pt-2 text-sm font-semibold">
-          {task}
-        </p>
+        <p className="text-sm font-semibold">{task}</p>
       )}
     </section>
   )

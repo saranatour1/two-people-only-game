@@ -34,10 +34,8 @@ export function FriendsSheet({
       onClose={onClose}
     >
       <p>
-        Say moin to get to know people.{' '}
-        {hasFavours
-          ? 'After that, only favours bring you closer.'
-          : 'Later they will ask you for favours, which bring you closer.'}
+        Say moin to get to know people.
+        {hasFavours && ' After that, only favours bring you closer.'}
       </p>
       <ul className="mt-4 grid gap-2">
         {[...folk]
@@ -54,10 +52,14 @@ export function FriendsSheet({
                   <p className="font-semibold">{name}</p>
                   <p className="text-sm">{capital(where)}</p>
                 </div>
-                <div className="grid shrink-0 justify-items-end gap-1">
-                  <p className="text-sm font-semibold">{level.name}</p>
+                <span
+                  role="img"
+                  aria-label={level.name}
+                  title={level.name}
+                  className="shrink-0"
+                >
                   <Hearts count={level.hearts} />
-                </div>
+                </span>
               </li>
             )
           })}
@@ -79,7 +81,7 @@ export function FriendsSheet({
   )
 }
 
-/** The level is written beside it, so this is only a picture of it. */
+/** Only a picture. Whatever is around it says the level in words. */
 const Hearts = ({ count }: { count: number }) => (
   <span className="flex shrink-0 gap-0.5" aria-hidden="true">
     {Array.from({ length: MOST_HEARTS }, (_, index) => (

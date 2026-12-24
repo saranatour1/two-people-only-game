@@ -8,6 +8,7 @@ import {
 import type { GiftId, Grudge, SorryId } from '../../../../convex/lib/anger'
 import { petGrudgeTitle } from '../../../../convex/lib/petAnger'
 import type { PetGrudge } from '../../../../convex/lib/petAnger'
+import { Bar } from '../../ui/bar'
 import { Sheet } from '../../ui/sheet'
 import { ChocolatesIcon, CurtainIcon, FlowersIcon } from './icons'
 import { Button } from '~/components/ui/button'
@@ -227,7 +228,7 @@ const AngryAtPet = ({
 )
 
 const WIDTH = 'w-[min(27rem,calc(100vw-2rem))]'
-const HEADING = 'mb-2 text-sm font-semibold text-muted-foreground'
+const HEADING = 'mb-2 font-black'
 
 const moodOf = (level: number) =>
   level <= 0
@@ -249,16 +250,8 @@ function Meter({ name, level }: { name: string; level: number }) {
       aria-valuetext={moodOf(level)}
       className="min-w-0"
     >
-      <p className="flex justify-between gap-2 text-sm">
-        <span className="truncate font-semibold">{name}</span>
-        <span>{moodOf(level)}</span>
-      </p>
-      <span className="mt-1.5 block h-3 overflow-hidden rounded-full bg-white shadow-sm">
-        <span
-          className="block h-full origin-left bg-destructive"
-          style={{ transform: `scaleX(${level / 100})` }}
-        />
-      </span>
+      <p className="mb-1.5 truncate text-sm font-semibold">{name}</p>
+      <Bar share={level / 100} color="bg-destructive" />
     </div>
   )
 }

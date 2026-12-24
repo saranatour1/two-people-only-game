@@ -37,11 +37,6 @@ export function Cookbook({
   return (
     <Sheet
       title="Cookbook"
-      aside={
-        <span className="text-sm font-bold">
-          {known.length} of {COOKBOOK.length}
-        </span>
-      }
       className="w-[min(56rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
@@ -82,7 +77,7 @@ export function Cookbook({
               {others.map(({ id, name, after }) => (
                 <li
                   key={id}
-                  className="grid gap-0.5 rounded-2xl border-3 border-dashed px-4 py-2"
+                  className="grid gap-0.5 rounded-2xl bg-muted px-4 py-2"
                 >
                   <span className="font-bold">{name}</span>
                   <span className="text-sm">{after && LESSONS[after]}</span>

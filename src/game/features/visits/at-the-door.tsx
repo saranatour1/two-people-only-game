@@ -21,15 +21,12 @@ export function AtTheDoor({
       className={cn(card, 'grid w-80 gap-3.5 p-4')}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
           <DoorIcon className="size-6" />
         </span>
-        <div className="min-w-0">
-          <h2 className="text-lg leading-tight font-black">
-            {name} is at the door
-          </h2>
-          <p className="text-sm">Guests can look around and eat your food.</p>
-        </div>
+        <h2 className="min-w-0 text-lg leading-tight font-black">
+          {name} is at the door
+        </h2>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Button className="h-11 text-base" onClick={onLetIn}>

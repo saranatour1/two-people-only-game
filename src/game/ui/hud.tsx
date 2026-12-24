@@ -23,6 +23,7 @@ import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { useNow } from '../use-now'
 import type { Place } from '../world/levels'
+import { Bar } from './bar'
 import { Face } from './face'
 import {
   BoxIcon,
@@ -278,7 +279,7 @@ function ToDo({
           onClick={() => setOpen(!open)}
           className="flex h-9 items-center justify-between bg-muted px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
         >
-          {open ? 'Show less' : `Show ${formatCount(others.length)} more`}
+          {open ? 'Show less' : 'Show more'}
           <ChevronIcon className={cn('size-5', open && 'rotate-180')} />
         </button>
       )}
@@ -328,13 +329,13 @@ function Task({
     <>
       <span
         className={cn(
-          'grid shrink-0 place-items-center rounded-xl shadow-md',
+          'grid shrink-0 place-items-center rounded-xl',
           isNext ? 'size-11' : 'size-9',
           urgent
             ? 'bg-destructive text-white'
             : isNext
               ? 'bg-accent text-accent-foreground'
-              : 'bg-white',
+              : 'bg-secondary',
         )}
       >
         <Icon className={isNext ? 'size-7' : 'size-5.5'} />
@@ -577,38 +578,12 @@ function Need({
       )}
     >
       <Icon className="size-5.5 max-sm:size-5" />
-      <Bar share={level / 100} className="w-20 max-sm:w-11" low={low} />
-    </div>
-  )
-}
-
-function Bar({
-  share,
-  className,
-  low = false,
-}: {
-  share: number
-  className?: string
-  low?: boolean
-}) {
-  return (
-    <span
-      className={cn(
-        'block h-3.5 overflow-hidden rounded-full bg-white shadow-sm',
-        className,
-      )}
-    >
-      <span
-        className={cn(
-          'block h-full rounded-full transition-transform duration-500 motion-reduce:transition-none',
-          low ? 'bg-destructive' : 'bg-primary',
-        )}
-        style={{
-          // Moved and not squeezed, so that its end stays round.
-          transform: `translateX(${(Math.min(1, Math.max(0, share)) - 1) * 100}%)`,
-        }}
+      <Bar
+        share={level / 100}
+        className="w-20 max-sm:w-11"
+        color={low ? 'bg-destructive' : undefined}
       />
-    </span>
+    </div>
   )
 }
 
