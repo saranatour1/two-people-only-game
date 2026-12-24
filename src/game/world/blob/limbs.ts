@@ -5,7 +5,7 @@ import type { Pull, Slot } from './clay'
 import {
   CUTS,
   HEAD,
-  PALM,
+  ROLL,
   bodyAt,
   lineOn,
   listed,
@@ -21,12 +21,17 @@ type Side = 'L' | 'R'
 type JointAt = (name: string) => Vector3
 
 /** Half as thick as an arm is, at the shoulder and at the wrist. */
-const ARM = [0.062, 0.07] as const
+const ARM = [0.062, 0.05] as const
+/** The same for the end of a long sleeve, which hangs loose around it. */
+const CUFF = 0.07
 /** Half as thick as a leg is, at the hip and at the ankle. */
 const LEG = [0.115, 0.118] as const
-/** How big a mitten and a shoe are. */
-const HAND = 0.08
+/** How big a shoe is. */
 const SHOE = 1.3
+/** Half as thick as a finger is, and how far fingers and thumb are spread. */
+const FINGER = 0.028
+const FAN = 0.38
+const THUMB_OUT = 1
 
 /** Head, arms, legs, shoes and whatever is on the head or around the neck. */
 export function limbsOf(
@@ -98,70 +103,89 @@ function arm(clay: Clay, side: Side, outfit: OutfitId, jointAt: JointAt) {
     tube(
       1.86,
       (along) =>
-        lerp(thin + 0.022, thick + 0.05, along ** 0.7) -
+        lerp(thin + 0.022, CUFF + 0.05, along ** 0.7) -
         0.02 * Math.max(0, (along - 0.85) / 0.15) +
         puffs * Math.sin(along * 16),
       'top',
       { rounds: 14 },
     )
-    tube(2.08, () => thick + 0.018, 'top', { from: 1.84, rounds: 4 })
+    tube(2.08, () => CUFF + 0.018, 'top', { from: 1.84, rounds: 4 })
   } else if (sleeves !== 'none') {
     const long = sleeves === 'long'
-    const end = (long ? thick : thin) + 0.02
+    const end = (long ? CUFF : thin) + 0.02
     tube(long ? 1.86 : 0.85, (along) => lerp(thin + 0.013, end, along), 'top', {
       striped: outfit === 'stripes',
     })
   }
 }
 
-/** A mitten with a thumb. The front of it closes with the fingers. */
+/**
+ * A palm with three short fingers and a thumb, spread enough to be told apart
+ * from the other end of a room. Each finger hangs on bones of its own.
+ */
 function hand(clay: Clay, side: Side, jointAt: JointAt) {
-  const [lower, wrist, fingers, thumb, tip] = [
-    'Forearm',
-    'Hand',
-    'Finger2',
-    'Finger0',
-    'Finger01',
-  ].map((part) => `Bip01_${side}_${part}`)
-  const from = jointAt(wrist)
-  const way = from.clone().sub(jointAt(lower)).normalize()
-  const ahead = (far: number) =>
-    listed(from.clone().addScaledVector(way, far * HAND))
-  const own: Pull = [[wrist, 1]]
-  const closes: Pull = [
-    [wrist, 0.45],
-    [fingers, 0.55],
-  ]
-  clay.tube(
-    [
-      { at: ahead(-0.12), w: HAND * 0.7, d: HAND * 0.85 },
-      { at: ahead(PALM / HAND), w: HAND * 0.82, d: HAND },
-      {
-        at: ahead(PALM / HAND + 0.45),
-        w: HAND * 0.62,
-        d: HAND * 0.8,
-        pull: closes,
-      },
-    ],
-    'skin',
-    own,
-  )
-  const out = jointAt(tip).sub(jointAt(thumb)).normalize()
-  const root = from
+  const bone = (part: string) => `Bip01_${side}_${part}`
+  const from = jointAt(bone('Hand'))
+  const way = from
     .clone()
-    .addScaledVector(way, PALM)
-    .addScaledVector(out, HAND * 0.5)
+    .sub(jointAt(bone('Forearm')))
+    .normalize()
+  // From the little finger to the thumb.
+  const across = jointAt(bone('Finger1')).sub(jointAt(bone('Finger3')))
+  across.addScaledVector(way, -across.dot(way)).normalize()
+  const palm = way
+    .clone()
+    .cross(across)
+    .multiplyScalar(side === 'L' ? 1 : -1)
+  // Hands hang with their backs half to the front, not edge on.
+  across.multiplyScalar(Math.cos(ROLL)).addScaledVector(palm, Math.sin(ROLL))
+  const at = (far: number, aside = 0) =>
+    from.clone().addScaledVector(way, far).addScaledVector(across, aside)
+  const own: Pull = [[bone('Hand'), 1]]
   clay.tube(
     [
-      { at: listed(root), w: HAND * 0.36 },
-      {
-        at: listed(root.clone().addScaledVector(out, HAND * 0.75)),
-        w: HAND * 0.32,
-      },
+      { at: listed(at(-0.05)), w: ARM[1] * 0.7 },
+      { at: listed(at(0.02)), w: 0.052, d: 0.062 },
+      { at: listed(at(0.07)), w: 0.046, d: 0.072 },
     ],
     'skin',
     own,
   )
+  const finger = (
+    root: Vector3,
+    turn: number,
+    [long, thick]: readonly [number, number],
+    [base, tip]: readonly [Pull, Pull],
+  ) => {
+    const along = way
+      .clone()
+      .multiplyScalar(Math.cos(turn))
+      .addScaledVector(across, Math.sin(turn))
+    const point = (share: number) =>
+      listed(root.clone().addScaledVector(along, long * share))
+    clay.tube(
+      [
+        { at: point(0), w: thick * 0.85, pull: own },
+        { at: point(0.5), w: thick, pull: base },
+        { at: point(1), w: thick * 0.96, pull: tip },
+      ],
+      'skin',
+      base,
+      14,
+    )
+  }
+  for (const [name, aside, long] of [
+    ['Finger1', 1, 0.082],
+    ['Finger2', 0, 0.092],
+    ['Finger3', -1, 0.078],
+  ] as const)
+    finger(
+      at(0.062, aside * 0.042),
+      aside * FAN,
+      [long, FINGER],
+      [[[bone(name), 1]], [[bone(`${name}1`), 1]]],
+    )
+  finger(at(0.005, 0.03), THUMB_OUT, [0.085, FINGER * 1.1], [own, own])
 }
 
 /** Where a leg comes out of the body, on its way to the knee. */
