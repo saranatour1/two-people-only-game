@@ -170,6 +170,115 @@ const Broth = ({ color }: { color: string }) => (
   />
 )
 
+/** Straight out of the pan, with the marks to show for it. */
+const Wurst = ({
+  paint,
+  at,
+  turn,
+}: {
+  paint: Paint
+  at: [number, number, number]
+  turn: number
+}) => (
+  <group position={at} rotation={[0, turn, 0]}>
+    <Rod
+      at={[0, 0, 0]}
+      radius={0.012}
+      height={0.09}
+      rotation={[0, 0, Math.PI / 2]}
+      color={paint('#b3683c')}
+      rough={0.4}
+    />
+    {[-0.045, 0.045].map((x) => (
+      <Ball
+        key={x}
+        at={[x, 0, 0]}
+        size={0.012}
+        color={paint('#b3683c')}
+        rough={0.4}
+      />
+    ))}
+    {[-0.027, 0, 0.027].map((x) => (
+      <Block
+        key={x}
+        at={[x, 0.0115, 0]}
+        size={[0.005, 0.002, 0.014]}
+        color={paint('#5e2f16')}
+        round={0.001}
+        turn={0.5}
+      />
+    ))}
+  </group>
+)
+
+/** Mushrooms, cut in half. */
+const Caps = ({
+  paint,
+  count,
+  y,
+}: {
+  paint: Paint
+  count: number
+  y: number
+}) =>
+  scatter(count, 0.052).map(({ x, z, turn }, index) => (
+    <group
+      key={index}
+      position={[x, y + (index % 3) * 0.004, z]}
+      rotation={[0, turn, 0]}
+    >
+      <Ball
+        at={[0, 0, 0]}
+        size={[0.016, 0.006, 0.01]}
+        color={paint(index % 3 ? '#c79a68' : '#a87848')}
+        rough={0.5}
+      />
+      <Block
+        at={[0, 0, 0.011]}
+        size={[0.008, 0.007, 0.014]}
+        color={paint('#e6cfa6')}
+        rough={0.6}
+        round={0.002}
+      />
+    </group>
+  ))
+
+const Grains = ({ paint, color }: { paint: Paint; color: string }) => (
+  <>
+    <Ball
+      at={[0, 0.006, 0]}
+      size={[0.066, 0.016, 0.064]}
+      color={paint(color)}
+      rough={0.6}
+    />
+    {scatter(46, 0.06).map(({ x, z, turn }, index) => (
+      <group
+        key={index}
+        position={[x, 0.022 - Math.hypot(x, z) * 0.14, z]}
+        rotation={[0, turn * 1.7, 0]}
+      >
+        <Ball
+          at={[0, 0, 0]}
+          size={[0.0065, 0.0026, 0.0028]}
+          color={paint(index % 4 ? '#fffaf0' : color)}
+          rough={0.5}
+        />
+      </group>
+    ))}
+  </>
+)
+
+const Lenses = ({ paint }: { paint: Paint }) =>
+  scatter(48, 0.06).map(({ x, z }, index) => (
+    <Ball
+      key={index}
+      at={[x, 0.011 + (index % 3) * 0.0015, z]}
+      size={[0.0062, 0.0028, 0.0062]}
+      color={paint(['#6b4a26', '#7f5c30', '#5a4a2a'][index % 3])}
+      rough={0.55}
+    />
+  ))
+
 const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
   fried: (paint) => (
     <>
@@ -573,6 +682,155 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
       <Herbs paint={paint} y={0.015} />
     </>
   ),
+  sausages: (paint) => (
+    <>
+      <Strands color={paint('#e6d694')} wide={0.05} />
+      <Wurst paint={paint} at={[-0.004, 0.034, 0.02]} turn={0.3} />
+      <Wurst paint={paint} at={[0.004, 0.034, -0.018]} turn={0.1} />
+    </>
+  ),
+  currywurst: (paint) => (
+    <>
+      <Broth color={paint('#b8331c')} />
+      {scatter(9, 0.05).map(({ x, z, turn }, index) => (
+        <Rod
+          key={index}
+          at={[x, 0.017, z]}
+          radius={0.0145}
+          height={0.014}
+          rotation={[Math.sin(turn) * 0.5, 0, Math.cos(turn) * 0.5]}
+          color={paint(index % 2 ? '#c17a4f' : '#a85c34')}
+          rough={0.45}
+          sides={14}
+        />
+      ))}
+      <Bits
+        color={paint('#e3a21f')}
+        count={18}
+        wide={0.055}
+        size={0.004}
+        y={0.025}
+      />
+    </>
+  ),
+  mushrooms: (paint) => (
+    <>
+      <Caps paint={paint} count={12} y={0.012} />
+      <Bits color={paint('#d99a3c')} count={9} size={0.009} y={0.024} />
+      <Herbs paint={paint} y={0.03} />
+    </>
+  ),
+  risotto: (paint) => (
+    <>
+      <Grains paint={paint} color="#f0dfae" />
+      <Caps paint={paint} count={6} y={0.026} />
+      <Herbs paint={paint} y={0.036} />
+    </>
+  ),
+  ricePudding: (paint) => (
+    <>
+      <Broth color={paint('#fbf6e6')} />
+      <Grains paint={paint} color="#fffaf0" />
+      <Bits
+        color={paint('#a5602b')}
+        count={18}
+        wide={0.03}
+        size={0.004}
+        y={0.027}
+      />
+    </>
+  ),
+  lentilSoup: (paint) => (
+    <>
+      <Broth color={paint('#8a5f30')} />
+      <Lenses paint={paint} />
+      <Bits color={paint('#ee7f25')} count={8} size={0.012} y={0.014} />
+      <Herbs paint={paint} y={0.018} />
+    </>
+  ),
+  lentilNoodles: (paint) => (
+    <>
+      <Strands color={paint('#ecca78')} />
+      <group position={[0, 0.018, 0]} scale={[0.75, 1, 0.75]}>
+        <Lenses paint={paint} />
+      </group>
+      <Wurst paint={paint} at={[0, 0.04, 0]} turn={0.5} />
+    </>
+  ),
+  carrotStew: (paint) => (
+    <>
+      <Broth color={paint('#dc9a3c')} />
+      <Bits color={paint('#f0d987')} count={9} size={0.017} y={0.012} />
+      {scatter(9, 0.055).map(({ x, z, turn }, index) => (
+        <Rod
+          key={index}
+          at={[z, 0.015, x]}
+          radius={0.011}
+          height={0.006}
+          rotation={[Math.sin(turn) * 0.4, 0, Math.cos(turn) * 0.4]}
+          color={paint('#ee7f25')}
+          rough={0.4}
+          sides={14}
+        />
+      ))}
+      <Wurst paint={paint} at={[0, 0.022, 0]} turn={0.6} />
+    </>
+  ),
+  applePancakes: (paint) => (
+    <>
+      {LOOKS.pancakes(paint)}
+      {[0, 1, 2, 3, 4, 5].map((slice) => (
+        <group key={slice} rotation={[0, slice * 1.047, 0]}>
+          <Ball
+            at={[0.04, 0.034, 0]}
+            size={[0.018, 0.004, 0.008]}
+            color={paint(slice % 2 ? '#f6e6ae' : '#efd58d')}
+            rough={0.4}
+          />
+          <Ball
+            at={[0.04, 0.034, 0.006]}
+            size={[0.018, 0.0035, 0.004]}
+            color={paint('#b9382c')}
+            rough={0.4}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  quarkBalls: (paint) => (
+    <>
+      {scatter(10, 0.052).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[x, 0.018 + (index < 3 ? 0.024 : 0), z]}
+          size={0.018}
+          color={paint(index % 3 ? '#c9853a' : '#b5702a')}
+          rough={0.8}
+        />
+      ))}
+      <Bits
+        color={paint('#fffdf6')}
+        count={20}
+        wide={0.055}
+        size={0.004}
+        y={0.039}
+      />
+    </>
+  ),
+  quarkPotatoes: (paint) => (
+    <>
+      {LOOKS.boiled(paint)}
+      <Ball
+        at={[0.004, 0.034, 0.002]}
+        size={[0.036, 0.015, 0.034]}
+        color={paint('#fdfcf6')}
+        rough={0.45}
+      />
+      <group scale={[0.5, 1, 0.5]}>
+        <Herbs paint={paint} y={0.048} />
+      </group>
+    </>
+  ),
   petMash: (paint) => (
     <>
       <Ball
@@ -909,6 +1167,10 @@ const WHOLE: ReadonlyArray<FoodId> = [
   'butter',
   'fish',
   'salmon',
+  'sausage',
+  'mushroom',
+  'carrot',
+  'apple',
 ]
 const same: Paint = (color) => color
 
@@ -939,6 +1201,31 @@ export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
           />
         ) : food === 'ham' ? (
           <Bits color="#e3938f" count={6} wide={0.03} size={0.022} y={0.008} />
+        ) : food === 'quark' ? (
+          <Ball
+            at={[0, 0.004, 0]}
+            size={[0.034, 0.016, 0.032]}
+            color="#fdfcf6"
+            rough={0.5}
+          />
+        ) : food === 'kraut' ? (
+          <Strands color="#e6d694" wide={0.034} />
+        ) : food === 'rice' ? (
+          <Bits
+            color="#fbf6e8"
+            count={26}
+            wide={0.036}
+            size={0.007}
+            y={0.004}
+          />
+        ) : food === 'lentils' ? (
+          <Bits
+            color="#6b4a26"
+            count={26}
+            wide={0.036}
+            size={0.007}
+            y={0.004}
+          />
         ) : food === 'noodles' ? (
           <Strands color="#ecca78" wide={0.034} />
         ) : (

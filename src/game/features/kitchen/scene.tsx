@@ -18,6 +18,7 @@ import {
   FRIDGE,
   FRIDGE_SHELVES,
   LOOSE,
+  PANTRY,
   PET_FOOD_SCALE,
   PILES,
   PLACES_LAID,
@@ -42,11 +43,11 @@ const SAGE = { color: '#9aa69c', rough: 0.5 }
 const STEEL = { color: '#b9bdbd', metal: 0.9, rough: 0.3 }
 const WALL = 0.035
 /** How far doors open, in radians. */
-const OPEN = { fridge: -1.75, cupboard: 1.75 }
+const OPEN = { fridge: -1.75, cupboard: 1.75, pantry: 1.5 }
 
 type Shelves = Readonly<Record<string, number>>
 
-/** Fridge, cupboard, and what is on the table. */
+/** Fridge, cupboard, pantry, and what is on the table. */
 export default function KitchenScene({
   kitchen,
   shelves,
@@ -93,9 +94,11 @@ export default function KitchenScene({
       <Fridge isOpen={() => isOpen('fridge')}>
         <Piles store="fridge" shelves={shelves} />
       </Fridge>
-      <Cupboard isOpen={() => isOpen('cupboard')}>
-        <Piles store="cupboard" shelves={shelves} />
-      </Cupboard>
+      {(['cupboard', 'pantry'] as const).map((store) => (
+        <Cupboard key={store} store={store} isOpen={() => isOpen(store)}>
+          <Piles store={store} shelves={shelves} />
+        </Cupboard>
+      ))}
       <Laid
         kitchen={kitchen}
         isInSink={() => works('scrub')}
@@ -452,10 +455,13 @@ const EggTray = () => {
   )
 }
 
+/** Both hang on the wall, and one is wider. */
 function Cupboard({
+  store,
   isOpen,
   children,
 }: {
+  store: 'cupboard' | 'pantry'
   isOpen: () => boolean
   children: ReactNode
 }) {
@@ -464,16 +470,16 @@ function Cupboard({
   const inside = useDoor(
     isOpen,
     (share) => {
-      if (left.current) left.current.rotation.y = share * -OPEN.cupboard
-      if (right.current) right.current.rotation.y = share * OPEN.cupboard
+      if (left.current) left.current.rotation.y = share * -OPEN[store]
+      if (right.current) right.current.rotation.y = share * OPEN[store]
     },
-    'cupboard',
+    store,
   )
-  const { wide, high, deep } = CUPBOARD
+  const { wide, high, deep } = store === 'pantry' ? PANTRY : CUPBOARD
   const body = deep - 0.02
   const leaf = wide / 2
   return (
-    <group position={[...STORES.cupboard.at]}>
+    <group position={[...STORES[store].at]}>
       <Baked>
         {[-1, 1].map((side) => (
           <Block
@@ -553,7 +559,7 @@ const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
           key={`${id}${index}`}
           position={[x + right, y + up, z + front]}
           // Nobody stacks things quite straight.
-          rotation={[0, ((index * 5) % 3) * 0.09 - 0.05, 0]}
+          rotation={[0, (pile.turn ?? 0) + ((index * 5) % 3) * 0.09 - 0.05, 0]}
         >
           {isThing(id) ? (
             <Thing id={id} />

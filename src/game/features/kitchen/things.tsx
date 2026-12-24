@@ -301,6 +301,236 @@ const Onion = () => (
   </group>
 )
 
+const Sausages = () => (
+  <group>
+    <Block
+      at={[0, 0.008, 0]}
+      size={[0.18, 0.016, 0.08]}
+      color="#f4efe6"
+      rough={0.3}
+      round={0.006}
+    />
+    {[-0.018, 0.018].map((z) => (
+      <group key={z} position={[0, 0.03, z]}>
+        <Rod
+          at={[0, 0, 0]}
+          radius={0.0155}
+          height={0.115}
+          rotation={[0, 0, Math.PI / 2]}
+          color="#c98a6a"
+          rough={0.35}
+        />
+        {[-0.0575, 0.0575].map((x) => (
+          <Ball
+            key={x}
+            at={[x, 0, 0]}
+            size={0.0155}
+            color="#c98a6a"
+            rough={0.35}
+          />
+        ))}
+      </group>
+    ))}
+  </group>
+)
+
+const Quark = () => (
+  <group>
+    <Rod
+      at={[0, 0.036, 0]}
+      radius={0.038}
+      top={0.047}
+      height={0.072}
+      color="#fbfbf8"
+      rough={0.35}
+    />
+    <Rod
+      at={[0, 0.074, 0]}
+      radius={0.05}
+      height={0.005}
+      color="#3f8f5a"
+      rough={0.3}
+      metal={0.3}
+    />
+    <Label
+      text="QUARK"
+      at={[0, 0.038, 0.0445]}
+      size={[0.062, 0.024]}
+      paper="#3f8f5a"
+    />
+  </group>
+)
+
+const Mushrooms = () => (
+  <group>
+    {[
+      [-0.032, 0.012, 0.3],
+      [0.034, 0.016, -0.25],
+      [0.002, -0.034, 0.1],
+    ].map(([x, z, tilt]) => (
+      <group key={x} position={[x, 0, z]} rotation={[0, 0, tilt]}>
+        <Rod
+          at={[0, 0.018, 0]}
+          radius={0.012}
+          top={0.01}
+          height={0.036}
+          color="#f3ece0"
+          rough={0.8}
+          sides={12}
+        />
+        <Ball
+          at={[0, 0.042, 0]}
+          size={[0.031, 0.02, 0.031]}
+          color="#e2d0b4"
+          rough={0.75}
+        />
+      </group>
+    ))}
+  </group>
+)
+
+const Carrots = () => (
+  <group>
+    {[
+      [0.017, -0.024, 0.12],
+      [0.017, 0.024, -0.1],
+      [0.044, 0, 0.02],
+    ].map(([y, z, turn]) => (
+      <group key={turn} position={[0, y, z]} rotation={[0, turn, 0]}>
+        <Rod
+          at={[-0.015, 0, 0]}
+          radius={0.018}
+          top={0.004}
+          height={0.14}
+          rotation={[0, 0, Math.PI / 2]}
+          color="#ee7f25"
+          rough={0.55}
+          sides={14}
+        />
+        {[-0.25, 0, 0.25].map((lean) => (
+          <group key={lean} position={[0.055, 0, 0]} rotation={[0, lean, lean]}>
+            <Rod
+              at={[0.02, 0, 0]}
+              radius={0.003}
+              height={0.045}
+              rotation={[0, 0, Math.PI / 2]}
+              color="#4f7d35"
+              sides={6}
+            />
+          </group>
+        ))}
+      </group>
+    ))}
+  </group>
+)
+
+const Apple = () => (
+  <group>
+    <Ball
+      at={[0, 0.036, 0]}
+      size={[0.039, 0.036, 0.039]}
+      color="#b9382c"
+      rough={0.25}
+    />
+    <Ball
+      at={[0.012, 0.043, 0.01]}
+      size={[0.029, 0.029, 0.03]}
+      color="#d6a63c"
+      rough={0.25}
+    />
+    <Rod
+      at={[0, 0.077, 0]}
+      radius={0.0022}
+      height={0.018}
+      rotation={[0, 0, 0.25]}
+      color="#5b3a22"
+      sides={6}
+    />
+  </group>
+)
+const Apples = () => (
+  <group>
+    {[
+      [-0.04, 0, 0.01, 0],
+      [0.04, 0, 0.014, 2.2],
+      [0.002, 0, -0.056, 4],
+      [0.001, 0.06, -0.008, 1],
+    ].map(([x, y, z, turn]) => (
+      <group key={turn} position={[x, y, z]} rotation={[0, turn, 0]}>
+        <Apple />
+      </group>
+    ))}
+  </group>
+)
+
+/** A cardboard box with a window that shows what is in it. */
+const DryGoods = ({
+  text,
+  paper,
+  inside,
+}: {
+  text: string
+  paper: string
+  inside: string
+}) => (
+  <group>
+    <Block
+      at={[0, 0.08, 0]}
+      size={[0.09, 0.16, 0.052]}
+      color={paper}
+      rough={0.7}
+      round={0.003}
+    />
+    <Block
+      at={[0, 0.05, 0.0255]}
+      size={[0.056, 0.05, 0.003]}
+      color={inside}
+      rough={0.4}
+      round={0.001}
+    />
+    <Label
+      text={text}
+      at={[0, 0.115, 0.0265]}
+      size={[0.08, 0.028]}
+      paper={paper}
+    />
+  </group>
+)
+
+const Kraut = () => (
+  <group>
+    <Rod
+      at={[0, 0.056, 0]}
+      radius={0.042}
+      height={0.112}
+      color="#dccd8a"
+      rough={0.12}
+    />
+    <Rod
+      at={[0, 0.119, 0]}
+      radius={0.039}
+      height={0.016}
+      color="#b8232a"
+      rough={0.35}
+      metal={0.4}
+    />
+    <Rod
+      at={[0, 0.055, 0]}
+      radius={0.0425}
+      height={0.045}
+      color="#f3ead0"
+      rough={0.7}
+    />
+    <Label
+      text="KRAUT"
+      at={[0, 0.055, 0.0432]}
+      size={[0.05, 0.022]}
+      ink="#4f6b2c"
+      paper="#f3ead0"
+    />
+  </group>
+)
+
 /** From the thick end behind the head to where the tail was. */
 const FILLET = [
   [-0.085, 0.022],
@@ -530,6 +760,14 @@ const BODIES: Record<ThingId, () => ReactNode> = {
   onion: Onion,
   fish: () => <Fillet {...FILLETS.fish} />,
   salmon: () => <Fillet {...FILLETS.salmon} />,
+  sausage: Sausages,
+  quark: Quark,
+  mushroom: Mushrooms,
+  carrot: Carrots,
+  apple: Apples,
+  rice: () => <DryGoods text="REIS" paper="#2f7d6b" inside="#f6f1e2" />,
+  lentils: () => <DryGoods text="LINSEN" paper="#c26a2c" inside="#7a5a34" />,
+  kraut: Kraut,
   beer: BeerBottle,
   wine: WineBottle,
   plates: () => (

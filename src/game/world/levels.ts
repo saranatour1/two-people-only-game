@@ -240,13 +240,14 @@ export const STORE_LEVEL: Level = {
     { x: -4.2, z: -5.6, w: 3.8, d: 0.8 }, // bread
     { x: 0.5, z: -5.55, w: 4.4, d: 0.9 }, // ice cream, behind glass
     { x: 5.8, z: -5.3, w: 3.4, d: 1.3 }, // crates of drinks
-    { x: -0.6, z: -2.9, w: 7, d: 1.1 }, // toys, and jars
+    { x: -0.6, z: -2.9, w: 7, d: 1.1 }, // toys
     { x: -0.6, z: 0.3, w: 7, d: 1.1 }, // pet food
     { x: 3.22, z: 0.3, w: 0.56, d: 0.62 }, // cream tubes
     { x: 6, z: -0.9, w: 1.1, d: 4.6 }, // chest freezers
     { x: 0.4, z: 3.7, w: 0.75, d: 2.4 }, // till 1
     { x: -0.4, z: 3.9, w: 0.85, d: 1.3 }, // its cashier
     { x: 4.4, z: 3.7, w: 0.75, d: 2.4 }, // till 2, closed as always
+    { x: 6.4, z: 2.6, w: 3, d: 1.1 }, // noodles, rice and jars
     { x: -3.6, z: 3.3, w: 1.1, d: 1.1 }, // special offers
     { x: -5.3, z: 5.6, w: 0.6, d: 0.5 }, // baskets
   ],

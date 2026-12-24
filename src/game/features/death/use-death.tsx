@@ -284,6 +284,9 @@ export function useDeath(game: FeatureGame | null): Additions | null {
       x: 1.7,
       z: -4,
       y: 1.75,
+      // It stands right under the pantry, so E offers both.
+      group: 'kitchen-pantry',
+      name: 'Pantry',
       ...(stage
         ? {
             label: 'Potato salad',

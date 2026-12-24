@@ -350,6 +350,7 @@ const FOOD_IS = {
   door: 'The food is by the front door.',
   fridge: 'There is food in the fridge.',
   cupboard: 'There is food in the kitchen cupboard.',
+  pantry: 'There is food in the pantry.',
 }
 
 /** What the pet lacks, for the list of things to do. Nothing while it is out. */

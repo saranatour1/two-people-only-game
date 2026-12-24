@@ -100,6 +100,8 @@ export const isRight = (piece: PieceId, bin: BinId) => PIECES[piece].bin === bin
 /** What is left of pet food once it is in the bowl. */
 export const LEFT_OF_FOOD: Readonly<Record<string, PieceId>> = {
   tuna: 'tin',
+  sardines: 'tin',
+  mousse: 'tin',
   pate: 'tin',
   vet: 'tin',
 }

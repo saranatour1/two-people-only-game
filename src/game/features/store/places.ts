@@ -10,8 +10,10 @@ export const BASKETS = { x: -5.3, z: 5.6 }
 export const TILL = { x: 1.1, z: 3.5 }
 
 /** Pet food on one side of an aisle, toys on the other. Metres. */
-export const FOOD_SHELF = { x: -0.6, z: 0.3, width: 7, step: 1.12 }
-export const TOY_SHELF = { x: -0.6, z: -2.9, width: 7, step: 1.05 }
+export const FOOD_SHELF = { x: -0.6, z: 0.3, width: 7, step: 0.69 }
+export const TOY_SHELF = { x: -0.6, z: -2.9, width: 7, step: 0.86 }
+/** What keeps for years, in the corner behind the second till. */
+export const DRY_SHELF = { x: 6.4, z: 2.6, width: 3, step: 0.5 }
 
 /** Fruit and vegetables lie in crates along the wall, front row first. */
 export const CRATE = { z: 0.88, x: 0.6 }
@@ -26,16 +28,23 @@ export const COOL = [
   { id: 'egg', x: -0.9 },
   { id: 'butter', x: -0.3 },
   { id: 'cheese', x: 0.2 },
-  { id: 'ham', x: 1.05 },
+  { id: 'ham', x: 0.76 },
+  { id: 'sausage', x: 1.12 },
+  { id: 'quark', x: 1.42 },
 ] as const
-export const DRY = [
-  { id: 'noodles', x: 0.75 },
-  { id: 'flour', x: 1.75 },
-] as const
+export const DRY = (
+  ['noodles', 'flour', 'rice', 'lentils', 'kraut'] as const
+).map((id, index) => ({
+  id,
+  x: DRY_SHELF.x - DRY_SHELF.width / 2 + 0.29 + index * DRY_SHELF.step,
+}))
 export const BAKERY = { x: -4.2, z: -5.6 }
 export const GREENS = [
   { id: 'tomato', bin: 0 },
+  { id: 'mushroom', bin: 1 },
+  { id: 'apple', bin: 2 },
   { id: 'onion', bin: 3 },
+  { id: 'carrot', bin: 4 },
   { id: 'potato', bin: 5 },
 ] as const
 
@@ -46,12 +55,12 @@ export const DRINKS = [
 ] as const
 
 /** A stand of its own at the end of the pet food, on the way to the till. */
-export const TREAT_STAND = { id: 'cream', x: 3.22, z: 0.3 } as const
+export const TREAT_STAND = { x: 3.22, z: 0.3 } as const
 
 /** Where you stand to take what people eat and drink. */
 export const GROCERIES = [
   ...COOL.map(({ id, x }) => ({ id, x, z: COOLER.z + 0.75 })),
-  ...DRY.map(({ id, x }) => ({ id, x, z: TOY_SHELF.z + 0.75 })),
+  ...DRY.map(({ id, x }) => ({ id, x, z: DRY_SHELF.z + 0.75 })),
   ...DRINKS.map(({ id, x }) => ({ id, x: Math.min(x, 7), z: -4.4 })),
   { id: 'bread', x: BAKERY.x, z: BAKERY.z + 0.75 },
   ...GREENS.map(({ id, bin }) => ({ id, x: -6.25, z: BINS[bin] })),
@@ -66,7 +75,7 @@ export const SHELVES = [
   })),
   ...TOYS.map(({ id }, index) => ({
     id,
-    x: TOY_SHELF.x - TOY_SHELF.width / 2 + 0.65 + index * TOY_SHELF.step,
+    x: TOY_SHELF.x + (index - (TOYS.length - 1) / 2) * TOY_SHELF.step,
     z: TOY_SHELF.z,
   })),
 ]

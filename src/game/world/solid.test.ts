@@ -8,7 +8,7 @@ import { SPEAKER, coneAt } from '../features/police/places.ts'
 import { blocksOf as sleepBlocks } from '../features/sleep/places.ts'
 import { PILE as TRASH } from '../features/trash/places.ts'
 import { CALLER, PARCEL_SPOT } from '../features/trouble/places.ts'
-import { TOYS, clutterBlocks } from './clutter.ts'
+import { TOYS, TOY_IDS, clutterBlocks } from './clutter.ts'
 import { FIXED, FLAT, FLAT_LEVEL } from './levels.ts'
 import type { Block } from './levels.ts'
 import { findPath, nearestFree } from './path.ts'
@@ -35,10 +35,10 @@ const fullFlat = (chair: ChairIs, box: number): Array<[string, Block]> => [
     'box, parcel or toy',
     clutterBlocks({
       boxes: 3,
-      parcels: ['castle', 'tree', 'wand', 'mouse', 'tuna', 'stew'].map(
+      parcels: ['castle', 'tree', 'tunnel', 'mouse', 'tuna', 'stew'].map(
         (id) => [id, 2] as const,
       ),
-      lovedToys: ['castle', 'tree', 'wand', 'mouse'],
+      lovedToys: TOY_IDS,
     }),
   ),
   ...several(
@@ -66,6 +66,9 @@ const UNDERFOOT: Array<[string, Block]> = [
   ['shopping', { ...BAG_AT, w: 0.4, d: 0.4 }],
   ['wand', { ...TOYS.wand, w: 0.95, d: 0.55 }],
   ['mouse', { ...TOYS.mouse, w: 0.2, d: 0.3 }],
+  ['ball', { ...TOYS.ball, w: 0.15, d: 0.15 }],
+  ['fish', { ...TOYS.flopper, w: 0.4, d: 0.2 }],
+  ['piano', { ...TOYS.piano, w: 0.72, d: 0.4 }],
   // A pizza box, which is the biggest of it all.
   ...several(
     'trash',

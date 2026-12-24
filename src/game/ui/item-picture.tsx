@@ -71,6 +71,75 @@ const PICTURES: Record<string, ReactNode> = {
       <path d="M20 66h80c0 24-16 38-40 38S20 90 20 66z" fill="#d9cdb4" />
     </>
   ),
+  sardines: (
+    <>
+      <path d="M14 66v20c0 9 7 14 16 14h60c9 0 16-5 16-14V66z" fill="#b9432f" />
+      <rect x="14" y="46" width="92" height="38" rx="17" fill="#d5dadc" />
+      <rect x="21" y="52" width="78" height="26" rx="12" fill="#c79a3a" />
+      {[58, 66, 74].map((y) => (
+        <g key={y}>
+          <path
+            d={`M32 ${y}c12-7 34-7 46 0l9-4v8l-9-4c-12 7-34 7-46 0z`}
+            fill="#9fb0b8"
+          />
+          <circle cx="40" cy={y - 1} r="1.8" fill="#14292c" />
+        </g>
+      ))}
+    </>
+  ),
+  mousse: (
+    <>
+      <path d="M22 50v42c0 7 17 12 38 12s38-5 38-12V50z" fill="#d9812b" />
+      <ellipse cx="60" cy="50" rx="38" ry="13" fill="#d5dadc" />
+      <path
+        d="M30 50c0-9 14-9 16-15 3-9 20-13 24-3 2 7 20 8 20 18 0 8-60 8-60 0z"
+        fill="#f0b374"
+      />
+      <path d="M42 80c0-12 36-12 36 0 0 14-36 14-36 0z" fill="#f7d9a6" />
+      <path
+        d="M54 72c-3 6-3 12 0 17M66 72c3 6 3 12 0 17M60 71V62"
+        stroke="#b8621a"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
+  crickets: (
+    <>
+      <path d="M34 24h52l5 80H29z" fill="#5f8a3c" />
+      <path d="M34 24l5-9h42l5 9z" fill="#48692d" />
+      <rect x="38" y="42" width="44" height="44" rx="6" fill="#f4ecd0" />
+      <ellipse cx="59" cy="68" rx="15" ry="6" fill="#7a5a2c" />
+      <circle cx="74" cy="65" r="5" fill="#64481f" />
+      <path
+        d="M54 66l-8-12-4 24M62 72l5 8M56 73l-4 7M76 61l5-12M73 60l1-12"
+        stroke="#64481f"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </>
+  ),
+  caviar: (
+    <>
+      <path d="M22 64v26c0 8 17 14 38 14s38-6 38-14V64z" fill="#1d3a5f" />
+      <ellipse cx="60" cy="64" rx="38" ry="13" fill="#d2a53c" />
+      <ellipse cx="60" cy="63" rx="31" ry="9" fill="#14171d" />
+      {[40, 50, 60, 70, 80].map((x, index) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={61 + (index % 2) * 4}
+          r="4.5"
+          fill="#3a4150"
+        />
+      ))}
+      <path d="M44 48V28l9 9 7-14 7 14 9-9v20z" fill="#e7b13d" />
+      <rect x="40" y="82" width="40" height="8" rx="2" fill="#d2a53c" />
+    </>
+  ),
   vet: (
     <>
       <rect x="30" y="30" width="60" height="74" rx="6" fill="#ffffff" />
@@ -89,6 +158,84 @@ const PICTURES: Record<string, ReactNode> = {
         fill="#d8604a"
       />
     </g>
+  ),
+  cheeseCream: (
+    <g transform="rotate(18 60 60)">
+      <path d="M52 14h16v12l14 18v58H38V44l14-18z" fill="#e0a32b" />
+      <path d="M38 96h44v8H38z" fill="#f7efe2" />
+      <path d="M52 14h16v6H52z" fill="#f7d774" />
+      <rect x="44" y="50" width="32" height="38" rx="4" fill="#fff3df" />
+      <path d="M47 78l25-20v20z" fill="#efc14b" />
+      <circle cx="65" cy="72" r="3" fill="#c9942c" />
+      <circle cx="58" cy="75" r="2" fill="#c9942c" />
+    </g>
+  ),
+  ball: (
+    <>
+      <path
+        d="M60 26l22 8 16 18 2 24-14 20-26 8-26-8-14-20 2-24 16-18z"
+        fill="#c04b9a"
+      />
+      <path d="M60 26l22 8-14 20-24-4z" fill="#e58ac8" />
+      <path d="M22 52l22-2 6 26-28 0z" fill="#d765b2" />
+      <path d="M68 54l30-2 2 24-24 4z" fill="#a93c86" />
+      <path d="M50 76l26 4-16 24-26-8z" fill="#8f2f70" />
+    </>
+  ),
+  tunnel: (
+    <>
+      <path d="M36 38h54c12 0 18 14 18 32s-6 32-18 32H36z" fill="#2f8f86" />
+      {[54, 72, 90].map((x) => (
+        <path
+          key={x}
+          d={`M${x} 38c10 4 14 18 14 32s-4 28-14 32`}
+          stroke="#f0c23c"
+          strokeWidth="5"
+          fill="none"
+        />
+      ))}
+      <ellipse cx="36" cy="70" rx="21" ry="32" fill="#f0c23c" />
+      <ellipse cx="36" cy="70" rx="16" ry="27" fill="#123c39" />
+    </>
+  ),
+  flopper: (
+    <>
+      <path d="M84 72l26-22v44z" fill="#6a8292" />
+      <path d="M8 72c14-32 62-34 84 0-22 34-70 32-84 0z" fill="#7f97a6" />
+      <path d="M8 72h84c-22 34-70 32-84 0z" fill="#dfe5e4" />
+      <path d="M44 48c4-12 18-14 26-10l-4 14z" fill="#5b7282" />
+      <circle cx="28" cy="66" r="7" fill="#fbfaf5" />
+      <circle cx="27" cy="66" r="4" fill="#14292c" />
+      <path
+        d="M44 60c6 8 6 18 0 26"
+        stroke="#5b7282"
+        strokeWidth="3"
+        fill="none"
+      />
+    </>
+  ),
+  piano: (
+    <>
+      <path d="M22 48h76l14 52H8z" fill="#c0392f" />
+      <path d="M27 56h66l10 38H17z" fill="#fbfaf5" />
+      <path
+        d="M40 56l-6 38M50 56l-3 38M60 56v38M70 56l3 38M80 56l6 38"
+        stroke="#b9b4a8"
+        strokeWidth="2"
+      />
+      <path
+        d="M36 56h7l-4 20h-7zM47 56h6l-2 20h-7zM67 56h6l3 20h-7zM77 56h7l4 20h-7z"
+        fill="#1d1f22"
+      />
+      <path
+        d="M52 38V18l20-4v20"
+        stroke="#1d1f22"
+        strokeWidth="4"
+        fill="none"
+      />
+      <circle cx="47" cy="38" r="6" fill="#1d1f22" />
+      <circle cx="67" cy="34" r="6" fill="#1d1f22" />
+    </>
   ),
   wand: (
     <>

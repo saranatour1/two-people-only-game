@@ -22,20 +22,23 @@ import {
 } from './catalog.ts'
 import { GAME_DAY } from './clock.ts'
 import { OPEN_SHIFTS } from './parked.ts'
-import { rollTastes } from './tastes.ts'
+import { grownUp, rollTastes } from './tastes.ts'
 
 /** Whether two people can feed a pet with what they earn, and nothing is free money. */
 
 const MINUTE = 60_000
-/** Every pet there can be: each roll in turn is low, in the middle or high. */
-const rolls = Array.from({ length: 12 }, (_, index) => (index + 0.5) / 12)
-const PETS = rolls.flatMap((safe) =>
-  rolls.flatMap((loved) =>
-    rolls.flatMap((other) =>
-      rolls.map((toy) => {
-        const queue = [safe, loved, other, toy]
-        return rollTastes(() => queue.shift()!)
-      }),
+const even = (count: number) =>
+  Array.from({ length: count }, (_, index) => (index + 0.5) / count)
+/** Every love there can be, with what it puts up with rolled in many ways. */
+const PETS = even(2).flatMap((safe) =>
+  even(FOODS.length).flatMap((loved) =>
+    even(9).flatMap((one) =>
+      even(8).flatMap((other) =>
+        even(TOYS.length).map((toy) => {
+          const queue = [safe, loved, one, other]
+          return rollTastes(() => queue.shift() ?? toy)
+        }),
+      ),
     ),
   ),
 )
@@ -51,8 +54,8 @@ test('every pet loves one food and one toy, and refuses most of the rest', () =>
     assert.ok(TOYS.some(({ id }) => id === lovedToy))
     assert.ok(!okayFoods.includes(lovedFood))
     assert.equal(new Set(okayFoods).size, okayFoods.length)
-    const eats = 1 + okayFoods.length
-    assert.ok(eats >= 2 && FOODS.length - eats >= 3)
+    assert.equal(okayFoods.length, 3)
+    assert.ok(FOODS.length - 4 > 4)
   }
 })
 
@@ -60,9 +63,34 @@ test('any food and any toy can be the one, and each as likely', () => {
   const share = (is: (pet: (typeof PETS)[number]) => boolean) =>
     PETS.filter(is).length / PETS.length
   for (const { id } of FOODS)
-    assert.equal(share(({ lovedFood }) => lovedFood === id).toFixed(3), '0.167')
+    assert.equal(
+      share(({ lovedFood }) => lovedFood === id),
+      1 / FOODS.length,
+    )
   for (const { id } of TOYS)
-    assert.equal(share(({ lovedToy }) => lovedToy === id).toFixed(3), '0.250')
+    assert.equal(
+      share(({ lovedToy }) => lovedToy === id),
+      1 / TOYS.length,
+    )
+})
+
+test('a pet from before there was more to buy likes some of that too', () => {
+  const FIRST = ['kibble', 'tuna', 'stew', 'pate', 'raw', 'vet']
+  for (const okayFoods of [['kibble'], ['tuna', 'raw']])
+    for (const roll of even(20)) {
+      const before = { lovedFood: 'pate', okayFoods, lovedToy: 'tree' }
+      const after = grownUp(before, () => roll)
+      assert.equal(after.lovedFood, 'pate')
+      assert.deepEqual(after.okayFoods.slice(0, okayFoods.length), okayFoods)
+      const added = after.okayFoods.slice(okayFoods.length)
+      assert.equal(new Set(after.okayFoods).size, 3)
+      assert.ok(added.every((id) => !FIRST.includes(id)))
+      // It makes up its mind once.
+      assert.equal(
+        grownUp(after, () => 0),
+        after,
+      )
+    }
 })
 
 test('there is always something cheap that it eats', () => {

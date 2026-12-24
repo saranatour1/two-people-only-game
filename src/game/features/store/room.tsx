@@ -1,19 +1,11 @@
 import { Suspense, useMemo } from 'react'
-import type { ReactNode } from 'react'
 import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { FOODS, TOYS, TREATS } from '../../../../convex/lib/catalog'
 import { SUPERMARKET } from '../../outdoors/places'
 import { Baked } from '../../world/baked'
-import {
-  CatTree,
-  Castle,
-  ClosedBox,
-  CreamTube,
-  Held,
-  Mouse,
-  Wand,
-} from '../../world/items'
+import { ClosedBox, Held, TOY_BODIES } from '../../world/items'
+import type { ToyId } from '../../world/clutter'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
 import { shopTiles, sign } from '../../world/textures'
@@ -30,6 +22,7 @@ import {
   DOOR,
   DRINKS,
   DRY,
+  DRY_SHELF,
   FOOD_SHELF,
   GREENS,
   SHELVES,
@@ -319,14 +312,14 @@ const FRUIT: ReadonlyArray<{
 }> = [
   { size: [0.09, 0.09, 0.3], colors: ['#3f7a34', '#356b2c'] }, // cucumbers
   { size: [0.14, 0.13, 0.14], colors: ['#c43325', '#d24a2f', '#b92a22'] },
-  { size: [0.12, 0.11, 0.17], colors: ['#f0cf2c', '#f4d94a'] }, // lemons
   { size: [0.15, 0.14, 0.15], colors: ['#ee8a22', '#f0962f'] },
+  { size: [0.1, 0.09, 0.1], colors: ['#ece0cd', '#dcc8a8', '#e4d4bb'] }, // mushrooms
   { size: [0.2, 0.17, 0.2], colors: ['#7fae48', '#95bd5a'] }, // lettuce
-  { size: [0.13, 0.12, 0.13], colors: ['#8db53a', '#a5c04a', '#c9502f'] },
-  { size: [0.07, 0.07, 0.24], colors: ['#ee7f25', '#e57420'] }, // carrots
-  { size: [0.12, 0.11, 0.12], colors: ['#c98b3f', '#b97a32', '#d79a4c'] }, // onions
+  { size: [0.13, 0.12, 0.13], colors: ['#8db53a', '#a5c04a', '#c9502f'] }, // apples
   { size: [0.08, 0.08, 0.26], colors: ['#f2d53c', '#eccb2a'] }, // bananas
+  { size: [0.12, 0.11, 0.12], colors: ['#c98b3f', '#b97a32', '#d79a4c'] }, // onions
   { size: [0.13, 0.12, 0.13], colors: ['#cf2f28', '#e0b32c', '#4f8f36'] },
+  { size: [0.07, 0.07, 0.24], colors: ['#ee7f25', '#e57420'] }, // carrots
   { size: [0.17, 0.16, 0.17], colors: ['#e9e3cf', '#f0ead8'] }, // cauliflower
   { size: [0.13, 0.11, 0.15], colors: ['#b98d5a', '#a87d4d'] }, // potatoes
 ]
@@ -580,11 +573,11 @@ function PetFood({ species }: { species: string }) {
       />
       {FOODS.map(({ id, price }) => {
         const at = SHELVES.find((shelf) => shelf.id === id)!
-        // Four bowls next to each other, without cutting into the next one.
-        const size = id === 'raw' ? 0.7 : 0.88
+        // Bowls next to each other, without cutting into the next one.
+        const size = id === 'raw' ? 0.62 : 0.76
         return (
           <group key={id} position={[at.x, 0, at.z]}>
-            {[-0.375, -0.125, 0.125, 0.375].map((side) => (
+            {[-0.22, 0, 0.22].map((side) => (
               <group key={side}>
                 <group position={[side, 0.96, 0.17]} scale={size}>
                   <Held itemId={id} />
@@ -614,14 +607,13 @@ function PetFood({ species }: { species: string }) {
 
 /** Cardboard, in the way of whoever goes to pay, and at the height of children. */
 function Treats() {
-  const [{ price }] = TREATS
   const paper = { color: '#2f78b7', rough: 0.75, round: 0.006 }
   return (
     <group position={[TREAT_STAND.x, 0, TREAT_STAND.z]} rotation={[0, EAST, 0]}>
       <Block at={[0, 0.19, 0]} size={[0.56, 0.38, 0.5]} {...paper} />
       <Block at={[0, 0.8, -0.235]} size={[0.56, 1.3, 0.03]} {...paper} />
-      {[0, 1].map((level) => (
-        <group key={level} position={[0, 0.38 + level * 0.36, 0]}>
+      {TREATS.map(({ id, price }, level) => (
+        <group key={id} position={[0, 0.38 + level * 0.36, 0]}>
           {level > 0 && (
             <Block at={[0, -0.02, 0]} size={[0.55, 0.03, 0.48]} {...paper} />
           )}
@@ -642,7 +634,7 @@ function Treats() {
           {[-0.2, -0.12, -0.04, 0.04, 0.12, 0.2].map((side) =>
             [0.17, 0.02].map((deep) => (
               <group key={`${side}${deep}`} position={[side, 0, deep]}>
-                <CreamTube />
+                <Held itemId={id} />
               </group>
             )),
           )}
@@ -660,40 +652,29 @@ function Treats() {
   )
 }
 
-const DISPLAYS: Record<string, () => ReactNode> = {
-  wand: () => (
-    <>
-      {[-0.22, 0, 0.22].map((side) => (
-        <group
-          key={side}
-          position={[side, 0.32, 0]}
-          rotation={[0, 0, EAST]}
-          scale={0.8}
-        >
-          <Wand />
-        </group>
-      ))}
-    </>
-  ),
-  mouse: () => (
-    <>
-      {[-0.28, 0, 0.28].map((side) => (
-        <group key={side} position={[side, 0, 0]}>
-          <Mouse />
-        </group>
-      ))}
-    </>
-  ),
-  tree: () => (
-    <group scale={0.42}>
-      <CatTree />
-    </group>
-  ),
-  castle: () => (
-    <group position={[0, 0, -0.05]} scale={0.46}>
-      <Castle />
-    </group>
-  ),
+/** How the toys stand on their shelf: how many, how large and how they lie. */
+const DISPLAYS: Record<
+  ToyId,
+  {
+    size: number
+    sides?: ReadonlyArray<number>
+    at?: [number, number, number]
+    lean?: [number, number, number]
+  }
+> = {
+  ball: { size: 1.15, sides: [-0.27, -0.09, 0.09, 0.27] },
+  wand: {
+    size: 0.8,
+    sides: [-0.22, 0, 0.22],
+    at: [0, 0.32, 0],
+    lean: [0, 0, EAST],
+  },
+  tunnel: { size: 0.72 },
+  mouse: { size: 1, sides: [-0.26, 0, 0.26] },
+  flopper: { size: 1, sides: [-0.19, 0.19], lean: [0, -0.5, 0] },
+  piano: { size: 0.95, at: [0, 0.13, 0], lean: [0.75, 0, 0] },
+  tree: { size: 0.42 },
+  castle: { size: 0.46, at: [0, 0, -0.05] },
 }
 
 /** Everything the pet will ignore, above the boxes that it will not. */
@@ -704,12 +685,30 @@ function Toys() {
       <Gondola x={x} z={z} width={width} title="Spielzeug" />
       {TOYS.map(({ id, price }) => {
         const at = SHELVES.find((shelf) => shelf.id === id)!
+        const Toy = TOY_BODIES[id as ToyId]
+        const {
+          size,
+          sides = [0],
+          at: [left, up, front] = [0, 0, 0],
+          lean,
+        } = DISPLAYS[id as ToyId]
         return (
           <group key={id} position={[at.x, 0, at.z]}>
-            <group position={[0, 0.96, 0.17]}>{DISPLAYS[id]?.()}</group>
-            {[-0.23, 0.23].map((side) => (
+            <group position={[0, 0.96, 0.17]}>
+              {sides.map((side) => (
+                <group
+                  key={side}
+                  position={[side + left, up, front]}
+                  rotation={lean}
+                  scale={size}
+                >
+                  <Toy />
+                </group>
+              ))}
+            </group>
+            {[-0.2, 0.2].map((side) => (
               <group key={side} position={[side, 0.38, 0.32]}>
-                <ClosedBox size={0.4} />
+                <ClosedBox size={0.36} />
               </group>
             ))}
             <Price euros={price} at={[0, 0.94, 0.335]} />
@@ -721,26 +720,30 @@ function Toys() {
   )
 }
 
-/** Noodles and flour, where the toys end. */
-const Dry = () =>
-  DRY.map(({ id, x }) => (
-    <group key={id} position={[x, 0, TOY_SHELF.z]}>
-      {[-0.36, -0.12, 0.12, 0.36].map((side) => (
-        <group key={side}>
-          <group position={[side, 0.96, 0.2]}>
-            <Thing id={id} />
-          </group>
-          {[0.42, 0.2].map((deep) => (
-            <group key={deep} position={[side, 0.38, deep]}>
+/** Noodles, flour and whatever else keeps, with the jars at the end. */
+const Dry = () => (
+  <>
+    <Gondola {...DRY_SHELF} title="Vorrat" />
+    {DRY.map(({ id, x }) => (
+      <group key={id} position={[x, 0, DRY_SHELF.z]}>
+        {[-0.12, 0.12].map((side) => (
+          <group key={side}>
+            <group position={[side, 0.96, 0.2]}>
               <Thing id={id} />
             </group>
-          ))}
-        </group>
-      ))}
-      <Price euros={FOOD[id].price} at={[0, 0.94, 0.335]} />
-      <Price euros={FOOD[id].price} at={[0, 0.36, 0.575]} />
-    </group>
-  ))
+            {[0.42, 0.2].map((deep) => (
+              <group key={deep} position={[side, 0.38, deep]}>
+                <Thing id={id} />
+              </group>
+            ))}
+          </group>
+        ))}
+        <Price euros={FOOD[id].price} at={[0, 0.94, 0.335]} width={0.44} />
+        <Price euros={FOOD[id].price} at={[0, 0.36, 0.575]} width={0.44} />
+      </group>
+    ))}
+  </>
+)
 
 /** How many fit next to each other on a board, and how far apart. */
 const COOL_ROWS: Record<
@@ -751,11 +754,13 @@ const COOL_ROWS: Record<
   egg: { count: 4, step: 0.11 },
   butter: { count: 3, step: 0.15 },
   cheese: { count: 2, step: 0.2 },
-  ham: { count: 4, step: 0.21 },
+  ham: { count: 2, step: 0.18 },
+  sausage: { count: 2, step: 0.19 },
+  quark: { count: 2, step: 0.11 },
 }
 const COOL_BOARDS = [0.38, 0.75, 1.12, 1.49]
 
-/** Milk, eggs, butter, cheese and ham, behind the same kind of glass. */
+/** Milk, eggs, sausages and the like, behind the same kind of glass. */
 const Cool = () =>
   COOL.map(({ id, x }) => {
     const { count, step } = COOL_ROWS[id]
@@ -782,16 +787,16 @@ const Cool = () =>
               round={0.012}
             />
           ))}
-        <Price euros={FOOD[id].price} at={[0, 0.27, 0.36]} width={0.44} />
+        <Price euros={FOOD[id].price} at={[0, 0.27, 0.36]} width={0.36} />
       </group>
     )
   })
 
 const JARS = ['#e3b41f', '#c9871d', '#8a3a1c', '#f0cf4a', '#b8232a', '#5f7f35']
-/** Mustard, honey and jam beside the toys, as far as the shelf goes. */
+/** Mustard, honey and jam, as far as the shelf goes. */
 const jars = () => {
-  const { x, z, width } = TOY_SHELF
-  const from = DRY[DRY.length - 1].x + 0.5
+  const { x, z, width } = DRY_SHELF
+  const from = DRY[DRY.length - 1].x + 0.26
   const to = x + width / 2 - 0.06
   const jar = { from, to, shape: 'jar', colors: JARS } as const
   return [

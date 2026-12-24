@@ -4,6 +4,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Group, Mesh, PointLight } from 'three'
 import { EMPTY_AFTER_MS } from '../../../../convex/lib/treats'
 import { CreamTube, TUBE } from '../../world/items'
+import type { Flavour } from '../../world/items'
 import { touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { catSpot, walker } from '../../world/walker'
@@ -36,10 +37,13 @@ const turned = new Quaternion()
 /** The tube in either of your hands, and what the pet does to it. */
 export default function Treat({
   species,
+  flavours,
   way,
   onEmpty,
 }: {
   species: 'cat' | 'dog'
+  /** What each of you holds, if it is a tube. */
+  flavours: Record<Whose, Flavour | undefined>
   /** From where you look at it, while the tube is yours. */
   way: number | null
   /** The one in your own hand. */
@@ -75,8 +79,8 @@ export default function Treat({
   })
   return (
     <>
-      <InHand whose="own" />
-      <InHand whose="partner" />
+      <InHand whose="own" flavour={flavours.own} />
+      <InHand whose="partner" flavour={flavours.partner} />
       <Glow way={way} />
     </>
   )
@@ -112,7 +116,7 @@ function Glow({ way }: { way: number | null }) {
   return <pointLight ref={light} color="#ffd9a8" intensity={0} distance={3.5} />
 }
 
-function InHand({ whose }: { whose: Whose }) {
+function InHand({ whose, flavour }: { whose: Whose; flavour?: Flavour }) {
   const thing = useRef<Group>(null)
   const drop = useRef<Mesh>(null)
   useFrame((_, delta) => {
@@ -143,7 +147,7 @@ function InHand({ whose }: { whose: Whose }) {
   })
   return (
     <group ref={thing} visible={false}>
-      <CreamTube />
+      <CreamTube flavour={flavour} />
       <mesh ref={drop} position={[0, TUBE.high + 0.004, 0]} scale={0.001}>
         <sphereGeometry args={[0.0125, 16, 12]} />
         <meshStandardMaterial color="#f0c4a4" roughness={0.25} />

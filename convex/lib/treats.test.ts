@@ -19,10 +19,10 @@ const ANNA = 'anna' as GenericId<'users'>
 const BEN = 'ben' as GenericId<'users'>
 const NOW = 1_000_000
 
-test('treats are no food for the bowl, and keep in the cupboard', () => {
+test('treats are no food for the bowl, and keep without a fridge', () => {
   for (const { id } of TREATS) {
     assert.equal(findItem(id)?.kind, 'treat')
-    assert.equal(PET_FOOD[id], 'cupboard')
+    assert.match(PET_FOOD[id], /cupboard|pantry/)
     assert.equal(
       grabbed({ [id]: 3 }, [], () => 0),
       null,

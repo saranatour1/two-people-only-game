@@ -62,13 +62,15 @@ export const home = v.object({
 export type Visits = Infer<typeof home>
 
 /**
- * What a guest may help themselves to, out of the fridge or the cupboard, and
+ * What a guest may help themselves to, out of the kitchen, and
  * what it does for them. Only what nobody has to cook.
  */
 export const SNACKS = {
   cheese: { health: 4, energy: 6 },
   ham: { health: 4, energy: 6 },
   tomato: { health: 6, energy: 3 },
+  apple: { health: 7, energy: 4 },
+  carrot: { health: 7, energy: 2 },
   milk: { health: 4, energy: 4 },
   bread: { health: 3, energy: 8 },
 } as const satisfies Partial<Record<FoodId, object>>
