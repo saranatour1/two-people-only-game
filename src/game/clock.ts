@@ -11,11 +11,15 @@ export const frameTime = () => Number(document.timeline.currentTime ?? 0)
 /** The server's time. Everything that ends at a stored moment is measured with it. */
 export const serverNow = () => Date.now() + behind
 
-/** `time` is what the server answered to a question asked at `askedAt`. */
-export function setServerTime(time: number, askedAt: number) {
+/**
+ * `time` is what the server answered to a question asked at `askedAt`. False if
+ * that took too long to say anything.
+ */
+export function setServerTime(time: number, askedAt: number): boolean {
   const answeredAt = Date.now()
   // It waited for a lost connection or a sleeping laptop, so it says little.
-  if (answeredAt - askedAt > SLOW_ANSWER_MS) return
+  if (answeredAt - askedAt > SLOW_ANSWER_MS) return false
   // The answer took half of the way there and back.
   behind = time - (askedAt + answeredAt) / 2
+  return true
 }

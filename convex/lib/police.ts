@@ -23,8 +23,8 @@ export const FORGOTTEN_AFTER_MS = GAME_DAY
 export const TURN_UP_MS = 40 * SECOND
 export const VISIT_MS = 2 * MINUTE
 /**
- * Then they wait for one more check-in, which shows who is really still there. So
- * this is longer than the time between two.
+ * Then they wait a little longer, to see who is really still there. Less than
+ * `CLOSED_MS`, or whoever closed the game at the last moment would be gone.
  */
 export const VISIT_GRACE_MS = 45 * SECOND
 export const FINE_PER_POINT = 5
