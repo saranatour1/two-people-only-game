@@ -122,14 +122,17 @@ export const DISH_IDS = Object.keys(DISHES) as Array<DishId>
 /** A candle is nice to have. The rest is what makes it a set table. */
 const NEEDED: ReadonlyArray<DishId> = ['plates', 'cutlery', 'glasses']
 
-/** Where pet food from the shop goes. Toys stay in their box by the door. */
+/**
+ * Where pet food from the shop goes. Whatever is sealed keeps in the cupboard.
+ * Toys stay in their box by the door.
+ */
 export const PET_FOOD: Readonly<Record<string, Store>> = {
   kibble: 'cupboard',
-  tuna: 'fridge',
-  stew: 'fridge',
-  pate: 'fridge',
+  tuna: 'cupboard',
+  stew: 'cupboard',
+  pate: 'cupboard',
+  vet: 'cupboard',
   raw: 'fridge',
-  vet: 'fridge',
 }
 
 export type ThingId = FoodId | DishId
