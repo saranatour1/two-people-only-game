@@ -1,23 +1,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { FOODS, TREATS } from './catalog.ts'
+import { FOOD_IDS, isCaught } from './kitchen.ts'
 import {
   BIN_IDS,
   BINS,
   CHECK_AFTER_MS,
+  LEFT_BY_FOOD,
+  LEFT_OF_FOOD,
   MAX_FINE,
   MAX_PILE,
   PIECES,
-  PIECE_EVERY_MS,
   PIECE_IDS,
   ROW,
+  allOf,
   inspected,
   isNear,
   isRight,
-  pileAt,
+  leftBy,
+  leftOfDish,
   report,
+  shownOf,
   sorted,
   takenOut,
-  withPiece,
+  withPieces,
 } from './trash.ts'
 import type { Trash } from './trash.ts'
 
@@ -30,36 +36,63 @@ test('every bin has something to go in it, and every reason names the bin', () =
     assert.ok(why.includes(BINS[bin].name), why)
 })
 
-test('a flat that never sorted anything has a small pile that does not grow', () => {
-  const { pile } = pileAt({}, now)
-  assert.equal(pile.length, 3)
-  assert.deepEqual(pileAt({}, now + 1e9).pile, pile)
+test('without using anything there is no trash, however long you wait', () => {
+  assert.deepEqual(allOf(shownOf({})), { pile: [], wrong: [] })
+  const old: Trash = { pile: ['tin'], since: now - 1e9 }
+  assert.deepEqual(allOf(shownOf(old)).pile, ['tin'])
 })
 
-test('new pieces turn up one by one, all different, up to a full pile', () => {
-  const trash: Trash = { pile: [], since: now }
-  assert.equal(pileAt(trash, now + PIECE_EVERY_MS - 1).pile.length, 0)
-  const two = pileAt(trash, now + 2 * PIECE_EVERY_MS)
-  assert.equal(two.pile.length, 2)
-  const later = pileAt(trash, now + 50 * PIECE_EVERY_MS)
-  assert.equal(later.pile.length, MAX_PILE)
-  assert.equal(new Set(later.pile).size, MAX_PILE)
-  assert.deepEqual(later.pile.slice(0, 2), two.pile)
+test('a pack is only trash once the last one is out of it', () => {
+  assert.deepEqual(leftBy({ stock: { egg: 5 } }, ['egg']), ['eggshells'])
+  assert.deepEqual(leftBy({ stock: { egg: 6 } }, ['egg']), [
+    'eggshells',
+    'eggbox',
+  ])
+  assert.deepEqual(leftBy({ stock: { cheese: 1 } }, ['cheese']), [])
+  // The last one of it lies on the table.
+  assert.deepEqual(
+    leftBy({ stock: { cheese: 1 }, table: ['cheese'] }, ['cheese']),
+    ['cheese'],
+  )
+  assert.deepEqual(leftBy({ stock: { flour: 3 } }, ['flour']), ['flourbag'])
 })
 
-test('storing the pile in between changes nothing about what comes next', () => {
-  const start: Trash = { pile: [], since: now }
-  const stored = pileAt(start, now + 1.5 * PIECE_EVERY_MS)
-  const end = now + 4 * PIECE_EVERY_MS
-  assert.deepEqual(pileAt(stored, end), pileAt(start, end))
+test('a dish leaves what was in it, and everything for the pet its packaging', () => {
+  const kitchen = { stock: { potato: 1, onion: 1, ham: 1 } }
+  assert.deepEqual(leftBy(kitchen, ['potato', 'onion', 'ham']), [
+    'peelings',
+    'onionskins',
+  ])
+  for (const { id } of [...FOODS, ...TREATS]) assert.ok(LEFT_OF_FOOD[id], id)
 })
 
-test('a full pile saves nothing up, and takes nothing more', () => {
-  const full = pileAt({ pile: [], since: now }, now + 50 * PIECE_EVERY_MS)
-  const at = now + 50 * PIECE_EVERY_MS
-  assert.equal(full.since, at)
-  assert.equal(withPiece(full, 'tin', at), full)
-  assert.equal(withPiece({ pile: [], since: at }, 'tin', at).pile?.length, 1)
+test('all food in the kitchen leaves something, unless it was caught', () => {
+  for (const id of FOOD_IDS) assert.ok(LEFT_BY_FOOD[id] || isCaught(id), id)
+})
+
+test('leftovers with meat or fish are not Bio', () => {
+  assert.equal(leftOfDish('noodles'), 'leftovers')
+  assert.equal(leftOfDish('potatoes'), 'meat')
+  assert.equal(leftOfDish('fishSoup'), 'meat')
+  assert.equal(leftOfDish('from long ago'), 'leftovers')
+})
+
+test('scraps go on one heap, and a full pile takes nothing more', () => {
+  const two = withPieces({}, ['peelings', 'tin', 'peelings', 'tin'])
+  assert.deepEqual(two.pile, ['peelings', 'tin', 'tin'])
+  const full = withPieces({}, Array(MAX_PILE + 3).fill('tin'))
+  assert.equal(full.pile?.length, MAX_PILE)
+})
+
+test('an older page gets nothing that it cannot draw, and makes up nothing', () => {
+  const trash: Trash = {
+    pile: ['tin', 'kibble'],
+    wrong: [{ piece: 'cap', bin: 'rest' }],
+  }
+  const { pile, wrong, since, all } = shownOf(trash)
+  assert.deepEqual([pile, wrong], [['tin'], []])
+  assert.ok(since! > now + 1e12)
+  assert.deepEqual(all, { pile: trash.pile, wrong: trash.wrong })
 })
 
 test('the right bin counts, and a whole row pays once', () => {
@@ -76,23 +109,23 @@ test('the right bin counts, and a whole row pays once', () => {
 })
 
 test('a mistake ends the row, and can be taken back out in time', () => {
-  const start: Trash = { pile: ['pizza'], since: now, row: 5 }
+  const start: Trash = { pile: ['pizza'], row: 5 }
   const { trash, right } = sorted(start, 'pizza', 'paper', now)!
   assert.equal(right, false)
   assert.equal(trash.row, 0)
   assert.equal(trash.checkAt, now + CHECK_AFTER_MS)
-  const back = takenOut(trash, { piece: 'pizza', bin: 'paper' }, now)!
+  const back = takenOut(trash, { piece: 'pizza', bin: 'paper' })!
   assert.deepEqual(back.pile, ['pizza'])
   assert.equal(back.checkAt, undefined)
-  assert.equal(takenOut(back, { piece: 'pizza', bin: 'paper' }, now), null)
+  assert.equal(takenOut(back, { piece: 'pizza', bin: 'paper' }), null)
 })
 
 test('a second mistake does not buy more time', () => {
-  const start: Trash = { pile: ['pizza', 'mug'], since: now }
+  const start: Trash = { pile: ['pizza', 'mug'] }
   const one = sorted(start, 'pizza', 'paper', now)!.trash
   const two = sorted(one, 'mug', 'glass', now + 1000)!.trash
   assert.equal(two.checkAt, now + CHECK_AFTER_MS)
-  const left = takenOut(two, { piece: 'pizza', bin: 'paper' }, now)!
+  const left = takenOut(two, { piece: 'pizza', bin: 'paper' })!
   assert.equal(left.checkAt, now + CHECK_AFTER_MS)
 })
 
@@ -101,7 +134,7 @@ test('Herr Brammer gives everything back, and the fine has an end', () => {
     piece: 'receipt' as const,
     bin: 'paper' as const,
   }))
-  const { trash, fine } = inspected({ pile: ['jar'], since: now, wrong }, now)
+  const { trash, fine } = inspected({ pile: ['jar'], wrong })
   assert.equal(fine, MAX_FINE)
   assert.equal(trash.pile?.length, MAX_PILE)
   assert.deepEqual(trash.wrong, [])

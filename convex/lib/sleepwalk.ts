@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { FOODS, needLevel } from './catalog.ts'
 import type { Need } from './catalog'
-import { BIN_IDS, isRight, pileAt, sorted } from './trash.ts'
+import { BIN_IDS, isRight, sorted } from './trash.ts'
 import type { Trash } from './trash'
 
 /**
@@ -106,7 +106,7 @@ export function isDue(
     case 'dishes':
       return dirty
     case 'trash':
-      return pileAt(trash, now).pile.length > 0
+      return (trash.pile ?? []).length > 0
   }
 }
 
@@ -150,9 +150,9 @@ export function takenDown(
   now: number,
   random: () => number,
 ): { trash: Trash; slipped: boolean } {
-  const { pile } = pileAt(trash, now)
+  const { pile = [] } = trash
   const slipped = pile.length > 0 && random() < SLIP_CHANCE
-  const empty = { ...trash, pile: [], since: now }
+  const empty = { ...trash, pile: [] }
   if (!slipped) return { trash: empty, slipped }
   const piece = oneOf(pile, random)
   const bin = oneOf(

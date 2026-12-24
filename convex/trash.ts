@@ -16,15 +16,20 @@ import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'trash'> = {}
 
-/** Something a player used up. Any feature can call it. A full pile takes no more. */
-export const addTrash = (
+/**
+ * What is left of something a player used. Any feature can call it, and nothing
+ * else makes trash. A full pile takes no more.
+ */
+export async function addTrash(
   ctx: MutationCtx,
   householdId: Id<'households'>,
-  piece: rules.PieceId,
-) =>
-  patchHousehold(ctx, { _id: householdId }, ({ trash }) => ({
-    trash: rules.withPiece(trash ?? {}, piece, Date.now()),
-  }))
+  ...pieces: Array<rules.PieceId>
+) {
+  if (pieces.length > 0)
+    await patchHousehold(ctx, { _id: householdId }, ({ trash }) => ({
+      trash: rules.withPieces(trash ?? {}, pieces),
+    }))
+}
 
 /** Herr Brammer comes to look, once for each round of mistakes. */
 export async function awaitInspection(
@@ -88,7 +93,7 @@ export const takeOut = mutation({
   returns: v.null(),
   handler: async (ctx, wrong) => {
     const { household } = await requireAtBins(ctx)
-    const trash = rules.takenOut(household.trash ?? {}, wrong, Date.now())
+    const trash = rules.takenOut(household.trash ?? {}, wrong)
     if (!trash) throw new ConvexError('That is gone already.')
     await patchHousehold(ctx, household, { trash })
     return null
@@ -116,7 +121,7 @@ export const inspect = internalMutation({
       })
       return null
     }
-    const { trash: after, fine } = rules.inspected(trash, now)
+    const { trash: after, fine } = rules.inspected(trash)
     const money = payable(household.wallet, fine)
     const text = inNames(rules.report(trash.wrong), household.people?.changed)
     await patchHousehold(ctx, household, {
@@ -136,9 +141,7 @@ export const inspect = internalMutation({
 
 /** Everything about the bins that both players see. Never reads `users`. */
 export const view = homeView({
-  returns: rules.home,
-  of: (home) => {
-    return home.trash ?? {}
-  },
+  returns: rules.shown,
+  of: (home) => rules.shownOf(home.trash ?? {}),
 })
 export const current = homeQuery(view)

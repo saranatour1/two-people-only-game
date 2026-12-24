@@ -222,6 +222,8 @@ export const play = mutation({
     const now = Date.now()
     const { petName } = household
     const learned = withLearned(household.learned, itemId)
+    if (!household.learned.includes(itemId))
+      await addTrash(ctx, household._id, 'wrap')
     if (household.tastes.lovedToy === itemId) {
       const fun = raised('fun', household.needs.fun, 45, now)
       // A loved toy stays in the house and can be used again.
