@@ -5,6 +5,7 @@ import {
   FLEET,
   MOST,
   NOTHING,
+  isInRow,
   isRiding,
   minutesCost,
   placeOf,
@@ -48,6 +49,11 @@ test('nobody collects one that somebody still rides', () => {
   }
   assert.equal(placeOf(state, one, NOW).x, 5)
   assert.deepEqual(swept(state, NOW), state.parked)
+})
+
+test('whatever stands in its row is where it belongs', () => {
+  for (const { id, x, z } of FLEET) assert.ok(isInRow({ x, z }), id)
+  assert.ok(!isInRow({ x: one.x + 5, z: one.z }))
 })
 
 test('whoever closed the game or got off no longer has it', () => {
