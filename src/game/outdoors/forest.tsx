@@ -1,6 +1,7 @@
 import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
 import {
+  Box3,
   BufferAttribute,
   Color,
   DoubleSide,
@@ -13,6 +14,7 @@ import {
   MeshStandardMaterial,
   Quaternion,
   RGBADepthPacking,
+  Sphere,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
@@ -26,21 +28,24 @@ import type { Town } from './town'
 import { isWithin } from './places'
 import { chance, once } from './town'
 import { underSnow, WEATHER } from './snow'
-import { treeShape } from './trees'
+import { LOBES, treeShape } from './trees'
+import { bare } from './hour'
 
 /** Trees closer than this are real shapes; the rest are pictures of them. */
 export const nearTrees = { value: new Vector3(0, 0, 0) }
 
-/**
- * Every tree around the town as one draw call: a card that turns to the
- * camera, with a picture from the side and one from above.
- */
-function cards(town: Town, map: Texture) {
-  const count = town.trees.length / 4
+/** Trees are drawn in squares this wide, in metres, and only those in view. */
+const SQUARE = 700
+/** The highest that a tree and its picture reach. */
+const TALLEST = 40
+
+/** A card for each tree that turns to the camera. `trees` is as in `Town`. */
+function cardsOf(trees: ReadonlyArray<number>) {
+  const count = trees.length / 4
   const place = new Float32Array(count * 3)
   const kind = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) {
-    const [x, z, size, species] = town.trees.slice(i * 4, i * 4 + 4)
+    const [x, z, size, species] = trees.slice(i * 4, i * 4 + 4)
     const seed = chance(x, z, 1)
     const height = (species ? 15 : 10) * (size / 10)
     place.set([x / 10, height, z / 10], i * 3)
@@ -76,6 +81,26 @@ function cards(town: Town, map: Texture) {
   geometry.setIndex([0, 1, 2, 0, 2, 3])
   geometry.setAttribute('place', new InstancedBufferAttribute(place, 3))
   geometry.setAttribute('kind', new InstancedBufferAttribute(kind, 3))
+  // Three would only look at the card itself, not at where it is put.
+  const reach = new Box3()
+  for (let i = 0; i < count; i++)
+    reach.expandByPoint(new Vector3().fromArray(place, i * 3).setY(0))
+  geometry.boundingSphere = reach
+    .expandByScalar(TALLEST)
+    .getBoundingSphere(new Sphere())
+  return geometry
+}
+
+/** Every tree around the town: a picture from the side and one from above. */
+function cards(town: Town, map: Texture) {
+  const squares = new Map<string, Array<number>>()
+  for (let i = 0; i < town.trees.length; i += 4) {
+    const tree = town.trees.slice(i, i + 4)
+    const square = `${Math.floor(tree[0] / 10 / SQUARE)}:${Math.floor(tree[1] / 10 / SQUARE)}`
+    const list = squares.get(square)
+    if (list) list.push(...tree)
+    else squares.set(square, tree)
+  }
 
   const patch = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.nearTrees = nearTrees
@@ -152,35 +177,23 @@ function cards(town: Town, map: Texture) {
     alphaTest: 0.38,
   })
   depth.onBeforeCompile = patch
-  const mesh = new Mesh(geometry, material)
-  mesh.customDepthMaterial = depth
-  mesh.frustumCulled = false
-  mesh.castShadow = true
-  mesh.receiveShadow = true
-  return mesh
+  return [...squares.values()].map((trees) => {
+    const mesh = new Mesh(cardsOf(trees), material)
+    mesh.customDepthMaterial = depth
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    return mesh
+  })
 }
 
 /** Leafy trees you can walk up to get a trunk, limbs and leaves. */
 const solid = (x: number, z: number, species: number) =>
   species === 0 && isWithin(x, z, 30)
 
-/** Nearly all the leaves are gone in winter, and the last ones are brown. */
-const shed = (shader: WebGLProgramParametersWithUniforms) => {
-  Object.assign(shader.uniforms, WEATHER)
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform float bare;')
-    .replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-      float card = floor( float( gl_VertexID ) / 4.0 );
-      if ( bare > 0.5 && fract( sin( card * 12.9898 ) * 43758.5453 ) < 0.975 ) transformed = vec3( 0.0, 3.0, 0.0 );`,
-    )
-}
-
 /** Light falls through leaves, so both sides of a card are lit the same. */
 const bothSides = (material: Material) => {
   material.onBeforeCompile = (shader) => {
-    shed(shader)
+    Object.assign(shader.uniforms, WEATHER)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float bare;')
       .replace(
@@ -205,6 +218,14 @@ const bothSides = (material: Material) => {
 
 const SHAPES = 2
 const MOST = 70
+const LEAVES = 900
+
+/** Nearly all the leaves are gone in winter: the first few that are left. */
+function shed(crown: InstancedMesh) {
+  const drop = () =>
+    crown.geometry.setDrawRange(0, bare.value > 0.5 ? LOBES * 6 : Infinity)
+  crown.onBeforeRender = crown.onBeforeShadow = drop
+}
 
 /** The nearest trees, chosen again whenever the player has moved a bit. */
 export function nearForest(town: Town, twigs: Texture) {
@@ -234,12 +255,12 @@ export function nearForest(town: Town, twigs: Texture) {
     alphaTest: 0.42,
     side: DoubleSide,
   })
-  shadow.onBeforeCompile = shed
   const kinds = Array.from({ length: SHAPES }, (_, index) => {
-    const { trunk, crown } = treeShape(index + 1, 900)
+    const { trunk, crown } = treeShape(index + 1, LEAVES)
     const wood = new InstancedMesh(trunk, bark, MOST)
     const green = new InstancedMesh(crown, leaves, MOST)
     green.customDepthMaterial = shadow
+    shed(green)
     for (const mesh of [wood, green]) {
       mesh.castShadow = mesh.receiveShadow = true
       mesh.frustumCulled = false
@@ -298,8 +319,7 @@ export function Forest({ town, near }: { town: Town; near: NearForest }) {
   })
   return (
     <>
-      <primitive object={far} />
-      {near.meshes.map((mesh) => (
+      {[...far, ...near.meshes].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
     </>

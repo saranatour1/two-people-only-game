@@ -32,6 +32,13 @@ function likeness(material: MeshStandardMaterial) {
 
 const white = new Color('#ffffff')
 
+/** From this long on, in metres, it is a floor or a wall. */
+const BROAD = 6
+const isBroad = (piece: BufferGeometry) => {
+  piece.computeBoundingSphere()
+  return piece.boundingSphere!.radius * 2 > BROAD
+}
+
 /** Reads how rough, metallic and glowing it is from the corners. */
 function paintedOn(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader
@@ -164,6 +171,9 @@ function Joined({ children }: { children: ReactNode }) {
       const whole = new Mesh(mergeGeometries(flats), material)
       whole.castShadow = meshes[0].castShadow
       whole.receiveShadow = true
+      // Furniture hides much of the floor and the walls. What is hidden before
+      // it is drawn costs next to nothing.
+      if (!material.transparent && flats.some(isBroad)) whole.renderOrder = 1
       flats.forEach((flat) => flat.dispose())
       made.push(whole)
       meshes.forEach((mesh) => (mesh.visible = false))

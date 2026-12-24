@@ -104,12 +104,13 @@ class Kit {
       'catmullrom',
       0.35,
     )
-    this.add(
-      new TubeGeometry(path, Math.max(1, (points.length - 1) * 8), radius, 12),
-      look,
-    )
+    // Nobody sees how round a spoke is, and a straight pipe needs no steps.
+    const steps = points.length === 2 ? 1 : (points.length - 1) * 8
+    const isThin = radius < 0.008
+    this.add(new TubeGeometry(path, steps, radius, isThin ? 6 : 12), look)
+    const end = isThin ? ([6, 4] as const) : ([10, 8] as const)
     for (const point of [points[0], points[points.length - 1]])
-      this.add(new SphereGeometry(radius, 10, 8), look, point)
+      this.add(new SphereGeometry(radius, ...end), look, point)
     return this
   }
 
