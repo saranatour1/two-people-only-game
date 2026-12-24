@@ -30,12 +30,27 @@ export const warningsValidator = v.object({
 })
 export type Warnings = Infer<typeof warningsValidator>
 
+/** On the way to the floor, or lying on it already. */
+export const sinkingValidator = v.object({
+  id: v.string(),
+  cause: causeValidator,
+  /** When it hit them, when their legs give in, and when it is too late. */
+  at: v.number(),
+  downAt: v.number(),
+  until: v.number(),
+  /** Who called an ambulance, and when it is there. */
+  help: v.optional(v.object({ by: v.id('users'), at: v.number() })),
+})
+export type Sinking = Infer<typeof sinkingValidator>
+
 export const lastValidator = v.object({
   id: v.string(),
   cause: causeValidator,
   /** Whose fault it was. */
   by: v.id('users'),
-  /** Everyone who died, and those who have seen how since they came back. */
+  /** Nobody died: help came in time. Null when the neighbours called. */
+  savedBy: v.optional(v.union(v.null(), v.id('users'))),
+  /** Everyone who died or was saved, and those who have seen how since they came back. */
   who: v.array(v.id('users')),
   seen: v.array(v.id('users')),
   at: v.number(),
@@ -54,6 +69,9 @@ export const home = v.object({
       v.id('users'),
       v.object({
         warned: v.optional(warningsValidator),
+        sinking: v.optional(sinkingValidator),
+        /** When their partner last looked after them. */
+        nursedAt: v.optional(v.number()),
         /** How often they have died. */
         deaths: v.optional(v.number()),
       }),
@@ -76,6 +94,66 @@ export const keeps = v.object({
 const READING_MS = 2_500
 /** How long both players are gone. */
 export const DEATH_MS = 10 * MINUTE
+
+// Before that
+
+/** How long each cause takes to get somebody to the floor. */
+const LEGS_LAST_MS: Record<Exclude<Cause, 'train'>, number> = {
+  salad: 25 * SECOND,
+  sleepless: 25 * SECOND,
+  scratch: 12 * SECOND,
+  worn: 12 * SECOND,
+}
+/** How long they lie there before it is too late. */
+const FLOOR_MS = 75 * SECOND
+/** The same with nobody around who could do something about it. */
+const FLOOR_ALONE_MS = 15 * SECOND
+/** What the 112 needs to your door. Soltau is not big. */
+export const AMBULANCE_MS = 12 * SECOND
+/** How long somebody stays in hospital who got there in time. */
+export const HOSPITAL_MS = 3 * MINUTE
+
+export function sinkingFrom(
+  cause: Exclude<Cause, 'train'>,
+  id: string,
+  now: number,
+): Sinking {
+  const downAt = now + LEGS_LAST_MS[cause]
+  return { id, cause, at: now, downAt, until: downAt + FLOOR_MS }
+}
+
+/** When it is too late for somebody who hits the floor now. */
+export const lastsUntil = (now: number, isWatched: boolean) =>
+  now + (isWatched ? FLOOR_MS : FLOOR_ALONE_MS)
+
+/** Below this it shows, and a partner can do something about it. */
+export const WEAK = 50
+export const NURSE_HEALS = 20
+export const NURSE_EVERY_MS = 5 * MINUTE
+
+export const canNurse = (
+  { health, nursedAt = -Infinity }: { health: number; nursedAt?: number },
+  now: number,
+) => health <= WEAK && now - nursedAt >= NURSE_EVERY_MS
+
+/**
+ * How ill somebody looks, from 0 to 1. It starts before anything happens, so
+ * that the other one can see it coming.
+ */
+export function illness(
+  {
+    health,
+    tired,
+    sinking,
+  }: { health: number; tired: number; sinking?: Sinking | null },
+  now: number,
+): number {
+  const weak = health > WEAK ? 0 : 0.35 + (0.4 * (WEAK - health)) / WEAK
+  const before = Math.max(weak, [0, 0.4, 0.65][tired] ?? 0.65)
+  if (!sinking) return before
+  const gone = (now - sinking.at) / (sinking.downAt - sinking.at)
+  return Math.max(before, 0.6 + 0.4 * Math.min(1, Math.max(0, gone)))
+}
 
 // The hospital
 
@@ -205,6 +283,22 @@ export function sleeplessStage(
   const stage = warned && warned.at >= energyAt ? warned.stage : 0
   return stage === 0 ? 1 : stage === 1 ? 2 : 'dead'
 }
+
+/** How tired it shows: 0 for not at all, up to 2. */
+export const tiredness = (
+  warned: Warnings['sleepless'],
+  energyAt: number | undefined,
+) => (warned && warned.at >= (energyAt ?? 0) ? Math.min(2, warned.stage) : 0)
+
+/** What the diary says when somebody hits the floor. */
+export const collapse = (cause: Cause, name: string) =>
+  ({
+    salad: `${name} lay down on the floor. The potato salad had asked for it.`,
+    train: `${name} lay down on the floor.`,
+    sleepless: `${name} lay down on the floor, and not on purpose.`,
+    scratch: `${name} looked at the scratches and went down.`,
+    worn: `${name} said “I am fine” and went down.`,
+  })[cause]
 
 /** What the diary says. It never takes sides. */
 export function obituary(

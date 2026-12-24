@@ -134,6 +134,29 @@ const POSES = {
   /** The same for one that is thicker, and for one that is not as thick. */
   lapHigh: { ...STROKE, hand: [-0.15, 0.24, 0.35] },
   lapLow: { ...STROKE, hand: [-0.15, 0.12, 0.34] },
+  /** Both hands on a belly that has its own opinion. */
+  ache: {
+    arm: 'both',
+    elbow: [0.16, -0.2, 0.06],
+    hand: [-0.13, -0.27, 0.27],
+    grip: { fingers: [-1, -0.15, 0.1], palm: [0, 0, -1] },
+    nod: 0.3,
+    far: true,
+  },
+  /** Arms that hang there, because nobody lifts them any more. */
+  droop: {
+    arm: 'both',
+    elbow: [0.05, -0.22, 0.07],
+    hand: [0.02, -0.42, 0.18],
+    nod: 0.42,
+  },
+  /** On their side, with the arms wherever they ended up. */
+  fallen: {
+    arm: 'both',
+    elbow: [0.06, -0.1, 0.18],
+    hand: [-0.04, 0.02, 0.38],
+    nod: 0.25,
+  },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },

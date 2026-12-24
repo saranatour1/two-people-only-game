@@ -29,6 +29,7 @@ import {
   PartnerBody,
   ownMotion,
   partnerDrunk,
+  partnerIll,
 } from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
@@ -239,6 +240,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               }
               tag={view === 'map' ? undefined : partner.tag}
               drunk={partnerDrunk}
+              ill={partnerIll}
             />
           )}
           <Neighbours

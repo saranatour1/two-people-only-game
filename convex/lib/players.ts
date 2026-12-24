@@ -1,7 +1,7 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { wakeUp } from '../sleep'
-import { doingOf } from './doing'
+import { doingOf, isGone } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'
 import { petPlaceWithout } from './pet'
@@ -97,9 +97,29 @@ export async function letBothDie(
     await wakeUp(ctx, { userId: _id, householdId: home.household._id })
     await patchPlayer(ctx, _id, ({ deadUntil }) => ({
       deadUntil: Math.max(deadUntil ?? 0, until),
+      hospitalUntil: undefined,
+      downAt: undefined,
       health: undefined,
     }))
   }
+}
+
+/**
+ * They cannot stand any more. Their shift ends unpaid, and a pet that was with
+ * them goes home.
+ */
+export async function layDown(
+  ctx: MutationCtx,
+  who: { userId: Id<'users'>; householdId: Id<'households'> },
+): Promise<void> {
+  const household = await ctx.db.get('households', who.householdId)
+  if (!household) return
+  await ctx.db.patch('households', household._id, {
+    petAt: petPlaceWithout(household.petAt, who.userId),
+  })
+  await setShift(ctx, who.userId, undefined)
+  await wakeUp(ctx, who)
+  await patchPlayer(ctx, who.userId, { downAt: Date.now() })
 }
 
 /** Nothing bad happens to a flat while nobody is there to do something about it. */
@@ -113,7 +133,7 @@ async function someoneIsUp(
     // Asked directly, because work and jail outrank sleep in `doing`.
     const asleep = household.players?.[resident._id]?.asleepSince
     const { state } = doingOf(resident, household, now)
-    return resident.online && !asleep && state !== 'dead'
+    return resident.online && !asleep && !isGone(state)
   })
 }
 
@@ -126,7 +146,7 @@ export async function hurt(
   const home = await homeOf(ctx, userId)
   if (!home || !(await someoneIsUp(ctx, home.household))) return
   const { user, household } = home
-  if (doingOf(user, household, Date.now()).state === 'dead') return
+  if (isGone(doingOf(user, household, Date.now()).state)) return
   const health = healthAfter(household.players?.[userId]?.health, -amount)
   await patchPlayer(ctx, userId, { health })
   if (health === 0)

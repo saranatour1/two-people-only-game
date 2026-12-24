@@ -351,6 +351,8 @@ function whereIs(
   now: number,
 ): string | null {
   if (state === 'dead') return 'Dead for now'
+  if (state === 'hospital') return 'In hospital'
+  if (state === 'down') return 'On the floor'
   if (state === 'jail')
     return until ? `In jail, ${formatLeft(until - now)}` : 'In jail'
   if (state === 'work') return 'At work'

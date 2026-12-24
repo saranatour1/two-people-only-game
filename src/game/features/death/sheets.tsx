@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   SALAD_HEALS,
@@ -9,11 +9,14 @@ import type { Cause, SaladStage } from '../../../../convex/lib/death'
 import type { Look } from '../../../../convex/lib/look'
 import { Fetching } from '../../ui/paws'
 import { Sheet } from '../../ui/sheet'
-import { sceneOf } from './scenes'
+import { hospitalLines, sceneOf } from './scenes'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
 const Theatre = lazy(() => import('./theatre'))
+const Ward = lazy(() => import('./ward'))
+/** How long each line in the hospital stays. */
+const LINE_MS = 9_000
 
 const narrow = 'w-[min(380px,calc(100vw-2rem))]'
 const left = new Intl.DateTimeFormat('en-GB', {
@@ -24,13 +27,17 @@ const left = new Intl.DateTimeFormat('en-GB', {
 
 type Actor = { name: string; look: Look }
 
-/** While you are dead, and once more when you are back. */
+/**
+ * While you are dead or in hospital, and once more when you are back: first how
+ * it happened, and then the room where you wake up.
+ */
 export function Afterlife({
   cause,
   them,
   you,
   pet,
   deaths,
+  saved,
   msLeft,
   bill,
   onUp,
@@ -42,6 +49,8 @@ export function Afterlife({
   you: Actor | null
   pet: { name: string; look: string; atGrandmas: boolean }
   deaths: number
+  /** Somebody called in time. Then nobody died, and you lie there alone. */
+  saved: { by: 'you' | 'partner' | 'neighbours'; visitor: Actor | null } | null
   /** Null once you are back. */
   msLeft: number | null
   bill: number
@@ -55,55 +64,82 @@ export function Afterlife({
     () => cause && sceneOf(cause, { them: them.name, you: you?.name ?? null }),
     [cause, them.name, you?.name],
   )
-  const dead = msLeft !== null
+  const isWaiting = msLeft !== null
+  // Nobody has to see how it happened if they were there for all of it.
+  const inWard = over || !scene || saved !== null
+  const said = useLines(
+    inWard,
+    hospitalLines({
+      isAwake: !isWaiting,
+      isAlone: !you,
+      saved: saved && { by: saved.by, name: saved.visitor?.name ?? null },
+    }),
+  )
   const facts: Array<ReactNode> = [
-    dead && pet.atGrandmas && `${pet.name} is with grandma.`,
-    !dead && bill > 0 && `The hospital took ${formatMoney(bill)}.`,
-    deaths > 1 && `Death number ${deaths}.`,
+    isWaiting && pet.atGrandmas && `${pet.name} is with grandma.`,
+    !isWaiting && bill > 0 && `The hospital took ${formatMoney(bill)}.`,
+    !saved && deaths > 1 && `Death number ${deaths}.`,
   ].filter(Boolean)
   return (
     <Sheet
       title={
-        dead ? (you ? 'You are both dead' : 'You are dead') : 'Alive again'
+        !isWaiting
+          ? saved
+            ? 'You can go home'
+            : 'Alive again'
+          : saved
+            ? 'You are in hospital'
+            : you
+              ? 'You are both dead'
+              : 'You are dead'
       }
-      className={`${scene ? 'w-[min(56rem,calc(100vw-2rem))]' : narrow} outline-none backdrop:bg-black/75`}
+      className="w-[min(56rem,calc(100vw-2rem))] outline-none backdrop:bg-black/75"
       aside={
-        dead && (
+        isWaiting && (
           <p role="timer" className="font-semibold tabular-nums">
             {msLeft > 0
-              ? `Back in ${left.format(msLeft)}`
-              : 'Back any moment now'}
+              ? `${saved ? 'Home' : 'Back'} in ${left.format(msLeft)}`
+              : `${saved ? 'Home' : 'Back'} any moment now`}
           </p>
         )
       }
     >
-      {scene && (
-        <>
-          <div className="relative aspect-video max-h-[calc(100dvh-13rem)] w-full overflow-hidden rounded-xl bg-[#2a2c2b]">
-            <Suspense fallback={<Fetching className="h-full text-white" />}>
-              <Theatre
-                key={night}
-                scene={scene}
-                looks={{ them: them.look, you: (you ?? them).look }}
-                pet={pet.look}
-                onLine={setLine}
-                onOver={() => setOver(true)}
-              />
-            </Suspense>
-          </div>
-          <p
-            role="status"
-            className="mt-4 min-h-7 text-lg font-medium text-balance"
-          >
-            {line}
-          </p>
-        </>
-      )}
+      <div className="relative aspect-video max-h-[calc(100dvh-13rem)] w-full overflow-hidden rounded-xl bg-[#2a2c2b]">
+        <Suspense fallback={<Fetching className="h-full text-white" />}>
+          {inWard ? (
+            <Ward
+              patients={[them, ...(you && !saved ? [you] : [])].map(
+                ({ look }) => ({
+                  look,
+                  heart: saved || !isWaiting ? 'beats' : 'still',
+                }),
+              )}
+              visitor={saved?.visitor?.look ?? null}
+              awake={!isWaiting}
+            />
+          ) : (
+            <Theatre
+              key={night}
+              scene={scene}
+              looks={{ them: them.look, you: (you ?? them).look }}
+              pet={pet.look}
+              onLine={setLine}
+              onOver={() => setOver(true)}
+            />
+          )}
+        </Suspense>
+      </div>
+      <p
+        role="status"
+        className="mt-4 min-h-7 text-lg font-medium text-balance"
+      >
+        {inWard ? said : line}
+      </p>
       <div className="mt-2 flex min-h-11 flex-wrap items-center gap-3">
         <p className="mr-auto text-sm text-muted-foreground">
           {facts.join(' ')}
         </p>
-        {over && (
+        {over && !saved && (
           <Button
             variant="outline"
             className="h-11 px-4 text-base"
@@ -116,14 +152,27 @@ export function Afterlife({
             Watch again
           </Button>
         )}
-        {!dead && (
+        {!isWaiting && (
           <Button className="h-11 px-4 text-base" onClick={onUp}>
-            Get up
+            Go home
           </Button>
         )}
       </div>
     </Sheet>
   )
+}
+
+/** One line after the other, from the first one whenever they change. */
+function useLines(isOn: boolean, lines: ReadonlyArray<string>) {
+  const [index, setIndex] = useState(0)
+  const all = lines.join()
+  useEffect(() => {
+    setIndex(0)
+    if (!isOn) return
+    const timer = setInterval(() => setIndex((now) => now + 1), LINE_MS)
+    return () => clearInterval(timer)
+  }, [isOn, all])
+  return lines[index % lines.length]
 }
 
 export function SaladSheet({
@@ -149,7 +198,7 @@ export function SaladSheet({
       <div className="grid gap-4">
         <p>
           {last
-            ? 'Your stomach said no. Out loud. This will kill you, and your partner never lets you go alone.'
+            ? 'Your stomach said no. Out loud. Unless somebody calls an ambulance, this kills you, and your partner never lets you go alone.'
             : stage === 'fresh'
               ? `She made it today. Health +${SALAD_HEALS}.`
               : stage === 'smelly'
@@ -208,7 +257,8 @@ export function HealthSheet({
           <span className="font-semibold tabular-nums">{health}%</span>
         </div>
         <p className="text-sm">
-          Sleep, or eat potato salad on the day it was made.
+          Sleep, eat potato salad on the day it was made, or let your partner
+          look after you.
         </p>
       </div>
     </Sheet>
