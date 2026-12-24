@@ -37,8 +37,10 @@ export const APOLOGY_COSTS = 12
 export const COOKIE_HEALS = 10
 
 /** Whether a plate is out there. */
-export const areCookiesOut = (cookies: { goneAt: number } | null, now: number) =>
-  !cookies || now - cookies.goneAt >= BAKE_MS
+export const areCookiesOut = (
+  cookies: { goneAt: number } | null,
+  now: number,
+) => !cookies || now - cookies.goneAt >= BAKE_MS
 
 /** The first thing she shouts, whoever is there to hear it. */
 export const OUTBURSTS = [
