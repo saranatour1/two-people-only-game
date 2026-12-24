@@ -38,6 +38,7 @@ import { residentsOf } from './lib/residents'
 import { upset } from './care'
 import { remember } from './favourite'
 import { wakeUp } from './sleep'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** What shouting at it does to its affection. */
@@ -591,6 +592,10 @@ export const giveGift = mutation({
     await patchMood(ctx, household._id, partner._id, (mood) =>
       eased(mood, GIFTS[gift].helps, now),
     )
+    // In the vase, new flowers take the place of the old ones.
+    if (gift === 'chocolates') await addTrash(ctx, household._id, 'chocolates')
+    else if (household.anger?.vaseAt !== undefined)
+      await addTrash(ctx, household._id, 'bouquet')
     await play(ctx, household._id, { kind: 'gift', by: user._id, gift })
     await logEvent(ctx, household._id, `${name} gave ${theirName} ${gift}.`, {
       kind: 'anger',

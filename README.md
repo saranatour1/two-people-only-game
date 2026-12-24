@@ -303,7 +303,8 @@ Collecting things you do not need, and showing them off. Each player can get obs
 
 - **Pieces** come from the seller, from surprise boxes and from boxes labelled "Zu verschenken" on the pavement, which also hold things for your partner. Two of the same can be sold or swapped with the neighbours, on the cork board on the landing, if both sides collect what they get. Only one of each moves along when a player leaves the flat.
 - **Going without** for 15 minutes makes grumpy: sellers refuse to haggle, and things get ordered by accident. A new piece helps, and so does a partner who asks about it.
-- **To add a piece**, add it to `convex/lib/obsessions.ts`, model it in `pieces.tsx`, and put a picture of it in `src/assets/obsessions`. Prices, odds and times are in `convex/lib/obsessions.ts` too.
+- **To add a piece**, add it to `PIECES` in `convex/lib/trash.ts`, model it in `src/game/features/trash/used.tsx`, and say what leaves it: `LEFT_BY_FOOD` for groceries, `LEFT_OF_FOOD` for pet food and treats, or `addTrash` anywhere else.
+- **Meat and fish** go in the Restmüll and everything else you cooked in Bio, as in the [guide for Soltau](https://www.ahk-heidekreis.de/_Resources/Persistent/0/c/3/9/0c39c88263c8adf49fff155af9cb6cf3f0a7178c/Abfallwegweiser%202025_Stand_01042025.pdf).
 - **Townspeople** who share an obsession can call `soothe` in `convex/obsessions.ts` when a player talks to them.
 
 ### Offices
@@ -450,7 +451,7 @@ Running into a table or the bed ends with a sore toe, and so does cutting a corn
 
 Mülltrennung: carrying the flat's trash down to five bins outside the house, and sorting it the way Soltau does.
 
-- **Pieces** turn up in front of the bin in the kitchen, one every four minutes and six at most, worked out from the time alone. Emptied tins and worn-out boxes land there too. Any feature can add one with `addTrash` in `convex/trash.ts`.
+- **Pieces** only come from what you use, and lie in front of the bin in the kitchen, ten at most. Cooking leaves peelings and shells, and the packaging once the last one out of a pack is gone. Pet food, treats, toys, drinks, dinners by candlelight, baths, gifts and letters leave something too. Any feature can add pieces with `addTrash` in `convex/trash.ts`.
 - **The bins** are Papier, Gelbe Tonne, Bio and Restmüll, against the wall by your front door, and the Altglas container at the corner. The [waste guide](https://www.ahk-heidekreis.de/service/abfall-abc.html) for Soltau has a yellow bin, not a yellow sack, and collects glass in containers on the street. Take everything down in one go, then press E at the right bin for each piece. The game says at once whether that was right, and why.
 - **Mistakes** lie on the lid for three minutes, and either player can take them out again. After that Herr Brammer looks, if somebody is there: €2 for each piece, €6 at most, everything back up in the flat, and a sign.
 - **Ten in a row** by the two of you together pay €5, and the sign goes away.

@@ -27,11 +27,13 @@ import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { leftBy } from './lib/trash'
 import * as rules from './lib/visits'
 import { endVisit, patchVisits, sendAllOut } from './lib/visiting'
 import { stepOf } from './lib/whereabouts'
 import { goingValidator, needValidator, spotValidator } from './schema'
 import { refresh } from './sleep'
+import { addTrash } from './trash'
 
 /** Who is at your door, who is in, and whom you are visiting yourself. */
 export const view = homeView({
@@ -218,7 +220,9 @@ export const snack = mutation({
     const { host, who } = await requireHungryGuest(ctx)
     const { kitchen = {} } = host
     if (stockOf(kitchen, food) < 1) throw new ConvexError('That is all gone.')
-    await patchHousehold(ctx, host, { kitchen: withStock(kitchen, food, -1) })
+    const left = withStock(kitchen, food, -1)
+    await patchHousehold(ctx, host, { kitchen: left })
+    await addTrash(ctx, host._id, ...leftBy(left, [food]))
     const what = `some of your ${FOOD[food].name.toLowerCase()}`
     await hasEatenThere(ctx, host, who, rules.SNACKS[food], what)
     return null
