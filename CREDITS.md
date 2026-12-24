@@ -120,6 +120,12 @@ The buildings, the landmarks, the cars and the train are modelled for this game,
 and `from-museum.webp` is a picture of them.
 Names on shops are invented.
 
+## Convex logo
+
+`src/assets/logos/convex.svg` is the unchanged logo from
+[Convex’s brand page](https://www.convex.dev/brand). It belongs to Convex and is
+not under this game's licence.
+
 ## Everything else
 
 The other files in `src/assets/models`, `src/assets/textures` and `src/assets/light`, and
