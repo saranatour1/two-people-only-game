@@ -15,23 +15,50 @@ export const FALL_S = TIPS.to + BOUNCE.takes
 /** When the floor hears about it. */
 export const LANDS_S = TIPS.to
 
-/** What a body needs to both sides of where it stood, in metres. */
-const ROOM = [-0.65, -0.35, 0.35, 0.65]
-const ROUND = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57]
+/**
+ * Where a body lies, in metres from where it stood: the head to the left, the
+ * feet to the right, and the face a little to the front. `isFree` leaves a
+ * quarter of a metre round each of these, which is what a body is thick.
+ */
+const LIES = [-0.68, -0.35, 0, 0.38].flatMap((along) =>
+  [0, 0.19].map((ahead) => ({ along, ahead })),
+)
+const ROUND = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57]
+/** How far they stagger if there is no room where they stand. */
+const STEPS = [0, 0.15, 0.3, 0.45, 0.6]
+const WAYS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4)
+
+type Stand = { x: number; z: number; turn: number }
 
 /**
- * Which way to face for the fall, so that nobody ends up with their head in the
- * bathtub. As they stand if there is no room at all.
+ * Where to stand and which way to face for the fall, so that nobody ends up with
+ * their head in the bathtub. As they are if there is no room at all.
  */
-export const roomToFall = (
-  { x, z, turn }: { x: number; z: number; turn: number },
+export function roomToFall(
+  { x, z, turn }: Stand,
   isFree: (x: number, z: number) => boolean,
-) =>
-  ROUND.map((by) => turn + by).find((way) =>
-    ROOM.every((side) =>
-      isFree(x + Math.cos(way) * side, z - Math.sin(way) * side),
-    ),
-  ) ?? turn
+): Stand {
+  const fits = (at: Stand) => {
+    const [sin, cos] = [Math.sin(at.turn), Math.cos(at.turn)]
+    return LIES.every(({ along, ahead }) =>
+      isFree(
+        at.x + cos * along + sin * ahead,
+        at.z - sin * along + cos * ahead,
+      ),
+    )
+  }
+  for (const step of STEPS)
+    for (const by of ROUND)
+      for (const way of step ? WAYS : [0]) {
+        const at = {
+          x: x + Math.sin(way) * step,
+          z: z + Math.cos(way) * step,
+          turn: turn + by,
+        }
+        if (fits(at)) return at
+      }
+  return { x, z, turn }
+}
 
 export type Fall = {
   /** From 0 for standing to 1 for on both knees. */

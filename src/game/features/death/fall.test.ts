@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { FLAT_LEVEL } from '../../world/levels.ts'
+import { isFree as isFreeIn } from '../../world/path.ts'
+import { HELPER, WASHER } from '../bath/places.ts'
 import { FALL_S, fallAt, isUp, riseAt, roomToFall } from './fall.ts'
 
 test('a body goes down in one go: first the knees, then the rest', () => {
@@ -30,13 +33,39 @@ test('getting up starts on the floor and ends on both feet', () => {
   assert.equal(riseAt(3).knees, 0)
 })
 
-test('nobody falls into the furniture if there is room beside it', () => {
-  // A wall on their right, so they have to fall along it.
-  const isFree = (x: number) => x > -0.4
-  const turn = roomToFall({ x: 0, z: 0, turn: 0 }, isFree)
-  for (const side of [-0.65, 0.65]) assert.ok(isFree(Math.cos(turn) * side))
-  assert.equal(
-    roomToFall({ x: 0, z: 0, turn: 0.3 }, () => false),
-    0.3,
+/** Where nobody can stand in the flat, as `canStand` says it in the game. */
+const isFree = (x: number, z: number) => isFreeIn(FLAT_LEVEL, { x, z }, THICK)
+const THICK = 0.24
+/** The head, the feet, and what is in front of them, measured on a body. */
+const BODY = [-0.68, 0, 0.38].flatMap((along) =>
+  [0, 0.18].map((ahead) => ({ along, ahead })),
+)
+const lies = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
+  BODY.every(({ along, ahead }) =>
+    isFree(
+      x + Math.cos(turn) * along + Math.sin(turn) * ahead,
+      z - Math.sin(turn) * along + Math.cos(turn) * ahead,
+    ),
+  )
+
+test('nobody falls into the bathtub, from either place beside it', () => {
+  for (const stands of [WASHER, HELPER]) {
+    assert.ok(!lies(stands))
+    const falls = roomToFall(stands, isFree)
+    assert.ok(lies(falls), JSON.stringify(falls))
+    // They stagger, and do not fly.
+    assert.ok(Math.hypot(falls.x - stands.x, falls.z - stands.z) < 0.61)
+  }
+})
+
+test('whoever has room falls where they stand', () => {
+  const stands = { x: 0, z: 0, turn: 0.3 }
+  assert.deepEqual(
+    roomToFall(stands, () => true),
+    stands,
+  )
+  assert.deepEqual(
+    roomToFall(stands, () => false),
+    stands,
   )
 })
