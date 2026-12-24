@@ -322,7 +322,7 @@ The townspeople, and grandma next door. Their names and opinions are in `convex/
 
 - **Their day** is in `routes.ts`. Where someone is follows from the clock alone, so both players meet the same people and nothing is sent. They stop when you come close.
 - **Only the five closest are drawn**, because each body takes time to draw.
-- **They remember each player**, from -5 to 5. Favours make friends, and friends give one present. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
+- **They remember each player**, from -5 to 10, and `LEVELS` in `convex/lib/people.ts` turns that into a level: stranger, acquaintance, friend, good friend and best friend. Saying moin only gets you to the second one, and favours do the rest. Friends give one present, and from good friend on they pay more for a favour. The level is worked out whenever it is shown, so only `likes` is stored. The Friends app on the phone lists everybody. Someone who is fed up only says one thing, and insulting them is an offence of the kind `insult`.
 - **Favours are small jobs.** Someone gives you a thing to carry, or sends you to fetch it, and pays when it is where it belongs: with a person, or at a place in town. They ask when you walk past, or call while you are at home. It is cash, so no tax class changes it.
 - **They drink something** in the street every ten minutes, and offer you the empty bottle when they are done. A coin turns over their head for as long as you can have it. It goes into your bag for the machine, see Sleep. Whoever is fed up with you keeps theirs. Who drinks what, when, and what they say is in `convex/lib/empties.ts`.
 - **To add a favour**, add it to `ERRANDS`. A new thing needs a shape in `things.tsx` and a width in `index.tsx`, and a new place needs a spot in `errand-spots.ts`.
@@ -411,6 +411,15 @@ A tax return, Steuererklärung in German, for the two of you. It arrives togethe
 - **Frau Quast** comes to the flat and asks both of you the same questions, without telling anyone what the other said. Two answers that match save the claim. Being caught twice counts as an offence with the police.
 - **The Finanzamt** has moved into another public building, because the real one, on Rühberg, is outside of the map. Its letterbox takes post at any hour, and Frau Quast works on Sundays. Its letter comes to your mailbox. Nobody has to file, except who owes something. They get two reminders and then an estimate, and only while somebody plays.
 - **To add a receipt**, give the diary line a `kind` and a negative `money`, and add the kind to `SOURCES` in `convex/lib/tax.ts`. Questions and form fields are there as well.
+
+### Thread
+
+A ball of thread on the coffee table. Whoever takes it drags the end over the floor, and the pet hunts it.
+
+- **The hunt** is in `chase.ts`. It runs after the end, makes itself small, jumps, and holds on until you pull it away with E, walk off with it, or it gets bored. An end that lies still after that is not alive, until it moves again. It does not play while it is cross, in the bath or on a lap.
+- **The thread** is a rope of points in `thread.ts` that is kept outside of React. Each browser works it out on its own from where the holder stands, so nothing about it is sent. Your partner sees the same game, but not to the centimetre.
+- **What it is worth**: three catches are one game, and `thread.played` counts one every 90 seconds. It is free, so it is worth less than a bought toy or a box. The numbers are in `convex/lib/thread.ts`.
+- **It stays at home.** There is one ball, so only one of you can play with it at a time.
 
 ### Tiergarten
 

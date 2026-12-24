@@ -9,6 +9,9 @@ import {
   FRIEND,
   GREET_EVERY_MS,
   HELP_EVERY_MS,
+  HELP_LIKES,
+  LEAST,
+  LEVELS,
   MAX_NAME,
   MOST,
   POLITE,
@@ -24,7 +27,9 @@ import {
   inNames,
   isFurious,
   isSpoiled,
+  levelOf,
   moodOf,
+  payFor,
   sawLine,
   teased,
   wantsHelp,
@@ -57,11 +62,11 @@ test('saying hello helps now and then, and only so far', () => {
 test('teasing makes an enemy, favours make a friend', () => {
   let known = STRANGER
   for (let i = 0; i < 20; i++) known = teased(known)
-  assert.equal(known.likes, -MOST)
+  assert.equal(known.likes, LEAST)
   assert.equal(moodOf(known), 'fedUp')
   assert.equal(wantsHelp(known, now), false)
   // Being friendly gets you out of it again.
-  assert.equal(greeted(known, now).likes, -MOST + 1)
+  assert.equal(greeted(known, now).likes, LEAST + 1)
 
   known = STRANGER
   for (let i = 0; i < 20; i++) known = helped(known, now)
@@ -69,6 +74,38 @@ test('teasing makes an enemy, favours make a friend', () => {
   assert.equal(moodOf(known), 'friend')
   assert.equal(moodOf({ likes: FRIEND - 1 }), 'fine')
   assert.equal(moodOf({ likes: FED_UP }), 'fedUp')
+})
+
+test('levels go up one by one, and agree with the moods', () => {
+  for (const [index, level] of LEVELS.entries()) {
+    assert.equal(levelOf({ likes: level.from }), level)
+    if (index > 0)
+      assert.equal(levelOf({ likes: level.from - 1 }), LEVELS[index - 1])
+  }
+  for (let likes = LEAST; likes <= MOST; likes++) {
+    const { id } = levelOf({ likes })
+    assert.equal(id === 'fed-up', moodOf({ likes }) === 'fedUp')
+    assert.equal(id.endsWith('friend'), moodOf({ likes }) === 'friend')
+  }
+})
+
+test('favours lead all the way to a best friend, who pays more', () => {
+  let known = STRANGER
+  const seen = [levelOf(known).id]
+  for (let i = 0; i < MOST / HELP_LIKES; i++) {
+    known = helped(known, now)
+    seen.push(levelOf(known).id)
+  }
+  assert.deepEqual(
+    [...new Set(seen)],
+    LEVELS.map(({ id }) => id).filter((id) => id !== 'fed-up'),
+  )
+  assert.equal(payFor({ pay: 7 }, STRANGER), 7)
+  assert.equal(payFor({ pay: 7 }, { likes: FRIEND }), 7)
+  assert.equal(payFor({ pay: 7 }, known), 12)
+  // What the list promises is what they pay.
+  for (const { brings, extra } of LEVELS)
+    if (extra) assert.ok(brings?.includes(`€${extra} more`))
 })
 
 test('a favour takes a break', () => {

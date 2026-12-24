@@ -60,6 +60,8 @@ export const MOVES = {
   /** With a cream tube held out to the pet, and squeezing it. See features/treats. */
   treat: { clip: 'Idle', loops: true, kneels: true, holds: true },
   squeeze: { clip: 'Idle', loops: true, kneels: true, holds: true },
+  /** Pulls the thread out of the pet's paws. See features/thread. */
+  tug: { clip: 'Idle', loops: true, quick: true },
   /** Busy with something on the ground, such as a pumpkin or a radio. */
   tend: { clip: 'Idle', loops: true, kneels: true, reaches: 'floor' },
   point: { clip: 'Idle', pose: 'point', loops: true },

@@ -9,7 +9,7 @@ import { TOWNSPEOPLE } from './townspeople.ts'
 
 /** What a townsperson thinks of one player. */
 export const knownValidator = v.object({
-  /** From -5 to 5. */
+  /** From -5 to 10. See LEVELS. */
   likes: v.number(),
   greetedAt: v.optional(v.number()),
   helpedAt: v.optional(v.number()),
@@ -62,7 +62,8 @@ export const keeps = v.object({
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
-export const MOST = 5
+export const LEAST = -5
+export const MOST = 10
 /** From here on they are your friend. */
 export const FRIEND = 4
 /** From here on they have nothing to say to you, and teasing is an offence. */
@@ -83,7 +84,7 @@ export const SPOILED_LEVEL = 60
 export const RESCUE_AFTER_MS =
   (NEED_ALARM_LEVEL / NEED_LOSS_PER_HOUR.food + 2) * GAME_HOUR
 
-const bounded = (likes: number) => Math.min(MOST, Math.max(-MOST, likes))
+const bounded = (likes: number) => Math.min(MOST, Math.max(LEAST, likes))
 const isDue = (last: number | undefined, every: number, now: number) =>
   last === undefined || now - last >= every
 
@@ -92,6 +93,68 @@ export const STRANGER: Known = { likes: 0 }
 export type Mood = 'friend' | 'fine' | 'fedUp'
 export const moodOf = ({ likes }: Known): Mood =>
   likes >= FRIEND ? 'friend' : likes <= FED_UP ? 'fedUp' : 'fine'
+
+type Level = {
+  id:
+    | 'fed-up'
+    | 'stranger'
+    | 'acquaintance'
+    | 'friend'
+    | 'good-friend'
+    | 'best-friend'
+  name: string
+  /** How much they have to like you for it. */
+  from: number
+  /** How many hearts it shows. */
+  hearts: number
+  /** What it does for you. */
+  brings?: string
+  /** What they add to the pay for a favour, in whole euros. */
+  extra?: number
+}
+
+/** How well a townsperson knows a player, from the worst to the best. */
+export const LEVELS: ReadonlyArray<Level> = [
+  { id: 'fed-up', name: 'Fed up with you', from: LEAST, hearts: 0 },
+  { id: 'stranger', name: 'Stranger', from: FED_UP + 1, hearts: 0 },
+  {
+    id: 'acquaintance',
+    name: 'Acquaintance',
+    from: POLITE,
+    hearts: 1,
+    brings: 'More likely to believe your excuses.',
+  },
+  {
+    id: 'friend',
+    name: 'Friend',
+    from: FRIEND,
+    hearts: 2,
+    brings: 'Gives you a present, and never calls the police on you.',
+  },
+  {
+    id: 'good-friend',
+    name: 'Good friend',
+    from: 7,
+    hearts: 3,
+    brings: 'Pays €2 more for every favour.',
+    extra: 2,
+  },
+  {
+    id: 'best-friend',
+    name: 'Best friend',
+    from: MOST,
+    hearts: 4,
+    brings: 'Pays €5 more for every favour, and tells you secrets.',
+    extra: 5,
+  },
+]
+
+export const levelOf = ({ likes }: Known): Level =>
+  LEVELS.filter(({ from }) => likes >= from).at(-1) ?? LEVELS[0]
+
+/** What a favour pays, from somebody who knows you this well. */
+export const payFor = ({ pay }: { pay: number }, known: Known) =>
+  pay + (levelOf(known).extra ?? 0)
 
 /** A hello helps once in a while. It always helps to make up. */
 export function greeted(known: Known, now: number): Known {
@@ -120,7 +183,7 @@ export const helped = (known: Known, now: number): Known => ({
 /** There is nothing worse you could have done. */
 export const brokeCookies = (known: Known, now: number): Known => ({
   ...known,
-  likes: -MOST,
+  likes: LEAST,
   furiousAt: now,
 })
 
@@ -161,6 +224,8 @@ type Folk = {
   where: string
   /** What they say to a friend, and to someone they are fed up with. */
   warm: string
+  /** What only a best friend hears. */
+  best: string
   cold: string
   /** What they say when you tease them. */
   hurt: string
@@ -192,6 +257,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'on Marktstraße',
     warm: 'There you are. You were four minutes later yesterday.',
+    best: 'Call me Hilde. Only you. I have not offered it to the other one.',
     cold: 'I am closing the curtain. I can still see you through it.',
     hurt: 'I wrote that down. With the time.',
     thanks: 'Put it there. No, there. Shoes off.',
@@ -204,6 +270,7 @@ export const FOLK: Record<string, Folk> = {
     look: looks('swirl', 'apron', { hair: 'blonde', width: 3 }),
     where: 'on Marktstraße',
     warm: 'I kept the good crust for you. Tell nobody.',
+    best: 'Say du to me. And take the end piece. Nobody gets the end piece.',
     cold: 'We are closed. To you.',
     hurt: 'I get up at two for this.',
     thanks: 'Good weight. You may stay a minute.',
@@ -221,6 +288,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'outside your building',
     warm: 'Your bins are exemplary. I mentioned it at the meeting.',
+    best: 'My first name is Horst. You may use it. Not in the hallway.',
     cold: 'I know which flat you are in.',
     hurt: 'That will be in the notice by the stairs.',
     thanks: 'Received and noted.',
@@ -239,6 +307,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'at the café tables',
     warm: 'The usual? You do not have one. Now you do.',
+    best: 'I spelled your name right. Look. I even practised.',
     cold: 'We are out of everything.',
     hurt: 'I am spelling your name wrong. Forever.',
     thanks: 'You are a delight. Sit anywhere.',
@@ -258,6 +327,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'near the café',
     warm: 'You are early users. Of me.',
+    best: 'You are the only one here I would not replace with an agent.',
     cold: 'My assistant says you are not a fit.',
     hurt: 'I will process that. I have a tool for it.',
     thanks: 'Amazing. I would have had it delivered, but this is so human.',
@@ -270,6 +340,7 @@ export const FOLK: Record<string, Folk> = {
     look: looks('star', 'vest', { height: -1 }),
     where: 'by the Spielmuseum',
     warm: 'You may look at the binder. With your hands behind your back.',
+    best: 'You may touch the card. One finger. I cannot believe I said that.',
     cold: 'I am sleeving. Go away.',
     hurt: 'You bent the mood. Moods do not unbend.',
     thanks: 'Mint. You are mint too.',
@@ -288,6 +359,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'by the station',
     warm: 'Hold this wire. No, the other one. Good friend.',
+    best: 'I have left you the modems. In writing. All eleven.',
     cold: 'Bad signal. Cannot hear you.',
     hurt: 'I have fixed worse things than you.',
     thanks: 'Ah! They do not make them like this. Luckily.',
@@ -306,6 +378,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'walking up and down Marktstraße',
     warm: 'He likes you. He has shown me with his ear.',
+    best: 'Bismarck wants you to have his stick. He has never offered it to anyone.',
     cold: 'Come, Bismarck. We do not know these people.',
     hurt: 'He heard that. He understands more than you.',
     thanks: 'How kind. Nine thousand steps, and you did some of them for me.',
@@ -321,6 +394,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'by the station',
     warm: 'I rang my bell at you. That was affection.',
+    best: 'I waited for you at the lights. I have never waited for anyone.',
     cold: 'On your left. Always on your left.',
     hurt: 'I will think about that uphill.',
     thanks: 'Quick. Not as quick as me. But quick.',
@@ -341,6 +415,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'on Marktstraße',
     warm: 'You look well. I say that to very few people.',
+    best: 'I will tell you who the murderer is. I would only do that for you.',
     cold: 'Have you tried going away?',
     hurt: 'That is a side effect. It passes.',
     thanks: 'Excellent. Take one smile, twice a day.',
@@ -357,6 +432,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'outside the supermarket',
     warm: 'You are in my thesis. In the acknowledgements. Quietly.',
+    best: 'With you I can really be silent. Listen. Did you hear that?',
     cold: 'Shh.',
     hurt: 'I will cite you as an example.',
     thanks: 'Oh! Thank you. I was being silent so loudly.',
@@ -373,6 +449,7 @@ export const FOLK: Record<string, Folk> = {
     }),
     where: 'behind the café square',
     warm: 'Gerlinde grew two centimetres. She knew you were coming.',
+    best: 'The next pumpkin gets your name. I have told Gerlinde. She agrees.',
     cold: 'Mind the bed. All of this is the bed.',
     hurt: 'Weeds talk like that too.',
     thanks: 'Hm. That is a nice thing to do in this weather.',

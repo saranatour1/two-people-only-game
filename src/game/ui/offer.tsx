@@ -20,7 +20,12 @@ const pill =
 export function Offer({ at, actions, open, onOpen }: Offered) {
   if (open)
     return (
-      <Choice name={at.name} actions={actions} onClose={() => onOpen(false)} />
+      <Choice
+        name={at.name}
+        note={at.note}
+        actions={actions}
+        onClose={() => onOpen(false)}
+      />
     )
   const [only] = actions
   const several = actions.length > 1
@@ -33,6 +38,9 @@ export function Offer({ at, actions, open, onOpen }: Offered) {
     >
       {(several || !only.off) && <Key>E</Key>}
       {several ? at.name : only.label}
+      {several && at.note && (
+        <span className="text-sm font-medium">{at.note}</span>
+      )}
     </button>
   )
 }
@@ -46,10 +54,12 @@ const STEPS: Record<string, number> = {
 
 function Choice({
   name,
+  note,
   actions,
   onClose,
 }: {
   name: string | undefined
+  note: string | undefined
   actions: ReadonlyArray<Spot>
   onClose: () => void
 }) {
@@ -96,6 +106,11 @@ function Choice({
       onKeyDown={keepTab}
       className="grid min-w-36 gap-0.5 rounded-2xl bg-card p-1.5 text-card-foreground shadow-lg"
     >
+      {note && (
+        <p role="presentation" className="px-3 pt-1.5 pb-1 text-sm">
+          {name}, <span className="font-bold">{note}</span>
+        </p>
+      )}
       {actions.map((action) => (
         <button
           key={action.id}

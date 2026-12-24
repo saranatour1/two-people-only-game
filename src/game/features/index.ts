@@ -33,6 +33,7 @@ import { sleep } from './sleep'
 import { sleepwalk } from './sleepwalk'
 import { store } from './store'
 import { tax } from './tax'
+import { thread } from './thread'
 import { tiergarten } from './tiergarten'
 import { toes } from './toes'
 import { trash } from './trash'
@@ -53,6 +54,7 @@ const FEATURES = {
   care,
   // Its hand and its hold on the pet are those of care.
   treats,
+  thread,
   // After care, which holds the pet that this one moves about.
   favourite,
   anger,
