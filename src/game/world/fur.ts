@@ -6,7 +6,7 @@ import {
   ZeroFactor,
 } from 'three'
 import type { MeshStandardMaterial, Object3D } from 'three'
-import { HANDS_HEAD, breathe, wetFragment } from './coat'
+import { HANDS_HEAD, breathe, getWet } from './coat'
 import type { Coat } from './coat'
 
 /** The longest hair the model can ask for, in metres. */
@@ -49,7 +49,7 @@ const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
     ));
     along *= 1.0 - 0.7 * press;
   }
-  along *= 1.0 - 0.6 * wet;
+  along *= 1.0 - 0.72 * soaked;
   // Hair rises first and then leans over, so it overlaps like a real coat.
   transformed += normalize(objectNormal) * along * (1.0 - 0.45 * height);
   transformed += lie * along * height * 1.1;
@@ -77,7 +77,7 @@ const FRAGMENT_CUT = /* glsl */ `#include <map_fragment>
   float locks = hash(floor(vRest * 210.0) + 7.0);
   float tuft = mix(0.5, locks, smoothstep(9.0, 3.0, pixel));
   // Wet hair sticks together in tufts.
-  float reach = 0.25 + mix(0.5, 0.15, wet) * one + mix(0.25, 0.6, wet) * tuft;
+  float reach = 0.25 + mix(0.5, 0.15, soaked) * one + mix(0.25, 0.6, soaked) * mix(tuft, lockAt(lockPlace), soaked);
   vec3 middle = fract(strand) - 0.5;
   float edge = 0.95 * (1.0 - height / reach) - length(middle);
   // Hairs thinner than a pixel fade out instead of flickering.
@@ -110,7 +110,7 @@ const FRAGMENT_LIGHT = /* glsl */ `#include <lights_fragment_end>
       float lit = saturate(dot(geometryNormal, directLight.direction) + 0.25);
       float stripe = pow(max(0.0, 1.0 - across * across), 28.0);
       reflectedLight.directSpecular += directLight.color * lit * tip * stripe *
-        (0.02 + 0.09 * diffuseColor.rgb) * (1.0 + wet);
+        (0.02 + 0.09 * diffuseColor.rgb) * (1.0 + 2.5 * soaked);
       float behind = pow(saturate(dot(-directLight.direction, geometryViewDir)), 3.0);
       reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb *
         behind * edge * edge * tip * 0.35;
@@ -163,7 +163,7 @@ export function growFur(body: Object3D, coat: Coat) {
         .replace('#include <map_fragment>', FRAGMENT_CUT)
         .replace('#include <lights_fragment_end>', FRAGMENT_LIGHT)
       breathe(shader)
-      wetFragment(shader)
+      getWet(shader, true)
     }
     material.customProgramCacheKey = () => 'fur'
     const fur = new SkinnedMesh(geometry, material)

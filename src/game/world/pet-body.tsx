@@ -30,6 +30,8 @@ import { hasGone, isAt } from './bodies'
 import { WALKS, makeShade } from './footing'
 import { petRadius } from './pet-places'
 import { growFur } from './fur'
+import { fitSoak, forget, workOn } from './soak'
+import type { Work } from './soak'
 import { growSuds } from './suds'
 import { castShadows, useModel } from './real'
 import type { Touch } from './touch'
@@ -67,6 +69,13 @@ export type PetMotion = {
   wet?: number
   /** The same for shampoo. */
   soap?: number
+  /** What the hands do to its coat, and how high the water stands, in metres. */
+  works?: ReadonlyArray<{ hand: Touch; work: Work }>
+  water?: number
+  /** Makes itself small, from 0 to 1. */
+  ducks?: number
+  /** Has its front paws up on the edge, on its way out, from 0 to 1. */
+  leaves?: number
   /** Gallops instead of walking. */
   races?: boolean
   /** Opens its mouth, from 0 to 1. */
@@ -477,6 +486,10 @@ const NEAR_HAND = 0.3
 const GALLOP = { every: 0.36, legs: 0.85, knees: 0.95, back: 0.24 }
 /** Meanwhile the neck is low, the face looks ahead, and the tail flies behind. */
 const STRETCHED = { neck: 0.62, head: -0.42, tail: 0.1 }
+/** How far it comes down when it ducks, of the way to its belly, and its legs. */
+const DUCKS = { down: 0.24, legs: 0.62 }
+/** Up on its hind legs with the front paws on an edge, in radians. */
+const REARS = { back: 0.66, reach: 0.95, paddle: 0.16, neck: 0.3 }
 /** How often a wet pet shakes from side to side in a second, times 2 pi. */
 const SHAKES = 34
 
@@ -550,6 +563,27 @@ function reactor(
       neck(-0.25 * share, 0, 0)
       jaw?.(0.45 * share, 0, 0)
     },
+    /** Its legs bend and its neck goes in: it would rather be smaller. */
+    duck(share: number) {
+      const bend = DUCKS.legs * share
+      for (const { front, hind } of legs) {
+        front[0](bend, 0, 0)
+        front[1](-bend * 1.7, 0, 0)
+        hind[0](-bend, 0, 0)
+        hind[1](bend * 1.7, 0, 0)
+      }
+      neck(0.22 * share, 0, 0)
+    },
+    /** Stands on its hind legs and looks for a hold with the front ones. */
+    rear(time: number, share: number) {
+      for (const { out, front, hind } of legs) {
+        const paddle = Math.sin(time * 7 + out * 1.3) * REARS.paddle
+        front[0]((-REARS.reach + paddle) * share, 0, 0)
+        front[1]((0.35 - paddle) * share, 0, 0)
+        hind[0](REARS.back * 0.9 * share, 0, 0)
+      }
+      neck(REARS.neck * share, 0, 0)
+    },
     arch: (share: number) => spine(0.16 * share, 0, 0),
     /** Straight up, with a hook at the end: a cat that is pleased. */
     raiseTail(share: number) {
@@ -621,6 +655,15 @@ function useBody(id: string, model: PetLook['body']) {
     chest.getWorldPosition(feel.ribs.value).add(RIBS)
     // Only a body that says how its hair lies gets fur.
     const fur = growFur(body, feel)
+    const alongTo = (bone: string) =>
+      body.getObjectByName(bone)!.getWorldPosition(new Vector3()).z
+    const neck = alongTo(BODIES[model].head)
+    fitSoak(feel, body, neck)
+    // For whatever lies on its back.
+    body.userData.trunk = {
+      hips: alongTo(BODIES[model].lie.hind[0].replace('*', 'L')),
+      neck,
+    }
     const suds = growSuds(body, feel, BODIES[model].head)
     const mixer = new AnimationMixer(body)
     const clips = Object.fromEntries(
@@ -633,7 +676,10 @@ function useBody(id: string, model: PetLook['body']) {
     body.updateMatrixWorld(true)
     const traits = BODIES[model]
     const bend = bender(body)
+    const hip = body.getObjectByName(traits.lie.hind[0].replace('*', 'L'))!
     return {
+      /** How far behind its middle the hind legs are, in metres. */
+      behind: -hip.getWorldPosition(new Vector3()).z,
       body,
       feel,
       react: reactor(bend, body, traits),
@@ -653,6 +699,7 @@ function useBody(id: string, model: PetLook['body']) {
 }
 
 const NO_HANDS: ReadonlyArray<Touch> = []
+const NOTHING: ReadonlyArray<never> = []
 const palm = new Vector3()
 
 /** Where on the body the hands are, each as a share from 0 to 1. */
@@ -738,6 +785,7 @@ function Body({
     tail,
     ears,
     layDown,
+    behind,
   } = useBody(look, model)
   useEffect(
     () => () =>
@@ -781,6 +829,9 @@ function Body({
     shake: 0,
     shut: 0,
     pants: 0,
+    low: 0,
+    up: 0,
+    spray: 0,
   })
   const [blinks] = useState(() => nowAndThen(1.5, 7))
   const [flicks] = useState(() => [nowAndThen(3, 12), nowAndThen(3, 12)])
@@ -832,6 +883,25 @@ function Body({
     feel.wet.value = damp(feel.wet.value, now.wet ?? 0, 4, step)
     feel.soap.value = damp(feel.soap.value, now.soap ?? 0, 4, step)
     if (suds) suds.visible = feel.soap.value > 0.02
+    for (const { hand, work } of now.works ?? NOTHING)
+      if (hand.reach > 0.6)
+        workOn(
+          feel,
+          root.current
+            .worldToLocal(palm.copy(hand.at))
+            .divideScalar(traits.size),
+          work,
+          step,
+        )
+    if (now.water !== undefined)
+      feel.waterline.value = damp(
+        feel.waterline.value,
+        (now.water - at.y) / traits.size,
+        6,
+        step,
+      )
+    // Dry again.
+    else if (feel.wet.value < 0.01 && feel.soap.value < 0.01) forget(feel)
     feelHands(feel, now.hands ?? NO_HANDS)
     const busy = walking || playing === 'Eat'
     const feels = walking ? undefined : now.hand
@@ -870,7 +940,13 @@ function Body({
     )
     const flat = soften(
       'ears',
-      hates || now.feels === 'cross' ? 1 : feels === 'wary' ? 0.55 : 0,
+      hates || now.feels === 'cross'
+        ? 1
+        : feels === 'wary'
+          ? 0.55
+          : now.works?.length
+            ? 0.35
+            : 0,
       12,
     )
     const isCat = traits.cross > 0
@@ -892,13 +968,30 @@ function Body({
     const push = soften('push', pleased ? touched.press * aside : 0, 5)
     const shake = soften('shake', now.shakes ?? 0, 10)
     const shiver = calm ? 0 : (now.trembles ?? 0)
+    // Water from above: the head goes down, and the eyes nearly shut.
+    const spray = soften(
+      'spray',
+      now.works?.some(
+        ({ hand, work }) =>
+          hand.reach > 0.6 && (work === 'wets' || work === 'rinses'),
+      )
+        ? 1
+        : 0,
+      4,
+    )
+    const up = soften('up', now.leaves ?? 0, 7)
+    const low =
+      soften('low', Math.max(now.ducks ?? 0, spray * 0.4), 3) * (1 - up)
+    const tilt = REARS.back * up
 
     // Into the hand, or down and out from under it.
     const away = -Math.sign(aside || 1) * flinch
     body.position.set(
       0.018 * push + 0.05 * away + Math.sin(time * 71) * 0.0035 * shiver,
       lift -
-        traits.lie.down * traits.size * lie -
+        traits.lie.down * traits.size * (lie + DUCKS.down * low) +
+        // It turns round its hind legs, which stay where they are.
+        behind * traits.size * Math.sin(tilt) -
         0.035 * flinch -
         0.02 * shiver +
         0.05 *
@@ -907,14 +1000,21 @@ function Body({
       0,
     )
     body.rotation.set(
-      race * 0.12 * Math.cos((time / GALLOP.every) * Math.PI * 2) +
+      -tilt +
+        race * 0.12 * Math.cos((time / GALLOP.every) * Math.PI * 2) +
         0.05 * arch * touched.rump,
       0,
-      -0.05 * push - 0.06 * away + Math.sin(time * SHAKES) * 0.045 * shake,
+      -0.05 * push -
+        0.06 * away +
+        Math.sin(time * SHAKES) * 0.045 * shake +
+        // Nobody stands quite still in water.
+        (now.water === undefined ? 0 : Math.sin(time * 0.9) * 0.018),
     )
     if (race > 0.01) react.gallop(time, race)
     else react.stands()
     if (shake > 0.01) react.shake(time, shake)
+    if (low > 0.01) react.duck(low)
+    if (up > 0.01) react.rear(time, up)
     if (arch > 0.01) react.arch(arch)
     if (raised > 0.01) react.raiseTail(raised)
     if (kicks > 0.05) react.kick(time, kicks)
@@ -925,7 +1025,7 @@ function Body({
       layDown(at.y + lift, lie, round, snug)
     }
     head(
-      nod - 0.3 * chin + STRETCHED.head * race,
+      nod + 0.16 * spray - 0.3 * chin + STRETCHED.head * race,
       side,
       lean * (touched.press ? Math.sign(aside || 1) : 1) +
         Math.sin(time * SHAKES) * 0.34 * shake,
@@ -948,7 +1048,7 @@ function Body({
       3,
     )
     const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)
-    feel.shut.value = Math.max(sleepy, blink)
+    feel.shut.value = Math.max(sleepy, blink, spray * 0.45)
     const pants = soften('pants', walking ? 1 : 0, walking ? 0.6 : 0.25)
     breaths.current +=
       step * Math.PI * 2 * MathUtils.lerp(BREATH.calm, BREATH.busy, pants)

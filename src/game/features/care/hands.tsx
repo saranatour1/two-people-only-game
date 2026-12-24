@@ -8,7 +8,7 @@ import type { Skin } from '../../world/skin'
 import { letGo, touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { walker } from '../../world/walker'
-import { hand, isClose } from './hand'
+import { PALM, hand, isClose } from './hand'
 import { headOf, noseOf, strokeAt } from './parts'
 
 /** How long a hand takes over one stroke and the way back, and how many it does. */
@@ -22,19 +22,20 @@ const RESTS_MS = 1_300
 const SMELLS_MS = 1_500
 /** A hand that rests moves this slowly, to and fro. */
 const LAZY_MS = 4_200
-/** The palm is this thick, in metres. */
-const PALM = 0.026
 /** How far beside the pet the mouse can be, in metres. */
 const BESIDE = 0.12
 /** Nobody has arms as long as this. */
 const TOO_FAR = 1.7
 /** How high the hand goes between two strokes. */
 const LIFTS = 0.09
+/** Rounds a second of a hand that rubs, times 2 pi. */
+const ROUNDS = 13
 
 const mouse = new Vector2()
 const pointer = new Raycaster()
 const before = new Vector3()
 const step = new Vector3()
+const side = new Vector3()
 
 type Goal = { at: Vector3; out: Vector3; press: number; scratch: number }
 /** Under the chin and on the cheeks it is the fingers that move. */
@@ -72,7 +73,7 @@ export default function Hands() {
       press: 1,
       scratch: 0,
     }
-    const { stroke, over: tool = 0 } = hand.doing[whose]
+    const { stroke, over: tool = 0, rubs = 0, cloth = 0 } = hand.doing[whose]
     const time = performance.now()
     const passed = stroke ? (time - stroke.at) / STROKE_TAKES_MS : Infinity
     if (stroke && passed < TIMES) {
@@ -117,6 +118,18 @@ export default function Hands() {
     }
     if (whose === 'own' && stroke) since.current ??= -Infinity
     goal.at.addScaledVector(goal.out, PALM)
+    if (rubs && goal.press) {
+      // A back is round, so the hand would sink into it further out.
+      goal.at.addScaledVector(goal.out, cloth + rubs * 0.35)
+      const round = (time / 1_000) * ROUNDS
+      side.crossVectors(goal.out, AIR).normalize()
+      goal.at.addScaledVector(side, Math.cos(round) * rubs)
+      goal.at.addScaledVector(
+        side.cross(goal.out),
+        Math.sin(round) * rubs * 0.6,
+      )
+      goal.scratch = Math.max(goal.scratch, 0.5)
+    }
     if (goal.press === 0) goal.at.y += LIFTS
     if (tool) {
       // Held over it, not on it.
