@@ -258,6 +258,10 @@ export function Game() {
     carrying,
   )
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
+  const visits = useHome(
+    'visits',
+    home ? { householdId: home.house._id } : 'skip',
+  )
   const partnerLook = partner?.look ?? defaultLook(otherOutfit)
   const partnerTag = partner && {
     name: partner.name,
@@ -270,7 +274,11 @@ export function Game() {
     !isGone(partnerDoing.state) &&
     // A place from before they were locked up or let out. Visitors are free.
     (partnerDoing.state === 'jail') ===
-      (partnerSpot?.place === 'jail' && behindBars(partnerSpot))
+      (partnerSpot?.place === 'jail' && behindBars(partnerSpot)) &&
+    // You may each be visiting somebody else.
+    !(
+      partnerSpot?.place === 'visit' && visits?.partnerIn !== visits?.mine?.flat
+    )
       ? partnerSpot
       : null
   // Whoever closes the game in a cell lies on a bunk there.
@@ -365,7 +373,12 @@ export function Game() {
       },
       carrying: spot.carrying,
     }))
-  setSeen(partnerHere?.place === place || neighbours.length > 0)
+  setSeen(
+    partnerHere?.place === place ||
+      neighbours.length > 0 ||
+      place === 'visit' ||
+      (place === 'flat' && Boolean(visits?.guests.length)),
+  )
   const news = useNews(
     liveHome?.house,
     partner?.name,
@@ -1138,6 +1151,7 @@ function useIsLate(isWaiting: boolean) {
 const DOORS: Record<Place, { x: number; z: number } | null> = {
   town: null,
   flat: HOME,
+  visit: HOME,
   stairs: HOME,
   jail: HOME,
   store: ENTRANCE,
@@ -1151,6 +1165,7 @@ const DOORS: Record<Place, { x: number; z: number } | null> = {
 
 const ROOMS = {
   flat: 'Your flat',
+  visit: 'The neighbours’ flat',
   stairs: 'The stairs',
   jail: 'A cell',
   store: 'The supermarket',

@@ -9,7 +9,9 @@ import { doingOf } from './lib/doing'
 import { internalMutation, mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
+import { petPlace } from './lib/pet'
 import { freeFlat, usersIn } from './lib/residents'
+import { patchVisits } from './lib/visiting'
 import { neighboursIn, putHome } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 import { wastedRanking } from './stats'
@@ -219,12 +221,12 @@ async function requireNeighbour(
   return neighbour
 }
 
-/** Rings a neighbour's bell, whatever happens afterwards. */
+/** Rings a neighbour's bell, whatever happens afterwards. Says whose it was. */
 export async function ringBell(
   ctx: MutationCtx,
   household: Doc<'households'>,
   flat: number,
-): Promise<void> {
+): Promise<Id<'households'>> {
   const neighbour = await requireNeighbour(ctx, household, flat)
   const now = Date.now()
   if (
@@ -237,14 +239,26 @@ export async function ringBell(
   await ctx.db.patch('households', neighbour._id, {
     bell: { fromFlat: household.flat!, at: now },
   })
+  return neighbour._id
 }
 
+/** Rings and waits to be let in. See visits.ts. */
 export const ring = mutation({
   args: { flat: v.number() },
   returns: v.null(),
   handler: async (ctx, { flat }) => {
-    const { household } = await requireHome(ctx)
-    await ringBell(ctx, household, flat)
+    const { user, household } = await requireHome(ctx)
+    const petAt = petPlace(household)
+    if (petAt.at === 'out' && petAt.userId === user._id)
+      throw new ConvexError(
+        `Take ${household.petName} home first. Two pets in one flat is a war.`,
+      )
+    const theirs = await ringBell(ctx, household, flat)
+    const at = Date.now()
+    await patchVisits(ctx, household._id, () => ({ rang: { flat, at } }))
+    await patchVisits(ctx, theirs, () => ({
+      knock: { householdId: household._id, flat: household.flat!, at },
+    }))
     return null
   },
 })

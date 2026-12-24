@@ -39,6 +39,7 @@ import { trash } from './trash'
 import { sound } from './sound'
 import { treats } from './treats'
 import { trouble } from './trouble'
+import { visits } from './visits'
 import { walkies } from './walkies'
 
 /** The most pressing first: only one sheet and two icons fit at a time. */
@@ -56,6 +57,8 @@ const FEATURES = {
   favourite,
   anger,
   settle,
+  // Somebody waits at the door.
+  visits,
   trouble,
   post,
   family,

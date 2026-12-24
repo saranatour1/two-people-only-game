@@ -96,6 +96,8 @@ import type * as lib_townspeople from "../lib/townspeople.js";
 import type * as lib_trash from "../lib/trash.js";
 import type * as lib_treats from "../lib/treats.js";
 import type * as lib_trouble from "../lib/trouble.js";
+import type * as lib_visiting from "../lib/visiting.js";
+import type * as lib_visits from "../lib/visits.js";
 import type * as lib_walkies from "../lib/walkies.js";
 import type * as lib_whereabouts from "../lib/whereabouts.js";
 import type * as milestones from "../milestones.js";
@@ -123,6 +125,7 @@ import type * as trash from "../trash.js";
 import type * as treats from "../treats.js";
 import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
+import type * as visits from "../visits.js";
 import type * as walkies from "../walkies.js";
 import type * as work from "../work.js";
 
@@ -221,6 +224,8 @@ declare const fullApi: ApiFromModules<{
   "lib/trash": typeof lib_trash;
   "lib/treats": typeof lib_treats;
   "lib/trouble": typeof lib_trouble;
+  "lib/visiting": typeof lib_visiting;
+  "lib/visits": typeof lib_visits;
   "lib/walkies": typeof lib_walkies;
   "lib/whereabouts": typeof lib_whereabouts;
   milestones: typeof milestones;
@@ -248,6 +253,7 @@ declare const fullApi: ApiFromModules<{
   treats: typeof treats;
   trouble: typeof trouble;
   users: typeof users;
+  visits: typeof visits;
   walkies: typeof walkies;
   work: typeof work;
 }>;

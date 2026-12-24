@@ -1,6 +1,9 @@
+import { DISH_IDS, FOOD_IDS, stockOf } from '../../../../convex/lib/kitchen'
+import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { mover } from '../../world/walker'
 import type { Partner } from '../feature'
 import type { Signal } from '../moves/moves'
+import { thingIn } from './items'
 import type { StoreId } from './places'
 
 /** Changes every frame, so it lives outside React. */
@@ -33,3 +36,24 @@ export const isAtIt = (
 ) =>
   (here && mover.doing?.id === move) ||
   (partner?.spot?.place === 'flat' && partner.spot.gesture?.id === move)
+
+/** What you can see on the shelves: all there is, minus what somebody holds. */
+export function shelvesOf(
+  kitchen: Kitchen,
+  held: ReadonlyArray<string | null | undefined>,
+): Record<string, number> {
+  const inHands = held.map(thingIn)
+  const holding = (id: ThingId) => inHands.filter((one) => one === id).length
+  return {
+    ...kitchen.away,
+    ...Object.fromEntries(
+      FOOD_IDS.map((id) => [id, stockOf(kitchen, id) - holding(id)]),
+    ),
+    ...Object.fromEntries(
+      DISH_IDS.map((id) => [
+        id,
+        kitchen.table?.includes(id) || holding(id) ? 0 : 1,
+      ]),
+    ),
+  }
+}

@@ -1,3 +1,4 @@
+import { doorX } from '../../../convex/lib/visits.ts'
 import { FLOORS } from '../../../convex/lib/museum.ts'
 import type { Floor } from '../../../convex/lib/museum.ts'
 import type { Pace } from '../features/moves/movement'
@@ -6,6 +7,8 @@ import type { Pace } from '../features/moves/movement'
 
 export type Place =
   | 'flat'
+  /** The flat of a neighbour who let you in. See features/visits. */
+  | 'visit'
   | 'stairs'
   | 'town'
   | 'jail'
@@ -15,6 +18,7 @@ export type Place =
   | Floor
 /** Rooms that a feature draws, all of them, as its scene for that place. */
 export const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
+  'visit',
   'store',
   'permit-office',
   'work-office',
@@ -147,7 +151,7 @@ export const beside = (
 })
 
 /** One landing, four front doors, and the stairs down to the street. */
-export const doorX = (flat: number) => -3.7 + flat * 2.15
+export { doorX }
 /** Steps from the landing down to the hall, each `rise` high and `tread` deep. */
 export const STAIRS = {
   x: 5,

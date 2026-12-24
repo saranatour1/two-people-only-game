@@ -50,7 +50,7 @@ The rest of the setup is in `wrangler.jsonc`. `cloudflare/missing.ts` answers fo
 - **Moves** are in `src/game/features/moves`: `movement.ts` decides where a body goes, `animate.ts` mixes the animations, and `moves.ts` lists every move. To add one, put its animation in `src/assets/models/moves.glb` and a line in `moves.ts`. The partner is told the move's name along with where you are. A move with `kneels` goes down on both knees, and `reaches` says what the right hand does there. What arms and head do on top of an animation, such as holding a phone, is in `poses.ts`. `gait.ts` says where feet and body are in every step of a run, and `legs.ts` puts the legs there.
 - **Looking at the pet**: `attention.ts` in `src/game/world` says when people look at it and what their face shows. `person.tsx` turns their head there, `figure.ts` moves the eyes within the drawn face, and `hand.head` is where the pet's head is. Everybody breathes, unless the browser asks for less motion.
 - **Seats** are listed in `src/game/world/seats.ts`. Whoever stands on one is sitting or lying there, so nothing more is sent. An offline partner lies in bed.
-- **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and each other on the stairs and in town, with the name on their door and never their own. What happens inside a flat stays there. See `convex/neighbours.ts`.
+- **Neighbours** are other pairs in the same building. They see a door, a light and a doormat, and each other on the stairs and in town, with the name on their door and never their own. What happens inside a flat stays there, unless somebody lets them in, see Visits. See `convex/neighbours.ts`.
 - **Loading screens are drawings of your own pet**, in `src/game/loading.tsx` and `on-the-way.tsx`, and move in `src/styles/loading.css`. The first one is part of the page, so it shows before the game has loaded and must not import anything big. A new coat needs its colors in `src/game/pet-drawn.ts`. Waits under 0.3 seconds show nothing, except at the start. Short ones inside a screen use the paw prints in `src/game/ui/paws.tsx`.
 - **Everything on the screen looks like one game.** The colors, outlines and the `press` class for buttons that go down are in `src/styles/app.css`. Yellow is what to press next. `shadow-sm` to `shadow-2xl` draw an ink outline, so they need a gap around them. `src/game/ui/face.tsx` draws the portraits of the players.
 - **The flat is furnished with scanned models and materials** from `src/assets/models`, `src/assets/textures` and `src/assets/light`, loaded by `src/game/world/real.tsx`. The walls and floors load first and show before the furniture is there. `baked.tsx` joins the furniture so it draws quickly, and `finish.tsx` adds soft contact shadows and turns them off on a slow computer. Sources and licences are in [CREDITS.md](CREDITS.md).
@@ -454,6 +454,17 @@ Lost wallets, stolen bikes, leaking pipes and complaining neighbours.
 - **Places in town** are in `places.ts`, each of them checked to be somewhere you can stand.
 - **Wallets and parcels** go back to the townspeople themselves, wherever their day has taken them. Their place, name and look come from the people feature.
 - **Offences** it reports: `wallet` for keeping the cash, `parcel` for opening somebody else's, and `bike` for being seen taking your bike back.
+
+### Visits
+
+Ring at a neighbour's door, and if they let you in you can look around, meet the pet and eat their food.
+
+- **Getting in:** whoever rings waits at the door for a minute. Somebody who is at home gets a card, and lets in everybody from that flat who stands there. Nobody visits with a pet on the lead or in the carrier.
+- **A guest is at a place of their own**, `visit`, which looks like the flat. So nothing that works in your own flat works there, and everything a guest does goes by the flat they live in. They never see your money, diary or parcels, or what the pet loves.
+- **Food:** something out of the fridge or the cupboard that needs no cooking, or a portion that is on the table. It is gone for the hosts, whose diary says so. Then the guest is full, as after a döner.
+- **The pet** can be stroked, and shows what it thinks of that. It does not love anybody more or less for it.
+- **It ends** when the guest leaves, when a host says goodbye at the front door, a few seconds after the last host has gone, or when the guest reloads the page or goes offline.
+- **Who may see what** is in `convex/visits.ts`, where `insideOf` guards every query. The rules are in `convex/lib/visits.ts`, and what a flat stores is `households.visits`.
 
 ### Walkies
 

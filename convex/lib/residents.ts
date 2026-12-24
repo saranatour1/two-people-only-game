@@ -7,6 +7,7 @@ import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
+import { endVisit, sendAllOut } from './visiting'
 import { forgetSpot, seenFromAfar } from './whereabouts'
 
 // No 0/O, 1/I/L, so a code can be read out loud.
@@ -113,6 +114,7 @@ export async function moveOut(
   { _id: householdId }: Pick<Doc<'households'>, '_id'>,
 ) {
   const kept = await movingOut(ctx, { userId: user._id, householdId })
+  await endVisit(ctx, user._id, householdId)
   // Read after the features cleaned up, because they may have changed it.
   const household = (await ctx.db.get('households', householdId))!
   const { [user._id]: leaver, ...players } = household.players ?? {}
@@ -129,6 +131,7 @@ export async function moveOut(
   await forgetSpot(ctx, user._id)
   const staying = await usersIn(ctx, household._id)
   if (staying.length === 0) {
+    await sendAllOut(ctx, household)
     await wastedRanking.deleteIfExists(ctx, household)
     await ctx.db.delete('households', household._id)
     await ctx.scheduler.runAfter(0, internal.households.clearDiary, {
