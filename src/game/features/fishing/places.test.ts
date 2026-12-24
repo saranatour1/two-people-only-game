@@ -3,14 +3,16 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { NEAREST, WATERS, castTo } from '../../../../convex/lib/fishing.ts'
 import { LIMITS } from '../../outdoors/places.ts'
+import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
+import { BLOCKS as FENCES, islandAt } from '../tiergarten/places.ts'
 import { BLOCKS, arrivalAt, from } from './places.ts'
 
 const RAW = readFileSync('src/assets/soltau/town.json', 'utf8')
 globalThis.fetch = async () => new Response(RAW)
 const town = await loadTown()
 const isWet = (x: number, z: number) =>
-  town.water.some((ring) => contains(ring, x, z))
+  town.water.some((ring) => contains(ring, x, z)) && islandAt({ x, z }) === 0
 
 /** How far a point is from the stones at the edge of the water. */
 function toEdge(x: number, z: number) {
@@ -44,7 +46,7 @@ for (const water of WATERS) {
       assert.equal(town.inBuilding(x, z), undefined)
       assert.ok(x > LIMITS.minX && x < LIMITS.maxX)
       assert.ok(z > LIMITS.minZ && z < LIMITS.maxZ)
-      for (const block of BLOCKS)
+      for (const block of [...BLOCKS, ...FENCES])
         assert.ok(
           Math.abs(block.x - x) > block.w / 2 + 0.26 ||
             Math.abs(block.z - z) > block.d / 2 + 0.26,
@@ -53,6 +55,35 @@ for (const water of WATERS) {
     }
     const [one, other] = stands
     assert.ok(Math.hypot(one.x - other.x, one.z - other.z) > 1.6)
+  })
+
+  test(`the warden gets to ${id} with dry feet, and stops behind them`, () => {
+    const cars = parked(town.cars)
+    const { comes, goes } = water.beat
+    assert.deepEqual(comes.at(-1), goes[0])
+    for (const path of [comes, goes])
+      path.slice(1).forEach(([bx, bz], index) => {
+        const [ax, az] = path[index]
+        const steps = Math.ceil(Math.hypot(bx - ax, bz - az) * 3)
+        for (let step = 0; step <= steps; step++) {
+          const x = ax + ((bx - ax) * step) / steps
+          const z = az + ((bz - az) * step) / steps
+          assert.ok(!isWet(x, z), `${x}, ${z} is in the water`)
+          assert.ok(toTree(x, z) > 0.6, `${x}, ${z} is in a tree`)
+          assert.equal(town.inBuilding(x, z), undefined, `${x}, ${z}`)
+          assert.ok(!cars.some((car) => touches(car, { x, z }, 0.3)))
+          for (const { x: bx, z: bz, w, d } of FENCES)
+            assert.ok(
+              Math.abs(bx - x) > w / 2 + 0.3 || Math.abs(bz - z) > d / 2 + 0.3,
+              `${x}, ${z} is in a fence`,
+            )
+        }
+      })
+    const [x, z] = goes[0]
+    for (const stand of stands) {
+      const away = Math.hypot(stand.x - x, stand.z - z)
+      assert.ok(away > 1.4 && away < 4, `${away} m behind them`)
+    }
   })
 
   test(`every cast at ${id} lands in the water`, () => {

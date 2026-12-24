@@ -7,7 +7,12 @@ import type { Place } from './world/levels'
 /** Made on the spot. Browsers allow them after the first key press. */
 let audio: AudioContext | undefined
 
-function tone(pitch: number, after: number, length: number, volume: number) {
+export function tone(
+  pitch: number,
+  after: number,
+  length: number,
+  volume: number,
+) {
   audio ??= openAudio()
   const start = audio.currentTime + after
   const voice = audio.createOscillator()

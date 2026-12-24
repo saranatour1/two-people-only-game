@@ -105,6 +105,11 @@ const SPINNING = { speed: [0.75, 1.4], strain: [0.85, 1.3] } as const
 /** With the better reel, and with the better rod. */
 const FAST_REEL = 1.5
 const CARBON_ROD = 0.68
+const GOLDEN_ROD = 0.45
+/** The net saves the last metres, and how much of the strain there. */
+const NET = { reaches: 4.5, strain: 0.45 }
+/** How many seconds more the bell gives you to strike. */
+const BELL = 0.6
 /** How often each kind of fish pulls, how far it gets, and how fast it comes in. */
 const PACES: Record<Pace, { beat: number; takes: number; comes: number }> = {
   slow: { beat: 0.6, takes: 0.6, comes: 0.85 },
@@ -168,6 +173,7 @@ export function release(
     power,
     at: Math.round(now),
     fly: line.tackle.includes('fly'),
+    glow: line.tackle.includes('glow'),
   }
   line.cast = cast
   line.caught = biting(cast)
@@ -262,7 +268,10 @@ export function goOn(line: Line, seconds: number): void {
       if (line.held) {
         phase.strain +=
           seconds *
-          (line.tackle.includes('rod') ? CARBON_ROD : 1) *
+          strengthOf(line) *
+          (line.tackle.includes('net') && phase.far < NET.reaches
+            ? NET.strain
+            : 1) *
           turning(SPINNING.strain) *
           (STRAINS.reeling * (0.35 + force) +
             STRAINS.weight * force +
@@ -290,7 +299,13 @@ export function goOn(line: Line, seconds: number): void {
 
 /** How long the float stays under. */
 const underFor = (line: Line) =>
-  UNDER.weak + (UNDER.strong - UNDER.weak) * pullOf(line)
+  UNDER.weak +
+  (UNDER.strong - UNDER.weak) * pullOf(line) +
+  (line.tackle.includes('bell') ? BELL : 0)
+
+/** What the rod leaves of the strain. */
+const strengthOf = ({ tackle }: Line) =>
+  tackle.includes('gold') ? GOLDEN_ROD : tackle.includes('rod') ? CARBON_ROD : 1
 
 export const paceOf = ({ caught }: Line): Pace =>
   (caught && kindOf(caught.kind).pace) ?? 'steady'
