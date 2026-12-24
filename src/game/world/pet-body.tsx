@@ -157,6 +157,8 @@ const COON_LIES = {
 
 /** From the chest bone to the middle of the ribs, in metres. */
 const RIBS = new Vector3(0, -0.03, -0.1)
+/** How far the lids of a cat are down while it is awake, or it would stare. */
+const CALM_LIDS = 0.47
 /** How far they go out, in metres, and how many breaths a second. */
 const BREATH = { deep: 0.0035, calm: 0.42, busy: 1.1 }
 
@@ -941,14 +943,14 @@ function Body({
       hates || cry > 0.1
         ? 0
         : feels === 'loves'
-          ? 0.5
+          ? 0.65
           : lie > 0.5 || feels === 'likes'
             ? 0.22
             : 0,
       3,
     )
     const blink = calm ? 0 : blinks(time, isCat && pleased ? 1.3 : 0.24)
-    feel.shut.value = Math.max(sleepy, blink)
+    feel.shut.value = Math.max(isCat ? CALM_LIDS : 0, sleepy, blink)
     const pants = soften('pants', walking ? 1 : 0, walking ? 0.6 : 0.25)
     breaths.current +=
       step * Math.PI * 2 * MathUtils.lerp(BREATH.calm, BREATH.busy, pants)

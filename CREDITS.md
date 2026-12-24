@@ -25,8 +25,8 @@ about AI: [Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/),
 [Husky](https://grab3d.com/models/animals/husky-dog/) and
 [Dog](https://grab3d.com/models/animals/dog/). Changes: fewer triangles, smaller
 pictures, more coats, sitting and eating movements, a skeleton for the ones
-that came without, a map of how the fur lies for all but the Sphynx, and
-whiskers for the Maine Coon.
+that came without, a map of how the fur lies for all but the Sphynx
+and the Maine Coon, and whiskers for the Maine Coon, whose fur is part of its shape.
 
 The animals of the Tiergarten in `src/assets/models/zoo` are by Grab3D as well, under
 the same CC0 1.0 and with the same note about AI:
