@@ -4,8 +4,12 @@ import { useNow } from '../../use-now'
 import { useHome } from '../../use-home'
 import type { Feature } from '../feature'
 import { useNews } from '../use-news'
-import { BenefitsSheet } from './sheet'
 import { formatMoney } from '~/lib/format'
+import { onDemand } from '../../ui/on-demand'
+
+const BenefitsSheet = onDemand(
+  async () => (await import('./sheet')).BenefitsSheet,
+)
 
 /** Money from the state, for whoever can fill in the forms. */
 export const benefits: Feature = {

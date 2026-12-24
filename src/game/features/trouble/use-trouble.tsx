@@ -1,3 +1,4 @@
+import { ownerName } from './owner'
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -23,10 +24,16 @@ import {
   before,
 } from './places'
 import type { Stand } from './places'
-import { BikeSheet, LockSheet, TroubleSheet, ownerName } from './sheets'
 import type { BikeNews, Choices } from './sheets'
 import { BoxIcon, SearchIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const BikeSheet = onDemand(async () => (await import('./sheets')).BikeSheet)
+const LockSheet = onDemand(async () => (await import('./sheets')).LockSheet)
+const TroubleSheet = onDemand(
+  async () => (await import('./sheets')).TroubleSheet,
+)
 
 const InTown = lazy(async () => ({ default: (await import('./scene')).InTown }))
 const Leak = lazy(async () => ({ default: (await import('./scene')).Leak }))

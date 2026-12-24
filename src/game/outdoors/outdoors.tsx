@@ -1,4 +1,5 @@
 import { asset } from '~/assets'
+import { cn } from 'cn'
 import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
@@ -94,6 +95,11 @@ type OutdoorsProps = {
   onNear: (id: string | null) => void
   /** Shows until the town is there. */
   waiting: ReactNode
+  /**
+   * Nobody is out. The houses, streets and pictures stay, because building them
+   * again takes many times longer than coming back to them. Nothing is drawn.
+   */
+  hidden: boolean
 }
 
 const REACH = 2.4
@@ -138,8 +144,13 @@ const UP = new Vector3(0, 1, 0)
 
 export default function Outdoors(props: OutdoorsProps) {
   return (
-    <div className="absolute inset-0 bg-[#a9b4c4]">
-      <Suspense fallback={props.waiting}>
+    <div
+      className={cn(
+        'absolute inset-0 bg-[#a9b4c4]',
+        props.hidden && 'invisible',
+      )}
+    >
+      <Suspense fallback={!props.hidden && props.waiting}>
         <Scene {...props} town={use(loadTown())} />
       </Suspense>
     </div>
@@ -187,10 +198,14 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
 }
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
-  const { offer, partner, view } = props
+  const { offer, partner, view, hidden } = props
   const { dpr, giveIn } = useDots('town', 1.75)
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
+  /** Everyone who moves starts anew each time, as if the town were. */
+  const [visit, setVisit] = useState({ count: 0, hidden })
+  if (visit.hidden !== hidden)
+    setVisit({ count: visit.count + (hidden ? 0 : 1), hidden })
   // Nobody drives with a parcel in their arms. It lies in the back.
   const { move } = useRide() ?? {}
   const isSeated = isSeat(move) || isAboard(move) || isKind(move)
@@ -199,25 +214,31 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
       <Canvas
         shadows
         // `Asks` draws the pictures. Held still, only what changes is drawn.
-        frameloop={props.paused ? 'demand' : 'never'}
+        frameloop={props.paused && !hidden ? 'demand' : 'never'}
         dpr={dpr}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
           <Sky />
-          {view !== 'map' && <Fall />}
+          {view !== 'map' && !hidden && <Fall />}
           <PlaceLight name="sky" intensity={1.5} dark={0.3} />
           <Ground town={town} />
           <Quarters town={town} />
           <Entrance />
           <Streetlife town={town} />
           <Cars town={town} />
-          {view === 'window' ? (
+          {hidden ? null : view === 'window' ? (
             <Watch town={town} />
           ) : (
             <>
-              <Walk {...props} view={view} town={town} body={body} />
+              <Walk
+                key={visit.count}
+                {...props}
+                view={view}
+                town={town}
+                body={body}
+              />
               <group ref={body} visible={false}>
                 <Person
                   look={props.look}
@@ -230,7 +251,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             </>
           )}
           {/* The map has its own mark for them. */}
-          {partner && (
+          {partner && !hidden && (
             <PartnerBody
               {...partner}
               carrying={
@@ -247,19 +268,23 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
           )}
           <Neighbours
             list={
-              view === 'walk'
-                ? props.neighbours
-                : props.neighbours.map((one) => ({ ...one, tag: undefined }))
+              hidden
+                ? []
+                : view === 'walk'
+                  ? props.neighbours
+                  : props.neighbours.map((one) => ({ ...one, tag: undefined }))
             }
           />
-          <Scenes list={props.scenes} />
+          {!hidden && <Scenes list={props.scenes} />}
           <Specks />
-          {!props.paused && <Asks view={view} onStrain={giveIn} />}
+          {!props.paused && !hidden && <Asks view={view} onStrain={giveIn} />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
-      {!arrived && props.waiting}
-      {offer && view === 'walk' && <Use key={offer.at.id} {...offer} />}
+      {!arrived && !hidden && props.waiting}
+      {offer && view === 'walk' && !hidden && (
+        <Use key={offer.at.id} {...offer} />
+      )}
     </>
   )
 }
@@ -346,6 +371,12 @@ const OFF = 0.02
 function Watch({ town }: { town: Town }) {
   const forest = useForest(town)
   const sun = useRef<DirectionalLight>(null)
+  const camera = useThree((state) => state.camera)
+  useEffect(() => {
+    // As the map or the street left it.
+    camera.up.copy(UP)
+    if (camera instanceof PerspectiveCamera) camera.clearViewOffset()
+  }, [camera])
   useShadows(() => LAZY)
   useEffect(() => {
     const { x, z } = watcher()

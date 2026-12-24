@@ -15,17 +15,19 @@ import { useHome } from '../../use-home'
 import type { Additions, FeatureGame } from '../feature'
 import { CameraIcon, CardIcon, EnvelopeIcon } from './icons'
 import { BELL, OUTSIDE } from './places'
-import {
-  DoctorSheet,
-  EnvelopeSheet,
-  KasseSheet,
-  LetterSheet,
-  PickSheet,
-  TimerSheet,
-} from './sheets'
 import type { Holder } from './sheets'
 import { flap, shutter } from './sound'
 import { formatLeft, formatMoney } from '~/lib/format'
+import { onDemand } from '../../ui/on-demand'
+
+const DoctorSheet = onDemand(async () => (await import('./sheets')).DoctorSheet)
+const EnvelopeSheet = onDemand(
+  async () => (await import('./sheets')).EnvelopeSheet,
+)
+const KasseSheet = onDemand(async () => (await import('./sheets')).KasseSheet)
+const LetterSheet = onDemand(async () => (await import('./sheets')).LetterSheet)
+const PickSheet = onDemand(async () => (await import('./sheets')).PickSheet)
+const TimerSheet = onDemand(async () => (await import('./sheets')).TimerSheet)
 
 const PhotoCorner = lazy(() => import('./scene'))
 const Practice = lazy(() => import('./town'))

@@ -25,15 +25,15 @@ import {
   TIMETABLE,
   WORK_DOOR,
 } from './places'
-import {
-  AnswerSheet,
-  FolderSheet,
-  FormSheet,
-  JobsSheet,
-  PhotoSheet,
-} from './sheets'
 import { usePay } from '../family/use-pay'
 import { gong } from './sound'
+import { onDemand } from '../../ui/on-demand'
+
+const AnswerSheet = onDemand(async () => (await import('./sheets')).AnswerSheet)
+const FolderSheet = onDemand(async () => (await import('./sheets')).FolderSheet)
+const FormSheet = onDemand(async () => (await import('./sheets')).FormSheet)
+const JobsSheet = onDemand(async () => (await import('./sheets')).JobsSheet)
+const PhotoSheet = onDemand(async () => (await import('./sheets')).PhotoSheet)
 
 const Room = lazy(() => import('./room'))
 const Town = lazy(() => import('./town'))

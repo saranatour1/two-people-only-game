@@ -24,9 +24,11 @@ import type { Additions, FeatureGame } from '../feature'
 import { thingIn } from '../kitchen/items'
 import { isServed, servedAs } from './items'
 import { ARRIVAL, BLOCKS, COUNTER } from './places'
-import { Bar } from './sheet'
 import { gulp, hiccup } from './sounds'
 import { setDrinker } from './tipsy'
+import { onDemand } from '../../ui/on-demand'
+
+const Bar = onDemand(async () => (await import('./sheet')).Bar)
 
 const Town = lazy(() => import('./scene'))
 

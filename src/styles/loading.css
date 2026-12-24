@@ -41,6 +41,40 @@
   }
 }
 
+/* The prints that are done stay, and the next one is about to be made. */
+.trail > g {
+  opacity: 0.2;
+  transition: opacity 0.3s;
+}
+.trail > .done {
+  opacity: 1;
+}
+.trail > .next {
+  animation: next-print 1.2s ease-in-out infinite;
+}
+@keyframes next-print {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Six lines take turns, 5 seconds each. The page picks which one begins. */
+.line {
+  animation: line 30s calc((var(--turn) - var(--first-line, 0)) * 5s) infinite
+    both;
+}
+@keyframes line {
+  0%,
+  16.67%,
+  100% {
+    opacity: 0;
+  }
+  1.2%,
+  15.5% {
+    opacity: 1;
+  }
+}
+
 .loading .peeking {
   opacity: 0;
 }
