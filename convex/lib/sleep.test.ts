@@ -5,6 +5,8 @@ import {
   BOTTLE_SPOTS,
   DAILY_CENTS,
   FIND_EVERY_MS,
+  FAR_SPOTS,
+  FINDS,
   FIND_SPOTS,
   MAX_BAG,
   MAX_FINDS,
@@ -104,8 +106,8 @@ test('the machine is full after its daily limit, and keeps nobody’s bottles', 
 
 test('finds turn up one by one while someone sleeps, each in its own place', () => {
   assert.deepEqual(findsFor(null, [], now), [])
-  assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 1)
-  assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 2)
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS - 1).length, 2)
+  assert.equal(findsFor(now, [], now + FIND_EVERY_MS).length, 4)
   const all = findsFor(now, [], now + GAME_DAY)
   assert.equal(all.length, MAX_FINDS)
   assert.equal(new Set(all.map(({ x, z }) => `${x} ${z}`)).size, MAX_FINDS)
@@ -116,9 +118,27 @@ test('finds turn up one by one while someone sleeps, each in its own place', () 
   )
 })
 
+test('no night has anything twice, and in time everything turns up somewhere', () => {
+  const [kinds, places] = [new Set<string>(), new Set<string>()]
+  for (let night = 0; night < 300; night++) {
+    const since = now + night * 7_919_000
+    const all = findsFor(since, [], since + GAME_DAY)
+    const [what, where] = [
+      all.map(({ kind }) => kind),
+      all.map(({ x, z }) => `${x} ${z}`),
+    ]
+    assert.equal(new Set(what).size, MAX_FINDS)
+    assert.equal(new Set(where).size, MAX_FINDS)
+    what.forEach((one) => kinds.add(one))
+    where.forEach((one) => places.add(one))
+  }
+  assert.equal(kinds.size, Object.keys(FINDS).length)
+  assert.equal(places.size, FIND_SPOTS.length + FAR_SPOTS.length)
+})
+
 test('every place in town is a different one, and near means a few steps', () => {
-  const places = [...BOTTLE_SPOTS, ...FIND_SPOTS]
-  assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 27)
+  const places = [...BOTTLE_SPOTS, ...FIND_SPOTS, ...FAR_SPOTS]
+  assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 43)
   assert.ok(isNear({ x: 0, z: 0 }, { x: 5, z: 4 }))
   assert.ok(!isNear({ x: 0, z: 0 }, { x: 6, z: 6 }))
 })

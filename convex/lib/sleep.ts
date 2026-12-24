@@ -22,6 +22,16 @@ export const findKind = v.union(
   v.literal('coins'),
   v.literal('box'),
   v.literal('gnome'),
+  v.literal('pretzel'),
+  v.literal('heart'),
+  v.literal('honey'),
+  v.literal('cake'),
+  v.literal('cocoa'),
+  v.literal('teddy'),
+  v.literal('socks'),
+  v.literal('balloon'),
+  v.literal('umbrella'),
+  v.literal('ticket'),
 )
 const energyValidator = v.object({ level: v.number(), at: v.number() })
 
@@ -216,21 +226,39 @@ export function cashIn(
 // Finds
 
 /** What turns up in town for someone who sleeps, and what it does. */
-export const FINDS: Record<FindKind, { name: string; effect: string }> = {
-  rolls: { name: 'Warm rolls', effect: 'Health' },
-  coffee: { name: 'Coffee, still hot', effect: 'Energy' },
-  flower: { name: 'A tulip', effect: 'Health' },
-  coins: { name: 'Two euros', effect: '€2' },
+export const FINDS: Record<
+  FindKind,
+  {
+    name: string
+    effect: string
+    /** Points of health or energy, or whole euros, for whoever slept. */
+    health?: number
+    energy?: number
+    money?: number
+  }
+> = {
+  rolls: { name: 'Warm rolls', effect: 'Health', health: 10 },
+  coffee: { name: 'Coffee, still hot', effect: 'Energy', energy: 20 },
+  flower: { name: 'A tulip', effect: 'Health', health: 5 },
+  coins: { name: 'Two euros', effect: '€2', money: 2 },
   box: { name: 'A very good box', effect: 'For the pet' },
   gnome: { name: 'A garden gnome', effect: 'It stays' },
+  pretzel: { name: 'A giant pretzel', effect: 'Health', health: 10 },
+  heart: { name: 'A gingerbread heart', effect: 'Health', health: 5 },
+  honey: { name: 'Honey from the heath', effect: 'Health', health: 10 },
+  cake: { name: 'Half a cake', effect: 'Health', health: 10 },
+  cocoa: { name: 'Hot chocolate', effect: 'Energy', energy: 15 },
+  teddy: { name: 'A teddy with one eye', effect: 'Energy', energy: 10 },
+  socks: { name: 'Wool socks, both of them', effect: 'Health', health: 5 },
+  balloon: { name: 'A runaway balloon', effect: 'Health', health: 5 },
+  umbrella: { name: 'Somebody’s umbrella', effect: 'Health', health: 5 },
+  ticket: { name: 'A winning scratch card', effect: '€5', money: 5 },
 }
-const KINDS = Object.keys(FINDS) as Array<FindKind>
 export const FIND_EVERY_MS = 90_000
-export const MAX_FINDS = 6
 export const MAX_PILE = 12
 export const MAX_GNOMES = 8
 
-/** All in the picture when the map opens, and none under the name of a job. */
+/** Close to home: all in the picture when the map opens, and none under the name of a job. */
 export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: 4.3, z: 35.1 },
   { x: -18.7, z: 34.9 },
@@ -246,11 +274,70 @@ export const FIND_SPOTS: ReadonlyArray<Point> = [
   { x: -109.5, z: 10 },
 ]
 
+/** Beside benches and bins all over town, from east to west. */
+export const FAR_SPOTS: ReadonlyArray<Point> = [
+  { x: 78.4, z: 207.3 },
+  { x: 65.4, z: -147.6 },
+  { x: -28.6, z: 188.9 },
+  { x: -29.4, z: 141.6 },
+  { x: -52.6, z: 73.6 },
+  { x: -86.2, z: 161.2 },
+  { x: -86.4, z: 2.1 },
+  { x: -87.1, z: -196.1 },
+  { x: -89.8, z: -92.9 },
+  { x: -117.4, z: 180.7 },
+  { x: -137.3, z: -149.7 },
+  { x: -176.1, z: 210.9 },
+  { x: -256.3, z: 153.7 },
+  { x: -370.8, z: 275 },
+  { x: -513, z: 272 },
+  { x: -540.6, z: 224.4 },
+]
+
+/**
+ * Two rounds of finds, which turn up side by side. Nothing is there twice in one
+ * night, because no step shares a factor with the number of places or kinds.
+ */
+const ROUNDS: ReadonlyArray<{
+  spots: ReadonlyArray<Point>
+  kinds: ReadonlyArray<FindKind>
+  spotStep: number
+  kindStep: number
+}> = [
+  {
+    spots: FIND_SPOTS,
+    kinds: ['rolls', 'coffee', 'flower', 'coins', 'box', 'gnome'],
+    spotStep: 5,
+    kindStep: 1,
+  },
+  {
+    spots: FAR_SPOTS,
+    kinds: [
+      'pretzel',
+      'heart',
+      'honey',
+      'cake',
+      'cocoa',
+      'teddy',
+      'socks',
+      'balloon',
+      'umbrella',
+      'ticket',
+    ],
+    spotStep: 5,
+    kindStep: 3,
+  },
+]
+/** In each round. */
+const FINDS_A_ROUND = 6
+export const MAX_FINDS = ROUNDS.length * FINDS_A_ROUND
+
 export type Find = Point & { number: number; kind: FindKind }
 
 /**
- * What lies in town for a sleeper: one thing at once and one more every 90
- * seconds, up to six a night. Worked out from when they fell asleep, so nothing has to run.
+ * What lies in town for a sleeper: one thing of each round at once and one more
+ * of each every 90 seconds, up to twelve a night, in the order they turn up.
+ * Worked out from when they fell asleep, so nothing has to run.
  */
 export function findsFor(
   asleepSince: number | undefined | null,
@@ -260,16 +347,20 @@ export function findsFor(
   if (!asleepSince) return []
   const out = 1 + Math.floor((now - asleepSince) / FIND_EVERY_MS)
   const seed = asleepSince / 1000
-  // 12 places and steps of 5: never twice in the same one.
-  const start = Math.floor(chance(seed, 1) * FIND_SPOTS.length)
-  const first = Math.floor(chance(seed, 2) * KINDS.length)
-  return Array.from({ length: Math.max(0, Math.min(MAX_FINDS, out)) })
-    .map((_, number) => ({
-      ...FIND_SPOTS[(start + number * 5) % FIND_SPOTS.length],
-      number,
-      // Six in a row are all different.
-      kind: KINDS[(first + number) % KINDS.length],
-    }))
+  const starts = ROUNDS.map(({ spots, kinds }, round) => ({
+    spot: Math.floor(chance(seed, round * 2 + 1) * spots.length),
+    kind: Math.floor(chance(seed, round * 2 + 2) * kinds.length),
+  }))
+  return Array.from(
+    { length: Math.max(0, Math.min(FINDS_A_ROUND, out)) },
+    (_, turn) =>
+      ROUNDS.map(({ spots, kinds, spotStep, kindStep }, round) => ({
+        ...spots[(starts[round].spot + turn * spotStep) % spots.length],
+        number: round * FINDS_A_ROUND + turn,
+        kind: kinds[(starts[round].kind + turn * kindStep) % kinds.length],
+      })),
+  )
+    .flat()
     .filter(({ number }) => !found?.includes(number))
 }
 

@@ -9,6 +9,7 @@ import {
 import type { BottleId, FindKind } from '../../../../convex/lib/sleep'
 import { Ball, Block, Rod } from '../../world/parts'
 import { ClosedBox } from '../../world/items'
+import { Gift } from './gifts'
 
 /** Outlines from the floor up: how wide, and how high, in metres. */
 const OUTLINES: Record<BottleId, Array<[number, number]>> = {
@@ -232,6 +233,8 @@ export function Found({ kind }: { kind: FindKind }) {
       return <ClosedBox size={0.34} />
     case 'gnome':
       return <Gnome />
+    default:
+      return <Gift kind={kind} />
   }
 }
 
