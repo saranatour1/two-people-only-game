@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation } from './_generated/server'
+import { mutation } from './lib/functions'
 import { requireHome, requireHousehold } from './lib/access'
 import { canDrive } from './lib/drinks'
 import { isInTown, parkingValidator } from './lib/driving'

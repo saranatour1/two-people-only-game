@@ -89,6 +89,27 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.2),
     size: [0.14, 0.1],
   },
+  // Nose first, between the bottles and the meat.
+  salmon: {
+    store: 'fridge',
+    at: [0.02, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
+  },
+  fish: {
+    store: 'fridge',
+    at: [0.12, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
+  },
   egg: {
     store: 'fridge',
     at: [-0.24, MIDDLE + 0.012, 0.16],
@@ -250,6 +271,8 @@ export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
 export const SERVED_AT: At = [0.42, 0, 0]
 /** Where you stand to stir, with your right hand in front of the pan. */
 export const COOK_AT = { x: 2.02, z: -3.98, turn: Math.PI }
+/** Where you stand to wash up. */
+export const SINK_AT = { x: 4.27, z: -3.98, turn: Math.PI }
 export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
 /** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]

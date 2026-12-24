@@ -8,6 +8,7 @@ import { TILE, WHITE, Wall, pane, under } from './wall'
 import type { Parts } from './wall'
 import { SHOPS as DONER } from '../../../convex/lib/doner'
 import { PRACTICE } from '../../../convex/lib/insurance'
+import { OFFICE as POST } from '../../../convex/lib/post'
 import { OFFICE as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
 import { WINDOW as GRANDMA } from '../features/people/grandma'
@@ -113,6 +114,7 @@ const TAKEN: ReadonlyArray<Taken> = [
     up: 0,
     top: 3.4,
   })),
+  { at: [POST.x, POST.z], half: 2.4, up: 0, top: 3.6 },
   // The way into the museum.
   { at: [-90.8, -152.2], half: 1.7, up: 0, top: 3 },
 ]

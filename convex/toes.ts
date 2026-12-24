@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
-import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
+import { mutation } from './lib/functions'
 import { MAX_HEALTH } from './lib/health'
 import { logEvent } from './lib/house'
 import { hurt } from './lib/players'

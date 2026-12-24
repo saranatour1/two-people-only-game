@@ -3,11 +3,12 @@ import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
+import { bowlIn, filledAt, isFull, isTempting } from './lib/bowl'
 import { needLevel } from './lib/catalog'
 import * as rules from './lib/death'
 import type { Hooks, Resident } from './lib/features'
+import { internalMutation, mutation } from './lib/functions'
 import { MAX_HEALTH } from './lib/health'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, setPetPlace } from './lib/pet'
@@ -45,9 +46,21 @@ const patchPart = (
 const warn = (ctx: MutationCtx, who: Resident, warning: rules.Warnings) =>
   patchPart(ctx, who, ({ warned }) => ({ warned: { ...warned, ...warning } }))
 
-/** Every flat has had a bowl since the day somebody moved in. */
-const saladAtOf = ({ death, _creationTime }: Doc<'households'>) =>
-  death?.saladAt ?? _creationTime
+/** Nothing left in it, whoever it was. Until dying arrives nobody refills it. */
+async function emptyBowl(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  now: number,
+) {
+  const fills = isTempting(household)
+  await patchHousehold(ctx, household, ({ kitchen }) => ({
+    kitchen: { ...kitchen, bowl: undefined },
+  }))
+  if (fills)
+    await patchDeath(ctx, household._id, () => ({
+      saladAt: now + rules.SALAD_EVERY_MS,
+    }))
+}
 
 /**
  * Lets both players die. Grandma takes the pet, and its needs wait. Whoever
@@ -214,9 +227,9 @@ export const eatSalad = mutation({
     const { user, household, name } = await requireHome(ctx)
     const who = { userId: user._id, householdId: household._id }
     const now = Date.now()
-    const saladAt = saladAtOf(household)
-    const stage = rules.saladStage(saladAt, now)
-    if (stage === 'none') throw new ConvexError('The bowl is empty.')
+    const saladAt = filledAt(household)
+    const stage = bowlIn(household, now)
+    if (!isFull(stage)) throw new ConvexError('The bowl is empty.')
     const health = household.players?.[user._id]?.health ?? MAX_HEALTH
     const kills = rules.saladKills(stage, health)
     const warnedAt = household.death?.players?.[user._id]?.warned?.salad
@@ -226,9 +239,7 @@ export const eatSalad = mutation({
         await warn(ctx, who, { salad: now })
       return 'warned'
     }
-    await patchDeath(ctx, household._id, () => ({
-      saladAt: now + rules.SALAD_EVERY_MS,
-    }))
+    await emptyBowl(ctx, household, now)
     if (kills) {
       await die(ctx, who, 'salad')
       return 'dead'
@@ -253,10 +264,8 @@ export const binSalad = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
-    if (rules.saladStage(saladAtOf(household), now) === 'none') return null
-    await patchDeath(ctx, household._id, () => ({
-      saladAt: now + rules.SALAD_EVERY_MS,
-    }))
+    if (!isFull(bowlIn(household, now))) return null
+    await emptyBowl(ctx, household, now)
     await logEvent(
       ctx,
       household._id,
@@ -354,7 +363,7 @@ export const view = homeView({
       last: last ?? null,
       deaths: players?.[userId]?.deaths ?? 0,
       warned: players?.[userId]?.warned,
-      saladAt: saladAtOf(household),
+      saladAt: filledAt(household),
       coinAt: coinAt ?? 0,
     }
   },

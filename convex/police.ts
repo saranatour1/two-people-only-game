@@ -2,12 +2,12 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
+import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import {
   CARETAKER_AFTER_MS,
@@ -98,6 +98,32 @@ async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   if (heatOf(offences, Date.now()) >= VISIT_AT_HEAT)
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
 }
+
+/** Somebody has called the police about a player who fishes without a licence. */
+export async function reportFishing(
+  ctx: MutationCtx,
+  who: Resident,
+  text: string,
+) {
+  await tell(ctx, who, text)
+  await commit(ctx, who, 'fishing')
+}
+
+/** Whether they would come for that, and are not already on it. */
+export function canReport(
+  household: Doc<'households'>,
+  userId: Id<'users'>,
+): boolean {
+  const offences = household.players?.[userId]?.offences
+  return (
+    isHere(arrivedIn(household), 'police') &&
+    !household.police?.visit &&
+    !remembered(offences, Date.now()).some(({ kind }) => kind === 'fishing')
+  )
+}
+
+/** Tells a player something, wherever they are. */
+export { tell as tellPlayer }
 
 /** Sends the police to someone who is playing, free and guilty enough. */
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {

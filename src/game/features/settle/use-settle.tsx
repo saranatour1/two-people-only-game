@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { needsWashing } from '../../../../convex/lib/kitchen'
 import { defaultLook } from '../../../../convex/lib/look'
 import {
   JOBS,
@@ -101,7 +102,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
       isOpen(job, {
         hasPet: game.petAt?.at === 'flat' || game.petAt?.at === 'lap',
         cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
-        dirty: kitchen?.dirty ?? false,
+        dirty: needsWashing(kitchen ?? undefined),
         trash: trash ? pileAt(trash, now).pile.length : 0,
       }),
   )

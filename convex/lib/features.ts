@@ -8,6 +8,7 @@ import * as doner from '../doner'
 import * as drinks from '../drinks'
 import * as family from '../family'
 import * as favourite from '../favourite'
+import * as fishing from '../fishing'
 import * as forum from '../forum'
 import * as museum from '../museum'
 import * as insurance from '../insurance'
@@ -39,6 +40,7 @@ export type FeatureName =
   | 'drinks'
   | 'family'
   | 'favourite'
+  | 'fishing'
   | 'forum'
   | 'museum'
   | 'insurance'
@@ -93,6 +95,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     drinks: drinks.hooks,
     family: family.hooks,
     favourite: favourite.hooks,
+    fishing: fishing.hooks,
     forum: forum.hooks,
     museum: museum.hooks,
     insurance: insurance.hooks,

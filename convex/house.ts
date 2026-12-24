@@ -2,7 +2,6 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner } from './anger'
 import { BIG_SPENDING } from './lib/anger'
 import { remember } from './favourite'
@@ -21,12 +20,14 @@ import {
   itemName,
   needLevel,
 } from './lib/catalog'
+import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { RESCUE_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
+import { missed } from './post'
 import { jobDone } from './settle'
 import { worldTotals } from './stats'
 import { addPayslip } from './tax'
@@ -101,6 +102,7 @@ export const deliver = internalMutation({
       (parcel) => parcel.id === deliveryId,
     )
     if (!household || !delivery) return null
+    if (await missed(ctx, household, delivery)) return null
     const { itemId } = delivery
     const item = findItem(itemId)
     await patchHousehold(ctx, household, {

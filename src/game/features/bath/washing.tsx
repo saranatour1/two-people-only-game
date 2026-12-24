@@ -20,7 +20,7 @@ import { standAt, stopWalking } from '../../world/walker'
 import { hand, placeAt } from '../care/hand'
 import type { FeatureGame } from '../feature'
 import { ShampooIcon, ShowerIcon, StrokeIcon, TowelIcon } from './icons'
-import { HELPER, WASHER } from './places'
+import { CLOTH, HELPER, OVER, RUBS, WASHER } from './places'
 import { lather, rubDry, shower } from './sounds'
 
 const STEPS: ReadonlyArray<{ id: Step; name: string }> = [
@@ -45,9 +45,6 @@ const SOUNDS: Partial<Record<Tool, () => void>> = {
 const ROUND: ReadonlyArray<Place> = ['back', 'belly', 'tail', 'back', 'cheeks']
 /** How far the mouse goes before that counts as a move, in pixels. */
 const MOVE_LENGTH = 60
-/** How far the shower head stays above the fur, in metres. */
-export const OVER = 0.16
-
 export type Outcome = FunctionReturnType<typeof api.bath.wash>
 
 /**
@@ -102,6 +99,8 @@ export function Washing({
   }, [step])
   useEffect(() => {
     hand.doing.own.over = tool === 'shower' ? OVER : 0
+    hand.doing.own.rubs = RUBS[tool]
+    hand.doing.own.cloth = tool === 'towel' ? CLOTH : 0
   }, [tool])
 
   const send = async (what: Tool, place: Place) => {

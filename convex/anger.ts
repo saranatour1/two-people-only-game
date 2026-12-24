@@ -1,7 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import {
   ARMS_LENGTH,
@@ -23,6 +22,7 @@ import {
 import type { GrudgeKind, Mood, Scene } from './lib/anger'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 import { wakeUp } from './sleep'

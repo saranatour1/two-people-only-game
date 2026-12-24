@@ -347,12 +347,14 @@ export function complaints(
   parcels: Array<[string, number]>,
   /** Pet food that was put away in the kitchen. */
   away: Readonly<Record<string, number>>,
+  /** What waits at the post office. */
+  atPost: string | undefined,
   now: number,
 ): Array<{
   need: 'food' | 'fun'
   label: string
   detail: string
-  shop?: true
+  opens?: 'shop' | 'map'
   urgent?: true
 }> {
   const { petName, needs } = house
@@ -364,14 +366,22 @@ export function complaints(
     parcels: house.deliveries.map(({ itemId }) => itemId),
     away: {},
   })
+  const isAtPost =
+    whereFood({ learned, parcels: atPost ? [atPost] : [], away: {} }) !== null
   return [
     ...(food <= NEED_ALARM_LEVEL && !comes
       ? [
           {
             need: 'food' as const,
             label: `Feed ${petName}`,
-            detail: at ? FOOD_IS[at] : 'Buy some food.',
-            ...(!at && { shop: true as const }),
+            ...(at
+              ? { detail: FOOD_IS[at] }
+              : isAtPost
+                ? {
+                    detail: 'The food is at the post office.',
+                    opens: 'map' as const,
+                  }
+                : { detail: 'Buy some food.', opens: 'shop' as const }),
             ...(food < STARVING && { urgent: true as const }),
           },
         ]
@@ -397,7 +407,7 @@ export type Step = {
   label: string
   detail?: string
   /** The shop is what it needs, and that opens from anywhere. */
-  shop?: true
+  opens?: 'shop'
 }
 
 /**
@@ -444,7 +454,7 @@ export function nextStep({
       : !coming && house.wallet >= FOODS[0].price
         ? at('computer', 'Buy some food')
         : null
-    if (step) open.push(waiting ? step : { ...step, shop: true })
+    if (step) open.push(waiting ? step : { ...step, opens: 'shop' })
   }
   if (!played) {
     const step =

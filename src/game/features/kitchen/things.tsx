@@ -301,6 +301,71 @@ const Onion = () => (
   </group>
 )
 
+/** From the thick end behind the head to where the tail was. */
+const FILLET = [
+  [-0.085, 0.022],
+  [-0.075, 0.036],
+  [-0.04, 0.042],
+  [0.01, 0.038],
+  [0.055, 0.026],
+  [0.088, 0.014],
+  [0.088, -0.014],
+  [0.055, -0.026],
+  [0.01, -0.038],
+  [-0.04, -0.042],
+  [-0.075, -0.036],
+  [-0.085, -0.022],
+] as const
+/** Half a fish without its bones, skin down. */
+export const Fillet = ({
+  meat,
+  lines,
+  skin,
+}: {
+  meat: string
+  lines: string
+  skin: string
+}) => (
+  <group>
+    <Sheet
+      at={[0, 0, 0]}
+      outline={FILLET}
+      thick={0.005}
+      lies
+      color={skin}
+      rough={0.3}
+      metal={0.3}
+    />
+    <group position={[0, 0.005, 0]} scale={[0.97, 1, 0.94]}>
+      <Sheet
+        at={[0, 0, 0]}
+        outline={FILLET}
+        thick={0.019}
+        lies
+        color={meat}
+        rough={0.38}
+      />
+    </group>
+    {[-0.058, -0.034, -0.01, 0.014, 0.038, 0.06].map((x, index) =>
+      [-1, 1].map((side) => (
+        <Block
+          key={`${x} ${side}`}
+          at={[x, 0.0243, side * (0.016 - index * 0.0017)]}
+          size={[0.0035, 0.0012, 0.03 - index * 0.0035]}
+          color={lines}
+          rough={0.4}
+          round={0.0005}
+          turn={side * 0.5}
+        />
+      )),
+    )}
+  </group>
+)
+export const FILLETS = {
+  salmon: { meat: '#ee8157', lines: '#fbd3b8', skin: '#7f8d95' },
+  fish: { meat: '#f0e2d2', lines: '#d8bfae', skin: '#8b8a72' },
+} as const
+
 export const Plate = () => (
   <group>
     <Rod
@@ -463,6 +528,8 @@ const BODIES: Record<ThingId, () => ReactNode> = {
   flour: Flour,
   potato: Potatoes,
   onion: Onion,
+  fish: () => <Fillet {...FILLETS.fish} />,
+  salmon: () => <Fillet {...FILLETS.salmon} />,
   beer: BeerBottle,
   wine: WineBottle,
   plates: () => (

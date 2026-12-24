@@ -1,10 +1,12 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { isHere } from '../../../../convex/lib/arrivals'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
 import {
   WATERS,
   cleanOf,
+  filletsOf,
   isCatch,
   kindOf,
   trashIn,
@@ -13,16 +15,20 @@ import type { Water } from '../../../../convex/lib/fishing'
 import { isFull } from '../../spots'
 import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
+import { useAction } from '../../use-action'
 import { useNow } from '../../use-now'
-import { FLAT, beside } from '../../world/levels'
+import { FIXED, FLAT, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { SINK_AT } from '../kitchen/places'
+import { scrub } from '../kitchen/sound'
 import { hold as holdMove } from '../moves/movement'
 import { Book } from './book'
 import { itemFor } from './items'
+import { Licence } from './licence'
 import { again } from './line'
 import { begin, change, equip, newsNow, own, pass, watch } from './own'
 import { Panel } from './panel'
@@ -35,6 +41,7 @@ import { formatLong, verdictOn } from './words'
 const Scene = lazy(() => import('./scene'))
 
 const TOLD_MS = 6_000
+const FILLET_MS = 1_800
 /** Seconds between two teeth of the reel. */
 const CLICKS = 0.09
 /** Somebody this close to a place on the bank has taken it, in metres. */
@@ -60,6 +67,10 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   )
   const land = useMutation(api.fishing.land)
   const serve = useMutation(api.fishing.serve)
+  const fillet = useMutation(api.fishing.fillet)
+  const inSheet = useAction()
+  const takeTest = useMutation(api.fishing.takeTest)
+  const report = useMutation(api.fishing.report)
   const buy = useMutation(api.fishing.buy)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -69,6 +80,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   }, [told])
 
   const isOut = isFishing(useRide()?.move)
+  const filleting = useRef(false)
+  const reminded = useRef(false)
   const latest = useRef(game)
   latest.current = game
 
@@ -105,12 +118,20 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   if (!game || !kept) return null
   const { me, house, partner, neighbours, place, petAt, carrying, run } = game
   const { petName } = house
-  const { book, bucket, tackle } = kept
+  const { book, bucket, tackle, licences } = kept
+  const hasLicence = licences.includes(me._id)
+  const hasPolice = isHere(house.arrived, 'police')
 
   const start = (water: Water, index: number) => () => {
     if (petAt?.at === 'out' && petAt.userId === me._id)
       return setTold(`Bring ${petName} home first. The fish can smell it.`)
     if (!handsFree(carrying)) return setTold('You need both hands for the rod.')
+    if (!hasLicence && hasPolice && !reminded.current) {
+      reminded.current = true
+      setTold(
+        'You have no licence. The test is in the Fish app, on your phone.',
+      )
+    }
     standAt({ ...water.stands[index], turn: water.turn })
     begin(water, me._id)
     let clicks = 0
@@ -208,6 +229,37 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     })
   }
 
+  // The same fish at the sink, for the pan.
+  if (isFree && place === 'flat' && !carrying && !game.seat)
+    bucket.forEach(({ kind, cm }, index) => {
+      if (!isCatch(kind)) return
+      const { name } = kindOf(kind)
+      spots.push({
+        ...FIXED.window,
+        id: `fish-fillet-${index}`,
+        group: 'fish-sink',
+        name: 'Bucket',
+        label: `Fillet the ${name.toLowerCase()}, ${formatLong(cm)}`,
+        run: async () => {
+          if (filleting.current) return
+          filleting.current = true
+          standAt(SINK_AT)
+          game.pose('scrub')
+          scrub()
+          await new Promise((done) => setTimeout(done, FILLET_MS))
+          latest.current?.pose(null)
+          await run(async () => {
+            const count = await fillet({ kind, cm })
+            const { food } = filletsOf({ kind, cm })
+            setTold(
+              `${count} ${food === 'salmon' ? 'salmon' : 'fish'} ${count > 1 ? 'fillets' : 'fillet'}, in the fridge. The cookbook at the stove knows what to do.`,
+            )
+          })
+          filleting.current = false
+        },
+      })
+    })
+
   const anglers: Array<Angler> = [
     ...(isOut
       ? [{ who: 'you', now: () => ({ ...walker, move: mover.doing?.id }) }]
@@ -250,8 +302,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
             inBag: true,
             name: bucket.length > 1 ? `${bucket.length} fish` : '1 fish',
             hint: isFull(house, now)
-              ? `Keep it cold until ${petName} is hungry.`
-              : 'Serve it at the bowl in the kitchen.',
+              ? `Fillet it at the sink. ${petName} is full.`
+              : 'Serve it at the bowl, or fillet it at the sink.',
             Icon: FishIcon,
           }
         : null,
@@ -271,6 +323,35 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         tackle={tackle}
         wallet={house.wallet}
         trash={trashIn(book)}
+        licence={
+          <Licence
+            isYours={hasLicence}
+            hasPolice={hasPolice}
+            poacher={
+              hasPolice &&
+              partner &&
+              !licences.includes(partner.id) &&
+              others.some(({ id }) => id === partner.id)
+                ? partner.name
+                : null
+            }
+            problem={inSheet.problem}
+            onTest={async (answers) => {
+              let wrong: number | null | undefined
+              await inSheet.run(async () => {
+                wrong = await takeTest({ answers: [...answers] })
+              })
+              return wrong
+            }}
+            onReport={() =>
+              void run(async () => {
+                await report()
+                game.close()
+                setTold('They wrote it down. They did not ask who you are.')
+              })
+            }
+          />
+        }
         onBuy={(id) => void run(() => buy({ id }))}
         book={book}
         nameOf={(id) =>

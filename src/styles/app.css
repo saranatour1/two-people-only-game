@@ -109,3 +109,21 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* What somebody shouts who is really angry. */
+.shouting {
+  animation: shouting 0.12s linear 14 alternate;
+}
+@keyframes shouting {
+  from {
+    transform: translate(-2px, 1px) rotate(-1.2deg);
+  }
+  to {
+    transform: translate(2px, -1px) rotate(1.2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shouting {
+    animation: none;
+  }
+}

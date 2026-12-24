@@ -4,6 +4,11 @@ import type { GenericId } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import {
   CATCHES,
+  EXAM,
+  LICENCE_FEE,
+  REPORTED,
+  minded,
+  wrongAnswer,
   CATCH_IDS,
   CLEANER,
   FISH_IDS,
@@ -21,6 +26,7 @@ import {
   writtenDown,
 } from './fishing.ts'
 import type { CatchId, WaterId } from './fishing.ts'
+import { VISIT_AT_HEAT, fineFor, heatOf } from './police.ts'
 
 const anna = 'anna' as GenericId<'users'>
 const ben = 'ben' as GenericId<'users'>
@@ -170,4 +176,32 @@ test('a big fish fills it more than a small one', () => {
   const small = mealOf({ kind: 'minnow', cm: 6 }, 'ate')
   const big = mealOf({ kind: 'pike', cm: 90 }, 'ate')
   assert.ok(small >= 10 && big > small && big < 50)
+})
+
+test('nobody minds whoever has a licence, or cleans up', () => {
+  const who = { userId: 'mika', hasPolice: true, luck: 0 }
+  const warned = ['mika'] as never
+  assert.equal(minded({}, who), 'asked')
+  assert.equal(minded({ warned }, who), 'reported')
+  assert.equal(minded({ warned }, { ...who, luck: REPORTED }), null)
+  assert.equal(minded({ warned }, { ...who, junk: true }), null)
+  assert.equal(minded({ warned, licences: warned }, who), null)
+})
+
+test('before there are police, somebody only asks, and only once', () => {
+  const who = { userId: 'mika', hasPolice: false, luck: 0 }
+  assert.equal(minded({}, who), 'asked')
+  assert.equal(minded({ warned: ['mika'] as never }, who), null)
+})
+
+test('one call brings the police, and a licence costs less than that', () => {
+  const heat = heatOf([{ kind: 'fishing', at: 0 }], 1)
+  assert.ok(heat >= VISIT_AT_HEAT)
+  assert.ok(LICENCE_FEE < fineFor(heat))
+})
+
+test('the test for the licence can be passed', () => {
+  assert.equal(wrongAnswer(EXAM.map(({ right }) => right)), null)
+  assert.equal(wrongAnswer([0, 0, 2]), 1)
+  assert.equal(wrongAnswer([]), 0)
 })
