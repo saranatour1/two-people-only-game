@@ -16,6 +16,8 @@ export const EMPTY_AFTER_MS = { cat: 6 * SECOND, dog: 2.5 * SECOND } as const
 const SOONEST = 0.5
 /** It wants no more for this long, whoever offers it. */
 export const AGAIN_MS = 4 * 60 * SECOND
+/** How long it looks at you after the last drop. */
+export const HOPES_MS = 4 * SECOND
 /** What one does to how much it loves the two of you. */
 export const JOY = 3
 

@@ -1,11 +1,11 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation } from './_generated/server'
 import { remember } from './favourite'
 import { requireHome } from './lib/access'
 import { affectionAfter, heldAt } from './lib/care'
 import { findItem } from './lib/catalog'
+import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
@@ -102,7 +102,8 @@ export const finish = mutation({
       care: {
         ...care,
         tube: undefined,
-        held: undefined,
+        // It stays a moment, in case there is more.
+        held: care.held && { ...care.held, until: now + rules.HOPES_MS },
         treatedAt: now,
         affection: affectionAfter(care.affection, rules.JOY, now),
       },
