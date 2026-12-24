@@ -8,6 +8,7 @@ import {
   isSunday,
   isWorthATrip,
   jobClosed,
+  opensAgain,
   opensNext,
 } from './hours.ts'
 import type { OpensId } from './hours.ts'
@@ -59,6 +60,16 @@ test('a closed door says when it opens again', () => {
   assert.equal(at(monday, 23), 'Closed until 07:00')
   // Tomorrow is Sunday, so it is the day after.
   assert.equal(at(saturday, 23), 'Closed until Monday, 07:00')
+})
+
+test('the map says it in fewer words', () => {
+  const at = (day: number, hour: number) =>
+    opensAgain('market', day + hour * GAME_HOUR)
+  assert.equal(at(monday, 6), 'Opens 07:00')
+  assert.equal(at(monday, 12), null)
+  assert.equal(at(monday, 23), 'Opens Tue 07:00')
+  assert.equal(at(saturday, 23), 'Opens Mon 07:00')
+  assert.equal(at(sunday, 12), 'Opens Mon 07:00')
 })
 
 test('it is open at the moment that it names', () => {

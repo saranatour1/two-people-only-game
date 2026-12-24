@@ -46,6 +46,10 @@ const weekday = new Intl.DateTimeFormat('en-GB', {
   weekday: 'long',
   timeZone: 'UTC',
 })
+const short = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  timeZone: 'UTC',
+})
 
 /** Why nobody gets in right now, in a few words. Null while it is open. */
 export function closedNow(id: OpensId, now: number): string | null {
@@ -58,16 +62,27 @@ export function closedNow(id: OpensId, now: number): string | null {
   return `Closed until ${day}${time.format(gameDate(opens))}`
 }
 
+/** The same for the map, where there is little room. */
+export function opensAgain(id: OpensId, now: number): string | null {
+  if (isOpenAt(id, now)) return null
+  const opens = gameDate(opensNext(id, now))
+  const day = opens.getUTCDate() !== gameDate(now).getUTCDate()
+  return `Opens ${day ? `${short.format(opens)} ` : ''}${time.format(opens)}`
+}
+
 /** Jobs that somebody else has to open the door for. The others always go on. */
 const WORKPLACES: Readonly<Record<string, OpensId>> = {
   cafe: 'cafe',
   spit: 'doner',
   shelves: 'market',
 }
-export const jobClosed = (shiftId: string, now: number) =>
-  Object.hasOwn(WORKPLACES, shiftId)
-    ? closedNow(WORKPLACES[shiftId], now)
-    : null
+/** Where a job is done, if that is a place that shuts. */
+export const workplaceOf = (shiftId: string): OpensId | null =>
+  Object.hasOwn(WORKPLACES, shiftId) ? WORKPLACES[shiftId] : null
+export function jobClosed(shiftId: string, now: number) {
+  const place = workplaceOf(shiftId)
+  return place && closedNow(place, now)
+}
 
 /** Features whose places are shut together, by the name of the feature. */
 const OF_FEATURE: Readonly<Record<string, OpensId>> = {

@@ -3,7 +3,7 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { SHOPS, fullFor, isWarm } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
-import { closedNow } from '../../../../convex/lib/hours'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -161,7 +161,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
       id: `doner-${id}`,
       name,
       detail: 'Döner',
-      closed,
+      opens: opensAgain('doner', now),
       Icon: FoodIcon,
       x,
       z,

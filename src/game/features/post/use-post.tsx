@@ -2,7 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
-import { closedNow } from '../../../../convex/lib/hours'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { CLERK_SAYS } from '../../../../convex/lib/post'
 import { BoxIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
@@ -21,7 +21,8 @@ const NOTICE_MS = 6_000
 export function usePost(game: FeatureGame | null): Additions | null {
   const state = useHome('post', game ? { householdId: game.house._id } : 'skip')
   const collect = useMutation(api.post.collect)
-  const closed = closedNow('post', useNow())
+  const now = useNow()
+  const closed = closedNow('post', now)
   /** The one whose card you have put away. Until then it stays. */
   const [read, setRead] = useState<number | null>(null)
   const [told, setTold] = useState<string | null>(null)
@@ -52,12 +53,12 @@ export function usePost(game: FeatureGame | null): Additions | null {
         id: 'post',
         name: 'Post office',
         detail: waiting && 'Has your parcel',
-        closed,
+        opens: opensAgain('post', now),
         Icon: BoxIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,
         y: 4,
-        strong: waiting !== undefined,
+        strong: waiting !== undefined && !closed,
         stays: waiting !== undefined,
         run: () => {
           setRead(missedAt)
@@ -96,7 +97,7 @@ export function usePost(game: FeatureGame | null): Additions | null {
         ? {
             label: 'Fetch your parcel',
             detail: closed
-              ? `Post office: ${closed.toLowerCase()}.`
+              ? `Post office. ${opensAgain('post', now)}.`
               : `${name}, at the post office.`,
             Icon: BoxIcon,
             run: showMap,

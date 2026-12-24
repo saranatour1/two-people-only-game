@@ -11,7 +11,7 @@ import {
   soberIn,
 } from '../../../../convex/lib/drinks'
 import type { DrinkId } from '../../../../convex/lib/drinks'
-import { closedNow } from '../../../../convex/lib/hours'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { serverNow } from '../../clock'
 import { BeerIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
@@ -185,7 +185,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
         id: 'pub',
         name: PUB.name,
         detail: 'Drinks',
-        closed,
+        opens: opensAgain('pub', now),
         Icon: BeerIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,

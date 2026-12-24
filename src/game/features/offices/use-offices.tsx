@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { closedNow } from '../../../../convex/lib/hours'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import * as rules from '../../../../convex/lib/offices'
 import type { OfficeId } from '../../../../convex/lib/offices'
 import { useNow } from '../../use-now'
@@ -252,7 +252,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         y: 1.9,
         reach: 2.6,
         label: closed
-          ? `${NAMES.permit}: ${closed.toLowerCase()}`
+          ? `${NAMES.permit}. ${closed}`
           : `Train to the ${NAMES.permit}`,
         off: closed !== null,
         run: enter('permit'),
@@ -461,7 +461,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('work'), outfit)),
         y: 22,
         detail: 'Jobs',
-        closed,
+        opens: opensAgain('office', now),
         Icon: FolderIcon,
         office: true,
       },
@@ -473,7 +473,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('permit'), outfit)),
         y: 26,
         detail: 'Permit',
-        closed,
+        opens: opensAgain('office', now),
         Icon: FolderIcon,
         office: true,
       },

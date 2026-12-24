@@ -2,7 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { REGISTRY, REGISTRY_FEE, VOW_MS } from '../../../../convex/lib/family'
-import { closedNow } from '../../../../convex/lib/hours'
+import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { beside } from '../../world/levels'
@@ -107,7 +107,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
           {
             id: 'family-registry',
             name: 'Registry office',
-            closed,
+            opens: opensAgain('office', now),
             Icon: RingsIcon,
             x: OFFICE.x,
             z: OFFICE.z,
