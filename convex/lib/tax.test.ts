@@ -26,6 +26,7 @@ import {
   questionOf,
   questionsFor,
   receiptsIn,
+  sourceOf,
   sumUp,
   verdictOf,
 } from './tax.ts'
@@ -231,4 +232,14 @@ test('a bill leaves enough for the next meal', () => {
 
 test('marriage and tax classes agree with each other', () => {
   assert.ok(TAKE_HOME.III > TAKE_HOME.IV && TAKE_HOME.V < TAKE_HOME.I)
+})
+
+test('what came to town since then leaves receipts as well', () => {
+  const kinds = ['drinks', 'coffee', 'rental', 'fishing']
+  const receipts = receiptsIn(
+    kinds.map((kind) => ({ id: kind, kind, text: 'Something', money: -5 })),
+  )
+  assert.equal(receipts.length, kinds.length)
+  for (const { kind } of receipts)
+    assert.notEqual(sourceOf(kind).from, sourceOf(undefined).from)
 })

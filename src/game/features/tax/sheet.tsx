@@ -309,7 +309,7 @@ function Shoebox({
             </p>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           {PILES.map(({ id, name, german }) => {
             const inside = all.filter((receipt) => piles[receipt.id] === id)
             return (

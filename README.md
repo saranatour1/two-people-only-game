@@ -122,8 +122,8 @@ Lüften and the heating, at the window in the living room.
 
 Getting angry at your partner, acting it out and making up.
 
-- **Parked** features are switched off but not deleted: the Spielmuseum, the tax return, the insurance card, the forum, the list of milestones, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
-- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits, döner, the Tiergarten, the Heide Park, trouble, favours, Grandma's car, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours, dying and the police are parts of features that are always there, and look at `house.arrived` themselves.
+- **Parked** features are switched off but not deleted: the Spielmuseum, the insurance card, the forum, the list of milestones, airing and heating, and the four longest jobs. The list is in `convex/lib/parked.ts`, and taking a name out of it switches that feature on again. A parked feature that still owes you something returns `pending` from its hook, and stays until that is done.
+- **Arrivals** are what a flat does not have on its first evening. Each time the pet has picked a lap, one more is there from then on: the offices with benefits and the tax return, döner, the Tiergarten, the Heide Park, trouble, favours, Grandma's car, the police, dying together, and getting married. The order and the texts are in `convex/lib/arrivals.ts`. The card about the pick says what is new, the map marks it, and it is the next step until somebody has tried it. Anything a flat has already used is there, whatever the evening. A feature that waits shows its houses and nothing to press. Favours, dying and the police are parts of features that are always there, and look at `house.arrived` themselves.
 - **Grudges** come from what a partner really did, such as serving food the pet refuses. Any feature can add one with `annoyPartner` in `convex/anger.ts`. The kinds, and how angry each one makes, are in `convex/lib/anger.ts`. Anger cools down by itself.
 - **The favourite** is what the game is about. The pet makes three wishes, which show over its head, and remembers who did what for it. After that it waits for both of you on the sofa and picks a lap. Any feature can add to its memory with `remember` in `convex/favourite.ts`. What each deed is worth, and how fickle the pet is, is in `convex/lib/favourite.ts`. The step under "Tonight" on the screen comes from `src/game/goals.ts`.
 - **Scenes**, such as a slammed door or a hug, are stored once in the flat, and both browsers act them out when they arrive. They are in `scene.tsx`.
@@ -404,12 +404,12 @@ The supermarket you walk into, modelled on the one on Walsroder Straße. The pho
 
 ### Tax
 
-A tax return, Steuererklärung in German, for the two of you. The shoebox at the end of the bookshelf holds a receipt for everything the diary says you paid for.
+A tax return, Steuererklärung in German, for the two of you. It arrives together with the offices, after the first evening. The shoebox under the desk holds a receipt for everything the diary says you paid for.
 
 - **A tax year** is made of shifts and not of days: `finishShift` puts every wage on a payslip with `addPayslip`, and a full year can be filed. What was held back too much comes back. Married players are taxed together, so III and V usually end in a bill.
 - **The form** is for both at once. Receipts go on four piles, a few questions have creative answers, and Frau Quast's eyebrow shows how likely she is to visit. Every change clears the signatures. Whoever is away can be signed for.
 - **Frau Quast** comes to the flat and asks both of you the same questions, without telling anyone what the other said. Two answers that match save the claim. Being caught twice counts as an offence with the police.
-- **The Finanzamt** has moved into another public building, because the real one, on Rühberg, is outside of the map. Its letter comes to your mailbox. Nobody has to file, except who owes something. They get two reminders and then an estimate, and only while somebody plays.
+- **The Finanzamt** has moved into another public building, because the real one, on Rühberg, is outside of the map. Its letterbox takes post at any hour, and Frau Quast works on Sundays. Its letter comes to your mailbox. Nobody has to file, except who owes something. They get two reminders and then an estimate, and only while somebody plays.
 - **To add a receipt**, give the diary line a `kind` and a negative `money`, and add the kind to `SOURCES` in `convex/lib/tax.ts`. Questions and form fields are there as well.
 
 ### Tiergarten
