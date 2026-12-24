@@ -38,6 +38,7 @@ import type * as lib_box from "../lib/box.js";
 import type * as lib_care from "../lib/care.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_clock from "../lib/clock.js";
+import type * as lib_cookbook from "../lib/cookbook.js";
 import type * as lib_cooking from "../lib/cooking.js";
 import type * as lib_death from "../lib/death.js";
 import type * as lib_doing from "../lib/doing.js";
@@ -141,6 +142,7 @@ declare const fullApi: ApiFromModules<{
   "lib/care": typeof lib_care;
   "lib/catalog": typeof lib_catalog;
   "lib/clock": typeof lib_clock;
+  "lib/cookbook": typeof lib_cookbook;
   "lib/cooking": typeof lib_cooking;
   "lib/death": typeof lib_death;
   "lib/doing": typeof lib_doing;

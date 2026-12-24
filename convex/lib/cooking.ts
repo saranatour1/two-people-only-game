@@ -34,6 +34,23 @@ export function stageOf(pan: Pan | undefined, now: number): Stage {
   return since < OFF_MS ? 'burnt' : 'out'
 }
 
+/** What teaches you two another dish. Perfect dishes go by their own name. */
+export const LESSONS = {
+  pancakes: 'Stir Pfannkuchen until they are perfect.',
+  potatoes: 'Stir Bratkartoffeln until they are perfect.',
+  noodles: 'Stir Butternudeln until they are perfect.',
+  candle: 'Eat together at a set table with a candle.',
+  doner: 'Eat a döner.',
+  favour: 'Do somebody in town a favour.',
+} as const
+export type Lesson = keyof typeof LESSONS
+
+type Recipe = {
+  name: string
+  needs: ReadonlyArray<string>
+  /** Without it, everybody knows how to make this. */
+  after?: Lesson
+}
 /** What goes into each dish: one of each of these, and nothing else. */
 export const DISHES_COOKED = {
   fried: { name: 'Spiegelei', needs: ['egg', 'butter'] },
@@ -48,23 +65,63 @@ export const DISHES_COOKED = {
   },
   spaetzle: { name: 'Käsespätzle', needs: ['noodles', 'cheese', 'onion'] },
   potatoes: { name: 'Bratkartoffeln', needs: ['potato', 'onion', 'ham'] },
+  schmarrn: {
+    name: 'Kaiserschmarrn',
+    needs: ['egg', 'milk', 'flour', 'butter'],
+    after: 'pancakes',
+  },
+  farmers: {
+    name: 'Bauernfrühstück',
+    needs: ['potato', 'onion', 'ham', 'egg'],
+    after: 'potatoes',
+  },
+  hamNoodles: {
+    name: 'Schinkennudeln',
+    needs: ['noodles', 'ham', 'egg'],
+    after: 'noodles',
+  },
+  flammkuchen: {
+    name: 'Flammkuchen',
+    needs: ['flour', 'onion', 'ham'],
+    after: 'candle',
+  },
+  menemen: {
+    name: 'Menemen',
+    needs: ['egg', 'tomato', 'onion'],
+    after: 'doner',
+  },
+  puffer: {
+    name: 'Kartoffelpuffer',
+    needs: ['potato', 'egg', 'flour'],
+    after: 'favour',
+  },
   /** Only from before there were recipes. Nobody can cook it any more. */
   leftovers: { name: 'Resteessen', needs: [] },
-} as const satisfies Record<
-  string,
-  { name: string; needs: ReadonlyArray<string> }
->
+} as const satisfies Record<string, Recipe>
 export type CookedId = keyof typeof DISHES_COOKED
 const COOKED_IDS = Object.keys(DISHES_COOKED) as Array<CookedId>
 export const isCooked = (id: string): id is CookedId =>
   Object.hasOwn(DISHES_COOKED, id)
 
+/** The dishes that a flat has learned, on top of those that everybody knows. */
+export type Learned = ReadonlyArray<string>
+
+export const COOKBOOK = COOKED_IDS.filter((id) => id !== 'leftovers').map(
+  (id): Recipe & { id: CookedId } => ({ id, ...DISHES_COOKED[id] }),
+)
+export const taughtBy = (lesson: string) =>
+  COOKBOOK.find(({ after }) => after === lesson)
+export const isKnown = (
+  { id, after }: { id: string; after?: Lesson },
+  learned: Learned = [],
+) => !after || learned.includes(id)
+
 /** Every recipe that has all of these in it, and what each of them still needs. */
-function possible(foods: ReadonlyArray<string>) {
+function possible(foods: ReadonlyArray<string>, learned?: Learned) {
   const once = new Set(foods)
-  return COOKED_IDS.flatMap((id) => {
-    const needs: ReadonlyArray<string> = DISHES_COOKED[id].needs
-    return needs.length > 0 &&
+  return COOKBOOK.flatMap(({ needs, ...recipe }) => {
+    const { id } = recipe
+    return (learned === undefined || isKnown(recipe, learned)) &&
       once.size === foods.length &&
       foods.every((food) => needs.includes(food))
       ? [{ id, missing: needs.filter((food) => !once.has(food)) }]
@@ -72,9 +129,9 @@ function possible(foods: ReadonlyArray<string>) {
   })
 }
 
-/** Whether something can still become of it. */
-export const belongs = (foods: ReadonlyArray<string>) =>
-  possible(foods).length > 0
+/** Whether something can still become of it, with these or with all recipes. */
+export const belongs = (foods: ReadonlyArray<string>, learned?: Learned) =>
+  possible(foods, learned).length > 0
 
 /** What it will be with what is in it now. */
 export const dishOf = (foods: ReadonlyArray<string>): CookedId =>
@@ -86,8 +143,9 @@ export const isRecipe = (foods: ReadonlyArray<string>) =>
 export const ideaFor = (
   foods: ReadonlyArray<string>,
   hasIt: (food: string) => boolean,
+  learned: Learned = [],
 ) =>
-  possible(foods)
+  possible(foods, learned)
     .filter(({ missing }) => missing.length > 0)
     .map((idea) => ({
       ...idea,

@@ -5,14 +5,18 @@ import type { Kitchen } from './kitchen.ts'
 /** What the game says about the food in the pan. */
 
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
-const named = (foods: ReadonlyArray<string>) =>
+export const named = (foods: ReadonlyArray<string>) =>
   listFormat.format(
     foods.map((id) => (isFood(id) ? FOOD[id].name.toLowerCase() : id)),
   )
 
 /** What to do next, such as "Add milk for Rührei." */
 export function tipFor(kitchen: Kitchen, foods: ReadonlyArray<string>) {
-  const idea = ideaFor(foods, (id) => isFood(id) && stockOf(kitchen, id) > 0)
+  const idea = ideaFor(
+    foods,
+    (id) => isFood(id) && stockOf(kitchen, id) > 0,
+    kitchen.learned,
+  )
   const isAtHome = idea !== null && idea.toBuy.length === 0
   const next = idea && `${named(idea.missing)} for ${cookedName(idea.id)}.`
   if (isRecipe(foods))
@@ -30,7 +34,9 @@ export function whyNot(
   food: string,
 ) {
   if (foods.includes(food)) return `There is ${named([food])} in it already.`
-  return belongs([...foods, food])
-    ? null
+  const after = [...foods, food]
+  if (belongs(after, kitchen.learned ?? [])) return null
+  return belongs(after)
+    ? `You have no recipe with ${named(after)} yet. The cookbook knows how to get one.`
     : `No recipe has ${named([food])} with ${named(foods)}. ${tipFor(kitchen, foods)}`
 }
