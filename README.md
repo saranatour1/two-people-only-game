@@ -316,6 +316,7 @@ The townspeople, and grandma next door. Their names and opinions are in `convex/
 - **Your flat can rename and restyle them.** Nobody else sees that.
 - **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
 - **Her day** is in `grandma.ts` and goes by the game’s hours: she watches the street, runs errands, checks your bins and has her Mittagsruhe. Her front door is shut until somebody rings, and then she is there for both of you and not at her window. While she minds your pet she stays at home.
+- **Her cookies** cool on a stool beside her door. Carry them in and you get one. Smash them, run or jump with the plate, or run into the stool, and she is furious at whoever it was for 15 minutes: she shouts whenever she sees them, minds no pet for them and wants no favours, until they say sorry and pay. Both of you see it. The times, the price and what she shouts are in `convex/lib/cookies.ts`, and when a plate falls is in `stool.ts`.
 - **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
 
 ### Police
