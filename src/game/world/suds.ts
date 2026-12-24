@@ -7,6 +7,9 @@ import {
 } from 'three'
 import type { Object3D, WebGLProgramParametersWithUniforms } from 'three'
 import type { Coat } from './coat'
+import { HANDS_HEAD } from './coat'
+import { LONGEST } from './fur'
+import { SOAK_HEAD } from './soak'
 
 /** Smooth heaps that run into each other, and nothing like single balls. */
 const HEAPS = /* glsl */ `
@@ -52,14 +55,22 @@ const HEAPS = /* glsl */ `
   }
   /** How deep it lies there: below 0 there is none. It spreads in patches. */
   float depthAt(vec3 place, float holds, float soap) {
-    return holds * (0.15 + 1.1 * soap) - 0.2 - 0.7 * soft(place * 9.0) * (1.0 - soap);
+    return holds * soap * 1.1 - 0.1 - 0.85 * soft(place * 24.0)
+      - 0.3 * (soft(place * 85.0) - 0.5);
   }`
+
+/** On wet hair it lies this much higher than on skin, times how long that is. */
+const ON_HAIR = (LONGEST * 0.24).toFixed(4)
 
 /** A material for lather. It needs `rest` and `holds` on every vertex. */
 export function makeLather(
   soap: { value: number },
+
   /** How high it piles up, in metres, on the skin and on its heaps. */
   { least, most }: { least: number; most: number },
+  /** The coat it is on, which says where it is and which hands are in it. */
+  coat?: Coat,
+  isHairy = false,
 ) {
   const material = new MeshStandardMaterial({
     color: '#ffffff',
@@ -68,15 +79,19 @@ export function makeLather(
     emissive: '#ffffff',
     emissiveIntensity: 0.14,
   })
+  // Thin lather lets the hair show through.
+  material.alphaToCoverage = true
+  const here = (place: string) => (coat ? `foamAt(${place}, soap)` : 'soap')
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    shader.uniforms.soap = soap
+    Object.assign(shader.uniforms, coat, { soap })
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         attribute vec3 rest;
         attribute float holds;
-        uniform float soap;
+        ${coat ? HANDS_HEAD : 'uniform float soap;'}
+        ${isHairy ? 'attribute vec4 _hair;' : ''}
         varying vec3 vRest;
         varying float vHolds;
         ${HEAPS}`,
@@ -85,9 +100,11 @@ export function makeLather(
         '#include <project_vertex>',
         `vRest = rest;
         vHolds = holds;
-        float deep = smoothstep(0.0, 0.3, depthAt(rest, holds, soap));
+        float deep = smoothstep(0.0, 0.6, depthAt(rest, holds, ${here('rest')}));
+        // Fingers go into it.
+        ${coat ? 'deep *= 1.0 - 0.9 * max(pressed(0, transformed), pressed(1, transformed));' : ''}
         transformed += normalize(objectNormal) * deep *
-          (${least.toFixed(4)} + ${most.toFixed(4)} * heaps(rest * 21.0));
+          (${isHairy ? `_hair.w * ${ON_HAIR} + ` : ''}${least.toFixed(4)} + ${most.toFixed(4)} * heaps(rest * 21.0));
         #include <project_vertex>`,
       )
     shader.fragmentShader = shader.fragmentShader
@@ -97,22 +114,25 @@ export function makeLather(
         uniform float soap;
         varying vec3 vRest;
         varying float vHolds;
+        ${coat ? SOAK_HEAD : ''}
         ${HEAPS}`,
       )
       .replace(
         '#include <map_fragment>',
-        `float deep = depthAt(vRest, vHolds, soap);
-        if (deep < 0.03) discard;
+        `float deep = depthAt(vRest, vHolds, ${here('vRest')});
+        if (deep < 0.02) discard;
         float heap = heaps(vRest * 21.0);
-        float fine = heaps(vRest * 75.0);
+        float fine = heaps(vRest * 120.0);
+        // Thin at its edges, with holes between the bubbles.
+        diffuseColor.a = smoothstep(0.0, 0.4, deep + 0.25 * (fine - 0.5));
         // Light gets lost between the heaps.
-        diffuseColor.rgb *= mix(vec3(0.86, 0.92, 0.96), vec3(1.0), heap * 0.8 + fine * 0.2);`,
+        diffuseColor.rgb *= mix(vec3(0.86, 0.92, 0.96), vec3(1.0), heap * 0.6 + fine * 0.4);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         {
-          float high = heap * 0.012 + fine * 0.0016;
+          float high = heap * 0.012 + fine * 0.0022;
           vec3 alongX = dFdx(-vViewPosition), alongY = dFdy(-vViewPosition);
           vec3 one = cross(alongY, normal), two = cross(normal, alongX);
           float area = dot(alongX, one);
@@ -121,7 +141,8 @@ export function makeLather(
         }`,
       )
   }
-  material.customProgramCacheKey = () => `lather ${least} ${most}`
+  material.customProgramCacheKey = () =>
+    `lather ${least} ${most} ${!!coat} ${isHairy}`
   return material
 }
 
@@ -177,7 +198,12 @@ export function growSuds(body: Object3D, coat: Coat, head: string) {
   geometry.setAttribute('holds', new BufferAttribute(holds, 1))
   const suds = new SkinnedMesh(
     geometry,
-    makeLather(coat.soap, { least: 0.01, most: 0.026 }),
+    makeLather(
+      coat.soap,
+      { least: 0.003, most: 0.013 },
+      coat,
+      '_hair' in geometry.attributes,
+    ),
   )
   suds.bind(skeleton, bindMatrix)
   suds.frustumCulled = false

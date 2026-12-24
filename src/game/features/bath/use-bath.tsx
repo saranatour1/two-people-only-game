@@ -14,10 +14,10 @@ import { hand } from '../care/hand'
 import type { Additions, FeatureGame } from '../feature'
 import { stubToe } from '../moves/movement'
 import { CRY, bath, racingFor } from './pet'
-import { VIEW } from './places'
+import { CLOTH, OVER, RUBS, VIEW } from './places'
 import { Slashes } from './slashes'
 import { lather, protest, shakeOff, shower, slash, splash } from './sounds'
-import { OVER, Washing } from './washing'
+import { Washing } from './washing'
 import type { Outcome } from './washing'
 import { useHome } from '../../use-home'
 
@@ -90,6 +90,8 @@ export function useBath(game: FeatureGame | null): Additions | null {
     hand.doing.partner = {
       stroke: { place: partner.place, at: performance.now() },
       over: partner.tool === 'shower' ? OVER : 0,
+      rubs: RUBS[partner.tool],
+      cloth: partner.tool === 'towel' ? CLOTH : 0,
     }
     if (partner.tool === 'shower') shower()
     if (partner.tool === 'shampoo') lather()
@@ -172,15 +174,14 @@ export function useBath(game: FeatureGame | null): Additions | null {
   }
   const partnerTool =
     partner && now - partner.at < HOLDS_MS ? partner.tool : null
+  bath.tools = { own: shows ? tool : null, partner: partnerTool }
   return {
     spots: inFlat && !game.carrying ? spots() : [],
     scenes: inFlat
       ? {
           flat: (
             <>
-              <BathScene
-                tools={{ own: shows ? tool : null, partner: partnerTool }}
-              />
+              <BathScene tools={bath.tools} />
               {shows && <CloseUp view={VIEW} />}
             </>
           ),

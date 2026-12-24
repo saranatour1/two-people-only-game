@@ -1,3 +1,4 @@
+import type { Tool } from '../../../../convex/lib/bath'
 import { TUB } from '../../world/levels.ts'
 import type { Scene } from '../../world/pet-places'
 
@@ -7,6 +8,15 @@ const BOTTOM = 0.1
 const STOOL = 0.24
 /** How high the water is. */
 export const WATER = 0.34
+/** How far the shower head stays above the fur, in metres. */
+export const OVER = 0.22
+/** How far a hand goes to and fro with what it has in it, in metres. */
+export const RUBS: Partial<Record<Tool, number>> = {
+  shampoo: 0.034,
+  towel: 0.045,
+}
+/** How thick a towel is with the fur it presses down, in metres. */
+export const CLOTH = 0.038
 
 /** Where it jumps in and out, on the side towards the room. */
 const FOOT = { x: TUB.x + 0.1, z: TUB.z + TUB.d / 2 + 0.35 }
