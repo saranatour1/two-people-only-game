@@ -15,7 +15,7 @@ const added: Additions = {
 }
 
 test('a parked feature leaves nothing to press', () => {
-  assert.deepEqual(park('tax', added, false), {})
+  assert.deepEqual(park('forum', added, false), {})
   assert.deepEqual(Object.keys(park('museum', added, false)), [
     'scenes',
     'blocks',
@@ -25,7 +25,7 @@ test('a parked feature leaves nothing to press', () => {
 
 test('it stays while money is on its way, and lets you out of its rooms', () => {
   const owed = { ...added, pending: true }
-  assert.equal(park('tax', owed, false), owed)
+  assert.equal(park('insurance', owed, false), owed)
   assert.equal(park('museum', added, true), added)
 })
 
@@ -46,8 +46,8 @@ test('a parked feature sleeps until something is under way in it', () => {
     place,
     house: { begun },
   })
-  assert.equal(isAwake('tax', at('flat')), false)
-  assert.equal(isAwake('tax', at('flat', ['tax'])), true)
+  assert.equal(isAwake('insurance', at('flat')), false)
+  assert.equal(isAwake('insurance', at('flat', ['insurance'])), true)
   assert.equal(isAwake('forum', at('town')), false)
   // Its door is still in the street.
   assert.equal(isAwake('museum', at('flat')), false)
@@ -58,7 +58,6 @@ test('a parked feature sleeps until something is under way in it', () => {
 test('money and papers that are not finished keep a feature going', () => {
   const [mia] = ['mia'] as Array<never>
   assert.deepEqual(begunIn({}), [])
-  assert.deepEqual(begunIn({ tax: {} }), [])
   const bill = { amount: 40, at: 0 }
   assert.deepEqual(begunIn({ insurance: { players: { [mia]: { bill } } } }), [
     'insurance',
@@ -71,7 +70,7 @@ test('a feature is off until its evening, and what stands in town stays', () => 
   assert.equal(offName('doner', house('doner')), null)
   assert.equal(offName('benefits', house('offices')), null)
   // Parked, whatever arrives.
-  assert.equal(offName('tax', house('tax')), 'tax')
+  assert.equal(offName('museum', house('museum')), 'museum')
   // Always there.
   assert.equal(offName('kitchen', house()), null)
   assert.deepEqual(Object.keys(park('driving', added, false)), [
@@ -84,4 +83,14 @@ test('a feature is off until its evening, and what stands in town stays', () => 
   assert.equal(isAwake('offices', at('flat')), false)
   assert.equal(isAwake('offices', at('town')), true)
   assert.equal(isAwake('benefits', at('town')), false)
+})
+
+test('the tax return comes with the offices, and one under way is finished', () => {
+  const house = (...arrived: Array<string>) => ({ arrived })
+  assert.equal(isParked('tax'), false)
+  assert.equal(offName('tax', house()), 'tax')
+  assert.equal(offName('tax', house('offices')), null)
+  assert.deepEqual(Object.keys(park('tax', added, false)), ['scenes'])
+  const owed = { ...added, pending: true }
+  assert.equal(park('tax', owed, false), owed)
 })

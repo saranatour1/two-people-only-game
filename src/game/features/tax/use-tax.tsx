@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { isHere } from '../../../../convex/lib/arrivals'
 import {
   LETTERBOX,
   QUESTIONS,
@@ -87,8 +88,9 @@ export function useTax(game: FeatureGame | null): Additions | null {
   /** Nobody has to walk back for an envelope they forgot. */
   const goPost = () => {
     game.close()
-    if (isPacked) game.carry(ENVELOPE)
     game.go('town', beside(ARRIVE, outfit))
+    // Last, because going to town empties your hands.
+    if (isPacked) game.carry(ENVELOPE)
   }
 
   const spots: Array<Spot> = []
@@ -244,7 +246,8 @@ export function useTax(game: FeatureGame | null): Additions | null {
     icon: icon(),
     blocks: { flat: question ? AT_QUAST : [] },
     scenes: {
-      flat: (
+      // Nothing stands around in the flat that nobody can use yet.
+      flat: (sent || isHere(house.arrived, 'tax')) && (
         <HomeScene
           papers={tax.months}
           envelope={isPacked && !holding}

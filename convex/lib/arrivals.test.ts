@@ -27,6 +27,8 @@ test('a new flat has none of them, and everything else', () => {
   assert.equal(isHere([], 'driving'), false)
   assert.equal(isHere([], 'benefits'), false)
   assert.equal(isHere(['offices'], 'benefits'), true)
+  assert.equal(isHere([], 'tax'), false)
+  assert.equal(isHere(['offices'], 'tax'), true)
   for (const name of [
     'kitchen',
     'trash',
