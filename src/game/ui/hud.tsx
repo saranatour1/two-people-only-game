@@ -9,7 +9,14 @@ import {
   findItem,
   needLevel,
 } from '../../../convex/lib/catalog'
-import type { Additions, FeatureIcon, Icon, Partner } from '../features/feature'
+import type {
+  Additions,
+  Beckoning,
+  FeatureIcon,
+  Icon,
+  Partner,
+} from '../features/feature'
+import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { useNow } from '../use-now'
 import type { Place } from '../world/levels'
@@ -45,6 +52,7 @@ export function Hud({
   phoneOpen,
   onMap,
   onPhone,
+  beckon,
   children,
 }: {
   house: House
@@ -62,6 +70,8 @@ export function Hud({
   /** Null where there is no way out, and at work, where the map stays open. */
   onMap: (() => void) | null
   onPhone: () => void
+  /** Null while the pet cannot hear you. */
+  beckon: Beckoning | null
   /** What lies above the two buttons, such as a call. */
   children?: ReactNode
 }) {
@@ -161,6 +171,16 @@ export function Hud({
       >
         {children}
         <nav aria-label="Map and phone" className="flex gap-4">
+          {beckon && (
+            <BigButton
+              Icon={PawIcon}
+              name={beckon.name}
+              label={beckon.label}
+              shortcut="H"
+              color="bg-primary"
+              onClick={beckon.run}
+            />
+          )}
           {onMap && (
             <BigButton
               Icon={MapIcon}

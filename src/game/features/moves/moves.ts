@@ -42,8 +42,10 @@ export const MOVES = {
   text: { clip: 'Idle', pose: 'text', loops: true },
   /** With a hand in the fridge or the cupboard, and the door open. */
   rummage: { clip: 'Idle', pose: 'reach', loops: true },
-  /** Round and round in a pan, or over a plate in the sink. */
+  /** Round and round in the pan, with a spoon. */
   stir: { clip: 'Idle', pose: 'stir', loops: true },
+  /** The same over a plate in the sink. */
+  scrub: { clip: 'Idle', pose: 'scrub', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   /** Down on both knees beside the pet. */
@@ -64,6 +66,9 @@ export const MOVES = {
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  // On the roller coaster. See features/heidepark.
+  coaster: { clip: 'Sit', pose: 'bar', loops: true, quick: true },
+  'coaster-up': { clip: 'Sit', pose: 'handsUp', loops: true, quick: true },
   // Arguing and making up. See features/anger.
   arms: { clip: 'Idle', pose: 'arms', loops: true },
   'hug-over': { clip: 'Idle', pose: 'hugOver', loops: true },

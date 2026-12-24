@@ -4,10 +4,12 @@ import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { PEACE, fullFor, isTogether } from './lib/doner'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/kitchen'
+import { tipFor, whyNot } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { jobDone } from './settle'
@@ -136,10 +138,9 @@ export const addToPan = mutation({
       const pan = kitchen.pan ?? { in: [] }
       const stage = cooking.stageOf(pan, now)
       if (kitchen.meal) throw new ConvexError('There is still food in it.')
-      if (stage !== 'cold' && stage !== 'cooking')
-        throw new ConvexError('Too late for that.')
-      if (pan.in.length >= cooking.MAX_IN_PAN)
-        throw new ConvexError('The pan is full.')
+      if (stage !== 'cold') throw new ConvexError('It is cooking already.')
+      const reason = whyNot(kitchen, pan.in, food)
+      if (reason) throw new ConvexError(reason)
       if (rules.stockOf(kitchen, food) < 1)
         throw new ConvexError('That is all gone.')
       return {
@@ -178,9 +179,13 @@ export const turnOn = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    await change(ctx, ({ pan }, now) => {
+    await change(ctx, (kitchen, now) => {
+      const { pan } = kitchen
       if (!pan?.in.length) throw new ConvexError('The pan is empty.')
-      return pan.hotAt ? {} : { pan: { ...pan, hotAt: now } }
+      if (pan.hotAt) return {}
+      if (!cooking.isRecipe(pan.in))
+        throw new ConvexError(tipFor(kitchen, pan.in))
+      return { pan: { ...pan, hotAt: now } }
     })
     return null
   },
@@ -212,6 +217,12 @@ export const takeOff = mutation({
       },
     )
     await jobDone(ctx, household._id, user._id, 'cook')
+    if (kitchen.meal?.how === 'perfect')
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        kitchen.meal.dish,
+      )
     if (kitchen.meal?.how === 'burnt')
       await logEvent(
         ctx,
@@ -296,6 +307,13 @@ export const eat = mutation({
     })
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
+    if (text && candle)
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        'candle',
+        text,
+      )
     return null
   },
 })

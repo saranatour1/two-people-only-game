@@ -228,7 +228,12 @@ export function makeFigure(
      * Tucks the body in while both legs are up, and keeps the arms out of it.
      * Call it when everything else is in place.
      */
-    settle(holding: number, kneeling = 0) {
+    settle(
+      holding: number,
+      kneeling = 0,
+      /** On a chair: how far they have sat down. Otherwise the legs say so. */
+      seated: number | null = null,
+    ) {
       const lifted = thighs.map((thigh) => {
         thigh.from.getWorldPosition(from)
         thigh.to.getWorldPosition(to).sub(from).normalize()
@@ -241,7 +246,7 @@ export function makeFigure(
         return 1 + to.dot(from)
       })
       const sits = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
-      const share = MathUtils.lerp(sits, KNEELING, kneeling)
+      const share = MathUtils.lerp(seated ?? sits, KNEELING, kneeling)
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
       free.after(share, holding)
     },

@@ -32,19 +32,19 @@ export const STORES: Record<StoreId, Store> = {
   cupboard: {
     at: [3.27, 1.6, -4.98],
     name: 'cupboard',
-    spot: { x: 3.27, z: -4.05, y: 2.45 },
+    spot: { x: 3.27, z: -4.05, y: 2.7 },
     stand: { x: 3.85, z: -4.02, turn: -2.6 },
     front: { x: 3.3, z: -3.98, turn: Math.PI },
-    eye: [3.3, 2.16, -3.05],
-    look: [3.3, 1.94, -4.8],
+    eye: [3.3, 2.3, -2.6],
+    look: [3.3, 2.06, -4.8],
   },
 }
 
 /** How wide the fridge and the cupboard are inside, and where their shelves are. */
 export const FRIDGE = { wide: 0.7, high: 1.9, deep: 0.7, freezer: 0.62 }
 export const FRIDGE_SHELVES = [0.69, 0.99, 1.27, 1.55] as const
-export const CUPBOARD = { wide: 0.6, high: 0.7, deep: 0.34 }
-export const CUPBOARD_SHELVES = [0.02, 0.255, 0.475] as const
+export const CUPBOARD = { wide: 0.6, high: 0.95, deep: 0.34 }
+export const CUPBOARD_SHELVES = [0.02, 0.255, 0.475, 0.705] as const
 
 /** Where something stands, and how many of it you can see. */
 type Pile = {
@@ -60,7 +60,7 @@ const behind = (count: number, step: number): Array<At> =>
   Array.from({ length: count }, (_, index) => [0, 0, -step * (index + 1)])
 
 const [LOW, MIDDLE, HIGH, TOP] = FRIDGE_SHELVES
-const [BOTTOM, CENTRE, UPPER] = CUPBOARD_SHELVES
+const [BOTTOM, CENTRE, PET_SHELF, UPPER] = CUPBOARD_SHELVES
 export const PILES: Record<string, Pile> = {
   butter: {
     store: 'fridge',
@@ -82,33 +82,6 @@ export const PILES: Record<string, Pile> = {
     at: [0.2, TOP, 0.1],
     more: [[0, 0.035, 0]],
     size: [0.17, 0.09],
-  },
-  tuna: {
-    store: 'fridge',
-    at: [-0.23, HIGH, 0.12],
-    more: [[0, 0.08, 0], ...behind(1, 0.18)],
-    size: [0.13, 0.14],
-  },
-  pate: {
-    store: 'fridge',
-    at: [-0.08, HIGH, 0.12],
-    more: [
-      [0, 0.055, 0],
-      [0, 0.11, 0],
-    ],
-    size: [0.14, 0.13],
-  },
-  stew: {
-    store: 'fridge',
-    at: [0.06, HIGH, 0.12],
-    more: behind(2, 0.07),
-    size: [0.13, 0.2],
-  },
-  vet: {
-    store: 'fridge',
-    at: [0.16, HIGH, 0.02],
-    more: [[0, 0.09, 0]],
-    size: [0.11, 0.16],
   },
   raw: {
     store: 'fridge',
@@ -149,10 +122,10 @@ export const PILES: Record<string, Pile> = {
     ],
     size: [0.32, 0.14],
   },
-  plates: { store: 'cupboard', at: [-0.13, BOTTOM, 0.17], size: [0.26, 0.09] },
+  plates: { store: 'cupboard', at: [-0.15, BOTTOM, 0.17], size: [0.26, 0.09] },
   glasses: {
     store: 'cupboard',
-    at: [0.12, BOTTOM, 0.18],
+    at: [0.07, BOTTOM, 0.18],
     size: [0.18, 0.15],
   },
   cutlery: {
@@ -189,7 +162,35 @@ export const PILES: Record<string, Pile> = {
     ],
     size: [0.11, 0.14],
   },
-  kibble: { store: 'cupboard', at: [0.2, BOTTOM, 0.1], size: [0.1, 0.2] },
+  kibble: { store: 'cupboard', at: [0.219, BOTTOM, 0.18], size: [0.12, 0.18] },
+  // A shelf of its own, at the height of your eyes.
+  tuna: {
+    store: 'cupboard',
+    at: [-0.205, PET_SHELF, 0.2],
+    more: [[0, 0.056, 0], ...behind(1, 0.14)],
+    size: [0.13, 0.12],
+  },
+  pate: {
+    store: 'cupboard',
+    at: [-0.068, PET_SHELF, 0.2],
+    more: [
+      [0, 0.035, 0],
+      [0, 0.07, 0],
+    ],
+    size: [0.13, 0.11],
+  },
+  stew: {
+    store: 'cupboard',
+    at: [0.07, PET_SHELF, 0.22],
+    more: behind(2, 0.07),
+    size: [0.13, 0.19],
+  },
+  vet: {
+    store: 'cupboard',
+    at: [0.205, PET_SHELF, 0.2],
+    more: behind(1, 0.14),
+    size: [0.13, 0.15],
+  },
 }
 /** Bags of pet food are bigger than people's. */
 export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
@@ -226,11 +227,11 @@ export const PLACES_LAID = [
 export const BAG_AT = { x: -6.4, z: 4.68 }
 /** The pan on its burner, and between the plates. */
 export const PAN_AT: At = [2.21, 0.9, -4.54]
-/** Left of here you stir, right of here you wash up. */
-export const WORK_ENDS = 3.4
 /** The bottom of the sink under the tap, and how far the water falls. */
 export const TAP = { at: [4.46, 0.735, -4.72], falls: 0.335 } as const
 export const SERVED_AT: At = [0.42, 0, 0]
+/** Where you stand to stir, with your right hand in front of the pan. */
+export const COOK_AT = { x: 2.02, z: -3.98, turn: Math.PI }
 export const STOVE_SPOT = { x: 2.4, z: -3.95, y: 1.8, reach: 1 }
 /** Between the plates, and at the end where nobody sits. */
 export const CANDLE_AT: At = [0.08, 0, 0]

@@ -16,15 +16,14 @@ export const panValidator = v.object({
 })
 export type Pan = Infer<typeof panValidator>
 
-export const MAX_IN_PAN = 4
 export const DONE_MS = 30 * SECOND
 export const BURNT_MS = 90 * SECOND
 /** After this long the stove gives up by itself, and the smoke clears. */
 export const OFF_MS = 180 * SECOND
-/** Stirring all the time does not help. */
-export const STIR_EVERY_MS = 6 * SECOND
+/** How long it takes to stir through all of it once. */
+export const STIR_MS = 2 * SECOND
 /** So often makes it perfect. */
-export const ENOUGH_STIRS = 2
+export const ENOUGH_STIRS = 3
 
 export type Stage = 'cold' | 'cooking' | 'done' | 'burnt' | 'out'
 export function stageOf(pan: Pan | undefined, now: number): Stage {
@@ -35,52 +34,68 @@ export function stageOf(pan: Pan | undefined, now: number): Stage {
   return since < OFF_MS ? 'burnt' : 'out'
 }
 
+/** What teaches you two another dish. Perfect dishes go by their own name. */
+export const LESSONS = {
+  pancakes: 'Stir Pfannkuchen until they are perfect.',
+  potatoes: 'Stir Bratkartoffeln until they are perfect.',
+  noodles: 'Stir Butternudeln until they are perfect.',
+  candle: 'Eat together at a set table with a candle.',
+  doner: 'Eat a döner.',
+  favour: 'Do somebody in town a favour.',
+} as const
+export type Lesson = keyof typeof LESSONS
+
 type Recipe = {
   name: string
-  /** All of these have to be in it. */
   needs: ReadonlyArray<string>
-  /** And of the rest only these may. Butter is always fine. */
-  allows?: ReadonlyArray<string>
+  /** Without it, everybody knows how to make this. */
+  after?: Lesson
 }
-/** The first one that fits is what you get. */
+/** What goes into each dish: one of each of these, and nothing else. */
 export const DISHES_COOKED = {
-  pancakes: {
-    name: 'Pfannkuchen',
-    needs: ['egg', 'milk', 'flour'],
-    allows: ['ham', 'cheese'],
-  },
-  frenchToast: { name: 'Arme Ritter', needs: ['bread', 'egg', 'milk'] },
-  scrambled: {
-    name: 'Rührei',
-    needs: ['egg', 'milk'],
-    allows: ['ham', 'cheese', 'onion', 'tomato'],
-  },
-  spaetzle: {
-    name: 'Käsespätzle',
-    needs: ['noodles', 'cheese'],
-    allows: ['onion', 'ham', 'milk'],
-  },
+  fried: { name: 'Spiegelei', needs: ['egg', 'butter'] },
+  scrambled: { name: 'Rührei', needs: ['egg', 'milk'] },
+  noodles: { name: 'Butternudeln', needs: ['noodles', 'butter'] },
+  toast: { name: 'Käsetoast', needs: ['bread', 'cheese'] },
+  pancakes: { name: 'Pfannkuchen', needs: ['egg', 'milk', 'flour'] },
+  frenchToast: { name: 'Arme Ritter', needs: ['egg', 'milk', 'bread'] },
   pasta: {
     name: 'Nudeln mit Tomatensoße',
-    needs: ['noodles', 'tomato'],
-    allows: ['onion', 'cheese', 'ham'],
+    needs: ['noodles', 'tomato', 'onion'],
   },
-  noodles: { name: 'Butternudeln', needs: ['noodles', 'butter'] },
-  potatoes: {
-    name: 'Bratkartoffeln',
-    needs: ['potato'],
-    allows: ['onion', 'ham', 'egg', 'cheese'],
+  spaetzle: { name: 'Käsespätzle', needs: ['noodles', 'cheese', 'onion'] },
+  potatoes: { name: 'Bratkartoffeln', needs: ['potato', 'onion', 'ham'] },
+  schmarrn: {
+    name: 'Kaiserschmarrn',
+    needs: ['egg', 'milk', 'flour', 'butter'],
+    after: 'pancakes',
   },
-  toast: {
-    name: 'Käsetoast',
-    needs: ['bread', 'cheese'],
-    allows: ['ham', 'tomato', 'onion'],
+  farmers: {
+    name: 'Bauernfrühstück',
+    needs: ['potato', 'onion', 'ham', 'egg'],
+    after: 'potatoes',
   },
-  fried: {
-    name: 'Spiegelei',
-    needs: ['egg'],
-    allows: ['ham', 'tomato', 'cheese', 'onion', 'bread'],
+  hamNoodles: {
+    name: 'Schinkennudeln',
+    needs: ['noodles', 'ham', 'egg'],
+    after: 'noodles',
   },
+  flammkuchen: {
+    name: 'Flammkuchen',
+    needs: ['flour', 'onion', 'ham'],
+    after: 'candle',
+  },
+  menemen: {
+    name: 'Menemen',
+    needs: ['egg', 'tomato', 'onion'],
+    after: 'doner',
+  },
+  puffer: {
+    name: 'Kartoffelpuffer',
+    needs: ['potato', 'egg', 'flour'],
+    after: 'favour',
+  },
+  /** Only from before there were recipes. Nobody can cook it any more. */
   leftovers: { name: 'Resteessen', needs: [] },
 } as const satisfies Record<string, Recipe>
 export type CookedId = keyof typeof DISHES_COOKED
@@ -88,36 +103,60 @@ const COOKED_IDS = Object.keys(DISHES_COOKED) as Array<CookedId>
 export const isCooked = (id: string): id is CookedId =>
   Object.hasOwn(DISHES_COOKED, id)
 
-/** Recipes that nothing in the pan spoils, and what each of them still needs. */
-const possible = (foods: ReadonlyArray<string>) =>
-  COOKED_IDS.flatMap((id) => {
-    const { needs, allows = [] }: Recipe = DISHES_COOKED[id]
-    const fine = [...needs, ...allows, 'butter']
-    return needs.length > 0 && foods.every((food) => fine.includes(food))
-      ? [{ id, missing: needs.filter((food) => !foods.includes(food)) }]
+/** The dishes that a flat has learned, on top of those that everybody knows. */
+export type Learned = ReadonlyArray<string>
+
+export const COOKBOOK = COOKED_IDS.filter((id) => id !== 'leftovers').map(
+  (id): Recipe & { id: CookedId } => ({ id, ...DISHES_COOKED[id] }),
+)
+export const taughtBy = (lesson: string) =>
+  COOKBOOK.find(({ after }) => after === lesson)
+export const isKnown = (
+  { id, after }: { id: string; after?: Lesson },
+  learned: Learned = [],
+) => !after || learned.includes(id)
+
+/** Every recipe that has all of these in it, and what each of them still needs. */
+function possible(foods: ReadonlyArray<string>, learned?: Learned) {
+  const once = new Set(foods)
+  return COOKBOOK.flatMap(({ needs, ...recipe }) => {
+    const { id } = recipe
+    return (learned === undefined || isKnown(recipe, learned)) &&
+      once.size === foods.length &&
+      foods.every((food) => needs.includes(food))
+      ? [{ id, missing: needs.filter((food) => !once.has(food)) }]
       : []
   })
+}
+
+/** Whether something can still become of it, with these or with all recipes. */
+export const belongs = (foods: ReadonlyArray<string>, learned?: Learned) =>
+  possible(foods, learned).length > 0
 
 /** What it will be with what is in it now. */
 export const dishOf = (foods: ReadonlyArray<string>): CookedId =>
   possible(foods).find(({ missing }) => missing.length === 0)?.id ?? 'leftovers'
+export const isRecipe = (foods: ReadonlyArray<string>) =>
+  dishOf(foods) !== 'leftovers'
 
-/** The dish that is closest, if you have at home what it still needs. */
-export function ideaFor(
+/** What to make of it next. Best is what you have at home, then what is quick. */
+export const ideaFor = (
   foods: ReadonlyArray<string>,
   hasIt: (food: string) => boolean,
-): { id: CookedId; missing: ReadonlyArray<string> } | null {
-  if (foods.length > 0 && dishOf(foods) !== 'leftovers') return null
-  return (
-    possible(foods)
-      .filter(
-        ({ missing }) =>
-          foods.length + missing.length <= MAX_IN_PAN && missing.every(hasIt),
-      )
-      .sort((one, other) => one.missing.length - other.missing.length)
-      .at(0) ?? null
-  )
-}
+  learned: Learned = [],
+) =>
+  possible(foods, learned)
+    .filter(({ missing }) => missing.length > 0)
+    .map((idea) => ({
+      ...idea,
+      toBuy: idea.missing.filter((id) => !hasIt(id)),
+    }))
+    .sort(
+      (one, other) =>
+        one.toBuy.length - other.toBuy.length ||
+        one.missing.length - other.missing.length,
+    )
+    .at(0) ?? null
 export const cookedName = (id: string) =>
   isCooked(id) ? DISHES_COOKED[id].name : DISHES_COOKED.leftovers.name
 
@@ -153,9 +192,10 @@ export function finished(pan: Pan, now: number): Meal {
   return { dish: dishOf(pan.in), how }
 }
 
+/** Once around the pan counts, a little early too, since messages take a while. */
 export const canStir = (pan: Pan, now: number) =>
   stageOf(pan, now) === 'cooking' &&
-  now - (pan.stirredAt ?? pan.hotAt!) >= STIR_EVERY_MS
+  now - (pan.stirredAt ?? pan.hotAt!) >= STIR_MS * 0.8
 
 /** What it does to whoever eats it. Raw and burnt food fills you up, barely. */
 export const DOES: Record<How, { health: number; energy: number }> = {
