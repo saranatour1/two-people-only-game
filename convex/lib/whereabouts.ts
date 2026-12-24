@@ -1,7 +1,9 @@
+import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 
 type Ctx = QueryCtx | MutationCtx
+type Spot = NonNullable<Doc<'whereabouts'>['spot']>
 
 // A player has two rows in `whereabouts`: where they are, which changes with
 // their steps, and when they were last here, which changes with their check-ins.
@@ -47,14 +49,35 @@ export async function withSpot(
   return row ? { ...user, spot: row.spot } : user
 }
 
-/** The same, for someone you only have the id of. */
+/**
+ * Players with where they are at this moment, for rules about somebody else than
+ * the caller. Whoever moves on meanwhile does not undo the mutation: Convex would
+ * run it again for every step, and a step is not worth that.
+ */
+export async function seenFromAfar(
+  ctx: MutationCtx,
+  users: Array<Doc<'users'>>,
+): Promise<Array<Doc<'users'>>> {
+  const spots: Array<Spot | null> = await ctx.runQuery(
+    internal.presence.spots,
+    { userIds: users.map(({ _id }) => _id) },
+    { useStaleSnapshot: true },
+  )
+  return users.map((user, at) => ({ ...user, spot: spots[at] ?? undefined }))
+}
+
+/** The same, for one you only have the id of. */
 export async function playerWithSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<Doc<'users'> | null> {
   const user = await ctx.db.get('users', userId)
-  return user && (await withSpot(ctx, user))
+  return user && (await seenFromAfar(ctx, [user]))[0]
 }
+
+/** The same as `seenUntilOf`, without what is left of the old ways. */
+export const visitOf = async (ctx: MutationCtx, userId: Id<'users'>) =>
+  (await visitRow(ctx, userId))?.seenUntil
 
 /** Until when a player counts as here. Undefined if they never were. */
 export async function seenUntilOf(
@@ -70,16 +93,45 @@ export async function seenUntilOf(
   )
 }
 
+/**
+ * Notes where a player is, if that is stored already, and asks for nothing else.
+ * False for the first step in a flat.
+ */
+export async function moveOn(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  spot: Spot,
+  going?: Doc<'whereabouts'>['going'],
+): Promise<boolean> {
+  const row = await spotRow(ctx, userId)
+  if (row) await ctx.db.patch('whereabouts', row._id, { spot, going })
+  return row !== null
+}
+
 /** Notes where a player is, and which way they go on from there. */
 export async function putSpot(
   ctx: MutationCtx,
   user: Known,
-  spot: NonNullable<Doc<'whereabouts'>['spot']>,
+  spot: Spot,
   going?: Doc<'whereabouts'>['going'],
 ): Promise<void> {
-  const row = await spotRow(ctx, user._id)
-  if (row) await ctx.db.patch('whereabouts', row._id, { spot, going })
-  else await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
+  if (!(await moveOn(ctx, user._id, spot, going)))
+    await ctx.db.insert('whereabouts', { userId: user._id, spot, going })
+}
+
+/**
+ * Notes that a player is still here. False if they were not, or no longer: only
+ * `checkOut` ends a visit, and never before its time is up.
+ */
+export async function stay(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  seenUntil: number,
+): Promise<boolean> {
+  const row = await visitRow(ctx, userId)
+  if (!row || (row.seenUntil ?? 0) <= Date.now()) return false
+  await ctx.db.patch('whereabouts', row._id, { seenUntil })
+  return true
 }
 
 /** For someone who moves out: their place in the flat means nothing any more. */

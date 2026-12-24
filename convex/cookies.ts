@@ -1,5 +1,4 @@
 import { ConvexError, v } from 'convex/values'
-import { mutation } from './_generated/server'
 import { requireHome } from './lib/access'
 import {
   COOKIE_HEALS,
@@ -8,6 +7,7 @@ import {
   crumbsValidator,
   howValidator,
 } from './lib/cookies'
+import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { brokeCookies, forgiven, isFurious, thanked } from './lib/people'
 import { heal } from './lib/players'
