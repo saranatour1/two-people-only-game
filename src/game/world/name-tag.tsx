@@ -1,11 +1,17 @@
 import { Html } from '@react-three/drei'
 import { cn } from 'cn'
+import { startTransition, useEffect, useState } from 'react'
 
 /**
  * Floats over your partner in their colour, so you can tell the one other
  * player from the townspeople, who have none.
  */
 export function NameTag({ name, second }: { name: string; second: boolean }) {
+  // `Html` loses the name when it mounts while the scene is still starting: it
+  // hangs in another element then, and starts again when it moves.
+  const [hasStarted, setHasStarted] = useState(false)
+  useEffect(() => startTransition(() => setHasStarted(true)), [])
+  if (!hasStarted) return null
   return (
     <Html
       center
