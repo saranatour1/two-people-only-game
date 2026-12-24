@@ -9,7 +9,9 @@ import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
+import { LEFT_OF_FOOD } from './lib/trash'
 import * as rules from './lib/treats'
+import { addTrash } from './trash'
 
 /** You, a tube of yours, and a pet that could have it. */
 async function requireTube(ctx: MutationCtx, itemId: string) {
@@ -108,6 +110,8 @@ export const finish = mutation({
         affection: affectionAfter(care.affection, rules.JOY, now),
       },
     })
+    const packaging = LEFT_OF_FOOD[itemId]
+    if (packaging) await addTrash(ctx, household._id, packaging)
     await remember(ctx, household._id, user._id, 'licked')
     await logEvent(
       ctx,

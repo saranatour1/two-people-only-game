@@ -17,6 +17,7 @@ import { heal, hurt, layDown, letBothDie, patchPlayer } from './lib/players'
 import { residentsOf, usersIn } from './lib/residents'
 import { energyLevel } from './lib/sleep'
 import { lieDown, rest } from './sleep'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Infer<typeof rules.home>
@@ -350,6 +351,7 @@ export const nurse = mutation({
       () => ({ nursedAt: now }),
     )
     await heal(ctx, partner._id, rules.NURSE_HEALS)
+    if (here.place === 'flat') await addTrash(ctx, household._id, 'teabag')
     await logEvent(
       ctx,
       household._id,
@@ -497,6 +499,7 @@ export const binSalad = mutation({
     const now = Date.now()
     if (!isFull(bowlIn(household, now))) return null
     await emptyBowl(ctx, household, now)
+    await addTrash(ctx, household._id, 'leftovers')
     await logEvent(
       ctx,
       household._id,

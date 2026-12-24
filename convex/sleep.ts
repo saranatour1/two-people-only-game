@@ -21,6 +21,7 @@ import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
 import { BEGIN_MS } from './lib/sleepwalk'
 import { seenUntilOf } from './lib/whereabouts'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** Changes one player's part from what is stored now, and nobody else's. */
@@ -461,6 +462,12 @@ export const openPile = mutation({
       { pile: [], energy: { level, at: now } },
     )
     await heal(ctx, user._id, many('rolls') * 10 + many('flower') * 5)
+    await addTrash(
+      ctx,
+      household._id,
+      ...(many('coffee') > 0 ? (['cup'] as const) : []),
+      ...(many('rolls') > 0 ? (['breadbag'] as const) : []),
+    )
     if (many('coins') > 0)
       await logEvent(ctx, household._id, 'There was money by the bed.', {
         kind: 'pile',

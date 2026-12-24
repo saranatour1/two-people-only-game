@@ -11,6 +11,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { jobDone } from './settle'
+import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 type Home = Doc<'households'>
@@ -62,13 +63,15 @@ async function scratch(
       panic: undefined,
       damp: undefined,
     }))
-  else
+  else {
+    await addTrash(ctx, household._id, 'plaster')
     await logEvent(
       ctx,
       household._id,
       `${household.petName} did not want a bath, and ${user.name ?? 'someone'} has the scratches to prove it.`,
       { kind: 'scratch', by: user._id },
     )
+  }
   return end
 }
 
@@ -198,6 +201,7 @@ export const wash = mutation({
         cleanAt: now,
       }))
       await change(ctx, household, again ? 1 : rules.CLEAN_JOY)
+      await addTrash(ctx, household._id, 'shampoo')
       await jobDone(ctx, household._id, user._id, 'bath')
       await remember(ctx, household._id, user._id, 'bathed')
       await logEvent(
