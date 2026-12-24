@@ -1,5 +1,5 @@
 import { asset } from '~/assets'
-/** Real animals, doors, a car and a bike, from `src/assets/sounds`. Where they are from: CREDITS.md. */
+/** Real animals, lips, doors, a car and a bike, from `src/assets/sounds`. Where they are from: CREDITS.md. */
 const TAKES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
@@ -8,6 +8,7 @@ const TAKES = {
   hiss: ['hiss'],
   bark: ['bark'],
   'dog-growl': ['dog-growl'],
+  psps: ['psps-1', 'psps-2'],
   door: ['door'],
   slam: ['slam'],
   'car-door': ['car-door'],
