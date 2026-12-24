@@ -10,9 +10,16 @@ import { internalMutation, mutation } from './lib/functions'
 import { blobLook, isWearable, lookValidator } from './lib/look'
 import { shiftValidator } from './schema'
 
-// A day starts at midnight UTC.
+// A day starts at midnight UTC. In shards, because hashing a password takes long
+// enough for two people who sign up at once to run into each other's count.
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  signUp: { kind: 'fixed window', rate: 1000, period: DAY, start: 0 },
+  signUp: {
+    kind: 'fixed window',
+    rate: 1000,
+    period: DAY,
+    start: 0,
+    shards: 10,
+  },
 })
 
 /**

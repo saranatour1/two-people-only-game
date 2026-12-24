@@ -18,6 +18,14 @@ export const wastedRanking = new TableAggregate<{
   sortKey: (doc) => doc.wasted,
 })
 
+/**
+ * For every write to the ranking. Homes share its rows, so they would run into
+ * each other. A worker in the component writes them one after the other instead,
+ * a moment later. Once one write is queued, all have to be, and every read has to
+ * be `stale`, or the component throws.
+ */
+export const QUEUED = { async: true }
+
 /** Worldwide totals. Every house writes to these, so they are sharded. */
 export const worldTotals = new ShardedCounter<'boxesChosen' | 'mealsRefused'>(
   components.shardedCounter,
@@ -41,8 +49,9 @@ export const world = query({
       wastedRanking.count(ctx, {
         namespace,
         bounds: { lower: { key: household.wasted, inclusive: false } },
+        stale: true,
       }),
-      wastedRanking.count(ctx, { namespace }),
+      wastedRanking.count(ctx, { namespace, stale: true }),
     ])
     return { boxesChosen, mealsRefused, rank: above + 1, houses }
   },

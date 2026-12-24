@@ -14,7 +14,7 @@ import { freeFlat, usersIn } from './lib/residents'
 import { patchVisits } from './lib/visiting'
 import { neighboursIn, putHome } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
-import { wastedRanking } from './stats'
+import { QUEUED, wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
 
@@ -190,7 +190,7 @@ export const settle = internalMutation({
   handler: async (ctx, { householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.building !== undefined) return null
-    await wastedRanking.insertIfDoesNotExist(ctx, household)
+    await wastedRanking.insertIfDoesNotExist(ctx, household, QUEUED)
     const players = await usersIn(ctx, householdId)
     const address = await freeFlat(ctx)
     await ctx.db.patch('households', householdId, {
