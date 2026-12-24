@@ -5,7 +5,6 @@ import { api } from '../../../convex/_generated/api'
 import type { House, Me } from '../types'
 import type { Run } from '../use-action'
 import { DeleteAccount } from './delete-account'
-import { PrivacyLink } from './privacy-link'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
 import { useHome } from '../use-home'
@@ -60,7 +59,6 @@ export function Leave({
           >
             Delete account
           </Button>
-          <PrivacyLink />
         </div>
       )}
       {step === 'move-out' && house && (
