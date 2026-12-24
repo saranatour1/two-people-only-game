@@ -13,6 +13,13 @@ import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, washOf } from './lib/pet'
+import {
+  SOOTHES,
+  afterPetDeed,
+  annoyedBy,
+  soothed,
+  withPetMood,
+} from './lib/petAnger'
 import { residentsOf, usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -29,7 +36,8 @@ const isFull = ({ needs }: Home, now: number) =>
 
 /**
  * The pet remembers what somebody did to it. Any feature can call it, and it
- * never fails. Only for what the pet itself has noticed.
+ * never fails. Only for what the pet itself has noticed. How it took that also
+ * makes them angry at it, or helps them get over it.
  */
 export async function remember(
   ctx: MutationCtx,
@@ -44,6 +52,12 @@ export async function remember(
       { userId, deed, now, isFull: isFull(house, now) },
       Math.random,
     ),
+    anger: {
+      ...house.anger,
+      petMoods: withPetMood(house.anger?.petMoods, userId, (mood) =>
+        afterPetDeed(mood, deed, now),
+      ),
+    },
   }))
 }
 
@@ -144,7 +158,18 @@ export const decide = internalMutation({
       ...rules.pick(household.favourite, players, now, Math.random),
       brings,
     }
-    await patchHousehold(ctx, household, ({ favourite, care }) => ({
+    const loser = players.find((id) => id !== picked.winner)!
+    await patchHousehold(ctx, household, ({ favourite, care, anger }) => ({
+      anger: {
+        ...anger,
+        petMoods: withPetMood(
+          withPetMood(anger?.petMoods, picked.winner, (mood) =>
+            soothed(mood, SOOTHES.lap, now),
+          ),
+          loser,
+          (mood) => annoyedBy(mood, { kind: 'picked', at: now }),
+        ),
+      },
       favourite: {
         ...rules.afterPick(
           favourite ?? {},

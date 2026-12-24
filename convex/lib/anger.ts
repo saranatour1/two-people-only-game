@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import { findItem, itemName } from './catalog.ts'
+import { petMoodsValidator } from './petAnger.ts'
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
@@ -125,6 +126,8 @@ export const sceneValidator = v.union(
       v.literal('forgiven'),
       v.literal('refused'),
       v.literal('arms'),
+      /** Told the pet off. */
+      v.literal('scold'),
     ),
   }),
   v.object({
@@ -161,6 +164,8 @@ export const sceneValidator = v.union(
 /** What a flat stores for arguments. Every field must be optional. */
 export const home = v.object({
   moods: v.optional(v.record(v.id('users'), moodValidator)),
+  /** What they feel about the pet. See petAnger.ts. */
+  petMoods: v.optional(petMoodsValidator),
   scene: v.optional(sceneValidator),
   /** Who opened their arms last. */
   arms: v.optional(v.object({ by: v.id('users'), at: v.number() })),
