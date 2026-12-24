@@ -23,8 +23,6 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   forum: [],
   heidepark: [],
   insurance: [],
-  // The reward still arrives, and the diary says where it came from.
-  milestones: [],
   // Doors and signs of houses that are still there.
   museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],

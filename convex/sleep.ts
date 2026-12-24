@@ -437,9 +437,13 @@ export const openPile = mutation({
     if (pile.length === 0) return null
     const many = (kind: rules.FindKind) =>
       pile.filter((one) => one === kind).length
+    /** What all of it does together. */
+    const sum = (what: 'health' | 'energy' | 'money') =>
+      pile.reduce((total, kind) => total + (rules.FINDS[kind][what] ?? 0), 0)
+    const money = sum('money')
     const now = Date.now()
     await patchHousehold(ctx, household, {
-      wallet: household.wallet + many('coins') * 2,
+      wallet: household.wallet + money,
       boxes: Math.max(
         household.boxes,
         Math.min(MAX_BOXES, household.boxes + many('box')),
@@ -454,25 +458,25 @@ export const openPile = mutation({
     })
     const level = Math.min(
       rules.MAX_ENERGY,
-      energyOf(household, user._id, now) + many('coffee') * 20,
+      energyOf(household, user._id, now) + sum('energy'),
     )
     await patchSleeper(
       ctx,
       { userId: user._id, householdId: household._id },
       { pile: [], energy: { level, at: now } },
     )
-    await heal(ctx, user._id, many('rolls') * 10 + many('flower') * 5)
+    await heal(ctx, user._id, sum('health'))
     await addTrash(
       ctx,
       household._id,
       ...(many('coffee') > 0 ? (['cup'] as const) : []),
       ...(many('rolls') > 0 ? (['breadbag'] as const) : []),
     )
-    if (many('coins') > 0)
+    if (money > 0)
       await logEvent(ctx, household._id, 'There was money by the bed.', {
         kind: 'pile',
         by: user._id,
-        money: many('coins') * 2,
+        money,
       })
     return null
   },

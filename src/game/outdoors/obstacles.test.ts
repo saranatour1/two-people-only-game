@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { BOTTLE_SPOTS, FIND_SPOTS } from '../../../convex/lib/sleep.ts'
+import {
+  BOTTLE_SPOTS,
+  FAR_SPOTS,
+  FIND_SPOTS,
+} from '../../../convex/lib/sleep.ts'
 import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
 import { parked, touches } from './obstacles.ts'
@@ -22,8 +26,9 @@ test('a car is as solid as it looks, whichever way it stands', () => {
 })
 
 test('nothing to find lies under a parked car', () => {
-  for (const spot of [...BOTTLE_SPOTS, ...FIND_SPOTS])
+  for (const spot of [...BOTTLE_SPOTS, ...FIND_SPOTS, ...FAR_SPOTS])
     assert.equal(inCar(spot, 0.3), undefined)
+  for (const spot of FAR_SPOTS) assert.ok(toRails(spot) > 2.5)
 })
 
 /** How far a point is from the middle of the nearest track. */

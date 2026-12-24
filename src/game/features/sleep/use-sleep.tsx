@@ -32,6 +32,7 @@ import { BOTTLE_BAGS, handsFree, isBottleBag } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { clink } from './clink'
 import { formatCents } from './money'
+import { HOME } from '../../outdoors/places'
 import { PILES, blocksOf } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
@@ -44,6 +45,8 @@ const NOTICE_MS = 4_000
 /** Long enough to reach the ground and come up again. */
 const BEND_MS = 900
 const MAX_PINS = 3
+/** From this many metres on, a gift is not near home. */
+const FAR = 150
 /** From the saddle, the bottles only have to be close to it, in metres. */
 const FROM_SADDLE = 2.6
 /** The machine is larger, and getting off in front of it costs a fine. */
@@ -275,8 +278,12 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     .map(({ number, x, z }) => ({
       id: `find-${number}`,
       name: `Gift for ${partner?.name}`,
+      detail:
+        Math.hypot(x - HOME.x, z - HOME.z) > FAR ? 'Across town' : 'Near home',
       Icon: BoxIcon,
       strong: true,
+      // Some are at the other end of town.
+      stays: true,
       // Beside it, where you do not hide it yourself.
       x: x - 0.8,
       z: z - 1.1,

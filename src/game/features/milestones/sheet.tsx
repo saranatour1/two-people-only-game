@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { isHere } from '../../../../convex/lib/arrivals'
 import { MILESTONES } from '../../../../convex/lib/milestones'
 import { MedalIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/sheet'
@@ -9,10 +10,13 @@ const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export function MilestoneSheet({
   reached,
+  arrived,
   fresh,
   onClose,
 }: {
   reached: Readonly<Record<string, number>>
+  /** What the evenings have brought so far. See lib/arrivals.ts. */
+  arrived: ReadonlyArray<string>
   /** The ones you have not seen yet. */
   fresh: ReadonlyArray<string>
   onClose: () => void
@@ -35,9 +39,11 @@ export function MilestoneSheet({
             <h3 className="mb-2 font-semibold">{group}</h3>
             <ul className="grid gap-2 sm:grid-cols-2">
               {MILESTONES.filter((one) => one.group === group).map(
-                ({ id, name, how, secret, reward }) => {
+                ({ id, name, how, secret, needs, reward }) => {
                   const at = Object.hasOwn(reached, id) ? reached[id] : null
                   const hidden = secret && at === null
+                  const isLater =
+                    at === null && needs && !isHere(arrived, needs)
                   return (
                     <li
                       key={id}
@@ -62,7 +68,11 @@ export function MilestoneSheet({
                           {hidden ? 'A secret' : name}
                         </p>
                         <p className="text-sm">
-                          {hidden ? 'You will know when it happens' : how}
+                          {hidden
+                            ? 'You will know when it happens'
+                            : isLater
+                              ? 'Not yet. Every evening brings something new'
+                              : how}
                         </p>
                       </div>
                       <p className="text-right text-sm whitespace-nowrap tabular-nums">

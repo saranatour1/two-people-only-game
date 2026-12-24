@@ -1,9 +1,10 @@
 import { v } from 'convex/values'
+import type { ArrivalId } from './arrivals.ts'
 import type { Collection } from './obsessions.ts'
 import type { Family } from './family.ts'
 import type { Paper } from './benefits.ts'
 import { isComplete, obsessionWith } from './obsessions.ts'
-import { EGGS, FRIEND } from './people.ts'
+import { EGGS, FRIEND, MOST } from './people.ts'
 
 /** What a flat stores for milestones. Every field must be optional. */
 export const home = v.object({
@@ -29,7 +30,12 @@ export type Flat = {
   people?: {
     known?: Record<string, Record<string, { likes: number }>>
     eggs?: ReadonlyArray<string>
+    empties?: Record<string, number>
   }
+  care?: { chasedAt?: number }
+  favourite?: { wins?: Record<string, number>; streak?: number }
+  fishing?: { tasks?: ReadonlyArray<string> }
+  visits?: { guests?: ReadonlyArray<object> }
   obsessions?: { players?: Record<string, { pieces: Collection }> }
   family?: Family
   benefits?: { papers?: Record<string, Paper> }
@@ -45,11 +51,19 @@ export type Milestone = {
   /** How it is done. Some would rather not say. */
   how: string
   secret?: true
+  /** Nobody can do it before this has arrived in the flat. */
+  needs?: ArrivalId
   reward: number
   isReached: (flat: Flat, line: Line, now: number) => boolean
 }
 
 const papersOf = ({ benefits }: Flat) => Object.values(benefits?.papers ?? {})
+
+/** Whether somebody in town likes one of you at least this much. */
+const isLiked = ({ people }: Flat, least: number) =>
+  Object.values(people?.known ?? {}).some((known) =>
+    Object.values(known).some(({ likes }) => likes >= least),
+  )
 
 export const MILESTONES: ReadonlyArray<Milestone> = [
   {
@@ -69,6 +83,22 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     isReached: (_, { kind, money }) => kind === 'shift' && (money ?? 0) > 0,
   },
   {
+    id: 'dinner',
+    group: 'Home',
+    name: 'Table for two',
+    how: 'Eat together at home',
+    reward: 10,
+    isReached: (_, { kind }) => kind === 'dinner',
+  },
+  {
+    id: 'guests',
+    group: 'Home',
+    name: 'Shoes off, please',
+    how: 'Let the neighbours in',
+    reward: 10,
+    isReached: ({ visits }) => (visits?.guests?.length ?? 0) > 0,
+  },
+  {
     id: 'thousand',
     group: 'Home',
     name: 'Four digits',
@@ -83,6 +113,46 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Find the food your pet loves',
     reward: 20,
     isReached: ({ learned, tastes }) => learned.includes(tastes.lovedFood),
+  },
+  {
+    id: 'picked',
+    group: 'Pet',
+    name: 'The chosen one',
+    how: 'Sit on the sofa until your pet picks a lap',
+    reward: 10,
+    isReached: ({ favourite }) => Object.keys(favourite?.wins ?? {}).length > 0,
+  },
+  {
+    id: 'fair',
+    group: 'Pet',
+    name: 'Fair is fair',
+    how: 'Each be picked at least once',
+    reward: 15,
+    isReached: ({ favourite }) => Object.keys(favourite?.wins ?? {}).length > 1,
+  },
+  {
+    id: 'streak',
+    group: 'Pet',
+    name: 'Not even close',
+    how: 'Be picked three evenings in a row',
+    reward: 25,
+    isReached: ({ favourite }) => (favourite?.streak ?? 0) >= 3,
+  },
+  {
+    id: 'thread',
+    group: 'Pet',
+    name: 'It cost nothing',
+    how: 'Let your pet hunt a ball of thread',
+    reward: 5,
+    isReached: ({ care }) => care?.chasedAt !== undefined,
+  },
+  {
+    id: 'found',
+    group: 'Pet',
+    name: 'Not impressed',
+    how: 'Find your pet after it ran off',
+    reward: 15,
+    isReached: (_, { kind }) => kind === 'found',
   },
   {
     id: 'box',
@@ -113,11 +183,18 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Town',
     name: 'Somebody waved back',
     how: 'Make a friend in town',
+    needs: 'favours',
     reward: 15,
-    isReached: ({ people }) =>
-      Object.values(people?.known ?? {}).some((known) =>
-        Object.values(known).some(({ likes }) => likes >= FRIEND),
-      ),
+    isReached: (flat) => isLiked(flat, FRIEND),
+  },
+  {
+    id: 'best',
+    group: 'Town',
+    name: 'On first-name terms',
+    how: 'Become the best friend of somebody in town',
+    needs: 'favours',
+    reward: 40,
+    isReached: (flat) => isLiked(flat, MOST),
   },
   {
     id: 'eggs',
@@ -135,6 +212,41 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Return your empty bottles',
     reward: 5,
     isReached: (_, { kind }) => kind === 'pfand',
+  },
+  {
+    id: 'empties',
+    group: 'Town',
+    name: 'Are you done with that?',
+    how: 'Return a bottle that somebody in town gave you',
+    reward: 5,
+    isReached: ({ people }, { kind }) =>
+      kind === 'pfand' && Object.keys(people?.empties ?? {}).length > 0,
+  },
+  {
+    id: 'fish',
+    group: 'Town',
+    name: 'Petri Heil',
+    how: 'Catch your first fish',
+    reward: 10,
+    isReached: ({ fishing }) => fishing?.tasks?.includes('first') ?? false,
+  },
+  {
+    id: 'heinz',
+    group: 'Town',
+    name: 'The one that did not get away',
+    how: 'Catch Old Heinz',
+    secret: true,
+    reward: 50,
+    isReached: ({ fishing }) => fishing?.tasks?.includes('heinz') ?? false,
+  },
+  {
+    id: 'coaster',
+    group: 'Town',
+    name: 'The other one screamed',
+    how: 'Ride the roller coaster together',
+    needs: 'heidepark',
+    reward: 15,
+    isReached: (_, { kind }) => kind === 'heidepark',
   },
   {
     id: 'set',
@@ -173,6 +285,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Trouble',
     name: 'Room without a view',
     how: 'Go to jail',
+    needs: 'police',
     secret: true,
     reward: 5,
     isReached: ({ players }, _, now) =>
@@ -183,6 +296,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Trouble',
     name: 'Till death',
     how: 'Die together',
+    needs: 'death',
     secret: true,
     reward: 5,
     isReached: (_, { kind }) => kind === 'death',
@@ -192,6 +306,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Family',
     name: 'They said yes',
     how: 'Get engaged',
+    needs: 'family',
     reward: 10,
     isReached: ({ family }) => Boolean(family?.engaged || family?.married),
   },
@@ -200,6 +315,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Family',
     name: 'Now it is official',
     how: 'Marry at the registry office',
+    needs: 'family',
     reward: 50,
     isReached: ({ family }) => Boolean(family?.married),
   },
@@ -208,6 +324,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Family',
     name: 'Three and five',
     how: 'Change your tax classes',
+    needs: 'family',
     reward: 15,
     isReached: ({ family }) => Boolean(family?.married?.top),
   },
@@ -216,6 +333,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Paperwork',
     name: 'Wrong blue',
     how: 'Have a form sent back',
+    needs: 'offices',
     secret: true,
     reward: 5,
     isReached: (flat) =>
@@ -228,6 +346,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Paperwork',
     name: 'Stamped',
     how: 'Get money from the state',
+    needs: 'offices',
     reward: 15,
     isReached: (flat) =>
       papersOf(flat).some(({ state }) => state === 'granted'),
@@ -237,6 +356,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Paperwork',
     name: 'Yours sincerely',
     how: 'File a tax return',
+    needs: 'offices',
     reward: 20,
     isReached: (_, { kind }) => kind === 'tax',
   },

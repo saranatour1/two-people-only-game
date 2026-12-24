@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { SHIFTS } from '../../../convex/lib/catalog.ts'
 import { PAVEMENTS } from '../../../convex/lib/obsessions.ts'
-import { BOTTLE_SPOTS, FIND_SPOTS, MACHINE } from '../../../convex/lib/sleep.ts'
+import {
+  BOTTLE_SPOTS,
+  FAR_SPOTS,
+  FIND_SPOTS,
+  MACHINE,
+} from '../../../convex/lib/sleep.ts'
 import { SIGNAL } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as PUB } from '../features/drinks/places.ts'
@@ -98,6 +103,7 @@ test('nothing lies or waits inside something solid', () => {
   for (const at of [
     ...BOTTLE_SPOTS,
     ...FIND_SPOTS,
+    ...FAR_SPOTS,
     ...PAVEMENTS,
     ...Object.values(ERRAND_SPOTS),
   ])

@@ -95,7 +95,12 @@ export const milestones: Feature = {
             }
           : null,
       sheet: game.isOpen && (
-        <MilestoneSheet reached={reached} fresh={unseen} onClose={close} />
+        <MilestoneSheet
+          reached={reached}
+          arrived={game.house.arrived}
+          fresh={unseen}
+          onClose={close}
+        />
       ),
     }
   },
