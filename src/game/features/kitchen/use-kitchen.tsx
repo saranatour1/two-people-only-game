@@ -18,7 +18,6 @@ import type { Additions, FeatureGame } from '../feature'
 import { BowlIcon } from '../../ui/icons'
 import { useBowl } from '../death/use-bowl'
 import { BAG } from '../store/use-store'
-import { Cookbook } from './cookbook'
 import { MAX_ARMFUL, MEAL, armfulOf, itemOf, thingsIn } from './items'
 import { LookIn } from './look-in'
 import {
@@ -35,6 +34,9 @@ import { putDown } from './sound'
 import { useCooking } from './use-cooking'
 import { RUMMAGE, openedBy, shelvesOf } from './view'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const Cookbook = onDemand(async () => (await import('./cookbook')).Cookbook)
 
 const Scene = lazy(() => import('./scene'))
 

@@ -6,10 +6,15 @@ import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
 import type { Current } from './memory'
+import { running } from './new-version'
 import { drawPet } from './pet-drawn'
 
 const LAST_SEEN = 'last-seen'
-const BUILD = import.meta.env.VITE_BUILD
+/**
+ * Not a time or a number of its own: that would give every file of the game a
+ * new name with every update, and browsers would download all of them again.
+ */
+const BUILD = running ?? import.meta.env.VITE_BUILD
 const settled = keepSame<Current>()
 /** From the last visit, and then whatever was shown last. */
 let lastSeen: Current | undefined

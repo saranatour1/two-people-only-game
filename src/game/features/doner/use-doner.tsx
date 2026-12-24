@@ -13,9 +13,11 @@ import type { Additions, FeatureGame } from '../feature'
 import { isDoner, itemOf } from './items'
 import type { Bites } from './items'
 import { ARRIVALS, BLOCKS, COUNTERS, TABLE_SPOTS } from './places'
-import { Counter } from './sheet'
 import { munch } from './sounds'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const Counter = onDemand(async () => (await import('./sheet')).Counter)
 
 const Town = lazy(() => import('./scene'))
 

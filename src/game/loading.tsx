@@ -1,6 +1,8 @@
 import { cn } from 'cn'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { beginWait, onProgress, progress } from './progress'
+import { Paw } from './ui/paws'
 
 /**
  * The page shows this before any of the game is there, so nothing big may come
@@ -12,6 +14,42 @@ export const INK = 'var(--foreground)'
 const SAME_WAIT = 300
 let began: CSSNumberish | null = null
 let endedAt = -Infinity
+/** The last loading screen, while it fades away. */
+let leaving: Element | null = null
+
+/** Lines of small talk in every list, as many as `loading.css` has turns. */
+const LINES = 6
+const FIRST_LINE = '--first-line'
+/** Begins with another line on every visit. Runs in the page, ahead of the game. */
+export const PICK_LINE = `document.body.style.setProperty('${FIRST_LINE}',Math.floor(Math.random()*${LINES}))`
+
+const moveFrom = (root: Element, start: CSSNumberish | null) => {
+  for (const one of root.getAnimations({ subtree: true })) one.startTime = start
+}
+
+/**
+ * Leaves a picture of the loading screen behind that fades, so that the game
+ * opens softly. Whatever comes next can be used at once: it is only a picture.
+ */
+function fadeAway(root: HTMLElement) {
+  // Nobody has seen a wait that was this short.
+  if (Number(getComputedStyle(root).opacity) < 0.5) return
+  const picture = root.cloneNode(true) as HTMLElement
+  picture.removeAttribute('role')
+  picture.setAttribute('aria-hidden', 'true')
+  picture.style.pointerEvents = 'none'
+  root.after(picture)
+  moveFrom(picture, began)
+  leaving = picture
+  picture
+    .animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 350,
+      // The first frames of the game take the longest.
+      delay: 100,
+      fill: 'both',
+    })
+    .finished.finally(() => picture.remove())
+}
 
 /**
  * While the game starts, one loading screen takes over from another a few times.
@@ -20,12 +58,26 @@ let endedAt = -Infinity
 function useOneWait() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const moving = root.current?.getAnimations({ subtree: true }) ?? []
-    if (performance.now() - endedAt > SAME_WAIT) began = null
-    began ??= moving[0]?.startTime ?? document.timeline.currentTime
-    for (const one of moving) one.startTime = began
+    const here = root.current!
+    leaving?.remove()
+    leaving = null
+    if (performance.now() - endedAt > SAME_WAIT) {
+      began = null
+      beginWait()
+      // The page itself has picked the very first one.
+      if (endedAt > 0)
+        document.body.style.setProperty(
+          FIRST_LINE,
+          String(Math.floor(Math.random() * LINES)),
+        )
+    }
+    began ??=
+      here.getAnimations({ subtree: true })[0]?.startTime ??
+      document.timeline.currentTime
+    moveFrom(here, began)
     return () => {
       endedAt = performance.now()
+      fadeAway(here)
     }
   }, [])
   return root
@@ -263,6 +315,67 @@ const Asleep = () => (
   </>
 )
 
+/** What there is to know while you wait. Each list has `LINES` of them. */
+const AT_HOME = [
+  'The box was free. The toy was not.',
+  'You pay the rent. It owns the flat.',
+  'It loves you both. One of you more.',
+  'Yesterday’s favourite food is today’s insult.',
+  'Tonight it picks a lap. Be nice.',
+  'It is not asleep. It is ignoring you.',
+]
+const ON_THE_ROAD = [
+  'On Sundays everything is shut. Everything.',
+  'Other people’s bottles are money. That is Pfand.',
+  'The supermarket shuts at ten. The hunger does not.',
+  'Whoever stays home gets the cuddles.',
+  'The office closes at six. So does its heart.',
+  'Buy the food it likes. It has changed its mind.',
+]
+
+const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
+  <div
+    // Between the buttons at the bottom of a small window.
+    className="mx-auto mt-1 grid max-w-[max(14rem,calc(100vw-37rem))]"
+    aria-hidden="true"
+  >
+    {lines.map((line, turn) => (
+      <p
+        key={line}
+        className="line col-start-1 row-start-1 text-base font-medium text-balance"
+        style={{ '--turn': turn } as CSSProperties}
+      >
+        {line}
+      </p>
+    ))}
+  </div>
+)
+
+const STEPS = 8
+const stepsDone = () => Math.floor(progress() * STEPS)
+
+/** Paw prints that go as far as the loading has. */
+function Trail() {
+  const done = useSyncExternalStore(onProgress, stepsDone, () => 0)
+  return (
+    <svg
+      viewBox="0 0 176 26"
+      className="trail mx-auto mt-2 h-6"
+      fill={INK}
+      aria-hidden="true"
+    >
+      {Array.from({ length: STEPS }, (_, step) => (
+        <g
+          key={step}
+          className={step < done ? 'done' : step === done ? 'next' : undefined}
+        >
+          <Paw x={11 + step * 22} y={step % 2 ? 9 : 17} />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 /** For the waits that take the whole screen. Nothing in it has to load. */
 export function Loading({
   text = 'Waking the pet…',
@@ -300,9 +413,11 @@ export function Loading({
           <div className="absolute inset-x-[-100vw] top-[60%] h-[5.5%] border-t-4 border-foreground bg-[#fbf4e6]" />
         )}
         {children}
-        <p className="absolute inset-x-0 top-[106%] text-center text-xl font-black text-foreground">
-          {text}
-        </p>
+        <div className="absolute inset-x-0 top-[104%] text-center text-foreground">
+          <p className="text-xl font-black">{text}</p>
+          <Trail />
+          <Lines lines={outside ? ON_THE_ROAD : AT_HOME} />
+        </div>
       </div>
     </div>
   )
