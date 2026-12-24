@@ -21,7 +21,7 @@ export const FACES: Record<PetLook['body'], Face> = {
 }
 
 /** How round an eye is, against its radius on the face. */
-const ROUND = 1.15
+const EYE_ROUNDNESS = 1.15
 
 type Shader = WebGLProgramParametersWithUniforms
 
@@ -37,7 +37,7 @@ export function faceVertex(shader: Shader, isHairy: boolean) {
       ${isHairy ? 'attribute vec4 _hair; varying float vHair;' : ''}
       /** The scans have flat or dented eyes. These are balls. */
       vec3 roundEye(vec3 was, vec4 eye, vec3 gaze) {
-        vec3 middle = eye.xyz - gaze * eye.w * ${ROUND.toFixed(2)};
+        vec3 middle = eye.xyz - gaze * eye.w * ${EYE_ROUNDNESS.toFixed(2)};
         float near = 1.0 - smoothstep(1.2, 1.7, distance(rest, eye.xyz) / eye.w);
         return mix(was, normalize(rest - middle), near);
       }`,

@@ -51,7 +51,7 @@ export function actionsAt(
         Boolean(spot.first) !== Boolean(near.first),
     ),
     you,
-    REACH,
+    USUAL_REACH_M,
   )
   return [near.group, ...(beside?.group ? [beside.group] : [])].flatMap(
     firstFirst,
@@ -59,7 +59,7 @@ export function actionsAt(
 }
 
 /** How close you have to be to most things, in metres. */
-export const REACH = 1.3
+export const USUAL_REACH_M = 1.3
 
 /** The closest spot that is within its own reach. */
 export function nearestSpot(

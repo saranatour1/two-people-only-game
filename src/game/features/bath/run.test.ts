@@ -4,7 +4,7 @@ import { RACES_FOR_MS } from '../../../../convex/lib/bath.ts'
 import { FLAT_EITHER_WAY, FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
 import { petRadius } from '../../world/pet-places.ts'
-import { HELPER, HIDEOUTS, WASHER } from './places.ts'
+import { HELPER, HIDEOUTS, WASHER_STANDS } from './places.ts'
 import { trackOf } from './run.ts'
 
 const SEEDS = Array.from({ length: 25 }, (_, i) => i * 7919 + 3)
@@ -43,7 +43,7 @@ test('both of you see it run the same way', () => {
 })
 
 test('there is room for you beside the tub, and for it in its corner', () => {
-  for (const place of [WASHER, HELPER])
+  for (const place of [WASHER_STANDS, HELPER])
     assert.ok(isFree(FLAT_EITHER_WAY, place, 0.24))
   for (const place of HIDEOUTS)
     assert.ok(isFree(FLAT_EITHER_WAY, place, 0.28), JSON.stringify(place))

@@ -4,9 +4,9 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
   ARMS_LENGTH,
-  FURIOUS,
+  FURIOUS_FROM,
   HUG_OFFER_MS,
-  SHOW_MS,
+  REPLAY_SHOWN_MS,
   angerNow,
   grudgeTitle,
   isSilent,
@@ -63,18 +63,18 @@ const AngerScene = lazy(() => import('./scene'))
 const Theatre = lazy(() => import('./theatre'))
 
 /** How long a scene is acted out, and its news stays up. */
-const SCENE_MS = 4_500
+const SCENE_LASTS_MS = 4_500
 const HUG_MS = 3_600
 /** How long you shout at the pet, which stops listening much earlier. */
-const SCOLD_MS = 3_800
+const SCOLDING_LASTS_MS = 3_800
 /** By then the other browser has shown that they hug you too. */
-const HUG_SEEN_MS = 1_500
+const PARTNER_SHOWS_HUG_AFTER_MS = 1_500
 /** By then their open arms have arrived here too. */
-const POSE_SEEN_MS = 2_000
+const PARTNER_POSE_ARRIVES_MS = 2_000
 /** How long someone looks at their gift. */
-const GIFT_MS = 2_500
+const LOOKS_AT_GIFT_MS = 2_500
 /** Whatever happened before this is no news, however slow the connection was. */
-const NEWS_MS = 60_000
+const STILL_NEWS_MS = 60_000
 /** Everyone needs both arms for this. */
 const HUGS: ReadonlyArray<string> = ['hug-over', 'hug-under']
 
@@ -142,9 +142,9 @@ function useFresh<News extends { id: string; at: number }>(
     seen.current = id
     const now = latest.current
     if (id === undefined || before === undefined || !now) return
-    if (Date.now() - now.at > NEWS_MS) return
+    if (Date.now() - now.at > STILL_NEWS_MS) return
     setFresh(now)
-    const timer = setTimeout(() => setFresh(null), SCENE_MS)
+    const timer = setTimeout(() => setFresh(null), SCENE_LASTS_MS)
     return () => {
       clearTimeout(timer)
       setFresh(null)
@@ -288,14 +288,14 @@ function useAnger(game: FeatureGame | null) {
         () => mine && stepBack(),
       )
       setHugSeen(false)
-      const timer = later(HUG_SEEN_MS, () => setHugSeen(true))
+      const timer = later(PARTNER_SHOWS_HUG_AFTER_MS, () => setHugSeen(true))
       return () => clearTimeout(timer)
     }
     if (fresh.kind === 'gift' && !mine) {
       const { carrying, seat, carry } = latest.current!
       if (carrying || seat) return
       carry(fresh.gift)
-      later(GIFT_MS, () => {
+      later(LOOKS_AT_GIFT_MS, () => {
         if (latest.current?.carrying !== fresh.gift) return
         latest.current.carry(null)
         makeMove('cheer')
@@ -303,7 +303,9 @@ function useAnger(game: FeatureGame | null) {
     }
     if (fresh.kind === 'show' && !mine) {
       setInvited(fresh)
-      later(SHOW_MS, () => setInvited((now) => (now === fresh ? null : now)))
+      later(REPLAY_SHOWN_MS, () =>
+        setInvited((now) => (now === fresh ? null : now)),
+      )
     }
   }, [fresh])
 
@@ -314,7 +316,7 @@ function useAnger(game: FeatureGame | null) {
     if (!offering.current || mover.doing?.id === 'arms') return
     offering.current = false
     setWalkedOff(true)
-    later(SCENE_MS, () => setWalkedOff(false))
+    later(SCENE_LASTS_MS, () => setWalkedOff(false))
   }, [now])
 
   // A hug takes two: when they walk off, you are not left holding the air.
@@ -418,7 +420,7 @@ function useAnger(game: FeatureGame | null) {
   const petIsHere = atHome && (!game.petAt || game.petAt.at === 'flat')
   const scold = async () => {
     turnToPet(false)
-    holdFor(SCOLD_MS, 'argue')
+    holdFor(SCOLDING_LASTS_MS, 'argue')
     if (!(await run(() => actOutAtPet({ how: 'scold' })))) letGo('argue')
   }
   const petActs: Array<Act> =
@@ -607,13 +609,17 @@ function useAnger(game: FeatureGame | null) {
   const self = { name: 'You', look: me.look ?? defaultLook(game.outfit) }
   const ownName = house.players.find(({ _id }) => _id === me._id)?.name ?? 'You'
   const temper = (level: number, quiet: boolean, pet: number): Temper =>
-    quiet ? 'silent' : level >= FURIOUS || pet >= PET_FURIOUS ? 'cloud' : null
+    quiet
+      ? 'silent'
+      : level >= FURIOUS_FROM || pet >= PET_FURIOUS
+        ? 'cloud'
+        : null
   const lastFromPet = state.atPet.grudges.at(-1)
   /** It has done something so nice that there is nothing left to be angry about. */
   const melted =
     state.atPet.at > 0 &&
     state.atPet.level === 0 &&
-    now - state.atPet.at < SCENE_MS
+    now - state.atPet.at < SCENE_LASTS_MS
 
   const sheet =
     game.isOpen &&
@@ -784,7 +790,7 @@ function useAnger(game: FeatureGame | null) {
           fresh.kind === 'arms' &&
           fresh.by !== me._id &&
           !armsOpen &&
-          now - fresh.at > POSE_SEEN_MS
+          now - fresh.at > PARTNER_POSE_ARRIVES_MS
         ) &&
         tell(
           fresh,
@@ -800,19 +806,19 @@ function useAnger(game: FeatureGame | null) {
 }
 
 /** Already told by the scene that came with it. */
-const SEEN: ReadonlyArray<Grudge['kind']> = ['slam', 'pillow']
+const TOLD_BY_SCENE: ReadonlyArray<Grudge['kind']> = ['slam', 'pillow']
 
 const lowerFirst = (text: string) => text[0].toLowerCase() + text.slice(1)
 
 /** What the partner just did to you. */
 const accuse = (grudge: Grudge, species: string, name: string) =>
-  grudge.kind === 'nothing' || SEEN.includes(grudge.kind)
+  grudge.kind === 'nothing' || TOLD_BY_SCENE.includes(grudge.kind)
     ? null
     : `${name} ${lowerFirst(grudgeTitle(grudge, species))}`
 
 /** What you just did to them. */
 const blame = (grudge: Grudge, species: string, name: string) =>
-  SEEN.includes(grudge.kind)
+  TOLD_BY_SCENE.includes(grudge.kind)
     ? null
     : `${name} is angry. ${grudgeTitle(grudge, species, 'culprit')}`
 

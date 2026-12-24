@@ -3,7 +3,7 @@ import { Suspense, useRef } from 'react'
 import type { Group } from 'three'
 import { runShare } from '../../../../convex/lib/museum'
 import type { Home } from '../../../../convex/lib/museum'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
@@ -33,7 +33,7 @@ import {
 
 /** She has seen every child in Soltau lose at board games. */
 export const EBEL: Look = {
-  ...plain('daisy', 'cardigan'),
+  ...inOriginalColors('daisy', 'cardigan'),
   skin: 'lilac',
   top: 'mustard',
   bottom: 'green',

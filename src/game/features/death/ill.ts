@@ -27,7 +27,7 @@ const shown = {
 }
 const CREEPS = 0.7
 /** What is left of your pace when your legs are about to give in. */
-const SLOWEST = 0.35
+const SLOWEST_PACE_SHARE = 0.35
 
 export function setPatient(who: Who, patient: Patient | undefined) {
   patients[who] = patient
@@ -56,4 +56,4 @@ export function illNow(who: Who): Ill {
 }
 
 /** What is left of your pace. */
-export const illPace = () => 1 - (1 - SLOWEST) * illNow('own').share
+export const illPace = () => 1 - (1 - SLOWEST_PACE_SHARE) * illNow('own').share

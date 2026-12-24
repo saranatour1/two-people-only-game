@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useMemo, useRef, useState } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { DRINKS, DRINK_IDS, MENU, PUB } from '../../../../convex/lib/drinks'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
@@ -13,7 +13,7 @@ import { BARRELS, FRONT } from './places'
 import { BeerBottle, WineBottle } from './things'
 
 const HANNES: Look = {
-  ...plain('honey', 'apron'),
+  ...inOriginalColors('honey', 'apron'),
   top: 'white',
   bottom: 'navy',
   glasses: 'round',

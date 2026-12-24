@@ -82,7 +82,7 @@ export const HANDS_HEAD = /* glsl */ `
   }`
 
 /** Nothing of the pet comes through a towel that a hand presses down. */
-export const TUCK = /* glsl */ `
+export const TUCK_UNDER_TOWEL = /* glsl */ `
   float tucked = tuckedIn(rest);
   transformed -= tucked * (skinMatrix * vec4(
     // The legs even more than the back.
@@ -90,7 +90,7 @@ export const TUCK = /* glsl */ `
   )).xyz;`
 
 /** The skin gives way under a palm. */
-export const DENT = /* glsl */ `
+export const DENT_UNDER_PALM = /* glsl */ `
   transformed -= normalize(objectNormal) * 0.012 / length(modelMatrix[0].xyz)
     * max(pressed(0, transformed), pressed(1, transformed));`
 
@@ -210,7 +210,7 @@ export function feelCoat(
       .replace('#include <common>', `#include <common>${HANDS_HEAD}`)
       .replace(
         '#include <skinning_vertex>',
-        `#include <skinning_vertex>${DENT}${TUCK}`,
+        `#include <skinning_vertex>${DENT_UNDER_PALM}${TUCK_UNDER_TOWEL}`,
       )
     faceVertex(shader, isHairy)
     faceFragment(shader, isHairy)

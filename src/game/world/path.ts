@@ -4,7 +4,7 @@ export type Point = { x: number; z: number }
 type Floor = Pick<Level, 'bounds' | 'blocks'>
 
 /** How far apart the places are that a path is made of, in metres. */
-const GRID = 0.1
+const GRID_STEP_M = 0.1
 const DIAGONAL = Math.SQRT2
 const AROUND = [-1, 0, 1]
   .flatMap((right) => [-1, 0, 1].map((down) => [right, down] as const))
@@ -28,7 +28,9 @@ export function isFree(
 
 /** Whether it can walk straight from one place to the other. */
 export function isClear(floor: Floor, from: Point, to: Point, radius: number) {
-  const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (GRID / 2))
+  const steps = Math.ceil(
+    Math.hypot(to.x - from.x, to.z - from.z) / (GRID_STEP_M / 2),
+  )
   for (let i = 0; i <= steps; i++) {
     const share = steps ? i / steps : 0
     const at = {
@@ -43,7 +45,7 @@ export function isClear(floor: Floor, from: Point, to: Point, radius: number) {
 /** The closest place to stand, for getting onto a seat or out of a corner. */
 export function nearestFree(floor: Floor, to: Point, radius: number): Point {
   if (isFree(floor, to, radius)) return to
-  for (let away = GRID / 2; away < 4; away += GRID / 2)
+  for (let away = GRID_STEP_M / 2; away < 4; away += GRID_STEP_M / 2)
     for (let i = 0; i < 32; i++) {
       const turn = (i / 32) * Math.PI * 2
       const at = {
@@ -67,11 +69,11 @@ export function findPath(
 ): Array<Point> | null {
   if (isClear(floor, from, to, radius)) return [to]
   const { minX, maxX, minZ, maxZ } = floor.bounds
-  const columns = Math.round((maxX - minX) / GRID) + 1
-  const rows = Math.round((maxZ - minZ) / GRID) + 1
+  const columns = Math.round((maxX - minX) / GRID_STEP_M) + 1
+  const rows = Math.round((maxZ - minZ) / GRID_STEP_M) + 1
   const placeOf = (cell: number): Point => ({
-    x: minX + (cell % columns) * GRID,
-    z: minZ + Math.floor(cell / columns) * GRID,
+    x: minX + (cell % columns) * GRID_STEP_M,
+    z: minZ + Math.floor(cell / columns) * GRID_STEP_M,
   })
   const free = new Map<number, boolean>()
   const isOpen = (cell: number) => {
@@ -83,8 +85,8 @@ export function findPath(
   }
   /** The nearest grid place that can be reached in a straight line. */
   const cellAt = (point: Point) => {
-    const column = Math.round((point.x - minX) / GRID)
-    const row = Math.round((point.z - minZ) / GRID)
+    const column = Math.round((point.x - minX) / GRID_STEP_M)
+    const row = Math.round((point.z - minZ) / GRID_STEP_M)
     const near = [[0, 0] as const, ...AROUND].map(
       ([right, down]) => (row + down) * columns + column + right,
     )
@@ -99,7 +101,7 @@ export function findPath(
   const left = (cell: number) => {
     const at = placeOf(cell)
     const end = placeOf(goal)
-    return Math.hypot(end.x - at.x, end.z - at.z) / GRID
+    return Math.hypot(end.x - at.x, end.z - at.z) / GRID_STEP_M
   }
   const walked = new Map([[start, 0]])
   const cameFrom = new Map<number, number>()

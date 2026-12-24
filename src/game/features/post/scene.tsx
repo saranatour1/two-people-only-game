@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef, useState } from 'react'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { OFFICE } from '../../../../convex/lib/post'
 import { Baked } from '../../world/baked'
@@ -26,7 +26,7 @@ const VANISH = 55
 const GREETS = 7
 
 const CLERK: Look = {
-  ...plain('bow', 'apron'),
+  ...inOriginalColors('bow', 'apron'),
   top: 'mustard',
   bottom: 'navy',
   glasses: 'round',

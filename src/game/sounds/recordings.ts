@@ -1,6 +1,6 @@
 import { asset } from '~/assets'
 /** Real animals, lips, doors, a car and a bike, from `src/assets/sounds`. Where they are from: CREDITS.md. */
-const TAKES = {
+const RECORDING_FILES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
   purr: ['purr-1', 'purr-2'],
@@ -22,7 +22,7 @@ const TAKES = {
   'kickstand-up': ['kickstand-up'],
   'kickstand-down': ['kickstand-down'],
 } satisfies Record<string, ReadonlyArray<string>>
-export type Recording = keyof typeof TAKES
+export type Recording = keyof typeof RECORDING_FILES
 
 /** How long both recordings of the purr are. */
 export const PURR_SECONDS = 4.2
@@ -36,7 +36,7 @@ export function loadRecordings() {
   loading = true
   // Unlike the speakers, this needs nobody to press something first.
   const decoder = new OfflineAudioContext(1, 1, 44_100)
-  for (const file of Object.values(TAKES).flat())
+  for (const file of Object.values(RECORDING_FILES).flat())
     // The flat is seen before anything in it is heard.
     void fetch(asset(`/sounds/${file}.mp3`), { priority: 'low' })
       .then((answer) => {
@@ -49,6 +49,6 @@ export function loadRecordings() {
 }
 
 export function takeOf(recording: Recording) {
-  const files = TAKES[recording]
+  const files = RECORDING_FILES[recording]
   return loaded.get(files[Math.floor(Math.random() * files.length)])
 }

@@ -11,7 +11,7 @@ import { Paw } from './ui/paws'
 export const INK = 'var(--foreground)'
 
 /** Two loading screens this close together are one wait, in milliseconds. */
-const SAME_WAIT = 300
+const SAME_WAIT_WITHIN_MS = 300
 let began: CSSNumberish | null = null
 let endedAt = -Infinity
 /** The last loading screen, while it fades away. */
@@ -61,7 +61,7 @@ function useOneWait() {
     const here = root.current!
     leaving?.remove()
     leaving = null
-    if (performance.now() - endedAt > SAME_WAIT) {
+    if (performance.now() - endedAt > SAME_WAIT_WITHIN_MS) {
       began = null
       beginWait()
       // The page itself has picked the very first one.

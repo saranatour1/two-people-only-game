@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { HALL, STAIRS_LEVEL, inFrontDoor, onLanding } from './levels.ts'
 import { findPath } from './path.ts'
-import { REACH } from './spot.ts'
+import { USUAL_REACH_M } from './spot.ts'
 
 const PLAYER = 0.26
 const height = STAIRS_LEVEL.height!
@@ -28,6 +28,6 @@ test('the stairs lead down without a jump', () => {
 test('you come in within reach of the front door', () => {
   for (const outfit of [0, 1] as const) {
     const { x, z } = inFrontDoor(outfit)
-    assert.ok(Math.hypot(x - HALL.door.x, z - HALL.door.z) < REACH)
+    assert.ok(Math.hypot(x - HALL.door.x, z - HALL.door.z) < USUAL_REACH_M)
   }
 })

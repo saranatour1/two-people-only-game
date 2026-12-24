@@ -11,7 +11,7 @@ import type { PetMotion } from '../../world/pet-body'
 import { Model, PlaceLight } from '../../world/real'
 import { Tub } from '../bath/tub'
 import { bodyAt, lineAt } from '../anger/play'
-import { WATER } from '../bath/places'
+import { WATER_HEIGHT_M } from '../bath/places'
 import { LANDS_S } from './fall'
 import type { Ill } from './ill'
 import { Salad } from './salad'
@@ -24,7 +24,7 @@ import { Car } from './train'
 type Role = 'them' | 'you'
 const TRAIN_SPEED = 27
 /** How long they feel it coming, and how they lie: facing the audience. */
-const FEELS_S = 3.5
+const FEELS_IT_COMING_S = 3.5
 const LIES = { them: 0.25, you: -0.2 }
 const RAILS_Z = -0.4
 
@@ -113,7 +113,11 @@ function Stage({
     const calm = { ...body, crouching: false, seat: null }
     const { feels } = scene
     if (!feels) return calm
-    const share = MathUtils.smoothstep(time.current, fall - FEELS_S, fall)
+    const share = MathUtils.smoothstep(
+      time.current,
+      fall - FEELS_IT_COMING_S,
+      fall,
+    )
     const ill: Ill = { share, kind: feels }
     if (time.current >= fall)
       return {
@@ -335,7 +339,7 @@ function Set({ scene, time }: { scene: Reenactment; time: () => number }) {
             <Tub />
             <mesh
               rotation-x={-Math.PI / 2}
-              position-y={WATER}
+              position-y={WATER_HEIGHT_M}
               scale={[0.63, 0.335, 1]}
             >
               <circleGeometry args={[1, 48]} />

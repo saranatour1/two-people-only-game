@@ -3,7 +3,7 @@ import type { Infer } from 'convex/values'
 import { NEED_ALARM_LEVEL, NEED_LOSS_PER_HOUR } from './catalog.ts'
 import { GAME_HOUR } from './clock.ts'
 import { GRANDMA_FURIOUS_FOR_MS, cookiesValidator } from './cookies.ts'
-import { plain, storedLookValidator } from './look.ts'
+import { inOriginalColors, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
 
@@ -245,7 +245,7 @@ const looks = (
   person: Look['person'],
   outfit: Look['outfit'],
   change: Partial<Look>,
-): Look => ({ ...plain(person, outfit), ...change })
+): Look => ({ ...inOriginalColors(person, outfit), ...change })
 
 /**
  * What the game adds to TOWNSPEOPLE, by their id.

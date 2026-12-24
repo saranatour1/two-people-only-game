@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree as isFreeIn } from '../../world/path.ts'
-import { HELPER, WASHER } from '../bath/places.ts'
+import { HELPER, WASHER_STANDS } from '../bath/places.ts'
 import { FALL_S, fallAt, isUp, riseAt, roomToFall } from './fall.ts'
 
 test('a body goes down in one go: first the knees, then the rest', () => {
@@ -49,7 +49,7 @@ const lies = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
   )
 
 test('nobody falls into the bathtub, from either place beside it', () => {
-  for (const stands of [WASHER, HELPER]) {
+  for (const stands of [WASHER_STANDS, HELPER]) {
     assert.ok(!lies(stands))
     const falls = roomToFall(stands, isFree)
     assert.ok(lies(falls), JSON.stringify(falls))

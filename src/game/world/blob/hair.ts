@@ -1,13 +1,13 @@
 import { MathUtils, Vector3 } from 'three'
 import type { HairstyleId } from '../../../../convex/lib/look'
 import type { Clay, Slot } from './clay'
-import { HEAD, WITH_HEAD, headAt, lineOn, listed } from './shape'
+import { HEAD, NOD_SHARE, headAt, lineOn, listed } from './shape'
 import type { Surface } from './shape'
 
 const { lerp, smoothstep } = MathUtils
 /** Heights on a head from here on: 0 is the chin and 1 is the top. */
-const TALL = HEAD.top - HEAD.low
-const upAt = (share: number) => HEAD.low + TALL * share
+const HEAD_HEIGHT = HEAD.top - HEAD.low
+const upAt = (share: number) => HEAD.low + HEAD_HEIGHT * share
 
 /** Where something ends, all around the head. */
 type Edge = (angle: number) => number
@@ -114,7 +114,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
             { at: [x + lean * 1.3, y + 0.04 + tall, z - 0.01], w: 0.008 },
           ],
           'locks',
-          WITH_HEAD,
+          NOD_SHARE,
         )
       }
     },
@@ -143,7 +143,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
     more(clay) {
       const [y, z] = [HEAD.low + 0.3, -HEAD.d - 0.04]
       // To the side, so that it shows from the front as well.
-      clay.ball([0.16, y, z - 0.02], [0.062, 0.062, 0.05], 'accent', WITH_HEAD)
+      clay.ball([0.16, y, z - 0.02], [0.062, 0.062, 0.05], 'accent', NOD_SHARE)
       clay.tube(
         [
           { at: [0.19, y + 0.01, z - 0.05], w: 0.05 },
@@ -152,7 +152,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
           { at: [0.47, y - 0.32, z - 0.01], w: 0.012 },
         ],
         'locks',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     },
   },
@@ -170,7 +170,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
     more(clay) {
       for (const side of [1, -1]) {
         const [x, y] = [side * HEAD.w * 0.68, HEAD.top + 0.075]
-        clay.ball([x, y, -0.03], [0.15, 0.14, 0.14], 'locks', WITH_HEAD)
+        clay.ball([x, y, -0.03], [0.15, 0.14, 0.14], 'locks', NOD_SHARE)
         // Rolled up.
         clay.tube(
           Array.from({ length: 12 }, (_, i) => {
@@ -186,7 +186,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
             }
           }),
           'ink',
-          WITH_HEAD,
+          NOD_SHARE,
           6,
         )
       }
@@ -202,7 +202,7 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
           listed(surface(upAt(up), angle, 0.01)),
           [size, size, size],
           'locks',
-          WITH_HEAD,
+          NOD_SHARE,
         )
       for (let i = -3; i <= 3; i++) curl(i % 2 ? 0.77 : 0.8, i * 0.26, 0.1)
       for (const [up, count, size, shift] of [
@@ -224,10 +224,10 @@ const HAIR: Record<HairstyleId, Hairstyle> = {
           ],
           [0.125, 0.115, 0.12],
           'locks',
-          WITH_HEAD,
+          NOD_SHARE,
         )
       }
-      clay.ball([0, HEAD.top + 0.07, 0], [0.16, 0.12, 0.16], 'locks', WITH_HEAD)
+      clay.ball([0, HEAD.top + 0.07, 0], [0.16, 0.12, 0.16], 'locks', NOD_SHARE)
     },
   },
   buzz: {
@@ -250,7 +250,7 @@ export function shell(
   const widest = upAt(0.52)
   const surface: Surface = (y, angle, out = 0) => {
     const hangs = Math.abs(angle) > 0.8
-    const below = hangs ? (flare * Math.max(0, widest - y)) / TALL : 0
+    const below = hangs ? (flare * Math.max(0, widest - y)) / HEAD_HEIGHT : 0
     const at = headAt(
       hangs ? Math.max(y, widest) : y,
       angle,
@@ -275,10 +275,10 @@ export function shell(
     (up, angle) => {
       const i = Math.round(up * (rows - 1))
       const low = upAt(edge(angle))
-      const own = { u: 0, v: 0, pull: WITH_HEAD }
+      const own = { u: 0, v: 0, pull: NOD_SHARE }
       if (i < inside.length) {
         const [rise, out] = inside[i]
-        const y = Math.min(low + rise * TALL, HEAD.top - 0.01)
+        const y = Math.min(low + rise * HEAD_HEIGHT, HEAD.top - 0.01)
         return { ...own, at: surface(y, angle, out * thick) }
       }
       const share = (i - inside.length) / (outside - 1)
@@ -286,7 +286,9 @@ export function shell(
       const y = lerp(low + 0.02, top, Math.sin((share * Math.PI) / 2))
       // The head ends before what is on it does.
       const under =
-        y > widest ? HEAD.low + (TALL * (y - HEAD.low)) / (top - HEAD.low) : y
+        y > widest
+          ? HEAD.low + (HEAD_HEIGHT * (y - HEAD.low)) / (top - HEAD.low)
+          : y
       return { ...own, at: surface(under, angle).setY(y) }
     },
     slot,
@@ -316,7 +318,7 @@ export function hair(clay: Clay, style: HairstyleId, capped: boolean) {
         (share) =>
           [upAt(lerp(from, to, share)), angle + bend * share ** 2] as const,
       ),
-      () => WITH_HEAD,
+      () => NOD_SHARE,
     )
   if (!capped) more?.(clay, surface)
 }

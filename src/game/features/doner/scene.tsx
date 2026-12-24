@@ -10,7 +10,7 @@ import {
   idsOf,
 } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
@@ -44,7 +44,11 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#123f3d',
     stripe: '#e3a72f',
     tile: '#e3a72f',
-    look: { ...plain('swirl', 'apron'), top: 'mustard', bottom: 'navy' },
+    look: {
+      ...inOriginalColors('swirl', 'apron'),
+      top: 'mustard',
+      bottom: 'navy',
+    },
   },
   daughters: {
     paint: '#a5302d',
@@ -52,7 +56,7 @@ const STYLES: Record<ShopId, Style> = {
     stripe: '#f1e7d2',
     tile: '#e8b04a',
     look: {
-      ...plain('bow', 'apron'),
+      ...inOriginalColors('bow', 'apron'),
       top: 'white',
       bottom: 'red',
       glasses: 'round',
@@ -63,7 +67,11 @@ const STYLES: Record<ShopId, Style> = {
     dark: '#172a47',
     stripe: '#f1e7d2',
     tile: '#7fa6cf',
-    look: { ...plain('beanie', 'apron'), top: 'blue', bottom: 'navy' },
+    look: {
+      ...inOriginalColors('beanie', 'apron'),
+      top: 'blue',
+      bottom: 'navy',
+    },
   },
 }
 

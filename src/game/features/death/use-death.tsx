@@ -3,7 +3,12 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { isHere } from '../../../../convex/lib/arrivals'
 import { isFull } from '../../../../convex/lib/bowl'
-import { COIN, COIN_MONEY, WEAK, canNurse } from '../../../../convex/lib/death'
+import {
+  COIN,
+  COIN_MONEY,
+  LOOKS_ILL_BELOW,
+  canNurse,
+} from '../../../../convex/lib/death'
 import { isGone } from '../../../../convex/lib/doing'
 import { MAX_HEALTH } from '../../../../convex/lib/health'
 import { defaultLook } from '../../../../convex/lib/look'
@@ -32,9 +37,9 @@ const Counter = lazy(() => import('./flat'))
 const NOTICE_MS = 7_000
 const NURSE_MS = 2_500
 /** Long enough to reach the ground and come up again. */
-const BEND_MS = 900
+const BENDS_DOWN_MS = 900
 /** A warning older than this is no news. */
-const NEWS_MS = 60_000
+const STILL_NEWS_MS = 60_000
 const VERY_WEAK = 30
 const SLEEPLESS = [
   'The lamp said good night to you. Go to bed.',
@@ -163,7 +168,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   const sleepless = state?.warned?.sleepless
   const warnedAt = sleepless?.at
   useEffect(() => {
-    if (!sleepless || serverNow() - sleepless.at > NEWS_MS) return
+    if (!sleepless || serverNow() - sleepless.at > STILL_NEWS_MS) return
     setSaid(SLEEPLESS[sleepless.stage - 1] ?? null)
     // One line for each warning, however often the rest changes.
   }, [warnedAt])
@@ -203,7 +208,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
   }
   const reach = async () => {
     game.pose('bend')
-    setTimeout(() => latest.current?.pose(null), BEND_MS)
+    setTimeout(() => latest.current?.pose(null), BENDS_DOWN_MS)
     await run(async () => {
       const result = await takeCoin()
       if (result === 'coin')
@@ -412,7 +417,11 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     },
     blocks: { town: [{ ...SIGNAL, w: 0.2, d: 0.2 }] },
     icon:
-      free && theirs && !theirs.sinking && theirHealth <= WEAK && partner
+      free &&
+      theirs &&
+      !theirs.sinking &&
+      theirHealth <= LOOKS_ILL_BELOW &&
+      partner
         ? {
             label: `${partner.name} does not look well`,
             detail: canNurse(
@@ -425,7 +434,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
             leads: true,
             urgent: theirHealth <= VERY_WEAK,
           }
-        : free && health <= WEAK
+        : free && health <= LOOKS_ILL_BELOW
           ? {
               label: 'Get better',
               detail: `Your health is at ${health}%.`,

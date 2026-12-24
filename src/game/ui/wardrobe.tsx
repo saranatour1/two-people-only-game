@@ -21,7 +21,7 @@ import {
   OUTFITS,
   PEOPLE,
   SKIN_COLORS,
-  plain,
+  inOriginalColors,
   randomLook,
 } from '../../../convex/lib/look'
 import type { Look } from '../../../convex/lib/look'
@@ -50,7 +50,7 @@ const topOf = ({ person, hairstyle }: Look) =>
 
 /** Somebody else, in the same clothes. */
 const become = (look: Look | null, person: Look['person']): Look =>
-  look ? { ...look, person } : plain(person, 'stripes')
+  look ? { ...look, person } : inOriginalColors(person, 'stripes')
 
 /**
  * Try things on in the mirror. Nobody else sees them until you wear them.

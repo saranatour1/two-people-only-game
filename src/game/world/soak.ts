@@ -10,15 +10,15 @@ import {
 import type { Object3D } from 'three'
 
 /** Cells from nose to tail, and round the body. */
-const LONG = 48
+const CELLS_ALONG = 48
 const ROUND = 24
 /** How far a hand works on the coat, in metres along it and round it. */
-const WIDE = 0.075
+const HAND_REACH_M = 0.075
 /** How fast that goes, and how much slower for water that runs down there. */
-const PACE = 5
+const SOAKING_SPEED = 5
 const RUNS = 0.45
 /** How high up the back the lather and the water start to spread by themselves. */
-const EVEN = 0.7
+const SPREADS_ABOVE_HEIGHT = 0.7
 
 /** A coat that is unrolled: along the body, and round it from the belly up. */
 type Box = { from: number; length: number; middle: number }
@@ -43,9 +43,9 @@ const GOALS: Record<Work, ReadonlyArray<[channel: number, goal: number]>> = {
  * browsers never disagree for long.
  */
 export function makeSoak() {
-  const cells = new Uint8Array(LONG * ROUND * 4)
-  const shares = new Float32Array(LONG * ROUND * 2)
-  const texture = new DataTexture(cells, LONG, ROUND)
+  const cells = new Uint8Array(CELLS_ALONG * ROUND * 4)
+  const shares = new Float32Array(CELLS_ALONG * ROUND * 2)
+  const texture = new DataTexture(cells, CELLS_ALONG, ROUND)
   texture.magFilter = texture.minFilter = LinearFilter
   texture.wrapT = RepeatWrapping
   texture.needsUpdate = true
@@ -114,9 +114,9 @@ export function workOn(soak: Soak, at: Vector3, work: Work, seconds: number) {
   const { shares } = soak
   const turn = roundOf(at.x, at.y - middle)
   const runs = work === 'wets' || work === 'rinses'
-  for (let along = 0; along < LONG; along++) {
-    const z = from + ((along + 0.5) / LONG) * length
-    const near = Math.exp(-(((z - at.z) / WIDE) ** 2))
+  for (let along = 0; along < CELLS_ALONG; along++) {
+    const z = from + ((along + 0.5) / CELLS_ALONG) * length
+    const near = Math.exp(-(((z - at.z) / HAND_REACH_M) ** 2))
     if (near < 0.02) continue
     for (let round = 0; round < ROUND; round++) {
       const here = (round + 0.5) / ROUND - 0.5
@@ -129,8 +129,8 @@ export function workOn(soak: Soak, at: Vector3, work: Work, seconds: number) {
         Math.exp(-((off / reach) ** 2)) *
         // It takes a moment to get down there.
         (runs && off > 0.1 ? RUNS : 1)
-      const pace = 1 - Math.exp(-PACE * share * seconds)
-      const cell = round * LONG + along
+      const pace = 1 - Math.exp(-SOAKING_SPEED * share * seconds)
+      const cell = round * CELLS_ALONG + along
       for (const [channel, goal] of GOALS[work]) {
         const index = cell * 2 + channel
         shares[index] += (goal - shares[index]) * pace
@@ -150,7 +150,7 @@ export function forget(soak: Soak) {
 
 function show({ shares, soak: { value: texture } }: Soak) {
   const cells = texture.image.data as Uint8Array
-  for (let cell = 0; cell < LONG * ROUND; cell++)
+  for (let cell = 0; cell < CELLS_ALONG * ROUND; cell++)
     for (const channel of [WET, FOAM])
       cells[cell * 4 + channel] = Math.round(
         MathUtils.clamp(shares[cell * 2 + channel], 0, 1) * 255,
@@ -174,12 +174,12 @@ export const SOAK_HEAD = /* glsl */ `
     )).rg;
   }
   float soakedAt(vec3 place, float all) {
-    float here = all * ${(1 + EVEN).toFixed(2)} - ${EVEN.toFixed(2)} * (1.0 - soakShares(place).r);
+    float here = all * ${(1 + SPREADS_ABOVE_HEIGHT).toFixed(2)} - ${SPREADS_ABOVE_HEIGHT.toFixed(2)} * (1.0 - soakShares(place).r);
     float legs = smoothstep(0.035, -0.015, place.y - waterline);
     return max(smoothstep(0.0, 0.85, here), legs);
   }
   float foamAt(vec3 place, float all) {
-    return clamp(all * ${(1 + EVEN).toFixed(2)} - ${EVEN.toFixed(2)} * (1.0 - soakShares(place).g), 0.0, 1.0);
+    return clamp(all * ${(1 + SPREADS_ABOVE_HEIGHT).toFixed(2)} - ${SPREADS_ABOVE_HEIGHT.toFixed(2)} * (1.0 - soakShares(place).g), 0.0, 1.0);
   }
   /** Lather that has been rubbed into the hair. The face and the legs stay free. */
   float rubbedInAt(vec3 place, float all) {

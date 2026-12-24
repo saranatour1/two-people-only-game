@@ -15,8 +15,8 @@ import { bodyAt, lineAt } from './play'
 import type { Play, Role } from './play'
 import {
   RAISE_AT,
-  SERVE_AT,
-  SLAM_AT,
+  FOOD_SERVED_AT_S,
+  DOOR_SLAMS_AT_S,
   THROW_AT,
   UNPACK_AT,
   playAbout,
@@ -238,7 +238,7 @@ function Stage({
             color="#f4f2ea"
             rough={0.3}
           />
-          <Later appears={() => time.current > SERVE_AT}>
+          <Later appears={() => time.current > FOOD_SERVED_AT_S}>
             <Rod
               at={[0, 0.1, 0]}
               radius={0.13}
@@ -251,7 +251,7 @@ function Stage({
       )}
       {play.set.includes('bed') && <Bed />}
       {play.set.includes('door') && (
-        <Doorway open={() => time.current < SLAM_AT} />
+        <Doorway open={() => time.current < DOOR_SLAMS_AT_S} />
       )}
       {play.set.includes('pillow') && <Thrown time={() => time.current} />}
 

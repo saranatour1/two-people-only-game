@@ -21,7 +21,7 @@ import {
   panValidator,
 } from './lib/cooking'
 import { doingOf } from './lib/doing'
-import { fullFor } from './lib/doner'
+import { msUntilHungry } from './lib/doner'
 import type { Resident } from './lib/features'
 import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
@@ -197,7 +197,7 @@ async function requireHungryGuest(ctx: MutationCtx) {
     user.spot?.place !== 'visit'
   )
     throw new ConvexError('You are not visiting anybody.')
-  if (fullFor(household.doner?.players?.[user._id]?.ate, Date.now()) > 0)
+  if (msUntilHungry(household.doner?.players?.[user._id]?.ate, Date.now()) > 0)
     throw new ConvexError('You are still full.')
   return { host, who: { userId: user._id, householdId: household._id } }
 }

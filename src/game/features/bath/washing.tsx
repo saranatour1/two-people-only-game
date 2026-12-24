@@ -26,7 +26,7 @@ import {
   HELPER,
   SHOWER_ABOVE_FUR_M,
   RUB_LENGTH_M,
-  WASHER,
+  WASHER_STANDS,
 } from './places'
 import { lather, rubDry, shower } from './sounds'
 
@@ -93,7 +93,7 @@ export function Washing({
     const element = dialog.current!
     stopWalking()
     element.showModal()
-    standAt(helps ? HELPER : WASHER)
+    standAt(helps ? HELPER : WASHER_STANDS)
     return () => {
       hand.mouse = null
       hand.doing.own = { stroke: null }

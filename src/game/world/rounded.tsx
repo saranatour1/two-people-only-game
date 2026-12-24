@@ -4,9 +4,9 @@ import { Shape } from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** Next to nothing: the edge itself does the rounding. */
-const SHARP = 1e-5
+const INNER_EDGE = 1e-5
 /** Edges that turn less than this look round, in radians. */
-const CREASE = 0.4
+const CREASE_ANGLE = 0.4
 
 /**
  * A box with rounded edges, `radius` wide. It is the `RoundedBox` of drei, but
@@ -29,15 +29,29 @@ export function RoundedBoxGeometry({
     const { PI } = Math
     const [right, top] = [width - radius * 2, height - radius * 2]
     const shape = new Shape()
-    shape.absarc(SHARP, SHARP, SHARP, -PI / 2, -PI, true)
-    shape.absarc(SHARP, top + SHARP * 2, SHARP, PI, PI / 2, true)
-    shape.absarc(right + SHARP * 2, top + SHARP * 2, SHARP, PI / 2, 0, true)
-    shape.absarc(right + SHARP * 2, SHARP, SHARP, 0, -PI / 2, true)
+    shape.absarc(INNER_EDGE, INNER_EDGE, INNER_EDGE, -PI / 2, -PI, true)
+    shape.absarc(INNER_EDGE, top + INNER_EDGE * 2, INNER_EDGE, PI, PI / 2, true)
+    shape.absarc(
+      right + INNER_EDGE * 2,
+      top + INNER_EDGE * 2,
+      INNER_EDGE,
+      PI / 2,
+      0,
+      true,
+    )
+    shape.absarc(
+      right + INNER_EDGE * 2,
+      INNER_EDGE,
+      INNER_EDGE,
+      0,
+      -PI / 2,
+      true,
+    )
     return [
       shape,
       {
         depth: depth - radius * 2,
-        bevelSize: radius - SHARP,
+        bevelSize: radius - INNER_EDGE,
         bevelThickness: radius,
         bevelSegments: steps,
         curveSegments: corners,
@@ -46,7 +60,7 @@ export function RoundedBoxGeometry({
   }, [width, height, depth, radius, corners, steps])
   const made = useRef<ExtrudeGeometry>(null)
   useLayoutEffect(() => {
-    if (made.current) toCreasedNormals(made.current.center(), CREASE)
+    if (made.current) toCreasedNormals(made.current.center(), CREASE_ANGLE)
   }, [args])
   return <extrudeGeometry ref={made} args={[...args]} />
 }

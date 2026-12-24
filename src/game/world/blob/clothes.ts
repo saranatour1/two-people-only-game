@@ -1,6 +1,6 @@
 import { Color, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three'
 import type { Material } from 'three'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look, OutfitId } from '../../../../convex/lib/look'
 import { Clay } from './clay'
 import type { Pull } from './clay'
@@ -18,23 +18,23 @@ function widthAt(y: number) {
   return wide * (1 - off ** power) ** (1 / power)
 }
 /** Skirts and coats: how far they flare out below the waist. */
-const FLARE: Partial<Record<OutfitId, number>> = {
+const SKIRT_FLARE: Partial<Record<OutfitId, number>> = {
   dress: 0.075,
   raincoat: 0.055,
   cardigan: 0.05,
 }
 
 /** How much smaller clothes are than they are on their picture, and flat. */
-const HUNG = [0.62, 0.76, 0.24] as const
+const SCALE_ON_HANGER = [0.62, 0.76, 0.24] as const
 /** The outline of something this small. */
-const THIN = 0.007
+const SMALL_OUTLINE = 0.007
 /** Where the hanger holds them, in metres above their own floor. */
-export const HELD_AT = (COLLAR - 0.02) * HUNG[1]
+export const HANGER_HOLDS_AT = (COLLAR - 0.02) * SCALE_ON_HANGER[1]
 
 /** Nothing pulls at clothes that nobody wears. */
-const NOBODY: Pull = []
+const NO_PULL: Pull = []
 /** From here up, shoulders slope towards the hook. */
-const SLOPE = 0.98
+const SHOULDERS_SLOPE_FROM = 0.98
 const NECK = 0.12
 /** Where trousers part, and where they end. */
 const CROTCH = 0.56
@@ -61,18 +61,21 @@ function clothesOf(outfit: OutfitId) {
         slot: i % 3 === 1 ? 'stripe' : 'top',
       })),
       'top',
-      NOBODY,
+      NO_PULL,
     )
     return { body, limbs }
   }
   const { legs, sleeves } = CUTS[outfit]
   const from = legs === 'none' ? BOTTOM : CROTCH
-  const flare = FLARE[outfit] ?? 0
+  const flare = SKIRT_FLARE[outfit] ?? 0
   const rows = 26
   body.turned(rows, 48, (up, angle) => {
     const y = from + (COLLAR - from) * up
     const low = Math.max(0, (WAIST + 0.1 - y) / (WAIST + 0.1 - BOTTOM))
-    const slope = Math.max(0, (y - SLOPE) / (COLLAR - SLOPE))
+    const slope = Math.max(
+      0,
+      (y - SHOULDERS_SLOPE_FROM) / (COLLAR - SHOULDERS_SLOPE_FROM),
+    )
     const wide = widthAt(Math.max(y, 0.6)) + flare * low
     const w = wide + (NECK - wide) * slope ** 1.2
     // Loose cloth falls in folds, deeper towards the hem.
@@ -81,7 +84,7 @@ function clothesOf(outfit: OutfitId) {
       at: new Vector3(Math.sin(angle) * w, y, Math.cos(angle) * w * fold),
       u: angle / (Math.PI * 2) + 0.5,
       v: (y - BOTTOM) / (TALLEST - BOTTOM),
-      pull: NOBODY,
+      pull: NO_PULL,
     }
   })
   for (const side of [-1, 1]) {
@@ -99,7 +102,7 @@ function clothesOf(outfit: OutfitId) {
           slot: outfit === 'stripes' && i % 4 > 1 ? 'stripe' : 'top',
         })),
         'top',
-        NOBODY,
+        NO_PULL,
       )
     }
     if (legs !== 'none')
@@ -109,11 +112,11 @@ function clothesOf(outfit: OutfitId) {
           .filter((y, i, all) => y !== all[i - 1])
           .map((y) => ({ at: [side * 0.17, y, 0], w: 0.15, d: 0.24 })),
         'bottom',
-        NOBODY,
+        NO_PULL,
       )
   }
   if (outfit === 'hoodie')
-    limbs.ball([0, COLLAR + 0.01, -0.12], [0.17, 0.09, 0.2], 'top', NOBODY)
+    limbs.ball([0, COLLAR + 0.01, -0.12], [0.17, 0.09, 0.2], 'top', NO_PULL)
   return { body, limbs }
 }
 
@@ -122,18 +125,18 @@ export type Dye = Pick<Look, 'top' | 'bottom'>
 
 /** Clothes for the closet, with their front towards +z. */
 export function makeClothes(outfit: OutfitId, dye: Dye) {
-  const look: Look = { ...plain('sprout', outfit), ...dye }
+  const look: Look = { ...inOriginalColors('sprout', outfit), ...dye }
   const colors = paletteOf(look)
   // Where a neck would show, you look inside them.
   colors.skin = `#${new Color(colors.top).multiplyScalar(0.45).getHexString()}`
   const { body, limbs } = clothesOf(outfit)
-  const ink = inkMaterial(THIN)
+  const ink = inkMaterial(SMALL_OUTLINE)
   const drawn = toon()
   const plainCloth = toon({ vertexColors: true })
   const clothes = new Group()
   const add = (clay: Clay, material: Material) => {
     if (!clay.slots.length) return
-    const geometry = clay.geometry(() => 0).scale(...HUNG)
+    const geometry = clay.geometry(() => 0).scale(...SCALE_ON_HANGER)
     if (material === plainCloth) {
       const tints = new Float32BufferAttribute(clay.slots.length * 3, 3)
       const color = new Color()
@@ -174,9 +177,9 @@ export function makeShoes(color: string) {
         { at: [side * 0.11, 0.066, 0.155], w: 0.09, d: 0.062 },
       ],
       'shoes',
-      NOBODY,
+      NO_PULL,
     )
-  const ink = inkMaterial(THIN)
+  const ink = inkMaterial(SMALL_OUTLINE)
   const cloth = toon({ color })
   const geometry = clay.geometry(() => 0).scale(0.58, 0.58, 0.58)
   const shoes = new Group()

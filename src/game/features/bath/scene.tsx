@@ -18,7 +18,7 @@ import type { Touch, Whose } from '../../world/touch'
 import { catSpot } from '../../world/walker'
 import { PALM_THICKNESS_M, hand } from '../care/hand'
 import { leavesNow, racingFor, shakeNow, washNow, wetNow } from './pet'
-import { SHOWER_ABOVE_FUR_M, WATER } from './places'
+import { SHOWER_ABOVE_FUR_M, WATER_HEIGHT_M } from './places'
 import { Towel } from './towel'
 import { Tub } from './tub'
 import { WATER_HALF_SIZE, Water, isOverWater, ripple } from './water'
@@ -110,7 +110,7 @@ function Foam() {
     const shows = soap.value > 0.02
     lather.current.visible = shows
     lather.current.position.y =
-      WATER + Math.sin(clock.elapsedTime * 1.7) * 0.002
+      WATER_HEIGHT_M + Math.sin(clock.elapsedTime * 1.7) * 0.002
     bubbles.current.visible = shows
     if (!shows) return
     for (let index = 0; index < BUBBLE_COUNT; index++) {
@@ -128,7 +128,9 @@ function Foam() {
         (share < 0.96 ? 1 : 0)
       spot.set(
         Math.cos(way) * out * WATER_HALF_SIZE.x + sways,
-        WATER + 0.02 + share * RISES.high * (0.6 + 0.4 * scatter(turn, 5)),
+        WATER_HEIGHT_M +
+          0.02 +
+          share * RISES.high * (0.6 + 0.4 * scatter(turn, 5)),
         Math.sin(way) * out * WATER_HALF_SIZE.z,
       )
       bubbles.current.setMatrixAt(
@@ -300,7 +302,7 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
       const { x, y, z } = drop.at
       if (drop.lands && drop.left <= 0) burst(drop)
       else if (y < 0.01) drop.left = 0
-      else if (y < WATER && drop.speed.y < 0 && isOverWater(x, z)) {
+      else if (y < WATER_HEIGHT_M && drop.speed.y < 0 && isOverWater(x, z)) {
         drop.left = 0
         if (washNow() && Math.random() < 0.3) ripple(x, z, 0.16 * drop.big)
       }
@@ -328,7 +330,7 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
           const way = Math.random() * Math.PI * 2
           at.set(
             catSpot.x + Math.sin(way) * 0.16,
-            WATER + 0.02,
+            WATER_HEIGHT_M + 0.02,
             catSpot.z + Math.cos(way) * 0.14,
           )
           speed.set(

@@ -27,13 +27,13 @@ export const WALKS = { walks: true }
  * Just above the thickest rug, which is 0.024 metres. At the same height the
  * rug would hide the shade.
  */
-const LAYER = 0.027
+const SHADE_HEIGHT_M = 0.027
 /** Things this high above the floor no longer darken it. */
-const HIGH = 0.55
+const DARKENS_FLOOR_BELOW_M = 0.55
 /** Seconds between two looks. Furniture seldom moves. */
-const EVERY = 0.8
+const LOOKS_EVERY_S = 0.8
 /** Metres to one dot of the picture. */
-const FINE = 0.02
+const METRES_PER_DOT = 0.02
 
 const passes = /* glsl */ `
   varying vec2 vUv;
@@ -63,7 +63,7 @@ const closeness = () =>
       void main() {
         // The inside of something: it goes right through the floor.
         float close = gl_FrontFacing
-          ? max(0.0, 1.0 - high / ${HIGH.toFixed(2)})
+          ? max(0.0, 1.0 - high / ${DARKENS_FLOOR_BELOW_M.toFixed(2)})
           : 1.0;
         gl_FragColor = vec4(vec3(close * close), 1.0);
       }`,
@@ -98,11 +98,21 @@ export type Ground = { x: number; z: number; w: number; d: number }
 /** Darkens the floor of a place around everything that stands on it. */
 export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   const parts = useMemo(() => {
-    const size = [Math.round(w / FINE), Math.round(d / FINE)] as const
-    const camera = new OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, HIGH)
+    const size = [
+      Math.round(w / METRES_PER_DOT),
+      Math.round(d / METRES_PER_DOT),
+    ] as const
+    const camera = new OrthographicCamera(
+      -w / 2,
+      w / 2,
+      d / 2,
+      -d / 2,
+      0,
+      DARKENS_FLOOR_BELOW_M,
+    )
     // On its back, with its feet towards you.
     camera.up.set(0, 0, 1)
-    camera.position.set(x, LAYER + 0.004, z)
+    camera.position.set(x, SHADE_HEIGHT_M + 0.004, z)
     camera.lookAt(x, 1, z)
     camera.updateMatrixWorld()
     const near = new WebGLRenderTarget(...size)
@@ -167,7 +177,7 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   useFrame(({ gl, scene }, delta) => {
     wait.current -= delta
     if (wait.current > 0) return
-    wait.current = EVERY
+    wait.current = LOOKS_EVERY_S
     const { camera, near, wide, spare, seen, blur, quad } = parts
     const hidden: Array<Object3D> = []
     scene.traverseVisible((part) => {
@@ -213,7 +223,7 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
   })
   return (
     <mesh
-      position={[x, LAYER, z]}
+      position={[x, SHADE_HEIGHT_M, z]}
       rotation={[-Math.PI / 2, 0, 0]}
       // Before everything else that you can see through.
       renderOrder={-1}
@@ -269,7 +279,7 @@ export function makeShade(width: number, length = width) {
     mesh,
     /** `high` is how far their group is above the floor, `off` their feet. */
     lie(high: number, off = 0) {
-      mesh.position.y = LAYER + 0.001 - high
+      mesh.position.y = SHADE_HEIGHT_M + 0.001 - high
       const share = Math.max(0, 1 - Math.max(0, high + off) / 0.5)
       material.opacity = 0.62 * share * share
       mesh.visible = share > 0

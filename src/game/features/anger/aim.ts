@@ -1,9 +1,9 @@
 type Point = { x: number; z: number }
 
 /** How far in front of somebody's feet a pillow lands, in metres. */
-const MISS = 0.75
+const LANDS_SHORT_BY_M = 0.75
 /** How far it flies when there is nobody to miss. */
-const ALONE = 2.4
+const FLIES_WITHOUT_TARGET_M = 2.4
 
 /**
  * Where a thrown pillow lands: short of the partner, and never where nobody
@@ -18,7 +18,9 @@ export function landing(
     ? [partner.x - from.x, partner.z - from.z]
     : [Math.sin(from.turn), Math.cos(from.turn)]
   const far = Math.hypot(x, z) || 1
-  const goal = partner ? Math.max(0, far - MISS) : ALONE
+  const goal = partner
+    ? Math.max(0, far - LANDS_SHORT_BY_M)
+    : FLIES_WITHOUT_TARGET_M
   for (let gone = goal; gone > 0; gone -= 0.2) {
     const at = { x: from.x + (x / far) * gone, z: from.z + (z / far) * gone }
     if (!blocked(at.x, at.z)) return at

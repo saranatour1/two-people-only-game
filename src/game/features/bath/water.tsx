@@ -4,7 +4,7 @@ import { MathUtils, MeshStandardMaterial, Vector4 } from 'three'
 import type { Mesh } from 'three'
 import { TUB } from '../../world/levels'
 import { leavesNow, washNow } from './pet'
-import { WATER } from './places'
+import { WATER_HEIGHT_M } from './places'
 
 /** How wide the water is, on either side of its middle, in metres. */
 export const WATER_HALF_SIZE = { x: 0.63, z: 0.335 }
@@ -112,7 +112,7 @@ export function Water() {
     time = clock.elapsedTime
     uniforms.now.value = time
     const wash = washNow()
-    const goal = wash ? WATER + (wash.out ? -0.05 : 0) : 0.06
+    const goal = wash ? WATER_HEIGHT_M + (wash.out ? -0.05 : 0) : 0.06
     const { position } = water.current
     position.y = MathUtils.damp(position.y, goal, 1.6, seconds)
     water.current.visible = position.y > 0.09

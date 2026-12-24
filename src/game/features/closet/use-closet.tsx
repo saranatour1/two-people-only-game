@@ -7,7 +7,7 @@ import { mover, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { showAtOnce } from '../../use-current'
 import { Dressing } from './dressing'
-import { CLOSET_SPOT, DOORS, standFor } from './places'
+import { CLOSET_SPOT, OPEN_DOORS, standFor } from './places'
 import { changeInto } from './rail'
 import type { Dyes } from './rail'
 import { setOpen } from './state'
@@ -18,7 +18,7 @@ const CloseUp = lazy(async () => ({
 }))
 
 /** One turn in front of the mirror, in seconds. */
-const TWIRL = 0.6
+const TWIRL_S = 0.6
 
 export function useCloset(game: FeatureGame | null): Additions | null {
   const dress = useMutation(api.users.dress).withOptimisticUpdate(
@@ -87,7 +87,7 @@ export function useCloset(game: FeatureGame | null): Additions | null {
             },
           ]
         : [],
-    blocks: isOpen ? { flat: DOORS } : undefined,
+    blocks: isOpen ? { flat: OPEN_DOORS } : undefined,
     scenes: {
       flat: (
         <>
@@ -136,7 +136,7 @@ function useTwirl(isThere: boolean, outfit: Look['outfit'] | undefined) {
     const turn = (now: number) => {
       const by = Math.min(
         left,
-        (Math.max(0, now - last) / 1000 / TWIRL) * Math.PI * 2,
+        (Math.max(0, now - last) / 1000 / TWIRL_S) * Math.PI * 2,
       )
       last = now
       left -= by

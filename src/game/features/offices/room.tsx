@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import type { OfficeId } from '../../../../convex/lib/offices'
 import { Block, Floor, Rod } from '../../world/parts'
@@ -35,8 +35,8 @@ const STYLES = {
   },
 }
 const CLERKS: Record<OfficeId, Look> = {
-  permit: { ...plain('moth', 'cardigan'), glasses: 'round' },
-  work: plain('pear', 'shirt'),
+  permit: { ...inOriginalColors('moth', 'cardigan'), glasses: 'round' },
+  work: inOriginalColors('pear', 'shirt'),
 }
 
 /** An office: number machine, chairs, a table, and one counter that is open. */

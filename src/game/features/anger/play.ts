@@ -27,7 +27,7 @@ export type Play = {
 }
 
 /** Metres a second. */
-const PACE = { them: 1.5, you: 1.5, pet: 0.9 }
+const STAGE_SPEEDS = { them: 1.5, you: 1.5, pet: 0.9 }
 
 /** Where someone is and what they do at a moment of the play. */
 export function bodyAt(play: Play, who: Role, time: number) {
@@ -45,14 +45,14 @@ export function bodyAt(play: Play, who: Role, time: number) {
     if (cue.to) {
       const [dx, dz] = [cue.to[0] - x, cue.to[1] - z]
       const far = Math.hypot(dx, dz)
-      const gone = Math.min(far, (until - cue.at) * PACE[who])
+      const gone = Math.min(far, (until - cue.at) * STAGE_SPEEDS[who])
       const arrived = gone >= far
       if (far > 0) {
         x += (dx / far) * gone
         z += (dz / far) * gone
         turn = Math.atan2(dx, dz)
       }
-      if (!arrived) speed = PACE[who]
+      if (!arrived) speed = STAGE_SPEEDS[who]
       else if (cue.turn !== undefined) turn = cue.turn
     } else if (cue.turn !== undefined && speed === 0) turn = cue.turn
     if (cue.move !== undefined)

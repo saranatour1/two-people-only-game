@@ -12,19 +12,19 @@ import {
   stop,
   stubToe,
 } from '../features/moves/movement'
-import { LOOKS_ALONG } from '../features/drinks/sway'
+import { FACE_TURNS_SHARE } from '../features/drinks/sway'
 import { illPace } from '../features/death/ill'
 import { staggerNow } from '../features/drinks/tipsy'
 import type { MoveId } from '../features/moves/moves'
 import { gestureFor } from '../features/moves/picker'
 import {
   AGAIN_MS,
-  RADIUS,
-  RUN_UP,
+  BODY_RADIUS_M,
+  MIN_RUN_UP_M,
   covers,
   stubbedOn,
 } from '../features/toes/stub'
-import { PERSON_ROOM, YOU, roundOthers } from './bodies'
+import { PERSON_ROOM_M, YOU, roundOthers } from './bodies'
 import type { Aim } from '../steps'
 import { areJoined } from './levels'
 import type { Level, Place } from './levels'
@@ -209,8 +209,13 @@ export function strike(id: MoveId | null) {
 }
 
 /** What a key that is still down does not end. Pressing one does. */
-const EMBRACES: ReadonlyArray<string> = ['arms', 'hug-over', 'hug-under']
-const staysPut = () => seat !== null || EMBRACES.includes(mover.doing?.id ?? '')
+const MOVES_KEPT_WHILE_KEY_IS_DOWN: ReadonlyArray<string> = [
+  'arms',
+  'hug-over',
+  'hug-under',
+]
+const staysPut = () =>
+  seat !== null || MOVES_KEPT_WHILE_KEY_IS_DOWN.includes(mover.doing?.id ?? '')
 
 /** Waves, claps and so on, getting up first. */
 export function makeMove(id: MoveId) {
@@ -220,12 +225,12 @@ export function makeMove(id: MoveId) {
 }
 
 // Slanted walls: turn a little further each time until the way is free.
-const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
+const WALL_SLIDE_ANGLES = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 
 function hits(level: Level, x: number, z: number) {
   const { minX, maxX, minZ, maxZ } = level.bounds
-  if (x < minX + RADIUS || x > maxX - RADIUS) return true
-  if (z < minZ + RADIUS || z > maxZ - RADIUS) return true
+  if (x < minX + BODY_RADIUS_M || x > maxX - BODY_RADIUS_M) return true
+  if (z < minZ + BODY_RADIUS_M || z > maxZ - BODY_RADIUS_M) return true
   if (level.blocked?.(x, z)) return true
   return level.blocks.some(
     // Something put down on top of you lets you out.
@@ -312,7 +317,7 @@ export function step(
   // A roll goes where it goes. Only feet miss the way.
   const aside = mover.thrown ? 0 : stray
   const way = turned(went.way, aside)
-  const turn = went.turn === null ? null : went.turn + aside * LOOKS_ALONG
+  const turn = went.turn === null ? null : went.turn + aside * FACE_TURNS_SHARE
   walker.walking = distance > 0
   walker.aim = null
   if (turn !== null) walker.turn = turn
@@ -320,7 +325,7 @@ export function step(
   const from = { x: walker.x, z: walker.z }
   if (level.blocked) {
     const ahead = Math.atan2(way.x, way.z)
-    const by = TURNS.find(
+    const by = WALL_SLIDE_ANGLES.find(
       (side) =>
         !hits(
           level,
@@ -339,7 +344,7 @@ export function step(
     if (!hits(level, walker.x + dx, walker.z)) walker.x += dx
     if (!hits(level, walker.x, walker.z + dz)) walker.z += dz
   }
-  const round = roundOthers(YOU, PERSON_ROOM, from, walker)
+  const round = roundOthers(YOU, PERSON_ROOM_M, from, walker)
   Object.assign(walker, hits(level, round.x, round.z) ? from : round)
   const moved = Math.hypot(walker.x - from.x, walker.z - from.z)
   runUp += moved
@@ -360,7 +365,7 @@ export function step(
       mover.speed,
     )
     const now = performance.now()
-    if (on && runUp > RUN_UP && now - stubbedAt > AGAIN_MS) {
+    if (on && runUp > MIN_RUN_UP_M && now - stubbedAt > AGAIN_MS) {
       stubbedAt = now
       stubToe(mover)
       stubWatchers.forEach((tell) => tell(on))

@@ -8,9 +8,9 @@ const { smoothstep } = MathUtils
 const SUNRISE = 6
 const SUNSET = 21
 /** How high the sun is at noon, as the sine and the cosine of the angle. */
-const NOON = { up: 0.742, south: 0.67 }
+const NOON_SUN_HEIGHT = { up: 0.742, south: 0.67 }
 /** Shadows of a light right on the horizon would never end. */
-const LOWEST = 0.13
+const LOWEST_SUN = 0.13
 
 const MOON = new Vector3(-0.6, 0.48, 0.64).normalize()
 const LOW_SUN = new Color('#ff9a4f')
@@ -42,15 +42,15 @@ export function daylightAt(hour: number, clouds = 0): Daylight {
   const angle = (since / length + (day ? 0 : 1)) * Math.PI
   const sun = new Vector3(
     Math.cos(angle),
-    Math.sin(angle) * NOON.up,
-    Math.sin(angle) * NOON.south,
+    Math.sin(angle) * NOON_SUN_HEIGHT.up,
+    Math.sin(angle) * NOON_SUN_HEIGHT.south,
   )
   const dark = 1 - smoothstep(sun.y, -0.2, 0.12)
   const bright = smoothstep(sun.y, -0.01, 0.3)
   const moonlit = smoothstep(-sun.y, 0.02, 0.2)
   const sunny = sun.y > -0.01
   const from = (sunny ? sun : MOON).clone()
-  from.y = Math.max(LOWEST, from.y)
+  from.y = Math.max(LOWEST_SUN, from.y)
   return {
     hour,
     sun,
@@ -80,7 +80,7 @@ export function daylightAt(hour: number, clouds = 0): Daylight {
 }
 
 /** Radians that the sun moves before the shadows go along, which are kept. */
-const STEP = 0.002
+const SUN_STEP = 0.002
 
 let last: Daylight | undefined
 let lastAt = 0
@@ -90,7 +90,7 @@ export function daylight() {
   if (!last || Math.abs(now - lastAt) > 40) {
     const before = last?.light.from
     last = daylightAt(hourAt(now), weatherAt(now).clouds)
-    if (before && before.angleTo(last.light.from) < STEP)
+    if (before && before.angleTo(last.light.from) < SUN_STEP)
       last.light.from = before
     lastAt = now
   }

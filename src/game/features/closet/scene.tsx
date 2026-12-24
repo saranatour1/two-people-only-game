@@ -4,9 +4,13 @@ import { MathUtils, Raycaster, Vector2, Vector3 } from 'three'
 import type { Group } from 'three'
 import { CLOTHES_COLORS, OUTFITS } from '../../../../convex/lib/look'
 import type { Look, OutfitId } from '../../../../convex/lib/look'
-import { HELD_AT, makeClothes, makeShoes } from '../../world/blob/clothes'
+import {
+  HANGER_HOLDS_AT,
+  makeClothes,
+  makeShoes,
+} from '../../world/blob/clothes'
 import type { Dye } from '../../world/blob/clothes'
-import { RAIL, SHOE_SHELF } from '../../world/closet'
+import { RAIL_HEIGHT_M, SHOE_SHELF } from '../../world/closet'
 import { Rod } from '../../world/parts'
 import { mover, walker } from '../../world/walker'
 import { CLOSET } from './places'
@@ -17,17 +21,17 @@ import type { Thing } from './state'
 
 const HUNG = OUTFITS.filter(({ id }) => id !== 'none')
 /** From one hanger to the next, in metres. */
-const APART = 0.066
+const HANGERS_APART_M = 0.066
 /** How far clothes are turned towards you, in radians, and all the way. */
-const TURNED = 0.75
+const CLOTHES_TURNED = 0.75
 const FACING = Math.PI / 2
 /** How far they come out of the closet under the mouse. */
-const OUT = 0.34
+const COMES_OUT_M = 0.34
 /** The hook, above the bar that holds the clothes. */
-const HOOK = 0.1
+const HOOK_ABOVE_BAR_M = 0.1
 
 /** The pairs on the shelf, from left to right. */
-const PAIRS = ['red', 'mustard', 'green', 'blue', 'black'] as const
+const SHOE_PAIRS = ['red', 'mustard', 'green', 'blue', 'black'] as const
 const PAIRS_APART = 0.262
 
 /** What hangs and stands in the closet. */
@@ -51,15 +55,15 @@ export default function Contents({
           key={id}
           outfit={id}
           dye={dyeOf(dyes, id)}
-          z={((HUNG.length - 1) / 2 - index) * APART}
+          z={((HUNG.length - 1) / 2 - index) * HANGERS_APART_M}
           isEmpty={worn.outfit === id}
         />
       ))}
-      {PAIRS.map((id, index) => (
+      {SHOE_PAIRS.map((id, index) => (
         <Pair
           key={id}
           id={id}
-          z={((PAIRS.length - 1) / 2 - index) * PAIRS_APART}
+          z={((SHOE_PAIRS.length - 1) / 2 - index) * PAIRS_APART}
           isGone={worn.shoes === id}
         />
       ))}
@@ -110,17 +114,17 @@ function Hanger({
     [outfit, top, bottom],
   )
   useEffect(() => () => made.dispose(), [made])
-  const body = useComesOut(thing, TURNED, isEmpty ? 0 : OUT)
+  const body = useComesOut(thing, CLOTHES_TURNED, isEmpty ? 0 : COMES_OUT_M)
   const long = isEmpty ? 0.14 : 0.72
   return (
     <>
       <Touch
         thing={thing}
-        at={[0, RAIL - long / 2, z]}
-        turn={TURNED}
+        at={[0, RAIL_HEIGHT_M - long / 2, z]}
+        turn={CLOTHES_TURNED}
         size={[0.48, long, 0.05]}
       />
-      <group ref={body} position={[0, RAIL, z]}>
+      <group ref={body} position={[0, RAIL_HEIGHT_M, z]}>
         <mesh position={[0, 0.002, 0]}>
           <torusGeometry args={[0.02, 0.0035, 6, 16, Math.PI * 1.35]} />
           <meshStandardMaterial
@@ -130,9 +134,9 @@ function Hanger({
           />
         </mesh>
         <Rod
-          at={[0, -HOOK / 2 - 0.008, 0]}
+          at={[0, -HOOK_ABOVE_BAR_M / 2 - 0.008, 0]}
           radius={0.0035}
-          height={HOOK - 0.02}
+          height={HOOK_ABOVE_BAR_M - 0.02}
           color="#b9bdbd"
           metal={0.9}
           rough={0.3}
@@ -141,7 +145,7 @@ function Hanger({
         {[-1, 1].map((side) => (
           <Rod
             key={side}
-            at={[side * 0.09, -HOOK - 0.025, 0]}
+            at={[side * 0.09, -HOOK_ABOVE_BAR_M - 0.025, 0]}
             radius={0.011}
             height={0.19}
             rotation={[0, 0, side * (Math.PI / 2 - 0.3)]}
@@ -152,7 +156,7 @@ function Hanger({
         ))}
         <primitive
           object={made.clothes}
-          position={[0, -HOOK - HELD_AT, 0]}
+          position={[0, -HOOK_ABOVE_BAR_M - HANGER_HOLDS_AT, 0]}
           visible={!isEmpty}
         />
       </group>
@@ -165,7 +169,7 @@ function Pair({
   z,
   isGone,
 }: {
-  id: (typeof PAIRS)[number]
+  id: (typeof SHOE_PAIRS)[number]
   z: number
   isGone: boolean
 }) {
@@ -220,10 +224,10 @@ const Touch = ({
 const TOUCH = 'closet-touch'
 
 /** The camera, in front of the closet and whoever stands beside it. */
-const EYE = { x: -1.85, y: 1.6 }
+const CLOSET_CAMERA = { x: -1.85, y: 1.6 }
 const LOOK = { x: -6, y: 0.62 }
 /** How far the picture moves from the closet towards you. */
-const ASIDE = 0.3
+const PICTURE_ASIDE_M = 0.3
 const STEPS = 2.4
 
 /** Takes you to your place beside the closet, and the camera in front of it. */
@@ -241,7 +245,7 @@ export function CloseUp({
   const eye = useRef(camera.position.clone())
   const look = useRef(new Vector3(walker.x, 0.8, walker.z))
   const isThere = useRef(false)
-  const middle = CLOSET.z + Math.sign(stand.z - CLOSET.z) * ASIDE
+  const middle = CLOSET.z + Math.sign(stand.z - CLOSET.z) * PICTURE_ASIDE_M
 
   useEffect(() => {
     const ray = new Raycaster()
@@ -280,14 +284,17 @@ export function CloseUp({
         isThere.current = true
         Object.assign(walker, {
           ...stand,
-          turn: Math.atan2(EYE.x - stand.x, middle - stand.z),
+          turn: Math.atan2(CLOSET_CAMERA.x - stand.x, middle - stand.z),
         })
         mover.speed = 0
         onReady()
       }
     }
     const share = still ? 1 : 1 - Math.exp(-5 * seconds)
-    eye.current.lerp(new Vector3(EYE.x, EYE.y, middle), share)
+    eye.current.lerp(
+      new Vector3(CLOSET_CAMERA.x, CLOSET_CAMERA.y, middle),
+      share,
+    )
     look.current.lerp(new Vector3(LOOK.x, LOOK.y, middle), share)
     camera.position.copy(eye.current)
     camera.lookAt(look.current)

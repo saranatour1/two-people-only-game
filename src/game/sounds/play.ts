@@ -6,13 +6,13 @@ import type { Dice } from './shape'
 type Make = (rate: number, dice: Dice) => Float32Array
 
 /** How many versions of a made sound there are, so that it does not repeat itself. */
-const VERSIONS = 4
+const VERSIONS_PER_SOUND = 4
 const versions = new Map<Make, Array<AudioBuffer>>()
 
 function versionOf(audio: AudioContext, make: Make) {
   const made = versions.get(make) ?? []
   versions.set(make, made)
-  if (made.length < VERSIONS) {
+  if (made.length < VERSIONS_PER_SOUND) {
     const samples = make(audio.sampleRate, Math.random)
     const buffer = audio.createBuffer(1, samples.length, audio.sampleRate)
     buffer.getChannelData(0).set(samples)

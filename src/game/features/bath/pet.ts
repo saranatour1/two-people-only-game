@@ -22,7 +22,7 @@ import { TUB } from '../../world/levels'
 import { catSpot } from '../../world/walker'
 import { trackOf } from './run'
 import type { Track } from './run'
-import { WATER, tubScene } from './places'
+import { WATER_HEIGHT_M, tubScene } from './places'
 
 type State = FunctionReturnType<typeof api.bath.current>
 
@@ -151,7 +151,7 @@ export function petInBath(
           return work ? [{ hand: touches[whose], work }] : []
         }),
         ...(isIn && {
-          water: WATER,
+          water: WATER_HEIGHT_M,
           ducks: 0.85 * MathUtils.smoothstep(fear, 20, 65),
           leaves,
           turn: MathUtils.lerp(

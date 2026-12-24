@@ -207,7 +207,7 @@ function ColdShoulder({ partner }: { partner: NonNullable<Partner['spot']> }) {
 }
 
 /** Seconds until the door hits the frame. */
-const SHUT = 0.28
+const DOOR_SHUTS_IN_S = 0.28
 const HINGE = [-6.96, 0, 4.37] as const
 
 /** The front door swings shut in front of the one that is always there. */
@@ -218,14 +218,14 @@ function Slam({ seen }: { seen: boolean }) {
   const door = useRef<Group>(null)
   useFrame(({ camera }, delta) => {
     time.current += Math.min(delta, 0.1)
-    const shut = Math.min(1, time.current / SHUT)
+    const shut = Math.min(1, time.current / DOOR_SHUTS_IN_S)
     if (door.current) door.current.rotation.y = -1.35 * (1 - shut ** 2)
     if (shut < 1) return
     if (!done.current) {
       done.current = true
       bang()
     }
-    const after = time.current - SHUT
+    const after = time.current - DOOR_SHUTS_IN_S
     if (group.current) group.current.visible = after < 0.5
     // The whole room feels it.
     if (after < 0.45 && !calm())
@@ -246,18 +246,18 @@ function Slam({ seen }: { seen: boolean }) {
 }
 
 /** Seconds the arm takes to swing, and the pillow to land. */
-const AIM = 0.35
+const ARM_SWINGS_S = 0.35
 const FLY = 0.65
 
 /** The raised hand of whoever throws, seen from between their feet. */
-const HAND = { right: 0.36, up: 1.1, back: 0.1 }
+const THROWING_HAND = { right: 0.36, up: 1.1, back: 0.1 }
 
 function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
   const far = Math.hypot(to.x - from.x, to.z - from.z) || 1
   const way = { x: (to.x - from.x) / far, z: (to.z - from.z) / far }
   const start = {
-    x: from.x - way.z * HAND.right - way.x * HAND.back,
-    z: from.z + way.x * HAND.right - way.z * HAND.back,
+    x: from.x - way.z * THROWING_HAND.right - way.x * THROWING_HAND.back,
+    z: from.z + way.x * THROWING_HAND.right - way.z * THROWING_HAND.back,
   }
   const time = useRef(0)
   const stage = useRef<'aim' | 'fly' | 'down'>('aim')
@@ -265,7 +265,7 @@ function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
   const at = useRef(new Vector3())
   useFrame((_, delta) => {
     time.current += Math.min(delta, 0.1)
-    const share = MathUtils.clamp((time.current - AIM) / FLY, 0, 1)
+    const share = MathUtils.clamp((time.current - ARM_SWINGS_S) / FLY, 0, 1)
     if (stage.current === 'aim' && share > 0) {
       stage.current = 'fly'
       swish()
@@ -277,7 +277,8 @@ function Flight({ from, to }: Extract<Scene, { kind: 'pillow' }>) {
     if (!pillow.current) return
     at.current.set(
       MathUtils.lerp(start.x, to.x, share),
-      MathUtils.lerp(HAND.up, 0, share ** 2) + Math.sin(share * Math.PI) * 0.35,
+      MathUtils.lerp(THROWING_HAND.up, 0, share ** 2) +
+        Math.sin(share * Math.PI) * 0.35,
       MathUtils.lerp(start.z, to.z, share),
     )
     pillow.current.position.copy(at.current)

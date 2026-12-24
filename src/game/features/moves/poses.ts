@@ -8,7 +8,7 @@ import {
   Vector3,
 } from 'three'
 import type { Object3D } from 'three'
-import { ROLL } from '../../world/blob/shape'
+import { HAND_ROLL } from '../../world/blob/shape'
 import { spoonHand } from '../kitchen/spoon'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
@@ -421,10 +421,10 @@ export function poser(figure: Object3D) {
   // On the palm, across the fingers.
   phone.position.set(
     9,
-    BONE_TO_PHONE_CM * Math.cos(ROLL),
-    -BONE_TO_PHONE_CM * Math.sin(ROLL),
+    BONE_TO_PHONE_CM * Math.cos(HAND_ROLL),
+    -BONE_TO_PHONE_CM * Math.sin(HAND_ROLL),
   )
-  phone.rotation.x = -ROLL
+  phone.rotation.x = -HAND_ROLL
   arms.R[2].add(phone)
 
   /** Brings the end of a limb to `goal` and its middle joint towards `bend`. */
@@ -642,7 +642,7 @@ export function poser(figure: Object3D) {
     target.crossVectors(across, along)
     own.setFromRotationMatrix(grasp.makeBasis(along, target, across))
     // The hand sits turned on its bone, and here the palm itself has to fit.
-    const roll = end === arms.L[2] ? -ROLL : ROLL
+    const roll = end === arms.L[2] ? -HAND_ROLL : HAND_ROLL
     own.multiply(swing.setFromAxisAngle(ALONG, roll))
     lower.getWorldQuaternion(parent).invert()
     end.quaternion.slerp(own.premultiply(parent), share)

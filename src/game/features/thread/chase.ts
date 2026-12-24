@@ -4,7 +4,7 @@ import type { Point } from '../../world/path'
 import { endOf, strain, thread } from './thread.ts'
 
 /** How much faster than usual it goes after it. It has to outrun you. */
-export const HUNTS = 2.6
+export const HUNTING_SPEED_TIMES = 2.6
 /** From here it jumps, counted from where it lands, in metres. */
 const LEAPS_FROM_M = 0.75
 /** Seconds. First it makes itself small and wiggles. */

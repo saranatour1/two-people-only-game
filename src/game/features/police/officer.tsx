@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3 } from 'three'
 import type { Group, Object3D } from 'three'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -12,8 +12,8 @@ const NAVY = '#1c2740'
 const UNIFORM = { top: 'navy', bottom: 'navy', shoes: 'black' } as const
 
 export const OFFICERS: ReadonlyArray<Look> = [
-  { ...plain('honey', 'shirt'), ...UNIFORM, height: 1, width: 1 },
-  { ...plain('sprout', 'shirt'), ...UNIFORM, height: 1 },
+  { ...inOriginalColors('honey', 'shirt'), ...UNIFORM, height: 1, width: 1 },
+  { ...inOriginalColors('sprout', 'shirt'), ...UNIFORM, height: 1 },
 ]
 
 /** Someone in uniform who stands there and waits. */

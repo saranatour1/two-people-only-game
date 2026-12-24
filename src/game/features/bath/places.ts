@@ -7,7 +7,7 @@ const TUB_BOTTOM_Y = 0.1
 /** Small ones stand on a stool in the water. */
 const STOOL_HEIGHT_M = 0.24
 /** How high the water is. */
-export const WATER = 0.34
+export const WATER_HEIGHT_M = 0.34
 /** How far the shower head stays above the fur, in metres. */
 export const SHOWER_ABOVE_FUR_M = 0.22
 /** How far a hand goes to and fro with what it has in it, in metres. */
@@ -31,7 +31,7 @@ export const tubScene = (climbs: boolean): Scene => ({
 })
 
 /** Behind it, with your sleeves rolled up, and at its far end. */
-export const WASHER = { x: TUB.x + 0.05, z: TUB.z - 0.68, turn: 0 }
+export const WASHER_STANDS = { x: TUB.x + 0.05, z: TUB.z - 0.68, turn: 0 }
 export const HELPER = { x: TUB.x - 1.04, z: TUB.z + 0.1, turn: Math.PI / 2 }
 
 /** What you look at from close by, and from where. */

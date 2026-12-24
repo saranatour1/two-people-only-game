@@ -5,12 +5,12 @@ import type { Mood as Face } from './blob/faces'
 import type { Mood as PetMood } from './mood'
 
 /** How close the pet is before people look at it, in metres. */
-const NOTICES = 2.6
+const NOTICES_PET_WITHIN_M = 2.6
 /** Nobody misses a wet pet that runs through the flat. */
-const NOTICES_RACE = 12
+const NOTICES_RACING_PET_WITHIN_M = 12
 
 /** These have their eyes on what they do. */
-const BUSY: ReadonlyArray<Doing['id']> = [
+const MOVES_TOO_BUSY_TO_LOOK: ReadonlyArray<Doing['id']> = [
   'text',
   'sit-text',
   'phone',
@@ -25,7 +25,7 @@ const BUSY: ReadonlyArray<Doing['id']> = [
 ]
 
 /** These are all about the pet, wherever it is. */
-const WITH_IT: ReadonlyArray<Doing['id']> = ['kneel', 'serve', 'tease']
+const MOVES_WITH_PET: ReadonlyArray<Doing['id']> = ['kneel', 'serve', 'tease']
 
 /** What there is to know about the pet, for people who look at it. */
 export type Pet = {
@@ -61,15 +61,15 @@ export function attention(
   if (!pet) return nothing
   const away = Math.hypot(pet.head.x - x, pet.head.z - z)
   if (pet.races)
-    return away < NOTICES_RACE && doing?.id !== 'toe'
+    return away < NOTICES_RACING_PET_WITHIN_M && doing?.id !== 'toe'
       ? { sees: pet.head, mood: 'worried' }
       : nothing
   const shouts = angry && doing?.id === 'argue'
   const isWithIt =
-    touches || shouts || (doing !== null && WITH_IT.includes(doing.id))
+    touches || shouts || (doing !== null && MOVES_WITH_PET.includes(doing.id))
   if (
-    away > (isWithIt ? NOTICES_RACE : NOTICES) ||
-    (doing && BUSY.includes(doing.id))
+    away > (isWithIt ? NOTICES_RACING_PET_WITHIN_M : NOTICES_PET_WITHIN_M) ||
+    (doing && MOVES_TOO_BUSY_TO_LOOK.includes(doing.id))
   )
     return nothing
   if (shouts) return { sees: pet.head, mood: 'furious' }

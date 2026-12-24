@@ -86,7 +86,7 @@ export const SEATS: ReadonlyArray<Seat> = [
 ]
 
 /** Still counts as being on it, while the partner's body glides into place. */
-const NEAR = 0.3
+const ON_SEAT_WITHIN_M = 0.3
 
 /**
  * The seat somebody is on. Position alone says so, so the partner's browser
@@ -98,7 +98,9 @@ export const seatAt = (
   { x, z }: { x: number; z: number },
 ) =>
   seats.find(
-    (seat) => seat.place === place && Math.hypot(seat.x - x, seat.z - z) < NEAR,
+    (seat) =>
+      seat.place === place &&
+      Math.hypot(seat.x - x, seat.z - z) < ON_SEAT_WITHIN_M,
   ) ?? null
 
 /** The nearest seat of a group that this player may take, if there is one. */

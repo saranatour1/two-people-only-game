@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  PERSON_ROOM,
+  PERSON_ROOM_M,
   asBlocks,
   hasGone,
   isAt,
@@ -16,7 +16,7 @@ const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
 
 test('whoever walks straight into somebody comes out behind them, untouched', () => {
   const [me, other] = [{}, {}]
-  const least = PERSON_ROOM + CAT
+  const least = PERSON_ROOM_M + CAT
   for (const off of [0, 0.001, -0.1, 0.3]) {
     let at = { x: -2, z: off }
     let now = 0
@@ -24,7 +24,7 @@ test('whoever walks straight into somebody comes out behind them, untouched', ()
       now += 16
       isAt(other, { x: 0, z: 0 }, CAT, now)
       const to = { x: at.x + 0.05, z: at.z }
-      const next = roundOthers(me, PERSON_ROOM, at, to, now)
+      const next = roundOthers(me, PERSON_ROOM_M, at, to, now)
       assert.ok(apart(next, { x: 0, z: 0 }) > least - 1e-6)
       assert.ok(apart(next, at) < 0.11, 'nobody is thrown about')
       at = next
@@ -36,23 +36,23 @@ test('whoever walks straight into somebody comes out behind them, untouched', ()
 
 test('two who stand in each other can only move apart', () => {
   const [me, other] = [{}, {}]
-  isAt(other, { x: 0, z: 0 }, PERSON_ROOM, 0)
+  isAt(other, { x: 0, z: 0 }, PERSON_ROOM_M, 0)
   const from = { x: 0.2, z: 0 }
-  const closer = roundOthers(me, PERSON_ROOM, from, { x: 0.1, z: 0 }, 0)
+  const closer = roundOthers(me, PERSON_ROOM_M, from, { x: 0.1, z: 0 }, 0)
   assert.ok(apart(closer, { x: 0, z: 0 }) >= 0.2 - 1e-6)
   const away = { x: 0.3, z: 0 }
-  assert.deepEqual(roundOthers(me, PERSON_ROOM, from, away, 0), away)
+  assert.deepEqual(roundOthers(me, PERSON_ROOM_M, from, away, 0), away)
   hasGone(other)
 })
 
 test('nobody is in their own way, nor in that of one who has left', () => {
   const [me, other] = [{}, {}]
   const here = { x: 0, z: 0 }
-  isAt(me, here, PERSON_ROOM, 0)
-  isAt(other, here, PERSON_ROOM, 0)
+  isAt(me, here, PERSON_ROOM_M, 0)
+  isAt(other, here, PERSON_ROOM_M, 0)
   assert.equal(asBlocks(me, 0).length, 1)
-  assert.ok(isTaken(me, PERSON_ROOM, here, 100))
-  assert.ok(!isTaken(me, PERSON_ROOM, here, 1000))
+  assert.ok(isTaken(me, PERSON_ROOM_M, here, 100))
+  assert.ok(!isTaken(me, PERSON_ROOM_M, here, 1000))
   hasGone(me)
   hasGone(other)
 })

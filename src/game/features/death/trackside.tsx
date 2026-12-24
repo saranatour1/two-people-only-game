@@ -14,7 +14,7 @@ import { Block, Floor, Rod } from '../../world/parts'
 
 const SLEEPERS = Array.from({ length: 49 }, (_, index) => (index - 24) * 0.65)
 /** How far each rail is from the middle of its track. */
-const GAUGE = 0.75
+const RAIL_FROM_MIDDLE_M = 0.75
 /** Both pictures are of something darker. */
 const BALLAST = new Color(3.9, 3.3, 2.7)
 const LEAVES = new Color(1.7, 1.75, 1.3)
@@ -85,7 +85,7 @@ function Track({ z }: { z: number }) {
           scan="oak"
         />
       ))}
-      {[-GAUGE, GAUGE].map((side) => (
+      {[-RAIL_FROM_MIDDLE_M, RAIL_FROM_MIDDLE_M].map((side) => (
         <Block
           key={side}
           at={[0, 0.13, side]}

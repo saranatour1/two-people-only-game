@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { SOFA_SEATS, sitsOnSofa } from '../../../../convex/lib/care.ts'
 import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
-import { FLOOR } from '../../world/pet-places.ts'
+import { RESTING_PLACES } from '../../world/pet-places.ts'
 import { SEATS } from '../../world/seats.ts'
 import { boxScene } from '../../world/pet-places.ts'
 import { besideBox, floorWith, kneelAt } from './kneel.ts'
@@ -14,7 +14,7 @@ const apart = (
 ) => Math.hypot(one.x - other.x, one.z - other.z)
 
 test('there is room for both of you at every place of the pet', () => {
-  for (const pet of FLOOR)
+  for (const pet of RESTING_PLACES)
     for (const away of [0.62, 0.8]) {
       const you = { x: pet.x + 0.5, z: pet.z + 0.5 }
       const first = kneelAt(FLAT_LEVEL, pet, { you, partner: null, away })

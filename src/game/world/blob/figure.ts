@@ -25,7 +25,7 @@ import { EYES_AT, FACES, drawFaces, placeOf } from './faces'
 import type { Mood } from './faces'
 import { limbsOf } from './limbs'
 import {
-  ARM,
+  ARM_LENGTH_SHARE,
   FINGERS,
   LEG,
   bodyOf,
@@ -37,10 +37,10 @@ import {
 import { inkMaterial, toon } from './toon'
 
 /** How far a kneeling body is tucked in: enough to see what it kneels on. */
-const KNEELING = 0.55
+const TUCKED_WHEN_KNEELING = 0.55
 
 /** How far the eyes go to a side, and how much of the face goes with them. */
-const GLANCE = {
+const GLANCE_REACH = {
   bare: { far: 0.04, wide: 0.17, high: 0.18 },
   /** They stay in their glasses. */
   framed: { far: 0.025, wide: 0.105, high: 0.115 },
@@ -51,7 +51,9 @@ function faceThatLooks() {
   const { side, up } = EYES_AT
   const eyes = {
     glance: { value: new Vector2() },
-    around: { value: new Vector2(GLANCE.bare.wide, GLANCE.bare.high) },
+    around: {
+      value: new Vector2(GLANCE_REACH.bare.wide, GLANCE_REACH.bare.high),
+    },
   }
   const face = toon(
     {
@@ -111,8 +113,8 @@ export function makeFigure(
   const boneOf = (name: string) => figure.getObjectByName(name) as Bone
   for (const side of ['L', 'R'])
     for (const [part, share] of [
-      ['Forearm', ARM],
-      ['Hand', ARM],
+      ['Forearm', ARM_LENGTH_SHARE],
+      ['Hand', ARM_LENGTH_SHARE],
       ['Calf', LEG],
       ['Foot', LEG],
     ] as const)
@@ -147,7 +149,8 @@ export function makeFigure(
     limbs: toon({ vertexColors: true }),
     face,
   }
-  let glances: (typeof GLANCE)[keyof typeof GLANCE] = GLANCE.bare
+  let glances: (typeof GLANCE_REACH)[keyof typeof GLANCE_REACH] =
+    GLANCE_REACH.bare
   const meshes = new Group()
   figure.add(meshes)
   const geometries: Array<BufferGeometry> = []
@@ -206,7 +209,7 @@ export function makeFigure(
       materials.face.map?.dispose()
       materials.body.map = drawBody(next, colors)
       materials.face.map = drawFaces(next, colors)
-      glances = next.glasses ? GLANCE.framed : GLANCE.bare
+      glances = next.glasses ? GLANCE_REACH.framed : GLANCE_REACH.bare
       eyes.around.value.set(glances.wide, glances.high)
       materials.body.needsUpdate = materials.face.needsUpdate = true
       const color = new Color()
@@ -249,7 +252,11 @@ export function makeFigure(
         return 1 + to.dot(from)
       })
       const sits = Math.min(1, Math.max(0, (Math.min(...lifted) - 0.12) / 0.6))
-      const share = MathUtils.lerp(seated ?? sits, KNEELING, kneeling)
+      const share = MathUtils.lerp(
+        seated ?? sits,
+        TUCKED_WHEN_KNEELING,
+        kneeling,
+      )
       for (const mesh of bodies) mesh.morphTargetInfluences![0] = share
       free.after(share, holding)
     },

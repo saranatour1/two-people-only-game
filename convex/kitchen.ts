@@ -8,7 +8,7 @@ import { bowlIn } from './lib/bowl'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
-import { MEAL_EASES_ANGER, fullFor, isTogether } from './lib/doner'
+import { MEAL_EASES_ANGER, msUntilHungry, isTogether } from './lib/doner'
 import { verdictValidator } from './lib/fishing'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { mutation } from './lib/functions'
@@ -339,7 +339,7 @@ export const eat = mutation({
     if (!meal?.served) throw new ConvexError('There is nothing on the table.')
     if (eaten.includes(place)) throw new ConvexError('This plate is empty.')
     const now = Date.now()
-    if (fullFor(doner?.players?.[user._id]?.ate, now) > 0)
+    if (msUntilHungry(doner?.players?.[user._id]?.ate, now) > 0)
       throw new ConvexError('You are still full.')
     const partner = await partnerBeside(ctx, household, user)
     const together =

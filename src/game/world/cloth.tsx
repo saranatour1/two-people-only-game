@@ -13,9 +13,9 @@ function crease(x: number, z: number, seed: number) {
 }
 
 /** How far apart its corners are, in metres: close enough for every fold. */
-const STITCH = 0.045
+const CORNERS_APART_M = 0.045
 const stitches = (length: number) =>
-  MathUtils.clamp(Math.ceil(length / STITCH), 8, 32)
+  MathUtils.clamp(Math.ceil(length / CORNERS_APART_M), 8, 32)
 
 /** Bedding: plump in the middle, thin at the seams, and never quite flat. */
 export function Cloth({

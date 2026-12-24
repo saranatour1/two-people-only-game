@@ -31,7 +31,7 @@ const unpack = (loader: GLTFLoader) => {
 const modelUrl = (name: string) => asset(`/models/${name}.glb`)
 
 /** How much you see of the clear things in the scans, and of all others. */
-const CLEAR: Record<string, number> = {
+const CLEAR_OPACITY: Record<string, number> = {
   wall_clock_glass: 0.12,
   wine_bottles_01_glass_orange: 0.4,
 }
@@ -47,7 +47,7 @@ function simplify(scene: Object3D) {
     if (!(material instanceof MeshPhysicalMaterial) || !material.transmission)
       return
     material.transmission = 0
-    material.opacity = CLEAR[material.name] ?? WINE
+    material.opacity = CLEAR_OPACITY[material.name] ?? WINE
     material.transparent = true
     material.depthWrite = false
     material.side = FrontSide
@@ -105,7 +105,7 @@ export function Model({
 }
 
 /** How many metres one repeat of each scan covers. */
-const SCANS = {
+const SCAN_REPEATS_EVERY_M = {
   parquet: 1.6,
   plaster: 1.5,
   'floor-tiles': 1.2,
@@ -115,9 +115,9 @@ const SCANS = {
   teddy: 0.6,
   stone: 1.8,
 } as const
-export type Scan = keyof typeof SCANS
+export type Scan = keyof typeof SCAN_REPEATS_EVERY_M
 /** The parquet was scanned freshly lacquered; at home people walk on it. */
-const WORN: { [scan in Scan]?: number } = { parquet: 3 }
+const PARQUET_ROUGHNESS: { [scan in Scan]?: number } = { parquet: 3 }
 
 function repeatPerMetre(textures: Array<Texture>, metres: number) {
   for (const texture of textures) {
@@ -164,7 +164,7 @@ export const preloadLight = (name: string) =>
 /** A scanned material. It expects texture coordinates in metres. */
 export function Scanned({
   scan,
-  metres = SCANS[scan],
+  metres = SCAN_REPEATS_EVERY_M[scan],
   ...rest
 }: ThreeElements['meshStandardMaterial'] & { scan: Scan; metres?: number }) {
   const [map, normalMap, arm] = useLoader(TextureLoader, scanUrls(scan))
@@ -177,7 +177,7 @@ export function Scanned({
       map={map}
       normalMap={normalMap}
       roughnessMap={arm}
-      roughness={WORN[scan] ?? 1}
+      roughness={PARQUET_ROUGHNESS[scan] ?? 1}
       {...rest}
     />
   )

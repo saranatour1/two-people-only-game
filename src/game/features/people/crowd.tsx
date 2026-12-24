@@ -11,7 +11,7 @@ import { inLoose } from '../../outdoors/obstacles'
 import { FOLK } from '../../../../convex/lib/people'
 import { Block, Rod } from '../../world/parts'
 import { Person, faceHeight } from '../../world/person'
-import { PERSON_ROOM, roundOthers, trail } from '../../world/bodies'
+import { PERSON_ROOM_M, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
 import { Coin } from '../sleep/town'
@@ -253,7 +253,7 @@ function Somebody({
       (own && { id: own, count: -1 - round })
     shown.current = trail(
       shown,
-      PERSON_ROOM,
+      PERSON_ROOM_M,
       shown.current ?? body,
       body,
       seconds * MAX_SIDESTEP_SPEED,

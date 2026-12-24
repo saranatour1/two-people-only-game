@@ -8,21 +8,21 @@ import { bondNow, hand } from '../features/care/hand'
 import type { Bond } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
-import { HUNTS, chase, giveUp } from '../features/thread/chase'
+import { HUNTING_SPEED_TIMES, chase, giveUp } from '../features/thread/chase'
 import { endOf, thread } from '../features/thread/thread'
 import { declines, pawUp, trick } from '../features/trick/paw'
 import { licksNow, tube } from '../features/treats/tube'
-import { PERSON_ROOM, asBlocks, isTaken, roundOthers } from './bodies'
+import { PERSON_ROOM_M, asBlocks, isTaken, roundOthers } from './bodies'
 import { FLAT, FLAT_LEVEL } from './levels'
 import type { Block } from './levels'
-import { REACTS, isPlaying } from './mood'
+import { SHORT_MOODS, isPlaying } from './mood'
 import type { Mood } from './mood'
 import { findPath, isFree as hasRoom, nearestFree } from './path'
 import type { Point } from './path'
 import {
-  FLOOR,
+  RESTING_PLACES,
   FURNITURE,
-  SULKING,
+  SULKING_PLACES,
   boxScene,
   petRadius,
   sceneFor,
@@ -45,13 +45,13 @@ type Jump = {
 
 const JUMP_SECONDS = 0.5
 /** What it may cut off a corner, in metres. */
-const CORNER = 0.04
+const MAY_CUT_CORNER_M = 0.04
 /** As close to somebody as it can get, give or take. */
-const NEXT_TO = 0.06
+const ARRIVED_WITHIN_M = 0.06
 /** The edge of the bathtub, against that of a box. */
-const EDGE = 0.9
+const TUB_EDGE_TO_BOX = 0.9
 
-const EVERYWHERE = [...FLOOR, ...FURNITURE]
+const EVERYWHERE = [...RESTING_PLACES, ...FURNITURE]
 const MIND_CHANGES_MS = 30_000
 /** In the box it sits up now and then, to see what it is missing. */
 const LOOKS_UP_MS = 20_000
@@ -65,7 +65,7 @@ function useFavourite(
   people: ReadonlyArray<Seat>,
   inBox: Scene | null,
 ) {
-  const usual = climbs ? EVERYWHERE : FLOOR
+  const usual = climbs ? EVERYWHERE : RESTING_PLACES
   const places = inBox ? [...usual, inBox] : usual
   // From the clock rather than at random, so both players see the same thing.
   const [turn, setTurn] = useState(() =>
@@ -124,9 +124,9 @@ export type Strange = {
 
 const NOTHING: ReadonlyArray<never> = []
 /** How much faster it goes where it was told to go. */
-const HURRY = 1.7
+const HURRYING_SPEED_TIMES = 1.7
 /** The same when it was called, which is no reason to run. */
-const TROT = 1.35
+const CALLED_SPEED_TIMES = 1.35
 /** Nobody waits longer than this beside an empty bathtub. */
 const COMES_IN_SECONDS = 2
 
@@ -162,7 +162,8 @@ function Living({
   const staysInBox = () =>
     box !== null &&
     (mood === 'box' ||
-      (!REACTS.includes(mood) && sitsInBox(species, box.since, Date.now())))
+      (!SHORT_MOODS.includes(mood) &&
+        sitsInBox(species, box.since, Date.now())))
   const [now] = useState(() => {
     // Whoever comes in finds it on the lap or in the box, and not on its way.
     const at: Scene =
@@ -220,7 +221,7 @@ function Living({
       !lap &&
       !held &&
       bond !== 'cross' &&
-      !REACTS.includes(mood) &&
+      !SHORT_MOODS.includes(mood) &&
       thread.whose !== null &&
       (!called || !(goesTo || called.isDeciding) || thread.hasCalled)
     if (isOwn && !plays) giveUp()
@@ -263,17 +264,17 @@ function Living({
     // afterwards.
     const wanted: Scene = inBath
       ? inBath.scene
-      : waiting || REACTS.includes(mood)
+      : waiting || SHORT_MOODS.includes(mood)
         ? usual
         : lap && lapSeat
           ? { ...lap, on: lapSeat.group }
           : bond === 'cross'
-            ? (now.sulks ??= furthest(SULKING, now))
+            ? (now.sulks ??= furthest(SULKING_PLACES, now))
             : held
               ? !held.y || isFree(held, people)
                 ? held
                 : // Somebody sat down there. It waits for the hand beside it.
-                  nearest(FLOOR, held)
+                  nearest(RESTING_PLACES, held)
               : prey
                 ? { x: prey.x, z: prey.z, turn: now.turn }
                 : goesTo
@@ -299,11 +300,11 @@ function Living({
       now.target = wanted.y ? wanted : { ...wanted, ...foot }
       now.way = []
       now.hurry = prey
-        ? HUNTS
+        ? HUNTING_SPEED_TIMES
         : inBath || isTreat || isPupil
-          ? HURRY
+          ? HURRYING_SPEED_TIMES
           : goesTo
-            ? TROT
+            ? CALLED_SPEED_TIMES
             : 1
       if (!settled(now, now.target)) {
         const start = nearestFree(floor, (now.y > 0.02 && off) || now, radius)
@@ -314,11 +315,15 @@ function Living({
         now.squeezes = !found
         if (wanted.on === 'tub')
           now.hurry = Math.max(
-            HURRY,
+            HURRYING_SPEED_TIMES,
             lengthOf(now.way) / COMES_IN_SECONDS / traits.speed,
           )
         if (now.y > 0.02)
-          jump(now, { ...start, y: 0 }, left ?? (from === 'tub' ? EDGE : 0))
+          jump(
+            now,
+            { ...start, y: 0 },
+            left ?? (from === 'tub' ? TUB_EDGE_TO_BOX : 0),
+          )
       }
     }
     if (now.jump) {
@@ -345,7 +350,7 @@ function Living({
           z: now.z + (next.z - now.z) * share,
         }
         const round = roundOthers(now, radius, now, step)
-        const slim = radius - CORNER
+        const slim = radius - MAY_CUT_CORNER_M
         const at = hasRoom(floor, round, slim) ? round : step
         // Pushed off its way, it has to look for another one.
         if (
@@ -361,7 +366,7 @@ function Living({
         // Somebody stands right where it wants to be. Beside them will do.
         const there =
           share < 1 &&
-          away < radius + PERSON_ROOM + NEXT_TO &&
+          away < radius + PERSON_ROOM_M + ARRIVED_WITHIN_M &&
           isTaken(now, radius, next)
         if (there && now.way.length === 1 && !now.target.y)
           now.target = { ...now.target, x: now.x, z: now.z }
@@ -369,7 +374,11 @@ function Living({
       }
       const { x, z, y = 0, box: into } = now.target
       if (!now.way.length && !settled(now, now.target))
-        jump(now, { x, z, y }, into ?? (now.target.on === 'tub' ? EDGE : 0))
+        jump(
+          now,
+          { x, z, y },
+          into ?? (now.target.on === 'tub' ? TUB_EDGE_TO_BOX : 0),
+        )
     }
 
     const { target } = now
@@ -454,7 +463,9 @@ function Living({
       shakes: isOwn ? shakeNow() : 0,
       ...inBath?.more,
       // Too fast for its usual steps.
-      ...((inBath || prey) && walking && now.hurry > HURRY && { races: true }),
+      ...((inBath || prey) &&
+        walking &&
+        now.hurry > HURRYING_SPEED_TIMES && { races: true }),
     }
   }
 

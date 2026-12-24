@@ -9,7 +9,7 @@ import { ClosetBody, ClosetDoors } from './closet'
 import { Cloth } from './cloth'
 import { ClosedBox, TOY_BODIES, Tea } from './items'
 import { Lamp } from './lamp'
-import { TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
+import { BOX_TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
 import { Model, hurry, preload, preloadLight } from './real'
@@ -143,7 +143,7 @@ function Furnished({ boxes, lovedToys, parcels, bowl, sofaTaken }: Contents) {
       {Array.from({ length: boxes }, (_, index) => (
         <group
           key={index}
-          position={[TOWER.x, index * 0.32, TOWER.z]}
+          position={[BOX_TOWER.x, index * 0.32, BOX_TOWER.z]}
           rotation={[0, index * 0.3, 0]}
         >
           <ClosedBox size={0.36} />

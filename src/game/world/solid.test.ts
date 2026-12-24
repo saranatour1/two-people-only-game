@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CHAIR_SEATS, blocksOf, seatGroup } from '../features/air/places.ts'
 import type { ChairIs } from '../features/air/places.ts'
-import { CLOSET_SPOT, STANDS } from '../features/closet/places.ts'
+import { CLOSET_SPOT, BESIDE_DOORS } from '../features/closet/places.ts'
 import { BAG_AT, STORES } from '../features/kitchen/places.ts'
 import { SPEAKER, coneAt } from '../features/police/places.ts'
 import { blocksOf as sleepBlocks } from '../features/sleep/places.ts'
@@ -12,7 +12,13 @@ import { TOYS, TOY_IDS, clutterBlocks } from './clutter.ts'
 import { FIXED, FLAT, FLAT_LEVEL } from './levels.ts'
 import type { Block } from './levels.ts'
 import { findPath, nearestFree } from './path.ts'
-import { FLOOR, FURNITURE, SULKING, boxBlock, petRadius } from './pet-places.ts'
+import {
+  RESTING_PLACES,
+  FURNITURE,
+  SULKING_PLACES,
+  boxBlock,
+  petRadius,
+} from './pet-places.ts'
 import { SEATS } from './seats.ts'
 
 /**
@@ -137,7 +143,7 @@ for (const [chair, box] of [
     for (const spot of [
       ...Object.values(FIXED),
       ...Object.values(STORES).map(({ spot: at }) => at),
-      ...STANDS,
+      ...BESIDE_DOORS,
       CLOSET_SPOT,
       CALLER,
       FLAT.boxes,
@@ -146,7 +152,11 @@ for (const [chair, box] of [
     ])
       way(spot, PLAYER, 0.8)
     const climbs = box < 1.5
-    for (const spot of [...FLOOR, ...SULKING, ...(climbs ? FURNITURE : [])])
+    for (const spot of [
+      ...RESTING_PLACES,
+      ...SULKING_PLACES,
+      ...(climbs ? FURNITURE : []),
+    ])
       way(spot, petRadius(climbs), 1)
   })
 }

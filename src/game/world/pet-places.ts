@@ -19,7 +19,7 @@ export type Scene = {
 /** Half of how wide it is when it walks round things, in metres. */
 export const petRadius = (climbs: boolean) => (climbs ? 0.2 : 0.28)
 /** Its back to the room, after somebody went too far. It takes the further one. */
-export const SULKING: ReadonlyArray<Scene> = [
+export const SULKING_PLACES: ReadonlyArray<Scene> = [
   { x: -0.6, z: 0.6, turn: -2.4 },
   { x: 5, z: -0.2, turn: -2.4 },
 ]
@@ -71,7 +71,7 @@ export function sceneFor(mood: Exclude<Mood, 'content'>, reach: number): Scene {
 }
 
 /** Places a content pet likes. It changes its mind twice a minute. */
-export const FLOOR: ReadonlyArray<Scene> = [
+export const RESTING_PLACES: ReadonlyArray<Scene> = [
   { x: 4.4, z: 2.2, turn: 0.6 },
   { x: -5.1, z: 2.1, turn: 1.2 },
   { x: -0.6, z: 0.6, turn: 0.4 },

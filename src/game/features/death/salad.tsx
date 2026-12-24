@@ -21,11 +21,11 @@ const COLORS: Record<Exclude<SaladStage, 'none'>, ReadonlyArray<string>> = {
   alive: ['#7f9a5a', '#a9b48a', '#5f7f56', '#c9d0b4'],
 }
 /** What sticks to the bowl, with a little mustard and some chives. */
-const LEFT = ['#d3a63a', '#7f9f3c', '#e2cf8a', '#b98a34']
+const LEFTOVERS_IN_BOWL = ['#d3a63a', '#7f9f3c', '#e2cf8a', '#b98a34']
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** From the foot over the rim to the middle: how wide, and how high. */
-const BOWL = [
+const BOWL_OUTLINE = [
   [0.05, 0],
   [0.056, 0.004],
   [0.088, 0.022],
@@ -43,7 +43,7 @@ const BLUE = '#2f5d94'
 const Enamel = () => (
   <group>
     <mesh castShadow receiveShadow>
-      <latheGeometry args={[BOWL, 48]} />
+      <latheGeometry args={[BOWL_OUTLINE, 48]} />
       <meshStandardMaterial
         color="#f4f3ec"
         roughness={0.25}
@@ -98,7 +98,7 @@ export function Salad({
             key={index}
             at={[x * 1.1, 0.014 + (x * x + z * z) * 2, z * 1.1]}
             size={[0.012, 0.004, 0.009]}
-            color={LEFT[index % 4]}
+            color={LEFTOVERS_IN_BOWL[index % 4]}
             rough={0.5}
           />
         ))}

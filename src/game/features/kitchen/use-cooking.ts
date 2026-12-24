@@ -10,7 +10,7 @@ import {
   isRecipe,
   stageOf,
 } from '../../../../convex/lib/cooking'
-import { fullFor } from '../../../../convex/lib/doner'
+import { msUntilHungry } from '../../../../convex/lib/doner'
 import { isBottled } from '../../../../convex/lib/drinks'
 import { DIRTY_PAN_TEXT, isFood } from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
@@ -288,7 +288,7 @@ export function useCooking(
 
   const side = DINING_SEATS.findIndex(({ id }) => id === seat?.id)
   if (seat && side >= 0 && meal?.served && !meal.eaten?.includes(side)) {
-    const full = fullFor(doner?.players?.[me._id]?.ate, now)
+    const full = msUntilHungry(doner?.players?.[me._id]?.ate, now)
     const dinner = async () => {
       setBusy(true)
       latest.current?.pose('sit-eat')

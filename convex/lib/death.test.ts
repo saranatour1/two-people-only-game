@@ -8,7 +8,7 @@ import {
   SALAD_HURTS,
   TRAIN_ARRIVES_MS,
   TRAIN_EVERY_MS,
-  WEAK,
+  LOOKS_ILL_BELOW,
   canNurse,
   doorHurts,
   hospitalBill,
@@ -22,7 +22,7 @@ import {
   saladWarned,
   scratchKills,
   scratchWarned,
-  signal,
+  railwayLight,
   sinkingFrom,
   sleeplessStage,
   tiredness,
@@ -62,12 +62,12 @@ test('a smelly bowl only kills someone who is already weak', () => {
 })
 
 test('the light is red before the train comes, and green for longer', () => {
-  assert.deepEqual(signal(TRAIN_EVERY_MS * 7), { red: true, since: 0 })
-  assert.equal(signal(TRAIN_ARRIVES_MS).red, true)
-  assert.equal(signal(TRAIN_EVERY_MS - 1).red, false)
-  const red = Array.from({ length: 45 }, (_, s) => signal(s * 1_000)).filter(
-    (one) => one.red,
-  )
+  assert.deepEqual(railwayLight(TRAIN_EVERY_MS * 7), { red: true, since: 0 })
+  assert.equal(railwayLight(TRAIN_ARRIVES_MS).red, true)
+  assert.equal(railwayLight(TRAIN_EVERY_MS - 1).red, false)
+  const red = Array.from({ length: 45 }, (_, s) =>
+    railwayLight(s * 1_000),
+  ).filter((one) => one.red)
   assert.ok(red.length < 45 / 2)
 })
 
@@ -176,8 +176,8 @@ test('tired is only who has not slept since they were warned', () => {
 })
 
 test('tea helps those who need it, and not twice in a row', () => {
-  assert.ok(canNurse({ health: WEAK }, NOW))
-  assert.ok(!canNurse({ health: WEAK + 1 }, NOW))
+  assert.ok(canNurse({ health: LOOKS_ILL_BELOW }, NOW))
+  assert.ok(!canNurse({ health: LOOKS_ILL_BELOW + 1 }, NOW))
   assert.ok(!canNurse({ health: 10, nursedAt: NOW - 1_000 }, NOW))
   assert.ok(canNurse({ health: 10, nursedAt: NOW - NURSE_EVERY_MS }, NOW))
 })

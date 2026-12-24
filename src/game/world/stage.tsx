@@ -33,7 +33,7 @@ import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
 import {
   DRAWN_BY_FEATURES,
-  EYE as FROM,
+  CAMERA_FROM_TARGET as FROM,
   FLAT,
   FLAT_EITHER_WAY,
   FLAT_LEVEL,
@@ -60,7 +60,7 @@ import { CALM, LAZY } from './pace'
 import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
-import { REACH, nearestSpot } from './spot'
+import { USUAL_REACH_M, nearestSpot } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { illNow } from '../features/death/ill'
@@ -159,7 +159,7 @@ type StageProps = {
 }
 
 /** On a slow connection an empty flat is better than none, in milliseconds. */
-const FURNISHING_MS = 4_000
+const WAITS_FOR_FURNITURE_MS = 4_000
 /** Once it has been there, or taken too long, nothing covers the flat again. */
 let wasFurnished = false
 function useFurnishing() {
@@ -171,7 +171,7 @@ function useFurnishing() {
       wasFurnished = true
       setIsOver(true)
     }
-    const timer = setTimeout(finish, FURNISHING_MS)
+    const timer = setTimeout(finish, WAITS_FOR_FURNITURE_MS)
     return () => {
       clearTimeout(timer)
       finish()
@@ -192,7 +192,7 @@ const petNow = () =>
   }
 
 /** How far to the left a hand holds on to the tub, and how thick the hand is. */
-const HOLDS = { left: 0.24, over: 0.02 }
+const HOLD_ON_TUB = { left: 0.24, over: 0.02 }
 const rims = { own: new Vector3(), partner: new Vector3() }
 /** Where somebody who washes the pet holds on to the edge of the tub. */
 function rimFor(
@@ -201,15 +201,15 @@ function rimFor(
 ) {
   if (catSpot.on !== 'tub' || touches[whose].reach < 0.3) return null
   const left = {
-    x: x + Math.cos(turn) * HOLDS.left - TUB.x,
-    z: z - Math.sin(turn) * HOLDS.left - TUB.z,
+    x: x + Math.cos(turn) * HOLD_ON_TUB.left - TUB.x,
+    z: z - Math.sin(turn) * HOLD_ON_TUB.left - TUB.z,
   }
   // Straight from there to the middle, as far as the edge.
   const [w, d] = [TUB.w / 2, TUB.d / 2]
   const out = Math.hypot(left.x / w, left.z / d)
   return rims[whose].set(
     TUB.x + left.x / out,
-    TUB.h + HOLDS.over,
+    TUB.h + HOLD_ON_TUB.over,
     TUB.z + left.z / out,
   )
 }
@@ -254,13 +254,13 @@ const under = (
 
 const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 // The way the camera looks across the floor, so W always walks away from you.
-const AWAY = new Vector3(-EYE.x, 0, -EYE.z).normalize()
+const CAMERA_LOOKS_ALONG = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
   eye: new Vector3(7.4, 4.6, 8.6),
   look: new Vector3(-1.6, 0.3, 0.2),
 }
 // Close enough to see its face, and to the right of the card.
-const CHOOSING = {
+const VIEW_WHILE_CHOOSING = {
   eye: new Vector3(-0.6, 1.5, 4.9),
   look: new Vector3(-2.95, 0.42, 1.65),
 }
@@ -278,7 +278,7 @@ const LEVELS = {
 const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
   (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
 /** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = [
+const PLACES_WITHOUT_SUN: ReadonlyArray<Place> = [
   'stairs',
   'jail',
   // A neighbour's flat has the same windows as yours.
@@ -369,7 +369,7 @@ export default function Stage(props: StageProps) {
         frameloop={isDrawn && props.paused ? 'demand' : 'never'}
       >
         <color attach="background" args={['#2a2c2b']} />
-        <Light indoors={INDOORS.includes(place)} />
+        <Light indoors={PLACES_WITHOUT_SUN.includes(place)} />
         <Loop {...props} added={added} />
         <Finish shades={isFast} />
         {isDrawn && !props.paused && (
@@ -424,7 +424,11 @@ export default function Stage(props: StageProps) {
                 />
               )}
               {props.choosing && (
-                <Pet look={props.choosing} mood="content" at={WAITING} />
+                <Pet
+                  look={props.choosing}
+                  mood="content"
+                  at={PET_WAITS_FOR_CHOICE}
+                />
               )}
             </Suspense>
             <Suspense>
@@ -478,7 +482,10 @@ export default function Stage(props: StageProps) {
           />
         )}
         {isChoosing && (
-          <Pin element={coming} at={() => [WAITING.x, 0.4, WAITING.z]} />
+          <Pin
+            element={coming}
+            at={() => [PET_WAITS_FOR_CHOICE.x, 0.4, PET_WAITS_FOR_CHOICE.z]}
+          />
         )}
         {props.next && <Marker {...props.next} />}
       </Canvas>
@@ -513,16 +520,16 @@ export default function Stage(props: StageProps) {
 }
 
 /** What falls behind a window is drawn on the glass, where nobody sees it move. */
-const FALLING = 1 / 20
+const FALLING_BEHIND_WINDOW_S = 1 / 20
 function mostIndoors() {
   const { snow, rain } = weatherAt(serverNow())
-  return snow || rain ? FALLING : CALM
+  return snow || rain ? FALLING_BEHIND_WINDOW_S : CALM
 }
 
 const add = (count: number, change: number) => count + change
 
 /** Half of how wide a player is, in metres. */
-const BODY = 0.26
+const PLAYER_RADIUS_M = 0.26
 
 /** Whoever stands where the box goes takes a step back. */
 function useRoomForBox(box: number | null) {
@@ -530,15 +537,15 @@ function useRoomForBox(box: number | null) {
     if (!box) return
     const { bounds, blocks } = FLAT_EITHER_WAY
     const block = boxBlock(box)
-    if (isFree({ bounds, blocks: [block] }, walker, BODY)) return
+    if (isFree({ bounds, blocks: [block] }, walker, PLAYER_RADIUS_M)) return
     const floor = { bounds, blocks: [...blocks, block] }
-    const { x, z } = nearestFree(floor, walker, BODY)
+    const { x, z } = nearestFree(floor, walker, PLAYER_RADIUS_M)
     standAt({ x, z, turn: Math.atan2(block.x - x, block.z - z) })
   }, [box])
 }
 
 /** Out of the carrier, in full view, facing whoever looks at it. */
-const WAITING = { x: -2.3, z: 2.1, turn: 0.75 }
+const PET_WAITS_FOR_CHOICE = { x: -2.3, z: 2.1, turn: 0.75 }
 
 const NO_CAT = { lastReaction: null, hungry: false, bored: false }
 
@@ -623,11 +630,11 @@ function Loop({
       camera.position.y += by
       look.current.y += by
     }
-    let eyeAt = choosing ? CHOOSING.eye : OVERVIEW.eye
-    let lookAt = choosing ? CHOOSING.look : OVERVIEW.look
+    let eyeAt = choosing ? VIEW_WHILE_CHOOSING.eye : OVERVIEW.eye
+    let lookAt = choosing ? VIEW_WHILE_CHOOSING.look : OVERVIEW.look
     if (playing) {
       const before = walked.current
-      walked.current += step(level, AWAY, seconds)
+      walked.current += step(level, CAMERA_LOOKS_ALONG, seconds)
       if (before < 1 && walked.current >= 1) onWalked()
 
       const clamp = (value: number, limit: number) =>
@@ -645,11 +652,11 @@ function Loop({
         eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)
       }
       if (choosing) {
-        eyeAt = CHOOSING.eye
-        lookAt = CHOOSING.look
+        eyeAt = VIEW_WHILE_CHOOSING.eye
+        lookAt = VIEW_WHILE_CHOOSING.look
       }
 
-      const id = nearestSpot(spots(), walker, REACH)?.id ?? null
+      const id = nearestSpot(spots(), walker, USUAL_REACH_M)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
         onNear(id)
@@ -705,10 +712,10 @@ function Light({ indoors }: { indoors: boolean }) {
 }
 
 /** How closely the body follows where they are, which is smooth already. */
-const CLOSELY = 20
+const FOLLOWS_CLOSELY = 20
 
 /** Between a head and the name over it, and how much lower heads are in a seat. */
-const TAG_GAP = 0.12
+const HEAD_TO_NAME_M = 0.12
 const SITTING = 0.3
 const FALLEN = 0.85
 
@@ -755,7 +762,7 @@ export function PartnerBody({
       shown.current,
       target.current,
       Math.min(delta, 0.1),
-      now ? CLOSELY : undefined,
+      now ? FOLLOWS_CLOSELY : undefined,
     )
     const { x, z, seat, floor } = motion()
     // Down and up with the head, which takes its time.
@@ -769,7 +776,7 @@ export function PartnerBody({
       5,
       delta,
     )
-    const high = headHeight(look) + TAG_GAP - lower.current
+    const high = headHeight(look) + HEAD_TO_NAME_M - lower.current
     over.current?.position.set(x, floor + high, z)
   })
   const motion = () => {

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  FURIOUS,
+  FURIOUS_FROM,
   GIFTS,
   SORRIES,
   grudgeTitle,
@@ -235,7 +235,7 @@ const moodOf = (level: number) =>
     ? 'Fine'
     : level < 25
       ? 'Annoyed'
-      : level < FURIOUS
+      : level < FURIOUS_FROM
         ? 'Angry'
         : 'Furious'
 

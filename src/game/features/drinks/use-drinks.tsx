@@ -16,7 +16,7 @@ import { serverNow } from '../../clock'
 import { BeerIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
-import { REACH } from '../../world/spot'
+import { USUAL_REACH_M } from '../../world/spot'
 import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
@@ -165,7 +165,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
             },
             y: 2.1,
             // Whatever else is within reach comes first.
-            away: () => REACH - 0.01,
+            away: () => USUAL_REACH_M - 0.01,
             group: 'drink',
             rank: -1,
             // Offered beside your partner or the sofa, not hidden by them.

@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Group, Mesh, PointLight } from 'three'
 import { EMPTY_AFTER_MS } from '../../../../convex/lib/treats'
-import { CreamTube, TUBE } from '../../world/items'
+import { CreamTube, TUBE_SIZE } from '../../world/items'
 import type { Flavour } from '../../world/items'
 import { touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
@@ -13,7 +13,7 @@ import { mouthOf } from '../care/parts'
 import { purr } from '../care/sounds'
 import { heard } from '../sound/room'
 import { lap } from './sounds'
-import { LICKS, licksNow, tube } from './tube'
+import { LICKS_PER_SECOND, licksNow, tube } from './tube'
 
 /** Under the palm, in metres, and how large it is in there. */
 const BELOW_PALM_M = 0.012
@@ -67,7 +67,7 @@ export default function Treat({
       tube.left - (seconds * 1_000) / EMPTY_AFTER_MS[species],
     )
     const before = Math.floor(licked.current)
-    licked.current += seconds * LICKS[species]
+    licked.current += seconds * LICKS_PER_SECOND[species]
     if (Math.floor(licked.current) > before && heard()) {
       const away = Math.hypot(catSpot.x - walker.x, catSpot.z - walker.z)
       lap(
@@ -141,7 +141,10 @@ function InHand({ whose, flavour }: { whose: Whose; flavour?: Flavour }) {
     side.crossVectors(way, UP).normalize()
     basis.makeBasis(edge.crossVectors(way, side), way, side)
     held.quaternion.slerp(turned.setFromRotationMatrix(basis), 0.4)
-    held.position.addScaledVector(way, HAND_FROM_OPENING_M - TUBE.high * SIZE)
+    held.position.addScaledVector(
+      way,
+      HAND_FROM_OPENING_M - TUBE_SIZE.high * SIZE,
+    )
     held.scale.set(
       SIZE,
       SIZE,
@@ -156,7 +159,7 @@ function InHand({ whose, flavour }: { whose: Whose; flavour?: Flavour }) {
   return (
     <group ref={thing} visible={false}>
       <CreamTube flavour={flavour} />
-      <mesh ref={drop} position={[0, TUBE.high + 0.004, 0]} scale={0.001}>
+      <mesh ref={drop} position={[0, TUBE_SIZE.high + 0.004, 0]} scale={0.001}>
         <sphereGeometry args={[0.0125, 16, 12]} />
         <meshStandardMaterial color="#f0c4a4" roughness={0.25} />
       </mesh>

@@ -2,9 +2,9 @@ import { SkinnedMesh, Vector3 } from 'three'
 import type { Object3D, Ray } from 'three'
 
 /** Enough to feel the shape of a pet, and few enough to move on every frame. */
-const POINTS = 420
+const SKIN_POINTS = 420
 /** How far around a point the skin counts, in metres. */
-const SOFT = 0.035
+const SKIN_COUNTS_WITHIN_M = 0.035
 const TIP = 0.01
 
 const point = new Vector3()
@@ -24,7 +24,7 @@ function spread(mesh: SkinnedMesh) {
         .join()
       if (!taken.has(key)) taken.set(key, index)
     }
-    if (taken.size <= POINTS) return [...taken.values()]
+    if (taken.size <= SKIN_POINTS) return [...taken.values()]
   }
 }
 
@@ -80,8 +80,8 @@ export function skinOf(body: Object3D) {
     into.out.set(0, 0, 0)
     for (const one of points) {
       const far = farOf(one)
-      if (far > nearest + SOFT * 4) continue
-      const weight = Math.exp(-(((far - nearest) / SOFT) ** 2))
+      if (far > nearest + SKIN_COUNTS_WITHIN_M * 4) continue
+      const weight = Math.exp(-(((far - nearest) / SKIN_COUNTS_WITHIN_M) ** 2))
       sum += weight
       into.at.addScaledVector(one.at, weight)
       into.out.addScaledVector(one.out, weight)

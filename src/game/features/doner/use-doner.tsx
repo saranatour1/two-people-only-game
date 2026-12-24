@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { SHOPS, fullFor, isWarm } from '../../../../convex/lib/doner'
+import { SHOPS, msUntilHungry, isWarm } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { useNow } from '../../use-now'
@@ -66,7 +66,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   const { run, seat, partner, carrying } = game
   const theirs = partner && state.players?.[partner.id]
   const free = game.doing.state === 'free' && !eating
-  const full = fullFor(eater?.ate, now)
+  const full = msUntilHungry(eater?.ate, now)
   const closed = closedNow('doner', now)
 
   /** Bite by bite, for both to see, and then the server knows. */

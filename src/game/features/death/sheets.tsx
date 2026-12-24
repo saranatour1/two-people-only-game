@@ -17,7 +17,7 @@ import { formatMoney } from '~/lib/format'
 const Theatre = lazy(() => import('./theatre'))
 const Ward = lazy(() => import('./ward'))
 /** How long each line in the hospital stays. */
-const LINE_MS = 9_000
+const LINE_SHOWN_MS = 9_000
 
 const narrow = 'w-[min(380px,calc(100vw-2rem))]'
 const left = new Intl.DateTimeFormat('en-GB', {
@@ -170,7 +170,7 @@ function useLines(isOn: boolean, lines: ReadonlyArray<string>) {
   useEffect(() => {
     setIndex(0)
     if (!isOn) return
-    const timer = setInterval(() => setIndex((now) => now + 1), LINE_MS)
+    const timer = setInterval(() => setIndex((now) => now + 1), LINE_SHOWN_MS)
     return () => clearInterval(timer)
   }, [isOn, all])
   return lines[index % lines.length]

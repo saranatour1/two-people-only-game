@@ -1,4 +1,4 @@
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { Block } from '../../world/parts'
 import { Person } from '../../world/person'
@@ -6,7 +6,7 @@ import { Bubble } from '../people/bubble'
 import { ENVELOPE, QUAST, SHOEBOX } from './places'
 
 const INSPECTOR: Look = {
-  ...plain('swirl', 'cardigan'),
+  ...inOriginalColors('swirl', 'cardigan'),
   skin: 'lilac',
   hair: 'gray',
   top: 'navy',

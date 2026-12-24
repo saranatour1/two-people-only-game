@@ -105,7 +105,7 @@ const TEA = {
   saucer: [0.403, -0.189],
 } as const
 /** Between the row of plates and everything else, and half as wide as a thing. */
-const ROWS = -0.08
+const TEA_ROWS = -0.08
 const HALF = 0.11
 
 /** One piece of the tea set, on its own. */
@@ -124,7 +124,8 @@ export function Tea({
     () =>
       cut(
         scene,
-        (point) => Math.abs(point.x - x) < HALF && point.z > ROWS === z > ROWS,
+        (point) =>
+          Math.abs(point.x - x) < HALF && point.z > TEA_ROWS === z > TEA_ROWS,
       ),
     [scene, x, z],
   )
@@ -310,7 +311,7 @@ export function Held({ itemId }: { itemId: string }) {
 }
 
 /** How big a cream tube is, in metres. */
-export const TUBE = { wide: 0.062, high: 0.225, thick: 0.024 }
+export const TUBE_SIZE = { wide: 0.062, high: 0.225, thick: 0.024 }
 export type Flavour = 'cream' | 'cheeseCream'
 const FLAVOURS: Record<Flavour, { peel: string; ink: string }> = {
   cream: { peel: '#2f78b7', ink: '#1f5a91' },
@@ -321,8 +322,8 @@ const SHAPE = [
   [0.031, 0.012],
   [0.031, 0.165],
   [0.013, 0.205],
-  [0.013, TUBE.high],
-  [-0.013, TUBE.high],
+  [0.013, TUBE_SIZE.high],
+  [-0.013, TUBE_SIZE.high],
   [-0.013, 0.205],
   [-0.031, 0.165],
 ] as const
@@ -332,7 +333,7 @@ export const flavourOf = (itemId: string | null | undefined) =>
 
 /** It stands on its seam, with its opening at the top. */
 export function CreamTube({ flavour = 'cream' }: { flavour?: Flavour }) {
-  const { wide, thick } = TUBE
+  const { wide, thick } = TUBE_SIZE
   const { peel, ink } = FLAVOURS[flavour]
   return (
     <group>

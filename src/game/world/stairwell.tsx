@@ -5,7 +5,7 @@ import { surname } from '../surname'
 import type { Landing } from '../types'
 import { daylight } from './daylight'
 import { ClosedBox } from './items'
-import { HALL, LANDING, MAILBOX, STAIRS, doorX } from './levels'
+import { HALL, LANDING, DOOR_TO_MAILBOX_M, STAIRS, doorX } from './levels'
 import { Block, Floor, Rod } from './parts'
 import { sign } from './textures'
 
@@ -148,7 +148,7 @@ export function Stairwell({
 }
 
 /** How far the walls of the hall reach down, below its floor. */
-const DEEP = HALL.floor - 0.12
+const HALL_WALLS_DOWN_TO = HALL.floor - 0.12
 const GREEN = {
   color: '#b9c4a6',
   scan: 'plaster',
@@ -157,7 +157,7 @@ const GREEN = {
 const WHITE = { color: '#f1ebdf', scan: 'plaster', round: 0.004 } as const
 const STONE = { color: '#c4beb2', scan: 'stone' } as const
 /** The top of the walls, as on the landing. */
-const TOP = 2.7
+const WALLS_TOP_Y = 2.7
 
 /** From the landing down to the hall, and the front door to the street. */
 function WayOut() {
@@ -176,30 +176,30 @@ function WayOut() {
         return (
           <Block
             key={index}
-            at={[x, (top + DEEP) / 2, -index * tread]}
-            size={[width - 0.1, top - DEEP, tread + 0.02]}
+            at={[x, (top + HALL_WALLS_DOWN_TO) / 2, -index * tread]}
+            size={[width - 0.1, top - HALL_WALLS_DOWN_TO, tread + 0.02]}
             {...STONE}
             round={0.012}
           />
         )
       })}
       <Block
-        at={[x, (HALL.floor + DEEP) / 2, (foot + HALL.back) / 2]}
-        size={[width, HALL.floor - DEEP, foot - HALL.back]}
+        at={[x, (HALL.floor + HALL_WALLS_DOWN_TO) / 2, (foot + HALL.back) / 2]}
+        size={[width, HALL.floor - HALL_WALLS_DOWN_TO, foot - HALL.back]}
         {...STONE}
         round={0.004}
       />
       {/* Beside the stairs, up to the landing. */}
       <Block
-        at={[side, (DEEP - 0.33) / 2, -1.05]}
-        size={[0.08, -0.33 - DEEP, 2.3]}
+        at={[side, (HALL_WALLS_DOWN_TO - 0.33) / 2, -1.05]}
+        size={[0.08, -0.33 - HALL_WALLS_DOWN_TO, 2.3]}
         {...GREEN}
       />
       {/* Beside the hall, and behind it. */}
       {(
         [
-          [DEEP, line, GREEN],
-          [line, TOP, WHITE],
+          [HALL_WALLS_DOWN_TO, line, GREEN],
+          [line, WALLS_TOP_Y, WHITE],
         ] as const
       ).map(([from, to, paint]) => (
         <group key={from} position={[0, (from + to) / 2, 0]}>
@@ -403,7 +403,7 @@ function Door({
 
 function Mailbox({ color, post }: { color: string; post: boolean }) {
   return (
-    <group position={[MAILBOX, 1.05, 0]}>
+    <group position={[DOOR_TO_MAILBOX_M, 1.05, 0]}>
       <Block
         at={[0, 0, 0.05]}
         size={[0.36, 0.28, 0.12]}

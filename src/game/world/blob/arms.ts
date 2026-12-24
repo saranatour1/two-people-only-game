@@ -2,7 +2,7 @@ import { Matrix4, Vector3 } from 'three'
 import type { Object3D, Skeleton } from 'three'
 import type { Look } from '../../../../convex/lib/look'
 import { aim } from '../../features/moves/poses'
-import { PALM, outlineOf, pullAt, unsqueezed } from './shape'
+import { WRIST_TO_HAND_M, outlineOf, pullAt, unsqueezed } from './shape'
 
 /** How thick an arm is at the elbow, halfway down and at the hand, in metres. */
 const [ELBOW, FOREARM, HAND] = [0.07, 0.065, 0.085]
@@ -39,7 +39,11 @@ export function arms(
     const [from, to] = [lower, hand].map((part) =>
       part.getWorldPosition(new Vector3()),
     )
-    const reach = to.clone().sub(from).normalize().multiplyScalar(PALM)
+    const reach = to
+      .clone()
+      .sub(from)
+      .normalize()
+      .multiplyScalar(WRIST_TO_HAND_M)
     return {
       upper,
       lower,

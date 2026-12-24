@@ -5,7 +5,7 @@ import type { Block } from './levels'
 /** Cardboard, toys and parcels that come and go, and are as solid as furniture. */
 
 /** Empty boxes on top of each other, between the trash and the bowl. */
-export const TOWER = { x: 6.7, z: -2.88 } as const
+export const BOX_TOWER = { x: 6.7, z: -2.88 } as const
 
 /** Where each toy stands that the cat loves. */
 export const TOYS = {
@@ -40,7 +40,7 @@ export const clutterBlocks = ({
   lovedToys,
   carrier,
 }: Clutter): Array<Block> => [
-  ...(boxes ? [{ ...TOWER, w: 0.48, d: 0.52 }] : []),
+  ...(boxes ? [{ ...BOX_TOWER, w: 0.48, d: 0.52 }] : []),
   ...parcels.map(([itemId], index) => ({
     ...parcelSpot(index),
     w: parcelSize(itemId),

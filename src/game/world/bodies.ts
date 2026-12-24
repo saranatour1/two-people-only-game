@@ -17,13 +17,13 @@ type Body = Point & {
 const bodies = new Map<object, Body>()
 const FORGOTTEN_MS = 400
 /** Metres in a frame. Less than this is standing still. */
-const STILL = 0.002
+const STANDS_STILL_BELOW_M = 0.002
 const JUST_MS = 150
 /** Metres. */
-const LOST = 4
+const LOST_BEYOND_M = 4
 
 /** How much room a person takes up among others. Shoulders may touch. */
-export const PERSON_ROOM = 0.24
+export const PERSON_ROOM_M = 0.24
 /** You, on your own screen. */
 export const YOU = {}
 
@@ -34,7 +34,8 @@ export const isAt = (
   now = performance.now(),
 ) => {
   const last = bodies.get(who)
-  const walks = !last || Math.hypot(x - last.x, z - last.z) > STILL
+  const walks =
+    !last || Math.hypot(x - last.x, z - last.z) > STANDS_STILL_BELOW_M
   bodies.set(who, { x, z, room, seen: now, moved: walks ? now : last.moved })
 }
 export const hasGone = (who: object) => void bodies.delete(who)
@@ -97,7 +98,7 @@ export function trail(
 ): Point {
   const far = Math.hypot(to.x - from.x, to.z - from.z)
   // Too far to have been walked: it came from somewhere else.
-  if (far > LOST) return to
+  if (far > LOST_BEYOND_M) return to
   const share = far > most ? most / far : 1
   return roundOthers(
     who,

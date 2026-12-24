@@ -193,7 +193,7 @@ export const isWearable = ({ height, width }: Look) =>
   isSize(height) && isSize(width)
 
 /** Someone in the colors they come in. */
-export const plain = (person: PersonId, outfit: OutfitId): Look => ({
+export const inOriginalColors = (person: PersonId, outfit: OutfitId): Look => ({
   person,
   outfit,
   skin: null,
@@ -206,8 +206,8 @@ export const plain = (person: PersonId, outfit: OutfitId): Look => ({
   height: 0,
   width: 0,
 })
-const FIRST_LOOK = plain('sprout', 'stripes')
-const SECOND_LOOK = plain('flop', 'dungarees')
+const FIRST_LOOK = inOriginalColors('sprout', 'stripes')
+const SECOND_LOOK = inOriginalColors('flop', 'dungarees')
 
 /** Stands in for players who have not chosen yet, one unlike the other. */
 export const defaultLook = (place: 0 | 1) => (place ? SECOND_LOOK : FIRST_LOOK)
@@ -223,7 +223,7 @@ const maybe = <Id extends string>(
 export function randomLook(): Look {
   const size = () => pick([-2, -1, 0, 0, 1, 2])
   return {
-    ...plain(pick(PEOPLE).id, pick(OUTFITS).id),
+    ...inOriginalColors(pick(PEOPLE).id, pick(OUTFITS).id),
     skin: maybe(SKIN_COLORS, 0.6),
     eyes: maybe(EYE_COLORS, 0.4),
     hair: maybe(HAIR_COLORS, 0.5),

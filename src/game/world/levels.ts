@@ -25,7 +25,7 @@ export const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
   ...FLOORS,
 ]
 /** Where the camera is in a room, seen from what it looks at. */
-export const EYE = { x: 3.9, y: 4.1, z: 5.4 } as const
+export const CAMERA_FROM_TARGET = { x: 3.9, y: 4.1, z: 5.4 } as const
 /** Something solid, with its width along x and its depth along z. */
 export type Block = {
   x: number
@@ -180,13 +180,13 @@ export const mailboxOf = (flat: number) =>
   ({
     group: 'mailbox',
     name: 'Mailbox',
-    x: doorX(flat) + MAILBOX,
+    x: doorX(flat) + DOOR_TO_MAILBOX_M,
     z: -1.7,
     y: 1.75,
     reach: 1,
   }) as const
 /** From the middle of the door to the middle of its mailbox. */
-export const MAILBOX = 1.15
+export const DOOR_TO_MAILBOX_M = 1.15
 
 /** In front of your door, coming out of it. */
 export const onLanding = (flat: number, outfit: 0 | 1) => ({

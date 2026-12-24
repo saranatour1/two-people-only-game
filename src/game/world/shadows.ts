@@ -13,7 +13,7 @@ import { isDue } from './pace'
 import { sorter } from './still'
 
 /** Things can also change in ways that nobody notices here, so look again. */
-const REFRESH = 3
+const REFRESH_EVERY_S = 3
 
 const without = (meshes: ReadonlyArray<Mesh>, draw: () => void) => {
   for (const mesh of meshes) mesh.castShadow = false
@@ -78,7 +78,7 @@ function keepShadows(gl: WebGLRenderer) {
     const isNew = changed || newAim !== aim || !shadow.map
     shadow.map ??= shadowPicture(shadow.mapSize)
     aim = newAim
-    isStale ||= isNew || now - keptAt > REFRESH
+    isStale ||= isNew || now - keptAt > REFRESH_EVERY_S
     // While the light goes along with somebody, keeping it is of no use.
     if (isNew && wasNew) {
       hadMoving = true

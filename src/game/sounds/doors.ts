@@ -15,7 +15,7 @@ const WOOD: Rings = [
   [1010, 0.16, 0.015],
 ]
 /** The tongue of a lock and the plate it falls into. */
-const LATCH: Rings = [
+const LATCH_RINGS: Rings = [
   [640, 0.35, 0.018],
   [1720, 0.6, 0.016],
   [2890, 0.7, 0.013],
@@ -30,7 +30,7 @@ const CAR: Rings = [
   [1240, 0.1, 0.02],
 ]
 /** Thin and hard, with a short ring to it. */
-const CHINA: Rings = [
+const CHINA_RINGS: Rings = [
   [1380, 0.5, 0.05],
   [2470, 0.8, 0.045],
   [3910, 0.7, 0.035],
@@ -38,7 +38,7 @@ const CHINA: Rings = [
   [7820, 0.25, 0.015],
 ]
 /** Thin steel. It would like to ring, and the paint does not let it. */
-const SHEET: Rings = [
+const SHEET_METAL_RINGS: Rings = [
   [310, 0.8, 0.07],
   [527, 0.7, 0.06],
   [893, 0.5, 0.045],
@@ -161,10 +161,10 @@ export function slidingDoor(rate: number, dice: Dice) {
 export function crunch(rate: number, dice: Dice) {
   const samples = blank(rate, 0.8)
   hit(samples, rate, dice, CAR, { at: 0, loud: 1, dull: 0.002 })
-  hit(samples, rate, dice, SHEET, { at: 0.004, loud: 0.5 })
+  hit(samples, rate, dice, SHEET_METAL_RINGS, { at: 0.004, loud: 0.5 })
   hit(samples, rate, dice, CAR, { at: 0.06, loud: 0.35, dull: 0.004 })
   for (let part = 0; part < 5; part++)
-    hit(samples, rate, dice, part % 2 ? LATCH : SHEET, {
+    hit(samples, rate, dice, part % 2 ? LATCH_RINGS : SHEET_METAL_RINGS, {
       at: 0.05 + part * 0.05 + dice() * 0.03,
       loud: 0.16 * 0.75 ** part,
     })
@@ -175,9 +175,9 @@ export function crunch(rate: number, dice: Dice) {
 export function shatter(rate: number, dice: Dice) {
   const samples = blank(rate, 1.3)
   hit(samples, rate, dice, WOOD, { at: 0, loud: 0.3 })
-  hit(samples, rate, dice, CHINA, { at: 0, loud: 1 })
+  hit(samples, rate, dice, CHINA_RINGS, { at: 0, loud: 1 })
   for (let piece = 0; piece < 14; piece++)
-    hit(samples, rate, dice, piece % 3 ? LATCH : CHINA, {
+    hit(samples, rate, dice, piece % 3 ? LATCH_RINGS : CHINA_RINGS, {
       at: 0.03 + (piece / 14) ** 1.6 * 0.8 + dice() * 0.03,
       loud: 0.55 * 0.84 ** piece,
     })

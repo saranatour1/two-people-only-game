@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef, useState } from 'react'
 import { WATERS, wardenAt } from '../../../../convex/lib/fishing'
 import type { Water } from '../../../../convex/lib/fishing'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { serverNow } from '../../clock'
 import { watcher } from '../../outdoors/viewer'
@@ -10,7 +10,7 @@ import { Person } from '../../world/person'
 import { Dog } from '../people/crowd'
 
 const LOOK: Look = {
-  ...plain('beanie', 'vest'),
+  ...inOriginalColors('beanie', 'vest'),
   top: 'olive',
   bottom: 'brown',
   glasses: 'square',

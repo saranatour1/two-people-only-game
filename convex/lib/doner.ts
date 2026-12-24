@@ -150,7 +150,7 @@ export const stampsAfter = (stamps: number | undefined) =>
 export const isWarm = ({ madeAt }: Pick<Doner, 'madeAt'>, now: number) =>
   now - madeAt < WARM_MS
 /** How long until they can eat another one. 0 when they can. */
-export const fullFor = (ate: Pick<Ate, 'at'> | undefined, now: number) =>
+export const msUntilHungry = (ate: Pick<Ate, 'at'> | undefined, now: number) =>
   ate ? Math.max(0, ate.at + TOO_FULL_FOR_MS - now) : 0
 export const isTogether = (ate: Pick<Ate, 'at'> | undefined, now: number) =>
   ate !== undefined && now - ate.at < ATE_TOGETHER_WITHIN_MS

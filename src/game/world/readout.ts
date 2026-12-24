@@ -8,9 +8,9 @@ import type { DirectionalLight, Object3D, WebGLRenderer } from 'three'
 
 const MB = 1_048_576
 /** Uncompressed, with the smaller copies that go with every picture. */
-const BYTES = 4 * 1.33
+const BYTES_PER_PICTURE_DOT = 4 * 1.33
 /** Four samples of colour and depth, and the two pictures that get shown. */
-const SHARP = 4 * 8 + 8
+const BYTES_PER_SCREEN_DOT = 4 * 8 + 8
 const REFRESH_MS = 1_000
 
 type Canvas = {
@@ -39,7 +39,7 @@ function chipOf(gl: WebGLRenderer) {
 /** Roughly how much a scene takes on the graphics chip, in megabytes. */
 function memoryOf({ gl, scene }: Canvas) {
   const pictures = new Set<Texture>()
-  let bytes = gl.domElement.width * gl.domElement.height * SHARP
+  let bytes = gl.domElement.width * gl.domElement.height * BYTES_PER_SCREEN_DOT
   scene.traverse((part) => {
     const { map } = (part as Partial<DirectionalLight>).shadow ?? {}
     // One picture of the shadows, and one of those that stand still.
@@ -52,7 +52,7 @@ function memoryOf({ gl, scene }: Canvas) {
   })
   for (const { image } of pictures) {
     const { width = 0, height = 0 } = (image ?? {}) as Partial<ImageData>
-    bytes += width * height * BYTES
+    bytes += width * height * BYTES_PER_PICTURE_DOT
   }
   return Math.round(bytes / MB)
 }

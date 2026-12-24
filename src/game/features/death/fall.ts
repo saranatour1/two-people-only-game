@@ -4,7 +4,7 @@ import { MathUtils } from 'three'
  * How a body goes down, by itself and in its own time: the knees give in, it
  * hangs there for a moment, and then it tips over onto its side.
  */
-const SWAYS = 0.35
+const SWAYS_FOR_S = 0.35
 const KNEES = { from: 0.25, to: 0.85 }
 const TIPS = { from: 1.15, to: 1.75 }
 /** It comes to rest a little after it hit the floor. */
@@ -20,12 +20,12 @@ export const LANDS_S = TIPS.to
  * feet to the right, and the face a little to the front. `isFree` leaves a
  * quarter of a metre round each of these, which is what a body is thick.
  */
-const LIES = [-0.68, -0.35, 0, 0.38].flatMap((along) =>
+const LYING_BODY = [-0.68, -0.35, 0, 0.38].flatMap((along) =>
   [0, 0.19].map((ahead) => ({ along, ahead })),
 )
 const ROUND = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57]
 /** How far they stagger if there is no room where they stand. */
-const STEPS = [0, 0.15, 0.3, 0.45, 0.6]
+const STAGGER_STEPS_M = [0, 0.15, 0.3, 0.45, 0.6]
 const WAYS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4)
 
 type Stand = { x: number; z: number; turn: number }
@@ -40,14 +40,14 @@ export function roomToFall(
 ): Stand {
   const fits = (at: Stand) => {
     const [sin, cos] = [Math.sin(at.turn), Math.cos(at.turn)]
-    return LIES.every(({ along, ahead }) =>
+    return LYING_BODY.every(({ along, ahead }) =>
       isFree(
         at.x + cos * along + sin * ahead,
         at.z - sin * along + cos * ahead,
       ),
     )
   }
-  for (const step of STEPS)
+  for (const step of STAGGER_STEPS_M)
     for (const by of ROUND)
       for (const way of step ? WAYS : [0]) {
         const at = {
@@ -80,7 +80,7 @@ export function fallAt(since: number): Fall {
   )
   const after = MathUtils.clamp((since - TIPS.to) / BOUNCE.takes, 0, 1)
   const bounces = falling === 1 ? Math.sin(after * Math.PI) * BOUNCE.deep : 0
-  const reels = MathUtils.clamp(since / SWAYS, 0, 1)
+  const reels = MathUtils.clamp(since / SWAYS_FOR_S, 0, 1)
   return {
     knees,
     tip: falling ** 2.2 - bounces,

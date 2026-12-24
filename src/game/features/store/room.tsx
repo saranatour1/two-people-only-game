@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from 'react'
-import { plain } from '../../../../convex/lib/look'
+import { inOriginalColors } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
 import { FOODS, TOYS, TREATS } from '../../../../convex/lib/catalog'
 import { SUPERMARKET } from '../../outdoors/places'
@@ -44,7 +44,7 @@ const HIGH = 3.3
 const EAST = Math.PI / 2
 
 const CASHIER: Look = {
-  ...plain('bow', 'apron'),
+  ...inOriginalColors('bow', 'apron'),
   top: 'red',
   glasses: null,
 }

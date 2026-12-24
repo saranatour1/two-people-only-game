@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three'
 import type { Floor } from '../../../../convex/lib/museum'
-import { EYE } from '../../world/levels'
+import { CAMERA_FROM_TARGET } from '../../world/levels'
 import { walker } from '../../world/walker'
 import {
   PLAYS_WITHIN_M,
@@ -47,7 +47,13 @@ export type View = keyof typeof VIEWS
 /** From where the camera looks in every room, only further away or closer. */
 const over = (look: Vector3, times = 1): Shot => ({
   look,
-  eye: new Vector3(EYE.x, EYE.y, EYE.z).multiplyScalar(times).add(look),
+  eye: new Vector3(
+    CAMERA_FROM_TARGET.x,
+    CAMERA_FROM_TARGET.y,
+    CAMERA_FROM_TARGET.z,
+  )
+    .multiplyScalar(times)
+    .add(look),
 })
 /** All of the board, wherever you stand around it. */
 const BOARD_SHOT = over(new Vector3(BOARD.x + 0.25, 0.2, BOARD.z), 1.12)

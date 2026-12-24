@@ -137,7 +137,7 @@ export const eat = mutation({
     const { doner, ate } = players?.[user._id] ?? {}
     if (!doner) throw new ConvexError('You have no döner.')
     const now = Date.now()
-    if (rules.fullFor(ate, now) > 0)
+    if (rules.msUntilHungry(ate, now) > 0)
       throw new ConvexError('You are still full. Give it to your partner.')
     const who = { userId: user._id, householdId: household._id }
     const does = rules.isWarm(doner, now) ? rules.WARM : rules.COLD

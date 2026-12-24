@@ -12,7 +12,7 @@ const COOLS_PER_MINUTE = 1
 const RELIEF_POINTS = 12
 export const RELIEF_EVERY_MS = 20 * SECOND
 /** From here on a cloud hangs over their head. */
-export const FURIOUS = 50
+export const FURIOUS_FROM = 50
 /** Older stories make room for new ones. */
 const MAX_GRUDGES = 8
 /** From this price on, an order needs explaining. */
@@ -23,7 +23,7 @@ export const HUG_OFFER_MS = 30 * SECOND
 /** How long it takes until the other browser has seen somebody's pose. */
 const PARTNER_SEES_POSE_AFTER_MS = 1.5 * SECOND
 /** How long a replay stays on for the other one to watch. */
-export const SHOW_MS = 2 * MINUTE
+export const REPLAY_SHOWN_MS = 2 * MINUTE
 /** Hugs and gifts go no further than this, in metres. */
 export const ARMS_LENGTH = 2.2
 /** Between two people who hug, and to the side, so that no noses meet. */

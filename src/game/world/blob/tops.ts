@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 import type { Look, PersonId } from '../../../../convex/lib/look'
 import type { Clay } from './clay'
 import { hair, hairHeight, shell } from './hair'
-import { EYES, HEAD, WITH_HEAD, headAt, headWidth, listed } from './shape'
+import { EYE_HEIGHT, HEAD, NOD_SHARE, headAt, headWidth, listed } from './shape'
 
 /** Draws it, where `top` is as high as the head and its hair are. */
 type Top = (clay: Clay, top: number) => void
@@ -10,7 +10,7 @@ type Top = (clay: Clay, top: number) => void
 const onTop = (top: number, side = 0, ahead = 0, sunk = 0.01) => {
   let y = HEAD.top
   const out = Math.hypot(side, (ahead * HEAD.w) / HEAD.d)
-  while (y > EYES && headWidth(y) < out) y -= 0.004
+  while (y > EYE_HEIGHT && headWidth(y) < out) y -= 0.004
   return [side, y + top - HEAD.top - sunk, ahead] as [number, number, number]
 }
 
@@ -24,20 +24,20 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         { at: [x, y + 0.11, z], w: 0.013 },
       ],
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
     )
     clay.ball(
       [0.085, y + 0.15, 0],
       [0.095, 0.022, 0.05],
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
       [0, 0, 0.5],
     )
     clay.ball(
       [-0.07, y + 0.135, 0.01],
       [0.078, 0.02, 0.043],
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
       [0, 0, -0.4],
     )
   },
@@ -51,7 +51,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         { at: [0.07, y + 0.05, -0.01], w: 0.02 },
       ],
       'skin',
-      WITH_HEAD,
+      NOD_SHARE,
     )
   },
   flop(clay, top) {
@@ -66,15 +66,15 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: [x + side * 0.2, y - 0.05, z + 0.02], w: 0.056, d: 0.03 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     }
   },
   honey(clay, top) {
     for (const side of [1, -1]) {
       const [x, y] = onTop(top, side * 0.18, 0, 0)
-      clay.ball([x, y + 0.02, 0], [0.078, 0.078, 0.045], 'hair', WITH_HEAD)
-      clay.ball([x, y + 0.02, 0.03], [0.046, 0.046, 0.026], 'accent', WITH_HEAD)
+      clay.ball([x, y + 0.02, 0], [0.078, 0.078, 0.045], 'hair', NOD_SHARE)
+      clay.ball([x, y + 0.02, 0.03], [0.046, 0.046, 0.026], 'accent', NOD_SHARE)
     }
   },
   imp(clay, top) {
@@ -87,7 +87,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: [x + side * 0.015, y + 0.1, z], w: 0.014 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     }
   },
@@ -101,13 +101,13 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: [x + side * 0.09, y + 0.17, z + 0.02], w: 0.011 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
       clay.ball(
         [x + side * 0.1, y + 0.185, z + 0.025],
         [0.036, 0.036, 0.036],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     }
   },
@@ -122,7 +122,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         d: deep * dome(up),
       })),
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
       40,
     )
     for (const [angle, up, size] of [
@@ -143,7 +143,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         ],
         [size, size, 0.014],
         'accent',
-        WITH_HEAD,
+        NOD_SHARE,
         // Flat on the cap: first up, then around.
         yawed(-tilt, angle),
       )
@@ -162,7 +162,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
       [0.23, -0.12, -0.02, 0.075],
       [-0.23, -0.12, -0.02, 0.08],
     ])
-      clay.ball([x, y + up, z], [size, size * 0.85, size], 'hair', WITH_HEAD)
+      clay.ball([x, y + up, z], [size, size * 0.85, size], 'hair', NOD_SHARE)
   },
   daisy(clay, top) {
     const [, y] = onTop(top)
@@ -173,7 +173,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         { at: [0.02, y + 0.1, 0.02], w: 0.013 },
       ],
       'skin',
-      WITH_HEAD,
+      NOD_SHARE,
     )
     const middle = [0.02, y + 0.17, 0.035] as const
     for (let i = 0; i < 7; i++) {
@@ -186,7 +186,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         ],
         [0.034, 0.048, 0.017],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
         [0, 0, -angle],
       )
     }
@@ -194,7 +194,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
       [...middle.slice(0, 2), middle[2] + 0.012] as [number, number, number],
       [0.038, 0.038, 0.022],
       'accent',
-      WITH_HEAD,
+      NOD_SHARE,
     )
   },
   dino(clay, top) {
@@ -216,7 +216,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: at(size), w: 0.014, d: size * 0.2 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     }
   },
@@ -239,7 +239,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         }
       }),
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
     )
   },
   tuft(clay, top) {
@@ -256,7 +256,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: [side + lean, y + up, 0.01], w: 0.009 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
   },
   pear(clay, top) {
@@ -268,13 +268,13 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         { at: [0.035, y + 0.11, 0], w: 0.022 },
       ],
       'accent',
-      WITH_HEAD,
+      NOD_SHARE,
     )
     clay.ball(
       [-0.075, y + 0.06, 0],
       [0.085, 0.02, 0.045],
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
       [0, 0, -0.35],
     )
   },
@@ -287,7 +287,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         { at: [0, y + 0.13, 0], w: 0.01 },
       ],
       'skin',
-      WITH_HEAD,
+      NOD_SHARE,
     )
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2
@@ -300,7 +300,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           { at: at(0.09), w: 0.009, d: 0.01 },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
     }
   },
@@ -322,9 +322,9 @@ const TOPS: Partial<Record<PersonId, Top>> = {
           },
         ],
         'hair',
-        WITH_HEAD,
+        NOD_SHARE,
       )
-    clay.ball([x, y, z + 0.008], [0.03, 0.033, 0.03], 'accent', WITH_HEAD)
+    clay.ball([x, y, z + 0.008], [0.03, 0.033, 0.03], 'accent', NOD_SHARE)
   },
   beanie(clay, top) {
     const low = 0.72
@@ -334,7 +334,7 @@ const TOPS: Partial<Record<PersonId, Top>> = {
       [0, HEAD.top - 0.04, 0],
       [HEAD.w * 0.86, 0.19, HEAD.d * 0.86],
       'hair',
-      WITH_HEAD,
+      NOD_SHARE,
     )
     const y = HEAD.low + (HEAD.top - HEAD.low) * (low + 0.045)
     const rounds = 40
@@ -345,22 +345,22 @@ const TOPS: Partial<Record<PersonId, Top>> = {
         d: 0.05,
       })),
       'accent',
-      WITH_HEAD,
+      NOD_SHARE,
       12,
     )
-    clay.ball([0, top + 0.2, 0], [0.085, 0.085, 0.085], 'accent', WITH_HEAD)
+    clay.ball([0, top + 0.2, 0], [0.085, 0.085, 0.085], 'accent', NOD_SHARE)
   },
 }
 
 /** These cover the head, so there is little room for hair below them. */
-const CAPS: ReadonlyArray<PersonId> = ['toadstool', 'beanie']
+const HATS_OVER_HAIR: ReadonlyArray<PersonId> = ['toadstool', 'beanie']
 
 /** Whatever that person has on their head, and their hair. */
 export function onHead(
   clay: Clay,
   { person, hairstyle }: Pick<Look, 'person' | 'hairstyle'>,
 ) {
-  const capped = CAPS.includes(person)
+  const capped = HATS_OVER_HAIR.includes(person)
   if (hairstyle) hair(clay, hairstyle, capped)
   TOPS[person]?.(clay, HEAD.top + (capped ? 0 : hairHeight(hairstyle)))
 }

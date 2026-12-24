@@ -1,6 +1,6 @@
 import { findArrival } from '../../convex/lib/arrivals'
 import { findItem } from '../../convex/lib/catalog'
-import { fullFor } from '../../convex/lib/doner'
+import { msUntilHungry } from '../../convex/lib/doner'
 import { waitingIn } from '../../convex/lib/post'
 import { isOpenAt, isWorthATrip, noWork } from '../../convex/lib/hours'
 import type { PetPlace } from '../../convex/lib/pet'
@@ -59,7 +59,7 @@ export function useGoal(
     noWork: noWork(now),
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,
     ready: tonight.ready,
-    full: fullFor(doner.players?.[me._id]?.ate, now) > 0,
+    full: msUntilHungry(doner.players?.[me._id]?.ate, now) > 0,
     fresh:
       house.fresh && isWorthATrip(house.fresh, now)
         ? (findArrival(house.fresh) ?? null)

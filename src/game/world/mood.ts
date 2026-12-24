@@ -48,7 +48,7 @@ const WISHES: Record<WishKind, Thought> = {
 
 const REACTION_MS = 7_000
 /** Moods that pass in a few seconds, and that need it to be somewhere. */
-export const REACTS: ReadonlyArray<Mood> = [
+export const SHORT_MOODS: ReadonlyArray<Mood> = [
   'loved',
   'ate',
   'refused',
@@ -88,7 +88,7 @@ export function thought(
   wish: WishKind | null,
   species: string,
 ) {
-  if (mood !== 'content' && REACTS.includes(mood)) return THOUGHTS[mood]
+  if (mood !== 'content' && SHORT_MOODS.includes(mood)) return THOUGHTS[mood]
   if (bond === 'loves' || bond === 'likes')
     return { means: species === 'cat' ? 'purrs' : 'loves you', Icon: HeartIcon }
   if (bond === 'hates') return { means: 'hates that', Icon: CrossIcon }

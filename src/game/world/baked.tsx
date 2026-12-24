@@ -33,10 +33,10 @@ function likeness(material: MeshStandardMaterial) {
 const white = new Color('#ffffff')
 
 /** From this long on, in metres, it is a floor or a wall. */
-const BROAD = 6
+const FLOOR_OR_WALL_FROM_M = 6
 const isBroad = (piece: BufferGeometry) => {
   piece.computeBoundingSphere()
-  return piece.boundingSphere!.radius * 2 > BROAD
+  return piece.boundingSphere!.radius * 2 > FLOOR_OR_WALL_FROM_M
 }
 
 /** Reads how rough, metallic and glowing it is from the corners. */

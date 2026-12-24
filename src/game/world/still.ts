@@ -2,7 +2,7 @@ import { InstancedMesh, Mesh, SkinnedMesh } from 'three'
 import type { Object3D } from 'three'
 
 /** What moved this recently may do so again, in seconds. */
-const RESTLESS = 1
+const RESTLESS_FOR_S = 1
 
 type Seen = { at: Array<number>; key: string; movedAt: number }
 
@@ -36,7 +36,7 @@ export function sorter() {
       last.at = [...elements]
       last.movedAt = now
     }
-    return now - last.movedAt < RESTLESS
+    return now - last.movedAt < RESTLESS_FOR_S
   }
 
   return (scene: Object3D, now: number) => {

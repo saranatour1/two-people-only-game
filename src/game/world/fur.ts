@@ -6,15 +6,15 @@ import {
   ZeroFactor,
 } from 'three'
 import type { MeshStandardMaterial, Object3D } from 'three'
-import { HANDS_HEAD, TUCK, breathe, getWet } from './coat'
+import { HANDS_HEAD, TUCK_UNDER_TOWEL, breathe, getWet } from './coat'
 import type { Coat } from './coat'
 
 /** The longest hair the model can ask for, in metres. */
-export const LONGEST = 0.026
+export const LONGEST_HAIR_M = 0.026
 /** How many pixels high a picture is that shows single hairs. */
-const FULL = 900
+const SINGLE_HAIRS_FROM_PX = 900
 /** How many layers of fur you see up to how far away, in metres. */
-const LAYERS = [
+const FUR_LAYERS = [
   { upTo: 2.5, count: 12 },
   { upTo: 5, count: 8 },
   { upTo: 9, count: 4 },
@@ -39,7 +39,7 @@ const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
   vRest = rest;
   vHair = _hair.w;
   vec3 lie = normalize((skinMatrix * vec4(_hair.xyz, 0.0)).xyz);
-  float along = height * _hair.w * ${LONGEST};
+  float along = height * _hair.w * ${LONGEST_HAIR_M};
   // A palm lays it flat, the way it strokes. Water does the same everywhere.
   for (int hand = 0; hand < 2; hand++) {
     float press = pressed(hand, transformed);
@@ -50,7 +50,7 @@ const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
     along *= 1.0 - 0.7 * press;
   }
   along *= 1.0 - 0.72 * soaked;
-  ${TUCK}
+  ${TUCK_UNDER_TOWEL}
   along *= 1.0 - tucked;
   // Hair rises first and then leans over, so it overlaps like a real coat.
   transformed += normalize(objectNormal) * along * (1.0 - 0.45 * height);
@@ -138,7 +138,7 @@ export function growFur(body: Object3D, coat: Coat) {
     )
       skins.push(part)
   })
-  const layers = { value: LAYERS[0].count }
+  const layers = { value: FUR_LAYERS[0].count }
   const furs = skins.map((skin) => {
     const geometry = new InstancedBufferGeometry()
     geometry.setIndex(skin.geometry.index)
@@ -183,8 +183,8 @@ export function growFur(body: Object3D, coat: Coat) {
      * none from very far.
      */
     seenFrom(distance: number, pixels: number) {
-      const metres = distance * Math.max(1, FULL / pixels)
-      const count = LAYERS.find(({ upTo }) => metres < upTo)?.count ?? 0
+      const metres = distance * Math.max(1, SINGLE_HAIRS_FROM_PX / pixels)
+      const count = FUR_LAYERS.find(({ upTo }) => metres < upTo)?.count ?? 0
       if (count) layers.value = count
       for (const fur of furs) {
         fur.visible = count > 0

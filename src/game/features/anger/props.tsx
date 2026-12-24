@@ -13,7 +13,7 @@ export function Pillow() {
     ) as Mesh
     // The model is two pillows, one after the other.
     one.geometry = one.geometry.clone()
-    one.geometry.setDrawRange(0, FIRST_PILLOW)
+    one.geometry.setDrawRange(0, FIRST_PILLOW_CORNERS)
     one.position.set(-0.45, 0.25, -0.08)
     one.rotation.set(0, 0, 0)
     one.scale.setScalar(1)
@@ -26,7 +26,7 @@ export function Pillow() {
   )
 }
 /** How many corners the first one has in `pillows.glb`. */
-const FIRST_PILLOW = 8550
+const FIRST_PILLOW_CORNERS = 8550
 
 const STEMS = [
   { x: 0, z: 0, y: 0.47, color: '#d8402f' },

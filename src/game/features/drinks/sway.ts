@@ -5,7 +5,7 @@ const SLOWEST_PACE_SHARE = 0.45
 /** How far off the way they go at most, in radians. */
 const MAX_STRAY_ANGLE = 0.75
 /** How much of that your face turns along, so that the view stays calm. */
-export const LOOKS_ALONG = 0.2
+export const FACE_TURNS_SHARE = 0.2
 /** How far a body leans aside and ahead, in radians. */
 const MAX_LEAN_ANGLES = { roll: 0.17, pitch: 0.09 }
 /** The same for the picture, which has to stay mild. */

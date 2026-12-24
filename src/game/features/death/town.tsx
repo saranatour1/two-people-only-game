@@ -1,7 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group, MeshStandardMaterial } from 'three'
-import { COIN, TRAIN_ARRIVES_MS, signal } from '../../../../convex/lib/death'
+import {
+  COIN,
+  TRAIN_ARRIVES_MS,
+  railwayLight,
+} from '../../../../convex/lib/death'
 import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
@@ -19,7 +23,7 @@ import { Car } from './train'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How far the station can be heard, in metres. */
-const EARSHOT = 90
+const STATION_HEARD_WITHIN_M = 90
 
 /** The line past the station, its light, and what somebody dropped there. */
 export default function Railway({
@@ -58,7 +62,7 @@ export default function Railway({
       // The way its middle points, so it bends where the track does.
       car.rotation.y = onTrack(at - TRAIN_LENGTH / 4).turn
     })
-    const light = signal(now)
+    const light = railwayLight(now)
     if (red.current) red.current.emissiveIntensity = light.red ? 1.1 : 0
     if (green.current) green.current.emissiveIntensity = light.red ? 0 : 0.9
     if (floating.current && !calm()) {
@@ -70,7 +74,7 @@ export default function Railway({
     before.current = light.since
     if (since === null) return
     const away = Math.hypot(walker.x - COIN.x, walker.z - COIN.z)
-    const volume = Math.max(0, 1 - away / EARSHOT)
+    const volume = Math.max(0, 1 - away / STATION_HEARD_WITHIN_M)
     if (volume === 0) return
     if (light.since < since) announcement(volume)
     const warnAt = TRAIN_ARRIVES_MS - 2_500

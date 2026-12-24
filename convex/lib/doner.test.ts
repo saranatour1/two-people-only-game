@@ -7,7 +7,7 @@ import {
   STAMPS_FOR_FREE_ONE,
   ATE_TOGETHER_WITHIN_MS,
   WARM_MS,
-  fullFor,
+  msUntilHungry,
   isFree,
   isTogether,
   isWarm,
@@ -40,9 +40,9 @@ test('ten stamps make one free, and the card starts over', () => {
 test('it gets cold, and people stay full for a while', () => {
   assert.ok(isWarm({ madeAt: now }, now + WARM_MS - 1))
   assert.ok(!isWarm({ madeAt: now }, now + WARM_MS))
-  assert.equal(fullFor(undefined, now), 0)
-  assert.equal(fullFor({ at: now }, now), TOO_FULL_FOR_MS)
-  assert.equal(fullFor({ at: now }, now + TOO_FULL_FOR_MS + 1), 0)
+  assert.equal(msUntilHungry(undefined, now), 0)
+  assert.equal(msUntilHungry({ at: now }, now), TOO_FULL_FOR_MS)
+  assert.equal(msUntilHungry({ at: now }, now + TOO_FULL_FOR_MS + 1), 0)
 })
 
 test('only a meal at the same time is a meal together', () => {

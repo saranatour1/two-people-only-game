@@ -523,7 +523,7 @@ export const takeCoin = mutation({
     const now = Date.now()
     if ((household.death?.coinAt ?? 0) > now)
       throw new ConvexError('Someone was faster.')
-    if (rules.signal(now).red) {
+    if (rules.railwayLight(now).red) {
       const warned = household.death?.players?.[user._id]?.warned?.train
       if (!rules.trainWarned(warned, now)) await warn(ctx, who, { train: now })
       return 'warned'

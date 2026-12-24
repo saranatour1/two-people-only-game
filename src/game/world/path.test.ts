@@ -8,9 +8,9 @@ import type { Level } from './levels.ts'
 import { findPath, isClear, isFree, nearestFree } from './path.ts'
 import type { Point } from './path.ts'
 import {
-  FLOOR,
+  RESTING_PLACES,
   FURNITURE,
-  SULKING,
+  SULKING_PLACES,
   boxBlock,
   boxScene,
   petRadius,
@@ -54,8 +54,8 @@ const stops = (climbs: boolean, chair: ChairIs): Array<Point> => {
   return [
     FLAT.carrier,
     ...feet.map((foot) => nearestFree(flat, foot, radius)),
-    ...FLOOR,
-    ...SULKING,
+    ...RESTING_PLACES,
+    ...SULKING_PLACES,
     ...MOODS.map((mood) => sceneFor(mood, climbs ? 0.44 : 0.66)),
     ...high.map((to) => nearestFree(flat, to, radius)),
   ]

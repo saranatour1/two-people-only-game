@@ -127,14 +127,14 @@ export const tooLateAt = (now: number, isWatched: boolean) =>
   now + (isWatched ? DIES_ON_FLOOR_MS : DIES_ON_FLOOR_ALONE_MS)
 
 /** Below this it shows, and a partner can do something about it. */
-export const WEAK = 50
+export const LOOKS_ILL_BELOW = 50
 export const NURSE_HEALS = 20
 export const NURSE_EVERY_MS = 5 * MINUTE
 
 export const canNurse = (
   { health, nursedAt = -Infinity }: { health: number; nursedAt?: number },
   now: number,
-) => health <= WEAK && now - nursedAt >= NURSE_EVERY_MS
+) => health <= LOOKS_ILL_BELOW && now - nursedAt >= NURSE_EVERY_MS
 
 /**
  * How ill somebody looks, from 0 to 1. It starts before anything happens, so
@@ -148,7 +148,10 @@ export function illness(
   }: { health: number; tired: number; sinking?: Sinking | null },
   now: number,
 ): number {
-  const weak = health > WEAK ? 0 : 0.35 + (0.4 * (WEAK - health)) / WEAK
+  const weak =
+    health > LOOKS_ILL_BELOW
+      ? 0
+      : 0.35 + (0.4 * (LOOKS_ILL_BELOW - health)) / LOOKS_ILL_BELOW
   const before = Math.max(weak, [0, 0.4, 0.65][tired] ?? 0.65)
   if (!sinking) return before
   const gone = (now - sinking.at) / (sinking.downAt - sinking.at)
@@ -232,7 +235,7 @@ const RED_MS = 13 * SECOND
  * Trains run by the clock, so everybody sees the same one and nothing is sent.
  * `since` is how long the light has been red.
  */
-export function signal(now: number): { red: boolean; since: number } {
+export function railwayLight(now: number): { red: boolean; since: number } {
   const since = now % TRAIN_EVERY_MS
   return { red: since < RED_MS, since }
 }

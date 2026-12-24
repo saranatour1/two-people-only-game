@@ -21,4 +21,4 @@ export const licksNow = () =>
   tube.whose !== null && tube.isThere && tube.squeezes && tube.left > 0
 
 /** Licks a second. A dog takes its time over each, because each is huge. */
-export const LICKS = { cat: 3.4, dog: 2 } as const
+export const LICKS_PER_SECOND = { cat: 3.4, dog: 2 } as const

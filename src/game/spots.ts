@@ -393,7 +393,7 @@ export function complaints(
                     opens: 'map' as const,
                   }
                 : { detail: 'Buy some food.', opens: 'shop' as const }),
-            ...(food < STARVING && { urgent: true as const }),
+            ...(food < STARVING_BELOW && { urgent: true as const }),
           },
         ]
       : []),
@@ -409,7 +409,7 @@ export function complaints(
   ]
 }
 /** Below this, food goes before everything else. */
-const STARVING = 15
+const STARVING_BELOW = 15
 
 /** Something to do next: where to stand, and how the list says it. */
 export type Step = {

@@ -8,11 +8,11 @@ import {
 import type { Object3D, WebGLProgramParametersWithUniforms } from 'three'
 import type { Coat } from './coat'
 import { HANDS_HEAD } from './coat'
-import { LONGEST } from './fur'
+import { LONGEST_HAIR_M } from './fur'
 import { SOAK_HEAD } from './soak'
 
 /** Smooth heaps that run into each other, and nothing like single balls. */
-const HEAPS = /* glsl */ `
+const HEAPS_SHADER = /* glsl */ `
   float sudsHash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
@@ -60,7 +60,7 @@ const HEAPS = /* glsl */ `
   }`
 
 /** On wet hair it lies this much higher than on skin, times how long that is. */
-const ON_HAIR = (LONGEST * 0.24).toFixed(4)
+const HIGHER_ON_HAIR = (LONGEST_HAIR_M * 0.24).toFixed(4)
 
 /** A material for lather. It needs `rest` and `holds` on every vertex. */
 export function makeLather(
@@ -94,7 +94,7 @@ export function makeLather(
         ${isHairy ? 'attribute vec4 _hair;' : ''}
         varying vec3 vRest;
         varying float vHolds;
-        ${HEAPS}`,
+        ${HEAPS_SHADER}`,
       )
       .replace(
         '#include <project_vertex>',
@@ -104,7 +104,7 @@ export function makeLather(
         // Fingers go into it.
         ${coat ? 'deep *= 1.0 - 0.9 * max(pressed(0, transformed), pressed(1, transformed));' : ''}
         transformed += normalize(objectNormal) * deep *
-          (${isHairy ? `_hair.w * ${ON_HAIR} + ` : ''}${least.toFixed(4)} + ${most.toFixed(4)} * heaps(rest * 21.0));
+          (${isHairy ? `_hair.w * ${HIGHER_ON_HAIR} + ` : ''}${least.toFixed(4)} + ${most.toFixed(4)} * heaps(rest * 21.0));
         #include <project_vertex>`,
       )
     shader.fragmentShader = shader.fragmentShader
@@ -115,7 +115,7 @@ export function makeLather(
         varying vec3 vRest;
         varying float vHolds;
         ${coat ? SOAK_HEAD : ''}
-        ${HEAPS}`,
+        ${HEAPS_SHADER}`,
       )
       .replace(
         '#include <map_fragment>',
