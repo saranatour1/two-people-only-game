@@ -15,6 +15,8 @@ type Food = {
   price: number
   pack: number
   blurb: string
+  /** Comes out of the river, and the supermarket has none. */
+  caught?: true
 }
 /** What people eat. */
 export const FOOD = {
@@ -106,6 +108,24 @@ export const FOOD = {
     pack: 3,
     blurb: 'Three of them. Worth a few tears.',
   },
+  fish: {
+    name: 'Fish fillet',
+    at: 'fridge',
+    start: 0,
+    price: 0,
+    pack: 1,
+    blurb: 'Out of the Böhme, and not from a freezer.',
+    caught: true,
+  },
+  salmon: {
+    name: 'Salmon fillet',
+    at: 'fridge',
+    start: 0,
+    price: 0,
+    pack: 1,
+    blurb: 'It came all the way from the sea for this.',
+    caught: true,
+  },
 } as const satisfies Record<string, Food>
 export type FoodId = keyof typeof FOOD
 export const FOOD_IDS = Object.keys(FOOD) as Array<FoodId>
@@ -137,6 +157,9 @@ export const PET_FOOD: Readonly<Record<string, Store>> = {
 
 export type ThingId = FoodId | DishId
 export const isFood = (id: string): id is FoodId => Object.hasOwn(FOOD, id)
+/** What nobody sells, and somebody has to go fishing for. */
+export const isCaught = (id: string) =>
+  isFood(id) && (FOOD[id] as Food).caught === true
 export const isDish = (id: string): id is DishId => Object.hasOwn(DISHES, id)
 export const isThing = (id: string): id is ThingId => isFood(id) || isDish(id)
 export const thingName = (id: ThingId) =>

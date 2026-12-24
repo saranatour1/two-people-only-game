@@ -7,6 +7,7 @@ import {
   MAX_LOOSE,
   PET_FOOD,
   clear,
+  isCaught,
   isSet,
   moved,
   put,
@@ -17,7 +18,8 @@ import {
 import type { Kitchen } from './kitchen.ts'
 
 test('a flat that never bought anything has something to cook with', () => {
-  for (const id of FOOD_IDS) assert.ok(stockOf({}, id) > 0)
+  for (const id of FOOD_IDS)
+    assert.equal(stockOf({}, id) > 0, !isCaught(id), id)
 })
 
 test('food on the table is no longer in the fridge, and goes back', () => {

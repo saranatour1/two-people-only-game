@@ -1,6 +1,36 @@
 import type { ReactNode } from 'react'
 import type { FoodId } from '../../../convex/lib/kitchen'
 
+/** Half a fish, cut side up. */
+const fillet = ({
+  meat,
+  lines,
+  skin,
+}: {
+  meat: string
+  lines: string
+  skin: string
+}) => (
+  <>
+    <path
+      d="M10 74c0-20 16-34 40-34 26 0 46 12 60 28v14c-14 12-34 20-60 20-24 0-40-10-40-28z"
+      fill={skin}
+    />
+    <path
+      d="M10 68c0-18 16-30 40-30 26 0 46 12 60 26v8c-14 12-34 20-60 20-24 0-40-8-40-24z"
+      fill={meat}
+    />
+    <path
+      d="M30 48l12 18-12 18M50 44l12 22-12 22M70 48l10 18-10 18M88 56l6 11-6 11"
+      stroke={lines}
+      strokeWidth="4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  </>
+)
+
 /** Pictures of what people eat, in the style of the other shop pictures. */
 export const FOOD_PICTURES: Record<FoodId, ReactNode> = {
   egg: (
@@ -138,4 +168,6 @@ export const FOOD_PICTURES: Record<FoodId, ReactNode> = {
       />
     </>
   ),
+  fish: fillet({ meat: '#f3e6d8', lines: '#d3b9a8', skin: '#8b8a72' }),
+  salmon: fillet({ meat: '#ee8157', lines: '#fbd3b8', skin: '#7f8d95' }),
 }

@@ -23,6 +23,8 @@ export const WIDTHS: Record<ThingId, number> = {
   flour: 0.13,
   potato: 0.19,
   onion: 0.1,
+  fish: 0.18,
+  salmon: 0.18,
   plates: 0.25,
   cutlery: 0.09,
   glasses: 0.18,

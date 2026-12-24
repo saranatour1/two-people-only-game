@@ -1,5 +1,10 @@
-import { COOKBOOK, LESSONS, isKnown } from '../../../../convex/lib/cooking'
-import { FOOD, isFood, stockOf } from '../../../../convex/lib/kitchen'
+import {
+  COOKBOOK,
+  LESSONS,
+  isForPet,
+  isKnown,
+} from '../../../../convex/lib/cooking'
+import { FOOD, isCaught, isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { ItemPicture } from '../../ui/item-picture'
 import { Sheet } from '../../ui/sheet'
@@ -9,9 +14,11 @@ type Page = (typeof COOKBOOK)[number]
 /** Every dish: what it takes, what is missing, and how to learn the others. */
 export function Cookbook({
   kitchen,
+  petName,
   onClose,
 }: {
   kitchen: Kitchen
+  petName: string
   onClose: () => void
 }) {
   const isMissing = (food: FoodId) => stockOf(kitchen, food) < 1
@@ -49,7 +56,14 @@ export function Cookbook({
                         key={id}
                         className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-muted px-4 py-2"
                       >
-                        <span className="mr-auto font-bold">{name}</span>
+                        <span className="mr-auto font-bold">
+                          {name}
+                          {isForPet(id) && (
+                            <span className="block text-xs font-medium">
+                              For {petName}
+                            </span>
+                          )}
+                        </span>
                         <ul className="flex gap-1">
                           {needs.filter(isFood).map((food) => (
                             <Ingredient
@@ -93,6 +107,10 @@ const Ingredient = ({ food, missing }: { food: FoodId; missing: boolean }) => (
       <ItemPicture itemId={food} />
     </span>
     {FOOD[food].name}
-    {missing && <span className="font-bold text-destructive">Buy it</span>}
+    {missing && (
+      <span className="font-bold text-destructive">
+        {isCaught(food) ? 'Catch it' : 'Buy it'}
+      </span>
+    )}
   </li>
 )

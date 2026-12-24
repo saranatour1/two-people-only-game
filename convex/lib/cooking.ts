@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { luck } from './fishing.ts'
 
 /** What becomes of food in a pan. Everything follows from when it got hot. */
 
@@ -50,6 +51,8 @@ type Recipe = {
   needs: ReadonlyArray<string>
   /** Without it, everybody knows how to make this. */
   after?: Lesson
+  /** Cooked for the one that does not pay rent. */
+  pet?: true
 }
 /** What goes into each dish: one of each of these, and nothing else. */
 export const DISHES_COOKED = {
@@ -95,6 +98,16 @@ export const DISHES_COOKED = {
     needs: ['potato', 'egg', 'flour'],
     after: 'favour',
   },
+  salmon: { name: 'Gebratener Lachs', needs: ['salmon', 'butter'] },
+  salmonNoodles: {
+    name: 'Lachsnudeln',
+    needs: ['salmon', 'noodles', 'milk'],
+  },
+  backfisch: { name: 'Backfisch', needs: ['fish', 'flour', 'egg'] },
+  fishSoup: { name: 'Fischsuppe', needs: ['fish', 'potato', 'onion'] },
+  petMash: { name: 'Fischbrei', needs: ['fish', 'potato'], pet: true },
+  petSalmon: { name: 'Lachsschmaus', needs: ['salmon', 'egg'], pet: true },
+  petTreats: { name: 'Käseleckerli', needs: ['flour', 'cheese'], pet: true },
   /** Only from before there were recipes. Nobody can cook it any more. */
   leftovers: { name: 'Resteessen', needs: [] },
 } as const satisfies Record<string, Recipe>
@@ -115,6 +128,11 @@ export const isKnown = (
   { id, after }: { id: string; after?: Lesson },
   learned: Learned = [],
 ) => !after || learned.includes(id)
+
+/** Whether it was cooked for the pet. */
+export const isForPet = (id: string) =>
+  isCooked(id) && (DISHES_COOKED[id] as Recipe).pet === true
+export const PET_DISHES = COOKED_IDS.filter(isForPet)
 
 /** Every recipe that has all of these in it, and what each of them still needs. */
 function possible(foods: ReadonlyArray<string>, learned?: Learned) {
@@ -196,6 +214,18 @@ export function finished(pan: Pan, now: number): Meal {
 export const canStir = (pan: Pan, now: number) =>
   stageOf(pan, now) === 'cooking' &&
   now - (pan.stirredAt ?? pan.hotAt!) >= STIR_MS * 0.8
+
+/** So much fuller is the pet afterwards. Raw fish is a snack next to this. */
+export const PET_MEALS = { loved: 60, ate: 40 } as const
+/**
+ * What a pet makes of a pan that was cooked for it. It has a favourite of its
+ * own, forgives nothing that is black, and nobody ever finds out why.
+ */
+export function petVerdict(flat: string, { dish, how }: Meal) {
+  if (how === 'burnt' || how === 'raw') return 'refused'
+  const favourite = PET_DISHES[Math.floor(luck(flat) * PET_DISHES.length)]
+  return how === 'perfect' || dish === favourite ? 'loved' : 'ate'
+}
 
 /** What it does to whoever eats it. Raw and burnt food fills you up, barely. */
 export const DOES: Record<How, { health: number; energy: number }> = {

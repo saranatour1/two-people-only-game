@@ -5,7 +5,7 @@ import { isFood } from '../../../../convex/lib/kitchen'
 import type { FoodId } from '../../../../convex/lib/kitchen'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Model } from '../../world/real'
-import Thing, { Dirt, Plate } from './things'
+import Thing, { Dirt, FILLETS, Fillet, Plate } from './things'
 import { useCurrent } from '../../use-current'
 import { useHome } from '../../use-home'
 
@@ -128,6 +128,33 @@ const Egg = ({ paint, count, y }: { paint: Paint; count: number; y: number }) =>
       rough={0.55}
     />
   ))
+
+/** Off the heat, with a crust along the lines. */
+const Fried = ({
+  paint,
+  x = 0,
+  z = 0,
+  y = 0,
+  turn = 0,
+}: {
+  paint: Paint
+  x?: number
+  z?: number
+  y?: number
+  turn?: number
+}) => (
+  <group position={[x, y, z]} rotation={[0, turn, 0]} scale={0.66}>
+    <Fillet
+      meat={paint('#f0a07c')}
+      lines={paint('#b8672f')}
+      skin={paint(FILLETS.salmon.skin)}
+    />
+  </group>
+)
+/** Green on top, which makes anything look cooked. */
+const Herbs = ({ paint, y }: { paint: Paint; y: number }) => (
+  <Bits color={paint('#4f7d35')} count={8} wide={0.05} size={0.005} y={y} />
+)
 
 const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
   fried: (paint) => (
@@ -383,6 +410,141 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
       ))}
     </>
   ),
+  salmon: (paint) => (
+    <>
+      <Fried paint={paint} z={0.028} turn={0.25} />
+      <Fried paint={paint} z={-0.028} turn={0.1} />
+      <Block
+        at={[0.01, 0.019, 0.028]}
+        size={[0.018, 0.008, 0.016]}
+        color={paint('#f9e7a0')}
+        rough={0.3}
+        round={0.003}
+      />
+      <Herbs paint={paint} y={0.017} />
+    </>
+  ),
+  salmonNoodles: (paint) => (
+    <>
+      <Strands color={paint('#f3dfae')} />
+      <Bits
+        color={paint('#ee9468')}
+        count={9}
+        wide={0.048}
+        size={0.019}
+        y={0.026}
+      />
+      <Herbs paint={paint} y={0.036} />
+    </>
+  ),
+  backfisch: (paint) => (
+    <>
+      {[
+        [-0.03, 0, 0.01, 0.5],
+        [0.03, 0, 0.016, -0.4],
+        [0.002, 0.018, -0.02, 1.3],
+      ].map(([x, y, z, turn]) => (
+        <group key={x} position={[x, y, z]} rotation={[0, turn, 0]}>
+          <Ball
+            at={[0, 0.013, 0]}
+            size={[0.044, 0.014, 0.021]}
+            color={paint('#d8983d')}
+            rough={0.85}
+          />
+          <Bits
+            color={paint('#eec07a')}
+            count={8}
+            wide={0.024}
+            size={0.007}
+            y={0.024}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  fishSoup: (paint) => (
+    <>
+      <Rod
+        at={[0, 0.0045, 0]}
+        radius={0.077}
+        height={0.009}
+        color={paint('#e9cf96')}
+        rough={0.18}
+      />
+      <Bits
+        color={paint('#fbf3e8')}
+        count={7}
+        wide={0.055}
+        size={0.02}
+        y={0.008}
+      />
+      <Bits
+        color={paint('#e0b04c')}
+        count={9}
+        wide={0.06}
+        size={0.013}
+        y={0.009}
+      />
+      <Herbs paint={paint} y={0.015} />
+    </>
+  ),
+  petMash: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.006, 0]}
+        size={[0.064, 0.024, 0.062]}
+        color={paint('#ead9b4')}
+        rough={0.9}
+      />
+      {scatter(9, 0.045).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[x, 0.024 - Math.hypot(x, z) * 0.22, z]}
+          size={0.011}
+          color={paint(index % 2 ? '#fbf6ea' : '#c9a866')}
+          rough={0.9}
+        />
+      ))}
+    </>
+  ),
+  petSalmon: (paint) => (
+    <>
+      <Egg paint={paint} count={12} y={0.01} />
+      <Bits
+        color={paint('#ee8a5e')}
+        count={12}
+        wide={0.052}
+        size={0.016}
+        y={0.018}
+      />
+    </>
+  ),
+  petTreats: (paint) => (
+    <>
+      {scatter(15, 0.058).map(({ x, z, turn }, index) => (
+        <group
+          key={index}
+          position={[x, 0.006 + (index % 3) * 0.007, z]}
+          rotation={[0, turn, 0]}
+        >
+          {/* A little fish, for those who can read it. */}
+          <Ball
+            at={[0, 0, 0]}
+            size={[0.013, 0.005, 0.008]}
+            color={paint(index % 3 ? '#e2a946' : '#cd8a30')}
+            rough={0.75}
+          />
+          <Block
+            at={[-0.014, 0, 0]}
+            size={[0.007, 0.005, 0.012]}
+            color={paint('#cd8a30')}
+            rough={0.75}
+            round={0.002}
+          />
+        </group>
+      ))}
+    </>
+  ),
   leftovers: (paint) => (
     <>
       <Ball
@@ -412,6 +574,8 @@ const WHOLE: ReadonlyArray<FoodId> = [
   'potato',
   'onion',
   'butter',
+  'fish',
+  'salmon',
 ]
 const same: Paint = (color) => color
 

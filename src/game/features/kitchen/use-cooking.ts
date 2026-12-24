@@ -6,6 +6,7 @@ import {
   STIR_MS,
   cookedName,
   dishOf,
+  isForPet,
   isRecipe,
   stageOf,
 } from '../../../../convex/lib/cooking'
@@ -14,10 +15,13 @@ import { isFood } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import { tipFor, whyNot } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
-import { FIXED } from '../../world/levels'
+import { isFull } from '../../spots'
+import { FIXED, FLAT } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { mover, standAt } from '../../world/walker'
+import { serve as kneel } from '../care/helping'
 import type { FeatureGame } from '../feature'
+import { verdictOn } from '../fishing/words'
 import { MEAL, thingIn } from './items'
 import { COOK_AT, DINING, DINING_SEATS, STOVE_SPOT, TABLE_SPOT } from './places'
 import { chew, putDown, scrub, stirred } from './sound'
@@ -50,6 +54,7 @@ export function useCooking(
   const serve = useMutation(api.kitchen.serve)
   const scrape = useMutation(api.kitchen.scrape)
   const eat = useMutation(api.kitchen.eat)
+  const serveToPet = useMutation(api.kitchen.serveToPet)
   const wash = useMutation(api.kitchen.wash)
   const [busy, setBusy] = useState(false)
   /** Whether you are at it, and whether you pressed again in the meantime. */
@@ -215,6 +220,35 @@ export function useCooking(
           latest.current?.carry(MEAL)
         }),
     })
+
+  const { house, petAt } = game
+  if (carrying === MEAL && meal && petAt?.at === 'flat') {
+    const name = cookedName(meal.dish)
+    const full = isFull(house, now)
+    const forPet = isForPet(meal.dish)
+    spots.push({
+      id: 'bowl-cooked',
+      ...FLAT.bowl,
+      y: 0.9,
+      reach: 1.5,
+      label: forPet && full ? `${house.petName} is full` : `Serve the ${name}`,
+      off: forPet && full,
+      run: () => {
+        if (!forPet) {
+          tell(
+            `${name} is for people. The cookbook says what is for ${house.petName}.`,
+          )
+          return
+        }
+        void run(async () => {
+          const verdict = await serveToPet()
+          latest.current?.carry(null)
+          kneel()
+          tell(`${name}: ${verdictOn(house.petName, verdict)}`)
+        })
+      },
+    })
+  }
 
   const side = DINING_SEATS.findIndex(({ id }) => id === seat?.id)
   if (seat && side >= 0 && meal?.served && !meal.eaten?.includes(side)) {
