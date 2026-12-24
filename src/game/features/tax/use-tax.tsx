@@ -18,11 +18,17 @@ import { useHome } from '../../use-home'
 import type { Additions, FeatureGame, FeatureIcon } from '../feature'
 import { useNews } from '../use-news'
 import { EnvelopeIcon, ReceiptIcon } from './icons'
-import { LetterSheet } from './letter-sheet'
 import { ARRIVE, ENVELOPE, OFFICE, QUAST, SHOEBOX } from './places'
-import { QuestionSheet } from './question-sheet'
-import { TaxSheet } from './sheet'
 import { flap, stamp } from './sound'
+import { onDemand } from '../../ui/on-demand'
+
+const LetterSheet = onDemand(
+  async () => (await import('./letter-sheet')).LetterSheet,
+)
+const QuestionSheet = onDemand(
+  async () => (await import('./question-sheet')).QuestionSheet,
+)
+const TaxSheet = onDemand(async () => (await import('./sheet')).TaxSheet)
 
 const HomeScene = lazy(() => import('./home-scene'))
 const TownScene = lazy(() => import('./town-scene'))

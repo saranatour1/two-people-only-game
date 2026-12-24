@@ -11,10 +11,12 @@ import { makeMove, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { useNews } from '../use-news'
 import { BLOCKS, OFFICE } from './places'
-import { FamilySheet } from './sheets'
 import { weddingBells } from './sound'
 import { formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const FamilySheet = onDemand(async () => (await import('./sheets')).FamilySheet)
 
 const HomeScene = lazy(() => import('./home-scene'))
 const TownScene = lazy(() => import('./town-scene'))

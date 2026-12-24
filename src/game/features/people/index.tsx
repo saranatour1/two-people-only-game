@@ -44,12 +44,10 @@ import type { Feature, MapPin } from '../feature'
 import { BOWL } from '../death/use-bowl'
 import { formatCents } from '../sleep/money'
 import { useNews } from '../use-news'
-import { AskSheet } from './ask-sheet'
 import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
 import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
-import { FriendsSheet } from './friends-sheet'
 import { COOKIES, useCookies } from './use-cookies'
 import { useLevels } from './use-levels'
 import { STOOL_BLOCK } from './stool'
@@ -58,6 +56,12 @@ import type { Speech } from './folk'
 import { DOOR_OPEN_MS, HER, HER_BLOCK, WINDOW, herDay } from './grandma'
 import { capital, formatMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const AskSheet = onDemand(async () => (await import('./ask-sheet')).AskSheet)
+const FriendsSheet = onDemand(
+  async () => (await import('./friends-sheet')).FriendsSheet,
+)
 
 const Crowd = lazy(() => import('./crowd'))
 const Doorway = lazy(() => import('./doorway'))

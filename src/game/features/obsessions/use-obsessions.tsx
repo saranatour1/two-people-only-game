@@ -21,8 +21,13 @@ import type { Additions, FeatureGame } from '../feature'
 import { GrumpyIcon, SpiralIcon, TagIcon } from './icons'
 import { BOARD } from './places'
 import type { Row } from './scene'
-import { BoardSheet, CollectionSheet } from './sheets'
 import { useHome } from '../../use-home'
+import { onDemand } from '../../ui/on-demand'
+
+const BoardSheet = onDemand(async () => (await import('./sheets')).BoardSheet)
+const CollectionSheet = onDemand(
+  async () => (await import('./sheets')).CollectionSheet,
+)
 
 const Shelf = lazy(async () => ({ default: (await import('./scene')).Shelf }))
 const FreeBox = lazy(async () => ({

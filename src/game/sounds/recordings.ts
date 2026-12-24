@@ -37,7 +37,8 @@ export function loadRecordings() {
   // Unlike the speakers, this needs nobody to press something first.
   const decoder = new OfflineAudioContext(1, 1, 44_100)
   for (const file of Object.values(TAKES).flat())
-    void fetch(asset(`/sounds/${file}.mp3`))
+    // The flat is seen before anything in it is heard.
+    void fetch(asset(`/sounds/${file}.mp3`), { priority: 'low' })
       .then((answer) => {
         if (!answer.ok) throw new Error(`${file}: ${answer.status}`)
         return answer.arrayBuffer()

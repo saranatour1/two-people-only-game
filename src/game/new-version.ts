@@ -14,7 +14,7 @@ export function newerThan(running: string | null, page: string) {
 }
 
 /** The one that runs here. Null while developing, where nothing is replaced. */
-const running =
+export const running =
   typeof document === 'undefined'
     ? null
     : entryOf([...document.scripts].map(({ src }) => src).join(' '))

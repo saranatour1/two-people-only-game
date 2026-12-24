@@ -5,6 +5,7 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
+import { PICK_LINE } from '~/game/loading'
 import { WAIT_FOR_FILES } from '~/game/missing-files'
 import { DRAW_LAST_PET } from '~/game/pet-drawn'
 import appCss from '../styles/app.css?url'
@@ -51,14 +52,15 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    // The script puts the colors of your pet on it.
+    // The scripts put the colors of your pet on it, and the first line on the body.
     <html lang="en" suppressHydrationWarning>
       <head>
         <ScriptOnce>{WAIT_FOR_FILES}</ScriptOnce>
         <HeadContent />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <ScriptOnce>{DRAW_LAST_PET}</ScriptOnce>
+        <ScriptOnce>{PICK_LINE}</ScriptOnce>
         <Outlet />
         <Scripts />
       </body>
