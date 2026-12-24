@@ -5,6 +5,7 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
+import { WAIT_FOR_FILES } from '~/game/missing-files'
 import { DRAW_LAST_PET } from '~/game/pet-drawn'
 import appCss from '../styles/app.css?url'
 
@@ -33,6 +34,7 @@ function RootDocument() {
     // The script puts the colors of your pet on it.
     <html lang="en" suppressHydrationWarning>
       <head>
+        <ScriptOnce>{WAIT_FOR_FILES}</ScriptOnce>
         <HeadContent />
       </head>
       <body>
