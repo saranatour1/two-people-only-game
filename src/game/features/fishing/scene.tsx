@@ -142,6 +142,8 @@ function guess(move: string, time: number): Phase {
         strain: 0.5 + 0.25 * Math.sin(time * 2.1),
         slack: 0,
         left: 1,
+        spin: 0.5,
+        clean: false,
         runs: Math.sin(time * 1.3) > 0.5,
       }
     default:

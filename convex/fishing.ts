@@ -22,6 +22,8 @@ export const land = mutation({
     water: rules.waterIdValidator,
     power: v.number(),
     at: v.number(),
+    fly: v.optional(v.boolean()),
+    clean: v.optional(v.number()),
     keep: v.boolean(),
   },
   returns: v.null(),
@@ -34,26 +36,35 @@ export const land = mutation({
       spot?.place === 'town' &&
       stands.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < NEAR)
     if (!isThere) throw new ConvexError('You are not at the water.')
-    if (!rules.isBelievable(cast, fishing.last?.[user._id], Date.now()))
+    if (
+      !rules.isEquipped(cast, fishing) ||
+      !rules.isBelievable(cast, fishing.last?.[user._id], Date.now())
+    )
       throw new ConvexError('That one got away.')
 
     const caught = rules.biting({ ...cast, by: user._id })
     const { kind, cm } = caught
-    const { name: fish, junk } = rules.kindOf(kind)
+    const { name: fish, junk, pays = 0 } = rules.kindOf(kind)
     const bucket = fishing.bucket ?? []
     const isKept = keep && !junk
     if (isKept && bucket.length >= rules.BUCKET)
       throw new ConvexError('The bucket is full.')
     const isBox = keep && kind === 'box' && household.boxes < MAX_BOXES
     const news = rules.newsOf(fishing.book, caught)
+    const book = rules.writtenDown(fishing.book, caught, user._id)
+    const clean = rules.cleanOf(book)
+    const prize =
+      clean > rules.cleanOf(fishing.book) ? rules.CLEANER[clean - 1].pays : 0
+    const money = (isBox ? 0 : pays) + prize
     await patchHousehold(ctx, household, {
       fishing: {
         ...fishing,
-        book: rules.writtenDown(fishing.book, caught, user._id),
+        book,
         bucket: isKept ? [...bucket, caught] : bucket,
         last: { ...fishing.last, [user._id]: cast.at },
       },
       ...(isBox && { boxes: household.boxes + 1 }),
+      ...(money > 0 && { wallet: household.wallet + money }),
     })
     const about = { kind: 'fishing', by: user._id }
     if (isBox)
@@ -74,6 +85,39 @@ export const land = mutation({
             : `${name} caught your first ${fish.toLowerCase()}: ${cm} cm.`,
         about,
       )
+    if (prize)
+      await logEvent(
+        ctx,
+        household._id,
+        `${name} pulled piece of trash number ${rules.trashIn(book)} out of the Böhme. The town says thank you with €${prize}, and the salmon have heard about it.`,
+        about,
+      )
+    return null
+  },
+})
+
+/** Something from the tackle shop, for both of you. */
+export const buy = mutation({
+  args: { id: rules.tackleIdValidator },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const { fishing = {}, wallet } = household
+    const tackle = fishing.tackle ?? []
+    if (tackle.includes(id)) throw new ConvexError('You two have one already.')
+    const { name: thing, price } = rules.TACKLE[id]
+    if (wallet < price)
+      throw new ConvexError(`You are €${price - wallet} short.`)
+    await patchHousehold(ctx, household, {
+      wallet: wallet - price,
+      fishing: { ...fishing, tackle: [...tackle, id] },
+    })
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} bought a ${thing.toLowerCase()} for €${price}. It was a sensible decision, says ${name}.`,
+      { kind: 'fishing', by: user._id },
+    )
     return null
   },
 })
@@ -148,9 +192,11 @@ export const view = homeView({
       }),
     ),
     bucket: v.array(v.object({ kind: v.string(), cm: v.number() })),
+    tackle: v.array(rules.tackleIdValidator),
   }),
   of: ({ fishing }) => ({
     book: fishing?.book ?? {},
     bucket: fishing?.bucket ?? [],
+    tackle: fishing?.tackle ?? [],
   }),
 })
