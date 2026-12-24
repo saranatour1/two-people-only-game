@@ -1,11 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import type {
-  DirectionalLight,
-  Mesh,
+import {
+  DepthTexture,
+  LessEqualCompare,
+  LinearFilter,
+  RedFormat,
+  UnsignedIntType,
   WebGLRenderTarget,
-  WebGLRenderer,
 } from 'three'
+import type { DirectionalLight, Mesh, WebGLRenderer } from 'three'
 import { isDue } from './pace'
 import { sorter } from './still'
 
@@ -26,6 +29,17 @@ const aimOf = ({ matrixWorld, target, shadow }: DirectionalLight) => {
     ...target.matrixWorld.elements.slice(12, 15),
     ...[left, right, top, bottom],
   ].join()
+}
+
+/**
+ * What three.js would make by itself, but with one byte for the colour of each
+ * dot instead of four, because nobody reads it. At 4096 that saves 48 MB.
+ */
+function shadowPicture({ x, y }: { x: number; y: number }) {
+  const depthTexture = new DepthTexture(x, y, UnsignedIntType)
+  depthTexture.compareFunction = LessEqualCompare
+  depthTexture.minFilter = depthTexture.magFilter = LinearFilter
+  return new WebGLRenderTarget(x, y, { format: RedFormat, depthTexture })
 }
 
 /**
@@ -62,6 +76,7 @@ function keepShadows(gl: WebGLRenderer) {
     const { moving, still, changed } = sort(scene, now)
     const newAim = aimOf(light)
     const isNew = changed || newAim !== aim || !shadow.map
+    shadow.map ??= shadowPicture(shadow.mapSize)
     aim = newAim
     isStale ||= isNew || now - keptAt > REFRESH
     // While the light goes along with somebody, keeping it is of no use.
@@ -76,7 +91,7 @@ function keepShadows(gl: WebGLRenderer) {
         kept.dispose()
         kept = null
       }
-      shadow.map = kept
+      shadow.map = kept ?? shadowPicture(shadow.mapSize)
       without(moving, draw)
       kept = shadow.map
       shadow.map = map

@@ -21,8 +21,8 @@ import { PlaceLight } from '../world/real'
 import { isAboard } from '../world/aboard'
 import { YOU, isSomebodyMoving } from '../world/bodies'
 import { serverNow } from '../clock'
-import { Pace, Strain, useDots } from '../world/frames'
-import { LAZY } from '../world/pace'
+import { Pace, useDots } from '../world/frames'
+import { CALM, LAZY } from '../world/pace'
 import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { pictureTilt } from '../features/drinks/tipsy'
@@ -163,8 +163,8 @@ const SETTLES = 0.5
 const LIES = 0.02
 
 /**
- * Half as many pictures while the map lies still, because the people on it are
- * a few pixels tall.
+ * Few pictures while the map lies still, because the people on it are a few
+ * pixels tall. In the street there is always water or a flake that moves.
  */
 function Asks({
   view,
@@ -180,10 +180,12 @@ function Asks({
   })
   const isLazy = () => still.current > SETTLES
   return (
-    <>
-      <Pace isLazy={isLazy} />
-      <Strain onStrain={onStrain} isLazy={isLazy} />
-    </>
+    <Pace
+      name="Town"
+      isLazy={isLazy}
+      most={() => (isLazy() ? CALM : LAZY)}
+      onStrain={onStrain}
+    />
   )
 }
 
@@ -215,7 +217,8 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
         shadows
         // `Asks` draws the pictures. Held still, only what changes is drawn.
         frameloop={props.paused && !hidden ? 'demand' : 'never'}
-        dpr={dpr}
+        // As small as it gets, because its memory stays taken meanwhile.
+        dpr={hidden ? 0.1 : dpr}
         camera={{ fov: 52, near: 0.3, far: 26_000, position: [24, 3, 70] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >

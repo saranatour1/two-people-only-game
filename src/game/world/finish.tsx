@@ -82,6 +82,7 @@ const finishShader = () =>
     uniforms: {
       picture: { value: null },
       shade: { value: null },
+      shades: { value: true },
       texel: { value: new Vector2() },
     },
     vertexShader,
@@ -89,13 +90,17 @@ const finishShader = () =>
       varying vec2 vUv;
       uniform sampler2D picture;
       uniform sampler2D shade;
+      uniform bool shades;
       uniform vec2 texel;
       void main() {
-        float light = 0.0;
-        for (int x = 0; x < 4; x++)
-          for (int y = 0; y < 4; y++)
-            light += texture2D(shade, vUv + (vec2(x, y) - 1.5) * texel).r;
-        light /= 16.0;
+        float light = 1.0;
+        if (shades) {
+          light = 0.0;
+          for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
+              light += texture2D(shade, vUv + (vec2(x, y) - 1.5) * texel).r;
+          light /= 16.0;
+        }
         vec3 color = texture2D(picture, vUv).rgb;
         // Bounced light keeps the corners warm instead of black.
         gl_FragColor = vec4(color * mix(vec3(0.16, 0.12, 0.1), vec3(1.0), light), 1.0);
@@ -109,10 +114,11 @@ const finishShader = () =>
   })
 
 /**
- * The soft darkness where things touch. It costs a second look at the whole
- * room each frame, so a slow computer plays without it.
+ * Draws the room and develops it for the screen. `shades` adds the soft
+ * darkness where things touch. That costs a second look at the whole room each
+ * frame, so a slow computer plays without it.
  */
-export function Finish() {
+export function Finish({ shades }: { shades: boolean }) {
   const { size, viewport } = useThree()
   const parts = useMemo(() => {
     const picture = new WebGLRenderTarget(1, 1, {
@@ -152,12 +158,15 @@ export function Finish() {
     const { picture, shade, shading, finishing, quad } = parts
     gl.setRenderTarget(picture)
     gl.render(scene, camera)
-    shading.uniforms.depth.value = picture.depthTexture
-    shading.uniforms.lens.value.copy(camera.projectionMatrix)
-    shading.uniforms.unlens.value.copy(camera.projectionMatrixInverse)
-    gl.setRenderTarget(shade)
-    quad.material = shading
-    quad.render(gl)
+    if (shades) {
+      shading.uniforms.depth.value = picture.depthTexture
+      shading.uniforms.lens.value.copy(camera.projectionMatrix)
+      shading.uniforms.unlens.value.copy(camera.projectionMatrixInverse)
+      gl.setRenderTarget(shade)
+      quad.material = shading
+      quad.render(gl)
+    }
+    finishing.uniforms.shades.value = shades
     finishing.uniforms.picture.value = picture.texture
     finishing.uniforms.shade.value = shade.texture
     gl.setRenderTarget(null)
