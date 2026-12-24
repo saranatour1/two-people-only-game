@@ -11,6 +11,7 @@ import {
   soberIn,
 } from '../../../../convex/lib/drinks'
 import type { DrinkId } from '../../../../convex/lib/drinks'
+import { closedNow } from '../../../../convex/lib/hours'
 import { serverNow } from '../../clock'
 import { BeerIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
@@ -70,6 +71,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   if (!game || !state) return null
   const { run, seat } = game
   const free = game.doing.state === 'free' && !busy
+  const closed = closedNow('pub', now)
 
   /** To the mouth, for both of you to see. False if something came between. */
   const sip = async () => {
@@ -127,8 +129,10 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       ...COUNTER,
       y: 1.7,
       reach: 1.9,
-      label: 'Order a drink',
+      label: closed ?? 'Order a drink',
+      off: closed !== null,
       run: () => {
+        if (closed) return
         if (handsFree(carrying)) game.open()
         else setTold('Your hands are full. Put that down first.')
       },
@@ -175,12 +179,13 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   return {
     spots,
     blocks: { town: BLOCKS },
-    scenes: { town: <Town /> },
+    scenes: { town: <Town isOpen={!closed} /> },
     pins: [
       {
         id: 'pub',
         name: PUB.name,
         detail: 'Drinks',
+        closed,
         Icon: BeerIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,

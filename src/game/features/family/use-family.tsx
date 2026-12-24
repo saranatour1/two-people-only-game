@@ -2,6 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { REGISTRY, REGISTRY_FEE, VOW_MS } from '../../../../convex/lib/family'
+import { closedNow } from '../../../../convex/lib/hours'
 import { RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { beside } from '../../world/levels'
@@ -46,6 +47,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
   const { run, place, doing, partner } = game
   const { ask, engaged, vow, married } = family
   const free = doing.state === 'free'
+  const closed = closedNow('office', now)
   const me = game.me._id
   const theirName = partner?.name ?? 'Your partner'
 
@@ -71,10 +73,12 @@ export function useFamily(game: FeatureGame | null): Additions | null {
       y: 2.3,
       reach: DOOR_REACH,
       label:
-        openVow?.by === me
+        closed ??
+        (openVow?.by === me
           ? `Waiting for ${theirName}`
-          : `Say “I do”, ${formatMoney(REGISTRY_FEE)}`,
-      run: () => void run(() => sayYes()),
+          : `Say “I do”, ${formatMoney(REGISTRY_FEE)}`),
+      off: closed !== null,
+      run: () => !closed && void run(() => sayYes()),
     })
 
   const theirAsk = ask && ask.by !== me ? ask : null
@@ -103,6 +107,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
           {
             id: 'family-registry',
             name: 'Registry office',
+            closed,
             Icon: RingsIcon,
             x: OFFICE.x,
             z: OFFICE.z,

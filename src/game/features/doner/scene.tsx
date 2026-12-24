@@ -16,6 +16,7 @@ import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
+import { Shutter } from '../../world/shutter'
 import { walker } from '../../world/walker'
 import { BIN, BOARD, FRONT, TABLES } from './places'
 import { carve } from './sounds'
@@ -85,17 +86,32 @@ function paint(
 /** The three shops. `last` is the last order in your flat. */
 export default function Town({
   last,
+  isOpen,
 }: {
+  isOpen: boolean
   last: { shop: ShopId; at: number } | undefined
 }) {
   return SHOP_IDS.map((id) => (
-    <Shop key={id} id={id} carvedAt={last?.shop === id ? last.at : 0} />
+    <Shop
+      key={id}
+      id={id}
+      isOpen={isOpen}
+      carvedAt={last?.shop === id ? last.at : 0}
+    />
   ))
 }
 
 const isCarving = (carvedAt: number) => serverNow() - carvedAt < CARVING_MS
 
-function Shop({ id, carvedAt }: { id: ShopId; carvedAt: number }) {
+function Shop({
+  id,
+  isOpen,
+  carvedAt,
+}: {
+  id: ShopId
+  isOpen: boolean
+  carvedAt: number
+}) {
   const { x, z, turn } = SHOPS[id]
   const style = STYLES[id]
   const [near, setNear] = useState(false)
@@ -134,7 +150,10 @@ function Shop({ id, carvedAt }: { id: ShopId; carvedAt: number }) {
           color="#141617"
         />
       </Baked>
-      {near && (
+      {!isOpen && (
+        <Shutter width={W - 0.32} from={COUNTER + 0.045} to={2.6} z={0.1} />
+      )}
+      {near && isOpen && (
         <>
           <Spit carvedAt={carvedAt} />
           <Salads />

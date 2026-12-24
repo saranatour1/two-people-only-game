@@ -21,6 +21,7 @@ import {
   needLevel,
 } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
+import { jobClosed } from './lib/hours'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { RESCUE_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
@@ -321,6 +322,8 @@ export const startShift = mutation({
   returns: v.null(),
   handler: async (ctx, { shiftId }) => {
     const { user, household, name } = await requireHome(ctx)
+    const closed = jobClosed(shiftId, Date.now())
+    if (closed) throw new ConvexError(`${closed}.`)
     const players = await usersIn(ctx, household._id)
     if (players.length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')

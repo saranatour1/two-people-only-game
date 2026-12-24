@@ -7,6 +7,7 @@ import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
+import { Shutter } from '../../world/shutter'
 import { sign } from '../../world/textures'
 import { walker } from '../../world/walker'
 import { FRONT, LETTERBOX } from './places'
@@ -34,7 +35,13 @@ const CLERK: Look = {
 const away = () => Math.hypot(walker.x - OFFICE.x, walker.z - OFFICE.z)
 
 /** The post office. Your parcel is on the counter while it `isWaiting`. */
-export default function Office({ isWaiting }: { isWaiting: boolean }) {
+export default function Office({
+  isWaiting,
+  isOpen,
+}: {
+  isWaiting: boolean
+  isOpen: boolean
+}) {
   const [near, setNear] = useState(false)
   const wait = useRef(0)
   useFrame((_, delta) => {
@@ -49,7 +56,10 @@ export default function Office({ isWaiting }: { isWaiting: boolean }) {
         <Shell />
         <Letterbox />
       </Baked>
-      {near && (
+      {!isOpen && (
+        <Shutter width={W - 0.24} from={COUNTER + 0.045} to={2.6} z={0.27} />
+      )}
+      {near && isOpen && (
         <Suspense>
           <Shelves />
           {isWaiting && (

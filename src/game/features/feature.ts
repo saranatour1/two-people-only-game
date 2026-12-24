@@ -99,6 +99,8 @@ export type MapPin = {
   name: string
   /** What it is or what waits there, in a word or two. Only the list shows it. */
   detail?: string
+  /** Why nobody gets in there now. The list shows it instead of `detail`. */
+  closed?: string | null
   Icon?: Icon
   /** Listed with the offices instead of among the places to go. */
   office?: boolean

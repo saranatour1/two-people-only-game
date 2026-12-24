@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { GAME_DAY, GAME_HOUR, GAME_MINUTE } from './clock.ts'
+import {
+  HOURS,
+  closedNow,
+  isOpenAt,
+  isSunday,
+  isWorthATrip,
+  jobClosed,
+  opensNext,
+} from './hours.ts'
+import type { OpensId } from './hours.ts'
+import { OPEN_SHIFTS } from './parked.ts'
+
+const ALL = Object.keys(HOURS) as Array<OpensId>
+/** Midnight at the start of a Sunday in the game. */
+const sunday =
+  Array.from({ length: 7 }, (_, day) => (9_000 + day) * GAME_DAY).find(
+    isSunday,
+  ) ?? NaN
+const monday = sunday + GAME_DAY
+const saturday = sunday - GAME_DAY
+
+test('one day in seven is a Sunday, from midnight to midnight', () => {
+  const week = Array.from({ length: 7 }, (_, day) => sunday + day * GAME_DAY)
+  assert.deepEqual(week.map(isSunday), [true, ...Array(6).fill(false)])
+  assert.ok(isSunday(monday - 1))
+  assert.ok(!isSunday(sunday - 1))
+})
+
+test('everything is shut all Sunday', () => {
+  for (const id of ALL)
+    for (let hour = 0; hour < 24; hour++) {
+      assert.ok(!isOpenAt(id, sunday + hour * GAME_HOUR), `${id} at ${hour}`)
+      assert.equal(
+        closedNow(id, sunday + hour * GAME_HOUR),
+        'Closed on Sundays',
+      )
+    }
+})
+
+test('on other days they open and close by the clock', () => {
+  for (const id of ALL) {
+    const opens = monday + HOURS[id].from * GAME_HOUR
+    const closes = monday + HOURS[id].to * GAME_HOUR
+    assert.ok(!isOpenAt(id, opens - 1), id)
+    assert.ok(isOpenAt(id, opens), id)
+    assert.ok(isOpenAt(id, closes - 1), id)
+    assert.ok(!isOpenAt(id, closes), id)
+    assert.equal(closedNow(id, opens), null)
+  }
+})
+
+test('a closed door says when it opens again', () => {
+  const at = (day: number, hour: number) =>
+    closedNow('market', day + hour * GAME_HOUR)
+  assert.equal(at(monday, 6), 'Closed until 07:00')
+  assert.equal(at(monday, 23), 'Closed until 07:00')
+  // Tomorrow is Sunday, so it is the day after.
+  assert.equal(at(saturday, 23), 'Closed until Monday, 07:00')
+})
+
+test('it is open at the moment that it names', () => {
+  for (const id of ALL)
+    for (let at = saturday; at < monday + GAME_DAY; at += 20 * GAME_MINUTE) {
+      if (isOpenAt(id, at)) continue
+      const opens = opensNext(id, at)
+      assert.ok(opens > at && isOpenAt(id, opens), id)
+      assert.ok(!isOpenAt(id, opens - 1), id)
+    }
+})
+
+test('there is always a way to earn money, also on a Sunday', () => {
+  for (let hour = 0; hour < 48; hour++) {
+    const now = saturday + hour * GAME_HOUR
+    const open = OPEN_SHIFTS.filter(({ id }) => !jobClosed(id, now))
+    assert.ok(open.length >= 2)
+  }
+  assert.equal(jobClosed('cafe', sunday), 'Closed on Sundays')
+})
+
+test('nobody is sent to a place that is shut', () => {
+  const noon = 12 * GAME_HOUR
+  assert.ok(!isWorthATrip('doner', sunday + noon))
+  assert.ok(!isWorthATrip('offices', sunday + noon))
+  assert.ok(isWorthATrip('doner', monday + noon))
+  assert.ok(isWorthATrip('tiergarten', sunday + noon))
+})

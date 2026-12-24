@@ -3,6 +3,7 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { SHOPS, fullFor, isWarm } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
+import { closedNow } from '../../../../convex/lib/hours'
 import { useNow } from '../../use-now'
 import { FIXED } from '../../world/levels'
 import type { Spot } from '../../world/spot'
@@ -64,6 +65,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   const theirs = partner && state.players?.[partner.id]
   const free = game.doing.state === 'free' && !eating
   const full = fullFor(eater?.ate, now)
+  const closed = closedNow('doner', now)
 
   /** Bite by bite, for both to see, and then the server knows. */
   const eatIt = async () => {
@@ -106,8 +108,10 @@ export function useDoner(game: FeatureGame | null): Additions | null {
           z,
           y: 1.62,
           reach: 1.9,
-          label: 'Order a döner',
+          label: closed ?? 'Order a döner',
+          off: closed !== null,
           run: () => {
+            if (closed) return
             setShop(id)
             game.open()
           },
@@ -152,11 +156,12 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   return {
     spots,
     blocks: { town: BLOCKS },
-    scenes: { town: <Town last={state.last} /> },
+    scenes: { town: <Town last={state.last} isOpen={!closed} /> },
     pins: ARRIVALS.map(({ id, name, x, z }) => ({
       id: `doner-${id}`,
       name,
       detail: 'Döner',
+      closed,
       Icon: FoodIcon,
       x,
       z,
