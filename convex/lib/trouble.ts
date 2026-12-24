@@ -30,7 +30,12 @@ export const troubleValidator = v.union(
     puddles: v.array(v.number()),
   }),
   v.object({ ...begun, kind: v.literal('parcel'), owner: v.string() }),
-  v.object({ ...begun, kind: v.literal('complaint'), about: v.number() }),
+  v.object({
+    ...begun,
+    kind: v.literal('complaint'),
+    /** Which of COMPLAINTS it is, or the music. */
+    about: v.union(v.number(), v.literal('music')),
+  }),
   v.object({ ...begun, kind: v.literal('scam'), asks: v.number() }),
 )
 export type Trouble = Infer<typeof troubleValidator>
@@ -127,6 +132,9 @@ export const COMPLAINTS = [
   'Your doormat is three centimetres over the line. I have the photos.',
   'Somebody has been breathing on the banister.',
 ] as const
+const ABOUT_MUSIC = 'I can hear your music in the cellar. The cellar is locked.'
+export const complaint = ({ about }: Of<'complaint'>) =>
+  about === 'music' ? ABOUT_MUSIC : COMPLAINTS[about]
 
 /** `random` is always a number from 0 to 1, as Math.random gives it. */
 export const oneOf = <T>(list: ReadonlyArray<T>, random: number): T =>
@@ -180,6 +188,15 @@ export function begin(
       return { ...base, kind, asks: 18 + Math.floor(roll() * 8) }
   }
 }
+
+/** Nothing else brings the caretaker up the stairs so fast. */
+export const beginAboutMusic = (id: string, now: number): Trouble => ({
+  id,
+  startedAt: now,
+  endsAt: now + LASTS_MS.complaint,
+  kind: 'complaint',
+  about: 'music',
+})
 
 /** Two different clues, and then the place where the bike is. */
 export function bikeRoute(roll: () => number): Array<string> {

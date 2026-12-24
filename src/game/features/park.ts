@@ -6,7 +6,7 @@ import type { Place } from '../world/levels'
 import type { Additions, FeatureGame } from './feature'
 
 /** These have parts of their own that wait, and look at `house.arrived` for it. */
-type Partly = 'favours' | 'death'
+type Partly = 'favours' | 'death' | 'police'
 type Waits = Exclude<ArrivalId, Partly> | 'benefits'
 
 /**
@@ -27,12 +27,11 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   milestones: ['notice'],
   // Doors and signs of houses that are still there.
   museum: ['scenes', 'blocks'],
-  obsessions: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
-  police: ['scenes', 'blocks'],
   tax: [],
   tiergarten: ['scenes', 'blocks'],
-  trouble: ['scenes', 'blocks'],
+  // What came of it, once somebody has dealt with a neighbour.
+  trouble: ['scenes', 'blocks', 'notice'],
 }
 const canWait = (name: string): name is keyof typeof LEFT =>
   Object.hasOwn(LEFT, name)

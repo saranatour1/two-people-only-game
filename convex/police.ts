@@ -10,6 +10,7 @@ import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
 import { logEvent, patchHousehold } from './lib/house'
 import {
+  CARETAKER_AFTER_MS,
   CAUGHT_CHANCE,
   COVER_CHANCE,
   GRANDMA_CHANCE,
@@ -40,8 +41,10 @@ import {
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
+import { upset } from './care'
 import { ringBell } from './neighbours'
 import { AWAY_AFTER_MS } from './presence'
+import { complainAboutMusic } from './trouble'
 import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -504,21 +507,29 @@ export const stopMusic = mutation({
   },
 })
 
-/** Somebody downstairs has had enough of the music, if it still plays. */
+/** Somebody downstairs has had enough of the music, if it still plays. So has the pet. */
 export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const music = (await ctx.db.get('households', householdId))?.police?.music
-    if (music?.at !== at) return null
+    const household = await ctx.db.get('households', householdId)
+    const music = household?.police?.music
+    if (!household || music?.at !== at) return null
     const quiet = isQuietTime(at)
     const who = { userId: music.by, householdId }
-    await tell(
-      ctx,
-      who,
-      quiet
-        ? 'Someone bangs on the wall. It is quiet time.'
-        : 'Someone bangs on the wall.',
+    for (const { _id } of await usersIn(ctx, householdId))
+      await tell(
+        ctx,
+        { userId: _id, householdId },
+        quiet
+          ? 'Someone bangs on the wall. It is quiet time.'
+          : 'Someone bangs on the wall.',
+      )
+    await upset(ctx, household)
+    await ctx.scheduler.runAfter(
+      CARETAKER_AFTER_MS,
+      internal.police.fetchCaretaker,
+      { householdId, at },
     )
     await logEvent(
       ctx,
@@ -529,6 +540,18 @@ export const complain = internalMutation({
       { kind: 'crime', by: music.by },
     )
     await commit(ctx, who, quiet ? 'noise-at-night' : 'noise')
+    return null
+  },
+})
+
+/** The bang on the wall did not help. */
+export const fetchCaretaker = internalMutation({
+  args: { householdId: v.id('households'), at: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, at }) => {
+    const household = await ctx.db.get('households', householdId)
+    if (household?.police?.music?.at === at)
+      await complainAboutMusic(ctx, household)
     return null
   },
 })
