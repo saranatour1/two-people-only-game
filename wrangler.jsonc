@@ -2,7 +2,13 @@
   "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
   "name": "two-people-only-game",
   "compatibility_date": "2026-12-22",
-  "main": "./cloudflare/missing.ts",
+  "main": "./cloudflare/worker.ts",
+  // The address of the backend, which the page has in it as well.
+  "vars": { "CONVEX_URL": "https://cloud.two-people-only.online" },
+  "durable_objects": {
+    "bindings": [{ "name": "TOGETHER", "class_name": "Together" }],
+  },
+  "migrations": [{ "tag": "together", "new_sqlite_classes": ["Together"] }],
   "assets": {
     "directory": "./dist/client",
     "not_found_handling": "single-page-application",
