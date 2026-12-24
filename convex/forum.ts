@@ -47,6 +47,8 @@ const TALK_OF_THE_TOWN_MS = 20 * MINUTE
 /** The newest comments of a thread. Older ones are not shown. */
 const MAX_COMMENTS = 200
 const BATCH = 200
+/** Fewer, because each comment looks at the whole thread around it. */
+const FORGET_BATCH = 20
 
 type Written = Extract<Doc<'posts'>, { type: 'post' | 'comment' }>
 type Post = Extract<Doc<'posts'>, { type: 'post' }>
@@ -617,6 +619,55 @@ export const remove = mutation({
     return null
   },
 })
+
+/**
+ * Deletes what a player wrote, voted and reported, bit by bit. False once there
+ * is nothing left.
+ */
+export async function forgetAuthor(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<boolean> {
+  const author = { kind: 'player' as const, id: userId }
+  const rows = await ctx.db
+    .query('posts')
+    .withIndex('by_author', (q) => q.eq('author', author))
+    .take(FORGET_BATCH)
+  for (const row of rows) {
+    if (row.type === 'vote') {
+      const about = await ctx.db.get('posts', row.votedOn)
+      if (about && about.type !== 'vote')
+        await ctx.db.patch('posts', about._id, {
+          score: about.score - row.value,
+        })
+    } else
+      await ctx.scheduler.runAfter(0, internal.forum.clear, { id: row._id })
+    if (row.type === 'comment') await forgetComment(ctx, row)
+    await ctx.db.delete('posts', row._id)
+  }
+  const reports = await ctx.db
+    .query('reports')
+    .withIndex('by_by', (q) => q.eq('by', userId))
+    .take(BATCH)
+  for (const { _id } of reports) await ctx.db.delete('reports', _id)
+  return rows.length > 0 || reports.length > 0
+}
+
+/** Under somebody else's post, the town may have answered them by name. */
+async function forgetComment(ctx: MutationCtx, { postId, name }: Comment) {
+  const post = await ctx.db.get('posts', postId)
+  if (post?.type !== 'post') return
+  await ctx.db.patch('posts', postId, { comments: post.comments - 1 })
+  for (const { _id, to } of await commentsOn(ctx, postId))
+    if (to === name) await ctx.db.patch('posts', _id, { to: undefined })
+  if (post.author.kind !== 'player') return
+  const { id } = post.author
+  const householdId = (await ctx.db.get('users', id))?.householdId
+  if (householdId)
+    await patchForum(ctx, householdId, id, ({ news }) => ({
+      news: news?.from === name ? undefined : news,
+    }))
+}
 
 /** Deletes the votes, reports and comments of something that is gone, bit by bit. */
 export const clear = internalMutation({
