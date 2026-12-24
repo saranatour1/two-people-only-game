@@ -53,6 +53,7 @@ export function Wardrobe({
   run,
   problem,
   title = 'Wardrobe',
+  save = 'Save look',
   onWear,
   onClose,
   children,
@@ -61,6 +62,8 @@ export function Wardrobe({
   run: Run
   problem: string | null
   title?: string
+  /** What the button says that puts it on. */
+  save?: string
   /** Dresses someone else instead of you. */
   onWear?: (look: Look) => Promise<unknown>
   onClose: () => void
@@ -236,7 +239,7 @@ export function Wardrobe({
                 if (await run(() => wear(look))) onClose()
               }}
             >
-              Save look
+              {save}
             </Button>
             <Button
               variant="outline"

@@ -25,9 +25,11 @@ type UserError = Exclude<
 /** The one card that floats over the flat until you live in it. */
 export function Card({
   title,
+  about,
   children,
 }: {
   title: string
+  about?: string | null
   children: ReactNode
 }) {
   return (
@@ -38,6 +40,7 @@ export function Card({
       <h1 className="text-[2rem] leading-[1.05] font-black tracking-tight text-balance">
         {title}
       </h1>
+      {about && <p className="-mt-2 leading-snug">{about}</p>}
       {children}
     </section>
   )
@@ -75,6 +78,9 @@ export function Field({
   )
 }
 
+/** A phone has no keys to walk with, and most invites are opened on one. */
+const hasKeys = () => window.matchMedia('(any-pointer: fine)').matches
+
 const KNOWN = 'has-account'
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
@@ -82,9 +88,12 @@ type Problem = { field: 'username' | 'password' | 'form'; text: string }
 
 export function SignIn({
   title,
+  about,
   onSubmit,
 }: {
   title: string
+  /** What the game is, for somebody who has never seen it. */
+  about: string | null
   onSubmit: () => void
 }) {
   const [isNew, setIsNew] = useState(() => localStorage.getItem(KNOWN) === null)
@@ -114,7 +123,12 @@ export function SignIn({
   }
 
   return (
-    <Card title={title}>
+    <Card title={title} about={isNew ? about : null}>
+      {!hasKeys() && (
+        <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm font-semibold">
+          You walk with a keyboard, so open this page on a laptop.
+        </p>
+      )}
       <form onSubmit={submit} noValidate className="grid gap-4">
         <Field
           label="Username"

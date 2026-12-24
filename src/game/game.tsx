@@ -89,6 +89,7 @@ import {
 } from './ui/icons'
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
+import { EveningSheet, InviteSheet } from './ui/welcome'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
@@ -101,6 +102,9 @@ const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const WALKED = 'has-walked'
 const TITLE = 'Two people, one pet'
+const ABOUT = 'Share a flat with someone, and a pet that likes only one of you.'
+/** The flat whose first card you have closed already, by the card's name. */
+const CLOSED = { invite: 'closed-invite', evening: 'closed-evening' } as const
 const LATE_AFTER_MS = 2_000
 /** With less than this, the list says how to earn some. */
 const SHORT_OF_MONEY = 15
@@ -125,6 +129,8 @@ type Sheet =
   | 'leave'
   | 'name'
   | 'code'
+  | 'invite'
+  | 'evening'
   | FeatureName
 /** For someone who lies in bed without a browser to say so. */
 const ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
@@ -555,6 +561,33 @@ export function Game() {
     !added.panel &&
     !added.call
   const isOutdated = useNewVersion(isIdle)
+  // A new flat first asks for its second person. Once both have a face, it says
+  // what the evening is about, until the pet has picked a lap for the first time.
+  const intro =
+    !liveHome || !me?.look || tonight?.last !== null
+      ? null
+      : !partner
+        ? 'invite'
+        : partner.look
+          ? 'evening'
+          : null
+  const introFor =
+    intro && isIdle && localStorage.getItem(CLOSED[intro]) !== homeId
+      ? intro
+      : null
+  useEffect(() => {
+    if (introFor) setSheet(introFor)
+  }, [introFor])
+  const closeIntro = (card: keyof typeof CLOSED) => {
+    if (homeId) localStorage.setItem(CLOSED[card], homeId)
+    setSheet(null)
+  }
+  // Somebody came in while you were still looking at the link, or left again.
+  const isShared = partner !== undefined
+  useEffect(() => {
+    const isOver = isShared ? 'invite' : 'evening'
+    setSheet((now) => (now === isOver ? null : now))
+  }, [isShared])
   const toggleMap = () => (mapOpen ? setMapOpen(false) : openMap())
   const latestMap = useRef(toggleMap)
   latestMap.current = toggleMap
@@ -603,7 +636,8 @@ export function Game() {
 
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
   const step =
-    walked && playing && !covered
+    // The carrier is all there is to walk to, so it shows from the start.
+    (walked || homeless) && playing && !covered && !arriving
       ? nextStep({ home, place, carrying, parcels, spots })
       : null
   /** What the game itself has to say, before what the features have. */
@@ -653,6 +687,7 @@ export function Game() {
       })
     return icons
   }
+  const goalOpens = goal?.opens
   const toward: FeatureIcon | null =
     goal && canLeave && !step
       ? {
@@ -660,9 +695,9 @@ export function Game() {
           detail: goal.why,
           Icon: GOAL_ICONS[goal.about],
           run:
-            goal.opens === 'map'
+            goalOpens === 'map'
               ? openMap
-              : goal.opens && (() => setSheet('shop')),
+              : goalOpens && (() => setSheet(goalOpens)),
         }
       : null
 
@@ -738,29 +773,42 @@ export function Game() {
               bowl: hasFoodOut(home?.house, now) ? 'full' : 'empty',
             }}
             cat={
-              homeless
+              !home || !playing
                 ? null
-                : home
-                  ? {
-                      petName: home.house.petName,
-                      look: home.house.look,
-                      lastReaction: home.house.lastReaction,
-                      hungry:
-                        !home.house.learned.some(
-                          ({ verdict }) => verdict !== 'no',
-                        ) ||
-                        needLevel('food', home.house.needs.food, now) <=
-                          NEED_ALARM_LEVEL,
-                      bored:
-                        needLevel('fun', home.house.needs.fun, now) <=
+                : {
+                    petName: home.house.petName,
+                    look: home.house.look,
+                    lastReaction: home.house.lastReaction,
+                    hungry:
+                      !home.house.learned.some(
+                        ({ verdict }) => verdict !== 'no',
+                      ) ||
+                      needLevel('food', home.house.needs.food, now) <=
                         NEED_ALARM_LEVEL,
-                    }
-                  : invite?.status === 'open'
-                    ? { ...DEMO_CAT, look: invite.look }
-                    : DEMO_CAT
+                    bored:
+                      needLevel('fun', home.house.needs.fun, now) <=
+                      NEED_ALARM_LEVEL,
+                  }
             }
-            choosing={homeless && sheet === 'name' ? petLook : null}
-            carrier={homeless ? (sheet === 'name' ? 'open' : 'closed') : null}
+            choosing={
+              playing
+                ? homeless && sheet === 'name'
+                  ? petLook
+                  : null
+                : invite?.status === 'open'
+                  ? invite.look
+                  : // Not some other pet, while the invite is still loading.
+                    joinCode && !invite
+                    ? null
+                    : PET_LOOKS[0].id
+            }
+            carrier={
+              homeless && playing
+                ? sheet === 'name'
+                  ? 'open'
+                  : 'closed'
+                : null
+            }
             landing={landing ?? null}
             look={look}
             carrying={carrying}
@@ -851,6 +899,7 @@ export function Game() {
           place={place}
           {...toDo([...ownIcons(), ...added.icons], toward)}
           prize={tonight?.last === null ? prizeOf(home.house.petName) : null}
+          wishesMet={tonight?.met ?? 0}
           mood={added.mood}
           mapOpen={overTown}
           phoneOpen={sheet === 'phone'}
@@ -905,7 +954,11 @@ export function Game() {
         !walked &&
         !covered &&
         !overTown &&
-        !carrying && <WalkKeys />}
+        !carrying && (
+          <WalkKeys
+            why={homeless ? 'Somebody is waiting in the carrier' : null}
+          />
+        )}
       {homeless && !sheet && !deciding && (
         <div className="absolute top-4 right-4 z-20 flex gap-3.5">
           <Button
@@ -932,6 +985,13 @@ export function Game() {
               : joinCode && invite
                 ? NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
                 : TITLE
+          }
+          about={
+            invite?.status === 'open'
+              ? `Live with them. Every evening ${invite.petName} picks one lap: yours or ${invite.hostName}’s.`
+              : joinCode
+                ? 'Ask for a new link, or adopt a pet of your own.'
+                : ABOUT
           }
           onSubmit={() => {
             joinOnArrival.current = invite?.status === 'open'
@@ -1019,7 +1079,18 @@ export function Game() {
           worn={me?.look ?? null}
           run={run}
           problem={problem}
+          {...(arriving && { title: 'Who are you?', save: 'That’s me' })}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {home && sheet === 'invite' && (
+        <InviteSheet house={home.house} onClose={() => closeIntro('invite')} />
+      )}
+      {home && partner && sheet === 'evening' && (
+        <EveningSheet
+          house={home.house}
+          partnerName={partner.name}
+          onClose={() => closeIntro('evening')}
         />
       )}
       {home && sheet === 'diary' && (
@@ -1093,14 +1164,6 @@ const ROOMS = {
 const NO_ENTRY = {
   full: 'Two people already live there',
   missing: 'That invite does not work',
-}
-
-const DEMO_CAT = {
-  petName: 'The cat',
-  look: PET_LOOKS[0].id,
-  lastReaction: null,
-  hungry: false,
-  bored: false,
 }
 
 /** A finished bowl is soon empty. A refused one stays, as a reproach. */

@@ -9,6 +9,7 @@ import {
   findItem,
   needLevel,
 } from '../../../convex/lib/catalog'
+import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import type {
   Additions,
   Beckoning,
@@ -48,6 +49,7 @@ export function Hud({
   next,
   others,
   prize,
+  wishesMet,
   mood,
   mapOpen,
   phoneOpen,
@@ -65,6 +67,8 @@ export function Hud({
   others: ReadonlyArray<FeatureIcon>
   /** What all of it is for, until you have seen it once. */
   prize: string | null
+  /** How many of the pet's wishes came true this evening. */
+  wishesMet: number
   mood: Additions['mood']
   mapOpen: boolean
   phoneOpen: boolean
@@ -133,7 +137,14 @@ export function Hud({
             </div>
           </div>
         </div>
-        {!mapOpen && next && <ToDo next={next} others={others} prize={prize} />}
+        {!mapOpen && next && (
+          <ToDo
+            next={next}
+            others={others}
+            prize={prize}
+            wishesMet={wishesMet}
+          />
+        )}
         {!mapOpen && house.deliveries.length > 0 && (
           <ul data-over-map aria-label="On the way" className="flex gap-3">
             {house.deliveries.map((parcel) => (
@@ -212,10 +223,12 @@ function ToDo({
   next,
   others,
   prize,
+  wishesMet,
 }: {
   next: FeatureIcon
   others: ReadonlyArray<FeatureIcon>
   prize: string | null
+  wishesMet: number
 }) {
   const [open, setOpen] = useState(false)
   const list = useId()
@@ -229,9 +242,10 @@ function ToDo({
       )}
     >
       {prize && (
-        <h2 className="border-b-3 border-foreground bg-primary px-3.5 py-1.5 text-sm font-bold text-primary-foreground">
-          {prize}
-        </h2>
+        <div className="flex items-center gap-3 border-b-3 border-foreground bg-primary px-3.5 py-1.5 text-primary-foreground">
+          <h2 className="mr-auto min-w-0 text-sm font-bold">{prize}</h2>
+          <Wishes met={wishesMet} />
+        </div>
       )}
       <div
         // Pops in when it is something new.
@@ -264,6 +278,21 @@ function ToDo({
         ))}
       </ul>
     </section>
+  )
+}
+
+/** One paw for each wish. When all are full, it is time for the sofa. */
+function Wishes({ met }: { met: number }) {
+  const says = `${met} of ${WISHES_A_DAY} wishes came true`
+  return (
+    <span role="img" aria-label={says} title={says} className="flex gap-0.5">
+      {Array.from({ length: WISHES_A_DAY }, (_, index) => (
+        <PawIcon
+          key={index}
+          className={cn('size-5', index < met ? 'text-accent' : 'opacity-35')}
+        />
+      ))}
+    </span>
   )
 }
 
@@ -559,20 +588,23 @@ function Bar({
   )
 }
 
-/** The only instructions in the game. They go once you have walked a metre. */
-export function WalkKeys() {
+/** How to walk, and where to. It goes once you have walked a metre. */
+export function WalkKeys({ why }: { why: string | null }) {
   return (
-    <div
-      role="img"
-      aria-label="Walk with W, A, S and D or the arrow keys"
-      className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-2.5 rounded-2xl bg-card p-4 shadow-lg max-sm:bottom-32"
-    >
-      <span />
-      <Key>W</Key>
-      <span />
-      <Key>A</Key>
-      <Key>S</Key>
-      <Key>D</Key>
+    <div className="absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32">
+      {why && <p className="leading-tight font-black">{why}</p>}
+      <div
+        role="img"
+        aria-label="Walk with W, A, S and D or the arrow keys"
+        className="grid grid-cols-3 gap-2.5"
+      >
+        <span />
+        <Key>W</Key>
+        <span />
+        <Key>A</Key>
+        <Key>S</Key>
+        <Key>D</Key>
+      </div>
     </div>
   )
 }
