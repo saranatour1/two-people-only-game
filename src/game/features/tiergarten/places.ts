@@ -197,7 +197,7 @@ export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap((bench) => {
       pose: 'sit',
       ...at(0.1),
       turn: bench.turn,
-      y: 0.02,
+      y: 0,
       leave: [at(0.85), at(-0.85)],
     }
   })

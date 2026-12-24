@@ -18,6 +18,7 @@ import { standAt } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { BAG } from '../store/use-store'
+import { Cookbook } from './cookbook'
 import { MEAL, itemOf, thingIn } from './items'
 import { LookIn } from './look-in'
 import { BAG_AT, DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
@@ -65,7 +66,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
   const unpack = useMutation(api.kitchen.unpack)
   const put = useMutation(api.kitchen.put)
   const clear = useMutation(api.kitchen.clear)
-  const [store, setStore] = useState<StoreId>('fridge')
+  const [store, setStore] = useState<StoreId | 'cookbook'>('fridge')
   const [busy, setBusy] = useState(false)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -85,14 +86,18 @@ export function useKitchen(game: FeatureGame | null): Additions {
   }, [place, staysHome])
 
   const kitchen = state ?? {}
-  const cooking = useCooking(state ? game : null, kitchen, setTold)
+  const cooking = useCooking(state ? game : null, kitchen, setTold, () => {
+    setStore('cookbook')
+    game?.open()
+  })
   const partner = game?.partner ?? null
   const shelves = shelvesOf(kitchen, [carrying, partner?.spot?.carrying])
   const table = kitchen.table ?? []
   const hasBag = Object.keys(kitchen.bag ?? {}).length > 0
   const free = game?.doing.state === 'free'
-  const looking =
+  const opened =
     game && state && game.isOpen && free && place === 'flat' ? store : null
+  const looking = opened === 'cookbook' ? null : opened
   const { meal, dirty } = kitchen
   const added: Additions = {
     scenes: {
@@ -303,18 +308,23 @@ export function useKitchen(game: FeatureGame | null): Additions {
   return {
     ...added,
     spots,
-    sheet: looking && (
-      <LookIn
-        game={game}
-        store={looking}
-        things={Object.entries(PILES).flatMap(([id, pile]) =>
-          pile.store === looking && shelves[id] > 0
-            ? [{ id, name: nameOf(id), count: shelves[id] }]
-            : [],
-        )}
-        onTake={take}
-        onClose={game.close}
-      />
-    ),
+    sheet:
+      opened === 'cookbook' ? (
+        <Cookbook kitchen={kitchen} onClose={game.close} />
+      ) : (
+        looking && (
+          <LookIn
+            game={game}
+            store={looking}
+            things={Object.entries(PILES).flatMap(([id, pile]) =>
+              pile.store === looking && shelves[id] > 0
+                ? [{ id, name: nameOf(id), count: shelves[id] }]
+                : [],
+            )}
+            onTake={take}
+            onClose={game.close}
+          />
+        )
+      ),
   }
 }

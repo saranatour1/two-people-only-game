@@ -3,7 +3,7 @@ import type { Point } from '../../world/path'
 /** How far in front of the sofa it walks up and down. */
 const FRONT_X = 1.85
 /** In front of each of the two seats. */
-const SIDES = [1.98, 2.62] as const
+const SIDES = [1.9, 2.7] as const
 const MIDDLE = 2.3
 /** It looks at the two of you, with its back to the table. */
 const FACING = -Math.PI / 2

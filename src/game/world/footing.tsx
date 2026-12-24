@@ -23,8 +23,11 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 /** Whatever walks brings its own shade: `userData={WALKS}`. */
 export const WALKS = { walks: true }
 
-/** Just above the thickest rug, in metres. */
-const LAYER = 0.024
+/**
+ * Just above the thickest rug, which is 0.024 metres. At the same height the
+ * rug would hide the shade.
+ */
+const LAYER = 0.027
 /** Things this high above the floor no longer darken it. */
 const HIGH = 0.55
 /** Seconds between two looks. Furniture seldom moves. */
@@ -134,8 +137,13 @@ export function Footing({ place, x, z, w, d }: Ground & { place: string }) {
           uniform sampler2D near;
           uniform sampler2D wide;
           void main() {
-            float dark = texture2D(near, vUv).r * 0.5 + texture2D(wide, vUv).r * 0.4;
-            gl_FragColor = vec4(vec3(0.05, 0.03, 0.02), min(0.62, dark));
+            float close = texture2D(near, vUv).r;
+            float dark = close * 0.5 + texture2D(wide, vUv).r * 0.6;
+            // Lamps shine through furniture, so right under it, such as under
+            // the bed, it has to be darker than around it.
+            float under = smoothstep(0.12, 0.5, close);
+            dark = min(mix(0.62, 0.86, under), dark + 0.32 * under);
+            gl_FragColor = vec4(vec3(0.05, 0.03, 0.02), dark);
           }`,
       }),
     }

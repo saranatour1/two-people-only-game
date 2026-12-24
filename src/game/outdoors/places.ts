@@ -1,4 +1,6 @@
-import type { ShiftId } from '../../../convex/lib/catalog'
+import { SHIFTS } from '../../../convex/lib/catalog.ts'
+import type { ShiftId } from '../../../convex/lib/catalog.ts'
+import { OUTSIDE } from '../features/offices/places.ts'
 
 export type Stand = { x: number; z: number; turn: number }
 
@@ -26,6 +28,15 @@ export const JOBS: Record<ShiftId, { x: number; z: number; y: number }> = {
   cafe: { x: -34, z: 55.5, y: 13 },
   guard: { x: -114.5, z: -183, y: 26 },
   night: { x: 47.5, z: 37.5, y: 13 },
+}
+
+/**
+ * Where a shift is done, and where you are when it is over. The jobs from the
+ * Agentur für Arbeit have no place of their own, and end in front of it.
+ */
+export const jobAt = (shift: { name: string }): Stand => {
+  const job = SHIFTS.find(({ name }) => name === shift.name)
+  return job ? { x: JOBS[job.id].x, z: JOBS[job.id].z, turn: 0 } : OUTSIDE.work
 }
 
 /** Where you stand on the pavement in front of your door. */

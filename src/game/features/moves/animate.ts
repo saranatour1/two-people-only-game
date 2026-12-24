@@ -84,6 +84,11 @@ export function animate(
       doing,
     }: { speed: number; crouching: boolean; doing: Doing | null },
     seconds: number,
+    /**
+     * On a chair the body stays as straight as it stands, and only the legs
+     * bend. The recording bends the back of somebody far thinner.
+     */
+    onChair = false,
   ) {
     if (
       seen === undefined ||
@@ -95,7 +100,8 @@ export function animate(
     }
 
     const goal = new Map<string, number>()
-    const move = playing && moveOf(playing.id)
+    const does = playing && moveOf(playing.id)
+    const move = onChair && does?.clip === 'Sit' ? null : does
     const action = move && actions.get(move.clip)
     const over =
       !action ||

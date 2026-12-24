@@ -15,7 +15,7 @@ import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, knock, throughDoor } from './sound'
 import { Splash } from './splash'
-import { HOME, homeStep } from './outdoors/places'
+import { HOME, jobAt } from './outdoors/places'
 import { surname } from './surname'
 import { complaints, isKept, nextStep, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
@@ -25,10 +25,11 @@ import { useAction } from './use-action'
 import { useCurrent, useMemory } from './use-current'
 import { prizeOf } from './goals'
 import type { Goal } from './goals'
+import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
 import { useNow } from './use-now'
 import { usePresence } from './use-presence'
-import { behindBars, inCell, inHall } from './world/levels'
+import { behindBars, beside, inCell, inHall } from './world/levels'
 import type { Place } from './world/levels'
 import { SEATS, freeSeat, seatAt } from './world/seats'
 import { actionsAt } from './world/spot'
@@ -77,7 +78,7 @@ import {
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
 import { Shop } from './ui/shop'
-import { TownMap, jobAt } from './ui/town-map'
+import { TownMap } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
 import { Button } from '~/components/ui/button'
 import { formatSignedMoney } from '~/lib/format'
@@ -203,18 +204,28 @@ export function Game() {
     setSheet(null)
     // Only when the flat changes, not when the partner list does.
   }, [homeId])
-  // Work happens in town and jail in a cell. Both end in your own hallway.
+  /** The flat you live in, while you are at work. */
+  const workedFrom = useRef<string | null>(null)
+  // Work happens in town and jail in a cell. After work you are still in town,
+  // and go home when you like. Jail ends in your own hallway.
   useEffect(() => {
+    // Not if you moved out, or died while you were there.
+    const staysOut =
+      !working &&
+      !inJail &&
+      doing.state === 'free' &&
+      workedFrom.current !== null &&
+      workedFrom.current === homeId
+    workedFrom.current = working ? homeId : null
     setMapOpen(false)
     if (inJail) {
       setSheet(null)
       standAt(inCell(outfit))
       setPlace('jail')
-    } else if (working) {
-      // After a reload you are nowhere yet, so wait by your own door.
-      if (place !== 'town') standAt(homeStep(outfit))
+    } else if (home?.me.shift) {
+      standAt(beside(jobAt(home.me.shift), outfit))
       setPlace('town')
-    } else {
+    } else if (!staysOut) {
       setPlace((now) => (now === 'town' || now === 'jail' ? 'flat' : now))
       standAt(inHall(outfit))
     }
@@ -481,6 +492,21 @@ export function Game() {
   }, [choosing])
   const hasHome = useRef(false)
   hasHome.current = home !== null
+  // At home, with empty hands and nothing going on. A reload puts you in the hall.
+  const isIdle =
+    home !== null &&
+    place === 'flat' &&
+    doing.state === 'free' &&
+    !carrying &&
+    !seat &&
+    !covered &&
+    !overTown &&
+    !looksOut &&
+    !dressing &&
+    !added.alone &&
+    !added.panel &&
+    !added.call
+  const isOutdated = useNewVersion(isIdle)
   const toggleMap = () => (mapOpen ? setMapOpen(false) : openMap())
   const latestMap = useRef(toggleMap)
   latestMap.current = toggleMap
@@ -893,6 +919,14 @@ export function Game() {
       )}
       {home && sheet === 'leave' && (
         <Leave house={home.house} run={run} onClose={() => setSheet(null)} />
+      )}
+      {isOutdated && !covered && !dressing && (
+        <Button
+          className="absolute bottom-4 left-4 z-30 h-11 px-4"
+          onClick={() => window.location.reload()}
+        >
+          Load the new version
+        </Button>
       )}
       <Note
         text={

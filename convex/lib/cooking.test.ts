@@ -2,53 +2,118 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   BURNT_MS,
+  COOKBOOK,
   DISHES_COOKED,
   DONE_MS,
+  LESSONS,
   OFF_MS,
-  STIR_EVERY_MS,
+  STIR_MS,
+  belongs,
   canStir,
   dishOf,
   finished,
   ideaFor,
+  isRecipe,
   stageOf,
+  taughtBy,
 } from './cooking.ts'
 import { isFood } from './kitchen.ts'
+import { tipFor, whyNot } from './recipes.ts'
 
-test('what is in the pan decides what it becomes', () => {
-  assert.equal(dishOf(['egg']), 'fried')
-  assert.equal(dishOf(['butter', 'egg', 'ham']), 'fried')
+test('a dish is what its recipe says, in any order', () => {
+  assert.equal(dishOf(['butter', 'egg']), 'fried')
   assert.equal(dishOf(['egg', 'milk']), 'scrambled')
-  assert.equal(dishOf(['egg', 'milk', 'flour', 'butter']), 'pancakes')
-  assert.equal(dishOf(['potato', 'onion', 'ham']), 'potatoes')
-  assert.equal(dishOf(['noodles', 'cheese', 'onion']), 'spaetzle')
-  assert.equal(dishOf(['noodles', 'tomato', 'cheese']), 'pasta')
-  assert.equal(dishOf(['bread', 'cheese']), 'toast')
-  assert.equal(dishOf(['bread', 'egg', 'milk']), 'frenchToast')
+  assert.equal(dishOf(['flour', 'egg', 'milk']), 'pancakes')
+  assert.equal(dishOf(['ham', 'potato', 'onion']), 'potatoes')
 })
 
-test('anything else is what you make of leftovers', () => {
-  assert.equal(dishOf(['flour']), 'leftovers')
-  assert.equal(dishOf(['butter']), 'leftovers')
-  assert.equal(dishOf(['noodles', 'milk', 'bread']), 'leftovers')
+test('nothing else makes a dish', () => {
+  for (const foods of [
+    [],
+    ['egg'],
+    ['egg', 'egg'],
+    ['egg', 'butter', 'ham'],
+    ['egg', 'tomato'],
+    ['noodles', 'tomato', 'onion', 'cheese'],
+  ])
+    assert.equal(isRecipe(foods), false, foods.join())
 })
 
-test('it knows what goes with what is in the pan, if you have it', () => {
-  const has =
-    (...foods: Array<string>) =>
-    (food: string) =>
-      foods.includes(food)
-  assert.deepEqual(ideaFor(['noodles'], has('tomato')), {
+test('only food that a recipe has goes in together', () => {
+  assert.equal(belongs(['egg']), true)
+  assert.equal(belongs(['egg', 'milk']), true)
+  assert.equal(belongs(['egg', 'egg']), false)
+  assert.equal(belongs(['egg', 'tomato'], []), false)
+  assert.equal(belongs(['noodles', 'tomato', 'cheese']), false)
+})
+
+const has =
+  (...foods: Array<string>) =>
+  (food: string) =>
+    foods.includes(food)
+
+test('it knows what is next, first of what you have at home', () => {
+  assert.deepEqual(ideaFor(['noodles'], has('tomato', 'onion')), {
     id: 'pasta',
-    missing: ['tomato'],
+    missing: ['tomato', 'onion'],
+    toBuy: [],
   })
-  assert.equal(ideaFor(['noodles'], has('egg')), null)
-  assert.equal(ideaFor(['egg'], has('milk')), null)
-  assert.equal(
-    ideaFor(['noodles', 'bread'], () => true),
-    null,
-  )
+  assert.deepEqual(ideaFor(['noodles'], has()), {
+    id: 'noodles',
+    missing: ['butter'],
+    toBuy: ['butter'],
+  })
   assert.equal(ideaFor([], has('bread', 'cheese'))?.id, 'toast')
-  assert.equal(ideaFor([], has()), null)
+  assert.equal(ideaFor(['egg', 'milk'], has())?.id, 'pancakes')
+  assert.equal(ideaFor(['egg', 'butter'], has()), null)
+})
+
+test('it says kindly why something stays out', () => {
+  const none = { egg: 0, milk: 0, butter: 0, bread: 0, flour: 0 }
+  assert.equal(whyNot({}, [], 'ham'), null)
+  assert.equal(whyNot({}, ['egg'], 'milk'), null)
+  assert.equal(whyNot({}, ['egg'], 'egg'), 'There is egg in it already.')
+  assert.equal(
+    whyNot({}, ['egg'], 'cheese'),
+    'No recipe has cheese with egg. Add butter for Spiegelei.',
+  )
+  assert.equal(
+    tipFor({}, ['egg', 'milk']),
+    'That makes Rührei. Or add flour for Pfannkuchen.',
+  )
+  assert.equal(tipFor({ stock: none }, ['egg', 'milk']), 'That makes Rührei.')
+  assert.equal(
+    tipFor({ stock: none }, ['egg']),
+    'The supermarket has butter for Spiegelei.',
+  )
+  assert.equal(
+    tipFor({}, ['egg', 'ham']),
+    'No recipe has all of that. Take it out again.',
+  )
+})
+
+test('a dish that nobody has taught you stays out of the pan', () => {
+  assert.equal(
+    whyNot({}, ['egg'], 'tomato'),
+    'You have no recipe with egg and tomato yet. The cookbook knows how to get one.',
+  )
+  assert.equal(whyNot({ learned: ['menemen'] }, ['egg'], 'tomato'), null)
+  assert.equal(ideaFor(['egg'], has('tomato', 'onion'))?.id, 'fried')
+  assert.equal(
+    ideaFor(['egg'], has('tomato', 'onion'), ['menemen'])?.id,
+    'menemen',
+  )
+})
+
+test('everything that teaches a recipe teaches one, and no two are alike', () => {
+  for (const lesson of Object.keys(LESSONS)) assert.ok(taughtBy(lesson), lesson)
+  const all = COOKBOOK.map(({ needs }) => [...needs].sort().join())
+  assert.equal(new Set(all).size, all.length)
+  // Whoever cooks for it can cook that.
+  for (const { after } of COOKBOOK) {
+    const before = COOKBOOK.find(({ id }) => id === after)
+    if (before) assert.equal(before.after, undefined)
+  }
 })
 
 test('every recipe can be cooked with what there is, and is reached', () => {
@@ -72,16 +137,18 @@ test('it turns out as well as you looked after it', () => {
   const pan = { in: ['egg'], hotAt: 1_000 }
   assert.equal(finished(pan, 1_000 + DONE_MS - 1).how, 'raw')
   assert.equal(finished(pan, 1_000 + DONE_MS).how, 'good')
-  assert.equal(finished({ ...pan, stirs: 2 }, 1_000 + DONE_MS).how, 'perfect')
+  assert.equal(finished({ ...pan, stirs: 2 }, 1_000 + DONE_MS).how, 'good')
+  assert.equal(finished({ ...pan, stirs: 3 }, 1_000 + DONE_MS).how, 'perfect')
   assert.equal(finished({ ...pan, stirs: 9 }, 1_000 + BURNT_MS).how, 'burnt')
   assert.equal(finished(pan, 1_000 + OFF_MS * 3).how, 'burnt')
 })
 
-test('stirring counts once in a while', () => {
+test('stirring counts once around the pan, and only while it cooks', () => {
   const pan = { in: ['egg'], hotAt: 1_000 }
-  assert.equal(canStir(pan, 1_000 + STIR_EVERY_MS - 1), false)
-  assert.equal(canStir(pan, 1_000 + STIR_EVERY_MS), true)
+  assert.equal(canStir(pan, 1_000 + STIR_MS / 2), false)
+  assert.equal(canStir(pan, 1_000 + STIR_MS), true)
   const stirred = { ...pan, stirs: 1, stirredAt: 9_000 }
-  assert.equal(canStir(stirred, 9_000 + STIR_EVERY_MS - 1), false)
+  assert.equal(canStir(stirred, 9_000 + STIR_MS / 2), false)
+  assert.equal(canStir(stirred, 9_000 + STIR_MS), true)
   assert.equal(canStir(stirred, 1_000 + DONE_MS), false)
 })

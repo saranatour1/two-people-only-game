@@ -42,8 +42,10 @@ export const MOVES = {
   text: { clip: 'Idle', pose: 'text', loops: true },
   /** With a hand in the fridge or the cupboard, and the door open. */
   rummage: { clip: 'Idle', pose: 'reach', loops: true },
-  /** Round and round in a pan, or over a plate in the sink. */
+  /** Round and round in the pan, with a spoon. */
   stir: { clip: 'Idle', pose: 'stir', loops: true },
+  /** The same over a plate in the sink. */
+  scrub: { clip: 'Idle', pose: 'scrub', loops: true },
   /** Down to the floor, to pick something up. */
   bend: { clip: 'Crouch', pose: 'reach', loops: true },
   /** Down on both knees beside the pet. */
