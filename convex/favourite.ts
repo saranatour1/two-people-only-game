@@ -7,6 +7,7 @@ import { requireHome } from './lib/access'
 import { arrivedIn, findArrival, nextArrival } from './lib/arrivals'
 import { LAP_MS, sitsOnSofa } from './lib/care'
 import { FULL_LEVEL, MAX_PLAYERS, needLevel } from './lib/catalog'
+import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import * as rules from './lib/favourite'
 import type { Hooks } from './lib/features'
@@ -177,6 +178,7 @@ export const decide = internalMutation({
       `${household.petName} picked ${names[picked.winner]}. ${rules.whyText(picked, (id) => names[id])}`,
       { kind: 'favourite', by: picked.winner },
     )
+    await learn(ctx, { householdId, userId: picked.winner }, 'lap')
     const arrival = findArrival(brings)
     if (arrival)
       await logEvent(

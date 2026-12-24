@@ -40,9 +40,20 @@ export const LESSONS = {
   pancakes: 'Stir Pfannkuchen until they are perfect.',
   potatoes: 'Stir Bratkartoffeln until they are perfect.',
   noodles: 'Stir Butternudeln until they are perfect.',
+  roast: 'Stir Röstkartoffeln until they are perfect.',
+  mash: 'Stir Kartoffelpüree until it is perfect.',
+  lap: 'Let your pet pick a lap in the evening.',
+  bath: 'Give your pet a bath.',
+  walk: 'Take your pet for a walk.',
+  trash: 'Take the trash out.',
+  chore: 'Lose a game over a chore, then do the chore.',
+  bowl: 'Bring Grandma her bowl back, washed.',
   candle: 'Eat together at a set table with a candle.',
   doner: 'Eat a döner.',
   favour: 'Do somebody in town a favour.',
+  bench: 'Sit on a bench together in the Tiergarten.',
+  ride: 'Ride the roller coaster together.',
+  married: 'Eat together once you are married.',
 } as const
 export type Lesson = keyof typeof LESSONS
 
@@ -100,6 +111,61 @@ export const DISHES_COOKED = {
     name: 'Kartoffelpuffer',
     needs: ['potato', 'egg', 'flour'],
     after: 'favour',
+  },
+  gratin: {
+    name: 'Kartoffelgratin',
+    needs: ['potato', 'milk', 'cheese'],
+    after: 'roast',
+  },
+  potatoSoup: {
+    name: 'Kartoffelsuppe',
+    needs: ['potato', 'onion', 'milk'],
+    after: 'mash',
+  },
+  omelette: {
+    name: 'Käseomelett',
+    needs: ['egg', 'butter', 'cheese'],
+    after: 'lap',
+  },
+  milkNoodles: {
+    name: 'Milchnudeln',
+    needs: ['noodles', 'milk', 'butter'],
+    after: 'bath',
+  },
+  onionTart: {
+    name: 'Zwiebelkuchen',
+    needs: ['flour', 'onion', 'egg'],
+    after: 'walk',
+  },
+  bake: {
+    name: 'Nudelauflauf',
+    needs: ['noodles', 'ham', 'cheese'],
+    after: 'trash',
+  },
+  strammerMax: {
+    name: 'Strammer Max',
+    needs: ['bread', 'ham', 'egg'],
+    after: 'chore',
+  },
+  potatoSalad: {
+    name: 'Kartoffelsalat',
+    needs: ['potato', 'egg', 'onion'],
+    after: 'bowl',
+  },
+  tomatoToast: {
+    name: 'Tomatenbrot',
+    needs: ['bread', 'tomato', 'cheese'],
+    after: 'bench',
+  },
+  schmalzkuchen: {
+    name: 'Schmalzkuchen',
+    needs: ['flour', 'milk', 'butter'],
+    after: 'ride',
+  },
+  weddingSoup: {
+    name: 'Hochzeitssuppe',
+    needs: ['egg', 'noodles', 'onion'],
+    after: 'married',
   },
   salmon: { name: 'Gebratener Lachs', needs: ['salmon', 'butter'] },
   salmonNoodles: {

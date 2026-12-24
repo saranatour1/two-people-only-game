@@ -319,7 +319,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         action('bowl', 'Give the bowl back', async () => {
           if (!(await ask(id, () => returnBowl()))) return
           game.carry(null)
-          setNote('She brings it back full in a few minutes.')
         }),
       )
     if (id === 'grandma' && place === 'stairs') {
