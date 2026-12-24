@@ -75,6 +75,9 @@ export const MOVES = {
   // In the car. See features/driving.
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  // On wheels from the street. See features/rental.
+  'e-bike': { clip: 'Idle', loops: true, quick: true },
+  'e-scooter': { clip: 'Idle', loops: true, quick: true },
   // With a rod at the water, and then with what was on it. See features/fishing.
   'fish-rod': { clip: 'Idle', loops: true },
   'fish-back': { clip: 'Idle', loops: true },
