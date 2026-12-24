@@ -8,6 +8,7 @@ import { internalQuery, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
 import { requireUser, requireUserId } from './lib/access'
+import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
@@ -27,25 +28,11 @@ import {
 } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 
-/** For how long nobody notices that a page was closed. Enough to load it again. */
-export const CLOSED_UNNOTICED_MS = 60_000
 const tabValidator = v.union(
   v.literal('open'),
   v.literal('hidden'),
   v.literal('closed'),
 )
-/**
- * How long a check-in is good for. A page says when it is closed, so this only
- * has to be short enough for a computer that crashes or loses its connection:
- * for that long the lights stay on and the pet gets hungry. `use-here.ts` checks
- * in again before the time is up, and has the same numbers.
- */
-const CHECK_IN_LASTS_MS: Record<Infer<typeof tabValidator>, number> = {
-  open: 10 * 60_000,
-  // The page stops playing after five minutes without a look at it.
-  hidden: 5.5 * 60_000,
-  closed: CLOSED_UNNOTICED_MS,
-}
 /** For older pages, which check in every 40 s and do not say goodbye. */
 const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20

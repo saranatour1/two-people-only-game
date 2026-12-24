@@ -3,11 +3,9 @@ import { useConvex, useMutation } from 'convex/react'
 import { getFunctionName } from 'convex/server'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
+import { CHECK_IN_LASTS_MS } from '../../convex/lib/checkIn'
 import { setServerTime } from './clock'
 
-/** How long the server waits for the next word. As in convex/presence.ts. */
-const SERVER_WAITS_OPEN_MS = 10 * 60_000
-const SERVER_WAITS_HIDDEN_MS = 5.5 * 60_000
 /** It hears from you again when less than this is left. */
 const CHECK_IN_WHEN_LEFT_MS = 2 * 60_000
 /** Costs nothing: only looks at the clock, which goes on while a laptop sleeps. */
@@ -48,7 +46,7 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       const askedAt = Date.now()
       hasSaid = true
       tries++
-      until = askedAt + SERVER_WAITS_OPEN_MS
+      until = askedAt + CHECK_IN_LASTS_MS.open
       checkIn({ tab: 'open' })
         .then((time) => {
           if (setServerTime(time, askedAt)) knowsTime = true
@@ -59,8 +57,8 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
         })
     }
     const hide = () => {
-      if (until < Date.now() + SERVER_WAITS_HIDDEN_MS) return
-      until = Date.now() + SERVER_WAITS_HIDDEN_MS
+      if (until < Date.now() + CHECK_IN_LASTS_MS.hidden) return
+      until = Date.now() + CHECK_IN_LASTS_MS.hidden
       checkIn({ tab: 'hidden' }).catch(() => undefined)
     }
     const look = () => {

@@ -4,6 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
+import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
@@ -44,7 +45,6 @@ import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
 import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
-import { CLOSED_UNNOTICED_MS } from './presence'
 import { complainAboutMusic } from './trouble'
 import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
@@ -211,7 +211,7 @@ export const giveUp = internalMutation({
     const suspect = await ctx.db.get('users', visit.suspect)
     const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
     // Or later than this, if they have not said goodbye.
-    const leftAt = (seenUntil ?? 0) - CLOSED_UNNOTICED_MS
+    const leftAt = (seenUntil ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
