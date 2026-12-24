@@ -13,6 +13,7 @@ import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import { duty } from './lib/settle'
 import * as rules from './lib/sleepwalk'
+import { grownUp } from './lib/tastes'
 import { LEFT_OF_FOOD } from './lib/trash'
 import { jobDone } from './settle'
 import { patchSleeper } from './sleep'
@@ -157,7 +158,8 @@ const JOBS: Record<
 > = {
   /** Never tells `remember`: the pet knows who was asleep. */
   feed: async (ctx, home, name) => {
-    const { petName, species, tastes, learned, kitchen, needs } = home
+    const { petName, species, learned, kitchen, needs } = home
+    const tastes = grownUp(home.tastes, Math.random)
     const away = kitchen?.away ?? {}
     const eats = [tastes.lovedFood, ...tastes.okayFoods]
     const itemId = rules.grabbed(
@@ -169,6 +171,7 @@ const JOBS: Record<
     const food = itemName(item, species)
     const now = timeIn(home)
     const used = {
+      tastes,
       kitchen: { ...kitchen, away: { ...away, [itemId]: away[itemId] - 1 } },
       learned: withLearned(learned, itemId),
     }

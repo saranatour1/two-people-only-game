@@ -8,6 +8,7 @@ import { AGAIN_MS, tubeAt } from '../../../../convex/lib/treats'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import { FLAT_EITHER_WAY } from '../../world/levels'
+import { flavourOf } from '../../world/items'
 import { petRadius } from '../../world/pet-places'
 import type { Scene } from '../../world/pet-places'
 import { petSpot } from '../../world/pet-spot'
@@ -182,6 +183,10 @@ export function useTreats(game: FeatureGame | null): Additions | null {
             <>
               <Treat
                 species={species}
+                flavours={{
+                  own: flavourOf(carrying),
+                  partner: flavourOf(partner?.spot?.carrying),
+                }}
                 way={scene && offered ? offered.way : null}
                 onEmpty={onEmpty}
               />

@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { TREATS } from '../../../../convex/lib/catalog'
 import { closedNow } from '../../../../convex/lib/hours'
 import { wareName, wareOf } from '../../../../convex/lib/store'
 import { beside, inStore, parcelSpot } from '../../world/levels'
@@ -105,9 +106,17 @@ export function useStore(game: FeatureGame | null): Additions | null {
   const spots: Array<Spot> = [
     ...[
       ...SHELVES.map((shelf) => ({ ...shelf, z: shelf.z + 0.75 })),
-      { ...TREAT_STAND, x: TREAT_STAND.x + 0.75 },
       ...GROCERIES,
-    ].map(({ id, x, z }) => ({
+      ...TREATS.map(({ id }) => ({
+        id,
+        x: TREAT_STAND.x + 0.75,
+        z: TREAT_STAND.z,
+        // Both stand at the same place, one above the other.
+        group: 'treats',
+        name: 'Schlabbini',
+      })),
+    ].map(({ id, x, z, ...shared }) => ({
+      ...shared,
       id: `shelf-${id}`,
       x,
       z,

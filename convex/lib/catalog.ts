@@ -46,6 +46,13 @@ export const FOODS: ReadonlyArray<Food> = [
     price: 7,
   },
   {
+    id: 'sardines',
+    kind: 'food',
+    name: 'Sardines in oil',
+    blurb: 'Six of them, and all six look at you.',
+    price: 9,
+  },
+  {
     id: 'stew',
     kind: 'food',
     name: 'Chicken stew pouch',
@@ -53,11 +60,25 @@ export const FOODS: ReadonlyArray<Food> = [
     price: 12,
   },
   {
+    id: 'mousse',
+    kind: 'food',
+    name: 'Pumpkin and turkey mousse',
+    blurb: 'For sensitive stomachs. Yours will be, after opening it.',
+    price: 15,
+  },
+  {
     id: 'pate',
     kind: 'food',
     name: 'Salmon pâté',
     blurb: '4.9 stars. The reviewers do not own cats.',
     price: 18,
+  },
+  {
+    id: 'crickets',
+    kind: 'food',
+    name: 'Cricket crunch',
+    blurb: 'The protein of the future. Some of it chirps.',
+    price: 22,
   },
   {
     id: 'raw',
@@ -73,6 +94,13 @@ export const FOODS: ReadonlyArray<Food> = [
     blurb: 'No cat has refused it, says Dr. Whisker.',
     price: 42,
   },
+  {
+    id: 'caviar',
+    kind: 'food',
+    name: 'Royal caviar',
+    blurb: 'As much as fits on a thumbnail. The spoon costs extra.',
+    price: 55,
+  },
 ]
 
 export const TREATS: ReadonlyArray<Treat> = [
@@ -83,9 +111,23 @@ export const TREATS: ReadonlyArray<Treat> = [
     blurb: 'Salmon, more or less. You hold it, they lick it.',
     price: 5,
   },
+  {
+    id: 'cheeseCream',
+    kind: 'treat',
+    name: 'Schlabbini cheese tube',
+    blurb: 'Tastes of cheese, and mostly of the holes.',
+    price: 6,
+  },
 ]
 
 export const TOYS: ReadonlyArray<Toy> = [
+  {
+    id: 'ball',
+    kind: 'toy',
+    name: 'Crinkle ball',
+    blurb: 'Rolls under the sofa within four seconds.',
+    price: 9,
+  },
   {
     id: 'wand',
     kind: 'toy',
@@ -94,11 +136,32 @@ export const TOYS: ReadonlyArray<Toy> = [
     price: 14,
   },
   {
+    id: 'tunnel',
+    kind: 'toy',
+    name: 'Crinkle tunnel',
+    blurb: 'Two ways in. Neither will be used.',
+    price: 26,
+  },
+  {
     id: 'mouse',
     kind: 'toy',
     name: 'Robot mouse',
     blurb: 'Has an app. Needs an account.',
     price: 38,
+  },
+  {
+    id: 'flopper',
+    kind: 'toy',
+    name: 'Flopping fish',
+    blurb: 'Flops by itself. Also at three in the morning.',
+    price: 49,
+  },
+  {
+    id: 'piano',
+    kind: 'toy',
+    name: 'Paw piano',
+    blurb: 'Eight keys, and no way to turn it down.',
+    price: 72,
   },
   {
     id: 'tree',
