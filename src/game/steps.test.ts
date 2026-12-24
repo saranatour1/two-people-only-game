@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GRIP, INDOORS, advance, newMover } from './features/moves/movement.ts'
 import { TRUSTED_MS, goOn, newFollower, newTeller } from './steps.ts'
-import type { Aim, Spot, Step } from './steps.ts'
+import type { Aim, Audience, Spot, Step } from './steps.ts'
 
 const here: Spot = { place: 'flat', x: 0, z: 0, turn: 0, carrying: null }
 const still = (at: number) => ({ at, x: 0, z: 0, turn: 0 })
@@ -10,7 +10,7 @@ const still = (at: number) => ({ at, x: 0, z: 0, turn: 0 })
 /** Presses keys, given as seconds and a direction or null, and says what is told. */
 function walk(
   keys: ReadonlyArray<[seconds: number, way: number | null]>,
-  { isSeen = true, frameMs = 16 } = {},
+  { audience = 'close' as Audience, frameMs = 16 } = {},
 ) {
   const mover = newMover()
   const teller = newTeller()
@@ -39,10 +39,10 @@ function walk(
         turn: went.turn ?? spot.turn,
       }
       was.push({ at, spot })
-      const step = teller.look(spot, at, { isSeen, aim })
+      const step = teller.look(spot, at, { audience, aim })
       if (step) told.push(step)
     }
-  return { was, told }
+  return { was, told, teller }
 }
 
 test('says one thing for each key, however fast the pictures come', () => {
@@ -68,26 +68,61 @@ test('goes on by itself, and says so now and then', () => {
   assert.ok(told.length <= 10, `${told.length}`)
 })
 
-test('says little while nobody sees it, but always where it ended', () => {
+test('says nothing about the way while nobody is there, until somebody is', () => {
   const zigzag = Array.from(
     { length: 40 },
     (_, i) => [0.25, i % 2 ? 0 : 1.5] as [number, number],
   )
-  const { told, was } = walk([...zigzag, [2, null]], { isSeen: false })
-  assert.ok(told.length <= 12, `${told.length}`)
-  const [last, end] = [told.at(-1)!, was.at(-1)!]
-  assert.deepEqual({ ...last.going, at: 0 }, still(0))
+  const { told, was, teller } = walk([...zigzag, [2, null]], {
+    audience: 'alone',
+  })
+  assert.equal(told.length, 1)
+  const end = was.at(-1)!
+  const step = teller.look(end.spot, end.at + 16, { audience: 'close' })
+  assert.deepEqual(step?.going, still(end.at + 16))
   assert.ok(
-    Math.hypot(last.spot.x - end.spot.x, last.spot.z - end.spot.z) < 0.04,
+    Math.hypot(step.spot.x - end.spot.x, step.spot.z - end.spot.z) < 0.02,
   )
 })
 
+test('says little to a partner who is somewhere else, and about where you are', () => {
+  const zigzag = Array.from(
+    { length: 40 },
+    (_, i) => [0.25, i % 2 ? 0 : 1.5] as [number, number],
+  )
+  const { told, was } = walk([...zigzag, [5, null]], { audience: 'apart' })
+  assert.ok(told.length <= 6, `${told.length}`)
+  const seen = goOn(told.at(-1)!, was.at(-1)!.at)
+  const end = was.at(-1)!.spot
+  assert.ok(Math.hypot(seen.x - end.x, seen.z - end.z) <= 2)
+})
+
+test('with the relay, the server still hears where you stop', () => {
+  const { told, was } = walk(
+    [
+      [3, 0],
+      [1, 1.5],
+      [2, null],
+    ],
+    { audience: 'relayed' },
+  )
+  assert.ok(told.length <= 5, `${told.length}`)
+  const [last, end] = [told.at(-1)!.spot, was.at(-1)!.spot]
+  assert.ok(Math.hypot(last.x - end.x, last.z - end.z) <= 0.3)
+})
+
 test('tells doors, gestures and full hands at once, seen or not', () => {
-  for (const isSeen of [true, false]) {
+  for (const audience of [
+    'close',
+    'passing',
+    'led',
+    'apart',
+    'alone',
+  ] as const) {
     const teller = newTeller()
     let at = 0
     const look = (more: Partial<Spot>) =>
-      teller.look({ ...here, ...more }, ++at, { isSeen })
+      teller.look({ ...here, ...more }, ++at, { audience })
     assert.ok(look({}))
     assert.equal(look({}), null)
     assert.ok(look({ place: 'stairs' }))
@@ -99,9 +134,12 @@ test('tells doors, gestures and full hands at once, seen or not', () => {
 
 test('says exactly where you are when it matters, but not twice', () => {
   const teller = newTeller()
-  const asked = { isSeen: false, isAsked: true }
+  const asked = { audience: 'apart', isAsked: true }
   assert.ok(teller.look(here, 0, asked))
-  assert.equal(teller.look({ ...here, x: 0.03 }, 500, { isSeen: false }), null)
+  assert.equal(
+    teller.look({ ...here, x: 0.03 }, 500, { audience: 'apart' }),
+    null,
+  )
   assert.equal(teller.look({ ...here, x: 0.03 }, 516, asked)?.spot.x, 0.03)
   assert.equal(teller.look({ ...here, x: 0.03 }, 532, asked), null)
 })
@@ -110,10 +148,11 @@ test('nobody walks on while the picture stands still', () => {
   const teller = newTeller()
   const aim = { x: 0, z: 2.3, ahead: { x: 0, z: 0 } }
   for (let at = 0; at <= 160; at += 16)
-    teller.look({ ...here, z: at * 0.0023 }, at, { isSeen: true, aim })
+    teller.look({ ...here, z: at * 0.0023 }, at, { audience: 'close', aim })
   let last: Step | null = null
   for (let at = 176; at <= 400; at += 16)
-    last = teller.look({ ...here, z: 0.368 }, at, { isSeen: true, aim }) ?? last
+    last =
+      teller.look({ ...here, z: 0.368 }, at, { audience: 'close', aim }) ?? last
   assert.equal(last?.going.z, 0)
 })
 

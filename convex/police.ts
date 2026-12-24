@@ -44,7 +44,7 @@ import { offend, patchPlayer, sendToJail } from './lib/players'
 import { usersIn } from './lib/residents'
 import { upset } from './care'
 import { ringBell } from './neighbours'
-import { AWAY_AFTER_MS } from './presence'
+import { CLOSED_MS } from './presence'
 import { complainAboutMusic } from './trouble'
 import { playerWithSpot, seenUntilOf } from './lib/whereabouts'
 import { homeQuery, homeView } from './lib/homeView'
@@ -207,14 +207,15 @@ export const giveUp = internalMutation({
     if (!household || visit?.at !== at) return null
     const suspect = await ctx.db.get('users', visit.suspect)
     const seenUntil = suspect && (await seenUntilOf(ctx, suspect))
-    const lastSeen = (seenUntil ?? 0) - AWAY_AFTER_MS
+    // Or later than this, if they have not said goodbye.
+    const leftAt = (seenUntil ?? 0) - CLOSED_MS
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
     const there =
       suspect?.householdId === householdId &&
       suspect.online &&
-      lastSeen >= at + VISIT_MS &&
+      leftAt >= at + VISIT_MS &&
       !household.players?.[suspect._id]?.asleepSince &&
       state === 'free'
     if (!there) {

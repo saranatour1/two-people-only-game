@@ -75,7 +75,7 @@ export function Sheet({
             </button>
           )}
         </header>
-        <div className="min-h-0 overflow-y-auto px-5 pt-4 pb-5">{children}</div>
+        <div className="scrolls min-h-0 pt-4 pb-5">{children}</div>
       </div>
     </dialog>
   )
