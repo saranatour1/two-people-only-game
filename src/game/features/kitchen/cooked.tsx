@@ -117,6 +117,18 @@ const Slice = ({
   </group>
 )
 
+/** Set egg, in lumps. */
+const Egg = ({ paint, count, y }: { paint: Paint; count: number; y: number }) =>
+  scatter(count, 0.05).map(({ x, z, turn }, index) => (
+    <Ball
+      key={index}
+      at={[z, y + (index % 2) * 0.004, x]}
+      size={[0.016, 0.008, 0.012 + Math.abs(Math.sin(turn)) * 0.005]}
+      color={paint(index % 3 ? '#f3cf5b' : '#fbf3dc')}
+      rough={0.55}
+    />
+  ))
+
 const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
   fried: (paint) => (
     <>
@@ -251,6 +263,126 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
       <Bits color={paint('#e08f86')} count={7} size={0.009} y={0.024} />
     </>
   ),
+  schmarrn: (paint) => (
+    <>
+      {scatter(15, 0.055).map(({ x, z, turn }, index) => (
+        <Block
+          key={index}
+          at={[x, 0.008 + (index % 3) * 0.008, z]}
+          size={[0.026, 0.009, 0.021 + (index % 2) * 0.007]}
+          color={paint(index % 3 ? '#eec070' : '#c98435')}
+          rough={0.8}
+          round={0.004}
+          turn={turn}
+        />
+      ))}
+      <Bits
+        color={paint('#fdfaf2')}
+        count={18}
+        wide={0.055}
+        size={0.004}
+        y={0.032}
+      />
+    </>
+  ),
+  farmers: (paint) => (
+    <>
+      {LOOKS.potatoes(paint)}
+      <Egg paint={paint} count={7} y={0.022} />
+      <Bits
+        color={paint('#4f7d35')}
+        count={6}
+        wide={0.05}
+        size={0.005}
+        y={0.034}
+      />
+    </>
+  ),
+  hamNoodles: (paint) => (
+    <>
+      <Strands color={paint('#ecc979')} />
+      <Egg paint={paint} count={6} y={0.02} />
+      <Bits color={paint('#e08f86')} count={9} size={0.012} y={0.03} />
+    </>
+  ),
+  flammkuchen: (paint) => (
+    <>
+      <Rod
+        at={[0, 0.005, 0]}
+        radius={0.074}
+        height={0.01}
+        color={paint('#c98d45')}
+        rough={0.85}
+      />
+      <Rod
+        at={[0, 0.008, 0]}
+        radius={0.065}
+        height={0.008}
+        color={paint('#f8f1df')}
+        rough={0.6}
+      />
+      <Bits
+        color={paint('#d9685f')}
+        count={16}
+        wide={0.055}
+        size={0.01}
+        y={0.016}
+      />
+      <Bits
+        color={paint('#e6bfd6')}
+        count={10}
+        wide={0.04}
+        size={0.01}
+        y={0.0165}
+      />
+    </>
+  ),
+  menemen: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.006, 0]}
+        size={[0.068, 0.013, 0.066]}
+        color={paint('#cb4527')}
+        rough={0.45}
+      />
+      <Egg paint={paint} count={9} y={0.014} />
+      <Bits
+        color={paint('#3f7a38')}
+        count={8}
+        wide={0.05}
+        size={0.007}
+        y={0.026}
+      />
+    </>
+  ),
+  puffer: (paint) => (
+    <>
+      {[
+        [-0.03, 0, 0.018],
+        [0.034, 0.002, 0.012],
+        [0.002, 0.011, -0.028],
+      ].map(([x, y, z]) => (
+        <group key={x} position={[x, y, z]}>
+          <Rod
+            at={[0, 0.006, 0]}
+            radius={0.037}
+            top={0.034}
+            height={0.01}
+            color={paint('#b87524')}
+            rough={0.8}
+            sides={11}
+          />
+          <Bits
+            color={paint('#e3ae55')}
+            count={9}
+            wide={0.028}
+            size={0.008}
+            y={0.011}
+          />
+        </group>
+      ))}
+    </>
+  ),
   leftovers: (paint) => (
     <>
       <Ball
@@ -308,6 +440,8 @@ export function InPan({ foods }: { foods: ReadonlyArray<string> }) {
             color="#f6efdf"
             rough={1}
           />
+        ) : food === 'ham' ? (
+          <Bits color="#e3938f" count={6} wide={0.03} size={0.022} y={0.008} />
         ) : food === 'noodles' ? (
           <Strands color="#ecca78" wide={0.034} />
         ) : (

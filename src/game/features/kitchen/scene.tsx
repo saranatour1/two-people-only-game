@@ -24,7 +24,6 @@ import {
   SERVED_AT,
   STORES,
   TAP,
-  WORK_ENDS,
   TABLE,
 } from './places'
 import type { StoreId } from './places'
@@ -81,14 +80,10 @@ export default function KitchenScene({
     )
   }
   /** Whether anybody's hands go round, over the stove or over the sink. */
-  const works = (where: 'stove' | 'sink') => {
+  const works = (move: 'stir' | 'scrub') => {
     const { partner, here } = who.current
     const spot = partner?.spot?.place === 'flat' ? partner.spot : null
-    const at = (x: number) => (x < WORK_ENDS ? 'stove' : 'sink')
-    return (
-      (here && mover.doing?.id === 'stir' && at(walker.x) === where) ||
-      (spot?.gesture?.id === 'stir' && at(spot.x) === where)
-    )
+    return (here && mover.doing?.id === move) || spot?.gesture?.id === move
   }
   return (
     <group>
@@ -110,7 +105,7 @@ export default function KitchenScene({
           pan={pan}
           meal={meal}
           here={here}
-          isStirred={() => works('stove')}
+          isStirred={() => works('stir')}
         />
       )}
       {bagWaits && (
@@ -118,7 +113,7 @@ export default function KitchenScene({
           <PaperBag />
         </group>
       )}
-      <Water runs={() => works('sink')} />
+      <Water runs={() => works('scrub')} />
       {looking && <CloseUp key={looking} store={looking} />}
     </group>
   )

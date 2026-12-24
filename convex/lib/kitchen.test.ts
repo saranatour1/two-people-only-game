@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { FOODS } from './catalog.ts'
 import {
   FOOD,
   FOOD_IDS,
   MAX_LOOSE,
+  PET_FOOD,
   clear,
   isSet,
   moved,
@@ -44,7 +46,19 @@ test('a table is set with plates, cutlery and glasses', () => {
   assert.equal(isSet(['plates', 'glasses', 'cutlery']), true)
 })
 
-test('pet food moves from the door to the fridge and back', () => {
+test('sealed pet food keeps in the cupboard, fresh food in the fridge', () => {
+  const kept = FOODS.map(({ id }) => [id, PET_FOOD[id]])
+  assert.deepEqual(kept, [
+    ['kibble', 'cupboard'],
+    ['tuna', 'cupboard'],
+    ['stew', 'cupboard'],
+    ['pate', 'cupboard'],
+    ['raw', 'fridge'],
+    ['vet', 'cupboard'],
+  ])
+})
+
+test('pet food moves from the door to the kitchen and back', () => {
   const put = moved({ inventory: { tuna: 2, wand: 1 } }, 'tuna', 2)
   assert.deepEqual(put, {
     inventory: { tuna: 0, wand: 1 },

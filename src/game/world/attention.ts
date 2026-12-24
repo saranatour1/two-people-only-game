@@ -16,6 +16,7 @@ const BUSY: ReadonlyArray<Doing['id']> = [
   'phone',
   'sit-phone',
   'stir',
+  'scrub',
   'sit-eat',
   'rummage',
   'dress',

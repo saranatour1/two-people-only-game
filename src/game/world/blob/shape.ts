@@ -179,9 +179,14 @@ export function bodyOf({ person, outfit }: Pick<Look, 'person' | 'outfit'>) {
 /** The picture covers this much, also of a blob that is not as tall. */
 export const TALLEST = 1.88
 
+/** What is left of it between the hips and the seat. */
+const TUCKED = 0.13
+/** The lowest place of a blob that sits. */
+export const SEAT = HIPS - TUCKED
+
 /** How far a blob is squeezed up from below when it sits or crouches. */
 export function squeezed(y: number) {
-  const seat = HIPS - 0.13
+  const seat = HIPS - TUCKED
   if (y >= HIPS) return y
   return seat + ((y - BOTTOM) / (HIPS - BOTTOM)) * (HIPS - seat)
 }
