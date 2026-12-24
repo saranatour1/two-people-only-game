@@ -20,25 +20,41 @@ import {
   withGrudge,
 } from './lib/anger'
 import type { GrudgeKind, Mood, Scene } from './lib/anger'
+import { affectionAfter } from './lib/care'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
+import { petPlace, requirePet } from './lib/pet'
+import {
+  FOND,
+  petAngerNow,
+  petMoodValidator,
+  ventedAt,
+  withPetMood,
+} from './lib/petAnger'
+import type { PetMood } from './lib/petAnger'
 import { residentsOf } from './lib/residents'
+import { upset } from './care'
+import { remember } from './favourite'
 import { wakeUp } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
+
+/** What shouting at it does to its affection. */
+const SCOLDED = -3
 
 type Anger = NonNullable<Doc<'households'>['anger']>
 
 export const hooks: Hooks<'anger'> = {
   // An argument needs both of them, so it ends when one moves out. The flowers
-  // stay, and so does whatever the other one bought.
+  // stay, and so do whatever the other one bought and their anger at the pet.
   movingOut: async (ctx, { userId, householdId }) => {
     const { anger } = (await ctx.db.get('households', householdId))!
     if (!anger) return undefined
     const { [userId]: _, ...gifts } = anger.gifts ?? {}
+    const { [userId]: _mood, ...petMoods } = anger.petMoods ?? {}
     await ctx.db.patch('households', householdId, {
-      anger: { gifts, vaseAt: anger.vaseAt },
+      anger: { gifts, petMoods, vaseAt: anger.vaseAt },
     })
     return undefined
   },
@@ -65,6 +81,19 @@ const patchMood = (
   patchAnger(ctx, householdId, ({ moods }) => ({
     moods: { ...moods, [userId]: change(moods?.[userId] ?? CALM) },
   }))
+
+/** The pet did something to them, or for them. Any feature can call it. */
+export async function feelAboutPet(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  userId: Id<'users'>,
+  change: (mood: PetMood) => PetMood,
+): Promise<void> {
+  const before = (await ctx.db.get('households', householdId))?.anger?.petMoods
+  const petMoods = withPetMood(before, userId, change)
+  if (petMoods !== before)
+    await patchAnger(ctx, householdId, () => ({ petMoods }))
+}
 
 type SceneInput = Scene extends infer One
   ? One extends Scene
@@ -180,11 +209,16 @@ export const view = homeView({
     gift: v.union(v.null(), giftValidator),
     theirGift: v.union(v.null(), giftValidator),
     flowers: v.boolean(),
+    /** How angry you both are at the pet, and what it did to you. */
+    atPet: petMoodValidator,
+    theirsAtPet: petMoodValidator.omit('grudges'),
   }),
   of: (home, userId) => {
-    const { moods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
+    const { moods, petMoods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
     const partnerId = home.residents.find((id) => id !== userId)
     const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
+    const { grudges: _, ...theirsAtPet } =
+      (partnerId && petMoods?.[partnerId]) || FOND
     return {
       mine: moods?.[userId] ?? CALM,
       theirs,
@@ -194,6 +228,8 @@ export const view = homeView({
       gift: gifts?.[userId] ?? null,
       theirGift: (partnerId && gifts?.[partnerId]) || null,
       flowers: vaseAt !== undefined,
+      atPet: petMoods?.[userId] ?? FOND,
+      theirsAtPet,
     }
   },
 })
@@ -238,6 +274,53 @@ export const sulk = mutation({
         kind: 'anger',
         by: user._id,
       })
+    return null
+  },
+})
+
+/**
+ * Lets out the anger at the pet. Telling it off costs you some of its love,
+ * and it wants to be alone afterwards. Crossed arms it does not even notice.
+ */
+export const actOutAtPet = mutation({
+  args: { how: v.union(v.literal('scold'), v.literal('sulk')) },
+  returns: v.null(),
+  handler: async (ctx, { how }) => {
+    const { user, household, name } = await requireHome(ctx)
+    const now = Date.now()
+    const { petName, anger, favourite } = household
+    if (petAngerNow(anger?.petMoods?.[user._id] ?? FOND, now) <= 0)
+      throw new ConvexError(`You are not even angry at ${petName}.`)
+    if (how === 'scold') {
+      requirePet(household)
+      if (user.spot?.place !== 'flat')
+        throw new ConvexError(`${petName} cannot hear you from here.`)
+      if (petPlace(household).at === 'lap')
+        throw new ConvexError(
+          `Nobody shouts at a ${household.species} on a lap.`,
+        )
+      if ((favourite?.pickingUntil ?? 0) > now)
+        throw new ConvexError(`${petName} is making up its mind. Be nice.`)
+    }
+    await feelAboutPet(ctx, household._id, user._id, (mood) =>
+      ventedAt(mood, now),
+    )
+    if (how === 'sulk') return null
+    await patchHousehold(ctx, household, ({ care }) => ({
+      care: {
+        ...care,
+        affection: affectionAfter(care?.affection, SCOLDED, now),
+      },
+    }))
+    await upset(ctx, household)
+    await remember(ctx, household._id, user._id, 'scolded')
+    await play(ctx, household._id, { kind: 'scold', by: user._id })
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} told ${petName} off. ${petName} washed a paw.`,
+      { kind: 'anger', by: user._id },
+    )
     return null
   },
 })

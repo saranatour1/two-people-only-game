@@ -14,6 +14,7 @@ import { Person, faceHeight } from '../../world/person'
 import { PERSON_ROOM, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
+import { Coin } from '../sleep/town'
 import { Bubble } from './bubble'
 import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import { EGG_SPOTS } from './eggs'
@@ -26,6 +27,17 @@ import { Baked } from '../../world/baked'
 import { EGG_SHAPES, Thing } from './things'
 
 type Looks = Readonly<Record<string, Look>>
+type Drink = {
+  itemId: string
+  isEmpty: boolean
+  /** They would give it to you, which a coin over their head says. */
+  isYours: boolean
+}
+
+/** Seconds from one sip to the next, and how long one takes. */
+const SIP = { every: 9, takes: 2.6 }
+/** How far over their eyes the coin turns, in metres. It floats 1.3 over its place. */
+const COIN_OVER = 0.75 - 1.3
 
 /** Every body costs time to draw, so only the closest exist. */
 const MOST_BODIES = 5
@@ -76,6 +88,7 @@ function useClosest(hers: boolean) {
 export default function Crowd({
   looks,
   speech,
+  drinks,
   waiting,
   her,
   isMad,
@@ -83,6 +96,8 @@ export default function Crowd({
 }: {
   looks: Looks
   speech: Speech | null
+  /** Who holds a bottle, by id. */
+  drinks: Readonly<Record<string, Drink>>
   /** What you came to fetch for somebody. */
   waiting: { thing: ThingId; x: number; z: number } | null
   her: HerDay
@@ -112,7 +127,13 @@ export default function Crowd({
             {id === 'grandma' && looksOut ? (
               <InWindow look={look} speech={says} isMad={steams} />
             ) : (
-              <Somebody id={id} look={look} speech={says} isMad={steams} />
+              <Somebody
+                id={id}
+                look={look}
+                speech={says}
+                drink={drinks[id] ?? null}
+                isMad={steams}
+              />
             )}
             {id === 'dogwalker' && (
               <Dog look="red-dachshund" of={() => bodyOf(id)} />
@@ -152,13 +173,16 @@ function Somebody({
   id,
   look,
   speech,
+  drink,
   isMad,
 }: {
   id: string
   look: Look
   speech: Speech | null
+  drink: Drink | null
   isMad: boolean
 }) {
+  const sips = useRef(0)
   const over = useRef<Group>(null)
   const ears = useRef<Group>(null)
   const gesture = useGesture(speech)
@@ -193,10 +217,19 @@ function Somebody({
       waits && (isNear || isTalking)
         ? Math.atan2(watcher().x - x, watcher().z - z)
         : turn
+    sips.current = (sips.current + seconds) % SIP.every
+    const own = drink
+      ? // With a bottle in their hands they do nothing else.
+        !drink.isEmpty && sips.current < SIP.takes
+        ? 'drink'
+        : null
+      : waits
+        ? null
+        : does
     doing.current =
       gesture(seconds) ??
       // Gestures of their own have negative numbers, apart from the answers.
-      (does && !waits ? { id: does, count: -1 - round } : null)
+      (own && { id: own, count: -1 - round })
     shown.current = trail(
       shown,
       PERSON_ROOM,
@@ -224,7 +257,7 @@ function Somebody({
             mood: isMad ? 'furious' : null,
           }
         }}
-        carrying={null}
+        carrying={drink?.itemId ?? null}
         who={shown}
       />
       <group ref={over}>
@@ -234,6 +267,9 @@ function Somebody({
           </group>
         )}
         {speech && <Bubble speech={speech} y={faceHeight(look) + 0.4} />}
+        {drink?.isYours && !speech && (
+          <Coin x={0} y={faceHeight(look) + COIN_OVER} z={0} />
+        )}
       </group>
     </>
   )

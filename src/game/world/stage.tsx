@@ -38,8 +38,8 @@ import {
   FLAT_EITHER_WAY,
   FLAT_LEVEL,
   JAIL_LEVEL,
+  LANDING,
   OFFICE_LEVEL,
-  STAIRS,
   STAIRS_LEVEL,
   STORE_LEVEL,
   TUB,
@@ -197,6 +197,7 @@ export const ownMotion = (place: Place) => ({
       ...walker,
       doing: mover.doing,
       touches: touches.own.reach > 0.3,
+      angry: hand.angry.own,
     })),
   rest: place === 'flat' ? rimFor('own', walker) : null,
   seat: under(place, walker, mover.doing),
@@ -255,12 +256,13 @@ const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', ...DRAWN_BY_FEATURES]
 function floorOf(place: Place) {
   const { minX, maxX, minZ, maxZ } =
     LEVELS[place === 'town' ? 'flat' : place].bounds
-  const right = place === 'stairs' ? STAIRS.x - 0.9 : maxX
+  const { right, back } =
+    place === 'stairs' ? LANDING : { right: maxX, back: minZ }
   return {
     x: (minX + right) / 2,
-    z: (minZ + maxZ) / 2,
+    z: (back + maxZ) / 2,
     w: right - minX,
-    d: maxZ - minZ,
+    d: maxZ - back,
   }
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -739,6 +741,7 @@ export function PartnerBody({
           ...shown.current,
           doing: signal.doing,
           touches: touch.reach > 0.3,
+          angry: hand.angry.partner,
         })),
       ...(isAsleep && SHUT),
       rest: touch && rimFor('partner', shown.current),

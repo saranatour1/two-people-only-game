@@ -40,6 +40,8 @@ export const home = v.object({
     ),
   ),
   eggs: v.optional(v.array(v.string())),
+  /** The last empty bottle somebody gave this flat, by townsperson. See empties.ts. */
+  empties: v.optional(v.record(v.string(), v.number())),
   /** When the pet was left with grandma, and when she last fed it up. */
   leftAt: v.optional(v.number()),
   spoiledAt: v.optional(v.number()),
