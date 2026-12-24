@@ -23,6 +23,8 @@ export type Facts = {
   holds: 'food' | 'toy' | null
   /** Food and toys in the flat, by id. */
   has: (itemId: string) => boolean
+  /** What waits for you at the post office. */
+  atPost: string | null
   /** An empty box, for the pet to sit in. */
   hasBox: boolean
   wallet: number
@@ -134,7 +136,7 @@ export function whereFood({
 }
 
 /** Something it has never had, until you know what it loves. */
-function feed({ petName, learned, has, wallet }: Facts): Goal {
+function feed({ petName, learned, has, atPost, wallet }: Facts): Goal {
   // It can love a toy as well, and that says nothing about food.
   const loves = learned
     .filter(
@@ -153,6 +155,14 @@ function feed({ petName, learned, has, wallet }: Facts): Goal {
   const choice = wanted.length > 0 ? wanted : FOODS
   const ready = choice.find(({ id }) => has(id))
   if (ready) return { label, about: 'food', why: `Serve the ${named(ready)}.` }
+  const parcel = choice.find(({ id }) => id === atPost)
+  if (parcel)
+    return {
+      label,
+      about: 'food',
+      why: `Fetch the ${named(parcel)} from the post office.`,
+      opens: 'map',
+    }
   const [next] = choice
   if (next.price > wallet)
     return {
@@ -169,12 +179,19 @@ const named = ({ name }: { name: string }) =>
   name.startsWith('Dr.') ? name : name[0].toLowerCase() + name.slice(1)
 
 /** A toy that does not cost a week's wages, or the box it came in. */
-function play({ petName, has, hasBox, wallet }: Facts): Goal {
+function play({ petName, has, hasBox, atPost, wallet }: Facts): Goal {
   const label = `Play with ${petName}`
   const about = 'play'
   if (TOYS.some(({ id }) => has(id)))
     return { label, about, why: 'Unbox the toy on the rug.' }
   if (hasBox) return { label, about, why: 'Put the empty box on the floor.' }
+  if (TOYS.some(({ id }) => id === atPost))
+    return {
+      label,
+      about,
+      why: 'Fetch the toy from the post office.',
+      opens: 'map',
+    }
   const toy = TOYS[0]
   return toy.price <= wallet
     ? { label, about, why: 'Buy a toy.', opens: 'shop' }

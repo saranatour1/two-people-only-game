@@ -27,6 +27,7 @@ import { requirePet } from './lib/pet'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
 import { LEFT_OF_FOOD } from './lib/trash'
+import { missed } from './post'
 import { jobDone } from './settle'
 import { worldTotals } from './stats'
 import { addPayslip } from './tax'
@@ -101,6 +102,7 @@ export const deliver = internalMutation({
       (parcel) => parcel.id === deliveryId,
     )
     if (!household || !delivery) return null
+    if (await missed(ctx, household, delivery)) return null
     const { itemId } = delivery
     const item = findItem(itemId)
     await patchHousehold(ctx, household, {
