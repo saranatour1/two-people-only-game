@@ -17,7 +17,7 @@ import type { Thing } from './state'
 
 const HUNG = OUTFITS.filter(({ id }) => id !== 'none')
 /** From one hanger to the next, in metres. */
-const APART = 0.092
+const APART = 0.066
 /** How far clothes are turned towards you, in radians, and all the way. */
 const TURNED = 0.75
 const FACING = Math.PI / 2

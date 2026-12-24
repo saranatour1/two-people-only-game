@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three'
 import type { Bond } from '../features/care/hand'
 import type { Doing } from '../features/moves/moves'
-import type { Mood as Face } from './blob/draw'
+import type { Mood as Face } from './blob/faces'
 import type { Mood as PetMood } from './mood'
 
 /** How close the pet is before people look at it, in metres. */

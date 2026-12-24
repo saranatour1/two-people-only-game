@@ -17,7 +17,7 @@ import {
 import type { AnimationClip, Object3D } from 'three'
 import type { ShotId } from '../../../../convex/lib/insurance'
 import type { Look } from '../../../../convex/lib/look'
-import type { Mood } from '../../world/blob/draw'
+import type { Mood } from '../../world/blob/faces'
 import { makeFigure } from '../../world/blob/figure'
 import { faceHeight, scaleOf } from '../../world/person'
 import { useModel } from '../../world/real'

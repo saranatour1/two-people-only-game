@@ -5,7 +5,7 @@ import { aim } from '../../features/moves/poses'
 import { PALM, outlineOf, pullAt, unsqueezed } from './shape'
 
 /** How thick an arm is at the elbow, halfway down and at the hand, in metres. */
-const [ELBOW, FOREARM, HAND] = [0.05, 0.045, 0.07]
+const [ELBOW, FOREARM, HAND] = [0.07, 0.065, 0.085]
 
 const share = new Matrix4()
 const bend = new Matrix4()
@@ -28,7 +28,7 @@ const more = new Vector3()
 export function arms(
   figure: Object3D,
   skeleton: Skeleton,
-  look: Pick<Look, 'person' | 'outfit'>,
+  look: Pick<Look, 'outfit'>,
 ) {
   const widthAt = outlineOf(look)
   const bone = (name: string) => figure.getObjectByName(`Bip01_${name}`)!

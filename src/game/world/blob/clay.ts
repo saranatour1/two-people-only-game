@@ -10,7 +10,16 @@ import {
 
 /** Which color a corner takes. The last ones are shades of the first ones. */
 export type Slot =
-  'skin' | 'hair' | 'accent' | 'top' | 'bottom' | 'shoes' | 'stripe'
+  | 'skin'
+  /** Whatever grows on their head or sits on it, and a hairstyle. */
+  | 'hair'
+  | 'locks'
+  | 'accent'
+  | 'top'
+  | 'bottom'
+  | 'shoes'
+  | 'stripe'
+  | 'ink'
 /** Up to four bones and how much each of them pulls. */
 export type Pull = ReadonlyArray<readonly [bone: string, share: number]>
 
@@ -24,7 +33,7 @@ export type Round = {
   pull?: Pull
 }
 
-const AROUND = 14
+const AROUND = 20
 
 /** Collects simple shapes into one mesh that hangs on the bones. */
 export class Clay {
@@ -52,7 +61,7 @@ export class Clay {
   }
 
   /** A sausage through `rounds`, closed and rounded off at both ends. */
-  tube(given: ReadonlyArray<Round>, slot: Slot, pull: Pull) {
+  tube(given: ReadonlyArray<Round>, slot: Slot, pull: Pull, around = AROUND) {
     const rounds =
       given.length > 2 && given.length < 8 ? softened(given) : given
     const points = rounds.map(({ at }) => new Vector3(...at))
@@ -98,21 +107,21 @@ export class Clay {
       side.normalize()
       const ahead = new Vector3().crossVectors(side, way).normalize()
       along += point.distanceTo(before)
-      for (let j = 0; j <= AROUND; j++) {
-        const angle = (j / AROUND) * Math.PI * 2
+      for (let j = 0; j <= around; j++) {
+        const angle = (j / around) * Math.PI * 2
         this.corner(
           point
             .clone()
             .addScaledVector(side, Math.cos(angle) * w)
             .addScaledVector(ahead, -Math.sin(angle) * d),
-          (j / AROUND) * 0.6,
+          (j / around) * 0.6,
           along * 1.6,
           own.slot ?? slot,
           own.pull ?? pull,
         )
       }
     })
-    this.weave(first, all.length, AROUND)
+    this.weave(first, all.length, around)
   }
 
   /** An egg, turned any way. */
@@ -124,7 +133,7 @@ export class Clay {
     turn: Point = [0, 0, 0],
   ) {
     const first = this.slots.length
-    const rows = 9
+    const rows = 12
     const turned = new Quaternion().setFromEuler(new Euler(...turn))
     for (let i = 0; i < rows; i++) {
       const up = Math.PI * (i / (rows - 1) - 0.5)

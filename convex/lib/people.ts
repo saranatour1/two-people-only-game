@@ -180,6 +180,7 @@ const looks = (
 export const FOLK: Record<string, Folk> = {
   grandma: {
     look: looks('cloud', 'cardigan', {
+      hairstyle: 'curls',
       skin: 'lilac',
       hair: 'white',
       top: 'teal',
@@ -228,6 +229,7 @@ export const FOLK: Record<string, Folk> = {
   },
   barista: {
     look: looks('bow', 'apron', {
+      hairstyle: 'bob',
       skin: 'cream',
       hair: 'red',
       top: 'teal',
@@ -245,6 +247,7 @@ export const FOLK: Record<string, Folk> = {
   },
   founder: {
     look: looks('moth', 'hoodie', {
+      hairstyle: 'buzz',
       skin: 'sky',
       hair: 'blue',
       top: 'gray',
@@ -275,6 +278,7 @@ export const FOLK: Record<string, Folk> = {
   },
   tinkerer: {
     look: looks('imp', 'sweater', {
+      hairstyle: 'messy',
       skin: 'apricot',
       hair: 'gray',
       top: 'olive',
@@ -292,6 +296,7 @@ export const FOLK: Record<string, Folk> = {
   },
   dogwalker: {
     look: looks('flop', 'raincoat', {
+      hairstyle: 'pony',
       skin: 'cream',
       hair: 'brown',
       top: 'red',
@@ -324,6 +329,7 @@ export const FOLK: Record<string, Folk> = {
   },
   pharmacist: {
     look: looks('honey', 'shirt', {
+      hairstyle: 'curls',
       skin: 'mint',
       top: 'white',
       bottom: 'navy',
@@ -343,6 +349,7 @@ export const FOLK: Record<string, Folk> = {
   },
   student: {
     look: looks('beanie', 'scarf', {
+      hairstyle: 'curtain',
       skin: 'candy',
       hair: 'blue',
     }),

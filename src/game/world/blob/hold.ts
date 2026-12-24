@@ -1,9 +1,9 @@
 /** How high whatever they hold may reach, so that you still see the face. */
-const CHIN = 0.84
+const CHIN = 0.71
 /** The highest and the lowest it is held, in metres above the floor. */
-const [CHEST, KNEES] = [0.6, 0.36]
+const [CHEST, KNEES] = [0.5, 0.26]
 /** From the middle of a hand to the palm. */
-const PALM = 0.035
+const PALM = 0.05
 
 type Size = {
   low: number

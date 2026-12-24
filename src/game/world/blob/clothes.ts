@@ -1,34 +1,33 @@
-import {
-  Color,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-} from 'three'
+import { Color, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three'
 import type { Material } from 'three'
 import { plain } from '../../../../convex/lib/look'
 import type { Look, OutfitId } from '../../../../convex/lib/look'
 import { Clay } from './clay'
 import type { Pull } from './clay'
-import { crayonTexture, drawClothes, paletteOf } from './draw'
-import { inkMaterial } from './figure'
-import {
-  AROUND,
-  BOTTOM,
-  CLOTH,
-  COLLAR,
-  FLARE,
-  GUM,
-  LEGS,
-  SLEEVES,
-  TALLEST,
-  WAIST,
-  widthAt,
-} from './shape'
+import { drawClothes, paletteOf } from './draw'
+import { CUTS, PICTURE } from './shape'
+import { inkMaterial, toon } from './toon'
 
-/** How much smaller clothes are than the blob they were drawn on, and flat. */
+const { low: BOTTOM, waist: WAIST, collar: COLLAR, high: TALLEST } = PICTURE
+
+/** Half as wide as clothes are at a height, on the picture of them. */
+function widthAt(y: number) {
+  const [belly, wide] = [0.8, 0.372]
+  const [span, power] = y > belly ? [1.66 - belly, 2.5] : [belly - BOTTOM, 2.8]
+  const off = Math.min(1, Math.abs(y - belly) / span)
+  return wide * (1 - off ** power) ** (1 / power)
+}
+/** Skirts and coats: how far they flare out below the waist. */
+const FLARE: Partial<Record<OutfitId, number>> = {
+  dress: 0.075,
+  raincoat: 0.055,
+  cardigan: 0.05,
+}
+
+/** How much smaller clothes are than they are on their picture, and flat. */
 const HUNG = [0.62, 0.76, 0.24] as const
+/** The outline of something this small. */
+const THIN = 0.007
 /** Where the hanger holds them, in metres above their own floor. */
 export const HELD_AT = (COLLAR - 0.02) * HUNG[1]
 
@@ -39,7 +38,13 @@ const SLOPE = 0.98
 const NECK = 0.12
 /** Where trousers part, and where they end. */
 const CROTCH = 0.56
-const ENDS = { long: 0.2, short: 0.42 }
+const ENDS = {
+  long: 0.2,
+  short: 0.42,
+  wide: 0.2,
+  cargo: 0.2,
+  baggy: 0.36,
+}
 
 /** An outfit as it hangs in the closet, without anybody in it. */
 function clothesOf(outfit: OutfitId) {
@@ -60,15 +65,15 @@ function clothesOf(outfit: OutfitId) {
     )
     return { body, limbs }
   }
-  const legs = LEGS[outfit]
+  const { legs, sleeves } = CUTS[outfit]
   const from = legs === 'none' ? BOTTOM : CROTCH
   const flare = FLARE[outfit] ?? 0
   const rows = 26
-  body.turned(rows, AROUND, (up, angle) => {
+  body.turned(rows, 48, (up, angle) => {
     const y = from + (COLLAR - from) * up
     const low = Math.max(0, (WAIST + 0.1 - y) / (WAIST + 0.1 - BOTTOM))
     const slope = Math.max(0, (y - SLOPE) / (COLLAR - SLOPE))
-    const wide = widthAt(GUM, Math.max(y, 0.6)) + CLOTH + flare * low
+    const wide = widthAt(Math.max(y, 0.6)) + flare * low
     const w = wide + (NECK - wide) * slope ** 1.2
     // Loose cloth falls in folds, deeper towards the hem.
     const fold = 1 + Math.sin(angle * 9) * 0.05 * (low + 0.25) * (1 - slope)
@@ -80,7 +85,6 @@ function clothesOf(outfit: OutfitId) {
     }
   })
   for (const side of [-1, 1]) {
-    const sleeves = SLEEVES[outfit]
     if (sleeves !== 'none') {
       const steps = sleeves === 'long' ? 9 : 4
       limbs.tube(
@@ -123,13 +127,9 @@ export function makeClothes(outfit: OutfitId, dye: Dye) {
   // Where a neck would show, you look inside them.
   colors.skin = `#${new Color(colors.top).multiplyScalar(0.45).getHexString()}`
   const { body, limbs } = clothesOf(outfit)
-  const ink = inkMaterial()
-  const drawn = new MeshStandardMaterial({ roughness: 1 })
-  const plainCloth = new MeshStandardMaterial({
-    roughness: 1,
-    vertexColors: true,
-    map: crayonTexture(),
-  })
+  const ink = inkMaterial(THIN)
+  const drawn = toon()
+  const plainCloth = toon({ vertexColors: true })
   const clothes = new Group()
   const add = (clay: Clay, material: Material) => {
     if (!clay.slots.length) return
@@ -176,12 +176,8 @@ export function makeShoes(color: string) {
       'shoes',
       NOBODY,
     )
-  const ink = inkMaterial()
-  const cloth = new MeshStandardMaterial({
-    roughness: 1,
-    color,
-    map: crayonTexture(),
-  })
+  const ink = inkMaterial(THIN)
+  const cloth = toon({ color })
   const geometry = clay.geometry(() => 0).scale(0.58, 0.58, 0.58)
   const shoes = new Group()
   for (const material of [cloth, ink]) {

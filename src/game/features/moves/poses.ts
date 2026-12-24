@@ -48,7 +48,7 @@ type Pose = {
 
 const HOLD = {
   elbow: [0.18, 0.1, 0.04],
-  hand: [0.12, 0.25, 0.22],
+  hand: [0.12, 0.11, 0.22],
   grip: { fingers: [0.1, -0.3, 1], palm: [0, -1, -0.3] },
   nod: 0.2,
   far: true,
@@ -76,11 +76,12 @@ const POSES = {
   },
   phone: {
     arm: 'R',
-    elbow: [0.16, -0.2, 0.14],
-    hand: [0.11, -0.03, 0],
+    elbow: [0.3, -0.12, 0.12],
+    hand: [0.37, 0.1, 0.02],
     atHead: true,
     grip: { fingers: [-0.1, 0.8, 0.5], palm: [-1, 0, -0.15] },
     nod: 0.05,
+    far: true,
     phone: true,
   },
   point: {
@@ -109,7 +110,7 @@ const POSES = {
   scrub: {
     arm: 'R',
     elbow: [0.2, -0.06, 0.16],
-    hand: [-0.16, 0.1, 0.46],
+    hand: [-0.16, 0.16, 0.46],
     nod: 0.3,
     far: true,
     works: 'scrubs',
@@ -117,7 +118,7 @@ const POSES = {
   eat: {
     arm: 'R',
     elbow: [0.2, 0.1, 0.16],
-    hand: [-0.2, 0.2, 0.37],
+    hand: [-0.2, 0.06, 0.37],
     nod: 0.15,
     far: true,
     works: 'eats',
@@ -130,10 +131,10 @@ const POSES = {
     works: 'pumps',
   },
   /** Hands on the pet on your lap, stroking it a little. */
-  lap: { ...STROKE, hand: [-0.15, 0.17, 0.32] },
+  lap: { ...STROKE, hand: [-0.15, 0.03, 0.32] },
   /** The same for one that is thicker, and for one that is not as thick. */
-  lapHigh: { ...STROKE, hand: [-0.15, 0.24, 0.35] },
-  lapLow: { ...STROKE, hand: [-0.15, 0.12, 0.34] },
+  lapHigh: { ...STROKE, hand: [-0.15, 0.1, 0.35] },
+  lapLow: { ...STROKE, hand: [-0.15, -0.02, 0.33] },
   /** Over the back of a big dog beside you. */
   holdLeft: { arm: 'L', ...HOLD },
   holdRight: { arm: 'R', ...HOLD },
@@ -141,7 +142,7 @@ const POSES = {
   push: {
     arm: 'both',
     elbow: [0.18, -0.2, 0.14],
-    hand: [0, -0.16, 0.4],
+    hand: [0, -0.08, 0.4],
     grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
     nod: 0.25,
   },
@@ -149,7 +150,7 @@ const POSES = {
   sleepwalk: {
     arm: 'both',
     elbow: [0.02, 0.14, 0.24],
-    hand: [-0.08, 0.24, 0.48],
+    hand: [-0.04, 0.08, 0.5],
     grip: { fingers: [0, -0.45, 0.9], palm: [0, -0.9, -0.45] },
     nod: 0.12,
     far: true,
@@ -165,14 +166,14 @@ const POSES = {
   bar: {
     arm: 'both',
     elbow: [0.14, -0.22, 0.12],
-    hand: [-0.02, -0.16, 0.34],
+    hand: [-0.02, -0.28, 0.34],
     grip: { fingers: [0, 0.1, 1], palm: [0, -1, 0.1] },
   },
   /** For whoever is not afraid. */
   handsUp: {
     arm: 'both',
     elbow: [0.12, 0.2, 0.05],
-    hand: [0.1, 0.5, 0.05],
+    hand: [0.36, 0.5, 0.05],
     grip: { fingers: [0.15, 1, 0], palm: [0, 0, 1] },
     far: true,
   },
@@ -219,11 +220,11 @@ const POSES = {
   /** A throw: far back over the shoulder, and then forward. */
   windup: { arm: 'R', elbow: [0.24, 0.08, -0.12], hand: [0.2, 0.3, -0.22] },
   throw: { arm: 'R', elbow: [0.06, 0.06, 0.26], hand: [0, -0.02, 0.54] },
-  handLeft: { arm: 'L', elbow: [0.12, -0.25, 0.02], hand: [0.26, -0.45, 0.08] },
+  handLeft: { arm: 'L', elbow: [0.12, -0.25, 0.02], hand: [0.26, -0.36, 0.08] },
   handRight: {
     arm: 'R',
     elbow: [0.12, -0.25, 0.02],
-    hand: [0.26, -0.45, 0.08],
+    hand: [0.26, -0.36, 0.08],
   },
 } as const satisfies Record<string, Pose>
 export type PoseId = keyof typeof POSES
@@ -283,7 +284,7 @@ const SEATED = { knee: [0.03, -0.05, 0.3], foot: [0.02, -0.33, 0.3] } as const
 /** Hands on the thighs, for whoever sits on something with room for them. */
 const ON_THIGHS = {
   elbow: [0.12, -0.08, 0.12],
-  hand: [-0.15, 0.02, 0.33],
+  hand: [-0.13, -0.1, 0.33],
   grip: { fingers: [-0.35, -0.12, 1], palm: [0.1, -1, -0.1] },
 } as const
 /** Hands on the belly, where no armrest is in the way. In metres from the shoulder. */
@@ -313,8 +314,10 @@ const FURTHEST = 2.4
 const WRIST = 0.05
 /** From there to where a flat hand lies on something: under its knuckles. */
 const KNUCKLES = 0.065
+/** And how far above it the middle of the hand is, as mittens are thick. */
+const THICK = 0.03
 /** How thick a hand is around something it holds. */
-const IN_FIST = 0.022
+const IN_FIST = 0.045
 /** How far each joint of a curled finger bends, in radians. */
 const CURL = 1.15
 
@@ -383,7 +386,7 @@ export function poser(figure: Object3D) {
   phone.castShadow = true
   phone.visible = false
   // In the palm, across the fingers.
-  phone.position.set(9.2, 2.8, 1.6)
+  phone.position.set(8, 6.4, 1.6)
   arms.R[2].add(phone)
 
   /** Brings the end of a limb to `goal` and its middle joint towards `bend`. */
@@ -494,7 +497,11 @@ export function poser(figure: Object3D) {
     flat.addScaledVector(out, -flat.dot(out))
     if (flat.lengthSq() < 0.01) flat.set(0, 0, 1).applyQuaternion(facing)
     flat.normalize()
-    goal.copy(at).sub(joint).addScaledVector(flat, -KNUCKLES)
+    goal
+      .copy(at)
+      .sub(joint)
+      .addScaledVector(flat, -KNUCKLES)
+      .addScaledVector(out, THICK)
     stretch(arm, reach, FURTHEST)
     bend.set(BELOW[0] * outwards, BELOW[1], BELOW[2]).applyQuaternion(facing)
     fold([upper, lower, end], reach)

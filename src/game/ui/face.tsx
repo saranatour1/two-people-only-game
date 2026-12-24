@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Look, PersonId } from '../../../convex/lib/look'
+import type { HairstyleId, Look, PersonId } from '../../../convex/lib/look'
 import { paletteOf } from '../world/blob/draw'
 
 const mirrored = (half: ReactNode) => (
@@ -12,7 +12,7 @@ const LEAF = 'M50 20C44 8 34 9 28 14c4 9 13 12 22 6z'
 const PETALS = [0, 60, 120, 180, 240, 300]
 
 /** What each of them has on its head. It wears the color of their hair. */
-const TOPS: Record<PersonId, (accent: string) => ReactNode> = {
+const TOPS: Partial<Record<PersonId, (accent: string) => ReactNode>> = {
   sprout: () => (
     <>
       <path d="M50 34V20" fill="none" />
@@ -91,17 +91,47 @@ const TOPS: Record<PersonId, (accent: string) => ReactNode> = {
   ),
   beanie: (accent) => (
     <>
-      <path d="M20 46C20 24 34 14 50 14s30 10 30 32z" />
-      <path d="M17 40h66v11H17z" fill={accent} />
-      <circle cx="50" cy="12" r="6.5" fill={accent} />
+      <path d="M12 46C12 24 28 14 50 14s38 10 38 32z" />
+      <path d="M9 38h82v11H9z" fill={accent} />
+      <circle cx="50" cy="11" r="7" fill={accent} />
     </>
+  ),
+}
+
+const HAIR: Record<HairstyleId, ReactNode> = {
+  bob: (
+    <path d="M8 90V52C8 30 22 22 50 22s42 8 42 30v38H80V54q-5 5-10 0-5 5-10 0-5 5-10 0-5 5-10 0-5 5-10 0-5 5-10 0v36z" />
+  ),
+  curtain: (
+    <path d="M8 104V52C8 30 22 22 50 22s42 8 42 30v52H80V66C76 48 62 40 50 30 38 40 24 48 20 66v38z" />
+  ),
+  messy: (
+    <path d="M12 62C6 40 14 28 24 26l-2-12 14 8 6-14 10 12 12-10 2 14 14-4-4 12c12 4 14 18 12 30l-8-10-8 6-9-9-9 7-10-8-10 9-9-7-9 12z" />
+  ),
+  pony: (
+    <>
+      <path d="M84 60c14 2 16 20 8 32-10-4-14-16-12-26z" />
+      <path d="M12 66C10 36 24 22 50 22s40 14 38 44l-8-4C78 48 60 42 44 34 36 46 24 52 20 62z" />
+    </>
+  ),
+  buns: (
+    <>
+      {mirrored(<circle cx="24" cy="20" r="11" />)}
+      <path d="M12 58C12 34 26 24 50 24s38 10 38 34h-8c-6-4-12-10-15-13-5 5-10 5-15 0-5 5-10 5-15 0-3 3-9 9-15 13z" />
+    </>
+  ),
+  curls: (
+    <path d="M14 68a9 9 0 0 1-5-17 10 10 0 0 1 5-17 11 11 0 0 1 14-13 13 13 0 0 1 22-5 13 13 0 0 1 22 5 11 11 0 0 1 14 13 10 10 0 0 1 5 17 9 9 0 0 1-5 17l-7-16a8 8 0 0 1-13-3 9 9 0 0 1-16 1 9 9 0 0 1-16-1 8 8 0 0 1-13 3z" />
+  ),
+  buzz: (
+    <path d="M14 56C13 38 22 31 50 31s37 7 36 25l-7-4c-4-7-11-10-29-10s-25 3-29 10z" />
   ),
 }
 
 /** A small portrait of a player, in the colors they have picked. */
 export function Face({ look, className }: { look: Look; className?: string }) {
-  const { skin, hair, accent, eyes } = paletteOf(look)
-  const { glasses } = look
+  const { skin, hair, locks, accent, eyes } = paletteOf(look)
+  const { glasses, hairstyle } = look
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       <g
@@ -111,36 +141,30 @@ export function Face({ look, className }: { look: Look; className?: string }) {
         strokeLinecap="round"
       >
         <path
-          d="M18 104V64c0-22 13-33 32-33s32 11 32 33v40z"
+          d="M14 76V52c0-15 9-21 36-21s36 6 36 21v24c0 15-9 21-36 21s-36-6-36-21z"
           style={{ fill: skin }}
         />
-        <g style={{ fill: hair }}>{TOPS[look.person](accent)}</g>
-        <path d="M44 75c3 4 9 4 12 0" fill="none" />
+        {hairstyle && <g style={{ fill: locks }}>{HAIR[hairstyle]}</g>}
+        <g style={{ fill: hair }}>{TOPS[look.person]?.(accent)}</g>
+        <path d="M43 77c5 2 10 2 15-1" fill="none" />
       </g>
-      <g fill="#f0617a" opacity="0.55">
-        <ellipse cx="28" cy="74" rx="6" ry="4" />
-        <ellipse cx="72" cy="74" rx="6" ry="4" />
-      </g>
-      {[36, 64].map((x) => (
-        <g key={x}>
-          <ellipse cx={x} cy="64" rx="5.5" ry="7" style={{ fill: eyes }} />
-          <circle cx={x + 1.8} cy="61" r="2" fill="#fff" />
-        </g>
+      {[32, 68].map((x) => (
+        <circle key={x} cx={x} cy="66" r="5" style={{ fill: eyes }} />
       ))}
       {glasses && (
         <g
           className="stroke-foreground"
           strokeWidth="3.5"
-          fill={glasses === 'sun' ? '#2a1e20' : 'none'}
+          fill={glasses === 'sun' ? '#17121a' : 'none'}
         >
-          {[36, 64].map((x) =>
+          {[32, 68].map((x) =>
             glasses === 'round' ? (
-              <circle key={x} cx={x} cy="64" r="11" />
+              <circle key={x} cx={x} cy="66" r="11" />
             ) : (
-              <rect key={x} x={x - 11} y="55" width="22" height="18" rx="4" />
+              <rect key={x} x={x - 11} y="57" width="22" height="18" rx="4" />
             ),
           )}
-          <path d="M47 63h6" />
+          <path d="M43 65h14" />
         </g>
       )}
     </svg>

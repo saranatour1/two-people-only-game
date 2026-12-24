@@ -8,6 +8,7 @@ import {
   CLOTHES_COLORS,
   EYE_COLORS,
   GLASSES,
+  HAIRSTYLES,
   HAIR_COLORS,
   MAX_SIZE,
   OUTFITS,
@@ -35,11 +36,11 @@ const bottomOf = (outfit: Look['outfit']) =>
   OUTFITS.find(({ id }) => id === outfit)!.bottom
 const outfitOf = (outfit: Look['outfit']) =>
   OUTFITS.find(({ id }) => id === outfit)!.name
-/** What the color for hair is for, such as "Ears". */
-const topOf = (person: Look['person']) =>
-  PEOPLE.find(({ id }) => id === person)!.on
+/** What the color for hair is for, such as "Ears", or null if there is none. */
+const topOf = ({ person, hairstyle }: Look) =>
+  hairstyle ? 'Hair' : PEOPLE.find(({ id }) => id === person)!.on
 
-/** Another blob, in the same clothes. */
+/** Somebody else, in the same clothes. */
 const become = (look: Look | null, person: Look['person']): Look =>
   look ? { ...look, person } : plain(person, 'stripes')
 
@@ -74,6 +75,7 @@ export function Wardrobe({
   const change = (part: Partial<Look>) =>
     setLook((now) => now && { ...now, ...part })
   const bottom = look && bottomOf(look.outfit)
+  const onTop = look && topOf(look)
   const panel = 'grid content-start gap-4 outline-none'
   return (
     <Sheet
@@ -152,12 +154,29 @@ export function Wardrobe({
                       chosen={look.eyes}
                       onChoose={(eyes) => change({ eyes })}
                     />
-                    <Colors
-                      title={topOf(look.person)}
-                      colors={HAIR_COLORS}
-                      chosen={look.hair}
-                      onChoose={(hair) => change({ hair })}
-                    />
+                    <Choices title="Hairstyle" className="flex flex-wrap gap-2">
+                      {(group) =>
+                        [{ id: null, name: 'None' }, ...HAIRSTYLES].map(
+                          ({ id, name }) => (
+                            <Chip
+                              key={name}
+                              group={group}
+                              name={name}
+                              checked={(look.hairstyle ?? null) === id}
+                              onChoose={() => change({ hairstyle: id })}
+                            />
+                          ),
+                        )
+                      }
+                    </Choices>
+                    {onTop && (
+                      <Colors
+                        title={onTop}
+                        colors={HAIR_COLORS}
+                        chosen={look.hair}
+                        onChoose={(hair) => change({ hair })}
+                      />
+                    )}
                     <Choices title="Glasses" className="flex flex-wrap gap-2">
                       {(group) =>
                         [{ id: null, name: 'None' }, ...GLASSES].map(

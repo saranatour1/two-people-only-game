@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
 /**
- * Everyone a player can be: small blobs, each with a shape, a face and
+ * Everyone a player can be: block heads, each in a color of their own and with
  * something on top. How they are drawn is in `src/game/world/blob`.
  */
 export const PEOPLE = [
@@ -22,8 +22,20 @@ export const PEOPLE = [
   { id: 'star', name: 'Star', on: 'Star' },
   { id: 'bow', name: 'Bow', on: 'Bow' },
   { id: 'beanie', name: 'Beanie', on: 'Beanie' },
+  { id: 'pebble', name: 'Pebble', on: null },
 ] as const
 export type PersonId = (typeof PEOPLE)[number]['id']
+
+export const HAIRSTYLES = [
+  { id: 'bob', name: 'Bob' },
+  { id: 'curtain', name: 'Curtain' },
+  { id: 'messy', name: 'Messy' },
+  { id: 'pony', name: 'Ponytail' },
+  { id: 'buns', name: 'Buns' },
+  { id: 'curls', name: 'Curls' },
+  { id: 'buzz', name: 'Buzz cut' },
+] as const
+export type HairstyleId = (typeof HAIRSTYLES)[number]['id']
 
 /** Everything fits everyone. `bottom` names what the second color is for. */
 export const OUTFITS = [
@@ -39,6 +51,11 @@ export const OUTFITS = [
   { id: 'vest', name: 'Waistcoat', bottom: 'Pants' },
   { id: 'apron', name: 'Apron', bottom: 'Apron' },
   { id: 'scarf', name: 'Scarf', bottom: null },
+  { id: 'jumper', name: 'Big jumper', bottom: 'Wide pants' },
+  { id: 'rollneck', name: 'Roll neck', bottom: 'Wide pants' },
+  { id: 'zip', name: 'Zip hoodie', bottom: 'Cargo pants' },
+  { id: 'puffer', name: 'Puffer jacket', bottom: 'Cargo pants' },
+  { id: 'cosy', name: 'Cosy cardigan', bottom: 'Shorts' },
 ] as const
 export type OutfitId = (typeof OUTFITS)[number]['id']
 
@@ -55,6 +72,10 @@ export const SKIN_COLORS = [
   { id: 'night', name: 'Night', color: '#5a6296' },
   { id: 'cream', name: 'Cream', color: '#f3e3c3' },
   { id: 'snow', name: 'Snow', color: '#eceff2' },
+  { id: 'peach', name: 'Peach', color: '#f8d7b8' },
+  { id: 'honey', name: 'Honey', color: '#e9b48c' },
+  { id: 'chestnut', name: 'Chestnut', color: '#a56a43' },
+  { id: 'cocoa', name: 'Cocoa', color: '#6f4530' },
 ] as const
 
 export const EYE_COLORS = [
@@ -66,7 +87,7 @@ export const EYE_COLORS = [
   { id: 'berry', name: 'Berry', color: '#b8405e' },
 ] as const
 
-/** For whatever grows on top. */
+/** For their hair, or for whatever grows on top of those who have none. */
 export const HAIR_COLORS = [
   { id: 'black', name: 'Black', color: '#3a3436' },
   { id: 'brown', name: 'Brown', color: '#7d5236' },
@@ -120,6 +141,8 @@ export const lookValidator = v.object({
   skin: orOriginal(SKIN_COLORS),
   eyes: orOriginal(EYE_COLORS),
   hair: orOriginal(HAIR_COLORS),
+  /** Looks from before there were any do not have it. */
+  hairstyle: v.optional(orOriginal(HAIRSTYLES)),
   top: orOriginal(CLOTHES_COLORS),
   bottom: orOriginal(CLOTHES_COLORS),
   shoes: orOriginal(CLOTHES_COLORS),
@@ -204,6 +227,7 @@ export function randomLook(): Look {
     skin: maybe(SKIN_COLORS, 0.6),
     eyes: maybe(EYE_COLORS, 0.4),
     hair: maybe(HAIR_COLORS, 0.5),
+    hairstyle: maybe(HAIRSTYLES, 0.6),
     top: maybe(CLOTHES_COLORS, 0.7),
     bottom: maybe(CLOTHES_COLORS, 0.5),
     shoes: maybe(CLOTHES_COLORS, 0.4),
