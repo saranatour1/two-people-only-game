@@ -229,7 +229,7 @@ const ON_DECK = {
 }
 /** Where a body is on each of them, in metres above the ground and ahead. */
 const BODY: Record<Kind, { up: number; ahead: number; stoop: number }> = {
-  'e-bike': { up: 0.12, ahead: -0.2, stoop: 0.1 },
+  'e-bike': { up: 0.19, ahead: -0.2, stoop: 0.1 },
   'e-scooter': { up: DECK - 0.02, ahead: -0.05, stoop: 0.05 },
 }
 
@@ -328,7 +328,7 @@ export function mounted(who: string) {
   const gives =
     kind === 'e-scooter' ? 0.012 * Math.min(1, Math.abs(motion.push) / 5) : 0
   // They come down a little to reach the ground.
-  const sinks = kind === 'e-bike' ? 0.05 * motion.foot : 0
+  const sinks = kind === 'e-bike' ? 0.13 * motion.foot : 0
   hips.set(0, up - gives - sinks, ahead).applyMatrix4(place)
   return {
     x: hips.x,
