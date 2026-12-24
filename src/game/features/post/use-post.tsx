@@ -1,9 +1,9 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { findItem, itemName } from '../../../../convex/lib/catalog'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
-import { CLERK_SAYS } from '../../../../convex/lib/post'
+import { CLERK_SAYS, waitingIn } from '../../../../convex/lib/post'
+import { listOf } from '../../../../convex/lib/store'
 import { BoxIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
@@ -36,8 +36,8 @@ export function usePost(game: FeatureGame | null): Additions | null {
   const { house, place, carrying, run } = game
   const { waiting, missedAt = 0 } = state
   const isFree = game.doing.state === 'free'
-  const item = waiting && findItem(waiting.itemId)
-  const name = item ? itemName(item, house.species) : 'Your parcel'
+  const inside = waitingIn(state)
+  const name = listOf(inside, house.species) || 'Your parcel'
   const showMap = () => {
     setRead(missedAt)
     game.openMap()
@@ -85,9 +85,12 @@ export function usePost(game: FeatureGame | null): Additions | null {
                   if (free) game.carry(itemId)
                   const says =
                     CLERK_SAYS[Math.floor(Math.random() * CLERK_SAYS.length)]
-                  setTold(
-                    `${CLERK}: “${says}”${free ? '' : ' Your hands are full, so it goes to your front door.'}`,
-                  )
+                  const rest = !free
+                    ? ' Your hands are full, so it goes to your front door.'
+                    : inside.length > 1
+                      ? ' The rest goes to your front door.'
+                      : ''
+                  setTold(`${CLERK}: “${says}”${rest}`)
                 }),
             },
           ]

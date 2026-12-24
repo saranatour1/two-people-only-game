@@ -16,9 +16,11 @@ import {
   MAX_PLAYERS,
   MEALS,
   SHIFTS,
+  boxesOf,
   findItem,
   itemName,
   needLevel,
+  withMore,
 } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { jobClosed } from './lib/hours'
@@ -28,6 +30,7 @@ import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
+import { MAX_BASKET, linesOf, listOf, totalOf } from './lib/store'
 import { LEFT_OF_FOOD } from './lib/trash'
 import { missed } from './post'
 import { jobDone } from './settle'
@@ -54,43 +57,54 @@ export function withLearned(learned: Array<string>, itemId: string) {
   return learned.includes(itemId) ? learned : [...learned, itemId]
 }
 
-/** Buys an item. The money goes now, the parcel arrives later. */
+/** Buys all of it at once. The money goes now, and one box arrives later. */
 export const order = mutation({
-  args: { itemId: v.string() },
+  // `itemId` is what an older page sends, for one thing at a time.
+  args: {
+    itemIds: v.optional(v.array(v.string())),
+    itemId: v.optional(v.string()),
+  },
   returns: v.null(),
-  handler: async (ctx, { itemId }) => {
+  handler: async (ctx, { itemId, itemIds = itemId ? [itemId] : [] }) => {
     const { user, household, name } = await requireHome(ctx)
-    const item = findItem(itemId)
-    if (!item) throw new ConvexError('The shop does not sell that.')
-    if (household.wallet < item.price) {
-      throw new ConvexError(`You are €${item.price - household.wallet} short.`)
+    if (itemIds.length === 0) throw new ConvexError('The box is empty.')
+    if (itemIds.length > MAX_BASKET)
+      throw new ConvexError(`Only ${MAX_BASKET} things fit in a box.`)
+    if (!itemIds.every((id) => findItem(id)))
+      throw new ConvexError('The shop does not sell that.')
+    const total = totalOf(itemIds)
+    if (household.wallet < total) {
+      throw new ConvexError(`You are €${total - household.wallet} short.`)
     }
-    if (household.deliveries.length >= MAX_PENDING_DELIVERIES) {
+    if (boxesOf(household.deliveries).length >= MAX_PENDING_DELIVERIES) {
       throw new ConvexError(
         'The courier is already carrying enough. Wait for a delivery.',
       )
     }
-    const delivery = {
+    const box = {
       id: crypto.randomUUID(),
-      itemId,
       arrivesAt: Date.now() + DELIVERY_MS,
     }
     await patchHousehold(ctx, household, {
-      wallet: household.wallet - item.price,
-      deliveries: [...household.deliveries, delivery],
+      wallet: household.wallet - total,
+      deliveries: [
+        ...household.deliveries,
+        ...itemIds.map((id) => ({ ...box, itemId: id })),
+      ],
     })
-    await ctx.scheduler.runAt(delivery.arrivesAt, internal.house.deliver, {
+    await ctx.scheduler.runAt(box.arrivesAt, internal.house.deliver, {
       householdId: household._id,
-      deliveryId: delivery.id,
+      deliveryId: box.id,
     })
     await logEvent(
       ctx,
       household._id,
-      `${name} ordered: ${itemName(item, household.species)}.`,
-      { kind: 'order', by: user._id, money: -item.price },
+      `${name} ordered: ${listOf(itemIds, household.species)}.`,
+      { kind: 'order', by: user._id, money: -total },
     )
-    if (item.price >= BIG_SPENDING)
-      await annoyPartner(ctx, user._id, { kind: 'spent', itemId })
+    const dear = linesOf(itemIds).find(({ ware }) => ware.price >= BIG_SPENDING)
+    if (dear)
+      await annoyPartner(ctx, user._id, { kind: 'spent', itemId: dear.ware.id })
     return null
   },
 })
@@ -100,26 +114,22 @@ export const deliver = internalMutation({
   returns: v.null(),
   handler: async (ctx, { householdId, deliveryId }) => {
     const household = await ctx.db.get('households', householdId)
-    const delivery = household?.deliveries.find(
-      (parcel) => parcel.id === deliveryId,
-    )
-    if (!household || !delivery) return null
-    if (await missed(ctx, household, delivery)) return null
-    const { itemId } = delivery
-    const item = findItem(itemId)
+    if (!household) return null
+    const itemIds = household.deliveries
+      .filter(({ id }) => id === deliveryId)
+      .map(({ itemId }) => itemId)
+    if (itemIds.length === 0) return null
+    if (await missed(ctx, household, deliveryId, itemIds)) return null
     await patchHousehold(ctx, household, {
       deliveries: household.deliveries.filter(
         (parcel) => parcel.id !== deliveryId,
       ),
-      inventory: {
-        ...household.inventory,
-        [itemId]: (household.inventory[itemId] ?? 0) + 1,
-      },
+      inventory: withMore(household.inventory, itemIds),
     })
     await logEvent(
       ctx,
       householdId,
-      `Delivered: ${item ? itemName(item, household.species) : 'a mystery parcel'}.`,
+      `Delivered: ${listOf(itemIds, household.species) || 'a mystery parcel'}.`,
       { kind: 'delivery' },
     )
     return null

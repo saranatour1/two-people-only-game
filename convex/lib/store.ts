@@ -50,6 +50,15 @@ export function linesOf(
 export const totalOf = (basket: ReadonlyArray<string>) =>
   linesOf(basket).reduce((sum, { ware, count }) => sum + ware.price * count, 0)
 
+/** What it says on a receipt, and on a box: “3 × Tinned tuna, Robot mouse”. */
+export const listOf = (basket: ReadonlyArray<string>, species: string) =>
+  linesOf(basket)
+    .map(
+      ({ ware, count }) =>
+        `${count > 1 ? `${count} × ` : ''}${wareName(ware, species)}`,
+    )
+    .join(', ')
+
 /** Takes one of something out again, the one that went in last. */
 export function without(basket: ReadonlyArray<string>, itemId: string) {
   const at = basket.lastIndexOf(itemId)

@@ -63,6 +63,7 @@ export const reactionValidator = v.object({
   at: v.number(),
 })
 
+/** One thing that was ordered. All that comes in the same box has the same id. */
 export const deliveryValidator = v.object({
   id: v.string(),
   itemId: v.string(),

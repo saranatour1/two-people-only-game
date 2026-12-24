@@ -9,8 +9,8 @@ import { residentsOf } from './lib/residents'
 import {
   MAX_BASKET,
   linesOf,
+  listOf,
   totalOf,
-  wareName,
   wareOf,
   without,
 } from './lib/store'
@@ -100,14 +100,10 @@ export const pay = mutation({
       }),
       store: {},
     })
-    const receipt = linesOf(basket).map(
-      ({ ware, count }) =>
-        `${count > 1 ? `${count} × ` : ''}${wareName(ware, household.species)}`,
-    )
     await logEvent(
       ctx,
       household._id,
-      `${name} went to the supermarket: ${receipt.join(', ')}.`,
+      `${name} went to the supermarket: ${listOf(basket, household.species)}.`,
       { kind: 'shopping', by: user._id, money: -total },
     )
     // Whoever stood next to it when it was paid has nothing to say.

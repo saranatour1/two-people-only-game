@@ -179,7 +179,28 @@ export const STARTING_WALLET = 60
 export const MAX_PLAYERS = 2
 export const FLATS_PER_BUILDING = 4
 export const MAX_BOXES = 3
+/** How many boxes, however much is in them. */
 export const MAX_PENDING_DELIVERIES = 6
+
+/** What there is by the door once these have arrived too. */
+export function withMore(
+  inventory: Readonly<Record<string, number>>,
+  itemIds: ReadonlyArray<string>,
+): Record<string, number> {
+  const all = { ...inventory }
+  for (const id of itemIds) all[id] = (all[id] ?? 0) + 1
+  return all
+}
+
+/** What is on the way, box by box. All of one order has the same id. */
+export function boxesOf<T extends { id: string }>(
+  deliveries: ReadonlyArray<T>,
+): Array<Array<T>> {
+  const boxes = new Map<string, Array<T>>()
+  for (const one of deliveries)
+    boxes.set(one.id, [...(boxes.get(one.id) ?? []), one])
+  return [...boxes.values()]
+}
 
 /** A new pet arrives a bit hungry and a bit bored. */
 export const STARTING_NEEDS = { food: 45, fun: 50 } as const

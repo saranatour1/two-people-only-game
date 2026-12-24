@@ -358,7 +358,7 @@ export function complaints(
   /** Pet food that was put away in the kitchen. */
   away: Readonly<Record<string, number>>,
   /** What waits at the post office. */
-  atPost: string | undefined,
+  atPost: ReadonlyArray<string>,
   now: number,
 ): Array<{
   need: 'food' | 'fun'
@@ -376,8 +376,7 @@ export function complaints(
     parcels: house.deliveries.map(({ itemId }) => itemId),
     away: {},
   })
-  const isAtPost =
-    whereFood({ learned, parcels: atPost ? [atPost] : [], away: {} }) !== null
+  const isAtPost = whereFood({ learned, parcels: atPost, away: {} }) !== null
   return [
     ...(food <= NEED_ALARM_LEVEL && !comes
       ? [

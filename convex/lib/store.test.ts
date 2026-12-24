@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { linesOf, totalOf, without } from './store.ts'
+import { boxesOf, withMore } from './catalog.ts'
+import { linesOf, listOf, totalOf, without } from './store.ts'
 
 test('a basket lists each thing once', () => {
   const lines = linesOf(['tuna', 'kibble', 'tuna'])
@@ -26,4 +27,31 @@ test('putting back takes out one, and leaves the rest alone', () => {
     'kibble',
   ])
   assert.deepEqual(without(['tuna'], 'kibble'), ['tuna'])
+})
+
+test('a list names each thing once, and says how many', () => {
+  assert.equal(
+    listOf(['tuna', 'kibble', 'tuna'], 'cat'),
+    '2 × Tinned tuna, Corner shop kibble',
+  )
+  assert.equal(listOf(['unicorn'], 'cat'), '')
+})
+
+test('what was ordered together comes in one box', () => {
+  const [a, b, c] = ['tuna', 'tuna', 'wand'].map((itemId, index) => ({
+    id: index < 2 ? 'first' : 'second',
+    itemId,
+  }))
+  assert.deepEqual(boxesOf([a, c, b]), [[a, b], [c]])
+  assert.deepEqual(boxesOf([]), [])
+})
+
+test('all of a box is added to what is there already', () => {
+  const had = { tuna: 1, wand: 1 }
+  assert.deepEqual(withMore(had, ['tuna', 'kibble', 'tuna']), {
+    tuna: 3,
+    wand: 1,
+    kibble: 1,
+  })
+  assert.deepEqual(had, { tuna: 1, wand: 1 })
 })

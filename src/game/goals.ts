@@ -24,7 +24,7 @@ export type Facts = {
   /** Food and toys in the flat, by id. */
   has: (itemId: string) => boolean
   /** What waits for you at the post office. */
-  atPost: string | null
+  atPost: ReadonlyArray<string>
   /** An empty box, for the pet to sit in. */
   hasBox: boolean
   wallet: number
@@ -168,7 +168,7 @@ function feed(facts: Facts): Goal {
   const choice = wanted.length > 0 ? wanted : FOODS
   const ready = choice.find(({ id }) => has(id))
   if (ready) return { label, about: 'food', why: `Serve the ${named(ready)}.` }
-  const parcel = choice.find(({ id }) => id === atPost)
+  const parcel = choice.find(({ id }) => atPost.includes(id))
   if (parcel)
     return {
       label,
@@ -193,7 +193,7 @@ function play({ petName, has, hasBox, atPost, wallet, noWork }: Facts): Goal {
   if (TOYS.some(({ id }) => has(id)))
     return { label, about, why: 'Unbox the toy on the rug.' }
   if (hasBox) return { label, about, why: 'Put the empty box on the floor.' }
-  if (TOYS.some(({ id }) => id === atPost))
+  if (TOYS.some(({ id }) => atPost.includes(id)))
     return {
       label,
       about,

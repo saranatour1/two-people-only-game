@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Favourite } from './favourite.ts'
-import { MISSED, PATIENT_LEVEL, PAUSE_MS, excuse, isMissed } from './post.ts'
+import {
+  MISSED,
+  PATIENT_LEVEL,
+  PAUSE_MS,
+  excuse,
+  isMissed,
+  waitingIn,
+} from './post.ts'
 
 const now = 1_800_000_000_000
 const unlucky = () => 0
@@ -17,23 +24,23 @@ const wishing = (kind: 'food' | 'play') => ({
 })
 
 test('only some parcels are missed', () => {
-  assert.ok(isMissed(home, 'tuna', now, unlucky))
-  assert.ok(isMissed(home, 'wand', now, unlucky))
-  assert.ok(!isMissed(home, 'tuna', now, () => MISSED))
-  assert.ok(!isMissed(home, 'unknown', now, unlucky))
+  assert.ok(isMissed(home, ['tuna'], now, unlucky))
+  assert.ok(isMissed(home, ['wand'], now, unlucky))
+  assert.ok(!isMissed(home, ['tuna'], now, () => MISSED))
+  assert.ok(!isMissed(home, ['unknown'], now, unlucky))
 })
 
 test('the first evening goes without a trip to the post office', () => {
   const { last: _, ...first } = favourite
-  assert.ok(!isMissed({ ...home, favourite: first }, 'tuna', now, unlucky))
-  assert.ok(!isMissed({ needs: home.needs }, 'tuna', now, unlucky))
+  assert.ok(!isMissed({ ...home, favourite: first }, ['tuna'], now, unlucky))
+  assert.ok(!isMissed({ needs: home.needs }, ['tuna'], now, unlucky))
 })
 
 test('one parcel waits at a time, and then all arrive for a while', () => {
   const waiting = { itemId: 'tuna', says: 'Whoops!' }
   const long = now - 10 * PAUSE_MS
   const has = (post: object) =>
-    isMissed({ ...home, post }, 'wand', now, unlucky)
+    isMissed({ ...home, post }, ['wand'], now, unlucky)
   assert.ok(!has({ waiting, missedAt: long }))
   assert.ok(!has({ missedAt: now - PAUSE_MS + 1 }))
   assert.ok(has({ missedAt: now - PAUSE_MS }))
@@ -41,11 +48,27 @@ test('one parcel waits at a time, and then all arrive for a while', () => {
 
 test('what the pet needs always arrives', () => {
   const hungry = { food: { level: PATIENT_LEVEL - 1, at: now } }
-  assert.ok(!isMissed({ ...home, needs: hungry }, 'tuna', now, unlucky))
-  assert.ok(isMissed({ ...home, needs: hungry }, 'wand', now, unlucky))
-  assert.ok(!isMissed(wishing('food'), 'tuna', now, unlucky))
-  assert.ok(isMissed(wishing('food'), 'wand', now, unlucky))
-  assert.ok(!isMissed(wishing('play'), 'wand', now, unlucky))
+  assert.ok(!isMissed({ ...home, needs: hungry }, ['tuna'], now, unlucky))
+  assert.ok(isMissed({ ...home, needs: hungry }, ['wand'], now, unlucky))
+  assert.ok(!isMissed(wishing('food'), ['tuna'], now, unlucky))
+  assert.ok(isMissed(wishing('food'), ['wand'], now, unlucky))
+  assert.ok(!isMissed(wishing('play'), ['wand'], now, unlucky))
+})
+
+test('one thing that cannot wait gets the whole box delivered', () => {
+  assert.ok(isMissed(home, ['tuna', 'wand', 'tuna'], now, unlucky))
+  assert.ok(!isMissed(wishing('play'), ['tuna', 'wand'], now, unlucky))
+  assert.ok(!isMissed(wishing('food'), ['wand', 'tuna'], now, unlucky))
+})
+
+test('everything in the box waits', () => {
+  const says = 'Whoops!'
+  assert.deepEqual(waitingIn({}), [])
+  assert.deepEqual(waitingIn({ waiting: { itemId: 'tuna', says } }), ['tuna'])
+  assert.deepEqual(
+    waitingIn({ waiting: { itemId: 'tuna', more: ['wand', 'tuna'], says } }),
+    ['tuna', 'wand', 'tuna'],
+  )
 })
 
 test('the courier always has an excuse', () => {
