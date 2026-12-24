@@ -13,6 +13,7 @@ import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
+import { isAd, renamedValidator, sillyPetName } from './lib/names'
 import { begunIn } from './lib/parked'
 import { findPetLook } from './lib/petLooks'
 import {
@@ -45,11 +46,12 @@ function cleanPetName(raw: string): string {
 export const create = mutation({
   // `look` is optional so that an older page can still adopt a cat.
   args: { petName: v.string(), look: v.optional(v.string()) },
-  returns: v.null(),
+  returns: renamedValidator,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (user.householdId) throw new ConvexError('You already live in a house.')
-    const petName = cleanPetName(args.petName)
+    const wanted = cleanPetName(args.petName)
+    const petName = isAd(wanted) ? sillyPetName(Math.random) : wanted
     const look = findPetLook(args.look)
     if (args.look && look.id !== args.look)
       throw new ConvexError('That pet is not here any more.')
@@ -73,7 +75,7 @@ export const create = mutation({
       clock: {},
     })
     const household = (await ctx.db.get('households', householdId))!
-    const name = await moveIn(ctx, user, household)
+    const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
     await scheduleNeedAlarm(ctx, householdId, 'food', household.needs.food)
     await scheduleNeedAlarm(ctx, householdId, 'fun', household.needs.fun)
@@ -83,7 +85,10 @@ export const create = mutation({
       `${name} adopted ${petName}, who is already unimpressed.`,
       { kind: 'home', by: user._id },
     )
-    return null
+    return {
+      ...(isRenamed && { player: name }),
+      ...(petName !== wanted && { pet: petName }),
+    }
   },
 })
 
@@ -131,13 +136,13 @@ export const invite = query({
  */
 export const join = mutation({
   args: { joinCode: v.string(), leaveCurrent: v.optional(v.boolean()) },
-  returns: v.null(),
+  returns: renamedValidator,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const household = await findByCode(ctx, args.joinCode)
     if (!household)
       throw new ConvexError('That invite does not work. Ask for a new one.')
-    if (user.householdId === household._id) return null
+    if (user.householdId === household._id) return {}
     const players = await usersIn(ctx, household._id)
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live there.')
@@ -147,7 +152,7 @@ export const join = mutation({
       const old = await ctx.db.get('households', user.householdId)
       if (old) await moveOut(ctx, user, old)
     }
-    const name = await moveIn(ctx, user, household)
+    const { name, isRenamed } = await moveIn(ctx, user, household)
     // Whoever was already playing does not arrive with their next check-in.
     await arrive(ctx, user._id, { wasEmpty: true })
     await logEvent(
@@ -156,7 +161,7 @@ export const join = mutation({
       `${name} moved in. ${household.petName} sniffed their shoes.`,
       { kind: 'home', by: user._id },
     )
-    return null
+    return isRenamed ? { player: name } : {}
   },
 })
 

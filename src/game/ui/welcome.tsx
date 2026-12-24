@@ -5,6 +5,7 @@ import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import { SofaIcon } from '../features/anger/icons'
 import type { Icon } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
+import type { Renamed } from '../../../convex/lib/names'
 import { inviteLink } from '../invite'
 import type { House } from '../types'
 import { Face } from './face'
@@ -66,6 +67,33 @@ export function InviteSheet({
           {copied ? 'Done' : 'Later'}
         </Button>
       </div>
+    </Sheet>
+  )
+}
+
+/** Your name was an ad, or your pet's was, and the server picked another. */
+export function RenamedSheet({
+  renamed: { player, pet },
+  onClose,
+}: {
+  renamed: Renamed
+  onClose: () => void
+}) {
+  return (
+    <Sheet
+      title={player ? `You are ${player} now` : `Your pet is ${pet} now`}
+      className={WIDTH}
+      onClose={onClose}
+    >
+      <p>
+        {player ? 'Your username' : 'That name'} looked like self-promotion, so
+        we picked a new one.
+        {player && ' You still sign in with your username.'}
+        {player && pet && ` Your pet’s name did too, so it is ${pet} now.`}
+      </p>
+      <Button className="mt-4 mb-1.5 h-12 w-full text-base" onClick={onClose}>
+        Suits me
+      </Button>
     </Sheet>
   )
 }

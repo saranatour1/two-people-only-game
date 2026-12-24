@@ -5,6 +5,7 @@ import { QUEUED, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
+import { isAd, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
@@ -69,7 +70,10 @@ export async function freeFlat(ctx: MutationCtx) {
   return { building: building + 1, flat: 0 }
 }
 
-/** Puts a player in a flat and returns the name their partner will see. */
+/**
+ * Puts a player in a flat and returns the name their partner will see, which is
+ * their username unless that is an ad. They keep signing in with the username.
+ */
 export async function moveIn(
   ctx: MutationCtx,
   user: Doc<'users'>,
@@ -79,7 +83,15 @@ export async function moveIn(
     components.authUsername.public.getUsername,
     { userId: user._id },
   )
-  const name = username ?? 'Someone'
+  // Whoever has a name already keeps it, from one flat to the next.
+  const isRenamed =
+    user.name === undefined && username !== null && isAd(username)
+  const partner = isRenamed
+    ? (await usersIn(ctx, household._id))[0]?.name
+    : undefined
+  const name = isRenamed
+    ? sillyName(Math.random, partner)
+    : (user.name ?? username ?? 'Someone')
   // Read again: someone who just left another flat has things with them.
   const { keeps } = (await ctx.db.get('users', user._id))!
   await ctx.db.patch('users', user._id, {
@@ -100,7 +112,7 @@ export async function moveIn(
     offences: keeps?.offences,
   })
   await movedIn(ctx, { userId: user._id, householdId: household._id }, keeps)
-  return name
+  return { name, isRenamed }
 }
 
 /**
