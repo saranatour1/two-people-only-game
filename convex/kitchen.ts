@@ -4,6 +4,7 @@ import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { PEACE, fullFor, isTogether } from './lib/doner'
 import { logEvent, patchHousehold } from './lib/house'
@@ -216,6 +217,12 @@ export const takeOff = mutation({
       },
     )
     await jobDone(ctx, household._id, user._id, 'cook')
+    if (kitchen.meal?.how === 'perfect')
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        kitchen.meal.dish,
+      )
     if (kitchen.meal?.how === 'burnt')
       await logEvent(
         ctx,
@@ -300,6 +307,13 @@ export const eat = mutation({
     })
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
+    if (text && candle)
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        'candle',
+        text,
+      )
     return null
   },
 })

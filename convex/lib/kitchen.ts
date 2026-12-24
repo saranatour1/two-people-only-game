@@ -155,9 +155,11 @@ export const home = v.object({
   pan: v.optional(panValidator),
   /** What came out of it, in the same pan. */
   meal: v.optional(mealValidator),
+  /** Dishes that you two have learned to cook. See lib/cooking.ts. */
+  learned: v.optional(v.array(v.string())),
   /** Somebody has eaten off the plates. */
   dirty: v.optional(v.boolean()),
-  /** What came of the last dinner for two, for both to read. */
+  /** What came of the last dinner for two, or a new recipe, for both to read. */
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 export type Kitchen = Infer<typeof home>

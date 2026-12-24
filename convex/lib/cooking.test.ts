@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   BURNT_MS,
+  COOKBOOK,
   DISHES_COOKED,
   DONE_MS,
+  LESSONS,
   OFF_MS,
   STIR_MS,
   belongs,
@@ -13,6 +15,7 @@ import {
   ideaFor,
   isRecipe,
   stageOf,
+  taughtBy,
 } from './cooking.ts'
 import { isFood } from './kitchen.ts'
 import { tipFor, whyNot } from './recipes.ts'
@@ -30,7 +33,7 @@ test('nothing else makes a dish', () => {
     ['egg'],
     ['egg', 'egg'],
     ['egg', 'butter', 'ham'],
-    ['egg', 'tomato', 'onion'],
+    ['egg', 'tomato'],
     ['noodles', 'tomato', 'onion', 'cheese'],
   ])
     assert.equal(isRecipe(foods), false, foods.join())
@@ -40,7 +43,7 @@ test('only food that a recipe has goes in together', () => {
   assert.equal(belongs(['egg']), true)
   assert.equal(belongs(['egg', 'milk']), true)
   assert.equal(belongs(['egg', 'egg']), false)
-  assert.equal(belongs(['egg', 'tomato']), false)
+  assert.equal(belongs(['egg', 'tomato'], []), false)
   assert.equal(belongs(['noodles', 'tomato', 'cheese']), false)
 })
 
@@ -71,8 +74,8 @@ test('it says kindly why something stays out', () => {
   assert.equal(whyNot({}, ['egg'], 'milk'), null)
   assert.equal(whyNot({}, ['egg'], 'egg'), 'There is egg in it already.')
   assert.equal(
-    whyNot({}, ['egg'], 'ham'),
-    'No recipe has ham with egg. Add butter for Spiegelei.',
+    whyNot({}, ['egg'], 'cheese'),
+    'No recipe has cheese with egg. Add butter for Spiegelei.',
   )
   assert.equal(
     tipFor({}, ['egg', 'milk']),
@@ -87,6 +90,30 @@ test('it says kindly why something stays out', () => {
     tipFor({}, ['egg', 'ham']),
     'No recipe has all of that. Take it out again.',
   )
+})
+
+test('a dish that nobody has taught you stays out of the pan', () => {
+  assert.equal(
+    whyNot({}, ['egg'], 'tomato'),
+    'You have no recipe with egg and tomato yet. The cookbook knows how to get one.',
+  )
+  assert.equal(whyNot({ learned: ['menemen'] }, ['egg'], 'tomato'), null)
+  assert.equal(ideaFor(['egg'], has('tomato', 'onion'))?.id, 'fried')
+  assert.equal(
+    ideaFor(['egg'], has('tomato', 'onion'), ['menemen'])?.id,
+    'menemen',
+  )
+})
+
+test('everything that teaches a recipe teaches one, and no two are alike', () => {
+  for (const lesson of Object.keys(LESSONS)) assert.ok(taughtBy(lesson), lesson)
+  const all = COOKBOOK.map(({ needs }) => [...needs].sort().join())
+  assert.equal(new Set(all).size, all.length)
+  // Whoever cooks for it can cook that.
+  for (const { after } of COOKBOOK) {
+    const before = COOKBOOK.find(({ id }) => id === after)
+    if (before) assert.equal(before.after, undefined)
+  }
 })
 
 test('every recipe can be cooked with what there is, and is reached', () => {

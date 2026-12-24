@@ -35,6 +35,7 @@ export function useCooking(
   game: FeatureGame | null,
   kitchen: Kitchen,
   tell: (text: string) => void,
+  openCookbook: () => void,
 ): { spots: Array<Spot>; notice: string | null } {
   const now = useNow()
   const doner = useHome(
@@ -169,7 +170,8 @@ export function useCooking(
         stove('on', `Cook ${dish}`, () => void run(() => turnOn()))
       else stove('hint', 'What is missing?', () => tell(tipFor(kitchen, inPan)))
       stove('empty', 'Take it out again', () => void run(() => emptyPan()))
-    } else stove('hint', 'Cook', () => tell(tipFor(kitchen, [])))
+      stove('book', 'Look in the cookbook', openCookbook)
+    } else stove('book', 'Cook', openCookbook)
   } else if (stage === 'cooking')
     stove(
       'stir',
