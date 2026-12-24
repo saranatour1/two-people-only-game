@@ -1,16 +1,15 @@
 import { useMutation } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '../../convex/_generated/api'
-import { setServerTime } from './clock'
 import { newTeller } from './steps'
+import type { Audience } from './steps'
 import { useAway } from './use-away'
+import { useHere } from './use-here'
 import { usePartnerSpot } from './use-partner-spot'
 import type { Place } from './world/levels'
 import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
 
-/** See AWAY_AFTER_MS in convex/presence.ts before you change it. */
-const CHECK_IN_EVERY_MS = 40_000
 /** A tab in the background draws no frames, and looks this often instead. */
 const LOOK_EVERY_MS = 250
 /** On a slow line, what you do meanwhile is told in one go. */
@@ -29,15 +28,17 @@ export function usePresence(
   householdId: string | undefined,
   place: Place,
   carrying: string | null,
+  /** Whether the server counts you as playing. */
+  isOnline: boolean,
 ) {
   const walk = useMutation(api.presence.walk)
-  const checkIn = useMutation(api.presence.checkIn)
   // A tab that nobody looks at counts as gone, and does not follow anyone.
   const isAway = useAway()
   const { partnerSpot, partnerNow } = usePartnerSpot(
     Boolean(householdId) && !isAway,
   )
-  const latest = useRef({ place, carrying, isSeen: false })
+  useHere(isAway ? undefined : householdId, isOnline)
+  const latest = useRef({ place, carrying, audience: 'close' as Audience })
   latest.current = { ...latest.current, place, carrying }
 
   useEffect(() => {
@@ -56,13 +57,13 @@ export function usePresence(
         if (underWay >= MOST_UNDER_WAY) return
         if (time < failedAt + TRY_AGAIN_MS) return
       }
-      const { place, carrying, isSeen } = latest.current
+      const { place, carrying, audience } = latest.current
       const { x, z, turn, aim } = walker
       const gesture = signalOf(mover, toldMove)
       const step = teller.look(
         { place, carrying, x, z, turn, gesture },
         performance.timeOrigin + time,
-        { isSeen, isAsked, aim },
+        { audience, isAsked, aim },
       )
       if (!step) return
       hasTold = true
@@ -91,26 +92,13 @@ export function usePresence(
     }
   }, [householdId, walk])
 
-  useEffect(() => {
-    if (!householdId || isAway) return
-    const hello = () => {
-      const askedAt = Date.now()
-      void checkIn()
-        .then((time) => setServerTime(time, askedAt))
-        .catch(() => undefined)
-    }
-    hello()
-    const timer = setInterval(hello, CHECK_IN_EVERY_MS)
-    return () => clearInterval(timer)
-  }, [householdId, checkIn, isAway])
-
   return {
     partnerSpot,
     /** The same, for every frame. */
     partnerNow,
-    /** Says whether somebody else is there to see you walk. */
-    setSeen: (isSeen: boolean) => {
-      latest.current.isSeen = isSeen
+    /** Says who has to know where you are. */
+    setAudience: (audience: Audience) => {
+      latest.current.audience = audience
     },
   }
 }

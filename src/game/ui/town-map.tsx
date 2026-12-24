@@ -257,7 +257,7 @@ export function TownMap({
           className={cn(
             card,
 
-            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] [@media(max-height:64rem)]:gap-4',
+            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] [@media(max-height:64rem)]:gap-4',
           )}
         >
           {shown.map(([name, goals], group) => (

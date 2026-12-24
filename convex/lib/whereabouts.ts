@@ -77,8 +77,33 @@ export async function playerWithSpot(
 }
 
 /** The same as `seenUntilOf`, without what is left of the old ways. */
-export const visitOf = async (ctx: MutationCtx, userId: Id<'users'>) =>
-  (await visitRow(ctx, userId))?.seenUntil
+export const visitOf = visitRow
+
+/** Notes when the server looks whether a player is still here. */
+export async function lookAgainAt(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  looksAt: number,
+): Promise<void> {
+  const row = await visitRow(ctx, userId)
+  if (row) await ctx.db.patch('whereabouts', row._id, { looksAt })
+}
+
+/**
+ * Notes that a player leaves earlier than they had said, if they are here at all.
+ * True if the server has to look earlier than it was going to.
+ */
+export async function leaveBy(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  seenUntil: number,
+): Promise<boolean> {
+  const row = await visitRow(ctx, userId)
+  if (!row?.seenUntil || row.seenUntil <= Math.max(seenUntil, Date.now()))
+    return false
+  await ctx.db.patch('whereabouts', row._id, { seenUntil })
+  return (row.looksAt ?? Infinity) > seenUntil
+}
 
 /** Until when a player counts as here. Undefined if they never were. */
 export async function seenUntilOf(

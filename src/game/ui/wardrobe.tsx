@@ -134,7 +134,7 @@ export function Wardrobe({
                 <Ball on="[aria-selected=true] > .hollow" size={17} />
               </Tabs.List>
             )}
-            <div className="-m-2 min-h-0 flex-1 overflow-y-auto p-2">
+            <div className="-m-2 min-h-0 flex-1 overflow-y-auto p-2 not-pointer-coarse:[scrollbar-gutter:stable]">
               <Tabs.Panel value="person" className={panel}>
                 <Pictures
                   title="Looks"

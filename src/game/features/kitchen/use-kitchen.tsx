@@ -324,6 +324,14 @@ export function useKitchen(game: FeatureGame | null): Additions {
       setTold('Your hands are full. Put that down first.')
       return
     }
+    const home = petFood && PET_FOOD[petFood]
+    // Or it would be gone, behind a door that nobody opened.
+    if (home && home !== looking) {
+      setRefused(
+        `Your hands are full. What you hold goes in the ${STORES[home].name}.`,
+      )
+      return
+    }
     if (isThing(id) && !petFood) {
       // The door stays open, for as many more as you can hold.
       const isFull = things.length >= MAX_ARMFUL
