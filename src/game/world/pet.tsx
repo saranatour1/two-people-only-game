@@ -5,6 +5,7 @@ import { sitsInBox } from '../../../convex/lib/box'
 import { findPetLook } from '../../../convex/lib/petLooks'
 import { calledNow, comeTo } from '../features/care/come'
 import { bondNow, hand } from '../features/care/hand'
+import type { Bond } from '../features/care/hand'
 import { lapOf } from '../features/care/lap'
 import { petInBath, shakeNow, wetNow } from '../features/bath/pet'
 import { licksNow, tube } from '../features/treats/tube'
@@ -102,11 +103,20 @@ export function Pet(props: {
   box?: { since: number } | null
   /** Sits here instead of living its life, while you choose. */
   at?: Scene
+  /** Somebody else's, and nothing that happens to yours counts for it. */
+  strange?: Strange
 }) {
   // Keeps the last one in view until the next one has arrived.
   const look = useDeferredValue(props.look)
   // Another body is another pet, which starts from the carrier again.
   return <Living key={findPetLook(look).body} {...props} look={look} />
+}
+
+/** What a guest knows about the pet of the flat they are in. */
+export type Strange = {
+  bond: Bond
+  /** Where it holds still for somebody's hand, or for a bath. */
+  held: Scene | null
 }
 
 const NOTHING: ReadonlyArray<never> = []
@@ -125,6 +135,7 @@ function Living({
   blocks = NOTHING,
   box = null,
   at: waiting,
+  strange,
 }: {
   look: string
   mood: Mood
@@ -133,10 +144,12 @@ function Living({
   blocks?: ReadonlyArray<Block>
   box?: { since: number } | null
   at?: Scene
+  strange?: Strange
 }) {
   const traits = petTraits(look)
   const radius = petRadius(traits.climbs)
   const { species } = findPetLook(look)
+  const isOwn = !waiting && !strange
   const inBox = box && boxScene(traits.box, traits.back)
   const resting = useFavourite(traits.climbs, people, inBox)
   const lap = lapOf(lapSeat, look)
@@ -176,8 +189,8 @@ function Living({
   const motion = (seconds: number, time: number): PetMotion => {
     const floor = { ...FLAT_LEVEL, blocks: [...FLAT_LEVEL.blocks, ...blocks] }
     // Whoever is in the bath has no other plans.
-    const inBath = waiting ? null : petInBath(traits.climbs, floor)
-    const wet = waiting ? undefined : wetNow()
+    const inBath = isOwn ? petInBath(traits.climbs, floor) : null
+    const wet = isOwn ? wetNow() : undefined
     if (inBath?.race) {
       const { runs, ...at } = inBath.race
       Object.assign(now, at, { goal: '', way: [], jump: null })
@@ -191,11 +204,12 @@ function Living({
         ...inBath.more,
       }
     }
-    const bond = waiting || inBath ? null : bondNow()
+    const bond = strange ? strange.bond : waiting || inBath ? null : bondNow()
     const usual = !waiting && inBox && staysInBox() ? inBox : elsewhere
-    const called = waiting || inBath ? null : calledNow()
+    const called = isOwn && !inBath ? calledNow() : null
     const goesTo = called?.goesTo
-    const held = hand.held?.on === 'box' ? inBox : hand.held
+    const holds = strange ? strange.held : hand.held
+    const held = holds?.on === 'box' ? inBox : holds
     // For the bowl or a toy it leaves any lap, corner or hand, and comes back
     // afterwards.
     const wanted: Scene = inBath
@@ -214,7 +228,8 @@ function Living({
               : goesTo
                 ? comeTo(floor, goesTo, { radius, reach: traits.reach })
                 : usual
-    const isTreat = held !== null && wanted === held && tube.whose !== null
+    const isTreat =
+      isOwn && held !== null && wanted === held && tube.whose !== null
     if (bond !== 'cross') now.sulks = null
     const goal = `${wanted.x} ${wanted.z} ${wanted.y ?? 0} ${blocks.length}`
     const before = { x: now.x, z: now.z }
@@ -300,7 +315,7 @@ function Living({
     const { target } = now
     const high = (target.y ?? 0) > 0
     const arrived = settled(now, target)
-    if (!waiting) tube.isThere = arrived && isTreat
+    if (isOwn) tube.isThere = arrived && isTreat
     const boxed = arrived && target.on === 'box'
     const washed = arrived && target.on === 'tub'
     /** Down in there, with only its ears over the edge. */
@@ -370,7 +385,7 @@ function Living({
       hand: bond === 'cross' || bond === null ? undefined : bond,
       hands: waiting ? undefined : HANDS,
       wet,
-      shakes: waiting ? 0 : shakeNow(),
+      shakes: isOwn ? shakeNow() : 0,
       ...inBath?.more,
       // Too fast for its usual steps.
       ...(inBath && walking && now.hurry > HURRY && { races: true }),

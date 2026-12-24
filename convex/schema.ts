@@ -34,6 +34,7 @@ import * as tax from './lib/tax'
 import * as tiergarten from './lib/tiergarten'
 import * as trash from './lib/trash'
 import * as trouble from './lib/trouble'
+import * as visits from './lib/visits'
 import * as walkies from './lib/walkies'
 
 // The files above hold only rules and validators. They must not import this file,
@@ -90,6 +91,8 @@ export const goingValidator = v.object({
 export const spotValidator = v.object({
   place: v.union(
     v.literal('flat'),
+    // Somebody else's flat, see visits.ts.
+    v.literal('visit'),
     v.literal('stairs'),
     v.literal('town'),
     v.literal('jail'),
@@ -275,6 +278,7 @@ export default defineSchema({
     tiergarten: v.optional(tiergarten.home),
     trash: v.optional(trash.home),
     trouble: v.optional(trouble.home),
+    visits: v.optional(visits.home),
     walkies: v.optional(walkies.home),
   })
     .index('by_joinCode', ['joinCode'])

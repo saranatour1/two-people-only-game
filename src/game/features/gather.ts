@@ -27,6 +27,7 @@ export type Gathered = {
 
 const PLACES = [
   'flat',
+  'visit',
   'stairs',
   'town',
   'jail',

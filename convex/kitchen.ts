@@ -351,17 +351,13 @@ export const eat = mutation({
       energy + extra,
     )
     await hasEaten(ctx, household._id, user._id)
-    const isLast = eaten.length + 1 >= cooking.PORTIONS
     const text =
       together &&
       cooking.review([partner.name ?? 'Someone', name], meal, { set, candle })
     if (together) await easeBoth(ctx, household._id, candle ? 20 : PEACE)
     await patchHousehold(ctx, household, {
       kitchen: {
-        ...kitchen,
-        dirty: dirty || table.includes('plates'),
-        meal: isLast ? undefined : { ...meal, eaten: [...eaten, place] },
-        greasy: isLast,
+        ...rules.eatenFrom(kitchen, place),
         ...(text && { said: { text, at: now } }),
       },
     })

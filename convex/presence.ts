@@ -12,6 +12,7 @@ import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
+import { endVisit, sendAllOut } from './lib/visiting'
 import {
   moveOn,
   putHome,
@@ -44,7 +45,9 @@ async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
   const lit = players.some((player) => player.online)
   if (household.lit !== lit)
     await ctx.db.patch('households', household._id, { lit })
-  if (!lit) await pauseClock(ctx, household._id)
+  if (lit) return
+  await sendAllOut(ctx, household)
+  await pauseClock(ctx, household._id)
 }
 
 /**
@@ -121,6 +124,7 @@ export const checkOut = internalMutation({
     if (!user?.online) return null
     const seenUntil = (await seenUntilOf(ctx, user)) ?? Date.now()
     await ctx.db.patch('users', userId, { online: false })
+    if (user.householdId) await endVisit(ctx, userId, user.householdId)
     await updateLights(ctx, user)
     await ctx.scheduler.runAt(
       seenUntil - AWAY_AFTER_MS + BEDTIME_MS,

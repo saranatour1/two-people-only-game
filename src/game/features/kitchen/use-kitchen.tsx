@@ -4,17 +4,14 @@ import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
 import { cookedName, isForPet } from '../../../../convex/lib/cooking'
 import {
-  DISH_IDS,
   FOOD,
   FOOD_IDS,
   PET_FOOD,
   isFood,
   isThing,
   needsWashing,
-  stockOf,
   thingName,
 } from '../../../../convex/lib/kitchen'
-import type { Kitchen, ThingId } from '../../../../convex/lib/kitchen'
 import { standAt } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
@@ -28,7 +25,7 @@ import { BAG_AT, DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
 import type { StoreId } from './places'
 import { putDown } from './sound'
 import { useCooking } from './use-cooking'
-import { RUMMAGE, openedBy } from './view'
+import { RUMMAGE, openedBy, shelvesOf } from './view'
 import { useHome } from '../../use-home'
 
 const Scene = lazy(() => import('./scene'))
@@ -38,27 +35,6 @@ const PUT_IN = { lands: 750, shuts: 1_350 }
 const NOTICE_MS = 5_000
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' })
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
-
-/** What you can see on the shelves: all there is, minus what somebody holds. */
-function shelvesOf(
-  kitchen: Kitchen,
-  held: ReadonlyArray<string | null | undefined>,
-): Record<string, number> {
-  const inHands = held.map(thingIn)
-  const holding = (id: ThingId) => inHands.filter((one) => one === id).length
-  return {
-    ...kitchen.away,
-    ...Object.fromEntries(
-      FOOD_IDS.map((id) => [id, stockOf(kitchen, id) - holding(id)]),
-    ),
-    ...Object.fromEntries(
-      DISH_IDS.map((id) => [
-        id,
-        kitchen.table?.includes(id) || holding(id) ? 0 : 1,
-      ]),
-    ),
-  }
-}
 
 export function useKitchen(game: FeatureGame | null): Additions {
   const state = useHome(

@@ -40,7 +40,7 @@ async function load() {
 
 const GREEN = 2
 export function floorAt(place: Place, { x, z }: At): Floor {
-  if (place === 'flat')
+  if (place === 'flat' || place === 'visit')
     return RUGS.some(
       (rug) =>
         Math.abs(x - rug.x) < rug.w / 2 && Math.abs(z - rug.z) < rug.d / 2,

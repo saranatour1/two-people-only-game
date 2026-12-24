@@ -33,6 +33,7 @@ import { view as tax } from './tax'
 import { view as tiergarten } from './tiergarten'
 import { view as trash } from './trash'
 import { view as trouble } from './trouble'
+import { view as visits } from './visits'
 import { view as walkies } from './walkies'
 import type { Home } from './lib/homeView'
 import { homeOf } from './lib/homeView'
@@ -69,6 +70,7 @@ export const viewsValidator = v.object({
   tiergarten: v.union(v.null(), tiergarten.returns),
   trash: v.union(v.null(), trash.returns),
   trouble: v.union(v.null(), trouble.returns),
+  visits: v.union(v.null(), visits.returns),
   walkies: v.union(v.null(), walkies.returns),
 })
 
@@ -108,6 +110,7 @@ export const viewsOf = (
   tiergarten: tiergarten.of(home, userId),
   trash: trash.of(home, userId),
   trouble: trouble.of(home, userId),
+  visits: visits.of(home, userId),
   walkies: walkies.of(home, userId),
 })
 

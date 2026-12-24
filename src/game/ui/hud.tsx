@@ -372,6 +372,7 @@ function Task({
 
 const PLACES: Record<Place, string> = {
   flat: 'At home',
+  visit: 'At the neighbours’',
   stairs: 'On the stairs',
   town: 'In town',
   jail: 'Visiting the jail',

@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { mealValidator, panValidator } from './cooking.ts'
+import { PORTIONS, mealValidator, panValidator } from './cooking.ts'
 
 /** What is in the fridge and the cupboard, and what is on the table. */
 
@@ -275,6 +275,20 @@ export function clear(kitchen: Kitchen, id: ThingId): Kitchen | null {
   if (!table.includes(id)) return null
   const next = { ...kitchen, table: table.filter((one) => one !== id) }
   return isFood(id) ? withStock(next, id, 1) : next
+}
+
+/** One of the portions on the table has been eaten. */
+export function eatenFrom(kitchen: Kitchen, place: number): Kitchen {
+  const { meal, table = [], dirty = false } = kitchen
+  if (!meal) return kitchen
+  const eaten = [...(meal.eaten ?? []), place]
+  const isLast = eaten.length >= PORTIONS
+  return {
+    ...kitchen,
+    dirty: dirty || table.includes('plates'),
+    meal: isLast ? undefined : { ...meal, eaten },
+    greasy: isLast,
+  }
 }
 
 export const isSet = (table: ReadonlyArray<string> = []) =>

@@ -240,6 +240,7 @@ const CHOOSING = {
 }
 const LEVELS = {
   flat: FLAT_LEVEL,
+  visit: FLAT_LEVEL,
   stairs: STAIRS_LEVEL,
   jail: JAIL_LEVEL,
   store: STORE_LEVEL,
@@ -251,7 +252,12 @@ const LEVELS = {
 const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>
   (place !== 'town' && (LEVELS[place] as Level).height?.(x, z)) || 0
 /** Places without the sun of the flat's windows. */
-const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', ...DRAWN_BY_FEATURES]
+const INDOORS: ReadonlyArray<Place> = [
+  'stairs',
+  'jail',
+  // A neighbour's flat has the same windows as yours.
+  ...DRAWN_BY_FEATURES.filter((place) => place !== 'visit'),
+]
 /** The floor of a place. The stairs in the stairwell go down below it. */
 function floorOf(place: Place) {
   const { minX, maxX, minZ, maxZ } =

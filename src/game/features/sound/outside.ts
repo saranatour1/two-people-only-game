@@ -27,6 +27,7 @@ const NOTHING = { through: 0, highest: 500 }
 const throughTo = (place: Place, window: WindowIs) => {
   if (place === 'town') return STREET
   if (place === 'flat') return WALLS[window]
+  if (place === 'visit') return WALLS.closed
   return place === 'stairs' ? STAIRWELL : NOTHING
 }
 
