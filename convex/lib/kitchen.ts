@@ -40,7 +40,7 @@ export const FOOD = {
     start: 2,
     price: 2,
     pack: 1,
-    blurb: 'Goes in the pan with nearly everything.',
+    blurb: 'Eggs and noodles are better with it.',
   },
   cheese: {
     name: 'Cheese',
@@ -122,14 +122,17 @@ export const DISH_IDS = Object.keys(DISHES) as Array<DishId>
 /** A candle is nice to have. The rest is what makes it a set table. */
 const NEEDED: ReadonlyArray<DishId> = ['plates', 'cutlery', 'glasses']
 
-/** Where pet food from the shop goes. Toys stay in their box by the door. */
+/**
+ * Where pet food from the shop goes. Whatever is sealed keeps in the cupboard.
+ * Toys stay in their box by the door.
+ */
 export const PET_FOOD: Readonly<Record<string, Store>> = {
   kibble: 'cupboard',
-  tuna: 'fridge',
-  stew: 'fridge',
-  pate: 'fridge',
+  tuna: 'cupboard',
+  stew: 'cupboard',
+  pate: 'cupboard',
+  vet: 'cupboard',
   raw: 'fridge',
-  vet: 'fridge',
 }
 
 export type ThingId = FoodId | DishId
@@ -155,9 +158,11 @@ export const home = v.object({
   pan: v.optional(panValidator),
   /** What came out of it, in the same pan. */
   meal: v.optional(mealValidator),
+  /** Dishes that you two have learned to cook. See lib/cooking.ts. */
+  learned: v.optional(v.array(v.string())),
   /** Somebody has eaten off the plates. */
   dirty: v.optional(v.boolean()),
-  /** What came of the last dinner for two, for both to read. */
+  /** What came of the last dinner for two, or a new recipe, for both to read. */
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
 export type Kitchen = Infer<typeof home>

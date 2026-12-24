@@ -308,7 +308,7 @@ export const LAP_LOST = -8
  * Where people sit on the sofa, as the server hears it from the browser. The
  * same as in src/game/world/seats.ts.
  */
-export const SOFA = { x: 0.98, z: [1.98, 2.62] } as const
+export const SOFA = { x: 0.98, z: [1.9, 2.7] } as const
 type Spot = {
   place: string
   x: number

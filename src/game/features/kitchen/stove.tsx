@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { DataTexture } from 'three'
+import { DataTexture, MathUtils, Quaternion, Vector3 } from 'three'
 import type { Group, Mesh, MeshBasicMaterial, Sprite } from 'three'
 import { DONE_MS, dishOf, stageOf } from '../../../../convex/lib/cooking'
 import type { Meal, Pan as InThePan } from '../../../../convex/lib/cooking'
@@ -9,6 +9,7 @@ import { Ball, Rod } from '../../world/parts'
 import { Cooked, InPan, Pan } from './cooked'
 import { PAN_AT } from './places'
 import { scream, sizzle } from './sound'
+import { spoonHand, spoonTip, stirTurn } from './spoon'
 
 const STEAM = {
   cooking: { count: 5, color: '#ffffff', opacity: 0.3, high: 0.4, wide: 0.05 },
@@ -34,15 +35,18 @@ export function Stove({
   const isHot = stage === 'cooking' || stage === 'done' || stage === 'burnt'
   const half = pan?.hotAt !== undefined && now - pan.hotAt > DONE_MS * 0.6
   const ring = useRef<Mesh>(null)
-  const spoon = useRef<Group>(null)
+  const food = useRef<Group>(null)
+  const turned = useRef(0)
   const nextSound = useRef(0)
   useFrame(({ clock }) => {
     if (ring.current)
       (ring.current.material as MeshBasicMaterial).opacity = isHot ? 0.7 : 0
-    if (spoon.current) {
-      spoon.current.visible = isStirred()
-      spoon.current.rotation.y = clock.elapsedTime * 5.9
-    }
+    // Food goes along with the spoon, only not as fast.
+    const turn = stirTurn()
+    if (food.current && isStirred())
+      food.current.rotation.y +=
+        MathUtils.euclideanModulo(turn - turned.current, Math.PI * 2) * 0.35
+    turned.current = turn
     if (!here || !isHot || clock.elapsedTime < nextSound.current) return
     nextSound.current = clock.elapsedTime + 1.3
     sizzle(stage === 'cooking' ? 0.035 : 0.05)
@@ -61,31 +65,79 @@ export function Stove({
       </mesh>
       <group rotation={[0, 0.5, 0]} position={[0, 0.004, 0]}>
         <Pan>
-          {meal ? (
-            <Cooked {...meal} />
-          ) : pan && half ? (
-            <Cooked
-              dish={dishOf(pan.in)}
-              how={stage === 'burnt' || stage === 'out' ? 'burnt' : 'good'}
-            />
-          ) : (
-            pan && <InPan foods={pan.in} />
-          )}
+          <group ref={food}>
+            {meal ? (
+              <Cooked {...meal} />
+            ) : pan && half ? (
+              <Cooked
+                dish={dishOf(pan.in)}
+                how={stage === 'burnt' || stage === 'out' ? 'burnt' : 'good'}
+              />
+            ) : (
+              pan && <InPan foods={pan.in} />
+            )}
+          </group>
         </Pan>
       </group>
-      <group ref={spoon} visible={false}>
-        <group position={[0.045, 0.02, 0]} rotation={[0, 0, -0.5]}>
-          <Ball at={[0, 0, 0]} size={[0.012, 0.008, 0.018]} color="#b98652" />
-          <Rod
-            at={[0, 0.1, 0]}
-            radius={0.006}
-            height={0.19}
-            color="#b98652"
-            sides={10}
-          />
-        </group>
-      </group>
+      {isHot && <Spoon isStirred={isStirred} />}
       {isHot && <Steam key={stage} {...STEAM[stage]} />}
+    </group>
+  )
+}
+
+const PAN = new Vector3(...PAN_AT)
+const UP = new Vector3(0, 1, 0)
+/** Leaning on the edge while nobody holds it, from the middle of the pan. */
+const LEFT_IN = {
+  tip: new Vector3(0.02, 0.018, -0.01),
+  end: new Vector3(-0.15, 0.115, 0.07),
+}
+
+/** A wooden spoon, in the pan or in the hand of whoever stirs. */
+function Spoon({ isStirred }: { isStirred: () => boolean }) {
+  const spoon = useRef<Group>(null)
+  const held = useRef(0)
+  const at = useMemo(
+    () => ({ tip: new Vector3(), end: new Vector3(), turn: new Quaternion() }),
+    [],
+  )
+  useFrame((_, delta) => {
+    if (!spoon.current) return
+    held.current = MathUtils.damp(
+      held.current,
+      Number(isStirred()),
+      12,
+      Math.min(delta, 0.1),
+    )
+    spoonTip(at.tip)
+      .sub(PAN)
+      .lerp(LEFT_IN.tip, 1 - held.current)
+    spoonHand(at.end)
+      .sub(PAN)
+      .lerp(LEFT_IN.end, 1 - held.current)
+    spoon.current.position.copy(at.tip)
+    spoon.current.quaternion.setFromUnitVectors(
+      UP,
+      at.end.sub(at.tip).normalize(),
+    )
+  })
+  return (
+    <group ref={spoon}>
+      <Ball
+        at={[0, 0.004, 0]}
+        size={[0.018, 0.024, 0.009]}
+        color="#b98652"
+        rough={0.8}
+      />
+      <Rod
+        at={[0, 0.14, 0]}
+        radius={0.0055}
+        top={0.007}
+        height={0.25}
+        color="#b98652"
+        rough={0.8}
+        sides={10}
+      />
     </group>
   )
 }

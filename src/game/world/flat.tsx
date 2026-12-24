@@ -733,9 +733,10 @@ function Kitchen() {
         <Model name="kettle" at={[0.2, 0.9, 0.02]} turn={-0.6} />
         {/* In the corner beyond the window, clear of the draining board. */}
         <Model name="wine" at={[1.74, 0.9, -0.18]} turn={-0.7} scale={0.85} />
+        {/* As high as the cupboard that opens, on the other side of the hood. */}
         <Block
-          at={[-1.75, 1.95, -0.13]}
-          size={[0.86, 0.7, 0.34]}
+          at={[-1.75, 2.075, -0.13]}
+          size={[0.86, 0.95, 0.34]}
           color="#9aa69c"
           rough={0.5}
           round={0.006}

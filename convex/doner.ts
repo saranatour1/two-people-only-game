@@ -4,6 +4,7 @@ import type { MutationCtx } from './_generated/server'
 import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import * as rules from './lib/doner'
 import type { Hooks } from './lib/features'
@@ -158,7 +159,10 @@ export const eat = mutation({
         garlic: together && theirs ? theirs.garlic : null,
       },
     )
-    await patchDoner(ctx, household._id, () => ({ said: { text, at: now } }))
+    const said = await learn(ctx, who, 'doner', text)
+    await patchDoner(ctx, household._id, () => ({
+      said: { text: said, at: now },
+    }))
     if (together)
       await logEvent(ctx, household._id, text, { kind: 'doner', by: user._id })
     // In town there is a bin at the counter.
