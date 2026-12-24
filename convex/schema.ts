@@ -295,7 +295,10 @@ export default defineSchema({
     // What sort of thing happened, and who did it.
     kind: v.optional(v.string()),
     by: v.optional(v.id('users')),
-  }).index('by_householdId', ['householdId']),
+  })
+    .index('by_householdId', ['householdId'])
+    // For deleting an account, see account.ts.
+    .index('by_by', ['by']),
 
   // The forum: a row is a post, a comment or a vote.
   posts: defineTable(forum.postValidator)
@@ -303,14 +306,17 @@ export default defineSchema({
     .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
     .index('by_postId', ['postId'])
     .index('by_name', ['name'])
-    .index('by_votedOn_and_author', ['votedOn', 'author']),
+    .index('by_votedOn_and_author', ['votedOn', 'author'])
+    .index('by_author', ['author']),
 
   // Apart from the posts, so that the forum is not read again for each report.
   reports: defineTable({
     postId: v.id('posts'),
     flat: v.id('households'),
     by: v.id('users'),
-  }).index('by_postId', ['postId']),
+  })
+    .index('by_postId', ['postId'])
+    .index('by_by', ['by']),
 
   // What was scheduled on the deployment the game moves away from. See move.ts.
   waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),

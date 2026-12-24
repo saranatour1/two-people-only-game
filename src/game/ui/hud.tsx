@@ -304,8 +304,12 @@ function Wishes({ met }: { met: number }) {
     <span role="img" aria-label={says} title={says} className="flex gap-0.5">
       {Array.from({ length: WISHES_A_DAY }, (_, index) => (
         <PawIcon
-          key={index}
-          className={cn('size-5', index < met ? 'text-accent' : 'opacity-35')}
+          // Lands there once the wish came true.
+          key={`${index} ${index < met}`}
+          className={cn(
+            'size-5',
+            index < met ? 'drops-in text-accent' : 'opacity-35',
+          )}
         />
       ))}
     </span>
@@ -596,10 +600,13 @@ function Bar({
     >
       <span
         className={cn(
-          'block h-full origin-left transition-transform duration-500 motion-reduce:transition-none',
+          'block h-full rounded-full transition-transform duration-500 motion-reduce:transition-none',
           low ? 'bg-destructive' : 'bg-primary',
         )}
-        style={{ transform: `scaleX(${Math.min(1, Math.max(0, share))})` }}
+        style={{
+          // Moved and not squeezed, so that its end stays round.
+          transform: `translateX(${(Math.min(1, Math.max(0, share)) - 1) * 100}%)`,
+        }}
       />
     </span>
   )

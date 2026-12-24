@@ -206,6 +206,15 @@ export async function forgetSpot(
   if (user?.spot) await ctx.db.patch('users', userId, { spot: undefined })
 }
 
+/** For someone whose account is deleted. */
+export async function forgetWhereabouts(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  for (const row of [await spotRow(ctx, userId), await visitRow(ctx, userId)])
+    if (row) await ctx.db.delete('whereabouts', row._id)
+}
+
 /**
  * Notes that a player is here. Takes them as they are stored, not with their
  * spot, and says whether this was the first time since both were in one row.

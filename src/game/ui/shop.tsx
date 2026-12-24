@@ -9,6 +9,7 @@ import type { Run } from '../use-action'
 import { CheckIcon, CrossIcon, HeartIcon } from './icons'
 import { ItemPicture } from './item-picture'
 import { Sheet } from './sheet'
+import { Tile, Tiles } from './tiles'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
@@ -42,32 +43,40 @@ export function Shop({
       className="w-[min(1000px,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      <ul className="grid grid-cols-3 gap-4 p-1 sm:grid-cols-6">
+      <Tiles className="grid grid-cols-3 gap-4 p-1 sm:grid-cols-6">
         {ITEMS.map((item) => {
           const count = box.filter((id) => id === item.id).length
           const name = itemName(item, house.species)
           return (
             <li key={item.id} className="relative">
-              <button
-                type="button"
+              <Tile
+                value={item.id}
                 onClick={() => !isFull && setBox([...box, item.id])}
-                className="press flex w-full flex-col rounded-2xl bg-white p-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
+                className="group press flex h-full w-full scroll-mt-4 scroll-mb-20 flex-col rounded-2xl bg-white p-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-ring"
               >
-                <span className="relative mx-auto block h-[min(8rem,18dvh)] w-full rounded-xl bg-muted">
-                  <ItemPicture itemId={item.id} />
+                <span className="relative mx-auto block h-[min(8rem,18dvh)] w-full rounded-xl bg-muted pressed">
+                  <span className="absolute inset-0 block transition-transform duration-150 ease-out group-hover:-translate-y-1 group-active:translate-y-0 motion-reduce:transition-none">
+                    <ItemPicture itemId={item.id} />
+                  </span>
                   <Verdict item={item} house={house} />
                   {count > 0 && (
-                    <span className="absolute top-1 left-1 grid h-7 min-w-7 place-items-center rounded-full bg-foreground px-1.5 text-sm font-bold text-background tabular-nums">
+                    <span
+                      // Drops in again with every one you add.
+                      key={count}
+                      className="ball drops-in absolute top-1 left-1 grid size-8 place-items-center text-sm font-black text-accent-foreground tabular-nums"
+                    >
                       <span className="sr-only">In the box: </span>
                       {count}
                     </span>
                   )}
                 </span>
-                <span className="mt-1.5 truncate text-sm">{name}</span>
+                <span className="mt-2 mb-auto line-clamp-2 text-sm leading-tight">
+                  {name}
+                </span>
                 <span className="mt-1 text-lg font-bold tabular-nums">
                   {formatMoney(item.price)}
                 </span>
-              </button>
+              </Tile>
               {count > 0 && (
                 <Button
                   variant="outline"
@@ -81,7 +90,7 @@ export function Shop({
             </li>
           )
         })}
-      </ul>
+      </Tiles>
       {/* The shelves scroll. What you picked stays in sight. */}
       <div className="sticky -bottom-5 -mx-5 mt-3 -mb-5 flex min-h-16 items-center gap-4 border-t-4 border-foreground bg-card px-6 py-2.5">
         <p role="status" className="mr-auto text-sm font-medium">
