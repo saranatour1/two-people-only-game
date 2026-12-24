@@ -16,16 +16,16 @@ import { lap } from './sounds'
 import { LICKS, licksNow, tube } from './tube'
 
 /** Under the palm, in metres, and how large it is in there. */
-const UNDER = 0.012
+const BELOW_PALM_M = 0.012
 const SIZE = 0.95
 /** How far in front of its opening the hand is around it. */
-const HELD = 0.135
+const HAND_FROM_OPENING_M = 0.135
 /** Its opening stays out of the mouth, for the tongue to reach, in metres. */
-const SHORT = { ahead: 0.035, below: 0.025 }
+const OPENING_TO_MOUTH_M = { ahead: 0.035, below: 0.025 }
 /** How thin an empty one is. */
-const FLAT = 0.3
+const EMPTY_TUBE_THICKNESS = 0.3
 /** How far away it is half as loud, in metres. */
-const HALF = 3
+const HALF_AS_LOUD_AT_M = 3
 
 const UP = new Vector3(0, 1, 0)
 const way = new Vector3()
@@ -70,7 +70,11 @@ export default function Treat({
     licked.current += seconds * LICKS[species]
     if (Math.floor(licked.current) > before && heard()) {
       const away = Math.hypot(catSpot.x - walker.x, catSpot.z - walker.z)
-      lap(species, HALF / (HALF + (tube.whose === 'own' ? 0 : away)))
+      lap(
+        species,
+        HALF_AS_LOUD_AT_M /
+          (HALF_AS_LOUD_AT_M + (tube.whose === 'own' ? 0 : away)),
+      )
       if (species === 'cat' && tube.whose === 'own') purr()
     }
     if (tube.left > 0 || tube.whose !== 'own' || isOver.current) return
@@ -126,19 +130,23 @@ function InHand({ whose, flavour }: { whose: Whose; flavour?: Flavour }) {
     const mouth = hand.body && mouthOf(hand.body)
     held.visible = tube.whose === whose && touch.reach > 0.35 && mouth !== null
     if (!held.visible || !mouth) return
-    held.position.copy(touch.at).addScaledVector(touch.out, -UNDER)
+    held.position.copy(touch.at).addScaledVector(touch.out, -BELOW_PALM_M)
     way
       .copy(mouth.at)
-      .addScaledVector(mouth.ahead, SHORT.ahead)
-      .setY(mouth.at.y - SHORT.below)
+      .addScaledVector(mouth.ahead, OPENING_TO_MOUTH_M.ahead)
+      .setY(mouth.at.y - OPENING_TO_MOUTH_M.below)
       .sub(held.position)
       .normalize()
     // The label to the side, where the camera is.
     side.crossVectors(way, UP).normalize()
     basis.makeBasis(edge.crossVectors(way, side), way, side)
     held.quaternion.slerp(turned.setFromRotationMatrix(basis), 0.4)
-    held.position.addScaledVector(way, HELD - TUBE.high * SIZE)
-    held.scale.set(SIZE, SIZE, SIZE * MathUtils.lerp(FLAT, 1, tube.left))
+    held.position.addScaledVector(way, HAND_FROM_OPENING_M - TUBE.high * SIZE)
+    held.scale.set(
+      SIZE,
+      SIZE,
+      SIZE * MathUtils.lerp(EMPTY_TUBE_THICKNESS, 1, tube.left),
+    )
     // What comes out, less whenever the tongue has just been there.
     const seconds = Math.min(delta, 0.1)
     const comes = tube.squeezes && tube.left > 0 ? 1 : 0

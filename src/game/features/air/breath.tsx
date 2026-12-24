@@ -8,7 +8,7 @@ import { walker } from '../../world/walker'
 type Mouth = { x: number; y: number; z: number; turn: number }
 
 /** How far they are below the eyes. */
-const LIPS = 0.09
+const LIPS_BELOW_EYES_M = 0.09
 const EVERY = 3.4
 const LASTS = 1.5
 /** Each a bit behind the one before. */
@@ -28,13 +28,15 @@ export default function Cold({
   return (
     <>
       {you && (
-        <Breath mouth={() => ({ ...walker, y: faceHeight(you) - LIPS })} />
+        <Breath
+          mouth={() => ({ ...walker, y: faceHeight(you) - LIPS_BELOW_EYES_M })}
+        />
       )}
       {partner && (
         <Breath
           mouth={() => ({
             ...partner.spot,
-            y: faceHeight(partner.look) - LIPS,
+            y: faceHeight(partner.look) - LIPS_BELOW_EYES_M,
           })}
         />
       )}

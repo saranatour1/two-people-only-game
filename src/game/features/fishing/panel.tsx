@@ -11,7 +11,7 @@ import type { Fishing } from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
-import { LANDED, lying, paceOf } from './line'
+import { LANDED_WITHIN_M, lying, paceOf } from './line'
 import { hold, letGo, newsNow, own, pause, watch } from './own'
 import { CatchPicture } from './picture'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
@@ -127,7 +127,7 @@ function Reel({
       if (away.current)
         away.current.textContent =
           now.is === 'fight'
-            ? `${Math.max(0, now.far - LANDED).toFixed(0)} m`
+            ? `${Math.max(0, now.far - LANDED_WITHIN_M).toFixed(0)} m`
             : now.is === 'wait' || now.is === 'bite'
               ? `${lying(own.line).far.toFixed(0)} m`
               : ''
@@ -233,7 +233,7 @@ function Reel({
 }
 
 /** Nobody means to keep it with the last turn of the reel. */
-const TOO_SOON_MS = 700
+const IGNORES_KEYS_FOR_MS = 700
 
 function Landed({
   petName,
@@ -254,7 +254,7 @@ function Landed({
   const isBox = kind === 'box' && hasRoomForBox
   const canKeep = junk ? isBox : !old && bucket < BUCKET_HOLDS
   const done = (keep: boolean) => {
-    if (performance.now() - since.current > TOO_SOON_MS) onDone(keep)
+    if (performance.now() - since.current > IGNORES_KEYS_FOR_MS) onDone(keep)
   }
   useKey('Space', () => done(canKeep))
   useKey('KeyQ', () => done(false))

@@ -14,7 +14,7 @@ import { freeFlat, usersIn } from './lib/residents'
 import { patchVisits } from './lib/visiting'
 import { neighboursIn, putHome } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
-import { QUEUED, wastedRanking } from './stats'
+import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
 
@@ -61,7 +61,7 @@ export const landing = query({
  * Where someone is, if it is there. Asks for the place, so that a query does not
  * run again with every step they take anywhere else.
  */
-const stepIn = async (
+const spotIn = async (
   ctx: QueryCtx,
   userId: Id<'users'>,
   place: 'stairs' | 'town',
@@ -172,8 +172,8 @@ export const outside = query({
     const found = await Promise.all(
       (await aboutIn(ctx, home)).map(async ({ user, flat, resident }) => {
         const row =
-          (await stepIn(ctx, user._id, 'town')) ??
-          (await stepIn(ctx, user._id, 'stairs'))
+          (await spotIn(ctx, user._id, 'town')) ??
+          (await spotIn(ctx, user._id, 'stairs'))
         if (!row?.spot) return []
         const { spot, going = null } = row
         return [{ flat, resident, look: blobLook(user.look), spot, going }]
@@ -190,7 +190,11 @@ export const settle = internalMutation({
   handler: async (ctx, { householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household || household.building !== undefined) return null
-    await wastedRanking.insertIfDoesNotExist(ctx, household, QUEUED)
+    await wastedRanking.insertIfDoesNotExist(
+      ctx,
+      household,
+      RANKING_WRITE_QUEUE,
+    )
     const players = await usersIn(ctx, householdId)
     const address = await freeFlat(ctx)
     await ctx.db.patch('households', householdId, {

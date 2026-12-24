@@ -8,26 +8,26 @@ type Stand = { x: number; z: number; turn: number }
 type Point = { x: number; y: number; z: number }
 
 /** Where the right hand has it, from between the feet, in metres. */
-export const HAND = { side: 0.3, y: 0.92, z: 0.3 } as const
+export const HAND_FROM_FEET = { side: 0.3, y: 0.92, z: 0.3 } as const
 
 /** How long it is from the hand to its end, in metres. */
-export const LONG = 2.5
+export const THREAD_LENGTH_M = 2.5
 const PIECES = 26
-const PIECE = LONG / PIECES
+const PIECE = THREAD_LENGTH_M / PIECES
 /** Half of how thick it is, which is how high it lies. */
-const LIES = 0.012
+const LYING_HEIGHT_M = 0.012
 const GRAVITY = 9.8
 /** What the air leaves of its speed in a frame, and what the floor does. */
-const AIR = 0.97
+const SPEED_KEPT = 0.97
 const FLOOR = 0.55
 const FRAME = 1 / 60
 /** After a pause it does not catch up for longer than this, in frames. */
-const MOST = 5
+const MAX_FRAMES_CAUGHT_UP = 5
 const ROUNDS = 12
 /** Lower than this it goes round the furniture, and not over it. */
-const LOW = 0.35
+const GOES_ROUND_FURNITURE_BELOW_M = 0.35
 /** How much of it a pull takes in, and for how long, in seconds. */
-const PULL = { share: 0.4, takes: 0.6 }
+const PULL_ON_THREAD = { share: 0.4, takes: 0.6 }
 
 /**
  * The thread in the flat. The pet, the hands and the scene read it on every
@@ -85,15 +85,22 @@ export function strain() {
   const [hand] = thread.points
   const { held } = thread
   return hand && held
-    ? Math.hypot(held.x - hand.x, held.y - hand.y, held.z - hand.z) / LONG
+    ? Math.hypot(held.x - hand.x, held.y - hand.y, held.z - hand.z) /
+        THREAD_LENGTH_M
     : 0
 }
 
 /** The hand that has it, in the room. */
 export const handOf = ({ x, z, turn }: Stand): Point => ({
-  x: x - Math.cos(turn) * HAND.side + Math.sin(turn) * HAND.z,
-  y: HAND.y,
-  z: z + Math.sin(turn) * HAND.side + Math.cos(turn) * HAND.z,
+  x:
+    x -
+    Math.cos(turn) * HAND_FROM_FEET.side +
+    Math.sin(turn) * HAND_FROM_FEET.z,
+  y: HAND_FROM_FEET.y,
+  z:
+    z +
+    Math.sin(turn) * HAND_FROM_FEET.side +
+    Math.cos(turn) * HAND_FROM_FEET.z,
 })
 
 /** Where each point was a frame ago, which is how fast it goes. */
@@ -107,7 +114,10 @@ export function drag(
   seconds: number,
 ) {
   const [start] = thread.points
-  if (!start || Math.hypot(hand.x - start.x, hand.z - start.z) > LONG) {
+  if (
+    !start ||
+    Math.hypot(hand.x - start.x, hand.z - start.z) > THREAD_LENGTH_M
+  ) {
     // All of it is still in the hand, and falls out of there. The same when
     // they were put somewhere else, or it would fly after them.
     thread.held = null
@@ -115,21 +125,21 @@ export function drag(
     before = thread.points.map((point) => ({ ...point }))
     late = 0
   }
-  late = Math.min(late + seconds, MOST * FRAME)
+  late = Math.min(late + seconds, MAX_FRAMES_CAUGHT_UP * FRAME)
   for (; late >= FRAME; late -= FRAME) frame(floor, hand)
 }
 
 function frame(floor: Pick<Level, 'bounds' | 'blocks'>, hand: Point) {
   const { points, held } = thread
   thread.pulled += FRAME
-  const share = Math.min(1, thread.pulled / PULL.takes)
-  const piece = PIECE * (1 - PULL.share * Math.sin(share * Math.PI))
+  const share = Math.min(1, thread.pulled / PULL_ON_THREAD.takes)
+  const piece = PIECE * (1 - PULL_ON_THREAD.share * Math.sin(share * Math.PI))
   for (const [index, point] of points.entries()) {
     const was = before[index]
-    const keeps = point.y <= LIES + 0.002 ? FLOOR : AIR
+    const keeps = point.y <= LYING_HEIGHT_M + 0.002 ? FLOOR : SPEED_KEPT
     const speed = {
       x: (point.x - was.x) * keeps,
-      y: (point.y - was.y) * AIR,
+      y: (point.y - was.y) * SPEED_KEPT,
       z: (point.z - was.z) * keeps,
     }
     Object.assign(was, point)
@@ -142,7 +152,7 @@ function frame(floor: Pick<Level, 'bounds' | 'blocks'>, hand: Point) {
     if (held) Object.assign(points.at(-1)!, held)
     for (let index = 1; index < points.length; index++)
       shorten(points[index - 1], points[index], piece, 0.5)
-    for (const point of points) point.y = Math.max(LIES, point.y)
+    for (const point of points) point.y = Math.max(LYING_HEIGHT_M, point.y)
   }
   Object.assign(points[0], hand)
   if (held) Object.assign(points.at(-1)!, held)
@@ -183,7 +193,7 @@ function goRound(
 ) {
   point.x = Math.max(bounds.minX, Math.min(bounds.maxX, point.x))
   point.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, point.z))
-  if (point.y > LOW) return
+  if (point.y > GOES_ROUND_FURNITURE_BELOW_M) return
   for (const block of blocks) leave(block, point)
 }
 

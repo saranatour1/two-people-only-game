@@ -37,28 +37,28 @@ import { Teaching } from './teaching'
 const CloseUp = lazy(() => import('../care/close-up'))
 
 /** From where its paw lands to your middle, in metres. */
-const ARM = 0.42
+const PAW_TO_YOU_M = 0.42
 /** A paw lands closer than its nose does when it stands: this much of `reach`. */
-const PAW = 0.62
+const PAW_SHARE_OF_REACH = 0.62
 /**
  * The camera looks lower than for a tube: at the paw, above the panel. In a
  * small window it looks at the pet, which today's card would hide otherwise.
  */
-const AIMS = {
+const CAMERA_AIMS = {
   wide: { ahead: 1.3, high: 0.45 },
   tall: { ahead: 0.9, high: 0.75 },
   low: { ahead: 0.3, high: 0.45 },
 }
 /** A window lower than this is a phone on its side, in pixels. */
-const LOW = 500
+const LOW_WINDOW_PX = 500
 
 function aimsFor(width: number, height: number) {
-  if (width < height) return AIMS.tall
-  return height < LOW ? AIMS.low : AIMS.wide
+  if (width < height) return CAMERA_AIMS.tall
+  return height < LOW_WINDOW_PX ? CAMERA_AIMS.low : CAMERA_AIMS.wide
 }
 const LOOKS_MS = 150
 /** How long it shows what it thinks of a "Good!". */
-const FEELS_MS = 1_100
+const FEELING_SHOWN_MS = 1_100
 const NOTE_MS = 6_000
 
 /** Your hand is out, for a lesson or for the paw itself. */
@@ -166,9 +166,9 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   // What it thinks of being praised, for both of you.
   const { at: saidAt = 0, right } = lesson?.last ?? {}
   useEffect(() => {
-    if (!saidAt || serverNow() - saidAt > FEELS_MS) return
+    if (!saidAt || serverNow() - saidAt > FEELING_SHOWN_MS) return
     setFeels({ bond: right ? 'likes' : 'wary' })
-    const timer = setTimeout(() => setFeels({ bond: null }), FEELS_MS)
+    const timer = setTimeout(() => setFeels({ bond: null }), FEELING_SHOWN_MS)
     return () => {
       clearTimeout(timer)
       setFeels({ bond: null })
@@ -222,7 +222,7 @@ export function useTrick(game: FeatureGame | null): Additions | null {
       const level = house.floorBox ? floorWith(box) : FLAT_EITHER_WAY
       const there = comeTo(level, walker, {
         radius: petRadius(climbs),
-        reach: reach * PAW + ARM,
+        reach: reach * PAW_SHARE_OF_REACH + PAW_TO_YOU_M,
       })
       const { x, z, turn } = there
       await (isLearned ? ask({ x, z, turn }) : teach({ x, z, turn }))

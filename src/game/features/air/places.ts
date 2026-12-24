@@ -43,13 +43,13 @@ const WAY = {
   z: CHAIR.aside.z - CHAIR.front.z,
 }
 /** How far it is pushed, in metres. */
-export const PUSHED = Math.hypot(WAY.x, WAY.z)
+export const CHAIR_PUSHED_M = Math.hypot(WAY.x, WAY.z)
 /** Whoever moves it is on this side, and so far from its middle. */
-const ARM = 0.88
+const MOVER_FROM_CHAIR_M = 0.88
 /** Backwards and pulling, or forwards and pushing: you stand on the same side. */
 export const holdAt = (chair: { x: number; z: number }) => ({
-  x: chair.x + (WAY.x / PUSHED) * ARM,
-  z: chair.z + (WAY.z / PUSHED) * ARM,
+  x: chair.x + (WAY.x / CHAIR_PUSHED_M) * MOVER_FROM_CHAIR_M,
+  z: chair.z + (WAY.z / CHAIR_PUSHED_M) * MOVER_FROM_CHAIR_M,
   turn: Math.atan2(-WAY.x, -WAY.z),
 })
 

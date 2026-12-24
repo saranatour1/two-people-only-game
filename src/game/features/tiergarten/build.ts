@@ -18,7 +18,7 @@ import {
   RING,
   SHELTERS,
   SHORE,
-  WINGS,
+  GATE_RAILS,
   hillAt,
   islandAt,
   oval,
@@ -29,7 +29,7 @@ import type { Pen } from './places'
 /** Everything in the Tiergarten that does not move, in as few meshes as it takes. */
 
 /** Metres that one repeat of the scanned oak covers. */
-const GRAIN = 1.2
+const WOOD_REPEATS_EVERY_M = 1.2
 const WOOD = tint('#e2cfae')
 const DARK = tint('#8d7458')
 const IRON = tint('#2c3130')
@@ -58,7 +58,7 @@ function bench({ wood, metal }: Parts, x: number, z: number, turn: number) {
       [long, 0.038, 0.108],
       turn,
       paint(i),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
   // The boards of the back lean away from you.
   for (let i = 0; i < 3; i++) {
@@ -96,8 +96,8 @@ function bench({ wood, metal }: Parts, x: number, z: number, turn: number) {
     ]
     for (const [face, high] of sides)
       wood.face(face, paint(4 + i), (_, index) => [
-        index === 1 || index === 2 ? long / GRAIN : 0,
-        (i * 0.31 + (index > 1 ? high : 0)) / GRAIN,
+        index === 1 || index === 2 ? long / WOOD_REPEATS_EVERY_M : 0,
+        (i * 0.31 + (index > 1 ? high : 0)) / WOOD_REPEATS_EVERY_M,
       ])
   }
   for (const side of [-0.68, 0.68]) {
@@ -156,7 +156,7 @@ function fence(
       [0.13, high + chance(x, z) * 0.06, 0.13],
       (chance(x, z, 1) - 0.5) * 0.3,
       shade(DARK, 0.9 + chance(x, z, 2) * 0.3),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
   along(line, 2.2, post, ([ax, az], [bx, bz]) => {
     const turn = -Math.atan2(bz - az, bx - ax)
@@ -166,7 +166,7 @@ function fence(
         [Math.hypot(bx - ax, bz - az) + 0.04, 0.09, 0.055],
         turn,
         shade(DARK, 1.05 + chance(ax + y, bz) * 0.35),
-        GRAIN,
+        WOOD_REPEATS_EVERY_M,
       )
   })
   post(...line.to)
@@ -212,14 +212,14 @@ function box({ wood }: Parts, line: Line) {
         [length, 0.155, 0.07],
         turn,
         shade(DARK, 1.1 + chance(ax + i, bz) * 0.35),
-        GRAIN,
+        WOOD_REPEATS_EVERY_M,
       )
     wood.box(
       [mid[0], 0.495, mid[1]],
       [length + 0.12, 0.045, 0.17],
       turn,
       shade(WOOD, 0.92),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
   })
 }
@@ -245,7 +245,7 @@ function log(into: Builder, from: Vec, to: Vec, radius: number, paint: Tint) {
       [rim(from, i), rim(from, i + 1), rim(to, i + 1), rim(to, i)],
       shade(paint, 0.85 + chance(i, long, 2) * 0.3),
       (_, index) => [
-        index > 1 ? length / GRAIN : 0,
+        index > 1 ? length / WOOD_REPEATS_EVERY_M : 0,
         (i + (index === 1 || index === 2 ? 1 : 0)) * 0.1,
       ],
     )
@@ -268,7 +268,8 @@ function aviary({ wood, metal }: Parts) {
     along(
       line,
       1.75,
-      (x, z) => wood.box([x, 0, z], [0.13, CAGE, 0.13], 0, DARK, GRAIN),
+      (x, z) =>
+        wood.box([x, 0, z], [0.13, CAGE, 0.13], 0, DARK, WOOD_REPEATS_EVERY_M),
       () => undefined,
     )
     const back = line.from[1] === maxZ && line.to[1] === maxZ
@@ -279,7 +280,7 @@ function aviary({ wood, metal }: Parts) {
         [maxX - minX, CAGE, 0.05],
         0,
         shade(DARK, 1.3),
-        GRAIN,
+        WOOD_REPEATS_EVERY_M,
       )
       continue
     }
@@ -298,7 +299,7 @@ function aviary({ wood, metal }: Parts) {
       [Math.hypot(to[0] - from[0], to[1] - from[1]), 0.3, 0.06],
       turn,
       shade(DARK, 1.2),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
   }
   roof(wood, {
@@ -342,8 +343,8 @@ function roof(
       const paint = shade(DARK, 0.7 + chance(i, side, z) * 0.3)
       const grain = (_: Vec, index: number) =>
         [
-          index === 1 || index === 2 ? w / GRAIN : 0,
-          (i * 0.4 + (index > 1 ? 0.24 : 0)) / GRAIN,
+          index === 1 || index === 2 ? w / WOOD_REPEATS_EVERY_M : 0,
+          (i * 0.4 + (index > 1 ? 0.24 : 0)) / WOOD_REPEATS_EVERY_M,
         ] as const
       into.face([p, q, r, s], paint, grain)
       into.face([s, r, q, p], shade(paint, 0.6), grain)
@@ -356,7 +357,8 @@ function roof(
       [edge, low + rise * 0.95, z],
     ]
     const paint = shade(DARK, 0.9)
-    const grain = ([, gy, gz]: Vec) => [gz / GRAIN, gy / GRAIN] as const
+    const grain = ([, gy, gz]: Vec) =>
+      [gz / WOOD_REPEATS_EVERY_M, gy / WOOD_REPEATS_EVERY_M] as const
     into.face(gable, paint, grain)
     into.face([...gable].reverse(), paint, grain)
   }
@@ -371,14 +373,14 @@ function shelter({ wood }: Parts, { x, z, w, d }: (typeof SHELTERS)[number]) {
         [0.17, 2.3, 0.17],
         0,
         DARK,
-        GRAIN,
+        WOOD_REPEATS_EVERY_M,
       )
   wood.box(
     [x, 0.05, z + back * (d / 2 - 0.05)],
     [w - 0.2, 2.2, 0.05],
     0,
     shade(DARK, 0.9),
-    GRAIN,
+    WOOD_REPEATS_EVERY_M,
   )
   roof(wood, { x, z, w: w + 0.6, d: d + 0.7, low: 2.3, rise: 0.8 })
   // Hay for later.
@@ -393,7 +395,7 @@ function shelter({ wood }: Parts, { x, z, w, d }: (typeof SHELTERS)[number]) {
       [0.85, 0.42, 0.5],
       turn,
       shade(hay, 1 + chance(aside, z) * 0.2),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
 }
 
@@ -403,18 +405,30 @@ function gate(parts: Parts) {
   const { wood } = parts
   const { x, z, half } = GATE
   for (const side of [-1, 1]) {
-    wood.box([x, 0, z + side * half], [0.26, 3.35, 0.26], 0, DARK, GRAIN)
+    wood.box(
+      [x, 0, z + side * half],
+      [0.26, 3.35, 0.26],
+      0,
+      DARK,
+      WOOD_REPEATS_EVERY_M,
+    )
     wood.box(
       [x, 3.35, z + side * half],
       [0.36, 0.07, 0.36],
       0,
       shade(DARK, 0.8),
-      GRAIN,
+      WOOD_REPEATS_EVERY_M,
     )
   }
   for (const y of [ARCH.low - 0.14, ARCH.low + ARCH.high + 0.02])
-    wood.box([x, y, z], [half * 2, 0.12, 0.14], Math.PI / 2, DARK, GRAIN)
-  for (const { z: middle, d } of WINGS)
+    wood.box(
+      [x, y, z],
+      [half * 2, 0.12, 0.14],
+      Math.PI / 2,
+      DARK,
+      WOOD_REPEATS_EVERY_M,
+    )
+  for (const { z: middle, d } of GATE_RAILS)
     fence(
       parts,
       { from: [x, middle - d / 2], to: [x, middle + d / 2] },
@@ -426,8 +440,20 @@ function gate(parts: Parts) {
 function post({ wood }: Parts, { sign: { x, z, turn } }: Pen) {
   const at = turned(x, z, turn)
   for (const side of [-0.42, 0.42])
-    wood.box(at(side, 0, 0.02), [0.07, 1.62, 0.07], turn, DARK, GRAIN)
-  wood.box(at(0, 0.98, 0.04), [1.06, 0.56, 0.035], turn, WOOD, GRAIN)
+    wood.box(
+      at(side, 0, 0.02),
+      [0.07, 1.62, 0.07],
+      turn,
+      DARK,
+      WOOD_REPEATS_EVERY_M,
+    )
+  wood.box(
+    at(0, 0.98, 0.04),
+    [1.06, 0.56, 0.035],
+    turn,
+    WOOD,
+    WOOD_REPEATS_EVERY_M,
+  )
 }
 
 /** Every blade is a bent, pointed strip. */
@@ -701,9 +727,21 @@ export function build() {
   ] as const) {
     const at = turned(x, z, turn)
     for (const side of [-0.2, 0.2])
-      parts.wood.box(at(0, 0.12, side), [1.7, 0.32, 0.05], turn, DARK, GRAIN)
+      parts.wood.box(
+        at(0, 0.12, side),
+        [1.7, 0.32, 0.05],
+        turn,
+        DARK,
+        WOOD_REPEATS_EVERY_M,
+      )
     for (const side of [-0.85, 0.85])
-      parts.wood.box(at(side, 0, 0), [0.07, 0.46, 0.45], turn, DARK, GRAIN)
+      parts.wood.box(
+        at(side, 0, 0),
+        [0.07, 0.46, 0.45],
+        turn,
+        DARK,
+        WOOD_REPEATS_EVERY_M,
+      )
     parts.metal.box(at(0, 0.3, 0), [1.64, 0.02, 0.36], turn, tint('#3d4f52'))
   }
   // Two logs for the bear, and one where the meerkats live.

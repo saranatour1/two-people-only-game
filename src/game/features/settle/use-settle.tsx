@@ -29,10 +29,10 @@ const RoundCard = lazy(() => import('./card'))
 const Starter = lazy(() => import('./starter'))
 
 /** The last round this browser has shown. */
-const SEEN = 'settled'
+const LAST_ROUND_SHOWN_KEY = 'settled'
 const NOTICE_MS = 4_000
 /** People this close look at each other while they do it, in metres. */
-const FACES = 4
+const PLAYERS_FACE_WITHIN_M = 4
 
 export function useSettle(game: FeatureGame | null): Additions | null {
   const at = game ? { householdId: game.house._id } : 'skip'
@@ -42,7 +42,9 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const start = useMutation(api.settle.start)
   const pick = useMutation(api.settle.pick)
   const callOff = useMutation(api.settle.callOff)
-  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN))
+  const [seen, setSeen] = useState(() =>
+    localStorage.getItem(LAST_ROUND_SHOWN_KEY),
+  )
   const [note, setNote] = useState<string | null>(null)
   /** You want to see a round that waits for somebody who is away. */
   const [looking, setLooking] = useState(false)
@@ -118,7 +120,10 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const poses = free && !game.seat && handsFree(game.carrying)
   const count = (way: Way) => {
     if (!poses) return
-    if (here && Math.hypot(here.x - walker.x, here.z - walker.z) < FACES)
+    if (
+      here &&
+      Math.hypot(here.x - walker.x, here.z - walker.z) < PLAYERS_FACE_WITHIN_M
+    )
       walker.turn = Math.atan2(here.x - walker.x, here.z - walker.z)
     if (way === 'hands') game.pose('shoot')
   }
@@ -138,7 +143,7 @@ export function useSettle(game: FeatureGame | null): Additions | null {
         onCount={() => count(news.way)}
         onShown={() => react(news.loser)}
         onDone={() => {
-          localStorage.setItem(SEEN, news.id)
+          localStorage.setItem(LAST_ROUND_SHOWN_KEY, news.id)
           setSeen(news.id)
         }}
       />

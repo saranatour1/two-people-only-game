@@ -26,9 +26,9 @@ export const moveFor = ({ is }: Phase): MoveId =>
           : 'fish'
 
 /** In metres. */
-export const ROD = 2.7
+export const ROD_LENGTH_M = 2.7
 /** Where the lower hand is, and the upper one at the reel, from its end. */
-const HANDS = { low: 0.12, high: 0.36 }
+const HANDS_ON_ROD_M = { low: 0.12, high: 0.36 }
 const HELD = { ahead: 0.31, right: 0.1, up: 0.55 }
 
 export type Rod = {
@@ -90,15 +90,15 @@ export function pose(rod: Rod, at: { x: number; z: number; turn: number }) {
     const share = piece / PIECES
     // The thin end gives way first.
     const steep = rod.up - rod.bend * 1.5 * share ** 2.2
-    const long = ROD / PIECES
+    const long = ROD_LENGTH_M / PIECES
     way.set(sin * Math.cos(steep), Math.sin(steep), cos * Math.cos(steep))
     point = rod.points[piece].copy(point).addScaledVector(way, long)
   }
   way.subVectors(rod.points[1], rod.points[0]).normalize()
   over.set(-sin * way.y, Math.hypot(way.x, way.z), -cos * way.y)
   for (const [side, far] of [
-    ['R', HANDS.low],
-    ['L', HANDS.high],
+    ['R', HANDS_ON_ROD_M.low],
+    ['L', HANDS_ON_ROD_M.high],
   ] as const) {
     const hand = rod.grips[side]
     const left = side === 'L' ? 1 : -1

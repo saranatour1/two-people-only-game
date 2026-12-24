@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SEATS } from '../../world/seats.ts'
 import { DINING_SEATS } from '../kitchen/places.ts'
-import { SITS, STANDS, edgeOf, sitter } from './sitting.ts'
+import { SIT_DOWN_S, STANDS, edgeOf, sitter } from './sitting.ts'
 
 const FRAME = 1 / 60
 const sofa = SEATS.find(({ id }) => id === 'sofa-0')!
@@ -58,7 +58,7 @@ test('whoever was there before you looked just sits', () => {
   const place = body.go(sofa, { ...sofa, speed: 0 }, null, FRAME)
   assert.ok(place && place.seated && apart(place, sofa) < 0.001)
   assert.equal(body.shown.up, 1)
-  assert.ok(SITS < 1)
+  assert.ok(SIT_DOWN_S < 1)
 })
 
 test('they come from the front, and at the table from the side', () => {

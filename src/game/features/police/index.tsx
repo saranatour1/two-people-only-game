@@ -25,13 +25,13 @@ import { BeaconIcon } from './icons'
 import {
   AT_STATION,
   HARMONICA,
-  MARKS,
+  TALLY_WALL,
   OFFERS,
   POWER_BOX,
   ROADWORKS,
   SPEAKER,
   STATION,
-  VISITOR,
+  IN_FRONT_OF_BARS,
   coneAt,
   onMat,
 } from './places'
@@ -268,7 +268,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
           label: `Visit ${partner!.name}`,
           run: () => {
             carry(null)
-            go('jail', VISITOR)
+            go('jail', IN_FRONT_OF_BARS)
           },
         },
         ...bailOut.map((one) => ({ ...door, ...one })),
@@ -326,7 +326,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
     spots.push(
       {
         id: 'marks',
-        ...MARKS,
+        ...TALLY_WALL,
         y: 1.35,
         reach: 0.9,
         label: 'Scratch a mark',
@@ -352,7 +352,7 @@ function usePolice(game: FeatureGame | null): Additions | null {
         ...one,
         group: 'visit',
         name: partner?.name,
-        x: VISITOR.x,
+        x: IN_FRONT_OF_BARS.x,
         z: 2.5,
         y: 1.4,
         // Anywhere on this side of the bars.

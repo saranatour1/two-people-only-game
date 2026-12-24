@@ -4,17 +4,17 @@ import type { Level } from '../../world/levels'
 import type { Scene } from '../../world/pet-places'
 
 /** From your middle to where its nose is when it stands, in metres. */
-export const ARM = 0.44
+export const NOSE_TO_YOU_M = 0.44
 
 /** Sitting, its face is this much of `reach` ahead of its middle. */
-const SITS = 0.45
+const SITTING_FACE_SHARE = 0.45
 const faceOf = ({ x, z, turn }: Scene, reach: number) => ({
-  x: x + Math.sin(turn) * reach * SITS,
-  z: z + Math.cos(turn) * reach * SITS,
+  x: x + Math.sin(turn) * reach * SITTING_FACE_SHARE,
+  z: z + Math.cos(turn) * reach * SITTING_FACE_SHARE,
 })
 
 /** From the side, where you see its tongue and your hand, in radians. */
-const ASIDE = 1.45
+const CAMERA_ANGLE = 1.45
 const AWAY = { wide: 1.6, narrow: 2.4 }
 
 /** On which side of a pet that sits at `scene` the camera goes. */
@@ -37,7 +37,7 @@ export function sideOf(
       (eye.x + eye.z) * 0.1
     )
   }
-  const [one, other] = [scene.turn + ASIDE, scene.turn - ASIDE]
+  const [one, other] = [scene.turn + CAMERA_ANGLE, scene.turn - CAMERA_ANGLE]
   return score(one) >= score(other) ? one : other
 }
 

@@ -15,7 +15,7 @@ import { rideTime } from './clock'
 import { ARRIVAL, BLOCKS, COASTER, MIDDLE, STATION, inPark } from './layout'
 import {
   ASIDE,
-  DECK,
+  CAR_FLOOR_HEIGHT_M,
   ROWS,
   nextIn,
   rowFrame,
@@ -31,9 +31,9 @@ const Park = lazy(() => import('./scene'))
 export const NAME = 'Koloss'
 const TOLD_MS = 7_000
 /** Nobody gets on in the last moment. */
-const CLOSES_MS = 1_500
+const GATES_CLOSE_BEFORE_MS = 1_500
 /** The trees and the lakes are there before you walk through the gate. */
-const NEARBY = 60
+const PARK_SHOWN_WITHIN_M = 60
 
 /** How far behind and above your head you see it from. */
 const VIEW = { behind: 3.1, above: 1.05, head: 0.72, down: 0.2 }
@@ -49,7 +49,9 @@ function viewFrom(seat: SeatIn, aside: number, down: number): View {
     .copy(turn)
     .multiply(tilted.setFromAxisAngle(UPWARD, aside))
     .multiply(tilted.setFromAxisAngle(ACROSS, down + VIEW.down))
-  const head = new Vector3(0, DECK + VIEW.head, 0).applyQuaternion(turn).add(at)
+  const head = new Vector3(0, CAR_FLOOR_HEIGHT_M + VIEW.head, 0)
+    .applyQuaternion(turn)
+    .add(at)
   const up = new Vector3(0, 1, 0).applyQuaternion(turn)
   const eye = new Vector3(0, 0, -VIEW.behind)
     .applyQuaternion(aim)
@@ -145,7 +147,7 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
 
   if (!game) return null
   const { place, outfit, house, partner, petAt } = game
-  const isNear = place === 'town' && inPark(walker, NEARBY)
+  const isNear = place === 'town' && inPark(walker, PARK_SHOWN_WITHIN_M)
 
   const getOn = () => {
     if (petAt?.at === 'out' && petAt.userId === game.me._id)
@@ -159,7 +161,7 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
       side: outfit,
     }
     const { leaves, back } = trainAt(train, rideTime())
-    if (leaves - rideTime() < CLOSES_MS)
+    if (leaves - rideTime() < GATES_CLOSE_BEFORE_MS)
       return setTold('The bars are down already. Wait for the next train.')
     standAt(spotOf(seat))
     const ride: Ride = {

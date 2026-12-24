@@ -9,14 +9,14 @@ import { boxBlock } from '../../world/pet-places'
 import { catSpot, walker } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
 import { ON_TABLE } from './places'
-import { LONG, THREAD, pickUp, pull, thread } from './thread'
+import { THREAD_LENGTH_M, THREAD, pickUp, pull, thread } from './thread'
 
 const Thread = lazy(() => import('./scene'))
 
 /** How often the page looks at what the pet does. */
-const LOOKS_MS = 150
+const CHECK_PET_EVERY_MS = 150
 /** Long enough for your partner's browser to hear of it. */
-const PULLS_MS = 700
+const PULL_TOLD_FOR_MS = 700
 const NOTE_MS = 5_000
 /** As wide as it is for a cat. */
 const BOX: ReadonlyArray<Block> = [boxBlock(1)]
@@ -56,7 +56,7 @@ export function useThread(game: FeatureGame | null): Additions | null {
     const timer = setInterval(() => {
       setHeld(thread.held !== null)
       setCatches(thread.catches)
-    }, LOOKS_MS)
+    }, CHECK_PET_EVERY_MS)
     return () => {
       clearInterval(timer)
       pickUp(null, () => null)
@@ -108,7 +108,7 @@ export function useThread(game: FeatureGame | null): Additions | null {
     setHeld(false)
     if (game.seat) return
     game.pose('tug')
-    setTimeout(() => game.pose(null), PULLS_MS)
+    setTimeout(() => game.pose(null), PULL_TOLD_FOR_MS)
   }
   return {
     spots: [
@@ -138,7 +138,7 @@ export function useThread(game: FeatureGame | null): Additions | null {
               },
               y: 0.05,
               label: 'Pull it away',
-              reach: LONG + 0.8,
+              reach: THREAD_LENGTH_M + 0.8,
               rank: 1 as const,
               run: pullIt,
             },

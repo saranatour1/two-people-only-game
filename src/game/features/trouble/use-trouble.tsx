@@ -55,9 +55,9 @@ const SAID_MS = 7_000
 const VALVE_MS = 1_500
 const MOP_MS = 2_500
 /** Close enough to home to lock the bike. */
-const NEAR_HOME = 4
+const LOCKS_BIKE_WITHIN_M = 4
 /** How far the bike is pushed before the server hears where it is. */
-const SAVE_EVERY = 20
+const SAVE_BIKE_EVERY_M = 20
 
 const at = <T,>(spots: Record<string, T>, id: string): T | undefined =>
   spots[id]
@@ -210,7 +210,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       heldAt.current = here
       // Now and then on the way too, in case the page is closed.
       if (!savedAt.current) savedAt.current = here
-      else if (away(here, savedAt.current) > SAVE_EVERY) save(here)
+      else if (away(here, savedAt.current) > SAVE_BIKE_EVERY_M) save(here)
       return
     }
     if (!last) return
@@ -359,7 +359,8 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
     else if (
       bike.back &&
-      (carrying === BIKE || (bikeStands && away(bikeStands, RACK) < NEAR_HOME))
+      (carrying === BIKE ||
+        (bikeStands && away(bikeStands, RACK) < LOCKS_BIKE_WITHIN_M))
     )
       spots.push({
         ...rack,

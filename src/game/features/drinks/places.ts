@@ -15,11 +15,11 @@ export const inTown = ({ x, z }: { x: number; z: number }) => ({
 })
 
 /** The counter sticks out a little. */
-const OUT = 0.3
+const COUNTER_STICKS_OUT_M = 0.3
 export const BLOCKS: ReadonlyArray<Block> = [
   {
-    ...inTown({ x: 0, z: (OUT - FRONT.depth) / 2 }),
-    w: FRONT.depth + OUT,
+    ...inTown({ x: 0, z: (COUNTER_STICKS_OUT_M - FRONT.depth) / 2 }),
+    w: FRONT.depth + COUNTER_STICKS_OUT_M,
     d: FRONT.width,
     tall: true,
   },

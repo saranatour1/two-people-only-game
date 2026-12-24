@@ -143,16 +143,21 @@ export const STEAM_OVER = 0.06
 
 const PUFFS = [0, 1, 2, 3, 4, 5]
 /** Seconds a puff takes to go up, and how far it gets, in metres. */
-const PUFF = { takes: 0.9, up: 0.42, out: 0.24 }
+const STEAM_PUFF = { takes: 0.9, up: 0.42, out: 0.24 }
 
 /** Steam, out of both ears. Goes where the head is, `y` metres up. */
 export function Steam({ y }: { y: number }) {
   const puffs = useRef<Group>(null)
   useFrame(({ clock }) => {
     puffs.current?.children.forEach((puff, index) => {
-      const age = (clock.elapsedTime / PUFF.takes + index / PUFFS.length) % 1
+      const age =
+        (clock.elapsedTime / STEAM_PUFF.takes + index / PUFFS.length) % 1
       const side = index % 2 ? 1 : -1
-      puff.position.set(side * (0.2 + age * PUFF.out), age * PUFF.up, 0)
+      puff.position.set(
+        side * (0.2 + age * STEAM_PUFF.out),
+        age * STEAM_PUFF.up,
+        0,
+      )
       puff.scale.setScalar(Math.sin(age * Math.PI) * 0.075 + 0.001)
     })
   })

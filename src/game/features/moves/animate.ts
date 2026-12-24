@@ -4,17 +4,17 @@ import { moveOf } from './moves'
 import type { Doing, MoveId } from './moves'
 
 /** How fast each was recorded, in metres a second. */
-const PACES = { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 }
-type Gait = keyof typeof PACES
+const RECORDED_SPEEDS = { Stride: 1.53, Run: 3.16, Sprint: 5.38, Sneak: 1.35 }
+type Gait = keyof typeof RECORDED_SPEEDS
 /** Blobs bounce along with shorter, quicker steps: see gait.ts. In metres a round. */
-const ROUNDS: Partial<Record<Gait, number>> = { Run: 1.6, Sprint: 2.4 }
+const STEP_ROUND_M: Partial<Record<Gait, number>> = { Run: 1.6, Sprint: 2.4 }
 const GAITS = ['Stride', 'Run', 'Sprint', 'Sneak'] as const
 /** Below this you still walk, however fast your legs go. */
 const FASTEST_WALK = 2.6
 const FADE = 11
 const QUICK_FADE = 26
 /** Seconds before the end at which a gesture hands back to standing. */
-const LEAD_OUT = 0.25
+const LEAD_OUT_S = 0.25
 
 const between = (value: number, low: number, high: number) =>
   MathUtils.clamp((value - low) / (high - low), 0, 1)
@@ -107,16 +107,20 @@ export function animate(
       !action ||
       (!move?.loops &&
         action.time >=
-          action.getClip().duration - (move?.quick ? 0.08 : LEAD_OUT))
+          action.getClip().duration - (move?.quick ? 0.08 : LEAD_OUT_S))
     if (move && !over && !move.walks) goal.set(move.clip, 1)
     else {
-      const going = between(speed, 0, PACES.Stride * 0.6)
+      const going = between(speed, 0, RECORDED_SPEEDS.Stride * 0.6)
       if (crouching) {
         goal.set('Crouch', 1 - going)
         goal.set('Sneak', going)
       } else {
-        const running = between(speed, FASTEST_WALK, PACES.Run)
-        const sprinting = between(speed, PACES.Run, PACES.Sprint)
+        const running = between(speed, FASTEST_WALK, RECORDED_SPEEDS.Run)
+        const sprinting = between(
+          speed,
+          RECORDED_SPEEDS.Run,
+          RECORDED_SPEEDS.Sprint,
+        )
         goal.set('Idle', 1 - going)
         goal.set('Stride', going * (1 - running))
         goal.set('Run', going * running * (1 - sprinting))
@@ -154,8 +158,8 @@ export function animate(
   }
 
   function strideOf(gait: Gait) {
-    const round = ROUNDS[gait]
+    const round = STEP_ROUND_M[gait]
     if (round) return round
-    return PACES[gait] * size * actions.get(gait)!.getClip().duration
+    return RECORDED_SPEEDS[gait] * size * actions.get(gait)!.getClip().duration
   }
 }

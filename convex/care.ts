@@ -4,7 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { feelAboutPet } from './anger'
-import { bothOnSofa, remember } from './favourite'
+import { bothOnSofa, rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
 import {
@@ -62,7 +62,7 @@ import { trickValidator, trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** A stroke that is only nice is forgotten at once. */
-const REMEMBERED_AS = {
+const DEED_FOR_FEELING = {
   loves: 'stroked',
   hates: 'hated',
   enough: 'enough',
@@ -275,7 +275,7 @@ export const stroke = mutation({
     }))
     await patchMine(ctx, household, user._id, () => ({ strokedAt: now }))
     if (feels !== 'likes')
-      await remember(ctx, household._id, user._id, REMEMBERED_AS[feels])
+      await rememberDeed(ctx, household._id, user._id, DEED_FOR_FEELING[feels])
     // Nobody keeps a lap that keeps on stroking.
     if (feels === 'enough' && petPlace(household).at === 'lap')
       await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
@@ -361,7 +361,7 @@ export async function upset(ctx: MutationCtx, household: Doc<'households'>) {
 }
 
 /** Takes the pet off a lap. It minds, unless the player was carried off too. */
-async function putDown(
+async function takePetOffLap(
   ctx: MutationCtx,
   household: Doc<'households'>,
   user: Doc<'users'>,
@@ -376,7 +376,7 @@ async function putDown(
     crossUntil: now + LEFT_ALONE_MS,
     affection: affectionAfter(affection, LAP_LOST, now),
   }))
-  await remember(ctx, household._id, user._id, 'gotUp')
+  await rememberDeed(ctx, household._id, user._id, 'gotUp')
   await logEvent(
     ctx,
     household._id,
@@ -391,7 +391,7 @@ export const leaveLap = mutation({
   handler: async (ctx, { gotUp }) => {
     // Not `requireHome`: a shift, a cell and sleep all end it.
     const { user, household } = await requireHousehold(ctx)
-    await putDown(ctx, household, user, gotUp)
+    await takePetOffLap(ctx, household, user, gotUp)
     return null
   },
 })
@@ -421,7 +421,7 @@ export const come = mutation({
     const call = household.care?.players?.[user._id]?.call
     if (!call) throw new ConvexError('The boss has hung up.')
     await patchMine(ctx, household, user._id, () => ({ call: undefined }))
-    await putDown(ctx, household, user, true)
+    await takePetOffLap(ctx, household, user, true)
     await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
     const shift = (await ctx.db.get('users', user._id))?.shift
     // Just before it ends: whoever has left by then has no shift any more.

@@ -49,7 +49,7 @@ import type { Known } from './lib/people'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, offend } from './lib/players'
 import { TOWNSPEOPLE, findTownsperson } from './lib/townspeople'
-import { soothe } from './obsessions'
+import { soothedByTown } from './obsessions'
 import { gather } from './sleep'
 import type * as people from './lib/people'
 import { homeQuery, homeView } from './lib/homeView'
@@ -111,7 +111,7 @@ export const nameOf = (household: Home, personId: string) =>
   'Someone'
 
 /** A new friend leaves something on the doormat, once for every player. */
-async function befriend(
+async function giveFriendsPresent(
   ctx: MutationCtx,
   household: Home,
   userId: Id<'users'>,
@@ -214,7 +214,7 @@ export const reply = v.object({
 })
 
 /** A line in the words of this flat: its pet, and its names for people. */
-export const answer = (
+export const inWordsOfFlat = (
   household: Home,
   line: string,
   feels: Infer<typeof reply>['feels'] = 'fine',
@@ -268,14 +268,14 @@ export const talk = mutation({
 
     // There is no talking to her now, and a hello does not help.
     if (how !== 'tease' && isFurious(before, Date.now()))
-      return answer(household, pick(RANTS), 'furious')
+      return inWordsOfFlat(household, pick(RANTS), 'furious')
     if (how === 'tease') {
       const after = teased(before)
       if (after.likes !== before.likes)
         await remember(ctx, household, user._id, personId, after)
       // In Germany this is an actual crime.
       if (mood === 'fedUp') await offend(ctx, user._id, 'insult')
-      return answer(
+      return inWordsOfFlat(
         household,
         mood === 'fedUp' ? person.cold : person.hurt,
         'cross',
@@ -285,8 +285,9 @@ export const talk = mutation({
       const after = afterGreeting(before, Date.now())
       if (after !== before)
         await remember(ctx, household, user._id, personId, after)
-      if (mood === 'fedUp') return answer(household, person.cold, 'cross')
-      return answer(
+      if (mood === 'fedUp')
+        return inWordsOfFlat(household, person.cold, 'cross')
+      return inWordsOfFlat(
         household,
         levelOf(before).id === 'best-friend'
           ? pick([person.best, person.warm])
@@ -298,14 +299,14 @@ export const talk = mutation({
       )
     }
     // Being listened to helps, whatever it is about.
-    await soothe(ctx, user._id, personId)
-    if (mood === 'fedUp') return answer(household, person.cold, 'cross')
+    await soothedByTown(ctx, user._id, personId)
+    if (mood === 'fedUp') return inWordsOfFlat(household, person.cold, 'cross')
     // Grandma would rather talk about you.
     const seen =
       personId === 'grandma' && Math.random() < 0.6
         ? await gossip(ctx, household, user._id)
         : null
-    return answer(household, seen ?? pick(person.opinions))
+    return inWordsOfFlat(household, seen ?? pick(person.opinions))
   },
 })
 
@@ -328,7 +329,7 @@ export const takeFavour = mutation({
       favours: { ...town.favours, [user._id]: errandId },
       asks: without(town.asks, user._id),
     }))
-    return answer(household, errand.ask)
+    return inWordsOfFlat(household, errand.ask)
   },
 })
 
@@ -394,10 +395,15 @@ export const handOver = mutation({
       by: user._id,
       money: pay,
     })
-    await befriend(ctx, household, user._id, from)
-    if (taker) await befriend(ctx, household, user._id, taker)
+    await giveFriendsPresent(ctx, household, user._id, from)
+    if (taker) await giveFriendsPresent(ctx, household, user._id, taker)
     await learn(ctx, { householdId: household._id, userId: user._id }, 'favour')
-    return answer(household, there?.done ?? FOLK[to].thanks, 'glad', true)
+    return inWordsOfFlat(
+      household,
+      there?.done ?? FOLK[to].thanks,
+      'glad',
+      true,
+    )
   },
 })
 
@@ -419,7 +425,7 @@ export const takeEmpty = mutation({
     await patchTown(ctx, household, ({ empties }) => ({
       empties: { ...empties, [personId]: drink.round },
     }))
-    return answer(household, EMPTIES[personId].says, 'glad')
+    return inWordsOfFlat(household, EMPTIES[personId].says, 'glad')
   },
 })
 
@@ -515,7 +521,7 @@ export const leavePet = mutation({
       `${name} left ${petName} with ${nameOf(household, 'grandma')}.`,
       { kind: 'grandma', by: user._id },
     )
-    return answer(
+    return inWordsOfFlat(
       household,
       'Come in, little one. What have they done to you? The cat is too thin.',
       'glad',
@@ -543,11 +549,11 @@ export const returnBowl = mutation({
       `${name} washed up ${nameOf(household, 'grandma')}'s bowl and brought it back.`,
       { kind: 'grandma', by: user._id },
     )
-    await befriend(ctx, household, user._id, 'grandma')
+    await giveFriendsPresent(ctx, household, user._id, 'grandma')
     await learn(ctx, { householdId: household._id, userId: user._id }, 'bowl')
     return moodOf(known) === 'fedUp'
-      ? answer(household, 'Hm. At least it is clean.')
-      : answer(
+      ? inWordsOfFlat(household, 'Hm. At least it is clean.')
+      : inWordsOfFlat(
           household,
           'My bowl! And clean, even under the rim. I will fill it again.',
           'glad',
@@ -630,7 +636,7 @@ export const fetchPet = mutation({
         : `${name} fetched ${petName} from ${nameOf(household, 'grandma')}.`,
       { kind: 'grandma', by: user._id },
     )
-    return answer(
+    return inWordsOfFlat(
       household,
       spoiled
         ? 'I only gave a little something. Four times.'
@@ -640,7 +646,7 @@ export const fetchPet = mutation({
 })
 
 /** How often it is a favour, for someone who also has friends or enemies. */
-const ASKS = 0.6
+const CHANCE_OF_FAVOUR = 0.6
 
 /** Somebody has a small job for a player, and calls them about it. */
 async function askFavour(
@@ -671,7 +677,10 @@ export const hooks: Hooks<'people'> = {
   event: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     if (!household) return false
-    if (Math.random() < ASKS && (await askFavour(ctx, household, userId)))
+    if (
+      Math.random() < CHANCE_OF_FAVOUR &&
+      (await askFavour(ctx, household, userId))
+    )
       return true
     const known = townOf(household).known?.[userId] ?? {}
     const strong = TOWNSPEOPLE.filter(({ id }) => {

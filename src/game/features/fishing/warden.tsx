@@ -16,7 +16,7 @@ const LOOK: Look = {
   glasses: 'square',
 }
 /** Metres from which he is drawn, and up to which he stays. */
-const APPEAR = 55
+const WARDEN_APPEARS_WITHIN_M = 55
 const VANISH = 65
 
 /** The water that he walks along right now and that you can see, if any. */
@@ -30,7 +30,7 @@ function useNearest(flat: string) {
     const you = watcher()
     const next = WATERS.find((water) => {
       const at = wardenAt(flat, water, serverNow())
-      const least = water.id === id ? VANISH : APPEAR
+      const least = water.id === id ? VANISH : WARDEN_APPEARS_WITHIN_M
       return at && Math.hypot(at.x - you.x, at.z - you.z) < least
     })
     if ((next?.id ?? null) !== id) setId(next?.id ?? null)

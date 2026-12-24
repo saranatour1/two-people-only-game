@@ -1,5 +1,5 @@
 import { v } from 'convex/values'
-import { easeBoth } from './anger'
+import { easeAngerOfBoth } from './anger'
 import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
 import { mutation } from './lib/functions'
@@ -25,7 +25,7 @@ export const rode = mutation({
     if (!done) return null
     await patchHousehold(ctx, household, () => ({ heidepark: done.home }))
     if (!done.together) return null
-    await easeBoth(ctx, household._id, rules.RIDE_EASES_ANGER)
+    await easeAngerOfBoth(ctx, household._id, rules.RIDE_EASES_ANGER)
     await learn(ctx, { householdId: household._id, userId: user._id }, 'ride')
     if (!done.tells) return null
     const residents = await residentsOf(ctx, household._id)

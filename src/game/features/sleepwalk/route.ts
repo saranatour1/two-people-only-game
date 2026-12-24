@@ -7,7 +7,7 @@ import type { MoveId } from '../moves/moves'
 import { PILES } from '../sleep/places.ts'
 
 /** Metres a second. Nobody hurries in their sleep. */
-const SPEED = 1.15
+const SLEEPWALK_SPEED = 1.15
 const RADIUS = 0.26
 
 /** The flat with everything in it that may stand in the way, there or not. */
@@ -80,7 +80,7 @@ export function routeOf({ at, jobs }: Night): Array<Leg> {
         x,
         z,
         turn: Math.atan2(x - from.x, z - from.z),
-        at: from.at + (far / SPEED) * 1_000,
+        at: from.at + (far / SLEEPWALK_SPEED) * 1_000,
         ...(carries && { carries }),
       })
     }
@@ -140,7 +140,7 @@ export function stepAt(night: Night | undefined, now: number): Step | null {
     x: from.x + (to.x - from.x) * share,
     z: from.z + (to.z - from.z) * share,
     turn,
-    speed: SPEED,
+    speed: SLEEPWALK_SPEED,
     does: null,
     carries,
     isOut: false,

@@ -4,7 +4,7 @@ import { PieceBody } from './pieces'
 import { PILE } from './places'
 
 /** A bit larger than life, or nobody would know what it is. */
-const BIGGER = 1.25
+const PIECE_SCALE = 1.25
 
 /** Everything stays where it lies when something else is picked up. */
 function usePlaces(pile: ReadonlyArray<PieceId>) {
@@ -33,7 +33,7 @@ export default function Scene({ pile }: { pile: ReadonlyArray<PieceId> }) {
       key={key}
       position={[at.x, 0, at.z]}
       rotation={[0, at.turn, 0]}
-      scale={BIGGER}
+      scale={PIECE_SCALE}
     >
       <PieceBody id={id} />
     </group>

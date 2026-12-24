@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from '../../../../convex/lib/clock.ts'
 import { LIVING_ROOM } from '../../outdoors/places.ts'
-import { ERRANDS, STAIRS_TAKE, TAKES, herDay } from './grandma.ts'
+import { ERRANDS, STAIRS_TAKE_S, ERRANDS_TAKE_S, herDay } from './grandma.ts'
 import { whereabouts } from './routes.ts'
 
 const HOUR = GAME_HOUR / 1000
@@ -39,8 +39,8 @@ test('she takes the stairs, and never jumps on the way', () => {
 
 test('she is back before the next thing, and every day is the same', () => {
   for (const [index, { from }] of ERRANDS.entries()) {
-    const back = at(from) + TAKES[index] + STAIRS_TAKE
-    assert.equal(herDay(at(from) - STAIRS_TAKE - 1).at, 'window')
+    const back = at(from) + ERRANDS_TAKE_S[index] + STAIRS_TAKE_S
+    assert.equal(herDay(at(from) - STAIRS_TAKE_S - 1).at, 'window')
     assert.equal(herDay(at(from) + 1).at, 'out')
     assert.equal(herDay(back + 1).at, 'window')
     assert.deepEqual(

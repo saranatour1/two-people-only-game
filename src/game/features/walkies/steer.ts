@@ -4,9 +4,9 @@ export type Free = (x: number, z: number) => boolean
 
 const STEP = 0.2
 /** Further than this in one moment, and somebody used the map or a door. */
-export const JUMP = 6
+export const JUMPS_FROM_M = 6
 /** How often the way of whoever holds the lead is noted down, in metres. */
-const CRUMB = 0.35
+const NOTE_WAY_EVERY_M = 0.35
 const MOST_CRUMBS = 60
 
 const between = (one: Point, other: Point) =>
@@ -91,8 +91,8 @@ export const setDown = (at: Point & { turn: number }): Walking => ({
 /** Remembers the way. Returns false when they are suddenly somewhere else. */
 export function note(pet: Walking, leader: Point): boolean {
   const last = pet.crumbs.at(-1)
-  if (last && between(last, leader) > JUMP) return false
-  if (!last || between(last, leader) > CRUMB) {
+  if (last && between(last, leader) > JUMPS_FROM_M) return false
+  if (!last || between(last, leader) > NOTE_WAY_EVERY_M) {
     pet.crumbs.push({ x: leader.x, z: leader.z })
     if (pet.crumbs.length > MOST_CRUMBS) pet.crumbs.shift()
   }
@@ -101,7 +101,7 @@ export function note(pet: Walking, leader: Point): boolean {
 
 const ARRIVED = 0.06
 /** It sets off again only for more than this. */
-const LAZY = 0.4
+const SETS_OFF_FROM_M = 0.4
 const GRIP = 9
 
 /**
@@ -118,7 +118,7 @@ export function walkTo(
   pace = 0,
 ) {
   const far = between(pet, to)
-  if (far < (pet.speed > 0 || pace > 0 ? ARRIVED : LAZY)) {
+  if (far < (pet.speed > 0 || pace > 0 ? ARRIVED : SETS_OFF_FROM_M)) {
     pet.speed = 0
     return
   }

@@ -256,7 +256,7 @@ export const dine = mutation({
  * A flat in the caller's building, if they live there or were let in. Nobody
  * else gets to know anything about what is inside.
  */
-async function insideOf(ctx: QueryCtx, flat: number) {
+async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await ctx.db.get('users', userId))
   const mine =
@@ -276,7 +276,7 @@ async function insideOf(ctx: QueryCtx, flat: number) {
 }
 
 /** Everybody who may be inside, but for the caller and who they live with. */
-const othersIn = ({
+const otherPeopleInside = ({
   host,
   mine,
 }: {
@@ -312,9 +312,9 @@ export const people = query({
     ),
   ),
   handler: async (ctx, { flat }) => {
-    const inside = await insideOf(ctx, flat)
+    const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
-    const { residents, guests } = othersIn(inside)
+    const { residents, guests } = otherPeopleInside(inside)
     const now = Date.now()
     const hosts = await Promise.all(
       residents.map(async (userId, resident) => {
@@ -366,9 +366,9 @@ export const steps = query({
     }),
   ),
   handler: async (ctx, { flat }) => {
-    const inside = await insideOf(ctx, flat)
+    const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return []
-    const { residents, guests } = othersIn(inside)
+    const { residents, guests } = otherPeopleInside(inside)
     const found = await Promise.all(
       [
         ...residents.map((userId) => ({ userId, place: 'flat' })),
@@ -423,7 +423,7 @@ export const room = query({
     }),
   ),
   handler: async (ctx, { flat }) => {
-    const inside = await insideOf(ctx, flat)
+    const inside = await flatOpenToCaller(ctx, flat)
     if (!inside?.isGuest) return null
     const { host } = inside
     const { care, needs } = host

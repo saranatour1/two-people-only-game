@@ -58,17 +58,17 @@ const Scene = lazy(() => import('./scene'))
 const TOLD_MS = 6_000
 const FILLET_MS = 1_800
 /** Seconds between two teeth of the reel. */
-const CLICKS = 0.09
+const REEL_CLICK_EVERY_S = 0.09
 /** Somebody this close to a place on the bank has taken it, in metres. */
-const TAKEN = 1.1
+const PLACE_TAKEN_WITHIN_M = 1.1
 /** Low enough to see the float over the water, and past your own back. */
 const VIEW = { height: 1.65, further: 0.98, swing: 2.4 }
 const ASIDE = 0.3
 /** From over the water, so that you see yourself with your catch. */
-const SHOWN = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
+const VIEW_OF_CATCH = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
 
 /** Seconds after which the warden has walked far enough to start again. */
-const LEAVES = WARDEN.stays + 6
+const WARDEN_GONE_AFTER_S = WARDEN.stays + 6
 
 function taskLine(id: TaskId, fishing: Fishing) {
   const { name, says, needs, has } = TASKS[id]
@@ -176,7 +176,11 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     const id = water.id as WaterId
     if (!isAllowed(id, kept, me._id)) {
       const near = wardenAt(house._id, water, serverNow())
-      if (near && near.until < WARDEN.warns && near.until > -LEAVES)
+      if (
+        near &&
+        near.until < WARDEN.warns &&
+        near.until > -WARDEN_GONE_AFTER_S
+      )
         return setTold('Not now. The warden is looking. Admire the ducks.')
       const why = water.closed ? 'pond' : 'licence'
       if (!reminded.current.has(why)) {
@@ -202,10 +206,13 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         // Your partner's browser goes by the move.
         const move = moveFor(line.phase)
         if (mover.doing?.id !== move) holdMove(mover, move)
-        Object.assign(follow, line.phase.is === 'landed' ? SHOWN : fishes)
+        Object.assign(
+          follow,
+          line.phase.is === 'landed' ? VIEW_OF_CATCH : fishes,
+        )
         if (line.phase.is !== 'fight' || !line.held) return
         clicks += seconds * (0.6 + line.phase.spin)
-        if (clicks < CLICKS) return
+        if (clicks < REEL_CLICK_EVERY_S) return
         clicks = 0
         click()
       },
@@ -245,7 +252,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       for (const water of WATERS)
         water.stands.forEach((at, index) => {
           const isTaken = others.some(
-            ({ spot }) => Math.hypot(spot.x - at.x, spot.z - at.z) < TAKEN,
+            ({ spot }) =>
+              Math.hypot(spot.x - at.x, spot.z - at.z) < PLACE_TAKEN_WITHIN_M,
           )
           if (isTaken) return
           spots.push({
@@ -338,7 +346,10 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   const theirs =
     at &&
     WATERS.find(({ stands }) =>
-      stands.some((one) => Math.hypot(at.x - one.x, at.z - one.z) < TAKEN * 2),
+      stands.some(
+        (one) =>
+          Math.hypot(at.x - one.x, at.z - one.z) < PLACE_TAKEN_WITHIN_M * 2,
+      ),
     )
   const isKnown = Object.keys(book).length > 0
   return {

@@ -13,12 +13,15 @@ const inTown = (at: { x: number; z: number }) => ({
 })
 
 /** Blocks only run north to south, so at an angle it is a few short ones. */
-const SLICES = 6
-const slice = FRONT.width / SLICES
+const BLOCKS_PER_FRONT = 6
+const slice = FRONT.width / BLOCKS_PER_FRONT
 const deep = FRONT.depth + 0.22
 export const BLOCKS: ReadonlyArray<Block> = [
-  ...Array.from({ length: SLICES }, (_, index) => ({
-    ...inTown({ x: (index + 0.5 - SLICES / 2) * slice, z: 0.22 - deep / 2 }),
+  ...Array.from({ length: BLOCKS_PER_FRONT }, (_, index) => ({
+    ...inTown({
+      x: (index + 0.5 - BLOCKS_PER_FRONT / 2) * slice,
+      z: 0.22 - deep / 2,
+    }),
     w: slice * Math.abs(cos) + deep * Math.abs(sin),
     d: slice * Math.abs(sin) + deep * Math.abs(cos),
     tall: true as const,

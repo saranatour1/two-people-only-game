@@ -19,15 +19,15 @@ const PickSheet = onDemand(async () => (await import('./pick-sheet')).PickSheet)
 const CloseUp = lazy(() => import('../care/close-up'))
 
 /** Long enough to lean back first. */
-const GATHER_AFTER_MS = 1_200
+const CALL_PET_AFTER_MS = 1_200
 /** Asks again when it had something better to do. */
-const GATHER_AGAIN_MS = 5_000
+const CALL_PET_AGAIN_MS = 5_000
 const PACE_MS = 100
 /** It may come from the other end of the flat. Nobody waits longer than this. */
-const CLIMBS_MS = 10_000
+const MAX_CLIMB_MS = 10_000
 const LOOKS_AGAIN_MS = 200
 /** Turns around once before anybody reads why. */
-const SETTLES_MS = 1_500
+const SHEET_AFTER_CLIMB_MS = 1_500
 
 export type Tonight = NonNullable<
   FunctionReturnType<typeof api.favourite.current>
@@ -130,8 +130,8 @@ function useGather(ready: boolean) {
     let again: ReturnType<typeof setInterval> | undefined
     const first = setTimeout(() => {
       ask()
-      again = setInterval(ask, GATHER_AGAIN_MS)
-    }, GATHER_AFTER_MS)
+      again = setInterval(ask, CALL_PET_AGAIN_MS)
+    }, CALL_PET_AFTER_MS)
     return () => {
       clearTimeout(first)
       clearInterval(again)
@@ -166,9 +166,9 @@ function useNews(tonight: Tonight | null) {
   useEffect(() => {
     if (!isNew) return
     // Read why once it lies there, and not while it is on its way.
-    let left = CLIMBS_MS
+    let left = MAX_CLIMB_MS
     const timer = setInterval(() => {
-      if (catSpot.on === 'sofa') left = Math.min(left, SETTLES_MS)
+      if (catSpot.on === 'sofa') left = Math.min(left, SHEET_AFTER_CLIMB_MS)
       left -= LOOKS_AGAIN_MS
       if (left <= 0) setClimbed(at)
     }, LOOKS_AGAIN_MS)

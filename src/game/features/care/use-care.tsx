@@ -36,10 +36,10 @@ const Hands = lazy(() => import('./hands'))
 const STROKE_SHOWS_MS = 2_200
 const HANDS_MS = 500
 /** A view left open without a stroke lets go of the pet after this long. */
-const LETS_GO_MS = 60_000
+const IDLE_VIEW_LETS_GO_MS = 60_000
 const RINGS_EVERY_MS = 2_600
 /** Asks again when it did not feel like it. */
-const TRY_AGAIN_MS = 15_000
+const ASK_FOR_LAP_AGAIN_MS = 15_000
 
 export function useCare(game: FeatureGame | null): Additions | null {
   const care =
@@ -107,7 +107,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
       !(petAt?.at === 'lap' && petAt.userId === game?.me._id),
   })
   const strokedAt = Math.max(openedAt, care?.stroke?.at ?? 0)
-  const isStill = strokes && !cross && now - strokedAt < LETS_GO_MS
+  const isStill = strokes && !cross && now - strokedAt < IDLE_VIEW_LETS_GO_MS
   useHold(isStill, cross ? null : care?.held, now)
   const partnerAt = game?.partner?.spot
   hand.partner = partnerAt?.place === place ? (partnerAt ?? null) : null
@@ -312,7 +312,7 @@ function useLap(game: FeatureGame | null, refuses: boolean) {
     let again: ReturnType<typeof setInterval> | undefined
     const first = setTimeout(() => {
       ask()
-      again = setInterval(ask, TRY_AGAIN_MS)
+      again = setInterval(ask, ASK_FOR_LAP_AGAIN_MS)
     }, CLIMBS_ON_LAP_AFTER_MS)
     return () => {
       clearTimeout(first)

@@ -29,7 +29,7 @@ const Town = lazy(() => import('./town'))
 
 const NOTICE_MS = 5_000
 /** Herr Brammer takes longer to read. */
-const SAID_MS = 9_000
+const REPORT_SHOWN_MS = 9_000
 const BEND_MS = 900
 /** Close enough to a bin to mean that one. */
 const BIN_REACH = 1.4
@@ -195,6 +195,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
         onClose={() => game.carry(null)}
       />
     ) : null,
-    notice: told ?? (said && now - said.at < SAID_MS ? said.text : null),
+    notice:
+      told ?? (said && now - said.at < REPORT_SHOWN_MS ? said.text : null),
   }
 }

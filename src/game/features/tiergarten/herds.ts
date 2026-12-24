@@ -232,9 +232,9 @@ export type Whereabouts = {
 }
 
 /** How long they take to look the other way before they leave, in seconds. */
-const TURNING = 2.2
+const TURNS_FOR_S = 2.2
 /** And to get going, or to stop. */
-const STARTING = 0.9
+const SPEEDS_UP_FOR_S = 0.9
 
 const headingOf = ([ax, az]: Point, [bx, bz]: Point) =>
   Math.atan2(bx - ax, bz - az)
@@ -255,7 +255,7 @@ const legsOf = ({ path, pace, rest }: Stroll): Array<Leg> =>
       from,
       to,
       length,
-      walk: length / pace + STARTING,
+      walk: length / pace + SPEEDS_UP_FOR_S,
       rest: rest * (0.75 + 0.5 * ((index * 0.618 + 0.3) % 1)),
     }
   })
@@ -292,21 +292,21 @@ export function whereabouts(stroll: Stroll, seconds: number): Whereabouts {
     return { ...spot, y: stroll.ground?.(spot) ?? 0 }
   }
   if (left < walk) {
-    const top = length / (walk - STARTING)
-    const slow = Math.min(left, walk - left, STARTING) / STARTING
+    const top = length / (walk - SPEEDS_UP_FOR_S)
+    const slow = Math.min(left, walk - left, SPEEDS_UP_FOR_S) / SPEEDS_UP_FOR_S
     const metres =
-      left < STARTING
-        ? (top * left * left) / (2 * STARTING)
-        : left > walk - STARTING
-          ? length - (top * (walk - left) ** 2) / (2 * STARTING)
-          : top * (left - STARTING / 2)
+      left < SPEEDS_UP_FOR_S
+        ? (top * left * left) / (2 * SPEEDS_UP_FOR_S)
+        : left > walk - SPEEDS_UP_FOR_S
+          ? length - (top * (walk - left) ** 2) / (2 * SPEEDS_UP_FOR_S)
+          : top * (left - SPEEDS_UP_FOR_S / 2)
     return { ...at(metres), turn: heading, speed: top * slow, does: 'Idle' }
   }
   const next = legs[(index + 1) % legs.length]
   const by = headingOf(next.from, next.to) - heading
   const turn = Math.atan2(Math.sin(by), Math.cos(by))
   const stood = left - walk
-  const turning = Math.max(0, (stood - (rest - TURNING)) / TURNING)
+  const turning = Math.max(0, (stood - (rest - TURNS_FOR_S)) / TURNS_FOR_S)
   return {
     ...at(length),
     turn: heading + turn * ease(turning),

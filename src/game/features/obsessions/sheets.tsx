@@ -139,7 +139,7 @@ function Choose({
 }
 
 /** How long an opened surprise box shows what was in it. */
-const REVEAL_MS = 2_500
+const BOX_CONTENT_SHOWN_MS = 2_500
 
 const RARITY = {
   common: null,
@@ -195,7 +195,7 @@ function Collection({
   const [opened, setOpened] = useState<{ piece: string } | null>(null)
   useEffect(() => {
     if (!opened) return
-    const timer = setTimeout(() => setOpened(null), REVEAL_MS)
+    const timer = setTimeout(() => setOpened(null), BOX_CONTENT_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [opened])
   // Buying or haggling takes the button away. Whoever uses the keyboard goes

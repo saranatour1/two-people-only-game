@@ -19,7 +19,7 @@ const BEAT_MS = 460
 const BEATS = 3
 const COUNT = ['Rock', 'Paper', 'Scissors'] as const
 /** How long the end of it stays, to be proud of or to argue with. */
-const SHOWN_MS = 3_200
+const RESULT_SHOWN_MS = 3_200
 const TIE_MS = 1_900
 
 type Player = { id: Result['by']; name: string; look: Look }
@@ -69,7 +69,7 @@ export default function Show({
     else won()
     const timer = setTimeout(
       () => latest.current.onDone(),
-      loser ? SHOWN_MS : TIE_MS,
+      loser ? RESULT_SHOWN_MS : TIE_MS,
     )
     return () => clearTimeout(timer)
   }, [shown, loser, you.id])

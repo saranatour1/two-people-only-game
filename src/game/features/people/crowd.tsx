@@ -37,12 +37,12 @@ type Drink = {
 }
 
 /** Seconds from one sip to the next, and how long one takes. */
-const SIP = { every: 9, takes: 2.6 }
+const SIPPING_S = { every: 9, takes: 2.6 }
 /** How far over their eyes the coin turns, in metres. It floats 1.3 over its place. */
-const COIN_OVER = 0.75 - 1.3
+const COIN_ABOVE_EYES_M = 0.75 - 1.3
 
 /** Every body costs time to draw, so only the closest exist. */
-const MOST_BODIES = 5
+const MAX_BODIES_DRAWN = 5
 const APPEAR = 55
 const VANISH = 65
 /** They stop for you when you are this close. */
@@ -55,9 +55,9 @@ const faceFor = (watches: Watching[string] | undefined) =>
   watches === 'calls' ? 'annoyed' : watches ? 'jealous' : null
 
 /** Metres a second at most, on the way round somebody. */
-const HURRIES = 2.6
+const MAX_SIDESTEP_SPEED = 2.6
 /** Half of how wide the dachshund is. */
-const SLIM = 0.16
+const DACHSHUND_HALF_WIDTH = 0.16
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
@@ -85,7 +85,7 @@ function useClosest(hers: boolean) {
       .map((id) => ({ id, away: awayFrom(id) }))
       .filter(({ id, away }) => away < (ids.includes(id) ? VANISH : APPEAR))
       .sort((one, other) => one.away - other.away)
-      .slice(0, MOST_BODIES)
+      .slice(0, MAX_BODIES_DRAWN)
       .map(({ id }) => id)
       .sort()
     if (next.join() !== ids.join()) setIds(next)
@@ -237,10 +237,10 @@ function Somebody({
       waits && (isNear || isTalking || watches)
         ? Math.atan2(watcher().x - x, watcher().z - z)
         : turn
-    sips.current = (sips.current + seconds) % SIP.every
+    sips.current = (sips.current + seconds) % SIPPING_S.every
     const own = drink
       ? // With a bottle in their hands they do nothing else.
-        !drink.isEmpty && sips.current < SIP.takes
+        !drink.isEmpty && sips.current < SIPPING_S.takes
         ? 'drink'
         : null
       : waits
@@ -256,7 +256,7 @@ function Somebody({
       PERSON_ROOM,
       shown.current ?? body,
       body,
-      seconds * HURRIES,
+      seconds * MAX_SIDESTEP_SPEED,
     )
     over.current?.position.set(shown.current.x, 0, shown.current.z)
     if (ears.current) ears.current.rotation.y = body.facing
@@ -300,7 +300,7 @@ function Somebody({
           )
         )}
         {drink?.isYours && !speech && !watches && (
-          <Coin x={0} y={faceHeight(look) + COIN_OVER} z={0} />
+          <Coin x={0} y={faceHeight(look) + COIN_ABOVE_EYES_M} z={0} />
         )}
       </group>
     </>
@@ -357,7 +357,10 @@ export function Dog({
             seconds,
           )
           const dog = shown.current
-          Object.assign(dog, roundOthers(shown, SLIM, before, dog))
+          Object.assign(
+            dog,
+            roundOthers(shown, DACHSHUND_HALF_WIDTH, before, dog),
+          )
           const { position } = lead.geometry.attributes
           // It stays in the hand when they turn around to you.
           position.setXYZ(

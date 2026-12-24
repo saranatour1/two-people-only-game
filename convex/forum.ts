@@ -37,18 +37,18 @@ import { findTownsperson } from './lib/townspeople'
 
 const MINUTE = 60_000
 /** When the town answers a post: once soon, and once more later. */
-const ANSWERS_MS = [
+const TOWN_ANSWERS_AFTER_MS = [
   { min: 8_000, max: 25_000 },
   { min: 45_000, max: 2 * MINUTE },
 ] as const
 const COMEBACK_MS = { min: 6_000, max: 20_000 } as const
 /** How far back something can lie for the town to complain about it. */
-const TALK_OF_THE_TOWN_MS = 20 * MINUTE
+const TOWN_COMPLAINS_WITHIN_MS = 20 * MINUTE
 /** The newest comments of a thread. Older ones are not shown. */
 const MAX_COMMENTS = 200
 const BATCH = 200
 /** Fewer, because each comment looks at the whole thread around it. */
-const FORGET_BATCH = 20
+const FORGET_AT_ONCE = 20
 
 type Written = Extract<Doc<'posts'>, { type: 'post' | 'comment' }>
 type Post = Extract<Doc<'posts'>, { type: 'post' }>
@@ -368,7 +368,7 @@ export const post = mutation({
       score: 0,
     })
     await patchForum(ctx, household._id, user._id, () => ({ postedAt: now }))
-    for (const delay of ANSWERS_MS)
+    for (const delay of TOWN_ANSWERS_AFTER_MS)
       await ctx.scheduler.runAfter(within(delay), internal.forum.answer, {
         postId,
         from: state === 'work' || state === 'jail' ? state : null,
@@ -632,7 +632,7 @@ export async function forgetAuthor(
   const rows = await ctx.db
     .query('posts')
     .withIndex('by_author', (q) => q.eq('author', author))
-    .take(FORGET_BATCH)
+    .take(FORGET_AT_ONCE)
   for (const row of rows) {
     if (row.type === 'vote') {
       const about = await ctx.db.get('posts', row.votedOn)
@@ -712,7 +712,7 @@ export const hooks: Hooks<'forum'> = {
       .withIndex('by_householdId', (q) =>
         q
           .eq('householdId', householdId)
-          .gt('_creationTime', now - TALK_OF_THE_TOWN_MS),
+          .gt('_creationTime', now - TOWN_COMPLAINS_WITHIN_MS),
       )
       .order('desc')
       .take(10)

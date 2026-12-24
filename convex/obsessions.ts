@@ -96,7 +96,7 @@ const tell = async (
   }))
 
 /** Pays from the shared wallet, as it is now. */
-async function pay(
+async function payFromWallet(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   price: number,
@@ -109,7 +109,7 @@ async function pay(
 }
 
 /** Puts a piece in a collection. The last one missing is worth a line. */
-async function give(
+async function givePiece(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   owner: { _id: Id<'users'>; name?: string },
@@ -157,7 +157,7 @@ const spare = (collector: Collector | undefined, piece: string | undefined) =>
   piece !== undefined && (collector?.pieces[piece] ?? 0) > 1
 
 /** One fewer of a piece. The last one comes off the board on the landing. */
-const less =
+const withoutOnePiece =
   (piece: string) =>
   ({ pieces, swap: up }: Collector) => ({
     pieces: { ...pieces, [piece]: pieces[piece] - 1 },
@@ -360,7 +360,7 @@ export const takeFind = mutation({
       piece,
       owner: owner._id,
     })
-    await give(ctx, household._id, owner, piece)
+    await givePiece(ctx, household._id, owner, piece)
     await logEvent(
       ctx,
       household._id,
@@ -424,7 +424,7 @@ export const buy = mutation({
   handler: async (ctx, { offerId }) => {
     const { user, household, name, collector } = await requireCollector(ctx)
     const { piece, price } = requireOffer(collector, offerId)
-    await pay(ctx, household._id, price)
+    await payFromWallet(ctx, household._id, price)
     await patchCollector(ctx, household._id, user._id, withoutOffer(offerId))
     await logEvent(
       ctx,
@@ -432,7 +432,7 @@ export const buy = mutation({
       `${name} needed this: ${requirePiece(piece).name}.`,
       { kind: 'obsession', by: user._id, money: -price },
     )
-    await give(ctx, household._id, user, piece)
+    await givePiece(ctx, household._id, user, piece)
     return null
   },
 })
@@ -469,7 +469,7 @@ export const surprise = mutation({
   returns: v.string(),
   handler: async (ctx) => {
     const { user, household, name, obsession } = await requireCollector(ctx)
-    await pay(ctx, household._id, SURPRISE_PRICE)
+    await payFromWallet(ctx, household._id, SURPRISE_PRICE)
     const piece = rollPiece(obsession, 'surprise', Math.random)
     await logEvent(
       ctx,
@@ -477,7 +477,7 @@ export const surprise = mutation({
       `${name} opened a surprise box: ${piece.name}.`,
       { kind: 'obsession', by: user._id, money: -SURPRISE_PRICE },
     )
-    await give(ctx, household._id, user, piece.id)
+    await givePiece(ctx, household._id, user, piece.id)
     return piece.id
   },
 })
@@ -492,7 +492,12 @@ export const sell = mutation({
     if (!spare(collector, piece.id))
       throw new ConvexError('You cannot part with your only one.')
     const price = RESALE[piece.rarity]
-    await patchCollector(ctx, household._id, user._id, less(piece.id))
+    await patchCollector(
+      ctx,
+      household._id,
+      user._id,
+      withoutOnePiece(piece.id),
+    )
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + price,
     }))
@@ -543,7 +548,7 @@ export const listen = mutation({
 })
 
 /** Talking to someone in town with the same obsession helps as well. */
-export async function soothe(
+export async function soothedByTown(
   ctx: MutationCtx,
   userId: Id<'users'>,
   townspersonId: string,
@@ -610,9 +615,14 @@ export const swap = mutation({
       collector.obsession !== obsessionWith(wanted.id)?.id
     )
       throw new ConvexError('That is not a fair swap.')
-    await patchCollector(ctx, household._id, user._id, less(given.id))
+    await patchCollector(
+      ctx,
+      household._id,
+      user._id,
+      withoutOnePiece(given.id),
+    )
     await patchCollector(ctx, neighbour._id, other, (theirs) => ({
-      ...less(wanted.id)(theirs),
+      ...withoutOnePiece(wanted.id)(theirs),
       swap: undefined,
     }))
     const them = await ctx.db.get('users', other)
@@ -626,7 +636,7 @@ export const swap = mutation({
         by: owner._id,
         piece: got.id,
       })
-      await give(ctx, home._id, owner, got.id)
+      await givePiece(ctx, home._id, owner, got.id)
       await logEvent(
         ctx,
         home._id,
@@ -653,13 +663,13 @@ export const hooks: Hooks<'obsessions'> = {
       )
       // Never more than a third of what there is, so there is still cat food.
       if (common && common.price * 3 <= household.wallet) {
-        await pay(ctx, householdId, common.price)
+        await payFromWallet(ctx, householdId, common.price)
         await tell(ctx, householdId, {
           kind: 'impulse',
           by: userId,
           piece: common.piece,
         })
-        await give(ctx, householdId, user, common.piece)
+        await givePiece(ctx, householdId, user, common.piece)
         await logEvent(
           ctx,
           householdId,

@@ -5,7 +5,7 @@ import { Ball, Block, Rod } from '../../world/parts'
 
 const HALF = TUB.d / 2
 /** How much longer than wide it is. */
-const LONG = TUB.w / TUB.d
+const LENGTH_TO_WIDTH = TUB.w / TUB.d
 /** From the middle of the bottom, over the edge and down to the feet. */
 const OUTLINE = (
   [
@@ -44,7 +44,7 @@ export function Tub() {
         rough={1}
         round={0.01}
       />
-      <mesh scale={[LONG, 1, 1]} castShadow receiveShadow>
+      <mesh scale={[LENGTH_TO_WIDTH, 1, 1]} castShadow receiveShadow>
         <latheGeometry args={[outline, 72]} />
         <meshStandardMaterial color="#f4f1ea" roughness={0.16} />
       </mesh>

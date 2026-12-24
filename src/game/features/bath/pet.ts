@@ -61,7 +61,7 @@ export const racingFor = () => {
 }
 
 /** How much of that trembling is left to see, for a pet you can feel sorry for. */
-const TREMBLES = 0.5
+const TREMBLING_SHOWN = 0.5
 
 const SHAKE_MS = 1_300
 /** From 0 to 1 and back, while it shakes. */
@@ -71,10 +71,10 @@ export function shakeNow() {
 }
 
 /** Seconds between two cries, and how long one takes. */
-export const CRY = { every: 1.05, takes: 0.6 }
+export const CRIES_S = { every: 1.05, takes: 0.6 }
 const cryAt = (seconds: number) => {
-  const since = seconds % CRY.every
-  return since < CRY.takes ? Math.sin((since / CRY.takes) * Math.PI) : 0
+  const since = seconds % CRIES_S.every
+  return since < CRIES_S.takes ? Math.sin((since / CRIES_S.takes) * Math.PI) : 0
 }
 
 /** What a tool does to the coat right now. */
@@ -89,7 +89,7 @@ function workOf(tool: Tool | null, wash: Wash): Work | null {
 /** From here on it tries to climb out, before it really goes. */
 const WANTS_OUT_AT = 72
 /** Seconds from one try to the next, and how long it hangs over the edge. */
-const TRIES = { every: 4.2, takes: 2.4 }
+const CLIMBS_OUT_S = { every: 4.2, takes: 2.4 }
 /** From 0 to 1 and back, while its paws are up there. */
 export function leavesNow() {
   const wash = washNow()
@@ -99,7 +99,8 @@ export function leavesNow() {
   // Little by little, and it gets hold of the edge only if nobody calms it.
   const sure =
     0.75 + (0.25 * (fear - WANTS_OUT_AT)) / (FLEES_AT_FEAR - WANTS_OUT_AT)
-  const share = ((serverNow() / 1_000) % TRIES.every) / TRIES.takes
+  const share =
+    ((serverNow() / 1_000) % CLIMBS_OUT_S.every) / CLIMBS_OUT_S.takes
   return share < 1 ? sure * Math.sin(share * Math.PI) ** 0.7 : 0
 }
 /** Which way it faces then, and how far it moves over, in metres. */
@@ -162,7 +163,7 @@ export function petInBath(
         }),
         trembles:
           Math.max(0, (fear - LOOKS_SCARED_AT) / (100 - LOOKS_SCARED_AT)) *
-          TREMBLES,
+          TREMBLING_SHOWN,
         // It says so before it leaves.
         cries: fear > WANTS_OUT_AT ? cryAt(serverNow() / 1_000) * 0.7 : 0,
         hand:

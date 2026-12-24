@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { scratched } from './death'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import * as rules from './lib/bath'
 import {
@@ -195,7 +195,7 @@ export const wash = mutation({
         },
       }))
       await change(ctx, household, rules.AFFECTION_FOR_ESCAPE)
-      await remember(ctx, household._id, user._id, 'bathed')
+      await rememberDeed(ctx, household._id, user._id, 'bathed')
       if (!rules.scratchesLeaving(species, Math.random)) return 'panics'
       const end = await scratch(ctx, household, user)
       return end === 'down' ? 'down' : 'scratched'
@@ -211,7 +211,7 @@ export const wash = mutation({
       await change(ctx, household, again ? 1 : rules.CLEAN_JOY)
       await addTrash(ctx, household._id, 'shampoo')
       await jobDone(ctx, household._id, user._id, 'bath')
-      await remember(ctx, household._id, user._id, 'bathed')
+      await rememberDeed(ctx, household._id, user._id, 'bathed')
       await logEvent(
         ctx,
         household._id,

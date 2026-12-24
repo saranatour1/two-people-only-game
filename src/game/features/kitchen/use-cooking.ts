@@ -36,7 +36,7 @@ import { chew, putDown, scrub, stirred } from './sound'
 import { useHome } from '../../use-home'
 
 /** For each thing in the sink. */
-const SCRUB_MS = 1_600
+const SCRUB_EACH_MS = 1_600
 const BITES = 4
 const BITE_MS = 1_200
 const SAID_MS = 7_000
@@ -326,7 +326,7 @@ export function useCooking(
     latest.current?.pose('scrub')
     for (const _ of toWash) {
       scrub()
-      await pause(SCRUB_MS)
+      await pause(SCRUB_EACH_MS)
       // Unless you walked away from it.
       if (mover.doing?.id !== 'scrub') {
         setBusy(false)

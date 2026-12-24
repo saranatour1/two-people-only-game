@@ -3,9 +3,9 @@ import type { Block } from '../../world/levels'
 /** How much room a body takes up, from its middle. */
 export const RADIUS = 0.26
 /** Metres a second from which it hurts, at a corner and anywhere else. */
-const HURTS = { corner: 1.6, side: 3 }
+const HURTS_FROM_SPEED = { corner: 1.6, side: 3 }
 /** How far round a corner reaches. */
-const CORNER = 0.08
+const CORNER_SIZE_M = 0.08
 /** Nobody hurts themselves within half a step, or twice in a row. */
 export const RUN_UP = 0.5
 export const AGAIN_MS = 5_000
@@ -26,7 +26,9 @@ export function stubbedOn(
   const hit = blocks.find((block) => block.toe && covers(block, x, z))
   if (!hit) return null
   const isCorner =
-    Math.abs(x - hit.x) > hit.w / 2 - CORNER &&
-    Math.abs(z - hit.z) > hit.d / 2 - CORNER
-  return speed > (isCorner ? HURTS.corner : HURTS.side) ? hit.toe! : null
+    Math.abs(x - hit.x) > hit.w / 2 - CORNER_SIZE_M &&
+    Math.abs(z - hit.z) > hit.d / 2 - CORNER_SIZE_M
+  return speed > (isCorner ? HURTS_FROM_SPEED.corner : HURTS_FROM_SPEED.side)
+    ? hit.toe!
+    : null
 }

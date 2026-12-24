@@ -38,7 +38,7 @@ export type Watching = Readonly<Record<string, 'looks' | 'calls'>>
 
 const TICK_MS = 200
 /** Her wall is no reason not to see the street. */
-const OUT_OF_WINDOW = 1.2
+const PAST_WINDOW_WALL_M = 1.2
 
 /** What everybody in the street thinks of you right now. */
 const minds = new Map<string, Mind>()
@@ -111,8 +111,8 @@ export function useWitnesses(options: {
         return { x, z, turn: facing }
       }
       return {
-        x: WINDOW.x + Math.sin(WINDOW.turn) * OUT_OF_WINDOW,
-        z: WINDOW.z + Math.cos(WINDOW.turn) * OUT_OF_WINDOW,
+        x: WINDOW.x + Math.sin(WINDOW.turn) * PAST_WINDOW_WALL_M,
+        z: WINDOW.z + Math.cos(WINDOW.turn) * PAST_WINDOW_WALL_M,
         turn: WINDOW.turn,
       }
     }

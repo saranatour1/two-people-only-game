@@ -14,12 +14,12 @@ export const STEERING = {
   radius: 0.18,
 }
 /** How far it goes round for every radian of the front wheels. */
-const RATIO = 3.2
-export const wheelTurn = (steer: number) => steer * RATIO
+const STEERING_RATIO = 3.2
+export const wheelTurn = (steer: number) => steer * STEERING_RATIO
 /** The hands go along until here, and then let the rim slide through. */
-const FURTHEST = 0.85
+const HANDS_TURN_UP_TO = 0.85
 /** Where they hold it: a little above the middle, in radians. */
-const HELD = 0.3
+const HANDS_ABOVE_MIDDLE = 0.3
 
 export type Grips = Record<
   'L' | 'R',
@@ -35,7 +35,10 @@ const newGrip = () => ({
 /** Where the hands of whoever drives are on the rim, in the world. */
 export function gripOn(car: Parking, sway: Sway, steer: number): Grips {
   const { left, up, ahead, tilt, radius } = STEERING
-  const angle = Math.max(-FURTHEST, Math.min(FURTHEST, wheelTurn(steer)))
+  const angle = Math.max(
+    -HANDS_TURN_UP_TO,
+    Math.min(HANDS_TURN_UP_TO, wheelTurn(steer)),
+  )
   /** From the plane of the wheel, with `off` towards the driver. */
   const place = (x: number, y: number, off: number) =>
     [
@@ -50,7 +53,10 @@ export function gripOn(car: Parking, sway: Sway, steer: number): Grips {
   }
   const grips = { L: newGrip(), R: newGrip() }
   for (const side of ['L', 'R'] as const) {
-    const at = side === 'L' ? angle + HELD : Math.PI + angle - HELD
+    const at =
+      side === 'L'
+        ? angle + HANDS_ABOVE_MIDDLE
+        : Math.PI + angle - HANDS_ABOVE_MIDDLE
     const [x, y] = [Math.cos(at), Math.sin(at)]
     const { [side]: grip } = grips
     inWorld(grip.at, place(x * radius, y * radius, 0.02))

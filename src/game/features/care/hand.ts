@@ -7,7 +7,7 @@ import type { Scene } from '../../world/pet-places'
 import type { Whose } from '../../world/touch'
 
 /** A palm is this thick, in metres. */
-export const PALM = 0.026
+export const PALM_THICKNESS_M = 0.026
 
 /** What a hand does to the pet. */
 type Work = {

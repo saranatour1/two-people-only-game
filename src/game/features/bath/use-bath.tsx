@@ -13,8 +13,13 @@ import { catSpot, mover, walker } from '../../world/walker'
 import { hand } from '../care/hand'
 import type { Additions, FeatureGame } from '../feature'
 import { stubToe } from '../moves/movement'
-import { CRY, bath, racingFor } from './pet'
-import { CLOTH, OVER, RUBS, VIEW } from './places'
+import { CRIES_S, bath, racingFor } from './pet'
+import {
+  TOWEL_THICKNESS_M,
+  SHOWER_ABOVE_FUR_M,
+  RUB_LENGTH_M,
+  WASHING_VIEW,
+} from './places'
 import { Slashes } from './slashes'
 import { lather, protest, shakeOff, shower, slash, splash } from './sounds'
 import { Washing } from './washing'
@@ -25,19 +30,19 @@ const BathScene = lazy(() => import('./scene'))
 const CloseUp = lazy(() => import('../care/close-up'))
 
 /** Something the server says happened this long ago is still news. */
-const NEWS_MS = 4_000
+const STILL_NEWS_MS = 4_000
 /** How long you see that, and read about it. */
-const SLASHED_MS = 900
+const SLASHES_SHOWN_MS = 900
 const NOTE_MS = 6_000
 /** It has run into you when it is this close, in metres. */
-const TOUCHES = 0.42
+const RUNS_INTO_YOU_M = 0.42
 const LOOKS_EVERY_MS = 60
 /** Nobody has to dodge what they are still holding. */
 const HEAD_START_SECONDS = 1.2
 /** How long the partner's hand keeps the tool it had. */
-const HOLDS_MS = 2_600
+const PARTNER_HOLDS_TOOL_MS = 2_600
 /** How loud the pet is from across the flat. */
-const VOLUME = 0.8
+const PET_VOLUME = 0.8
 
 /** The wash that is going on, for features that want something else of the pet. */
 export function useWash(game: FeatureGame | null) {
@@ -86,18 +91,18 @@ export function useBath(game: FeatureGame | null): Additions | null {
   const partnerId = game?.partner?.id
   const partner = partnerId ? state?.hands?.[partnerId] : undefined
   useEffect(() => {
-    if (!partner || !inFlat || serverNow() - partner.at > NEWS_MS) return
+    if (!partner || !inFlat || serverNow() - partner.at > STILL_NEWS_MS) return
     hand.doing.partner = {
       stroke: { place: partner.place, at: performance.now() },
-      over: partner.tool === 'shower' ? OVER : 0,
-      rubs: RUBS[partner.tool],
-      cloth: partner.tool === 'towel' ? CLOTH : 0,
+      over: partner.tool === 'shower' ? SHOWER_ABOVE_FUR_M : 0,
+      rubs: RUB_LENGTH_M[partner.tool],
+      cloth: partner.tool === 'towel' ? TOWEL_THICKNESS_M : 0,
     }
     if (partner.tool === 'shower') shower()
     if (partner.tool === 'shampoo') lather()
     const timer = setTimeout(
       () => (hand.doing.partner = { stroke: null }),
-      HOLDS_MS,
+      PARTNER_HOLDS_TOOL_MS,
     )
     return () => clearTimeout(timer)
   }, [partner?.at, inFlat])
@@ -107,7 +112,7 @@ export function useBath(game: FeatureGame | null): Additions | null {
   const isOut = wash?.out === true
   useEffect(() => {
     if (!isOut || panicAt === undefined) return
-    if (serverNow() - panicAt > NEWS_MS) return
+    if (serverNow() - panicAt > STILL_NEWS_MS) return
     if (inFlat) splash()
     setNote(`${petName} has had enough of water. Keep out of the way.`)
   }, [isOut, panicAt])
@@ -115,10 +120,10 @@ export function useBath(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (!isRacing || !inFlat) return
     const cry = () => {
-      if (racingFor() !== null) protest(species, VOLUME)
+      if (racingFor() !== null) protest(species, PET_VOLUME)
     }
     cry()
-    const timer = setInterval(cry, CRY.every * 1_000)
+    const timer = setInterval(cry, CRIES_S.every * 1_000)
     return () => clearInterval(timer)
   }, [isRacing, inFlat, species])
   const bumped = state?.bumped ?? true
@@ -126,7 +131,9 @@ export function useBath(game: FeatureGame | null): Additions | null {
     if (!isRacing || !inFlat || bumped) return
     const timer = setInterval(() => {
       if ((racingFor() ?? 0) < HEAD_START_SECONDS || catSpot.y > 0.3) return
-      if (Math.hypot(catSpot.x - walker.x, catSpot.z - walker.z) > TOUCHES)
+      if (
+        Math.hypot(catSpot.x - walker.x, catSpot.z - walker.z) > RUNS_INTO_YOU_M
+      )
         return
       clearInterval(timer)
       void bump().catch(() => undefined)
@@ -148,7 +155,7 @@ export function useBath(game: FeatureGame | null): Additions | null {
   // Claws.
   const scratch = state?.scratch
   useEffect(() => {
-    if (!scratch || serverNow() - scratch.at > NEWS_MS) return
+    if (!scratch || serverNow() - scratch.at > STILL_NEWS_MS) return
     if (inFlat) slash()
     if (scratch.who !== game?.me._id) return
     setNote(
@@ -156,7 +163,7 @@ export function useBath(game: FeatureGame | null): Additions | null {
     )
     stubToe(mover)
     setSlashed(true)
-    const timer = setTimeout(() => setSlashed(false), SLASHED_MS)
+    const timer = setTimeout(() => setSlashed(false), SLASHES_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [scratch?.at])
 
@@ -173,7 +180,7 @@ export function useBath(game: FeatureGame | null): Additions | null {
     setWashing(true)
   }
   const partnerTool =
-    partner && now - partner.at < HOLDS_MS ? partner.tool : null
+    partner && now - partner.at < PARTNER_HOLDS_TOOL_MS ? partner.tool : null
   bath.tools = { own: shows ? tool : null, partner: partnerTool }
   return {
     spots: inFlat && !game.carrying ? spots() : [],
@@ -182,7 +189,7 @@ export function useBath(game: FeatureGame | null): Additions | null {
           flat: (
             <>
               <BathScene tools={bath.tools} />
-              {shows && <CloseUp view={VIEW} />}
+              {shows && <CloseUp view={WASHING_VIEW} />}
             </>
           ),
         }

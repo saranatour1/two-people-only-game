@@ -8,9 +8,9 @@ import { RADIUS } from './ball'
 type Vector = readonly [number, number, number]
 
 /** The canvas is this wide on the page, and has more pixels than that. */
-export const BOX = 44
+export const CANVAS_WIDTH_PX = 44
 const SHARP = 4
-export const PIXELS = BOX * SHARP
+export const PIXELS = CANVAS_WIDTH_PX * SHARP
 const MIDDLE = PIXELS / 2
 const SIZE = RADIUS * SHARP
 const OUTLINE = 2.5 * SHARP

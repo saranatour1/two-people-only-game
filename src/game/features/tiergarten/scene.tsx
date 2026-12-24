@@ -22,7 +22,7 @@ import { ARCH, build, groundMask } from './build'
 import { AREA, CENTRE, GATE, PENS } from './places'
 
 /** Animals cost time to draw, so they only come out when somebody is near. */
-const APPEAR = 95
+const ANIMALS_APPEAR_WITHIN_M = 95
 const VANISH = 110
 
 export default function Tiergarten() {
@@ -33,7 +33,7 @@ export default function Tiergarten() {
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - CENTRE.x, walker.z - CENTRE.z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : ANIMALS_APPEAR_WITHIN_M))
   })
   return (
     <>

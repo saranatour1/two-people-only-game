@@ -12,7 +12,7 @@ const OAK = '#e8cfae'
 const STEEL = '#2a2c2e'
 const LENGTH = 2.44
 /** Everything on the shelf looks at you, over the low wall. */
-const TOWARDS_YOU = 0.55
+const TILT_TOWARDS_YOU = 0.55
 
 export type Row = {
   name: string
@@ -83,7 +83,7 @@ function Shelves({
             <group
               key={place}
               position={[-0.01, 0, 1.02 - place * 0.408]}
-              rotation={[0, TOWARDS_YOU, 0]}
+              rotation={[0, TILT_TOWARDS_YOU, 0]}
             >
               <PieceBody id={id} />
             </group>

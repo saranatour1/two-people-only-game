@@ -25,10 +25,10 @@ export const goesAt = (at: number) =>
   at + GOES_AFTER_MS.least + (Math.floor(at) % GOES_AFTER_MS.more)
 
 /** Whoever has stood still for this long has arrived somewhere. */
-const STOPS_MS = 400
+const ARRIVED_AFTER_MS = 400
 const STILL = 0.02
 /** It does not get up again for less than this, in metres. */
-const FOLLOWS = 0.7
+const FOLLOWS_FROM_M = 0.7
 
 let called: Called | null = null
 /** Where it goes, and for which call. Only ever somewhere they stood still. */
@@ -53,8 +53,8 @@ function follow(from: Stand, now: Stand | null): Stand {
   const time = performance.now()
   if (Math.hypot(now.x - last.x, now.z - last.z) > STILL)
     last = { x: now.x, z: now.z, since: time }
-  return time - last.since > STOPS_MS &&
-    Math.hypot(now.x - from.x, now.z - from.z) > FOLLOWS
+  return time - last.since > ARRIVED_AFTER_MS &&
+    Math.hypot(now.x - from.x, now.z - from.z) > FOLLOWS_FROM_M
     ? // As exact as the partner's browser hears it, or the two would differ.
       { x: round(now.x), z: round(now.z), turn: round(now.turn) }
     : from
@@ -105,7 +105,7 @@ const SIDES = [
   Math.PI,
 ]
 /** From its nose to them, and further where a sofa is in between, in metres. */
-const NOSE = 0.12
+const NOSE_TO_PERSON_M = 0.12
 const FURTHER = [0, 0.25, 0.5, 0.75, 1]
 
 /**
@@ -121,7 +121,7 @@ export function comeTo(
   for (const more of FURTHER)
     for (const side of SIDES) {
       const way = them.turn + side
-      const away = reach + NOSE + more
+      const away = reach + NOSE_TO_PERSON_M + more
       const at = {
         x: them.x + Math.sin(way) * away,
         z: them.z + Math.cos(way) * away,

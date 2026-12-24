@@ -24,7 +24,7 @@ export const wastedRanking = new TableAggregate<{
  * a moment later. Once one write is queued, all have to be, and every read has to
  * be `stale`, or the component throws.
  */
-export const QUEUED = { async: true }
+export const RANKING_WRITE_QUEUE = { async: true }
 
 /** Worldwide totals. Every house writes to these, so they are sharded. */
 export const worldTotals = new ShardedCounter<'boxesChosen' | 'mealsRefused'>(

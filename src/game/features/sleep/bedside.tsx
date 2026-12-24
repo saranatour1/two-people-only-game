@@ -3,7 +3,7 @@ import { BAG_SPOT, IN_PILE, PILES, gnomeAt } from './places'
 import { BottleBag, Found } from './things'
 
 /** Nobody puts things down straight. */
-const TURNS = [0.25, -0.2, -0.3, 0.15]
+const UNTIDY_TURNS = [0.25, -0.2, -0.3, 0.15]
 
 /** What waits in the bedroom, and the bag by the door. */
 export default function Bedside({
@@ -24,7 +24,7 @@ export default function Bedside({
             <group
               key={index}
               position={[IN_PILE[index].x, 0, IN_PILE[index].z]}
-              rotation={[0, TURNS[index], 0]}
+              rotation={[0, UNTIDY_TURNS[index], 0]}
               // Coins would get lost, and a box takes the room of the others.
               scale={kind === 'coins' ? 1.7 : kind === 'box' ? 0.75 : 1}
             >

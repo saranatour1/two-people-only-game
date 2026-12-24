@@ -18,10 +18,10 @@ const { width: W, depth: D } = FRONT
 const TALL = 3.14
 const COUNTER = 1.04
 /** What the clerk stands on, or only the top of them would show. */
-const STEP = 0.62
+const CLERK_STEP_HEIGHT_M = 0.62
 
 /** Every body costs time to draw, so nobody stands there until you come close. */
-const APPEAR = 45
+const CLERK_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
@@ -48,7 +48,7 @@ export default function Office({
     wait.current -= delta
     if (wait.current > 0) return
     wait.current = 0.4
-    setNear((was) => away() < (was ? VANISH : APPEAR))
+    setNear((was) => away() < (was ? VANISH : CLERK_APPEARS_WITHIN_M))
   })
   return (
     <group position={[OFFICE.x, 0, OFFICE.z]} rotation={[0, OFFICE.turn, 0]}>
@@ -241,7 +241,7 @@ function Clerk() {
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP, 0]}>
+    <group position={[0, CLERK_STEP_HEIGHT_M, 0]}>
       <Person
         look={CLERK}
         carrying={null}

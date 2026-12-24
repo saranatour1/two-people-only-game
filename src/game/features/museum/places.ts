@@ -6,9 +6,9 @@ import type { Floor } from '../../../../convex/lib/museum.ts'
 /** Where everything is in the museum. Metres, like the maps themselves. */
 
 /** From one floor to the next. */
-export const STOREY = 2.9
+export const STOREY_HEIGHT_M = 2.9
 /** You are on the next floor once you are this far up or down the stairs. */
-const HALFWAY = 1.6
+const NEXT_FLOOR_FROM_M = 1.6
 
 /** The floors lie exactly above each other, so the stairs run through. */
 const ROOM = { minX: -6.5, minZ: -4.7 }
@@ -26,15 +26,15 @@ const share = (value: number, { from, to }: { from: number; to: number }) =>
 /** How high the first flight is here above the ground floor, or null beside it. */
 const onA = (x: number, z: number) =>
   inside(z, FLIGHT_A.z, FLIGHT_A.width) && x > FLIGHT_A.to && x < FLIGHT_A.from
-    ? share(x, FLIGHT_A) * STOREY
+    ? share(x, FLIGHT_A) * STOREY_HEIGHT_M
     : null
 const onB = (x: number, z: number) =>
   inside(x, FLIGHT_B.x, FLIGHT_B.width) && z > FLIGHT_B.from && z < FLIGHT_B.to
-    ? share(z, FLIGHT_B) * STOREY
+    ? share(z, FLIGHT_B) * STOREY_HEIGHT_M
     : null
 /** The same steps, seen from the floor they lead up to. */
 const below = (height: number | null) =>
-  height === null ? null : height - STOREY
+  height === null ? null : height - STOREY_HEIGHT_M
 
 /** The railing beside a flight, and the end that you cannot get onto. */
 const railA = (end: number) => [
@@ -66,7 +66,7 @@ export const TRAINS = { x: 4.55, z: -3.75, width: 3.6, depth: 1.7 }
 export const CAROUSEL = { x: 5.4, z: 0.1 }
 export const BOARD = { x: 0.7, z: 0.7, size: 3.5 }
 /** Metres from its edge in which you can play. */
-export const AROUND = 1.1
+export const PLAYS_WITHIN_M = 1.1
 export const fromBoard = ({ x, z }: { x: number; z: number }) =>
   Math.hypot(
     Math.max(0, Math.abs(x - BOARD.x) - BOARD.size / 2),
@@ -155,8 +155,8 @@ export const LEVELS: Record<Floor, Level> = {
 export function floorAt(place: Floor, x: number, z: number): Floor {
   const height = LEVELS[place].height!(x, z)
   const at = FLOORS.indexOf(place)
-  if (height > HALFWAY) return FLOORS[at + 1] ?? place
-  if (height < -HALFWAY) return FLOORS[at - 1] ?? place
+  if (height > NEXT_FLOOR_FROM_M) return FLOORS[at + 1] ?? place
+  if (height < -NEXT_FLOOR_FROM_M) return FLOORS[at - 1] ?? place
   return place
 }
 
@@ -187,7 +187,7 @@ export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap(({ x, z }, row) =>
 /** The street door, on the long green wall. `turn` faces the street. */
 export const ENTRANCE = { x: -90.8, z: -152.2, turn: 2.674 }
 /** In front of it, on your way out. */
-export const OUTSIDE = {
+export const OUTSIDE_MUSEUM = {
   x: ENTRANCE.x + Math.sin(ENTRANCE.turn) * 2.6,
   z: ENTRANCE.z + Math.cos(ENTRANCE.turn) * 2.6,
   turn: ENTRANCE.turn,

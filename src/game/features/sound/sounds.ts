@@ -160,9 +160,9 @@ export function footfall(out: Out, floor: Floor, volume: number) {
 }
 
 /** Seconds from one stroke of the church bell to the next. */
-const STROKE = 1.9
+const BELL_STROKE_EVERY_S = 1.9
 /** A bell is a few notes that do not belong together. */
-const PARTS = [
+const BELL_NOTES = [
   [0.5, 0.5, 5],
   [1, 1, 3.6],
   [1.19, 0.55, 2.6],
@@ -172,12 +172,12 @@ const PARTS = [
 ] as const
 export function bell(out: Out, strokes: number) {
   for (let stroke = 0; stroke < strokes; stroke++)
-    for (const [times, loud, length] of PARTS)
+    for (const [times, loud, length] of BELL_NOTES)
       note(out, {
         pitch: 392 * times,
         volume: 0.017 * loud,
         length,
-        after: stroke * STROKE,
+        after: stroke * BELL_STROKE_EVERY_S,
         rise: 0.012,
       })
 }

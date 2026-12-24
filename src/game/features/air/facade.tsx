@@ -24,9 +24,9 @@ import { LivingWindow } from './window'
 
 const { width, height } = WINDOW
 /** How far the bay stands out of the wall. */
-const DEEP = 0.55
+const BAY_DEPTH_M = 0.55
 /** Room at its sides for the half that swings open. */
-const POST = 0.16
+const POST_WIDTH_M = 0.16
 /** The floor of the flat, from the middle of the window. */
 const FLOOR = -WINDOW.y
 const WOOD = '#dfe4da'
@@ -67,10 +67,10 @@ export default function Facade({
         ) : (
           <>
             <Bay lit={lit} />
-            <group position={[0, 0, -DEEP]}>
+            <group position={[0, 0, -BAY_DEPTH_M]}>
               <LivingWindow window={window} steam={steam} fromOutside />
             </group>
-            <Flowers out={DEEP + 0.2} />
+            <Flowers out={BAY_DEPTH_M + 0.2} />
             {someone && <Someone {...someone} />}
           </>
         )}
@@ -143,8 +143,8 @@ function Inside() {
 
 /** What carries the window out over the street. */
 function Bay({ lit }: { lit: boolean }) {
-  const middle = -DEEP / 2
-  const wide = width + POST * 2
+  const middle = -BAY_DEPTH_M / 2
+  const wide = width + POST_WIDTH_M * 2
   const room = useRef<MeshBasicMaterial>(null)
   useFrame(() => {
     const { day, night } = lit ? HOME : EMPTY
@@ -158,10 +158,10 @@ function Bay({ lit }: { lit: boolean }) {
       </mesh>
       {[
         // Below it, above it, and a lid against the rain.
-        [-height / 2 - 0.5, 0.94, DEEP + 0.06, wide, WOOD],
-        [-height / 2 - 1, 0.1, DEEP + 0.14, wide + 0.12, '#c4cbbf'],
-        [height / 2 + 0.12, 0.22, DEEP + 0.06, wide, WOOD],
-        [height / 2 + 0.28, 0.1, DEEP + 0.2, wide + 0.2, '#5d626b'],
+        [-height / 2 - 0.5, 0.94, BAY_DEPTH_M + 0.06, wide, WOOD],
+        [-height / 2 - 1, 0.1, BAY_DEPTH_M + 0.14, wide + 0.12, '#c4cbbf'],
+        [height / 2 + 0.12, 0.22, BAY_DEPTH_M + 0.06, wide, WOOD],
+        [height / 2 + 0.28, 0.1, BAY_DEPTH_M + 0.2, wide + 0.2, '#5d626b'],
       ].map(([up, high, deep, across, color]) => (
         <Block
           key={up}
@@ -174,13 +174,13 @@ function Bay({ lit }: { lit: boolean }) {
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * wide) / 2, 0, middle]}>
           <Block
-            at={[(-side * POST) / 2, 0, -DEEP / 2 + 0.03]}
-            size={[POST, height, 0.08]}
+            at={[(-side * POST_WIDTH_M) / 2, 0, -BAY_DEPTH_M / 2 + 0.03]}
+            size={[POST_WIDTH_M, height, 0.08]}
             color={WOOD}
             rough={0.6}
           />
           <mesh rotation={[0, (side * Math.PI) / 2, 0]}>
-            <planeGeometry args={[DEEP, height]} />
+            <planeGeometry args={[BAY_DEPTH_M, height]} />
             <meshStandardMaterial
               color="#dbeaf0"
               transparent
@@ -270,13 +270,13 @@ function Flowers({ out }: { out: number }) {
 }
 
 /** Raised a bit, or only their hair would show above the sill. */
-const BOX = 0.6
+const STANDS_HIGHER_M = 0.6
 
 function Someone({ look, gesture }: { look: Look; gesture?: Signal }) {
   const latest = useRef(gesture)
   latest.current = gesture
   return (
-    <group position={[0.35, FLOOR + BOX, -DEEP / 2 + 0.02]}>
+    <group position={[0.35, FLOOR + STANDS_HIGHER_M, -BAY_DEPTH_M / 2 + 0.02]}>
       <Person
         look={look}
         motion={() => ({

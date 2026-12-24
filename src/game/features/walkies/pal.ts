@@ -23,7 +23,7 @@ export function strangerAt(now: Happening) {
 }
 
 /** How far from the other one the pet stops, nose to nose. */
-const NOSE = 0.75
+const NOSE_TO_NOSE_M = 0.75
 
 /** Where the pet stays for now, and nobody gets it away from there. */
 export function staysAt(now: Happening): { x: number; z: number } | null {
@@ -35,7 +35,7 @@ export function staysAt(now: Happening): { x: number; z: number } | null {
 }
 /** Beside the other animal, on your side of it. */
 export const noseTo = (now: Happening) =>
-  standable(toward(strangerAt(now), now, NOSE), canStand)
+  standable(toward(strangerAt(now), now, NOSE_TO_NOSE_M), canStand)
 
 /** What is happening or has just ended, or null once it is over. */
 export const isOn = (now: Happening | undefined): now is Happening =>

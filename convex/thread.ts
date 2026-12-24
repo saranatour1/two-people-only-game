@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { raised } from './house'
 import { requireHome } from './lib/access'
 import { mutation } from './lib/functions'
@@ -29,7 +29,7 @@ export const played = mutation({
       needs: { ...needs, fun },
       care: { ...care, chasedAt: now },
     })
-    await remember(ctx, household._id, user._id, 'chased')
+    await rememberDeed(ctx, household._id, user._id, 'chased')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,

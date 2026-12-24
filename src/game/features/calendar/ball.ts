@@ -6,32 +6,34 @@
 
 export const RADIUS = 18
 /** Of a dimple. */
-const DIMPLE = 21
+const DIMPLE_RADIUS = 21
 const DEPTH = 3.2
 const GRAVITY = 7850
 const BOUNCE = 0.58
 /** How much of its speed along the paper is left after a bounce. */
-const KEEP = 0.72
+const SPEED_KEPT_IN_BOUNCE = 0.72
 /** Slower than this it does not bounce again. */
-const DEAD = 95
+const BOUNCES_FROM_SPEED = 95
 const WALL = 0.5
 /** How high a hand holds it. */
-const CARRY = 104
+const CARRIED_HEIGHT = 104
 /** A rolling ball puts part of the slope into turning. */
-const ROLL = 5 / 7
-const WELL = (ROLL * GRAVITY * 2 * DEPTH) / (DIMPLE * DIMPLE)
+const ROLLING_SHARE_OF_SLOPE = 5 / 7
+const WELL =
+  (ROLLING_SHARE_OF_SLOPE * GRAVITY * 2 * DEPTH) /
+  (DIMPLE_RADIUS * DIMPLE_RADIUS)
 const WELL_DRAG = 9
 /** The paper sinks a little towards the dimples, so that it always ends in one. */
-const DRAIN = 700
+const PULL_TO_DIMPLES = 700
 const RESIST = 420
 const DRAG = 1.2
 const FASTEST = 3200
-const EDGE = 0.5 * WELL * DIMPLE * DIMPLE
+const EDGE = 0.5 * WELL * DIMPLE_RADIUS * DIMPLE_RADIUS
 /** From where you look at it, which makes it bigger in the hand. */
-const EYE = 440
-const MARGIN = Math.ceil((RADIUS * EYE) / (EYE - CARRY))
+const EYE_HEIGHT = 440
+const MARGIN = Math.ceil((RADIUS * EYE_HEIGHT) / (EYE_HEIGHT - CARRIED_HEIGHT))
 /** How long it looks for its way to a day before it takes any other. */
-const LOST_AFTER = 2.5
+const GIVES_UP_ON_DAY_AFTER_S = 2.5
 const STEP = 1 / 120
 
 /** A day on the paper: the middle of its dimple, and its edges. */
@@ -144,7 +146,7 @@ export function createBall(
   function follow(h: number) {
     speed.x += (6400 * (hand.x - at.x) - 160 * speed.x) * h
     speed.y += (6400 * (hand.y - at.y) - 160 * speed.y) * h
-    speed.z += (620 * (CARRY - at.z) - 50 * speed.z) * h
+    speed.z += (620 * (CARRIED_HEIGHT - at.z) - 50 * speed.z) * h
     move(h)
     at.z = Math.max(0, at.z + speed.z * h)
     const fades = Math.exp(-14 * h)
@@ -159,10 +161,10 @@ export function createBall(
     if (at.z > 0) return
     at.z = 0
     const up = -speed.z * BOUNCE
-    speed.x *= KEEP
-    speed.y *= KEEP
-    speed.z = up > DEAD ? up : 0
-    if (up <= DEAD) state = 'rolls'
+    speed.x *= SPEED_KEPT_IN_BOUNCE
+    speed.y *= SPEED_KEPT_IN_BOUNCE
+    speed.z = up > BOUNCES_FROM_SPEED ? up : 0
+    if (up <= BOUNCES_FROM_SPEED) state = 'rolls'
     rollAlong()
     const under = cells.findIndex(
       (cell) =>
@@ -182,7 +184,7 @@ export function createBall(
     let isFlat = false
     const goal = target < 0 ? null : cells[target]
     const far = goal ? Math.hypot(goal.x - at.x, goal.y - at.y) : 0
-    if (goal && far > DIMPLE * 0.85) {
+    if (goal && far > DIMPLE_RADIUS * 0.85) {
       const want = Math.min(540, Math.sqrt(2 * 720 * far))
       ax = 13 * ((want * (goal.x - at.x)) / far - speed.x)
       ay = 13 * ((want * (goal.y - at.y)) / far - speed.y)
@@ -193,14 +195,14 @@ export function createBall(
       }
       drag = 0
       searching += h
-      if (searching > LOST_AFTER) target = -1
-    } else if (near.distance < DIMPLE) {
+      if (searching > GIVES_UP_ON_DAY_AFTER_S) target = -1
+    } else if (near.distance < DIMPLE_RADIUS) {
       ax = WELL * near.dx
       ay = WELL * near.dy
       drag = goal ? 13 : WELL_DRAG
     } else {
-      ax = (DRAIN * near.dx) / near.distance
-      ay = (DRAIN * near.dy) / near.distance
+      ax = (PULL_TO_DIMPLES * near.dx) / near.distance
+      ay = (PULL_TO_DIMPLES * near.dy) / near.distance
       isFlat = true
     }
     const pace = Math.hypot(speed.x, speed.y)
@@ -216,7 +218,7 @@ export function createBall(
     // Too slow to get out of the dimple again.
     const energy =
       0.5 * (speed.x ** 2 + speed.y ** 2) + 0.5 * WELL * near.distance ** 2
-    if (near.distance >= DIMPLE || energy >= 0.45 * EDGE) {
+    if (near.distance >= DIMPLE_RADIUS || energy >= 0.45 * EDGE) {
       caught = 0
       return
     }
@@ -274,7 +276,7 @@ export function createBall(
         x: clamp(at.x + speed.x * ahead, RADIUS, width - RADIUS),
         y: clamp(at.y + speed.y * ahead, RADIUS, height - RADIUS),
         z,
-        scale: EYE / (EYE - z),
+        scale: EYE_HEIGHT / (EYE_HEIGHT - z),
         turned,
       }
     },

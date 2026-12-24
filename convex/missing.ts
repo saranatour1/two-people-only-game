@@ -11,7 +11,7 @@ import {
 } from './lib/missing'
 import { FOLK, isFurious, moodOf } from './lib/people'
 import { lostOf } from './lib/walkies'
-import { answer, knownTo, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, pick, reply } from './people'
 import { patchWalkies } from './walkies'
 
 /** Asks somebody in town whether they have seen the pet. */
@@ -27,10 +27,10 @@ export const ask = mutation({
       throw new ConvexError('Nobody here knows who that is.')
     const known = knownTo(household, user._id, personId)
     if (isFurious(known, Date.now()))
-      return answer(household, pick(RANTS), 'furious')
+      return inWordsOfFlat(household, pick(RANTS), 'furious')
     // Whoever is fed up with you has seen nothing. Your partner can ask.
     if (moodOf(known) === 'fedUp')
-      return answer(household, FOLK[personId].cold, 'cross')
+      return inWordsOfFlat(household, FOLK[personId].cold, 'cross')
 
     const willing = Object.keys(PET_WITNESSES).filter(
       (id) => moodOf(knownTo(household, user._id, id)) !== 'fedUp',
@@ -50,7 +50,7 @@ export const ask = mutation({
             }),
         },
       }))
-    return answer(
+    return inWordsOfFlat(
       household,
       witnessLine(personId, trail, hideout),
       isNews ? 'glad' : 'fine',

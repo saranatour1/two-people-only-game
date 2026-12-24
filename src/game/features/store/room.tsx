@@ -29,7 +29,7 @@ import {
   TOY_SHELF,
   TREAT_STAND,
 } from './places'
-import { Stock, dice, rows } from './stock'
+import { Stock, seededDice, rows } from './stock'
 import type { Ware } from './stock'
 import { EmptyBasket } from './things'
 import { formatMoney } from '~/lib/format'
@@ -304,7 +304,7 @@ function Ring({ at, color }: { at: [number, number, number]; color: string }) {
 }
 
 /** The table slopes towards you, so that you see what you get. */
-const SLOPE = -0.42
+const CRATE_TABLE_SLOPE = -0.42
 
 const FRUIT: ReadonlyArray<{
   size: [number, number, number]
@@ -325,7 +325,7 @@ const FRUIT: ReadonlyArray<{
 ]
 
 function fruit(): Array<Ware> {
-  const random = dice(4)
+  const random = seededDice(4)
   return BINS.flatMap((z, column) =>
     [0, 1].flatMap((row) => {
       const { size, colors } = FRUIT[column * 2 + row]
@@ -365,7 +365,7 @@ function Produce() {
         color={BLACK}
         round={0.004}
       />
-      <group position={[0, 0.82, 0]} rotation={[0, 0, SLOPE]}>
+      <group position={[0, 0.82, 0]} rotation={[0, 0, CRATE_TABLE_SLOPE]}>
         {BINS.map((z) =>
           [0, 1].map((row) => (
             <group key={`${z}${row}`} position={[(row - 0.5) * CRATE.x, 0, z]}>
@@ -467,7 +467,7 @@ function Bread() {
 }
 
 function bread(): Array<Ware> {
-  const random = dice(9)
+  const random = seededDice(9)
   const crusts = ['#a8672f', '#b97a3c', '#8d5226', '#c78f4d']
   return [0.45, 0.98, 1.51].flatMap((y, level) =>
     [-1.27, 0, 1.27].flatMap((middle) => {
@@ -1181,7 +1181,7 @@ function Offer() {
   )
 }
 function melons(): Array<Ware> {
-  const random = dice(12)
+  const random = seededDice(12)
   return [0, 1].flatMap((layer) =>
     Array.from({ length: layer ? 4 : 9 }, (_, index): Ware => {
       const across = layer ? 2 : 3
@@ -1224,7 +1224,7 @@ function Flowers() {
 }
 const PETALS = ['#e2557f', '#f2c230', '#b24bb0', '#e8643a']
 function blossoms(): Array<Ware> {
-  const random = dice(31)
+  const random = seededDice(31)
   return POTS.flatMap(([x, z], pot) =>
     Array.from({ length: 22 }, (_, index): Ware => {
       const angle = index * 2.4
@@ -1261,7 +1261,7 @@ function Wares() {
   )
   return (
     <>
-      <group position={[-7.3, 0.82, 0]} rotation={[0, 0, SLOPE]}>
+      <group position={[-7.3, 0.82, 0]} rotation={[0, 0, CRATE_TABLE_SLOPE]}>
         <Stock wares={slope} />
       </group>
       <Stock wares={rest} />

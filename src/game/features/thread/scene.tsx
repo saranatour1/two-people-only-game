@@ -4,12 +4,12 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { Group, InstancedMesh } from 'three'
 import type { Block } from '../../world/levels'
 import { FLAT_LEVEL } from '../../world/levels'
-import { BALL, Ball, WOOL } from './ball'
+import { BALL_RADIUS_M, Ball, WOOL } from './ball'
 import { ON_TABLE } from './places'
 import { drag, handOf, thread } from './thread'
 
 /** Half of how thick it is, in metres. Real thread would not show from here. */
-const THICK = 0.009
+const THREAD_RADIUS_M = 0.009
 const MOST = 40
 
 const UP = new Vector3(0, 1, 0)
@@ -31,7 +31,7 @@ export default function Thread({
   return isOut ? (
     <Line blocks={blocks} />
   ) : (
-    <group position={[ON_TABLE.x, ON_TABLE.y + BALL, ON_TABLE.z]}>
+    <group position={[ON_TABLE.x, ON_TABLE.y + BALL_RADIUS_M, ON_TABLE.z]}>
       <Ball />
     </group>
   )
@@ -60,7 +60,11 @@ function Line({ blocks }: { blocks: ReadonlyArray<Block> }) {
       from.addScaledVector(to, 0.5)
       if (long > 0.0001) spin.setFromUnitVectors(UP, to.divideScalar(long))
       // Long enough to close the gap where it bends.
-      place.compose(from, spin, size.set(THICK, long + THICK, THICK))
+      place.compose(
+        from,
+        spin,
+        size.set(THREAD_RADIUS_M, long + THREAD_RADIUS_M, THREAD_RADIUS_M),
+      )
       line.setMatrixAt(index - 1, place)
     }
     line.instanceMatrix.needsUpdate = true

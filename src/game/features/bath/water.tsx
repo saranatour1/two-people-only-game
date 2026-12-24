@@ -7,27 +7,29 @@ import { leavesNow, washNow } from './pet'
 import { WATER } from './places'
 
 /** How wide the water is, on either side of its middle, in metres. */
-export const WIDE = { x: 0.63, z: 0.335 }
+export const WATER_HALF_SIZE = { x: 0.63, z: 0.335 }
 /** Rings you can see at once. */
-const RINGS = 14
+const MAX_RINGS = 14
 /** Seconds between two rings of something that wades around in it. */
-const WADES = 0.4
+const RING_EVERY_S = 0.4
 
 /** Where each began, when, and how high it is. They go round from there. */
-const rings = Array.from({ length: RINGS }, () => new Vector4(0, 0, -99, 0))
+const rings = Array.from({ length: MAX_RINGS }, () => new Vector4(0, 0, -99, 0))
 let next = 0
 let time = 0
 
 /** Something touches the water there, as hard as `strength`: 1 is a jump. */
 export function ripple(x: number, z: number, strength: number) {
-  rings[next++ % RINGS].set(x, z, time, strength)
+  rings[next++ % MAX_RINGS].set(x, z, time, strength)
 }
 
 export const isOverWater = (x: number, z: number) =>
-  ((x - TUB.x) / WIDE.x) ** 2 + ((z - TUB.z) / WIDE.z) ** 2 < 0.95
+  ((x - TUB.x) / WATER_HALF_SIZE.x) ** 2 +
+    ((z - TUB.z) / WATER_HALF_SIZE.z) ** 2 <
+  0.95
 
 const HEAD = /* glsl */ `#include <common>
-  uniform vec4 rings[${RINGS}];
+  uniform vec4 rings[${MAX_RINGS}];
   uniform float now;
   uniform float milk;
   varying vec2 place;
@@ -37,7 +39,7 @@ const HEAD = /* glsl */ `#include <common>
       sin(at.x * 21.0 + now * 1.9) + sin(at.y * 34.0 - at.x * 9.0 + now * 2.6),
       sin(at.y * 27.0 - now * 1.6) + sin(at.x * 31.0 + at.y * 12.0 - now * 2.2)
     );
-    for (int index = 0; index < ${RINGS}; index++) {
+    for (int index = 0; index < ${MAX_RINGS}; index++) {
       vec4 ring = rings[index];
       float age = now - ring.z;
       if (age > 2.6) continue;
@@ -125,7 +127,7 @@ export function Water() {
     // It treads from one leg to the other, and much more when it wants out.
     const strength = 0.1 + 0.35 * leavesNow()
     waded.current += seconds
-    if (waded.current < WADES / (1 + strength * 4)) return
+    if (waded.current < RING_EVERY_S / (1 + strength * 4)) return
     waded.current = 0
     ripple(
       TUB.x + (Math.random() - 0.5) * 0.42,
@@ -138,7 +140,7 @@ export function Water() {
       ref={water}
       rotation-x={-Math.PI / 2}
       position-y={0.06}
-      scale={[WIDE.x, WIDE.z, 1]}
+      scale={[WATER_HALF_SIZE.x, WATER_HALF_SIZE.z, 1]}
       material={material}
       receiveShadow
     >

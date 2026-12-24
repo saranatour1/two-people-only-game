@@ -9,17 +9,17 @@ type Spot = Point & { turn: number }
 export type Chair = Spot & { leave: ReadonlyArray<Point> }
 
 /** From the middle of the seat to where they stand before they sit down. */
-const BEFORE = { front: 0.6, side: 0.5 }
+const SEAT_TO_STAND_M = { front: 0.6, side: 0.5 }
 /** Below this, the way out is beside the seat and not ahead: a table is there. */
-const OPEN = 0.5
+const WAY_OUT_IS_BESIDE_BELOW = 0.5
 /** Seconds of the hop back, and of the slide down. */
-export const SITS = 0.95
+export const SIT_DOWN_S = 0.95
 export const STANDS = 0.5
 /** Metres a second on the way to the seat, and radians a second round. */
 const PACE = { walks: 1.7, turns: 6.5 }
 const LONGEST_WALK = 0.9
 /** Legs keep stepping while somebody turns on the spot. */
-const SHUFFLES = 0.8
+const SHUFFLE_SPEED = 0.8
 
 const { PI, cos, exp, hypot, max, min, sin } = Math
 /** From 0 to 1 between two moments, softly at both ends. */
@@ -40,12 +40,21 @@ export function edgeOf({ x, z, turn, leave }: Chair, from: Point): Point {
   )[0]
   const ahead = { x: sin(turn), z: cos(turn) }
   if (!way)
-    return { x: x + ahead.x * BEFORE.front, z: z + ahead.z * BEFORE.front }
+    return {
+      x: x + ahead.x * SEAT_TO_STAND_M.front,
+      z: z + ahead.z * SEAT_TO_STAND_M.front,
+    }
   const [dx, dz] = [way.x - x, way.z - z]
   const far = hypot(dx, dz) || 1
-  if ((dx * ahead.x + dz * ahead.z) / far > OPEN)
-    return { x: x + ahead.x * BEFORE.front, z: z + ahead.z * BEFORE.front }
-  return { x: x + (dx / far) * BEFORE.side, z: z + (dz / far) * BEFORE.side }
+  if ((dx * ahead.x + dz * ahead.z) / far > WAY_OUT_IS_BESIDE_BELOW)
+    return {
+      x: x + ahead.x * SEAT_TO_STAND_M.front,
+      z: z + ahead.z * SEAT_TO_STAND_M.front,
+    }
+  return {
+    x: x + (dx / far) * SEAT_TO_STAND_M.side,
+    z: z + (dz / far) * SEAT_TO_STAND_M.side,
+  }
 }
 
 /** How long it takes to get there and turn round. */
@@ -83,16 +92,16 @@ export const STANDING: Bearing = {
 export const SEATED: Bearing = { ...STANDING, up: 1, lift: 1 }
 
 /** Seconds before somebody who gets up is no longer sitting. */
-const SLIDES = 0.14
+const SLIDE_FORWARD_S = 0.14
 /** When they leave the floor, and when they meet the cushion, in seconds. */
 const [OFF, ON] = [0.24, 0.5]
 
 /** Sitting down, this many seconds after the last step. `gone` is how far back. */
 export function sitting(at: number): Bearing & { gone: number } {
-  if (at >= SITS) return { ...SEATED, gone: 1 }
+  if (at >= SIT_DOWN_S) return { ...SEATED, gone: 1 }
   const flies = min(1, max(0, (at - OFF) / (ON - OFF)))
   const landed = max(0, at - ON)
-  const rest = landed ? 1 - ease(at, SITS - 0.2, SITS) : 0
+  const rest = landed ? 1 - ease(at, SIT_DOWN_S - 0.2, SIT_DOWN_S) : 0
   return {
     gone: ease(at, OFF - 0.08, ON),
     up: ease(at, OFF - 0.02, ON),
@@ -166,7 +175,7 @@ export function sitter() {
         const to = next ?? now
         const far = from ? hypot(from.x - to.x, from.z - to.z) : Infinity
         // Through a door, or here since before anybody looked.
-        clock = still || far > FAR ? Infinity : 0
+        clock = still || far > WALKS_TO_SEAT_WITHIN_M ? Infinity : 0
         walks = 0
         if (next) {
           edge = edgeOf(next, from ?? next)
@@ -197,7 +206,7 @@ export function sitter() {
           ...between(from ?? now, now, gone),
           turn: (from ?? now).turn + gapOf((from ?? now).turn, now.turn) * gone,
           speed: now.speed,
-          seated: clock < SLIDES,
+          seated: clock < SLIDE_FORWARD_S,
         }
       if (at < 0 && from) {
         const way = clock / walks
@@ -205,7 +214,10 @@ export function sitter() {
         return {
           ...between(from, edge, way),
           turn: from.turn + round,
-          speed: max(SHUFFLES, hypot(edge.x - from.x, edge.z - from.z) / walks),
+          speed: max(
+            SHUFFLE_SPEED,
+            hypot(edge.x - from.x, edge.z - from.z) / walks,
+          ),
           seated: false,
         }
       }
@@ -220,4 +232,4 @@ export function sitter() {
   }
 }
 /** Nobody walks to a seat from further away than this. */
-const FAR = 2.6
+const WALKS_TO_SEAT_WITHIN_M = 2.6

@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { easeBoth } from './anger'
+import { easeAngerOfBoth } from './anger'
 import { requireHome, requireOpen } from './lib/access'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
@@ -152,7 +152,8 @@ export const eat = mutation({
       doner: undefined,
       ate: { at: now, garlic },
     })
-    if (together) await easeBoth(ctx, household._id, rules.MEAL_EASES_ANGER)
+    if (together)
+      await easeAngerOfBoth(ctx, household._id, rules.MEAL_EASES_ANGER)
     const text = rules.verdictOnMeal(
       { name, garlic },
       partner && {

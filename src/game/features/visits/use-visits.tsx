@@ -45,11 +45,11 @@ const Guests = lazy(() =>
 
 const NOTE_MS = 5_000
 /** Nobody has to go because the hosts look out of the door for a moment. */
-const ALONE_MS = 5_000
+const LEAVES_WHEN_ALONE_MS = 5_000
 /** How long you stay down with the pet, and how long that shows. */
-const STROKES_MS = 2_600
+const GUEST_STROKES_MS = 2_600
 /** With your hands in their fridge. */
-const TAKES_MS = 900
+const TAKES_SNACK_MS = 900
 const LIES = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
 export function useVisits(game: FeatureGame | null): Additions | null {
@@ -181,7 +181,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     const timer = setTimeout(() => {
       setNote('Your hosts have gone, so you left too.')
       void leave().catch(() => undefined)
-    }, ALONE_MS)
+    }, LEAVES_WHEN_ALONE_MS)
     return () => clearTimeout(timer)
   }, [isAlone, leave])
 
@@ -191,7 +191,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
   const isCross = (pet?.crossUntil ?? 0) > now
   const bond: Bond = isCross
     ? 'cross'
-    : stroke && now - stroke.at < STROKES_MS && stroke.feels !== 'enough'
+    : stroke && now - stroke.at < GUEST_STROKES_MS && stroke.feels !== 'enough'
       ? stroke.feels
       : null
 
@@ -286,7 +286,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     hand.doing.own.stroke = { place: 'back', at: performance.now() }
     setTimeout(() => {
       if (at && mover.doing === doing) latest.current?.pose(null)
-    }, STROKES_MS)
+    }, GUEST_STROKES_MS)
     await run(async () => {
       const feels = await greet({
         x,
@@ -303,7 +303,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     setBusy(true)
     standAt(STORES[store].front)
     pose(RUMMAGE)
-    await new Promise((done) => setTimeout(done, TAKES_MS))
+    await new Promise((done) => setTimeout(done, TAKES_SNACK_MS))
     if (await run(() => snack({ food: id })))
       setNote(`You ate some of their ${FOOD[id].name.toLowerCase()}.`)
     latest.current?.pose(null)

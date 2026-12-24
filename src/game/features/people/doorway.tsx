@@ -16,7 +16,7 @@ import { DOORWAY, HER } from './grandma'
 const FRAME = '#f1efe8'
 
 /** How narrow the door gets when it swings into her hallway. */
-const AJAR = 0.07
+const DOOR_AJAR_WIDTH = 0.07
 
 /** Grandma's front door, with her in it once somebody rang. */
 export default function Doorway({
@@ -48,7 +48,7 @@ export default function Doorway({
     if (leaf.current)
       leaf.current.scale.x = MathUtils.damp(
         leaf.current.scale.x,
-        isOpen ? AJAR : 1,
+        isOpen ? DOOR_AJAR_WIDTH : 1,
         7,
         seconds,
       )

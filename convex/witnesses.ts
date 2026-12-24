@@ -19,7 +19,7 @@ import {
   keepsQuiet,
   shadyValidator,
 } from './lib/witnesses'
-import { answer, knownTo, nameOf, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, nameOf, pick, reply } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
 
 /** Whether anybody in town would call the police about this player now. */
@@ -79,12 +79,12 @@ export const talkOut = mutation({
         chanceTheyBelieve(knownTo(household, user._id, personId))
       const line = pick(hangsUp ? BELIEVED : DOUBTED)
       return {
-        ...answer(household, line, hangsUp ? 'fine' : 'cross'),
+        ...inWordsOfFlat(household, line, hangsUp ? 'fine' : 'cross'),
         hangsUp,
       }
     }
     if (INCORRUPTIBLE.includes(personId))
-      return { ...answer(household, OFFENDED, 'cross'), hangsUp: false }
+      return { ...inWordsOfFlat(household, OFFENDED, 'cross'), hangsUp: false }
     if (household.wallet < HUSH_MONEY)
       throw new ConvexError(`You are €${HUSH_MONEY - household.wallet} short.`)
     await patchHousehold(ctx, household, ({ wallet }) => ({
@@ -96,6 +96,6 @@ export const talkOut = mutation({
       `${name} gave ${nameOf(household, personId)} €${HUSH_MONEY} for nothing at all. Do not ask.`,
       { kind: 'police', by: user._id, money: -HUSH_MONEY },
     )
-    return { ...answer(household, pick(HUSHED), 'glad'), hangsUp: true }
+    return { ...inWordsOfFlat(household, pick(HUSHED), 'glad'), hangsUp: true }
   },
 })

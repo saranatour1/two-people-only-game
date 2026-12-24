@@ -79,37 +79,40 @@ export const newLine = (tackle: Line['tackle'] = []): Line => ({
 })
 
 /** Seconds from no swing to a full one. */
-const FULL_SWING = 0.95
+const FULL_SWING_S = 0.95
 /** Seconds in the air, for the shortest cast and for every metre. */
-const FLIES = { least: 0.45, each: 0.035 }
-export const flightTime = (far: number) => FLIES.least + far * FLIES.each
+const FLIGHT_S = { least: 0.45, each: 0.035 }
+export const flightTime = (far: number) => FLIGHT_S.least + far * FLIGHT_S.each
 /** Seconds until something bites. */
-const WAITS = { least: 3.5, most: 12 }
+const BITE_AFTER_S = { least: 3.5, most: 12 }
 /** The worms halve that. */
-const WORMS = 0.5
+const WAIT_TIMES_WITH_WORMS = 0.5
 /** Seconds that a nibble shows, and that the float stays under. */
-export const NIBBLE = 0.45
+export const NIBBLE_S = 0.45
 const UNDER = { weak: 1.7, strong: 1.05 }
 
 /** Whoever strikes this soon hooks it well, and has half the work. */
-export const CLEAN_STRIKE = 0.5
+export const CLEAN_STRIKE_WITHIN_S = 0.5
 const HALF_TIRED = 0.55
 
 /** Metres a second that you reel in, and that it takes back. */
-const REELS = 2.6
+const REEL_SPEED = 2.6
 const TAKES = 1.5
 /** Seconds until the reel turns at full speed, and until it stands still. */
-const SPINS = { up: 1.6, down: 0.35 }
+const REEL_SPINS_UP_S = { up: 1.6, down: 0.35 }
 /** How much slower it is before that, and how much kinder to the line. */
-const SPINNING = { speed: [0.75, 1.4], strain: [0.85, 1.3] } as const
+const REEL_BEFORE_FULL_SPEED = {
+  speed: [0.75, 1.4],
+  strain: [0.85, 1.3],
+} as const
 /** With the better reel, and with the better rod. */
-const FAST_REEL = 1.5
+const BETTER_REEL_TIMES = 1.5
 const CARBON_ROD = 0.68
 const GOLDEN_ROD = 0.45
 /** The net saves the last metres, and how much of the strain there. */
-const NET = { reaches: 4.5, strain: 0.45 }
+const NET_SAVES = { reaches: 4.5, strain: 0.45 }
 /** How many seconds more the bell gives you to strike. */
-const BELL = 0.6
+const BELL_GIVES_EXTRA_S = 0.6
 /** How often each kind of fish pulls, how far it gets, and how fast it comes in. */
 const PACES: Record<Pace, { beat: number; takes: number; comes: number }> = {
   slow: { beat: 0.6, takes: 0.6, comes: 0.85 },
@@ -120,13 +123,13 @@ const PACES: Record<Pace, { beat: number; takes: number; comes: number }> = {
 const STRAINS = { reeling: 0.17, weight: 0.2, running: 0.36 }
 const EASES = 0.6
 /** Seconds of a slack line until the hook falls out. */
-export const SLACK = 2.4
+export const SLACK_LOSES_FISH_S = 2.4
 /** What a second on the line costs the strongest and the weakest of them. */
-const TIRES = { strong: 0.045, weak: 0.25 }
+const FISH_TIRES_PER_S = { strong: 0.045, weak: 0.25 }
 /** This close, it is yours. */
-export const LANDED = 1.6
+export const LANDED_WITHIN_M = 1.6
 /** No fish gets further out than this, in metres beyond the cast. */
-const OUTER = 3
+const MAX_BEYOND_CAST_M = 3
 
 /** The key goes down. Says whether that ended something. */
 export function press(line: Line): void {
@@ -137,7 +140,7 @@ export function press(line: Line): void {
     line.phase = { is: 'swing', time: 0, power: 0 }
   } else if (phase.is === 'bite') {
     const { far } = lying(line)
-    const clean = underFor(line) - phase.left <= CLEAN_STRIKE
+    const clean = underFor(line) - phase.left <= CLEAN_STRIKE_WITHIN_S
     line.phase = {
       is: 'fight',
       time: 0,
@@ -178,8 +181,8 @@ export function release(
   line.cast = cast
   line.caught = catchOf(cast)
   line.bites =
-    (WAITS.least + (WAITS.most - WAITS.least) * random()) *
-    (line.tackle.includes('worms') ? WORMS : 1)
+    (BITE_AFTER_S.least + (BITE_AFTER_S.most - BITE_AFTER_S.least) * random()) *
+    (line.tackle.includes('worms') ? WAIT_TIMES_WITH_WORMS : 1)
   // Never right before it bites, or nobody could tell them apart.
   line.nibbles = Array.from(
     { length: Math.floor(random() * 3) },
@@ -197,7 +200,7 @@ export const lying = (line: Line) => ({
 })
 
 export const isNibble = ({ nibbles }: Line, time: number) =>
-  nibbles.some((at) => time >= at && time < at + NIBBLE)
+  nibbles.some((at) => time >= at && time < at + NIBBLE_S)
 
 function lose(line: Line, miss: Miss) {
   line.miss = miss
@@ -220,7 +223,7 @@ export function goOn(line: Line, seconds: number): void {
     case 'swing': {
       phase.time += seconds
       // Up, and down again for whoever cannot let go.
-      const round = (phase.time / FULL_SWING) % 2
+      const round = (phase.time / FULL_SWING_S) % 2
       phase.power = round > 1 ? 2 - round : round
       return
     }
@@ -249,7 +252,10 @@ export function goOn(line: Line, seconds: number): void {
         1,
         Math.max(
           0,
-          phase.spin + (line.held ? seconds / SPINS.up : -seconds / SPINS.down),
+          phase.spin +
+            (line.held
+              ? seconds / REEL_SPINS_UP_S.up
+              : -seconds / REEL_SPINS_UP_S.down),
         ),
       )
       const turning = ([least, most]: readonly [number, number]) =>
@@ -264,37 +270,38 @@ export function goOn(line: Line, seconds: number): void {
         0,
         phase.left -
           seconds *
-            (TIRES.weak + (TIRES.strong - TIRES.weak) * pull) *
+            (FISH_TIRES_PER_S.weak +
+              (FISH_TIRES_PER_S.strong - FISH_TIRES_PER_S.weak) * pull) *
             (line.held ? 1.5 : 1),
       )
       if (line.held) {
         phase.strain +=
           seconds *
           strengthOf(line) *
-          (line.tackle.includes('net') && phase.far < NET.reaches
-            ? NET.strain
+          (line.tackle.includes('net') && phase.far < NET_SAVES.reaches
+            ? NET_SAVES.strain
             : 1) *
-          turning(SPINNING.strain) *
+          turning(REEL_BEFORE_FULL_SPEED.strain) *
           (STRAINS.reeling * (0.35 + force) +
             STRAINS.weight * force +
             (phase.runs ? STRAINS.running * (0.4 + force) : 0))
         phase.far -=
           seconds *
-          REELS *
-          (line.tackle.includes('reel') ? FAST_REEL : 1) *
-          turning(SPINNING.speed) *
+          REEL_SPEED *
+          (line.tackle.includes('reel') ? BETTER_REEL_TIMES : 1) *
+          turning(REEL_BEFORE_FULL_SPEED.speed) *
           comes *
           (phase.runs ? 0.15 : 1 - 0.55 * force)
       } else {
         phase.strain -= seconds * EASES
         phase.far += seconds * TAKES * takes * force * (phase.runs ? 1.6 : 0.35)
       }
-      phase.far = Math.min(phase.far, lying(line).far + OUTER)
+      phase.far = Math.min(phase.far, lying(line).far + MAX_BEYOND_CAST_M)
       if (phase.strain >= 1) return lose(line, 'snap')
       phase.strain = Math.max(0, phase.strain)
       phase.slack = phase.strain > 0 ? 0 : phase.slack + seconds
-      if (phase.slack >= SLACK) return lose(line, 'slack')
-      if (phase.far <= LANDED) line.phase = { is: 'landed' }
+      if (phase.slack >= SLACK_LOSES_FISH_S) return lose(line, 'slack')
+      if (phase.far <= LANDED_WITHIN_M) line.phase = { is: 'landed' }
     }
   }
 }
@@ -303,7 +310,7 @@ export function goOn(line: Line, seconds: number): void {
 const underFor = (line: Line) =>
   UNDER.weak +
   (UNDER.strong - UNDER.weak) * pullOf(line) +
-  (line.tackle.includes('bell') ? BELL : 0)
+  (line.tackle.includes('bell') ? BELL_GIVES_EXTRA_S : 0)
 
 /** What the rod leaves of the strain. */
 const strengthOf = ({ tackle }: Line) =>

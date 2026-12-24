@@ -31,9 +31,17 @@ import {
   water,
 } from './build'
 import { rideTime } from './clock'
-import { BOARD, GATE, LAMPS, MIDDLE, STATION, dice } from './layout'
+import { BOARD, GATE, LAMPS, MIDDLE, STATION, seededDice } from './layout'
 import { roar } from './sounds'
-import { CAR, CARS, FIRST, ROW, frameAt, seatedAt, trainAt } from './track'
+import {
+  CAR,
+  CARS_PER_TRAIN,
+  NOSE_TO_FIRST_ROW,
+  ROW,
+  frameAt,
+  seatedAt,
+  trainAt,
+} from './track'
 import type { Frame, TrainId } from './track'
 
 /** All of it is placed around the middle of the park. See build.ts. */
@@ -54,7 +62,9 @@ export default function Park() {
   )
 }
 
-const POSTS = LAMPS.map(({ x, z }) => [x, z, dice(x, z) * Math.PI * 2] as const)
+const POSTS = LAMPS.map(
+  ({ x, z }) => [x, z, seededDice(x, z) * Math.PI * 2] as const,
+)
 
 /** A copy, because others use the same picture in their own way. */
 function repeating(picture: Texture, isColour = false) {
@@ -395,7 +405,7 @@ function Train({ id, paint }: { id: TrainId; paint: string }) {
     const { metres } = trainAt(id, rideTime())
     cars.current.forEach((group, index) => {
       if (!group) return
-      const at = metres - FIRST - ROW / 2 - index * CAR
+      const at = metres - NOSE_TO_FIRST_ROW - ROW / 2 - index * CAR
       frame.current = frameAt(at, frame.current)
       group.position
         .copy(frame.current.at)
@@ -403,7 +413,7 @@ function Train({ id, paint }: { id: TrainId; paint: string }) {
       group.quaternion.copy(frame.current.turn)
     })
   })
-  return Array.from({ length: CARS }, (_, index) => (
+  return Array.from({ length: CARS_PER_TRAIN }, (_, index) => (
     <group
       key={index}
       ref={(group) => {

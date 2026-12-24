@@ -1,6 +1,6 @@
 import { Block, Floor, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
-import { FLIGHT_A, FLIGHT_B, STOREY } from './places'
+import { FLIGHT_A, FLIGHT_B, STOREY_HEIGHT_M } from './places'
 
 export const EAST = Math.PI / 2
 export const GREEN = '#2c6b52'
@@ -137,7 +137,7 @@ const STEPS = 15
  * both floors: `from` is how high its foot is there.
  */
 function Flight({ length, width }: { length: number; width: number }) {
-  const rise = STOREY / STEPS
+  const rise = STOREY_HEIGHT_M / STEPS
   const run = length / STEPS
   return (
     <>
@@ -176,8 +176,8 @@ function Flight({ length, width }: { length: number; width: number }) {
 
 /** Posts and a handrail that slopes with the steps. `side` is where it stands. */
 function Banister({ length, side }: { length: number; side: number }) {
-  const slope = Math.atan2(STOREY, length)
-  const long = Math.hypot(STOREY, length)
+  const slope = Math.atan2(STOREY_HEIGHT_M, length)
+  const long = Math.hypot(STOREY_HEIGHT_M, length)
   return (
     <>
       {Array.from({ length: STEPS }, (_, index) => (
@@ -185,7 +185,7 @@ function Banister({ length, side }: { length: number; side: number }) {
           key={index}
           at={[
             -length / 2 + ((index + 0.5) * length) / STEPS,
-            ((index + 1) * STOREY) / STEPS + 0.4,
+            ((index + 1) * STOREY_HEIGHT_M) / STEPS + 0.4,
             side,
           ]}
           radius={0.018}
@@ -194,7 +194,10 @@ function Banister({ length, side }: { length: number; side: number }) {
           sides={8}
         />
       ))}
-      <group position={[0, STOREY / 2 + 0.93, side]} rotation={[0, 0, slope]}>
+      <group
+        position={[0, STOREY_HEIGHT_M / 2 + 0.93, side]}
+        rotation={[0, 0, slope]}
+      >
         <Block
           at={[0, 0, 0]}
           size={[long, 0.07, 0.08]}
@@ -202,7 +205,10 @@ function Banister({ length, side }: { length: number; side: number }) {
           round={0.03}
         />
       </group>
-      <group position={[0, STOREY / 2 - 0.1, side]} rotation={[0, 0, slope]}>
+      <group
+        position={[0, STOREY_HEIGHT_M / 2 - 0.1, side]}
+        rotation={[0, 0, slope]}
+      >
         <Block
           at={[0, 0, 0]}
           size={[long, 0.36, 0.05]}

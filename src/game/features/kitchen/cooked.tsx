@@ -1256,11 +1256,11 @@ export const Grease = () => (
 )
 
 /** How thick the bottom of the pan is. */
-export const PAN_FLOOR = 0.008
+export const PAN_BOTTOM_THICKNESS = 0.008
 export const Pan = ({ children }: { children?: ReactNode }) => (
   <group>
     <Model name="pan" />
-    <group position={[0, PAN_FLOOR, 0]}>{children}</group>
+    <group position={[0, PAN_BOTTOM_THICKNESS, 0]}>{children}</group>
   </group>
 )
 

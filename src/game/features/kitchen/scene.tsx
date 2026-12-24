@@ -43,7 +43,7 @@ const SAGE = { color: '#9aa69c', rough: 0.5 }
 const STEEL = { color: '#b9bdbd', metal: 0.9, rough: 0.3 }
 const WALL = 0.035
 /** How far doors open, in radians. */
-const OPEN = { fridge: -1.75, cupboard: 1.75, pantry: 1.5 }
+const DOORS_OPEN_ANGLE = { fridge: -1.75, cupboard: 1.75, pantry: 1.5 }
 
 type Shelves = Readonly<Record<string, number>>
 
@@ -235,7 +235,8 @@ function Fridge({
   const inside = useDoor(
     isOpen,
     (share) => {
-      if (door.current) door.current.rotation.y = share * OPEN.fridge
+      if (door.current)
+        door.current.rotation.y = share * DOORS_OPEN_ANGLE.fridge
     },
     'fridge',
   )
@@ -470,8 +471,10 @@ function Cupboard({
   const inside = useDoor(
     isOpen,
     (share) => {
-      if (left.current) left.current.rotation.y = share * -OPEN[store]
-      if (right.current) right.current.rotation.y = share * OPEN[store]
+      if (left.current)
+        left.current.rotation.y = share * -DOORS_OPEN_ANGLE[store]
+      if (right.current)
+        right.current.rotation.y = share * DOORS_OPEN_ANGLE[store]
     },
     store,
   )
@@ -545,7 +548,7 @@ function Cupboard({
 }
 
 /** On its back, and then a quarter round. */
-const LIES = new Euler(-Math.PI / 2, 0, Math.PI / 2)
+const LYING_TURN = new Euler(-Math.PI / 2, 0, Math.PI / 2)
 
 const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
   Object.entries(PILES).map(([id, pile]) => {
@@ -564,7 +567,10 @@ const Piles = ({ store, shelves }: { store: StoreId; shelves: Shelves }) =>
           {isThing(id) ? (
             <Thing id={id} />
           ) : (
-            <group scale={PET_FOOD_SCALE[id]} rotation={pile.lies && LIES}>
+            <group
+              scale={PET_FOOD_SCALE[id]}
+              rotation={pile.lies && LYING_TURN}
+            >
               <Held itemId={id} />
             </group>
           )}
@@ -578,7 +584,7 @@ type Someone = {
   gesture?: { id: string } | null
 } | null
 /** How long the plates rattle, in seconds, and how far they jump. */
-const RATTLE = { time: 0.7, high: 0.012 }
+const PLATE_RATTLE = { time: 0.7, high: 0.012 }
 
 /** The table as you two have set it. A toe against its leg shakes it. */
 function Laid({
@@ -609,8 +615,9 @@ function Laid({
         ? 0
         : since.current + delta
     if (!things.current) return
-    const left = Math.max(0, 1 - since.current / RATTLE.time)
-    const jump = Math.abs(Math.sin(since.current * 38)) * left * RATTLE.high
+    const left = Math.max(0, 1 - since.current / PLATE_RATTLE.time)
+    const jump =
+      Math.abs(Math.sin(since.current * 38)) * left * PLATE_RATTLE.high
     things.current.position.y = y + (left && !calm() ? jump : 0)
   })
   return (

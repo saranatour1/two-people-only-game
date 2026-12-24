@@ -8,7 +8,7 @@ export const OUTDOORS: Pace = { walk: 2.5, run: 5.8 }
 const CROUCHED = 1.2
 
 /** How long each takes in seconds, and how fast it carries you. */
-const ROLL = { time: 0.8, speed: 4 }
+const DODGES = { time: 0.8, speed: 4 }
 const HOP = { time: 0.5, speed: 3 }
 const JUMP = { time: 0.8 }
 const TOE = { time: 1.9 }
@@ -85,7 +85,7 @@ export function dodge(
 ) {
   if (mover.busy > 0) return
   const rolls = going !== null && !mover.handsFull
-  const { time, speed } = rolls ? ROLL : HOP
+  const { time, speed } = rolls ? DODGES : HOP
   mover.busy = time
   mover.thrown = {
     way: going ?? { x: -Math.sin(turn), z: -Math.cos(turn) },

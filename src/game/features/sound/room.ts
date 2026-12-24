@@ -39,7 +39,7 @@ function roomFor(audio: AudioContext, place: Place) {
 
 const IN_THE_AIR: ReadonlyArray<string | undefined> = ['jump', 'roll', 'hop']
 /** How far away somebody's steps are half as loud. */
-const HALF = 3
+const HALF_AS_LOUD_AT_M = 3
 
 /** A foot of somebody landed. Yours are the loudest, because you are there. */
 export function stepped(
@@ -62,7 +62,9 @@ export function stepped(
   if (!audio || document.hidden || IN_THE_AIR.includes(doing?.id)) return
   const away = Math.hypot(x - walker.x, z - walker.z)
   const volume =
-    (0.7 + speed * 0.13) * (crouching ? 0.2 : 1) * (HALF / (HALF + away))
+    (0.7 + speed * 0.13) *
+    (crouching ? 0.2 : 1) *
+    (HALF_AS_LOUD_AT_M / (HALF_AS_LOUD_AT_M + away))
   if (volume > 0.05)
     footfall(roomFor(audio, place), floorAt(place, { x, z }), volume)
 }

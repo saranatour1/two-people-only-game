@@ -22,7 +22,7 @@ import type { FeatureGame } from '../feature'
 import { useNews } from '../use-news'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
-import { BESIDE_STOOL, RUNS, STOOL, balance } from './stool'
+import { BESIDE_STOOL, RUNNING_FROM_SPEED, STOOL, balance } from './stool'
 import { formatMoney } from '~/lib/format'
 
 export const COOKIES = 'people-cookies'
@@ -32,12 +32,12 @@ type Said = Omit<Speech, 'id' | 'count'>
 
 const LOOKS_EVERY_MS = 100
 /** Metres from which she sees you, and how long she needs to breathe in. */
-const SEES = 11
+const GRANDMA_SEES_WITHIN_M = 11
 const BREATHES_MS = 14_000
 /** Until she tears her door open again. */
 const DOOR_AGAIN_MS = 30_000
 /** How loud it is from the next room. */
-const MUFFLED = 0.35
+const VOLUME_THROUGH_WALL = 0.35
 
 const PLACES = ['flat', 'stairs', 'town'] as const
 
@@ -126,7 +126,7 @@ export function useCookies({
       onStub((on) => {
         const { onStool, place, breakThem, note } = latest.current
         if (on !== 'stool' || place !== 'stairs' || !onStool) return
-        if (mover.speed > RUNS) breakThem('knocked', BESIDE_STOOL)
+        if (mover.speed > RUNNING_FROM_SPEED) breakThem('knocked', BESIDE_STOOL)
         else note('The cookies wobble. Something moves behind the peephole.')
       }),
     [],
@@ -147,7 +147,7 @@ export function useCookies({
     const { crumbs, isHome, inTown } = heard.current
     if (crumbs?.place === place) play(shatter)
     else if (place !== 'town' && crumbs && crumbs.place !== 'town')
-      play(shatter, { volume: MUFFLED })
+      play(shatter, { volume: VOLUME_THROUGH_WALL })
     const isThere = place === 'stairs' ? isHome : place === 'town' && inTown
     if (!isThere) return
     say({
@@ -172,7 +172,7 @@ export function useCookies({
     if (!isDoor) {
       const { x, z } = bodyOf('grandma')
       if (place !== 'town' || !inTown) return
-      if (Math.hypot(x - walker.x, z - walker.z) > SEES) return
+      if (Math.hypot(x - walker.x, z - walker.z) > GRANDMA_SEES_WITHIN_M) return
     }
     shouted.current = { at: now, door: isDoor ? now : door }
     if (isDoor) ring()

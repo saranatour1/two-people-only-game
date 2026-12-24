@@ -19,14 +19,14 @@ export function inTown(id: ShopId, at: { x: number; z: number }) {
 }
 
 /** Blocks only run north to south, so a shop at an angle is a few short ones. */
-const SLICES = 6
+const BLOCKS_PER_SHOP = 6
 function blocksOf(id: ShopId): Array<Block> {
   const { turn } = SHOPS[id]
   const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))]
-  const width = FRONT.width / SLICES
+  const width = FRONT.width / BLOCKS_PER_SHOP
   const depth = FRONT.depth + 0.22
   return [
-    ...Array.from({ length: SLICES }, (_, index) => ({
+    ...Array.from({ length: BLOCKS_PER_SHOP }, (_, index) => ({
       ...inTown(id, {
         x: (index + 0.5) * width - FRONT.width / 2,
         z: 0.22 - depth / 2,

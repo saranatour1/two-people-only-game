@@ -16,7 +16,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { readSignal } from '../moves/moves'
 import type { View } from './close-up'
 import {
-  AROUND,
+  PLAYS_WITHIN_M,
   BENCHES,
   BOARD,
   CAROUSEL,
@@ -34,7 +34,7 @@ import {
   HEAD_B,
   JACK,
   LEVELS,
-  OUTSIDE,
+  OUTSIDE_MUSEUM,
   TRAINS,
   fromBoard,
 } from './places'
@@ -49,7 +49,7 @@ const NOTE_MS = 7_000
 const COLORS = ['#1b6268', '#a34f28'] as const
 const DESK_COLOR = '#7b4a86'
 /** Somebody who comes in later than this has missed the start of it. */
-const FRESH_MS = 2_500
+const STILL_NEWS_MS = 2_500
 
 const EBEL = [
   '“The stairs are over there. They have been over there since 1984.”',
@@ -96,7 +96,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   // Both of you hear a toy that one of you sets going.
   const { jack, train, carousel } = state?.toys ?? {}
   const isNew = (at: number | undefined, on: rules.Floor) =>
-    at !== undefined && floor === on && serverNow() - at < FRESH_MS
+    at !== undefined && floor === on && serverNow() - at < STILL_NEWS_MS
   useEffect(() => {
     if (isNew(jack, 'museum')) sounds.rattle()
   }, [jack])
@@ -242,7 +242,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
       x: BOARD.x,
       z: BOARD.z,
       y: 1.1,
-      reach: AROUND,
+      reach: PLAYS_WITHIN_M,
       away: fromBoard,
       group: 'museum-game',
       name: 'Bitte nicht ärgern',
@@ -309,7 +309,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
         z: DOOR.z,
         y: 1.7,
         label: 'Leave',
-        run: () => go('town', beside(OUTSIDE, outfit)),
+        run: () => go('town', beside(OUTSIDE_MUSEUM, outfit)),
       },
       climb('museum-a-up', 'Go upstairs', FOOT_A, 'museum-up', HEAD_A),
       look('hall', 'Look into Dingley Hall', {

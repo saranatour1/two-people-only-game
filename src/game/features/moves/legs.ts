@@ -4,19 +4,19 @@ import { footAt } from './gait.ts'
 import { aim } from './poses'
 
 /** From the ankle to the middle of the shoe, and how high it is, in metres. */
-const SHOE = { ahead: 0.045, up: 0.058 }
+const ANKLE_TO_SHOE = { ahead: 0.045, up: 0.058 }
 /** How far apart the feet land. */
-const APART = 0.09
+const FEET_APART_M = 0.09
 /** Legs of clay: they go into the body a little, and stretch a little. */
 const [SHORTEST, LONGEST] = [0.45, 1.14]
 /** How much longer than the way to the foot a leg is, so that the knee shows. */
-const BENT = 1.015
+const LEG_LONGER_THAN_REACH = 1.015
 
 /**
  * Kneeling, in metres from between the knees: where each knee and each foot is,
  * and how far the toes point down behind.
  */
-const KNEE = { side: 0.135, up: 0.075, ahead: 0.27 }
+const KNEELING_LEGS = { side: 0.135, up: 0.075, ahead: 0.27 }
 const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
 
 /**
@@ -24,7 +24,7 @@ const FOOT = { side: 0.12, up: 0.075, ahead: -0.13, pitch: 1.35 }
  * long the leg is from there. The feet swing a little, in radians, one after
  * the other.
  */
-const DANGLES = {
+const DANGLING_LEGS = {
   knee: { side: 0.03, up: -0.02, ahead: 0.47 },
   down: 0.31,
   out: 0.2,
@@ -32,7 +32,7 @@ const DANGLES = {
   every: 2.9,
 }
 /** How far the knees of somebody who bends them are ahead of the leg. */
-const BENDS = 0.7
+const BENT_KNEE_AHEAD = 0.7
 
 /** Where the middle of each sole is, and how far the toes point down. */
 export type Soles = Record<'L' | 'R', { at: Vector3; pitch: number }>
@@ -115,9 +115,9 @@ export function legs(figure: Object3D) {
       const step = footAt(steps + leg.late, metres)
       target
         .set(
-          leg.side * APART,
-          SHOE.up + step.up + Math.max(0, Math.sin(step.pitch)) * 0.03,
-          step.ahead - SHOE.ahead,
+          leg.side * FEET_APART_M,
+          ANKLE_TO_SHOE.up + step.up + Math.max(0, Math.sin(step.pitch)) * 0.03,
+          step.ahead - ANKLE_TO_SHOE.ahead,
         )
         .applyMatrix4(root.matrixWorld)
 
@@ -136,7 +136,7 @@ export function legs(figure: Object3D) {
     const lower = foot.getWorldPosition(down).distanceTo(knee)
     const way = target.distanceTo(hip)
     const size = MathUtils.clamp(
-      (way * BENT) / (upper + lower),
+      (way * LEG_LONGER_THAN_REACH) / (upper + lower),
       SHORTEST,
       LONGEST,
     )
@@ -171,7 +171,10 @@ export function legs(figure: Object3D) {
     root.getWorldQuaternion(facing)
     for (const leg of both) {
       const { at, pitch } = soles[leg.side > 0 ? 'L' : 'R']
-      target.set(0, SHOE.up, -SHOE.ahead).applyQuaternion(facing).add(at)
+      target
+        .set(0, ANKLE_TO_SHOE.up, -ANKLE_TO_SHOE.ahead)
+        .applyQuaternion(facing)
+        .add(at)
       reach(leg, pitch, 1)
     }
   }
@@ -184,7 +187,11 @@ export function legs(figure: Object3D) {
     root.getWorldQuaternion(facing)
     for (const leg of both) {
       const { thigh, calf, foot, toes } = leg
-      knee.set(leg.side * KNEE.side, KNEE.up, KNEE.ahead)
+      knee.set(
+        leg.side * KNEELING_LEGS.side,
+        KNEELING_LEGS.up,
+        KNEELING_LEGS.ahead,
+      )
       root.localToWorld(knee)
       target.set(leg.side * FOOT.side, FOOT.up, FOOT.ahead)
       root.localToWorld(target)
@@ -243,14 +250,17 @@ export function legs(figure: Object3D) {
       thigh.getWorldPosition(hip)
       // Standing: straight up from the shoe, with the knee where there is room.
       target
-        .set(leg.side * APART, 0, -SHOE.ahead)
+        .set(leg.side * FEET_APART_M, 0, -ANKLE_TO_SHOE.ahead)
         .applyQuaternion(facing)
-        .add(sole.set(edge.x, floor + SHOE.up, edge.z))
-      knee.lerpVectors(hip, target, 0.5).addScaledVector(ahead, crouch * BENDS)
+        .add(sole.set(edge.x, floor + ANKLE_TO_SHOE.up, edge.z))
+      knee
+        .lerpVectors(hip, target, 0.5)
+        .addScaledVector(ahead, crouch * BENT_KNEE_AHEAD)
       // Sitting: over the edge of the cushion.
-      const beat = (time / DANGLES.every + leg.late * 0.6) * Math.PI * 2
-      const swing = DANGLES.out + kick + DANGLES.swings * Math.sin(beat)
-      const { side, up, ahead: far } = DANGLES.knee
+      const beat = (time / DANGLING_LEGS.every + leg.late * 0.6) * Math.PI * 2
+      const swing =
+        DANGLING_LEGS.out + kick + DANGLING_LEGS.swings * Math.sin(beat)
+      const { side, up, ahead: far } = DANGLING_LEGS.knee
       down
         .set(leg.side * side, up, far)
         .applyQuaternion(facing)
@@ -259,8 +269,8 @@ export function legs(figure: Object3D) {
       other
         .set(
           leg.side * 0.01,
-          -Math.cos(swing) * DANGLES.down,
-          Math.sin(swing) * DANGLES.down,
+          -Math.cos(swing) * DANGLING_LEGS.down,
+          Math.sin(swing) * DANGLING_LEGS.down,
         )
         .applyQuaternion(facing)
         .add(down)

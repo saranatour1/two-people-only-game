@@ -27,9 +27,9 @@ const MEANS: Record<Feeling, string> = {
   enough: 'has had enough',
 }
 /** How far the mouse goes in one stroke, in pixels. */
-const STROKE_LENGTH = 90
+const STROKE_LENGTH_PX = 90
 /** How long you see that it has had enough. */
-const LEAVES_MS = 1_300
+const LEAVING_SHOWN_MS = 1_300
 
 /** Beside its shoulder, on the side where you are, so that all of it is in reach. */
 function atItsSide() {
@@ -92,7 +92,7 @@ export function Stroking({
   }, [cross])
   useEffect(() => {
     if (!cross) return
-    const timer = setTimeout(() => latest.current.onClose(), LEAVES_MS)
+    const timer = setTimeout(() => latest.current.onClose(), LEAVING_SHOWN_MS)
     return () => clearTimeout(timer)
   }, [cross])
   // Down to its height, unless one of you is on something.
@@ -166,7 +166,7 @@ export function Stroking({
             ? last.length + Math.hypot(x - last.x, y - last.y)
             : 0
         Object.assign(last, { x, y, place })
-        if (!place || last.length < STROKE_LENGTH) return
+        if (!place || last.length < STROKE_LENGTH_PX) return
         last.length = 0
         void send(place)
       }}

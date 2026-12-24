@@ -5,7 +5,7 @@ import { Baked } from '../../world/baked'
 import { Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
 import { PieceBody } from './pieces'
-import { BIN_PLACES, GLASS_TOP, LID, TURN } from './places'
+import { BIN_PLACES, GLASS_TOP, LID_HEIGHT_M, WALL_FACES } from './places'
 
 /** The bins outside, with whatever is in the wrong one on top. */
 export default function Town({
@@ -39,7 +39,7 @@ export default function Town({
                 key={place}
                 position={[
                   0,
-                  (id === 'glass' ? GLASS_TOP : LID) + place * 0.1,
+                  (id === 'glass' ? GLASS_TOP : LID_HEIGHT_M) + place * 0.1,
                   0.05,
                 ]}
                 rotation={[0.12, 0.3 + place * 1.1, 0.1]}
@@ -51,7 +51,10 @@ export default function Town({
         </group>
       ))}
       {warned && (
-        <group position={[BINS_AT.x, 0, BINS_AT.z]} rotation={[0, TURN, 0]}>
+        <group
+          position={[BINS_AT.x, 0, BINS_AT.z]}
+          rotation={[0, WALL_FACES, 0]}
+        >
           <Warning />
         </group>
       )}

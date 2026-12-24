@@ -4,11 +4,11 @@ import { walker } from '../../world/walker'
 import { bodyOf } from './folk'
 
 /** How close you pass by before somebody speaks up. */
-const EARSHOT = 7
+const SPEAKS_UP_WITHIN_M = 7
 /** Marktstraße is not a chorus. */
-const QUIET_MS = 45_000
+const QUIET_BETWEEN_CALLS_MS = 45_000
 /** Nobody asks the same person all the time. */
-const AGAIN_MS = 5 * 60_000
+const SAME_PERSON_AGAIN_MS = 5 * 60_000
 
 const awayFrom = (id: string) => {
   const { x, z } = bodyOf(id)
@@ -36,12 +36,12 @@ export function useCalling({
   latest.current = { wants, onCall }
   useEffect(() => {
     const { at, by } = called.current
-    if (!isListening || now - at < QUIET_MS) return
+    if (!isListening || now - at < QUIET_BETWEEN_CALLS_MS) return
     const { wants, onCall } = latest.current
     const [closest] = Object.keys(FOLK)
-      .filter((id) => now - (by[id] ?? 0) >= AGAIN_MS && wants(id))
+      .filter((id) => now - (by[id] ?? 0) >= SAME_PERSON_AGAIN_MS && wants(id))
       .map((id) => ({ id, away: awayFrom(id) }))
-      .filter(({ away }) => away < EARSHOT)
+      .filter(({ away }) => away < SPEAKS_UP_WITHIN_M)
       .sort((one, other) => one.away - other.away)
     if (!closest) return
     called.current = { at: now, by: { ...by, [closest.id]: now } }

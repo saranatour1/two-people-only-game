@@ -7,11 +7,11 @@ import { frameAt, seatOf, trainAt } from './track'
 import type { Frame, TrainId } from './track'
 
 /** As fast as it gets, in metres a second. */
-const FASTEST = 30
+const TOP_SPEED = 30
 /** How far away from the track it is half as loud. */
-const HALF = 14
+const HALF_AS_LOUD_AT_M = 14
 /** Seconds between two clacks of the chain that pulls it up. */
-const CLACKS = 0.22
+const CHAIN_CLACK_EVERY_S = 0.22
 const LOUD = { rumble: 0.55, wind: 0.16, clack: 0.5 }
 
 let playing:
@@ -47,8 +47,11 @@ function go(now: number, seconds: number) {
     const { x, y, z } = frame.at
     const away = own === id ? 0 : Math.hypot(x - walker.x, y, z - walker.z)
     // Whoever rides hears nothing of the other one.
-    const near = own === null || own === id ? HALF / (HALF + away) : 0
-    const share = Math.min(1, speed / FASTEST)
+    const near =
+      own === null || own === id
+        ? HALF_AS_LOUD_AT_M / (HALF_AS_LOUD_AT_M + away)
+        : 0
+    const share = Math.min(1, speed / TOP_SPEED)
     rumbles = Math.max(rumbles, near * (isLifted ? 0.15 : share))
     if (own === id) blows = share ** 2
     if (isLifted) clacks = Math.max(clacks, near)
@@ -58,7 +61,7 @@ function go(now: number, seconds: number) {
   rumble.setTargetAtTime(isQuiet ? 0 : rumbles * LOUD.rumble, soon, 0.12)
   wind.setTargetAtTime(isQuiet ? 0 : blows * LOUD.wind, soon, 0.12)
   clacked += seconds
-  if (isQuiet || clacks < 0.05 || clacked < CLACKS) return
+  if (isQuiet || clacks < 0.05 || clacked < CHAIN_CLACK_EVERY_S) return
   clacked = 0
   isTock = !isTock
   tick(out, isTock, clacks * LOUD.clack)

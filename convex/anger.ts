@@ -36,13 +36,13 @@ import {
 import type { PetMood } from './lib/petAnger'
 import { residentsOf } from './lib/residents'
 import { upset } from './care'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { wakeUp } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 
 /** What shouting at it does to its affection. */
-const SCOLDED = -3
+const AFFECTION_FOR_SCOLDING = -3
 
 type Anger = NonNullable<Doc<'households'>['anger']>
 
@@ -177,7 +177,7 @@ export async function annoyPartner(
 }
 
 /** Takes a little off both of them. Any feature can call it, and says how often. */
-export const easeBoth = (
+export const easeAngerOfBoth = (
   ctx: MutationCtx,
   householdId: Id<'households'>,
   by: number,
@@ -310,11 +310,11 @@ export const actOutAtPet = mutation({
     await patchHousehold(ctx, household, ({ care }) => ({
       care: {
         ...care,
-        affection: affectionAfter(care?.affection, SCOLDED, now),
+        affection: affectionAfter(care?.affection, AFFECTION_FOR_SCOLDING, now),
       },
     }))
     await upset(ctx, household)
-    await remember(ctx, household._id, user._id, 'scolded')
+    await rememberDeed(ctx, household._id, user._id, 'scolded')
     await play(ctx, household._id, { kind: 'scold', by: user._id })
     await logEvent(
       ctx,

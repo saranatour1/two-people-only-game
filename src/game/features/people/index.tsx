@@ -91,7 +91,7 @@ const Restyle = lazy(() =>
 const NOTE_MS = 6_000
 const NOTICES_MS = 3_500
 /** Metres from which she still sees into your window, being who she is. */
-const SHARP_EYES = 30
+const SEES_INTO_WINDOW_WITHIN_M = 30
 /** Long enough to read it, whoever is talking. */
 const readingTime = (text: string) => 2_200 + text.length * 55
 
@@ -535,7 +535,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const seesYou =
     (her.at === 'window' && !hersOpen) ||
     (her.at === 'out' &&
-      Math.hypot(herX - LIVING_ROOM.x, herZ - LIVING_ROOM.z) < SHARP_EYES)
+      Math.hypot(herX - LIVING_ROOM.x, herZ - LIVING_ROOM.z) <
+        SEES_INTO_WINDOW_WITHIN_M)
   notice.current = seesYou
     ? look('window')
     : async () =>

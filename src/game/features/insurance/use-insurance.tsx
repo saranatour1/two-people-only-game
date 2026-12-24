@@ -14,7 +14,7 @@ import type { Spot } from '../../world/spot'
 import { useHome } from '../../use-home'
 import type { Additions, FeatureGame } from '../feature'
 import { CameraIcon, CardIcon, EnvelopeIcon } from './icons'
-import { BELL, OUTSIDE } from './places'
+import { PRACTICE_BELL, OUTSIDE_PRACTICE } from './places'
 import type { Holder } from './sheets'
 import { flap, shutter } from './sound'
 import { formatLeft, formatMoney } from '~/lib/format'
@@ -205,7 +205,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   if (free && place === 'town')
     spots.push({
       id: 'kasse-doctor',
-      ...BELL,
+      ...PRACTICE_BELL,
       y: 1.7,
       reach: 2.6,
       label: `Go in, ${rules.DOCTOR}`,
@@ -324,7 +324,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
         x: rules.PRACTICE.x,
         z: rules.PRACTICE.z,
         y: 12,
-        run: () => game.go('town', beside(OUTSIDE, outfit)),
+        run: () => game.go('town', beside(OUTSIDE_PRACTICE, outfit)),
       },
     ],
     apps: [

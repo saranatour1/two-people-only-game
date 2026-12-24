@@ -572,45 +572,53 @@ export const BLOCKS: ReadonlyArray<Block> = [
 ]
 
 /** The same "random" number for the same place, on every computer. */
-export function dice(x: number, z: number, salt = 0) {
+export function seededDice(x: number, z: number, salt = 0) {
   const value = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453
   return value - Math.floor(value)
 }
 
 /** Trees keep this far from a path, and from anything else. */
-const ROOM = { path: 1.8, water: 1.6, railway: 2.6, block: 2.4 }
+const TREE_CLEARANCE_M = { path: 1.8, water: 1.6, railway: 2.6, block: 2.4 }
 const isTaken = (at: At) =>
-  isWet(at, ROOM.water) ||
-  offPath(at) < ROOM.path ||
-  distanceTo(RAILWAY, at, true) < ROOM.railway ||
+  isWet(at, TREE_CLEARANCE_M.water) ||
+  offPath(at) < TREE_CLEARANCE_M.path ||
+  distanceTo(RAILWAY, at, true) < TREE_CLEARANCE_M.railway ||
   // Nothing in front of the gate, or it could not be seen.
   (Math.abs(at.z - GATE.z) < 24 && at.x < GATE.x + 22) ||
   (Math.abs(at.z - STATION.z) < 26 && Math.abs(at.x - STATION.x) < 14) ||
   BLOCKS.some(
     ({ x, z, w, d }) =>
-      Math.abs(at.x - x) < w / 2 + ROOM.block &&
-      Math.abs(at.z - z) < d / 2 + ROOM.block,
+      Math.abs(at.x - x) < w / 2 + TREE_CLEARANCE_M.block &&
+      Math.abs(at.z - z) < d / 2 + TREE_CLEARANCE_M.block,
   )
 
 /** One tree at most in every square of this size. Closer around the park. */
-const APART = 8.5
+const TREE_GRID_M = 8.5
 /** How far the woods around the park go on. */
-const WOODS = 46
+const WOODS_DEPTH_M = 46
 
 /** Four numbers a tree, as in town.json: x and z in decimetres, size and kind. */
 export function parkTrees(): Array<number> {
   const trees: Array<number> = []
-  for (let x = PARK.minX - WOODS; x < PARK.maxX + WOODS; x += APART)
-    for (let z = PARK.minZ - WOODS; z < PARK.maxZ + WOODS; z += APART) {
+  for (
+    let x = PARK.minX - WOODS_DEPTH_M;
+    x < PARK.maxX + WOODS_DEPTH_M;
+    x += TREE_GRID_M
+  )
+    for (
+      let z = PARK.minZ - WOODS_DEPTH_M;
+      z < PARK.maxZ + WOODS_DEPTH_M;
+      z += TREE_GRID_M
+    ) {
       const at = {
-        x: x + dice(x, z, 1) * APART * 0.8,
-        z: z + dice(x, z, 2) * APART * 0.8,
+        x: x + seededDice(x, z, 1) * TREE_GRID_M * 0.8,
+        z: z + seededDice(x, z, 2) * TREE_GRID_M * 0.8,
       }
       const inside = inPark(at, -14)
-      if (dice(x, z, 3) > (inside ? 0.42 : 0.88) || isTaken(at)) continue
+      if (seededDice(x, z, 3) > (inside ? 0.42 : 0.88) || isTaken(at)) continue
       // Pines in the woods, as everywhere in the Heide.
-      const isPine = dice(x, z, 4) < (inside ? 0.12 : 0.6)
-      const size = 7 + dice(x, z, 5) * (inside ? 4 : 6)
+      const isPine = seededDice(x, z, 4) < (inside ? 0.12 : 0.6)
+      const size = 7 + seededDice(x, z, 5) * (inside ? 4 : 6)
       trees.push(
         Math.round(at.x * 10),
         Math.round(at.z * 10),

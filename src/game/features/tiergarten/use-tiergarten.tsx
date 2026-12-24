@@ -22,9 +22,9 @@ const Town = lazy(() => import('./scene'))
 
 const TOLD_MS = 9_000
 /** Long enough to read it, look up, and see what it is about. */
-const THOUGHT_MS = 20_000
+const NEXT_THOUGHT_EVERY_MS = 20_000
 /** The server may not know yet that you sit here. */
-const AGAIN_MS = 4_000
+const ASK_SERVER_AGAIN_MS = 4_000
 const BIRDS_MS = 6_500
 
 const isInGarden = ({ x, z }: { x: number; z: number }) =>
@@ -64,7 +64,7 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
   }, [benchId, sitDown])
   useEffect(() => {
     if (!benchId || !rest || nextMinute(rest, now) !== 0) return
-    if (Date.now() - asked.current < AGAIN_MS) return
+    if (Date.now() - asked.current < ASK_SERVER_AGAIN_MS) return
     asked.current = Date.now()
     breathe().then(
       (done) => {
@@ -119,7 +119,8 @@ export function useTiergarten(game: FeatureGame | null): Additions | null {
   if (bench) {
     const thoughts = THOUGHTS[bench.sees]
     // By the clock, so that two people on one bench think the same.
-    const thought = thoughts[Math.floor(now / THOUGHT_MS) % thoughts.length]
+    const thought =
+      thoughts[Math.floor(now / NEXT_THOUGHT_EVERY_MS) % thoughts.length]
     const minutes = relaxed ? MINUTES : (rest?.minutes ?? 0)
     notice =
       told ??

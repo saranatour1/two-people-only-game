@@ -36,10 +36,10 @@ import {
   STATION,
   STATION_POSTS,
   TRACKS,
-  dice,
+  seededDice,
 } from './layout'
 import type { House } from './layout'
-import { CAR, DECK, ROW, frameAt, track } from './track'
+import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track'
 
 /**
  * Everything in the park that does not move, in as few meshes as it takes. All
@@ -349,9 +349,9 @@ function shores({ stone }: Parts) {
       if (long < 0.02) return
       stone.box(
         [(ax + bx) / 2, 0, (az + bz) / 2],
-        [long + 0.1, 0.14 + dice(ax, az) * 0.07, 0.42],
+        [long + 0.1, 0.14 + seededDice(ax, az) * 0.07, 0.42],
         -Math.atan2(bz - az, bx - ax),
-        shade(paint, 0.75 + dice(bx, bz) * 0.35),
+        shade(paint, 0.75 + seededDice(bx, bz) * 0.35),
         1.7,
       )
     })
@@ -422,7 +422,7 @@ function beams(
     mesh.setMatrixAt(index, matrix)
     mesh.setColorAt(
       index,
-      color.setScalar(0.74 + dice(middle.x, middle.z, middle.y) * 0.32),
+      color.setScalar(0.74 + seededDice(middle.x, middle.z, middle.y) * 0.32),
     )
   })
   mesh.castShadow = mesh.receiveShadow = true
@@ -431,14 +431,14 @@ function beams(
 }
 
 /** Metres between two frames of timber, and between two of their levels. */
-const FRAMES = 4.6
+const TIMBER_FRAME_EVERY_M = 4.6
 const LEVELS = 5.2
 
 /** The timber that holds the track up. */
 function timber() {
   const list: Array<readonly [Vector3, Vector3, number]> = []
   const { long } = track()
-  const count = Math.round(long / FRAMES)
+  const count = Math.round(long / TIMBER_FRAME_EVERY_M)
   type Frame = { low: number; at: (side: number, y: number) => Vector3 }
   let before: Frame | null = null
   for (let i = 0; i < count; i++) {
@@ -604,37 +604,62 @@ export function car(paint: string, isFirst: boolean) {
   const dark = tint('#23262a')
   const seat = tint('#7a4a35')
   const [wide, long] = [1.42, CAR - 0.18]
-  built.box([0, DECK - 0.12, 0], [wide, 0.12, long], 0, dark)
+  built.box([0, CAR_FLOOR_HEIGHT_M - 0.12, 0], [wide, 0.12, long], 0, dark)
   for (const side of [-1, 1]) {
-    built.box([side * (wide / 2), DECK - 0.1, 0], [0.07, 0.52, long], 0, body)
-    built.box([side * (wide / 2), DECK + 0.42, 0], [0.1, 0.05, long], 0, CREAM)
+    built.box(
+      [side * (wide / 2), CAR_FLOOR_HEIGHT_M - 0.1, 0],
+      [0.07, 0.52, long],
+      0,
+      body,
+    )
+    built.box(
+      [side * (wide / 2), CAR_FLOOR_HEIGHT_M + 0.42, 0],
+      [0.1, 0.05, long],
+      0,
+      CREAM,
+    )
     for (const z of [-0.8, 0.8])
       for (const way of [-0.09, 0.09])
         built.box([side * GAUGE, 0, z + way], [0.09, 0.2, 0.13], 0, dark)
   }
-  built.box([0, DECK - 0.1, -long / 2], [wide, 0.86, 0.08], 0, body)
-  built.box([0, DECK - 0.1, long / 2], [wide, 0.5, 0.08], 0, body)
+  built.box(
+    [0, CAR_FLOOR_HEIGHT_M - 0.1, -long / 2],
+    [wide, 0.86, 0.08],
+    0,
+    body,
+  )
+  built.box([0, CAR_FLOOR_HEIGHT_M - 0.1, long / 2], [wide, 0.5, 0.08], 0, body)
   for (const row of [-ROW / 2, ROW / 2])
     for (const side of [-0.36, 0.36]) {
-      built.box([side, DECK, row - 0.08], [0.6, 0.2, 0.5], 0, seat)
-      built.box([side, DECK + 0.16, row - 0.37], [0.6, 0.44, 0.1], 0, seat)
+      built.box(
+        [side, CAR_FLOOR_HEIGHT_M, row - 0.08],
+        [0.6, 0.2, 0.5],
+        0,
+        seat,
+      )
+      built.box(
+        [side, CAR_FLOOR_HEIGHT_M + 0.16, row - 0.37],
+        [0.6, 0.44, 0.1],
+        0,
+        seat,
+      )
       // The bar that holds you down, or that you hold on to.
       built.bar(
-        [side - 0.27, DECK + 0.5, row + 0.36],
-        [side + 0.27, DECK + 0.5, row + 0.36],
+        [side - 0.27, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
+        [side + 0.27, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
         0.05,
         tint('#c9ced0'),
       )
       built.bar(
-        [side, DECK, row + 0.42],
-        [side, DECK + 0.5, row + 0.36],
+        [side, CAR_FLOOR_HEIGHT_M, row + 0.42],
+        [side, CAR_FLOOR_HEIGHT_M + 0.5, row + 0.36],
         0.05,
         tint('#c9ced0'),
       )
     }
   if (isFirst) {
     // A blunt nose with two lamps.
-    const [y0, y1] = [DECK - 0.1, DECK + 0.44]
+    const [y0, y1] = [CAR_FLOOR_HEIGHT_M - 0.1, CAR_FLOOR_HEIGHT_M + 0.44]
     const [a, b] = [long / 2, long / 2 + 0.55]
     const [w, n] = [wide / 2, wide / 2 - 0.28]
     const nose = (corners: Array<Vec>, out: Vec, light = 1) =>
@@ -742,12 +767,12 @@ export function build() {
 }
 
 /** The ground goes on a little further than you can walk. */
-const MORE = 60
+const GROUND_BEYOND_M = 60
 export const GROUND = {
-  minX: PARK.minX - MORE,
-  minZ: PARK.minZ - MORE,
-  wide: PARK.maxX - PARK.minX + MORE * 2,
-  deep: PARK.maxZ - PARK.minZ + MORE * 2,
+  minX: PARK.minX - GROUND_BEYOND_M,
+  minZ: PARK.minZ - GROUND_BEYOND_M,
+  wide: PARK.maxX - PARK.minX + GROUND_BEYOND_M * 2,
+  deep: PARK.maxZ - PARK.minZ + GROUND_BEYOND_M * 2,
 }
 const DOTS = 4
 

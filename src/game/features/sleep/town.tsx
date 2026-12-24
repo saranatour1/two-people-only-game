@@ -14,7 +14,7 @@ type Cluster = { index: number; x: number; z: number; bottles: Array<BottleId> }
 const IDS = Object.keys(BOTTLES) as Array<BottleId>
 const MOST = 80
 /** A bit larger than life, or nobody would see them from the street. */
-const BIGGER = 1.35
+const FIND_SCALE = 1.35
 const FIND_BIGGER = 1.8
 
 /** Bottles, things for a sleeping partner, and the machine. */
@@ -82,7 +82,7 @@ function Bottles({
           z + Math.sin(angle) * 0.17,
         )
         put.rotation.set(fallen ? Math.PI / 2 : 0, angle, 0)
-        put.scale.setScalar(BIGGER)
+        put.scale.setScalar(FIND_SCALE)
         put.updateMatrix()
         mesh.current!.setMatrixAt(many++, put.matrix)
       })

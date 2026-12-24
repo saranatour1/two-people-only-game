@@ -4,14 +4,14 @@ import type { Parking as Pose } from '../../../../convex/lib/driving'
  * How long a car stays where it was last driven to, in milliseconds, until the
  * place where the server says it is parked counts. That one comes in later.
  */
-const SETTLES = 2_000
+const PARKED_SPOT_COUNTS_AFTER_MS = 2_000
 /** Metres: further off than any late news explains, so it was put there. */
-const JUMP = 6
+const JUMPS_FROM_M = 6
 /**
  * How quickly it corrects itself, for every second. It rolls on by its own
  * speed in between, so that a hiccup on the line does not show as one.
  */
-const PACE = 8
+const CORRECTION_SPEED = 8
 const TURN_PACE = 14
 
 const turnTo = (from: number, to: number) =>
@@ -50,17 +50,21 @@ export function newSeen(start: Pose) {
       const seconds = Math.min(0.1, (now - seenAt) / 1_000)
       seenAt = now
       const spot = driven()
-      if (!spot) return stand(now - drivenAt > SETTLES ? parked : car)
+      if (!spot)
+        return stand(
+          now - drivenAt > PARKED_SPOT_COUNTS_AFTER_MS ? parked : car,
+        )
       const wasDriven = now - drivenAt < 500
       drivenAt = now
       const off = {
         x: spot.x - car.x - way.x * seconds,
         z: spot.z - car.z - way.z * seconds,
       }
-      if (!wasDriven || Math.hypot(off.x, off.z) > JUMP) return stand(spot)
+      if (!wasDriven || Math.hypot(off.x, off.z) > JUMPS_FROM_M)
+        return stand(spot)
       // A spring without a swing, that knows how fast it should be going.
-      const share = 1 - Math.exp(-2 * PACE * seconds)
-      const push = PACE * share * 0.5
+      const share = 1 - Math.exp(-2 * CORRECTION_SPEED * seconds)
+      const push = CORRECTION_SPEED * share * 0.5
       const next = {
         x: car.x + way.x * seconds + off.x * share,
         z: car.z + way.z * seconds + off.z * share,

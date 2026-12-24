@@ -4,8 +4,8 @@ import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
 import { chase, giveUp } from './chase.ts'
 import {
-  HAND,
-  LONG,
+  HAND_FROM_FEET,
+  THREAD_LENGTH_M,
   drag,
   endOf,
   handOf,
@@ -71,8 +71,8 @@ test('it falls to the floor and follows whoever drags it', () => {
   const end = endOf()!
   const behind = holder.x - end.x
   assert.ok(end.y < 0.05, `the end hangs at ${end.y}`)
-  assert.ok(behind > 1 && behind < LONG, `${behind} m behind`)
-  assert.equal(thread.points[0].y, HAND.y)
+  assert.ok(behind > 1 && behind < THREAD_LENGTH_M, `${behind} m behind`)
+  assert.equal(thread.points[0].y, HAND_FROM_FEET.y)
 })
 
 test('it never gets much longer than it is', () => {
@@ -93,7 +93,7 @@ test('it never gets much longer than it is', () => {
             ),
           0,
         )
-      assert.ok(long < LONG * 1.1, `${long} m long`)
+      assert.ok(long < THREAD_LENGTH_M * 1.1, `${long} m long`)
     },
   })
 })

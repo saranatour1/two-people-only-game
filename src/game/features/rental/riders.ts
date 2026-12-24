@@ -9,7 +9,7 @@ import { newSeen } from '../driving/seen'
 import type { Grips } from '../driving/wheel'
 import { RIDES, bendOf } from './roll'
 import type { Rolling } from './roll'
-import { DECK, FRAMES } from './shape'
+import { DECK_HEIGHT_M, FRAMES } from './shape'
 
 /** What you ride yourself. It changes every frame, so it is not state. */
 export const own: Rolling & { id: string } = {
@@ -96,13 +96,13 @@ const newFoot = () => ({ at: new Vector3(), pitch: 0 })
 const GRAVITY = 9.8
 const STEEPEST = 0.42
 /** How quickly they lean over, like something with a little swing in it. */
-const SPRING = { stiff: 11, damped: 0.8 }
+const LEAN_SPRING = { stiff: 11, damped: 0.8 }
 /** How far it tips to the side of the foot that is down. */
-const RESTS = 0.075
+const STANDING_TILT = 0.075
 /** Metres for one round of the pedals. A motor helps, so nobody has to hurry. */
-const ROUND = 6.2
+const PEDAL_ROUND_M = 6.2
 /** Slower than this a foot comes down, in metres a second. */
-const SLOW = 0.55
+const FOOT_DOWN_BELOW_SPEED = 0.55
 
 function newKnown(kind: Kind, pose: Pose): Known {
   return {
@@ -188,16 +188,16 @@ function goOn(
   motion.steer = MathUtils.damp(motion.steer, goal, isYou ? 30 : 8, seconds)
 
   const pushes = speed ** 2 * bendOf(kind, motion.steer)
-  const slow = Math.abs(speed) < SLOW
+  const slow = Math.abs(speed) < FOOT_DOWN_BELOW_SPEED
   motion.foot = MathUtils.damp(motion.foot, slow ? 1 : 0, slow ? 9 : 7, seconds)
   const leans =
     MathUtils.clamp(Math.atan(pushes / GRAVITY), -STEEPEST, STEEPEST) +
-    RESTS * motion.foot
+    STANDING_TILT * motion.foot
   // In small steps, or a slow computer would throw it over.
   const parts = Math.ceil(seconds / 0.012)
   for (let i = 0; i < parts; i++) {
     const time = seconds / parts
-    const { stiff, damped } = SPRING
+    const { stiff, damped } = LEAN_SPRING
     motion.leaning +=
       (stiff ** 2 * (leans - motion.lean) -
         2 * damped * stiff * motion.leaning) *
@@ -205,9 +205,10 @@ function goOn(
     motion.lean += motion.leaning * time
   }
   // Nobody pedals while they brake or roll to a stop.
-  const works = speed > SLOW && motion.push > -0.55
+  const works = speed > FOOT_DOWN_BELOW_SPEED && motion.push > -0.55
   motion.pedals = MathUtils.damp(motion.pedals, works ? 1 : 0, 7, seconds)
-  motion.crank += (Math.max(0, metres) / ROUND) * Math.PI * 2 * motion.pedals
+  motion.crank +=
+    (Math.max(0, metres) / PEDAL_ROUND_M) * Math.PI * 2 * motion.pedals
   if (motion.foot > 0.2) {
     // Ready to push off: the right pedal is up in front.
     const ready = Math.round((motion.crank - 0.6) / (Math.PI * 2))
@@ -221,7 +222,7 @@ function goOn(
 }
 
 /** Half of how wide a sole is apart from the other one, and how it stands. */
-const GROUND = { side: 0.2, ahead: 0.02 }
+const SOLE_ON_GROUND = { side: 0.2, ahead: 0.02 }
 /** On the deck: the left foot in front, and the right one behind it. */
 const ON_DECK = {
   L: { side: 0.03, ahead: 0.09 },
@@ -230,7 +231,7 @@ const ON_DECK = {
 /** Where a body is on each of them, in metres above the ground and ahead. */
 const BODY: Record<Kind, { up: number; ahead: number; stoop: number }> = {
   'e-bike': { up: 0.19, ahead: -0.2, stoop: 0.1 },
-  'e-scooter': { up: DECK - 0.02, ahead: -0.05, stoop: 0.05 },
+  'e-scooter': { up: DECK_HEIGHT_M - 0.02, ahead: -0.05, stoop: 0.05 },
 }
 
 const turn = new Quaternion()
@@ -294,12 +295,16 @@ function settle(one: Known) {
         0.12 + 0.16 * Math.sin(motion.crank + (way > 0 ? 0 : Math.PI))
     } else {
       const { side: aside, ahead } = ON_DECK[side]
-      foot.at.set(aside, DECK, ahead)
+      foot.at.set(aside, DECK_HEIGHT_M, ahead)
       foot.pitch = 0
     }
     foot.at.applyMatrix4(place)
     if (side === 'L' && motion.foot > 0.001) {
-      down.set(GROUND.side, 0, GROUND.ahead + BODY[kind].ahead + 0.1)
+      down.set(
+        SOLE_ON_GROUND.side,
+        0,
+        SOLE_ON_GROUND.ahead + BODY[kind].ahead + 0.1,
+      )
       down.applyQuaternion(upright).add(position)
       // In a small arch, and not through the frame.
       const lifted = 0.06 * Math.sin(Math.PI * motion.foot)

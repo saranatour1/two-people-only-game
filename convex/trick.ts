@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { HOLD_MS, affectionAt, heldAt } from './lib/care'
 import { mutation } from './lib/functions'
@@ -12,9 +12,9 @@ import { tubeHeldOutAt } from './lib/treats'
 import * as rules from './lib/trick'
 
 /** Where it sits for it. */
-const seat = { x: v.number(), z: v.number(), turn: v.number() }
+const seatForLesson = { x: v.number(), z: v.number(), turn: v.number() }
 /** A browser is a little late, but not by more than this. */
-const LATE_MS = 4_000
+const BROWSER_LATE_MS = 4_000
 
 const trickOf = ({ care }: Doc<'households'>) => care?.trick ?? rules.NEW
 
@@ -45,7 +45,7 @@ async function requirePupil(ctx: MutationCtx) {
  * browser says so again every few seconds.
  */
 export const teach = mutation({
-  args: seat,
+  args: seatForLesson,
   returns: v.null(),
   handler: async (ctx, spot) => {
     const { user, household, now } = await requirePupil(ctx)
@@ -74,7 +74,7 @@ export const praise = mutation({
     const { petName, look } = household
     const trick = trickOf(household)
     if (rules.lessonAt(trick, now)?.by !== user._id) return null
-    const at = Math.abs(args.at - now) < LATE_MS ? args.at : now
+    const at = Math.abs(args.at - now) < BROWSER_LATE_MS ? args.at : now
     const said = rules.afterPraise(trick, at, findPetLook(look).species)
     if (!said) return null
     const learned = rules.knowsIt(said.trick)
@@ -97,7 +97,7 @@ export const praise = mutation({
       },
     }))
     if (!learned) return null
-    await remember(ctx, household._id, user._id, 'paw')
+    await rememberDeed(ctx, household._id, user._id, 'paw')
     await logEvent(
       ctx,
       household._id,
@@ -129,7 +129,7 @@ export const stop = mutation({
 
 /** Asks for its paw. Says whether you get it. */
 export const ask = mutation({
-  args: seat,
+  args: seatForLesson,
   returns: v.boolean(),
   handler: async (ctx, spot) => {
     const { user, household, now } = await requirePupil(ctx)
@@ -152,7 +152,7 @@ export const ask = mutation({
         held: { ...heldAt(spot), until: now + rules.WHOLE_TRICK_MS },
       },
     })
-    if (gives) await remember(ctx, household._id, user._id, 'paw')
+    if (gives) await rememberDeed(ctx, household._id, user._id, 'paw')
     return gives
   },
 })

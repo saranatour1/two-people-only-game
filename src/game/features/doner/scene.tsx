@@ -26,7 +26,7 @@ const BOX = 0.42
 /** How long the host is busy with the knife. */
 const CARVING_MS = 3_200
 /** Every body costs time to draw, so nobody stands there until you come close. */
-const APPEAR = 45
+const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
@@ -121,7 +121,7 @@ function Shop({
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - x, walker.z - z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : HOST_APPEARS_WITHIN_M))
   })
   useEffect(() => {
     if (near && carvedAt && isCarving(carvedAt)) carve()
@@ -169,7 +169,7 @@ function Shop({
 const { width: W, depth: D } = FRONT
 const TALL = 3.14
 /** They stand on a step, or some of them could not look over the counter. */
-const STEP = 0.24
+const HOST_STEP_HEIGHT_M = 0.24
 const COUNTER = 1.04
 
 function Shell({ id, style }: { id: ShopId; style: Style }) {
@@ -192,8 +192,8 @@ function Shell({ id, style }: { id: ShopId; style: Style }) {
     <>
       <Block at={[0, 0.06, -D / 2]} size={[W, 0.12, D]} color="#77787a" />
       <Block
-        at={[0, STEP / 2 + 0.06, -0.95]}
-        size={[W - 0.2, STEP, 1.4]}
+        at={[0, HOST_STEP_HEIGHT_M / 2 + 0.06, -0.95]}
+        size={[W - 0.2, HOST_STEP_HEIGHT_M, 1.4]}
         color="#8b8577"
       />
       {/* Back, sides and roof. */}
@@ -351,11 +351,11 @@ const thick = (up: number) =>
   (0.085 + 0.15 * Math.min(1, up / 0.72)) *
   Math.sqrt(Math.max(0, 1 - Math.max(0, (up - 0.72) / 0.3) ** 2))
 /** Slices on slices, each a little further out than the next. */
-const LAYERS = 34
-const MEAT = Array.from({ length: LAYERS * 2 + 1 }, (_, index) => {
-  const up = index / (LAYERS * 2)
+const MEAT_LAYERS = 34
+const MEAT = Array.from({ length: MEAT_LAYERS * 2 + 1 }, (_, index) => {
+  const up = index / (MEAT_LAYERS * 2)
   const slice = index % 2 ? 0.009 + ((index * 7) % 5) * 0.0022 : 0
-  const edge = index === 0 || index === LAYERS * 2
+  const edge = index === 0 || index === MEAT_LAYERS * 2
   return new Vector2(edge ? 0 : thick(up) + slice, up * MEAT_TALL)
 })
 
@@ -556,7 +556,7 @@ function Host({
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP + BOX, 0]}>
+    <group position={[0, HOST_STEP_HEIGHT_M + BOX, 0]}>
       <Person
         look={look}
         carrying={null}

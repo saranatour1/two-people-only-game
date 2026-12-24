@@ -11,14 +11,14 @@ import { setCalled } from './come'
 import { heard } from '../sound/room'
 
 /** One breath. Calling faster than that is not heard. */
-const BREATH_MS = 1_300
+const CALL_EVERY_MS = 1_300
 /** A call from before you came in is not heard any more. */
-const LATE_MS = 4_000
+const OLD_CALL_AFTER_MS = 4_000
 const SAYS_MS = 4_000
 /** How long you stay on your knees with your fingers out. */
 const KNEELS_MS = 12_000
 /** How far away somebody's call is half as loud, in metres. */
-const HALF = 5
+const HALF_AS_LOUD_AT_M = 5
 
 /** Why it does not come. */
 const says = (
@@ -71,9 +71,11 @@ export function useBeckon(
   const at = beckon?.at
   useEffect(() => {
     if (!beckon || isMine || place !== 'flat' || !heard()) return
-    if (serverNow() - beckon.at > LATE_MS) return
+    if (serverNow() - beckon.at > OLD_CALL_AFTER_MS) return
     const away = Math.hypot(beckon.x - walker.x, beckon.z - walker.z)
-    play(isDog ? whistle : 'psps', { volume: HALF / (HALF + away) })
+    play(isDog ? whistle : 'psps', {
+      volume: HALF_AS_LOUD_AT_M / (HALF_AS_LOUD_AT_M + away),
+    })
     // Once for each call.
   }, [at])
 
@@ -88,7 +90,7 @@ export function useBeckon(
   const { petName } = game.house
   const run = () => {
     const now = performance.now()
-    if (now - calledAt.current < BREATH_MS) return
+    if (now - calledAt.current < CALL_EVERY_MS) return
     calledAt.current = now
     setAnswer(null)
     play(isDog ? whistle : 'psps')

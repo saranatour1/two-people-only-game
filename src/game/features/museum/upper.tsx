@@ -11,7 +11,14 @@ import { Ball, Block, Rod } from '../../world/parts'
 import { walker } from '../../world/walker'
 import { Stock } from '../store/stock'
 import type { Ware } from '../store/stock'
-import { CAROUSEL, DOLL, FLIGHT_A, ROBOTS, STOREY, TRAINS } from './places'
+import {
+  CAROUSEL,
+  DOLL,
+  FLIGHT_A,
+  ROBOTS,
+  STOREY_HEIGHT_M,
+  TRAINS,
+} from './places'
 import {
   BRASS,
   Boards,
@@ -57,19 +64,19 @@ export function Upper({
         <Wall at={[-6.5, 0]} length={9.4} turn={EAST} posts={[-4.6, 2, 4.6]} />
         {/* The wall goes on down the stairs, and gets darker there. */}
         <Block
-          at={[(FLIGHT_A.from + FLIGHT_A.to) / 2, -STOREY / 2, -4.75]}
-          size={[FLIGHT_A.from - FLIGHT_A.to, STOREY, 0.1]}
+          at={[(FLIGHT_A.from + FLIGHT_A.to) / 2, -STOREY_HEIGHT_M / 2, -4.75]}
+          size={[FLIGHT_A.from - FLIGHT_A.to, STOREY_HEIGHT_M, 0.1]}
           color="#a89c86"
           scan="plaster"
           round={0.004}
         />
         <Block
-          at={[FLIGHT_A.to - 0.02, -STOREY / 2 - 0.1, FLIGHT_A.z]}
-          size={[0.04, STOREY - 0.2, FLIGHT_A.width]}
+          at={[FLIGHT_A.to - 0.02, -STOREY_HEIGHT_M / 2 - 0.1, FLIGHT_A.z]}
+          size={[0.04, STOREY_HEIGHT_M - 0.2, FLIGHT_A.width]}
           color="#8d8370"
           round={0.004}
         />
-        <StairsA y={-STOREY} />
+        <StairsA y={-STOREY_HEIGHT_M} />
         <StairsB y={0} />
         <Railing from={[FLIGHT_A.to, HOLE]} to={[FLIGHT_A.from, HOLE]} />
         <Railing from={[FLIGHT_A.from, HOLE]} to={[FLIGHT_A.from, -4.65]} />
@@ -133,30 +140,32 @@ export function Upper({
 }
 
 /** The rails: two straights and two bends, around the middle of the table. */
-const LONG = 1.05
+const STRAIGHT_RAIL_M = 1.05
 const BEND = 0.56
-const LAP = 4 * LONG + 2 * Math.PI * BEND
+const LAP = 4 * STRAIGHT_RAIL_M + 2 * Math.PI * BEND
 const LAPS = 7
 const TABLE = 0.8
 
 /** Where something on the rails is, `along` metres from the station. */
 function onRails(along: number) {
   let left = ((along % LAP) + LAP) % LAP
-  if (left < 2 * LONG) return { x: -LONG + left, z: BEND, turn: EAST }
-  left -= 2 * LONG
+  if (left < 2 * STRAIGHT_RAIL_M)
+    return { x: -STRAIGHT_RAIL_M + left, z: BEND, turn: EAST }
+  left -= 2 * STRAIGHT_RAIL_M
   if (left < Math.PI * BEND) {
     const angle = left / BEND
     return {
-      x: LONG + Math.sin(angle) * BEND,
+      x: STRAIGHT_RAIL_M + Math.sin(angle) * BEND,
       z: Math.cos(angle) * BEND,
       turn: EAST + angle,
     }
   }
   left -= Math.PI * BEND
-  if (left < 2 * LONG) return { x: LONG - left, z: -BEND, turn: -EAST }
-  const angle = (left - 2 * LONG) / BEND
+  if (left < 2 * STRAIGHT_RAIL_M)
+    return { x: STRAIGHT_RAIL_M - left, z: -BEND, turn: -EAST }
+  const angle = (left - 2 * STRAIGHT_RAIL_M) / BEND
   return {
-    x: -LONG - Math.sin(angle) * BEND,
+    x: -STRAIGHT_RAIL_M - Math.sin(angle) * BEND,
     z: -Math.cos(angle) * BEND,
     turn: -EAST + angle,
   }
@@ -321,7 +330,7 @@ const HORSES = [
   '#548f62',
 ]
 /** Turns a whole run in seconds, and comes to rest where it began. */
-const SPINS = 6
+const CAROUSEL_TURNS = 6
 
 /** Tin horses, six of them, that have been in the same race since 1905. */
 function Carousel({
@@ -339,7 +348,7 @@ function Carousel({
     const share = runShare(startedAt, 'carousel', serverNow())
     // It slows down as the spring does.
     const way = share === null ? 0 : 1 - (1 - share) ** 1.7
-    const turn = way * SPINS * Math.PI * 2
+    const turn = way * CAROUSEL_TURNS * Math.PI * 2
     plate.current.rotation.y = turn
     if (key.current) key.current.rotation.x = -turn * 0.5
     horses.current.forEach((horse, index) => {
@@ -695,7 +704,7 @@ const Cabinet = () => (
 )
 
 /** Radians. She does not manage to look right behind herself. */
-const NECK = 1.9
+const MAX_NECK_TURN = 1.9
 const NOTICES = 4.2
 
 /**
@@ -712,7 +721,7 @@ function Staring({ active }: { active: boolean }) {
       (Math.sin(walker.turn) * -dx + Math.cos(walker.turn) * -dz) / away
     if (looks > 0.1) return
     const to = away > NOTICES ? 0.3 : Math.atan2(dx, dz)
-    const turn = MathUtils.clamp(to, -NECK, NECK)
+    const turn = MathUtils.clamp(to, -MAX_NECK_TURN, MAX_NECK_TURN)
     head.current.rotation.y = MathUtils.damp(
       head.current.rotation.y,
       turn,

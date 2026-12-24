@@ -26,10 +26,10 @@ export const SPEAKER = { x: -3.48, z: -2.82 }
 export const coneAt = (index: number) => ({ x: 6.7, z: -1.2 + index * 0.45 })
 
 /** In front of the bars. */
-export const VISITOR = { x: 0.2, z: 2.75, turn: Math.PI }
+export const IN_FRONT_OF_BARS = { x: 0.2, z: 2.75, turn: Math.PI }
 export const HARMONICA = { x: -0.8, z: 1.35 }
 /** The wall that gets the marks. */
-export const MARKS = { x: -2.1, z: 0.5 }
+export const TALLY_WALL = { x: -2.1, z: 0.5 }
 
 /** Where the police wait on the landing, with room to squeeze past. */
 export const onMat = (x: number) => [

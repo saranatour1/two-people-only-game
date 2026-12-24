@@ -117,7 +117,7 @@ function Tackle({
 }
 
 /** How many of the next tasks are shown before you ask for the rest. */
-const NEXT = 3
+const TASKS_SHOWN = 3
 
 /** What to do next, and how far you two are with it. */
 function Tasks({
@@ -138,11 +138,11 @@ function Tasks({
         </p>
       )}
       <ul className="grid gap-3">
-        {open.slice(0, NEXT).map((id) => (
+        {open.slice(0, TASKS_SHOWN).map((id) => (
           <Task key={id} id={id} fishing={fishing} />
         ))}
       </ul>
-      {(finished.length > 0 || open.length > NEXT) && (
+      {(finished.length > 0 || open.length > TASKS_SHOWN) && (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring">
             All tasks

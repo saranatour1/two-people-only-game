@@ -9,16 +9,17 @@
 export type Foot = { ahead: number; up: number; pitch: number }
 
 /** How far a foot stays on the ground while the body passes over it, in metres. */
-const REACH = 0.5
+const FOOT_ON_GROUND_M = 0.5
 /** The most of a round that one foot can spend there. */
-const LONGEST = 0.4
+const MAX_SHARE_ON_GROUND = 0.4
 /** How high a foot comes behind the body. */
-const LIFT = 0.21
+const FOOT_LIFT_M = 0.21
 /** How much a foot still swings on the way it went after it leaves the ground. */
-const FOLLOW = 0.45
+const SWING_AFTER_PUSH = 0.45
 
 /** The part of a round that a foot stands still on the ground. */
-export const standsFor = (metres: number) => Math.min(LONGEST, REACH / metres)
+export const standsFor = (metres: number) =>
+  Math.min(MAX_SHARE_ON_GROUND, FOOT_ON_GROUND_M / metres)
 
 const around = (phase: number) => phase - Math.floor(phase)
 
@@ -31,7 +32,7 @@ export function footAt(phase: number, metres: number): Foot {
   if (at < stands) return { ahead: half - at * metres, up: 0, pitch: 0 }
   const way = (at - stands) / (1 - stands)
   // From behind to the front, leaving and landing the way the ground goes.
-  const push = -metres * (1 - stands) * FOLLOW
+  const push = -metres * (1 - stands) * SWING_AFTER_PUSH
   const [two, three] = [way * way, way * way * way]
   const ahead =
     (2 * three - 3 * two + 1) * -half +
@@ -41,7 +42,7 @@ export function footAt(phase: number, metres: number): Foot {
   return {
     ahead,
     // Up quickly behind, and low to the front.
-    up: LIFT * Math.sin(Math.PI * way ** 0.75),
+    up: FOOT_LIFT_M * Math.sin(Math.PI * way ** 0.75),
     pitch:
       1.05 * Math.sin(Math.PI * Math.min(1, way / 0.7)) ** 2 -
       0.35 * Math.sin(Math.PI * Math.max(0, (way - 0.6) / 0.4)) ** 2,

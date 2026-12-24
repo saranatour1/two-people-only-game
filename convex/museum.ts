@@ -134,7 +134,7 @@ export const returnPawn = mutation({
 const die = () => 1 + Math.floor(Math.random() * 6)
 
 /** Stores what happened in the game, and everything that follows from it. */
-async function advance(
+async function storeGame(
   ctx: MutationCtx,
   household: Doc<'households'>,
   game: rules.Game,
@@ -215,7 +215,7 @@ export const newGame = mutation({
     )
       throw new ConvexError('Finish this game first.')
     // Whoever asks for a game lets the other one begin.
-    await advance(ctx, household, {
+    await storeGame(ctx, household, {
       id: crypto.randomUUID(),
       players: [user._id, partner?._id ?? rules.FRAU_EBEL],
       pieces: rules.newPieces(),
@@ -243,7 +243,7 @@ export const roll = mutation({
   handler: async (ctx) => {
     const { household, game } = await requireTurn(ctx)
     if (game.rolled !== undefined) throw new ConvexError('You have rolled.')
-    await advance(ctx, household, rules.playRoll(game, die()))
+    await storeGame(ctx, household, rules.playRoll(game, die()))
     return null
   },
 })
@@ -258,7 +258,7 @@ export const move = mutation({
       .movesFor(game.pieces, game.turn, game.rolled)
       .find((one) => one.piece === piece && one.to === to)
     if (!chosen) throw new ConvexError('That piece cannot go there.')
-    await advance(ctx, household, rules.playMove(game, game.rolled, chosen))
+    await storeGame(ctx, household, rules.playMove(game, game.rolled, chosen))
     return null
   },
 })
@@ -286,7 +286,7 @@ export const deskPlays = internalMutation({
               rules.movesFor(game.pieces, game.turn, game.rolled),
             ),
           )
-    await advance(ctx, household, next)
+    await storeGame(ctx, household, next)
     return null
   },
 })

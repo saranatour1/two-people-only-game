@@ -13,9 +13,9 @@ export const STOOL_BLOCK = {
 export const BESIDE_STOOL = { x: STOOL.x + 0.6, z: STOOL.z } as const
 
 /** Faster than anyone walks, and slower than anyone runs, in metres a second. */
-export const RUNS = 3.2
+export const RUNNING_FROM_SPEED = 3.2
 /** Seconds of running until the plate slides, and until it is gone. */
-const SLIDES = 0.3
+const PLATE_SLIDES_AFTER_S = 0.3
 const FALLS = 0.9
 
 /** What no plate survives. */
@@ -38,9 +38,17 @@ export function balance(
   seconds: number,
 ): { ran: number; plate: 'fine' | 'slides' | 'falls' } {
   if (doing && SHAKES.includes(doing.id)) return { ran, plate: 'falls' }
-  const next = Math.max(0, ran + (speed > RUNS ? seconds : -seconds))
+  const next = Math.max(
+    0,
+    ran + (speed > RUNNING_FROM_SPEED ? seconds : -seconds),
+  )
   return {
     ran: next,
-    plate: next >= FALLS ? 'falls' : next >= SLIDES ? 'slides' : 'fine',
+    plate:
+      next >= FALLS
+        ? 'falls'
+        : next >= PLATE_SLIDES_AFTER_S
+          ? 'slides'
+          : 'fine',
   }
 }

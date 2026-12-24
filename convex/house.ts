@@ -4,7 +4,7 @@ import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner, feelAboutPet } from './anger'
 import { BIG_SPENDING_FROM } from './lib/anger'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { wages } from './lib/family'
 import type { NeedName } from './lib/catalog'
@@ -173,7 +173,7 @@ export const feed = mutation({
       })
       await worldTotals.inc(ctx, 'mealsRefused')
       await annoyPartner(ctx, user._id, { kind: 'food', itemId })
-      await remember(ctx, household._id, user._id, 'refused')
+      await rememberDeed(ctx, household._id, user._id, 'refused')
       await logEvent(
         ctx,
         household._id,
@@ -193,7 +193,7 @@ export const feed = mutation({
       needs: { ...household.needs, food },
       lastReaction: { kind: loved ? 'loved' : 'ate', itemId, at: now },
     })
-    await remember(ctx, household._id, user._id, loved ? 'loved' : 'ate')
+    await rememberDeed(ctx, household._id, user._id, loved ? 'loved' : 'ate')
     await scheduleNeedAlarm(ctx, household._id, 'food', food)
     // One it refused does not count: they have to try again.
     await jobDone(ctx, household._id, user._id, 'feed')
@@ -240,7 +240,7 @@ export const play = mutation({
           at: now,
         },
       })
-      await remember(ctx, household._id, user._id, 'played')
+      await rememberDeed(ctx, household._id, user._id, 'played')
       await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
       await logEvent(
         ctx,
@@ -264,7 +264,7 @@ export const play = mutation({
     await feelAboutPet(ctx, household._id, user._id, (mood) =>
       annoyedBy(mood, { kind: 'box', at: now, itemId }),
     )
-    await remember(ctx, household._id, user._id, 'box')
+    await rememberDeed(ctx, household._id, user._id, 'box')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,
@@ -311,7 +311,7 @@ export const playWithBox = mutation({
       lastReaction: { kind: 'box', itemId: 'box', at: now },
     })
     await putBoxDown(ctx, household)
-    await remember(ctx, household._id, user._id, 'box')
+    await rememberDeed(ctx, household._id, user._id, 'box')
     await scheduleNeedAlarm(ctx, household._id, 'fun', fun)
     await logEvent(
       ctx,

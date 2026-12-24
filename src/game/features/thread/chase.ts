@@ -6,25 +6,25 @@ import { endOf, strain, thread } from './thread.ts'
 /** How much faster than usual it goes after it. It has to outrun you. */
 export const HUNTS = 2.6
 /** From here it jumps, counted from where it lands, in metres. */
-const LEAPS = 0.75
+const LEAPS_FROM_M = 0.75
 /** Seconds. First it makes itself small and wiggles. */
-const CROUCHES = 0.55
+const CROUCHES_S = 0.55
 const FLIES = 0.34
 const HIGH = 0.2
 /** Close enough to its paws when it lands. */
-const CAUGHT = 0.34
+const CAUGHT_WITHIN_M = 0.34
 /** From its middle to its paws, as a share of how far its nose reaches. */
-const PAWS = 0.62
+const PAWS_SHARE_OF_REACH = 0.62
 /** It lets go when that much of the thread is stretched, or after a while. */
-const SLIPS = 0.98
+const SLIPS_AT_STRAIN = 0.98
 const CHEWS = 6
 /** What does not move is not alive, until it has moved this far. */
-const MOVED = 0.18
+const NOTICES_MOVE_FROM_M = 0.18
 /** It looks for a new way after its prey this often, and not for less. */
-const LOOKS_EVERY = 0.35
+const LOOKS_FOR_NEW_WAY_EVERY_S = 0.35
 const FURTHER = 0.25
 /** An end that hangs higher than this is out of reach. */
-const LOW = 0.25
+const OUT_OF_REACH_ABOVE_M = 0.25
 
 type Phase = 'after' | 'crouch' | 'leap' | 'has' | 'watches'
 type Hunt = {
@@ -90,14 +90,14 @@ export function chase(
   if (!end) return null
   hunt.since += seconds
   hunt.looked += seconds
-  const paws = reach * PAWS
+  const paws = reach * PAWS_SHARE_OF_REACH
   const away = ways(pet, end)
   const turn = away > 0.05 ? Math.atan2(end.x - pet.x, end.z - pet.z) : pet.turn
   const here = { x: pet.x, y: 0, z: pet.z }
 
   if (hunt.phase === 'has') {
     if (!thread.held) go('after')
-    else if (strain() > SLIPS) {
+    else if (strain() > SLIPS_AT_STRAIN) {
       thread.held = null
       go('after')
     } else if (hunt.since > CHEWS) {
@@ -108,7 +108,7 @@ export function chase(
     return { at: here, turn, does: 'has' }
   }
   if (hunt.phase === 'watches') {
-    if (ways(hunt.still, end) > MOVED) go('after')
+    if (ways(hunt.still, end) > NOTICES_MOVE_FROM_M) go('after')
     return { at: here, turn, does: 'watches' }
   }
   if (hunt.phase === 'leap') {
@@ -119,7 +119,9 @@ export function chase(
       z: hunt.from.z + (hunt.to.z - hunt.from.z) * share,
     }
     if (share === 1) {
-      const isIn = Math.abs(ways(at, end) - paws) < CAUGHT && end.y < LOW
+      const isIn =
+        Math.abs(ways(at, end) - paws) < CAUGHT_WITHIN_M &&
+        end.y < OUT_OF_REACH_ABOVE_M
       if (isIn) {
         thread.held = { ...end, y: 0.02 }
         thread.catches++
@@ -138,17 +140,17 @@ export function chase(
         }
       : here
   const isRoom =
-    ways(pet, lands) < LEAPS &&
+    ways(pet, lands) < LEAPS_FROM_M &&
     isFree(floor, lands, radius) &&
     isClear(floor, pet, lands, radius) &&
     !isTaken(lands)
   // In a corner it jumps on the spot.
-  const isNear = Math.abs(away - paws) < CAUGHT
-  const canLeap = end.y < LOW && (isRoom || isNear)
+  const isNear = Math.abs(away - paws) < CAUGHT_WITHIN_M
+  const canLeap = end.y < OUT_OF_REACH_ABOVE_M && (isRoom || isNear)
   if (hunt.phase === 'crouch') {
     // Gone again. It does not jump at nothing.
     if (!canLeap) go('after')
-    else if (hunt.since > CROUCHES) {
+    else if (hunt.since > CROUCHES_S) {
       hunt.from = { x: pet.x, z: pet.z }
       hunt.to = isRoom ? { x: lands.x, z: lands.z } : hunt.from
       go('leap')
@@ -161,7 +163,8 @@ export function chase(
     return { at: here, turn, does: 'crouch' }
   }
   const isOld =
-    !hunt.goal || (hunt.looked > LOOKS_EVERY && ways(hunt.goal, end) > FURTHER)
+    !hunt.goal ||
+    (hunt.looked > LOOKS_FOR_NEW_WAY_EVERY_S && ways(hunt.goal, end) > FURTHER)
   if (isOld) {
     // Not exactly there, or it would stand on it.
     hunt.goal = { x: end.x, z: end.z }

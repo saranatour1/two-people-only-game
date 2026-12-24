@@ -13,7 +13,7 @@ import { BRASS, DARK, Sign } from './shell'
  * Dingley Hall, the museum's pride: three metres wide, two metres high, with
  * fifteen rooms. In the real one nobody looks like you.
  */
-const PLINTH = 0.3
+const PLINTH_HEIGHT_M = 0.3
 const WIDE = 0.57
 const TALL = 0.44
 const DEEP = 0.66
@@ -294,9 +294,9 @@ const ROOMS: ReadonlyArray<Room> = [
   },
 ]
 /** Whose room looks a lot like yours. */
-const YOURS = 2
+const YOUR_ROOM = 2
 
-const floorOf = (row: number) => PLINTH + 0.03 + row * (TALL + 0.03)
+const floorOf = (row: number) => PLINTH_HEIGHT_M + 0.03 + row * (TALL + 0.03)
 const middleOf = (column: number) => COLUMNS[column] * (WIDE + 0.025)
 
 const WARES: ReadonlyArray<Ware> = ROOMS.flatMap(({ things }, index) =>
@@ -315,9 +315,9 @@ const WARES: ReadonlyArray<Ware> = ROOMS.flatMap(({ things }, index) =>
 const ROOF = floorOf(3)
 const FULL = 5 * (WIDE + 0.025) + 0.03
 /** How far the front of the house is from its middle. */
-const FRONT = 0.36
+const HOUSE_FRONT_M = 0.36
 /** How much smaller the dolls are than who they look like. */
-const DOLL = 0.235
+const DOLL_SCALE = 0.235
 
 export type Copied = {
   look: Look
@@ -330,21 +330,21 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
     <group position={[HALL.x, 0, HALL.z]}>
       <Baked>
         <Block
-          at={[0, PLINTH / 2, 0.05]}
-          size={[FULL + 0.3, PLINTH, 0.95]}
+          at={[0, PLINTH_HEIGHT_M / 2, 0.05]}
+          size={[FULL + 0.3, PLINTH_HEIGHT_M, 0.95]}
           color={DARK}
           scan="oak"
         />
         <Sign
           text="Dingley Hall"
-          at={[0, PLINTH / 2, 0.53]}
+          at={[0, PLINTH_HEIGHT_M / 2, 0.53]}
           width={0.8}
           ink="#f3ead4"
           paper="#3a2c22"
         />
         <Block
-          at={[0, (ROOF + PLINTH) / 2, -FRONT + 0.005]}
-          size={[FULL, ROOF - PLINTH, 0.03]}
+          at={[0, (ROOF + PLINTH_HEIGHT_M) / 2, -HOUSE_FRONT_M + 0.005]}
+          size={[FULL, ROOF - PLINTH_HEIGHT_M, 0.03]}
           color="#efe3c8"
           round={0.004}
         />
@@ -388,8 +388,8 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
         {[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((wall) => (
           <Block
             key={wall}
-            at={[wall * (WIDE + 0.025), (ROOF + PLINTH) / 2, 0.01]}
-            size={[0.026, ROOF - PLINTH, DEEP + 0.03]}
+            at={[wall * (WIDE + 0.025), (ROOF + PLINTH_HEIGHT_M) / 2, 0.01]}
+            size={[0.026, ROOF - PLINTH_HEIGHT_M, DEEP + 0.03]}
             color="#f3e9d2"
             round={0.004}
           />
@@ -453,11 +453,11 @@ export function DollsHouse({ dolls }: { dolls: ReadonlyArray<Copied> }) {
           <group
             key={index}
             position={[
-              middleOf(YOURS) + (index ? 0.13 : -0.13),
+              middleOf(YOUR_ROOM) + (index ? 0.13 : -0.13),
               floorOf(0),
               0.1,
             ]}
-            scale={DOLL}
+            scale={DOLL_SCALE}
           >
             <Person
               look={look}

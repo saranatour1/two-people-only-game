@@ -154,7 +154,7 @@ const FACES = [
   },
 ] as const
 /** Not in order, so that nobody can count along. */
-const TURNS = [0, 3, 1, 2, 0, 1, 3, 2, 1, 0, 2, 3]
+const ANSWER_ORDER = [0, 3, 1, 2, 0, 1, 3, 2, 1, 0, 2, 3]
 const FACE_MS = 850
 
 export function PhotoSheet({
@@ -172,7 +172,7 @@ export function PhotoSheet({
     const timer = setInterval(() => setTurn((now) => now + 1), FACE_MS)
     return () => clearInterval(timer)
   }, [])
-  const face = FACES[TURNS[turn % TURNS.length]]
+  const face = FACES[ANSWER_ORDER[turn % ANSWER_ORDER.length]]
   return (
     <Sheet title="Photo booth" className={width} onClose={onClose}>
       <div className="grid gap-4">

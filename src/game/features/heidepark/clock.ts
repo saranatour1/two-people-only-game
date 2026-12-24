@@ -2,7 +2,7 @@ import { serverNow } from '../../clock'
 import { frameTime } from '../../clock'
 
 /** Milliseconds that the two clocks may drift before it shows. */
-const DRIFT = 40
+const MAX_DRIFT_MS = 40
 let ahead: number | null = null
 
 /**
@@ -11,6 +11,6 @@ let ahead: number | null = null
  */
 export function rideTime() {
   const now = serverNow() - performance.now()
-  if (ahead === null || Math.abs(now - ahead) > DRIFT) ahead = now
+  if (ahead === null || Math.abs(now - ahead) > MAX_DRIFT_MS) ahead = now
   return ahead + frameTime()
 }

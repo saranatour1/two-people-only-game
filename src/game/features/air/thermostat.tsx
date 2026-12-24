@@ -11,9 +11,9 @@ const degrees = new Intl.NumberFormat('en-US', {
 })
 
 /** From lower left over the top to lower right, in degrees round the knob. */
-const START = -125
+const DIAL_START_DEGREES = -125
 const STEP = 50
-const angleOf = (dial: number) => START + dial * STEP
+const angleOf = (dial: number) => DIAL_START_DEGREES + dial * STEP
 const NAMES = ['Off', ...DIAL.slice(1).map(({ name }) => name)]
 
 const airIs = (fresh: number) =>

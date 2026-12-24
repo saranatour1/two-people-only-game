@@ -11,11 +11,11 @@ import { bondNow, hand } from './hand'
 import { partsOf } from './parts'
 
 /** The camera, seen from the pet. */
-const AWAY = 1.95
+const CAMERA_DISTANCE_M = 1.95
 /** Whoever kneels beside it is taller, and has a face too. */
-const BESIDE_IT = 0.1
+const ROOM_FOR_KNEELING_M = 0.1
 /** Further up and back, for a pet on a lap: whose lap is part of the picture. */
-const LAP = { further: 0.3, higher: 0.13 }
+const CAMERA_FOR_LAP = { further: 0.3, higher: 0.13 }
 const ABOVE = 0.85
 const WAYS = 24
 
@@ -39,8 +39,8 @@ function bestWay(body: Object3D) {
   for (let i = 0; i < WAYS; i++) {
     const way = (i / WAYS) * Math.PI * 2
     const eye = {
-      x: pet.x + Math.sin(way) * AWAY,
-      z: pet.z + Math.cos(way) * AWAY,
+      x: pet.x + Math.sin(way) * CAMERA_DISTANCE_M,
+      z: pet.z + Math.cos(way) * CAMERA_DISTANCE_M,
     }
     // Between its face and its side.
     const aside = Math.abs(
@@ -119,8 +119,8 @@ export default function CloseUp({
       way.current = bestWay(body)
     }
     const high = catSpot.on !== null
-    const away = AWAY + (high ? LAP.further : 0)
-    middle.y += high ? LAP.higher : BESIDE_IT
+    const away = CAMERA_DISTANCE_M + (high ? CAMERA_FOR_LAP.further : 0)
+    middle.y += high ? CAMERA_FOR_LAP.higher : ROOM_FOR_KNEELING_M
     const stand = leaves ? from.current : middle
     const goal = new Vector3(
       stand.x + Math.sin(way.current!) * away,

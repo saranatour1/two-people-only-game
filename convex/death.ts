@@ -157,7 +157,7 @@ const sinkingArgs = {
  * on the floor, and then it is too late. Until then anyone can call the 112.
  * Whoever calls this has made sure that there was a warning.
  */
-async function sink(
+async function startSinking(
   ctx: MutationCtx,
   who: Resident,
   cause: Exclude<rules.Cause, 'train'>,
@@ -224,7 +224,7 @@ export const tooLate = internalMutation({
     const residents = await usersIn(ctx, who.householdId)
     if (residents.some(({ online }) => online))
       await die(ctx, who, sinking.cause)
-    else await admit(ctx, who, sinking.cause, null)
+    else await admitToHospital(ctx, who, sinking.cause, null)
     return null
   },
 })
@@ -277,13 +277,13 @@ export const ambulance = internalMutation({
     const household = await ctx.db.get('households', who.householdId)
     const sinking = sinkingOf(household, who.userId)
     if (sinking?.id !== id || !sinking.help) return null
-    await admit(ctx, who, sinking.cause, sinking.help.by)
+    await admitToHospital(ctx, who, sinking.cause, sinking.help.by)
     return null
   },
 })
 
 /** Into a hospital bed, for one person and only for a few minutes. */
-async function admit(
+async function admitToHospital(
   ctx: MutationCtx,
   who: Resident,
   cause: rules.Cause,
@@ -338,7 +338,7 @@ export const nurse = mutation({
       here?.place !== there?.place ||
       !here ||
       !there ||
-      Math.hypot(here.x - there.x, here.z - there.z) > NURSE_REACH
+      Math.hypot(here.x - there.x, here.z - there.z) > NURSE_REACH_M
     )
       throw new ConvexError(`${theirs} is too far away.`)
     const health = household.players?.[partner._id]?.health ?? MAX_HEALTH
@@ -362,7 +362,7 @@ export const nurse = mutation({
   },
 })
 /** Browsers report where you are a moment late. */
-const NURSE_REACH = 2.5
+const NURSE_REACH_M = 2.5
 
 /**
  * Claws. The first scratch is a warning, whatever it costs. One soon after it
@@ -378,7 +378,7 @@ export async function scratched(
   const health = household?.players?.[who.userId]?.health ?? MAX_HEALTH
   const warned = household?.death?.players?.[who.userId]?.warned?.scratch
   if (rules.scratchKills(warned, { ...claws, health }, now, Math.random)) {
-    await sink(ctx, who, 'scratch')
+    await startSinking(ctx, who, 'scratch')
     return 'down'
   }
   if (!rules.scratchWarned(warned, now)) await warn(ctx, who, { scratch: now })
@@ -474,7 +474,7 @@ export const eatSalad = mutation({
         `${name} ate the potato salad, and it looked back.`,
         { kind: 'salad', by: user._id },
       )
-      await sink(ctx, who, 'salad')
+      await startSinking(ctx, who, 'salad')
       return 'ill'
     }
     if (stage === 'fresh') await heal(ctx, user._id, rules.SALAD_HEALS)
@@ -622,7 +622,7 @@ export const view = homeView({
 export const current = homeQuery(view)
 
 export const hooks: Hooks<'death'> = {
-  healthGone: async (ctx, who) => await sink(ctx, who, 'worn'),
+  healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),
   /** What going without sleep does: two warnings, some minutes apart, then this. */
   event: async (ctx, who) => {
     const { userId, householdId } = who
@@ -636,7 +636,7 @@ export const hooks: Hooks<'death'> = {
     const { sleepless } = household.death?.players?.[userId]?.warned ?? {}
     const stage = rules.sleeplessStage(sleepless, energy.at)
     if (stage === 'dead') {
-      await sink(ctx, who, 'sleepless')
+      await startSinking(ctx, who, 'sleepless')
       return true
     }
     await warn(ctx, who, { sleepless: { stage, at: now } })

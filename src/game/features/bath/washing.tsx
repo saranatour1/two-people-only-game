@@ -21,7 +21,13 @@ import { standAt, stopWalking } from '../../world/walker'
 import { hand, placeAt } from '../care/hand'
 import type { FeatureGame } from '../feature'
 import { ShampooIcon, ShowerIcon, StrokeIcon, TowelIcon } from './icons'
-import { CLOTH, HELPER, OVER, RUBS, WASHER } from './places'
+import {
+  TOWEL_THICKNESS_M,
+  HELPER,
+  SHOWER_ABOVE_FUR_M,
+  RUB_LENGTH_M,
+  WASHER,
+} from './places'
 import { lather, rubDry, shower } from './sounds'
 
 const STEPS: ReadonlyArray<{ id: Step; name: string }> = [
@@ -45,7 +51,7 @@ const SOUNDS: Partial<Record<Tool, () => void>> = {
 /** Where a button puts your hand, one after the other. */
 const ROUND: ReadonlyArray<Place> = ['back', 'belly', 'tail', 'back', 'cheeks']
 /** How far the mouse goes before that counts as a move, in pixels. */
-const MOVE_LENGTH = 60
+const MOVE_LENGTH_PX = 60
 export type Outcome = FunctionReturnType<typeof api.bath.wash>
 
 /**
@@ -99,9 +105,9 @@ export function Washing({
     if (latest.current.tool !== 'stroke') latest.current.onTool(TOOL_FOR[step])
   }, [step])
   useEffect(() => {
-    hand.doing.own.over = tool === 'shower' ? OVER : 0
-    hand.doing.own.rubs = RUBS[tool]
-    hand.doing.own.cloth = tool === 'towel' ? CLOTH : 0
+    hand.doing.own.over = tool === 'shower' ? SHOWER_ABOVE_FUR_M : 0
+    hand.doing.own.rubs = RUB_LENGTH_M[tool]
+    hand.doing.own.cloth = tool === 'towel' ? TOWEL_THICKNESS_M : 0
   }, [tool])
 
   const send = async (what: Tool, place: Place) => {
@@ -140,7 +146,7 @@ export function Washing({
           ? last.length + Math.hypot(x - last.x, y - last.y)
           : 0
         Object.assign(last, { x, y })
-        if (!place || last.length < MOVE_LENGTH) return
+        if (!place || last.length < MOVE_LENGTH_PX) return
         last.length = 0
         void send(tool, place)
       }}

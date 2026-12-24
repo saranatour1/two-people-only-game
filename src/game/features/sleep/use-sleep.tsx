@@ -46,13 +46,13 @@ const NOTICE_MS = 4_000
 const BEND_MS = 900
 const MAX_PINS = 3
 /** From this many metres on, a gift is not near home. */
-const FAR = 150
+const GIFT_IS_FAR_FROM_M = 150
 /** From the saddle, the bottles only have to be close to it, in metres. */
-const FROM_SADDLE = 2.6
+const REACH_FROM_SADDLE_M = 2.6
 /** The machine is larger, and getting off in front of it costs a fine. */
 const AT_MACHINE = { foot: 3, saddle: 5 }
 /** What you can do without getting off is offered together with getting off. */
-const ABOARD = { group: 'ride', aboard: true }
+const SPOTS_WITHOUT_GETTING_OFF = { group: 'ride', aboard: true }
 
 export type SleepState = NonNullable<
   FunctionReturnType<typeof api.sleep.current>
@@ -211,9 +211,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   if (place === 'town' && free) {
     if (handsFree(carrying))
       for (const { index, x, z } of clusters) {
-        if (!inReach({ x, z }, FROM_SADDLE)) continue
+        if (!inReach({ x, z }, REACH_FROM_SADDLE_M)) continue
         spots.push({
-          ...(ride && ABOARD),
+          ...(ride && SPOTS_WITHOUT_GETTING_OFF),
           id: `bottles-${index}`,
           x,
           z,
@@ -241,7 +241,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     if (toReturn > 0 && inReach(MACHINE, AT_MACHINE.saddle))
       spots.push({
         ...MACHINE,
-        ...(ride && ABOARD),
+        ...(ride && SPOTS_WITHOUT_GETTING_OFF),
         id: 'machine',
         y: 2.3,
         reach: AT_MACHINE.foot,
@@ -279,7 +279,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       id: `find-${number}`,
       name: `Gift for ${partner?.name}`,
       detail:
-        Math.hypot(x - HOME.x, z - HOME.z) > FAR ? 'Across town' : 'Near home',
+        Math.hypot(x - HOME.x, z - HOME.z) > GIFT_IS_FAR_FROM_M
+          ? 'Across town'
+          : 'Near home',
       Icon: BoxIcon,
       strong: true,
       // Some are at the other end of town.

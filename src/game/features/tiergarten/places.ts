@@ -148,7 +148,7 @@ const edges = ({ minX, maxX, minZ, maxZ }: Pen): Array<Block> => [
   { x: maxX, z: (minZ + maxZ) / 2, w: FENCE, d: maxZ - minZ },
 ]
 /** Low rails on both sides of the gate. */
-export const WINGS = [-1, 1].map((side) => ({
+export const GATE_RAILS = [-1, 1].map((side) => ({
   x: GATE.x,
   z: GATE.z + side * (GATE.half + 4),
   w: FENCE,
@@ -169,7 +169,7 @@ export const BLOCKS: ReadonlyArray<Block> = [
         ]
       : edges(pen),
   ),
-  ...WINGS,
+  ...GATE_RAILS,
   ...BENCHES.map(({ x, z, turn }) =>
     isSideways(turn)
       ? { x, z, w: BENCH.deep, d: BENCH.wide }
@@ -216,7 +216,7 @@ export function offPath(x: number, z: number) {
 }
 
 /** Trees keep this far from anything that was built. */
-const ROOM = 1.1
+const TREE_CLEARANCE_M = 1.1
 const inside = (
   { x, z, w, d }: { x: number; z: number; w: number; d: number },
   at: At,
@@ -234,17 +234,19 @@ const isInView = (at: At) =>
 
 const isTaken = (at: At) =>
   isInView(at) ||
-  offPath(at.x, at.z) < ROOM ||
+  offPath(at.x, at.z) < TREE_CLEARANCE_M ||
   ((at.x - POND.x) / (POND.rx + 1.5)) ** 2 +
     ((at.z - POND.z) / (POND.rz + 1.5)) ** 2 <
     1 ||
-  [...BLOCKS, ...SHELTERS].some((block) => inside(block, at, ROOM)) ||
+  [...BLOCKS, ...SHELTERS].some((block) =>
+    inside(block, at, TREE_CLEARANCE_M),
+  ) ||
   [penOf('meerkat'), penOf('owl')].some(
     ({ minX, maxX, minZ, maxZ }) =>
-      at.x > minX - ROOM &&
-      at.x < maxX + ROOM &&
-      at.z > minZ - ROOM &&
-      at.z < maxZ + ROOM,
+      at.x > minX - TREE_CLEARANCE_M &&
+      at.x < maxX + TREE_CLEARANCE_M &&
+      at.z > minZ - TREE_CLEARANCE_M &&
+      at.z < maxZ + TREE_CLEARANCE_M,
   ) ||
   BOULDERS.some(({ x, z, size }) => Math.hypot(x - at.x, z - at.z) < size + 1)
 

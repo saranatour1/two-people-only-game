@@ -15,7 +15,7 @@ import type { Out } from './sounds'
 export const LISTEN_MS = 250
 
 /** How much of the street comes in, and the highest pitch that does. */
-const WALLS = {
+const HEARD_THROUGH_WALLS = {
   closed: { through: 0.07, highest: 500 },
   tilted: { through: 0.3, highest: 2_600 },
   open: { through: 0.55, highest: 7_000 },
@@ -26,8 +26,8 @@ const NOTHING = { through: 0, highest: 500 }
 
 const throughTo = (place: Place, window: WindowIs) => {
   if (place === 'town') return STREET
-  if (place === 'flat') return WALLS[window]
-  if (place === 'visit') return WALLS.closed
+  if (place === 'flat') return HEARD_THROUGH_WALLS[window]
+  if (place === 'visit') return HEARD_THROUGH_WALLS.closed
   return place === 'stairs' ? STAIRWELL : NOTHING
 }
 

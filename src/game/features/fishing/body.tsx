@@ -13,7 +13,14 @@ import type { Texture } from 'three'
 import type { CatchId } from '../../../../convex/lib/fishing'
 import { LOOKS } from './looks'
 import type { FishId, JunkId } from './looks'
-import { BODY, EDGE, HIGH, edgesAt, isFish, pictureOf } from './paint'
+import {
+  BODY_END,
+  MARGIN_SHARE,
+  PICTURE_HEIGHT_SHARE,
+  edgesAt,
+  isFish,
+  pictureOf,
+} from './paint'
 
 /** What came out of the water, in your hands. Its picture is painted around it. */
 
@@ -38,14 +45,15 @@ function bodyOf(id: FishId) {
     const thin = 1 - 0.75 * t ** 3
     for (let index = 0; index <= ROUND; index++) {
       const angle = (index / ROUND) * Math.PI * 2
-      const x = 0.5 - t * BODY
+      const x = 0.5 - t * BODY_END
       const y = middle + Math.cos(angle) * half
       places.push(x, y, Math.sin(angle) * half * look.thick * thin)
       // A little inside, where the outline is.
       inPicture.push(
-        EDGE + (x + 0.5) * (1 - 2 * EDGE),
+        MARGIN_SHARE + (x + 0.5) * (1 - 2 * MARGIN_SHARE),
         0.5 +
-          ((middle + Math.cos(angle) * half * 0.97) * (1 - 2 * EDGE)) / HIGH,
+          ((middle + Math.cos(angle) * half * 0.97) * (1 - 2 * MARGIN_SHARE)) /
+            PICTURE_HEIGHT_SHARE,
       )
       if (step === ALONG || index === ROUND) continue
       const here = step * (ROUND + 1) + index
@@ -80,8 +88,8 @@ function finsOf(picture: HTMLCanvasElement) {
   while (first < last && isEmpty(first)) first++
   while (last > first && isEmpty(last)) last--
   const [top, bottom] = [first / height, (last + 1) / height]
-  const wide = 1 / (1 - 2 * EDGE)
-  const high = wide * HIGH
+  const wide = 1 / (1 - 2 * MARGIN_SHARE)
+  const high = wide * PICTURE_HEIGHT_SHARE
   const fins = new PlaneGeometry(wide, (bottom - top) * high)
   fins.translate(0, (0.5 - (top + bottom) / 2) * high, 0)
   const uv = fins.getAttribute('uv')

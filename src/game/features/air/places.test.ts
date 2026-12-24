@@ -5,7 +5,7 @@ import { SEATS, seatAt } from '../../world/seats.ts'
 import {
   CHAIR,
   CHAIR_SEATS,
-  PUSHED,
+  CHAIR_PUSHED_M,
   blocksOf,
   chairOf,
   holdAt,
@@ -64,7 +64,9 @@ test('you pull it backwards and push it forwards, always facing it', () => {
   const from = holdAt(CHAIR.front)
   const to = holdAt(CHAIR.aside)
   assert.equal(from.turn, to.turn)
-  assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - PUSHED) < 1e-9)
+  assert.ok(
+    Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - CHAIR_PUSHED_M) < 1e-9,
+  )
   const away = {
     x: CHAIR.front.x - from.x,
     z: CHAIR.front.z - from.z,

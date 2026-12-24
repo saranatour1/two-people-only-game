@@ -7,9 +7,9 @@ import { hurt } from './lib/players'
 
 const HURTS = 1
 /** Nobody has ever died of a toe. */
-const HARMLESS = 30
+const HEALTH_KEPT_BY_TOES = 30
 /** The diary does not need to hear about every single time. */
-const TELL_AGAIN_MS = 15 * 60_000
+const DIARY_LINE_EVERY_MS = 15 * 60_000
 const LOOK_BACK = 20
 /** What the furniture is called, and nothing else that a browser makes up. */
 const FURNITURE = ['dining table', 'coffee table', 'bed', 'armchair']
@@ -21,7 +21,7 @@ export const stub = mutation({
     const { user, household, name } = await requireHome(ctx)
     if (user.spot?.place !== 'flat' || !FURNITURE.includes(on)) return null
     const health = household.players?.[user._id]?.health ?? MAX_HEALTH
-    if (health > HARMLESS) await hurt(ctx, user._id, HURTS)
+    if (health > HEALTH_KEPT_BY_TOES) await hurt(ctx, user._id, HURTS)
     const latest = await ctx.db
       .query('events')
       .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
@@ -31,7 +31,7 @@ export const stub = mutation({
       ({ kind, by, _creationTime }) =>
         kind === 'toe' &&
         by === user._id &&
-        Date.now() - _creationTime < TELL_AGAIN_MS,
+        Date.now() - _creationTime < DIARY_LINE_EVERY_MS,
     )
     if (!known)
       await logEvent(

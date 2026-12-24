@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHousehold } from './lib/access'
 import { learn } from './lib/cookbook'
 import { mutation } from './lib/functions'
@@ -25,7 +25,7 @@ export async function jobDone(
 ): Promise<void> {
   // Food and a bath it remembers by themselves.
   if (job !== 'feed' && job !== 'bath' && !how)
-    await remember(ctx, householdId, userId, 'chore')
+    await rememberDeed(ctx, householdId, userId, 'chore')
   if ((job === 'trash' || job === 'bath') && !how)
     await learn(ctx, { householdId, userId }, job)
   const home = await ctx.db.get('households', householdId)

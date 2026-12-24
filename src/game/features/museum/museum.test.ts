@@ -20,7 +20,7 @@ import {
   HEAD_B,
   LEVELS,
   SEATS,
-  STOREY,
+  STOREY_HEIGHT_M,
   floorAt,
 } from './places.ts'
 import { describe, placeOf, wayOf } from './track.ts'
@@ -56,7 +56,7 @@ test('both flights lead from one floor to the next without a jump', () => {
         const next = floorAt(place, x, z)
         if (next !== place) {
           // The same steps, one storey apart.
-          before += next === high ? -STOREY : STOREY
+          before += next === high ? -STOREY_HEIGHT_M : STOREY_HEIGHT_M
           place = next
           changes++
         }

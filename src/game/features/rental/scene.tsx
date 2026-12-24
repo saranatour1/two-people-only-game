@@ -33,10 +33,10 @@ import { BASKET, BRAND_COLOR, FRAMES, piecesOf } from './shape'
 import { whirr } from './sound'
 
 /** How far away they are drawn and heard, in metres. */
-const FAR = 130
+const RIDES_DRAWN_WITHIN_M = 130
 const EARSHOT = 26
 /** Leaning on its stand, to the left. */
-const LEANS: Record<Kind, number> = { 'e-bike': 0.09, 'e-scooter': 0.1 }
+const LEAN_ON_STAND: Record<Kind, number> = { 'e-bike': 0.09, 'e-scooter': 0.1 }
 
 /** Shines as the fourth number of each colour says: see STUFF in shape.ts. */
 function surface() {
@@ -226,12 +226,13 @@ export function Parked({ kind, x, z, turn }: Vehicle) {
   const root = useRef<Group>(null)
   const shade = useShade(kind)
   useFrame(() => {
-    if (root.current) root.current.visible = away({ x, z }) < FAR
+    if (root.current)
+      root.current.visible = away({ x, z }) < RIDES_DRAWN_WITHIN_M
   })
   return (
     <group ref={root} position={[x, 0, z]} rotation={[0, turn, 0]}>
       <primitive object={shade} />
-      <group rotation={[0, 0, -LEANS[kind]]}>
+      <group rotation={[0, 0, -LEAN_ON_STAND[kind]]}>
         <mesh
           geometry={piecesOf(kind).whole}
           material={materials().surface}
@@ -245,7 +246,7 @@ export function Parked({ kind, x, z, turn }: Vehicle) {
 }
 
 /** Where a bag of bottles hangs on a scooter: in front of the handlebars. */
-const HOOK = [0, 0.42, 0.52] as const
+const BAG_HOOK = [0, 0.42, 0.52] as const
 
 const pedalPlace = new Vector3()
 const forkPlace = new Matrix4()
@@ -383,7 +384,7 @@ export function Ridden({
             <sphereGeometry args={[0.02, 12, 10]} />
           </mesh>
           {kind === 'e-scooter' && isBottleBag(carrying) && (
-            <group position={HOOK} scale={0.62}>
+            <group position={BAG_HOOK} scale={0.62}>
               <Held itemId={carrying!} />
             </group>
           )}
@@ -402,7 +403,8 @@ export function Ridden({
 export function Row({ x, z, turn }: Stand) {
   const root = useRef<Group>(null)
   useFrame(() => {
-    if (root.current) root.current.visible = away({ x, z }) < FAR * 1.5
+    if (root.current)
+      root.current.visible = away({ x, z }) < RIDES_DRAWN_WITHIN_M * 1.5
   })
   const { paint, poster } = materials()
   return (

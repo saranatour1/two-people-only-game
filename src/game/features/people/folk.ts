@@ -51,10 +51,10 @@ function onTime(id: string): Body {
 export const bodyOf = (id: string): Body => bodies.get(id) ?? onTime(id)
 
 /** Seconds they catch up on in one second. */
-const HURRY = 0.5
+const CATCHES_UP_PER_S = 0.5
 
 /** They have things to do. It also keeps them in one place for both players. */
-const PATIENCE = 40
+const WAITS_AT_MOST_S = 40
 
 /**
  * Goes on with their day, or waits for a player who stands there. They always
@@ -81,7 +81,7 @@ export function liveOn(
   bodies.set(id, body)
   const seconds = now() - body.at
   body.at = now()
-  if (body.late >= PATIENCE) body.fedUpWaiting = true
+  if (body.late >= WAITS_AT_MOST_S) body.fedUpWaiting = true
   if (!isNear) body.fedUpWaiting = false
   const waits =
     isTalking || isWatching || isBlocked || (isNear && !body.fedUpWaiting)
@@ -90,10 +90,10 @@ export function liveOn(
     body.speed = 0
     return Object.assign(body, { waits })
   }
-  const catchUp = Math.min(body.late, seconds * HURRY)
+  const catchUp = Math.min(body.late, seconds * CATCHES_UP_PER_S)
   body.late -= catchUp
   Object.assign(body, whereabouts(id, now() - body.late))
-  if (catchUp) body.speed *= 1 + HURRY
+  if (catchUp) body.speed *= 1 + CATCHES_UP_PER_S
   return Object.assign(body, { waits })
 }
 

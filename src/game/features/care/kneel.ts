@@ -7,7 +7,7 @@ import { boxBlock } from '../../world/pet-places.ts'
 const WAYS = 24
 const BODY = 0.26
 /** Two people this far apart do not reach through each other. */
-const APART = 0.85
+const KNEEL_APART_M = 0.85
 
 /** The flat with the open box in it, which is as big as the pet needs. */
 export const floorWith = (box: number) => ({
@@ -36,7 +36,10 @@ export function kneelAt(
       turn: Math.atan2(-Math.sin(way), -Math.cos(way)),
     }
     if (!isFree(floor, at, BODY)) continue
-    if (partner && Math.hypot(at.x - partner.x, at.z - partner.z) < APART)
+    if (
+      partner &&
+      Math.hypot(at.x - partner.x, at.z - partner.z) < KNEEL_APART_M
+    )
       continue
     const off = Math.min(i, WAYS - i)
     if (!best || off < best.off) best = { off, at }

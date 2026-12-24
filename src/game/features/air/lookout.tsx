@@ -6,16 +6,16 @@ import { gaze, lookAtPointer, lookTo } from './gaze'
 import { Button } from '~/components/ui/button'
 
 /** Radians for one press of an arrow key. */
-const STEP = 0.16
+const TURN_PER_KEY_PRESS = 0.16
 const TURNS: Record<string, readonly [right: number, up: number]> = {
-  ArrowLeft: [-STEP, 0],
-  KeyA: [-STEP, 0],
-  ArrowRight: [STEP, 0],
-  KeyD: [STEP, 0],
-  ArrowUp: [0, STEP / 2],
-  KeyW: [0, STEP / 2],
-  ArrowDown: [0, -STEP / 2],
-  KeyS: [0, -STEP / 2],
+  ArrowLeft: [-TURN_PER_KEY_PRESS, 0],
+  KeyA: [-TURN_PER_KEY_PRESS, 0],
+  ArrowRight: [TURN_PER_KEY_PRESS, 0],
+  KeyD: [TURN_PER_KEY_PRESS, 0],
+  ArrowUp: [0, TURN_PER_KEY_PRESS / 2],
+  KeyW: [0, TURN_PER_KEY_PRESS / 2],
+  ArrowDown: [0, -TURN_PER_KEY_PRESS / 2],
+  KeyS: [0, -TURN_PER_KEY_PRESS / 2],
 }
 
 /** What you can do at the window. The street behind it is drawn by the town. */

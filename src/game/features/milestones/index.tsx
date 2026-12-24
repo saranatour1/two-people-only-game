@@ -9,7 +9,7 @@ import { formatSignedMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
 
 /** After the line about what you did to deserve it. */
-const WAITS_MS = 6_000
+const SHOWN_AFTER_MS = 6_000
 const SHOWN_MS = 5_000
 
 /** New ones one after the other, and which of them you have not looked at. */
@@ -43,11 +43,11 @@ function useFresh(reached: Record<string, number> | null | undefined) {
     const starts = setTimeout(() => {
       setShown(next)
       chime()
-    }, WAITS_MS)
+    }, SHOWN_AFTER_MS)
     const ends = setTimeout(() => {
       setShown(null)
       setQueue((all) => all.slice(1))
-    }, WAITS_MS + SHOWN_MS)
+    }, SHOWN_AFTER_MS + SHOWN_MS)
     return () => {
       clearTimeout(starts)
       clearTimeout(ends)

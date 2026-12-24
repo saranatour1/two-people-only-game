@@ -20,7 +20,7 @@ const HANNES: Look = {
   width: 2,
 }
 /** Every body costs time to draw, so he waits until you come close. */
-const APPEAR = 45
+const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
@@ -28,12 +28,12 @@ const { width: W, depth: D } = FRONT
 const TALL = 2.9
 const COUNTER = 1.02
 /** He stands on a step, or he could not look over the counter. */
-const STEP = 0.62
+const HOST_STEP_HEIGHT_M = 0.62
 const GREEN = '#28473a'
 const OAK = '#9a6b3f'
 const DARK = '#4a2f1d'
 /** How far the house has sunk on one side, in radians. */
-const CROOKED = 0.035
+const HOUSE_TILT = 0.035
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 function paint(
@@ -60,7 +60,7 @@ export default function Pub({ isOpen }: { isOpen: boolean }) {
     if (wait.current > 0) return
     wait.current = 0.4
     const away = Math.hypot(walker.x - PUB.x, walker.z - PUB.z)
-    setNear((was) => away < (was ? VANISH : APPEAR))
+    setNear((was) => away < (was ? VANISH : HOST_APPEARS_WITHIN_M))
   })
   return (
     <group position={[PUB.x, 0, PUB.z]} rotation={[0, PUB.turn, 0]}>
@@ -188,7 +188,7 @@ function Shell() {
         </group>
       ))}
       {/* The roof hangs over to one side. */}
-      <group position={[0, TALL, 0]} rotation={[0, 0, CROOKED]}>
+      <group position={[0, TALL, 0]} rotation={[0, 0, HOUSE_TILT]}>
         <Block
           at={[0, 0.08, -D / 2 + 0.3]}
           size={[W + 0.3, 0.14, D + 0.7]}
@@ -270,7 +270,7 @@ function Lettering() {
   )
   return (
     <>
-      <group position={[0, 2.72, 0.14]} rotation={[0, 0, CROOKED]}>
+      <group position={[0, 2.72, 0.14]} rotation={[0, 0, HOUSE_TILT]}>
         <Block at={[0, 0, 0]} size={[W, 0.5, 0.08]} color={GREEN} rough={0.5} />
         <mesh position={[0, 0, 0.045]}>
           <planeGeometry args={[W - 0.2, 0.45]} />
@@ -303,7 +303,7 @@ function Host() {
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, STEP, 0]}>
+    <group position={[0, HOST_STEP_HEIGHT_M, 0]}>
       <Person
         look={HANNES}
         carrying={null}

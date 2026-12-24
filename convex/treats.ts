@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { affectionAfter, heldAt } from './lib/care'
 import { findItem } from './lib/catalog'
@@ -120,7 +120,7 @@ export const finish = mutation({
     })
     const packaging = LEFT_OF_PET_FOOD[itemId]
     if (packaging) await addTrash(ctx, household._id, packaging)
-    await remember(ctx, household._id, user._id, 'licked')
+    await rememberDeed(ctx, household._id, user._id, 'licked')
     await logEvent(
       ctx,
       household._id,

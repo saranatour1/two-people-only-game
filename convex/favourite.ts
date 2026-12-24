@@ -26,9 +26,9 @@ import { homeQuery, homeView } from './lib/homeView'
 type Home = Doc<'households'>
 
 /** In front of the sofa, between the two of you and the coffee table. */
-const FRONT = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
+const FRONT_OF_SOFA = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
 /** Holds on to it a little longer, so it does not wander off before it jumps. */
-const SLACK_MS = 2_000
+const HELD_LONGER_MS = 2_000
 
 const isFull = ({ needs }: Home, now: number) =>
   // Not quite full is too full as well, by the time it would ask.
@@ -39,7 +39,7 @@ const isFull = ({ needs }: Home, now: number) =>
  * never fails. Only for what the pet itself has noticed. How it took that also
  * makes them angry at it, or helps them get over it.
  */
-export async function remember(
+export async function rememberDeed(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   userId: Id<'users'>,
@@ -126,7 +126,7 @@ export const gather = mutation({
       care: {
         ...care,
         crossUntil: undefined,
-        held: { ...FRONT, until: until + SLACK_MS },
+        held: { ...FRONT_OF_SOFA, until: until + HELD_LONGER_MS },
       },
     }))
     await ctx.scheduler.runAt(until, internal.favourite.decide, {

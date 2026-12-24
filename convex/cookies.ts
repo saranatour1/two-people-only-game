@@ -17,7 +17,7 @@ import {
 } from './lib/people'
 import { heal } from './lib/players'
 import {
-  answer,
+  inWordsOfFlat,
   knownTo,
   nameOf,
   patchTown,
@@ -83,7 +83,7 @@ export const bringIn = mutation({
       `${name} carried ${nameOf(household, 'grandma')}’s cookies in and got one.`,
       { kind: 'people', by: user._id },
     )
-    return answer(
+    return inWordsOfFlat(
       household,
       'Eleven. I counted. You may have one. One.',
       'glad',
@@ -115,7 +115,7 @@ export const sorry = mutation({
       `${name} said sorry to ${nameOf(household, 'grandma')} and paid for the cookies.`,
       { kind: 'people', by: user._id, money: -APOLOGY_COSTS },
     )
-    return answer(
+    return inWordsOfFlat(
       household,
       'Hm. That covers the butter. My nerves are extra.',
       'cross',

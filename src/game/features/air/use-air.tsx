@@ -36,9 +36,9 @@ const Facade = lazy(() => import('./facade'))
 const Cold = lazy(() => import('./breath'))
 
 /** Nobody sits down on it, or pushes it again, before it stands. */
-const MOVES_MS = 2_300
+const CHAIR_MOVES_MS = 2_300
 /** The knob is turned past other numbers first. Only the last one counts. */
-const SETTLES_MS = 500
+const DIAL_SETTLES_MS = 500
 
 const parked = isParked('air')
 const TURNS: ReadonlyArray<{ to: WindowIs; label: string }> = [
@@ -69,7 +69,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
     const timer = setTimeout(async () => {
       await latest.current?.run(() => turnHeating({ dial: turned }))
       setTurned((now) => (now === turned ? null : now))
-    }, SETTLES_MS)
+    }, DIAL_SETTLES_MS)
     return () => clearTimeout(timer)
   }, [turned, turnHeating])
   const news = useNews(stored && (stored.said ?? null))
@@ -139,7 +139,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
   const sitting = seat && CHAIR_SEATS.includes(seat) ? seat : null
   const taken =
     partner !== null && seatAt(CHAIR_SEATS, 'flat', partner)?.id === group
-  const settled = now - (air.moved?.at ?? 0) > MOVES_MS
+  const settled = now - (air.moved?.at ?? 0) > CHAIR_MOVES_MS
 
   const spots: Array<Spot> = []
   if (place === 'flat' && sitting)

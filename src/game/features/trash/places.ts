@@ -3,7 +3,7 @@ import type { BinId } from '../../../../convex/lib/trash.ts'
 import type { Block } from '../../world/levels'
 
 /** The way the wall faces: across the street. */
-export const TURN = -1.386
+export const WALL_FACES = -1.386
 const APART = 0.7
 
 type BinLook = {
@@ -27,9 +27,9 @@ export const WHEELED: ReadonlyArray<BinLook> = ROW_LOOKS.map((look, index) => {
   const along = (index - 1.5) * APART
   return {
     ...look,
-    x: BINS_AT.x + Math.cos(TURN) * along,
-    z: BINS_AT.z - Math.sin(TURN) * along,
-    turn: TURN,
+    x: BINS_AT.x + Math.cos(WALL_FACES) * along,
+    z: BINS_AT.z - Math.sin(WALL_FACES) * along,
+    turn: WALL_FACES,
   }
 })
 /** Nobody has glass at the house. The whole street shares this one. */
@@ -54,7 +54,7 @@ export const inFront = ({ x, z, turn }: BinLook, out: number) => ({
 })
 
 /** On top of a lid. */
-export const LID = 1.12
+export const LID_HEIGHT_M = 1.12
 export const GLASS_TOP = 1.5
 
 /** On the floor in front of the bin, further back first. */

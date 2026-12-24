@@ -318,38 +318,41 @@ const ON_BELLY = {
   grip: { fingers: [-1, 0.1, 0.35], palm: [-0.35, 0, -1] },
 } as const
 /** Which way fingers and palm look when they hold something between them. */
-const BETWEEN = { fingers: [-0.12, 0.12, 1], palm: [-1, 0, -0.12] } as const
+const PALMS_FACING = {
+  fingers: [-0.12, 0.12, 1],
+  palm: [-1, 0, -0.12],
+} as const
 /** The same for a hand that lies on something. */
-const ONTO = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
+const PALMS_DOWN = { fingers: [0, -0.1, 1], palm: [0, -1, -0.1] } as const
 /** Where the elbows go meanwhile, in metres from the shoulder. */
-const ASIDE = [0.3, -0.12, 0.1] as const
+const ELBOWS_ASIDE = [0.3, -0.12, 0.1] as const
 /** The same for a hand that reaches out by itself: down, and not to the side. */
-const BELOW = [0.14, -0.26, 0.04] as const
+const ELBOWS_DOWN = [0.14, -0.26, 0.04] as const
 /** How far the joints of a finger bend on something, and when they scratch it. */
-const LAID = [0.1, 0.16, 0.12] as const
+const FINGERS_FLAT = [0.1, 0.16, 0.12] as const
 const SCRATCHING = [0.35, 0.75, 0.5] as const
 /** The same around something they hold on to. */
-const CLOSED = [1.25, 1.2, 0.6] as const
+const FINGERS_CLOSED = [1.25, 1.2, 0.6] as const
 /** Seconds for one scratch. */
-const SCRATCHES = 0.26
+const SCRATCH_TAKES_S = 0.26
 /** The most that arms stretch to get around something. */
-const STRETCH = 1.8
+const MAX_ARM_STRETCH = 1.8
 /** The same for a hand on a pet, which must not end in the air. */
-const FURTHEST = 2.4
+const MAX_STRETCH_TO_PET = 2.4
 /** From the wrist to the middle of the hand, in metres. */
-const WRIST = 0.05
+const WRIST_TO_HAND_M = 0.05
 /** From there to where a flat hand lies on something: under its knuckles. */
-const KNUCKLES = 0.065
+const HAND_TO_KNUCKLES_M = 0.065
 /** And how far above it the middle of the hand is, as hands are thick. */
-const THICK = 0.03
+const HAND_THICKNESS_M = 0.03
 /** How thick a hand is around something it holds. */
-const IN_FIST = 0.045
+const FIST_THICKNESS_M = 0.045
 /** Which way the fingers go, seen from the bone of a hand. */
 const ALONG = new Vector3(1, 0, 0)
 /** From that bone to a phone on the palm, in the centimetres of the bones. */
-const IN_PALM = 9.5
+const BONE_TO_PHONE_CM = 9.5
 /** How far each joint of a curled finger bends, in radians. */
-const CURL = 1.15
+const CURLED_JOINT_ANGLE = 1.15
 
 /**
  * Bends arms and head into a pose. Call `before` ahead of the animation of each
@@ -416,7 +419,11 @@ export function poser(figure: Object3D) {
   phone.castShadow = true
   phone.visible = false
   // On the palm, across the fingers.
-  phone.position.set(9, IN_PALM * Math.cos(ROLL), -IN_PALM * Math.sin(ROLL))
+  phone.position.set(
+    9,
+    BONE_TO_PHONE_CM * Math.cos(ROLL),
+    -BONE_TO_PHONE_CM * Math.sin(ROLL),
+  )
   phone.rotation.x = -ROLL
   arms.R[2].add(phone)
 
@@ -470,7 +477,7 @@ export function poser(figure: Object3D) {
     for (const { one, turn } of lent) turn.copy(one.quaternion)
     root.updateWorldMatrix(true, false)
     root.getWorldQuaternion(facing)
-    const { fingers, palm } = single ? ONTO : BETWEEN
+    const { fingers, palm } = single ? PALMS_DOWN : PALMS_FACING
     for (const side of single ? [-1] : [1, -1]) {
       const [upper, lower, end] = arms[side > 0 ? 'L' : 'R']
       const toward = (into: Vector3, [out, up, front]: Offset) =>
@@ -478,9 +485,11 @@ export function poser(figure: Object3D) {
       upper.getWorldPosition(joint)
       goal.set(hand.side * side, hand.y, hand.z)
       root.localToWorld(goal).sub(joint)
-      goal.sub(toward(along, fingers).normalize().multiplyScalar(WRIST))
+      goal.sub(
+        toward(along, fingers).normalize().multiplyScalar(WRIST_TO_HAND_M),
+      )
       stretch([upper, lower, end], share)
-      toward(bend, ASIDE)
+      toward(bend, ELBOWS_ASIDE)
       fold([upper, lower, end], share)
       turnHand(end, lower, toward, { fingers, palm }, share)
     }
@@ -532,10 +541,12 @@ export function poser(figure: Object3D) {
     goal
       .copy(at)
       .sub(joint)
-      .addScaledVector(flat, -KNUCKLES)
-      .addScaledVector(out, THICK)
-    stretch(arm, reach, FURTHEST)
-    bend.set(BELOW[0] * outwards, BELOW[1], BELOW[2]).applyQuaternion(facing)
+      .addScaledVector(flat, -HAND_TO_KNUCKLES_M)
+      .addScaledVector(out, HAND_THICKNESS_M)
+    stretch(arm, reach, MAX_STRETCH_TO_PET)
+    bend
+      .set(ELBOWS_DOWN[0] * outwards, ELBOWS_DOWN[1], ELBOWS_DOWN[2])
+      .applyQuaternion(facing)
     fold([upper, lower, end], reach)
     turnHand(
       end,
@@ -547,14 +558,14 @@ export function poser(figure: Object3D) {
       },
       reach,
     )
-    const beat = calm() ? 0 : performance.now() / 1_000 / SCRATCHES
+    const beat = calm() ? 0 : performance.now() / 1_000 / SCRATCH_TAKES_S
     fingers[which].forEach((finger, index) => {
       // One after the other, or it looks like a rake.
       const pull = 0.5 + 0.5 * Math.sin((beat - index * 0.12) * Math.PI * 2)
       finger.forEach((part, joint) => {
         const bends = closed
-          ? CLOSED[joint]
-          : LAID[joint] + SCRATCHING[joint] * scratch * pull
+          ? FINGERS_CLOSED[joint]
+          : FINGERS_FLAT[joint] + SCRATCHING[joint] * scratch * pull
         part.quaternion.slerp(
           swing.setFromEuler(angles.set(0, 0, bends, 'XYZ')),
           reach,
@@ -567,7 +578,7 @@ export function poser(figure: Object3D) {
   function stretch(
     [upper, lower, end]: Array<Object3D>,
     share: number,
-    most = STRETCH,
+    most = MAX_ARM_STRETCH,
   ) {
     upper.getWorldPosition(joint)
     const length =
@@ -685,8 +696,11 @@ export function poser(figure: Object3D) {
         if (more.works === 'stirs' && more.grip)
           spoonHand(goal)
             .sub(joint)
-            .addScaledVector(toward(target, more.grip.fingers), -KNUCKLES)
-            .addScaledVector(toward(target, more.grip.palm), -IN_FIST)
+            .addScaledVector(
+              toward(target, more.grip.fingers),
+              -HAND_TO_KNUCKLES_M,
+            )
+            .addScaledVector(toward(target, more.grip.palm), -FIST_THICKNESS_M)
         else if (more.works && !calm()) {
           const beat = performance.now()
           const lifted = Math.max(0, Math.sin(beat / 190))
@@ -709,8 +723,9 @@ export function poser(figure: Object3D) {
         if (more.grip) turnHand(end, lower, toward, more.grip, share)
       }
       if (more.points || more.fist)
-        for (const joint of curled) joint.rotateZ(CURL * share)
-      if (more.fist) for (const joint of pointing) joint.rotateZ(CURL * share)
+        for (const joint of curled) joint.rotateZ(CURLED_JOINT_ANGLE * share)
+      if (more.fist)
+        for (const joint of pointing) joint.rotateZ(CURLED_JOINT_ANGLE * share)
       if (more.nod !== undefined) {
         own
           .copy(facing)

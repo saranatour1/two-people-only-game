@@ -3,8 +3,8 @@ import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { annoyPartner, easeBoth } from './anger'
-import { remember } from './favourite'
+import { annoyPartner, easeAngerOfBoth } from './anger'
+import { rememberDeed } from './favourite'
 import { requireHome, requireHousehold, requireOpen } from './lib/access'
 import { affectionAfter } from './lib/care'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
@@ -163,7 +163,7 @@ async function endWalk(
   }))
   if (fun > 0) {
     await scheduleNeedAlarm(ctx, household._id, 'fun', raised)
-    await remember(ctx, household._id, walk.by, 'walked')
+    await rememberDeed(ctx, household._id, walk.by, 'walked')
     await learn(ctx, { householdId: household._id, userId: walk.by }, 'walk')
   }
   const line = rules.diaryLine(
@@ -600,7 +600,7 @@ export const find = mutation({
       throw new ConvexError(`${petName} is not here.`)
     await setOut(ctx, household._id, user._id, 'lead', spotOf(user))
     // Nobody is thanked for finding what they let run off.
-    if (lost.trail) await remember(ctx, household._id, user._id, 'found')
+    if (lost.trail) await rememberDeed(ctx, household._id, user._id, 'found')
     await logEvent(
       ctx,
       household._id,
@@ -686,7 +686,7 @@ export const together = mutation({
     await patchStroll(ctx, household._id, { easedAt: now })
     // Taking a hand is only the start of it.
     if (easedAt || now - (hands?.at ?? 0) > rules.STROLL_EASES_EVERY_MS / 2)
-      await easeBoth(ctx, household._id, rules.EASE)
+      await easeAngerOfBoth(ctx, household._id, rules.EASE)
     return null
   },
 })
@@ -725,7 +725,8 @@ export const buyCoffee = mutation({
         { userId: _id, householdId: household._id },
         rules.COFFEE_ENERGY,
       )
-    if (partner) await easeBoth(ctx, household._id, rules.COFFEE_EASES_ANGER)
+    if (partner)
+      await easeAngerOfBoth(ctx, household._id, rules.COFFEE_EASES_ANGER)
     await logEvent(
       ctx,
       household._id,

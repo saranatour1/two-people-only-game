@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import { remember } from './favourite'
+import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { FULL_LEVEL, MAX_BOXES, needLevel } from './lib/catalog'
 import * as rules from './lib/fishing'
@@ -47,7 +47,7 @@ export const hooks: Hooks<'fishing'> = {
 }
 
 /** How far from the bank a browser may still think you are, in metres. */
-const NEAR = 4
+const BANK_REACH_M = 4
 
 const isAt = (
   water: rules.WaterId,
@@ -56,7 +56,9 @@ const isAt = (
   spot?.place === 'town' &&
   rules
     .findWater(water)
-    .stands.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < NEAR)
+    .stands.some(
+      ({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < BANK_REACH_M,
+    )
 
 /** Writes down the tasks that are done now, and says so to whoever did it. */
 async function announce(
@@ -382,7 +384,7 @@ export const serve = mutation({
       needs: { ...needs, food },
       lastReaction: { kind: verdict, itemId: 'fish', at: now },
     })
-    await remember(ctx, _id, user._id, verdict)
+    await rememberDeed(ctx, _id, user._id, verdict)
     if (isEaten) {
       await addTrash(ctx, _id, 'fishbones')
       await scheduleNeedAlarm(ctx, _id, 'food', food)

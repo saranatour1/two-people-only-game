@@ -13,7 +13,7 @@ import {
   CHESS,
   FLIGHT_B,
   GLASS,
-  STOREY,
+  STOREY_HEIGHT_M,
   TEACHER,
 } from './places'
 import {
@@ -65,13 +65,13 @@ export function Top({
         <Planks at={[(GLASS.to + RIGHT) / 2, BACK]} length={RIGHT - GLASS.to} />
         <Planks at={[LEFT, 0.4]} length={8} turn={EAST} />
         <Block
-          at={[LEFT - 0.05, -STOREY / 2, 0.6]}
-          size={[0.1, STOREY, 4.4]}
+          at={[LEFT - 0.05, -STOREY_HEIGHT_M / 2, 0.6]}
+          size={[0.1, STOREY_HEIGHT_M, 4.4]}
           color="#a89c86"
           scan="plaster"
           round={0.004}
         />
-        <StairsB y={-STOREY} />
+        <StairsB y={-STOREY_HEIGHT_M} />
         <Railing from={[HOLE, FLIGHT_B.from]} to={[HOLE, FLIGHT_B.to]} />
         <Railing
           from={[LEFT + 0.05, FLIGHT_B.from]}
@@ -166,15 +166,15 @@ function Planks({
 }
 
 /** Radians. The glass leans out over the street. */
-const LEAN = 0.2
+const GLASS_LEANS_OUT = 0.2
 const WIDE = GLASS.to - GLASS.from
-const TALL = HIGH / Math.cos(LEAN)
+const TALL = HIGH / Math.cos(GLASS_LEANS_OUT)
 const PANES = 5
 
 const Frames = () => (
   <group
     position={[(GLASS.from + GLASS.to) / 2, 0, GLASS.z]}
-    rotation={[-LEAN, 0, 0]}
+    rotation={[-GLASS_LEANS_OUT, 0, 0]}
   >
     {Array.from({ length: PANES + 1 }, (_, index) => (
       <Block
@@ -204,7 +204,7 @@ function Outlook() {
   return (
     <mesh
       position={[(GLASS.from + GLASS.to) / 2, HIGH / 2, GLASS.z - 0.34]}
-      rotation={[-LEAN, 0, 0]}
+      rotation={[-GLASS_LEANS_OUT, 0, 0]}
     >
       <planeGeometry args={[WIDE, TALL]} />
       <Outside map={map} />

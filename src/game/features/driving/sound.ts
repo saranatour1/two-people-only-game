@@ -10,18 +10,18 @@ import { gearFor, turnsAt } from './gears'
  * it fires a second in the recording, and `long` how many seconds until it
  * repeats. A little of the loop is on both sides of it, for the MP3.
  */
-const LOOPS = {
+const ENGINE_LOOPS = {
   idle: { name: 'car-idle', turns: 44, long: 5.6116 },
   revs: { name: 'car-revs', turns: 74, long: 3.7021 },
 } as const
 const MARGIN = 0.12
 /** Between these, one loop takes over from the other. */
-const BLEND = { from: 44, to: 62 }
+const LOOP_BLEND = { from: 44, to: 62 }
 /** Seconds after the door until the key turns, and until the engine runs. */
-const KEY = 0.75
+const KEY_TURNS_AFTER_S = 0.75
 const RUNS = 1.9
 /** Seconds that the clutch is down between two gears. */
-const CLUTCH = 0.22
+const CLUTCH_DOWN_S = 0.22
 
 function build() {
   const audio = openAudio()
@@ -30,7 +30,10 @@ function build() {
   const muffler = audio.createBiquadFilter()
   muffler.type = 'lowpass'
   muffler.connect(out).connect(audio.destination)
-  const loop = ({ name, long }: (typeof LOOPS)[keyof typeof LOOPS]) => {
+  const loop = ({
+    name,
+    long,
+  }: (typeof ENGINE_LOOPS)[keyof typeof ENGINE_LOOPS]) => {
     const buffer = takeOf(name)
     if (!buffer) return null
     const source = audio.createBufferSource()
@@ -43,8 +46,8 @@ function build() {
     source.connect(loudness).connect(muffler)
     return { source, rate: source.playbackRate, loudness: loudness.gain }
   }
-  const idle = loop(LOOPS.idle)
-  const revs = loop(LOOPS.revs)
+  const idle = loop(ENGINE_LOOPS.idle)
+  const revs = loop(ENGINE_LOOPS.revs)
   if (!idle || !revs) return null
   for (const { source } of [idle, revs]) source.start()
   return {
@@ -80,7 +83,7 @@ export function hum(speed: number, volume: number) {
 
   // Whoever drives into earshot has had it running all along, and so quietly.
   if (was.volume === 0 && volume > 0.3 && speed < 0.5) {
-    play('car-start', { volume: volume * 0.55, after: KEY })
+    play('car-start', { volume: volume * 0.55, after: KEY_TURNS_AFTER_S })
     started = now + RUNS
   }
   if (volume === 0 && was.volume > 0.02) {
@@ -99,17 +102,17 @@ export function hum(speed: number, volume: number) {
     was.at = now
   }
   const gear = gearFor(speed, was.gear)
-  if (gear !== was.gear) clutch = now + CLUTCH
+  if (gear !== was.gear) clutch = now + CLUTCH_DOWN_S
   was.gear = gear
 
   const pulls = Math.max(0, was.gas)
   const turns = turnsAt(speed, gear) + pulls * 5
   const share = Math.min(
     1,
-    Math.max(0, (turns - BLEND.from) / (BLEND.to - BLEND.from)),
+    Math.max(0, (turns - LOOP_BLEND.from) / (LOOP_BLEND.to - LOOP_BLEND.from)),
   )
-  idle.rate.setTargetAtTime(turns / LOOPS.idle.turns, now, 0.07)
-  revs.rate.setTargetAtTime(turns / LOOPS.revs.turns, now, 0.07)
+  idle.rate.setTargetAtTime(turns / ENGINE_LOOPS.idle.turns, now, 0.07)
+  revs.rate.setTargetAtTime(turns / ENGINE_LOOPS.revs.turns, now, 0.07)
   idle.loudness.setTargetAtTime(Math.cos((share * Math.PI) / 2), now, 0.07)
   revs.loudness.setTargetAtTime(Math.sin((share * Math.PI) / 2), now, 0.07)
   // It opens up under gas, and only mumbles while the car rolls.

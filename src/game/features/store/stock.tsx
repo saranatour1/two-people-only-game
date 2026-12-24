@@ -26,7 +26,7 @@ const SHAPES: Record<Shape, () => BufferGeometry> = {
 const KINDS = Object.keys(SHAPES) as Array<Shape>
 
 /** The same "random" numbers on both screens, so you see the same shelves. */
-export function dice(seed: number) {
+export function seededDice(seed: number) {
   let state = seed * 7919 + 17
   return () => {
     state = (state * 16807) % 2147483647
@@ -117,7 +117,7 @@ export function rows({
   size: [number, number, number]
   colors: ReadonlyArray<string>
 }): Array<Ware> {
-  const random = dice(seed)
+  const random = seededDice(seed)
   const wares: Array<Ware> = []
   for (const y of levels) {
     let left = 0

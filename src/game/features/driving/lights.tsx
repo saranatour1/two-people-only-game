@@ -15,7 +15,7 @@ import { HEADLIGHTS, lampShapes } from './shape'
 
 const WARM = '#ffe2ad'
 /** How far the headlights reach along the street, in metres. */
-const REACH = 34
+const HEADLIGHTS_REACH_M = 34
 
 const glass = (emissive: string) =>
   new MeshStandardMaterial({
@@ -37,7 +37,7 @@ const beam = () =>
     vertexShader: `
       varying vec2 at;
       void main() {
-        at = vec2( position.x, position.y + ${(REACH / 2).toFixed(1)} );
+        at = vec2( position.x, position.y + ${(HEADLIGHTS_REACH_M / 2).toFixed(1)} );
         gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
       }`,
     fragmentShader: `
@@ -47,7 +47,7 @@ const beam = () =>
       float cone( float aside ) {
         float wide = 0.25 + at.y * 0.3;
         float across = 1.0 - smoothstep( 0.0, 1.0, abs( at.x - aside ) / wide );
-        float along = smoothstep( 0.0, 9.0, at.y ) * pow( 1.0 - at.y / ${REACH.toFixed(1)}, 1.2 );
+        float along = smoothstep( 0.0, 9.0, at.y ) * pow( 1.0 - at.y / ${HEADLIGHTS_REACH_M.toFixed(1)}, 1.2 );
         return across * along;
       }
       void main() {
@@ -96,11 +96,11 @@ export function Lights({
       <mesh geometry={back} material={made.back} />
       <mesh
         material={made.beam}
-        position={[0, 0.07, z + REACH / 2]}
+        position={[0, 0.07, z + HEADLIGHTS_REACH_M / 2]}
         rotation={[Math.PI / 2, 0, 0]}
         renderOrder={5}
       >
-        <planeGeometry args={[REACH * 0.7, REACH]} />
+        <planeGeometry args={[HEADLIGHTS_REACH_M * 0.7, HEADLIGHTS_REACH_M]} />
       </mesh>
       {shines && (
         <>

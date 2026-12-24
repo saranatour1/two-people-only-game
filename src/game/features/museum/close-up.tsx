@@ -5,7 +5,7 @@ import type { Floor } from '../../../../convex/lib/museum'
 import { EYE } from '../../world/levels'
 import { walker } from '../../world/walker'
 import {
-  AROUND,
+  PLAYS_WITHIN_M,
   BOARD,
   CHALKBOARD,
   GLASS,
@@ -63,7 +63,7 @@ function usual(floor: Floor): Shot {
   )
 }
 /** Metres you can shift before you have walked away. */
-const STAYS = 0.2
+const STILL_LOOKING_WITHIN_M = 0.2
 
 /**
  * Takes the camera to a close look until you walk on, and to the whole board
@@ -113,12 +113,12 @@ export function Camera({
     last.current = floor
     if (close.current) {
       const { x, z } = close.current.stood
-      if (Math.hypot(walker.x - x, walker.z - z) > STAYS) {
+      if (Math.hypot(walker.x - x, walker.z - z) > STILL_LOOKING_WITHIN_M) {
         close.current = null
         onLeave()
       }
     }
-    const isThere = floor === 'museum-up' && fromBoard(walker) < AROUND
+    const isThere = floor === 'museum-up' && fromBoard(walker) < PLAYS_WITHIN_M
     if (isThere !== wasThere.current) onBoard(isThere)
     wasThere.current = isThere
     const wanted = close.current?.shot ?? (plays && isThere ? BOARD_SHOT : null)

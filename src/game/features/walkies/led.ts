@@ -5,7 +5,7 @@ import type { Free } from './steer'
 type Body = { x: number; z: number; turn: number; speed: number }
 
 /** Side by side: how far apart two people are, holding hands. */
-const APART = 0.72
+const HAND_IN_HAND_APART_M = 0.72
 const TAKES_MS = 450
 
 /** On the left of whoever leads, or behind them where that is too narrow. */
@@ -13,7 +13,7 @@ export const besideLeader = (
   leader: { x: number; z: number; turn: number },
   free: Free,
 ) => {
-  const at = placeBeside(leader, APART, 0)
+  const at = placeBeside(leader, HAND_IN_HAND_APART_M, 0)
   return free(at.x, at.z) ? at : placeBeside(leader, 0, -0.7)
 }
 

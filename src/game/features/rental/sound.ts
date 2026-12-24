@@ -7,14 +7,14 @@ import { crunch } from '../../sounds/doors'
 import { hum as noise } from '../sound/sounds'
 
 /** Both loops repeat after `long` seconds, with a little more on each side. */
-const MARGIN = 0.12
+const LOOP_MARGIN_S = 0.12
 const LOOPS = {
   motor: { name: 'scooter-motor', long: 3 },
   /** The clicking of a back wheel that turns while nobody pedals. */
   clicks: { name: 'freewheel', long: 2.5 },
 } satisfies Record<string, { name: Recording; long: number }>
 /** Metres a second at which each was recorded, more or less. */
-const RECORDED = { motor: 5.5, clicks: 4.5 }
+const RECORDED_SPEEDS = { motor: 5.5, clicks: 4.5 }
 
 function build() {
   const audio = openAudio()
@@ -27,8 +27,8 @@ function build() {
     const source = audio.createBufferSource()
     source.buffer = buffer
     source.loop = true
-    source.loopStart = MARGIN
-    source.loopEnd = MARGIN + long
+    source.loopStart = LOOP_MARGIN_S
+    source.loopEnd = LOOP_MARGIN_S + long
     const filter = audio.createBiquadFilter()
     filter.type = 'lowpass'
     const loudness = audio.createGain()
@@ -93,7 +93,7 @@ export function whirr(
   const turns = Math.min(1, fast / 1.2)
   // It works hardest while they get up to speed, and helps less after that.
   const works = Math.min(1, Math.max(0, 0.35 + push * 0.3))
-  const pitch = Math.min(1.7, Math.max(0.35, fast / RECORDED.motor))
+  const pitch = Math.min(1.7, Math.max(0.35, fast / RECORDED_SPEEDS.motor))
   motor.rate.setTargetAtTime(isBike ? pitch * 0.72 : pitch, now, 0.06)
   motor.bright.setTargetAtTime(
     (isBike ? 900 : 1700) + works * (isBike ? 1500 : 4200),
@@ -109,7 +109,7 @@ export function whirr(
     0.08,
   )
   clicks.rate.setTargetAtTime(
-    Math.min(2.2, Math.max(0.3, fast / RECORDED.clicks)),
+    Math.min(2.2, Math.max(0.3, fast / RECORDED_SPEEDS.clicks)),
     now,
     0.05,
   )

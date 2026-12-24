@@ -99,13 +99,13 @@ export const ERRANDS: ReadonlyArray<Errand> = [
 ]
 
 /** Hours at which her curtains are drawn. The second one is the Mittagsruhe. */
-export const RESTS = [
+export const CURTAINS_DRAWN_HOURS = [
   { from: 0.5, to: 4.5, asleep: true },
   { from: 13, to: 14.25, asleep: false },
 ] as const
 
 /** Seconds from her window to the street. The stairs are steep. */
-export const STAIRS_TAKE = 15
+export const STAIRS_TAKE_S = 15
 const HOUR = GAME_HOUR / 1000
 const DAY = HOUR * 24
 
@@ -145,7 +145,7 @@ const LEGS = ERRANDS.map(({ way }) =>
   }),
 )
 /** How long each errand takes, in seconds. */
-export const TAKES = LEGS.map((legs) =>
+export const ERRANDS_TAKE_S = LEGS.map((legs) =>
   legs.reduce((sum, { takes }) => sum + takes, 0),
 )
 
@@ -176,14 +176,17 @@ export function herDay(
 ): HerDay {
   const today = Math.floor(seconds / DAY)
   const hour = (seconds - today * DAY) / HOUR
-  const rest = RESTS.find(({ from, to }) => hour >= from && hour < to)
+  const rest = CURTAINS_DRAWN_HOURS.find(
+    ({ from, to }) => hour >= from && hour < to,
+  )
   if (rest) return { at: 'home', asleep: rest.asleep }
   for (const [index, { from, where }] of ERRANDS.entries()) {
     const start = today * DAY + from * HOUR
-    const end = start + TAKES[index]
-    if (seconds < start - STAIRS_TAKE || seconds >= end + STAIRS_TAKE) continue
-    if (minds || fetchedAt >= start - STAIRS_TAKE) break
-    const until = end + STAIRS_TAKE
+    const end = start + ERRANDS_TAKE_S[index]
+    if (seconds < start - STAIRS_TAKE_S || seconds >= end + STAIRS_TAKE_S)
+      continue
+    if (minds || fetchedAt >= start - STAIRS_TAKE_S) break
+    const until = end + STAIRS_TAKE_S
     if (seconds < start || seconds >= end) return { at: 'way', where, until }
     let left = seconds - start
     const legs = LEGS[index]

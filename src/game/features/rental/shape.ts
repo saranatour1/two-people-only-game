@@ -21,8 +21,8 @@ type Vec = readonly [left: number, up: number, ahead: number]
  * What something is made of, as the fourth number of its colour. The material
  * makes it shine from that.
  */
-export const STUFF = { paint: 1, steel: 0.5, rubber: 0 }
-type Look = { color: string; stuff: keyof typeof STUFF }
+export const MATERIAL_CODES = { paint: 1, steel: 0.5, rubber: 0 }
+type Look = { color: string; stuff: keyof typeof MATERIAL_CODES }
 
 export const BRAND_COLOR = '#d0265f'
 const PAINT: Look = { color: BRAND_COLOR, stuff: 'paint' }
@@ -90,7 +90,7 @@ class Kit {
     const count = plain.getAttribute('position').count
     const paint = new Float32Array(count * 4)
     for (let i = 0; i < count; i++)
-      paint.set([color.r, color.g, color.b, STUFF[look.stuff]], i * 4)
+      paint.set([color.r, color.g, color.b, MATERIAL_CODES[look.stuff]], i * 4)
     plain.setAttribute('color', new BufferAttribute(paint, 4))
     this.parts.push(plain)
     return this
@@ -419,7 +419,7 @@ function scooterWheel() {
 }
 
 /** How high the soles are on the deck of a scooter. */
-export const DECK = 0.158
+export const DECK_HEIGHT_M = 0.158
 function scooterFrame() {
   const { wheel, back, tail } = FRAMES['e-scooter']
   const kit = new Kit()

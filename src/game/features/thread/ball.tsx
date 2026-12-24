@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
-import { HAND } from './thread'
+import { HAND_FROM_FEET } from './thread'
 
 export const WOOL = '#c4402f'
 /** Half of how wide the ball is, in metres. */
-export const BALL = 0.075
+export const BALL_RADIUS_M = 0.075
 const TURNS = 9
 const THICK = 0.0075
 
@@ -17,7 +17,7 @@ function wind() {
     return new Vector3(Math.cos(round), Math.sin(round), 0)
       .applyAxisAngle(new Vector3(0, 1, 0), over)
       .applyAxisAngle(new Vector3(1, 0, 0), over * 0.6)
-      .multiplyScalar(BALL - THICK * 0.4)
+      .multiplyScalar(BALL_RADIUS_M - THICK * 0.4)
   })
   return new TubeGeometry(
     new CatmullRomCurve3(points),
@@ -34,7 +34,7 @@ export function Ball() {
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <sphereGeometry args={[BALL - THICK * 0.6, 24, 16]} />
+        <sphereGeometry args={[BALL_RADIUS_M - THICK * 0.6, 24, 16]} />
         <meshStandardMaterial color="#a93425" roughness={0.95} />
       </mesh>
       <mesh geometry={wound} castShadow receiveShadow>
@@ -47,7 +47,9 @@ export function Ball() {
 /** In somebody's right hand. */
 export default function InHand() {
   return (
-    <group position={[-HAND.side, HAND.y, HAND.z]}>
+    <group
+      position={[-HAND_FROM_FEET.side, HAND_FROM_FEET.y, HAND_FROM_FEET.z]}
+    >
       <Ball />
     </group>
   )

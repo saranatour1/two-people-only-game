@@ -8,7 +8,7 @@ const GEARS = [
   { each: 7.6, up: Infinity, down: 6.2 },
 ]
 /** How often it fires while the car stands still. */
-export const IDLE = 37
+export const IDLE_FIRINGS_PER_S = 37
 
 /** The gear for a speed in metres a second, coming from another one. */
 export function gearFor(speed: number, gear: number) {
@@ -19,4 +19,7 @@ export function gearFor(speed: number, gear: number) {
 
 /** While it pulls away, the clutch keeps it from stalling. */
 export const turnsAt = (speed: number, gear: number) =>
-  Math.max(IDLE + Math.min(speed, 1) * 12, speed * GEARS[gear].each)
+  Math.max(
+    IDLE_FIRINGS_PER_S + Math.min(speed, 1) * 12,
+    speed * GEARS[gear].each,
+  )

@@ -26,11 +26,11 @@ import { FIELDS, HOUSES, LANES, placeOf, wayOf } from './track'
 
 const TOP = 0.075
 /** Seconds: the die in the air, one field, and the flight back to the start. */
-const TUMBLES = 0.95
+const DIE_TUMBLES_S = 0.95
 const STEP = 0.19
 const FLIES = 0.75
 /** Time to see what happened. */
-const PAUSE = 0.25
+const PAUSE_AFTER_STEP_S = 0.25
 const DIE = 0.34
 const REST = { x: 2.15, z: 0.65 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -147,7 +147,7 @@ export function BoardGame({
 
     const act = acting.current
     const since = act ? now - act.began : 0
-    const starts = act?.tumbles ? TUMBLES : 0
+    const starts = act?.tumbles ? DIE_TUMBLES_S : 0
     const way = act?.move ? wayOf(act.move.from, act.move.to) : []
     // Out of the corner it is one big jump.
     const pace = way.length === 2 ? STEP * 2 : STEP
@@ -219,8 +219,8 @@ export function BoardGame({
 
     if (die.current) {
       const shows = playing?.last?.die ?? 6
-      const turning = act?.tumbles && since < TUMBLES
-      const share = turning ? since / TUMBLES : 1
+      const turning = act?.tumbles && since < DIE_TUMBLES_S
+      const share = turning ? since / DIE_TUMBLES_S : 1
       const left = 1 - share
       die.current.position.set(
         REST.x + left * 0.35,
@@ -234,7 +234,10 @@ export function BoardGame({
       }
     }
 
-    if (act && since > arrives + (act.move?.kicks ? FLIES : 0) + PAUSE)
+    if (
+      act &&
+      since > arrives + (act.move?.kicks ? FLIES : 0) + PAUSE_AFTER_STEP_S
+    )
       acting.current = null
 
     // The middle takes the colour of whoever is up, and the rings say with what.

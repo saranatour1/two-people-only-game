@@ -10,9 +10,9 @@ import { HIDEOUTS, tubScene } from './places.ts'
 const SPEED = { climbs: 3.3, big: 3.1 } as const
 const JUMP_SECONDS = 0.36
 /** How high it goes over the edge of the tub, and over that of anything else. */
-const OVER = { tub: 0.32, rest: 0.22 }
+const JUMP_HEIGHT = { tub: 0.32, rest: 0.22 }
 /** How often it goes over the furniture instead of round it. */
-const OVER_FURNITURE = 0.4
+const CHANCE_OVER_FURNITURE = 0.4
 
 /** Where it could turn round. There is hardly a corner it leaves out. */
 const CORNERS: ReadonlyArray<Point> = [
@@ -39,7 +39,7 @@ export type Track = {
 }
 
 /** The same numbers from the same seed, in every browser. */
-function dice(seed: number) {
+function seededDice(seed: number) {
   let state = seed >>> 0
   return () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -56,7 +56,7 @@ export function trackOf(
   climbs: boolean,
   floor: Pick<Level, 'bounds' | 'blocks'>,
 ): Track {
-  const random = dice(seed)
+  const random = seededDice(seed)
   const radius = petRadius(climbs)
   const speed = climbs ? SPEED.climbs : SPEED.big
   const longest = RACES_FOR_MS / 1_000
@@ -93,9 +93,10 @@ export function trackOf(
 
   const end = pick(HIDEOUTS)
   const hideout = { ...end, ...nearestFree(floor, end, radius) }
-  jump(nearestFree(floor, tub.foot!, radius), 0, OVER.tub)
+  jump(nearestFree(floor, tub.foot!, radius), 0, JUMP_HEIGHT.tub)
   for (let tries = 0; tries < 40; tries++) {
-    const up = climbs && random() < OVER_FURNITURE ? pick(FURNITURE) : null
+    const up =
+      climbs && random() < CHANCE_OVER_FURNITURE ? pick(FURNITURE) : null
     const goal = up ?? pick(CORNERS)
     const { way, takes } = wayTo(last(), goal)
     const foot = way.at(-1)
@@ -105,8 +106,8 @@ export function trackOf(
     if (there + wayTo(foot, hideout).takes > longest) break
     run(way)
     if (!up) continue
-    jump(up, up.y!, OVER.rest)
-    jump(foot, 0, OVER.rest)
+    jump(up, up.y!, JUMP_HEIGHT.rest)
+    jump(foot, 0, JUMP_HEIGHT.rest)
   }
   run(wayTo(last(), hideout).way)
 

@@ -41,7 +41,7 @@ export function Animals() {
 const seconds = () => serverNow() / 1000
 
 /** How fast the animals walk in their own animation, in metres a second. */
-const NATURAL: Partial<Record<Species, number>> = {
+const RECORDED_WALK_SPEEDS: Partial<Record<Species, number>> = {
   'red-deer': 2.6,
   'wild-boar': 1.3,
   alpaca: 1.6,
@@ -112,7 +112,10 @@ function Walking({ stroll }: { stroll: Stroll }) {
       action.weight = weight < 0.001 ? 0 : weight
       total += action.weight
       if (name === 'Walk')
-        action.timeScale = Math.max(0.3, speed / size / NATURAL[species]!)
+        action.timeScale = Math.max(
+          0.3,
+          speed / size / RECORDED_WALK_SPEEDS[species]!,
+        )
     }
     for (const { action } of clips)
       action.setEffectiveWeight(action.weight / (total || 1))
