@@ -824,6 +824,15 @@ export function biting(cast: Cast): Catch {
 export const gramsOf = ({ kind, cm }: Catch) =>
   Math.max(1, Math.round((CATCHES[kind].stout * cm ** 3) / 1_000))
 
+/** What the kitchen makes of one: whether it is salmon, and how many fillets. */
+export function filletsOf(fish: Catch) {
+  const grams = gramsOf(fish)
+  return {
+    food: kindOf(fish.kind).salmon ? 'salmon' : 'fish',
+    count: grams < 60 ? 0 : grams < 500 ? 1 : grams < 2_000 ? 2 : 3,
+  } as const
+}
+
 /** What the pet did with one that was served to it. */
 export const verdictValidator = v.union(
   v.literal('loved'),

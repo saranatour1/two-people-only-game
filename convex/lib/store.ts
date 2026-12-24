@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { findItem, itemName } from './catalog.ts'
 import type { Item } from './catalog.ts'
-import { FOOD, isFood } from './kitchen.ts'
+import { FOOD, isCaught, isFood } from './kitchen.ts'
 
 /** Both of you fill the same basket, and it only has room for so much. */
 export const MAX_BASKET = 12
@@ -22,6 +22,7 @@ export type Ware = {
   item?: Item
 }
 export function wareOf(id: string): Ware | null {
+  if (isCaught(id)) return null
   if (isFood(id)) {
     const { price, blurb, pack } = FOOD[id]
     return { id, price, blurb, pack }

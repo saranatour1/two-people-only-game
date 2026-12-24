@@ -3,13 +3,17 @@ import type { MutationCtx } from './_generated/server'
 import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { hasEaten, partnerBeside } from './doner'
+import { remember } from './favourite'
 import { requireHome } from './lib/access'
 import { bowlIn } from './lib/bowl'
+import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { PEACE, fullFor, isTogether } from './lib/doner'
-import { logEvent, patchHousehold } from './lib/house'
+import { verdictValidator } from './lib/fishing'
+import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import * as rules from './lib/kitchen'
+import { requirePet } from './lib/pet'
 import { tipFor, whyNot } from './lib/recipes'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
@@ -218,7 +222,9 @@ export const takeOff = mutation({
         return { pan: undefined, meal: cooking.finished(pan, now) }
       },
     )
-    await jobDone(ctx, household._id, user._id, 'cook')
+    // Nobody gets out of making dinner with something for the pet.
+    if (kitchen.meal && !cooking.isForPet(kitchen.meal.dish))
+      await jobDone(ctx, household._id, user._id, 'cook')
     if (kitchen.meal?.how === 'perfect')
       await learn(
         ctx,
@@ -259,6 +265,56 @@ export const scrape = mutation({
       greasy: greasy || meal !== undefined,
     }))
     return null
+  },
+})
+
+/** Something cooked for the pet, out of the pan into its bowl. */
+export const serveToPet = mutation({
+  args: {},
+  returns: verdictValidator,
+  handler: async (ctx) => {
+    const { user, household, name } = await requireInFlat(ctx)
+    requirePet(household)
+    const { _id, petName, needs, kitchen = {} } = household
+    const { meal } = kitchen
+    if (!meal) throw new ConvexError('That is gone already.')
+    if (!cooking.isForPet(meal.dish))
+      throw new ConvexError(`${cooking.cookedName(meal.dish)} is for people.`)
+    const now = Date.now()
+    const level = needLevel('food', needs.food, now)
+    if (level >= FULL_LEVEL)
+      throw new ConvexError(`${petName} is full. Keep it warm.`)
+
+    const verdict = cooking.petVerdict(_id, meal)
+    const food =
+      verdict === 'refused'
+        ? needs.food
+        : {
+            level: Math.min(100, level + cooking.PET_MEALS[verdict]),
+            at: now,
+          }
+    await patchHousehold(ctx, household, {
+      kitchen: { ...kitchen, meal: undefined, greasy: true },
+      needs: { ...needs, food },
+      lastReaction: { kind: verdict, itemId: 'cooked', at: now },
+    })
+    await remember(ctx, _id, user._id, verdict)
+    if (verdict !== 'refused') {
+      await scheduleNeedAlarm(ctx, _id, 'food', food)
+      await jobDone(ctx, _id, user._id, 'feed')
+    }
+    const dish = cooking.cookedName(meal.dish)
+    await logEvent(
+      ctx,
+      _id,
+      {
+        loved: `${name} cooked ${dish} for ${petName}, who licked the bowl across the kitchen floor.`,
+        ate: `${name} cooked ${dish} for ${petName}. It was eaten, and not mentioned again.`,
+        refused: `${name} cooked ${dish} for ${petName}. ${petName} tried to bury it.`,
+      }[verdict],
+      { kind: 'meal', by: user._id },
+    )
+    return verdict
   },
 })
 
