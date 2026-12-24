@@ -91,8 +91,9 @@ test('food that was put away is still food', () => {
   assert.equal(find(['wand'], { pate: 0 }), null)
   // It has refused that.
   assert.equal(find(['tuna'], { tuna: 1 }), null)
-  assert.equal(find(['tuna'], { tuna: 1, pate: 3 }), 'fridge')
+  assert.equal(find(['tuna'], { tuna: 1, raw: 3 }), 'fridge')
   assert.equal(find([], { kibble: 1 }), 'cupboard')
+  assert.equal(find([], { pate: 1 }), 'cupboard')
   assert.equal(find(['kibble'], { pate: 3 }), 'door')
 })
 
