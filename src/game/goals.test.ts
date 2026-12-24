@@ -29,6 +29,7 @@ const labelOf = (change: Partial<Facts>) =>
 
 test('the next step is whatever the pet wishes for', () => {
   assert.equal(labelOf({ partner: null }), 'Invite your partner')
+  assert.equal(nextGoal({ ...day, partner: null }).opens, 'invite')
   assert.equal(labelOf({ wish: 'food' }), 'Find the food Pixel loves')
   assert.equal(labelOf({ wish: 'play' }), 'Play with Pixel')
   assert.equal(labelOf({ wish: 'stroke' }), 'Stroke Pixel')

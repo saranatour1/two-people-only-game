@@ -454,7 +454,7 @@ export function nextStep({
     const step = waiting
       ? at(`parcel-${waiting[0]}`, 'Pick up the food', FOOD_IS.door)
       : !coming && house.wallet >= FOODS[0].price
-        ? at('computer', 'Buy some food')
+        ? at('computer', 'Buy some food', 'Use the computer, or click here.')
         : null
     if (step) open.push(waiting ? step : { ...step, opens: 'shop' })
   }

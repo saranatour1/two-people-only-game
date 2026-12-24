@@ -47,7 +47,7 @@ export type Goal = {
   /** How, in one short sentence. Left out when something else says it already. */
   why?: string
   /** What pressing it opens. */
-  opens?: 'map' | 'shop'
+  opens?: 'map' | 'shop' | 'invite'
 }
 
 /** What the two of you are playing for. */
@@ -60,7 +60,8 @@ export function nextGoal(facts: Facts): Goal {
     return {
       label: 'Invite your partner',
       about: 'invite',
-      why: 'The link is at the top right.',
+      why: `${petName} picks between two laps.`,
+      opens: 'invite',
     }
   // The bar about your hands says where it goes.
   if (facts.holds)

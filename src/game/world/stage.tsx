@@ -132,7 +132,10 @@ type StageProps = {
         bored: boolean
       })
     | null
-  /** The look being considered, beside the carrier. */
+  /**
+   * The pet that sits in front of the camera, beside the card: the one being
+   * considered, or the one that waits behind an invite.
+   */
   choosing: string | null
   carrier: 'closed' | 'open' | null
   landing: Landing | null
@@ -482,7 +485,7 @@ function useRoomForBox(box: number | null) {
   }, [box])
 }
 
-/** Out of the carrier, in full view, facing whoever is choosing. */
+/** Out of the carrier, in full view, facing whoever looks at it. */
 const WAITING = { x: -2.3, z: 2.1, turn: 0.75 }
 
 const NO_CAT = { lastReaction: null, hungry: false, bored: false }
@@ -568,8 +571,8 @@ function Loop({
       camera.position.y += by
       look.current.y += by
     }
-    let eyeAt = OVERVIEW.eye
-    let lookAt = OVERVIEW.look
+    let eyeAt = choosing ? CHOOSING.eye : OVERVIEW.eye
+    let lookAt = choosing ? CHOOSING.look : OVERVIEW.look
     if (playing) {
       const before = walked.current
       walked.current += step(level, AWAY, seconds)
