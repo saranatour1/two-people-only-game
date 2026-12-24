@@ -27,7 +27,7 @@ import { Carrier, Covers, Flat, TableLamp } from './flat'
 import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
-import { Pace, Strain, useDots } from './frames'
+import { Pace, useDots } from './frames'
 import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
@@ -50,11 +50,13 @@ import { daylight } from './daylight'
 import { NameTag } from './name-tag'
 import { Person, headHeight, preloadPerson } from './person'
 import { nearestFree, isFree } from './path'
+import { serverNow } from '../clock'
+import { weatherAt } from './weather'
 import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
 import { PlaceLight } from './real'
-import { LAZY } from './pace'
+import { CALM, LAZY } from './pace'
 import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
@@ -350,7 +352,12 @@ export default function Stage(props: StageProps) {
             : undefined
         }
         shadows
-        gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.2 }}
+        // `Finish` smooths the edges, on a picture of its own.
+        gl={{
+          antialias: false,
+          toneMapping: AgXToneMapping,
+          toneMappingExposure: 1.2,
+        }}
         dpr={dpr}
         camera={{
           position: OVERVIEW.eye.toArray(),
@@ -364,9 +371,10 @@ export default function Stage(props: StageProps) {
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={INDOORS.includes(place)} />
         <Loop {...props} added={added} />
-        {isFast && <Finish />}
-        <Strain onStrain={giveIn} />
-        {isDrawn && !props.paused && <Pace />}
+        <Finish shades={isFast} />
+        {isDrawn && !props.paused && (
+          <Pace name="Room" most={mostIndoors} onStrain={giveIn} />
+        )}
         <Footing place={place} {...floorOf(place)} />
         {place === 'stairs' && props.landing ? (
           <Stairwell
@@ -502,6 +510,13 @@ export default function Stage(props: StageProps) {
       )}
     </>
   )
+}
+
+/** What falls behind a window is drawn on the glass, where nobody sees it move. */
+const FALLING = 1 / 20
+function mostIndoors() {
+  const { snow, rain } = weatherAt(serverNow())
+  return snow || rain ? FALLING : CALM
 }
 
 const add = (count: number, change: number) => count + change

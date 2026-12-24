@@ -5,6 +5,17 @@ export const LAZY = 1 / 30
  * 120 frames a second or more, which costs half as much, and all of them below.
  */
 export const SMOOTH = 0.0135
+/** Seconds between two pictures of a room where people only breathe. */
+export const CALM = 1 / 12
+/**
+ * Metres that something may be further on the next picture, at the distance of
+ * the camera at home. That is about one dot, so nobody sees it jump.
+ */
+const HOP = 0.005
+/** Seconds between two pictures of something that is so many metres a second fast. */
+export const paceOf = (speed: number) =>
+  Math.min(CALM, Math.max(SMOOTH, HOP / speed))
+
 /** Screens are never exactly on time, and one frame more would be too late. */
 const EARLY = 0.004
 
