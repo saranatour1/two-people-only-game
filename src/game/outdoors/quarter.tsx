@@ -25,7 +25,7 @@ import { buildLandmarks, letterings, storeLamps } from './landmarks'
 import type { Lettering } from './landmarks'
 import { LampLight } from './night'
 import { FRONT_DOOR, WALKING_LIMITS, SUPERMARKET_NAME } from './places'
-import { forget, once } from './town'
+import { once } from './town'
 import type { Building, Town } from './town'
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -172,9 +172,15 @@ const scan = (texture: Texture, colour = false) => {
   return texture
 }
 
-function useReloadWhenGraphicsRestart() {
+let onlyCanvasWithTown: HTMLCanvasElement | null = null
+
+function useReloadWhenTownIsLost() {
   const canvas = useThree((state) => state.gl.domElement)
   useEffect(() => {
+    const isOnOtherCanvas =
+      onlyCanvasWithTown !== null && onlyCanvasWithTown !== canvas
+    if (isOnOtherCanvas) return location.reload()
+    onlyCanvasWithTown = canvas
     const reload = () => location.reload()
     canvas.addEventListener('webglcontextrestored', reload)
     return () => canvas.removeEventListener('webglcontextrestored', reload)
@@ -248,8 +254,7 @@ export function Quarters({ town }: { town: Town }) {
       spills,
     }
   })
-  useEffect(() => () => void forget(town, 'quarters'), [town])
-  useReloadWhenGraphicsRestart()
+  useReloadWhenTownIsLost()
   return (
     <>
       {meshes.map((mesh) => (

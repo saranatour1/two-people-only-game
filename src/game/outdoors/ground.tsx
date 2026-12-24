@@ -1,6 +1,6 @@
 import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import {
   MeshStandardMaterial,
   RepeatWrapping,
@@ -203,7 +203,6 @@ export function Ground({ town }: { town: Town }) {
       water: river(surfaces, tiled(ripples, false)),
     }
   }, [region, near, surfaces, shades, ripples, scans])
-  useEffect(() => () => useLoader.clear(PictureLoader, PICTURES), [])
   const water = useMemo(
     () =>
       mergeGeometries(
