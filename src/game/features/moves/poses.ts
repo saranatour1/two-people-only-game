@@ -145,6 +145,15 @@ const POSES = {
     grip: { fingers: [0, 0.8, 0.6], palm: [0, -0.4, 0.9] },
     nod: 0.25,
   },
+  /** Both arms straight ahead, with the hands hanging down. */
+  sleepwalk: {
+    arm: 'both',
+    elbow: [0.02, 0.14, 0.24],
+    hand: [-0.08, 0.24, 0.48],
+    grip: { fingers: [0, -0.45, 0.9], palm: [0, -0.9, -0.45] },
+    nod: 0.12,
+    far: true,
+  },
   /** Both hands on a steering wheel. */
   wheel: {
     arm: 'both',

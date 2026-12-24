@@ -11,15 +11,19 @@ import * as rules from './lib/settle'
 import { pileAt } from './lib/trash'
 import { homeQuery, homeView } from './lib/homeView'
 
-/** Somebody has done a job. Call it where the job ends, whoever had to do it. */
+/**
+ * Somebody has done a job. Call it where the job ends, whoever had to do it. The
+ * pet does not count what they did `asleep`.
+ */
 export async function jobDone(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   userId: Id<'users'>,
   job: rules.Job,
+  how?: 'asleep',
 ): Promise<void> {
   // Food and a bath it remembers by themselves.
-  if (job !== 'feed' && job !== 'bath')
+  if (job !== 'feed' && job !== 'bath' && !how)
     await remember(ctx, householdId, userId, 'chore')
   const home = await ctx.db.get('households', householdId)
   const settle = home && rules.withoutJob(home.settle, job)
