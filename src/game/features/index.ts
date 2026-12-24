@@ -8,6 +8,7 @@ import { care } from './care'
 import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
+import { drinks } from './drinks'
 import { driving } from './driving'
 import { family } from './family'
 import { favourite } from './favourite'
@@ -55,6 +56,7 @@ const FEATURES = {
   air,
   trash,
   doner,
+  drinks,
   driving,
   fishing,
   walkies,

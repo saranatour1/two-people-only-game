@@ -186,6 +186,18 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 - **The stamp card** belongs to the flat and counts in all three shops. A full one, ten stamps, makes the next döner free.
 - **To add a shop**, add it to `SHOPS` with its place on a wall, and its colors and host to `STYLES` in `src/game/features/doner/scene.tsx`.
 
+### Drinks
+
+Beer, wine and schnapps, and what they do to the way you walk.
+
+- **Two ways to buy.** The supermarket sells beer and wine from the crates by the back wall, and they land in the fridge. The pub "Zum schiefen Eck", in the street next to the house, pours one glass at a time at the counter.
+- **To drink at home**, take a bottle out of the fridge and press E, standing or on a seat.
+- **How drunk somebody is** comes from what they had and when, stored on the household and computed in `convex/lib/drinks.ts`. Nothing runs in the background. Two and a half minutes wear off one beer, and wine or schnapps count twice.
+- **Slow and wobbly**: `sway.ts` has every number. Your own browser slows you down and leads you off your way in `step` of `walker.ts`. Both browsers draw the sway of the body, from the same stored drinks.
+- **Reduced motion** keeps you slow, without any swaying, tilting or straying.
+- **Too much**: from four beers on, neither the pub nor the bottle gives you more until some of it has worn off.
+- **No driving**: whoever has had a drink cannot take the wheel until almost all of it has worn off.
+
 ### Driving
 
 Grandma's old convertible, which belongs to the flat. One of you drives it through town, and the other rides along.

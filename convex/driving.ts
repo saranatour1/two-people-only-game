@@ -1,6 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { mutation } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
+import { canDrive } from './lib/drinks'
 import * as rules from './lib/driving'
 import { patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
@@ -20,6 +21,10 @@ export const take = mutation({
     )
       throw new ConvexError('You are too far from the car.')
     const now = Date.now()
+    if (!canDrive(household.drinks?.players?.[user._id], now))
+      throw new ConvexError(
+        'You have been drinking. Walk, or let someone sober drive.',
+      )
     const other =
       driver &&
       (await residentsOf(ctx, household._id)).find(
