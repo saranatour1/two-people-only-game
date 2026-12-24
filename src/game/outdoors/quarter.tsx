@@ -1,5 +1,6 @@
 import { asset } from '~/assets'
-import { useLoader } from '@react-three/fiber'
+import { useLoader, useThree } from '@react-three/fiber'
+import { useEffect } from 'react'
 import {
   CanvasTexture,
   Color,
@@ -12,6 +13,7 @@ import {
 import type { Texture } from 'three'
 import { PictureLoader } from '../world/pictures'
 import { Blocks } from '../world/blocks'
+import { freeCopyOnceUploaded } from '../world/hand-over'
 import { SIGNS, build } from './houses'
 import { hangLanterns, shopLight } from './lanterns'
 import { spots, weathered, windowGlass } from './materials'
@@ -23,7 +25,7 @@ import { buildLandmarks, letterings, storeLamps } from './landmarks'
 import type { Lettering } from './landmarks'
 import { LampLight } from './night'
 import { FRONT_DOOR, WALKING_LIMITS, SUPERMARKET_NAME } from './places'
-import { once } from './town'
+import { forget, once } from './town'
 import type { Building, Town } from './town'
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -170,6 +172,15 @@ const scan = (texture: Texture, colour = false) => {
   return texture
 }
 
+function useReloadWhenGraphicsRestart() {
+  const canvas = useThree((state) => state.gl.domElement)
+  useEffect(() => {
+    const reload = () => location.reload()
+    canvas.addEventListener('webglcontextrestored', reload)
+    return () => canvas.removeEventListener('webglcontextrestored', reload)
+  }, [canvas])
+}
+
 export function Quarters({ town }: { town: Town }) {
   const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
   const maps = useLoader(
@@ -224,6 +235,9 @@ export function Quarters({ town }: { town: Town }) {
         .map((parts) => parts[name].geometry())
       if (!pieces.length) return []
       const mesh = new Blocks(pieces, all[name])
+      const { attributes, index } = mesh.geometry
+      for (const numbers of [...Object.values(attributes), index!])
+        freeCopyOnceUploaded(numbers)
       mesh.castShadow = !['glass', 'signs', 'detail'].includes(name)
       mesh.receiveShadow = true
       return [mesh]
@@ -234,6 +248,8 @@ export function Quarters({ town }: { town: Town }) {
       spills,
     }
   })
+  useEffect(() => () => void forget(town, 'quarters'), [town])
+  useReloadWhenGraphicsRestart()
   return (
     <>
       {meshes.map((mesh) => (

@@ -12,11 +12,14 @@ import type {
   Bone,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Material,
   Object3D,
+  Texture,
 } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Look } from '../../../../convex/lib/look'
+import { compress } from '../compress'
 import { arms } from './arms'
 import type { Clay } from './clay'
 import { coatOf } from './coat'
@@ -96,6 +99,24 @@ function squashed(geometry: BufferGeometry) {
   }
   geometry.morphAttributes.position = [low]
   return geometry
+}
+
+function wearAndCompress(
+  material: { map: Texture | null },
+  drawn: CanvasTexture,
+) {
+  material.map?.dispose()
+  material.map = drawn
+  void compress(drawn.image, 'colour', drawn.flipY).then((compressed) => {
+    const wasReplaced = material.map !== drawn
+    if (!compressed || wasReplaced) return compressed?.dispose()
+    compressed.colorSpace = drawn.colorSpace
+    compressed.anisotropy = drawn.anisotropy
+    compressed.repeat.copy(drawn.repeat)
+    compressed.offset.copy(drawn.offset)
+    material.map = compressed
+    drawn.dispose()
+  })
 }
 
 export function makeFigure(
@@ -193,10 +214,8 @@ export function makeFigure(
     figure,
     paint(next: Look, pallor = 0) {
       const colors = paletteOf(next, pallor)
-      materials.body.map?.dispose()
-      materials.face.map?.dispose()
-      materials.body.map = drawBody(next, colors)
-      materials.face.map = drawFaces(next, colors)
+      wearAndCompress(materials.body, drawBody(next, colors))
+      wearAndCompress(materials.face, drawFaces(next, colors))
       glances = next.glasses ? GLANCE_REACH.framed : GLANCE_REACH.bare
       eyes.around.value.set(glances.wide, glances.high)
       materials.body.needsUpdate = materials.face.needsUpdate = true
@@ -238,8 +257,10 @@ export function makeFigure(
     },
     dispose() {
       geometries.forEach((geometry) => geometry.dispose())
-      materials.body.map?.dispose()
-      materials.face.map?.dispose()
+      for (const material of [materials.body, materials.face]) {
+        material.map?.dispose()
+        material.map = null
+      }
       for (const material of [
         ...Object.values(materials),
         ...Object.values(inks),

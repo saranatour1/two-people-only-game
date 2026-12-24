@@ -1,6 +1,6 @@
 import { asset } from '~/assets'
 import { useLoader } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
   MeshStandardMaterial,
   RepeatWrapping,
@@ -13,6 +13,7 @@ import {
 } from 'three'
 import type { Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { freeCompressedCopyOnceUploaded } from '../world/hand-over'
 import { PictureLoader } from '../world/pictures'
 import { underSnow } from './snow'
 import { DETAILED_PART } from './town'
@@ -174,23 +175,27 @@ const REGION = sheetOf(20480, 20, { x: [-1024, 1024], z: [-1024, 1024] })
 const TOWN = sheetOf(4096, 16, { x: [-520, 10], z: [-260, 260] })
 const STREETS = sheetOf(DETAILED_PART.span, 10)
 
+const PICTURES = [
+  asset('/soltau/region.webp'),
+  asset('/soltau/town.webp'),
+  asset('/soltau/surfaces.webp'),
+  asset('/soltau/shade.webp'),
+  asset('/textures/asphalt-normal.webp'),
+  ...SCAN_REPEATS_EVERY_M.flatMap(([name]) => [
+    asset(`/textures/${name}-color.webp`),
+    asset(`/textures/${name}-normal.webp`),
+  ]),
+]
+
 export function Ground({ town }: { town: Town }) {
   const [region, near, surfaces, shades, ripples, ...scans] = useLoader(
     PictureLoader,
-    [
-      asset('/soltau/region.webp'),
-      asset('/soltau/town.webp'),
-      asset('/soltau/surfaces.webp'),
-      asset('/soltau/shade.webp'),
-      asset('/textures/asphalt-normal.webp'),
-      ...SCAN_REPEATS_EVERY_M.flatMap(([name]) => [
-        asset(`/textures/${name}-color.webp`),
-        asset(`/textures/${name}-normal.webp`),
-      ]),
-    ],
+    PICTURES,
   )
   const materials = useMemo(() => {
     surfaces.anisotropy = 4
+    for (const texture of [region, near, surfaces, shades, ripples, ...scans])
+      freeCompressedCopyOnceUploaded(texture)
     return {
       region: underSnow(picture(region, 0.86), SNOW_ON_GREEN),
       town: underSnow(picture(near, 0.9), SNOW_ON_GREEN),
@@ -198,6 +203,7 @@ export function Ground({ town }: { town: Town }) {
       water: river(surfaces, tiled(ripples, false)),
     }
   }, [region, near, surfaces, shades, ripples, scans])
+  useEffect(() => () => useLoader.clear(PictureLoader, PICTURES), [])
   const water = useMemo(
     () =>
       mergeGeometries(

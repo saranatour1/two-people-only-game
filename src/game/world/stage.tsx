@@ -326,7 +326,7 @@ export default function Stage(props: StageProps) {
         <color attach="background" args={['#2a2c2b']} />
         <Light indoors={PLACES_WITHOUT_SUN.includes(place)} />
         <Loop {...props} added={added} />
-        <Finish shades={isFast} />
+        <Finish shades={isFast} isAway={!isDrawn} />
         {isDrawn && !props.paused && (
           <Pace name="Room" most={mostIndoors} onStrain={giveIn} />
         )}
