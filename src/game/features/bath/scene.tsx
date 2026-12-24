@@ -286,6 +286,9 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
     // Paws that look for a hold throw some about.
     if (Math.random() < leavesNow() * seconds * 5) splashAt(0.45, 7)
 
+    // The room is drawn less often while nothing in it changes.
+    drops.current.visible = all.some(({ left }) => left > 0)
+    if (!drops.current.visible) return
     for (const [index, drop] of all.entries()) {
       if (drop.left <= 0) {
         drops.current.setMatrixAt(index, NOWHERE)
