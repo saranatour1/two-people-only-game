@@ -152,6 +152,15 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 - **Applying** takes a few minutes. The office sometimes refuses for a silly reason. An objection always works.
 - **Money** arrives once a day in the game and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
 
+### Calendar
+
+The calendar on the wall above the phone. It shows today from across the room, and E opens it.
+
+- **Days** are those of the game, from `gameDate` in `convex/lib/hours.ts`, for this month and the next. The year is never shown, because the short days have taken it far from ours.
+- **What is on a day** comes from the features that know: Sundays, the last day for a tax return or a bill, and Wohngeld. To add something, give it to `notesFrom` in `days.ts`.
+- **The ball** lies on the day you look at. Click on another one and it rolls there, or pick it up and throw it. How it moves is in `ball.ts`, which knows nothing about the page, and `paint.ts` draws it. Nothing runs while it lies still, and it does not roll for whoever wants less motion.
+- **The grid** with its keys and labels is the Calendar of [UI SDK](https://ui-sdk.dev), which brings no styles. Everything around it is `Sheet` and the colors of the game.
+
 ### Care
 
 Stroking the pet, having it on your lap and calling in sick because of it.
