@@ -1,23 +1,39 @@
-import { Vector3, Vector4 } from 'three'
+import { Vector2, Vector3, Vector4 } from 'three'
 import type {
   MeshStandardMaterial,
   WebGLProgramParametersWithUniforms,
 } from 'three'
+import { FACES, faceFragment, faceVertex } from './pet-face'
+import type { Face } from './pet-face'
 import type { Touch } from './touch'
 
 /**
  * What happens to the coat of one pet: how wet it is, and the hands that press
  * it down. Its materials share this, so change the values and not the objects.
  */
-export const makeCoat = () => ({
+export const makeCoat = (body: keyof typeof FACES) => ({
   wet: { value: 0 },
   soap: { value: 0 },
   /** Where a hand is, and how firmly it presses. */
   hands: { value: [new Vector4(), new Vector4()] },
   /** Which way it strokes. */
   ways: { value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)] },
+  /** How far the ribs are out, in metres, and where they are. */
+  breath: { value: 0 },
+  ribs: { value: new Vector3() },
+  /** How far the eyes are shut, from 0 to 1. */
+  shut: { value: 0 },
+  ...faceOf(FACES[body]),
 })
 export type Coat = ReturnType<typeof makeCoat>
+
+const faceOf = ({ eyes, nose }: Face) => ({
+  eyes: { value: eyes.map((eye) => new Vector4(...eye)) },
+  nose: { value: new Vector4(...nose) },
+  /** Which way the eyes look, and where the picture has the colour of the lids. */
+  gazes: { value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)] },
+  lids: { value: [new Vector2(), new Vector2()] },
+})
 
 export function feelHands(coat: Coat, hands: ReadonlyArray<Touch>) {
   for (const [index, spot] of coat.hands.value.entries()) {
@@ -62,6 +78,25 @@ export const WET_SHINE = /* glsl */ `#include <roughnessmap_fragment>
 
 type Shader = WebGLProgramParametersWithUniforms
 
+/** The ribs go out and in, on the skin and the fur alike. It needs `rest`. */
+export function breathe(shader: Shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      uniform float breath;
+      uniform vec3 ribs;`,
+    )
+    .replace(
+      '#include <project_vertex>',
+      `{
+        vec3 off = (rest - ribs) * vec3(1.0, 1.0, 0.6);
+        transformed += normalize(objectNormal) * breath * exp(-dot(off, off) * 60.0);
+      }
+      #include <project_vertex>`,
+    )
+}
+
 export function wetFragment(shader: Shader) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', WET_HEAD)
@@ -69,8 +104,13 @@ export function wetFragment(shader: Shader) {
     .replace('#include <roughnessmap_fragment>', WET_SHINE)
 }
 
-/** Lets a material without fur get wet and feel hands. */
-export function feelCoat(material: MeshStandardMaterial, coat: Coat) {
+/** Lets the skin get wet, feel hands, breathe and look at you. */
+export function feelCoat(
+  material: MeshStandardMaterial,
+  coat: Coat,
+  /** Whether fur grows on it, which keeps the light from the skin. */
+  isHairy: boolean,
+) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, coat)
     shader.vertexShader = shader.vertexShader
@@ -79,7 +119,10 @@ export function feelCoat(material: MeshStandardMaterial, coat: Coat) {
         '#include <skinning_vertex>',
         `#include <skinning_vertex>${DENT}`,
       )
+    faceVertex(shader, isHairy)
+    faceFragment(shader, isHairy)
+    breathe(shader)
     wetFragment(shader)
   }
-  material.customProgramCacheKey = () => 'coat'
+  material.customProgramCacheKey = () => `coat ${isHairy}`
 }

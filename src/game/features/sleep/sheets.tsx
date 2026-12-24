@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import type { FunctionReturnType } from 'convex/server'
 import type { api } from '../../../../convex/_generated/api'
 import { FINDS } from '../../../../convex/lib/sleep'
@@ -52,20 +53,29 @@ const Meanwhile = ({ lines }: { lines: Lines }) =>
     </ul>
   )
 
+/** At the edge, with the flat in full view. */
+const WATCHING = 'mb-4 ml-4 backdrop:bg-foreground/15'
+
 /** Stays until you wake up: there is nothing else to do in your sleep. */
 export function Asleep({
   energy,
   pile,
   lines,
+  isWalking,
   onWake,
 }: {
   energy: number
   pile: ReadonlyArray<FindKind>
   lines: Lines
+  /** On your way through the flat, which you can watch. */
+  isWalking: boolean
   onWake: () => void
 }) {
   return (
-    <Sheet title="Asleep" className={`${width} mb-8`}>
+    <Sheet
+      title={isWalking ? 'Sleepwalking' : 'Asleep'}
+      className={cn(width, isWalking ? WATCHING : 'mb-8')}
+    >
       <div className="grid gap-4">
         <Energy level={energy} />
         <Meanwhile lines={lines} />
