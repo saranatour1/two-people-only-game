@@ -22,23 +22,39 @@ export type Going = { at: number; x: number; z: number; turn: number }
 export type Aim = { x: number; z: number; ahead: { x: number; z: number } }
 /** Where somebody was, and how they went on from there. */
 export type Step = { spot: Spot; going: Going }
+type Way = { x: number; z: number }
 type Where = Pick<Spot, 'place' | 'x' | 'z' | 'turn'>
 
 /** A step is good for this long. After that they have probably lost the line. */
-export const TRUSTED_MS = 2_000
+export const TRUSTED_MS = 4_000
 /** So whoever goes straight on says so again before that. */
-export const AGAIN_MS = 1_500
-/** Never more often than this, however wildly somebody runs about. */
-export const GAP_MS = 100
-const UNSEEN_GAP_MS = 1_000
+export const AGAIN_MS = 3_500
 /** How long a way is measured over, in milliseconds. */
 const MEASURED_MS = 45
 /** Metres that others may be wrong about you, and more the faster you are. */
-const OFF = 0.1
 const OFF_BY_SPEED = 0.02
-const UNSEEN_OFF = 1
-/** The same for which way you look. */
-const TURNED = 0.3
+/** The same while you stand, for who sees you, and for which way you look. */
+const STANDS_OFF = 0.04
+/**
+ * Who has to know where you are. Every step you tell is a call to the server, and
+ * one more for each page that watches. `gap` is the least time between two steps,
+ * `off` how many metres they may be wrong about you, and `turned` the same for
+ * which way you look. What you carry or do is always told, and so is where you
+ * are before anything you do, see client.ts.
+ */
+const TELLS = {
+  /** Your partner or a guest is in the same room. */
+  close: { isSeen: true, gap: 100, off: 0.1, turned: 0.3 },
+  /** Only people from the other flats. */
+  passing: { isSeen: true, gap: 500, off: 0.3, turned: 0.5 },
+  /** You walk the pet, and the server lets things happen where you are. */
+  led: { isSeen: false, gap: 2_000, off: 1, turned: Infinity },
+  /** Your partner is somewhere else, and at most has you on the map. */
+  apart: { isSeen: false, gap: 3_000, off: 2, turned: Infinity },
+  /** Whoever comes along hears about you then. */
+  alone: { isSeen: false, gap: Infinity, off: 0, turned: 0 },
+} as const
+export type Audience = keyof typeof TELLS
 /** Faster than this nobody turns: they looked the other way at once. */
 const SNAP = 6
 /** Metres a second. Less is the end of a walk, and not a way to go on. */
@@ -49,8 +65,9 @@ const LEAP = 5
 const turnTo = (from: number, to: number) =>
   Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const speedOf = ({ x, z }: Going) => Math.hypot(x, z)
+const away = (a: Way, b: Way) => Math.hypot(a.x - b.x, a.z - b.z)
 const isWalk = (from: Where, to: Where) =>
-  from.place === to.place && Math.hypot(to.x - from.x, to.z - from.z) <= LEAP
+  from.place === to.place && away(from, to) <= LEAP
 
 const round = (value: number) => Math.round(value * 100) / 100
 
@@ -107,14 +124,14 @@ export function newTeller() {
       spot: Spot,
       at: number,
       {
-        isSeen,
+        audience,
         isAsked = false,
         aim = null,
-      }: { isSeen: boolean; isAsked?: boolean; aim?: Aim | null },
+      }: { audience: Audience; isAsked?: boolean; aim?: Aim | null },
     ): Step | null {
       const step = stepOf(spot, goingOf(spot, at), aim)
       if (told && isAsked && isSame(told.spot, step.spot)) return null
-      if (told && !isAsked && !isNews(told, step, isSeen)) return null
+      if (told && !isAsked && !isNews(told, step, audience)) return null
       told = step
       return step
     },
@@ -155,24 +172,28 @@ const isSameDoing = (a: Spot, b: Spot) =>
 const isSame = (a: Spot, b: Spot) =>
   a.x === b.x && a.z === b.z && a.turn === b.turn && isSameDoing(a, b)
 
-function isNews(told: Step, { spot, going }: Step, isSeen: boolean) {
+function isNews(told: Step, { spot, going }: Step, audience: Audience) {
   if (!isSameDoing(spot, told.spot)) return true
+  const tells = TELLS[audience]
   const since = going.at - told.going.at
+  const expected = goOn(told, going.at)
+  const off = away(spot, expected)
+  // The server does not walk you on, and only knows the last place you told it.
+  if (!tells.isSeen)
+    return (
+      since >= tells.gap && Math.max(off, away(spot, told.spot)) > tells.off
+    )
   const speed = speedOf(going)
   const went = speedOf(told.going)
-  const expected = goOn(told, going.at)
-  const off = Math.hypot(spot.x - expected.x, spot.z - expected.z)
   const turned = Math.abs(turnTo(expected.turn, spot.turn))
   if (!speed) {
     // Where a walk ends is always told, and exactly.
     if (went) return true
-    return since >= GAP_MS && (off > 0.04 || turned > 0.04)
+    return since >= tells.gap && (off > STANDS_OFF || turned > STANDS_OFF)
   }
-  if (since < (isSeen ? GAP_MS : UNSEEN_GAP_MS)) return false
+  if (since < tells.gap) return false
   if (since >= AGAIN_MS || !went) return true
-  return isSeen
-    ? off > OFF + OFF_BY_SPEED * speed || turned > TURNED
-    : off > UNSEEN_OFF
+  return off > tells.off + OFF_BY_SPEED * speed || turned > tells.turned
 }
 
 /** The way takes longer one time than the next. Most news comes in by then. */

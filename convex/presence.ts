@@ -14,6 +14,8 @@ import { usersIn } from './lib/residents'
 import { BEDTIME_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
 import {
+  leaveBy,
+  lookAgainAt,
   moveOn,
   putHome,
   putSpot,
@@ -25,12 +27,27 @@ import {
 } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 
+/** For how long nobody notices that a page was closed. Enough to load it again. */
+export const CLOSED_MS = 60_000
+const tabValidator = v.union(
+  v.literal('open'),
+  v.literal('hidden'),
+  v.literal('closed'),
+)
 /**
- * Two missed check-ins and a player counts as gone. The client sends one every
- * 40 s, and browsers let a tab in the background send one a minute. No multiple
- * of either, or every `checkOut` runs into the check-in of the same moment.
+ * How long a check-in is good for. A page says when it is closed, so this only
+ * has to be short enough for a computer that crashes or loses its connection:
+ * for that long the lights stay on and the pet gets hungry. `use-here.ts` checks
+ * in again before the time is up, and has the same numbers.
  */
-export const AWAY_AFTER_MS = 90_000
+const STAYS_MS: Record<Infer<typeof tabValidator>, number> = {
+  open: 10 * 60_000,
+  // The page stops playing after five minutes without a look at it.
+  hidden: 5.5 * 60_000,
+  closed: CLOSED_MS,
+}
+/** For older pages, which check in every 40 s and do not say goodbye. */
+const OLD_STAYS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
 type Spot = Infer<typeof spotValidator>
@@ -79,18 +96,34 @@ export async function arrive(
   await awaitEvent(ctx, household, wasEmpty)
 }
 
+/** Only the last one scheduled for a player counts, so there is always one. */
+async function scheduleCheckOut(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  at: number,
+) {
+  await lookAgainAt(ctx, userId, at)
+  await ctx.scheduler.runAt(at, internal.presence.checkOut, { userId, at })
+}
+
 /**
- * Says that a player is still here. Between the first one and the last one it
- * reads and writes one row, which nobody else writes, so that it never runs into
- * what happens to the player or in the flat meanwhile.
+ * Says that a player is still here, or about to go. Between the first one and
+ * the last one it reads and writes one row, which nobody else writes, so that it
+ * never runs into what happens to the player or in the flat meanwhile.
  */
 export const checkIn = mutation({
-  args: {},
+  args: { tab: v.optional(tabValidator) },
   // The server's time, for browsers whose clock is wrong.
   returns: v.number(),
-  handler: async (ctx) => {
-    const seenUntil = Date.now() + AWAY_AFTER_MS
-    if (await stay(ctx, await requireUserId(ctx), seenUntil)) return Date.now()
+  handler: async (ctx, { tab }) => {
+    const seenUntil = Date.now() + (tab ? STAYS_MS[tab] : OLD_STAYS_MS)
+    const userId = await requireUserId(ctx)
+    if (tab === 'hidden' || tab === 'closed') {
+      if (await leaveBy(ctx, userId, seenUntil))
+        await scheduleCheckOut(ctx, userId, seenUntil)
+      return Date.now()
+    }
+    if (await stay(ctx, userId, seenUntil)) return Date.now()
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
@@ -101,9 +134,7 @@ export const checkIn = mutation({
     if (!user.online) {
       await ctx.db.patch('users', user._id, { online: true })
       await updateLights(ctx, user)
-      await ctx.scheduler.runAt(seenUntil, internal.presence.checkOut, {
-        userId: user._id,
-      })
+      await scheduleCheckOut(ctx, user._id, seenUntil)
     }
     await arrive(ctx, user._id, { wasEmpty: isFirst || !household?.lit })
     return Date.now()
@@ -112,12 +143,15 @@ export const checkIn = mutation({
 
 /** Runs once per visit, and again later for as long as check-ins keep coming. */
 export const checkOut = internalMutation({
-  args: { userId: v.id('users') },
+  // Without a time if it was scheduled before there could be more than one.
+  args: { userId: v.id('users'), at: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { userId }) => {
-    const again = (await visitOf(ctx, userId)) ?? 0
+  handler: async (ctx, { userId, at }) => {
+    const visit = await visitOf(ctx, userId)
+    if (visit?.looksAt !== at) return null
+    const again = visit?.seenUntil ?? 0
     if (again > Date.now()) {
-      await ctx.scheduler.runAt(again, internal.presence.checkOut, { userId })
+      await scheduleCheckOut(ctx, userId, again)
       return null
     }
     const user = await ctx.db.get('users', userId)
@@ -126,11 +160,10 @@ export const checkOut = internalMutation({
     await ctx.db.patch('users', userId, { online: false })
     if (user.householdId) await endVisit(ctx, userId, user.householdId)
     await updateLights(ctx, user)
-    await ctx.scheduler.runAt(
-      seenUntil - AWAY_AFTER_MS + BEDTIME_MS,
-      internal.sleep.bedtime,
-      { userId, seenUntil },
-    )
+    await ctx.scheduler.runAt(seenUntil + BEDTIME_MS, internal.sleep.bedtime, {
+      userId,
+      seenUntil,
+    })
     return null
   },
 })

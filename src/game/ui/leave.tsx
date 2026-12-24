@@ -8,6 +8,7 @@ import { DeleteAccount } from './delete-account'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
 import { useHome } from '../use-home'
+import { sayGoodbye } from '../use-here'
 
 const TITLES = {
   choose: 'Leave',
@@ -40,7 +41,10 @@ export function Leave({
     >
       {step === 'choose' && (
         <div className="grid gap-3">
-          <Button className="h-11" onClick={() => void signOut()}>
+          <Button
+            className="h-11"
+            onClick={() => void sayGoodbye().then(signOut)}
+          >
             Sign out
           </Button>
           {house && (
