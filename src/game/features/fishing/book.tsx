@@ -16,6 +16,7 @@ import type {
   TackleId,
   TaskId,
 } from '../../../../convex/lib/fishing'
+import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
 import { Sheet } from '../../ui/sheet'
 import { CatchPicture } from './picture'
@@ -45,15 +46,9 @@ export function Book({
   onClose: () => void
 }) {
   const { book = {}, tackle = [], tasks = [] } = fishing
-  const found = FISH_IDS.filter((id) => book[id]).length
   return (
     <Sheet
       title="Fish"
-      aside={
-        <p className="text-base font-bold tabular-nums">
-          {formatCount(found)} of {formatCount(FISH_IDS.length)}
-        </p>
-      }
       className="w-[min(52rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
@@ -109,11 +104,6 @@ function Tackle({
       <div className="min-w-0 flex-1">
         <h4 className="text-base leading-tight font-black">{name}</h4>
         <p className="mt-0.5 text-sm leading-snug">{says}</p>
-        {!isYours && isDear && (
-          <p className="mt-0.5 text-sm font-semibold">
-            You are €{price - wallet} short.
-          </p>
-        )}
       </div>
       {isYours ? (
         <p className="text-sm font-bold">Yours</p>
@@ -141,16 +131,10 @@ function Tasks({
   const finished = TASK_IDS.filter((id) => done.includes(id))
   return (
     <section className="mb-6">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-lg font-black">Tasks</h3>
-        <p className="text-sm font-bold tabular-nums">
-          {formatCount(finished.length)} of {formatCount(TASK_IDS.length)} done
-        </p>
-      </div>
+      <h3 className="mb-2 text-lg font-black">Tasks</h3>
       {open.length === 0 && (
         <p className="mb-3 rounded-xl bg-accent px-3.5 py-3 text-base font-bold">
-          You two are done with the Böhme. It is not done with you: there are
-          still records to break.
+          You two have done everything. There are still records to break.
         </p>
       )}
       <ul className="grid gap-3">
@@ -201,15 +185,7 @@ function Task({ id, fishing }: { id: TaskId; fishing: Fishing }) {
       </p>
       {needs > 1 && (
         <div className="mt-2 flex items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="h-4 flex-1 overflow-hidden rounded-full border-3 border-foreground bg-white"
-          >
-            <div
-              style={{ transform: `scaleX(${count / needs})` }}
-              className="size-full origin-left bg-leaf"
-            />
-          </div>
+          <Bar share={count / needs} className="flex-1" />
           <p className="text-sm font-bold tabular-nums">
             {formatCount(count)} of {formatCount(needs)}
           </p>
@@ -228,18 +204,10 @@ function River({ trash }: { trash: number }) {
       <div className="rounded-xl bg-muted px-3.5 py-3">
         <p className="text-sm leading-snug">
           {next
-            ? `You two pulled ${formatCount(trash)} of ${formatCount(next.at)} pieces of trash out of the Böhme. After that the town pays you €${next.pays}, and more salmon come up.`
-            : `You two pulled ${formatCount(trash)} pieces of trash out of the Böhme. It has not been this clean in years, and the salmon know it.`}
+            ? `${formatCount(trash)} of ${formatCount(next.at)} pieces of trash are out. After that the town pays you €${next.pays}, and more salmon come up.`
+            : 'It has not been this clean in years, and the salmon know it.'}
         </p>
-        <div
-          aria-hidden="true"
-          className="mt-2.5 h-4 overflow-hidden rounded-full border-3 border-foreground bg-white"
-        >
-          <div
-            style={{ transform: `scaleX(${next ? trash / next.at : 1})` }}
-            className="size-full origin-left bg-leaf"
-          />
-        </div>
+        {next && <Bar share={trash / next.at} className="mt-2.5" />}
       </div>
     </section>
   )
@@ -256,7 +224,7 @@ function Page({
   petName: string
   nameOf: (id: string) => string
 }) {
-  const { name, german, junk, pays, pace } = kindOf(id)
+  const { name, german, junk, pays } = kindOf(id)
   return (
     <li className="grid grid-cols-[minmax(0,1fr)] content-start rounded-xl bg-muted p-2.5">
       <CatchPicture
@@ -280,18 +248,14 @@ function Page({
               {id === 'box' ? 'For your pet, or ' : ''}€{pays}
             </p>
           )}
-          <p className="text-sm">
-            {formatCount(page.count)} caught
-            {!junk && pace && `, ${pace}`}
-            {page.pet && `. ${verdictOn(petName, page.pet)}`}
-          </p>
+          {page.pet && (
+            <p className="text-sm">{verdictOn(petName, page.pet)}</p>
+          )}
         </>
       ) : (
         <>
           <h3 className="text-base leading-tight font-black">Not yet</h3>
-          <p className="text-sm">
-            {junk ? 'Somebody threw it in.' : clueOf(id)}
-          </p>
+          {!junk && <p className="text-sm">{clueOf(id)}</p>}
         </>
       )}
     </li>

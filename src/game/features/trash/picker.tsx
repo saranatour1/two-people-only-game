@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react'
 import { BINS } from '../../../../convex/lib/trash'
 import type { BinId } from '../../../../convex/lib/trash'
 import { card } from '../../ui/hud'
-import { TrashIcon } from '../../ui/icons'
 import { BarButton } from '../../ui/bar-button'
 import { Key } from '../../ui/key'
 import { BIN_PLACES } from './places'
@@ -14,13 +13,10 @@ const INK = '#22282a'
 /** The five bins as they stand there, each with its own number key. */
 export function BinPicker({
   piece,
-  left,
   onPick,
   onClose,
 }: {
   piece: string
-  /** How many pieces you still have, with this one. */
-  left: number
   onPick: (bin: BinId) => void
   onClose: () => void
 }) {
@@ -47,17 +43,7 @@ export function BinPicker({
       )}
     >
       <header className="flex items-center gap-3.5">
-        <span className="grid size-13 place-items-center rounded-xl bg-white text-primary shadow-sm">
-          <TrashIcon className="size-7.5" />
-        </span>
-        <div>
-          <h2 className="text-lg leading-snug font-black">
-            {piece}. Which bin?
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {left > 1 ? `${left} pieces left` : 'The last piece'}
-          </p>
-        </div>
+        <h2 className="text-lg leading-snug font-black">{piece}. Which bin?</h2>
         <span className="ml-auto">
           <BarButton onClick={onClose}>
             <Key>Q</Key>

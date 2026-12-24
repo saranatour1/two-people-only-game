@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { useEffect, useRef } from 'react'
+import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
 import { CrossIcon } from '../../ui/icons'
 import { Key } from '../../ui/key'
@@ -87,12 +88,7 @@ export function Teaching({
             className="flex min-w-0 grow items-center gap-2"
           >
             <PawIcon className="size-5 shrink-0" />
-            <span className="block h-3 grow overflow-hidden rounded-full bg-white shadow-sm">
-              <span
-                className="block h-full origin-left bg-primary transition-transform motion-reduce:transition-none"
-                style={{ transform: `scaleX(${knows / 100})` }}
-              />
-            </span>
+            <Bar share={knows / 100} className="grow" />
           </span>
           <BarButton strong onClick={onPraise}>
             <Key>Space</Key>

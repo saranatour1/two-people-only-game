@@ -14,6 +14,7 @@ import {
 import type { Step, Tool, Wash } from '../../../../convex/lib/bath'
 import type { Place } from '../../../../convex/lib/care'
 import { serverNow } from '../../clock'
+import { Bar } from '../../ui/bar'
 import { CheckIcon, CrossIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
 import { standAt, stopWalking } from '../../world/walker'
@@ -158,8 +159,8 @@ export function Washing({
                   key={id}
                   aria-current={index === at ? 'step' : undefined}
                   className={cn(
-                    'flex items-center gap-1 text-sm',
-                    index === at ? 'font-semibold' : 'text-muted-foreground',
+                    'flex items-center gap-1 text-sm font-semibold',
+                    index !== at && 'text-muted-foreground',
                   )}
                 >
                   {index < at && <CheckIcon className="size-4" />}
@@ -176,16 +177,12 @@ export function Washing({
             aria-valuenow={Math.round(fear)}
             className="flex items-center gap-2 text-sm"
           >
-            {fear > 72 ? 'About to jump' : fear > SCARED_AT ? 'Scared' : 'Calm'}
-            <span className="block h-3 w-20 overflow-hidden rounded-full bg-white shadow-sm">
-              <span
-                className={cn(
-                  'block h-full origin-left transition-transform duration-500',
-                  fear > SCARED_AT ? 'bg-destructive' : 'bg-primary',
-                )}
-                style={{ transform: `scaleX(${fear / 100})` }}
-              />
-            </span>
+            Fear
+            <Bar
+              share={fear / 100}
+              className="w-20"
+              color={fear > SCARED_AT ? 'bg-destructive' : undefined}
+            />
           </span>
         </div>
         <div className="flex items-center gap-1">

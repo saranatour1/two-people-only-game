@@ -148,7 +148,6 @@ export function BasketSheet({
       })),
   )
   const pay = useMutation(api.store.pay)
-  const word = useWord(house)
   const { problem, run } = useAction()
   const total = totalOf(basket)
   const left = house.wallet - total
@@ -173,14 +172,9 @@ export function BasketSheet({
                   <span className="size-14 shrink-0">
                     <ItemPicture itemId={ware.id} />
                   </span>
-                  <span className="mr-auto min-w-0">
-                    <span className="block truncate font-medium">
-                      {count > 1 && `${count} × `}
-                      {name}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">
-                      {word(ware)}
-                    </span>
+                  <span className="mr-auto min-w-0 truncate font-medium">
+                    {count > 1 && `${count} × `}
+                    {name}
                   </span>
                   <span className="font-semibold tabular-nums">
                     {formatMoney(ware.price * count)}
@@ -197,21 +191,11 @@ export function BasketSheet({
               )
             })}
           </ul>
-          <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
-            <dt className="text-lg font-semibold">Total</dt>
-            <dd className="text-right text-lg font-semibold">
-              {formatMoney(total)}
-            </dd>
-            <dt>{left < 0 ? 'You are short' : 'Left afterwards'}</dt>
-            <dd
-              className={cn(
-                'text-right',
-                left < 0 && 'font-semibold text-destructive',
-              )}
-            >
-              {formatMoney(Math.abs(left))}
-            </dd>
-          </dl>
+          {left < 0 && (
+            <p className="mt-4 font-semibold text-destructive tabular-nums">
+              You are {formatMoney(-left)} short.
+            </p>
+          )}
           {atTill ? (
             <Button
               ref={first}
@@ -225,7 +209,9 @@ export function BasketSheet({
               Pay {formatMoney(total)}
             </Button>
           ) : (
-            <p className="mt-4 text-sm">Pay at till 1.</p>
+            <p className="mt-4 flex justify-between font-semibold tabular-nums">
+              Pay at till 1<span>{formatMoney(total)}</span>
+            </p>
           )}
         </>
       )}

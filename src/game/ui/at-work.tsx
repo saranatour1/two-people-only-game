@@ -8,6 +8,7 @@ import { ding } from '../sound'
 import type { Me } from '../types'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
+import { Bar } from './bar'
 import { card } from './hud'
 import { Key } from './key'
 import { Button } from '~/components/ui/button'
@@ -30,10 +31,7 @@ export function AtWork({
   const [outcome, setOutcome] = useState<{ says: string; tip: number }>()
   const happening = momentAt(shift, now)
   const { pay, endsAt } = shift
-  const done = Math.min(
-    1,
-    Math.max(0, 1 - (endsAt - now) / (lengthOf(shift) || 1)),
-  )
+  const done = 1 - (endsAt - now) / (lengthOf(shift) || 1)
 
   useEffect(() => {
     if (!outcome) return
@@ -84,12 +82,7 @@ export function AtWork({
           <p className="text-sm tabular-nums">
             {formatLeft(endsAt - now)} left
           </p>
-          <div className="h-3 overflow-hidden rounded-full bg-white shadow-sm">
-            <div
-              className="h-full origin-left bg-primary"
-              style={{ transform: `scaleX(${done})` }}
-            />
-          </div>
+          <Bar share={done} />
         </div>
         <Button variant="outline" className="h-10" onClick={onQuit}>
           Leave unpaid

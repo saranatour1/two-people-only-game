@@ -33,7 +33,7 @@ export const sleepwalk: Feature = {
       apps: [
         {
           id: 'sleepwalk',
-          label: 'Sleepwalking',
+          label: 'Sleepwalk',
           Icon: SleepwalkIcon,
           on: 'phone',
           run: game.open,

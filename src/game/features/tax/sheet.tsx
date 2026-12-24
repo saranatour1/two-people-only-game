@@ -17,6 +17,7 @@ import {
   sumUp,
 } from '../../../../convex/lib/tax'
 import type { FieldId, Pile, Receipt } from '../../../../convex/lib/tax'
+import { Option } from '../../ui/option'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import type { Run } from '../../use-action'
@@ -49,10 +50,11 @@ export function TaxSheet({
   const full = isFull(tax)
   const claims = claimsOf(tax, receipts ?? [], house.petName)
   const sums = sumUp(tax.base, claims)
+  /** Before the first shift there is nothing to add up. */
+  const hasSums = tax.base.wages > 0 || sums.off > 0 || sums.refund !== 0
   return (
     <Sheet
       title={`Tax return, year ${tax.year}`}
-      aside={<p className="text-sm font-semibold">{monthName(tax.months)}</p>}
       className="w-[min(58rem,calc(100vw-2rem))]"
       onClose={game.close}
     >
@@ -79,44 +81,51 @@ export function TaxSheet({
             <Fields answers={tax.answers} petName={house.petName} run={run} />
           </div>
           <div className="grid min-w-0 gap-4 md:sticky md:top-0">
-            <dl className="grid gap-1.5 text-sm">
-              <Row name="On your payslips" sum={formatMoney(tax.base.wages)} />
-              <Row
-                name="Paid to the Finanzamt already"
-                sum={formatMoney(tax.base.paid)}
-              />
-              <Row
-                name={tax.together ? 'Tax due, married' : 'Tax due'}
-                sum={formatMoney(tax.base.owed)}
-              />
-              <Row
-                name={sums.byRate ? 'Work, flat rate' : 'Work'}
-                sum={formatMoney(sums.work)}
-                isSmall
-              />
-              <Row
-                name="Home and health"
-                sum={formatMoney(sums.other)}
-                isSmall
-              />
-              <Row
-                name="A quarter of that comes back"
-                sum={formatMoney(sums.off)}
-              />
-            </dl>
-            <p
-              className={cn(
-                'flex items-baseline justify-between rounded-xl px-4 py-3 text-lg font-semibold',
-                sums.refund < 0
-                  ? 'bg-destructive/10 text-destructive'
-                  : 'bg-accent',
-              )}
-            >
-              {sums.refund < 0 ? 'You will have to pay' : 'You get back'}
-              <span className="text-2xl tabular-nums">
-                {formatMoney(Math.abs(sums.refund))}
-              </span>
-            </p>
+            {hasSums && (
+              <>
+                <dl className="grid gap-1.5 text-sm">
+                  <Row
+                    name="On your payslips"
+                    sum={formatMoney(tax.base.wages)}
+                  />
+                  <Row
+                    name="Paid to the Finanzamt already"
+                    sum={formatMoney(tax.base.paid)}
+                  />
+                  <Row
+                    name={tax.together ? 'Tax due, married' : 'Tax due'}
+                    sum={formatMoney(tax.base.owed)}
+                  />
+                  <Row
+                    name={sums.byRate ? 'Work, flat rate' : 'Work'}
+                    sum={formatMoney(sums.work)}
+                    isSmall
+                  />
+                  <Row
+                    name="Home and health"
+                    sum={formatMoney(sums.other)}
+                    isSmall
+                  />
+                  <Row
+                    name="A quarter of that comes back"
+                    sum={formatMoney(sums.off)}
+                  />
+                </dl>
+                <p
+                  className={cn(
+                    'flex items-baseline justify-between rounded-xl px-4 py-3 text-lg font-semibold',
+                    sums.refund < 0
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'bg-accent',
+                  )}
+                >
+                  {sums.refund < 0 ? 'You will have to pay' : 'You get back'}
+                  <span className="text-2xl tabular-nums">
+                    {formatMoney(Math.abs(sums.refund))}
+                  </span>
+                </p>
+              </>
+            )}
             <Quast brow={browFor(claims, false)} />
             {full && !tax.sent ? (
               <Signatures
@@ -227,7 +236,7 @@ function LastOne({
 }
 
 const Heading = ({ children }: { children: string }) => (
-  <h3 className="mb-2 text-sm font-semibold">{children}</h3>
+  <h3 className="mb-2 font-black">{children}</h3>
 )
 
 /** Paper is a comfortable place. On some receipts there is a pet. */
@@ -316,11 +325,11 @@ function Shoebox({
               <div key={id} className="grid min-w-0 content-start gap-1">
                 <Button
                   variant="secondary"
-                  className="h-auto min-h-12 flex-col items-start gap-0 px-3 py-1.5 text-left whitespace-normal"
+                  title={german}
+                  className="h-12 px-3 text-base"
                   onClick={() => put(id)}
                 >
-                  <span className="text-base font-semibold">{name}</span>
-                  <span className="text-xs font-normal">{german}</span>
+                  {name}
                 </Button>
                 {inside.map((receipt) => (
                   <button
@@ -329,7 +338,7 @@ function Shoebox({
                     title="Take it out again"
                     className={cn(
                       'flex min-w-0 justify-between gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring',
-                      receipt.id === taken && 'bg-muted font-semibold',
+                      receipt.id === taken && 'bg-muted',
                     )}
                     onClick={() => setTaken(receipt.id)}
                   >
@@ -387,24 +396,15 @@ function Fields({
             </legend>
             <div className="flex flex-wrap gap-2">
               {options.map(({ says, amount }, option) => (
-                <label
+                <Option
                   key={says}
-                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
+                  type="radio"
+                  name={`tax-${id}`}
+                  checked={(answers[id] ?? 0) === option}
+                  onChange={() => pick(id, option)}
                 >
-                  <input
-                    type="radio"
-                    className="sr-only"
-                    name={`tax-${id}`}
-                    checked={(answers[id] ?? 0) === option}
-                    onChange={() => pick(id, option)}
-                  />
-                  {says}
-                  {amount > 0 && (
-                    <span className="font-semibold tabular-nums">
-                      {formatMoney(amount)}
-                    </span>
-                  )}
-                </label>
+                  {amount > 0 ? `${says}, ${formatMoney(amount)}` : says}
+                </Option>
               ))}
             </div>
           </fieldset>

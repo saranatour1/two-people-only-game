@@ -35,8 +35,7 @@ export function Sleepwalking({
       onClose={onClose}
     >
       <p className="mb-4 text-sm">
-        Buy a chore once, and you get up and do it every time you sleep. It goes
-        wrong now and then.
+        You do these chores in your sleep. It goes wrong now and then.
       </p>
       <ul className="grid gap-2">
         {HABITS.map(({ id, price, does }) => {
@@ -49,17 +48,19 @@ export function Sleepwalking({
               className="flex items-center gap-4 rounded-xl bg-muted px-4 py-3"
             >
               <JobIcon className="size-6 shrink-0" />
-              <div className="mr-auto min-w-0 flex-1">
-                <p className="font-semibold break-words">{name}</p>
-                <p className="text-sm break-words">{does(house.petName)}</p>
-              </div>
+              <p
+                title={does(house.petName)}
+                className="mr-auto min-w-0 flex-1 font-semibold break-words"
+              >
+                {name}
+              </p>
               {on === undefined ? (
                 <Button
                   className="h-10 tabular-nums"
                   aria-label={`${name}, buy for ${formatMoney(price)}`}
                   onClick={() => void run(() => buy({ habit: id }))}
                 >
-                  {formatMoney(price)}
+                  Buy, {formatMoney(price)}
                 </Button>
               ) : (
                 <Button

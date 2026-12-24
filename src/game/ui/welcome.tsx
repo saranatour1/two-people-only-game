@@ -1,5 +1,6 @@
 import { asset } from '~/assets'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { defaultLook } from '../../../convex/lib/look'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import { SofaIcon } from '../features/anger/icons'
@@ -43,10 +44,7 @@ export function InviteSheet({
       className={WIDTH}
       onClose={onClose}
     >
-      <p>
-        Send this link to your partner or a friend. They need a laptop too, and
-        they move straight in with you.
-      </p>
+      <p>Send this link to your partner or a friend. They need a laptop too.</p>
       <Input
         id="invite-link"
         aria-label="Invite link"
@@ -92,7 +90,7 @@ export function RenamedSheet({
         {player && pet && ` Your pet’s name did too, so it is ${pet} now.`}
       </p>
       <Button className="mt-4 mb-1.5 h-12 w-full text-base" onClick={onClose}>
-        Suits me
+        Close
       </Button>
     </Sheet>
   )
@@ -140,14 +138,14 @@ export function EveningSheet({
         {second}
       </div>
       <ol className="mt-5 grid gap-3.5">
-        <Part Icon={PawIcon} title={`${petName} makes ${WISHES_A_DAY} wishes`}>
-          You see each one over its head.
+        <Part Icon={PawIcon}>
+          {petName} makes {WISHES_A_DAY} wishes. They show over its head.
         </Part>
-        <Part Icon={HeartIcon} title={`Be faster than ${partnerName}`}>
-          It remembers who was nice, and who served something awful.
+        <Part Icon={HeartIcon}>
+          Make them come true faster than {partnerName}.
         </Part>
-        <Part Icon={SofaIcon} title="Then sit on the sofa together">
-          It picks one lap. The other one stays cold.
+        <Part Icon={SofaIcon}>
+          Then sit on the sofa together, and it picks one lap.
         </Part>
       </ol>
       <Button className="mt-5 mb-1.5 h-12 w-full text-base" onClick={onClose}>
@@ -157,26 +155,13 @@ export function EveningSheet({
   )
 }
 
-function Part({
-  Icon,
-  title,
-  children,
-}: {
-  Icon: Icon
-  title: string
-  children: string
-}) {
+function Part({ Icon, children }: { Icon: Icon; children: ReactNode }) {
   return (
     <li className="flex items-center gap-3.5">
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white shadow-md">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary">
         <Icon className="size-7" />
       </span>
-      <span>
-        <strong className="block leading-tight font-black">{title}</strong>
-        <span className="text-[0.9375rem] leading-snug text-muted-foreground">
-          {children}
-        </span>
-      </span>
+      <span className="leading-snug font-semibold">{children}</span>
     </li>
   )
 }

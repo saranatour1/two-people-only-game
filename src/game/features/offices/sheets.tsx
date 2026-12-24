@@ -11,6 +11,7 @@ import {
 } from '../../../../convex/lib/offices'
 import type { Job, Paper } from '../../../../convex/lib/offices'
 import { CheckIcon } from '../../ui/icons'
+import { Option } from '../../ui/option'
 import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
 import { formatLeft, formatMinutes, formatMoney } from '~/lib/format'
@@ -116,23 +117,19 @@ export function FormSheet({
             <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
             <div className="flex flex-wrap gap-2">
               {options.map((option, index) => (
-                <label
+                <Option
                   key={option}
-                  className="flex h-10 cursor-pointer items-center rounded-lg border bg-background px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
+                  type="radio"
+                  name={`field-${field}`}
+                  checked={answers[field] === index}
+                  onChange={() =>
+                    setAnswers((now) =>
+                      now.map((one, at) => (at === field ? index : one)),
+                    )
+                  }
                 >
-                  <input
-                    type="radio"
-                    className="sr-only"
-                    name={`field-${field}`}
-                    checked={answers[field] === index}
-                    onChange={() =>
-                      setAnswers((now) =>
-                        now.map((one, at) => (at === field ? index : one)),
-                      )
-                    }
-                  />
                   {option}
-                </label>
+                </Option>
               ))}
             </div>
           </fieldset>
@@ -183,7 +180,7 @@ export function PhotoSheet({
           viewBox="0 0 100 110"
           role="img"
           aria-label={face.says}
-          className="mx-auto w-44 rounded-lg border bg-[#dfe3e4]"
+          className="mx-auto w-44 rounded-lg bg-[#dfe3e4]"
         >
           <path
             d="M50 20 Q82 22 84 66 Q86 90 88 110 H12 Q14 90 16 66 Q18 22 50 20Z"
