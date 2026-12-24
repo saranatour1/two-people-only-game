@@ -28,6 +28,8 @@ export type Facts = {
   /** An empty box, for the pet to sit in. */
   hasBox: boolean
   wallet: number
+  /** Why nobody can earn any, at night and on Sundays. */
+  noWork: string | null
   /** What it asks for right now. */
   wish: WishKind | null
   /** It has had its wishes, and waits for both of you on the sofa. */
@@ -136,8 +138,18 @@ export function whereFood({
   return kept === undefined ? null : PET_FOOD[kept]
 }
 
+/** Too poor for something, which only work can change. */
+const earn = (why: string, noWork: string | null): Goal => ({
+  label: 'Earn some money',
+  about: 'money',
+  why: noWork ? `${why} ${noWork}.` : why,
+  // At night there is nothing on the map that pays.
+  ...(!noWork && { opens: 'map' }),
+})
+
 /** Something it has never had, until you know what it loves. */
-function feed({ petName, learned, has, atPost, wallet }: Facts): Goal {
+function feed(facts: Facts): Goal {
+  const { petName, learned, has, atPost, wallet, noWork } = facts
   // It can love a toy as well, and that says nothing about food.
   const loves = learned
     .filter(
@@ -166,12 +178,7 @@ function feed({ petName, learned, has, atPost, wallet }: Facts): Goal {
     }
   const [next] = choice
   if (next.price > wallet)
-    return {
-      label: 'Earn some money',
-      about: 'money',
-      why: `${next.name} costs €${next.price}.`,
-      opens: 'map',
-    }
+    return earn(`${next.name} costs €${next.price}.`, noWork)
   return { label, about: 'food', why: `Buy ${named(next)}.`, opens: 'shop' }
 }
 
@@ -180,7 +187,7 @@ const named = ({ name }: { name: string }) =>
   name.startsWith('Dr.') ? name : name[0].toLowerCase() + name.slice(1)
 
 /** A toy that does not cost a week's wages, or the box it came in. */
-function play({ petName, has, hasBox, atPost, wallet }: Facts): Goal {
+function play({ petName, has, hasBox, atPost, wallet, noWork }: Facts): Goal {
   const label = `Play with ${petName}`
   const about = 'play'
   if (TOYS.some(({ id }) => has(id)))
@@ -196,10 +203,5 @@ function play({ petName, has, hasBox, atPost, wallet }: Facts): Goal {
   const toy = TOYS[0]
   return toy.price <= wallet
     ? { label, about, why: 'Buy a toy.', opens: 'shop' }
-    : {
-        label: 'Earn some money',
-        about: 'money',
-        why: `A toy costs €${toy.price}.`,
-        opens: 'map',
-      }
+    : earn(`A toy costs €${toy.price}.`, noWork)
 }

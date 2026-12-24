@@ -3,7 +3,7 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { ShiftId } from '../../../convex/lib/catalog'
-import { opensAgain, workplaceOf } from '../../../convex/lib/hours'
+import { jobStarts, opensAgain } from '../../../convex/lib/hours'
 import type { Look } from '../../../convex/lib/look'
 import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
@@ -92,10 +92,6 @@ export function TownMap({
   const quitShift = useMutation(api.house.quitShift)
   const payOf = usePay(house)
   const now = useNow()
-  const opensAt = (id: ShiftId) => {
-    const place = workplaceOf(id)
-    return place && opensAgain(place, now)
-  }
   const [goingTo, setGoingTo] = useState<ShiftId | null>(null)
   const { shift } = me
   const partner = house.players.find((player) => player._id !== me._id)
@@ -194,12 +190,12 @@ export function TownMap({
         id,
         name,
         detail:
-          opensAt(id) ??
+          jobStarts(id, now) ??
           `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
         go: () =>
-          opensAt(id)
+          jobStarts(id, now)
             ? // The server says why, and nobody walks there for nothing.
               void run(() => startShift({ shiftId: id }))
             : setGoingTo(id),

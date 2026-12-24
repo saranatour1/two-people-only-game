@@ -16,6 +16,7 @@ const day: Facts = {
   atPost: null,
   hasBox: false,
   wallet: 100,
+  noWork: null,
   wish: null,
   ready: false,
   full: false,
@@ -54,6 +55,15 @@ test('it sends you for food that you can pay for and have not tried', () => {
   assert.match(nextGoal(tuna).why ?? '', /tuna/i)
   const all = FOODS.map(({ id }) => ({ itemId: id, verdict: 'okay' }))
   assert.equal(nextGoal({ ...hungry, learned: all }).opens, 'shop')
+})
+
+test('nobody is sent to work at night', () => {
+  const noWork = 'No work until 06:00'
+  for (const wish of ['food', 'play'] as const) {
+    const goal = nextGoal({ ...day, wish, wallet: 0, noWork })
+    assert.equal(goal.opens, undefined)
+    assert.match(goal.why ?? '', /No work until 06:00\.$/)
+  }
 })
 
 test('with something for it in your hands, that is the next step', () => {
