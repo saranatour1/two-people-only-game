@@ -403,6 +403,7 @@ export function Game() {
     'kitchen',
     home ? { householdId: home.house._id } : 'skip',
   )
+  const post = useHome('post', home ? { householdId: home.house._id } : 'skip')
   const tonight = useHome(
     'favourite',
     home ? { householdId: home.house._id } : 'skip',
@@ -598,7 +599,13 @@ export function Game() {
     const about = step
       ? [step]
       : petHome && !carrying
-        ? complaints(home.house, parcels, kitchen?.away ?? {}, now).filter(
+        ? complaints(
+            home.house,
+            parcels,
+            kitchen?.away ?? {},
+            post?.waiting?.itemId,
+            now,
+          ).filter(
             // Out of the flat there is enough to do that is close by.
             ({ urgent }) => place === 'flat' || urgent,
           )
@@ -611,7 +618,8 @@ export function Game() {
         : one.need === 'food'
           ? BowlIcon
           : PlayIcon,
-      run: one.shop && (() => setSheet('shop')),
+      run:
+        one.opens && (one.opens === 'map' ? openMap : () => setSheet('shop')),
       urgent: 'urgent' in one,
       leads: !('need' in one) || one.need === 'food',
     }))

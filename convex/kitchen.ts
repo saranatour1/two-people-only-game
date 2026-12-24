@@ -367,13 +367,12 @@ export const eat = mutation({
     })
     if (text)
       await logEvent(ctx, household._id, text, { kind: 'dinner', by: user._id })
-    if (text && candle)
-      await learn(
-        ctx,
-        { householdId: household._id, userId: user._id },
-        'candle',
-        text,
-      )
+    if (text) {
+      const who = { householdId: household._id, userId: user._id }
+      // One line for both of them, if there are two at once.
+      const said = candle ? await learn(ctx, who, 'candle', text) : text
+      if (household.family?.married) await learn(ctx, who, 'married', said)
+    }
     return null
   },
 })

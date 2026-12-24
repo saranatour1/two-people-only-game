@@ -26,6 +26,7 @@ import { offices } from './offices'
 import { asNew, isAwake, isInside, offName, park } from './park'
 import { people } from './people'
 import { police } from './police'
+import { post } from './post'
 import { settle } from './settle'
 import { sleep } from './sleep'
 import { sleepwalk } from './sleepwalk'
@@ -52,6 +53,7 @@ const FEATURES = {
   anger,
   settle,
   trouble,
+  post,
   family,
   air,
   trash,

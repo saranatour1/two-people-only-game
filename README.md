@@ -130,8 +130,9 @@ Getting angry at your partner, acting it out and making up.
 
 Washing the pet in the tub beside the kitchen, whether it likes that or not.
 
-- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The fur gets wet where `world/coat.ts` says so. The lather is a second skin over the coat, from `world/suds.ts`, and leaves the face free. A rinsed pet shakes itself.
-- **Fear** goes up with every splash and down with every stroke. Most cats hate water and most dogs do not, but only the server knows how much yours does. It trembles and cries before it has had enough.
+- **Four steps**: wet, soap, rinse, dry, each with its own tool. Move the mouse over the pet, or use the buttons. Your partner can wash along from the other end of the tub. The server only knows how wet and how foamy the pet is in all. Where on it that is, `world/soak.ts` keeps in each browser: a small map of the coat that every hand paints on, so the shower wets what is under it and rinses that first. `world/coat.ts` darkens wet fur and draws it together in strands. The lather is a second skin over the coat, from `world/suds.ts`, and leaves the face free. A rinsed pet shakes itself.
+- **Water** is in `features/bath/water.tsx`. Every drop, step and jump calls `ripple`, and the rings are drawn in its shader. The drops in `scene.tsx` end where they hit the coat, the water or the floor. The towel in `towel.tsx` measures the back it lies on, and the coat makes itself small under it, so nothing comes through.
+- **Fear** goes up with every splash and down with every stroke. Most cats hate water and most dogs do not, but only the server knows how much yours does. It ducks, trembles and cries, and puts its paws up on the edge, before it has had enough.
 - **Then it leaves**: out of the tub, around the whole flat, crying, for 13 seconds. The server stores when that began and a random number, and `run.ts` works out the same way through the flat from them in both browsers. After that it lies low in a corner, and somebody has to carry it back. The longer you wait, the calmer it is.
 - **Claws**: it can scratch whoever washes it, whoever is in its way and whoever picks it up too soon. The first scratch hurts and warns. Another one within ten minutes can kill, see Death. The pet is always fine.
 - **All chances and numbers** are in `convex/lib/bath.ts`.
@@ -329,6 +330,14 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **The visit** starts when someone who is playing has done enough. They can make excuses, pay or go along, and their partner can lie for them or tell on them. If nobody does anything, the fine is taken, or it is jail if there is not enough money. If the suspect has closed the game, the police leave and nothing happens.
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 - **The loudspeaker** beside the bookshelf works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
+
+### Post
+
+Now and then the courier says "Whoops!" and takes a parcel to the post office in town instead of to your door.
+
+- **When it happens** is `isMissed` in `convex/lib/post.ts`: one parcel in four, but never on the first evening, never within 25 minutes of the last one, and never with something the pet needs or wishes for. Shopping at the supermarket is not affected.
+- **Nothing gets lost.** The parcel waits in `households.post` for as long as it takes, for either of you, and everything else is delivered meanwhile. Whoever collects it carries it home. Put down on the way, it lies by your front door like any other parcel.
+- **The office** is a counter on the way north from your house, at `OFFICE`. The map marks it, and so does the to-do list of both players.
 
 ### Settle
 

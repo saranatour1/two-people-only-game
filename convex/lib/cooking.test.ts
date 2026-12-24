@@ -80,8 +80,8 @@ test('it says kindly why something stays out', () => {
   assert.equal(whyNot({}, ['egg'], 'milk'), null)
   assert.equal(whyNot({}, ['egg'], 'egg'), 'There is egg in it already.')
   assert.equal(
-    whyNot({}, ['egg'], 'cheese'),
-    'No recipe has cheese with egg. Add butter for Spiegelei.',
+    whyNot({}, ['bread'], 'potato'),
+    'No recipe has potatoes with bread. Add cheese for Käsetoast.',
   )
   assert.equal(
     tipFor({}, ['egg', 'milk']),

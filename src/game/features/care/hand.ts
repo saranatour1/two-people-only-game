@@ -6,12 +6,19 @@ import { FURNITURE } from '../../world/pet-places'
 import type { Scene } from '../../world/pet-places'
 import type { Whose } from '../../world/touch'
 
+/** A palm is this thick, in metres. */
+export const PALM = 0.026
+
 /** What a hand does to the pet. */
 type Work = {
   /** The last stroke over a part of it, and when that began, in browser time. */
   stroke: { place: Place; at: number } | null
   /** How far above the fur it stays, in metres, with a shower head in it. */
   over?: number
+  /** How far it rubs round and round on the way, in metres. */
+  rubs?: number
+  /** How thick the cloth is that it rubs with, in metres. */
+  cloth?: number
 }
 
 /**
