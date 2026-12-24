@@ -14,3 +14,12 @@ test('people from before the blobs choose again', () => {
   assert.equal(blobLook(look), null)
   assert.equal(blobLook(undefined), null)
 })
+
+test('a look from before there were hairstyles still fits', () => {
+  const look = plain('sprout', 'stripes')
+  assert.equal(blobLook(look)?.hairstyle ?? null, null)
+  assert.deepEqual(blobLook({ ...look, hairstyle: 'bob' }), {
+    ...look,
+    hairstyle: 'bob',
+  })
+})

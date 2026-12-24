@@ -43,13 +43,13 @@ const SETUPS: Record<ShotId, Setup> = {
   good: {},
   blink: { mood: 'shut', turn: 0.08 },
   laugh: { mood: 'glad', move: ['Laugh', 0.9] },
-  sulk: { mood: 'sad', move: ['Sulk', 1.2], away: 1.85 },
-  cheer: { mood: 'glad', move: ['Cheer', 1.1], away: 2.5, aim: 0.02 },
-  close: { away: 0.66, aim: 0.02, side: 0.1 },
-  top: { aim: 0.42 },
+  sulk: { mood: 'sad', move: ['Sulk', 1.2], away: 2.7 },
+  cheer: { mood: 'glad', move: ['Cheer', 1.1], away: 3.4, aim: 0.02 },
+  close: { away: 1.15, aim: 0.02, side: 0.1 },
+  top: { aim: 0.62 },
   tilt: { roll: 0.55, turn: -0.2, side: 0.06 },
   back: { turn: Math.PI - 0.15 },
-  blur: { turn: 0.5, move: ['Jump', 0.35], away: 1.9 },
+  blur: { turn: 0.5, move: ['Jump', 0.35], away: 2.7 },
   flash: { mood: 'plain' },
 }
 
@@ -87,13 +87,13 @@ function snap(
     new MeshBasicMaterial({ color: '#b4b8b4' }),
   )
   gap.position.set(0.21, 1, -0.45)
-  scene.add(gap, new HemisphereLight('#ffffff', '#cbbfae', 2.4))
-  const light = new DirectionalLight('#fff6e8', 2)
+  scene.add(gap, new HemisphereLight('#ffffff', '#cbbfae', 1.9))
+  const light = new DirectionalLight('#fff6e8', 1.1)
   light.position.set(-0.6, 2, 2.5)
   scene.add(light)
 
   const eyes = faceHeight(look)
-  const { away = 1.75, aim = -0.02, side = 0, roll = 0 } = setup
+  const { away = 2.55, aim = 0.03, side = 0, roll = 0 } = setup
   const camera = new PerspectiveCamera(27, WIDTH / HEIGHT, 0.05, 10)
   camera.position.set(side, eyes + aim + 0.03, away)
   camera.lookAt(new Vector3(side, eyes + aim, 0))

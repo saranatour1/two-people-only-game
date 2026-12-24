@@ -173,7 +173,7 @@ const POSES = {
   handsUp: {
     arm: 'both',
     elbow: [0.2, 0.08, 0.05],
-    hand: [0.31, 0.32, 0.05],
+    hand: [0.31, 0.26, 0.05],
     grip: { fingers: [0.15, 1, 0], palm: [0, 0, 1] },
     far: true,
   },

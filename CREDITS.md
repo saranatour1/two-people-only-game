@@ -43,7 +43,7 @@ smaller pictures, real sizes, and other names for the movements.
 
 ## Movements
 
-The blobs are drawn by the game itself. `src/assets/models/rig.glb`, the skeleton
+The people are drawn by the game itself. `src/assets/models/rig.glb`, the skeleton
 inside them, and `src/assets/models/moves.glb` come from the
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox):
 standing, walking, running, crouching, sitting, phoning and the gestures.

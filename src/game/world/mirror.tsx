@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useDeferredValue, useRef } from 'react'
 import type { ComponentRef } from 'react'
-import { AgXToneMapping, Vector3 } from 'three'
+import { NeutralToneMapping, Vector3 } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { Person, faceHeight } from './person'
 import { PlaceLight } from './real'
@@ -26,17 +26,17 @@ export default function Mirror({
       aria-label="How you look. Drag to turn around."
       className="cursor-grab touch-none active:cursor-grabbing"
       dpr={[1, 2]}
-      gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.35 }}
+      gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1.2 }}
       camera={{ position: [0.8, 1.1, 3.7], fov: 29, near: 0.1, far: 20 }}
     >
       <Suspense>
-        <PlaceLight name="room" intensity={1} />
+        <PlaceLight name="room" intensity={0.45} />
         <Reflection look={look} />
       </Suspense>
       <directionalLight
         position={[-2, 4, 3]}
-        intensity={2.6}
-        color="#fff0dc"
+        intensity={1.5}
+        color="#fff8ee"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-1.5}
