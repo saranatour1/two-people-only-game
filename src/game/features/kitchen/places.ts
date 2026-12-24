@@ -1,17 +1,18 @@
 import type { Block } from '../../world/levels'
 import type { Seat } from '../../world/seats'
+import type { Spot } from '../../world/spot'
 
 /** Where everything in the kitchen is, in metres. */
 
 export type At = readonly [x: number, y: number, z: number]
-export type StoreId = 'fridge' | 'cupboard'
+export type StoreId = 'fridge' | 'cupboard' | 'pantry'
 
 /** Something with a door. Its shelves are measured from `at`. */
 type Store = {
   at: At
   name: string
   /** Where you press E. */
-  spot: { x: number; z: number; y: number }
+  spot: Pick<Spot, 'x' | 'z' | 'y' | 'away'>
   /** Where you stand while you look, beside what the camera sees. */
   stand: { x: number; z: number; turn: number }
   /** Where you stand to put something in, out of the way of the door. */
@@ -38,12 +39,31 @@ export const STORES: Record<StoreId, Store> = {
     eye: [3.3, 2.3, -2.6],
     look: [3.3, 2.06, -4.8],
   },
+  // Between the fridge and the hood.
+  pantry: {
+    at: [1.8, 1.6, -4.98],
+    name: 'pantry',
+    spot: {
+      x: 1.72,
+      z: -4.05,
+      y: 2.7,
+      // Whoever cooks beside it means the stove.
+      away: ({ x, z }) => Math.hypot(x - 1.72, z + 4.05) + 0.15,
+    },
+    stand: { x: 2.55, z: -4.02, turn: -2.6 },
+    front: { x: 2, z: -3.98, turn: Math.PI },
+    eye: [1.83, 2.3, -2.6],
+    look: [1.83, 2.06, -4.8],
+  },
 }
+export const STORE_IDS = Object.keys(STORES) as Array<StoreId>
 
-/** How wide the fridge and the cupboard are inside, and where their shelves are. */
+/** How wide they are inside, and where their shelves are. */
 export const FRIDGE = { wide: 0.7, high: 1.9, deep: 0.7, freezer: 0.62 }
 export const FRIDGE_SHELVES = [0.69, 0.99, 1.27, 1.55] as const
 export const CUPBOARD = { wide: 0.6, high: 0.95, deep: 0.34 }
+export const PANTRY = { ...CUPBOARD, wide: 0.86 }
+/** The pantry hangs beside it and has the same ones. */
 export const CUPBOARD_SHELVES = [0.02, 0.255, 0.475, 0.705] as const
 
 /** Where something stands, and how many of it you can see. */
@@ -124,9 +144,20 @@ export const PILES: Record<string, Pile> = {
     ],
     size: [0.21, 0.1],
   },
+  // End first, like the fish.
+  sausage: {
+    store: 'fridge',
+    at: [0, MIDDLE, 0.14],
+    more: [
+      [0, 0.046, 0],
+      [0, 0.092, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.09, 0.14],
+  },
   milk: {
     store: 'fridge',
-    at: [0.1, MIDDLE, 0.12],
+    at: [0.13, MIDDLE, 0.12],
     more: [
       [0.1, 0, 0],
       [0.05, 0, -0.1],
@@ -144,6 +175,15 @@ export const PILES: Record<string, Pile> = {
       [0.05, 0.06, -0.03],
     ],
     size: [0.32, 0.14],
+  },
+  quark: {
+    store: 'fridge',
+    at: [0.13, LOW, 0.14],
+    more: [
+      [0, 0.078, 0],
+      [0, 0, -0.11],
+    ],
+    size: [0.11, 0.16],
   },
   beer: {
     store: 'fridge',
@@ -243,6 +283,82 @@ export const PILES: Record<string, Pile> = {
     lies: true,
     size: [0.44, 0.035],
   },
+  apple: {
+    store: 'pantry',
+    at: [-0.27, BOTTOM, 0.2],
+    more: behind(1, 0.14),
+    size: [0.18, 0.15],
+  },
+  carrot: {
+    store: 'pantry',
+    at: [0, BOTTOM, 0.21],
+    more: behind(1, 0.11),
+    size: [0.21, 0.09],
+  },
+  mushroom: {
+    store: 'pantry',
+    at: [0.27, BOTTOM, 0.21],
+    more: behind(1, 0.12),
+    size: [0.16, 0.09],
+  },
+  rice: {
+    store: 'pantry',
+    at: [-0.27, CENTRE, 0.2],
+    more: [[0.11, 0, 0], ...behind(2, 0.07)],
+    size: [0.21, 0.18],
+  },
+  lentils: {
+    store: 'pantry',
+    at: [0, CENTRE, 0.2],
+    more: [[0.11, 0, 0], ...behind(2, 0.07)],
+    size: [0.21, 0.18],
+  },
+  kraut: {
+    store: 'pantry',
+    at: [0.29, CENTRE, 0.2],
+    more: behind(1, 0.1),
+    size: [0.1, 0.15],
+  },
+  sardines: {
+    store: 'pantry',
+    at: [-0.27, PET_SHELF, 0.2],
+    more: [
+      [0, 0.032, 0],
+      [0, 0.064, 0],
+    ],
+    size: [0.17, 0.12],
+  },
+  mousse: {
+    store: 'pantry',
+    at: [-0.03, PET_SHELF, 0.2],
+    more: [
+      [0, 0.054, 0],
+      [0, 0, -0.14],
+    ],
+    size: [0.13, 0.13],
+  },
+  cheeseCream: {
+    store: 'pantry',
+    at: [0.31, PET_SHELF + 0.008, 0.24],
+    more: [
+      [0, 0.016, 0],
+      [0, 0.032, 0],
+    ],
+    lies: true,
+    size: [0.3, 0.07],
+  },
+  crickets: {
+    store: 'pantry',
+    at: [-0.2, UPPER, 0.18],
+    more: behind(1, 0.1),
+    size: [0.15, 0.2],
+  },
+  caviar: {
+    store: 'pantry',
+    at: [0.17, UPPER, 0.2],
+    more: [[0, 0.056, 0], ...behind(1, 0.14)],
+    size: [0.12, 0.12],
+  },
 }
 /** Bags of pet food are bigger than people's. */
 export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
@@ -253,6 +369,11 @@ export const PET_FOOD_SCALE: Readonly<Record<string, number>> = {
   vet: 0.5,
   raw: 0.42,
   cream: 0.62,
+  cheeseCream: 0.62,
+  sardines: 0.62,
+  mousse: 0.55,
+  crickets: 0.5,
+  caviar: 0.7,
 }
 
 /** The middle of the table top, and the chairs that the table is set for. */

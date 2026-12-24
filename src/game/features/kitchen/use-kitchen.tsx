@@ -21,7 +21,15 @@ import { BAG } from '../store/use-store'
 import { Cookbook } from './cookbook'
 import { MAX_ARMFUL, MEAL, armfulOf, itemOf, thingsIn } from './items'
 import { LookIn } from './look-in'
-import { BAG_AT, DINING, OPEN_DOOR, PILES, STORES, TABLE_SPOT } from './places'
+import {
+  BAG_AT,
+  DINING,
+  OPEN_DOOR,
+  PILES,
+  STORES,
+  STORE_IDS,
+  TABLE_SPOT,
+} from './places'
 import type { StoreId } from './places'
 import { putDown } from './sound'
 import { useCooking } from './use-cooking'
@@ -144,18 +152,20 @@ export function useKitchen(game: FeatureGame | null): Additions {
         : id
   }
 
-  /** What of the shopping belongs behind the other door, so nobody looks for it here. */
+  /** What of the shopping belongs behind another door, so nobody looks for it here. */
   const goesElsewhere = (into: StoreId) => {
-    const names = [
-      ...FOOD_IDS.filter((id) => kitchen.bag?.[id] && FOOD[id].at !== into),
-      ...Object.keys(PET_FOOD).filter(
-        (id) => house.inventory[id] && PET_FOOD[id] !== into,
-      ),
-    ].map((id) => nameOf(id).toLowerCase())
-    const other = into === 'fridge' ? 'cupboard' : 'fridge'
-    return names.length > 0
-      ? `In the ${STORES[other].name}: ${listFormat.format(names)}.`
-      : null
+    const told = STORE_IDS.filter((id) => id !== into).flatMap((other) => {
+      const names = [
+        ...FOOD_IDS.filter((id) => kitchen.bag?.[id] && FOOD[id].at === other),
+        ...Object.keys(PET_FOOD).filter(
+          (id) => house.inventory[id] && PET_FOOD[id] === other,
+        ),
+      ].map((id) => nameOf(id).toLowerCase())
+      return names.length > 0
+        ? [`In the ${STORES[other].name}: ${listFormat.format(names)}.`]
+        : []
+    })
+    return told.length > 0 ? told.join(' ') : null
   }
 
   /** Opens the door, puts it in, and shuts the door again. */
@@ -216,7 +226,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
 
   const { spots } = cooking
   if (!seat)
-    for (const id of ['fridge', 'cupboard'] as const) {
+    for (const id of STORE_IDS) {
       const { spot, name } = STORES[id]
       const at = {
         ...spot,

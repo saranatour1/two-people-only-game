@@ -14,8 +14,8 @@ export const view = {
 
 /** The move of somebody with their hands in a cupboard. */
 export const RUMMAGE = 'rummage'
-/** Halfway between the fridge and the cupboard. */
-const BETWEEN = 2.6
+/** Halfway from the fridge to the pantry, and from there to the cupboard. */
+const [PANTRY_FROM, PANTRY_TO] = [1.85, 2.9]
 
 /** Which door somebody holds open, if any. The partner's browser sees the same. */
 export const openedBy = (
@@ -23,9 +23,11 @@ export const openedBy = (
     { x: number; z: number; gesture?: Pick<Signal, 'id'> | null } | undefined,
 ): StoreId | null =>
   someone?.gesture?.id === RUMMAGE && someone.z < -3 && someone.x > 0
-    ? someone.x < BETWEEN
+    ? someone.x < PANTRY_FROM
       ? 'fridge'
-      : 'cupboard'
+      : someone.x < PANTRY_TO
+        ? 'pantry'
+        : 'cupboard'
     : null
 
 /** Whether anybody's hands go round, over the stove or over the sink. */

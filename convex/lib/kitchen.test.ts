@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOODS } from './catalog.ts'
+import { COOKBOOK } from './cooking.ts'
 import { isBottled } from './drinks.ts'
 import {
   FOOD,
@@ -20,8 +21,18 @@ import {
 import type { Kitchen } from './kitchen.ts'
 
 test('a flat that never bought anything has something to cook with', () => {
-  for (const id of FOOD_IDS)
-    assert.equal(stockOf({}, id) > 0, !isBottled(id) && !isCaught(id), id)
+  const there = FOOD_IDS.filter((id) => stockOf({}, id) > 0)
+  assert.ok(!there.some((id) => isBottled(id) || isCaught(id)))
+  const ready = COOKBOOK.filter(
+    ({ after, needs }) =>
+      !after && needs.every((id) => there.some((one) => one === id)),
+  )
+  assert.ok(ready.length >= 12, String(ready.length))
+})
+
+test('everything the supermarket sells goes into some dish', () => {
+  const used = new Set(COOKBOOK.flatMap(({ needs }) => needs))
+  for (const id of FOOD_IDS) assert.ok(isBottled(id) || used.has(id), id)
 })
 
 test('food on the table is no longer in the fridge, and goes back', () => {
@@ -50,15 +61,19 @@ test('a table is set with plates, cutlery and glasses', () => {
   assert.equal(isSet(['plates', 'glasses', 'cutlery']), true)
 })
 
-test('sealed pet food keeps in the cupboard, fresh food in the fridge', () => {
+test('sealed pet food keeps behind a wooden door, fresh food in the fridge', () => {
   const kept = FOODS.map(({ id }) => [id, PET_FOOD[id]])
   assert.deepEqual(kept, [
     ['kibble', 'cupboard'],
     ['tuna', 'cupboard'],
+    ['sardines', 'pantry'],
     ['stew', 'cupboard'],
+    ['mousse', 'pantry'],
     ['pate', 'cupboard'],
+    ['crickets', 'pantry'],
     ['raw', 'fridge'],
     ['vet', 'cupboard'],
+    ['caviar', 'pantry'],
   ])
 })
 

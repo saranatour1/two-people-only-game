@@ -154,6 +154,156 @@ export const FOOD_PICTURES: Record<FoodId, ReactNode> = {
       ))}
     </>
   ),
+  sausage: (
+    <>
+      <rect x="12" y="82" width="96" height="20" rx="4" fill="#eceae4" />
+      {[
+        [78, '#c17a4f'],
+        [54, '#cf8d63'],
+      ].map(([y, color]) => (
+        <g key={y}>
+          <path
+            d={`M26 ${y}c20 10 48 10 68 0`}
+            stroke={color as string}
+            strokeWidth="21"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d={`M40 ${Number(y) - 3}l7 11M57 ${y}l7 11M74 ${Number(y) - 2}l7 10`}
+            stroke="#8a4a28"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+    </>
+  ),
+  quark: (
+    <>
+      <path d="M26 40h68l-8 64H34z" fill="#fbfaf5" />
+      <path d="M29 62h62l-4 28H33z" fill="#3f8f5a" />
+      <rect x="20" y="30" width="80" height="12" rx="5" fill="#2f7546" />
+      <path d="M46 78c4-10 24-10 28 0-6 6-22 6-28 0z" fill="#fbfaf5" />
+    </>
+  ),
+  mushroom: (
+    <>
+      {[
+        [36, 84, 1],
+        [86, 86, 0.9],
+        [60, 62, 1.1],
+      ].map(([x, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+          <path d="M-8-4h16l3 22h-22z" fill="#f6efe2" />
+          <path d="M-26 0c0-20 12-28 26-28S26-20 26 0z" fill="#d9c09a" />
+          <path d="M-26 0h52c-8 6-44 6-52 0z" fill="#b2946a" />
+        </g>
+      ))}
+    </>
+  ),
+  carrot: (
+    <>
+      {[-24, 0, 24].map((turn) => (
+        <g key={turn} transform={`rotate(${turn} 60 100)`}>
+          <path
+            d="M60 40l-9-20M60 40V14M60 40l9-20"
+            stroke="#4a7d35"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M50 42c4-5 16-5 20 0l-7 58c-1 4-5 4-6 0z"
+            fill={turn ? '#e57420' : '#f08a35'}
+          />
+          <path
+            d="M54 56h7M58 72h7"
+            stroke="#c25c14"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+    </>
+  ),
+  apple: (
+    <>
+      {[
+        [38, 80, '#c8402f'],
+        [84, 80, '#b9382c'],
+        [61, 56, '#d4503a'],
+      ].map(([x, y, color]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <path
+            d="M0-16c8-8 24-4 24 12C24 14 10 24 0 20-10 24-24 14-24-4c0-16 16-20 24-12z"
+            fill={color as string}
+          />
+          <path
+            d="M0-14c0-6 2-10 5-13"
+            stroke="#5b3a22"
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path d="M4-20c4-8 12-8 15-7-2 7-8 10-15 7z" fill="#5f8f4a" />
+          <ellipse cx="-11" cy="-4" rx="4" ry="7" fill="#e88a6c" />
+        </g>
+      ))}
+    </>
+  ),
+  rice: (
+    <>
+      <rect x="32" y="18" width="56" height="86" rx="3" fill="#2f7d6b" />
+      <rect x="32" y="18" width="56" height="12" rx="3" fill="#246354" />
+      <rect x="40" y="60" width="40" height="34" rx="6" fill="#f6f1e2" />
+      <path
+        d="M47 70l6 3M60 67l6-2M71 74l-5 4M50 84l6-3M63 86l7 1M57 77l5 1"
+        stroke="#cdbf98"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <rect x="40" y="38" width="40" height="12" rx="2" fill="#f7f3e6" />
+    </>
+  ),
+  lentils: (
+    <>
+      <rect x="32" y="18" width="56" height="86" rx="3" fill="#c26a2c" />
+      <rect x="32" y="18" width="56" height="12" rx="3" fill="#9c5120" />
+      <rect x="40" y="60" width="40" height="34" rx="6" fill="#dcc08a" />
+      {[
+        [48, 69],
+        [60, 67],
+        [72, 71],
+        [54, 79],
+        [67, 81],
+        [47, 87],
+        [59, 88],
+        [73, 89],
+      ].map(([x, y]) => (
+        <ellipse key={`${x}${y}`} cx={x} cy={y} rx="5" ry="4" fill="#6b4a26" />
+      ))}
+      <rect x="40" y="38" width="40" height="12" rx="2" fill="#f7f3e6" />
+    </>
+  ),
+  kraut: (
+    <>
+      <path
+        d="M34 34h52c6 6 8 10 8 18v44c0 5-4 8-8 8H34c-4 0-8-3-8-8V52c0-8 2-12 8-18z"
+        fill="#e6dba4"
+      />
+      <path
+        d="M36 46c10 6 20-4 30 2s14 2 20-2M34 96c12-6 20 4 30-2s16 0 22 2"
+        stroke="#c4b56c"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <rect x="32" y="20" width="56" height="15" rx="4" fill="#b8232a" />
+      <rect x="26" y="56" width="68" height="32" fill="#f7f1dc" />
+      <path d="M60 60c14 0 18 14 0 24-18-10-14-24 0-24z" fill="#7fae48" />
+      <path d="M60 62v20" stroke="#dbe8b8" strokeWidth="3" />
+    </>
+  ),
   beer: (
     <>
       <path
