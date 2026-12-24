@@ -1,0 +1,46 @@
+/* Flat hollows with one hard edge, and a ball that lies in them. */
+
+/* Pressed into the card, in whatever color it has. */
+@utility pressed {
+  box-shadow: inset 0 3px 0 rgb(42 30 32 / 0.16);
+}
+
+/* A hollow that a ball can lie in. */
+@utility hollow {
+  border-radius: 50%;
+  background-color: var(--secondary);
+  @apply pressed;
+}
+
+/* The same ball as in the calendar on the wall: one shade and one light. */
+@utility ball {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, #fff0bd 0 11%, transparent 12%),
+    radial-gradient(circle at 38% 36%, var(--accent) 0 62%, #e3a51f 63%);
+  box-shadow: 0 0 0 2px var(--foreground);
+}
+
+/* Lands on the card from above. */
+.drops-in {
+  animation: drops-in 0.45s cubic-bezier(0.3, 0, 0.6, 1);
+}
+@keyframes drops-in {
+  0% {
+    translate: -6px -14px;
+    scale: 1.35;
+  }
+  45% {
+    translate: 0 0;
+    scale: 1;
+  }
+  65% {
+    translate: -1.5px -4px;
+    scale: 1.08;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drops-in {
+    animation: none;
+  }
+}

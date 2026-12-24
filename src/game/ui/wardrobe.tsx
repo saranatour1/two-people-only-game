@@ -1,5 +1,12 @@
 import { asset } from '~/assets'
 import { Tabs } from '@base-ui/react/tabs'
+import {
+  Slider,
+  SliderControl,
+  SliderThumb,
+  SliderTrack,
+} from '@ui-sdk/react/slider'
+import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useId, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -19,6 +26,7 @@ import {
 } from '../../../convex/lib/look'
 import type { Look } from '../../../convex/lib/look'
 import type { Run } from '../use-action'
+import { Ball } from './ball'
 import { Fetching } from './paws'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
@@ -79,7 +87,7 @@ export function Wardrobe({
     setLook((now) => now && { ...now, ...part })
   const bottom = look && bottomOf(look.outfit)
   const onTop = look && topOf(look)
-  const panel = 'grid content-start gap-4 outline-none'
+  const panel = 'grid content-start gap-3.5 outline-none'
   return (
     <Sheet
       title={title}
@@ -106,19 +114,27 @@ export function Wardrobe({
             className="flex min-h-0 flex-1 flex-col gap-4"
           >
             {look && (
-              <Tabs.List className="flex gap-1 rounded-xl bg-muted p-1">
+              <Tabs.List
+                activateOnFocus
+                className="relative flex gap-1 rounded-xl bg-muted p-1"
+              >
                 {TABS.map(({ id, name }) => (
                   <Tabs.Tab
                     key={id}
                     value={id}
-                    className="h-9 flex-1 rounded-lg text-sm font-semibold hover:bg-card/60 focus-visible:outline-3 focus-visible:outline-ring data-active:bg-card data-active:shadow-sm"
+                    className="group flex h-11 flex-1 items-center justify-center gap-2.5 rounded-lg text-sm font-semibold hover:bg-card/60 focus-visible:outline-3 focus-visible:outline-ring data-active:bg-card data-active:shadow-sm"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="hollow size-6 shrink-0"
+                    />
                     {name}
                   </Tabs.Tab>
                 ))}
+                <Ball on="[aria-selected=true] > .hollow" size={17} />
               </Tabs.List>
             )}
-            <div className="-m-1.5 min-h-0 flex-1 overflow-y-auto p-1.5">
+            <div className="-m-2 min-h-0 flex-1 overflow-y-auto p-2">
               <Tabs.Panel value="person" className={panel}>
                 <Pictures
                   title="Looks"
@@ -128,7 +144,7 @@ export function Wardrobe({
                   onChoose={(person) => setLook(become(look, person))}
                 />
                 {look && (
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
                     <Size
                       title="Height"
                       value={look.height}
@@ -157,7 +173,7 @@ export function Wardrobe({
                       chosen={look.eyes}
                       onChoose={(eyes) => change({ eyes })}
                     />
-                    <Choices title="Hairstyle" className="flex flex-wrap gap-2">
+                    <Choices title="Hairstyle" className={ROW} rolls>
                       {(group) =>
                         [{ id: null, name: 'None' }, ...HAIRSTYLES].map(
                           ({ id, name }) => (
@@ -180,7 +196,7 @@ export function Wardrobe({
                         onChoose={(hair) => change({ hair })}
                       />
                     )}
-                    <Choices title="Glasses" className="flex flex-wrap gap-2">
+                    <Choices title="Glasses" className={ROW} rolls>
                       {(group) =>
                         [{ id: null, name: 'None' }, ...GLASSES].map(
                           ({ id, name }) => (
@@ -231,7 +247,7 @@ export function Wardrobe({
               )}
             </div>
           </Tabs.Root>
-          <div className="flex items-center gap-3 pb-1.5 pl-1">
+          <div className="flex flex-wrap items-center gap-3 pb-1.5 pl-1">
             <Button
               className="h-12 px-8 text-base"
               onClick={async () => {
@@ -261,25 +277,34 @@ export function Wardrobe({
 function Choices({
   title,
   hidesTitle = false,
+  rolls = false,
   className,
   children,
 }: {
   title: string
   /** Leaves it to screen readers, where the title already shows. */
   hidesTitle?: boolean
+  /** A ball lies in what is chosen. */
+  rolls?: boolean
   className: string
   children: (group: string) => ReactNode
 }) {
   const id = useId()
   return (
-    <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
-      <p id={id} className={hidesTitle ? 'sr-only' : 'text-sm font-semibold'}>
+    <div role="radiogroup" aria-labelledby={id} className="grid gap-2">
+      <p id={id} className={hidesTitle ? 'sr-only' : LABEL}>
         {title}
       </p>
-      <div className={className}>{children(id)}</div>
+      <div className={cn('relative', className)}>
+        {children(id)}
+        {rolls && <Ball on=":checked + .hollow" size={16} />}
+      </div>
     </div>
   )
 }
+
+const ROW = 'flex flex-wrap gap-x-2.5 gap-y-2'
+const LABEL = 'text-sm font-semibold'
 
 type Option = {
   group: string
@@ -295,20 +320,21 @@ const Radio = ({ group, name, checked, onChoose }: Option) => (
     aria-label={name}
     checked={checked}
     onChange={onChoose}
-    className="absolute inset-0 size-full cursor-pointer opacity-0"
+    className="peer absolute inset-0 size-full cursor-pointer opacity-0"
   />
 )
 
-const ring =
-  'relative block cursor-pointer ring-ring has-checked:ring-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring'
-const swatch = `${ring} h-9 rounded-lg border border-black/15 ring-offset-2 ring-offset-card`
+/** The hollow of one option. The ball lies in the one that is chosen. */
+const HOLLOW =
+  'hollow block size-8 shrink-0 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring'
 
 const Chip = (option: Option) => (
-  <label
-    className={`${swatch} grid place-items-center bg-card px-2.5 text-sm font-medium`}
-  >
+  <label className="relative flex h-8 cursor-pointer items-center gap-1.5 pr-2 text-sm font-medium">
     <Radio {...option} />
-    {option.name}
+    <span className={HOLLOW} />
+    <span className="rounded-md px-1.5 py-0.5 peer-checked:bg-accent peer-checked:font-semibold">
+      {option.name}
+    </span>
   </label>
 )
 
@@ -331,8 +357,8 @@ function Pictures<Id extends string>({
       title={title}
       className={
         tall
-          ? 'grid grid-cols-6 gap-2'
-          : 'grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8'
+          ? 'grid grid-cols-6 gap-3'
+          : 'grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8'
       }
     >
       {(group) =>
@@ -340,7 +366,7 @@ function Pictures<Id extends string>({
           <label
             key={id}
             title={name}
-            className={`${ring} overflow-hidden rounded-xl bg-muted`}
+            className="relative block cursor-pointer"
           >
             <Radio
               group={group}
@@ -348,13 +374,20 @@ function Pictures<Id extends string>({
               checked={chosen === id}
               onChoose={() => onChoose(id)}
             />
-            <img
-              src={asset(`/blobs/${kind}-${id}.webp`)}
-              alt=""
-              width={160}
-              height={tall ? 240 : 160}
-              className="w-full"
-            />
+            <span
+              className={cn(
+                'relative block overflow-hidden bg-white after:absolute after:inset-0 after:rounded-[inherit] after:pressed peer-checked:shadow-md peer-checked:outline-3 peer-checked:outline-offset-5 peer-checked:outline-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-5 peer-focus-visible:outline-ring',
+                tall ? 'rounded-xl' : 'rounded-full',
+              )}
+            >
+              <img
+                src={asset(`/blobs/${kind}-${id}.webp`)}
+                alt=""
+                width={160}
+                height={tall ? 240 : 160}
+                className="w-full"
+              />
+            </span>
           </label>
         ))
       }
@@ -376,11 +409,7 @@ export function Colors<Id extends string>({
   onChoose: (id: Id | null) => void
 }) {
   return (
-    <Choices
-      title={title}
-      hidesTitle={hidesTitle}
-      className="flex flex-wrap gap-2"
-    >
+    <Choices title={title} hidesTitle={hidesTitle} rolls className={ROW}>
       {(group) => (
         <>
           <Chip
@@ -393,8 +422,7 @@ export function Colors<Id extends string>({
             <label
               key={id}
               title={name}
-              className={`${swatch} w-9`}
-              style={{ backgroundColor: color }}
+              className="relative block cursor-pointer"
             >
               <Radio
                 group={group}
@@ -402,6 +430,7 @@ export function Colors<Id extends string>({
                 checked={chosen === id}
                 onChoose={() => onChoose(id)}
               />
+              <span className={HOLLOW} style={{ backgroundColor: color }} />
             </label>
           ))}
         </>
@@ -419,18 +448,40 @@ function Size({
   value: number
   onChange: (value: number) => void
 }) {
+  const id = useId()
   return (
-    <label className="grid gap-1.5">
-      <span className="text-sm font-semibold">{title}</span>
-      <input
-        type="range"
+    <div className="grid gap-2">
+      <p id={id} className={LABEL}>
+        {title}
+      </p>
+      <Slider
         min={-MAX_SIZE}
         max={MAX_SIZE}
         step={1}
         value={value}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="h-6 w-full cursor-pointer accent-primary"
-      />
-    </label>
+        onValueChange={onChange}
+      >
+        <SliderControl className="relative flex h-9 cursor-pointer touch-none items-center px-4">
+          <SliderTrack className="relative h-2 w-full rounded-full bg-secondary pressed">
+            {STOPS.map((stop) => (
+              <span
+                key={stop}
+                aria-hidden="true"
+                className="hollow absolute top-1/2 size-6.5 -translate-1/2"
+                style={{ left: `${(stop / (STOPS.length - 1)) * 100}%` }}
+              />
+            ))}
+            <SliderThumb
+              aria-labelledby={id}
+              className="top-1/2 size-8 -translate-y-1/2 rounded-full has-focus-visible:outline-3 has-focus-visible:outline-ring"
+            />
+          </SliderTrack>
+          <Ball on="[data-slot=slider-thumb]" size={20} />
+        </SliderControl>
+      </Slider>
+    </div>
   )
 }
+
+/** One hollow for each size there is. */
+const STOPS = Array.from({ length: 2 * MAX_SIZE + 1 }, (_, index) => index)
