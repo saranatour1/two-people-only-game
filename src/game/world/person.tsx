@@ -714,8 +714,8 @@ export function Person({
     }
     if (touch) limbs.touch(root.current, touch)
     if (now.grips) {
-      limbs.touch(root.current, now.grips.L, 'L')
-      limbs.touch(root.current, now.grips.R, 'R')
+      limbs.touch(root.current, now.grips.L, 'L', true)
+      limbs.touch(root.current, now.grips.R, 'R', true)
     }
     settle(
       Math.max(holding.current, reach, knelt.current, now.grips ? 1 : 0),
