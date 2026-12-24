@@ -6,6 +6,7 @@ import { FULL_LEVEL, MAX_BOXES, needLevel } from './lib/catalog'
 import * as rules from './lib/fishing'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { withStock } from './lib/kitchen'
 import { requirePet } from './lib/pet'
 import { jobDone } from './settle'
 
@@ -176,6 +177,32 @@ export const serve = mutation({
       { kind: 'meal', by: user._id },
     )
     return verdict
+  },
+})
+
+/** A fish from the bucket, cut up at the sink. Says how many fillets it gave. */
+export const fillet = mutation({
+  args: { kind: v.string(), cm: v.number() },
+  returns: v.number(),
+  handler: async (ctx, { kind, cm }) => {
+    const { user, household } = await requireHome(ctx)
+    if (user.spot?.place !== 'flat')
+      throw new ConvexError('You are not in the flat.')
+    const { fishing = {}, kitchen = {}, petName } = household
+    const bucket = fishing.bucket ?? []
+    const index = bucket.findIndex((one) => one.kind === kind && one.cm === cm)
+    if (index < 0 || !rules.isCatch(kind))
+      throw new ConvexError('Your partner was faster.')
+    const { food, count } = rules.filletsOf({ kind, cm })
+    if (count === 0)
+      throw new ConvexError(
+        `There is nothing on it but fish. Give it to ${petName} whole.`,
+      )
+    await patchHousehold(ctx, household, {
+      fishing: { ...fishing, bucket: bucket.filter((_, at) => at !== index) },
+      kitchen: withStock(kitchen, food, count),
+    })
+    return count
   },
 })
 

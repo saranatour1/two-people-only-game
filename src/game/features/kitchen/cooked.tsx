@@ -5,7 +5,7 @@ import { isFood } from '../../../../convex/lib/kitchen'
 import type { FoodId } from '../../../../convex/lib/kitchen'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Model } from '../../world/real'
-import Thing, { Dirt, Plate } from './things'
+import Thing, { Dirt, FILLETS, Fillet, Plate } from './things'
 import { useCurrent } from '../../use-current'
 import { useHome } from '../../use-home'
 
@@ -128,6 +128,46 @@ const Egg = ({ paint, count, y }: { paint: Paint; count: number; y: number }) =>
       rough={0.55}
     />
   ))
+
+/** Off the heat, with a crust along the lines. */
+const Fried = ({
+  paint,
+  x = 0,
+  z = 0,
+  y = 0,
+  turn = 0,
+}: {
+  paint: Paint
+  x?: number
+  z?: number
+  y?: number
+  turn?: number
+}) => (
+  <group position={[x, y, z]} rotation={[0, turn, 0]} scale={0.66}>
+    <Fillet
+      meat={paint('#f0a07c')}
+      lines={paint('#b8672f')}
+      skin={paint(FILLETS.salmon.skin)}
+    />
+  </group>
+)
+/** Green on top, which makes anything look cooked. */
+const Herbs = ({ paint, y }: { paint: Paint; y: number }) => (
+  <Bits color={paint('#4f7d35')} count={8} wide={0.05} size={0.005} y={y} />
+)
+
+/** Something to eat with a spoon. */
+const Broth = ({ color }: { color: string }) => (
+  <Rod
+    at={[0, 0.005, 0]}
+    radius={0.064}
+    top={0.068}
+    height={0.01}
+    color={color}
+    rough={0.15}
+    sides={32}
+  />
+)
 
 const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
   fried: (paint) => (
@@ -454,6 +494,389 @@ const LOOKS: Record<CookedId, (paint: Paint) => ReactNode> = {
       ))}
     </>
   ),
+  salmon: (paint) => (
+    <>
+      <Fried paint={paint} z={0.028} turn={0.25} />
+      <Fried paint={paint} z={-0.028} turn={0.1} />
+      <Block
+        at={[0.01, 0.019, 0.028]}
+        size={[0.018, 0.008, 0.016]}
+        color={paint('#f9e7a0')}
+        rough={0.3}
+        round={0.003}
+      />
+      <Herbs paint={paint} y={0.017} />
+    </>
+  ),
+  salmonNoodles: (paint) => (
+    <>
+      <Strands color={paint('#f3dfae')} />
+      <Bits
+        color={paint('#ee9468')}
+        count={9}
+        wide={0.048}
+        size={0.019}
+        y={0.026}
+      />
+      <Herbs paint={paint} y={0.036} />
+    </>
+  ),
+  backfisch: (paint) => (
+    <>
+      {[
+        [-0.03, 0, 0.01, 0.5],
+        [0.03, 0, 0.016, -0.4],
+        [0.002, 0.018, -0.02, 1.3],
+      ].map(([x, y, z, turn]) => (
+        <group key={x} position={[x, y, z]} rotation={[0, turn, 0]}>
+          <Ball
+            at={[0, 0.013, 0]}
+            size={[0.044, 0.014, 0.021]}
+            color={paint('#d8983d')}
+            rough={0.85}
+          />
+          <Bits
+            color={paint('#eec07a')}
+            count={8}
+            wide={0.024}
+            size={0.007}
+            y={0.024}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  fishSoup: (paint) => (
+    <>
+      <Rod
+        at={[0, 0.0045, 0]}
+        radius={0.077}
+        height={0.009}
+        color={paint('#e9cf96')}
+        rough={0.18}
+      />
+      <Bits
+        color={paint('#fbf3e8')}
+        count={7}
+        wide={0.055}
+        size={0.02}
+        y={0.008}
+      />
+      <Bits
+        color={paint('#e0b04c')}
+        count={9}
+        wide={0.06}
+        size={0.013}
+        y={0.009}
+      />
+      <Herbs paint={paint} y={0.015} />
+    </>
+  ),
+  petMash: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.006, 0]}
+        size={[0.064, 0.024, 0.062]}
+        color={paint('#ead9b4')}
+        rough={0.9}
+      />
+      {scatter(9, 0.045).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[x, 0.024 - Math.hypot(x, z) * 0.22, z]}
+          size={0.011}
+          color={paint(index % 2 ? '#fbf6ea' : '#c9a866')}
+          rough={0.9}
+        />
+      ))}
+    </>
+  ),
+  petSalmon: (paint) => (
+    <>
+      <Egg paint={paint} count={12} y={0.01} />
+      <Bits
+        color={paint('#ee8a5e')}
+        count={12}
+        wide={0.052}
+        size={0.016}
+        y={0.018}
+      />
+    </>
+  ),
+  petTreats: (paint) => (
+    <>
+      {scatter(15, 0.058).map(({ x, z, turn }, index) => (
+        <group
+          key={index}
+          position={[x, 0.006 + (index % 3) * 0.007, z]}
+          rotation={[0, turn, 0]}
+        >
+          {/* A little fish, for those who can read it. */}
+          <Ball
+            at={[0, 0, 0]}
+            size={[0.013, 0.005, 0.008]}
+            color={paint(index % 3 ? '#e2a946' : '#cd8a30')}
+            rough={0.75}
+          />
+          <Block
+            at={[-0.014, 0, 0]}
+            size={[0.007, 0.005, 0.012]}
+            color={paint('#cd8a30')}
+            rough={0.75}
+            round={0.002}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  gratin: (paint) => (
+    <>
+      <Broth color={paint('#f1dfae')} />
+      {scatter(14, 0.055).map(({ x, z, turn }, index) => (
+        <Rod
+          key={index}
+          at={[x, 0.013 + (index % 3) * 0.004, z]}
+          radius={0.019}
+          height={0.004}
+          rotation={[Math.sin(turn) * 0.4, 0, Math.cos(turn) * 0.4]}
+          color={paint(index % 3 ? '#efc65a' : '#c07a25')}
+          rough={0.5}
+          sides={16}
+        />
+      ))}
+    </>
+  ),
+  potatoSoup: (paint) => (
+    <>
+      <Broth color={paint('#e2bd5c')} />
+      <Bits color={paint('#f3dd8c')} count={9} size={0.017} y={0.013} />
+      <Bits
+        color={paint('#4f7d35')}
+        count={11}
+        wide={0.05}
+        size={0.006}
+        y={0.012}
+      />
+    </>
+  ),
+  omelette: (paint) => (
+    <>
+      <Ball
+        at={[0, 0.01, 0]}
+        size={[0.066, 0.015, 0.036]}
+        color={paint('#f0c044')}
+        rough={0.5}
+      />
+      <Ball
+        at={[0, 0.012, 0.018]}
+        size={[0.056, 0.007, 0.024]}
+        color={paint('#f39a1f')}
+        rough={0.3}
+      />
+      <Ball
+        at={[0, 0.018, -0.002]}
+        size={[0.064, 0.011, 0.033]}
+        color={paint('#f6d263')}
+        rough={0.5}
+      />
+      <Bits
+        color={paint('#4f7d35')}
+        count={8}
+        wide={0.03}
+        size={0.005}
+        y={0.029}
+      />
+    </>
+  ),
+  milkNoodles: (paint) => (
+    <>
+      <Broth color={paint('#fbf8ee')} />
+      <group position={[0, 0.005, 0]}>
+        <Strands color={paint('#f1d791')} wide={0.045} />
+      </group>
+      <Bits
+        color={paint('#9a5a2b')}
+        count={14}
+        wide={0.04}
+        size={0.004}
+        y={0.028}
+      />
+    </>
+  ),
+  onionTart: (paint) => (
+    <>
+      <Rod
+        at={[0, 0.009, 0]}
+        radius={0.066}
+        top={0.073}
+        height={0.018}
+        color={paint('#c98d45')}
+        rough={0.85}
+      />
+      <Rod
+        at={[0, 0.0145, 0]}
+        radius={0.064}
+        height={0.009}
+        color={paint('#f4dc93')}
+        rough={0.5}
+      />
+      {scatter(9, 0.045).map(({ x, z, turn }, index) => (
+        <mesh
+          key={index}
+          position={[x, 0.02, z]}
+          rotation={[Math.PI / 2, 0, turn]}
+        >
+          <torusGeometry args={[0.012, 0.0022, 6, 18]} />
+          <meshStandardMaterial
+            color={paint(index % 2 ? '#d99a3c' : '#f0dcc0')}
+            roughness={0.4}
+          />
+        </mesh>
+      ))}
+    </>
+  ),
+  bake: (paint) => (
+    <>
+      <Strands color={paint('#e8bd62')} wide={0.06} />
+      <Bits color={paint('#e08f86')} count={10} size={0.013} y={0.024} />
+      {scatter(6, 0.042).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[x, 0.027, z]}
+          size={[0.024, 0.006, 0.02]}
+          color={paint(index % 2 ? '#f0b03a' : '#c9792a')}
+          rough={0.35}
+        />
+      ))}
+    </>
+  ),
+  strammerMax: (paint) => (
+    <>
+      {[-1, 1].map((side) => (
+        <group
+          key={side}
+          position={[side * 0.034, side > 0 ? 0.012 : 0, 0]}
+          rotation={[0, side * 0.2, 0]}
+        >
+          <Slice paint={paint} />
+          <Block
+            at={[0, 0.021, 0]}
+            size={[0.071, 0.005, 0.078]}
+            color={paint('#e3938f')}
+            rough={0.45}
+            round={0.002}
+            turn={0.12}
+          />
+          <group position={[0, 0.023, 0]} scale={0.72}>
+            <FriedEgg paint={paint} />
+          </group>
+        </group>
+      ))}
+    </>
+  ),
+  potatoSalad: (paint) => (
+    <>
+      {scatter(15, 0.055).map(({ x, z, turn }, index) => (
+        <Rod
+          key={index}
+          at={[x, 0.009 + (index % 3) * 0.007, z]}
+          radius={0.016}
+          height={0.008}
+          rotation={[Math.sin(turn) * 0.4, 0, Math.cos(turn) * 0.4]}
+          color={paint(index % 4 ? '#efd987' : '#fbf6e0')}
+          rough={0.35}
+          sides={12}
+        />
+      ))}
+      <Egg paint={paint} count={4} y={0.028} />
+      <Bits
+        color={paint('#6f9a3e')}
+        count={9}
+        wide={0.044}
+        size={0.007}
+        y={0.029}
+      />
+    </>
+  ),
+  tomatoToast: (paint) => (
+    <>
+      {[-1, 1].map((side) => (
+        <group
+          key={side}
+          position={[side * 0.034, side > 0 ? 0.012 : 0, 0]}
+          rotation={[0, side * 0.2, 0]}
+        >
+          <Slice paint={paint} />
+          {[
+            [-0.014, -0.02],
+            [0.015, -0.004],
+            [-0.012, 0.021],
+          ].map(([x, z]) => (
+            <Rod
+              key={z}
+              at={[x, 0.021, z]}
+              radius={0.017}
+              height={0.004}
+              color={paint('#cf3b25')}
+              rough={0.3}
+            />
+          ))}
+          <Bits
+            color={paint('#f6c84a')}
+            count={9}
+            wide={0.03}
+            size={0.01}
+            y={0.024}
+          />
+        </group>
+      ))}
+    </>
+  ),
+  schmalzkuchen: (paint) => (
+    <>
+      {scatter(12, 0.052).map(({ x, z, turn }, index) => (
+        <Block
+          key={index}
+          at={[x, 0.012 + (index % 3) * 0.011, z]}
+          size={[0.027, 0.02, 0.027]}
+          color={paint(index % 3 ? '#d1883a' : '#b56a24')}
+          rough={0.7}
+          round={0.009}
+          turn={turn}
+        />
+      ))}
+      <Bits
+        color={paint('#fdfaf2')}
+        count={22}
+        wide={0.044}
+        size={0.0045}
+        y={0.043}
+      />
+    </>
+  ),
+  weddingSoup: (paint) => (
+    <>
+      <Broth color={paint('#dcae45')} />
+      <Strands color={paint('#f2dc9a')} wide={0.034} />
+      {scatter(5, 0.045).map(({ x, z }, index) => (
+        <Ball
+          key={index}
+          at={[z, 0.015, x]}
+          size={0.011}
+          color={paint('#a9713f')}
+          rough={0.7}
+        />
+      ))}
+      <Bits color={paint('#f8d95e')} count={8} size={0.013} y={0.016} />
+      <Bits
+        color={paint('#4f7d35')}
+        count={9}
+        wide={0.045}
+        size={0.006}
+        y={0.013}
+      />
+    </>
+  ),
   leftovers: (paint) => (
     <>
       <Ball
@@ -483,6 +906,8 @@ const WHOLE: ReadonlyArray<FoodId> = [
   'potato',
   'onion',
   'butter',
+  'fish',
+  'salmon',
 ]
 const same: Paint = (color) => color
 

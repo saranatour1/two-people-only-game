@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import { mutation } from './_generated/server'
 import { easeBoth } from './anger'
 import { requireHome } from './lib/access'
+import { learn } from './lib/cookbook'
 import * as rules from './lib/heidepark'
 import { logEvent, patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
@@ -21,6 +22,7 @@ export const rode = mutation({
     await patchHousehold(ctx, household, () => ({ heidepark: done.home }))
     if (!done.together) return null
     await easeBoth(ctx, household._id, rules.PEACE)
+    await learn(ctx, { householdId: household._id, userId: user._id }, 'ride')
     if (!done.tells) return null
     const residents = await residentsOf(ctx, household._id)
     const partner = residents.find(({ _id }) => _id !== user._id)

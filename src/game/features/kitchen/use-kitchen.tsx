@@ -2,7 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findItem, itemName } from '../../../../convex/lib/catalog'
-import { cookedName } from '../../../../convex/lib/cooking'
+import { cookedName, isForPet } from '../../../../convex/lib/cooking'
 import {
   DISH_IDS,
   FOOD,
@@ -131,7 +131,12 @@ export function useKitchen(game: FeatureGame | null): Additions {
     notice: cooking.notice ?? told,
     inHand:
       carrying === MEAL && meal
-        ? { name: cookedName(meal.dish) }
+        ? {
+            name: cookedName(meal.dish),
+            ...(isForPet(meal.dish) && {
+              hint: `Take it to the bowl of ${game?.house.petName}.`,
+            }),
+          }
         : thing === 'plates' && dirty
           ? { name: 'Dirty plates', hint: 'Wash them up at the sink.' }
           : null,
@@ -331,7 +336,11 @@ export function useKitchen(game: FeatureGame | null): Additions {
     spots,
     sheet:
       opened === 'cookbook' ? (
-        <Cookbook kitchen={kitchen} onClose={game.close} />
+        <Cookbook
+          kitchen={kitchen}
+          petName={house.petName}
+          onClose={game.close}
+        />
       ) : (
         looking && (
           <LookIn

@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { NEED_ALARM_LEVEL, NEED_LOSS_PER_HOUR } from './catalog.ts'
 import { GAME_HOUR } from './clock.ts'
+import { FURY_MS, cookiesValidator } from './cookies.ts'
 import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
@@ -14,6 +15,8 @@ export const knownValidator = v.object({
   helpedAt: v.optional(v.number()),
   /** They give one present, the day they become a friend. */
   gifted: v.optional(v.boolean()),
+  /** When they broke her cookies. Only grandma has any. */
+  furiousAt: v.optional(v.number()),
 })
 export type Known = Infer<typeof knownValidator>
 
@@ -44,6 +47,7 @@ export const home = v.object({
   fetchedAt: v.optional(v.number()),
   /** When somebody last rang at her door or spoke to her there. */
   rangAt: v.optional(v.number()),
+  cookies: v.optional(cookiesValidator),
   /** The last thing a townsperson did for this flat, or to it. */
   news: v.optional(v.object({ text: v.string(), at: v.number() })),
 })
@@ -109,6 +113,22 @@ export const helped = (known: Known, now: number): Known => ({
   ...known,
   likes: bounded(known.likes + HELP_LIKES),
   helpedAt: now,
+})
+
+/** There is nothing worse you could have done. */
+export const brokeCookies = (known: Known, now: number): Known => ({
+  ...known,
+  likes: -MOST,
+  furiousAt: now,
+})
+
+export const isFurious = ({ furiousAt }: Known, now: number) =>
+  furiousAt !== undefined && now - furiousAt < FURY_MS
+
+/** Not fine, but she talks to you again. */
+export const forgiven = ({ furiousAt: _over, ...known }: Known): Known => ({
+  ...known,
+  likes: Math.max(known.likes, FED_UP + 1),
 })
 
 /** Whether they would let you do them a favour. */
@@ -388,6 +408,9 @@ const SEEN: Record<string, ReadonlyArray<string>> = {
   box: ['You carried a box home. An empty one. I have questions.'],
   toy: ['You played with the cat. For less than an hour. I timed it.'],
   home: ['There was a move. I counted the lamps.'],
+  cookies: [
+    'I am still finding crumbs. I keep them in an envelope. With your name on it.',
+  ],
   egg: ['You were crawling around in public again. I have it in my notes.'],
   people: [
     'You talk to everybody these days. I hear about it by four o’clock.',
