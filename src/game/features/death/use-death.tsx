@@ -121,7 +121,7 @@ export function useDeath(game: FeatureGame | null): Additions | null {
     game.open()
     game.close()
     game.carry(null)
-    walker.turn = roomToFall(walker, canStand)
+    Object.assign(walker, roomToFall(walker, canStand))
     const fall = () => latest.current?.pose('collapse')
     fall()
     // Whatever else they were in the middle of ends on the floor as well.
