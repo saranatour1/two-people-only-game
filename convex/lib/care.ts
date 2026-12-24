@@ -115,6 +115,8 @@ export const home = v.object({
   tube: v.optional(tubeValidator),
   /** When it last licked one empty. */
   treatedAt: v.optional(v.number()),
+  /** When it last had a whole game with the thread. See thread.ts. */
+  chasedAt: v.optional(v.number()),
   beckon: v.optional(beckonValidator),
   // The last stroke, so that the partner sees it too.
   stroke: v.optional(
