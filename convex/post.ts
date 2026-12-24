@@ -1,0 +1,86 @@
+import { ConvexError, v } from 'convex/values'
+import type { Doc } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
+import { mutation } from './_generated/server'
+import { requireHome } from './lib/access'
+import { findItem, itemName } from './lib/catalog'
+import { doingOf } from './lib/doing'
+import { homeView } from './lib/homeView'
+import { logEvent, patchHousehold } from './lib/house'
+import * as rules from './lib/post'
+import { residentsOf, usersIn } from './lib/residents'
+
+const nameOf = (itemId: string, species: string) => {
+  const item = findItem(itemId)
+  return item ? itemName(item, species) : 'a mystery parcel'
+}
+
+/**
+ * The courier may take a parcel to the post office instead. True if so, and
+ * then it is no longer on its way. Never while nobody is there to hear of it.
+ */
+export async function missed(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  { id, itemId }: Doc<'households'>['deliveries'][number],
+): Promise<boolean> {
+  const now = Date.now()
+  const isUp = (user: Doc<'users'>) =>
+    user.online === true && doingOf(user, household, now).state === 'free'
+  if (!(await usersIn(ctx, household._id)).some(isUp)) return false
+  if (!rules.isMissed(household, itemId, now, Math.random)) return false
+  // Only now, because it collides with every step that somebody takes.
+  const wasIn = (await residentsOf(ctx, household._id)).some(
+    (user) => isUp(user) && user.spot?.place === 'flat',
+  )
+  await patchHousehold(ctx, household, ({ deliveries }) => ({
+    deliveries: deliveries.filter((parcel) => parcel.id !== id),
+    post: {
+      waiting: { itemId, says: rules.excuse(wasIn, Math.random) },
+      missedAt: now,
+    },
+  }))
+  await logEvent(
+    ctx,
+    household._id,
+    `${wasIn ? 'The courier says that nobody was at home. Somebody was.' : 'The courier came and nobody was at home.'} Waiting at the post office: ${nameOf(itemId, household.species)}.`,
+    { kind: 'missed' },
+  )
+  return true
+}
+
+/** Hands the parcel over at the counter. It belongs to both, so either can go. */
+export const collect = mutation({
+  args: {},
+  returns: v.object({ itemId: v.string() }),
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx)
+    const { spot } = user
+    const { x, z } = rules.OFFICE
+    if (
+      spot?.place !== 'town' ||
+      Math.hypot(spot.x - x, spot.z - z) > rules.REACH
+    )
+      throw new ConvexError('You are too far from the counter.')
+    const { waiting, missedAt } = household.post ?? {}
+    if (!waiting) throw new ConvexError('Your partner was faster.')
+    const { itemId } = waiting
+    await patchHousehold(ctx, household, ({ inventory }) => ({
+      post: { missedAt },
+      inventory: { ...inventory, [itemId]: (inventory[itemId] ?? 0) + 1 },
+    }))
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} rescued a parcel from the post office: ${nameOf(itemId, household.species)}.`,
+      { kind: 'delivery', by: user._id },
+    )
+    return { itemId }
+  },
+})
+
+/** What waits at the post office, for both of you. */
+export const view = homeView({
+  returns: rules.home,
+  of: ({ post }) => post ?? {},
+})

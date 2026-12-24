@@ -24,6 +24,7 @@ import * as benefits from './lib/benefits'
 import * as offices from './lib/offices'
 import * as people from './lib/people'
 import * as police from './lib/police'
+import * as post from './lib/post'
 import * as settle from './lib/settle'
 import * as sleep from './lib/sleep'
 import * as store from './lib/store'
@@ -248,6 +249,7 @@ export default defineSchema({
     offices: v.optional(offices.home),
     people: v.optional(people.home),
     police: v.optional(police.home),
+    post: v.optional(post.home),
     settle: v.optional(settle.home),
     sleep: v.optional(sleep.home),
     store: v.optional(store.home),

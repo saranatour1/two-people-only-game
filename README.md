@@ -311,6 +311,14 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 - **The loudspeaker** beside the bookshelf works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
 
+### Post
+
+Now and then the courier says "Whoops!" and takes a parcel to the post office in town instead of to your door.
+
+- **When it happens** is `isMissed` in `convex/lib/post.ts`: one parcel in four, but never on the first evening, never within 25 minutes of the last one, and never with something the pet needs or wishes for. Shopping at the supermarket is not affected.
+- **Nothing gets lost.** The parcel waits in `households.post` for as long as it takes, for either of you, and everything else is delivered meanwhile. Whoever collects it carries it home. Put down on the way, it lies by your front door like any other parcel.
+- **The office** is a counter on the way north from your house, at `OFFICE`. The map marks it, and so does the to-do list of both players.
+
 ### Settle
 
 Who has to do a job? Rock paper scissors, a coin, dice or two fists with a treat in one of them decide. Jobs, ways and wording are in `convex/lib/settle.ts`.

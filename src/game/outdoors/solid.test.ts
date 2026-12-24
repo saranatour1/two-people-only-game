@@ -15,6 +15,7 @@ import { OFFERS, POWER_BOX, ROADWORKS } from '../features/police/places.ts'
 import { BLOCKS as FISHING } from '../features/fishing/places.ts'
 import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
 import { BLOCKS as TRASH } from '../features/trash/places.ts'
+import { BLOCKS as POST } from '../features/post/places.ts'
 import { RACK } from '../features/trouble/places.ts'
 import { beside } from '../world/levels.ts'
 import type { Block } from '../world/levels.ts'
@@ -36,6 +37,7 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   fishing: FISHING,
   tiergarten: TIERGARTEN,
   'heide park': HEIDEPARK,
+  post: POST,
   trash: TRASH,
   machine: [{ ...MACHINE, w: 1.2, d: 0.75 }],
   offers: [{ ...OFFERS, w: 1.8, d: 0.9 }],
