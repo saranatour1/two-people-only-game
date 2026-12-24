@@ -1,9 +1,16 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError } from 'convex/values'
-import type { Doc } from '../_generated/dataModel'
+import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
 import { withSpot } from './whereabouts'
+
+/** Only who is asking. Reads nothing that changes while they play. */
+export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
+  const userId = await getAuthUserId(ctx)
+  if (!userId) throw new ConvexError('Sign in first.')
+  return userId
+}
 
 export async function requireUser(
   ctx: QueryCtx | MutationCtx,

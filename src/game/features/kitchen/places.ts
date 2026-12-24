@@ -89,6 +89,27 @@ export const PILES: Record<string, Pile> = {
     more: behind(1, 0.2),
     size: [0.14, 0.1],
   },
+  // Nose first, between the bottles and the meat.
+  salmon: {
+    store: 'fridge',
+    at: [0.02, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
+  },
+  fish: {
+    store: 'fridge',
+    at: [0.12, HIGH, 0.14],
+    more: [
+      [0, 0.026, 0],
+      [0, 0.052, 0],
+    ],
+    turn: Math.PI / 2,
+    size: [0.1, 0.12],
+  },
   egg: {
     store: 'fridge',
     at: [-0.24, MIDDLE + 0.012, 0.16],

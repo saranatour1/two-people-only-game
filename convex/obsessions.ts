@@ -3,11 +3,12 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation, query } from './_generated/server'
+import { query } from './_generated/server'
 import { requireHome } from './lib/access'
 import { FLATS_PER_BUILDING } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import {
   ANSWERS,

@@ -327,17 +327,22 @@ export function Game() {
       : 'skip',
   )
   const isOut = place === 'stairs' || place === 'town'
-  const outside = useQuery(
-    api.neighbours.outside,
+  const people = useQuery(
+    api.neighbours.people,
     liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
   )
-  const about = useMemo(
-    () =>
-      new Map(
-        outside?.map((one) => [`${one.flat}-${one.resident}`, one] as const),
-      ),
-    [outside],
-  )
+  // Apart, because this changes with every step, and the others hardly ever.
+  const steps = useQuery(api.neighbours.steps, people?.length ? {} : 'skip')
+  const about = useMemo(() => {
+    const stepOf = new Map(steps?.map((one) => [one.userId, one]))
+    return new Map(
+      people?.flatMap(({ userId, ...one }) => {
+        const step = stepOf.get(userId)
+        const id = `${one.flat}-${one.resident}`
+        return step ? [[id, { ...one, ...step }] as const] : []
+      }),
+    )
+  }, [people, steps])
   const [followers] = useState(newFollowers)
   useEffect(() => followers.hear(about), [followers, about])
   const neighbours = [...about]
@@ -405,6 +410,7 @@ export function Game() {
     'kitchen',
     home ? { householdId: home.house._id } : 'skip',
   )
+  const post = useHome('post', home ? { householdId: home.house._id } : 'skip')
   const tonight = useHome(
     'favourite',
     home ? { householdId: home.house._id } : 'skip',
@@ -606,7 +612,13 @@ export function Game() {
     const about = step
       ? [step]
       : petHome && !carrying
-        ? complaints(home.house, parcels, kitchen?.away ?? {}, now).filter(
+        ? complaints(
+            home.house,
+            parcels,
+            kitchen?.away ?? {},
+            post?.waiting?.itemId,
+            now,
+          ).filter(
             // Out of the flat there is enough to do that is close by.
             ({ urgent }) => place === 'flat' || urgent,
           )
@@ -619,7 +631,8 @@ export function Game() {
         : one.need === 'food'
           ? BowlIcon
           : PlayIcon,
-      run: one.shop && (() => setSheet('shop')),
+      run:
+        one.opens && (one.opens === 'map' ? openMap : () => setSheet('shop')),
       urgent: 'urgent' in one,
       leads: !('need' in one) || one.need === 'food',
     }))

@@ -2,10 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   BufferAttribute,
-  DoubleSide,
   MathUtils,
   Matrix4,
-  PlaneGeometry,
   Quaternion,
   RingGeometry,
   Vector3,
@@ -16,12 +14,14 @@ import { Baked } from '../../world/baked'
 import { TUB } from '../../world/levels'
 import { makeLather } from '../../world/suds'
 import { touches } from '../../world/touch'
-import type { Whose } from '../../world/touch'
+import type { Touch, Whose } from '../../world/touch'
 import { catSpot } from '../../world/walker'
-import { hand } from '../care/hand'
-import { racingFor, shakeNow, washNow, wetNow } from './pet'
-import { WATER } from './places'
+import { PALM, hand } from '../care/hand'
+import { leavesNow, racingFor, shakeNow, washNow, wetNow } from './pet'
+import { OVER, WATER } from './places'
+import { Towel } from './towel'
 import { Tub } from './tub'
+import { WIDE, Water, isOverWater, ripple } from './water'
 
 const matrix = new Matrix4()
 const spot = new Vector3()
@@ -32,6 +32,7 @@ const lies = new Quaternion().setFromAxisAngle(
   -Math.PI / 2,
 )
 const UP = new Vector3(0, 1, 0)
+const DOWN = new Vector3(0, -1, 0)
 const NOWHERE = new Matrix4().makeScale(0, 0, 0)
 
 /** The tub, and everything that is wet around it. */
@@ -58,48 +59,12 @@ export default function BathScene({
   )
 }
 
-/** Only while there is a bath, and warm, whatever the pet says. */
-function Water() {
-  const water = useRef<Mesh>(null)
-  useFrame(({ clock }, delta) => {
-    if (!water.current) return
-    const wash = washNow()
-    const goal = wash ? WATER + (wash.out ? -0.05 : 0) : 0.06
-    const { position } = water.current
-    position.y = MathUtils.damp(position.y, goal, 1.6, Math.min(delta, 0.1))
-    water.current.visible = position.y > 0.09
-    // It never lies quite still.
-    water.current.rotation.x =
-      -Math.PI / 2 + Math.sin(clock.elapsedTime * 1.7) * 0.004
-  })
-  return (
-    <mesh
-      ref={water}
-      rotation-x={-Math.PI / 2}
-      position-y={0.06}
-      scale={[0.63, 0.335, 1]}
-      receiveShadow
-    >
-      <circleGeometry args={[1, 64]} />
-      <meshStandardMaterial
-        color="#a9cfd2"
-        transparent
-        opacity={0.62}
-        roughness={0.08}
-        metalness={0.1}
-      />
-    </mesh>
-  )
-}
-
 /** Different in size and place, and the same in every browser. */
 const scatter = (index: number, of: number) => {
   const value = Math.sin(index * 127.1 + of * 311.7) * 43758.5453
   return value - Math.floor(value)
 }
 
-/** How wide the water is, on either side of its middle, in metres. */
-const WIDE = { x: 0.61, z: 0.32 }
 /** Bubbles that rise from it, how fast, and how far. */
 const BUBBLES = 14
 const RISES = { every: 4.5, high: 0.75 }
@@ -123,7 +88,7 @@ function Foam() {
     }
     geometry.setAttribute('holds', new BufferAttribute(holds, 1))
     geometry.setAttribute('rest', position.clone())
-    const material = makeLather(soap, { least: 0.004, most: 0.034 })
+    const material = makeLather(soap, { least: 0.003, most: 0.022 })
     return { geometry, material, soap }
   }, [])
   useEffect(
@@ -201,12 +166,31 @@ function Foam() {
   )
 }
 
-const DROPS = 420
+const DROPS = 520
 /** Drops a second out of the shower, off a pet that shakes and off one that runs. */
-const FALLS = { shower: 320, shakes: 260, runs: 45, drips: 7 }
+const FALLS = { shower: 1100, shakes: 260, runs: 45, drips: 16 }
 const GRAVITY = 6
+/** How fast water comes out of the shower, in metres a second. */
+const FAST = 2.3
+/** From the middle of the hand to the holes of the shower head, in metres. */
+const NOZZLE = 0.1
 
-type Drop = { at: Vector3; speed: Vector3; left: number; big: number }
+type Drop = {
+  at: Vector3
+  speed: Vector3
+  /** Seconds. */
+  left: number
+  big: number
+  /** It ends on the coat, where it bursts, and not in the air. */
+  lands: boolean
+}
+
+/** Which way a shower head points: at the fur under the hand. */
+const aimOf = ({ out }: Touch, into: Vector3) =>
+  into
+    .copy(out)
+    .multiplyScalar(-(PALM + OVER * 0.4))
+    .addScaledVector(UP, -OVER)
 
 function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
   const drops = useRef<InstancedMesh>(null)
@@ -217,40 +201,51 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
         speed: new Vector3(),
         left: 0,
         big: 1,
+        lands: false,
       })),
     [],
   )
   const next = useRef(0)
   const owed = useRef(0)
+  const isIn = useRef(true)
   const turned = useMemo(() => new Quaternion(), [])
+  const aim = useMemo(() => new Vector3(), [])
   useFrame((_, delta) => {
     if (!drops.current) return
     const seconds = Math.min(delta, 0.1)
-    const spray = (
-      rate: number,
-      place: (drop: Drop) => void,
-      most = Infinity,
-    ) => {
+    const throwOne = (place: (drop: Drop) => void) => {
+      const drop = all[next.current++ % DROPS]
+      drop.left = 1.1
+      drop.big = 0.6 + Math.random() * 0.8
+      drop.lands = false
+      place(drop)
+    }
+    const spray = (rate: number, place: (drop: Drop) => void) => {
       owed.current += rate * seconds
-      for (let count = 0; owed.current >= 1 && count < most; count++) {
-        owed.current--
-        const drop = all[next.current++ % DROPS]
-        drop.left = 1.1
-        drop.big = 0.6 + Math.random() * 0.8
-        place(drop)
-      }
+      for (; owed.current >= 1; owed.current--) throwOne(place)
     }
     const about = (width: number) => (Math.random() - 0.5) * width
     for (const whose of ['own', 'partner'] as const) {
       const touch = touches[whose]
       if (tools[whose] !== 'shower' || touch.reach < 0.6) continue
+      const far = aimOf(touch, aim).length()
+      aim.divideScalar(far)
       spray(FALLS.shower, ({ at, speed }) => {
+        const drop = all[(next.current - 1) % DROPS]
+        speed
+          .copy(aim)
+          .multiplyScalar(FAST)
+          .add(spot.set(about(0.5), 0, about(0.5)))
         at.copy(touch.at)
-        at.x += about(0.09)
-        at.y -= 0.1 + Math.random() * 0.04
-        at.z += about(0.09)
-        speed.set(about(0.45), -1.7, about(0.45))
+          .addScaledVector(aim, NOZZLE)
+          .add(spot.set(about(0.08), about(0.02), about(0.08)))
+        drop.lands = true
+        drop.left = (far - NOZZLE + 0.02) / FAST
+        // Not all of one frame in one place.
+        at.addScaledVector(speed, Math.random() * seconds)
       })
+      if (Math.random() < seconds * 9)
+        ripple(touch.at.x + about(0.2), touch.at.z + about(0.2), 0.22)
     }
     const shakes = shakeNow()
     const runs = racingFor() !== null
@@ -258,7 +253,9 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
     const long = 0.35
     if (hand.body && wet > 0.1)
       spray(
-        shakes > 0 ? FALLS.shakes * shakes : runs ? FALLS.runs : FALLS.drips,
+        shakes > 0
+          ? FALLS.shakes * shakes
+          : (runs ? FALLS.runs : FALLS.drips) * wet,
         ({ at, speed }) => {
           const along = about(long * 2)
           at.set(
@@ -274,10 +271,21 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
               0.6 + Math.random() * 1.6,
               Math.sin(way) * fast,
             )
-          } else speed.set(about(0.8), about(0.8), about(0.8))
+          } else if (runs) speed.set(about(0.8), about(0.8), about(0.8))
+          else {
+            // Off the belly.
+            at.y = catSpot.y + 0.17
+            speed.set(0, 0, 0)
+          }
         },
       )
-    else owed.current = 0
+    // In it goes.
+    const wasIn = isIn.current
+    isIn.current = catSpot.on === 'tub'
+    if (isIn.current && !wasIn && washNow()) splashAt(0.9, 70)
+    // Paws that look for a hold throw some about.
+    if (Math.random() < leavesNow() * seconds * 5) splashAt(0.45, 7)
+
     for (const [index, drop] of all.entries()) {
       if (drop.left <= 0) {
         drops.current.setMatrixAt(index, NOWHERE)
@@ -286,14 +294,47 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
       drop.left -= seconds
       drop.speed.y -= GRAVITY * seconds
       drop.at.addScaledVector(drop.speed, seconds)
-      if (drop.at.y < 0.01) drop.left = 0
+      const { x, y, z } = drop.at
+      if (drop.lands && drop.left <= 0) burst(drop)
+      else if (y < 0.01) drop.left = 0
+      else if (y < WATER && drop.speed.y < 0 && isOverWater(x, z)) {
+        drop.left = 0
+        if (washNow() && Math.random() < 0.3) ripple(x, z, 0.16 * drop.big)
+      }
       const fast = drop.speed.length()
       turned.setFromUnitVectors(UP, spot.copy(drop.speed).normalize())
-      const wide = 0.0032 * drop.big
-      size.set(wide, wide * (1 + fast * 2.2), wide)
+      const wide = 0.0021 * drop.big
+      size.set(wide, wide * (1 + fast * 3.4), wide)
       drops.current.setMatrixAt(index, matrix.compose(drop.at, turned, size))
     }
     drops.current.instanceMatrix.needsUpdate = true
+
+    /** Some of it jumps off the fur again, and the rest runs into it. */
+    function burst(drop: Drop) {
+      drop.lands = false
+      if (Math.random() < 0.55) return
+      drop.big *= 0.7
+      drop.left = 0.1 + Math.random() * 0.25
+      drop.speed.set(about(1.1), 0.25 + Math.random() * 0.7, about(1.1))
+    }
+    /** Up out of the water, around the pet. */
+    function splashAt(high: number, count: number) {
+      ripple(catSpot.x, catSpot.z, Math.min(1, high))
+      for (let index = 0; index < count; index++)
+        throwOne(({ at, speed }) => {
+          const way = Math.random() * Math.PI * 2
+          at.set(
+            catSpot.x + Math.sin(way) * 0.16,
+            WATER + 0.02,
+            catSpot.z + Math.cos(way) * 0.14,
+          )
+          speed.set(
+            Math.sin(way) * high * (0.4 + Math.random() * 0.7),
+            high * (1 + Math.random() * 1.2),
+            Math.cos(way) * high * (0.3 + Math.random() * 0.6),
+          )
+        })
+    }
   })
   return (
     <instancedMesh
@@ -303,10 +344,11 @@ function Drops({ tools }: { tools: Record<Whose, Tool | null> }) {
     >
       <sphereGeometry args={[1, 8, 6]} />
       <meshStandardMaterial
-        color="#dff1f5"
-        roughness={0.05}
+        color="#e6f4f7"
+        roughness={0.02}
         transparent
-        opacity={0.75}
+        opacity={0.5}
+        depthWrite={false}
       />
     </instancedMesh>
   )
@@ -374,24 +416,25 @@ function Puddles() {
   )
 }
 
-/** What you hold over it, or rub it with. */
+/** What you hold over it. The towel lies on the pet instead. */
 function InHand({ whose, tool }: { whose: Whose; tool: Tool | null }) {
   const thing = useRef<Group>(null)
   const turn = useMemo(() => new Quaternion(), [])
   useFrame(() => {
     if (!thing.current) return
-    const { at, out, reach } = touches[whose]
-    thing.current.visible = reach > 0.4
-    thing.current.position.copy(at)
-    if (tool === 'towel') {
-      thing.current.position.addScaledVector(out, 0.004)
-      thing.current.quaternion.slerp(turn.setFromUnitVectors(UP, out), 0.4)
-    } else thing.current.quaternion.identity()
+    const touch = touches[whose]
+    thing.current.visible = touch.reach > 0.4
+    thing.current.position.copy(touch.at)
+    thing.current.quaternion.slerp(
+      turn.setFromUnitVectors(DOWN, aimOf(touch, spot).normalize()),
+      0.3,
+    )
   })
-  if (tool !== 'shower' && tool !== 'towel') return null
+  if (tool === 'towel') return <Towel whose={whose} />
+  if (tool !== 'shower') return null
   return (
     <group ref={thing} visible={false}>
-      {tool === 'shower' ? <ShowerHead /> : <Towel />}
+      <ShowerHead />
     </group>
   )
 }
@@ -412,29 +455,3 @@ const ShowerHead = () => (
     </mesh>
   </group>
 )
-
-/** Over the whole hand, down to the fur, with its corners hanging down. */
-function Towel() {
-  const cloth = useMemo(() => {
-    const made = new PlaneGeometry(0.48, 0.48, 28, 28).rotateX(-Math.PI / 2)
-    const { position } = made.attributes
-    for (let index = 0; index < position.count; index++) {
-      const x = position.getX(index)
-      const z = position.getZ(index)
-      const out = Math.hypot(x, z)
-      // Flat over the back of the hand, and only then down.
-      const falls = Math.max(0, out - 0.135)
-      const folds = 1 + Math.sin(Math.atan2(z, x) * 9) * 0.25
-      const narrow = out ? (out - falls * (1 - 0.55 * folds)) / out : 1
-      position.setXYZ(index, x * narrow, 0.084 - falls * 0.9, z * narrow)
-    }
-    made.computeVertexNormals()
-    return made
-  }, [])
-  useEffect(() => () => cloth.dispose(), [cloth])
-  return (
-    <mesh geometry={cloth} castShadow receiveShadow>
-      <meshStandardMaterial color="#d9826b" roughness={1} side={DoubleSide} />
-    </mesh>
-  )
-}

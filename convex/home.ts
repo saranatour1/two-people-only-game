@@ -24,6 +24,7 @@ import { view as people } from './people'
 import { view as pet } from './pet'
 import { view as players } from './players'
 import { view as police } from './police'
+import { view as post } from './post'
 import { view as settle } from './settle'
 import { view as sleep } from './sleep'
 import { view as store } from './store'
@@ -58,6 +59,7 @@ export const viewsValidator = v.object({
   pet: v.union(v.null(), pet.returns),
   players: v.union(v.null(), players.returns),
   police: v.union(v.null(), police.returns),
+  post: v.union(v.null(), post.returns),
   settle: v.union(v.null(), settle.returns),
   sleep: v.union(v.null(), sleep.returns),
   store: v.union(v.null(), store.returns),
@@ -95,6 +97,7 @@ export const viewsOf = (
   pet: pet.of(home, userId),
   players: players.of(home, userId),
   police: police.of(home, userId),
+  post: post.of(home, userId),
   settle: settle.of(home, userId),
   sleep: sleep.of(home, userId),
   store: store.of(home, userId),

@@ -3,14 +3,15 @@ import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation, mutation } from './_generated/server'
 import { annoyPartner, easeBoth } from './anger'
 import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { affectionAfter } from './lib/care'
 import { FULL_LEVEL, needLevel } from './lib/catalog'
+import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
+import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { offend } from './lib/players'
@@ -151,6 +152,7 @@ async function endWalk(
   if (fun > 0) {
     await scheduleNeedAlarm(ctx, household._id, 'fun', raised)
     await remember(ctx, household._id, walk.by, 'walked')
+    await learn(ctx, { householdId: household._id, userId: walk.by }, 'walk')
   }
   const line = rules.diaryLine(
     walk,

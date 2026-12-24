@@ -9,7 +9,8 @@ import type { Place } from './world/levels'
 import { signalOf } from './features/moves/movement'
 import { mover, walker } from './world/walker'
 
-const CHECK_IN_EVERY_MS = 25_000
+/** See AWAY_AFTER_MS in convex/presence.ts before you change it. */
+const CHECK_IN_EVERY_MS = 40_000
 /** A tab in the background draws no frames, and looks this often instead. */
 const LOOK_EVERY_MS = 250
 /** On a slow line, what you do meanwhile is told in one go. */

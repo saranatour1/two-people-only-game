@@ -1,9 +1,10 @@
 import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { mutation } from './_generated/server'
 import { remember } from './favourite'
 import { requireHousehold } from './lib/access'
+import { learn } from './lib/cookbook'
+import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
@@ -26,12 +27,18 @@ export async function jobDone(
   // Food and a bath it remembers by themselves.
   if (job !== 'feed' && job !== 'bath' && !how)
     await remember(ctx, householdId, userId, 'chore')
+  if ((job === 'trash' || job === 'bath') && !how)
+    await learn(ctx, { householdId, userId }, job)
   const home = await ctx.db.get('households', householdId)
   const settle = home && rules.withoutJob(home.settle, job)
   if (!settle) return
   await patchHousehold(ctx, home, { settle })
   const debt = home.settle?.owes?.find((one) => one.job === job)
-  if (!debt || debt.who === userId) return
+  if (!debt) return
+  if (debt.who === userId) {
+    if (!how) await learn(ctx, { householdId, userId }, 'chore')
+    return
+  }
   const [loser, user] = await Promise.all([
     ctx.db.get('users', debt.who),
     ctx.db.get('users', userId),

@@ -1,5 +1,5 @@
 import { belongs, cookedName, dishOf, ideaFor, isRecipe } from './cooking.ts'
-import { FOOD, isFood, stockOf } from './kitchen.ts'
+import { FOOD, isCaught, isFood, stockOf } from './kitchen.ts'
 import type { Kitchen } from './kitchen.ts'
 
 /** What the game says about the food in the pan. */
@@ -9,6 +9,14 @@ export const named = (foods: ReadonlyArray<string>) =>
   listFormat.format(
     foods.map((id) => (isFood(id) ? FOOD[id].name.toLowerCase() : id)),
   )
+
+/** Where to get what is not at home: out of the shop, or out of the river. */
+function whereToGet(foods: ReadonlyArray<string>) {
+  const sold = foods.filter((id) => !isCaught(id))
+  if (sold.length === foods.length) return `The supermarket has ${named(sold)}`
+  const fish = foods.includes('salmon') ? 'a salmon' : 'a fish'
+  return `Catch ${fish} in the Böhme${sold.length > 0 ? ` and buy ${named(sold)}` : ''}`
+}
 
 /** What to do next, such as "Add milk for Rührei." */
 export function tipFor(kitchen: Kitchen, foods: ReadonlyArray<string>) {
@@ -22,8 +30,7 @@ export function tipFor(kitchen: Kitchen, foods: ReadonlyArray<string>) {
   if (isRecipe(foods))
     return `That makes ${cookedName(dishOf(foods))}.${isAtHome ? ` Or add ${next}` : ''}`
   if (!idea) return 'No recipe has all of that. Take it out again.'
-  if (!isAtHome)
-    return `The supermarket has ${named(idea.toBuy)} for ${cookedName(idea.id)}.`
+  if (!isAtHome) return `${whereToGet(idea.toBuy)} for ${cookedName(idea.id)}.`
   return `${foods.length > 0 ? 'Add' : 'Put in'} ${next}`
 }
 

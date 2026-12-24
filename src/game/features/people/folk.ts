@@ -7,7 +7,7 @@ import type { Whereabouts } from './routes'
 export type Speech = {
   id: string
   says: string
-  feels: 'glad' | 'fine' | 'cross'
+  feels: 'glad' | 'fine' | 'cross' | 'furious'
   /** They like you more than before. */
   liked: boolean
   /** Tells the same line apart from the last time. */
