@@ -100,6 +100,7 @@ import type * as lib_treats from "../lib/treats.js";
 import type * as lib_trouble from "../lib/trouble.js";
 import type * as lib_walkies from "../lib/walkies.js";
 import type * as lib_whereabouts from "../lib/whereabouts.js";
+import type * as lib_witnesses from "../lib/witnesses.js";
 import type * as milestones from "../milestones.js";
 import type * as missing from "../missing.js";
 import type * as move from "../move.js";
@@ -127,6 +128,7 @@ import type * as treats from "../treats.js";
 import type * as trouble from "../trouble.js";
 import type * as users from "../users.js";
 import type * as walkies from "../walkies.js";
+import type * as witnesses from "../witnesses.js";
 import type * as work from "../work.js";
 
 import type {
@@ -228,6 +230,7 @@ declare const fullApi: ApiFromModules<{
   "lib/trouble": typeof lib_trouble;
   "lib/walkies": typeof lib_walkies;
   "lib/whereabouts": typeof lib_whereabouts;
+  "lib/witnesses": typeof lib_witnesses;
   milestones: typeof milestones;
   missing: typeof missing;
   move: typeof move;
@@ -255,6 +258,7 @@ declare const fullApi: ApiFromModules<{
   trouble: typeof trouble;
   users: typeof users;
   walkies: typeof walkies;
+  witnesses: typeof witnesses;
   work: typeof work;
 }>;
 

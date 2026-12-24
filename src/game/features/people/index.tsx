@@ -12,6 +12,11 @@ import {
 import type { Errand, ThingId } from '../../../../convex/lib/errands'
 import { EMPTIES, OFFER, drinkOf } from '../../../../convex/lib/empties'
 import {
+  HUSH_MONEY,
+  LOYAL,
+  TOLD_AGAIN_MS,
+} from '../../../../convex/lib/witnesses'
+import {
   EGGS,
   FOLK,
   STRANGER,
@@ -25,7 +30,7 @@ import { BOTTLES } from '../../../../convex/lib/sleep'
 import type { BottleId } from '../../../../convex/lib/sleep'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
 import { useLooksOut } from '../../outdoors/viewer'
-import { PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
+import { EyeIcon, PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import { stairsHeight } from '../../world/levels'
@@ -44,6 +49,7 @@ import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
 import { COOKIES, useCookies } from './use-cookies'
 import { STOOL_BLOCK } from './stool'
+import { useWitnesses } from './witnesses'
 import type { Speech } from './folk'
 import { DOOR_OPEN_MS, HER, HER_BLOCK, WINDOW, herDay } from './grandma'
 import { capital, formatMoney } from '~/lib/format'
@@ -138,6 +144,12 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const findOne = useMutation(api.people.findOne)
   const askAbout = useMutation(api.missing.ask)
   const ringHers = useMutation(api.people.ring)
+  const tellOn = useMutation(api.witnesses.tellOn)
+  const talkOut = useMutation(api.witnesses.talkOut)
+  const police = useHome(
+    'police',
+    game ? { householdId: game.house._id } : 'skip',
+  )
   const now = useNow()
   const count = useRef(0)
   const [speech, setSpeech] = useFor<Speech>(({ says }) => readingTime(says))
@@ -240,11 +252,53 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     ring: () => void ringHers().catch(() => undefined),
   })
 
+  const nameOf = (id: string) =>
+    town?.changed[id]?.name ?? TOWNSPEOPLE.find((one) => one.id === id)!.name
+  const isWarned = useRef(false)
+  /** Whom you have explained it to. Nobody listens to that twice. */
+  const [explained, setExplained] = useState<string | null>(null)
+  const { watching, caller, persuade } = useWitnesses({
+    isOn:
+      game !== null &&
+      isFree &&
+      isHere(game.house.arrived, 'police') &&
+      police != null &&
+      !police.visit &&
+      now - (police.toldAt ?? 0) >= TOLD_AGAIN_MS,
+    isInTown: game?.place === 'town',
+    known: town?.known ?? {},
+    grandma:
+      her.at === 'out'
+        ? 'street'
+        : her.at === 'window' && !hersOpen
+          ? 'window'
+          : null,
+    onLook: (id) => {
+      // After the first time, their look says enough.
+      if (isWarned.current) return
+      isWarned.current = true
+      setNote(`${nameOf(id)} is watching you. Behave, or get out of sight.`)
+    },
+    onCall: (id) => {
+      setExplained(null)
+      setNote(`${nameOf(id)} is calling the police. Quick, talk to them.`)
+    },
+    onQuiet: (id) =>
+      setSpeech({
+        id,
+        says: LOYAL,
+        feels: 'fine',
+        liked: false,
+        count: ++count.current,
+      }),
+    onTold: (personId, kind) =>
+      void tellOn({ personId, kind }).catch(() => undefined),
+  })
+
   if (!game || !town) return null
   const { place, house, carrying, petAt, run } = game
+  const hasExplained = explained !== null && explained === caller
 
-  const nameOf = (id: string) =>
-    town.changed[id]?.name ?? TOWNSPEOPLE.find((one) => one.id === id)!.name
   const lookOf = (id: string) => town.changed[id]?.look ?? FOLK[id].look
 
   /** Asks the server for an answer, and lets them say it. */
@@ -325,6 +379,33 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       run: act,
     })
     const spots: Array<Spot> = []
+    if (caller === id) {
+      const talkThemOut = (pay: boolean) => () =>
+        void persuade(id, async () => {
+          let hangsUp = false
+          await ask(id, async () => {
+            const said = await talkOut({ personId: id, pay })
+            hangsUp = said.hangsUp
+            return said
+          })
+          return hangsUp
+        })
+      if (!hasExplained)
+        spots.push(
+          action('explain', 'Explain yourself', () => {
+            setExplained(id)
+            makeMove('shrug')
+            talkThemOut(false)()
+          }),
+        )
+      spots.push(
+        action(
+          'hush',
+          `Give them ${formatMoney(HUSH_MONEY)}`,
+          talkThemOut(true),
+        ),
+      )
+    }
     if (errand && hasIt && errand.to === id)
       spots.push(
         action('give', `Hand over the ${errand.name}`, async () => {
@@ -648,6 +729,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               Object.keys(FOLK).map((id) => [id, lookOf(id)]),
             )}
             speech={speech}
+            watching={watching}
             drinks={Object.fromEntries(
               Object.keys(EMPTIES).flatMap((id) => {
                 const drink = drinkIn(id)
@@ -709,8 +791,14 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
             hint: `Take it ${directions(errand.to)}.`,
           }
         : cookies.inHand,
-    icon:
-      call && isFree
+    icon: caller
+      ? {
+          label: `Stop ${nameOf(caller)}`,
+          detail: 'They are calling the police about you.',
+          Icon: EyeIcon,
+          urgent: true,
+        }
+      : call && isFree
         ? {
             label: `Help ${nameOf(call.from)}`,
             detail: `They pay ${formatMoney(call.pay)}.`,
