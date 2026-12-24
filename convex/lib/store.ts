@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { findItem, itemName } from './catalog.ts'
 import type { Item } from './catalog.ts'
-import { FOOD, isCaught, isFood } from './kitchen.ts'
+import { FOOD, isOnlyFromRiver, isFood } from './kitchen.ts'
 
 /** Both of you fill the same basket, and it only has room for so much. */
 export const MAX_BASKET = 12
@@ -22,7 +22,7 @@ export type Ware = {
   item?: Item
 }
 export function wareOf(id: string): Ware | null {
-  if (isCaught(id)) return null
+  if (isOnlyFromRiver(id)) return null
   if (isFood(id)) {
     const { price, blurb, pack } = FOOD[id]
     return { id, price, blurb, pack }
@@ -36,7 +36,7 @@ export const wareName = ({ id, item }: Ware, species: string) =>
   item ? itemName(item, species) : isFood(id) ? FOOD[id].name : id
 
 /** The basket as it would be on a receipt: each thing once, and how many. */
-export function linesOf(
+export function receiptLines(
   basket: ReadonlyArray<string>,
 ): Array<{ ware: Ware; count: number }> {
   const counts = new Map<string, number>()
@@ -48,11 +48,14 @@ export function linesOf(
 }
 
 export const totalOf = (basket: ReadonlyArray<string>) =>
-  linesOf(basket).reduce((sum, { ware, count }) => sum + ware.price * count, 0)
+  receiptLines(basket).reduce(
+    (sum, { ware, count }) => sum + ware.price * count,
+    0,
+  )
 
 /** What it says on a receipt, and on a box: “3 × Tinned tuna, Robot mouse”. */
-export const listOf = (basket: ReadonlyArray<string>, species: string) =>
-  linesOf(basket)
+export const receiptText = (basket: ReadonlyArray<string>, species: string) =>
+  receiptLines(basket)
     .map(
       ({ ware, count }) =>
         `${count > 1 ? `${count} × ` : ''}${wareName(ware, species)}`,
@@ -60,7 +63,7 @@ export const listOf = (basket: ReadonlyArray<string>, species: string) =>
     .join(', ')
 
 /** Takes one of something out again, the one that went in last. */
-export function without(basket: ReadonlyArray<string>, itemId: string) {
+export function withoutLastOf(basket: ReadonlyArray<string>, itemId: string) {
   const at = basket.lastIndexOf(itemId)
   return basket.filter((_, index) => index !== at)
 }

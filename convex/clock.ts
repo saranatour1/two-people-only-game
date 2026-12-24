@@ -3,7 +3,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import type { NeedName } from './lib/catalog'
 import { NEED_ALARM_LEVEL, needLevel } from './lib/catalog'
-import { GAME_HOUR, afterPause, closer } from './lib/clock'
+import { GAME_HOUR, afterPause, broughtCloser } from './lib/clock'
 import { patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
@@ -72,7 +72,7 @@ async function hurryShifts(
 ) {
   for (const { _id: userId, shift } of await usersIn(ctx, householdId)) {
     if (!shift || shift.endsAt <= now) continue
-    const endsAt = closer(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
+    const endsAt = broughtCloser(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
     await setShift(ctx, userId, { ...shift, endsAt })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
       userId,
@@ -91,9 +91,9 @@ export async function runClock(
   if (!clock) {
     const faster = REAL_HOUR / GAME_HOUR
     await moveTimes(ctx, _id, now, {
-      hours: (at) => (at > now ? at : closer(at, now, faster)),
+      hours: (at) => (at > now ? at : broughtCloser(at, now, faster)),
       energy: (at, until) =>
-        at > until ? at : closer(at, until, AWAKE_BEFORE_MS / AWAKE_MS),
+        at > until ? at : broughtCloser(at, until, AWAKE_BEFORE_MS / AWAKE_MS),
     })
     await hurryShifts(ctx, _id, now)
     return

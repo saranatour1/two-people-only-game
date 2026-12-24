@@ -125,7 +125,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     applying &&
     !papers.includes(paper) &&
     rules.askedFor(state.asked).some(({ id }) => id === paper)
-  const jobs = rules.offersAt(now, hasPermit)
+  const jobs = rules.jobsOnBoardAt(now, hasPermit)
 
   const show = (next: View) => {
     setView(next)
@@ -263,7 +263,8 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     spots.push(...common('permit'))
     if (free) {
       const complete =
-        rules.handIn(papers, state.asked).result === 'complete' && applying
+        rules.handInFolder(papers, state.asked).result === 'complete' &&
+        applying
       spots.push(
         ...counter('permit', [
           applying

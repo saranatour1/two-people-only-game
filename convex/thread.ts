@@ -5,7 +5,7 @@ import { requireHome } from './lib/access'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
-import { FUN, countsNow } from './lib/thread'
+import { FUN_PER_GAME, countsNow } from './lib/thread'
 
 /**
  * It has caught the thread often enough for a game. Says whether that counted:
@@ -24,7 +24,7 @@ export const played = mutation({
       throw new ConvexError(`${petName} is busy with something else.`)
     const now = Date.now()
     if (!countsNow(care.chasedAt, now)) return false
-    const fun = raised('fun', needs.fun, FUN, now)
+    const fun = raised('fun', needs.fun, FUN_PER_GAME, now)
     await patchHousehold(ctx, household, {
       needs: { ...needs, fun },
       care: { ...care, chasedAt: now },

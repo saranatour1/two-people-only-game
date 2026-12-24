@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { NEED_ALARM_LEVEL, NEED_LOSS_PER_HOUR } from './catalog.ts'
 import { GAME_HOUR } from './clock.ts'
-import { FURY_MS, cookiesValidator } from './cookies.ts'
+import { GRANDMA_FURIOUS_FOR_MS, cookiesValidator } from './cookies.ts'
 import { plain, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
@@ -65,11 +65,11 @@ const HOUR = 60 * MINUTE
 export const LEAST = -5
 export const MOST = 10
 /** From here on they are your friend. */
-export const FRIEND = 4
+export const FRIEND_FROM = 4
 /** From here on they have nothing to say to you, and teasing is an offence. */
-export const FED_UP = -3
+export const FED_UP_FROM = -3
 /** Saying hello only gets you so far. After that they want to see something. */
-export const POLITE = 2
+export const HELLO_HELPS_UP_TO = 2
 export const GREET_EVERY_MS = 10 * MINUTE
 export const HELP_EVERY_MS = 20 * MINUTE
 export const HELP_LIKES = 2
@@ -77,11 +77,11 @@ export const EGG_MONEY = 3
 export const MAX_NAME = 24
 
 /** Grandma overfeeds a pet that stays long enough, but not all day long. */
-export const SPOIL_AFTER_MS = 10 * MINUTE
+export const GRANDMA_SPOILS_AFTER_MS = 10 * MINUTE
 export const SPOIL_EVERY_MS = 8 * GAME_HOUR
 export const SPOILED_LEVEL = 60
 /** How long it may complain of hunger before she comes for it: two hours with nothing. */
-export const RESCUE_AFTER_MS =
+export const GRANDMA_RESCUES_AFTER_MS =
   (NEED_ALARM_LEVEL / NEED_LOSS_PER_HOUR.food + 2) * GAME_HOUR
 
 const bounded = (likes: number) => Math.min(MOST, Math.max(LEAST, likes))
@@ -92,7 +92,7 @@ export const STRANGER: Known = { likes: 0 }
 
 export type Mood = 'friend' | 'fine' | 'fedUp'
 export const moodOf = ({ likes }: Known): Mood =>
-  likes >= FRIEND ? 'friend' : likes <= FED_UP ? 'fedUp' : 'fine'
+  likes >= FRIEND_FROM ? 'friend' : likes <= FED_UP_FROM ? 'fedUp' : 'fine'
 
 type Level = {
   id:
@@ -116,18 +116,18 @@ type Level = {
 /** How well a townsperson knows a player, from the worst to the best. */
 export const LEVELS: ReadonlyArray<Level> = [
   { id: 'fed-up', name: 'Fed up with you', from: LEAST, hearts: 0 },
-  { id: 'stranger', name: 'Stranger', from: FED_UP + 1, hearts: 0 },
+  { id: 'stranger', name: 'Stranger', from: FED_UP_FROM + 1, hearts: 0 },
   {
     id: 'acquaintance',
     name: 'Acquaintance',
-    from: POLITE,
+    from: HELLO_HELPS_UP_TO,
     hearts: 1,
     brings: 'More likely to believe your excuses.',
   },
   {
     id: 'friend',
     name: 'Friend',
-    from: FRIEND,
+    from: FRIEND_FROM,
     hearts: 2,
     brings: 'Gives you a present, and never calls the police on you.',
   },
@@ -157,8 +157,11 @@ export const payFor = ({ pay }: { pay: number }, known: Known) =>
   pay + (levelOf(known).extra ?? 0)
 
 /** A hello helps once in a while. It always helps to make up. */
-export function greeted(known: Known, now: number): Known {
-  if (known.likes >= POLITE || !isDue(known.greetedAt, GREET_EVERY_MS, now))
+export function afterGreeting(known: Known, now: number): Known {
+  if (
+    known.likes >= HELLO_HELPS_UP_TO ||
+    !isDue(known.greetedAt, GREET_EVERY_MS, now)
+  )
     return known
   return { ...known, likes: known.likes + 1, greetedAt: now }
 }
@@ -169,7 +172,7 @@ export const teased = (known: Known): Known => ({
 })
 
 /** For something small that nobody asked you to do. */
-export const thanked = (known: Known): Known => ({
+export const afterSmallFavour = (known: Known): Known => ({
   ...known,
   likes: bounded(known.likes + 1),
 })
@@ -181,19 +184,22 @@ export const helped = (known: Known, now: number): Known => ({
 })
 
 /** There is nothing worse you could have done. */
-export const brokeCookies = (known: Known, now: number): Known => ({
+export const afterBrokenCookies = (known: Known, now: number): Known => ({
   ...known,
   likes: LEAST,
   furiousAt: now,
 })
 
 export const isFurious = ({ furiousAt }: Known, now: number) =>
-  furiousAt !== undefined && now - furiousAt < FURY_MS
+  furiousAt !== undefined && now - furiousAt < GRANDMA_FURIOUS_FOR_MS
 
 /** Not fine, but she talks to you again. */
-export const forgiven = ({ furiousAt: _over, ...known }: Known): Known => ({
+export const afterForgiving = ({
+  furiousAt: _over,
+  ...known
+}: Known): Known => ({
   ...known,
-  likes: Math.max(known.likes, FED_UP + 1),
+  likes: Math.max(known.likes, FED_UP_FROM + 1),
 })
 
 /** Whether they would let you do them a favour. */
@@ -206,7 +212,7 @@ export const isSpoiled = (
   now: number,
 ) =>
   leftAt !== undefined &&
-  now - leftAt >= SPOIL_AFTER_MS &&
+  now - leftAt >= GRANDMA_SPOILS_AFTER_MS &&
   isDue(spoiledAt, SPOIL_EVERY_MS, now)
 
 /** A name as it goes on the label, or null if there is nothing left of it. */
@@ -481,7 +487,7 @@ export const EGGS: ReadonlyArray<{ id: string; found: string }> = [
 export const findEgg = (id: string) => EGGS.find((egg) => egg.id === id)
 
 /** Things grandma only knows because she was watching, by kind of diary line. */
-const SEEN: Record<string, ReadonlyArray<string>> = {
+const SEEN_BY_GRANDMA: Record<string, ReadonlyArray<string>> = {
   order: [
     'The courier again. He knows your bell better than his mother’s.',
     'Another parcel. I waved. He did not wave.',
@@ -504,47 +510,50 @@ const SEEN: Record<string, ReadonlyArray<string>> = {
 }
 
 /** She brings up the police for this long. After that she has other news. */
-export const HELD_AGAINST_MS = HOUR
+export const GRANDMA_MENTIONS_POLICE_MS = HOUR
 
 /**
  * What grandma has to say about the latest thing a player did, or null when
  * even she missed it. `random` is a number from 0 to 1.
  */
-export function sawLine(
+export function grandmaSawLine(
   kinds: ReadonlyArray<string | undefined>,
   hasOffended: boolean,
   random: number,
 ): string | null {
   if (hasOffended) return 'I saw that. I know a policeman. He knows me.'
   const kind = kinds.find(
-    (one) => one !== undefined && Object.hasOwn(SEEN, one),
+    (one) => one !== undefined && Object.hasOwn(SEEN_BY_GRANDMA, one),
   )
   if (!kind) return null
-  return SEEN[kind][Math.floor(random * SEEN[kind].length)]
+  return SEEN_BY_GRANDMA[kind][
+    Math.floor(random * SEEN_BY_GRANDMA[kind].length)
+  ]
 }
 
 /** What people call them. Uwe is enough, nobody says where he is from. */
-const CALLED = new Map(
+const SHORT_NAMES = new Map(
   TOWNSPEOPLE.map(({ id, name }) => [
     name.replace(/^(Grandma|Herr|Frau|Dr\.) /, '').split(' ')[0],
     id,
   ]),
 )
 const ANYONE = new RegExp(
-  `(?:(?:Grandma|Herr|Frau|Dr\\.) )?\\b(${[...CALLED.keys()].join('|')})\\b`,
+  `(?:(?:Grandma|Herr|Frau|Dr\\.) )?\\b(${[...SHORT_NAMES.keys()].join('|')})\\b`,
   'g',
 )
 
 /** The same line with the names this flat gave to the townspeople. */
-export const inNames = (
+export const withFlatsNames = (
   line: string,
   changed: Readonly<Record<string, { name: string }>> = {},
 ) =>
   line.replace(
     ANYONE,
-    (before, called: string) => changed[CALLED.get(called)!]?.name ?? before,
+    (before, called: string) =>
+      changed[SHORT_NAMES.get(called)!]?.name ?? before,
   )
 
 /** Everybody in the building calls it by what it is. */
-export const forSpecies = (line: string, species: string) =>
+export const withSpeciesName = (line: string, species: string) =>
   line.replace(/\bcat(s?)\b/g, `${species}$1`)

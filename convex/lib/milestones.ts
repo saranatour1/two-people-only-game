@@ -4,7 +4,7 @@ import type { Collection } from './obsessions.ts'
 import type { Family } from './family.ts'
 import type { Paper } from './benefits.ts'
 import { isComplete, obsessionWith } from './obsessions.ts'
-import { EGGS, FRIEND, MOST } from './people.ts'
+import { EGGS, FRIEND_FROM, MOST } from './people.ts'
 
 /** What a flat stores for milestones. Every field must be optional. */
 export const home = v.object({
@@ -60,7 +60,7 @@ export type Milestone = {
 const papersOf = ({ benefits }: Flat) => Object.values(benefits?.papers ?? {})
 
 /** Whether somebody in town likes one of you at least this much. */
-const isLiked = ({ people }: Flat, least: number) =>
+const isLikedInTown = ({ people }: Flat, least: number) =>
   Object.values(people?.known ?? {}).some((known) =>
     Object.values(known).some(({ likes }) => likes >= least),
   )
@@ -185,7 +185,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Make a friend in town',
     needs: 'favours',
     reward: 15,
-    isReached: (flat) => isLiked(flat, FRIEND),
+    isReached: (flat) => isLikedInTown(flat, FRIEND_FROM),
   },
   {
     id: 'best',
@@ -194,7 +194,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Become the best friend of somebody in town',
     needs: 'favours',
     reward: 40,
-    isReached: (flat) => isLiked(flat, MOST),
+    isReached: (flat) => isLikedInTown(flat, MOST),
   },
   {
     id: 'eggs',
@@ -377,7 +377,7 @@ export const newlyReached = (
   )
 
 /** Two lists of milestones as one. The first time counts. */
-export const together = (
+export const mergeMilestones = (
   one: Readonly<Record<string, number>> = {},
   two: Readonly<Record<string, number>> = {},
 ): Record<string, number> => {

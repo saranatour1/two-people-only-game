@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  COOLDOWNS,
+  OFFENCE_COOLDOWNS,
   EXCUSES,
   FORGOTTEN_AFTER_MS,
   JAIL_MS,
@@ -67,7 +67,7 @@ test('fines and bail stay within their limits', () => {
 
 test('the same crime has to wait, and others do not', () => {
   assert.equal(coolingDown(undefined, 'steal', NOW), false)
-  const done = { steal: NOW - COOLDOWNS.steal + 1 }
+  const done = { steal: NOW - OFFENCE_COOLDOWNS.steal + 1 }
   assert.equal(coolingDown(done, 'steal', NOW), true)
   assert.equal(coolingDown(done, 'steal', NOW + 1), false)
   assert.equal(coolingDown(done, 'paint', NOW), false)
@@ -129,5 +129,5 @@ test('being caught is worse than getting away, and nights worse than days', () =
 })
 
 test('nobody lives off shoplifting', () => {
-  assert.ok(COOLDOWNS.steal >= 10 * 60_000)
+  assert.ok(OFFENCE_COOLDOWNS.steal >= 10 * 60_000)
 })

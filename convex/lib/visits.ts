@@ -13,16 +13,16 @@ import type { FoodId } from './kitchen.ts'
 const SECOND = 1_000
 
 /** How long somebody waits at a door after ringing. */
-export const WAITS_MS = 60 * SECOND
+export const WAITS_AT_DOOR_MS = 60 * SECOND
 /** As many as fit on the rug. */
 export const MAX_GUESTS = 4
 /** The pet has to get over a stranger's hand before the next one. */
-export const GREET_AGAIN_MS = 3 * SECOND
+export const PET_GREETS_AGAIN_MS = 3 * SECOND
 
 /** The middle of each front door on the landing, along the wall. */
 export const doorX = (flat: number) => -3.7 + flat * 2.15
 /** In front of the doors, and how far from there still counts as waiting. */
-const MAT_Z = -1.2
+const DOORMAT_Z = -1.2
 const AT_DOOR = 2.6
 
 /** What a flat stores for this. Every field must be optional. */
@@ -82,19 +82,19 @@ export const isSnack = (id: string): id is SnackId => Object.hasOwn(SNACKS, id)
 export const isWaiting = (
   knock: { at: number } | null | undefined,
   now: number,
-) => Boolean(knock) && now - knock!.at < WAITS_MS
+) => Boolean(knock) && now - knock!.at < WAITS_AT_DOOR_MS
 
 type Spot = { place: string; x: number; z: number }
 /** Whether somebody is in front of this door, to be let in. */
 export const isAtDoor = (spot: Spot | null | undefined, flat: number) =>
   spot?.place === 'stairs' &&
-  Math.hypot(spot.x - doorX(flat), spot.z - MAT_Z) < AT_DOOR
+  Math.hypot(spot.x - doorX(flat), spot.z - DOORMAT_Z) < AT_DOOR
 
 export const isGuest = (visits: Visits | undefined, userId: string) =>
   visits?.guests?.some((guest) => guest.userId === userId) ?? false
 
 /** How a pet takes to a stranger. Dogs love everybody, and cats do not. */
-export function greets(
+export function petGreetsStranger(
   species: string,
   random: () => number,
 ): Exclude<Feeling, 'enough'> {

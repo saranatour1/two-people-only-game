@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
 import type { Group } from 'three'
-import { running } from '../../../../convex/lib/museum'
+import { runShare } from '../../../../convex/lib/museum'
 import type { Home } from '../../../../convex/lib/museum'
 import { plain } from '../../../../convex/lib/look'
 import type { Look } from '../../../../convex/lib/look'
@@ -636,7 +636,7 @@ function Jack({
   const string = useRef<Group>(null)
   useFrame(() => {
     if (!active) return
-    const share = running(startedAt, 'jack', serverNow())
+    const share = runShare(startedAt, 'jack', serverNow())
     // Up at once, and then swinging out.
     const swing =
       share === null

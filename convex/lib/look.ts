@@ -127,7 +127,7 @@ export const GLASSES = [
 ] as const
 
 /** Steps up or down from the usual size. */
-export const MAX_SIZE = 3
+export const MAX_SIZE_STEPS = 3
 
 const oneOf = <Id extends string>(list: ReadonlyArray<{ id: Id }>) =>
   v.union(...list.map(({ id }) => v.literal(id)))
@@ -186,7 +186,7 @@ export function blobLook(stored: StoredLook | undefined): Look | null {
 }
 
 const isSize = (steps: number) =>
-  Number.isInteger(steps) && Math.abs(steps) <= MAX_SIZE
+  Number.isInteger(steps) && Math.abs(steps) <= MAX_SIZE_STEPS
 
 /** What the types cannot say about a look that someone sends. */
 export const isWearable = ({ height, width }: Look) =>
@@ -206,11 +206,11 @@ export const plain = (person: PersonId, outfit: OutfitId): Look => ({
   height: 0,
   width: 0,
 })
-const FIRST = plain('sprout', 'stripes')
-const SECOND = plain('flop', 'dungarees')
+const FIRST_LOOK = plain('sprout', 'stripes')
+const SECOND_LOOK = plain('flop', 'dungarees')
 
 /** Stands in for players who have not chosen yet, one unlike the other. */
-export const defaultLook = (place: 0 | 1) => (place ? SECOND : FIRST)
+export const defaultLook = (place: 0 | 1) => (place ? SECOND_LOOK : FIRST_LOOK)
 
 const pick = <T>(list: ReadonlyArray<T>) =>
   list[Math.floor(Math.random() * list.length)]

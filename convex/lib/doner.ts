@@ -78,20 +78,20 @@ export const SHOP_IDS = idsOf(SHOPS)
 export const EXTRA_PRICE = 1
 
 /** So many stamps, and the next one is free. Both of you fill one card. */
-export const STAMPS = 10
+export const STAMPS_FOR_FREE_ONE = 10
 export const WARM_MS = 10 * MINUTE
 /** Nobody can eat two of these one after the other. */
-export const FULL_MS = 20 * MINUTE
+export const TOO_FULL_FOR_MS = 20 * MINUTE
 /** Eating within this time of each other, side by side, counts as together. */
-export const TOGETHER_MS = 90 * SECOND
+export const ATE_TOGETHER_WITHIN_MS = 90 * SECOND
 /** How close to the counter you have to be. Browsers report late. */
-export const REACH = 7
+export const COUNTER_REACH_M = 7
 /** And to each other, in metres. */
-export const NEAR_EACH_OTHER = 5
+export const SIDE_BY_SIDE_M = 5
 export const WARM = { energy: 20, health: 20 } as const
 export const COLD = { energy: 10, health: 8 } as const
 /** What a meal together takes off your anger at each other. */
-export const PEACE = 15
+export const MEAL_EASES_ANGER = 15
 
 const literals = <T extends string>(ids: ReadonlyArray<T>) =>
   v.union(...ids.map((id) => v.literal(id)))
@@ -131,7 +131,7 @@ export type Doner = Infer<typeof donerValidator>
 export type Ate = NonNullable<Infer<typeof eaterValidator>['ate']>
 
 /** "Mit allem", which is the right answer. */
-export const EVERYTHING: Order = {
+export const WITH_EVERYTHING: Order = {
   bread: 'bread',
   filling: 'veal',
   sauces: ['herb', 'garlic', 'hot'],
@@ -141,7 +141,8 @@ export const EVERYTHING: Order = {
 
 export const priceOf = ({ bread, extra }: Order) =>
   BREADS[bread].price + (extra ? EXTRA_PRICE : 0)
-export const isFree = (stamps: number | undefined) => (stamps ?? 0) >= STAMPS
+export const isFree = (stamps: number | undefined) =>
+  (stamps ?? 0) >= STAMPS_FOR_FREE_ONE
 /** A free one empties the card and gets no stamp. */
 export const stampsAfter = (stamps: number | undefined) =>
   isFree(stamps) ? 0 : (stamps ?? 0) + 1
@@ -150,18 +151,18 @@ export const isWarm = ({ madeAt }: Pick<Doner, 'madeAt'>, now: number) =>
   now - madeAt < WARM_MS
 /** How long until they can eat another one. 0 when they can. */
 export const fullFor = (ate: Pick<Ate, 'at'> | undefined, now: number) =>
-  ate ? Math.max(0, ate.at + FULL_MS - now) : 0
+  ate ? Math.max(0, ate.at + TOO_FULL_FOR_MS - now) : 0
 export const isTogether = (ate: Pick<Ate, 'at'> | undefined, now: number) =>
-  ate !== undefined && now - ate.at < TOGETHER_MS
+  ate !== undefined && now - ate.at < ATE_TOGETHER_WITHIN_MS
 
 /** The same sauce twice is still one sauce. */
-export const tidy = (order: Order): Order => ({
+export const withoutDoubleSauces = (order: Order): Order => ({
   ...order,
   sauces: idsOf(SAUCES).filter((id) => order.sauces.includes(id)),
 })
 
 /** What they say across the counter to an order. */
-export function remark({ sauces, onions, filling }: Order): string {
+export function remarkOnOrder({ sauces, onions, filling }: Order): string {
   if (sauces.length === 0) return 'No sauce? Dry. Brave.'
   if (sauces.length === 3 && onions) return 'With everything. Good.'
   if (sauces.includes('hot')) return 'Hot, or hot hot?'
@@ -172,7 +173,7 @@ export function remark({ sauces, onions, filling }: Order): string {
 }
 
 /** What a meal is remembered for. `other` is a partner who is right there. */
-export function verdict(
+export function verdictOnMeal(
   { name, garlic }: { name: string; garlic: boolean },
   other: { name: string; garlic: boolean | null } | null,
 ): string {

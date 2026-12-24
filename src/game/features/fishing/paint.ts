@@ -1,4 +1,4 @@
-import { luck } from '../../../../convex/lib/fishing.ts'
+import { steadyRandom } from '../../../../convex/lib/fishing.ts'
 import type { CatchId } from '../../../../convex/lib/fishing.ts'
 import { LOOKS } from './looks.ts'
 import type { FishId, FishLook, JunkId } from './looks.ts'
@@ -45,7 +45,7 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   const x = (along: number) => size * EDGE + (1 - along) * scale
   const y = (up: number) => (size * HIGH) / 2 - up * scale
   const at = (t: number, up: number) => [x(t * BODY), y(up)] as const
-  const dice = (salt: string | number) => luck(`${id} ${salt}`)
+  const dice = (salt: string | number) => steadyRandom(`${id} ${salt}`)
   pen.lineJoin = pen.lineCap = 'round'
 
   const dark = mix(look.fins, '#1c1a12', 0.45)

@@ -6,15 +6,15 @@ import {
   ARGUE_FINE,
   CLUES,
   COMPLAINTS,
-  CONTENTS,
+  PARCEL_CONTENTS,
   DETAILS,
   HIDEOUTS,
   LASTS_MS,
   LEAK_BILL,
-  OWNERS,
+  WALLET_AND_PARCEL_OWNERS,
   PLUMBER_PRICE,
   PUDDLES,
-  begin,
+  beginTrouble,
   beginAboutMusic,
   bikeRoute,
   canMop,
@@ -25,19 +25,19 @@ import {
   isInTown,
   knownPlaces,
   nextKind,
-  oneOf,
+  pickOne,
   parcelTip,
   payable,
-  playedAlong,
-  verdict,
+  scamOutcome,
+  caretakersVerdict,
 } from './trouble.ts'
 import type { Leak } from './trouble.ts'
 
 /** Math.random never gives 1, but almost. */
 const ROLLS = [0, 0.2, 0.4, 0.6, 0.8, 0.999999]
 const now = 1_000_000
-const start = (kind: Parameters<typeof begin>[0], random: number) =>
-  begin(kind, { id: 'x', now, roll: () => random })
+const start = (kind: Parameters<typeof beginTrouble>[0], random: number) =>
+  beginTrouble(kind, { id: 'x', now, roll: () => random })
 
 test('never the same trouble twice in a row', () => {
   for (const last of ['wallet', 'leak', 'bike'])
@@ -70,8 +70,9 @@ test('every trouble that can begin points at things that exist', () => {
     const complaint = start('complaint', random)
     assert.ok(complaint.kind === 'complaint' && COMPLAINTS[complaint.about])
   }
-  for (const owner of OWNERS) assert.ok(findTownsperson(owner), owner)
-  for (const one of CONTENTS)
+  for (const owner of WALLET_AND_PARCEL_OWNERS)
+    assert.ok(findTownsperson(owner), owner)
+  for (const one of PARCEL_CONTENTS)
     if ('item' in one) assert.ok(findItem(one.item), one.item)
 })
 
@@ -124,20 +125,20 @@ test('luck stays small', () => {
   for (const random of ROLLS) {
     const tip = parcelTip(random)
     assert.ok(tip >= 6 && tip <= 10)
-    assert.ok(Math.abs(playedAlong(random)) <= 10)
+    assert.ok(Math.abs(scamOutcome(random)) <= 10)
     for (const answer of ['sorry', 'partner', 'pet', 'argue'] as const) {
-      const { money, won } = verdict(answer, random)
+      const { money, won } = caretakersVerdict(answer, random)
       assert.ok(money >= -ARGUE_FINE && money <= 10)
       if (!won) assert.ok(money < 0)
     }
-    assert.equal(verdict('partner', random).money, 0)
+    assert.equal(caretakersVerdict('partner', random).money, 0)
   }
 })
 
 test('the last one on a list can be picked, and nothing after it', () => {
-  assert.equal(oneOf(['a', 'b'], 0), 'a')
-  assert.equal(oneOf(['a', 'b'], 0.999999), 'b')
-  assert.equal(oneOf(['a', 'b'], 1), 'b')
+  assert.equal(pickOne(['a', 'b'], 0), 'a')
+  assert.equal(pickOne(['a', 'b'], 0.999999), 'b')
+  assert.equal(pickOne(['a', 'b'], 1), 'b')
 })
 
 test('a bike can only be left in town', () => {

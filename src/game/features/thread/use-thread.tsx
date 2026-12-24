@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { CATCHES, countsNow } from '../../../../convex/lib/thread'
+import { CATCHES_PER_GAME, countsNow } from '../../../../convex/lib/thread'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import type { Block } from '../../world/levels'
@@ -78,7 +78,9 @@ export function useThread(game: FeatureGame | null): Additions | null {
 
   const petName = game?.house.petName
   const isGame =
-    whose === 'own' && catches >= CATCHES && countsNow(care?.chasedAt, now)
+    whose === 'own' &&
+    catches >= CATCHES_PER_GAME &&
+    countsNow(care?.chasedAt, now)
   useEffect(() => {
     if (!isGame) return
     thread.catches = 0

@@ -1,4 +1,4 @@
-import { COMES_MS } from '../../../../convex/lib/care.ts'
+import { STAYS_AFTER_CALL_MS } from '../../../../convex/lib/care.ts'
 import { serverNow } from '../../clock.ts'
 import type { Block, Level } from '../../world/levels'
 import { isFree, nearestFree } from '../../world/path.ts'
@@ -45,7 +45,7 @@ export function setCalled(next: Called | null) {
 }
 
 const isOn = (call: Called | null) =>
-  call !== null && serverNow() - call.at <= COMES_MS
+  call !== null && serverNow() - call.at <= STAYS_AFTER_CALL_MS
 
 /** Goes after somebody who walked on, but not after every step of theirs. */
 function follow(from: Stand, now: Stand | null): Stand {

@@ -6,7 +6,7 @@ import {
   MAX_CONES,
   MUSIC_MS,
   NOISE_AFTER_MS,
-  PAINT_MS,
+  PAINT_WASHED_OFF_MS,
   bailFor,
 } from '../../../../convex/lib/police'
 import { doorX, FIXED, inHall } from '../../world/levels'
@@ -199,7 +199,8 @@ function usePolice(game: FeatureGame | null): Additions | null {
         [carrying, partner?.spot?.carrying].filter((id) => id === CONE).length,
     ),
   )
-  const painted = state.paintedAt !== null && now < state.paintedAt + PAINT_MS
+  const painted =
+    state.paintedAt !== null && now < state.paintedAt + PAINT_WASHED_OFF_MS
 
   const spots: Array<Spot> = []
   if (place === 'flat' && free) {

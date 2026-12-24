@@ -3,13 +3,17 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  CRUMBS_MS,
+  CRUMBS_LIE_FOR_MS,
   OUTBURSTS,
   RANTS,
-  SORRY_COST,
-  areOut,
+  APOLOGY_COSTS,
+  areCookiesOut,
 } from '../../../../convex/lib/cookies'
-import { STRANGER, forSpecies, isFurious } from '../../../../convex/lib/people'
+import {
+  STRANGER,
+  withSpeciesName,
+  isFurious,
+} from '../../../../convex/lib/people'
 import { play } from '../../sounds/play'
 import { shatter } from '../../sounds/doors'
 import type { Spot } from '../../world/spot'
@@ -72,7 +76,7 @@ export function useCookies({
   const place = game?.place
   const holds = game?.carrying === COOKIES
   const cookies = town?.cookies ?? null
-  const isOut = town != null && areOut(cookies, now)
+  const isOut = town != null && areCookiesOut(cookies, now)
   const onStool = isOut && !holds && game?.partner?.spot?.carrying !== COOKIES
   const isMad = town != null && isFurious(town.known.grandma ?? STRANGER, now)
 
@@ -173,7 +177,7 @@ export function useCookies({
     shouted.current = { at: now, door: isDoor ? now : door }
     if (isDoor) ring()
     say({
-      says: forSpecies(pick(RANTS), species),
+      says: withSpeciesName(pick(RANTS), species),
       feels: 'furious',
       liked: false,
     })
@@ -221,7 +225,7 @@ export function useCookies({
     looksMad:
       town != null && isFurious({ likes: 0, furiousAt: town.furiousAt }, now),
     crumbs:
-      cookies?.broken && now - cookies.goneAt < CRUMBS_MS
+      cookies?.broken && now - cookies.goneAt < CRUMBS_LIE_FOR_MS
         ? cookies.broken
         : null,
     inHand: holds
@@ -247,7 +251,7 @@ export function useCookies({
         ? [
             {
               what: 'sorry',
-              label: `Say sorry, ${formatMoney(SORRY_COST)}`,
+              label: `Say sorry, ${formatMoney(APOLOGY_COSTS)}`,
               act: () => void ask(() => sorry()),
             },
           ]

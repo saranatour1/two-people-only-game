@@ -1,5 +1,5 @@
 import { serverNow } from '../../clock'
-import { SQUATS_MS } from '../../../../convex/lib/walkies'
+import { DOG_SQUATS_MS } from '../../../../convex/lib/walkies'
 import type { Happening } from '../../../../convex/lib/walkies'
 import { canStand } from '../../world/walker'
 import { bodyOf } from '../people/folk'
@@ -30,7 +30,7 @@ export function staysAt(now: Happening): { x: number; z: number } | null {
   if (now.ends) return null
   if (now.kind === 'sit') return sitAt(now)
   if (now.kind === 'pile')
-    return serverNow() - now.at < SQUATS_MS ? pileAt(now) : null
+    return serverNow() - now.at < DOG_SQUATS_MS ? pileAt(now) : null
   return now.kind === 'meet' ? noseTo(now) : null
 }
 /** Beside the other animal, on your side of it. */

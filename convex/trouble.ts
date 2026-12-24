@@ -10,20 +10,20 @@ import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { offend } from './lib/players'
 import { usersIn } from './lib/residents'
-import { inNames } from './lib/people'
+import { withFlatsNames } from './lib/people'
 import { findTownsperson } from './lib/townspeople'
 import {
   APOLOGY_PRICE,
-  BIKE_LASTS_MS,
+  STOLEN_BIKE_RETURNS_MS,
   BIKE_PRICE,
-  CONTENTS,
-  LAST_CALL_MS,
+  PARCEL_CONTENTS,
+  PRESENT_BEFORE_END_MS,
   LEAK_BILL,
   LOCK_LASTS,
   LOCK_PRICE,
   NOTE_FINE,
   PLUMBER_PRICE,
-  begin,
+  beginTrouble,
   beginAboutMusic,
   bikeRoute,
   canMop,
@@ -31,15 +31,15 @@ import {
   isDry,
   isFound,
   isInTown,
-  isSeen,
+  isTheftSeen,
   knownPlaces,
   nextKind,
-  oneOf,
+  pickOne,
   parcelTip,
   payable,
-  playedAlong,
+  scamOutcome,
   troubleValidator,
-  verdict,
+  caretakersVerdict,
 } from './lib/trouble'
 import type { StolenBike, Trouble, TroubleKind } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
@@ -83,7 +83,7 @@ async function tell(
   const { wallet, people } = (await ctx.db.get('households', _id))!
   const moved = money < 0 ? -payable(wallet, -money) : money
   // Players may have given the townspeople other names.
-  const named = (line: string) => inNames(line, people?.changed ?? {})
+  const named = (line: string) => withFlatsNames(line, people?.changed ?? {})
   const sum = moved ? ` ${moved < 0 ? '−' : '+'}€${Math.abs(moved)}` : ''
   await patchHousehold(ctx, { _id }, { wallet: wallet + moved })
   await patchTrouble(
@@ -135,7 +135,7 @@ async function open(
     change: { ...change, now },
   })
   await ctx.scheduler.runAt(
-    now.endsAt - LAST_CALL_MS,
+    now.endsAt - PRESENT_BEFORE_END_MS,
     internal.trouble.lastCall,
     { householdId: household._id, id: now.id },
   )
@@ -162,7 +162,7 @@ async function start(
   const at = Date.now()
   const id = crypto.randomUUID()
   if (kind !== 'bike') {
-    const now = begin(kind, { id, now: at, roll: Math.random })
+    const now = beginTrouble(kind, { id, now: at, roll: Math.random })
     await open(ctx, household, now, { last: kind })
     return
   }
@@ -184,10 +184,14 @@ async function start(
       bike: { id, route: bikeRoute(Math.random), known: 0, back: false },
     },
   })
-  await ctx.scheduler.runAt(at + BIKE_LASTS_MS, internal.trouble.bikeReturns, {
-    householdId: household._id,
-    id,
-  })
+  await ctx.scheduler.runAt(
+    at + STOLEN_BIKE_RETURNS_MS,
+    internal.trouble.bikeReturns,
+    {
+      householdId: household._id,
+      id,
+    },
+  )
 }
 
 /** Whether anyone is around who could have done something about it. */
@@ -495,8 +499,8 @@ export const settleParcel = mutation({
       })
       return null
     }
-    const inside: { what: string; money?: number; item?: string } = oneOf(
-      CONTENTS,
+    const inside: { what: string; money?: number; item?: string } = pickOne(
+      PARCEL_CONTENTS,
       Math.random(),
     )
     const { item } = inside
@@ -539,7 +543,7 @@ export const answerDoor = mutation({
     if (answer === 'partner' && residents.length < MAX_PLAYERS)
       throw new ConvexError('You live alone. He knows.')
     if (answer === 'sorry') requireMoney(household, APOLOGY_PRICE)
-    const { money, won } = verdict(answer, Math.random())
+    const { money, won } = caretakersVerdict(answer, Math.random())
     const texts = {
       sorry: `${name} apologised and paid into the stairwell fund. There is a stairwell fund.`,
       partner: `${name} told Herr Brammer it was ${partner}. He wrote it down, in pen.`,
@@ -589,7 +593,7 @@ export const answerScam = mutation({
         change,
       })
     else {
-      const money = playedAlong(Math.random())
+      const money = scamOutcome(Math.random())
       await tell(ctx, household, {
         text:
           money > 0
@@ -648,7 +652,7 @@ export const getBikeBack = mutation({
       })
       return null
     }
-    const seen = isSeen(Math.random())
+    const seen = isTheftSeen(Math.random())
     if (seen) await offend(ctx, user._id, 'bike')
     await tell(ctx, household, {
       text: seen

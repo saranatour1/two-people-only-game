@@ -51,25 +51,30 @@ export const WAIT_MS = 45 * SECOND
 /** With an appointment, which you get when something was missing. */
 export const APPOINTMENT_WAIT_MS = 15 * SECOND
 /** After that, the next one is called and yours is worth nothing. */
-export const CALLED_FOR_MS = 2 * MINUTE
+export const TICKET_EXPIRES_AFTER_CALL_MS = 2 * MINUTE
 /** How often the board moves on to another number. */
-export const NEXT_EVERY_MS = 9 * SECOND
+export const BOARD_MOVES_EVERY_MS = 9 * SECOND
 
 export type TicketState = 'waiting' | 'called' | 'missed'
 export function ticketState(ticket: Ticket, now: number): TicketState {
   if (now < ticket.calledAt) return 'waiting'
-  return now < ticket.calledAt + CALLED_FOR_MS ? 'called' : 'missed'
+  return now < ticket.calledAt + TICKET_EXPIRES_AFTER_CALL_MS
+    ? 'called'
+    : 'missed'
 }
 
 /** The number on the board, which counts up to yours while you wait. */
 export function numberOnBoard(ticket: Ticket | null, now: number): number {
-  if (!ticket) return 100 + (Math.floor(now / NEXT_EVERY_MS) % 800)
+  if (!ticket) return 100 + (Math.floor(now / BOARD_MOVES_EVERY_MS) % 800)
   if (ticketState(ticket, now) === 'called') return ticket.number
   return (
     ticket.number +
     (now < ticket.calledAt
-      ? -Math.ceil((ticket.calledAt - now) / NEXT_EVERY_MS)
-      : Math.ceil((now - ticket.calledAt - CALLED_FOR_MS + 1) / NEXT_EVERY_MS))
+      ? -Math.ceil((ticket.calledAt - now) / BOARD_MOVES_EVERY_MS)
+      : Math.ceil(
+          (now - ticket.calledAt - TICKET_EXPIRES_AFTER_CALL_MS + 1) /
+            BOARD_MOVES_EVERY_MS,
+        ))
   )
 }
 
@@ -77,7 +82,7 @@ export function numberOnBoard(ticket: Ticket | null, now: number): number {
 export function drawTicket(now: number, appointment: boolean): Ticket {
   const wait = appointment ? APPOINTMENT_WAIT_MS : WAIT_MS
   return {
-    number: numberOnBoard(null, now) + Math.ceil(wait / NEXT_EVERY_MS),
+    number: numberOnBoard(null, now) + Math.ceil(wait / BOARD_MOVES_EVERY_MS),
     calledAt: now + wait,
   }
 }
@@ -109,9 +114,9 @@ export const PAPERS: ReadonlyArray<{ id: Paper; name: string; where: string }> =
     },
   ]
 /** Printed on the sign by the door. The others come up later. */
-export const FIRST_ASKED = 2
+export const PAPERS_ON_SIGN = 2
 export const askedFor = (asked: number | undefined) =>
-  PAPERS.slice(0, asked ?? FIRST_ASKED)
+  PAPERS.slice(0, asked ?? PAPERS_ON_SIGN)
 
 export const PHOTO_PRICE = 6
 export const PERMIT_FEE = 40
@@ -122,7 +127,7 @@ export type Handed =
   | { result: 'more'; asked: number; paper: Paper }
   | { result: 'complete' }
 /** What the counter says to a folder. It never asks for two new things at once. */
-export function handIn(
+export function handInFolder(
   papers: ReadonlyArray<Paper>,
   asked: number | undefined,
 ): Handed {
@@ -303,15 +308,15 @@ export const jobNamed = (name: string) => JOBS.find((job) => job.name === name)
 export const durationOf = ({ minutes }: Job) => minutes * MINUTE
 
 /** What a good interview adds. */
-const LIKED = 1.2
+const GOOD_INTERVIEW_PAY = 1.2
 export const payFor = ({ pay, right }: Job, answer: number) =>
-  answer === right ? Math.round(pay * LIKED) : pay
+  answer === right ? Math.round(pay * GOOD_INTERVIEW_PAY) : pay
 
 export const OFFERS_AT_ONCE = 3
 export const NEW_OFFERS_MS = 20 * MINUTE
 
 /** What hangs on the board right now, the same for everyone. */
-export function offersAt(now: number, hasPermit: boolean): Array<Job> {
+export function jobsOnBoardAt(now: number, hasPermit: boolean): Array<Job> {
   const open = JOBS.filter(({ needsPermit }) => !needsPermit)
   const first = Math.floor(now / NEW_OFFERS_MS) * OFFERS_AT_ONCE
   const offers = Array.from(

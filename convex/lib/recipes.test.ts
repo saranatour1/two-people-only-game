@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { stockOf } from './kitchen.ts'
-import { addAll } from './recipes.ts'
+import { addArmfulToPan } from './recipes.ts'
 
 test('what belongs together goes in the pan, and the rest stays', () => {
-  const { kitchen, added, left, why } = addAll(
+  const { kitchen, added, left, why } = addArmfulToPan(
     {},
     ['egg'],
     ['milk', 'egg', 'flour'],
@@ -17,6 +17,6 @@ test('what belongs together goes in the pan, and the rest stays', () => {
 })
 
 test('nothing comes out of an empty fridge', () => {
-  const { added, left } = addAll({ stock: { milk: 0 } }, [], ['milk'])
+  const { added, left } = addArmfulToPan({ stock: { milk: 0 } }, [], ['milk'])
   assert.deepEqual([added, left], [[], ['milk']])
 })

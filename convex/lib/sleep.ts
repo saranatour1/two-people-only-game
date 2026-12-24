@@ -129,18 +129,21 @@ export const BAGS = [
 export type BagSize = 0 | 1 | 2
 export const MAX_BAG = BAGS[2].holds
 /** What fits on something rented on top of that, while somebody rides it. */
-export const ON_BOARD: Record<Kind, number> = { 'e-bike': 30, 'e-scooter': 15 }
+export const EXTRA_ROOM_WHILE_RIDING: Record<Kind, number> = {
+  'e-bike': 30,
+  'e-scooter': 15,
+}
 export const roomOn = (move: string | undefined) =>
-  MAX_BAG + (isKind(move) ? ON_BOARD[move] : 0)
+  MAX_BAG + (isKind(move) ? EXTRA_ROOM_WHILE_RIDING[move] : 0)
 /** How many Grandma's car takes. A day's money from the machine is a bit more. */
 export const MAX_TRUNK = 80
 /** How close to the machine the car has to stand to return what is in it. */
-export const CAR_REACH = 30
+export const CAR_REACH_M = 30
 export const REFILL_MS = 15 * MINUTE
 /** The machine is full after this much, until a day after the first bottle. */
-export const DAILY_CENTS = 1_500
+export const MACHINE_FULL_AT_CENTS = 1_500
 /** How close to something in town you have to be. Browsers report late. */
-export const REACH = 7
+export const REACH_IN_TOWN_M = 7
 
 type Point = { x: number; z: number }
 
@@ -167,7 +170,7 @@ export const BOTTLE_SPOTS: ReadonlyArray<Point> = [
 export const MACHINE: Point = { x: -326.75, z: 228.51 }
 
 /** The same "random" number from 0 to 1 for the same input, on every computer. */
-function chance(seed: number, salt: number) {
+function steadyRandom(seed: number, salt: number) {
   const value = Math.sin((seed % 86_399) * 12.9898 + salt * 78.233) * 43758.5453
   return value - Math.floor(value)
 }
@@ -204,9 +207,9 @@ export function bottlesAt(
 ): Array<BottleId> {
   if (!BOTTLE_SPOTS[spot] || (emptyUntil ?? 0) > now) return []
   const seed = (emptyUntil ?? 0) / 1000 + spot * 31
-  const many = 1 + Math.floor(chance(seed, 1) * 5)
+  const many = 1 + Math.floor(steadyRandom(seed, 1) * 5)
   return Array.from({ length: many }, (_, index) => {
-    const roll = chance(seed, 2 + index)
+    const roll = steadyRandom(seed, 2 + index)
     return roll < 0.3 ? 'can' : roll < 0.6 ? 'water' : 'beer'
   })
 }
@@ -246,7 +249,7 @@ export function cashIn(
   for (const id of BOTTLE_IDS) {
     while (
       (left[id] ?? 0) > 0 &&
-      today.cents + cents + BOTTLES[id].cents <= DAILY_CENTS
+      today.cents + cents + BOTTLES[id].cents <= MACHINE_FULL_AT_CENTS
     ) {
       left[id] = left[id]! - 1
       cents += BOTTLES[id].cents
@@ -387,8 +390,8 @@ export function findsFor(
   const out = 1 + Math.floor((now - asleepSince) / FIND_EVERY_MS)
   const seed = asleepSince / 1000
   const starts = ROUNDS.map(({ spots, kinds }, round) => ({
-    spot: Math.floor(chance(seed, round * 2 + 1) * spots.length),
-    kind: Math.floor(chance(seed, round * 2 + 2) * kinds.length),
+    spot: Math.floor(steadyRandom(seed, round * 2 + 1) * spots.length),
+    kind: Math.floor(steadyRandom(seed, round * 2 + 2) * kinds.length),
   }))
   return Array.from(
     { length: Math.max(0, Math.min(FINDS_A_ROUND, out)) },
@@ -403,5 +406,5 @@ export function findsFor(
     .filter(({ number }) => !found?.includes(number))
 }
 
-export const isNear = (one: Point, other: Point, reach = REACH) =>
+export const isNear = (one: Point, other: Point, reach = REACH_IN_TOWN_M) =>
   Math.hypot(one.x - other.x, one.z - other.z) <= reach

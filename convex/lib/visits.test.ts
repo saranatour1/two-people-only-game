@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Id } from '../_generated/dataModel'
 import {
-  WAITS_MS,
+  WAITS_AT_DOOR_MS,
   doorX,
-  greets,
+  petGreetsStranger,
   isAtDoor,
   isGuest,
   isWaiting,
@@ -15,8 +15,8 @@ const id = <T extends 'users' | 'households'>(name: string) => name as Id<T>
 
 test('nobody waits at a door for ever', () => {
   assert.ok(!isWaiting(undefined, now))
-  assert.ok(isWaiting({ at: now }, now + WAITS_MS - 1))
-  assert.ok(!isWaiting({ at: now }, now + WAITS_MS))
+  assert.ok(isWaiting({ at: now }, now + WAITS_AT_DOOR_MS - 1))
+  assert.ok(!isWaiting({ at: now }, now + WAITS_AT_DOOR_MS))
 })
 
 test('only whoever stands at that door can be let in', () => {
@@ -38,13 +38,15 @@ test('only whoever was let in is a guest', () => {
 
 test('dogs like every stranger, and cats do not', () => {
   const lucks = [0, 0.3, 0.65, 0.99]
-  assert.ok(lucks.every((luck) => greets('dog', () => luck) !== 'hates'))
+  assert.ok(
+    lucks.every((luck) => petGreetsStranger('dog', () => luck) !== 'hates'),
+  )
   assert.equal(
-    greets('cat', () => 0.99),
+    petGreetsStranger('cat', () => 0.99),
     'hates',
   )
   assert.equal(
-    greets('cat', () => 0),
+    petGreetsStranger('cat', () => 0),
     'loves',
   )
 })

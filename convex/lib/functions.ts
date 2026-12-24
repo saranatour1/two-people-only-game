@@ -3,14 +3,14 @@ import {
   internalMutation as plainInternalMutation,
   mutation as plainMutation,
 } from '../_generated/server'
-import { remembering } from './remember'
+import { readingEachDocumentOnce } from './remember'
 
 type Handler = (ctx: MutationCtx, args: any) => unknown
 
 const remembers =
   (handler: Handler): Handler =>
   (ctx, args) => {
-    const { db, forget } = remembering(ctx.db)
+    const { db, forget } = readingEachDocumentOnce(ctx.db)
     // It has a memory of its own, and may change the same flat.
     const runMutation: typeof ctx.runMutation = async (which, ...rest) => {
       forget()

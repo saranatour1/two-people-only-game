@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import {
   BOTTLE_SPOTS,
-  DAILY_CENTS,
+  MACHINE_FULL_AT_CENTS,
   FIND_EVERY_MS,
   FAR_SPOTS,
   FINDS,
@@ -122,10 +122,10 @@ test('Pfand pays whole euros and keeps the spare cents', () => {
 })
 
 test('the machine is full after its daily limit, and keeps nobody’s bottles', () => {
-  const paid = { from: now, cents: DAILY_CENTS - 30 }
+  const paid = { from: now, cents: MACHINE_FULL_AT_CENTS - 30 }
   const last = cashIn({ can: 2 }, { change: 0, paid, now: now + HOUR })
   assert.deepEqual([last.cents, last.left.can], [25, 1])
-  const full = { from: now, cents: DAILY_CENTS }
+  const full = { from: now, cents: MACHINE_FULL_AT_CENTS }
   const none = cashIn({ can: 1 }, { change: 0, paid: full, now: now + HOUR })
   assert.deepEqual([none.cents, none.left.can], [0, 1])
   const next = cashIn(

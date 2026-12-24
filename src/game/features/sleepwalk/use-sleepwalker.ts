@@ -1,5 +1,5 @@
 import type { Id } from '../../../../convex/_generated/dataModel'
-import { allOf } from '../../../../convex/lib/trash'
+import { wholePile } from '../../../../convex/lib/trash'
 import { serverNow } from '../../clock'
 import { useHome } from '../../use-home'
 import type { Place } from '../../world/levels'
@@ -36,7 +36,7 @@ export function useSleepwalkers(
     const night = userId && isAsleep && sleep?.players[userId]?.night
     const step = night && stepAt(night, now)
     if (!night || !step) return null
-    const [first = 'newspaper'] = allOf(trash).pile
+    const [first = 'newspaper'] = wholePile(trash).pile
     return {
       live: () => stepAt(night, serverNow()),
       carrying: step.carries ? CRATE + first : null,

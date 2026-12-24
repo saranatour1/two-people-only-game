@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { Item } from '../../../convex/lib/catalog'
 import { ITEMS, itemName } from '../../../convex/lib/catalog'
-import { MAX_BASKET, totalOf, without } from '../../../convex/lib/store'
+import { MAX_BASKET, totalOf, withoutLastOf } from '../../../convex/lib/store'
 import type { House } from '../types'
 import type { Run } from '../use-action'
 import { CheckIcon, CrossIcon, HeartIcon } from './icons'
@@ -82,7 +82,7 @@ export function Shop({
                   variant="outline"
                   className="absolute right-2 bottom-2 size-8 text-lg"
                   aria-label={`Take out ${name}`}
-                  onClick={() => setBox(without(box, item.id))}
+                  onClick={() => setBox(withoutLastOf(box, item.id))}
                 >
                   −
                 </Button>

@@ -48,7 +48,7 @@ export const filledAt = ({ kitchen, death, _creationTime }: Home) =>
   kitchen?.bowl?.fullAt ?? death?.saladAt ?? _creationTime
 
 /** Whether dying has arrived in this flat, and salad may go off. */
-export const isTempting = (home: Doc<'households'>) =>
+export const canSaladGoOff = (home: Doc<'households'>) =>
   isHere(arrivedIn(home), 'death')
 
 export const bowlIn = (home: Doc<'households'>, now: number) =>
@@ -56,7 +56,7 @@ export const bowlIn = (home: Doc<'households'>, now: number) =>
     {
       bowl: home.kitchen?.bowl,
       saladAt: filledAt(home),
-      tempts: isTempting(home),
+      tempts: canSaladGoOff(home),
     },
     now,
   )

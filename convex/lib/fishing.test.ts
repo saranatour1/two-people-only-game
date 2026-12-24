@@ -9,28 +9,28 @@ import {
   TASKS,
   TASK_IDS,
   WARDEN,
-  checkedBy,
+  caughtByWarden,
   findWater,
   isAllowed,
-  isReady,
-  tickOff,
+  onlyLastTaskLeft,
+  payDoneTasks,
   wardenAt,
   wrongAnswer,
   CATCH_IDS,
-  CLEANER,
+  TRASH_FOR_CLEANER_RIVER,
   FISH_IDS,
   JUNK_IDS,
   WATERS,
-  biting,
-  cleanOf,
+  catchOf,
+  riverCleanness,
   gramsOf,
   isBelievable,
   isEquipped,
   kindOf,
   mealOf,
   newsOf,
-  verdictOf,
-  writtenDown,
+  petVerdictOn,
+  withCatchInBook,
 } from './fishing.ts'
 import type { CatchId, Fishing, WaterId } from './fishing.ts'
 import { VISIT_AT_HEAT, fineFor, heatOf } from './police.ts'
@@ -43,7 +43,7 @@ function casts(water: WaterId, hour: number, count: number, power = 0.5) {
   const caught = new Map<CatchId, number>()
   for (let day = 0; day < count; day++) {
     const at = day * GAME_DAY + hour * GAME_HOUR
-    const { kind } = biting({ by: anna, water, power, at })
+    const { kind } = catchOf({ by: anna, water, power, at })
     caught.set(kind, (caught.get(kind) ?? 0) + 1)
   }
   return caught
@@ -51,7 +51,7 @@ function casts(water: WaterId, hour: number, count: number, power = 0.5) {
 
 test('the same cast always catches the same', () => {
   const cast = { by: anna, power: 0.42, at: 123_456 } as const
-  assert.deepEqual(biting(cast), biting({ ...cast }))
+  assert.deepEqual(catchOf(cast), catchOf({ ...cast }))
 })
 
 test('there are plenty of fish, and each of them can be caught', () => {
@@ -70,7 +70,7 @@ test('there are plenty of fish, and each of them can be caught', () => {
 
 test('every catch is as long as its kind gets', () => {
   for (let at = 0; at < 3_000; at++) {
-    const { kind, cm } = biting({ by: ben, water: 'mill', power: 1, at })
+    const { kind, cm } = catchOf({ by: ben, water: 'mill', power: 1, at })
     const [least, most] = CATCHES[kind].cm
     assert.ok(cm >= least && cm <= most, `${cm} cm for a ${kind}`)
   }
@@ -92,7 +92,7 @@ test('a fly and a clean river bring salmon', () => {
     let count = 0
     for (let at = 0; at < 4_000; at++) {
       const cast = { by: anna, water: 'town', power: 0.9, at: at * 7_919 }
-      const { kind } = biting({ ...cast, water: 'town', ...extra })
+      const { kind } = catchOf({ ...cast, water: 'town', ...extra })
       if (kindOf(kind).salmon) count++
     }
     return count
@@ -114,10 +114,13 @@ test('nobody fishes with a fly they do not have, or in a cleaner river', () => {
 test('trash is worth something, and cleans the river', () => {
   for (const id of JUNK_IDS) assert.ok(kindOf(id).pays! > 0, id)
   const cans = { count: 9, cm: 11, by: anna }
-  assert.equal(cleanOf({ can: cans }), 0)
-  assert.equal(cleanOf({ can: cans, perch: cans }), 0)
-  assert.equal(cleanOf({ can: cans, boot: { ...cans, count: 1 } }), 1)
-  assert.equal(cleanOf({ can: { ...cans, count: 400 } }), CLEANER.length)
+  assert.equal(riverCleanness({ can: cans }), 0)
+  assert.equal(riverCleanness({ can: cans, perch: cans }), 0)
+  assert.equal(riverCleanness({ can: cans, boot: { ...cans, count: 1 } }), 1)
+  assert.equal(
+    riverCleanness({ can: { ...cans, count: 400 } }),
+    TRASH_FOR_CLEANER_RIVER.length,
+  )
 })
 
 test('little of it is junk', () => {
@@ -154,27 +157,27 @@ test('only a cast that was just made counts, and only once', () => {
 test('the book keeps the longest one and whoever caught it', () => {
   const perch = (cm: number) => ({ kind: 'perch', cm }) as const
   assert.equal(newsOf(undefined, perch(20)), 'first')
-  let book = writtenDown(undefined, perch(20), anna)
+  let book = withCatchInBook(undefined, perch(20), anna)
   assert.equal(newsOf(book, perch(20)), null)
   assert.equal(newsOf(book, perch(31)), 'record')
-  book = writtenDown(book, perch(31), ben)
-  book = writtenDown(book, perch(12), anna)
+  book = withCatchInBook(book, perch(31), ben)
+  book = withCatchInBook(book, perch(12), anna)
   assert.deepEqual(book.perch, { count: 3, cm: 31, by: ben })
 })
 
 test('a second verdict on the same fish is still there after the next catch', () => {
-  const first = writtenDown(undefined, { kind: 'eel', cm: 50 }, anna)
+  const first = withCatchInBook(undefined, { kind: 'eel', cm: 50 }, anna)
   const tried = { ...first, eel: { ...first.eel, pet: 'refused' as const } }
-  const after = writtenDown(tried, { kind: 'eel', cm: 60 }, ben)
+  const after = withCatchInBook(tried, { kind: 'eel', cm: 60 }, ben)
   assert.equal(after.eel.pet, 'refused')
 })
 
 test('every pet is fussy about some fish and mad about others', () => {
   for (const flat of ['one', 'two', 'three']) {
-    const all = FISH_IDS.map((id) => verdictOf(flat, id))
+    const all = FISH_IDS.map((id) => petVerdictOn(flat, id))
     assert.deepEqual(
       all,
-      FISH_IDS.map((id) => verdictOf(flat, id)),
+      FISH_IDS.map((id) => petVerdictOn(flat, id)),
     )
     for (const verdict of ['loved', 'ate', 'refused'] as const)
       assert.ok(all.filter((one) => one === verdict).length >= 3)
@@ -226,13 +229,13 @@ test('everybody has time to pack up when they see him', () => {
 
 test('he lets you off once, and looks at you once on every round', () => {
   const there = patrols('town').find((at) => at?.checks)!
-  assert.equal(checkedBy(there, {}, anna), 'warned')
-  assert.equal(checkedBy(there, { warned: [anna] }, anna), 'caught')
-  assert.equal(checkedBy(there, { warned: [ben] }, anna), 'warned')
+  assert.equal(caughtByWarden(there, {}, anna), 'warned')
+  assert.equal(caughtByWarden(there, { warned: [anna] }, anna), 'caught')
+  assert.equal(caughtByWarden(there, { warned: [ben] }, anna), 'warned')
   const met = { [anna]: there.round }
-  assert.equal(checkedBy(there, { warned: [anna], met }, anna), null)
-  assert.equal(checkedBy(null, { warned: [anna] }, anna), null)
-  assert.equal(checkedBy({ ...there, until: 12 }, {}, anna), null)
+  assert.equal(caughtByWarden(there, { warned: [anna], met }, anna), null)
+  assert.equal(caughtByWarden(null, { warned: [anna] }, anna), null)
+  assert.equal(caughtByWarden({ ...there, until: 12 }, {}, anna), null)
 })
 
 test('a licence is good everywhere but at the pond', () => {
@@ -248,26 +251,26 @@ test('every task can be done, and is paid once', () => {
   book.roach = { ...page, by: ben }
   const { heinz, ...others } = book
   const all: Fishing = { book: others, licences: [anna] }
-  const once = tickOff(all)
+  const once = payDoneTasks(all)
   assert.deepEqual(
     once.done,
     TASK_IDS.filter((id) => id !== 'heinz'),
   )
-  assert.ok(isReady(once.fishing))
-  assert.deepEqual(tickOff(once.fishing).done, [])
-  const last = tickOff({ ...once.fishing, book: { ...others, heinz } })
+  assert.ok(onlyLastTaskLeft(once.fishing))
+  assert.deepEqual(payDoneTasks(once.fishing).done, [])
+  const last = payDoneTasks({ ...once.fishing, book: { ...others, heinz } })
   assert.deepEqual(last.done, ['heinz'])
   assert.equal(last.pays, TASKS.heinz.pays)
   assert.ok(last.fishing.tackle?.includes('gold'))
-  assert.ok(!isReady(last.fishing))
-  assert.deepEqual(tickOff({}).done, [])
+  assert.ok(!onlyLastTaskLeft(last.fishing))
+  assert.deepEqual(payDoneTasks({}).done, [])
 })
 
 test('Old Heinz only bites once everything else is done', () => {
   const cast = { by: anna, water: 'meadow', power: 0.8 } as const
   const count = (ready: boolean) =>
     Array.from({ length: 1_000 }, (_, at) =>
-      biting({ ...cast, at: at * 7_919, ready }),
+      catchOf({ ...cast, at: at * 7_919, ready }),
     ).filter(({ kind }) => kind === 'heinz').length
   assert.equal(count(false), 0)
   assert.ok(count(true) > 100 && count(true) < 500)
@@ -280,7 +283,7 @@ test('a light on the float brings more of those that bite at night', () => {
     for (let day = 0; day < 4_000; day++) {
       const at = day * GAME_DAY + hour * GAME_HOUR
       const cast = { by: anna, water: 'meadow', power: 0.5, at, glow } as const
-      if (kindOf(biting(cast).kind).night) count++
+      if (kindOf(catchOf(cast).kind).night) count++
     }
     return count
   }

@@ -14,8 +14,8 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import {
   FRONT_DOOR,
-  MISSING_MS,
-  WITNESSES,
+  MISSING_LASTS_MS,
+  PET_WITNESSES,
   maySlipOut,
   newTrail,
 } from './lib/missing'
@@ -103,10 +103,14 @@ async function setOut(
     walk: { id, by, at: Date.now(), how, seen: [], ...(last && { last }) },
     lost: undefined,
   }))
-  await ctx.scheduler.runAfter(rules.FIRST_MS, internal.walkies.lookAfter, {
-    householdId,
-    id,
-  })
+  await ctx.scheduler.runAfter(
+    rules.FIRST_HAPPENING_MS,
+    internal.walkies.lookAfter,
+    {
+      householdId,
+      id,
+    },
+  )
 }
 
 const spotOf = ({ spot }: Doc<'users'>) => spot && { x: spot.x, z: spot.z }
@@ -140,7 +144,7 @@ async function endWalk(
   const now = Date.now()
   if (walk.now?.kind === 'pile' && !walk.now.ends && walker?.online)
     await leavePile(ctx, household._id, walk, walk.now)
-  const { fun, joy } = rules.worth(walk, now)
+  const { fun, joy } = rules.worthOfWalk(walk, now)
   const { needs } = household
   const raised = {
     level: Math.max(
@@ -242,7 +246,7 @@ export const lookAfter = internalMutation({
         }),
       })
     await ctx.scheduler.runAfter(
-      between(rules.NEXT_MS.least, rules.NEXT_MS.most),
+      between(rules.NEXT_HAPPENING_MS.least, rules.NEXT_HAPPENING_MS.most),
       internal.walkies.lookAfter,
       { householdId, id },
     )
@@ -301,11 +305,12 @@ async function finish(
     ...(spot && { last: { x: spot.x, z: spot.z } }),
     now: { ...now, ends, until: Date.now() + rules.ENDING_MS },
     seen: [...walk.seen, ends].slice(-20),
-    ...(ends === 'carried' && rules.changed(walk, 'carrier', Date.now())),
+    ...(ends === 'carried' &&
+      rules.withWayOfCarrying(walk, 'carrier', Date.now())),
   })
   if (ends === 'left') await leavePile(ctx, household._id, walk, now)
   if (ends === 'dug') {
-    const money = 1 + Math.floor(Math.random() * rules.MOST_DUG)
+    const money = 1 + Math.floor(Math.random() * rules.MAX_DUG_A_DAY)
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + money,
     }))
@@ -389,7 +394,7 @@ export const answer = mutation({
       if (how === 'carry') await end('carried')
       if (
         (how === 'coax' || how === 'pull') &&
-        time - triedAt >= rules.TRY_AGAIN_MS
+        time - triedAt >= rules.COAX_AGAIN_MS
       ) {
         const ends =
           how === 'coax'
@@ -406,7 +411,7 @@ export const answer = mutation({
     if (kind === 'meet' && how === 'tight')
       await patchWalk(ctx, household._id, { now: { ...now, tight: true } })
     if (how === 'gone') {
-      const ends = rules.goneEnds(now, time)
+      const ends = rules.endWhenWalkerLeaves(now, time)
       if (ends) await end(ends)
       else await patchWalk(ctx, household._id, { now: undefined })
     }
@@ -425,7 +430,7 @@ export const letOut = mutation({
       await patchWalk(
         ctx,
         household._id,
-        rules.changed(walk, 'lead', Date.now()),
+        rules.withWayOfCarrying(walk, 'lead', Date.now()),
       )
     return null
   },
@@ -479,7 +484,7 @@ async function runsOff(
     id: crypto.randomUUID(),
     by: walk.by,
     at: now,
-    until: now + rules.LOST_MS,
+    until: now + rules.COMES_HOME_BY_ITSELF_MS,
     from,
     hideout,
     near: rules.roughly(rules.HIDEOUTS[hideout], Math.random),
@@ -505,7 +510,7 @@ async function slipsOut(ctx: MutationCtx, household: Household) {
   const now = Date.now()
   const known = Object.values(household.people?.known ?? {})
   // One of you is enough, because you can send each other.
-  const willing = Object.keys(WITNESSES).filter(
+  const willing = Object.keys(PET_WITNESSES).filter(
     (id) =>
       known.length === 0 ||
       known.some((folk) => moodOf(folk[id] ?? STRANGER) !== 'fedUp'),
@@ -514,7 +519,7 @@ async function slipsOut(ctx: MutationCtx, household: Household) {
   const lost: Lost = {
     id: crypto.randomUUID(),
     at: now,
-    until: now + MISSING_MS,
+    until: now + MISSING_LASTS_MS,
     from: FRONT_DOOR,
     hideout,
     near: rules.roughly(rules.HIDEOUTS[hideout], Math.random),
@@ -674,13 +679,13 @@ export const together = mutation({
     const { user, household } = await requireHome(ctx)
     const { hands, easedAt = 0 } = household.walkies?.stroll ?? {}
     const now = Date.now()
-    if (now - easedAt < rules.EASE_EVERY_MS) return null
+    if (now - easedAt < rules.STROLL_EASES_EVERY_MS) return null
     const partner = await besideMe(ctx, household, user, rules.ARMS_LENGTH)
     if (!partner?.spot || !user.spot) return null
     if (!hands && !rules.onOneBench(user.spot, partner.spot)) return null
     await patchStroll(ctx, household._id, { easedAt: now })
     // Taking a hand is only the start of it.
-    if (easedAt || now - (hands?.at ?? 0) > rules.EASE_EVERY_MS / 2)
+    if (easedAt || now - (hands?.at ?? 0) > rules.STROLL_EASES_EVERY_MS / 2)
       await easeBoth(ctx, household._id, rules.EASE)
     return null
   },
@@ -720,7 +725,7 @@ export const buyCoffee = mutation({
         { userId: _id, householdId: household._id },
         rules.COFFEE_ENERGY,
       )
-    if (partner) await easeBoth(ctx, household._id, rules.COFFEE_EASE)
+    if (partner) await easeBoth(ctx, household._id, rules.COFFEE_EASES_ANGER)
     await logEvent(
       ctx,
       household._id,

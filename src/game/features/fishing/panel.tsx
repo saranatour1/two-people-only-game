@@ -1,7 +1,12 @@
 import { cn } from 'cn'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { BUCKET, gramsOf, kindOf, newsOf } from '../../../../convex/lib/fishing'
+import {
+  BUCKET_HOLDS,
+  gramsOf,
+  kindOf,
+  newsOf,
+} from '../../../../convex/lib/fishing'
 import type { Fishing } from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
@@ -247,7 +252,7 @@ function Landed({
   const news = useRef(newsOf(book, caught)).current
   const verdict = book?.[kind]?.pet
   const isBox = kind === 'box' && hasRoomForBox
-  const canKeep = junk ? isBox : !old && bucket < BUCKET
+  const canKeep = junk ? isBox : !old && bucket < BUCKET_HOLDS
   const done = (keep: boolean) => {
     if (performance.now() - since.current > TOO_SOON_MS) onDone(keep)
   }

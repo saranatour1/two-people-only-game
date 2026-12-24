@@ -4,7 +4,12 @@ import {
   isForPet,
   isKnown,
 } from '../../../../convex/lib/cooking'
-import { FOOD, isCaught, isFood, stockOf } from '../../../../convex/lib/kitchen'
+import {
+  FOOD,
+  isOnlyFromRiver,
+  isFood,
+  stockOf,
+} from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { ItemPicture } from '../../ui/item-picture'
 import { Sheet } from '../../ui/sheet'
@@ -99,7 +104,7 @@ const Ingredient = ({ food, missing }: { food: FoodId; missing: boolean }) => (
     {FOOD[food].name}
     {missing && (
       <span className="font-bold text-destructive">
-        {isCaught(food) ? 'Catch it' : 'Buy it'}
+        {isOnlyFromRiver(food) ? 'Catch it' : 'Buy it'}
       </span>
     )}
   </li>

@@ -46,7 +46,7 @@ export async function jobDone(
   await logEvent(
     ctx,
     householdId,
-    `${loser.name ?? 'Someone'} had to ${rules.duty(job, home.petName)}. ${user?.name ?? 'Someone'} did it.`,
+    `${loser.name ?? 'Someone'} had to ${rules.dutyText(job, home.petName)}. ${user?.name ?? 'Someone'} did it.`,
     { kind: 'settle', by: userId },
   )
 }
@@ -62,7 +62,7 @@ async function requireBoth(ctx: MutationCtx) {
     ...caller,
     partner,
     settle,
-    ...rules.among(
+    ...rules.onlyResidents(
       settle,
       residents.map(({ _id }) => _id),
     ),
@@ -88,7 +88,7 @@ export const start = mutation({
       )
     const now = Date.now()
     const { kitchen, trash } = household
-    const open = rules.isOpen(job, {
+    const open = rules.canBeSettled(job, {
       hasPet:
         ['flat', 'lap'].includes(petPlace(household).at) &&
         !washOf(household, now),
@@ -129,10 +129,13 @@ export const pick = mutation({
       throw new ConvexError('That is not how this works.')
     const picked = {
       ...round,
-      picks: { ...round.picks, [user._id]: rules.kept(pick, Math.random) },
+      picks: {
+        ...round.picks,
+        [user._id]: rules.pickToStore(pick, Math.random),
+      },
     }
     const other = round.by === user._id ? partner._id : user._id
-    const end = rules.outcome(picked, other, Math.random)
+    const end = rules.outcomeOfRound(picked, other, Math.random)
     if (!end) {
       await patchHousehold(ctx, household, {
         settle: { ...settle, round: picked },
@@ -164,7 +167,7 @@ export const pick = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${theirName} ${rules.LOST[way]} and has to ${rules.duty(job, household.petName)}.`,
+        `${theirName} ${rules.HOW_IT_WAS_LOST[way]} and has to ${rules.dutyText(job, household.petName)}.`,
         { kind: 'settle', by: loser },
       )
     }
@@ -209,9 +212,12 @@ export const view = homeView({
     owes: v.array(rules.debtValidator),
   }),
   of: (home, userId) => {
-    const { round, last, owes } = rules.among(home.settle ?? {}, home.residents)
+    const { round, last, owes } = rules.onlyResidents(
+      home.settle ?? {},
+      home.residents,
+    )
     return {
-      round: round && rules.roundFor(round, userId),
+      round: round && rules.roundAsSeenBy(round, userId),
       last,
       owes,
     }

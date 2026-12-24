@@ -1,18 +1,18 @@
 import { ConvexError, v } from 'convex/values'
 import { annoyPartner } from './anger'
 import { requireHome, requireOpen } from './lib/access'
-import { BIG_SPENDING } from './lib/anger'
+import { BIG_SPENDING_FROM } from './lib/anger'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { bought, isFood } from './lib/kitchen'
 import { residentsOf } from './lib/residents'
 import {
   MAX_BASKET,
-  linesOf,
-  listOf,
+  receiptLines,
+  receiptText,
   totalOf,
   wareOf,
-  without,
+  withoutLastOf,
 } from './lib/store'
 import { homeQuery, homeView } from './lib/homeView'
 
@@ -67,7 +67,7 @@ export const putBack = mutation({
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
     await patchHousehold(ctx, household, {
-      store: { basket: without(household.store?.basket ?? [], itemId) },
+      store: { basket: withoutLastOf(household.store?.basket ?? [], itemId) },
     })
     return null
   },
@@ -103,7 +103,7 @@ export const pay = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} went to the supermarket: ${listOf(basket, household.species)}.`,
+      `${name} went to the supermarket: ${receiptText(basket, household.species)}.`,
       { kind: 'shopping', by: user._id, money: -total },
     )
     // Whoever stood next to it when it was paid has nothing to say.
@@ -112,7 +112,9 @@ export const pay = mutation({
       ({ _id, online, spot }) =>
         _id !== user._id && online && spot?.place === 'store',
     )
-    const dear = linesOf(basket).find(({ ware }) => ware.price >= BIG_SPENDING)
+    const dear = receiptLines(basket).find(
+      ({ ware }) => ware.price >= BIG_SPENDING_FROM,
+    )
     if (dear && !together)
       await annoyPartner(ctx, user._id, { kind: 'spent', itemId: dear.ware.id })
     return null

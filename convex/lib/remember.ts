@@ -2,7 +2,7 @@ import { convexToJson, jsonToConvex } from 'convex/values'
 import type { Value } from 'convex/values'
 
 /** Flats and players: what nearly every rule asks for, one after the other. */
-const REMEMBERED = ['households', 'users']
+const REMEMBERED_TABLES = ['households', 'users']
 
 type Doc = Record<string, unknown>
 /** What a mutation does with documents it knows the id of. */
@@ -14,7 +14,7 @@ type Database = {
 }
 
 /** What a document holds after a patch, the way the database keeps it. */
-function patched(doc: Doc, change: Doc): Doc {
+function asStoredAfterPatch(doc: Doc, change: Doc): Doc {
   const after = { ...doc }
   for (const [name, value] of Object.entries(change)) {
     if (value === undefined) delete after[name]
@@ -30,7 +30,7 @@ function patched(doc: Doc, change: Doc): Doc {
  * time Convex reads and charges the whole document. For one mutation only: until
  * it ends, nobody else can change what it has read.
  */
-export function remembering<Db extends Database>(db: Db) {
+export function readingEachDocumentOnce<Db extends Database>(db: Db) {
   const known = new Map<string, Doc | null>()
   let writes = 0
   const forget = () => {
@@ -52,7 +52,8 @@ export function remembering<Db extends Database>(db: Db) {
       const before = writes
       const doc = await db.get(...args)
       // Not if something was written meanwhile, which this may not know about.
-      if (REMEMBERED.includes(args[0]) && writes === before) known.set(id, doc)
+      if (REMEMBERED_TABLES.includes(args[0]) && writes === before)
+        known.set(id, doc)
       return doc
     },
     async patch(...args) {
@@ -60,7 +61,7 @@ export function remembering<Db extends Database>(db: Db) {
       writes++
       await db.patch(...args)
       const doc = known.get(id)
-      if (doc) known.set(id, patched(doc, change))
+      if (doc) known.set(id, asStoredAfterPatch(doc, change))
     },
     replace: forgetting(db.replace),
     delete: forgetting(db.delete),

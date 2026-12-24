@@ -3,7 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  CLIMB_AFTER_MS,
+  CLIMBS_ON_LAP_AFTER_MS,
   HOLD_AGAIN_MS,
   STARTING_AFFECTION,
   affectionAt,
@@ -313,7 +313,7 @@ function useLap(game: FeatureGame | null, refuses: boolean) {
     const first = setTimeout(() => {
       ask()
       again = setInterval(ask, TRY_AGAIN_MS)
-    }, CLIMB_AFTER_MS)
+    }, CLIMBS_ON_LAP_AFTER_MS)
     return () => {
       clearTimeout(first)
       clearInterval(again)

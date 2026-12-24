@@ -38,19 +38,19 @@ export const PAWN = 'pawn'
  * The board game on the floor: two sides, two pieces each, once around and
  * home. How far a piece has come is counted from where its side comes in.
  */
-export const RING = 24
+export const RING_FIELDS = 24
 /** Fields at the end that only your own pieces enter. */
-export const LANE = 2
+export const HOME_LANE_FIELDS = 2
 export const PIECES = 2
 /** A piece that waits to come in. */
-export const HOUSE = -1
-const END = RING + LANE - 1
+export const WAITING_IN_HOUSE = -1
+const END = RING_FIELDS + HOME_LANE_FIELDS - 1
 /** From here on, being sent back hurts. */
-export const NEARLY_HOME = 18
+export const HURTS_TO_BE_SENT_BACK_FROM = 18
 /** With these a piece comes in. A six also rolls again. */
-const COMES_IN: ReadonlyArray<number> = [1, 6]
+const ROLLS_THAT_BRING_IN: ReadonlyArray<number> = [1, 6]
 /** Frau Ebel from the ticket desk plays along when nobody else is there. */
-export const DESK = 'desk'
+export const FRAU_EBEL = 'desk'
 export const DESK_NAME = 'Frau Ebel'
 export const DESK_THINKS_MS = 2.4 * SECOND
 
@@ -74,7 +74,7 @@ const moveValidator = v.object({
 export const gameValidator = v.object({
   id: v.string(),
   /** Who plays, in the order of the sides. */
-  players: v.array(v.union(v.id('users'), v.literal(DESK))),
+  players: v.array(v.union(v.id('users'), v.literal(FRAU_EBEL))),
   pieces: v.array(v.array(v.number())),
   turn: v.number(),
   /** Rolled, and it is not decided yet which piece goes. */
@@ -125,7 +125,7 @@ export const hasCard = (
 ) => Boolean(museum?.honoured) || (museum?.paidUntil ?? 0) > now
 
 /** How far through its run a toy is, from 0 to 1, or null when it stands still. */
-export function running(
+export function runShare(
   startedAt: number | undefined,
   toy: ToyId,
   now: number,
@@ -140,11 +140,13 @@ export const other = (side: number): Side => (side === 0 ? 1 : 0)
 
 /** The field of the ring a piece stands on, the same for both sides. */
 export const fieldOf = (side: number, step: number) =>
-  step < 0 || step >= RING ? null : (step + (side * RING) / 2) % RING
+  step < 0 || step >= RING_FIELDS
+    ? null
+    : (step + (side * RING_FIELDS) / 2) % RING_FIELDS
 
 /** One piece is on the board from the start, so that nobody only waits. */
 export const newPieces = (): Array<Array<number>> =>
-  [0, 1].map(() => [0, ...Array<number>(PIECES - 1).fill(HOUSE)])
+  [0, 1].map(() => [0, ...Array<number>(PIECES - 1).fill(WAITING_IN_HOUSE)])
 
 /**
  * Everything this side can do with what it rolled. Pieces go forwards, except
@@ -169,12 +171,15 @@ export function movesFor(
     return { piece, from, to, kicks }
   }
   return own.flatMap((from, piece): Array<Move> => {
-    if (from === HOUSE) {
+    if (from === WAITING_IN_HOUSE) {
       // Those that wait are all the same.
-      const goes = COMES_IN.includes(die) && own.indexOf(HOUSE) === piece
+      const goes =
+        ROLLS_THAT_BRING_IN.includes(die) &&
+        own.indexOf(WAITING_IN_HOUSE) === piece
       return [goes ? step(piece, 0) : null].filter((move) => move !== null)
     }
-    const back = from < RING && from >= die ? step(piece, from - die) : null
+    const back =
+      from < RING_FIELDS && from >= die ? step(piece, from - die) : null
     return [step(piece, from + die), back?.kicks ? back : null].filter(
       (move) => move !== null,
     )
@@ -182,7 +187,7 @@ export function movesFor(
 }
 
 /** The board after a move. */
-export const moved = (
+export const boardAfter = (
   pieces: Pieces,
   side: number,
   { piece, to, kicks }: Move,
@@ -194,18 +199,19 @@ export const moved = (
           ? to
           : step
         : index === kicks?.piece
-          ? HOUSE
+          ? WAITING_IN_HOUSE
           : step,
     ),
   )
 
-const isHome = (row: ReadonlyArray<number>) => row.every((step) => step >= RING)
+const isHome = (row: ReadonlyArray<number>) =>
+  row.every((step) => step >= RING_FIELDS)
 
 /** Moves a piece, and says whose turn it is then. */
-export function play(game: Game, die: number, move: Move): Game {
+export function playMove(game: Game, die: number, move: Move): Game {
   const { rolled: _, ...rest } = game
   const side = game.turn
-  const pieces = moved(game.pieces, side, move)
+  const pieces = boardAfter(game.pieces, side, move)
   return {
     ...rest,
     pieces,
@@ -218,9 +224,9 @@ export function play(game: Game, die: number, move: Move): Game {
 }
 
 /** Rolls. Where there is nothing to decide, the piece goes at once. */
-export function roll(game: Game, die: number): Game {
+export function playRoll(game: Game, die: number): Game {
   const moves = movesFor(game.pieces, game.turn, die)
-  if (moves.length === 1) return play(game, die, moves[0])
+  if (moves.length === 1) return playMove(game, die, moves[0])
   const last = { side: game.turn, die, move: null }
   const count = game.count + 1
   return moves.length > 1
@@ -229,8 +235,8 @@ export function roll(game: Game, die: number): Game {
 }
 
 /** Frau Ebel has worked here for 31 years, and shows no mercy. */
-export function deskChoice(moves: ReadonlyArray<Move>): Move {
+export function frauEbelsChoice(moves: ReadonlyArray<Move>): Move {
   const worth = ({ from, to, kicks }: Move) =>
-    (kicks ? 100 + kicks.from : 0) + (to >= RING ? 50 : 0) + from
+    (kicks ? 100 + kicks.from : 0) + (to >= RING_FIELDS ? 50 : 0) + from
   return moves.reduce((best, move) => (worth(move) > worth(best) ? move : best))
 }

@@ -27,17 +27,17 @@ export const howValidator = v.union(
 )
 
 /** How long she is furious, and how long until the next plate is out. */
-export const FURY_MS = 3 * GAME_HOUR
+export const GRANDMA_FURIOUS_FOR_MS = 3 * GAME_HOUR
 export const BAKE_MS = 4 * GAME_HOUR
 /** Then she has swept up, and told you so. */
-export const CRUMBS_MS = GAME_HOUR
+export const CRUMBS_LIE_FOR_MS = GAME_HOUR
 /** What an apology costs, in whole euros. She has a receipt. */
-export const SORRY_COST = 12
+export const APOLOGY_COSTS = 12
 /** What her cookies do for whoever brings them in. */
 export const COOKIE_HEALS = 10
 
 /** Whether a plate is out there. */
-export const areOut = (cookies: { goneAt: number } | null, now: number) =>
+export const areCookiesOut = (cookies: { goneAt: number } | null, now: number) =>
   !cookies || now - cookies.goneAt >= BAKE_MS
 
 /** The first thing she shouts, whoever is there to hear it. */

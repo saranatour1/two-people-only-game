@@ -5,13 +5,13 @@ import { HOLD_AGAIN_MS } from '../../../../convex/lib/care'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import {
   ASK_AGAIN_MS,
-  SHOW_MS,
-  THINKS_MS,
+  WHOLE_TRICK_MS,
+  THINKS_ABOUT_IT_MS,
   knowsIt,
   lessonAt,
   lessonEnds,
-  rests,
-  shareOf,
+  isTiredOfLearning,
+  shareTaughtBy,
   showAt,
 } from '../../../../convex/lib/trick'
 import { serverNow } from '../../clock'
@@ -155,7 +155,7 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   const isOver =
     own !== null &&
     (isLearned
-      ? show === null && now - own.at > SHOW_MS
+      ? show === null && now - own.at > WHOLE_TRICK_MS
       : mine !== null && now > lessonEnds(mine.since, species))
   useEffect(() => {
     if (!isOver) return
@@ -178,7 +178,7 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   /** Undefined until the server has answered: it may have known it for long. */
   const knew = useRef<boolean | undefined>(undefined)
   const isLoaded = care !== null
-  const myShare = known && me ? shareOf(known, me._id) : 0
+  const myShare = known && me ? shareTaughtBy(known, me._id) : 0
   const partnerName = game?.partner?.name ?? 'your partner'
   useEffect(() => {
     if (!isLoaded) return
@@ -201,7 +201,7 @@ export function useTrick(game: FeatureGame | null): Additions | null {
         } else if (isYours)
           setNote(`${petName} knows what you want, and would rather not.`)
       },
-      Math.max(0, shownAt + THINKS_MS - serverNow()),
+      Math.max(0, shownAt + THINKS_ABOUT_IT_MS - serverNow()),
     )
     return () => clearTimeout(timer)
   }, [shownAt, gives, isYours, petName, species])
@@ -254,7 +254,7 @@ export function useTrick(game: FeatureGame | null): Additions | null {
   const isBusy = lesson !== null || show !== null
   const isTired = isLearned
     ? now - (known?.show?.at ?? -Infinity) < ASK_AGAIN_MS
-    : rests(known, now)
+    : isTiredOfLearning(known, now)
   return {
     spots:
       care && isFree && !holds && !isBusy

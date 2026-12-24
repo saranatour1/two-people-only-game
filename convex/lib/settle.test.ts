@@ -3,12 +3,12 @@ import { test } from 'node:test'
 import {
   ROLL,
   WAYS,
-  among,
+  onlyResidents,
   choicesFor,
-  isOpen,
-  kept,
-  outcome,
-  roundFor,
+  canBeSettled,
+  pickToStore,
+  outcomeOfRound,
+  roundAsSeenBy,
   withoutJob,
 } from './settle.ts'
 import type { Debt, Round, Settle, Way } from './settle.ts'
@@ -25,7 +25,7 @@ const round = (way: Way, one?: string, other?: string): Round => ({
   picks: { ...(one && { [anna]: one }), ...(other && { [ben]: other }) },
 })
 const loserOf = (way: Way, one: string, other: string) =>
-  outcome(round(way, one, other), ben, Math.random)?.loser
+  outcomeOfRound(round(way, one, other), ben, Math.random)?.loser
 
 test('rock beats scissors, scissors beat paper and paper beats rock', () => {
   for (const [winner, loser] of [
@@ -41,16 +41,19 @@ test('rock beats scissors, scissors beat paper and paper beats rock', () => {
 
 test('nothing is decided until everyone who has to pick has picked', () => {
   for (const way of WAYS)
-    assert.equal(outcome(round(way), ben, Math.random), null)
-  assert.equal(outcome(round('hands', 'rock'), ben, Math.random), null)
-  assert.equal(outcome(round('dice', undefined, '3'), ben, Math.random), null)
-  assert.equal(outcome(round('guess', 'left'), ben, Math.random), null)
+    assert.equal(outcomeOfRound(round(way), ben, Math.random), null)
+  assert.equal(outcomeOfRound(round('hands', 'rock'), ben, Math.random), null)
+  assert.equal(
+    outcomeOfRound(round('dice', undefined, '3'), ben, Math.random),
+    null,
+  )
+  assert.equal(outcomeOfRound(round('guess', 'left'), ben, Math.random), null)
 })
 
 test('whoever tosses the coin has no say, and a right call wins', () => {
   assert.deepEqual(choicesFor(round('coin'), anna), [])
   const call = (side: string, random: number) =>
-    outcome(round('coin', undefined, side), ben, () => random)
+    outcomeOfRound(round('coin', undefined, side), ben, () => random)
   assert.deepEqual(call('heads', 0.2), { landed: 'heads', loser: anna })
   assert.deepEqual(call('heads', 0.8), { landed: 'tails', loser: ben })
   assert.deepEqual(call('tails', 0.8), { landed: 'tails', loser: anna })
@@ -58,15 +61,15 @@ test('whoever tosses the coin has no say, and a right call wins', () => {
 
 test('a die shows one to six, and the lower one loses', () => {
   assert.equal(
-    kept(ROLL, () => 0),
+    pickToStore(ROLL, () => 0),
     '1',
   )
   assert.equal(
-    kept(ROLL, () => 0.999),
+    pickToStore(ROLL, () => 0.999),
     '6',
   )
   assert.equal(
-    kept('rock', () => 0),
+    pickToStore('rock', () => 0),
     'rock',
   )
   assert.equal(loserOf('dice', '2', '5'), anna)
@@ -87,9 +90,9 @@ test('no way is kinder to whoever asks', () => {
       const [one, other] = [anna, ben].map((id) => {
         const all = choicesFor(round(way), id)
         const any = all[Math.floor(Math.random() * all.length)]
-        return any && kept(any, Math.random)
+        return any && pickToStore(any, Math.random)
       })
-      const end = outcome(round(way, one, other), ben, Math.random)
+      const end = outcomeOfRound(round(way, one, other), ben, Math.random)
       if (!end?.loser) continue
       decided++
       if (end.loser === anna) lost++
@@ -102,7 +105,7 @@ test('no pick is better than another against somebody who picks at random', () =
   // Every pick of Anna's against every one of Ben's, and both sides of a coin.
   const all = (way: Way, id: Round['by']) =>
     way === 'dice'
-      ? [0, 1, 2, 3, 4, 5].map((side) => kept(ROLL, () => side / 6))
+      ? [0, 1, 2, 3, 4, 5].map((side) => pickToStore(ROLL, () => side / 6))
       : choicesFor(round(way), id)
   for (const way of WAYS)
     for (const [me, them] of [
@@ -118,7 +121,8 @@ test('no pick is better than another against somebody who picks at random', () =
           return (theirs.length ? theirs : [undefined]).flatMap((other) =>
             [0.25, 0.75].map((luck) => {
               const [one, two] = me === anna ? [pick, other] : [other, pick]
-              return outcome(round(way, one, two), ben, () => luck)?.loser
+              return outcomeOfRound(round(way, one, two), ben, () => luck)
+                ?.loser
             }),
           )
         })
@@ -137,7 +141,7 @@ test('you see that the other one has picked, but never what', () => {
       [ben, anna],
     ]) {
       const seen = (pick: string) =>
-        roundFor({ ...round(way), picks: { [them]: pick } }, me)
+        roundAsSeenBy({ ...round(way), picks: { [them]: pick } }, me)
       const picks = way === 'dice' ? ['1', '6'] : choicesFor(round(way), them)
       for (const pick of picks) {
         assert.equal(seen(pick).theyPicked, true)
@@ -146,7 +150,7 @@ test('you see that the other one has picked, but never what', () => {
       }
       // Not even your own die, or you would call a bad one off.
       const own = (pick: string) =>
-        roundFor({ ...round(way), picks: { [me]: pick } }, me)
+        roundAsSeenBy({ ...round(way), picks: { [me]: pick } }, me)
       assert.deepEqual(own('1'), own('6'))
     }
 })
@@ -176,21 +180,21 @@ test('whoever moves out takes their rounds and their debts along', () => {
     owes: [{ job: 'feed', way: 'coin', who: ben, at: 0 }],
   }
   const carla = 'carla' as Round['by']
-  assert.deepEqual(among(settle, [anna, ben]), settle)
-  assert.deepEqual(among(settle, [anna, carla]), {
+  assert.deepEqual(onlyResidents(settle, [anna, ben]), settle)
+  assert.deepEqual(onlyResidents(settle, [anna, carla]), {
     round: settle.round,
     last: null,
     owes: [],
   })
-  assert.equal(among(settle, [ben, carla]).round, null)
+  assert.equal(onlyResidents(settle, [ben, carla]).round, null)
 })
 
 test('there is only something to settle while there is something to do', () => {
   const clean = { hasPet: false, cooked: true, dirty: false, trash: 0 }
   for (const job of ['feed', 'bath', 'cook', 'dishes', 'trash'] as const)
-    assert.equal(isOpen(job, clean), false, job)
-  assert.ok(isOpen('feed', { ...clean, hasPet: true }))
-  assert.ok(isOpen('trash', { ...clean, trash: 2 }))
-  assert.ok(isOpen('dishes', { ...clean, dirty: true }))
-  assert.ok(isOpen('cook', { ...clean, cooked: false }))
+    assert.equal(canBeSettled(job, clean), false, job)
+  assert.ok(canBeSettled('feed', { ...clean, hasPet: true }))
+  assert.ok(canBeSettled('trash', { ...clean, trash: 2 }))
+  assert.ok(canBeSettled('dishes', { ...clean, dirty: true }))
+  assert.ok(canBeSettled('cook', { ...clean, cooked: false }))
 })

@@ -1,6 +1,6 @@
 import {
   PAW_DOWN_MS,
-  THINKS_MS,
+  THINKS_ABOUT_IT_MS,
   liftNow,
 } from '../../../../convex/lib/trick.ts'
 import type { Lesson, Trick } from '../../../../convex/lib/trick'
@@ -30,11 +30,13 @@ export function pawUp(): boolean {
   if (!isThere) return false
   if (show) {
     const since = sinceAsked()
-    return show.gives && since > THINKS_MS && since < PAW_DOWN_MS
+    return show.gives && since > THINKS_ABOUT_IT_MS && since < PAW_DOWN_MS
   }
   return lesson !== null && liftNow(lesson.since, serverNow(), species) !== null
 }
 
 /** It knows very well what you want. */
 export const declines = () =>
-  trick.isThere && trick.show?.gives === false && sinceAsked() > THINKS_MS
+  trick.isThere &&
+  trick.show?.gives === false &&
+  sinceAsked() > THINKS_ABOUT_IT_MS

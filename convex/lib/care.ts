@@ -187,14 +187,14 @@ export const affectionAfter = (
 // Stroking
 
 /** One hand counts this often. Faster ones are left out. */
-export const STROKE_MS = 600
+export const STROKE_EVERY_MS = 600
 /** How long it takes until it can be stroked for as long as before. */
-const PATIENCE_BACK_MS = 3 * MINUTE
+const PATIENCE_REFILLS_MS = 3 * MINUTE
 /** How long it wants to be left alone. */
-export const CROSS_MS = 45 * SECOND
+export const LEFT_ALONE_MS = 45 * SECOND
 
 /** Below this much patience it shows that it will leave soon. */
-const WARY = 35
+const WARY_BELOW = 35
 /** How long it waits for a hand, and how often the hand says it is still there. */
 export const HOLD_MS = 8 * SECOND
 export const HOLD_AGAIN_MS = 5 * SECOND
@@ -210,12 +210,12 @@ const STROKES: Record<
 
 export function patienceAt(stored: Level | undefined, now: number): number {
   if (!stored) return 100
-  const back = (Math.max(0, now - stored.at) / PATIENCE_BACK_MS) * 100
+  const back = (Math.max(0, now - stored.at) / PATIENCE_REFILLS_MS) * 100
   return Math.min(100, stored.level + back)
 }
 
 /** `random` gives numbers from 0 to 1, as Math.random does. */
-export function rollTouch(random: () => number): {
+export function rollLovedAndHatedPlace(random: () => number): {
   loves: Place
   hates: Place
 } {
@@ -225,7 +225,7 @@ export function rollTouch(random: () => number): {
 }
 
 /** What one stroke does. The last bit of patience ends in `enough`. */
-export function stroked(
+export function afterStroke(
   {
     patience,
     affection,
@@ -244,7 +244,7 @@ export function stroked(
   const left = patienceAt(patience, now) + change.patience
   return {
     feels: left <= 0 ? 'enough' : feels,
-    wary: left > 0 && left < WARY,
+    wary: left > 0 && left < WARY_BELOW,
     // Starts again from a little, so the next time is shorter.
     patience: { level: Math.max(0, left), at: now },
     affection: affectionAfter(affection, change.affection, now),
@@ -254,17 +254,17 @@ export function stroked(
 // Calling it
 
 /** It comes to you for this long after you called, and stays there. */
-export const COMES_MS = 30 * SECOND
+export const STAYS_AFTER_CALL_MS = 30 * SECOND
 /** When you both call within this time, it has to choose. */
 const BOTH_CALL_MS = 8 * SECOND
 /** How likely it goes to whoever calls second, if neither had its lap last. */
-const EVEN = 0.5
+const GOES_TO_SECOND_CALLER = 0.5
 /** What it adds to that to have been picked last, and takes away otherwise. */
-const FAVOURED = 0.2
+const BONUS_FOR_LAST_PICKED = 0.2
 
 /** Whom it is with, or on its way to, because they called. */
 export const beckonedBy = (beckon: Beckon | undefined, now: number) =>
-  beckon?.comes && now - beckon.at < COMES_MS ? beckon.by : null
+  beckon?.comes && now - beckon.at < STAYS_AFTER_CALL_MS ? beckon.by : null
 
 /** Why it stays where it is. */
 export const answerValidator = v.union(
@@ -277,7 +277,7 @@ export const answerValidator = v.union(
 export type Answer = Infer<typeof answerValidator>
 
 /** Whether it comes when `userId` calls. Nearly always, as long as it can. */
-export function answerTo(
+export function answerToCall(
   { beckon, crossUntil = 0, held, stroke }: Infer<typeof home>,
   {
     userId,
@@ -304,20 +304,20 @@ export function answerTo(
   const favoured = !lastPicked
     ? 0
     : lastPicked === userId
-      ? FAVOURED
-      : -FAVOURED
-  const switches = !beckon.chosen && random() < EVEN + favoured
+      ? BONUS_FOR_LAST_PICKED
+      : -BONUS_FOR_LAST_PICKED
+  const switches = !beckon.chosen && random() < GOES_TO_SECOND_CALLER + favoured
   return { answer: switches ? 'comes' : 'partner', chosen: true }
 }
 
 // On your lap
 
 /** How long you sit before it comes. */
-export const CLIMB_AFTER_MS = 4 * SECOND
+export const CLIMBS_ON_LAP_AFTER_MS = 4 * SECOND
 /** Then it has somewhere else to be. Also frees a pet nobody gets up from. */
-export const LAP_MS = { min: 4 * MINUTE, max: 8 * MINUTE } as const
+export const STAYS_ON_LAP_MS = { min: 4 * MINUTE, max: 8 * MINUTE } as const
 /** How long it stays away after that. */
-export const LAP_AGAIN_MS = 2.5 * MINUTE
+export const BACK_ON_LAP_AFTER_MS = 2.5 * MINUTE
 export const LAP_JOY = 3
 export const LAP_LOST = -8
 
@@ -325,7 +325,7 @@ export const LAP_LOST = -8
  * Where people sit on the sofa, as the server hears it from the browser. The
  * same as in src/game/world/seats.ts.
  */
-export const SOFA = { x: 0.98, z: [1.9, 2.7] } as const
+export const SOFA_SEATS = { x: 0.98, z: [1.9, 2.7] } as const
 type Spot = {
   place: string
   x: number
@@ -336,19 +336,19 @@ export const sitsOnSofa = (spot: Spot | undefined) =>
   spot !== undefined &&
   spot.place === 'flat' &&
   Boolean(spot.gesture?.id.startsWith('sit')) &&
-  SOFA.z.some((z) => Math.hypot(spot.x - SOFA.x, spot.z - z) < 0.3)
+  SOFA_SEATS.z.some((z) => Math.hypot(spot.x - SOFA_SEATS.x, spot.z - z) < 0.3)
 
 // The boss
 
 export const STARTING_TRUST = 60
 /** The least time between two calls. Real minutes, because it is you they annoy. */
-const CALL_GAPS_MS: Record<Exclude<Calls, 'never'>, number> = {
+const BOSS_CALL_GAPS_MS: Record<Exclude<Calls, 'never'>, number> = {
   hourly: 60 * MINUTE,
   sometimes: 30 * MINUTE,
   often: 10 * MINUTE,
 }
 /** Whether the boss may call now. */
-export const mayCall = (
+export const bossMayCall = (
   {
     calls = 'hourly',
     calledAt = 0,
@@ -356,19 +356,21 @@ export const mayCall = (
   }: { calls?: Calls; calledAt?: number; offUntil?: number },
   now: number,
 ) =>
-  calls !== 'never' && offUntil <= now && now - calledAt >= CALL_GAPS_MS[calls]
+  calls !== 'never' &&
+  offUntil <= now &&
+  now - calledAt >= BOSS_CALL_GAPS_MS[calls]
 export const RING_MS = 45 * SECOND
 /** How long you can still say that you are coming. */
-export const CAUGHT_MS = 40 * SECOND
+export const TIME_TO_COME_AFTER_ALL_MS = 40 * SECOND
 const REMEMBERED = 6
 /** You are left alone this long after an excuse that worked. */
-export const DAY_OFF_MS = 10 * MINUTE
+export const DAY_OFF_AFTER_EXCUSE_MS = 10 * MINUTE
 /** A day off after a call of your own. */
-export const OWN_CALL_MS = 20 * MINUTE
+export const DAY_OFF_AFTER_OWN_CALL_MS = 20 * MINUTE
 /** After one that did not work. The boss can still call you. */
-export const TRY_AGAIN_MS = 5 * MINUTE
+export const CALL_BOSS_AGAIN_MS = 5 * MINUTE
 /** Part of the wage, for being sick. */
-export const SICK_SHARE = 0.3
+export const SICK_PAY_SHARE = 0.3
 export const OWN_SICK_PAY = 10
 export const FINE = 10
 export const TRUST = {
@@ -407,7 +409,7 @@ export const excuseValidator = v.union(
  * How likely the boss believes it, from 0 to 1. A pet that really is on your
  * lap is hard to argue with. Everything else wears out.
  */
-export function believes({
+export function chanceBossBelieves({
   excuse,
   onLap,
   trust = STARTING_TRUST,

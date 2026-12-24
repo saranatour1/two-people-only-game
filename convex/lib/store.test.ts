@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxesOf, withMore } from './catalog.ts'
-import { linesOf, listOf, totalOf, without } from './store.ts'
+import { boxesOf, addToSupplies } from './catalog.ts'
+import { receiptLines, receiptText, totalOf, withoutLastOf } from './store.ts'
 
 test('a basket lists each thing once', () => {
-  const lines = linesOf(['tuna', 'kibble', 'tuna'])
+  const lines = receiptLines(['tuna', 'kibble', 'tuna'])
   assert.deepEqual(
     lines.map(({ ware, count }) => [ware.id, count]),
     [
@@ -22,19 +22,19 @@ test('the total counts every piece, and nothing the shop does not sell', () => {
 })
 
 test('putting back takes out one, and leaves the rest alone', () => {
-  assert.deepEqual(without(['tuna', 'kibble', 'tuna'], 'tuna'), [
+  assert.deepEqual(withoutLastOf(['tuna', 'kibble', 'tuna'], 'tuna'), [
     'tuna',
     'kibble',
   ])
-  assert.deepEqual(without(['tuna'], 'kibble'), ['tuna'])
+  assert.deepEqual(withoutLastOf(['tuna'], 'kibble'), ['tuna'])
 })
 
 test('a list names each thing once, and says how many', () => {
   assert.equal(
-    listOf(['tuna', 'kibble', 'tuna'], 'cat'),
+    receiptText(['tuna', 'kibble', 'tuna'], 'cat'),
     '2 × Tinned tuna, Corner shop kibble',
   )
-  assert.equal(listOf(['unicorn'], 'cat'), '')
+  assert.equal(receiptText(['unicorn'], 'cat'), '')
 })
 
 test('what was ordered together comes in one box', () => {
@@ -48,7 +48,7 @@ test('what was ordered together comes in one box', () => {
 
 test('all of a box is added to what is there already', () => {
   const had = { tuna: 1, wand: 1 }
-  assert.deepEqual(withMore(had, ['tuna', 'kibble', 'tuna']), {
+  assert.deepEqual(addToSupplies(had, ['tuna', 'kibble', 'tuna']), {
     tuna: 3,
     wand: 1,
     kibble: 1,

@@ -1,5 +1,11 @@
-import { belongs, cookedName, dishOf, ideaFor, isRecipe } from './cooking.ts'
-import { FOOD, isCaught, isFood, stockOf, withStock } from './kitchen.ts'
+import {
+  canBecomeDish,
+  cookedName,
+  dishOf,
+  suggestDish,
+  isRecipe,
+} from './cooking.ts'
+import { FOOD, isOnlyFromRiver, isFood, stockOf, withStock } from './kitchen.ts'
 import type { FoodId, Kitchen } from './kitchen.ts'
 
 /** What the game says about the food in the pan. */
@@ -12,15 +18,15 @@ export const named = (foods: ReadonlyArray<string>) =>
 
 /** Where to get what is not at home: out of the shop, or out of the river. */
 function whereToGet(foods: ReadonlyArray<string>) {
-  const sold = foods.filter((id) => !isCaught(id))
+  const sold = foods.filter((id) => !isOnlyFromRiver(id))
   if (sold.length === foods.length) return `The supermarket has ${named(sold)}`
   const fish = foods.includes('salmon') ? 'a salmon' : 'a fish'
   return `Catch ${fish} in the Böhme${sold.length > 0 ? ` and buy ${named(sold)}` : ''}`
 }
 
 /** What to do next, such as "Add milk for Rührei." */
-export function tipFor(kitchen: Kitchen, foods: ReadonlyArray<string>) {
-  const idea = ideaFor(
+export function nextStepTip(kitchen: Kitchen, foods: ReadonlyArray<string>) {
+  const idea = suggestDish(
     foods,
     (id) => isFood(id) && stockOf(kitchen, id) > 0,
     kitchen.learned,
@@ -35,21 +41,21 @@ export function tipFor(kitchen: Kitchen, foods: ReadonlyArray<string>) {
 }
 
 /** Why something stays out of the pan. Null if it may go in. */
-export function whyNot(
+export function whyNotInPan(
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,
   food: string,
 ) {
   if (foods.includes(food)) return `There is ${named([food])} in it already.`
   const after = [...foods, food]
-  if (belongs(after, kitchen.learned ?? [])) return null
-  return belongs(after)
+  if (canBecomeDish(after, kitchen.learned ?? [])) return null
+  return canBecomeDish(after)
     ? `You have no recipe with ${named(after)} yet. The cookbook knows how to get one.`
-    : `No recipe has ${named([food])} with ${named(foods)}. ${tipFor(kitchen, foods)}`
+    : `No recipe has ${named([food])} with ${named(foods)}. ${nextStepTip(kitchen, foods)}`
 }
 
 /** Puts whatever of an armful belongs together in the pan, and keeps the rest. */
-export function addAll(
+export function addArmfulToPan(
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,
   more: ReadonlyArray<FoodId>,
@@ -60,7 +66,7 @@ export function addAll(
   const left: Array<FoodId> = []
   for (const food of more) {
     const reason =
-      whyNot(after, [...foods, ...added], food) ??
+      whyNotInPan(after, [...foods, ...added], food) ??
       (stockOf(after, food) < 1 ? 'That is all gone.' : null)
     if (reason) {
       why ??= reason

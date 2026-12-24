@@ -10,7 +10,7 @@ import {
   needLevel,
 } from '../../../convex/lib/catalog'
 import { isSunday } from '../../../convex/lib/hours'
-import { listOf } from '../../../convex/lib/store'
+import { receiptText } from '../../../convex/lib/store'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
 import type {
   Additions,
@@ -163,7 +163,7 @@ export function Hud({
               <li
                 key={box[0].id}
                 title={`On the way: ${
-                  listOf(
+                  receiptText(
                     box.map(({ itemId }) => itemId),
                     house.species,
                   ) || 'Parcel'

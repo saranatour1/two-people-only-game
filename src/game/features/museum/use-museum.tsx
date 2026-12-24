@@ -129,11 +129,11 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     const name =
       first === me._id
         ? 'You'
-        : first === rules.DESK
+        : first === rules.FRAU_EBEL
           ? rules.DESK_NAME
           : (partner?.name ?? 'Somebody')
     const isYours = current.players.includes(me._id)
-    if (!partner || !isYours || current.players.includes(rules.DESK))
+    if (!partner || !isYours || current.players.includes(rules.FRAU_EBEL))
       return `${name} won.`
     const { [me._id]: yours = 0, [partner.id]: theirs = 0 } = state.wins ?? {}
     return `${name} won. So far: You ${yours}, ${partner.name} ${theirs}.`
@@ -181,11 +181,11 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const nameOf = (who: string) =>
     who === me._id
       ? 'You'
-      : who === rules.DESK
+      : who === rules.FRAU_EBEL
         ? rules.DESK_NAME
         : (partner?.name ?? 'Nobody')
   const colorOf = (who: string) =>
-    who === rules.DESK
+    who === rules.FRAU_EBEL
       ? DESK_COLOR
       : COLORS[who === me._id ? outfit : outfit ? 0 : 1]
   const side = current ? current.players.indexOf(me._id) : -1
@@ -200,7 +200,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   ): Spot => ({ id, ...at, y: 1.5, label, run: () => go(to, then) })
 
   const runs = (toy: rules.ToyId) =>
-    rules.running(state.toys?.[toy], toy, now) !== null
+    rules.runShare(state.toys?.[toy], toy, now) !== null
   const toy = (
     id: rules.ToyId,
     label: string,
@@ -257,10 +257,10 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     })
     if (!current || isOver || side < 0) return [start()]
     const them = current.players[rules.other(side)]
-    const isAlone = them !== rules.DESK && !partnerIsHere
+    const isAlone = them !== rules.FRAU_EBEL && !partnerIsHere
     // One wrong key must not end a game that somebody will come back to.
     const other =
-      isAlone || (them === rules.DESK && partnerIsHere)
+      isAlone || (them === rules.FRAU_EBEL && partnerIsHere)
         ? [start(`Give up this game and play against ${against}`)]
         : []
     if (!isSettled) return []
@@ -436,7 +436,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     }
     if (last.die === 6) return `${did}, which goes again. ${up}`
     if (last.move) return up
-    const waits = pieces[last.side].includes(rules.HOUSE)
+    const waits = pieces[last.side].includes(rules.WAITING_IN_HOUSE)
     return `${did} and cannot move. ${waits ? 'Pieces come in with a 1 or a 6. ' : ''}${up}`
   }
 

@@ -2,8 +2,8 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  ENOUGH_STIRS,
-  STIR_MS,
+  STIRS_FOR_PERFECT,
+  STIR_ONCE_TAKES_MS,
   cookedName,
   dishOf,
   isForPet,
@@ -12,9 +12,9 @@ import {
 } from '../../../../convex/lib/cooking'
 import { fullFor } from '../../../../convex/lib/doner'
 import { isBottled } from '../../../../convex/lib/drinks'
-import { GREASY, isFood } from '../../../../convex/lib/kitchen'
+import { DIRTY_PAN_TEXT, isFood } from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
-import { addAll, tipFor } from '../../../../convex/lib/recipes'
+import { addArmfulToPan, nextStepTip } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
 import { isFull } from '../../spots'
 import { FIXED, FLAT } from '../../world/levels'
@@ -89,7 +89,8 @@ export function useCooking(
     if (isDone) tell(`${dish}: done. Take the pan off the stove.`)
   }, [isDone])
   // Only for whoever has the spoon.
-  const isStirred = stage === 'cooking' && (pan?.stirs ?? 0) >= ENOUGH_STIRS
+  const isStirred =
+    stage === 'cooking' && (pan?.stirs ?? 0) >= STIRS_FOR_PERFECT
   useEffect(() => {
     if (isStirred && stirring.current.now)
       latestTell.current.tell(
@@ -118,7 +119,7 @@ export function useCooking(
     do {
       stirring.current = { now: true, again: false }
       stirred()
-      await pause(STIR_MS)
+      await pause(STIR_ONCE_TAKES_MS)
       // Unless you walked away from it.
       if (mover.doing?.id !== 'stir') break
       void run(() => stir())
@@ -157,10 +158,10 @@ export function useCooking(
       putDown('')
     })
   else if (foods.length > 0) {
-    if (greasy) stove('greasy', 'Put in the pan', () => tell(GREASY))
+    if (greasy) stove('greasy', 'Put in the pan', () => tell(DIRTY_PAN_TEXT))
     else if (!meal && stage === 'cold')
       stove('add', 'Put in the pan', () => {
-        const { added, why } = addAll(kitchen, inPan, foods)
+        const { added, why } = addArmfulToPan(kitchen, inPan, foods)
         if (added.length === 0) {
           if (why) tell(why)
           return
@@ -181,7 +182,7 @@ export function useCooking(
             ),
           )
           putDown('')
-          tell(why ?? tipFor(kitchen, [...inPan, ...added]))
+          tell(why ?? nextStepTip(kitchen, [...inPan, ...added]))
         })
       })
     else if (meal) stove('full', 'Put in the pan', tellOfMeal)
@@ -197,20 +198,25 @@ export function useCooking(
   } else if (meal) {
     stove('gone', 'Cook', tellOfMeal)
   } else if (greasy) {
-    stove('greasy', 'Cook', () => tell(GREASY))
+    stove('greasy', 'Cook', () => tell(DIRTY_PAN_TEXT))
     stove('book', 'Look in the cookbook', openCookbook)
   } else if (stage === 'cold') {
     if (inPan.length > 0) {
       if (isRecipe(inPan))
         stove('on', `Cook ${dish}`, () => void run(() => turnOn()))
-      else stove('hint', 'What is missing?', () => tell(tipFor(kitchen, inPan)))
+      else
+        stove('hint', 'What is missing?', () =>
+          tell(nextStepTip(kitchen, inPan)),
+        )
       stove('empty', 'Take it out again', () => void run(() => emptyPan()))
       stove('book', 'Look in the cookbook', openCookbook)
     } else stove('book', 'Cook', openCookbook)
   } else if (stage === 'cooking')
     stove(
       'stir',
-      stirs > 0 && !isStirred ? `Stir, ${stirs} of ${ENOUGH_STIRS}` : 'Stir',
+      stirs > 0 && !isStirred
+        ? `Stir, ${stirs} of ${STIRS_FOR_PERFECT}`
+        : 'Stir',
       () => {
         void stirOn()
       },

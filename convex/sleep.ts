@@ -9,7 +9,7 @@ import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
-import { REACH as CAR_DOOR } from './lib/driving'
+import { CAR_DOOR_REACH_M as CAR_DOOR } from './lib/driving'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
@@ -350,7 +350,7 @@ export const cashIn = mutation({
       rules.isNear(
         await carAt(ctx, household, now),
         rules.MACHINE,
-        rules.CAR_REACH,
+        rules.CAR_REACH_M,
       )
     const had = rules.count(bag) + (isCarHere ? rules.count(sleep?.trunk) : 0)
     if (had === 0) throw new ConvexError('Your bag is empty.')

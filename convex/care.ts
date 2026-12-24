@@ -8,28 +8,28 @@ import { bothOnSofa, remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
 import {
-  CAUGHT_MS,
-  CROSS_MS,
-  DAY_OFF_MS,
+  TIME_TO_COME_AFTER_ALL_MS,
+  LEFT_ALONE_MS,
+  DAY_OFF_AFTER_EXCUSE_MS,
   FINE,
   HOLD_MS,
-  LAP_AGAIN_MS,
+  BACK_ON_LAP_AFTER_MS,
   LAP_JOY,
   LAP_LOST,
-  LAP_MS,
-  OWN_CALL_MS,
+  STAYS_ON_LAP_MS,
+  DAY_OFF_AFTER_OWN_CALL_MS,
   OWN_SICK_PAY,
   RING_MS,
-  SICK_SHARE,
-  STROKE_MS,
+  SICK_PAY_SHARE,
+  STROKE_EVERY_MS,
   TRUST,
-  TRY_AGAIN_MS,
+  CALL_BOSS_AGAIN_MS,
   affectionAfter,
-  answerTo,
+  answerToCall,
   answerValidator,
   beckonValidator,
   beckonedBy,
-  believes,
+  chanceBossBelieves,
   callValidator,
   callsValidator,
   excuseValidator,
@@ -38,11 +38,11 @@ import {
   heldAt,
   heldSpot,
   heldValidator,
-  mayCall,
+  bossMayCall,
   placeValidator,
-  rollTouch,
+  rollLovedAndHatedPlace,
   sitsOnSofa,
-  stroked,
+  afterStroke,
   trustAfter,
   tubeValidator,
   withExcuse,
@@ -50,7 +50,7 @@ import {
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
 import { doingOf, isGone } from './lib/doing'
 import { jobClosed } from './lib/hours'
-import { isReady } from './lib/favourite'
+import { isTimeForSofa } from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
@@ -198,7 +198,7 @@ export const beckon = mutation({
       throw new ConvexError(`${household.petName} cannot hear you from here.`)
     const now = Date.now()
     const { care = {}, favourite } = household
-    const { answer, chosen } = answerTo(
+    const { answer, chosen } = answerToCall(
       care,
       {
         userId: user._id,
@@ -254,9 +254,9 @@ export const stroke = mutation({
     const { care = {} } = household
     if ((care.crossUntil ?? 0) > now) return 'enough'
     const mine = care.players?.[user._id]
-    if (now - (mine?.strokedAt ?? 0) < STROKE_MS) return null
-    const touch = care.touch ?? rollTouch(Math.random)
-    const { feels, wary, patience, affection } = stroked(
+    if (now - (mine?.strokedAt ?? 0) < STROKE_EVERY_MS) return null
+    const touch = care.touch ?? rollLovedAndHatedPlace(Math.random)
+    const { feels, wary, patience, affection } = afterStroke(
       { ...care, touch },
       place,
       now,
@@ -269,7 +269,7 @@ export const stroke = mutation({
       // One that has run out is where it used to be.
       held: held && held.until > now ? { ...held, until: now + HOLD_MS } : held,
       ...(feels === 'enough' && {
-        crossUntil: now + CROSS_MS,
+        crossUntil: now + LEFT_ALONE_MS,
         held: undefined,
       }),
     }))
@@ -314,7 +314,10 @@ export const climb = mutation({
     if (!content) return false
     if (floorBox && prefersBox(species, floorBox.since, now)) return false
     // Tonight it picks one of you, which is more than a nap. See favourite.gather.
-    if (isReady(household.favourite) && (await bothOnSofa(ctx, household)))
+    if (
+      isTimeForSofa(household.favourite) &&
+      (await bothOnSofa(ctx, household))
+    )
       return false
     await patchHousehold(ctx, household, {
       petAt: { at: 'lap', userId: user._id },
@@ -327,7 +330,9 @@ export const climb = mutation({
     await feelAboutPet(ctx, household._id, user._id, (mood) =>
       soothed(mood, SOOTHES.lap, now),
     )
-    const stays = LAP_MS.min + Math.random() * (LAP_MS.max - LAP_MS.min)
+    const stays =
+      STAYS_ON_LAP_MS.min +
+      Math.random() * (STAYS_ON_LAP_MS.max - STAYS_ON_LAP_MS.min)
     await ctx.scheduler.runAfter(stays, internal.care.hopOff, {
       householdId: household._id,
       lapSince: now,
@@ -350,7 +355,7 @@ export async function upset(ctx: MutationCtx, household: Doc<'households'>) {
   if (at === 'lap')
     await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
   await patchCare(ctx, household, () => ({
-    crossUntil: now + CROSS_MS,
+    crossUntil: now + LEFT_ALONE_MS,
     held: undefined,
   }))
 }
@@ -368,7 +373,7 @@ async function putDown(
   const { state } = doingOf(user, household, now)
   if (!gotUp || state === 'jail' || state === 'down' || isGone(state)) return
   await patchCare(ctx, household, ({ affection }) => ({
-    crossUntil: now + CROSS_MS,
+    crossUntil: now + LEFT_ALONE_MS,
     affection: affectionAfter(affection, LAP_LOST, now),
   }))
   await remember(ctx, household._id, user._id, 'gotUp')
@@ -401,7 +406,7 @@ export const hopOff = internalMutation({
     if (petPlace(household).at !== 'lap') return null
     await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
     await patchCare(ctx, household, () => ({
-      lapAgainAt: Date.now() + LAP_AGAIN_MS,
+      lapAgainAt: Date.now() + BACK_ON_LAP_AFTER_MS,
     }))
     return null
   },
@@ -471,13 +476,14 @@ export const excuse = mutation({
         throw new ConvexError('Jobs need two of you. Invite someone.')
     }
     const believed =
-      Math.random() < believes({ ...mine, excuse: args.excuse, onLap })
+      Math.random() <
+      chanceBossBelieves({ ...mine, excuse: args.excuse, onLap })
     const lied = args.excuse === 'lap' && !onLap
     const shift = SHIFTS.find(({ id }) => id === call?.shiftId)
     const money = !believed
       ? 0
       : shift
-        ? Math.round(shift.pay * SICK_SHARE)
+        ? Math.round(shift.pay * SICK_PAY_SHARE)
         : OWN_SICK_PAY
     await patchMine(ctx, household, user._id, ({ trust, excuses }) => ({
       excuses: withExcuse(excuses, args.excuse),
@@ -487,17 +493,24 @@ export const excuse = mutation({
       ),
       call:
         call && !believed
-          ? { ...call, caught: true, until: now + CAUGHT_MS }
+          ? { ...call, caught: true, until: now + TIME_TO_COME_AFTER_ALL_MS }
           : undefined,
-      ...(believed && { offUntil: now + (call ? DAY_OFF_MS : OWN_CALL_MS) }),
-      ...(!call && !believed && { triedUntil: now + TRY_AGAIN_MS }),
+      ...(believed && {
+        offUntil:
+          now + (call ? DAY_OFF_AFTER_EXCUSE_MS : DAY_OFF_AFTER_OWN_CALL_MS),
+      }),
+      ...(!call && !believed && { triedUntil: now + CALL_BOSS_AGAIN_MS }),
     }))
     if (call && !believed)
-      await ctx.scheduler.runAfter(CAUGHT_MS, internal.care.callEnds, {
-        householdId: household._id,
-        userId: user._id,
-        until: now + CAUGHT_MS,
-      })
+      await ctx.scheduler.runAfter(
+        TIME_TO_COME_AFTER_ALL_MS,
+        internal.care.callEnds,
+        {
+          householdId: household._id,
+          userId: user._id,
+          until: now + TIME_TO_COME_AFTER_ALL_MS,
+        },
+      )
     if (!believed) return { believed, money }
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet + money,
@@ -597,14 +610,16 @@ export const hooks: Hooks<'care'> = {
     const now = Date.now()
     const mine = household.care?.players?.[userId]
     // Not even the boss gets between you and the sofa.
-    if (mine?.call || isReady(household.favourite)) return false
-    if (!mayCall(mine ?? {}, now)) return false
+    if (mine?.call || isTimeForSofa(household.favourite)) return false
+    if (!bossMayCall(mine ?? {}, now)) return false
     const players = await usersIn(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
     // Only for work that has not ended for the day by the time you say yes.
     const short = (['flyers', 'cafe'] as const).filter(
-      (id) => !jobClosed(id, now) && !jobClosed(id, until + CAUGHT_MS),
+      (id) =>
+        !jobClosed(id, now) &&
+        !jobClosed(id, until + TIME_TO_COME_AFTER_ALL_MS),
     )
     if (short.length === 0) return false
     const shiftId = short[Math.random() < 0.6 ? 0 : short.length - 1]

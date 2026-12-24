@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  SCARED_AT,
+  LOOKS_SCARED_AT,
   TOOL_FOR,
-  WASH_MS,
+  WASH_EVERY_MS,
   fearAt,
   stepOf,
 } from '../../../../convex/lib/bath'
@@ -106,7 +106,7 @@ export function Washing({
 
   const send = async (what: Tool, place: Place) => {
     const now = performance.now()
-    if (now - sentAt.current < WASH_MS + 40) return
+    if (now - sentAt.current < WASH_EVERY_MS + 40) return
     sentAt.current = now
     if (!hand.mouse) hand.doing.own.stroke = { place, at: now }
     SOUNDS[what]?.()
@@ -181,7 +181,7 @@ export function Washing({
             <Bar
               share={fear / 100}
               className="w-20"
-              color={fear > SCARED_AT ? 'bg-destructive' : undefined}
+              color={fear > LOOKS_SCARED_AT ? 'bg-destructive' : undefined}
             />
           </span>
         </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Look } from '../../../../convex/lib/look'
-import { WAYS, duty } from '../../../../convex/lib/settle'
+import { WAYS, dutyText } from '../../../../convex/lib/settle'
 import type { Job, Way } from '../../../../convex/lib/settle'
 import type { House } from '../../types'
 import { Sheet } from '../../ui/sheet'
@@ -55,7 +55,7 @@ export default function Starter({
                     onChange={() => setChosen(one)}
                   />
                   <JobIcon className="size-5.5" />
-                  {capital(duty(one, house.petName))}
+                  {capital(dutyText(one, house.petName))}
                 </label>
               )
             })}

@@ -8,4 +8,4 @@ export function nextEventTime(now: number, random: number): number {
 }
 
 /** How soon to try again when both are asleep, at work, or worse. */
-export const ASK_AGAIN_MS = MINUTE
+export const RETRY_WHEN_NOBODY_IS_UP_MS = MINUTE

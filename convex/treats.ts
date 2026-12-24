@@ -9,7 +9,7 @@ import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
-import { LEFT_OF_FOOD } from './lib/trash'
+import { LEFT_OF_PET_FOOD } from './lib/trash'
 import * as rules from './lib/treats'
 import { addTrash } from './trash'
 
@@ -26,7 +26,7 @@ async function requireTube(ctx: MutationCtx, itemId: string) {
 }
 
 const says = (
-  why: NonNullable<ReturnType<typeof rules.refuses>>,
+  why: NonNullable<ReturnType<typeof rules.whyItRefuses>>,
   { petName }: Doc<'households'>,
 ) => {
   switch (why) {
@@ -60,12 +60,13 @@ export const offer = mutation({
       throw new ConvexError(`${petName} is too comfortable on that lap.`)
     if ((favourite?.pickingUntil ?? 0) > now)
       throw new ConvexError(`${petName} is making up its mind.`)
-    const why = rules.refuses(care, user._id, now)
+    const why = rules.whyItRefuses(care, user._id, now)
     if (why) throw new ConvexError(says(why, household))
-    const tube = rules.offered(care, user._id, now)
+    const tube = rules.withTubeHeldOut(care, user._id, now)
     const { until } = tube
     // It leaves any other hand for this.
-    const held = rules.tubeAt(care, now) && care.held ? care.held : heldAt(spot)
+    const held =
+      rules.tubeHeldOutAt(care, now) && care.held ? care.held : heldAt(spot)
     await patchHousehold(ctx, household, {
       care: { ...care, tube, held: { ...held, until } },
     })
@@ -97,7 +98,7 @@ export const finish = mutation({
     const { care = {}, inventory, petName, look } = household
     const { species } = findPetLook(look)
     const now = Date.now()
-    if (!rules.isEmpty(care, user._id, species, now))
+    if (!rules.canHaveEmptiedTube(care, user._id, species, now))
       throw new ConvexError(`${petName} has not finished it.`)
     await patchHousehold(ctx, household, {
       inventory: { ...inventory, [itemId]: inventory[itemId] - 1 },
@@ -105,12 +106,19 @@ export const finish = mutation({
         ...care,
         tube: undefined,
         // It stays a moment, in case there is more.
-        held: care.held && { ...care.held, until: now + rules.HOPES_MS },
+        held: care.held && {
+          ...care.held,
+          until: now + rules.HOPES_FOR_MORE_MS,
+        },
         treatedAt: now,
-        affection: affectionAfter(care.affection, rules.JOY, now),
+        affection: affectionAfter(
+          care.affection,
+          rules.AFFECTION_FROM_TREAT,
+          now,
+        ),
       },
     })
-    const packaging = LEFT_OF_FOOD[itemId]
+    const packaging = LEFT_OF_PET_FOOD[itemId]
     if (packaging) await addTrash(ctx, household._id, packaging)
     await remember(ctx, household._id, user._id, 'licked')
     await logEvent(

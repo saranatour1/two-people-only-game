@@ -9,25 +9,25 @@ export const MAX_ANGER = 100
 /** Points that go away by themselves every minute. */
 const COOLS_PER_MINUTE = 1
 /** Points that acting it out takes away, and how often it helps. */
-const RELIEF = 12
+const RELIEF_POINTS = 12
 export const RELIEF_EVERY_MS = 20 * SECOND
 /** From here on a cloud hangs over their head. */
 export const FURIOUS = 50
 /** Older stories make room for new ones. */
 const MAX_GRUDGES = 8
 /** From this price on, an order needs explaining. */
-export const BIG_SPENDING = 38
+export const BIG_SPENDING_FROM = 38
 
 /** How long the other one has to answer open arms. */
 export const HUG_OFFER_MS = 30 * SECOND
 /** How long it takes until the other browser has seen somebody's pose. */
-const POSE_MS = 1.5 * SECOND
+const PARTNER_SEES_POSE_AFTER_MS = 1.5 * SECOND
 /** How long a replay stays on for the other one to watch. */
 export const SHOW_MS = 2 * MINUTE
 /** Hugs and gifts go no further than this, in metres. */
 export const ARMS_LENGTH = 2.2
 /** Between two people who hug, and to the side, so that no noses meet. */
-const HUG_GAP = 0.29
+const HUG_GAP_M = 0.29
 const HUG_SIDE = 0.1
 
 /** What someone can be angry about, and how angry it makes them. */
@@ -210,7 +210,9 @@ export const armsOpen = (
   offer: { at: number } | undefined,
   pose: string | undefined,
   now: number,
-) => pose === 'arms' || (offer !== undefined && now - offer.at < POSE_MS)
+) =>
+  pose === 'arms' ||
+  (offer !== undefined && now - offer.at < PARTNER_SEES_POSE_AFTER_MS)
 
 const bounded = (level: number) => Math.min(MAX_ANGER, Math.max(0, level))
 
@@ -239,7 +241,7 @@ export function relieved(mood: Mood, now: number): Mood {
   const level = angerNow(mood, now)
   return {
     ...mood,
-    level: Math.min(level, Math.max(1, level - RELIEF)),
+    level: Math.min(level, Math.max(1, level - RELIEF_POINTS)),
     at: now,
     relievedAt: now,
   }
@@ -255,8 +257,8 @@ export function hugStands(offers: Point, comes: Point) {
   return {
     offers: { ...offers, turn: Math.atan2(way.x, way.z) },
     comes: {
-      x: offers.x + way.x * HUG_GAP - way.z * HUG_SIDE,
-      z: offers.z + way.z * HUG_GAP + way.x * HUG_SIDE,
+      x: offers.x + way.x * HUG_GAP_M - way.z * HUG_SIDE,
+      z: offers.z + way.z * HUG_GAP_M + way.x * HUG_SIDE,
       turn: Math.atan2(-way.x, -way.z),
     },
   }

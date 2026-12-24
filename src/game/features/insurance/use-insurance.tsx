@@ -136,7 +136,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
           ? `The Kasse wants a photo of you. ${wanted}`
           : `The Kasse wants a photo of ${name}. The camera stands opposite the white wardrobe, and you choose which one to send.`
       case 'post':
-        return `The next card takes five to ten working days, so ${formatLeft(shown.sentAt! + rules.POST_MS - now)}.`
+        return `The next card takes five to ten working days, so ${formatLeft(shown.sentAt! + rules.NEW_CARD_TAKES_MS - now)}.`
       case 'card':
         return `The new card is in the mailbox, out on the landing.`
     }
@@ -144,7 +144,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
 
   const owed = rules.refundOf(mine.bill, now)
   const refund = owed
-    ? ` ${rules.DOCTOR} pays you back ${formatMoney(owed)} if you show a valid card in the next ${formatLeft(mine.bill!.at + rules.QUARTER_MS - now)}.`
+    ? ` ${rules.DOCTOR} pays you back ${formatMoney(owed)} if you show a valid card in the next ${formatLeft(mine.bill!.at + rules.REFUND_WITHIN_MS - now)}.`
     : ''
 
   const spots: Array<Spot> = []
@@ -195,7 +195,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     if (phase === 'photo')
       spots.push({
         id: 'kasse-timer',
-        ...rules.MARK,
+        ...rules.PHOTO_MARK,
         y: 1.7,
         reach: 0.7,
         label: 'Use the self-timer',

@@ -24,25 +24,25 @@ import { blobLook, isWearable, lookValidator } from './lib/look'
 import {
   EGG_MONEY,
   FOLK,
-  HELD_AGAINST_MS,
+  GRANDMA_MENTIONS_POLICE_MS,
   MAX_NAME,
   SPOILED_LEVEL,
   STRANGER,
   cleanName,
   findEgg,
-  forSpecies,
-  greeted,
+  withSpeciesName,
+  afterGreeting,
   helped,
-  inNames,
+  withFlatsNames,
   isFurious,
   isSpoiled,
   knownValidator,
   levelOf,
   moodOf,
   payFor,
-  sawLine,
+  grandmaSawLine,
   teased,
-  thanked,
+  afterSmallFavour,
   wantsHelp,
 } from './lib/people'
 import type { Known } from './lib/people'
@@ -124,7 +124,7 @@ async function befriend(
   const { money = 0, heal: health = 0, box } = gift
   // No room for it yet. They keep it until you bring them something again.
   if (box && now.boxes >= MAX_BOXES) return
-  const text = inNames(gift.text, townOf(now).changed)
+  const text = withFlatsNames(gift.text, townOf(now).changed)
   await remember(ctx, now, userId, personId, { ...known, gifted: true })
   const at = Date.now()
   // Two people can become a friend with the same favour.
@@ -220,7 +220,10 @@ export const answer = (
   feels: Infer<typeof reply>['feels'] = 'fine',
   liked = false,
 ): Infer<typeof reply> => ({
-  says: inNames(forSpecies(line, household.species), townOf(household).changed),
+  says: withFlatsNames(
+    withSpeciesName(line, household.species),
+    townOf(household).changed,
+  ),
   feels,
   liked,
 })
@@ -239,11 +242,11 @@ async function gossip(
     .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
     .order('desc')
     .take(12)
-  return sawLine(
+  return grandmaSawLine(
     latest.filter(({ by }) => by === userId).map(({ kind }) => kind),
     Boolean(
       household.players?.[userId]?.offences?.some(
-        ({ at }) => Date.now() - at < HELD_AGAINST_MS,
+        ({ at }) => Date.now() - at < GRANDMA_MENTIONS_POLICE_MS,
       ),
     ),
     Math.random(),
@@ -279,7 +282,7 @@ export const talk = mutation({
       )
     }
     if (how === 'greet') {
-      const after = greeted(before, Date.now())
+      const after = afterGreeting(before, Date.now())
       if (after !== before)
         await remember(ctx, household, user._id, personId, after)
       if (mood === 'fedUp') return answer(household, person.cold, 'cross')
@@ -470,7 +473,7 @@ export const findOne = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} looked closely: ${inNames(egg.found, townOf(household).changed)}`,
+      `${name} looked closely: ${withFlatsNames(egg.found, townOf(household).changed)}`,
       {
         kind: 'egg',
         by: user._id,
@@ -533,7 +536,7 @@ export const returnBowl = mutation({
       kitchen: { ...kitchen, bowl: { fullAt: now + REFILL_MS } },
     }))
     const known = knownTo(household, user._id, 'grandma')
-    await remember(ctx, household, user._id, 'grandma', thanked(known))
+    await remember(ctx, household, user._id, 'grandma', afterSmallFavour(known))
     await logEvent(
       ctx,
       household._id,

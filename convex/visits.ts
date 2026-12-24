@@ -14,7 +14,12 @@ import {
   heldSpot,
   heldValidator,
 } from './lib/care'
-import { DOES, cookedName, mealValidator, panValidator } from './lib/cooking'
+import {
+  MEAL_DOES,
+  cookedName,
+  mealValidator,
+  panValidator,
+} from './lib/cooking'
 import { doingOf } from './lib/doing'
 import { fullFor } from './lib/doner'
 import type { Resident } from './lib/features'
@@ -27,7 +32,7 @@ import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
-import { leftBy } from './lib/trash'
+import { leftWhenEaten } from './lib/trash'
 import * as rules from './lib/visits'
 import { endVisit, patchVisits, sendAllOut } from './lib/visiting'
 import { stepOf } from './lib/whereabouts'
@@ -165,8 +170,8 @@ export const greet = mutation({
     const { crossUntil = 0, stroke, held } = host.care ?? {}
     if (crossUntil > now)
       throw new ConvexError(`${host.petName} wants to be left alone.`)
-    if (now - (stroke?.at ?? 0) < rules.GREET_AGAIN_MS) return null
-    const feels = rules.greets(host.species, Math.random)
+    if (now - (stroke?.at ?? 0) < rules.PET_GREETS_AGAIN_MS) return null
+    const feels = rules.petGreetsStranger(host.species, Math.random)
     const there = held && held.until > now ? held : heldAt(spot)
     await patchHousehold(ctx, host, ({ care = {} }) => ({
       care: {
@@ -222,7 +227,7 @@ export const snack = mutation({
     if (stockOf(kitchen, food) < 1) throw new ConvexError('That is all gone.')
     const left = withStock(kitchen, food, -1)
     await patchHousehold(ctx, host, { kitchen: left })
-    await addTrash(ctx, host._id, ...leftBy(left, [food]))
+    await addTrash(ctx, host._id, ...leftWhenEaten(left, [food]))
     const what = `some of your ${FOOD[food].name.toLowerCase()}`
     await hasEatenThere(ctx, host, who, rules.SNACKS[food], what)
     return null
@@ -242,7 +247,7 @@ export const dine = mutation({
       throw new ConvexError('There is nothing on the table.')
     await patchHousehold(ctx, host, { kitchen: eatenFrom(kitchen, place) })
     const what = `a portion of your ${cookedName(meal.dish)}`
-    await hasEatenThere(ctx, host, who, DOES[meal.how], what)
+    await hasEatenThere(ctx, host, who, MEAL_DOES[meal.how], what)
     return null
   },
 })

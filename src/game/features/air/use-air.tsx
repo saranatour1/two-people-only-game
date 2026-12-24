@@ -2,8 +2,8 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
-  COLD,
-  STALE,
+  BREATH_SHOWS_BELOW,
+  GLASS_STEAMS_UP_BELOW,
   airAt,
   dialOf,
   windowOf,
@@ -83,11 +83,14 @@ export function useAir(game: FeatureGame | null): Additions | null {
     parked && window === 'closed' ? { ...air, measured: undefined } : air,
     now,
   )
-  const cold = degrees < COLD && game !== null
+  const cold = degrees < BREATH_SHOWS_BELOW && game !== null
   const partnerAt = game?.partner?.spot
   const partner = partnerAt?.place === 'flat' ? partnerAt : null
 
-  const steam = Math.min(1, Math.max(0, (STALE - fresh) / (STALE / 2)))
+  const steam = Math.min(
+    1,
+    Math.max(0, (GLASS_STEAMS_UP_BELOW - fresh) / (GLASS_STEAMS_UP_BELOW / 2)),
+  )
   const scene = (
     <Scene
       window={window}

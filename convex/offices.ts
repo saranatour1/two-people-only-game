@@ -180,12 +180,12 @@ export const handIn = mutation({
     const { offices, residents = [] } = household
     if (offices?.readyAt !== undefined || allHavePermits(offices, residents))
       throw new ConvexError('There is nothing left to apply for.')
-    const said = rules.handIn(offices?.papers ?? [], offices?.asked)
+    const said = rules.handInFolder(offices?.papers ?? [], offices?.asked)
     if (said.result === 'missing') {
       // Your turn is over, and the paper is still not there.
       await patchOffices(ctx, household, (now) => ({
         ...without('permit')(now),
-        asked: now.asked ?? rules.FIRST_ASKED,
+        asked: now.asked ?? rules.PAPERS_ON_SIGN,
       }))
       return said
     }
@@ -273,7 +273,9 @@ export const takeJob = mutation({
     requireOpen('office')
     const now = Date.now()
     const hasPermit = household.offices?.permits?.includes(user._id) ?? false
-    const job = rules.offersAt(now, hasPermit).find(({ id }) => id === jobId)
+    const job = rules
+      .jobsOnBoardAt(now, hasPermit)
+      .find(({ id }) => id === jobId)
     if (!job) throw new ConvexError('That one is gone. Look at the board.')
     if ((await usersIn(ctx, household._id)).length < MAX_PLAYERS)
       throw new ConvexError('Jobs need two of you. Invite someone.')

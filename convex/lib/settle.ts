@@ -113,11 +113,11 @@ const oneOf = (many: number, random: () => number) =>
   Math.min(many - 1, Math.floor(random() * many))
 
 /** A pick as it is stored: the die is rolled right away, under its cup. */
-export const kept = (pick: string, random: () => number) =>
+export const pickToStore = (pick: string, random: () => number) =>
   pick === ROLL ? String(oneOf(SIDES, random) + 1) : pick
 
 /** Each one beats the one before it, and rock beats the last. */
-const beats = (one: string, other: string) =>
+const winsOver = (one: string, other: string) =>
   (HANDS.findIndex((hand) => hand === one) -
     HANDS.findIndex((hand) => hand === other) +
     HANDS.length) %
@@ -125,7 +125,7 @@ const beats = (one: string, other: string) =>
   1
 
 /** How a round ends. Null while somebody still has to pick. */
-export function outcome(
+export function outcomeOfRound(
   round: Round,
   other: UserId,
   random: () => number,
@@ -137,7 +137,7 @@ export function outcome(
   switch (way) {
     case 'hands':
       if (first === second) return {}
-      return { loser: beats(first, second) ? other : by }
+      return { loser: winsOver(first, second) ? other : by }
     case 'coin': {
       const landed = COIN[oneOf(COIN.length, random)]
       return { landed, loser: second === landed ? by : other }
@@ -151,7 +151,7 @@ export function outcome(
 }
 
 /** A round as one of the two may see it: that the other has picked, and not what. */
-export const roundFor = (
+export const roundAsSeenBy = (
   { id, job, way, by, again = false, picks }: Round,
   userId: UserId,
 ) => ({
@@ -177,7 +177,7 @@ export function withoutJob(settle: Settle | undefined, job: Job) {
 }
 
 /** Leaves out everything about somebody who has moved out since. */
-export function among(
+export function onlyResidents(
   { round, last, owes = [] }: Settle,
   residents: ReadonlyArray<UserId>,
 ) {
@@ -191,7 +191,7 @@ export function among(
 }
 
 /** Whether there is anything to do about a job at all right now. */
-export function isOpen(
+export function canBeSettled(
   job: Job,
   flat: {
     /** The pet is at home, and not in the tub. */
@@ -216,7 +216,7 @@ export function isOpen(
 }
 
 /** What the loser has to do, as in "Anna has to …". */
-export function duty(job: Job, petName: string): string {
+export function dutyText(job: Job, petName: string): string {
   switch (job) {
     case 'feed':
       return `feed ${petName}`
@@ -232,7 +232,7 @@ export function duty(job: Job, petName: string): string {
 }
 
 /** For the diary: "Anna lost …". */
-export const LOST: Record<Way, string> = {
+export const HOW_IT_WAS_LOST: Record<Way, string> = {
   hands: 'lost at rock paper scissors',
   coin: 'lost the coin toss',
   dice: 'rolled the lower number',

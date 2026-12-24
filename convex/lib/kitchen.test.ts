@@ -6,14 +6,14 @@ import { isBottled } from './drinks.ts'
 import {
   FOOD,
   FOOD_IDS,
-  MAX_LOOSE,
+  MAX_FOOD_ON_TABLE,
   PET_FOOD,
-  clear,
-  isCaught,
+  takeOffTable,
+  isOnlyFromRiver,
   isSet,
-  moved,
-  put,
-  putAll,
+  petFoodMoved,
+  putOnTable,
+  putArmfulOnTable,
   stockOf,
   bought,
   unpacked,
@@ -22,7 +22,7 @@ import type { Kitchen } from './kitchen.ts'
 
 test('a flat that never bought anything has something to cook with', () => {
   const there = FOOD_IDS.filter((id) => stockOf({}, id) > 0)
-  assert.ok(!there.some((id) => isBottled(id) || isCaught(id)))
+  assert.ok(!there.some((id) => isBottled(id) || isOnlyFromRiver(id)))
   const ready = COOKBOOK.filter(
     ({ after, needs }) =>
       !after && needs.every((id) => there.some((one) => one === id)),
@@ -36,24 +36,27 @@ test('everything the supermarket sells goes into some dish', () => {
 })
 
 test('food on the table is no longer in the fridge, and goes back', () => {
-  const laid = put({}, 'butter') as Kitchen
+  const laid = putOnTable({}, 'butter') as Kitchen
   assert.deepEqual(laid.table, ['butter'])
   assert.equal(stockOf(laid, 'butter'), stockOf({}, 'butter') - 1)
-  const cleared = clear(laid, 'butter')!
+  const cleared = takeOffTable(laid, 'butter')!
   assert.deepEqual(cleared.table, [])
   assert.equal(stockOf(cleared, 'butter'), stockOf({}, 'butter'))
-  assert.equal(clear(cleared, 'butter'), null)
+  assert.equal(takeOffTable(cleared, 'butter'), null)
 })
 
 test('nothing lands on the table twice, or when there is none', () => {
-  assert.equal(typeof put({ table: ['plates'] }, 'plates'), 'string')
-  assert.equal(typeof put({ stock: { egg: 0 } }, 'egg'), 'string')
+  assert.equal(typeof putOnTable({ table: ['plates'] }, 'plates'), 'string')
+  assert.equal(typeof putOnTable({ stock: { egg: 0 } }, 'egg'), 'string')
 })
 
 test('a full table still has room for the dishes', () => {
-  const table = FOOD_IDS.slice(0, MAX_LOOSE)
-  assert.equal(typeof put({ table }, FOOD_IDS[MAX_LOOSE]), 'string')
-  assert.equal(typeof put({ table }, 'glasses'), 'object')
+  const table = FOOD_IDS.slice(0, MAX_FOOD_ON_TABLE)
+  assert.equal(
+    typeof putOnTable({ table }, FOOD_IDS[MAX_FOOD_ON_TABLE]),
+    'string',
+  )
+  assert.equal(typeof putOnTable({ table }, 'glasses'), 'object')
 })
 
 test('a table is set with plates, cutlery and glasses', () => {
@@ -78,12 +81,12 @@ test('sealed pet food keeps behind a wooden door, fresh food in the fridge', () 
 })
 
 test('pet food moves from the door to the kitchen and back', () => {
-  const put = moved({ inventory: { tuna: 2, wand: 1 } }, 'tuna', 2)
+  const put = petFoodMoved({ inventory: { tuna: 2, wand: 1 } }, 'tuna', 2)
   assert.deepEqual(put, {
     inventory: { tuna: 0, wand: 1 },
     away: { tuna: 2 },
   })
-  assert.deepEqual(moved(put, 'tuna', -1), {
+  assert.deepEqual(petFoodMoved(put, 'tuna', -1), {
     inventory: { tuna: 1, wand: 1 },
     away: { tuna: 1 },
   })
@@ -100,11 +103,11 @@ test('shopping comes in packs, and counts once it is out of the bag', () => {
 })
 
 test('an armful goes on the table at once, and what does not fit stays', () => {
-  const all = putAll({}, ['plates', 'glasses', 'cutlery'])
+  const all = putArmfulOnTable({}, ['plates', 'glasses', 'cutlery'])
   assert.equal(isSet(all.kitchen.table), true)
   assert.deepEqual([all.left, all.why], [[], null])
 
-  const some = putAll({}, ['egg', 'egg', 'bread'])
+  const some = putArmfulOnTable({}, ['egg', 'egg', 'bread'])
   assert.deepEqual(some.kitchen.table, ['egg', 'bread'])
   assert.deepEqual(some.left, ['egg'])
   assert.equal(typeof some.why, 'string')

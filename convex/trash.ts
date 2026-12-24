@@ -7,7 +7,7 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
-import { inNames } from './lib/people'
+import { withFlatsNames } from './lib/people'
 import { usersIn } from './lib/residents'
 import * as rules from './lib/trash'
 import { payable } from './lib/trouble'
@@ -60,7 +60,7 @@ export const sort = mutation({
   handler: async (ctx, { piece, bin }) => {
     const { user, household } = await requireAtBins(ctx)
     const before = household.trash ?? {}
-    const done = rules.sorted(before, piece, bin, Date.now())
+    const done = rules.putInBin(before, piece, bin, Date.now())
     if (!done) throw new ConvexError('That is gone already.')
     const { trash, right, paid } = done
     if (trash.pile?.length === 0)
@@ -70,8 +70,8 @@ export const sort = mutation({
       await patchHousehold(ctx, household, { trash })
       return { right }
     }
-    const text = inNames(
-      `${rules.ROW} in a row in the right bin. Herr Brammer shook your hand. There was money in it.`,
+    const text = withFlatsNames(
+      `${rules.RIGHT_IN_A_ROW_TO_MOVE_HIM} in a row in the right bin. Herr Brammer shook your hand. There was money in it.`,
       household.people?.changed,
     )
     await patchHousehold(ctx, household, {
@@ -93,7 +93,7 @@ export const takeOut = mutation({
   returns: v.null(),
   handler: async (ctx, wrong) => {
     const { household } = await requireAtBins(ctx)
-    const trash = rules.takenOut(household.trash ?? {}, wrong)
+    const trash = rules.takenOutOfBin(household.trash ?? {}, wrong)
     if (!trash) throw new ConvexError('That is gone already.')
     await patchHousehold(ctx, household, { trash })
     return null
@@ -121,9 +121,12 @@ export const inspect = internalMutation({
       })
       return null
     }
-    const { trash: after, fine } = rules.inspected(trash)
+    const { trash: after, fine } = rules.afterInspection(trash)
     const money = payable(household.wallet, fine)
-    const text = inNames(rules.report(trash.wrong), household.people?.changed)
+    const text = withFlatsNames(
+      rules.inspectionReport(trash.wrong),
+      household.people?.changed,
+    )
     await patchHousehold(ctx, household, {
       wallet: household.wallet - money,
       trash: {
@@ -142,6 +145,6 @@ export const inspect = internalMutation({
 /** Everything about the bins that both players see. Never reads `users`. */
 export const view = homeView({
   returns: rules.shown,
-  of: (home) => rules.shownOf(home.trash ?? {}),
+  of: (home) => rules.trashForBrowser(home.trash ?? {}),
 })
 export const current = homeQuery(view)

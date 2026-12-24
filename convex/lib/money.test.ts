@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   EXCUSES,
-  OWN_CALL_MS,
+  DAY_OFF_AFTER_OWN_CALL_MS,
   OWN_SICK_PAY,
-  SICK_SHARE,
-  believes,
+  SICK_PAY_SHARE,
+  chanceBossBelieves,
 } from './care.ts'
 import {
   FOODS,
@@ -22,7 +22,7 @@ import {
 } from './catalog.ts'
 import { GAME_DAY } from './clock.ts'
 import { OPEN_SHIFTS } from './parked.ts'
-import { grownUp, rollTastes } from './tastes.ts'
+import { withTasteForNewFoods, rollTastes } from './tastes.ts'
 
 /** Whether two people can feed a pet with what they earn, and nothing is free money. */
 
@@ -79,7 +79,7 @@ test('a pet from before there was more to buy likes some of that too', () => {
   for (const okayFoods of [['kibble'], ['tuna', 'raw']])
     for (const roll of even(20)) {
       const before = { lovedFood: 'pate', okayFoods, lovedToy: 'tree' }
-      const after = grownUp(before, () => roll)
+      const after = withTasteForNewFoods(before, () => roll)
       assert.equal(after.lovedFood, 'pate')
       assert.deepEqual(after.okayFoods.slice(0, okayFoods.length), okayFoods)
       const added = after.okayFoods.slice(okayFoods.length)
@@ -87,7 +87,7 @@ test('a pet from before there was more to buy likes some of that too', () => {
       assert.ok(added.every((id) => !FIRST.includes(id)))
       // It makes up its mind once.
       assert.equal(
-        grownUp(after, () => 0),
+        withTasteForNewFoods(after, () => 0),
         after,
       )
     }
@@ -134,10 +134,10 @@ test('a longer job pays more, but none pays far more by the minute', () => {
 test('calling in sick never pays better than going to work', () => {
   for (const { id } of EXCUSES)
     for (const onLap of [true, false]) {
-      const chance = believes({ excuse: id, onLap, trust: 100 })
+      const chance = chanceBossBelieves({ excuse: id, onLap, trust: 100 })
       for (const { pay } of [flyers, cafe])
-        assert.ok(chance * pay * SICK_SHARE < pay / 2, id)
+        assert.ok(chance * pay * SICK_PAY_SHARE < pay / 2, id)
     }
   const slowest = Math.min(...SHIFTS.map((job) => job.pay / job.durationMs))
-  assert.ok(OWN_SICK_PAY / OWN_CALL_MS < slowest)
+  assert.ok(OWN_SICK_PAY / DAY_OFF_AFTER_OWN_CALL_MS < slowest)
 })

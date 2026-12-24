@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from './clock.ts'
 import {
-  AMBULANCE_MS,
+  AMBULANCE_ARRIVES_MS,
   COIN,
   NURSE_EVERY_MS,
   SALAD_HURTS,
@@ -12,11 +12,11 @@ import {
   canNurse,
   doorHurts,
   hospitalBill,
-  hurtsAtMost,
+  hurtWithoutKilling,
   illness,
-  lastsUntil,
+  tooLateAt,
   nearCoin,
-  obituary,
+  obituaryText,
   saladKills,
   saladStage,
   saladWarned,
@@ -111,9 +111,9 @@ test('a scratch only kills someone who was scratched a moment ago', () => {
 })
 
 test('a scratch that is a warning leaves some health', () => {
-  assert.equal(hurtsAtMost(30, 100), 30)
-  assert.equal(hurtsAtMost(30, 12), 11)
-  assert.equal(hurtsAtMost(30, 1), 0)
+  assert.equal(hurtWithoutKilling(30, 100), 30)
+  assert.equal(hurtWithoutKilling(30, 12), 11)
+  assert.equal(hurtWithoutKilling(30, 1), 0)
 })
 
 test('no sleep warns twice, and sleeping starts it over', () => {
@@ -129,9 +129,12 @@ test('the coin is only in reach from beside it', () => {
 })
 
 test('the diary mentions a partner only if there is one', () => {
-  assert.match(obituary('train', 'Anna', 'Ben'), /Ben died too/)
-  assert.doesNotMatch(obituary('train', 'Anna', null), /died too/)
-  assert.match(obituary('scratch', 'Anna', 'Ben'), /Anna.*bath.*Ben died too/)
+  assert.match(obituaryText('train', 'Anna', 'Ben'), /Ben died too/)
+  assert.doesNotMatch(obituaryText('train', 'Anna', null), /died too/)
+  assert.match(
+    obituaryText('scratch', 'Anna', 'Ben'),
+    /Anna.*bath.*Ben died too/,
+  )
 })
 
 test('nobody hits the floor without time to feel it, or dies there at once', () => {
@@ -144,8 +147,8 @@ test('nobody hits the floor without time to feel it, or dies there at once', () 
 })
 
 test('an ambulance is faster than dying, even for someone alone', () => {
-  assert.ok(lastsUntil(NOW, false) - NOW > AMBULANCE_MS)
-  assert.ok(lastsUntil(NOW, true) > lastsUntil(NOW, false))
+  assert.ok(tooLateAt(NOW, false) - NOW > AMBULANCE_ARRIVES_MS)
+  assert.ok(tooLateAt(NOW, true) > tooLateAt(NOW, false))
 })
 
 test('it shows more and more how ill somebody is', () => {

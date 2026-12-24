@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  ASK_LASTS_MS,
+  PHONE_OFFER_LASTS_MS,
   ERRANDS,
   errandOf,
   isErrandPlace,
@@ -49,6 +49,6 @@ test('a favour that a flat stored before there were several is still known', () 
 })
 
 test('an offer does not wait forever', () => {
-  assert.ok(isOpen({ at: now }, now + ASK_LASTS_MS - 1))
-  assert.ok(!isOpen({ at: now }, now + ASK_LASTS_MS))
+  assert.ok(isOpen({ at: now }, now + PHONE_OFFER_LASTS_MS - 1))
+  assert.ok(!isOpen({ at: now }, now + PHONE_OFFER_LASTS_MS))
 })

@@ -86,16 +86,16 @@ export const isSilly = (shot: ShotId | undefined) =>
   shot !== undefined && shot !== 'good'
 
 /** In front of the white wardrobe, where whoever is on the photo stands. */
-export const MARK = { x: -5.35, z: -0.95, turn: Math.PI / 2 }
+export const PHOTO_MARK = { x: -5.35, z: -0.95, turn: Math.PI / 2 }
 export const CAMERA = { x: -3.6, z: -0.95, turn: -Math.PI / 2 }
 /** How far from the mark still counts as on it. */
-const ON_MARK = 0.75
+const ON_MARK_WITHIN_M = 0.75
 export const isOnMark = (spot: { place: string; x: number; z: number }) =>
   spot.place === 'flat' &&
-  Math.hypot(spot.x - MARK.x, spot.z - MARK.z) <= ON_MARK
+  Math.hypot(spot.x - PHOTO_MARK.x, spot.z - PHOTO_MARK.z) <= ON_MARK_WITHIN_M
 
 /** Whoever fools around in front of the camera is on file like that. */
-const POSED: Partial<Record<string, ShotId>> = {
+const SHOT_FOR_POSE: Partial<Record<string, ShotId>> = {
   laugh: 'laugh',
   sulk: 'sulk',
   sad: 'sulk',
@@ -111,21 +111,21 @@ const POSED: Partial<Record<string, ShotId>> = {
   hop: 'blur',
 }
 /** What standing like that gives, when nothing goes wrong. */
-export function posedAs(spot: { turn: number; gesture?: { id: string } }) {
-  const posed = spot.gesture && POSED[spot.gesture.id]
+export function shotOfPose(spot: { turn: number; gesture?: { id: string } }) {
+  const posed = spot.gesture && SHOT_FOR_POSE[spot.gesture.id]
   if (posed) return posed
-  return Math.cos(spot.turn - MARK.turn) < -0.2 ? 'back' : 'good'
+  return Math.cos(spot.turn - PHOTO_MARK.turn) < -0.2 ? 'back' : 'good'
 }
 
 /** `random` gives numbers from 0 to 1, without 1. */
-const pick = <T>(from: ReadonlyArray<T>, random: () => number) =>
+const pickOne = <T>(from: ReadonlyArray<T>, random: () => number) =>
   from[Math.floor(random() * from.length)]
 
 /** Three photos in a row: one of what was there, and two of what happened. */
 export function takeBurst(posed: ShotId, random: () => number): Array<ShotId> {
   const shots: Array<ShotId> = [posed]
   while (shots.length < SHOTS_AT_ONCE) {
-    const next = pick(
+    const next = pickOne(
       SILLY.filter((id) => !shots.includes(id)),
       random,
     )
@@ -134,7 +134,7 @@ export function takeBurst(posed: ShotId, random: () => number): Array<ShotId> {
   return shots
 }
 /** The app picks one itself, and it has an eye for it. */
-export const takeSelfie = (random: () => number) => pick(SILLY, random)
+export const takeSelfie = (random: () => number) => pickOne(SILLY, random)
 
 // What is stored
 
@@ -196,17 +196,17 @@ export type Shown = Infer<typeof shownValidator>
 // The card
 
 /** The card that everyone has already when they move into their first flat. */
-export const FIRST_MS = 40 * MINUTE
+export const FIRST_CARD_LASTS_MS = 40 * MINUTE
 export const VALID_MS = 3 * DAY
 /** The Kasse writes this long before a card expires. */
-export const NOTICE_MS = 30 * MINUTE
+export const LETTER_BEFORE_EXPIRY_MS = 30 * MINUTE
 /** Five to ten working days, in the time of the game. */
-export const POST_MS = 4 * MINUTE
+export const NEW_CARD_TAKES_MS = 4 * MINUTE
 
 export const cardOf = (
   insured: Pick<Insured, 'card'> | undefined,
   movedInAt: number,
-): Card => insured?.card ?? { until: movedInAt + FIRST_MS }
+): Card => insured?.card ?? { until: movedInAt + FIRST_CARD_LASTS_MS }
 export const isValid = ({ until }: Pick<Card, 'until'>, now: number) =>
   now < until
 
@@ -223,9 +223,10 @@ export function phaseOf(
   }: { card: Pick<Card, 'until'>; readAt?: number; sentAt?: number },
   now: number,
 ): Phase {
-  if (sentAt !== undefined) return now < sentAt + POST_MS ? 'post' : 'card'
+  if (sentAt !== undefined)
+    return now < sentAt + NEW_CARD_TAKES_MS ? 'post' : 'card'
   if (readAt !== undefined) return 'photo'
-  return now < card.until - NOTICE_MS ? 'fine' : 'letter'
+  return now < card.until - LETTER_BEFORE_EXPIRY_MS ? 'fine' : 'letter'
 }
 
 /** The next card, in the envelope. */
@@ -269,22 +270,22 @@ export const CHECKUP_BONUS = 15
 export const LAUGH_BONUS = 5
 export const PRIVATE_FEE = 25
 /** With a card, once in this time. The others are ill as well. */
-export const TREAT_EVERY_MS = 20 * MINUTE
+export const TREATED_EVERY_MS = 20 * MINUTE
 /** Until the end of the quarter the doctor must pay back, if you show a card. */
-export const QUARTER_MS = HOUR
+export const REFUND_WITHIN_MS = HOUR
 
 export const refundOf = (bill: Insured['bill'], now: number) =>
-  bill && now < bill.at + QUARTER_MS ? bill.amount : 0
+  bill && now < bill.at + REFUND_WITHIN_MS ? bill.amount : 0
 
 /** What the doctor does with someone who shows this card. */
-export function visit(
+export function doctorsVisit(
   { card, bill, treatedAt }: Pick<Shown, 'card' | 'bill' | 'treatedAt'>,
   health: number,
   now: number,
 ) {
   const valid = isValid(card, now)
   const hurt = health < MAX_HEALTH
-  const tooSoon = treatedAt !== undefined && now < treatedAt + TREAT_EVERY_MS
+  const tooSoon = treatedAt !== undefined && now < treatedAt + TREATED_EVERY_MS
   const checkup = valid && !card.checked
   return {
     valid,

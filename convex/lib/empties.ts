@@ -8,7 +8,7 @@ import type { BottleId } from './sleep.ts'
 
 const MINUTE = 60_000
 /** From one drink to the next. */
-export const ROUND_MS = 10 * MINUTE
+export const NEXT_DRINK_EVERY_MS = 10 * MINUTE
 /** How long they drink, and until when they hold on to the empty one. */
 export const DRINKS_MS = 90_000
 export const HOLDS_MS = 6 * MINUTE
@@ -41,7 +41,7 @@ export const EMPTIES: Record<string, { bottle: BottleId; says: string }> = {
 }
 
 /** What they say when you walk past and they are done. */
-export const OFFER = 'Are you collecting? I am done with this one.'
+export const EMPTY_BOTTLE_OFFER = 'Are you collecting? I am done with this one.'
 
 /**
  * The drink somebody has in their hand at a moment, or null. `round` tells it
@@ -51,9 +51,9 @@ export function drinkOf(personId: string, now: number, taken?: number) {
   if (!Object.hasOwn(EMPTIES, personId)) return null
   // Not everybody at once.
   const ids = Object.keys(EMPTIES)
-  const later = (ids.indexOf(personId) * 4 * ROUND_MS) / ids.length
-  const round = Math.floor((now + later) / ROUND_MS)
-  const into = now + later - round * ROUND_MS
+  const later = (ids.indexOf(personId) * 4 * NEXT_DRINK_EVERY_MS) / ids.length
+  const round = Math.floor((now + later) / NEXT_DRINK_EVERY_MS)
+  const into = now + later - round * NEXT_DRINK_EVERY_MS
   if (into >= HOLDS_MS || (taken !== undefined && taken >= round)) return null
   return {
     bottle: EMPTIES[personId].bottle,

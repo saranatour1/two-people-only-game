@@ -19,7 +19,7 @@ import {
   MAX_HIDDEN,
   MAX_POST_LENGTH,
   POST_COOLDOWN_MS,
-  RANT_GAP_MS,
+  RANT_ABOUT_FLAT_EVERY_MS,
   REPORTS_TO_HIDE,
   answerTo,
   checkName,
@@ -702,7 +702,10 @@ export const hooks: Hooks<'forum'> = {
   event: async (ctx, { householdId }) => {
     const now = Date.now()
     const household = await ctx.db.get('households', householdId)
-    if (!household || (household.forum?.rantedAt ?? 0) + RANT_GAP_MS > now)
+    if (
+      !household ||
+      (household.forum?.rantedAt ?? 0) + RANT_ABOUT_FLAT_EVERY_MS > now
+    )
       return false
     const happened = await ctx.db
       .query('events')

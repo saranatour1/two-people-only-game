@@ -15,7 +15,7 @@ export async function carAt(
   { _id, driving }: Doc<'households'>,
   now: number,
 ): Promise<{ x: number; z: number }> {
-  const { parked = rules.START, driver } = driving ?? {}
+  const { parked = rules.FIRST_PARKING, driver } = driving ?? {}
   const atWheel =
     driver &&
     (await residentsOf(ctx, _id)).find(
@@ -31,11 +31,11 @@ export const take = mutation({
   returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
-    const { parked = rules.START, driver } = household.driving ?? {}
+    const { parked = rules.FIRST_PARKING, driver } = household.driving ?? {}
     const { spot } = user
     if (
       spot?.place !== 'town' ||
-      Math.hypot(spot.x - parked.x, spot.z - parked.z) > rules.REACH
+      Math.hypot(spot.x - parked.x, spot.z - parked.z) > rules.CAR_DOOR_REACH_M
     )
       throw new ConvexError('You are too far from the car.')
     const now = Date.now()
@@ -81,7 +81,7 @@ export const park = mutation({
 export const view = homeView({
   returns: rules.parkingValidator,
   of: (home) => {
-    return home.driving?.parked ?? rules.START
+    return home.driving?.parked ?? rules.FIRST_PARKING
   },
 })
 export const current = homeQuery(view)

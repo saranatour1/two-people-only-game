@@ -6,7 +6,7 @@ export const MOMENT_EVERY_MS = 40_000
 export const MOMENT_OPEN_MS = 30_000
 export const TIP = 3
 /** An answer may take a moment to arrive. */
-const LATE_MS = 3_000
+const ANSWER_MAY_BE_LATE_MS = 3_000
 
 export type Moment = {
   says: string
@@ -338,7 +338,7 @@ const AT_WORK: Record<string, ReadonlyArray<Moment>> = {
 }
 
 /** For the jobs from the Agentur für Arbeit, which are never the same for long. */
-const ANYWHERE: ReadonlyArray<Moment> = [
+const MOMENTS_IN_ANY_JOB: ReadonlyArray<Moment> = [
   {
     says: '“Mahlzeit,” says somebody. It is ten in the morning.',
     answers: ['“Mahlzeit”', '“Good morning”'],
@@ -383,7 +383,7 @@ const ANYWHERE: ReadonlyArray<Moment> = [
 type Shift = { name: string; endsAt: number; answered?: number }
 
 /** How long a shift takes, also one from the Agentur für Arbeit. */
-export const lengthOf = ({ name }: Pick<Shift, 'name'>) => {
+export const shiftLengthOf = ({ name }: Pick<Shift, 'name'>) => {
   const job = jobNamed(name)
   return job
     ? durationOf(job)
@@ -403,16 +403,16 @@ export function momentAt(
   if (left <= 0) return null
   const number = Math.ceil(left / MOMENT_EVERY_MS) - 1
   const opened = (number + 1) * MOMENT_EVERY_MS
-  if (opened > lengthOf(shift)) return null
+  if (opened > shiftLengthOf(shift)) return null
   if (opened - left > MOMENT_OPEN_MS + late) return null
   if (shift.answered === number) return null
   const job = SHIFTS.find(({ name }) => name === shift.name)
-  const list = (job && AT_WORK[job.id]) ?? ANYWHERE
+  const list = (job && AT_WORK[job.id]) ?? MOMENTS_IN_ANY_JOB
   // Every shift starts somewhere else in the list, and none repeats before the end.
   const first = Math.floor(shift.endsAt / 1000)
   return { number, moment: list[(first + number) % list.length] }
 }
 
 /** The same for an answer that has just arrived. */
-export const answeredAt = (shift: Shift, now: number) =>
-  momentAt(shift, now, LATE_MS)
+export const momentOfAnswer = (shift: Shift, now: number) =>
+  momentAt(shift, now, ANSWER_MAY_BE_LATE_MS)

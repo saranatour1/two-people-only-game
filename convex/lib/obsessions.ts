@@ -322,21 +322,24 @@ export const obsessionWith = (pieceId: string) =>
 export const findPiece = (pieceId: string) =>
   obsessionWith(pieceId)?.pieces.find(({ id }) => id === pieceId)
 /** Whether a townsperson has the same obsession. */
-export const shares = (townspersonId: string, obsessionId: string) =>
+export const sharesObsession = (townspersonId: string, obsessionId: string) =>
   findObsession(obsessionId)?.expert === townspersonId
 
 const MINUTE = 60_000
 /** Without a new piece or anyone to talk to, they turn grumpy. */
 export const GRUMPY_AFTER_MS = 15 * MINUTE
 /** An obsession takes at least this long, unless you have it all. */
-export const SWITCH_AFTER_MS = 10 * MINUTE
+export const NEXT_OBSESSION_AFTER_MS = 10 * MINUTE
 /** How long the same things stay for sale. */
 export const RESTOCK_MS = 5 * MINUTE
 export const DEAL_MS = 6 * MINUTE
 /** Someone who has just been listened to has nothing new to say. */
 export const LISTEN_AGAIN_MS = 2 * MINUTE
 /** The next box on a pavement, after you took one. */
-export const FIND_GAP_MS = { min: 4 * MINUTE, max: 8 * MINUTE } as const
+export const NEXT_PAVEMENT_BOX_MS = {
+  min: 4 * MINUTE,
+  max: 8 * MINUTE,
+} as const
 
 export const SURPRISE_PRICE = 12
 export const PRICES: Record<Rarity, { min: number; max: number }> = {
@@ -393,7 +396,7 @@ const priceOf = ({ rarity }: Piece, random: Random) => {
  * Three different pieces for sale, but not `except`, which is a bargain already.
  * What they miss comes first, as it does.
  */
-export function stock(
+export function piecesForSale(
   obsession: Obsession,
   pieces: Collection,
   random: Random,
@@ -412,7 +415,7 @@ export function stock(
 }
 
 /** Something good for less than it ever costs, but not for long. */
-export function deal(
+export function cheapOffer(
   obsession: Obsession,
   pieces: Collection,
   random: Random,
@@ -425,7 +428,7 @@ export function deal(
 }
 
 /** Never below this share of the price. */
-const LOWEST = 0.6
+const LOWEST_PRICE_SHARE = 0.6
 export type Answer = 'lower' | 'no' | 'insulted'
 
 /** One try per piece. Whoever looks desperate gets less. */
@@ -438,7 +441,7 @@ export function haggle(
   if (luck < (grumpy ? 0.2 : 0.5))
     return {
       answer: 'lower',
-      price: Math.ceil(price * (LOWEST + random() * 0.25)),
+      price: Math.ceil(price * (LOWEST_PRICE_SHARE + random() * 0.25)),
     }
   return { answer: luck < 0.8 ? 'no' : 'insulted', price }
 }

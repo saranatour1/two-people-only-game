@@ -1,5 +1,5 @@
 import type { Parking } from '../../../../convex/lib/driving'
-import { START } from '../../../../convex/lib/driving'
+import { FIRST_PARKING } from '../../../../convex/lib/driving'
 import { CAR } from '../../outdoors/obstacles'
 import type { Obstacle } from '../../outdoors/obstacles'
 import type { Neighbour } from '../../world/stage'
@@ -26,9 +26,9 @@ export const isSeat = (id: string | undefined): id is SeatId =>
   id !== undefined && Object.hasOwn(SEATS, id)
 
 /** The car while you drive it yourself. It changes every frame, so not state. */
-export const own: Moving = { ...START, speed: 0, steer: 0 }
+export const own: Moving = { ...FIRST_PARKING, speed: 0, steer: 0 }
 /** The car at all other times: parked, or with your partner at the wheel. */
-export const seen = newSeen(START)
+export const seen = newSeen(FIRST_PARKING)
 /** Where your partner is this very frame. Set by use-driving. */
 export const partner: { now: () => Neighbour['spot'] | null } = {
   now: () => null,

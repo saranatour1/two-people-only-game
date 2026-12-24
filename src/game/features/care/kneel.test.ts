@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SOFA, sitsOnSofa } from '../../../../convex/lib/care.ts'
+import { SOFA_SEATS, sitsOnSofa } from '../../../../convex/lib/care.ts'
 import { FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
 import { FLOOR } from '../../world/pet-places.ts'
@@ -46,7 +46,7 @@ test('the server knows the seats of the sofa', () => {
   const seats = SEATS.filter(({ group }) => group === 'sofa')
   assert.deepEqual(
     seats.map(({ x, z }) => [x, z]),
-    SOFA.z.map((z) => [SOFA.x, z]),
+    SOFA_SEATS.z.map((z) => [SOFA_SEATS.x, z]),
   )
   const [{ x, z }] = seats
   const gesture = { id: 'sit-hold-left' }

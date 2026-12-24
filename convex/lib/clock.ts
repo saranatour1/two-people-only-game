@@ -23,5 +23,5 @@ export const afterPause = (at: number, pausedAt: number, until: number) =>
   at + Math.max(0, until - Math.max(pausedAt, at))
 
 /** Brings a stored time closer, so that what runs `faster` now is just as far. */
-export const closer = (at: number, now: number, faster: number) =>
+export const broughtCloser = (at: number, now: number, faster: number) =>
   now + (at - now) / faster

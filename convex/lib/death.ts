@@ -91,25 +91,25 @@ export const keeps = v.object({
 })
 
 /** A warning counts once there was time to read it. */
-const READING_MS = 2_500
+const TIME_TO_READ_WARNING_MS = 2_500
 /** How long both players are gone. */
 export const DEATH_MS = 10 * MINUTE
 
 // Before that
 
 /** How long each cause takes to get somebody to the floor. */
-const LEGS_LAST_MS: Record<Exclude<Cause, 'train'>, number> = {
+const FALLS_AFTER_MS: Record<Exclude<Cause, 'train'>, number> = {
   salad: 25 * SECOND,
   sleepless: 25 * SECOND,
   scratch: 12 * SECOND,
   worn: 12 * SECOND,
 }
 /** How long they lie there before it is too late. */
-const FLOOR_MS = 75 * SECOND
+const DIES_ON_FLOOR_MS = 75 * SECOND
 /** The same with nobody around who could do something about it. */
-const FLOOR_ALONE_MS = 15 * SECOND
+const DIES_ON_FLOOR_ALONE_MS = 15 * SECOND
 /** What the 112 needs to your door. Soltau is not big. */
-export const AMBULANCE_MS = 12 * SECOND
+export const AMBULANCE_ARRIVES_MS = 12 * SECOND
 /** How long somebody stays in hospital who got there in time. */
 export const HOSPITAL_MS = 3 * MINUTE
 
@@ -118,13 +118,13 @@ export function sinkingFrom(
   id: string,
   now: number,
 ): Sinking {
-  const downAt = now + LEGS_LAST_MS[cause]
-  return { id, cause, at: now, downAt, until: downAt + FLOOR_MS }
+  const downAt = now + FALLS_AFTER_MS[cause]
+  return { id, cause, at: now, downAt, until: downAt + DIES_ON_FLOOR_MS }
 }
 
 /** When it is too late for somebody who hits the floor now. */
-export const lastsUntil = (now: number, isWatched: boolean) =>
-  now + (isWatched ? FLOOR_MS : FLOOR_ALONE_MS)
+export const tooLateAt = (now: number, isWatched: boolean) =>
+  now + (isWatched ? DIES_ON_FLOOR_MS : DIES_ON_FLOOR_ALONE_MS)
 
 /** Below this it shows, and a partner can do something about it. */
 export const WEAK = 50
@@ -158,9 +158,9 @@ export function illness(
 // The hospital
 
 /** What German hospitals really ask for, for each day and person. */
-const BILL_EACH = 10
+const HOSPITAL_BILL_EACH = 10
 /** Enough for the two cheapest foods, one of which every pet eats. */
-const FOR_FOOD = 7
+const LEFT_FOR_PET_FOOD = 7
 
 export function hospitalBill({
   wallet,
@@ -174,7 +174,10 @@ export function hospitalBill({
   now: number
 }): number {
   if (billedAt !== undefined && now - billedAt < GAME_DAY) return 0
-  return Math.max(0, Math.min(patients * BILL_EACH, wallet - FOR_FOOD))
+  return Math.max(
+    0,
+    Math.min(patients * HOSPITAL_BILL_EACH, wallet - LEFT_FOR_PET_FOOD),
+  )
 }
 
 // Grandma's potato salad
@@ -200,7 +203,9 @@ export const saladWarned = (
   saladAt: number,
   now: number,
 ) =>
-  warnedAt !== undefined && warnedAt >= saladAt && now - warnedAt >= READING_MS
+  warnedAt !== undefined &&
+  warnedAt >= saladAt &&
+  now - warnedAt >= TIME_TO_READ_WARNING_MS
 
 /** Whether this bowl would be the last one. */
 export const saladKills = (stage: SaladStage, health: number) =>
@@ -212,11 +217,11 @@ export const COIN = { x: -575, z: 283.4 } as const
 export const COIN_MONEY = 2
 export const COIN_EVERY_MS = 10 * MINUTE
 /** Browsers report where you are a moment late. */
-const COIN_REACH = 7
+const COIN_REACH_M = 7
 export const nearCoin = ({ x, z }: { x: number; z: number }) =>
-  Math.hypot(x - COIN.x, z - COIN.z) <= COIN_REACH
+  Math.hypot(x - COIN.x, z - COIN.z) <= COIN_REACH_M
 /** A warning at the railway counts for this long. */
-const TRAIN_WARNING_MS = 10 * MINUTE
+const TRAIN_WARNING_COUNTS_MS = 10 * MINUTE
 
 export const TRAIN_EVERY_MS = 45 * SECOND
 /** How long after the light turns red the train is there. */
@@ -234,20 +239,20 @@ export function signal(now: number): { red: boolean; since: number } {
 
 /** Whether a warning is still in their ears, so nobody needs to repeat it. */
 export const trainWarned = (warnedAt: number | undefined, now: number) =>
-  warnedAt !== undefined && now - warnedAt < TRAIN_WARNING_MS
+  warnedAt !== undefined && now - warnedAt < TRAIN_WARNING_COUNTS_MS
 
 export const trainKills = (warnedAt: number | undefined, now: number) =>
   warnedAt !== undefined &&
   trainWarned(warnedAt, now) &&
-  now - warnedAt >= READING_MS
+  now - warnedAt >= TIME_TO_READ_WARNING_MS
 
 // Claws
 
 /** How long a scratch stays a warning. */
-const SCRATCH_WARNING_MS = 10 * MINUTE
+const SCRATCH_WARNING_COUNTS_MS = 10 * MINUTE
 
 export const scratchWarned = (warnedAt: number | undefined, now: number) =>
-  warnedAt !== undefined && now - warnedAt < SCRATCH_WARNING_MS
+  warnedAt !== undefined && now - warnedAt < SCRATCH_WARNING_COUNTS_MS
 
 /**
  * Whether this scratch is the last one. The first never is, and neither is one
@@ -261,16 +266,17 @@ export const scratchKills = (
 ) =>
   warnedAt !== undefined &&
   scratchWarned(warnedAt, now) &&
-  now - warnedAt >= READING_MS &&
+  now - warnedAt >= TIME_TO_READ_WARNING_MS &&
   (health <= hurts || random() < kills)
 
 // No sleep
 
 const DOOR_HURTS = 20
 /** What something takes that is only a warning. It never takes the last bit. */
-export const hurtsAtMost = (hurts: number, health: number) =>
+export const hurtWithoutKilling = (hurts: number, health: number) =>
   Math.max(0, Math.min(hurts, health - 1))
-export const doorHurts = (health: number) => hurtsAtMost(DOOR_HURTS, health)
+export const doorHurts = (health: number) =>
+  hurtWithoutKilling(DOOR_HURTS, health)
 
 /**
  * What happens next to someone with no energy left. Warnings from before their
@@ -291,7 +297,7 @@ export const tiredness = (
 ) => (warned && warned.at >= (energyAt ?? 0) ? Math.min(2, warned.stage) : 0)
 
 /** What the diary says when somebody hits the floor. */
-export const collapse = (cause: Cause, name: string) =>
+export const collapseText = (cause: Cause, name: string) =>
   ({
     salad: `${name} lay down on the floor. The potato salad had asked for it.`,
     train: `${name} lay down on the floor.`,
@@ -301,7 +307,7 @@ export const collapse = (cause: Cause, name: string) =>
   })[cause]
 
 /** What the diary says. It never takes sides. */
-export function obituary(
+export function obituaryText(
   cause: Cause,
   name: string,
   partner: string | null,

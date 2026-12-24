@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { doingOf } from './lib/doing'
-import { ASK_AGAIN_MS, nextEventTime } from './lib/events'
+import { RETRY_WHEN_NOBODY_IS_UP_MS, nextEventTime } from './lib/events'
 import { oneEvent } from './lib/features'
 import { internalMutation } from './lib/functions'
 import { usersIn } from './lib/residents'
@@ -55,10 +55,14 @@ export const due = internalMutation({
       (one) => doingOf(one, household, now).state === 'free',
     )
     if (free.length === 0) {
-      await ctx.scheduler.runAfter(ASK_AGAIN_MS, internal.events.due, {
-        householdId,
-        at,
-      })
+      await ctx.scheduler.runAfter(
+        RETRY_WHEN_NOBODY_IS_UP_MS,
+        internal.events.due,
+        {
+          householdId,
+          at,
+        },
+      )
       return null
     }
     await scheduleEvent(ctx, householdId)

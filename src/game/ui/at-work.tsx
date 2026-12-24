@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
-import { lengthOf, momentAt } from '../../../convex/lib/moments'
+import { shiftLengthOf, momentAt } from '../../../convex/lib/moments'
 import type { Moment } from '../../../convex/lib/moments'
 import { ding } from '../sound'
 import type { Me } from '../types'
@@ -31,7 +31,7 @@ export function AtWork({
   const [outcome, setOutcome] = useState<{ says: string; tip: number }>()
   const happening = momentAt(shift, now)
   const { pay, endsAt } = shift
-  const done = 1 - (endsAt - now) / (lengthOf(shift) || 1)
+  const done = 1 - (endsAt - now) / (shiftLengthOf(shift) || 1)
 
   useEffect(() => {
     if (!outcome) return

@@ -10,7 +10,7 @@ const SECOND = 1_000
 const MINUTE = 60 * SECOND
 
 /** It is always winter out there, in degrees. */
-export const OUTSIDE = 4
+export const OUTSIDE_DEGREES = 4
 /** What the numbers on the thermostat stand for. The first only stops the frost. */
 export const DIAL = [
   { name: '✱', degrees: 6 },
@@ -21,7 +21,7 @@ export const DIAL = [
   { name: '5', degrees: 28 },
 ] as const
 /** Three, as the landlord recommends. */
-const USUAL_DIAL = 3
+const RECOMMENDED_DIAL = 3
 const USUAL_FRESH = 0.45
 
 /** How fast the room follows, and how much of the heat stays in it. */
@@ -33,18 +33,18 @@ const WINDOW = {
 export type WindowIs = keyof typeof WINDOW
 
 /** Below this you see your breath. */
-export const COLD = 13
+export const BREATH_SHOWS_BELOW = 13
 /** Below this the glass steams up. */
-export const STALE = 0.2
+export const GLASS_STEAMS_UP_BELOW = 0.2
 /** Stoßlüften: the air has to need it, and then be good. */
-const NEEDS_AIR = 0.55
+const AIRING_COUNTS_BELOW = 0.55
 const GOOD_AIR = 0.8
 export const AIRING_HEALS = 5
 /** What it costs to heat the street. */
-const EURO_EVERY = 40 * SECOND
+const HEATING_STREET_COSTS_EURO_EVERY = 40 * SECOND
 export const MAX_BILL = 3
 /** Open for longer than this, and nobody was home to see it. */
-const LEFT_OPEN = 30 * MINUTE
+const OPEN_WITHOUT_ANYBODY_MS = 30 * MINUTE
 
 const windowValidator = v.union(
   v.literal('closed'),
@@ -83,7 +83,7 @@ export const keeps = v.object({})
 
 export type Air = Infer<typeof home>
 
-export const dialOf = ({ dial = USUAL_DIAL }: Air) => dial
+export const dialOf = ({ dial = RECOMMENDED_DIAL }: Air) => dial
 export const windowOf = ({ window = 'closed' }: Air): WindowIs => window
 export const isDial = (dial: number) => Object.hasOwn(DIAL, dial)
 
@@ -94,7 +94,7 @@ const towards = (from: number, to: number, ms: number, pace: number) =>
 export function airAt(air: Air, now: number) {
   const { warms, keeps: share, airs, fresh } = WINDOW[windowOf(air)]
   const heated = DIAL[dialOf(air)].degrees
-  const goal = OUTSIDE + (heated - OUTSIDE) * share
+  const goal = OUTSIDE_DEGREES + (heated - OUTSIDE_DEGREES) * share
   const before = air.measured ?? { at: now, degrees: goal, fresh: USUAL_FRESH }
   const ms = now - before.at
   return {
@@ -131,13 +131,15 @@ export function windowTurned(
   if (windowOf(air) !== 'open' || !opened || to === 'open')
     return { air: next, aired: null }
   const ms = now - opened.at
-  const wasted = dialOf(air) > 0 && ms < LEFT_OPEN
+  const wasted = dialOf(air) > 0 && ms < OPEN_WITHOUT_ANYBODY_MS
   return {
     air: next,
     aired: {
       minutes: Math.round(ms / MINUTE),
-      done: opened.fresh < NEEDS_AIR && fresh >= GOOD_AIR,
-      bill: wasted ? Math.min(MAX_BILL, Math.floor(ms / EURO_EVERY)) : 0,
+      done: opened.fresh < AIRING_COUNTS_BELOW && fresh >= GOOD_AIR,
+      bill: wasted
+        ? Math.min(MAX_BILL, Math.floor(ms / HEATING_STREET_COSTS_EURO_EVERY))
+        : 0,
     },
   }
 }

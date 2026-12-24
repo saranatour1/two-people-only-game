@@ -17,7 +17,7 @@ import {
   GLASSES,
   HAIRSTYLES,
   HAIR_COLORS,
-  MAX_SIZE,
+  MAX_SIZE_STEPS,
   OUTFITS,
   PEOPLE,
   SKIN_COLORS,
@@ -453,8 +453,8 @@ function Size({
         {title}
       </p>
       <Slider
-        min={-MAX_SIZE}
-        max={MAX_SIZE}
+        min={-MAX_SIZE_STEPS}
+        max={MAX_SIZE_STEPS}
         step={1}
         value={value}
         onValueChange={onChange}
@@ -482,4 +482,7 @@ function Size({
 }
 
 /** One hollow for each size there is. */
-const STOPS = Array.from({ length: 2 * MAX_SIZE + 1 }, (_, index) => index)
+const STOPS = Array.from(
+  { length: 2 * MAX_SIZE_STEPS + 1 },
+  (_, index) => index,
+)

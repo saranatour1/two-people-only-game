@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import {
   HIDEOUTS,
   IDLE_MS,
-  SHORTEST_MS,
+  SHORTEST_WALK_MS,
   canDig,
-  changed,
+  withWayOfCarrying,
   diaryLine,
-  goneEnds,
+  endWhenWalkerLeaves,
   hasWalked,
   isIdle,
   isStrolling,
@@ -23,7 +23,7 @@ import {
   rollStranger,
   roughly,
   walkOf,
-  worth,
+  worthOfWalk,
 } from './walkies.ts'
 import type { Ends, Lost, Walk } from './walkies.ts'
 
@@ -112,32 +112,35 @@ test('a cat gives in after being asked a few times', () => {
 })
 
 test('a walk is fun by its length, up to a point', () => {
-  assert.deepEqual(worth(walk, SHORTEST_MS - 1), { fun: 0, joy: 0 })
-  assert.equal(worth(walk, 2 * MINUTE).fun, 10)
-  const day = worth(
+  assert.deepEqual(worthOfWalk(walk, SHORTEST_WALK_MS - 1), { fun: 0, joy: 0 })
+  assert.equal(worthOfWalk(walk, 2 * MINUTE).fun, 10)
+  const day = worthOfWalk(
     { ...walk, seen: Array<Ends>(20).fill('played') },
     24 * 60 * MINUTE,
   )
   assert.deepEqual(day, { fun: 45, joy: 8 })
-  const carried = worth({ ...walk, how: 'carrier' }, 5 * MINUTE)
-  assert.ok(carried.fun < worth(walk, 5 * MINUTE).fun)
+  const carried = worthOfWalk({ ...walk, how: 'carrier' }, 5 * MINUTE)
+  assert.ok(carried.fun < worthOfWalk(walk, 5 * MINUTE).fun)
   // Out for the last minute, or in for it: only the time counts.
   const out = {
     ...walk,
-    ...changed({ ...walk, how: 'carrier' }, 'lead', 8 * MINUTE),
+    ...withWayOfCarrying({ ...walk, how: 'carrier' }, 'lead', 8 * MINUTE),
   }
-  assert.equal(worth(out, 9 * MINUTE).fun, 21)
-  const into = { ...walk, ...changed(walk, 'carrier', 8 * MINUTE) }
-  assert.equal(worth(into, 9 * MINUTE).fun, 42)
-  const again = { ...into, ...changed(into, 'lead', 9 * MINUTE) }
-  assert.equal(worth(again, 9 * MINUTE).fun, 42)
-  const dragged = worth({ ...walk, seen: ['dragged', 'dragged'] }, 2 * MINUTE)
+  assert.equal(worthOfWalk(out, 9 * MINUTE).fun, 21)
+  const into = { ...walk, ...withWayOfCarrying(walk, 'carrier', 8 * MINUTE) }
+  assert.equal(worthOfWalk(into, 9 * MINUTE).fun, 42)
+  const again = { ...into, ...withWayOfCarrying(into, 'lead', 9 * MINUTE) }
+  assert.equal(worthOfWalk(again, 9 * MINUTE).fun, 42)
+  const dragged = worthOfWalk(
+    { ...walk, seen: ['dragged', 'dragged'] },
+    2 * MINUTE,
+  )
   assert.ok(dragged.joy < 0)
 })
 
 test('the diary has one line, about the best part', () => {
   const names = { walker: 'Anna', pet: 'Miso' }
-  assert.equal(diaryLine(walk, names, SHORTEST_MS - 1), null)
+  assert.equal(diaryLine(walk, names, SHORTEST_WALK_MS - 1), null)
   assert.equal(diaryLine(walk, names, MINUTE), 'Anna walked Miso for 1 minute.')
   assert.equal(
     diaryLine({ ...walk, seen: ['along', 'played'] }, names, 4 * MINUTE),
@@ -176,8 +179,8 @@ test('a bench is for two who sit on it', () => {
 })
 
 test('going indoors leaves only what was there to pick up', () => {
-  assert.equal(goneEnds({ kind: 'sit', at: 0 }, 1_000), 'waited')
-  assert.equal(goneEnds({ kind: 'pile', at: 0 }, 1_000), null)
-  assert.equal(goneEnds({ kind: 'pile', at: 0 }, 10_000), 'left')
-  assert.equal(goneEnds({ kind: 'meet', at: 0 }, 10_000), null)
+  assert.equal(endWhenWalkerLeaves({ kind: 'sit', at: 0 }, 1_000), 'waited')
+  assert.equal(endWhenWalkerLeaves({ kind: 'pile', at: 0 }, 1_000), null)
+  assert.equal(endWhenWalkerLeaves({ kind: 'pile', at: 0 }, 10_000), 'left')
+  assert.equal(endWhenWalkerLeaves({ kind: 'meet', at: 0 }, 10_000), null)
 })

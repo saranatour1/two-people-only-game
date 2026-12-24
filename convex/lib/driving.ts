@@ -16,13 +16,13 @@ export const home = v.object({
 })
 
 /** Grandma left it in the car park by the Böhme, around the corner. */
-export const START: Parking = { x: 77.2, z: 123.55, turn: 1.47 }
+export const FIRST_PARKING: Parking = { x: 77.2, z: 123.55, turn: 1.47 }
 
 /** How far from its middle somebody can be and still get in, in metres. */
-export const REACH = 5
+export const CAR_DOOR_REACH_M = 5
 
 /** Until then their browser may not have said yet that they are driving. */
-const SETTLES_MS = 3_000
+const BROWSER_REPORTS_WITHIN_MS = 3_000
 
 /** Someone who closed the game or went elsewhere does not keep the car. */
 export function isAtWheel(
@@ -37,10 +37,12 @@ export function isAtWheel(
   now: number,
 ) {
   if (!online || spot?.place !== 'town') return false
-  return spot.gesture?.id === 'drive' || now - since < SETTLES_MS
+  return spot.gesture?.id === 'drive' || now - since < BROWSER_REPORTS_WITHIN_MS
 }
 
 /** Town is a few hundred metres wide, so anything further is not a place in it. */
-const FAR = 2_000
+const EDGE_OF_TOWN_M = 2_000
 export const isInTown = ({ x, z, turn }: Parking) =>
-  Math.abs(x) < FAR && Math.abs(z) < FAR && Number.isFinite(turn)
+  Math.abs(x) < EDGE_OF_TOWN_M &&
+  Math.abs(z) < EDGE_OF_TOWN_M &&
+  Number.isFinite(turn)

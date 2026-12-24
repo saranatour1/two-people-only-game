@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BAKE_MS, CRUMBS_MS, FURY_MS, areOut } from './cookies.ts'
+import {
+  BAKE_MS,
+  CRUMBS_LIE_FOR_MS,
+  GRANDMA_FURIOUS_FOR_MS,
+  areCookiesOut,
+} from './cookies.ts'
 import { isWearable } from './look.ts'
 import {
   EGGS,
-  FED_UP,
+  FED_UP_FROM,
   FOLK,
-  FRIEND,
+  FRIEND_FROM,
   GREET_EVERY_MS,
   HELP_EVERY_MS,
   HELP_LIKES,
@@ -14,23 +19,23 @@ import {
   LEVELS,
   MAX_NAME,
   MOST,
-  POLITE,
-  SPOIL_AFTER_MS,
+  HELLO_HELPS_UP_TO,
+  GRANDMA_SPOILS_AFTER_MS,
   SPOIL_EVERY_MS,
   STRANGER,
-  brokeCookies,
+  afterBrokenCookies,
   cleanName,
-  forSpecies,
-  forgiven,
-  greeted,
+  withSpeciesName,
+  afterForgiving,
+  afterGreeting,
   helped,
-  inNames,
+  withFlatsNames,
   isFurious,
   isSpoiled,
   levelOf,
   moodOf,
   payFor,
-  sawLine,
+  grandmaSawLine,
   teased,
   wantsHelp,
 } from './people.ts'
@@ -51,12 +56,12 @@ test('every townsperson has a look and a present', () => {
 })
 
 test('saying hello helps now and then, and only so far', () => {
-  const once = greeted(STRANGER, now)
+  const once = afterGreeting(STRANGER, now)
   assert.equal(once.likes, 1)
-  assert.equal(greeted(once, now + GREET_EVERY_MS - 1), once)
-  const twice = greeted(once, now + GREET_EVERY_MS)
-  assert.equal(twice.likes, POLITE)
-  assert.equal(greeted(twice, now + 10 * GREET_EVERY_MS), twice)
+  assert.equal(afterGreeting(once, now + GREET_EVERY_MS - 1), once)
+  const twice = afterGreeting(once, now + GREET_EVERY_MS)
+  assert.equal(twice.likes, HELLO_HELPS_UP_TO)
+  assert.equal(afterGreeting(twice, now + 10 * GREET_EVERY_MS), twice)
 })
 
 test('teasing makes an enemy, favours make a friend', () => {
@@ -66,14 +71,14 @@ test('teasing makes an enemy, favours make a friend', () => {
   assert.equal(moodOf(known), 'fedUp')
   assert.equal(wantsHelp(known, now), false)
   // Being friendly gets you out of it again.
-  assert.equal(greeted(known, now).likes, LEAST + 1)
+  assert.equal(afterGreeting(known, now).likes, LEAST + 1)
 
   known = STRANGER
   for (let i = 0; i < 20; i++) known = helped(known, now)
   assert.equal(known.likes, MOST)
   assert.equal(moodOf(known), 'friend')
-  assert.equal(moodOf({ likes: FRIEND - 1 }), 'fine')
-  assert.equal(moodOf({ likes: FED_UP }), 'fedUp')
+  assert.equal(moodOf({ likes: FRIEND_FROM - 1 }), 'fine')
+  assert.equal(moodOf({ likes: FED_UP_FROM }), 'fedUp')
 })
 
 test('levels go up one by one, and agree with the moods', () => {
@@ -101,7 +106,7 @@ test('favours lead all the way to a best friend, who pays more', () => {
     LEVELS.map(({ id }) => id).filter((id) => id !== 'fed-up'),
   )
   assert.equal(payFor({ pay: 7 }, STRANGER), 7)
-  assert.equal(payFor({ pay: 7 }, { likes: FRIEND }), 7)
+  assert.equal(payFor({ pay: 7 }, { likes: FRIEND_FROM }), 7)
   assert.equal(payFor({ pay: 7 }, known), 12)
   // What the list promises is what they pay.
   for (const { brings, extra } of LEVELS)
@@ -116,10 +121,13 @@ test('a favour takes a break', () => {
 
 test('grandma feeds up a pet that stays, but not all day', () => {
   assert.equal(isSpoiled({}, now), false)
-  assert.equal(isSpoiled({ leftAt: now }, now + SPOIL_AFTER_MS - 1), false)
-  assert.equal(isSpoiled({ leftAt: now }, now + SPOIL_AFTER_MS), true)
+  assert.equal(
+    isSpoiled({ leftAt: now }, now + GRANDMA_SPOILS_AFTER_MS - 1),
+    false,
+  )
+  assert.equal(isSpoiled({ leftAt: now }, now + GRANDMA_SPOILS_AFTER_MS), true)
   const again = { leftAt: now, spoiledAt: now - SPOIL_EVERY_MS / 2 }
-  assert.equal(isSpoiled(again, now + SPOIL_AFTER_MS), false)
+  assert.equal(isSpoiled(again, now + GRANDMA_SPOILS_AFTER_MS), false)
 })
 
 test('names are tidied, and never empty or endless', () => {
@@ -131,15 +139,21 @@ test('names are tidied, and never empty or endless', () => {
 })
 
 test('grandma saw the latest thing she understands', () => {
-  assert.equal(sawLine([], false, 0), null)
-  assert.equal(sawLine([undefined, 'need', 'constructor'], false, 0), null)
-  assert.match(sawLine(['need', 'order', 'meal'], false, 0.99)!, /parcel/)
-  assert.match(sawLine(['order'], true, 0)!, /policeman/)
+  assert.equal(grandmaSawLine([], false, 0), null)
+  assert.equal(
+    grandmaSawLine([undefined, 'need', 'constructor'], false, 0),
+    null,
+  )
+  assert.match(
+    grandmaSawLine(['need', 'order', 'meal'], false, 0.99)!,
+    /parcel/,
+  )
+  assert.match(grandmaSawLine(['order'], true, 0)!, /policeman/)
 })
 
 test('a dog is not called a cat', () => {
   assert.equal(
-    forSpecies('The cat is too thin. All cats are too thin.', 'dog'),
+    withSpeciesName('The cat is too thin. All cats are too thin.', 'dog'),
     'The dog is too thin. All dogs are too thin.',
   )
 })
@@ -155,28 +169,36 @@ test('townspeople use the names your flat gave them', () => {
     baker: { name: 'Hilde' },
   }
   assert.equal(
-    inNames('These rolls go to Dr. Yilmaz.', changed),
+    withFlatsNames('These rolls go to Dr. Yilmaz.', changed),
     'These rolls go to Doctor Pumpernickel.',
   )
   // Two people can swap names.
-  assert.equal(inNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
-  assert.equal(inNames('Gerlinde’s cousin.', changed), 'Gerlinde’s cousin.')
-  assert.equal(inNames('A letter for Petersen.'), 'A letter for Petersen.')
+  assert.equal(withFlatsNames('Hilde likes Uwe.', changed), 'Uwe likes Hilde.')
+  assert.equal(
+    withFlatsNames('Gerlinde’s cousin.', changed),
+    'Gerlinde’s cousin.',
+  )
+  assert.equal(
+    withFlatsNames('A letter for Petersen.'),
+    'A letter for Petersen.',
+  )
 })
 
 test('she is furious about her cookies, and sorry helps', () => {
-  const broke = brokeCookies({ likes: 5, gifted: true }, now)
+  const broke = afterBrokenCookies({ likes: 5, gifted: true }, now)
   assert.equal(moodOf(broke), 'fedUp')
-  assert.ok(isFurious(broke, now) && isFurious(broke, now + FURY_MS - 1))
-  assert.ok(!isFurious(broke, now + FURY_MS))
-  const after = forgiven(broke)
+  assert.ok(
+    isFurious(broke, now) && isFurious(broke, now + GRANDMA_FURIOUS_FOR_MS - 1),
+  )
+  assert.ok(!isFurious(broke, now + GRANDMA_FURIOUS_FOR_MS))
+  const after = afterForgiving(broke)
   assert.ok(!isFurious(after, now) && moodOf(after) === 'fine')
   assert.equal(after.gifted, true)
 })
 
 test('she has calmed down before the next plate is out', () => {
-  assert.ok(FURY_MS < BAKE_MS && CRUMBS_MS < BAKE_MS)
-  assert.ok(areOut(null, 0))
-  assert.ok(!areOut({ goneAt: 1 }, BAKE_MS))
-  assert.ok(areOut({ goneAt: 1 }, BAKE_MS + 1))
+  assert.ok(GRANDMA_FURIOUS_FOR_MS < BAKE_MS && CRUMBS_LIE_FOR_MS < BAKE_MS)
+  assert.ok(areCookiesOut(null, 0))
+  assert.ok(!areCookiesOut({ goneAt: 1 }, BAKE_MS))
+  assert.ok(areCookiesOut({ goneAt: 1 }, BAKE_MS + 1))
 })

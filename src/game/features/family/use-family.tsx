@@ -1,7 +1,11 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { REGISTRY, REGISTRY_FEE, VOW_MS } from '../../../../convex/lib/family'
+import {
+  REGISTRY,
+  REGISTRY_FEE,
+  VOW_WAITS_MS,
+} from '../../../../convex/lib/family'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
@@ -54,7 +58,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
   const theirName = partner?.name ?? 'Your partner'
 
   const spots: Array<Spot> = []
-  const openVow = vow && now - vow.at < VOW_MS ? vow : null
+  const openVow = vow && now - vow.at < VOW_WAITS_MS ? vow : null
   const goThere = () => {
     game.close()
     game.go(

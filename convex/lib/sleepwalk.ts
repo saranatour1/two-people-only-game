@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { FOODS, needLevel } from './catalog.ts'
 import type { Need } from './catalog'
-import { BIN_IDS, isRight, sorted } from './trash.ts'
+import { BIN_IDS, isRight, putInBin } from './trash.ts'
 import type { Trash } from './trash'
 
 /**
@@ -159,6 +159,6 @@ export function takenDown(
     BIN_IDS.filter((id) => !isRight(piece, id)),
     random,
   )
-  const after = sorted({ ...empty, pile: [piece] }, piece, bin, now)!
+  const after = putInBin({ ...empty, pile: [piece] }, piece, bin, now)!
   return { trash: after.trash, slipped }
 }

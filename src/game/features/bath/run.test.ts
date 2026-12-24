@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PANIC_MS } from '../../../../convex/lib/bath.ts'
+import { RACES_FOR_MS } from '../../../../convex/lib/bath.ts'
 import { FLAT_EITHER_WAY, FLAT_LEVEL } from '../../world/levels.ts'
 import { isFree } from '../../world/path.ts'
 import { petRadius } from '../../world/pet-places.ts'
@@ -13,9 +13,9 @@ test('it is in its corner before the panic is over, wherever it ran', () => {
   for (const climbs of [true, false])
     for (const seed of SEEDS) {
       const { seconds, end, at } = trackOf(seed, climbs, FLAT_LEVEL)
-      assert.ok(seconds <= PANIC_MS / 1_000 + 0.01, `${seconds}`)
+      assert.ok(seconds <= RACES_FOR_MS / 1_000 + 0.01, `${seconds}`)
       // Long enough to be seen.
-      assert.ok(seconds > PANIC_MS / 2_000, `${seconds}`)
+      assert.ok(seconds > RACES_FOR_MS / 2_000, `${seconds}`)
       const { x, z, y, runs } = at(seconds + 1)
       assert.deepEqual([x, z, y, runs], [end.x, end.z, 0, false])
     }

@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import type { Hooks } from './lib/features'
 import { internalMutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
-import { findMilestone, together } from './lib/milestones'
+import { findMilestone, mergeMilestones } from './lib/milestones'
 import { homeQuery, homeView } from './lib/homeView'
 
 export const hooks: Hooks<'milestones'> = {
@@ -12,7 +12,9 @@ export const hooks: Hooks<'milestones'> = {
   movedIn: async (ctx, { householdId }, kept) => {
     if (!kept?.reached) return
     await patchHousehold(ctx, { _id: householdId }, ({ milestones }) => ({
-      milestones: { reached: together(milestones?.reached, kept.reached) },
+      milestones: {
+        reached: mergeMilestones(milestones?.reached, kept.reached),
+      },
     }))
   },
 }

@@ -5,8 +5,8 @@ import {
   BINS,
   BINS_AT,
   PIECES,
-  ROW,
-  allOf,
+  RIGHT_IN_A_ROW_TO_MOVE_HIM,
+  wholePile,
   isNear,
   isPiece,
 } from '../../../../convex/lib/trash'
@@ -76,7 +76,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
 
   const mine = holds(game?.carrying)
   const theirs = holds(game?.partner?.spot?.carrying)
-  const { pile, wrong } = allOf(trash)
+  const { pile, wrong } = wholePile(trash)
   // Somebody else may have dealt with it in the meantime.
   const gone = Boolean(trash && mine && !pile.includes(mine.piece))
   const [next] = mine?.all ? without(pile, theirs) : []
@@ -99,7 +99,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
       lid(right)
       // The end of a row is Herr Brammer's to announce.
       setTold(
-        right && trash.row === ROW - 1
+        right && trash.row === RIGHT_IN_A_ROW_TO_MOVE_HIM - 1
           ? null
           : `${right ? 'Right.' : 'Wrong.'} ${PIECES[piece].why}`,
       )

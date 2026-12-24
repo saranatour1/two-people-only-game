@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SHIFTS, needLevel } from './catalog.ts'
-import { GAME_DAY, GAME_HOUR, afterPause, closer } from './clock.ts'
+import { GAME_DAY, GAME_HOUR, afterPause, broughtCloser } from './clock.ts'
 
 const MINUTE = 60_000
 
@@ -41,7 +41,7 @@ test('a pause only counts from when something began', () => {
 test('changing the clock changes no level', () => {
   const now = 50 * GAME_HOUR
   const old = now - 24 * GAME_HOUR // Two real hours: 10 less, before.
-  const at = closer(old, now, 12)
+  const at = broughtCloser(old, now, 12)
   assert.equal(needLevel('food', { level: 80, at }, now), 70)
-  assert.equal(closer(now + 12 * MINUTE, now, 12), now + MINUTE)
+  assert.equal(broughtCloser(now + 12 * MINUTE, now, 12), now + MINUTE)
 })

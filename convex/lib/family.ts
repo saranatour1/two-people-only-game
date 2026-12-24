@@ -10,17 +10,17 @@ import type { Infer } from 'convex/values'
 export const RING = 25
 export const REGISTRY_FEE = 40
 /** How long the first “yes” waits at the registry office for the second. */
-export const VOW_MS = 60_000
+export const VOW_WAITS_MS = 60_000
 /** The door of the registry office, for the server to check who is there. */
 export const REGISTRY = { x: -5.5, z: 58 } as const
 export const REGISTRY_REACH = 6
 
 /** Friends marry too. The registrar does not ask twice. */
-export const WHYS = {
+export const REASONS_TO_MARRY = {
   love: { offer: 'For love', says: 'for love' },
   tax: { offer: 'For the tax class', says: 'for the tax class' },
 } as const
-export type Why = keyof typeof WHYS
+export type Why = keyof typeof REASONS_TO_MARRY
 
 // Tax classes
 

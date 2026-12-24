@@ -10,19 +10,23 @@ import {
   isOpen,
 } from '../../../../convex/lib/errands'
 import type { Errand, ThingId } from '../../../../convex/lib/errands'
-import { EMPTIES, OFFER, drinkOf } from '../../../../convex/lib/empties'
+import {
+  EMPTIES,
+  EMPTY_BOTTLE_OFFER,
+  drinkOf,
+} from '../../../../convex/lib/empties'
 import {
   HUSH_MONEY,
   LOYAL,
-  TOLD_AGAIN_MS,
+  NEXT_CALL_AFTER_MS,
 } from '../../../../convex/lib/witnesses'
 import {
   EGGS,
   FOLK,
   STRANGER,
   findEgg,
-  forSpecies,
-  inNames,
+  withSpeciesName,
+  withFlatsNames,
   levelOf,
   moodOf,
   payFor,
@@ -228,7 +232,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     onCall: (id) => {
       const says =
         hasEmpty(id) && handsFree(game?.carrying)
-          ? OFFER
+          ? EMPTY_BOTTLE_OFFER
           : `Have you got a minute? There is ${formatMoney(payOf(errandOf(id, now)!))} in it.`
       setSpeech({
         id,
@@ -276,7 +280,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       isHere(game.house.arrived, 'police') &&
       police != null &&
       !police.visit &&
-      now - (police.toldAt ?? 0) >= TOLD_AGAIN_MS,
+      now - (police.toldAt ?? 0) >= NEXT_CALL_AFTER_MS,
     isInTown: game?.place === 'town',
     known: town?.known ?? {},
     grandma:
@@ -519,7 +523,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const look = (eggId: string) => async () => {
     if (!(await run(() => findOne({ eggId })))) return
     const found = new Set([...town.eggs, eggId]).size
-    const text = inNames(findEgg(eggId)!.found, town.changed)
+    const text = withFlatsNames(findEgg(eggId)!.found, town.changed)
     setNote(
       found === EGGS.length
         ? `${text} That was the last one. You see everything. Grandma is worried about her job.`
@@ -691,7 +695,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         call && (
           <AskSheet
             name={nameOf(call.from)}
-            says={inNames(forSpecies(call.ask, house.species), town.changed)}
+            says={withFlatsNames(
+              withSpeciesName(call.ask, house.species),
+              town.changed,
+            )}
             pay={payOf(call)}
             onYes={() => void answerCall(true)}
             onNo={() => void answerCall(false)}

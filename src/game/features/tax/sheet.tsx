@@ -7,10 +7,10 @@ import type { Id } from '../../../../convex/_generated/dataModel'
 import {
   FIELDS,
   PILES,
-  YEAR,
+  MONTHS_IN_TAX_YEAR,
   browFor,
   claimsOf,
-  isFull,
+  isYearOver,
   monthName,
   mustFile,
   sourceOf,
@@ -47,7 +47,7 @@ export function TaxSheet({
   const { house } = game
   const receipts = useQuery(api.tax.receipts, { householdId: house._id })
   const { problem, run } = useAction()
-  const full = isFull(tax)
+  const full = isYearOver(tax)
   const claims = claimsOf(tax, receipts ?? [], house.petName)
   const sums = sumUp(tax.base, claims)
   /** Before the first shift there is nothing to add up. */
@@ -164,12 +164,12 @@ function Months({ count }: { count: number }) {
       role="progressbar"
       aria-label="Tax year"
       aria-valuemin={0}
-      aria-valuemax={YEAR}
+      aria-valuemax={MONTHS_IN_TAX_YEAR}
       aria-valuenow={count}
-      aria-valuetext={`${count} of ${YEAR} months`}
+      aria-valuetext={`${count} of ${MONTHS_IN_TAX_YEAR} months`}
       className="grid grid-cols-12 gap-1"
     >
-      {Array.from({ length: YEAR }, (_, month) => (
+      {Array.from({ length: MONTHS_IN_TAX_YEAR }, (_, month) => (
         <span
           key={month}
           className={cn(

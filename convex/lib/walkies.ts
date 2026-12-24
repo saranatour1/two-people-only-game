@@ -176,16 +176,19 @@ export const lostOf = (petAt: PetAt, walkies: Home | undefined) =>
 // Things that happen
 
 /** The first thing comes soon, or a walk round the block would be empty. */
-export const FIRST_MS = 22 * SECOND
+export const FIRST_HAPPENING_MS = 22 * SECOND
 /** How often the server looks after a walk, and lets something happen. */
-export const NEXT_MS = { least: 26 * SECOND, most: 46 * SECOND } as const
+export const NEXT_HAPPENING_MS = {
+  least: 26 * SECOND,
+  most: 46 * SECOND,
+} as const
 /** Nobody has reached the street or their own hall before then. */
 export const SETTLE_IN_MS = 40 * SECOND
 const HAPPENS = 0.85
 /** Two people hand in hand are left alone more often. */
-const HAND_IN_HAND = 0.4
+const HAPPENS_HAND_IN_HAND = 0.4
 /** Further than this from where they were, in metres, somebody walked. */
-const WALKED = 4
+const COUNTS_AS_WALKED_M = 4
 /** A walk is over for whoever has not moved for this long. */
 export const IDLE_MS = 10 * MINUTE
 
@@ -197,18 +200,18 @@ export const LASTS_MS: Record<Kind, number> = {
   meet: 7 * SECOND,
 }
 /** How long a dog needs, with everybody looking the other way. */
-export const SQUATS_MS = 4.5 * SECOND
+export const DOG_SQUATS_MS = 4.5 * SECOND
 /**
  * How something ends if the walker leaves in the middle of it. Null if it never
  * happened: nobody can pick up what was not there yet.
  */
-export const goneEnds = (
+export const endWhenWalkerLeaves = (
   { kind, at }: Pick<Happening, 'kind' | 'at'>,
   now: number,
 ): Ends | null =>
   kind === 'sit'
     ? 'waited'
-    : kind === 'pile' && now - at > SQUATS_MS
+    : kind === 'pile' && now - at > DOG_SQUATS_MS
       ? 'left'
       : null
 /** How long an ending shows. */
@@ -216,7 +219,7 @@ export const ENDING_MS = 6 * SECOND
 /** Bismarck is interesting once per round. */
 export const MEET_AGAIN_MS = 2 * MINUTE
 /** How long a cat thinks about it before you may ask again. */
-export const TRY_AGAIN_MS = 2.5 * SECOND
+export const COAX_AGAIN_MS = 2.5 * SECOND
 
 const KINDS: Record<'cat' | 'dog', ReadonlyArray<readonly [Kind, number]>> = {
   dog: [
@@ -233,7 +236,7 @@ const KINDS: Record<'cat' | 'dog', ReadonlyArray<readonly [Kind, number]>> = {
 }
 
 /** One of several by their share, and never the same twice in a row. */
-function pick<T>(
+function pickByShare<T>(
   all: ReadonlyArray<readonly [T, number]>,
   random: Random,
   not?: T,
@@ -250,12 +253,12 @@ export function rollKind(
   { last, hands = false }: { last?: Kind; hands?: boolean },
   random: Random,
 ): Kind | null {
-  if (random() > (hands ? HAND_IN_HAND : HAPPENS)) return null
-  return pick(KINDS[species === 'dog' ? 'dog' : 'cat'], random, last)
+  if (random() > (hands ? HAPPENS_HAND_IN_HAND : HAPPENS)) return null
+  return pickByShare(KINDS[species === 'dog' ? 'dog' : 'cat'], random, last)
 }
 /** A street animal, and not the one from last time. */
 export const rollStranger = (last: StrangerId | undefined, random: Random) =>
-  pick<StrangerId>(
+  pickByShare<StrangerId>(
     [
       ['karlo', 1],
       ['strolch', 1],
@@ -266,18 +269,21 @@ export const rollStranger = (last: StrangerId | undefined, random: Random) =>
 
 /** Whether the walker walks, going by where they were the last time. */
 export const hasWalked = ({ last }: Pick<Walk, 'last'>, spot: Point) =>
-  !last || away(last, spot) > WALKED
+  !last || away(last, spot) > COUNTS_AS_WALKED_M
 export const isIdle = (
   { at, movedAt }: Pick<Walk, 'at' | 'movedAt'>,
   now: number,
 ) => now - (movedAt ?? at) > IDLE_MS
 
 /** Pulling back may cost you the dog. */
-const SLIPS = 0.12
+const SLIPS_WHEN_PULLED_BACK = 0.12
 export const rollHold = (random: Random): Ends =>
-  random() < SLIPS ? 'bolted' : 'held'
+  random() < SLIPS_WHEN_PULLED_BACK ? 'bolted' : 'held'
 /** Dogs find things. Now and then these are worth something. */
-const SMELLS: Record<'cat' | 'dog', ReadonlyArray<readonly [Ends, number]>> = {
+const SMELL_ENDS: Record<
+  'cat' | 'dog',
+  ReadonlyArray<readonly [Ends, number]>
+> = {
   dog: [
     ['along', 0.27],
     ['dug', 0.25],
@@ -291,7 +297,7 @@ const SMELLS: Record<'cat' | 'dog', ReadonlyArray<readonly [Ends, number]>> = {
   ],
 }
 /** The last thing of the kind that this could be, to not have it again. */
-const lastOf = (
+const lastOfKind = (
   all: ReadonlyArray<readonly [Ends, number]>,
   seen: ReadonlyArray<Ends>,
 ) => seen.filter((ends) => all.some(([one]) => one === ends)).at(-1)
@@ -300,13 +306,13 @@ export function rollSmell(
   { seen, canDig }: { seen: ReadonlyArray<Ends>; canDig: boolean },
   random: Random,
 ): Ends {
-  const all = SMELLS[species === 'dog' ? 'dog' : 'cat'].filter(
+  const all = SMELL_ENDS[species === 'dog' ? 'dog' : 'cat'].filter(
     ([ends]) => canDig || ends !== 'dug',
   )
-  return pick(all, random, lastOf(all, seen))
+  return pickByShare(all, random, lastOfKind(all, seen))
 }
 /** In euros, each time and for the whole flat in a day. */
-export const MOST_DUG = 2
+export const MAX_DUG_A_DAY = 2
 const MOST_DUG_A_DAY = 6
 const DAY = 24 * 60 * MINUTE
 /** What has been dug up today, or a new day if the last one is over. */
@@ -330,7 +336,7 @@ const MEETS: ReadonlyArray<readonly [Ends, number]> = [
   ['bolted', 0.1],
 ]
 /** Held tight, nobody plays and nobody runs. */
-const TIGHT: typeof MEETS = [
+const MEETS_ON_TIGHT_LEAD: typeof MEETS = [
   ['friends', 0.45],
   ['growled', 0.55],
 ]
@@ -338,20 +344,22 @@ export const rollMeet = (
   { tight, seen }: { tight: boolean; seen: ReadonlyArray<Ends> },
   random: Random,
 ): Ends =>
-  tight ? pick(TIGHT, random) : pick(MEETS, random, lastOf(MEETS, seen))
+  tight
+    ? pickByShare(MEETS_ON_TIGHT_LEAD, random)
+    : pickByShare(MEETS, random, lastOfKind(MEETS, seen))
 
 // Coming home
 
 const FUN_PER_MINUTE = 5
 /** What a minute in the carrier counts against one on foot. */
-const FROM_CARRIER = 0.4
+const CARRIED_MINUTE_COUNTS = 0.4
 const MOST_FUN = 45
 const MOST_JOY = 8
 /** Out for less than this was only the stairs. */
-export const SHORTEST_MS = MINUTE
+export const SHORTEST_WALK_MS = MINUTE
 
 /** What an ending adds to the fun of a walk, and to what it thinks of you. */
-const FEELS: Record<Ends, { fun: number; joy: number }> = {
+const JOY_OF_ENDING: Record<Ends, { fun: number; joy: number }> = {
   along: { fun: 4, joy: 1 },
   dug: { fun: 6, joy: 1 },
   sausage: { fun: 7, joy: 1 },
@@ -379,7 +387,11 @@ export const carriedFor = (
 ) => carried + (how === 'carrier' ? now - boxedAt : 0)
 
 /** Into the carrier or out of it. Remembers how long it was in there. */
-export const changed = (walk: Way, how: How, now: number): Partial<Walk> =>
+export const withWayOfCarrying = (
+  walk: Way,
+  how: How,
+  now: number,
+): Partial<Walk> =>
   walk.how === how
     ? {}
     : how === 'carrier'
@@ -387,16 +399,16 @@ export const changed = (walk: Way, how: How, now: number): Partial<Walk> =>
       : { how, boxedAt: undefined, carried: carriedFor(walk, now) }
 
 /** What a walk was worth. Nobody enjoys the view from a carrier much. */
-export function worth(
+export function worthOfWalk(
   walk: Way & Pick<Walk, 'seen'>,
   now: number,
 ): { fun: number; joy: number } {
   const { at, seen } = walk
-  if (now - at < SHORTEST_MS) return { fun: 0, joy: 0 }
+  if (now - at < SHORTEST_WALK_MS) return { fun: 0, joy: 0 }
   const boxed = carriedFor(walk, now)
-  const minutes = (now - at - boxed * (1 - FROM_CARRIER)) / MINUTE
+  const minutes = (now - at - boxed * (1 - CARRIED_MINUTE_COUNTS)) / MINUTE
   const sum = (of: 'fun' | 'joy') =>
-    seen.reduce((total, ends) => total + FEELS[ends][of], 0)
+    seen.reduce((total, ends) => total + JOY_OF_ENDING[ends][of], 0)
   return {
     fun: Math.round(Math.min(MOST_FUN, minutes * FUN_PER_MINUTE + sum('fun'))),
     joy: Math.max(-MOST_JOY, Math.min(MOST_JOY, minutes + sum('joy'))),
@@ -404,7 +416,7 @@ export function worth(
 }
 
 /** Endings worth a word in the diary, the best first. */
-const TOLD: ReadonlyArray<readonly [Ends, string]> = [
+const DIARY_WORTHY: ReadonlyArray<readonly [Ends, string]> = [
   ['played', 'made a friend and played'],
   ['dug', 'dug up some money'],
   ['sausage', 'found half a sausage'],
@@ -427,10 +439,10 @@ export function diaryLine(
   names: { walker: string; pet: string },
   now: number,
 ): string | null {
-  if (now - at < SHORTEST_MS) return null
+  if (now - at < SHORTEST_WALK_MS) return null
   const minutes = Math.round((now - at) / MINUTE)
   const long = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
-  const told = TOLD.find(([ends]) => seen.includes(ends))?.[1]
+  const told = DIARY_WORTHY.find(([ends]) => seen.includes(ends))?.[1]
   return `${names.walker} walked ${names.pet} for ${long}.${
     told ? ` ${names.pet} ${told}.` : ''
   }`
@@ -439,11 +451,11 @@ export function diaryLine(
 // Running off
 
 /** How long nobody has to find it before it is hungry enough to come home. */
-export const LOST_MS = 10 * MINUTE
+export const COMES_HOME_BY_ITSELF_MS = 10 * MINUTE
 /** A cat runs on this often before it gives up. */
 export const MAX_BOLTS = 1
 /** How far off the area on the map is, in metres. */
-const VAGUE = { least: 10, most: 20 } as const
+const SEARCH_AREA_OFF_BY_M = { least: 10, most: 20 } as const
 /** The server hears late where somebody is. */
 export const FIND_REACH = 20
 
@@ -486,7 +498,7 @@ export function rollHideout(
 export function roughly(
   { x, z }: Point,
   random: Random,
-  vague: { least: number; most: number } = VAGUE,
+  vague: { least: number; most: number } = SEARCH_AREA_OFF_BY_M,
 ): Point {
   const turn = random() * Math.PI * 2
   const off = vague.least + random() * (vague.most - vague.least)
@@ -504,7 +516,7 @@ export const OFFER_MS = 25 * SECOND
 /** How close you have to be for that, as the server knows it. */
 export const ARMS_LENGTH = 4
 /** Side by side for this long takes this much off everybody's anger. */
-export const EASE_EVERY_MS = 30 * SECOND
+export const STROLL_EASES_EVERY_MS = 30 * SECOND
 export const EASE = 4
 /** How far two people on the same bench are apart at most. */
 const BENCH_WIDTH = 0.9
@@ -532,4 +544,4 @@ export const COFFEE_PRICE = 3
 export const COFFEE_ENERGY = 8
 export const COFFEE_AGAIN_MS = 8 * MINUTE
 /** A coffee somebody brought you takes the edge off. */
-export const COFFEE_EASE = 5
+export const COFFEE_EASES_ANGER = 5

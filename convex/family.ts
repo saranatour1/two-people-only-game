@@ -104,7 +104,7 @@ export const propose = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} asked ${theirName} to marry them, ${rules.WHYS[why].says}.`,
+      `${name} asked ${theirName} to marry them, ${rules.REASONS_TO_MARRY[why].says}.`,
       { kind: 'family', by: user._id, money: -rules.RING },
     )
     return null
@@ -237,7 +237,7 @@ export const sayYes = mutation({
         `The certificate costs €${rules.REGISTRY_FEE}. Love is free.`,
       )
     const now = Date.now()
-    if (vow?.by !== partner._id || now - vow.at > rules.VOW_MS) {
+    if (vow?.by !== partner._id || now - vow.at > rules.VOW_WAITS_MS) {
       await patchFamily(ctx, household._id, () => ({
         vow: { by: user._id, at: now },
       }))
@@ -252,7 +252,7 @@ export const sayYes = mutation({
     await tell(
       ctx,
       household._id,
-      `${theirName} and ${name} are married, ${rules.WHYS[engaged.why].says}. Tax class IV for both.`,
+      `${theirName} and ${name} are married, ${rules.REASONS_TO_MARRY[engaged.why].says}. Tax class IV for both.`,
       { kind: 'family', by: user._id, money: -rules.REGISTRY_FEE },
       true,
     )

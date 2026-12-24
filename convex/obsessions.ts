@@ -13,15 +13,15 @@ import { logEvent, patchHousehold } from './lib/house'
 import {
   ANSWERS,
   DEAL_MS,
-  FIND_GAP_MS,
+  NEXT_PAVEMENT_BOX_MS,
   LISTEN_AGAIN_MS,
   PAVEMENTS,
   RESALE,
   RESTOCK_MS,
   SURPRISE_PRICE,
-  SWITCH_AFTER_MS,
+  NEXT_OBSESSION_AFTER_MS,
   collectorValidator,
-  deal,
+  cheapOffer,
   findObsession,
   findPiece,
   findValidator,
@@ -32,8 +32,8 @@ import {
   obsessionWith,
   oneOfEach,
   rollPiece,
-  shares,
-  stock,
+  sharesObsession,
+  piecesForSale,
 } from './lib/obsessions'
 import type { Collector, Piece } from './lib/obsessions'
 import { usersIn } from './lib/residents'
@@ -219,7 +219,7 @@ export const choose = mutation({
       before &&
       old &&
       !isComplete(old, before.pieces) &&
-      now - before.since < SWITCH_AFTER_MS
+      now - before.since < NEXT_OBSESSION_AFTER_MS
     )
       throw new ConvexError(`You are not over ${old.name} yet.`)
     await patchHousehold(ctx, household, ({ obsessions }) => ({
@@ -314,7 +314,8 @@ async function waitForBox(
   })
 }
 const nextGap = () =>
-  FIND_GAP_MS.min + Math.random() * (FIND_GAP_MS.max - FIND_GAP_MS.min)
+  NEXT_PAVEMENT_BOX_MS.min +
+  Math.random() * (NEXT_PAVEMENT_BOX_MS.max - NEXT_PAVEMENT_BOX_MS.min)
 
 export const placeFind = internalMutation({
   args: { householdId: v.id('households') },
@@ -383,7 +384,7 @@ export const browse = mutation({
     const bargains = collector.offers.filter(
       ({ until }) => until && until > now,
     )
-    const fresh = stock(
+    const fresh = piecesForSale(
       obsession,
       collector.pieces,
       Math.random,
@@ -550,7 +551,7 @@ export async function soothe(
   const user = await ctx.db.get('users', userId)
   if (!user?.householdId) return
   await patchCollector(ctx, user.householdId, userId, ({ obsession }) =>
-    shares(townspersonId, obsession) ? { fedAt: Date.now() } : {},
+    sharesObsession(townspersonId, obsession) ? { fedAt: Date.now() } : {},
   )
 }
 
@@ -647,7 +648,7 @@ export const hooks: Hooks<'obsessions'> = {
     if (!household || !user || !collector || !obsession) return false
     const now = Date.now()
     if (isGrumpy(collector.fedAt, now)) {
-      const common = stock(obsession, {}, Math.random).find(
+      const common = piecesForSale(obsession, {}, Math.random).find(
         ({ piece }) => findPiece(piece)?.rarity === 'common',
       )
       // Never more than a third of what there is, so there is still cat food.
@@ -670,7 +671,7 @@ export const hooks: Hooks<'obsessions'> = {
     }
     if (collector.offers.some(({ until }) => until && until > now)) return false
     const bargain = {
-      ...deal(obsession, collector.pieces, Math.random),
+      ...cheapOffer(obsession, collector.pieces, Math.random),
       id: crypto.randomUUID(),
       haggled: false,
       until: now + DEAL_MS,

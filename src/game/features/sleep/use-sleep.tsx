@@ -5,7 +5,7 @@ import { api } from '../../../../convex/_generated/api'
 import {
   BAGS,
   BOTTLE_SPOTS,
-  CAR_REACH,
+  CAR_REACH_M,
   FINDS,
   MACHINE,
   MAX_TRUNK,
@@ -165,7 +165,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   /** Whether it is within reach, for the list on a bike or a scooter. */
   const inReach = (at: { x: number; z: number }, reach: number) =>
     !ride || isNear(walker, at, reach)
-  const isCarHere = inCar > 0 && isNear(carNow(), MACHINE, CAR_REACH)
+  const isCarHere = inCar > 0 && isNear(carNow(), MACHINE, CAR_REACH_M)
   const toReturn = bottles + (isCarHere ? inCar : 0)
   const total = worth(mine?.bag) + worth(state.trunk)
 

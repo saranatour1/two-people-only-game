@@ -4,10 +4,10 @@ import { RANTS } from './lib/cookies'
 import { mutation } from './lib/functions'
 import {
   NOT_SEEN,
-  WITNESSES,
+  PET_WITNESSES,
   afterAsking,
   areaAfter,
-  lineOf,
+  witnessLine,
 } from './lib/missing'
 import { FOLK, isFurious, moodOf } from './lib/people'
 import { lostOf } from './lib/walkies'
@@ -32,7 +32,7 @@ export const ask = mutation({
     if (moodOf(known) === 'fedUp')
       return answer(household, FOLK[personId].cold, 'cross')
 
-    const willing = Object.keys(WITNESSES).filter(
+    const willing = Object.keys(PET_WITNESSES).filter(
       (id) => moodOf(knownTo(household, user._id, id)) !== 'fedUp',
     )
     const { trail: before, hideout, bolts } = lost
@@ -52,7 +52,7 @@ export const ask = mutation({
       }))
     return answer(
       household,
-      lineOf(personId, trail, hideout),
+      witnessLine(personId, trail, hideout),
       isNews ? 'glad' : 'fine',
     )
   },

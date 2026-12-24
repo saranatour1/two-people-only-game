@@ -1,4 +1,4 @@
-import { PANIC_MS } from '../../../../convex/lib/bath.ts'
+import { RACES_FOR_MS } from '../../../../convex/lib/bath.ts'
 import type { Level } from '../../world/levels'
 import { findPath, nearestFree } from '../../world/path.ts'
 import type { Point } from '../../world/path'
@@ -59,7 +59,7 @@ export function trackOf(
   const random = dice(seed)
   const radius = petRadius(climbs)
   const speed = climbs ? SPEED.climbs : SPEED.big
-  const longest = PANIC_MS / 1_000
+  const longest = RACES_FOR_MS / 1_000
   const tub = tubScene(climbs)
   const stops: Array<Stop> = [{ x: tub.x, z: tub.z, y: tub.y!, at: 0 }]
   const last = () => stops.at(-1)!

@@ -27,7 +27,7 @@ export const MAX_HIDDEN = 200
 /** How often one townsperson answers in the same thread. */
 export const MAX_ANSWERS_EACH = 3
 /** The town complains about one flat this often at most. */
-export const RANT_GAP_MS = 30 * 60_000
+export const RANT_ABOUT_FLAT_EVERY_MS = 30 * 60_000
 
 export const newsValidator = v.object({
   count: v.number(),
@@ -104,7 +104,7 @@ export const postValidator = v.union(
 )
 
 /** Invisible characters, and those that turn the text around them. */
-const TRICKS =
+const INVISIBLE_OR_TURNING_CHARACTERS =
   /[^\P{Cc}\n]|[\u00ad\u061c\u115f\u1160\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/gu
 const LINK =
   /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|xyz|ru|shop)\b/i
@@ -116,7 +116,7 @@ export function checkText(raw: string, maxLength: number): Checked {
   const text = raw
     .replace(/\r\n?/g, '\n')
     .replaceAll('\t', ' ')
-    .replace(TRICKS, '')
+    .replace(INVISIBLE_OR_TURNING_CHARACTERS, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(text))
@@ -149,7 +149,7 @@ export function checkName(
     return { problem: `Pick a name between ${min} and ${max} characters.` }
   if (
     /\p{C}/u.test(text) ||
-    text.replace(TRICKS, '') !== text ||
+    text.replace(INVISIBLE_OR_TURNING_CHARACTERS, '') !== text ||
     !/\p{L}/u.test(text) ||
     mixesAlphabets(text)
   )
@@ -174,9 +174,9 @@ export function waitSeconds(
 }
 
 /** Someone who writes this needs a person, not a joke. */
-const SERIOUS =
+const NEEDS_REAL_HELP =
   /\b(suicid\w*|kill(ing)? my ?self|end (it all|my life)|(want|wish|like) to die(?! (laughing|of))|wanna die(?! (laughing|of))|(hurt(ing)?|harm(ing)?|cut(ting)?) my ?self|self.?harm\w*|(do not|don.?t) want to (live|be alive)|selbstmord\w*|suizid\w*|umbringen|bringe? mich um|(will|möchte|mag) (nur noch |einfach )?sterben|(nicht|nimmer) mehr leben|ritze mich)\b/i
-export const isSerious = (text: string) => SERIOUS.test(text)
+export const isSerious = (text: string) => NEEDS_REAL_HELP.test(text)
 export const KIND_ANSWER: Answer = {
   by: 'pharmacist',
   text: 'This sounds like more than a rant, and I am glad you wrote it down. Please talk to someone today: a friend, a doctor, or in Germany the free helpline on 116 123, day and night. Elsewhere, findahelpline.com lists one near you.',

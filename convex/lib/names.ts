@@ -13,7 +13,7 @@ export type Renamed = Infer<typeof renamedValidator>
  * through is better than a normal name that is taken away, so "sara.dev",
  * "s@ra" and "Insta Queen" are all left alone.
  */
-const ADS = [
+const CLEARLY_ADS = [
   /https?:\/\//i,
   /(?<![\p{L}\p{N}])www\.[\p{L}\p{N}]/iu,
   // Few endings, because many people write a dot between two names.
@@ -28,7 +28,7 @@ const ADS = [
 export const isAd = (name: string) => {
   // The wide letters of ｗｗｗ are letters too.
   const plain = name.normalize('NFKC')
-  return ADS.some((ad) => ad.test(plain))
+  return CLEARLY_ADS.some((ad) => ad.test(plain))
 }
 
 const FIRST = [

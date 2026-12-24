@@ -14,8 +14,8 @@ import {
   OFFENDED,
   SHADY,
   TOLD,
-  TOLD_AGAIN_MS,
-  believes,
+  NEXT_CALL_AFTER_MS,
+  chanceTheyBelieve,
   keepsQuiet,
   shadyValidator,
 } from './lib/witnesses'
@@ -33,7 +33,7 @@ function wouldTell(
     Object.hasOwn(FOLK, personId) &&
     isHere(arrivedIn(household), 'police') &&
     !keepsQuiet(knownTo(household, userId, personId)) &&
-    Date.now() - toldAt >= TOLD_AGAIN_MS
+    Date.now() - toldAt >= NEXT_CALL_AFTER_MS
   )
 }
 
@@ -75,7 +75,8 @@ export const talkOut = mutation({
       throw new ConvexError('They have put the phone away.')
     if (!pay) {
       const hangsUp =
-        Math.random() < believes(knownTo(household, user._id, personId))
+        Math.random() <
+        chanceTheyBelieve(knownTo(household, user._id, personId))
       const line = pick(hangsUp ? BELIEVED : DOUBTED)
       return {
         ...answer(household, line, hangsUp ? 'fine' : 'cross'),

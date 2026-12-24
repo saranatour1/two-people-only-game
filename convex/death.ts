@@ -4,7 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
-import { bowlIn, filledAt, isFull, isTempting } from './lib/bowl'
+import { bowlIn, filledAt, isFull, canSaladGoOff } from './lib/bowl'
 import { needLevel } from './lib/catalog'
 import * as rules from './lib/death'
 import { REFUSALS, doingOf } from './lib/doing'
@@ -54,7 +54,7 @@ async function emptyBowl(
   household: Doc<'households'>,
   now: number,
 ) {
-  const fills = isTempting(household)
+  const fills = canSaladGoOff(household)
   await patchHousehold(ctx, household, ({ kitchen }) => ({
     kitchen: { ...kitchen, bowl: undefined },
   }))
@@ -132,7 +132,7 @@ async function die(
   await logEvent(
     ctx,
     householdId,
-    rules.obituary(
+    rules.obituaryText(
       cause,
       nameOf(residents.find(({ _id }) => _id === userId)),
       partner ? nameOf(partner) : null,
@@ -199,14 +199,14 @@ export const collapse = internalMutation({
         (state === 'free' || state === 'work')
       )
     })
-    const until = rules.lastsUntil(now, isWatched)
+    const until = rules.tooLateAt(now, isWatched)
     await layDown(ctx, who)
     await patchPart(ctx, who, () => ({ sinking: { ...sinking, until } }))
     await ctx.scheduler.runAt(until, internal.death.tooLate, { ...who, id })
     await logEvent(
       ctx,
       who.householdId,
-      rules.collapse(sinking.cause, patient?.name ?? 'Someone'),
+      rules.collapseText(sinking.cause, patient?.name ?? 'Someone'),
       { kind: 'collapse', by: who.userId },
     )
     return null
@@ -245,7 +245,7 @@ export const callHelp = mutation({
       const sinking = sinkingOf(household, _id)
       return sinking && !sinking.help
     })
-    const at = now + rules.AMBULANCE_MS
+    const at = now + rules.AMBULANCE_ARRIVES_MS
     for (const { _id } of ill) {
       const who = { userId: _id, householdId: household._id }
       const sinking = sinkingOf(household, _id)!
@@ -382,7 +382,7 @@ export async function scratched(
     return 'down'
   }
   if (!rules.scratchWarned(warned, now)) await warn(ctx, who, { scratch: now })
-  await hurt(ctx, who.userId, rules.hurtsAtMost(claws.hurts, health))
+  await hurt(ctx, who.userId, rules.hurtWithoutKilling(claws.hurts, health))
   return 'hurt'
 }
 

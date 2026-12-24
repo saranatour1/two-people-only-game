@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  IDLE_MS,
-  PANICS_AT,
-  PANIC_MS,
+  ABANDONED_AFTER_MS,
+  FLEES_AT_FEAR,
+  RACES_FOR_MS,
   TOOL_FOR,
   dampAt,
   fearAt,
   isDone,
   isRacing,
-  rollMinds,
-  scared,
+  rollFearOfWater,
+  fearAfterMove,
   scratchesGrabbed,
   stepOf,
   washAt,
-  washed,
+  coatAfterMove,
 } from './bath.ts'
 import type { Bath, Wash } from './bath.ts'
 
@@ -25,7 +25,7 @@ const wash = {
   ...dry,
   by: 'anna' as Wash['by'],
   since: now,
-  until: now + IDLE_MS,
+  until: now + ABANDONED_AFTER_MS,
   fear: calm,
   out: false,
   escapes: 0,
@@ -38,7 +38,7 @@ test('the tool for each step gets it clean and dry in a minute or so', () => {
   while (!isDone(coat)) {
     const step = stepOf(coat)
     if (step !== steps.at(-1)) steps.push(step)
-    coat = washed(coat, TOOL_FOR[step])
+    coat = coatAfterMove(coat, TOOL_FOR[step])
     assert.ok(++moves < 40)
   }
   assert.deepEqual(steps, ['wet', 'soap', 'rinse', 'dry'])
@@ -46,10 +46,10 @@ test('the tool for each step gets it clean and dry in a minute or so', () => {
 })
 
 test('shampoo needs wet fur, and a towel no foam', () => {
-  assert.deepEqual(washed(dry, 'shampoo'), dry)
+  assert.deepEqual(coatAfterMove(dry, 'shampoo'), dry)
   const foamy = { wet: 100, foam: 50, soaped: true }
-  assert.deepEqual(washed(foamy, 'towel'), foamy)
-  assert.deepEqual(washed(foamy, 'stroke'), foamy)
+  assert.deepEqual(coatAfterMove(foamy, 'towel'), foamy)
+  assert.deepEqual(coatAfterMove(foamy, 'stroke'), foamy)
 })
 
 test('a pet that hates water panics soon, and one that likes it does not', () => {
@@ -58,8 +58,8 @@ test('a pet that hates water panics soon, and one that likes it does not', () =>
     for (let count = 1; count <= 60; count++) {
       const at = now + count * 700
       const how = { tool: 'shower', place: 'back', minds } as const
-      fear = scared(fear, how, at, () => 0.5)
-      if (fear.level >= PANICS_AT) return count
+      fear = fearAfterMove(fear, how, at, () => 0.5)
+      if (fear.level >= FLEES_AT_FEAR) return count
     }
     return Infinity
   }
@@ -73,8 +73,12 @@ test('stroking calms it, most of all where it loves it', () => {
   const fear = { level: 60, at: now }
   const touch = { loves: 'chin', hates: 'belly' } as const
   const after = (place: 'chin' | 'belly' | 'back') =>
-    scared(fear, { tool: 'stroke', place, minds: 1, touch }, now, () => 0.5)
-      .level
+    fearAfterMove(
+      fear,
+      { tool: 'stroke', place, minds: 1, touch },
+      now,
+      () => 0.5,
+    ).level
   assert.ok(after('chin') < after('back'))
   assert.ok(after('back') < 60)
   assert.ok(after('belly') > 60)
@@ -82,13 +86,13 @@ test('stroking calms it, most of all where it loves it', () => {
 
 test('anybody can get water in the ear', () => {
   const how = { tool: 'shower', place: 'back', minds: 0.3 } as const
-  assert.ok(scared(calm, how, now, () => 0).level > 50)
+  assert.ok(fearAfterMove(calm, how, now, () => 0).level > 50)
 })
 
 test('cats mind water more often than dogs', () => {
   const minds = (species: 'cat' | 'dog') =>
     Array.from({ length: 100 }, (_, i) =>
-      rollMinds(species, () => i / 100),
+      rollFearOfWater(species, () => i / 100),
     ).filter((one) => one >= 1).length
   assert.ok(minds('cat') > 60 && minds('cat') < 80)
   assert.ok(minds('dog') > 20 && minds('dog') < 40)
@@ -112,7 +116,7 @@ test('fear goes away by itself, and so does the risk of picking it up', () => {
 test('a bath that nobody goes on with is over', () => {
   assert.equal(washAt(undefined, now), null)
   assert.equal(washAt({ now: wash }, now), wash)
-  assert.equal(washAt({ now: wash }, now + IDLE_MS), null)
+  assert.equal(washAt({ now: wash }, now + ABANDONED_AFTER_MS), null)
 })
 
 test('it only races right after it got out', () => {
@@ -121,7 +125,7 @@ test('it only races right after it got out', () => {
     panic: { at: now, seed: 1 },
   }
   assert.equal(isRacing(bath, now + 1), true)
-  assert.equal(isRacing(bath, now + PANIC_MS), false)
+  assert.equal(isRacing(bath, now + RACES_FOR_MS), false)
   assert.equal(isRacing({ ...bath, now: wash }, now + 1), false)
   assert.equal(isRacing(undefined, now), false)
 })

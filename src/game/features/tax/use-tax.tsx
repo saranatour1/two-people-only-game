@@ -5,8 +5,8 @@ import { isHere } from '../../../../convex/lib/arrivals'
 import {
   LETTERBOX,
   QUESTIONS,
-  READING_MS,
-  isFull,
+  TAX_OFFICE_READS_MS,
+  isYearOver,
   mustFile,
   questionOf,
 } from '../../../../convex/lib/tax'
@@ -74,7 +74,7 @@ export function useTax(game: FeatureGame | null): Additions | null {
   }, [tax, decided])
 
   const thisYear = game && tax ? `${game.house._id} ${tax.year}` : null
-  const full = tax ? isFull(tax) : false
+  const full = tax ? isYearOver(tax) : false
   const isLooking = Boolean(game?.isOpen && view === 'return' && full)
   useEffect(() => {
     if (!isLooking || !thisYear) return
@@ -209,7 +209,9 @@ export function useTax(game: FeatureGame | null): Additions | null {
         game={game}
         tax={tax}
         readingFor={
-          sent?.postedAt === undefined ? 0 : sent.postedAt + READING_MS - now
+          sent?.postedAt === undefined
+            ? 0
+            : sent.postedAt + TAX_OFFICE_READS_MS - now
         }
         onPost={goPost}
         onAnswer={() => show('question')}

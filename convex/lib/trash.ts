@@ -266,7 +266,7 @@ export const isPiece = (id: string): id is PieceId => Object.hasOwn(PIECES, id)
 export const isRight = (piece: PieceId, bin: BinId) => PIECES[piece].bin === bin
 
 /** What is left of something for the pet, once it has been served. */
-export const LEFT_OF_FOOD: Readonly<Record<string, PieceId>> = {
+export const LEFT_OF_PET_FOOD: Readonly<Record<string, PieceId>> = {
   kibble: 'kibble',
   tuna: 'tin',
   sardines: 'tin',
@@ -312,7 +312,7 @@ export const LEFT_BY_FOOD: Readonly<
 }
 
 /** What is left of one of each of these, when they are out of the stock already. */
-export const leftBy = (
+export const leftWhenEaten = (
   kitchen: Kitchen,
   foods: ReadonlyArray<string>,
 ): Array<PieceId> =>
@@ -333,9 +333,9 @@ export const leftOfDish = (dish: string): PieceId =>
 /** Against the wall of your house, a few steps from the front door. */
 export const BINS_AT = { x: 25.17, z: 50.63 }
 /** How close to them you have to be. Browsers report late. */
-export const REACH = 7
+export const BINS_REACH_M = 7
 export const isNear = ({ x, z }: { x: number; z: number }) =>
-  Math.hypot(x - BINS_AT.x, z - BINS_AT.z) <= REACH
+  Math.hypot(x - BINS_AT.x, z - BINS_AT.z) <= BINS_REACH_M
 
 export const MAX_PILE = 10
 /** How long a mistake lies there before Herr Brammer looks. */
@@ -343,7 +343,7 @@ export const CHECK_AFTER_MS = 3 * MINUTE
 export const FINE_PER_PIECE = 2
 export const MAX_FINE = 6
 /** So many right in a row, and he is moved. */
-export const ROW = 10
+export const RIGHT_IN_A_ROW_TO_MOVE_HIM = 10
 export const ROW_PAYS = 5
 
 const literals = <T extends string>(ids: ReadonlyArray<T>) =>
@@ -403,7 +403,7 @@ export const shown = home.extend({
  * What the browser gets. An older page breaks on a piece it does not know, and
  * makes up new ones for the time since `since`, so there never is any.
  */
-export const shownOf = ({
+export const trashForBrowser = ({
   pile = [],
   wrong = [],
   ...trash
@@ -415,7 +415,7 @@ export const shownOf = ({
   all: { pile, wrong },
 })
 /** What waits upstairs and what lies in the wrong bin, for the browser. */
-export const allOf = (trash: Infer<typeof shown> | null | undefined) => ({
+export const wholePile = (trash: Infer<typeof shown> | null | undefined) => ({
   pile: trash?.all?.pile ?? trash?.pile ?? [],
   wrong: trash?.all?.wrong ?? trash?.wrong ?? [],
 })
@@ -444,7 +444,7 @@ export function withPieces(
 }
 
 /** Puts a piece in a bin, or null if it is not there any more. */
-export function sorted(
+export function putInBin(
   trash: Trash,
   piece: PieceId,
   bin: BinId,
@@ -466,7 +466,7 @@ export function sorted(
       paid: false,
     }
   const row = (trash.row ?? 0) + 1
-  const paid = row >= ROW
+  const paid = row >= RIGHT_IN_A_ROW_TO_MOVE_HIM
   return {
     trash: {
       ...rest,
@@ -479,7 +479,10 @@ export function sorted(
 }
 
 /** Takes a mistake back out, onto the pile, or null if somebody was faster. */
-export function takenOut(trash: Trash, { piece, bin }: Wrong): Trash | null {
+export function takenOutOfBin(
+  trash: Trash,
+  { piece, bin }: Wrong,
+): Trash | null {
   const wrong = trash.wrong ?? []
   const index = wrong.findIndex((one) => one.piece === piece && one.bin === bin)
   if (index < 0) return null
@@ -494,7 +497,7 @@ export function takenOut(trash: Trash, { piece, bin }: Wrong): Trash | null {
 }
 
 /** Herr Brammer looks. He gives everything back, and it costs. */
-export function inspected(trash: Trash): { trash: Trash; fine: number } {
+export function afterInspection(trash: Trash): { trash: Trash; fine: number } {
   const { wrong = [], pile = [] } = trash
   return {
     trash: {
@@ -514,7 +517,7 @@ const withArticle = (name: string) =>
     : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`
 
 /** What he found, for the diary. */
-export function report(wrong: ReadonlyArray<Wrong>): string {
+export function inspectionReport(wrong: ReadonlyArray<Wrong>): string {
   const [first] = wrong
   const more = wrong.length - 1
   const found = `${withArticle(PIECES[first.piece].name)} in the ${BINS[first.bin].name}`

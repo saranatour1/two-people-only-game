@@ -31,7 +31,7 @@ export const FINE_PER_POINT = 5
 export const MIN_FINE = 10
 export const MAX_FINE = 40
 /** A bad excuse, or a door that stays shut, makes it dearer. */
-export const ANNOYED_FINE = 1.5
+export const FINE_TIMES_WHEN_ANNOYED = 1.5
 export const MAX_ANNOYED_FINE = 60
 export const MAX_EXCUSES = 2
 export const COVER_CHANCE = 0.55
@@ -48,17 +48,17 @@ export const MUSIC_MS = MINUTE
 export const MAX_CONES = 3
 export const MAX_MARKS = 60
 /** The town washes the power box again. */
-export const PAINT_MS = 30 * MINUTE
+export const PAINT_WASHED_OFF_MS = 30 * MINUTE
 
 /** How long until someone can do the same thing again. */
-export const COOLDOWNS = {
+export const OFFENCE_COOLDOWNS = {
   steal: 10 * MINUTE,
   bell: MINUTE,
   cone: 3 * MINUTE,
   paint: 10 * MINUTE,
   music: MINUTE,
 } as const
-export type Crime = keyof typeof COOLDOWNS
+export type Crime = keyof typeof OFFENCE_COOLDOWNS
 
 type OffenceRule = { weight: number; text: string }
 const OFFENCES: Record<string, OffenceRule> = {
@@ -84,10 +84,13 @@ const OFFENCES: Record<string, OffenceRule> = {
   suspicious: { weight: 1, text: 'Looking suspicious in public' },
 }
 /** For what other features report, which this list may not know. */
-const UNKNOWN: OffenceRule = { weight: 2, text: 'Something they will not name' }
+const UNKNOWN_OFFENCE: OffenceRule = {
+  weight: 2,
+  text: 'Something they will not name',
+}
 
 export const offenceRule = (kind: string): OffenceRule =>
-  Object.hasOwn(OFFENCES, kind) ? OFFENCES[kind] : UNKNOWN
+  Object.hasOwn(OFFENCES, kind) ? OFFENCES[kind] : UNKNOWN_OFFENCE
 
 /** What is still held against someone. */
 export const remembered = (offences: Array<Offence> | undefined, now: number) =>
@@ -102,7 +105,7 @@ export const heatOf = (offences: Array<Offence> | undefined, now: number) =>
 export const fineFor = (heat: number) =>
   Math.min(MAX_FINE, Math.max(MIN_FINE, heat * FINE_PER_POINT))
 export const dearer = (fine: number) =>
-  Math.min(MAX_ANNOYED_FINE, Math.round(fine * ANNOYED_FINE))
+  Math.min(MAX_ANNOYED_FINE, Math.round(fine * FINE_TIMES_WHEN_ANNOYED))
 
 /** What it costs to get someone out now. Nothing once their time is up. */
 export const bailFor = (leftMs: number) =>
@@ -112,7 +115,7 @@ export const coolingDown = (
   done: Record<string, number> | undefined,
   crime: Crime,
   now: number,
-) => now - (done?.[crime] ?? -Infinity) < COOLDOWNS[crime]
+) => now - (done?.[crime] ?? -Infinity) < OFFENCE_COOLDOWNS[crime]
 
 const berlinHour = (now: number) =>
   Number(

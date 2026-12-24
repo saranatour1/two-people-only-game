@@ -222,7 +222,11 @@ export const DISHES = {
 export type DishId = keyof typeof DISHES
 export const DISH_IDS = Object.keys(DISHES) as Array<DishId>
 /** A candle is nice to have. The rest is what makes it a set table. */
-const NEEDED: ReadonlyArray<DishId> = ['plates', 'cutlery', 'glasses']
+const DISHES_FOR_SET_TABLE: ReadonlyArray<DishId> = [
+  'plates',
+  'cutlery',
+  'glasses',
+]
 
 /**
  * Where pet food from the shop goes. Whatever is sealed keeps in the cupboard.
@@ -246,7 +250,7 @@ export const PET_FOOD: Readonly<Record<string, Store>> = {
 export type ThingId = FoodId | DishId
 export const isFood = (id: string): id is FoodId => Object.hasOwn(FOOD, id)
 /** What nobody sells, and somebody has to go fishing for. */
-export const isCaught = (id: string) =>
+export const isOnlyFromRiver = (id: string) =>
   isFood(id) && (FOOD[id] as Food).caught === true
 export const isDish = (id: string): id is DishId => Object.hasOwn(DISHES, id)
 export const isThing = (id: string): id is ThingId => isFood(id) || isDish(id)
@@ -291,7 +295,8 @@ export const home = v.object({
 export type Kitchen = Infer<typeof home>
 
 /** Why nothing goes in the pan right now. */
-export const GREASY = 'The pan is dirty. Do the dishes at the sink first.'
+export const DIRTY_PAN_TEXT =
+  'The pan is dirty. Do the dishes at the sink first.'
 
 /** Whether anything of your own has to be washed up. */
 export const needsWashing = ({ dirty, greasy }: Kitchen = {}) =>
@@ -301,7 +306,7 @@ export const stockOf = ({ stock }: Kitchen, id: FoodId) =>
   stock?.[id] ?? FOOD[id].start
 
 /** Food besides the dishes. More does not fit between the plates. */
-export const MAX_LOOSE = 6
+export const MAX_FOOD_ON_TABLE = 6
 const looseOn = (table: ReadonlyArray<string>) => table.filter(isFood).length
 
 export const withStock = (
@@ -329,12 +334,12 @@ export function unpacked({ bag = {}, ...kitchen }: Kitchen): Kitchen {
 }
 
 /** Puts something on the table, or says why not. */
-export function put(kitchen: Kitchen, id: ThingId): Kitchen | string {
+export function putOnTable(kitchen: Kitchen, id: ThingId): Kitchen | string {
   const table = kitchen.table ?? []
   if (table.includes(id)) return 'There is one on the table already.'
   const next = { ...kitchen, table: [...table, id] }
   if (!isFood(id)) return next
-  if (looseOn(table) >= MAX_LOOSE) return 'The table is full.'
+  if (looseOn(table) >= MAX_FOOD_ON_TABLE) return 'The table is full.'
   if (stockOf(kitchen, id) < 1) return 'That is all gone.'
   return withStock(next, id, -1)
 }
@@ -346,12 +351,15 @@ export const leftValidator = v.object({
 })
 
 /** Puts down whatever of an armful there is room for, and keeps the rest. */
-export function putAll(kitchen: Kitchen, ids: ReadonlyArray<ThingId>) {
+export function putArmfulOnTable(
+  kitchen: Kitchen,
+  ids: ReadonlyArray<ThingId>,
+) {
   let after = kitchen
   let why: string | null = null
   const left: Array<ThingId> = []
   for (const id of ids) {
-    const next = put(after, id)
+    const next = putOnTable(after, id)
     if (typeof next === 'string') {
       why ??= next
       left.push(id)
@@ -361,7 +369,7 @@ export function putAll(kitchen: Kitchen, ids: ReadonlyArray<ThingId>) {
 }
 
 /** Takes something off the table again. Null when somebody else was faster. */
-export function clear(kitchen: Kitchen, id: ThingId): Kitchen | null {
+export function takeOffTable(kitchen: Kitchen, id: ThingId): Kitchen | null {
   const table = kitchen.table ?? []
   if (!table.includes(id)) return null
   const next = { ...kitchen, table: table.filter((one) => one !== id) }
@@ -383,7 +391,7 @@ export function eatenFrom(kitchen: Kitchen, place: number): Kitchen {
 }
 
 export const isSet = (table: ReadonlyArray<string> = []) =>
-  NEEDED.every((id) => table.includes(id))
+  DISHES_FOR_SET_TABLE.every((id) => table.includes(id))
 
 type Counts = Readonly<Record<string, number>>
 const plus = (counts: Counts, id: string, by: number) => ({
@@ -392,7 +400,7 @@ const plus = (counts: Counts, id: string, by: number) => ({
 })
 
 /** Moves pet food between the door and the kitchen. */
-export const moved = (
+export const petFoodMoved = (
   { inventory, away = {} }: { inventory: Counts; away?: Counts },
   id: string,
   count: number,

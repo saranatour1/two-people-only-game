@@ -17,11 +17,15 @@ export const rode = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (!rules.isAtPlatform(user.spot)) return null
-    const done = rules.gotOff(household.heidepark ?? {}, user._id, Date.now())
+    const done = rules.afterRide(
+      household.heidepark ?? {},
+      user._id,
+      Date.now(),
+    )
     if (!done) return null
     await patchHousehold(ctx, household, () => ({ heidepark: done.home }))
     if (!done.together) return null
-    await easeBoth(ctx, household._id, rules.PEACE)
+    await easeBoth(ctx, household._id, rules.RIDE_EASES_ANGER)
     await learn(ctx, { householdId: household._id, userId: user._id }, 'ride')
     if (!done.tells) return null
     const residents = await residentsOf(ctx, household._id)

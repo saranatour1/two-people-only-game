@@ -87,7 +87,7 @@ export const wind = mutation({
   handler: async (ctx, { toy }) => {
     const { household } = await requireInside(ctx, rules.TOYS[toy].floor)
     const now = Date.now()
-    if (rules.running(household.museum?.toys?.[toy], toy, now) !== null)
+    if (rules.runShare(household.museum?.toys?.[toy], toy, now) !== null)
       return null
     await patchMuseum(ctx, household, ({ toys }) => ({
       toys: { ...toys, [toy]: now },
@@ -144,10 +144,10 @@ async function advance(
   const kicks = game.last?.move?.kicks
   if (
     mover &&
-    mover !== rules.DESK &&
+    mover !== rules.FRAU_EBEL &&
     kicks &&
-    kicks.from >= rules.NEARLY_HOME &&
-    !game.players.includes(rules.DESK)
+    kicks.from >= rules.HURTS_TO_BE_SENT_BACK_FROM &&
+    !game.players.includes(rules.FRAU_EBEL)
   )
     await annoyPartner(ctx, mover, { kind: 'kicked' })
   if (game.winner !== undefined) await finish(ctx, household, game)
@@ -159,7 +159,7 @@ async function callDesk(
   householdId: Id<'households'>,
   { id, count, players, turn }: rules.Game,
 ) {
-  if (players[turn] !== rules.DESK) return
+  if (players[turn] !== rules.FRAU_EBEL) return
   await ctx.scheduler.runAfter(
     rules.DESK_THINKS_MS,
     internal.museum.deskPlays,
@@ -174,22 +174,22 @@ async function finish(
 ) {
   const residents = await usersIn(ctx, household._id)
   const nameOf = (who: string) =>
-    who === rules.DESK
+    who === rules.FRAU_EBEL
       ? rules.DESK_NAME
       : (residents.find(({ _id }) => _id === who)?.name ?? 'Someone')
   const first = players[winner!]
   const second = players[rules.other(winner!)]
-  if (first !== rules.DESK && second !== rules.DESK)
+  if (first !== rules.FRAU_EBEL && second !== rules.FRAU_EBEL)
     await patchMuseum(ctx, household, ({ wins = {} }) => ({
       wins: { ...wins, [first]: (wins[first] ?? 0) + 1 },
     }))
   await logEvent(
     ctx,
     household._id,
-    first === rules.DESK
+    first === rules.FRAU_EBEL
       ? `${rules.DESK_NAME} won against ${nameOf(second)} at the Spielmuseum. It was not close.`
       : `${nameOf(first)} won against ${nameOf(second)} at the Spielmuseum.`,
-    { kind: 'museum', by: first === rules.DESK ? undefined : first },
+    { kind: 'museum', by: first === rules.FRAU_EBEL ? undefined : first },
   )
 }
 
@@ -217,7 +217,7 @@ export const newGame = mutation({
     // Whoever asks for a game lets the other one begin.
     await advance(ctx, household, {
       id: crypto.randomUUID(),
-      players: [user._id, partner?._id ?? rules.DESK],
+      players: [user._id, partner?._id ?? rules.FRAU_EBEL],
       pieces: rules.newPieces(),
       turn: partner ? 1 : 0,
       count: 0,
@@ -243,7 +243,7 @@ export const roll = mutation({
   handler: async (ctx) => {
     const { household, game } = await requireTurn(ctx)
     if (game.rolled !== undefined) throw new ConvexError('You have rolled.')
-    await advance(ctx, household, rules.roll(game, die()))
+    await advance(ctx, household, rules.playRoll(game, die()))
     return null
   },
 })
@@ -258,7 +258,7 @@ export const move = mutation({
       .movesFor(game.pieces, game.turn, game.rolled)
       .find((one) => one.piece === piece && one.to === to)
     if (!chosen) throw new ConvexError('That piece cannot go there.')
-    await advance(ctx, household, rules.play(game, game.rolled, chosen))
+    await advance(ctx, household, rules.playMove(game, game.rolled, chosen))
     return null
   },
 })
@@ -271,15 +271,18 @@ export const deskPlays = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const game = household?.museum?.game
     if (!household || game?.id !== id || game.count !== count) return null
-    if (game.winner !== undefined || game.players[game.turn] !== rules.DESK)
+    if (
+      game.winner !== undefined ||
+      game.players[game.turn] !== rules.FRAU_EBEL
+    )
       return null
     const next =
       game.rolled === undefined
-        ? rules.roll(game, die())
-        : rules.play(
+        ? rules.playRoll(game, die())
+        : rules.playMove(
             game,
             game.rolled,
-            rules.deskChoice(
+            rules.frauEbelsChoice(
               rules.movesFor(game.pieces, game.turn, game.rolled),
             ),
           )

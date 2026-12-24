@@ -5,8 +5,8 @@ import {
   MOMENT_EVERY_MS,
   MOMENT_OPEN_MS,
   TIP,
-  answeredAt,
-  lengthOf,
+  momentOfAnswer,
+  shiftLengthOf,
   momentAt,
 } from './moments.ts'
 import { JOBS } from './offices.ts'
@@ -14,7 +14,7 @@ import { JOBS } from './offices.ts'
 const endsAt = 1_800_000_000_000
 const all = (name: string) => {
   const seen = new Map<number, string>()
-  for (let at = endsAt - lengthOf({ name }); at < endsAt; at += 1_000) {
+  for (let at = endsAt - shiftLengthOf({ name }); at < endsAt; at += 1_000) {
     const now = momentAt({ name, endsAt }, at)
     if (now) seen.set(now.number, now.moment.says)
   }
@@ -37,13 +37,13 @@ test('a moment passes, and can be answered once and a little late', () => {
   assert.equal(momentAt({ ...shift, answered: 1 }, opened)?.number, 0)
   const gone = opened + MOMENT_OPEN_MS + 1_000
   assert.equal(momentAt(shift, gone), null)
-  assert.equal(answeredAt(shift, gone)?.number, 0)
+  assert.equal(momentOfAnswer(shift, gone)?.number, 0)
   assert.equal(momentAt(shift, endsAt), null)
 })
 
 test('nothing happens before the shift has begun', () => {
   const name = 'Hand out flyers'
-  const start = endsAt - lengthOf({ name })
+  const start = endsAt - shiftLengthOf({ name })
   assert.equal(momentAt({ name, endsAt }, start), null)
 })
 

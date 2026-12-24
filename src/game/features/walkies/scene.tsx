@@ -11,7 +11,11 @@ import {
 } from 'three'
 import type { Group } from 'three'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { HIDEOUTS, SQUATS_MS, STRANGERS } from '../../../../convex/lib/walkies'
+import {
+  HIDEOUTS,
+  DOG_SQUATS_MS,
+  STRANGERS,
+} from '../../../../convex/lib/walkies'
 import type { Happening, Lost } from '../../../../convex/lib/walkies'
 import { serverNow } from '../../clock'
 import { stopTalkingTo, talkTo } from '../../outdoors/company'
@@ -142,7 +146,7 @@ export function Companion({
         goal = stays ?? goal
         does = ['Sit']
         feels = 'cross'
-      } else if (kind === 'pile' && !ends && age < SQUATS_MS) {
+      } else if (kind === 'pile' && !ends && age < DOG_SQUATS_MS) {
         goal = pileAt(now)
         does = ['Sit']
         feels = undefined

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  CLEANER,
+  TRASH_FOR_CLEANER_RIVER,
   FISH_IDS,
   JUNK_IDS,
   TACKLE,
@@ -197,7 +197,7 @@ function Task({ id, fishing }: { id: TaskId; fishing: Fishing }) {
 
 /** How far you two are with cleaning up. */
 function River({ trash }: { trash: number }) {
-  const next = CLEANER.find(({ at }) => at > trash)
+  const next = TRASH_FOR_CLEANER_RIVER.find(({ at }) => at > trash)
   return (
     <section className="mb-6">
       <h3 className="mb-2 text-lg font-black">The river</h3>

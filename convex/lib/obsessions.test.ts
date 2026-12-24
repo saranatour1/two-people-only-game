@@ -6,15 +6,15 @@ import {
   PRICES,
   RESALE,
   SURPRISE_PRICE,
-  deal,
+  cheapOffer,
   findPiece,
   haggle,
   isComplete,
   isGrumpy,
   oneOfEach,
   rollPiece,
-  shares,
-  stock,
+  sharesObsession,
+  piecesForSale,
 } from './obsessions.ts'
 import { ITEMS } from './catalog.ts'
 import { findTownsperson } from './townspeople.ts'
@@ -33,7 +33,7 @@ test('every obsession has six pieces and someone in town who shares it', () => {
   assert.ok(ITEMS.every(({ id }) => !ids.includes(id)))
   for (const { id, expert, pieces } of OBSESSIONS) {
     assert.ok(findTownsperson(expert), expert)
-    assert.ok(shares(expert, id))
+    assert.ok(sharesObsession(expert, id))
     assert.deepEqual(
       pieces.map(({ rarity }) => rarity),
       ['common', 'common', 'common', 'rare', 'rare', 'legendary'],
@@ -66,7 +66,7 @@ test('luck decides how rare a piece is', () => {
 
 test('three different pieces are for sale, at their own price', () => {
   for (const luck of [0, 0.3, 0.75, 0.999]) {
-    const offers = stock(cones, { 'cone-plain': 2 }, () => luck)
+    const offers = piecesForSale(cones, { 'cone-plain': 2 }, () => luck)
     assert.equal(new Set(offers.map(({ piece }) => piece)).size, 3)
     for (const { piece, price } of offers) {
       const { min, max } = PRICES[findPiece(piece)!.rarity]
@@ -77,16 +77,19 @@ test('three different pieces are for sale, at their own price', () => {
 
 test('a bargain is never common, and is something they miss', () => {
   const pieces = { 'cone-lamp': 1, 'cone-eyes': 1 }
-  assert.equal(deal(cones, pieces, dice(0)).piece, 'cone-gold')
+  assert.equal(cheapOffer(cones, pieces, dice(0)).piece, 'cone-gold')
   const all = { ...pieces, 'cone-gold': 1 }
-  assert.notEqual(findPiece(deal(cones, all, dice(0)).piece)!.rarity, 'common')
+  assert.notEqual(
+    findPiece(cheapOffer(cones, all, dice(0)).piece)!.rarity,
+    'common',
+  )
 })
 
 test('a bargain is always cheaper, and nobody else sells the same', () => {
   for (const luck of [0, 0.3, 0.75, 0.999]) {
-    const { piece, price } = deal(cones, {}, () => luck)
+    const { piece, price } = cheapOffer(cones, {}, () => luck)
     assert.ok(price < PRICES[findPiece(piece)!.rarity].min)
-    const others = stock(cones, {}, () => luck, piece)
+    const others = piecesForSale(cones, {}, () => luck, piece)
     assert.equal(others.length, 3)
     assert.ok(others.every((one) => one.piece !== piece))
   }

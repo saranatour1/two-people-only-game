@@ -155,9 +155,9 @@ export const findWater = (id: WaterId): Water =>
   WATERS.find((water) => water.id === id)!
 
 /** The shortest cast, in metres. */
-export const NEAREST = 4
+export const SHORTEST_CAST_M = 4
 export const castTo = ({ far }: Water, power: number) =>
-  NEAREST + (far - NEAREST) * power
+  SHORTEST_CAST_M + (far - SHORTEST_CAST_M) * power
 
 export type Pace = 'slow' | 'steady' | 'quick'
 
@@ -1050,7 +1050,7 @@ export const tackleIdValidator = v.union(
 )
 
 /** A number from 0 to 1 that is always the same for the same text. */
-export function luck(text: string): number {
+export function steadyRandom(text: string): number {
   let hash = 0x811c9dc5
   for (let index = 0; index < text.length; index++)
     hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193)
@@ -1066,15 +1066,15 @@ export const isDark = (at: number) => {
 }
 
 /** How much more a fish bites at home, and one of the depths far out. */
-const AT_HOME = 3
+const BITES_MORE_AT_HOME = 3
 const ELSEWHERE = 0.35
 /** Fish that wait for the night still make a mistake now and then. */
-const BY_DAY = 0.04
+const NIGHT_FISH_BITE_BY_DAY = 0.04
 
 /** How much more salmon and trout bite with a fly on the line. */
-const FOR_A_FLY = 2.5
+const BITES_MORE_ON_A_FLY = 2.5
 /** And those that wait for the night, with a light on the float. */
-const FOR_A_LIGHT = 2
+const BITES_MORE_ON_A_LIGHT = 2
 
 const chanceOf = (
   { often, night, deep, home, noble, salmon, old }: Kind,
@@ -1083,12 +1083,12 @@ const chanceOf = (
   if (old) return ready && home === water ? often : 0
   return (
     often *
-    (night && glow && isDark(at) ? FOR_A_LIGHT : 1) *
-    (noble && fly ? FOR_A_FLY : 1) *
+    (night && glow && isDark(at) ? BITES_MORE_ON_A_LIGHT : 1) *
+    (noble && fly ? BITES_MORE_ON_A_FLY : 1) *
     (salmon ? 1 + 0.6 * clean : 1) *
-    (night && !isDark(at) ? BY_DAY : 1) *
+    (night && !isDark(at) ? NIGHT_FISH_BITE_BY_DAY : 1) *
     (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
-    (home ? (home === water ? AT_HOME : ELSEWHERE) : 1)
+    (home ? (home === water ? BITES_MORE_AT_HOME : ELSEWHERE) : 1)
   )
 }
 
@@ -1114,15 +1114,16 @@ export type Catch = { kind: CatchId; cm: number }
  * What bites. It follows from the cast alone, so the browser knows at once and
  * the server comes to the same answer later. One call for a fish is enough.
  */
-export function biting(cast: Cast): Catch {
+export function catchOf(cast: Cast): Catch {
   const seed = `${cast.by} ${cast.water} ${cast.at}`
   const chances = CATCH_IDS.map((id) => chanceOf(kindOf(id), cast))
-  let left = luck(`${seed} kind`) * chances.reduce((sum, one) => sum + one, 0)
+  let left =
+    steadyRandom(`${seed} kind`) * chances.reduce((sum, one) => sum + one, 0)
   const index = chances.findIndex((one) => (left -= one) < 0)
   const kind = CATCH_IDS[Math.max(0, index)]
   const { cm } = CATCHES[kind]
   // Small ones are common, and nobody meets the largest every day.
-  const share = luck(`${seed} size`) ** 2.2
+  const share = steadyRandom(`${seed} size`) ** 2.2
   return { kind, cm: Math.round(cm[0] + (cm[1] - cm[0]) * share) }
 }
 
@@ -1243,7 +1244,7 @@ const lengthOf = (path: Water['beat']['comes']) =>
       0,
     )
 /** The point that far along a path, and the way it goes there. */
-function along(path: Water['beat']['comes'], metres: number) {
+function pointAlong(path: Water['beat']['comes'], metres: number) {
   let left = metres
   for (let index = 1; ; index++) {
     const [ax, az] = path[index - 1]
@@ -1283,37 +1284,38 @@ export function wardenAt(
   const seconds = now / 1_000
   const count = Math.floor(seconds / round)
   const seed = `${flat} ${water.id} ${count}`
-  if (luck(`${seed} comes`) >= (water.closed ? comesToPond : comes)) return null
+  if (steadyRandom(`${seed} comes`) >= (water.closed ? comesToPond : comes))
+    return null
   const { beat } = water
   const [there, on] = [lengthOf(beat.comes) / pace, lengthOf(beat.goes) / pace]
-  const starts = luck(`${seed} starts`) * (round - there - stays - on)
+  const starts = steadyRandom(`${seed} starts`) * (round - there - stays - on)
   const time = seconds - count * round - starts
   if (time < 0 || time > there + stays + on) return null
   const until = there - time
   const checks = until <= 0 && until > -stays
   const at = checks
-    ? { ...along(beat.comes, Infinity), turn: water.turn }
+    ? { ...pointAlong(beat.comes, Infinity), turn: water.turn }
     : until > 0
-      ? along(beat.comes, time * pace)
-      : along(beat.goes, (-until - stays) * pace)
+      ? pointAlong(beat.comes, time * pace)
+      : pointAlong(beat.goes, (-until - stays) * pace)
   return { ...at, round: count, speed: checks ? 0 : pace, until, checks }
 }
 
 /** Seconds that a browser and the server may be apart. */
-const APART = 4
+const CLOCKS_DIFFER_S = 4
 /**
  * What it comes to when he finds somebody who may not fish there. The first time
  * he only talks about it. Null if he was not there, or has dealt with it.
  */
-export function checkedBy(
+export function caughtByWarden(
   warden: Warden | null,
   { warned = [], met }: Pick<Fishing, 'warned' | 'met'>,
   userId: string,
 ): 'warned' | 'caught' | null {
   if (
     !warden ||
-    warden.until > APART ||
-    warden.until < -WARDEN.stays - APART ||
+    warden.until > CLOCKS_DIFFER_S ||
+    warden.until < -WARDEN.stays - CLOCKS_DIFFER_S ||
     (met as Record<string, number> | undefined)?.[userId] === warden.round
   )
     return null
@@ -1322,7 +1324,7 @@ export function checkedBy(
     : 'warned'
 }
 /** What he takes at once in homes where there are no police yet. */
-export const ON_THE_SPOT = 10
+export const WARDEN_FINE_WITHOUT_POLICE = 10
 
 type Task = {
   name: string
@@ -1444,11 +1446,11 @@ export type TaskId = keyof typeof TASKS
 export const TASK_IDS = Object.keys(TASKS) as Array<TaskId>
 
 /** Whether only the last task is left. */
-export const isReady = ({ tasks = [], book }: Fishing) =>
+export const onlyLastTaskLeft = ({ tasks = [], book }: Fishing) =>
   !book?.heinz && TASK_IDS.every((id) => id === 'heinz' || tasks.includes(id))
 
 /** Ticks off what is done by now, and says what it pays. */
-export function tickOff(fishing: Fishing) {
+export function payDoneTasks(fishing: Fishing) {
   const { tasks = [], tackle = [] } = fishing
   const done = TASK_IDS.filter(
     (id) => !tasks.includes(id) && TASKS[id].has(fishing) >= TASKS[id].needs,
@@ -1468,10 +1470,10 @@ export function tickOff(fishing: Fishing) {
 }
 
 /** More do not fit in. */
-export const BUCKET = 5
+export const BUCKET_HOLDS = 5
 
 /** So much trash makes the river cleaner, and what the town pays for it. */
-export const CLEANER = [
+export const TRASH_FOR_CLEANER_RIVER = [
   { at: 10, pays: 25 },
   { at: 25, pays: 50 },
   { at: 50, pays: 100 },
@@ -1479,8 +1481,8 @@ export const CLEANER = [
 export const trashIn = (book: Fishing['book']) =>
   JUNK_IDS.reduce((sum, id) => sum + (book?.[id]?.count ?? 0), 0)
 /** From 0 for the river as you found it to 3. */
-export const cleanOf = (book: Fishing['book']) =>
-  CLEANER.filter(({ at }) => trashIn(book) >= at).length
+export const riverCleanness = (book: Fishing['book']) =>
+  TRASH_FOR_CLEANER_RIVER.filter(({ at }) => trashIn(book) >= at).length
 
 /** Nobody can fish with something they do not have. */
 export const isEquipped = (
@@ -1496,18 +1498,18 @@ export const isEquipped = (
   return (
     (!fly || tackle.includes('fly')) &&
     (!glow || tackle.includes('glow')) &&
-    (!ready || isReady(fishing)) &&
+    (!ready || onlyLastTaskLeft(fishing)) &&
     Number.isInteger(clean) &&
     clean >= 0 &&
-    clean <= cleanOf(book)
+    clean <= riverCleanness(book)
   )
 }
 
 /** Browsers are a little ahead, and a big one can take a while. */
-const EARLY_MS = 5_000
+const BROWSER_AHEAD_MS = 5_000
 const LONGEST_MS = 10 * 60_000
 /** Nobody casts and lands one faster than this. */
-export const SOONEST_MS = 3_000
+export const FASTEST_CATCH_MS = 3_000
 
 /** Whether a catch from this cast can be true. */
 export const isBelievable = (
@@ -1518,9 +1520,9 @@ export const isBelievable = (
   Number.isInteger(at) &&
   power >= 0 &&
   power <= 1 &&
-  at <= now + EARLY_MS &&
+  at <= now + BROWSER_AHEAD_MS &&
   at > now - LONGEST_MS &&
-  (last === undefined || at >= last + SOONEST_MS)
+  (last === undefined || at >= last + FASTEST_CATCH_MS)
 
 /** What is special about a catch, before it is written down. */
 export function newsOf(
@@ -1533,7 +1535,7 @@ export function newsOf(
 }
 
 /** Writes a catch down. */
-export function writtenDown(
+export function withCatchInBook(
   book: Fishing['book'],
   { kind, cm }: Catch,
   by: Page['by'],
@@ -1555,8 +1557,8 @@ export function writtenDown(
  * What this pet thinks of a fish. It never changes, and nobody knows before
  * they have served one.
  */
-export function verdictOf(flat: string, kind: CatchId): Verdict {
-  const taste = luck(`${flat} likes ${kind}`)
+export function petVerdictOn(flat: string, kind: CatchId): Verdict {
+  const taste = steadyRandom(`${flat} likes ${kind}`)
   return taste < 0.25 ? 'refused' : taste > 0.78 ? 'loved' : 'ate'
 }
 

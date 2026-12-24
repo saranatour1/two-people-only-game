@@ -8,9 +8,9 @@ export type Tastes = {
 }
 
 /** How many foods it puts up with, besides the one it loves. */
-const OKAY = 3
+const FOODS_IT_PUTS_UP_WITH = 3
 /** What the shops had first. Pets from that time were never asked about more. */
-const FIRST = ['kibble', 'tuna', 'stew', 'pate', 'raw', 'vet']
+const FOODS_FROM_THE_START = ['kibble', 'tuna', 'stew', 'pate', 'raw', 'vet']
 
 const pickFrom = <T>(list: ReadonlyArray<T>, random: () => number): T =>
   list[Math.floor(random() * list.length)]
@@ -22,7 +22,7 @@ function withEnough(
   random: () => number,
 ) {
   const all = [...okay]
-  while (all.length < OKAY)
+  while (all.length < FOODS_IT_PUTS_UP_WITH)
     all.push(
       pickFrom(
         ids.filter((id) => !all.includes(id)),
@@ -36,14 +36,19 @@ function withEnough(
  * What a pet likes, now that the shops have more. One that moved in before that
  * puts up with some of the new foods too. It still loves what it always did.
  */
-export const grownUp = (tastes: Tastes, random: () => number): Tastes =>
-  tastes.okayFoods.length >= OKAY
+export const withTasteForNewFoods = (
+  tastes: Tastes,
+  random: () => number,
+): Tastes =>
+  tastes.okayFoods.length >= FOODS_IT_PUTS_UP_WITH
     ? tastes
     : {
         ...tastes,
         okayFoods: withEnough(
           tastes.okayFoods,
-          FOODS.map(({ id }) => id).filter((id) => !FIRST.includes(id)),
+          FOODS.map(({ id }) => id).filter(
+            (id) => !FOODS_FROM_THE_START.includes(id),
+          ),
           random,
         ),
       }

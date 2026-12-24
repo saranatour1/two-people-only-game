@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  COLD,
+  BREATH_SHOWS_BELOW,
   DIAL,
   MAX_BILL,
-  OUTSIDE,
-  STALE,
+  OUTSIDE_DEGREES,
+  GLASS_STEAMS_UP_BELOW,
   airAt,
   airedLine,
   heated,
@@ -40,12 +40,12 @@ test('turning it twice at once changes nothing about the air', () => {
 })
 
 test('an open window is fast, cold and fresh, and a tilted one is neither', () => {
-  assert.ok(airAt(stuffy, now).fresh < STALE)
+  assert.ok(airAt(stuffy, now).fresh < GLASS_STEAMS_UP_BELOW)
   const open = airAt(windowTurned(stuffy, 'open', now).air, later(2))
   const tilted = airAt(windowTurned(stuffy, 'tilted', now).air, later(2))
-  assert.ok(open.fresh > 0.95 && open.degrees < COLD)
-  assert.ok(open.degrees > OUTSIDE)
-  assert.ok(tilted.fresh < 0.4 && tilted.degrees > COLD)
+  assert.ok(open.fresh > 0.95 && open.degrees < BREATH_SHOWS_BELOW)
+  assert.ok(open.degrees > OUTSIDE_DEGREES)
+  assert.ok(tilted.fresh < 0.4 && tilted.degrees > BREATH_SHOWS_BELOW)
 })
 
 /** Opens the window, waits, and closes it again. */

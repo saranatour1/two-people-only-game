@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   FLOORS,
-  HOUSE,
-  LANE,
+  WAITING_IN_HOUSE,
+  HOME_LANE_FIELDS,
   PIECES,
-  RING,
+  RING_FIELDS,
 } from '../../../../convex/lib/museum.ts'
 import { areJoined } from '../../world/levels.ts'
 import { covers } from '../toes/stub.ts'
@@ -102,16 +102,16 @@ test('every step of the board has a place of its own on it', () => {
   const taken = new Set<string>()
   for (const side of [0, 1])
     for (let piece = 0; piece < PIECES; piece++) {
-      const { x, z } = placeOf(side, piece, HOUSE)
+      const { x, z } = placeOf(side, piece, WAITING_IN_HOUSE)
       taken.add(`${x.toFixed(2)} ${z.toFixed(2)}`)
     }
-  for (let step = 0; step < RING + LANE; step++)
+  for (let step = 0; step < RING_FIELDS + HOME_LANE_FIELDS; step++)
     for (const side of [0, 1]) {
       const { x, z } = placeOf(side, 0, step)
       assert.ok(Math.max(Math.abs(x), Math.abs(z)) < BOARD.size / 2)
       taken.add(`${x.toFixed(2)} ${z.toFixed(2)}`)
     }
-  assert.equal(taken.size, 2 * PIECES + RING + 2 * LANE)
+  assert.equal(taken.size, 2 * PIECES + RING_FIELDS + 2 * HOME_LANE_FIELDS)
 })
 
 test('neighbours on the ring touch, also at its end', () => {
@@ -119,32 +119,35 @@ test('neighbours on the ring touch, also at its end', () => {
     const [a, b] = [placeOf(0, 0, one), placeOf(0, 0, other)]
     return Math.hypot(a.x - b.x, a.z - b.z)
   }
-  for (let step = 1; step < RING + LANE; step++)
+  for (let step = 1; step < RING_FIELDS + HOME_LANE_FIELDS; step++)
     assert.ok(near(step - 1, step) < 0.67, `${step}`)
   // Both sides stand on the same field there.
-  assert.deepEqual(placeOf(0, 0, RING / 2), placeOf(1, 0, 0))
+  assert.deepEqual(placeOf(0, 0, RING_FIELDS / 2), placeOf(1, 0, 0))
 })
 
 test('pieces hop over every field, forwards and back', () => {
   assert.deepEqual(wayOf(3, 6), [3, 4, 5, 6])
   assert.deepEqual(wayOf(6, 4), [6, 5, 4])
-  assert.deepEqual(wayOf(HOUSE, 0), [HOUSE, 0])
+  assert.deepEqual(wayOf(WAITING_IN_HOUSE, 0), [WAITING_IN_HOUSE, 0])
 })
 
 test('a move says what it does', () => {
   const kicks = { piece: 0, from: 15 }
   const say = (from: number, to: number, own: Array<number>, kick = false) =>
     describe({ piece: 0, from, to, kicks: kick ? kicks : null }, own, 'Ben')
-  assert.equal(say(HOUSE, 0, [HOUSE, 4]), 'Bring a piece in')
   assert.equal(
-    say(HOUSE, 0, [HOUSE, 4], true),
+    say(WAITING_IN_HOUSE, 0, [WAITING_IN_HOUSE, 4]),
+    'Bring a piece in',
+  )
+  assert.equal(
+    say(WAITING_IN_HOUSE, 0, [WAITING_IN_HOUSE, 4], true),
     'Bring a piece in and kick Ben out',
   )
-  assert.equal(say(3, 7, [3, HOUSE]), 'Go 4 on')
+  assert.equal(say(3, 7, [3, WAITING_IN_HOUSE]), 'Go 4 on')
   assert.equal(say(3, 7, [3, 9]), 'Back piece: go 4 on')
   assert.equal(
     say(12, 8, [12, 9], true),
     'Front piece: go back and kick Ben out',
   )
-  assert.equal(say(22, RING, [22, 9]), 'Front piece: go home')
+  assert.equal(say(22, RING_FIELDS, [22, 9]), 'Front piece: go home')
 })

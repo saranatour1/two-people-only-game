@@ -8,12 +8,12 @@ import {
   TASK_IDS,
   WARDEN,
   WATERS,
-  cleanOf,
+  riverCleanness,
   filletsOf,
   findWater,
   isAllowed,
   isCatch,
-  isReady,
+  onlyLastTaskLeft,
   kindOf,
   trashIn,
   wardenAt,
@@ -137,8 +137,8 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     if (isOut && !isFree) standAt(walker)
   }, [isOut, isFree])
 
-  const clean = cleanOf(kept?.book)
-  const ready = kept ? isReady(kept) : false
+  const clean = riverCleanness(kept?.book)
+  const ready = kept ? onlyLastTaskLeft(kept) : false
   useEffect(() => {
     if (kept) equip(kept.tackle, { clean, ready })
   }, [kept, clean, ready, isOut])

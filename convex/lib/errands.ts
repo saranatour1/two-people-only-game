@@ -312,15 +312,15 @@ export const findErrand = (id: string | null | undefined) =>
   ERRANDS.find((errand) => errand.id === id)
 
 /** They think of something else after this long. */
-const NEXT_EVERY_MS = 10 * 60_000
+const NEW_ERRAND_EVERY_MS = 10 * 60_000
 
 /** What someone needs right now, or nothing for someone who is not from here. */
 export function errandOf(personId: string, now: number): Errand | undefined {
   const theirs = ERRANDS.filter(({ from }) => from === personId)
-  return theirs[Math.floor(now / NEXT_EVERY_MS) % theirs.length]
+  return theirs[Math.floor(now / NEW_ERRAND_EVERY_MS) % theirs.length]
 }
 
 /** An offer over the phone waits this long for an answer. */
-export const ASK_LASTS_MS = 5 * 60_000
+export const PHONE_OFFER_LASTS_MS = 5 * 60_000
 export const isOpen = (ask: { at: number }, now: number) =>
-  now < ask.at + ASK_LASTS_MS
+  now < ask.at + PHONE_OFFER_LASTS_MS

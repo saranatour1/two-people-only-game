@@ -11,10 +11,10 @@ import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
-import { duty } from './lib/settle'
+import { dutyText } from './lib/settle'
 import * as rules from './lib/sleepwalk'
-import { grownUp } from './lib/tastes'
-import { LEFT_OF_FOOD } from './lib/trash'
+import { withTasteForNewFoods } from './lib/tastes'
+import { LEFT_OF_PET_FOOD } from './lib/trash'
 import { jobDone } from './settle'
 import { patchSleeper } from './sleep'
 import { worldTotals } from './stats'
@@ -42,7 +42,7 @@ export const buy = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} learned to ${duty(habit, household.petName)} while asleep.`,
+      `${name} learned to ${dutyText(habit, household.petName)} while asleep.`,
       { kind: 'habit', by: user._id, money: -price },
     )
     return null
@@ -159,7 +159,7 @@ const JOBS: Record<
   /** Never tells `remember`: the pet knows who was asleep. */
   feed: async (ctx, home, name) => {
     const { petName, species, learned, kitchen, needs } = home
-    const tastes = grownUp(home.tastes, Math.random)
+    const tastes = withTasteForNewFoods(home.tastes, Math.random)
     const away = kitchen?.away ?? {}
     const eats = [tastes.lovedFood, ...tastes.okayFoods]
     const itemId = rules.grabbed(
@@ -175,7 +175,7 @@ const JOBS: Record<
       kitchen: { ...kitchen, away: { ...away, [itemId]: away[itemId] - 1 } },
       learned: withLearned(learned, itemId),
     }
-    const packaging = LEFT_OF_FOOD[itemId]
+    const packaging = LEFT_OF_PET_FOOD[itemId]
     if (packaging) await addTrash(ctx, home._id, packaging)
     if (!eats.includes(itemId)) {
       await patchHousehold(ctx, home, {

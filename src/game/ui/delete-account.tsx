@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
-import { NOBODY } from '../../../convex/lib/account'
+import { DELETED_PLAYER_NAME } from '../../../convex/lib/account'
 import type { House } from '../types'
 import { useHome } from '../use-home'
 import { Field } from './entry'
@@ -54,7 +54,7 @@ export function DeleteAccount({
       <p className="text-sm">
         {house &&
           (partnerName
-            ? `${partnerName} keeps the flat, ${house.petName} and the money. The diary will call you “${NOBODY}”. `
+            ? `${partnerName} keeps the flat, ${house.petName} and the money. The diary will call you “${DELETED_PLAYER_NAME}”. `
             : `The flat, the money and ${house.petName} go too. `)}
         {partnerName && family?.married && 'Your marriage ends. '}
         You cannot undo this.

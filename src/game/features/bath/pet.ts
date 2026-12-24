@@ -1,8 +1,8 @@
 import type { FunctionReturnType } from 'convex/server'
 import type { api } from '../../../../convex/_generated/api'
 import {
-  PANICS_AT,
-  SCARED_AT,
+  FLEES_AT_FEAR,
+  LOOKS_SCARED_AT,
   dampAt,
   fearAt,
   isRacing,
@@ -98,7 +98,7 @@ export function leavesNow() {
   if (fear <= WANTS_OUT_AT) return 0
   // Little by little, and it gets hold of the edge only if nobody calms it.
   const sure =
-    0.75 + (0.25 * (fear - WANTS_OUT_AT)) / (PANICS_AT - WANTS_OUT_AT)
+    0.75 + (0.25 * (fear - WANTS_OUT_AT)) / (FLEES_AT_FEAR - WANTS_OUT_AT)
   const share = ((serverNow() / 1_000) % TRIES.every) / TRIES.takes
   return share < 1 ? sure * Math.sin(share * Math.PI) ** 0.7 : 0
 }
@@ -161,12 +161,17 @@ export function petInBath(
           z: TUB.z + over.z * leaves,
         }),
         trembles:
-          Math.max(0, (fear - SCARED_AT) / (100 - SCARED_AT)) * TREMBLES,
+          Math.max(0, (fear - LOOKS_SCARED_AT) / (100 - LOOKS_SCARED_AT)) *
+          TREMBLES,
         // It says so before it leaves.
         cries: fear > WANTS_OUT_AT ? cryAt(serverNow() / 1_000) * 0.7 : 0,
         hand:
-          fear > WANTS_OUT_AT ? 'hates' : fear > SCARED_AT ? 'wary' : 'likes',
-        feels: fear > SCARED_AT ? 'cross' : undefined,
+          fear > WANTS_OUT_AT
+            ? 'hates'
+            : fear > LOOKS_SCARED_AT
+              ? 'wary'
+              : 'likes',
+        feels: fear > LOOKS_SCARED_AT ? 'cross' : undefined,
       },
     }
   }

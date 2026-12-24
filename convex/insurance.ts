@@ -117,7 +117,7 @@ export const takePhotos = mutation({
       throw new ConvexError(
         `A lovely wardrobe. ${theirName} has to stand in front of it.`,
       )
-    const shots = rules.takeBurst(rules.posedAs(partner.spot), Math.random)
+    const shots = rules.takeBurst(rules.shotOfPose(partner.spot), Math.random)
     await patchInsured(ctx, household, partner._id, () => ({
       burst: { by: user._id, shots },
     }))
@@ -222,7 +222,7 @@ export const seeDoctor = mutation({
     const { insured, card } = insuredIn(household, user._id)
     const { bill, treatedAt } = insured
     const health = household.players?.[user._id]?.health ?? MAX_HEALTH
-    const { valid, refund, bonus, heals, fee, tooSoon } = rules.visit(
+    const { valid, refund, bonus, heals, fee, tooSoon } = rules.doctorsVisit(
       { card, bill, treatedAt },
       health,
       now,

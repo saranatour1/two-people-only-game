@@ -4,7 +4,10 @@ import { api } from '../../../../convex/_generated/api'
 import { HOLD_AGAIN_MS } from '../../../../convex/lib/care'
 import { findItem } from '../../../../convex/lib/catalog'
 import { findPetLook } from '../../../../convex/lib/petLooks'
-import { AGAIN_MS, tubeAt } from '../../../../convex/lib/treats'
+import {
+  NEXT_TREAT_AFTER_MS,
+  tubeHeldOutAt,
+} from '../../../../convex/lib/treats'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import { FLAT_EITHER_WAY } from '../../world/levels'
@@ -77,7 +80,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
   }, [scene, itemId, offer, withdraw])
 
   // What the pet, the hands and the scene see of it, on both screens.
-  const held = care && tubeAt({ tube: care.tube ?? undefined }, now)
+  const held = care && tubeHeldOutAt({ tube: care.tube ?? undefined }, now)
   // Your own hand does not wait for the server.
   const whose = scene
     ? 'own'
@@ -161,7 +164,7 @@ export function useTreats(game: FeatureGame | null): Additions | null {
     })
   }
 
-  const hasHad = now - (care?.treatedAt ?? -Infinity) < AGAIN_MS
+  const hasHad = now - (care?.treatedAt ?? -Infinity) < NEXT_TREAT_AFTER_MS
   return {
     spots:
       canHave && !holds && !game.seat

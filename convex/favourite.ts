@@ -4,7 +4,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { arrivedIn, findArrival, nextArrival } from './lib/arrivals'
-import { LAP_MS, sitsOnSofa } from './lib/care'
+import { STAYS_ON_LAP_MS, sitsOnSofa } from './lib/care'
 import { FULL_LEVEL, MAX_PLAYERS, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
@@ -111,14 +111,14 @@ export const gather = mutation({
     const now = Date.now()
     const { favourite } = household
     const { at } = petPlace(household)
-    if (!rules.isReady(favourite)) return false
+    if (!rules.isTimeForSofa(favourite)) return false
     // The other browser was faster.
     if ((favourite?.pickingUntil ?? 0) > now) return true
     if ((at !== 'flat' && at !== 'lap') || washOf(household, now)) return false
     // Not out of somebody's hands.
     if ((household.care?.held?.until ?? 0) > now) return false
     if (!(await bothOnSofa(ctx, household))) return false
-    const until = now + rules.PICK_MS
+    const until = now + rules.MAKES_UP_ITS_MIND_MS
     await patchHousehold(ctx, household, ({ favourite: before, care }) => ({
       petAt: { at: 'flat' },
       favourite: { ...before, pickingUntil: until },
@@ -155,7 +155,7 @@ export const decide = internalMutation({
     }
     const brings = nextArrival(household)
     const picked = {
-      ...rules.pick(household.favourite, players, now, Math.random),
+      ...rules.pickFavourite(household.favourite, players, now, Math.random),
       brings,
     }
     const loser = players.find((id) => id !== picked.winner)!
@@ -187,7 +187,7 @@ export const decide = internalMutation({
         lapAgainAt: undefined,
       },
     }))
-    await ctx.scheduler.runAfter(LAP_MS.max, internal.care.hopOff, {
+    await ctx.scheduler.runAfter(STAYS_ON_LAP_MS.max, internal.care.hopOff, {
       householdId,
       lapSince: now,
     })
@@ -220,7 +220,7 @@ export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await ctx.db.get('households', householdId)
     await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
-      favourite: favourite && rules.without(favourite, userId),
+      favourite: favourite && rules.withoutLeaver(favourite, userId),
     }))
     return { arrived: household ? arrivedIn(household) : [] }
   },

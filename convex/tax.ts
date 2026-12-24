@@ -60,7 +60,7 @@ async function shoebox(ctx: QueryCtx, { _id, tax }: Home) {
       q.eq('householdId', _id).gt('_creationTime', tax?.since ?? 0),
     )
     .order('desc')
-    .take(rules.MAX_LINES)
+    .take(rules.MAX_DIARY_LINES)
   return rules.receiptsIn(
     lines.map(({ _id: id, kind, text, money }) => ({ id, kind, text, money })),
   )
@@ -113,7 +113,7 @@ export async function addPayslip(
   const { tax = {}, family } = (await ctx.db.get('households', householdId))!
   const before = tax.earned?.[userId] ?? { gross: 0, net: 0 }
   const months = Math.min(
-    rules.YEAR,
+    rules.MONTHS_IN_TAX_YEAR,
     (tax.months ?? 0) + rules.monthsFor(gross),
   )
   await patchTax(ctx, householdId, () => ({
@@ -126,7 +126,7 @@ export async function addPayslip(
     // What was signed before this shift is not true any more.
     signed: undefined,
   }))
-  if (rules.isFull(tax) || !rules.isFull({ months })) return
+  if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
   // The payslips are kept, but nobody is asked for a form they cannot see yet.
   const household = (await ctx.db.get('households', householdId))!
   if (isHere(arrivedIn(household), 'tax')) await yearOver(ctx, household)
@@ -193,7 +193,7 @@ function owedBy(household: Home): 'form' | 'bill' | null {
   const { tax = {} } = household
   const { sent } = tax
   const waits = !sent
-    ? rules.isFull(tax) && rules.mustFile(baseOf(household).base)
+    ? rules.isYearOver(tax) && rules.mustFile(baseOf(household).base)
     : sent.decided
       ? rules.verdictOf(sent).refund < 0
       : sent.postedAt === undefined && rules.mustFile(sent.base)
@@ -306,7 +306,7 @@ export const sign = mutation({
   handler: async (ctx, { refund, forPartner }) => {
     const { user, household, name } = await requireHome(ctx)
     const { tax = {}, _id: householdId, residents = [] } = household
-    if (!rules.isFull(tax))
+    if (!rules.isYearOver(tax))
       throw new ConvexError('The year is not over. Go to work.')
     if (tax.sent)
       throw new ConvexError('Last year first. The Finanzamt likes an order.')
@@ -374,10 +374,14 @@ export const post = mutation({
       reminders: undefined,
       remindedAt: now,
     }))
-    await ctx.scheduler.runAt(now + rules.READING_MS, internal.tax.read, {
-      householdId: household._id,
-      id: sent.id,
-    })
+    await ctx.scheduler.runAt(
+      now + rules.TAX_OFFICE_READS_MS,
+      internal.tax.read,
+      {
+        householdId: household._id,
+        id: sent.id,
+      },
+    )
     await tell(
       ctx,
       household._id,
@@ -400,7 +404,7 @@ export const read = internalMutation({
     const sent = household?.tax?.sent
     if (sent?.id !== id || sent.questions || sent.decided) return null
     const brow = rules.browFor(sent.claims, sent.forged ?? false)
-    const comes = rules.comesBy(brow, Math.random())
+    const comes = rules.inspectorComes(brow, Math.random())
     await patchTax(ctx, householdId, () => ({
       remindedAt: Date.now(),
       sent: comes

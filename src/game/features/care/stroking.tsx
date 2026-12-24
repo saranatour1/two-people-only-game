@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { PLACES, STROKE_MS } from '../../../../convex/lib/care'
+import { PLACES, STROKE_EVERY_MS } from '../../../../convex/lib/care'
 import type { Feeling, Place } from '../../../../convex/lib/care'
 import { isBig } from '../../../../convex/lib/petLooks'
 import { Bar } from '../../ui/bar'
@@ -117,7 +117,7 @@ export function Stroking({
 
   const send = async (place: Place) => {
     const now = performance.now()
-    if (cross || now - sentAt.current < STROKE_MS + 50) return
+    if (cross || now - sentAt.current < STROKE_EVERY_MS + 50) return
     sentAt.current = now
     // The mouse shows where the hand goes. A button does not.
     if (!hand.mouse) hand.doing.own.stroke = { place, at: now }

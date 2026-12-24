@@ -7,7 +7,7 @@ import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { stockOf, withStock } from './lib/kitchen'
-import { leftBy } from './lib/trash'
+import { leftWhenEaten } from './lib/trash'
 import { addTrash } from './trash'
 
 const setDrinker = (
@@ -94,7 +94,7 @@ export const drink = mutation({
     await addTrash(
       ctx,
       household._id,
-      ...leftBy(left, [id]),
+      ...leftWhenEaten(left, [id]),
       // Nobody holds on to a glass in that state.
       ...(rules.hadEnough(after, now) ? (['tumbler'] as const) : []),
     )

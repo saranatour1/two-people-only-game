@@ -6,10 +6,10 @@ import { isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'
 import {
   MAX_BASKET,
-  linesOf,
+  receiptLines,
   totalOf,
   wareName,
-  without,
+  withoutLastOf,
 } from '../../../../convex/lib/store'
 import type { Ware } from '../../../../convex/lib/store'
 import type { FeatureGame } from '../feature'
@@ -144,7 +144,7 @@ export function BasketSheet({
   const putBack = useMutation(api.store.putBack).withOptimisticUpdate(
     (store, { itemId }) =>
       showInView(store, 'store', (now) => ({
-        basket: without(now.basket, itemId),
+        basket: withoutLastOf(now.basket, itemId),
       })),
   )
   const pay = useMutation(api.store.pay)
@@ -162,7 +162,7 @@ export function BasketSheet({
       ) : (
         <>
           <ul className="grid gap-2">
-            {linesOf(basket).map(({ ware, count }) => {
+            {receiptLines(basket).map(({ ware, count }) => {
               const name = wareName(ware, house.species)
               return (
                 <li

@@ -1,7 +1,7 @@
 import {
   CATCHES,
-  NEAREST,
-  biting,
+  SHORTEST_CAST_M,
+  catchOf,
   castTo,
   kindOf,
 } from '../../../../convex/lib/fishing.ts'
@@ -176,7 +176,7 @@ export function release(
     glow: line.tackle.includes('glow'),
   }
   line.cast = cast
-  line.caught = biting(cast)
+  line.caught = catchOf(cast)
   line.bites =
     (WAITS.least + (WAITS.most - WAITS.least) * random()) *
     (line.tackle.includes('worms') ? WORMS : 1)
@@ -192,7 +192,9 @@ export function release(
 
 /** How far out each line was cast. */
 const distances = new WeakMap<Line, number>()
-export const lying = (line: Line) => ({ far: distances.get(line) ?? NEAREST })
+export const lying = (line: Line) => ({
+  far: distances.get(line) ?? SHORTEST_CAST_M,
+})
 
 export const isNibble = ({ nibbles }: Line, time: number) =>
   nibbles.some((at) => time >= at && time < at + NIBBLE)

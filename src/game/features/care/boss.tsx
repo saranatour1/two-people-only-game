@@ -3,7 +3,7 @@ import { ConvexError } from 'convex/values'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { EXCUSES, FINE, SICK_SHARE } from '../../../../convex/lib/care'
+import { EXCUSES, FINE, SICK_PAY_SHARE } from '../../../../convex/lib/care'
 import type { ExcuseId } from '../../../../convex/lib/care'
 import { MAX_PLAYERS, SHIFTS } from '../../../../convex/lib/catalog'
 import { PHONE, Sheet } from '../../ui/sheet'
@@ -160,8 +160,9 @@ export function Boss({
               </Choice>
             ))}
             <p className="mt-1 text-sm text-muted-foreground">
-              Believed: {formatMoney(Math.round(payOf(shift.pay) * SICK_SHARE))}{' '}
-              sick pay. Caught: go after all
+              Believed:{' '}
+              {formatMoney(Math.round(payOf(shift.pay) * SICK_PAY_SHARE))} sick
+              pay. Caught: go after all
               {fine > 0 && `, or pay ${formatMoney(fine)}`}.
             </p>
           </>

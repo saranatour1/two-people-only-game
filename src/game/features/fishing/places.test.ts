@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { NEAREST, WATERS, castTo } from '../../../../convex/lib/fishing.ts'
+import {
+  SHORTEST_CAST_M,
+  WATERS,
+  castTo,
+} from '../../../../convex/lib/fishing.ts'
 import { LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
@@ -103,7 +107,7 @@ for (const water of WATERS) {
 
   test(`a fish at ${id} is pulled in over water`, () => {
     for (const stand of stands)
-      for (let far = 1.5; far < NEAREST; far += 0.25) {
+      for (let far = 1.5; far < SHORTEST_CAST_M; far += 0.25) {
         const { x, z } = from(stand, turn, far)
         assert.ok(isWet(x, z), `${far} m out is dry`)
       }

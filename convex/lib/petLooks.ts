@@ -45,7 +45,7 @@ export const PET_LOOKS: ReadonlyArray<PetLook> = [
 ]
 
 /** Too big for a lap. These lie across the sofa instead, with their front on you. */
-const BIG: ReadonlyArray<PetLook['body']> = [
+const TOO_BIG_FOR_LAP: ReadonlyArray<PetLook['body']> = [
   'golden-retriever',
   'labrador',
   'german-shepherd',
@@ -53,7 +53,7 @@ const BIG: ReadonlyArray<PetLook['body']> = [
   'mixed-breed',
 ]
 export const isBig = (look: string | undefined) =>
-  BIG.includes(findPetLook(look).body)
+  TOO_BIG_FOR_LAP.includes(findPetLook(look).body)
 
 /** Flats from before there was a choice have the first cat. */
 export const findPetLook = (id: string | undefined): PetLook =>

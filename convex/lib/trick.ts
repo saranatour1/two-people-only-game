@@ -50,39 +50,44 @@ export const knowsIt = (trick: Trick | null | undefined) =>
 // A lesson
 
 /** How often it lifts its paw in one lesson. */
-export const LIFTS = 5
+export const LIFTS_PER_LESSON = 5
 /** It has to come and sit down first. */
-const FIRST_MS = 4 * SECOND
+const FIRST_LIFT_AFTER_MS = 4 * SECOND
 /** How long the paw is up. A cat does not wait for you. */
-const UP_MS = { cat: 0.95 * SECOND, dog: 1.25 * SECOND } as const
+const PAW_UP_MS = { cat: 0.95 * SECOND, dog: 1.25 * SECOND } as const
 /** How long it is down in between. */
-const DOWN_MS = { least: 1.5 * SECOND, more: 2 * SECOND } as const
+const PAUSE_BETWEEN_LIFTS_MS = {
+  least: 1.5 * SECOND,
+  more: 2 * SECOND,
+} as const
 /** A paw that has just come down still counts as up. */
-const LATE_MS = 250
+const STILL_COUNTS_AS_UP_MS = 250
 /** What one "Good!" at the right moment teaches it, and what a wrong one undoes. */
-const LEARNS = { cat: 9, dog: 14 } as const
+const LEARNED_PER_PRAISE = { cat: 9, dog: 14 } as const
 const CONFUSES = 4
 /** It wants no more school for this long, whoever teaches. */
-export const REST_MS = 90 * SECOND
+export const RESTS_AFTER_LESSON_MS = 90 * SECOND
 
 /** The same number between 0 and 1 for the same lift, on every screen. */
-const chanceOf = (since: number, lift: number) => {
+const steadyRandom = (since: number, lift: number) => {
   const value = Math.sin((since % 100_003) * 12.9898 + lift * 78.233) * 43_758.5
   return value - Math.floor(value)
 }
 
 /** When the paw goes up and down again, counted from 0. */
 export function liftAt(since: number, lift: number, species: Species) {
-  let from = since + FIRST_MS
+  let from = since + FIRST_LIFT_AFTER_MS
   for (let before = 0; before < lift; before++)
     from +=
-      UP_MS[species] + DOWN_MS.least + chanceOf(since, before) * DOWN_MS.more
-  return { from, until: from + UP_MS[species] }
+      PAW_UP_MS[species] +
+      PAUSE_BETWEEN_LIFTS_MS.least +
+      steadyRandom(since, before) * PAUSE_BETWEEN_LIFTS_MS.more
+  return { from, until: from + PAW_UP_MS[species] }
 }
 
 /** When it has had enough of a lesson. */
 export const lessonEnds = (since: number, species: Species) =>
-  liftAt(since, LIFTS - 1, species).until + SECOND
+  liftAt(since, LIFTS_PER_LESSON - 1, species).until + SECOND
 
 /** Which lift is going on, or was until `late` ago. Null in between. */
 export function liftNow(
@@ -91,7 +96,7 @@ export function liftNow(
   species: Species,
   late = 0,
 ): number | null {
-  for (let lift = 0; lift < LIFTS; lift++) {
+  for (let lift = 0; lift < LIFTS_PER_LESSON; lift++) {
     const { from, until } = liftAt(since, lift, species)
     if (now >= from && now <= until + late) return lift
   }
@@ -102,11 +107,13 @@ export const lessonAt = (trick: Trick | null | undefined, now: number) =>
   trick?.lesson && trick.lesson.until > now ? trick.lesson : null
 
 /** Whether it is tired of learning. */
-export const rests = (trick: Trick | null | undefined, now: number) =>
-  now - (trick?.taughtAt ?? -Infinity) < REST_MS
+export const isTiredOfLearning = (
+  trick: Trick | null | undefined,
+  now: number,
+) => now - (trick?.taughtAt ?? -Infinity) < RESTS_AFTER_LESSON_MS
 
 /** Starting a lesson, or going on with it for `stays` more. */
-export function taught(
+export function withLesson(
   trick: Trick,
   by: UserId,
   now: number,
@@ -123,19 +130,19 @@ export function taught(
 }
 
 /** "Good!" Null when it says nothing new: that paw was praised already. */
-export function praised(
+export function afterPraise(
   trick: Trick,
   at: number,
   species: Species,
 ): { trick: Trick; right: boolean } | null {
   const { lesson, by, knows } = trick
   if (!lesson) return null
-  const lift = liftNow(lesson.since, at, species, LATE_MS)
+  const lift = liftNow(lesson.since, at, species, STILL_COUNTS_AS_UP_MS)
   if (lift !== null && lift <= (lesson.heard ?? -1)) return null
   const right = lift !== null
   const after = Math.max(
     0,
-    Math.min(ALL, knows + (right ? LEARNS[species] : -CONFUSES)),
+    Math.min(ALL, knows + (right ? LEARNED_PER_PRAISE[species] : -CONFUSES)),
   )
   return {
     right,
@@ -158,27 +165,27 @@ export function praised(
 // Asking for it
 
 /** It thinks about it for this long, and then it gives its paw or does not. */
-export const THINKS_MS = 2.2 * SECOND
+export const THINKS_ABOUT_IT_MS = 2.2 * SECOND
 /** All of it, until the paw is down again. */
-export const SHOW_MS = 6.5 * SECOND
-export const PAW_DOWN_MS = SHOW_MS - 0.8 * SECOND
+export const WHOLE_TRICK_MS = 6.5 * SECOND
+export const PAW_DOWN_MS = WHOLE_TRICK_MS - 0.8 * SECOND
 /** Nobody asks more often than this. */
 export const ASK_AGAIN_MS = 15 * SECOND
 
 const WILLING = { cat: 0.6, dog: 0.8 } as const
 /** What having taught all of it adds, and having taught nothing takes away. */
-const TEACHER = 0.15
+const BONUS_FOR_TEACHER = 0.15
 /** It has just done that for you. */
-const AGAIN = 0.2
+const LESS_LIKELY_AGAIN = 0.2
 
 /** What part of it somebody taught, from 0 to 1. Half when nobody is left. */
-export function shareOf({ by }: Trick, userId: string): number {
+export function shareTaughtBy({ by }: Trick, userId: string): number {
   const all = Object.values(by).reduce((sum, one) => sum + one, 0)
   return all > 0 ? (by[userId as UserId] ?? 0) / all : 0.5
 }
 
 /** How likely it gives its paw to somebody. */
-export function gives(
+export function chanceItGivesPaw(
   trick: Trick,
   {
     userId,
@@ -194,14 +201,14 @@ export function gives(
   const { show } = trick
   const chance =
     WILLING[species] +
-    (shareOf(trick, userId) - 0.5) * 2 * TEACHER +
+    (shareTaughtBy(trick, userId) - 0.5) * 2 * BONUS_FOR_TEACHER +
     (affection - 50) / 500 -
-    (show?.gives && show.by === userId ? AGAIN : 0)
+    (show?.gives && show.by === userId ? LESS_LIKELY_AGAIN : 0)
   return Math.max(0.2, Math.min(0.95, chance))
 }
 
 export const showAt = (trick: Trick | null | undefined, now: number) =>
-  trick?.show && now - trick.show.at < SHOW_MS ? trick.show : null
+  trick?.show && now - trick.show.at < WHOLE_TRICK_MS ? trick.show : null
 
 /** Without the one who moves out. The pet does not forget what it knows. */
 export function trickWithout(trick: Trick, leaver: UserId): Trick {

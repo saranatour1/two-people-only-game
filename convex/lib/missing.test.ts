@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  CLUES,
+  CLUES_TO_FIND_IT,
   NOT_SEEN,
-  WITNESSES,
+  PET_WITNESSES,
   afterAsking,
   areaAfter,
   isTracked,
-  lineOf,
+  witnessLine,
   maySlipOut,
   newTrail,
   wayTo,
@@ -15,7 +15,7 @@ import {
 import { FOLK } from './people.ts'
 import { HIDEOUTS } from './walkies.ts'
 
-const EVERYBODY = Object.keys(WITNESSES)
+const EVERYBODY = Object.keys(PET_WITNESSES)
 const HOUR = 60 * 60_000
 const now = 100 * HOUR
 type Home = Parameters<typeof maySlipOut>[0]
@@ -59,13 +59,13 @@ test('whoever you ask first, following the trail leads to it', () => {
   for (const first of Object.keys(NOT_SEEN))
     for (let luck = 0; luck < 1; luck += 0.07) {
       let trail = newTrail(EVERYBODY, () => luck)
-      assert.equal(new Set(trail.saw).size, CLUES)
+      assert.equal(new Set(trail.saw).size, CLUES_TO_FIND_IT)
       trail = afterAsking(trail, first, EVERYBODY)
       for (let asked = 0; trail.next; asked++) {
-        assert.ok(asked < CLUES)
+        assert.ok(asked < CLUES_TO_FIND_IT)
         trail = afterAsking(trail, trail.next, EVERYBODY)
       }
-      assert.equal(trail.told.length, CLUES)
+      assert.equal(trail.told.length, CLUES_TO_FIND_IT)
     }
 })
 
@@ -86,7 +86,7 @@ test('the search begins with somebody who talks to you', () => {
   }
   assert.equal(newTrail(EVERYBODY, () => 0.5).next, 'caretaker')
   // Everybody hates you. Somebody saw it all the same.
-  assert.equal(newTrail([], () => 0.5).saw.length, CLUES)
+  assert.equal(newTrail([], () => 0.5).saw.length, CLUES_TO_FIND_IT)
 })
 
 test('every clue makes the area smaller', () => {
@@ -112,7 +112,7 @@ test('they point the right way, and to the right person', () => {
   assert.equal(wayTo({ x: -100, z: 57 }), 'west')
   assert.equal(wayTo({ x: 90, z: -8 }), 'north-east')
   const trail = { saw: ['baker'], told: [], next: 'baker' }
-  assert.match(lineOf('cyclist', trail, 0), /blur.*Ask Uwe/)
+  assert.match(witnessLine('cyclist', trail, 0), /blur.*Ask Uwe/)
   const told = { saw: ['baker'], told: ['baker'] }
-  assert.match(lineOf('baker', told, 0), /rolls.*north-west\.$/)
+  assert.match(witnessLine('baker', told, 0), /rolls.*north-west\.$/)
 })

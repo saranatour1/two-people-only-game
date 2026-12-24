@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Group } from 'three'
 import { MathUtils } from 'three'
-import { running } from '../../../../convex/lib/museum'
+import { runShare } from '../../../../convex/lib/museum'
 import type { Home } from '../../../../convex/lib/museum'
 import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
@@ -336,7 +336,7 @@ function Carousel({
   const horses = useRef<Array<Group | null>>([])
   useFrame(() => {
     if (!active || !plate.current) return
-    const share = running(startedAt, 'carousel', serverNow())
+    const share = runShare(startedAt, 'carousel', serverNow())
     // It slows down as the spring does.
     const way = share === null ? 0 : 1 - (1 - share) ** 1.7
     const turn = way * SPINS * Math.PI * 2
@@ -469,7 +469,7 @@ function Train({
   const smoke = useRef<Array<Group | null>>([])
   useFrame(({ clock }) => {
     if (!active) return
-    const share = running(startedAt, 'train', serverNow())
+    const share = runShare(startedAt, 'train', serverNow())
     const gone = (share === null ? 0 : eased(share)) * LAPS * LAP + 1.45
     cars.current.forEach((car, index) => {
       if (!car) return

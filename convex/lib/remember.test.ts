@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { remembering } from './remember.ts'
+import { readingEachDocumentOnce } from './remember.ts'
 
 function fake(docs: Record<string, any>) {
   const reads: Array<string> = []
@@ -28,7 +28,7 @@ function fake(docs: Record<string, any>) {
 
 test('reads a flat once, and one that is not there as well', async () => {
   const { db: plain, reads } = fake({ a: { wallet: 5 } })
-  const { db } = remembering(plain)
+  const { db } = readingEachDocumentOnce(plain)
   assert.deepEqual(await db.get('households', 'a'), { wallet: 5 })
   assert.deepEqual(await db.get('households', 'a'), { wallet: 5 })
   assert.equal(await db.get('users', 'b'), null)
@@ -44,7 +44,7 @@ test('knows what a patch has changed, as the database keeps it', async () => {
   } = fake({
     a: { wallet: 5, bell: { at: 1 }, players: { me: { health: 3 } } },
   })
-  const { db } = remembering(plain)
+  const { db } = readingEachDocumentOnce(plain)
   await db.get('households', 'a')
   const players = { me: { health: undefined, asleepSince: 7 } }
   await db.patch('households', 'a', { wallet: 4, bell: undefined, players })
@@ -59,7 +59,7 @@ test('knows what a patch has changed, as the database keeps it', async () => {
 })
 
 test('does not change what somebody has read before', async () => {
-  const { db } = remembering(fake({ a: { wallet: 5 } }).db)
+  const { db } = readingEachDocumentOnce(fake({ a: { wallet: 5 } }).db)
   const before = await db.get('households', 'a')
   await db.patch('households', 'a', { wallet: 4 })
   assert.equal(before.wallet, 5)
@@ -67,7 +67,7 @@ test('does not change what somebody has read before', async () => {
 
 test('reads again after it was replaced, deleted or changed elsewhere', async () => {
   const { db: plain, docs } = fake({ a: { wallet: 5 } })
-  const { db, forget } = remembering(plain)
+  const { db, forget } = readingEachDocumentOnce(plain)
   await db.get('households', 'a')
   await db.replace('households', 'a', { wallet: 6 })
   assert.equal((await db.get('households', 'a')).wallet, 6)
@@ -80,7 +80,7 @@ test('reads again after it was replaced, deleted or changed elsewhere', async ()
 
 test('does not keep what was read while something was written', async () => {
   const { db: plain } = fake({ a: { wallet: 5 } })
-  const { db } = remembering(plain)
+  const { db } = readingEachDocumentOnce(plain)
   const [, before] = await Promise.all([
     db.get('households', 'a'),
     db.get('households', 'a'),
@@ -92,7 +92,7 @@ test('does not keep what was read while something was written', async () => {
 
 test('leaves other tables alone', async () => {
   const { db: plain, reads } = fake({ p: { score: 1 } })
-  const { db } = remembering(plain)
+  const { db } = readingEachDocumentOnce(plain)
   await db.get('posts', 'p')
   await db.get('posts', 'p')
   assert.equal(reads.length, 2)

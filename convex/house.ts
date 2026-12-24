@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner, feelAboutPet } from './anger'
-import { BIG_SPENDING } from './lib/anger'
+import { BIG_SPENDING_FROM } from './lib/anger'
 import { remember } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { wages } from './lib/family'
@@ -20,19 +20,19 @@ import {
   findItem,
   itemName,
   needLevel,
-  withMore,
+  addToSupplies,
 } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { jobClosed } from './lib/hours'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
-import { RESCUE_AFTER_MS } from './lib/people'
+import { GRANDMA_RESCUES_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
-import { MAX_BASKET, linesOf, listOf, totalOf } from './lib/store'
-import { grownUp } from './lib/tastes'
-import { LEFT_OF_FOOD } from './lib/trash'
+import { MAX_BASKET, receiptLines, receiptText, totalOf } from './lib/store'
+import { withTasteForNewFoods } from './lib/tastes'
+import { LEFT_OF_PET_FOOD } from './lib/trash'
 import { missed } from './post'
 import { jobDone } from './settle'
 import { worldTotals } from './stats'
@@ -100,10 +100,12 @@ export const order = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} ordered: ${listOf(itemIds, household.species)}.`,
+      `${name} ordered: ${receiptText(itemIds, household.species)}.`,
       { kind: 'order', by: user._id, money: -total },
     )
-    const dear = linesOf(itemIds).find(({ ware }) => ware.price >= BIG_SPENDING)
+    const dear = receiptLines(itemIds).find(
+      ({ ware }) => ware.price >= BIG_SPENDING_FROM,
+    )
     if (dear)
       await annoyPartner(ctx, user._id, { kind: 'spent', itemId: dear.ware.id })
     return null
@@ -125,12 +127,12 @@ export const deliver = internalMutation({
       deliveries: household.deliveries.filter(
         (parcel) => parcel.id !== deliveryId,
       ),
-      inventory: withMore(household.inventory, itemIds),
+      inventory: addToSupplies(household.inventory, itemIds),
     })
     await logEvent(
       ctx,
       householdId,
-      `Delivered: ${listOf(itemIds, household.species) || 'a mystery parcel'}.`,
+      `Delivered: ${receiptText(itemIds, household.species) || 'a mystery parcel'}.`,
       { kind: 'delivery' },
     )
     return null
@@ -150,7 +152,7 @@ export const feed = mutation({
     }
     const now = Date.now()
     const { petName } = household
-    const tastes = grownUp(household.tastes, Math.random)
+    const tastes = withTasteForNewFoods(household.tastes, Math.random)
     if (needLevel('food', household.needs.food, now) >= FULL_LEVEL) {
       throw new ConvexError(`${petName} is full. Save it for later.`)
     }
@@ -161,7 +163,7 @@ export const feed = mutation({
       inventory: { ...household.inventory, [itemId]: stock - 1 },
       learned: withLearned(household.learned, itemId),
     }
-    const packaging = LEFT_OF_FOOD[itemId]
+    const packaging = LEFT_OF_PET_FOOD[itemId]
     if (packaging) await addTrash(ctx, household._id, packaging)
     if (!loved && !okay) {
       await patchHousehold(ctx, household, {
@@ -443,10 +445,14 @@ export const needAlarm = internalMutation({
       { kind: 'need' },
     )
     if (name === 'food')
-      await ctx.scheduler.runAfter(RESCUE_AFTER_MS, internal.people.rescue, {
-        householdId,
-        setAt,
-      })
+      await ctx.scheduler.runAfter(
+        GRANDMA_RESCUES_AFTER_MS,
+        internal.people.rescue,
+        {
+          householdId,
+          setAt,
+        },
+      )
     return null
   },
 })

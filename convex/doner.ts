@@ -81,7 +81,7 @@ export async function partnerBeside(
     !here ||
     !there ||
     here.place !== there.place ||
-    Math.hypot(here.x - there.x, here.z - there.z) > rules.NEAR_EACH_OTHER
+    Math.hypot(here.x - there.x, here.z - there.z) > rules.SIDE_BY_SIDE_M
   )
     return null
   return partner
@@ -96,7 +96,7 @@ export const order = mutation({
     const { spot } = user
     if (
       spot?.place !== 'town' ||
-      Math.hypot(spot.x - x, spot.z - z) > rules.REACH
+      Math.hypot(spot.x - x, spot.z - z) > rules.COUNTER_REACH_M
     )
       throw new ConvexError('You are too far from the counter.')
     requireOpen('doner')
@@ -114,7 +114,7 @@ export const order = mutation({
       last: { shop, at: now },
     }))
     await patchEater(ctx, household._id, user._id, {
-      doner: { order: rules.tidy(order), shop, madeAt: now },
+      doner: { order: rules.withoutDoubleSauces(order), shop, madeAt: now },
     })
     await logEvent(
       ctx,
@@ -152,8 +152,8 @@ export const eat = mutation({
       doner: undefined,
       ate: { at: now, garlic },
     })
-    if (together) await easeBoth(ctx, household._id, rules.PEACE)
-    const text = rules.verdict(
+    if (together) await easeBoth(ctx, household._id, rules.MEAL_EASES_ANGER)
+    const text = rules.verdictOnMeal(
       { name, garlic },
       partner && {
         name: partner.name ?? 'Someone',

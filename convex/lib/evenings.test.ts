@@ -7,10 +7,10 @@ import {
   afterDeed,
   afterPick,
   eveningFor,
-  isReady,
-  pick,
+  isTimeForSofa,
+  pickFavourite,
   wishOf,
-  worth,
+  pointsFor,
 } from './favourite.ts'
 
 /** Plays thousands of evenings, to see whether the game is fair to both. */
@@ -36,7 +36,7 @@ function season(anna: Deeds, ben: Deeds, evenings = 5_000) {
   let longest = 0
   for (let evening = 0; evening < evenings; evening++) {
     const deeds = { [ANNA]: anna, [BEN]: ben }
-    const picked = pick({ ...favourite, deeds }, BOTH, evening, random)
+    const picked = pickFavourite({ ...favourite, deeds }, BOTH, evening, random)
     favourite = afterPick(favourite, picked, false, random)
     if (picked.winner === ANNA) wins++
     longest = Math.max(longest, favourite.streak ?? 0)
@@ -105,16 +105,16 @@ test('no single thing beats a bit of everything', () => {
 
 test('what costs nothing is worth more than what money buys', () => {
   const most = (deeds: ReadonlyArray<Deed>) =>
-    deeds.reduce((sum, deed) => sum + worth(deed, 1_000), 0)
+    deeds.reduce((sum, deed) => sum + pointsFor(deed, 1_000), 0)
   assert.ok(most(['box', 'stroked', 'walked']) > most(['loved', 'played']))
 })
 
 test('everything nice counts for you, and everything else against you', () => {
-  for (const deed of NICE) assert.ok(worth(deed, 1) > 0, deed)
-  for (const deed of Object.keys(AWFUL)) assert.ok(worth(deed, 1) < 0, deed)
+  for (const deed of NICE) assert.ok(pointsFor(deed, 1) > 0, deed)
+  for (const deed of Object.keys(AWFUL)) assert.ok(pointsFor(deed, 1) < 0, deed)
   // A meal it loves is better than one it only eats, however many there are.
   for (const count of [1, 2, 5])
-    assert.ok(worth('loved', count) > worth('ate', count))
+    assert.ok(pointsFor('loved', count) > pointsFor('ate', count))
 })
 
 const GRANTS: Record<WishKind, Deed> = {
@@ -129,7 +129,7 @@ function rush(before: Favourite | undefined, start: number, isFull: boolean) {
   const random = seeded()
   let favourite = before
   let now = start
-  for (; !isReady(favourite); now += SECOND) {
+  for (; !isTimeForSofa(favourite); now += SECOND) {
     assert.ok(now - start < 60 * MINUTE, 'the evening never ends')
     const deed = TRIES[((now - start) / SECOND) % TRIES.length]
     const how = { userId: ANNA, deed, now, isFull }
@@ -143,7 +143,7 @@ test('nobody makes all wishes come true before the other one sees them', () => {
     const first = rush(undefined, 0, isFull)
     assert.ok(first.took > MINUTE, `first evening: ${first.took} ms`)
     const at = first.took
-    const picked = pick(first.favourite, BOTH, at, seeded())
+    const picked = pickFavourite(first.favourite, BOTH, at, seeded())
     const next = afterPick(first.favourite, picked, isFull, seeded())
     const second = rush(next, at, isFull)
     assert.ok(second.took > 5 * MINUTE, `next evening: ${second.took} ms`)
@@ -196,8 +196,8 @@ test('two who race for every wish share them, and the lap', () => {
       const how = { userId, deed: GRANTS[kind], now, isFull: false }
       favourite = afterDeed(favourite, how, random)
     }
-    assert.ok(isReady(favourite))
-    const picked = pick(favourite, BOTH, now, random)
+    assert.ok(isTimeForSofa(favourite))
+    const picked = pickFavourite(favourite, BOTH, now, random)
     favourite = afterPick(favourite, picked, false, random)
     if (picked.winner === ANNA) wins++
     longest = Math.max(longest, favourite.streak ?? 0)
@@ -212,7 +212,7 @@ test('nobody sees what the other one did before it has picked', () => {
   assert.deepEqual(seen(EVERYTHING), seen(AWFUL))
   assert.deepEqual(seen(AWFUL).mine, { ate: 1 })
   const deeds = { [ANNA]: { ate: 1 }, [BEN]: AWFUL }
-  const picked = pick({ deeds }, BOTH, 0, seeded())
+  const picked = pickFavourite({ deeds }, BOTH, 0, seeded())
   const after = eveningFor(afterPick({}, picked, false, seeded()), ANNA)
   assert.deepEqual(after.last?.deeds[BEN], AWFUL)
 })

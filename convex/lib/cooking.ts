@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { luck } from './fishing.ts'
+import { steadyRandom } from './fishing.ts'
 
 /** What becomes of food in a pan. Everything follows from when it got hot. */
 
@@ -20,11 +20,11 @@ export type Pan = Infer<typeof panValidator>
 export const DONE_MS = 30 * SECOND
 export const BURNT_MS = 90 * SECOND
 /** After this long the stove gives up by itself, and the smoke clears. */
-export const OFF_MS = 180 * SECOND
+export const STOVE_GIVES_UP_AFTER_MS = 180 * SECOND
 /** How long it takes to stir through all of it once. */
-export const STIR_MS = 2 * SECOND
+export const STIR_ONCE_TAKES_MS = 2 * SECOND
 /** So often makes it perfect. */
-export const ENOUGH_STIRS = 3
+export const STIRS_FOR_PERFECT = 3
 
 export type Stage = 'cold' | 'cooking' | 'done' | 'burnt' | 'out'
 export function stageOf(pan: Pan | undefined, now: number): Stage {
@@ -32,7 +32,7 @@ export function stageOf(pan: Pan | undefined, now: number): Stage {
   const since = now - pan.hotAt
   if (since < DONE_MS) return 'cooking'
   if (since < BURNT_MS) return 'done'
-  return since < OFF_MS ? 'burnt' : 'out'
+  return since < STOVE_GIVES_UP_AFTER_MS ? 'burnt' : 'out'
 }
 
 /** What teaches you two another dish. Perfect dishes go by their own name. */
@@ -224,7 +224,7 @@ export const isForPet = (id: string) =>
 export const PET_DISHES = COOKED_IDS.filter(isForPet)
 
 /** Every recipe that has all of these in it, and what each of them still needs. */
-function possible(foods: ReadonlyArray<string>, learned?: Learned) {
+function recipesWith(foods: ReadonlyArray<string>, learned?: Learned) {
   const once = new Set(foods)
   return COOKBOOK.flatMap(({ needs, ...recipe }) => {
     const { id } = recipe
@@ -237,22 +237,25 @@ function possible(foods: ReadonlyArray<string>, learned?: Learned) {
 }
 
 /** Whether something can still become of it, with these or with all recipes. */
-export const belongs = (foods: ReadonlyArray<string>, learned?: Learned) =>
-  possible(foods, learned).length > 0
+export const canBecomeDish = (
+  foods: ReadonlyArray<string>,
+  learned?: Learned,
+) => recipesWith(foods, learned).length > 0
 
 /** What it will be with what is in it now. */
 export const dishOf = (foods: ReadonlyArray<string>): CookedId =>
-  possible(foods).find(({ missing }) => missing.length === 0)?.id ?? 'leftovers'
+  recipesWith(foods).find(({ missing }) => missing.length === 0)?.id ??
+  'leftovers'
 export const isRecipe = (foods: ReadonlyArray<string>) =>
   dishOf(foods) !== 'leftovers'
 
 /** What to make of it next. Best is what you have at home, then what is quick. */
-export const ideaFor = (
+export const suggestDish = (
   foods: ReadonlyArray<string>,
   hasIt: (food: string) => boolean,
   learned: Learned = [],
 ) =>
-  possible(foods, learned)
+  recipesWith(foods, learned)
     .filter(({ missing }) => missing.length > 0)
     .map((idea) => ({
       ...idea,
@@ -286,14 +289,14 @@ export type Meal = Infer<typeof mealValidator>
 export const PORTIONS = 2
 
 /** Off the heat. How it turned out depends on when, and on who stirred. */
-export function finished(pan: Pan, now: number): Meal {
+export function mealFromPan(pan: Pan, now: number): Meal {
   const stage = stageOf(pan, now)
   const how: How =
     stage === 'cooking' || stage === 'cold'
       ? 'raw'
       : stage !== 'done'
         ? 'burnt'
-        : (pan.stirs ?? 0) >= ENOUGH_STIRS
+        : (pan.stirs ?? 0) >= STIRS_FOR_PERFECT
           ? 'perfect'
           : 'good'
   return { dish: dishOf(pan.in), how }
@@ -302,33 +305,34 @@ export function finished(pan: Pan, now: number): Meal {
 /** Once around the pan counts, a little early too, since messages take a while. */
 export const canStir = (pan: Pan, now: number) =>
   stageOf(pan, now) === 'cooking' &&
-  now - (pan.stirredAt ?? pan.hotAt!) >= STIR_MS * 0.8
+  now - (pan.stirredAt ?? pan.hotAt!) >= STIR_ONCE_TAKES_MS * 0.8
 
 /** So much fuller is the pet afterwards. Raw fish is a snack next to this. */
-export const PET_MEALS = { loved: 60, ate: 40 } as const
+export const PAN_FILLS_PET = { loved: 60, ate: 40 } as const
 /**
  * What a pet makes of a pan that was cooked for it. It has a favourite of its
  * own, forgives nothing that is black, and nobody ever finds out why.
  */
-export function petVerdict(flat: string, { dish, how }: Meal) {
+export function petVerdictOnMeal(flat: string, { dish, how }: Meal) {
   if (how === 'burnt' || how === 'raw') return 'refused'
-  const favourite = PET_DISHES[Math.floor(luck(flat) * PET_DISHES.length)]
+  const favourite =
+    PET_DISHES[Math.floor(steadyRandom(flat) * PET_DISHES.length)]
   return how === 'perfect' || dish === favourite ? 'loved' : 'ate'
 }
 
 /** What it does to whoever eats it. Raw and burnt food fills you up, barely. */
-export const DOES: Record<How, { health: number; energy: number }> = {
+export const MEAL_DOES: Record<How, { health: number; energy: number }> = {
   perfect: { health: 25, energy: 25 },
   good: { health: 18, energy: 20 },
   raw: { health: 0, energy: 6 },
   burnt: { health: 0, energy: 4 },
 }
 /** On top of that, for eating it like civilised people. */
-export const AT_A_SET_TABLE = 5
+export const SET_TABLE_BONUS = 5
 
 type Eater = string
 /** What the diary remembers a dinner for two by. */
-export function review(
+export function dinnerReview(
   [one, other]: readonly [Eater, Eater],
   { dish, how }: Meal,
   { set, candle }: { set: boolean; candle: boolean },

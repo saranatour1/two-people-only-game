@@ -16,15 +16,15 @@ const MINUTE = 60 * SECOND
  * A tax year is as long as you work. It has twelve months, and each shift is
  * worth a few of them, so two people get through one in an evening.
  */
-export const YEAR = 12
-const MONTHS_FOR: ReadonlyArray<readonly [pay: number, months: number]> = [
+export const MONTHS_IN_TAX_YEAR = 12
+const MONTHS_BY_PAY: ReadonlyArray<readonly [pay: number, months: number]> = [
   [20, 1],
   [50, 3],
   [80, 4],
   [200, 6],
 ]
 export const monthsFor = (gross: number) =>
-  MONTHS_FOR.find(([pay]) => gross < pay)?.[1] ?? YEAR
+  MONTHS_BY_PAY.find(([pay]) => gross < pay)?.[1] ?? MONTHS_IN_TAX_YEAR
 
 const month = new Intl.DateTimeFormat('en-US', {
   month: 'long',
@@ -32,7 +32,7 @@ const month = new Intl.DateTimeFormat('en-US', {
 })
 /** The month the tax office thinks it is. A year that is full stays in December. */
 export const monthName = (months: number) =>
-  month.format(Date.UTC(2026, Math.min(months, YEAR - 1), 1))
+  month.format(Date.UTC(2026, Math.min(months, MONTHS_IN_TAX_YEAR - 1), 1))
 
 // What was earned
 
@@ -44,9 +44,9 @@ export type Earned = Infer<typeof earnedValidator>
  * A job is advertised with what is left of it in class I. This much more is on
  * the payslip, and what is missing in the wallet has gone to the tax office.
  */
-const ON_PAPER = 1.5
+const PAYSLIP_GROSS_FACTOR = 1.5
 /** What two married people keep: a bit more, the less equal their wages are. */
-const SPLIT = { even: TAKE_HOME.IV, uneven: 0.13 }
+const MARRIED_KEEPS = { even: TAKE_HOME.IV, uneven: 0.13 }
 
 export type Base = {
   /** On the payslips of both. */
@@ -66,11 +66,13 @@ export function baseOf(
   const all = Object.values(earned)
   const gross = all.reduce((sum, one) => sum + one.gross, 0)
   const net = all.reduce((sum, one) => sum + one.net, 0)
-  const wages = gross * ON_PAPER
+  const wages = gross * PAYSLIP_GROSS_FACTOR
   const most = Math.max(0, ...all.map((one) => one.gross))
   // 0 when both earn the same, 1 when one of them earns everything.
   const uneven = gross > 0 ? (2 * most) / gross - 1 : 0
-  const keeps = together ? SPLIT.even + SPLIT.uneven * uneven : TAKE_HOME.I
+  const keeps = together
+    ? MARRIED_KEEPS.even + MARRIED_KEEPS.uneven * uneven
+    : TAKE_HOME.I
   return {
     wages: Math.round(wages),
     paid: Math.round(wages - net),
@@ -80,9 +82,10 @@ export function baseOf(
 }
 
 /** Not worth a stamp, to anyone. */
-const TRIFLE = 3
+const NOT_WORTH_FILING_UP_TO = 3
 /** Whoever has paid too little has to file. For everyone else it is a hobby. */
-export const mustFile = ({ paid, owed }: Base) => owed - paid > TRIFLE
+export const mustFile = ({ paid, owed }: Base) =>
+  owed - paid > NOT_WORTH_FILING_UP_TO
 
 // The shoebox
 
@@ -110,7 +113,7 @@ type Source = {
   asks: QuestionId
 }
 /** By the `kind` of the line in the diary. */
-const SOURCES: Record<string, Source> = {
+const SOURCE_BY_DIARY_KIND: Record<string, Source> = {
   order: { from: 'Online order', fits: 'private', asks: 'goods' },
   shopping: { from: 'Supermarket', fits: 'private', asks: 'goods' },
   doner: { from: 'Döner shop', fits: 'private', asks: 'goods' },
@@ -130,9 +133,15 @@ const SOURCES: Record<string, Source> = {
   rental: { from: 'Bike rental', fits: 'private', asks: 'other' },
   fishing: { from: 'Fishing club', fits: 'private', asks: 'hobby' },
 }
-const ELSEWHERE: Source = { from: 'Receipt', fits: 'private', asks: 'other' }
+const UNKNOWN_SOURCE: Source = {
+  from: 'Receipt',
+  fits: 'private',
+  asks: 'other',
+}
 export const sourceOf = (kind: string | undefined): Source =>
-  kind !== undefined && Object.hasOwn(SOURCES, kind) ? SOURCES[kind] : ELSEWHERE
+  kind !== undefined && Object.hasOwn(SOURCE_BY_DIARY_KIND, kind)
+    ? SOURCE_BY_DIARY_KIND[kind]
+    : UNKNOWN_SOURCE
 
 /** Everything that cost money left a line in the diary, and with it a receipt. */
 export type Line = { id: string; kind?: string; text: string; money?: number }
@@ -147,13 +156,15 @@ export type Receipt = Infer<typeof receiptValidator>
 /** The rest is behind the sofa. */
 export const MAX_RECEIPTS = 10
 /** How far back in the diary anybody looks for them. */
-export const MAX_LINES = 300
+export const MAX_DIARY_LINES = 300
 
-const LISTS = ['order', 'shopping', 'obsession']
+const KINDS_LISTING_A_THING = ['order', 'shopping', 'obsession']
 /** “Anna ordered: Robot mouse.” is a robot mouse. */
-function whatIs({ kind, text }: Line): string {
+function thingBought({ kind, text }: Line): string {
   const [, thing] = /: (.+?)\.?$/.exec(text) ?? []
-  return kind !== undefined && LISTS.includes(kind) && thing ? thing : text
+  return kind !== undefined && KINDS_LISTING_A_THING.includes(kind) && thing
+    ? thing
+    : text
 }
 
 /** The dearest ones, in the order in which they were thrown in the box. */
@@ -164,7 +175,7 @@ export function receiptsIn(lines: ReadonlyArray<Line>): Array<Receipt> {
           {
             id: line.id,
             kind: line.kind,
-            what: whatIs(line),
+            what: thingBought(line),
             amount: -line.money,
           },
         ]
@@ -232,13 +243,13 @@ export const FIELDS: ReadonlyArray<{
 ]
 
 /** Everything above this, and nothing needs a receipt. For each who works. */
-export const FLAT_RATE = 12
+export const WORK_FLAT_RATE = 12
 /** For every four euros you claim, one comes back. */
-export const BACK = 4
+export const CLAIMED_PER_EURO_BACK = 4
 /** For a story that the two of you do not tell the same way. */
-export const STORY_FINE = 5
+export const FINE_PER_STRUCK_CLAIM = 5
 /** What it adds when the Finanzamt has to guess. */
-export const LATE_FEE = 10
+export const GUESSED_RETURN_FEE = 10
 
 export const claimValidator = v.object({
   id: v.string(),
@@ -294,30 +305,36 @@ export function sumUp(
   const total = (of: ReadonlyArray<Claim>) =>
     of.reduce((sum, { amount }) => sum + amount, 0)
   const found = total(good.filter(({ pile }) => pile === 'work'))
-  const rate = workers * FLAT_RATE
+  const rate = workers * WORK_FLAT_RATE
   const work = Math.max(rate, found)
   const other = total(good.filter(({ pile }) => pile !== 'work'))
-  const off = Math.round((work + other) / BACK)
+  const off = Math.round((work + other) / CLAIMED_PER_EURO_BACK)
   const struck = claims.length - good.length
   // Nobody gets back more than they paid. That would be a business model.
-  const refund = Math.min(paid, paid - owed + off) - struck * STORY_FINE
+  const refund =
+    Math.min(paid, paid - owed + off) - struck * FINE_PER_STRUCK_CLAIM
   return { work, byRate: rate > found, other, off, refund }
 }
 
 // The inspector
 
 /** What the Finanzamt needs for a form of four pages. */
-export const READING_MS = 3 * MINUTE
+export const TAX_OFFICE_READS_MS = 3 * MINUTE
 
 /** How high the eyebrow of the inspector goes, and how often she comes by. */
 export type Brow = 0 | 1 | 2 | 3
-const COMES: Record<Brow, number> = { 0: 0.2, 1: 0.5, 2: 0.75, 3: 0.95 }
-const DEAR = 40
+const INSPECTOR_COMES: Record<Brow, number> = {
+  0: 0.2,
+  1: 0.5,
+  2: 0.75,
+  3: 0.95,
+}
+const EXPENSIVE_FROM = 40
 export function browFor(claims: ReadonlyArray<Claim>, forged: boolean): Brow {
   const tall = claims.filter(({ asks }) => asks !== undefined)
   const points =
     tall.length +
-    tall.filter(({ amount }) => amount >= DEAR).length +
+    tall.filter(({ amount }) => amount >= EXPENSIVE_FROM).length +
     (forged ? 1 : 0)
   return points === 0 ? 0 : points === 1 ? 1 : points < 4 ? 2 : 3
 }
@@ -495,7 +512,8 @@ export const questionOf = ({ id }: Asked): Question =>
   QUESTIONS[isQuestion(id) ? id : 'other']
 
 /** She comes, or she does not. The eyebrow knows. */
-export const comesBy = (brow: Brow, random: number) => random < COMES[brow]
+export const inspectorComes = (brow: Brow, random: number) =>
+  random < INSPECTOR_COMES[brow]
 
 // Late
 
@@ -562,7 +580,7 @@ export const verdictOf = ({
         byRate: false,
         other: 0,
         off: 0,
-        refund: base.paid - base.owed - LATE_FEE,
+        refund: base.paid - base.owed - GUESSED_RETURN_FEE,
       }
     : sumUp(base, claims)
 
@@ -597,7 +615,8 @@ export type Tax = Infer<typeof home>
 /** What a player takes along to their next flat for taxes. */
 export const keeps = v.object({ earned: v.optional(earnedValidator) })
 
-export const isFull = ({ months = 0 }: Pick<Tax, 'months'>) => months >= YEAR
+export const isYearOver = ({ months = 0 }: Pick<Tax, 'months'>) =>
+  months >= MONTHS_IN_TAX_YEAR
 
 /** The letterbox of the Finanzamt, for the server to check who is there. */
 export const LETTERBOX = { x: -218.4, z: 76.6 } as const

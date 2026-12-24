@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import { findArrival } from '../../../../convex/lib/arrivals'
-import { whyText, worth } from '../../../../convex/lib/favourite'
+import { whyText, pointsFor } from '../../../../convex/lib/favourite'
 import type { Deed, Pick } from '../../../../convex/lib/favourite'
 import {
   BowlIcon,
@@ -115,7 +115,7 @@ function Memories({ deeds }: { deeds: Record<string, number> }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
       {list.map(([deed, { means, Icon }]) => {
-        const good = worth(deed, 1) > 0
+        const good = pointsFor(deed, 1) > 0
         const Mark = good ? CheckIcon : CrossIcon
         return (
           <li

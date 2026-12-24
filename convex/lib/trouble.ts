@@ -88,15 +88,15 @@ export const LASTS_MS = {
   scam: 10 * MINUTE,
 } as const satisfies Record<Trouble['kind'], number>
 /** Only who was there this long before the end, and still is, pays for it. */
-export const LAST_CALL_MS = MINUTE
+export const PRESENT_BEFORE_END_MS = MINUTE
 /** After this the lost property office brings the bike back. */
-export const BIKE_LASTS_MS = 60 * MINUTE
+export const STOLEN_BIKE_RETURNS_MS = 60 * MINUTE
 
 export const WALLET_PLACES = ['market', 'square', 'corner', 'lane'] as const
 export const CLUES = ['bell', 'flyer', 'basket'] as const
 export const HIDEOUTS = ['yard', 'alley', 'corner'] as const
 /** The townspeople who lose wallets and wait for parcels. */
-export const OWNERS = [
+export const WALLET_AND_PARCEL_OWNERS = [
   'baker',
   'barista',
   'founder',
@@ -137,7 +137,7 @@ export const complaint = ({ about }: Of<'complaint'>) =>
   about === 'music' ? ABOUT_MUSIC : COMPLAINTS[about]
 
 /** `random` is always a number from 0 to 1, as Math.random gives it. */
-export const oneOf = <T>(list: ReadonlyArray<T>, random: number): T =>
+export const pickOne = <T>(list: ReadonlyArray<T>, random: number): T =>
   list[Math.min(list.length - 1, Math.floor(random * list.length))]
 
 /**
@@ -153,11 +153,11 @@ export function nextKind(
     : ['wallet', 'leak', 'parcel', 'complaint', 'scam']
   if (!state.bikeGone) kinds.push('bike')
   const fresh = kinds.filter((kind) => kind !== state.last)
-  return fresh.length ? oneOf(fresh, random) : null
+  return fresh.length ? pickOne(fresh, random) : null
 }
 
 /** Starts a trouble. `roll` gives a new random number every time. */
-export function begin(
+export function beginTrouble(
   kind: Trouble['kind'],
   { id, now, roll }: { id: string; now: number; roll: () => number },
 ): Trouble {
@@ -167,8 +167,8 @@ export function begin(
       return {
         ...base,
         kind,
-        place: oneOf(WALLET_PLACES, roll()),
-        owner: oneOf(OWNERS, roll()),
+        place: pickOne(WALLET_PLACES, roll()),
+        owner: pickOne(WALLET_AND_PARCEL_OWNERS, roll()),
         cash: 18 + Math.floor(roll() * 21),
         detail: Math.floor(roll() * DETAILS.length),
         found: false,
@@ -181,7 +181,7 @@ export function begin(
         puddles: Array.from({ length: PUDDLES }, (_, index) => index),
       }
     case 'parcel':
-      return { ...base, kind, owner: oneOf(OWNERS, roll()) }
+      return { ...base, kind, owner: pickOne(WALLET_AND_PARCEL_OWNERS, roll()) }
     case 'complaint':
       return { ...base, kind, about: Math.floor(roll() * COMPLAINTS.length) }
     case 'scam':
@@ -200,9 +200,9 @@ export const beginAboutMusic = (id: string, now: number): Trouble => ({
 
 /** Two different clues, and then the place where the bike is. */
 export function bikeRoute(roll: () => number): Array<string> {
-  const first = oneOf(CLUES, roll())
+  const first = pickOne(CLUES, roll())
   const rest = CLUES.filter((clue) => clue !== first)
-  return [first, oneOf(rest, roll()), oneOf(HIDEOUTS, roll())]
+  return [first, pickOne(rest, roll()), pickOne(HIDEOUTS, roll())]
 }
 
 /** The places of a stolen bike that the players may know about. */
@@ -225,7 +225,7 @@ export const isDry = (leak: Leak) => !leak.open && leak.puddles.length === 0
 export const parcelTip = (random: number) => 6 + Math.floor(random * 5)
 
 /** What is in somebody else's parcel. Money, food for the pet, or nothing. */
-export const CONTENTS = [
+export const PARCEL_CONTENTS = [
   { what: 'eleven modem cables. You sold them', money: 11 },
   { what: 'a tin of tuna, somehow', item: 'tuna' },
   { what: 'a garden gnome with your face. You put it back' },
@@ -240,7 +240,7 @@ export const CONTENTS = [
 export type Answer = 'sorry' | 'partner' | 'pet' | 'argue'
 
 /** What the caretaker does with an answer, and what it costs. */
-export function verdict(
+export function caretakersVerdict(
   answer: Answer,
   random: number,
 ): { money: number; won: boolean } {
@@ -261,11 +261,11 @@ export function verdict(
 }
 
 /** How playing along with a scammer ends. */
-export const playedAlong = (random: number) =>
+export const scamOutcome = (random: number) =>
   random < 0.45 ? 8 : random < 0.85 ? 0 : -10
 
 /** Taking your own bike back without paying: did anyone see it? */
-export const isSeen = (random: number) => random < 0.4
+export const isTheftSeen = (random: number) => random < 0.4
 
 /** Somewhere in town, for a bike that was put down. */
 export const isInTown = ({ x, z, turn }: Infer<typeof spotValidator>) =>

@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
-import { duty } from '../../../../convex/lib/settle'
+import { dutyText } from '../../../../convex/lib/settle'
 import { HABITS } from '../../../../convex/lib/sleepwalk'
 import type { Habits } from '../../../../convex/lib/sleepwalk'
 import type { House } from '../../types'
@@ -40,7 +40,7 @@ export function Sleepwalking({
       <ul className="grid gap-2">
         {HABITS.map(({ id, price, does }) => {
           const JobIcon = JOB_ICONS[id]
-          const name = capital(duty(id, house.petName))
+          const name = capital(dutyText(id, house.petName))
           const on = habits[id]
           return (
             <li

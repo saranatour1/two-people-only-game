@@ -246,7 +246,7 @@ export const MAX_BOXES = 3
 export const MAX_PENDING_DELIVERIES = 6
 
 /** What there is by the door once these have arrived too. */
-export function withMore(
+export function addToSupplies(
   inventory: Readonly<Record<string, number>>,
   itemIds: ReadonlyArray<string>,
 ): Record<string, number> {

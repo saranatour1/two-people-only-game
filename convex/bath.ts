@@ -5,7 +5,11 @@ import { scratched } from './death'
 import { remember } from './favourite'
 import { requireHome } from './lib/access'
 import * as rules from './lib/bath'
-import { affectionAfter, placeValidator, rollTouch } from './lib/care'
+import {
+  affectionAfter,
+  placeValidator,
+  rollLovedAndHatedPlace,
+} from './lib/care'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
@@ -118,11 +122,11 @@ export const start = mutation({
     if ((household.care?.crossUntil ?? 0) > now)
       throw new ConvexError(`${petName} wants to be left alone.`)
     await patchBath(ctx, household, ({ damp, minds }) => ({
-      minds: minds ?? rules.rollMinds(speciesOf(household), Math.random),
+      minds: minds ?? rules.rollFearOfWater(speciesOf(household), Math.random),
       now: {
         by: user._id,
         since: now,
-        until: now + rules.IDLE_MS,
+        until: now + rules.ABANDONED_AFTER_MS,
         wet: Math.round(rules.dampAt(damp, now)),
         foam: 0,
         fear: { level: 0, at: now },
@@ -158,22 +162,23 @@ export const wash = mutation({
     const now = Date.now()
     const before = requireWash(household)
     if (before.out) throw new ConvexError(`${petName} is not in the bath.`)
-    if (now - (bath?.hands?.[user._id]?.at ?? 0) < rules.WASH_MS) return null
-    const minds = bath?.minds ?? rules.rollMinds(species, Math.random)
+    if (now - (bath?.hands?.[user._id]?.at ?? 0) < rules.WASH_EVERY_MS)
+      return null
+    const minds = bath?.minds ?? rules.rollFearOfWater(species, Math.random)
     // A bath teaches you as much about it as stroking does.
-    const touch = care?.touch ?? rollTouch(Math.random)
-    const fear = rules.scared(
+    const touch = care?.touch ?? rollLovedAndHatedPlace(Math.random)
+    const fear = rules.fearAfterMove(
       before.fear,
       { tool, place, minds, touch },
       now,
       Math.random,
     )
-    const after = { ...rules.washed(before, tool), fear }
+    const after = { ...rules.coatAfterMove(before, tool), fear }
     const hands = { ...bath?.hands, [user._id]: { tool, place, at: now } }
     if (!care?.touch)
       await patchHousehold(ctx, household, { care: { ...care, touch } })
 
-    if (fear.level >= rules.PANICS_AT) {
+    if (fear.level >= rules.FLEES_AT_FEAR) {
       await patchBath(ctx, household, () => ({
         hands,
         bumped: undefined,
@@ -182,11 +187,14 @@ export const wash = mutation({
           ...after,
           out: true,
           escapes: before.escapes + 1,
-          fear: { level: rules.STILL_SCARED, at: now + rules.PANIC_MS },
-          until: now + rules.PANIC_MS + rules.IDLE_MS,
+          fear: {
+            level: rules.FEAR_AFTER_RACING,
+            at: now + rules.RACES_FOR_MS,
+          },
+          until: now + rules.RACES_FOR_MS + rules.ABANDONED_AFTER_MS,
         },
       }))
-      await change(ctx, household, rules.ESCAPE_LOSS)
+      await change(ctx, household, rules.AFFECTION_FOR_ESCAPE)
       await remember(ctx, household._id, user._id, 'bathed')
       if (!rules.scratchesLeaving(species, Math.random)) return 'panics'
       const end = await scratch(ctx, household, user)
@@ -216,7 +224,7 @@ export const wash = mutation({
     }
     await patchBath(ctx, household, () => ({
       hands,
-      now: { ...after, until: now + rules.IDLE_MS },
+      now: { ...after, until: now + rules.ABANDONED_AFTER_MS },
     }))
     return 'goes on'
   },
@@ -260,13 +268,13 @@ export const fetch = mutation({
       Math.random,
     )
     // It calms down a little from having done that, but it stays where it is.
-    const level = hurts ? fear / 2 : Math.min(fear, rules.BACK_IN)
+    const level = hurts ? fear / 2 : Math.min(fear, rules.FEAR_BACK_IN_BATH)
     await patchBath(ctx, household, () => ({
       now: {
         ...before,
         out: hurts,
         fear: { level, at: now },
-        until: now + rules.IDLE_MS,
+        until: now + rules.ABANDONED_AFTER_MS,
       },
       ...(!hurts && { panic: undefined }),
     }))

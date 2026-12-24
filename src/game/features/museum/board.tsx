@@ -9,7 +9,7 @@ import {
 } from 'three'
 import type { Group, Mesh, MeshStandardMaterial } from 'three'
 import {
-  HOUSE,
+  WAITING_IN_HOUSE,
   PIECES,
   movesFor,
   newPieces,
@@ -198,7 +198,7 @@ export function BoardGame({
         ) {
           const share = MathUtils.clamp((since - arrives) / FLIES, 0, 1)
           const a = placeOf(side, piece, move.kicks.from)
-          const b = placeOf(side, piece, HOUSE)
+          const b = placeOf(side, piece, WAITING_IN_HOUSE)
           at = {
             x: MathUtils.lerp(a.x, b.x, share),
             z: MathUtils.lerp(a.z, b.z, share),

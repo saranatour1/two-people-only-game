@@ -5,14 +5,14 @@ import { needsWashing } from '../../../../convex/lib/kitchen'
 import { defaultLook } from '../../../../convex/lib/look'
 import {
   JOBS,
-  LOST,
+  HOW_IT_WAS_LOST,
   choicesFor,
-  duty,
-  isOpen,
+  dutyText,
+  canBeSettled,
   isTurnOf,
 } from '../../../../convex/lib/settle'
 import type { Debt, Way } from '../../../../convex/lib/settle'
-import { allOf } from '../../../../convex/lib/trash'
+import { wholePile } from '../../../../convex/lib/trash'
 import { DiceIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import type { Spot } from '../../world/spot'
@@ -98,11 +98,11 @@ export function useSettle(game: FeatureGame | null): Additions | null {
   const jobs = JOBS.filter(
     (job) =>
       !owes.some((debt) => debt.job === job) &&
-      isOpen(job, {
+      canBeSettled(job, {
         hasPet: game.petAt?.at === 'flat' || game.petAt?.at === 'lap',
         cooked: Boolean(kitchen?.meal || kitchen?.pan?.hotAt),
         dirty: needsWashing(kitchen ?? undefined),
-        trash: allOf(trash).pile.length,
+        trash: wholePile(trash).pile.length,
       }),
   )
   const free = game.doing.state === 'free'
@@ -196,9 +196,9 @@ export function useSettle(game: FeatureGame | null): Additions | null {
 
   const hasLost = (debt: Debt, isYou: boolean): FeatureIcon => ({
     label: isYou
-      ? capital(duty(debt.job, petName))
-      : `${partner.name} has to ${duty(debt.job, petName)}`,
-    detail: `${isYou ? 'You' : partner.name} ${LOST[debt.way]}.`,
+      ? capital(dutyText(debt.job, petName))
+      : `${partner.name} has to ${dutyText(debt.job, petName)}`,
+    detail: `${isYou ? 'You' : partner.name} ${HOW_IT_WAS_LOST[debt.way]}.`,
     Icon: JOB_ICONS[debt.job],
     leads: isYou,
   })

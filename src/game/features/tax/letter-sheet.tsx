@@ -1,7 +1,11 @@
 import { useMutation } from 'convex/react'
 import { cn } from 'cn'
 import { api } from '../../../../convex/_generated/api'
-import { LATE_FEE, STORY_FINE, verdictOf } from '../../../../convex/lib/tax'
+import {
+  GUESSED_RETURN_FEE,
+  FINE_PER_STRUCK_CLAIM,
+  verdictOf,
+} from '../../../../convex/lib/tax'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import { Row } from './sums'
@@ -53,7 +57,7 @@ export function LetterSheet({
               name={claim.what}
               sum={
                 claim.struck
-                  ? `not believed, −${formatMoney(STORY_FINE)}`
+                  ? `not believed, −${formatMoney(FINE_PER_STRUCK_CLAIM)}`
                   : formatMoney(claim.amount)
               }
               isStruck={claim.struck}
@@ -67,7 +71,10 @@ export function LetterSheet({
             <Row name="A quarter of that comes back" sum={formatMoney(off)} />
           )}
           {guessed && (
-            <Row name="For the guessing" sum={formatMoney(LATE_FEE)} />
+            <Row
+              name="For the guessing"
+              sum={formatMoney(GUESSED_RETURN_FEE)}
+            />
           )}
         </dl>
         <p

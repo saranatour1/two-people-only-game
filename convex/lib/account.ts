@@ -1,5 +1,5 @@
 /** What a diary calls somebody who has deleted their account. */
-export const NOBODY = 'Someone'
+export const DELETED_PLAYER_NAME = 'Someone'
 
 const escaped = (name: string) => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
 
@@ -7,7 +7,7 @@ const escaped = (name: string) => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
 export function withoutName(text: string, name: string): string {
   const letter = '[\\p{L}\\p{N}]'
   const whole = new RegExp(`(?<!${letter})${escaped(name)}(?!${letter})`, 'gu')
-  return text.replace(whole, NOBODY)
+  return text.replace(whole, DELETED_PLAYER_NAME)
 }
 
 /**
@@ -28,7 +28,7 @@ export function forgetName<T>(value: T, name: string): T {
         key === 'text' && typeof before === 'string'
           ? withoutName(before, name)
           : key === 'by' && before === name
-            ? NOBODY
+            ? DELETED_PLAYER_NAME
             : forgetName(before, name)
       hasChanged ||= now !== before
       return [key, now]
