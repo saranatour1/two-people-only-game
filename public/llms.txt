@@ -1,0 +1,21 @@
+# Two people, one pet
+
+> A browser game for exactly two people, a couple or two friends. They share a flat in a small German town with one fussy cat or dog, and every evening it picks the lap of one of them.
+
+- It is played at https://two-people-only.online on a laptop, because walking needs a keyboard. Nothing has to be installed.
+- Each player makes an account with a username and a password. One adopts the pet and sends the other an invite link. Nobody else can move in.
+- The pet has secret tastes. The players buy food and toys to find out what it likes, and it often prefers the cardboard box.
+- During the day it makes three wishes and remembers who did what for it. In the evening both sit down on the sofa, and it chooses.
+- The players work in town for the money, go shopping, cook, and argue about chores.
+- The town is modelled on Soltau in Lower Saxony, from open map data.
+- A day in the game takes two hours. The flat keeps running while nobody is online.
+
+## Links
+
+- [Play the game](https://two-people-only.online/): Sign up or sign in
+- [README](https://raw.githubusercontent.com/saranatour1/two-people-only-game/master/README.md): Controls, rules and how the game is built
+- [Source code](https://github.com/saranatour1/two-people-only-game): Apache 2.0 licence
+
+## Optional
+
+- [Credits](https://raw.githubusercontent.com/saranatour1/two-people-only-game/master/CREDITS.md): Where the models, sounds and map data come from
