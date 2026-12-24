@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
-import { mutation } from './_generated/server'
 import { requireHousehold } from './lib/access'
+import { mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { TIP, answeredAt } from './lib/moments'
 

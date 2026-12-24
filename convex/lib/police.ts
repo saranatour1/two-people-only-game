@@ -22,8 +22,11 @@ export const FORGOTTEN_AFTER_MS = GAME_DAY
 /** Time between the last straw and the doorbell. */
 export const TURN_UP_MS = 40 * SECOND
 export const VISIT_MS = 2 * MINUTE
-/** Then they wait for one more check-in, which shows who is really still there. */
-export const VISIT_GRACE_MS = 30 * SECOND
+/**
+ * Then they wait for one more check-in, which shows who is really still there. So
+ * this is longer than the time between two.
+ */
+export const VISIT_GRACE_MS = 45 * SECOND
 export const FINE_PER_POINT = 5
 export const MIN_FINE = 10
 export const MAX_FINE = 40
@@ -72,6 +75,8 @@ const OFFENCES: Record<string, OffenceRule> = {
   parcel: { weight: 2, text: 'Opening somebody else’s parcel' },
   tax: { weight: 2, text: 'A creative tax return' },
   bike: { weight: 1, text: 'Taking a bike without a receipt' },
+  // Enough for a visit on its own, because somebody has called them.
+  fishing: { weight: VISIT_AT_HEAT, text: 'Fishing without a licence' },
   pile: { weight: 1, text: 'Leaving it for others to step in' },
 }
 /** For what other features report, which this list may not know. */
@@ -130,6 +135,7 @@ export const EXCUSES = [
   { id: 'art', text: 'It is art', fits: ['graffiti', 'cone-theft'] },
   { id: 'wind', text: 'That was the wind', fits: ['bell-prank'] },
   { id: 'twin', text: 'I have a twin', fits: ['lying'] },
+  { id: 'boot', text: 'I only wanted the boot', fits: ['fishing'] },
   { id: 'app', text: 'An app told me to', fits: [] },
 ] as const satisfies ReadonlyArray<{
   id: string

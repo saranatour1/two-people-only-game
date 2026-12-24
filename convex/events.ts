@@ -2,10 +2,10 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { internalMutation } from './_generated/server'
 import { doingOf } from './lib/doing'
 import { ASK_AGAIN_MS, nextEventTime } from './lib/events'
 import { oneEvent } from './lib/features'
+import { internalMutation } from './lib/functions'
 import { usersIn } from './lib/residents'
 
 /** Lets one feature do something to a player. */

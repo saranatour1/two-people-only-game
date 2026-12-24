@@ -325,17 +325,22 @@ export function Game() {
       : 'skip',
   )
   const isOut = place === 'stairs' || place === 'town'
-  const outside = useQuery(
-    api.neighbours.outside,
+  const people = useQuery(
+    api.neighbours.people,
     liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
   )
-  const about = useMemo(
-    () =>
-      new Map(
-        outside?.map((one) => [`${one.flat}-${one.resident}`, one] as const),
-      ),
-    [outside],
-  )
+  // Apart, because this changes with every step, and the others hardly ever.
+  const steps = useQuery(api.neighbours.steps, people?.length ? {} : 'skip')
+  const about = useMemo(() => {
+    const stepOf = new Map(steps?.map((one) => [one.userId, one]))
+    return new Map(
+      people?.flatMap(({ userId, ...one }) => {
+        const step = stepOf.get(userId)
+        const id = `${one.flat}-${one.resident}`
+        return step ? [[id, { ...one, ...step }] as const] : []
+      }),
+    )
+  }, [people, steps])
   const [followers] = useState(newFollowers)
   useEffect(() => followers.hear(about), [followers, about])
   const neighbours = [...about]
