@@ -67,7 +67,7 @@ export const hooks: Hooks<'sleep'> = {
   },
 }
 
-async function lieDown(
+export async function lieDown(
   ctx: MutationCtx,
   user: Doc<'users'>,
   household: Doc<'households'>,

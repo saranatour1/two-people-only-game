@@ -199,9 +199,9 @@ export function makeFigure(
 
   return {
     figure,
-    /** Draws them anew, in the colors of `look`. */
-    paint(next: Look) {
-      const colors = paletteOf(next)
+    /** Draws them anew, in the colors of `look`. `pallor` goes from 0 to 1. */
+    paint(next: Look, pallor = 0) {
+      const colors = paletteOf(next, pallor)
       materials.body.map?.dispose()
       materials.face.map?.dispose()
       materials.body.map = drawBody(next, colors)

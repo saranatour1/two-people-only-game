@@ -269,9 +269,10 @@ const colorOf = (
 ) => colors.find((one) => one.id === id)?.color
 
 /** The color of every part of someone. */
-export function paletteOf(look: Look) {
+export function paletteOf(look: Look, pallor = 0) {
   const [own, wear] = [OWN[look.person], WEAR[look.outfit]]
-  const skin = colorOf(SKIN_COLORS, look.skin) ?? own.skin
+  const healthy = colorOf(SKIN_COLORS, look.skin) ?? own.skin
+  const skin = pallor ? paler(healthy, pallor) : healthy
   const picked = colorOf(HAIR_COLORS, look.hair)
   // Whoever has a hairstyle picked the color for that. Ears and tips that match
   // the skin go on matching it.
@@ -294,6 +295,12 @@ export function paletteOf(look: Look) {
     Object.entries(colors).map(([part, color]) => [part, vivid(color)]),
   ) as typeof colors
 }
+
+/** What everyone turns who feels that bad, whatever color they were. */
+const PALE = '#d3dcb4'
+const PALEST = 0.72
+const paler = (color: string, share: number) =>
+  `#${new Color(color).lerp(new Color(PALE), share * PALEST).getHexString()}`
 
 /** Sunny rooms wash colors out, so they are drawn a little too strong. */
 function vivid(color: string) {

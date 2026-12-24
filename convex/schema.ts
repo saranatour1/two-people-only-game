@@ -116,6 +116,9 @@ export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
 /** What a flat stores about a player. Nothing stored means healthy and free. */
 export const playerValidator = v.object({
   deadUntil: v.optional(v.number()),
+  hospitalUntil: v.optional(v.number()),
+  // Since when they have been lying on the floor, until somebody clears it.
+  downAt: v.optional(v.number()),
   jailUntil: v.optional(v.number()),
   // A copy of the end of users.shift, for queries that must not read users.
   shiftEndsAt: v.optional(v.number()),
