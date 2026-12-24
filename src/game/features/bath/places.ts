@@ -16,7 +16,7 @@ export const RUBS: Partial<Record<Tool, number>> = {
   towel: 0.045,
 }
 /** How thick a towel is with the fur it presses down, in metres. */
-export const CLOTH = 0.022
+export const CLOTH = 0.038
 
 /** Where it jumps in and out, on the side towards the room. */
 const FOOT = { x: TUB.x + 0.1, z: TUB.z + TUB.d / 2 + 0.35 }

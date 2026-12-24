@@ -104,7 +104,7 @@ export function leavesNow() {
 }
 /** Which way it faces then, and how far it moves over, in metres. */
 const OVER_THE_EDGE = {
-  small: { turn: 0.3, z: 0.1 },
+  small: { turn: 0.3, z: 0.05 },
   big: { turn: 0.95, z: 0.03 },
 }
 

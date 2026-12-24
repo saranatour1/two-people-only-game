@@ -30,6 +30,10 @@ const TOO_FAR = 1.7
 const LIFTS = 0.09
 /** Rounds a second of a hand that rubs, times 2 pi. */
 const ROUNDS = 13
+/** How thick what it rubs in is, in metres. */
+const SUDS = 0.012
+/** How much further up the towel hand goes than it was told to, in metres. */
+const HIGHER = 0.13
 
 const mouse = new Vector2()
 const pointer = new Raycaster()
@@ -117,10 +121,7 @@ export default function Hands() {
       return null
     }
     if (whose === 'own' && stroke) since.current ??= -Infinity
-    goal.at.addScaledVector(goal.out, PALM)
     if (rubs && goal.press) {
-      // A back is round, so the hand would sink into it further out.
-      goal.at.addScaledVector(goal.out, cloth + rubs * 0.35)
       const round = (time / 1_000) * ROUNDS
       side.crossVectors(goal.out, AIR).normalize()
       goal.at.addScaledVector(side, Math.cos(round) * rubs)
@@ -128,8 +129,16 @@ export default function Hands() {
         side.cross(goal.out),
         Math.sin(round) * rubs * 0.6,
       )
-      goal.scratch = Math.max(goal.scratch, 0.5)
+      // A back is round, so the hand would sink into it further out.
+      step.copy(goal.at)
+      // Whoever dries a pet rubs its back, which an arm can also reach.
+      if (cloth) step.y += HIGHER
+      skin.near(step, goal)
+      goal.at.addScaledVector(goal.out, cloth + SUDS)
+      // The fingers work the lather in. On a towel the whole hand rubs.
+      goal.scratch = Math.max(goal.scratch, cloth ? 0 : 0.5)
     }
+    goal.at.addScaledVector(goal.out, PALM)
     if (goal.press === 0) goal.at.y += LIFTS
     if (tool) {
       // Held over it, not on it.

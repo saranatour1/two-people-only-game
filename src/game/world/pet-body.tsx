@@ -667,6 +667,7 @@ function useBody(id: string, model: PetLook['body']) {
     fitSoak(feel, body, neck)
     // For whatever lies on its back.
     body.userData.trunk = {
+      towels: feel.towels.value,
       hips: alongTo(BODIES[model].lie.hind[0].replace('*', 'L')),
       neck,
     }

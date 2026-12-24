@@ -6,7 +6,7 @@ import {
   ZeroFactor,
 } from 'three'
 import type { MeshStandardMaterial, Object3D } from 'three'
-import { HANDS_HEAD, breathe, getWet } from './coat'
+import { HANDS_HEAD, TUCK, breathe, getWet } from './coat'
 import type { Coat } from './coat'
 
 /** The longest hair the model can ask for, in metres. */
@@ -50,6 +50,8 @@ const VERTEX_GROW = /* glsl */ `#include <skinning_vertex>
     along *= 1.0 - 0.7 * press;
   }
   along *= 1.0 - 0.72 * soaked;
+  ${TUCK}
+  along *= 1.0 - tucked;
   // Hair rises first and then leans over, so it overlaps like a real coat.
   transformed += normalize(objectNormal) * along * (1.0 - 0.45 * height);
   transformed += lie * along * height * 1.1;

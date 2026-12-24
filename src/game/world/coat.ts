@@ -19,6 +19,8 @@ export const makeCoat = (body: keyof typeof FACES) => ({
   ...makeSoak(),
   /** Where a hand is, and how firmly it presses. */
   hands: { value: [new Vector4(), new Vector4()] },
+  /** Where a towel lies: from, to, how far down it hangs, and if it is there. */
+  towels: { value: [new Vector4(), new Vector4()] },
   /** Which way it strokes. */
   ways: { value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)] },
   /** How far the ribs are out, in metres, and where they are. */
@@ -54,6 +56,7 @@ export function feelHands(coat: Coat, hands: ReadonlyArray<Touch>) {
 export const HANDS_HEAD = /* glsl */ `
   uniform vec4 hands[2];
   uniform vec3 ways[2];
+  uniform vec4 towels[2];
   uniform float wet;
   uniform float soap;
   varying float soaked;
@@ -63,7 +66,28 @@ export const HANDS_HEAD = /* glsl */ `
     vec4 there = modelMatrix * vec4(place, 1.0);
     vec4 it = hand == 0 ? hands[0] : hands[1];
     return it.w * smoothstep(0.15, 0.03, distance(there.xyz, it.xyz));
+  }
+  /** 1 under a towel, for a place on the body as it stands. */
+  float tuckedIn(vec3 place) {
+    float most = 0.0;
+    for (int index = 0; index < 2; index++) {
+      vec4 it = towels[index];
+      if (it.w <= 0.0) continue;
+      most = max(most,
+        smoothstep(it.x, it.x + 0.02, place.z) *
+        smoothstep(it.y, it.y - 0.02, place.z) *
+        smoothstep(it.z, it.z + 0.03, place.y));
+    }
+    return most;
   }`
+
+/** Nothing of the pet comes through a towel that a hand presses down. */
+export const TUCK = /* glsl */ `
+  float tucked = tuckedIn(rest);
+  transformed -= tucked * (skinMatrix * vec4(
+    // The legs even more than the back.
+    rest.x * mix(0.38, 0.6, smoothstep(0.0, -0.05, rest.y - soakBox.z)), max(0.0, rest.y - soakBox.z) * 0.3, 0.0, 0.0
+  )).xyz;`
 
 /** The skin gives way under a palm. */
 export const DENT = /* glsl */ `
@@ -186,7 +210,7 @@ export function feelCoat(
       .replace('#include <common>', `#include <common>${HANDS_HEAD}`)
       .replace(
         '#include <skinning_vertex>',
-        `#include <skinning_vertex>${DENT}`,
+        `#include <skinning_vertex>${DENT}${TUCK}`,
       )
     faceVertex(shader, isHairy)
     faceFragment(shader, isHairy)
