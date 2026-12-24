@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import {
@@ -11,6 +11,7 @@ import {
   OFFER_MS,
   PILE_STAYS_MS,
 } from '../../../../convex/lib/walkies'
+import { isTracked } from '../../../../convex/lib/missing'
 import { closedNow } from '../../../../convex/lib/hours'
 import type { How } from '../../../../convex/lib/walkies'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'
@@ -43,6 +44,9 @@ const Piles = lazy(() => scene().then(({ Piles }) => ({ default: Piles })))
 const Runaway = lazy(() =>
   scene().then(({ Runaway }) => ({ default: Runaway })),
 )
+const SlipsOut = lazy(() =>
+  scene().then(({ SlipsOut }) => ({ default: SlipsOut })),
+)
 const Waiting = lazy(() =>
   scene().then(({ Waiting }) => ({ default: Waiting })),
 )
@@ -62,6 +66,8 @@ const COAX_MS = 2_600
 const IN_HALL_MS = 1_500
 /** A cup is empty after this. */
 const SIPS_MS = 100_000
+/** Whoever comes in later than this finds an empty flat. */
+const SLIPS_MS = 8_000
 const TOGETHER_MS = 31_000
 /** How long a hand waits for a partner who has gone through a door. */
 const WAITS_MS = 4_000
@@ -132,6 +138,11 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     // Asking a cat again is no news.
   }, [chapter?.id, chapter?.ends, pet, species])
 
+  const nameOfPerson = (id: string) =>
+    town?.changed[id]?.name ??
+    TOWNSPEOPLE.find((one) => one.id === id)?.name ??
+    'Somebody'
+  const trail = lost?.trail
   const lostAt = lost?.at
   const isLoaded = state !== undefined
   const seenLost = useRef<number | null | undefined>(undefined)
@@ -143,9 +154,29 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     setNote(
       lost.bolts > 0
         ? `Too fast. ${pet} has run on.`
-        : `${pet} ran off. The map says where to listen.`,
+        : lost.trail
+          ? `${pet} has slipped out. Ask people in town if they saw it.`
+          : `${pet} ran off. The map says where to listen.`,
     )
   }, [isLoaded, lostAt, pet])
+
+  // Whichever of you asked, both know it then.
+  const clues = trail?.told.length ?? 0
+  const seenClues = useRef<number | null>(null)
+  useEffect(() => {
+    if (!isLoaded) return
+    const before = seenClues.current
+    seenClues.current = clues
+    const witness = trail?.told.at(-1)
+    if (before === null || clues <= before || !witness) return
+    setNote(
+      `${nameOfPerson(witness)} saw ${pet}. ${
+        clues === 1
+          ? 'The map shows roughly where.'
+          : 'The map knows it better now.'
+      }`,
+    )
+  }, [isLoaded, clues, pet])
 
   // How it ended, for whoever did not see it.
   const nameOf = (id: string) =>
@@ -177,9 +208,9 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
 
   // The middle of the area may be somebody's living room.
   const area = useMemo(
-    () => (lost ? standable(lost.near, canStand, 25) : null),
+    () => (lost && isTracked(lost) ? standable(lost.near, canStand, 60) : null),
     // Only out there is it known where one can stand.
-    [lost?.at, place],
+    [lost?.at, clues, place],
   )
 
   const isInside = mine && walk.how === 'lead' && waitsAt(place) !== null
@@ -377,9 +408,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
       spots.push({
         id: 'walkies-sniff',
         group: 'people-dogwalker',
-        name:
-          town?.changed.dogwalker?.name ??
-          TOWNSPEOPLE.find(({ id }) => id === 'dogwalker')?.name,
+        name: nameOfPerson('dogwalker'),
         get x() {
           return bodyOf('dogwalker').x
         },
@@ -508,21 +537,33 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
 
   const onLead = walk !== null && walk.how === 'lead' && isWithUs
   const outside = onLead && (
-    <Companion
-      key={walk.id}
-      look={house.look}
-      partner={mine ? null : beside}
-      now={place === 'town' ? happening : undefined}
-      // Whoever was taken by the hand has only the left one free.
-      side={touches && hands?.follow === walk.by ? 'L' : 'R'}
-      onStairs={place === 'stairs'}
-    />
+    // Found in the street, its model is new there, and nothing else should blink.
+    <Suspense>
+      <Companion
+        key={walk.id}
+        look={house.look}
+        partner={mine ? null : beside}
+        now={place === 'town' ? happening : undefined}
+        // Whoever was taken by the hand has only the left one free.
+        side={touches && hands?.follow === walk.by ? 'L' : 'R'}
+        onStairs={place === 'stairs'}
+      />
+    </Suspense>
   )
   return {
     spots,
     pins,
     scenes: {
-      flat: walk || lost ? undefined : <Hook />,
+      flat: (
+        <>
+          {!walk && (!lost || trail) && <Hook />}
+          {trail && now - lost.at < SLIPS_MS && (
+            <Suspense>
+              <SlipsOut key={lost.id} look={house.look} />
+            </Suspense>
+          )}
+        </>
+      ),
       stairs: outside,
       jail: outside,
       town: (
@@ -553,15 +594,17 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
             ]}
           />
           {lost && (
-            <Runaway
-              look={house.look}
-              lost={lost}
-              onStartle={() =>
-                void startle({ id: lost.id, bolts: lost.bolts }).catch(
-                  () => undefined,
-                )
-              }
-            />
+            <Suspense>
+              <Runaway
+                look={house.look}
+                lost={lost}
+                onStartle={() =>
+                  void startle({ id: lost.id, bolts: lost.bolts }).catch(
+                    () => undefined,
+                  )
+                }
+              />
+            </Suspense>
           )}
           {touches && beside && hands && (
             <Hands
@@ -580,12 +623,19 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
           label: `${pet} is gone`,
           Icon: PawIcon,
           urgent: true,
-          run: () =>
+          detail: trail?.next
+            ? `Ask ${nameOfPerson(trail.next)} about it.`
+            : area
+              ? 'Listen for it where the map says.'
+              : 'Look round town, and listen.',
+          run: () => {
+            if (trail?.next) return game.openMap()
             setNote(
               isCat
                 ? 'Listen, and do not run. C keeps you low.'
                 : `Listen, and call when ${pet} can hear you.`,
-            ),
+            )
+          },
         }
       : walk
         ? {

@@ -18,8 +18,11 @@ import { stopTalkingTo, talkTo } from '../../outdoors/company'
 import { roundOthers } from '../../world/bodies'
 import { PetBody, petTraits } from '../../world/pet-body'
 import type { PetMotion } from '../../world/pet-body'
-import { stairsHeight } from '../../world/levels'
-import { canStand, mover, strike, walker } from '../../world/walker'
+import { play } from '../../sounds/play'
+import { FIXED, FLAT_EITHER_WAY, stairsHeight } from '../../world/levels'
+import { findPath, nearestFree } from '../../world/path'
+import { petRadius } from '../../world/pet-places'
+import { canStand, catSpot, mover, strike, walker } from '../../world/walker'
 import type { Partner } from '../feature'
 import { GRIP, follow } from '../moves/movement'
 import { aim } from '../moves/poses'
@@ -579,6 +582,10 @@ function OnGround({ pile }: { pile: Point & { turn: number } }) {
   )
 }
 
+/** How much faster than usual it goes, with nobody looking. */
+const SNEAKS = 1.6
+/** However far it is, it is out by then. */
+const OUT_SECONDS = 4.5
 const RUNS_MS = 4_500
 const RUNS = 6
 /** How far its voice carries, and how often it says something. */
@@ -668,6 +675,60 @@ export function Runaway({
           does: ['Sit'],
           feels: near && species === 'dog' ? 'glad' : undefined,
         }
+      }}
+    />
+  )
+}
+
+/** It walks to the front door by itself, and the door falls shut behind it. */
+export function SlipsOut({ look }: { look: string }) {
+  const traits = petTraits(look)
+  const [isOut, setOut] = useState(false)
+  const [way] = useState(() => {
+    const radius = petRadius(traits.climbs)
+    const start = nearestFree(FLAT_EITHER_WAY, catSpot, radius)
+    const door = nearestFree(FLAT_EITHER_WAY, FIXED.door, radius)
+    const left = [
+      start,
+      ...(findPath(FLAT_EITHER_WAY, start, door, radius) ?? [door]),
+    ]
+    const metres = left
+      .slice(1)
+      .reduce(
+        (sum, { x, z }, index) =>
+          sum + Math.hypot(x - left[index].x, z - left[index].z),
+        0,
+      )
+    return {
+      at: { x: catSpot.x, z: catSpot.z, y: catSpot.y, turn: catSpot.turn },
+      left,
+      speed: Math.max(traits.speed * SNEAKS, metres / OUT_SECONDS),
+    }
+  })
+  useEffect(() => {
+    if (isOut) play('door', { volume: 0.7 })
+  }, [isOut])
+  if (isOut) return null
+  return (
+    <PetBody
+      look={look}
+      motion={(seconds) => {
+        const { at, left, speed } = way
+        // Down from wherever it was lying.
+        at.y = Math.max(0, at.y - 2 * seconds)
+        let metres = speed * seconds
+        while (metres > 0 && left.length > 0) {
+          const [next] = left
+          const away = Math.hypot(next.x - at.x, next.z - at.z)
+          const share = away > metres ? metres / away : 1
+          if (away > 0.01) at.turn = Math.atan2(next.x - at.x, next.z - at.z)
+          at.x += (next.x - at.x) * share
+          at.z += (next.z - at.z) * share
+          metres -= away
+          if (share === 1) left.shift()
+        }
+        if (left.length === 0) setOut(true)
+        return { ...at, speed, does: ['Idle'] }
       }}
     />
   )

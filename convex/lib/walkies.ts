@@ -97,10 +97,20 @@ export const walkValidator = v.object({
 })
 export type Walk = Infer<typeof walkValidator>
 
+/** What people in town know about a pet that slipped out. See missing.ts. */
+export const trailValidator = v.object({
+  /** Townspeople who saw it, and those of them who have told you. */
+  saw: v.array(v.string()),
+  told: v.array(v.string()),
+  /** Who to ask next. Missing when nobody is left. */
+  next: v.optional(v.string()),
+})
+export type Trail = Infer<typeof trailValidator>
+
 export const lostValidator = v.object({
   id: v.string(),
-  /** Whoever had the lead. */
-  by: v.id('users'),
+  /** Whoever had the lead. Nobody, if it slipped out at home. */
+  by: v.optional(v.id('users')),
   at: v.number(),
   /** It comes home by itself then. */
   until: v.number(),
@@ -111,6 +121,8 @@ export const lostValidator = v.object({
   near: v.object({ x: v.number(), z: v.number() }),
   /** How often it has run on, because somebody came too fast. */
   bolts: v.number(),
+  /** Only after it slipped out at home. */
+  trail: v.optional(trailValidator),
 })
 export type Lost = Infer<typeof lostValidator>
 
@@ -139,6 +151,8 @@ export const home = v.object({
   // the pet without asking here. See `walkOf` and `lostOf`.
   walk: v.optional(walkValidator),
   lost: v.optional(lostValidator),
+  // When it last slipped out of the flat.
+  slippedAt: v.optional(v.number()),
   piles: v.optional(v.array(pileValidator)),
   stroll: v.optional(strollValidator),
   // What the pet has dug up since `from`, in euros.
@@ -453,19 +467,29 @@ const away = (one: Point, other: Point) =>
   Math.hypot(one.x - other.x, one.z - other.z)
 
 /** Close enough to find on foot, and never where it can be seen from here. */
-export function rollHideout(from: Point, not: number | null, random: Random) {
+export function rollHideout(
+  from: Point,
+  not: number | null,
+  random: Random,
+  /** How many of the closest it can be. */
+  among = 4,
+) {
   const far = HIDEOUTS.map((place, index) => ({
     index,
     away: away(place, from),
   })).filter(({ index, away }) => index !== not && away > 28)
   // From the supermarket, it runs back to the part of town it knows.
-  const near = far.sort((one, other) => one.away - other.away).slice(0, 4)
+  const near = far.sort((one, other) => one.away - other.away).slice(0, among)
   return near[Math.floor(random() * near.length)].index
 }
 
-export function roughly({ x, z }: Point, random: Random): Point {
+export function roughly(
+  { x, z }: Point,
+  random: Random,
+  vague: { least: number; most: number } = VAGUE,
+): Point {
   const turn = random() * Math.PI * 2
-  const off = VAGUE.least + random() * (VAGUE.most - VAGUE.least)
+  const off = vague.least + random() * (vague.most - vague.least)
   return { x: x + Math.sin(turn) * off, z: z + Math.cos(turn) * off }
 }
 
