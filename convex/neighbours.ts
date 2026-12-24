@@ -10,6 +10,7 @@ import { internalMutation, mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
 import { blobLook, lookValidator } from './lib/look'
 import { freeFlat, usersIn } from './lib/residents'
+import { neighboursIn, putHome } from './lib/whereabouts'
 import { goingValidator, spotValidator } from './schema'
 import { wastedRanking } from './stats'
 
@@ -71,11 +72,85 @@ const stepIn = async (
     .unique()
 
 /**
- * The people from the other flats of your building who are on the stairs or out
- * in town. Never what they do at home, and never their names, because those are
- * also what they sign in with. Runs again with every step they take, so only ask
- * while you are out there yourself.
+ * Who from the other flats of your building could be out there: whoever plays
+ * and is free. Never their names, because those are also what they sign in with.
+ * Reads every flat in the building, so where they are is left to `steps`.
  */
+export const people = query({
+  args: { householdId: v.id('households') },
+  returns: v.array(
+    v.object({
+      userId: v.id('users'),
+      flat: v.number(),
+      /** Which of the two in that flat. */
+      resident: v.number(),
+      look: v.union(v.null(), lookValidator),
+    }),
+  ),
+  handler: async (ctx, { householdId }) => {
+    const userId = await getAuthUserId(ctx)
+    const home = await ctx.db.get('households', householdId)
+    if (!userId || !home?.residents?.includes(userId)) return []
+    return (await aboutIn(ctx, home)).map(({ user, flat, resident }) => ({
+      userId: user._id,
+      flat,
+      resident,
+      look: blobLook(user.look),
+    }))
+  },
+})
+
+/**
+ * Where the people from the other flats of your building are, if they are on the
+ * stairs or out in town. Never what they do at home. Runs again with every step
+ * they take, so only ask while you are out there yourself. It says so for whoever
+ * has closed the game out there as well: ask `people` who is there.
+ */
+export const steps = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      userId: v.id('users'),
+      spot: spotValidator,
+      going: v.union(v.null(), goingValidator),
+    }),
+  ),
+  handler: async (ctx) => {
+    const me = await getAuthUserId(ctx)
+    const rows = me ? await neighboursIn(ctx, me, ['town', 'stairs']) : []
+    return rows.flatMap(({ userId, spot, going = null }) =>
+      spot ? [{ userId, spot, going }] : [],
+    )
+  },
+})
+
+/** Whoever plays and is free in the other flats of a building. */
+async function aboutIn(
+  ctx: QueryCtx,
+  { _id: mine, building }: Doc<'households'>,
+) {
+  if (building === undefined) return []
+  const flats = await ctx.db
+    .query('households')
+    .withIndex('by_building_and_flat', (q) => q.eq('building', building))
+    .take(FLATS_PER_BUILDING)
+  const now = Date.now()
+  const people = await Promise.all(
+    flats
+      .filter(({ _id }) => _id !== mine)
+      .flatMap((household) =>
+        (household.residents ?? []).map(async (_id, resident) => {
+          const user = await ctx.db.get('users', _id)
+          return user?.online && doingOf(user, household, now).state === 'free'
+            ? [{ user, flat: household.flat!, resident }]
+            : []
+        }),
+      ),
+  )
+  return people.flat()
+}
+
+/** Both in one, for pages from before `people` and `steps`. */
 export const outside = query({
   args: { householdId: v.id('households') },
   returns: v.array(
@@ -92,32 +167,17 @@ export const outside = query({
     const userId = await getAuthUserId(ctx)
     const home = await ctx.db.get('households', householdId)
     if (!userId || !home?.residents?.includes(userId)) return []
-    const { building } = home
-    if (building === undefined) return []
-    const flats = await ctx.db
-      .query('households')
-      .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-      .take(FLATS_PER_BUILDING)
-    const now = Date.now()
-    const people = await Promise.all(
-      flats
-        .filter(({ _id }) => _id !== householdId)
-        .flatMap((household) =>
-          (household.residents ?? []).map(async (_id, resident) => {
-            const user = await ctx.db.get('users', _id)
-            if (!user?.online || doingOf(user, household, now).state !== 'free')
-              return []
-            const row =
-              (await stepIn(ctx, _id, 'town')) ??
-              (await stepIn(ctx, _id, 'stairs'))
-            if (!row?.spot) return []
-            const { spot, going = null } = row
-            const look = blobLook(user.look)
-            return [{ flat: household.flat!, resident, look, spot, going }]
-          }),
-        ),
+    const found = await Promise.all(
+      (await aboutIn(ctx, home)).map(async ({ user, flat, resident }) => {
+        const row =
+          (await stepIn(ctx, user._id, 'town')) ??
+          (await stepIn(ctx, user._id, 'stairs'))
+        if (!row?.spot) return []
+        const { spot, going = null } = row
+        return [{ flat, resident, look: blobLook(user.look), spot, going }]
+      }),
     )
-    return people.flat()
+    return found.flat()
   },
 })
 
@@ -130,10 +190,12 @@ export const settle = internalMutation({
     if (!household || household.building !== undefined) return null
     await wastedRanking.insertIfDoesNotExist(ctx, household)
     const players = await usersIn(ctx, householdId)
+    const address = await freeFlat(ctx)
     await ctx.db.patch('households', householdId, {
-      ...(await freeFlat(ctx)),
+      ...address,
       residents: players.map((player) => player._id),
     })
+    for (const { _id } of players) await putHome(ctx, _id, address)
     return null
   },
 })
