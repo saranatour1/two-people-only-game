@@ -25,6 +25,7 @@ import { useLooksOut } from '../../outdoors/viewer'
 import { PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
+import { stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { HOME, LIVING_ROOM } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
@@ -568,7 +569,15 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const mess = (where: 'flat' | 'stairs' | 'town') =>
     cookies.crumbs?.place === where && (
       <Suspense>
-        <Crumbs {...cookies.crumbs} />
+        <group
+          position-y={
+            where === 'stairs'
+              ? stairsHeight(cookies.crumbs.x, cookies.crumbs.z)
+              : 0
+          }
+        >
+          <Crumbs {...cookies.crumbs} />
+        </group>
       </Suspense>
     )
 

@@ -1,7 +1,11 @@
+import { useFrame } from '@react-three/fiber'
+import { useMemo } from 'react'
+import { Color, MeshBasicMaterial } from 'three'
 import { surname } from '../surname'
 import type { Landing } from '../types'
+import { daylight } from './daylight'
 import { ClosedBox } from './items'
-import { MAILBOX, doorX } from './levels'
+import { HALL, LANDING, MAILBOX, STAIRS, doorX } from './levels'
 import { Block, Floor, Rod } from './parts'
 import { sign } from './textures'
 
@@ -28,33 +32,17 @@ export function Stairwell({
       <Floor at={[5, 0, 1.15]} size={[1.8, 2.1]} scan="stone" color="#c4beb2" />
       <Block at={[-0.4, -0.215, 0]} size={[9, 0.24, 4.4]} color="#8d897f" />
       <Block at={[5, -0.215, 1.15]} size={[1.8, 0.24, 2.1]} color="#8d897f" />
-      {/* The walls go on down along the stairs. */}
-      <Block
-        at={[4.99, -0.8, -2.28]}
-        size={[1.82, 1.62, 0.16]}
-        color="#b9c4a6"
-        scan="plaster"
-        round={0.004}
-      />
-      <Block
-        at={[4.06, -0.95, -1.05]}
-        size={[0.08, 1.24, 2.3]}
-        color="#b9c4a6"
-        scan="plaster"
-        round={0.004}
-      />
-
       {/* Washable green to shoulder height, white above. */}
       <Block
-        at={[0.4, 0.65, -2.28]}
-        size={[11, 1.3, 0.16]}
+        at={[-0.5, 0.65, -2.28]}
+        size={[9.2, 1.3, 0.16]}
         color="#b9c4a6"
         scan="plaster"
         round={0.004}
       />
       <Block
-        at={[0.4, 2, -2.28]}
-        size={[11, 1.4, 0.16]}
+        at={[-0.5, 2, -2.28]}
+        size={[9.2, 1.4, 0.16]}
         color="#f1ebdf"
         scan="plaster"
         round={0.004}
@@ -74,8 +62,8 @@ export function Stairwell({
         round={0.004}
       />
       <Block
-        at={[0.4, 1.31, -2.19]}
-        size={[11, 0.03, 0.02]}
+        at={[-0.5, 1.31, -2.19]}
+        size={[9.2, 0.03, 0.02]}
         color="#4d6259"
         round={0.004}
       />
@@ -104,17 +92,7 @@ export function Stairwell({
         )
       })}
 
-      {/* Stairs down to the street. */}
-      {Array.from({ length: 8 }, (_, index) => (
-        <Block
-          key={index}
-          at={[5, -0.09 - index * 0.17, 0 - index * 0.28]}
-          size={[1.7, 0.17, 0.3]}
-          color="#c4beb2"
-          scan="stone"
-          round={0.012}
-        />
-      ))}
+      <WayOut />
       <Rod
         at={[4.12, 0.95, -1.1]}
         radius={0.03}
@@ -133,10 +111,6 @@ export function Stairwell({
           sides={8}
         />
       ))}
-      <mesh position={[5, 2.05, -2.18]}>
-        <planeGeometry args={[0.9, 0.225]} />
-        <meshStandardMaterial map={sign('Ausgang', '#ffffff', '#3d7a52')} />
-      </mesh>
       <mesh position={[-4.88, 1.75, 0.4]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.8, 0.2]} />
         <meshStandardMaterial map={sign('Bitte leise')} />
@@ -170,6 +144,156 @@ export function Stairwell({
         color="#7a3b2e"
       />
     </group>
+  )
+}
+
+/** How far the walls of the hall reach down, below its floor. */
+const DEEP = HALL.floor - 0.12
+const GREEN = {
+  color: '#b9c4a6',
+  scan: 'plaster',
+  round: 0.004,
+} as const
+const WHITE = { color: '#f1ebdf', scan: 'plaster', round: 0.004 } as const
+const STONE = { color: '#c4beb2', scan: 'stone' } as const
+/** The top of the walls, as on the landing. */
+const TOP = 2.7
+
+/** From the landing down to the hall, and the front door to the street. */
+function WayOut() {
+  const { x, width, steps, rise, tread } = STAIRS
+  const foot = -(steps - 0.5) * tread
+  const side = LANDING.right - 0.04
+  const middle = (LANDING.back + HALL.back) / 2
+  const long = LANDING.back - HALL.back
+  // Green to shoulder height, seen from the hall.
+  const line = HALL.floor + 1.3
+  return (
+    <group>
+      {/* Solid down to the floor, because you see them from the side. */}
+      {Array.from({ length: steps }, (_, index) => {
+        const top = -index * rise - 0.005
+        return (
+          <Block
+            key={index}
+            at={[x, (top + DEEP) / 2, -index * tread]}
+            size={[width - 0.1, top - DEEP, tread + 0.02]}
+            {...STONE}
+            round={0.012}
+          />
+        )
+      })}
+      <Block
+        at={[x, (HALL.floor + DEEP) / 2, (foot + HALL.back) / 2]}
+        size={[width, HALL.floor - DEEP, foot - HALL.back]}
+        {...STONE}
+        round={0.004}
+      />
+      {/* Beside the stairs, up to the landing. */}
+      <Block
+        at={[side, (DEEP - 0.33) / 2, -1.05]}
+        size={[0.08, -0.33 - DEEP, 2.3]}
+        {...GREEN}
+      />
+      {/* Beside the hall, and behind it. */}
+      {(
+        [
+          [DEEP, line, GREEN],
+          [line, TOP, WHITE],
+        ] as const
+      ).map(([from, to, paint]) => (
+        <group key={from} position={[0, (from + to) / 2, 0]}>
+          <Block
+            at={[side, 0, middle - 0.08]}
+            size={[0.08, to - from, long]}
+            {...paint}
+          />
+          <Block
+            at={[x, 0, HALL.back - 0.08]}
+            size={[width + 0.08, to - from, 0.16]}
+            {...paint}
+          />
+        </group>
+      ))}
+      <Block
+        at={[side + 0.05, line, middle]}
+        size={[0.02, 0.03, long]}
+        color="#4d6259"
+        round={0.004}
+      />
+      <Block
+        at={[x, line, HALL.back + 0.01]}
+        size={[width, 0.03, 0.02]}
+        color="#4d6259"
+        round={0.004}
+      />
+      <group position={[HALL.door.x, HALL.floor, HALL.back]}>
+        <FrontDoor />
+        <mesh position={[0, 2.62, 0.015]}>
+          <planeGeometry args={[0.9, 0.225]} />
+          <meshStandardMaterial map={sign('Ausgang', '#ffffff', '#3d7a52')} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+const DAY = new Color('#dfeaf0')
+const NIGHT = new Color('#27324d')
+
+/** Painted wood with a pane on top, which shows whether it is light outside. */
+function FrontDoor() {
+  const pane = useMemo(() => new MeshBasicMaterial({ toneMapped: false }), [])
+  useFrame(() => void pane.color.lerpColors(DAY, NIGHT, daylight().dark))
+  const wood = { color: '#5b3a26', rough: 0.5, round: 0.008 }
+  const brass = { color: '#c9a45c', metal: 0.8, rough: 0.3 }
+  return (
+    <>
+      {[-0.56, 0.56].map((edge) => (
+        <Block
+          key={edge}
+          at={[edge, 1.22, 0.04]}
+          size={[0.1, 2.44, 0.14]}
+          color="#f1efe8"
+          rough={0.45}
+        />
+      ))}
+      {[2.09, 2.43].map((up) => (
+        <Block
+          key={up}
+          at={[0, up, 0.04]}
+          size={[1.2, 0.08, 0.14]}
+          color="#f1efe8"
+          rough={0.45}
+        />
+      ))}
+      <Block at={[0, 1.03, 0.03]} size={[1.02, 2.05, 0.06]} {...wood} />
+      {/* The panel below, and the panes in the door and over it. */}
+      <Block at={[0, 0.5, 0.065]} size={[0.7, 0.62, 0.02]} {...wood} />
+      <mesh position={[0, 1.42, 0.062]} material={pane}>
+        <planeGeometry args={[0.66, 0.9]} />
+      </mesh>
+      <mesh position={[0, 2.26, 0.04]} material={pane}>
+        <planeGeometry args={[1.02, 0.26]} />
+      </mesh>
+      <Block at={[0, 1.42, 0.065]} size={[0.035, 0.9, 0.02]} {...wood} />
+      <Block at={[0, 1.42, 0.065]} size={[0.66, 0.035, 0.02]} {...wood} />
+      <Block at={[0.43, 1.05, 0.075]} size={[0.04, 0.2, 0.02]} {...brass} />
+      <Rod
+        at={[0.38, 1.08, 0.11]}
+        radius={0.012}
+        height={0.13}
+        rotation={[0, 0, Math.PI / 2]}
+        {...brass}
+      />
+      <Block
+        at={[0, 0.012, 0.42]}
+        size={[0.95, 0.02, 0.5]}
+        color="#5d5a54"
+        scan="teddy"
+        round={0.006}
+      />
+    </>
   )
 }
 

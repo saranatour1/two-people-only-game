@@ -38,8 +38,8 @@ import {
   FLAT_EITHER_WAY,
   FLAT_LEVEL,
   JAIL_LEVEL,
+  LANDING,
   OFFICE_LEVEL,
-  STAIRS,
   STAIRS_LEVEL,
   STORE_LEVEL,
   TUB,
@@ -256,12 +256,13 @@ const INDOORS: ReadonlyArray<Place> = ['stairs', 'jail', ...DRAWN_BY_FEATURES]
 function floorOf(place: Place) {
   const { minX, maxX, minZ, maxZ } =
     LEVELS[place === 'town' ? 'flat' : place].bounds
-  const right = place === 'stairs' ? STAIRS.x - 0.9 : maxX
+  const { right, back } =
+    place === 'stairs' ? LANDING : { right: maxX, back: minZ }
   return {
     x: (minX + right) / 2,
-    z: (minZ + maxZ) / 2,
+    z: (back + maxZ) / 2,
     w: right - minX,
-    d: maxZ - minZ,
+    d: maxZ - back,
   }
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
