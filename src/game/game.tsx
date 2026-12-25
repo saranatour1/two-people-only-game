@@ -27,13 +27,8 @@ import { Loading } from './loading'
 import { OnTheWay } from './on-the-way'
 import { FRONT_DOOR, jobAt } from './outdoors/places'
 import { surname } from './surname'
-import {
-  complaints,
-  staysInHandsOutside,
-  nextStep,
-  parcelsOf,
-  useSpots,
-} from './spots'
+import { complaints, staysInHandsOutside, parcelsOf, useSpots } from './spots'
+import { nextStep } from './next-step'
 import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
@@ -641,7 +636,15 @@ export function Game() {
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
   const step =
     (walked || homeless) && playing && !covered && !arriving
-      ? nextStep({ home, place, carrying, parcels, spots })
+      ? nextStep({
+          home,
+          place,
+          carrying,
+          parcels,
+          away: kitchen?.away ?? {},
+          atPost: waitingIn(post ?? {}),
+          spots,
+        })
       : null
   const ownIcons = (): Array<FeatureIcon> => {
     if (!home || !canLeave) return []
