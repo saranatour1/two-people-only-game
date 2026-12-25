@@ -12,7 +12,9 @@ const day: Facts = {
   petAt: { at: 'flat' },
   learned: [],
   holds: null,
-  has: () => false,
+  partnerHolds: null,
+  where: () => null,
+  coming: [],
   atPost: [],
   hasBox: false,
   wallet: 100,
@@ -23,6 +25,8 @@ const day: Facts = {
   onSofa: false,
   partnerOnSofa: false,
   fresh: null,
+  isFirstEvening: false,
+  hasNewNeighbours: false,
 }
 const knows = [{ itemId: 'tuna', verdict: 'loves' }]
 const labelOf = (change: Partial<Facts>) =>
@@ -31,11 +35,19 @@ const labelOf = (change: Partial<Facts>) =>
 test('the next step is whatever the pet wishes for', () => {
   assert.equal(labelOf({ partner: null }), 'Invite your partner')
   assert.equal(nextGoal({ ...day, partner: null }).opens, 'invite')
-  assert.equal(labelOf({ wish: 'food' }), 'Find the food Pixel loves')
-  assert.equal(labelOf({ wish: 'play' }), 'Play with Pixel')
+  assert.equal(labelOf({ wish: 'food' }), 'Buy corner shop kibble')
+  assert.equal(labelOf({ wish: 'play' }), 'Buy a toy')
   assert.equal(labelOf({ wish: 'stroke' }), 'Stroke Pixel')
   assert.equal(labelOf({}), 'Cook something for two')
   assert.equal(labelOf({ full: true }), 'Keep an eye on Pixel')
+})
+
+test('someone alone feeds the pet once and then invites', () => {
+  const alone = { partner: null, wish: 'food' } as const
+  const learned = [{ itemId: 'kibble', verdict: 'no' }]
+  assert.equal(labelOf(alone), 'Buy corner shop kibble')
+  assert.equal(labelOf({ ...alone, learned }), 'Invite your partner')
+  assert.equal(labelOf({ ...alone, holds: 'food' }), 'Feed Pixel')
 })
 
 test('what is new waits until the pet wants nothing', () => {
@@ -51,19 +63,22 @@ test('it sends you for food that you can pay for and have not tried', () => {
   const hungry = { ...day, wish: 'food' } as const
   assert.equal(nextGoal(hungry).opens, 'shop')
   assert.equal(nextGoal({ ...hungry, wallet: 0 }).opens, 'map')
-  const tuna = { ...hungry, has: (id: string) => id === 'tuna' }
-  assert.match(nextGoal(tuna).why ?? '', /tuna/i)
+  const tunaIn = (place: 'door' | 'cupboard') =>
+    nextGoal({ ...hungry, where: (id) => (id === 'tuna' ? place : null) })
+  assert.equal(tunaIn('door').label, 'Get the tinned tuna')
+  assert.match(tunaIn('door').why ?? '', /front door/)
+  assert.equal(tunaIn('door').at, 'parcel-tuna')
+  assert.match(tunaIn('cupboard').why ?? '', /kitchen cupboard/)
+  assert.equal(tunaIn('cupboard').at, 'kitchen-cupboard')
   const all = FOODS.map(({ id }) => ({ itemId: id, verdict: 'okay' }))
   assert.equal(nextGoal({ ...hungry, learned: all }).opens, 'shop')
 })
 
 test('nobody is sent to work at night', () => {
   const noWork = 'No work until 06:00'
-  for (const wish of ['food', 'play'] as const) {
-    const goal = nextGoal({ ...day, wish, wallet: 0, noWork })
-    assert.equal(goal.opens, undefined)
-    assert.match(goal.why ?? '', /No work until 06:00\.$/)
-  }
+  const goal = nextGoal({ ...day, wish: 'food', wallet: 0, noWork })
+  assert.equal(goal.opens, undefined)
+  assert.match(goal.why ?? '', /No work until 06:00\.$/)
 })
 
 test('with something for it in your hands, that is the next step', () => {
@@ -73,23 +88,21 @@ test('with something for it in your hands, that is the next step', () => {
 
 test('food that it loves comes before anything new', () => {
   const goal = nextGoal({ ...day, wish: 'food', learned: knows })
-  assert.equal(goal.label, 'Serve Pixel what it loves')
-  assert.match(goal.why ?? '', /tuna/i)
+  assert.equal(goal.label, 'Buy tinned tuna')
 })
 
 test('a toy that it loves says nothing about food', () => {
   const goal = nextGoal({
     ...day,
     wish: 'food',
-    has: (id) => id === 'tuna' || id === 'kibble',
+    where: (id) => (id === 'tuna' || id === 'kibble' ? 'cupboard' : null),
     learned: [
       { itemId: 'wand', verdict: 'loves' },
       { itemId: 'tuna', verdict: 'no' },
       { itemId: 'kibble', verdict: 'okay' },
     ],
   })
-  assert.equal(goal.label, 'Find the food Pixel loves')
-  assert.match(goal.why ?? '', /sardines/i)
+  assert.equal(goal.label, 'Buy sardines in oil')
 })
 
 test('food that was put away is still food', () => {
@@ -108,11 +121,55 @@ test('food that was put away is still food', () => {
   assert.equal(find(['kibble'], { pate: 3 }), 'door')
 })
 
-test('a box at home will do instead of a toy', () => {
+test('a box will do instead of a toy', () => {
   const bored = { ...day, wish: 'play' } as const
   assert.equal(nextGoal(bored).opens, 'shop')
-  assert.equal(nextGoal({ ...bored, wallet: 0 }).opens, 'map')
-  assert.equal(nextGoal({ ...bored, wallet: 0, hasBox: true }).opens, undefined)
+  assert.equal(nextGoal({ ...bored, wallet: 0 }).at, 'trash')
+  assert.equal(nextGoal({ ...bored, wallet: 0, hasBox: true }).at, 'boxes')
+})
+
+test('a toy waits by the door until the pet loves it', () => {
+  const wand = {
+    ...day,
+    wish: 'play',
+    where: (id: string) => (id === 'wand' ? 'door' : null),
+  } as const
+  assert.equal(nextGoal(wand).at, 'parcel-wand')
+  const learned = [{ itemId: 'wand', verdict: 'loves' }]
+  assert.equal(nextGoal({ ...wand, learned }).at, 'toy')
+})
+
+test('nobody is told to buy what is already on its way', () => {
+  const food = nextGoal({ ...day, wish: 'food', coming: ['kibble'] })
+  assert.equal(food.label, 'Wait for the food')
+  assert.equal(food.opens, undefined)
+  const toy = nextGoal({ ...day, wish: 'play', coming: ['wand'] })
+  assert.equal(toy.opens, undefined)
+  assert.equal(toy.at, 'trash')
+})
+
+test('what your partner is bringing is not bought again', () => {
+  const food = { wish: 'food', partnerHolds: 'food' } as const
+  assert.equal(labelOf(food), 'Stroke Pixel')
+  assert.equal(labelOf({ ...food, wish: 'play' }), 'Buy a toy')
+  assert.equal(labelOf({ ...food, holds: 'food' }), 'Feed Pixel')
+})
+
+test('on the first evening there is nothing but the wishes', () => {
+  const first = { isFirstEvening: true, hasNewNeighbours: true }
+  assert.equal(labelOf(first), 'Wait for the next wish')
+  assert.equal(labelOf({ ...first, wish: 'stroke' }), 'Stroke Pixel')
+  assert.equal(labelOf({ ...first, ready: true }), 'Sit down on the sofa')
+})
+
+test('the neighbours are worth a visit once the pet wants nothing', () => {
+  const met = { hasNewNeighbours: true }
+  assert.equal(labelOf(met), 'Ring at your neighbours’ door')
+  assert.equal(labelOf({ ...met, wish: 'food' }), 'Buy corner shop kibble')
+  assert.equal(
+    labelOf({ ...met, fresh: findArrival('doner')! }),
+    'Ring at your neighbours’ door',
+  )
 })
 
 test('a nap on a lap is not the evening on the sofa', () => {
@@ -137,7 +194,7 @@ test('it waits for both of you', () => {
 
 test('it sends you to the post office before you pay for the same thing twice', () => {
   const food = nextGoal({ ...day, wish: 'food', atPost: ['tuna'] })
-  assert.match(food.why ?? '', /tuna from the post office/)
+  assert.equal(food.label, 'Fetch the tinned tuna')
   assert.equal(food.opens, 'map')
   const toy = nextGoal({ ...day, wish: 'play', atPost: ['kibble', 'wand'] })
   assert.match(toy.why ?? '', /post office/)

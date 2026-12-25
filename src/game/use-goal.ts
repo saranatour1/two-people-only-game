@@ -1,3 +1,6 @@
+import { useQuery } from 'convex/react'
+import { useEffect, useState } from 'react'
+import { api } from '../../convex/_generated/api'
 import { findArrival } from '../../convex/lib/arrivals'
 import { findItem } from '../../convex/lib/catalog'
 import { msUntilHungry } from '../../convex/lib/doner'
@@ -5,13 +8,16 @@ import { waitingIn } from '../../convex/lib/post'
 import { isOpenAt, isWorthATrip, noWork } from '../../convex/lib/hours'
 import type { PetPlace } from '../../convex/lib/pet'
 import type { Partner } from './features/feature'
+import { PET_FOOD } from '../../convex/lib/kitchen'
 import { nextGoal } from './goals'
-import type { Goal } from './goals'
+import type { Facts, Goal } from './goals'
 import type { House, Me } from './types'
 import { THREAD } from './features/thread/thread'
 import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
 import { useHome } from './use-home'
+
+const HAS_RUNG_KEY = 'has-rung'
 
 export function useGoal(
   home: { me: Me; house: House } | null,
@@ -20,12 +26,14 @@ export function useGoal(
     petAt,
     seat,
     carrying,
+    parcels,
     now,
   }: {
     partner: Partner | null
     petAt: PetPlace | null
     seat: Seat | null
     carrying: string | null
+    parcels: ReadonlyArray<readonly [itemId: string, count: number]>
     now: number
   },
 ): Goal | null {
@@ -34,22 +42,39 @@ export function useGoal(
   const doner = useHome('doner', householdId)
   const kitchen = useHome('kitchen', householdId)
   const post = useHome('post', householdId)
+  const visits = useHome('visits', householdId)
+  const [hasRung, setHasRung] = useState(
+    () => localStorage.getItem(HAS_RUNG_KEY) !== null,
+  )
+  const rings = Boolean(visits?.rang ?? visits?.mine)
+  useEffect(() => {
+    if (!rings) return
+    localStorage.setItem(HAS_RUNG_KEY, 'yes')
+    setHasRung(true)
+  }, [rings])
+  const landing = useQuery(
+    api.neighbours.landing,
+    home && !hasRung && tonight?.last && !tonight.ready
+      ? { householdId: home.house._id }
+      : 'skip',
+  )
   if (!home || !tonight || !doner || !kitchen || !post) return null
   const { me, house } = home
-  const held = carrying ? findItem(carrying) : undefined
   return nextGoal({
     petName: house.petName,
     me: me._id,
     partner,
     petAt,
     learned: house.learned,
-    holds:
-      carrying === THREAD
-        ? 'toy'
-        : held && held.kind !== 'treat'
-          ? held.kind
+    holds: heldFor(carrying),
+    partnerHolds: heldFor(partner?.spot?.carrying ?? null),
+    where: (id) =>
+      parcels.some(([itemId]) => itemId === id) || isLovedToy(house, id)
+        ? 'door'
+        : (kitchen.away?.[id] ?? 0) > 0
+          ? PET_FOOD[id]
           : null,
-    has: (id) => (house.inventory[id] ?? 0) + (kitchen.away?.[id] ?? 0) > 0,
+    coming: house.deliveries.map(({ itemId }) => itemId),
     atPost: isOpenAt('post', now) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
     wallet: house.wallet,
@@ -61,9 +86,26 @@ export function useGoal(
       house.fresh && isWorthATrip(house.fresh, now)
         ? (findArrival(house.fresh) ?? null)
         : null,
+    isFirstEvening: tonight.last === null,
+    hasNewNeighbours:
+      !hasRung &&
+      (landing?.flats.some(({ flat, lit }) => lit && flat !== landing.myFlat) ??
+        false),
     onSofa: seat?.group === 'sofa',
     partnerOnSofa:
       partner?.spot != null &&
       seatAt(SEATS, partner.spot.place, partner.spot)?.group === 'sofa',
   })
 }
+
+function heldFor(carrying: string | null): Facts['holds'] {
+  if (carrying === THREAD) return 'thread'
+  if (carrying === 'box') return 'toy'
+  const held = carrying ? findItem(carrying) : undefined
+  return held && held.kind !== 'treat' ? held.kind : null
+}
+
+const isLovedToy = ({ learned, inventory }: House, id: string) =>
+  (inventory[id] ?? 0) > 0 &&
+  learned.some(({ itemId, verdict }) => itemId === id && verdict === 'loves') &&
+  findItem(id)?.kind === 'toy'

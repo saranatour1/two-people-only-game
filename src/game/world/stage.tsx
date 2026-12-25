@@ -20,6 +20,7 @@ import type { Offered } from '../ui/offer'
 import { aboard, isAboard } from './aboard'
 import { attention } from './attention'
 import { boxesOver, dodge } from '../ui/boxes'
+import { ChevronIcon } from '../ui/icons'
 import { thought, useMood } from './mood'
 import type { Mood } from './mood'
 import { YOU, isSomebodyMoving } from './bodies'
@@ -128,7 +129,7 @@ type StageProps = {
   neighbours: ReadonlyArray<Neighbour>
   spots: () => Array<Spot>
   offer: Offered | null
-  next: { x: number; z: number } | null
+  next: Pick<Spot, 'id' | 'x' | 'z'> | null
   onNear: (id: string | null) => void
   onWalked: () => void
   waiting: ReactNode
@@ -295,6 +296,7 @@ export default function Stage(props: StageProps) {
   const label = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   const coming = useRef<HTMLDivElement>(null)
+  const pointer = useRef<HTMLDivElement>(null)
   const [rooms, countRooms] = useReducer(add, 0)
   const { isFurnishing, count: countFurniture } = useFurnishing()
   const [pets, countPets] = useReducer(add, 0)
@@ -438,7 +440,12 @@ export default function Stage(props: StageProps) {
             at={() => [PET_WAITS_FOR_CHOICE.x, 0.4, PET_WAITS_FOR_CHOICE.z]}
           />
         )}
-        {props.next && <Marker {...props.next} />}
+        {props.next && (
+          <>
+            <Marker key={props.next.id} at={props.next} />
+            <Pointer element={pointer} at={props.next} />
+          </>
+        )}
       </Canvas>
       {rooms > 0 && props.waiting}
       {isCovered && props.furnishing}
@@ -458,6 +465,17 @@ export default function Stage(props: StageProps) {
             className="grid size-11 place-items-center rounded-full bg-card text-card-foreground shadow-md"
           >
             <says.Icon className="size-6" />
+          </p>
+        </div>
+      )}
+      {props.next && !isCovered && !props.paused && !props.hidden && (
+        <div
+          ref={pointer}
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute top-0 left-0 z-[5]"
+        >
+          <p className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground shadow-md">
+            <ChevronIcon className="size-7" />
           </p>
         </div>
       )}
@@ -531,6 +549,47 @@ function Pin({
     }
     element.current.style.visibility = 'visible'
     element.current.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`
+  })
+  return null
+}
+
+const POINTER_FROM_EDGE_PX = 34
+
+function Pointer({
+  element,
+  at,
+}: {
+  element: RefObject<HTMLElement | null>
+  at: { x: number; z: number }
+}) {
+  const point = useRef(new Vector3())
+  useFrame(({ camera, size }) => {
+    if (!element.current) return
+    const { x, y, z } = point.current.set(at.x, 0.5, at.z).project(camera)
+    const isBehind = z > 1
+    const isSeen = !isBehind && Math.abs(x) < 0.95 && Math.abs(y) < 0.95
+    element.current.style.visibility = isSeen ? 'hidden' : 'visible'
+    if (isSeen) return
+    const side = isBehind ? -1 : 1
+    const right = (side * x * size.width) / 2
+    const down = (-side * y * size.height) / 2
+    const share = Math.min(
+      (size.width / 2 - POINTER_FROM_EDGE_PX) / Math.max(1, Math.abs(right)),
+      (size.height / 2 - POINTER_FROM_EDGE_PX) / Math.max(1, Math.abs(down)),
+    )
+    const left = size.width / 2 + right * share
+    const top = size.height / 2 + down * share
+    const way = dodge(
+      {
+        left: left - POINTER_FROM_EDGE_PX,
+        top: top - POINTER_FROM_EDGE_PX,
+        right: left + POINTER_FROM_EDGE_PX,
+        bottom: top + POINTER_FROM_EDGE_PX,
+      },
+      boxesOver(),
+      size,
+    )
+    element.current.style.transform = `translate(${left + way.x}px, ${top + way.y}px) translate(-50%, -50%) rotate(${Math.atan2(-right, down)}rad)`
   })
   return null
 }
@@ -772,14 +831,16 @@ export const Neighbours = ({ list }: { list: ReadonlyArray<Neighbour> }) =>
     </Suspense>
   ))
 
-function Marker({ x, z }: { x: number; z: number }) {
+function Marker({ at }: { at: { x: number; z: number } }) {
+  const place = useRef<Group>(null)
   const arrow = useRef<Group>(null)
   useFrame(({ clock }) => {
+    place.current?.position.set(at.x, 0, at.z)
     if (arrow.current && !calm())
       arrow.current.position.y = 2.05 + Math.sin(clock.elapsedTime * 3) * 0.1
   })
   return (
-    <group position={[x, 0, z]}>
+    <group ref={place} position={[at.x, 0, at.z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
         <ringGeometry args={[0.36, 0.46, 40]} />
         <meshBasicMaterial color="#f2b33d" toneMapped={false} />
