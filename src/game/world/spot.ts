@@ -42,6 +42,42 @@ export function actionsAt(
 }
 
 export const USUAL_REACH_M = 1.3
+const FACES_WITHIN = Math.PI / 3
+const STANDS_AT_IT_M = 0.35
+
+type You = { x: number; z: number; turn: number }
+
+const distanceTo = (spot: Spot, you: { x: number; z: number }) =>
+  spot.away?.(you) ?? Math.hypot(spot.x - you.x, spot.z - you.z)
+
+const standsAt = (spot: Spot, you: You) =>
+  distanceTo(spot, you) < STANDS_AT_IT_M
+
+function faces(spot: Spot, you: You) {
+  const toward = Math.atan2(spot.x - you.x, spot.z - you.z)
+  return Math.cos(toward - you.turn) > Math.cos(FACES_WITHIN)
+}
+
+export function spotToUse(
+  spots: ReadonlyArray<Spot>,
+  you: You,
+  usualReach: number,
+): Spot | null {
+  const nearest = nearestSpot(spots, you, usualReach)
+  if (nearest?.group !== 'partner') return nearest
+  const thing = nearestSpot(
+    spots.filter(({ group }) => group !== 'partner'),
+    you,
+    usualReach,
+  )
+  const isOffered = spots.some(
+    ({ group, rank }) => group === 'partner' && rank === 1,
+  )
+  if (!thing || isOffered || standsAt(nearest, you)) return nearest
+  const isForPartner =
+    faces(nearest, you) && !faces(thing, you) && !standsAt(thing, you)
+  return isForPartner ? nearest : thing
+}
 
 export function nearestSpot(
   spots: ReadonlyArray<Spot>,
@@ -54,8 +90,7 @@ export function nearestSpot(
   let best = Infinity
   let highest = -Infinity
   for (const spot of spots) {
-    const distance =
-      spot.away?.(you) ?? Math.hypot(spot.x - you.x, spot.z - you.z)
+    const distance = distanceTo(spot, you)
     if (distance >= (spot.reach ?? usualReach)) continue
     const rank = spot.rank ?? ranks.get(spot.group ?? '') ?? 0
     if (rank > highest || (rank === highest && distance < best)) {
