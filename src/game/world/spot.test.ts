@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { nearestSpot } from './spot.ts'
+import { nearestSpot, spotToUse } from './spot.ts'
 import type { Spot } from './spot.ts'
 
 const spot = (id: string, x: number, more: Partial<Spot> = {}): Spot => ({
@@ -33,4 +33,28 @@ test('a rank counts for the whole group, before how close it is', () => {
   assert.equal(nearestSpot(hands, you, 2)?.id, 'hug')
   const offered = spot('take', 1.5, { rank: 1 })
   assert.equal(nearestSpot([...hands, offered], you, 2)?.id, 'take')
+})
+
+test('a partner in the way does not take the key from what you look at', () => {
+  const toward = { x: 0, z: 0, turn: Math.PI / 2 }
+  const away = { ...toward, turn: -Math.PI / 2 }
+  const aside = { ...toward, turn: 0 }
+  const hug = spot('hug', 0.6, { group: 'partner' })
+  const use = (you: typeof toward, ...spots: Array<Spot>) =>
+    spotToUse(spots, you, 2)?.id
+  assert.equal(use(toward, hug, spot('tuna', 1.2)), 'tuna')
+  assert.equal(use(toward, hug, spot('tuna', -1.2)), 'hug')
+  assert.equal(use(away, hug, spot('tuna', -1.2)), 'tuna')
+  assert.equal(use(aside, hug, spot('tuna', -1.2)), 'tuna')
+  assert.equal(use(away, hug), 'hug')
+  assert.equal(use(toward, hug, spot('far', 5)), 'hug')
+})
+
+test('what your partner offers you comes before the things around you', () => {
+  const you = { x: 0, z: 0, turn: Math.PI / 2 }
+  const door = spot('door', 1.2)
+  const take = spot('take', 0.6, { group: 'partner', rank: 1 })
+  assert.equal(spotToUse([take, door], you, 2)?.id, 'take')
+  const hugBack = spot('hug', 0, { group: 'partner' })
+  assert.equal(spotToUse([hugBack, door], you, 2)?.id, 'hug')
 })

@@ -45,6 +45,7 @@ export const wishValidator = v.object({
 
 const whyValidator = v.union(
   v.object({ kind: v.literal('mood') }),
+  v.object({ kind: v.literal('bored') }),
   v.object({
     kind: v.literal('deed'),
     by: v.id('users'),
@@ -180,14 +181,11 @@ export function pickFavourite(
 ): Pick {
   const totals = players.map((id) => total(deeds[id]))
   const most = Math.min(...totals) + MAX_LEAD
-  const scored = players.map((id, index) => ({
-    id,
-    honest: totals[index],
-    score:
-      Math.min(most, totals[index]) +
-      random() * MAX_WHIM -
-      (last?.winner === id ? streak * BORED_PER_WIN_IN_A_ROW : 0),
-  }))
+  const scored = players.map((id, index) => {
+    const liked = Math.min(most, totals[index]) + random() * MAX_WHIM
+    const bored = last?.winner === id ? streak * BORED_PER_WIN_IN_A_ROW : 0
+    return { id, honest: totals[index], liked, score: liked - bored }
+  })
   const [winner, loser] = scored.sort((one, other) => other.score - one.score)
   return {
     winner: winner.id,
@@ -198,7 +196,7 @@ export function pickFavourite(
             { id: winner.id, deeds: deeds[winner.id] },
             { id: loser.id, deeds: deeds[loser.id] },
           )
-        : { kind: 'mood' },
+        : { kind: loser.liked > winner.liked ? 'bored' : 'mood' },
     deeds: Object.fromEntries(
       players.map((id) => [id, deeds[id] ?? {}]),
     ) as Pick['deeds'],
@@ -208,17 +206,15 @@ export function pickFavourite(
 type One = { id: GenericId<'users'>; deeds?: Deeds }
 
 function mainReason(winner: One, loser: One): Pick['why'] {
-  const about = ({ id, deeds = {} }: One, sign: 1 | -1) =>
-    Object.entries(deeds)
-      .filter(([deed]) => deed !== 'wish')
-      .map(([deed, count]) => ({
-        id,
-        deed,
-        size: sign * pointsFor(deed, count),
-      }))
-  const [most] = [...about(winner, 1), ...about(loser, -1)].sort(
-    (one, other) => other.size - one.size,
-  )
+  const pointsOf = ({ deeds = {} }: One, deed: string) =>
+    pointsFor(deed, deeds[deed] ?? 0)
+  const [most] = Object.keys({ ...winner.deeds, ...loser.deeds })
+    .map((deed) => ({
+      id: pointsFor(deed, 1) > 0 ? winner.id : loser.id,
+      deed,
+      size: pointsOf(winner, deed) - pointsOf(loser, deed),
+    }))
+    .sort((one, other) => other.size - one.size)
   return most && most.size > 0
     ? { kind: 'deed', by: most.id, deed: most.deed }
     : { kind: 'mood' }
@@ -260,7 +256,11 @@ export function withoutLeaver(
   }
 }
 
+export const wishesOf = ({ deeds }: Pick, id: GenericId<'users'>) =>
+  deeds[id]?.wish ?? 0
+
 const POSITIVE: Partial<Record<Deed, string>> = {
+  wish: 'the wishes',
   loved: 'the good food',
   ate: 'dinner',
   played: 'the toy',
@@ -282,9 +282,29 @@ const NEGATIVE: Partial<Record<Deed, string>> = {
   scolded: 'being shouted at',
 }
 
-export function whyText({ why, winner }: Pick, nameOf: (id: string) => string) {
-  if (why.kind === 'mood' || !isDeed(why.deed)) return 'It felt like it.'
-  return why.by === winner
-    ? `It was ${POSITIVE[why.deed] ?? 'something'}.`
-    : `It has not forgotten ${NEGATIVE[why.deed] ?? 'something'}, ${nameOf(why.by)}.`
+export function whyText(
+  pick: Pick,
+  nameOf: (id: string) => string,
+  you?: GenericId<'users'>,
+) {
+  const { why, winner } = pick
+  const loser = (Object.keys(pick.deeds) as Array<typeof winner>).find(
+    (id) => id !== winner,
+  )
+  const hadMore =
+    loser !== undefined && wishesOf(pick, loser) > wishesOf(pick, winner)
+      ? `${loser === you ? 'You' : nameOf(loser)} made more wishes come true, but it`
+      : null
+  if (why.kind === 'bored')
+    return `${hadMore ?? 'It'} wanted a different lap this time.`
+  if (why.kind === 'mood' || !isDeed(why.deed))
+    return hadMore ? `${hadMore} did not care.` : 'It felt like it.'
+  if (why.by === winner) {
+    const what = POSITIVE[why.deed] ?? 'something'
+    return hadMore ? `${hadMore} liked ${what} more.` : `It was ${what}.`
+  }
+  const what = NEGATIVE[why.deed] ?? 'something'
+  return hadMore
+    ? `${hadMore} has not forgotten ${what}.`
+    : `It has not forgotten ${what}, ${nameOf(why.by)}.`
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { GenericId } from 'convex/values'
-import type { Deed, Favourite } from './favourite.ts'
+import type { Deed, Deeds, Favourite } from './favourite.ts'
 import {
   WISHES_A_DAY,
   afterDeed,
@@ -92,6 +92,37 @@ test('what the other one did can matter more', () => {
   )
 })
 
+test('it says so when more wishes were not enough', () => {
+  const lost = (anna: Deeds, ben: Deeds, whims = [0.5, 0.5]) => {
+    const deeds = { [ANNA]: anna, [BEN]: ben }
+    const picked = pickFavourite({ deeds }, BOTH, 9, () => whims.shift()!)
+    assert.equal(picked.winner, BEN)
+    return picked
+  }
+  const food = lost({ wish: 2 }, { wish: 1, loved: 1 })
+  assert.equal(
+    whyText(food, () => 'Anna', ANNA),
+    'You made more wishes come true, but it liked the good food more.',
+  )
+  const bath = lost({ wish: 2, bathed: 2 }, { wish: 1 })
+  assert.equal(
+    whyText(bath, () => 'Anna'),
+    'Anna made more wishes come true, but it has not forgotten the bath.',
+  )
+  const whim = lost({ wish: 2 }, { wish: 1 }, [0, 1])
+  assert.equal(
+    whyText(whim, () => 'Anna'),
+    'Anna made more wishes come true, but it did not care.',
+  )
+})
+
+test('wishes can be the reason, and what both did is not', () => {
+  const deeds = { [ANNA]: { wish: 2, loved: 1 }, [BEN]: { wish: 1, loved: 1 } }
+  const picked = pickFavourite({ deeds }, BOTH, 9, half)
+  assert.equal(picked.winner, ANNA)
+  assert.equal(whyText(picked, String), 'It was the wishes.')
+})
+
 test('it gets bored of the same lap', () => {
   const deeds = { [ANNA]: { ate: 2 }, [BEN]: { stroked: 2 } }
   const last = {
@@ -103,7 +134,8 @@ test('it gets bored of the same lap', () => {
   assert.equal(pickFavourite({ deeds }, BOTH, 9, half).winner, ANNA)
   const bored = pickFavourite({ deeds, last, streak: 2 }, BOTH, 9, half)
   assert.equal(bored.winner, BEN)
-  assert.deepEqual(bored.why, { kind: 'mood' })
+  assert.deepEqual(bored.why, { kind: 'bored' })
+  assert.equal(whyText(bored, String), 'It wanted a different lap this time.')
 })
 
 test('two who did nothing are picked by whim', () => {

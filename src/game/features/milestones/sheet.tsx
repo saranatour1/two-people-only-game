@@ -1,21 +1,26 @@
 import { cn } from 'cn'
-import { useRef, useState } from 'react'
-import type { PointerEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent, RefObject } from 'react'
 import { isHere } from '../../../../convex/lib/arrivals'
 import { MILESTONES } from '../../../../convex/lib/milestones'
 import type { Milestone } from '../../../../convex/lib/milestones'
 import { Sheet } from '../../ui/sheet'
+import { Ground } from './ground'
+import { layOut } from './map'
+import type { Stop } from './map'
 import { DieCut, Sticker, tiltOf } from './stickers'
 import { formatMoney } from '~/lib/format'
 
-const GROUPS = [...new Set(MILESTONES.map(({ group }) => group))]
 const DRAG_FROM_PX = 6
 const REACH_PX = 28
 
 type Held = { id: string; x: number; y: number; moved: boolean }
 
-function Spot({
-  milestone: { id, name, how, secret, needs, reward },
+function Place({
+  milestone: { id, name, how, secret, reward },
+  stop,
+  spot,
+  room,
   tilt,
   state,
   isNew,
@@ -23,6 +28,9 @@ function Spot({
   isLater,
 }: {
   milestone: Milestone
+  stop: Stop
+  spot: number
+  room: number
   tilt: string
   state: 'locked' | 'waiting' | 'stuck'
   isNew: boolean
@@ -31,22 +39,26 @@ function Spot({
 }) {
   const isLocked = state === 'locked'
   return (
-    <li data-milestone={id} className="flex flex-col items-center text-center">
+    <li
+      className="absolute flex -translate-x-1/2 flex-col items-center px-1.5 text-center"
+      style={{ left: stop.x, top: stop.y - spot / 2, width: room }}
+    >
       <div
+        data-milestone={id}
+        style={{ width: spot, height: spot }}
         className={cn(
-          'grid aspect-square w-full max-w-28 place-items-center rounded-2xl',
-          state !== 'stuck' &&
-            'border-[2.5px] border-dashed border-input/70 bg-muted',
+          'grid shrink-0 place-items-center rounded-full',
+          state !== 'stuck' && 'border-3 border-dashed border-input bg-muted',
           isWanted && 'border-foreground bg-accent',
         )}
       >
         {isLocked ? (
-          <span className="text-2xl font-black text-muted-foreground">???</span>
+          <span className="text-3xl font-black text-muted-foreground">???</span>
         ) : (
           <div
             style={{ rotate: tilt }}
             className={cn(
-              'size-[86%]',
+              state === 'stuck' ? 'size-full' : 'size-[78%]',
               state === 'waiting' && 'opacity-30 grayscale',
               isNew && 'slaps-on',
             )}
@@ -55,25 +67,32 @@ function Spot({
           </div>
         )}
       </div>
-      {!isLocked && (
-        <p className="mt-1.5 text-sm leading-tight font-black text-balance">
-          {name}
-        </p>
-      )}
-      {!(isLocked && secret) && (
-        <p
-          className={cn('text-xs text-balance', isLocked ? 'mt-1.5' : 'mt-0.5')}
-        >
-          {isLocked && isLater && needs ? 'Comes on a later evening' : how}
-        </p>
-      )}
-      {isLocked && (
-        <p className="text-xs font-semibold tabular-nums">
-          {formatMoney(reward)}
-        </p>
-      )}
+      <div className="-mt-1.5 rounded-xl bg-card px-2.5 py-1 text-xs text-balance">
+        {!isLocked && (
+          <p className="text-sm leading-tight font-black">{name}</p>
+        )}
+        {!(isLocked && secret) && (
+          <p>{isLocked && isLater ? 'Comes on a later evening' : how}</p>
+        )}
+        {isLocked && (
+          <p className="font-semibold tabular-nums">{formatMoney(reward)}</p>
+        )}
+      </div>
     </li>
   )
+}
+
+function useWidth(element: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const measured = element.current!
+    const measure = () => setWidth(measured.clientWidth)
+    measure()
+    const watcher = new ResizeObserver(measure)
+    watcher.observe(measured)
+    return () => watcher.disconnect()
+  }, [element])
+  return width
 }
 
 export function MilestoneSheet({
@@ -90,6 +109,11 @@ export function MilestoneSheet({
   onClose: () => void
 }) {
   const album = useRef<HTMLDivElement>(null)
+  const width = useWidth(album)
+  const layout = useMemo(
+    () => (width > 0 ? layOut(MILESTONES, width) : null),
+    [width],
+  )
   const [before] = useState(stuck)
   const [held, setHeld] = useState<Held | null>(null)
   const from = useRef({ x: 0, y: 0 })
@@ -126,13 +150,16 @@ export function MilestoneSheet({
   return (
     <Sheet
       title="Milestones"
-      className="w-[min(46rem,calc(100vw-2rem))]"
+      className="w-[min(60rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
       <DieCut />
-      <div ref={album} className="grid grid-cols-1 gap-7">
+      <div
+        ref={album}
+        className="-mx-5 -mt-4 -mb-5 pointer-fine:mr-[calc(var(--scrollbar)-1.25rem)]"
+      >
         {waiting.length > 0 && (
-          <section className="sticky top-0 z-10 rounded-2xl before:absolute before:inset-x-0 before:-top-4 before:h-3 before:bg-card bg-second px-4 py-2 text-white shadow-md">
+          <section className="sticky -top-4 z-10 border-b-4 border-foreground bg-second px-5 py-2 text-white">
             <h3 className="font-black">Drag to its place, or tap</h3>
             <ul className="mt-1 flex gap-3 overflow-x-auto overflow-y-hidden pb-1">
               {waiting.map(({ id, name }) => (
@@ -172,35 +199,53 @@ export function MilestoneSheet({
             </ul>
           </section>
         )}
-        {GROUPS.map((group) => (
-          <section key={group}>
-            <h3 className="mb-3 text-lg font-black">{group}</h3>
-            <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5">
-              {MILESTONES.map((milestone, index) => {
-                const { id, needs } = milestone
-                if (milestone.group !== group) return null
-                const isStuck = stuck.includes(id)
-                return (
-                  <Spot
-                    key={id}
-                    milestone={milestone}
-                    tilt={tiltOf(index)}
-                    state={
-                      isStuck
-                        ? 'stuck'
-                        : Object.hasOwn(reached, id)
-                          ? 'waiting'
-                          : 'locked'
-                    }
-                    isNew={isStuck && !before.includes(id)}
-                    isWanted={held?.id === id && held.moved}
-                    isLater={needs !== undefined && !isHere(arrived, needs)}
-                  />
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+        <div className="relative" style={{ height: layout?.height }}>
+          {layout && (
+            <>
+              <Ground layout={layout} width={width} />
+              {layout.regions.map(({ group, top }) => (
+                <section key={group}>
+                  <h3
+                    className="absolute left-4 rounded-xl bg-card px-3.5 py-1 text-lg font-black shadow-sm"
+                    style={{ top: top + 24 }}
+                  >
+                    {group}
+                  </h3>
+                  <ul>
+                    {MILESTONES.map((milestone, index) => {
+                      const { id, needs } = milestone
+                      const stop = layout.stops.find((one) => one.id === id)
+                      if (milestone.group !== group || !stop) return null
+                      const isStuck = stuck.includes(id)
+                      return (
+                        <Place
+                          key={id}
+                          milestone={milestone}
+                          stop={stop}
+                          spot={layout.spot}
+                          room={layout.place}
+                          tilt={tiltOf(index)}
+                          state={
+                            isStuck
+                              ? 'stuck'
+                              : Object.hasOwn(reached, id)
+                                ? 'waiting'
+                                : 'locked'
+                          }
+                          isNew={isStuck && !before.includes(id)}
+                          isWanted={held?.id === id && held.moved}
+                          isLater={
+                            needs !== undefined && !isHere(arrived, needs)
+                          }
+                        />
+                      )
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </>
+          )}
+        </div>
       </div>
       {held?.moved && (
         <div

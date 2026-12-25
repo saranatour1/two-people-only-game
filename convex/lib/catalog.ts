@@ -244,6 +244,12 @@ export function addToSupplies(
   return all
 }
 
+export const leftToPickUp = (
+  inventory: Readonly<Record<string, number>>,
+  itemId: string,
+  held: ReadonlyArray<string | null>,
+) => (inventory[itemId] ?? 0) - held.filter((one) => one === itemId).length
+
 export function boxesOf<T extends { id: string }>(
   deliveries: ReadonlyArray<T>,
 ): Array<Array<T>> {
