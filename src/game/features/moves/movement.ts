@@ -160,7 +160,7 @@ export function follow(
   const z = target.z - shown.z
   const distance = Math.hypot(x, z)
   shown.turn = target.turn
-  if (distance > 5) {
+  if (!(distance <= 5)) {
     shown.x = target.x
     shown.z = target.z
     shown.speed = 0

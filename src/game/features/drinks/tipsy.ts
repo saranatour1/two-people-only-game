@@ -26,7 +26,7 @@ export function drunkNow(who: Who) {
   is.at = now
   const goal = drunkOf(had[who], serverNow())
   is.share += (goal - is.share) * (1 - Math.exp(-CREEPS * seconds))
-  if (is.share < 0.002) is.share = 0
+  if (!(is.share >= 0.002)) is.share = 0
   return is.share
 }
 

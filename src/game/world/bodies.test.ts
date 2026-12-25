@@ -69,3 +69,10 @@ test('one who trails gets there at their own pace, and at once from afar', () =>
     z: 0,
   })
 })
+
+test('nobody walks around somebody whose position is broken', () => {
+  const [me, other] = [{}, {}]
+  isAt(other, { x: NaN, z: NaN }, PERSON_ROOM_M, 0)
+  const to = { x: 0.1, z: 0 }
+  assert.deepEqual(roundOthers(me, PERSON_ROOM_M, { x: 0, z: 0 }, to, 0), to)
+})

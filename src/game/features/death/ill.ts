@@ -42,7 +42,7 @@ export function illNow(who: Who): Ill {
   is.at = now
   const goal = patient ? illness(patient, serverNow()) : 0
   is.share += (goal - is.share) * (1 - Math.exp(-CREEPS * seconds))
-  if (is.share < 0.002) is.share = 0
+  if (!(is.share >= 0.002)) is.share = 0
   return { share: is.share, kind: patient ? kindOf(patient) : 'belly' }
 }
 

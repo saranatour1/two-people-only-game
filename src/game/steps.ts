@@ -48,6 +48,11 @@ const away = (a: Way, b: Way) => Math.hypot(a.x - b.x, a.z - b.z)
 const isWalk = (from: Where, to: Where) =>
   from.place === to.place && away(from, to) <= PUT_THERE_BEYOND_M
 
+export const isSomewhere = ({ x, z, turn }: Pick<Where, 'x' | 'z' | 'turn'>) =>
+  [x, z, turn].every(Number.isFinite)
+const isSound = ({ spot, going }: Step) =>
+  isSomewhere(spot) && isSomewhere(going)
+
 const round = (value: number) => Math.round(value * 100) / 100
 
 export function carryOn({ spot, going }: Step, at: number): Spot {
@@ -99,6 +104,7 @@ export function newTeller() {
         aim = null,
       }: { audience: Audience; isAsked?: boolean; aim?: Aim | null },
     ): Step | null {
+      if (!isSomewhere(spot)) return null
       const step = stepOf(spot, goingOf(spot, at), aim)
       if (speedOf(step.going)) wentAt = at
       if (told && isAsked && isSame(told.spot, step.spot)) return null
@@ -198,7 +204,7 @@ const slipOf = (
     : NO_SLIP
 
 function eased(spot: Spot, slip: Slip, at: number): Spot {
-  const left = Math.exp((slip.since - at) / SMOOTHED_OVER_MS)
+  const left = Math.exp(Math.min(0, slip.since - at) / SMOOTHED_OVER_MS)
   if (left < 0.001) return spot
   return {
     ...spot,
@@ -227,6 +233,7 @@ export function newFollower() {
 
   return {
     hear(step: Step, now: number) {
+      if (!isSound(step)) return
       const last = steps.at(-1)
       if (step.going.at === last?.going.at) return
       const before = at(now)
