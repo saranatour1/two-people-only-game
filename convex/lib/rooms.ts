@@ -1,3 +1,4 @@
+import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { FLATS_PER_BUILDING } from './catalog'
@@ -103,5 +104,9 @@ export async function deleteRoom(
   householdId: Id<'households'>,
 ): Promise<void> {
   const room = await roomOf(ctx, householdId)
-  if (room) await ctx.db.delete('rooms', room._id)
+  if (!room) return
+  await ctx.db.delete('rooms', room._id)
+  await ctx.scheduler.runAfter(0, internal.messages.clearRoom, {
+    roomId: room._id,
+  })
 }

@@ -6,6 +6,7 @@ import { forgetAuthor } from './forum'
 import { requireUser } from './lib/access'
 import { forgetName, withoutName } from './lib/account'
 import { internalMutation, mutation } from './lib/functions'
+import { forgetMessages } from './messages'
 import { moveOut } from './lib/residents'
 import { forgetSession } from './lib/sessions'
 
@@ -89,7 +90,10 @@ export const forget = internalMutation({
       })
       return null
     }
-    if (await forgetAuthor(ctx, userId))
+    if (
+      (await forgetMessages(ctx, userId)) ||
+      (await forgetAuthor(ctx, userId))
+    )
       await ctx.scheduler.runAfter(0, internal.account.forget, { userId })
     else await ctx.db.delete('users', userId)
     return null

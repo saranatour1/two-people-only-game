@@ -87,6 +87,7 @@ export async function moveIn(
   await ctx.db.patch('users', user._id, {
     name,
     householdId: household._id,
+    movedInAt: Date.now(),
     keeps: undefined,
   })
   const players = await usersIn(ctx, household._id)
@@ -116,6 +117,7 @@ export async function moveOut(
   const { [user._id]: leaver, ...players } = household.players ?? {}
   await ctx.db.patch('users', user._id, {
     householdId: undefined,
+    movedInAt: undefined,
     shift: undefined,
     keeps: {
       ...kept,
