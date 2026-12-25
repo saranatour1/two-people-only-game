@@ -288,6 +288,7 @@ export const diary = query({
       _creationTime: v.number(),
       text: v.string(),
       money: v.optional(v.number()),
+      kind: v.optional(v.string()),
     }),
   ),
   handler: async (ctx) => {
@@ -297,11 +298,12 @@ export const diary = query({
       .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
       .order('desc')
       .take(40)
-    return events.map(({ _id, _creationTime, text, money }) => ({
+    return events.map(({ _id, _creationTime, text, money, kind }) => ({
       _id,
       _creationTime,
       text,
       money,
+      kind,
     }))
   },
 })
