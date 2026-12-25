@@ -11,6 +11,7 @@ import { death } from './death'
 import { doner } from './doner'
 import { drinks } from './drinks'
 import { driving } from './driving'
+import { email } from './email'
 import { family } from './family'
 import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
@@ -88,6 +89,7 @@ const FEATURES = {
   kitchen,
   toes,
   milestones,
+  email,
   sound,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
