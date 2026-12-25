@@ -12,7 +12,6 @@ import type { Room, Talk } from './rooms'
 
 const Large = onDemand(async () => (await import('./large')).default)
 const NOTICE_LENGTH = 80
-const HIDDEN_KEY = 'messages-hidden'
 
 const shortened = (text: string) =>
   text.length > NOTICE_LENGTH
@@ -38,26 +37,12 @@ function useReadAt(key: string | null) {
   return { readAt, markRead }
 }
 
-function useOpen(isAlone: boolean) {
-  const [isHidden, setIsHidden] = useState(
-    () => localStorage.getItem(HIDDEN_KEY) !== null,
-  )
-  const [isOpenAlone, setIsOpenAlone] = useState(false)
-  const setIsOpen = (isOpen: boolean) => {
-    if (isAlone) return setIsOpenAlone(isOpen)
-    if (isOpen) localStorage.removeItem(HIDDEN_KEY)
-    else localStorage.setItem(HIDDEN_KEY, 'yes')
-    setIsHidden(!isOpen)
-  }
-  return [isAlone ? isOpenAlone : !isHidden, setIsOpen] as const
-}
-
 export function useMessages(game: FeatureGame | null): Additions | null {
   const partner = game?.partner ?? null
   const userId = game?.me._id
   const home = useReadAt(userId ? `messages-read-${userId}` : null)
   const town = useReadAt(userId ? `town-read-${userId}` : null)
-  const [isOpen, setIsOpen] = useOpen(!partner)
+  const [isOpen, setIsOpen] = useState(false)
   const [chosen, setChosen] = useState<Room | null>(null)
   const room = chosen ?? (partner ? 'home' : 'town')
   const [shown, setShown] = useState<Room | null>(null)
@@ -79,6 +64,7 @@ export function useMessages(game: FeatureGame | null): Additions | null {
     wantsToWrite.current = false
     box.current.focus()
   })
+  const hide = useCallback(() => setIsOpen(false), [])
   if (!game) return null
   const show = (next: Room) => {
     setChosen(next)
@@ -138,8 +124,11 @@ export function useMessages(game: FeatureGame | null): Additions | null {
           talk={talk}
           isOpen={isOpen && !game.isOpen}
           box={box}
-          onToggle={() => setIsOpen(!isOpen)}
+          readAt={Math.max(home.readAt, town.readAt)}
+          onOpen={() => write(room)}
+          onHide={hide}
           onEnlarge={() => {
+            hide()
             setChosen(room)
             game.open()
           }}

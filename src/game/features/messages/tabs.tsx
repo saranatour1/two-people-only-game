@@ -6,12 +6,10 @@ import { formatCount } from '~/lib/format'
 
 export function Tabs({
   talk,
-  isOpen = true,
   shortcut,
   className,
 }: {
   talk: Talk
-  isOpen?: boolean
   shortcut?: string
   className?: string
 }) {
@@ -23,7 +21,7 @@ export function Tabs({
       className={cn('flex min-w-0 gap-1', className)}
     >
       {(['home', 'town'] as const).map((id) => {
-        const isOn = isOpen && id === room
+        const isOn = id === room
         return (
           <button
             key={id}
