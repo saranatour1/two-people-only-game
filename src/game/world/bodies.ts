@@ -22,6 +22,7 @@ export const isAt = (
   room: number,
   now = performance.now(),
 ) => {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return
   const last = bodies.get(who)
   const walks =
     !last || Math.hypot(x - last.x, z - last.z) > STANDS_STILL_BELOW_M

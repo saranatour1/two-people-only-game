@@ -267,6 +267,10 @@ export function step(
   const aside = mover.thrown ? 0 : stray
   const way = turned(went.way, aside)
   const turn = went.turn === null ? null : went.turn + aside * FACE_TURNS_SHARE
+  if (!Number.isFinite(distance)) {
+    stop(mover)
+    return 0
+  }
   walker.walking = distance > 0
   walker.aim = null
   if (turn !== null) walker.turn = turn

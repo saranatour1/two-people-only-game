@@ -227,3 +227,26 @@ test('does not glide through a door, or into bed', () => {
   follower.hear({ spot: bed, going: still(2_000) }, 2_050)
   assert.deepEqual(follower.at(2_110), bed)
 })
+
+test('a broken position is neither sent nor believed', () => {
+  const broken = { ...here, x: NaN }
+  assert.equal(newTeller().look(broken, 0, { audience: 'close' }), null)
+  const follower = newFollower()
+  follower.hear({ spot: broken, going: still(0) }, 100)
+  assert.equal(follower.at(200), null)
+  follower.hear({ spot: here, going: still(1_000) }, 1_100)
+  follower.hear({ spot: broken, going: still(2_000) }, 2_100)
+  assert.equal(follower.at(2_200)?.x, 0)
+})
+
+test('the partner stays somewhere while the window is covered', () => {
+  const follower = newFollower()
+  follower.hear({ spot: here, going: { ...still(0), x: 1 } }, 100)
+  const minute = 60_000
+  follower.hear(
+    { spot: { ...here, x: 1 }, going: { ...still(minute), x: 1 } },
+    minute + 100,
+  )
+  const seen = follower.at(200)
+  assert.ok(seen && [seen.x, seen.z, seen.turn].every(Number.isFinite))
+})
