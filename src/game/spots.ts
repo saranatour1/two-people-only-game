@@ -8,6 +8,7 @@ import {
   NEED_ALARM_LEVEL,
   findItem,
   itemName,
+  leftToPickUp,
   needLevel,
 } from '../../convex/lib/catalog'
 import { jobClosed } from '../../convex/lib/hours'
@@ -48,8 +49,7 @@ export function parcelsOf(
       kind === 'toy' &&
       house.learned.some((one) => one.itemId === id && one.verdict === 'loves')
     if (loved) return []
-    const left =
-      (house.inventory[id] ?? 0) - carried.filter((one) => one === id).length
+    const left = leftToPickUp(house.inventory, id, carried)
     return left > 0 ? [[id, left]] : []
   })
 }
@@ -76,6 +76,7 @@ type Hands = {
 
 export function useSpots(hands: Hands): Array<Spot> {
   const feed = useMutation(api.house.feed)
+  const pickUpParcel = useMutation(api.house.pickUp)
   const play = useMutation(api.house.play)
   const playWithBox = useMutation(api.house.playWithBox)
   const takeBoxFromTrash = useMutation(api.house.takeBoxFromTrash)
@@ -115,6 +116,11 @@ export function useSpots(hands: Hands): Array<Spot> {
   }
   const pickUp = (move: () => Promise<unknown>) => async () => {
     if (await run(move)) onCarry('box')
+  }
+
+  const takeParcel = async (itemId: string) => {
+    onCarry(itemId)
+    if (!(await run(() => pickUpParcel({ itemId })))) onCarry(null)
   }
 
   const { seat } = hands
@@ -271,7 +277,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...parcelSpot(index),
         y: 0.95,
         label: parcel ? itemName(parcel, house.species) : 'Parcel',
-        run: () => onCarry(itemId),
+        run: () => void takeParcel(itemId),
       })
     })
     if (house.boxes > 0)

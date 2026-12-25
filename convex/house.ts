@@ -6,6 +6,7 @@ import { annoyPartner, feelAboutPet } from './anger'
 import { BIG_SPENDING_FROM } from './lib/anger'
 import { rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
+import { doingOf, isGone } from './lib/doing'
 import { wages } from './lib/family'
 import type { NeedName } from './lib/catalog'
 import {
@@ -19,6 +20,7 @@ import {
   boxesOf,
   findItem,
   itemName,
+  leftToPickUp,
   needLevel,
   addToSupplies,
 } from './lib/catalog'
@@ -30,6 +32,7 @@ import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/residents'
+import { storeSession, withSpot } from './lib/sessions'
 import { MAX_BASKET, receiptLines, receiptText, totalOf } from './lib/store'
 import { withTasteForNewFoods } from './lib/tastes'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
@@ -132,6 +135,36 @@ export const deliver = internalMutation({
       `Delivered: ${receiptText(itemIds, household.species) || 'a mystery parcel'}.`,
       { kind: 'delivery' },
     )
+    return null
+  },
+})
+
+async function heldByPartner(
+  ctx: MutationCtx,
+  household: Doc<'households'>,
+  me: Doc<'users'>['_id'],
+) {
+  const partner = (await usersIn(ctx, household._id)).find(
+    ({ _id }) => _id !== me,
+  )
+  if (!partner?.online || partner.shift) return null
+  if (isGone(doingOf(partner, household, Date.now()).state)) return null
+  return (await withSpot(ctx, partner)).spot?.carrying ?? null
+}
+
+export const pickUp = mutation({
+  args: { itemId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { itemId }) => {
+    const { user, household } = await requireHome(ctx)
+    if (user.spot?.place !== 'flat')
+      throw new ConvexError('You are not in the flat.')
+    const held = await heldByPartner(ctx, household, user._id)
+    if (leftToPickUp(household.inventory, itemId, [held]) < 1)
+      throw new ConvexError('Your partner was faster.')
+    await storeSession(ctx, user._id, {
+      spot: { ...user.spot, carrying: itemId },
+    })
     return null
   },
 })
