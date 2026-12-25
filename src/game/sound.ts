@@ -1,5 +1,5 @@
 import { openAudio } from './audio'
-import { dingDong, knocking } from './sounds/doors'
+import { dingDong, hello, knocking } from './sounds/doors'
 import { play } from './sounds/play'
 import { areJoined } from './world/levels'
 import type { Place } from './world/levels'
@@ -26,6 +26,7 @@ export function tone(
 
 export const doorbell = () => play(dingDong)
 export const knock = () => play(knocking)
+export const greet = () => play(hello)
 
 export const ding = () => tone(880, 0, 0.5, 0.07)
 

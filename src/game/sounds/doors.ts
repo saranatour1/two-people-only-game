@@ -186,3 +186,15 @@ export function dingDong(rate: number, dice: Dice) {
   hit(samples, rate, dice, bar(523), { at: 0.42, loud: 0.9, dull: 0.0006 })
   return finish(samples, rate, 0.25)
 }
+
+export function hello(rate: number, dice: Dice) {
+  const samples = blank(rate, 1.8)
+  ;[392, 523, 659].forEach((pitch, index) =>
+    hit(samples, rate, dice, bar(pitch), {
+      at: index * 0.11,
+      loud: 0.6 + index * 0.1,
+      dull: 0.003,
+    }),
+  )
+  return finish(samples, rate, 0.2)
+}
