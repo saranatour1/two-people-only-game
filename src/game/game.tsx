@@ -1112,7 +1112,7 @@ export function Game() {
       )}
       <div
         className={cn(
-          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-32',
+          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18',
           overTown ? 'bottom-11' : 'bottom-5',
         )}
       >

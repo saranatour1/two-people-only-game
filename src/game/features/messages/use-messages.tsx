@@ -1,11 +1,16 @@
+import { cn } from 'cn'
 import { useQuery } from 'convex/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { card } from '../../ui/hud'
+import { onDemand } from '../../ui/on-demand'
+import { TownIcon } from './icons'
 import type { Additions, FeatureGame } from '../feature'
 import { MessageIcon } from '../trouble/icons'
 import { useNews } from '../use-news'
 import { Chat } from './chat'
 
+const TownChat = onDemand(async () => (await import('./town-chat')).default)
 const NOTICE_LENGTH = 80
 const HIDDEN_KEY = 'messages-hidden'
 const readKey = (userId: string) => `messages-read-${userId}`
@@ -88,23 +93,44 @@ export function useMessages(game: FeatureGame | null): Additions | null {
         count,
         run: write,
       },
+      {
+        id: 'town-chat',
+        label: 'Town chat',
+        Icon: TownIcon,
+        on: 'both',
+        group: 'together',
+        run: game.open,
+      },
     ],
-    chat:
-      partner || isOpen
-        ? {
-            write,
-            panel: (
-              <Chat
-                partnerName={partner?.name ?? null}
-                isOpen={isOpen}
-                unread={count}
-                box={box}
-                onToggle={() => setIsOpen(!isOpen)}
-                onShown={setIsShown}
-                onRead={markRead}
-              />
-            ),
-          }
-        : null,
+    chat: {
+      write: partner ? write : game.open,
+      panel: (
+        <>
+          {(partner || isOpen) && (
+            <Chat
+              partnerName={partner?.name ?? null}
+              isOpen={isOpen}
+              unread={count}
+              box={box}
+              onToggle={() => setIsOpen(!isOpen)}
+              onShown={setIsShown}
+              onRead={markRead}
+            />
+          )}
+          <button
+            type="button"
+            onClick={game.open}
+            className={cn(
+              card,
+              'pointer-events-auto flex h-10 items-center gap-2.5 px-3.5 font-bold hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-accent',
+            )}
+          >
+            <TownIcon className="size-5" />
+            Town chat
+          </button>
+        </>
+      ),
+    },
+    sheet: game.isOpen && <TownChat onClose={game.close} />,
   }
 }
