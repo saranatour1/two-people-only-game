@@ -5,6 +5,7 @@ import type { BinId } from '../../../../convex/lib/trash'
 import { card } from '../../ui/hud'
 import { BarButton } from '../../ui/bar-button'
 import { Key } from '../../ui/key'
+import { isTyping } from '../../world/walker'
 import { BIN_PLACES } from './places'
 import { capital } from '~/lib/format'
 
@@ -23,6 +24,7 @@ export function BinPicker({
   latest.current = onPick
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return
       const digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code)
       if (!digit || event.ctrlKey || event.altKey || event.metaKey) return
       event.stopPropagation()

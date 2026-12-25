@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { getRouteApi } from '@tanstack/react-router'
 import {
   useConvexAuth,
@@ -57,6 +58,7 @@ import {
   getUp,
   makeMove,
   mover,
+  isTyping,
   sitOn,
   standAt,
   stopWalking,
@@ -514,6 +516,8 @@ export function Game() {
   latestPhone.current = onPhone
   const latestBeckon = useRef(added.beckon)
   latestBeckon.current = added.beckon
+  const latestChat = useRef(added.chat)
+  latestChat.current = added.chat
   const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
@@ -600,7 +604,8 @@ export function Game() {
   const latestOffer = useRef(offer)
   latestOffer.current = offer
   useEffect(() => {
-    if (playing && !covered && !choosing && !looksOut) main.current?.focus()
+    if (!playing || covered || choosing || looksOut) return
+    if (!isTyping(document.activeElement)) main.current?.focus()
   }, [playing, isLive, place, covered, choosing, looksOut])
   const usesPhone = sheet === 'phone'
   useEffect(() => {
@@ -633,6 +638,7 @@ export function Game() {
       canMove: () => !lookingAtMap.current,
       onPhone: () => hasHome.current && latestPhone.current(),
       onBeckon: () => latestBeckon.current?.run(),
+      onWrite: () => latestChat.current?.write(),
     }).current,
   )
 
@@ -1104,14 +1110,26 @@ export function Game() {
       {playing && me && sheet === 'leave' && (
         <Leave me={me} house={house} run={run} onClose={() => setSheet(null)} />
       )}
-      {isOutdated && !covered && !dressing && (
-        <Button
-          className="absolute bottom-4 left-4 z-30 h-11 px-4"
-          onClick={() => window.location.reload()}
-        >
-          Load the new version
-        </Button>
-      )}
+      <div
+        className={cn(
+          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-32',
+          overTown ? 'bottom-11' : 'bottom-5',
+        )}
+      >
+        {isOutdated && !covered && !dressing && (
+          <Button
+            className="pointer-events-auto h-11 px-4"
+            onClick={() => window.location.reload()}
+          >
+            Load the new version
+          </Button>
+        )}
+        {home &&
+          !deciding &&
+          !looksOut &&
+          (!overTown || working) &&
+          added.chat?.panel}
+      </div>
       <Note
         waits={(hasEverConnected && !isWebSocketConnected) || isLate}
         text={

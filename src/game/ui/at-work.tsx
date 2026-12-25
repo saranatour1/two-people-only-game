@@ -8,6 +8,7 @@ import { ding } from '../sound'
 import type { Me } from '../types'
 import type { Run } from '../use-action'
 import { useNow } from '../use-now'
+import { isTyping } from '../world/walker'
 import { Bar } from './bar'
 import { card } from './hud'
 import { Key } from './key'
@@ -101,6 +102,7 @@ function Happening({
   useEffect(() => {
     ding()
     const press = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return
       const digit = /^(?:Digit|Numpad)([12])$/.exec(event.code)
       if (!digit || event.ctrlKey || event.altKey || event.metaKey) return
       if (document.querySelector('dialog[open]')) return

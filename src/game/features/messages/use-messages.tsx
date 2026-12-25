@@ -1,16 +1,14 @@
 import { useQuery } from 'convex/react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
-import { onDemand } from '../../ui/on-demand'
 import type { Additions, FeatureGame } from '../feature'
 import { MessageIcon } from '../trouble/icons'
 import { useNews } from '../use-news'
-import { formatCount } from '~/lib/format'
+import { Chat } from './chat'
 
 const NOTICE_LENGTH = 80
+const HIDDEN_KEY = 'messages-hidden'
 const readKey = (userId: string) => `messages-read-${userId}`
-
-const MessageSheet = onDemand(async () => (await import('./sheet')).default)
 
 const shortened = (text: string) =>
   text.length > NOTICE_LENGTH
@@ -36,15 +34,44 @@ function useReadAt(userId: string | undefined) {
   return { readAt, markRead }
 }
 
+function useOpen(isAlone: boolean) {
+  const [isHidden, setIsHidden] = useState(
+    () => localStorage.getItem(HIDDEN_KEY) !== null,
+  )
+  const [isOpenAlone, setIsOpenAlone] = useState(false)
+  const setIsOpen = (isOpen: boolean) => {
+    if (isAlone) return setIsOpenAlone(isOpen)
+    if (isOpen) localStorage.removeItem(HIDDEN_KEY)
+    else localStorage.setItem(HIDDEN_KEY, 'yes')
+    setIsHidden(!isOpen)
+  }
+  return [isAlone ? isOpenAlone : !isHidden, setIsOpen] as const
+}
+
 export function useMessages(game: FeatureGame | null): Additions | null {
+  const partner = game?.partner ?? null
   const { readAt, markRead } = useReadAt(game?.me._id)
+  const [isOpen, setIsOpen] = useOpen(!partner)
+  const [isShown, setIsShown] = useState(false)
   const unread = useQuery(
     api.messages.unread,
-    game?.partner && !game.isOpen ? { after: readAt } : 'skip',
+    partner && !isShown ? { after: readAt } : 'skip',
   )
   const fresh = useNews(unread && unread.latest)
+  const box = useRef<HTMLInputElement>(null)
+  const wantsToWrite = useRef(false)
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    if (!wantsToWrite.current || !box.current) return
+    wantsToWrite.current = false
+    box.current.focus()
+  })
   if (!game) return null
-  const { partner } = game
+  const write = () => {
+    wantsToWrite.current = partner !== null
+    setIsOpen(true)
+    redraw((count) => count + 1)
+  }
   const count = unread?.count ?? 0
   return {
     notice:
@@ -59,27 +86,25 @@ export function useMessages(game: FeatureGame | null): Additions | null {
         on: 'both',
         group: 'together',
         count,
-        run: game.open,
+        run: write,
       },
     ],
-    icon:
-      partner && count > 0
+    chat:
+      partner || isOpen
         ? {
-            label:
-              count === 1
-                ? `Read ${partner.name}’s message`
-                : `Read ${partner.name}’s ${formatCount(count)} messages`,
-            Icon: MessageIcon,
-            leads: true,
-            run: game.open,
+            write,
+            panel: (
+              <Chat
+                partnerName={partner?.name ?? null}
+                isOpen={isOpen}
+                unread={count}
+                box={box}
+                onToggle={() => setIsOpen(!isOpen)}
+                onShown={setIsShown}
+                onRead={markRead}
+              />
+            ),
           }
         : null,
-    sheet: game.isOpen && (
-      <MessageSheet
-        partnerName={partner?.name ?? null}
-        onRead={markRead}
-        onClose={game.close}
-      />
-    ),
   }
 }

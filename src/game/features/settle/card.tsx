@@ -5,6 +5,7 @@ import type { Way } from '../../../../convex/lib/settle'
 import type { House } from '../../types'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
+import { isTyping } from '../../world/walker'
 import { handsOf } from './colors'
 import { Coin, Die, Hand } from './drawings'
 import type { HandColors } from './drawings'
@@ -37,6 +38,7 @@ export default function RoundCard({
   useEffect(() => {
     if (!isYourTurn) return
     const press = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return
       if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)
       const pick = digit && latest.current.choices[Number(digit[1]) - 1]
