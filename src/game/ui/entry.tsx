@@ -132,81 +132,89 @@ export function SignIn({
   }
 
   return (
-    <Card title={title} about={isNew ? about : null}>
-      {!hasKeys() && (
-        <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm font-semibold">
-          You walk with a keyboard, so open this page on a laptop.
-        </p>
-      )}
-      <form onSubmit={submit} noValidate className="grid gap-4">
-        <Field
-          label="Username"
-          hint={
-            isNew
-              ? 'Others see it, so use a pseudonym. Self-promotion gets swapped for a silly name.'
-              : undefined
-          }
-          name="username"
-          autoComplete="username"
-          autoCapitalize="none"
-          maxLength={24}
-          autoFocus
-          error={error?.field === 'username' ? error.text : null}
-        />
-        <Field
-          key={isNew ? 'new' : 'known'}
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete={isNew ? 'new-password' : 'current-password'}
-          placeholder={isNew ? '10 characters or more' : undefined}
-          error={error?.field === 'password' ? error.text : null}
-        />
-        {error?.field === 'form' ? (
-          <p role="alert" className="text-sm font-medium text-destructive">
-            {error.text}
+    <>
+      <Card title={title} about={isNew ? about : null}>
+        {!hasKeys() && (
+          <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm font-semibold">
+            You walk with a keyboard, so open this page on a laptop.
           </p>
-        ) : null}
+        )}
+        <form onSubmit={submit} noValidate className="grid gap-4">
+          <Field
+            label="Username"
+            hint={
+              isNew
+                ? 'Others see it, so use a pseudonym. Self-promotion gets swapped for a silly name.'
+                : undefined
+            }
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            maxLength={24}
+            autoFocus
+            error={error?.field === 'username' ? error.text : null}
+          />
+          <Field
+            key={isNew ? 'new' : 'known'}
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete={isNew ? 'new-password' : 'current-password'}
+            placeholder={isNew ? '10 characters or more' : undefined}
+            error={error?.field === 'password' ? error.text : null}
+          />
+          {error?.field === 'form' ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {error.text}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            className="h-12 text-base"
+            aria-label={pending ? 'One moment' : undefined}
+          >
+            {pending ? (
+              <Paws className="size-auto h-6" />
+            ) : isNew ? (
+              'Create account'
+            ) : (
+              'Sign in'
+            )}
+          </Button>
+        </form>
         <Button
-          type="submit"
-          className="h-12 text-base"
-          aria-label={pending ? 'One moment' : undefined}
+          variant="link"
+          className="h-9 justify-self-start px-0"
+          onClick={() => {
+            setIsNew(!isNew)
+            setError(null)
+          }}
         >
-          {pending ? (
-            <Paws className="size-auto h-6" />
-          ) : isNew ? (
-            'Create account'
-          ) : (
-            'Sign in'
-          )}
+          {isNew ? 'Sign in instead' : 'Create an account instead'}
         </Button>
-      </form>
-      <Button
-        variant="link"
-        className="h-9 justify-self-start px-0"
-        onClick={() => {
-          setIsNew(!isNew)
-          setError(null)
-        }}
-      >
-        {isNew ? 'Sign in instead' : 'Create an account instead'}
-      </Button>
-      <a
-        href="https://www.convex.dev/"
-        target="_blank"
-        rel="noopener"
-        className="-mb-3 flex h-11 items-center justify-self-start rounded-xl text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:outline-3 focus-visible:outline-ring"
-      >
-        Built with
-        <img
-          src={asset('/logos/convex.svg')}
-          alt="Convex"
-          width={382}
-          height={146}
-          className="h-11 w-auto"
-        />
-      </a>
-    </Card>
+      </Card>
+      <BuiltWithConvex />
+    </>
+  )
+}
+
+function BuiltWithConvex() {
+  return (
+    <a
+      href="https://www.convex.dev/"
+      target="_blank"
+      rel="noopener"
+      className="absolute right-0 bottom-0 z-10 flex h-8 items-center rounded-tl-xl bg-card/75 pl-3 text-xs text-card-foreground underline-offset-4 outline-none hover:underline focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
+    >
+      Built with
+      <img
+        src={asset('/logos/convex.svg')}
+        alt="Convex"
+        width={382}
+        height={146}
+        className="h-8 w-auto"
+      />
+    </a>
   )
 }
 
