@@ -322,7 +322,7 @@ export function step(
   return moved
 }
 
-const isTyping = (target: EventTarget | null) =>
+export const isTyping = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest('input, textarea, select, dialog, [contenteditable]') !== null
 
@@ -339,6 +339,8 @@ export function useKeys(
     canMove,
     onPhone,
     onBeckon,
+    onWrite,
+    onSwap,
   }: {
     onUse: () => void
     onDrop: () => void
@@ -347,6 +349,8 @@ export function useKeys(
     canMove: () => boolean
     onPhone: () => void
     onBeckon: () => void
+    onWrite: () => void
+    onSwap: () => void
   },
 ) {
   const walks = place !== null
@@ -382,6 +386,10 @@ export function useKeys(
       } else if (!event.repeat && event.code === 'KeyQ') onDrop()
       else if (!event.repeat && event.code === 'KeyM') onMap()
       else if (!event.repeat && event.code === 'KeyP') onPhone()
+      else if (!event.repeat && event.code === 'KeyT') {
+        event.preventDefault()
+        onWrite()
+      } else if (!event.repeat && event.code === 'KeyR') onSwap()
       else if (event.repeat || !canMove() || ride) return
       else if (event.code === 'KeyF') dodging = true
       else if (event.code === 'KeyG') onMoves()
@@ -403,7 +411,18 @@ export function useKeys(
       window.removeEventListener('blur', letGo)
       letGo()
     }
-  }, [walks, onUse, onDrop, onMap, onMoves, onPhone, onBeckon, canMove])
+  }, [
+    walks,
+    onUse,
+    onDrop,
+    onMap,
+    onMoves,
+    onPhone,
+    onBeckon,
+    onWrite,
+    onSwap,
+    canMove,
+  ])
 }
 
 export function stopWalking() {

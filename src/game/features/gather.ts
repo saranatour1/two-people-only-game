@@ -21,6 +21,7 @@ export type Gathered = {
   notice: string | null
   onPhone: (() => void) | null
   beckon: Beckoning | null
+  chat: NonNullable<Additions['chat']> | null
 }
 
 const PLACES = [
@@ -94,5 +95,6 @@ export function gather(
     notice: list.find(({ notice }) => notice)?.notice ?? null,
     onPhone: list.find(({ onPhone }) => onPhone)?.onPhone ?? null,
     beckon: list.find(({ beckon }) => beckon)?.beckon ?? null,
+    chat: list.find(({ chat }) => chat)?.chat ?? null,
   }
 }

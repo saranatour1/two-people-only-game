@@ -10,12 +10,14 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { requireUser } from './lib/access'
 import { internalMutation, mutation } from './lib/functions'
-import { MAX_MESSAGE_LENGTH, MOST_AT_ONCE, waitSeconds } from './lib/messages'
+import { checkText } from './lib/forum'
+import { PRIVATE, TOWN, waitSeconds } from './lib/messages'
 import { openRoom, roomOf } from './lib/rooms'
 import { checkWords } from './lib/words'
 
 const BATCH = 200
 const MOST_UNREAD = 50
+const TOWN_SHOWN = 50
 
 async function readerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
@@ -101,6 +103,28 @@ export const unread = query({
   },
 })
 
+async function requireBreak(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  roomId: Id<'rooms'> | null,
+) {
+  const limits = roomId === null ? TOWN : PRIVATE
+  const own = await ctx.db
+    .query('messages')
+    .withIndex('by_userId_and_roomId', (q) =>
+      q.eq('userId', userId).eq('roomId', roomId),
+    )
+    .order('desc')
+    .take(limits.most)
+  const wait = waitSeconds(
+    own.map(({ _creationTime }) => _creationTime),
+    Date.now(),
+    limits,
+  )
+  if (wait > 0)
+    throw new ConvexError(`Slow down. You can write again in ${wait} s.`)
+}
+
 export const send = mutation({
   args: { message: v.string() },
   returns: v.null(),
@@ -108,7 +132,7 @@ export const send = mutation({
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
-    const checked = checkWords(args.message, MAX_MESSAGE_LENGTH)
+    const checked = checkWords(args.message, PRIVATE.maxLength)
     if ('problem' in checked) throw new ConvexError(checked.problem)
     await openRoom(ctx, user.householdId)
     const room = await roomOf(ctx, user.householdId)
@@ -116,20 +140,74 @@ export const send = mutation({
       throw new ConvexError('You do not live in a house yet.')
     if (room.players.length < 2)
       throw new ConvexError('Nobody else lives here yet.')
-    const own = await ctx.db
-      .query('messages')
-      .withIndex('by_userId', (q) => q.eq('userId', user._id))
-      .order('desc')
-      .take(MOST_AT_ONCE)
-    const wait = waitSeconds(
-      own.map(({ _creationTime }) => _creationTime),
-      Date.now(),
-    )
-    if (wait > 0)
-      throw new ConvexError(`Slow down. You can write again in ${wait} s.`)
+    await requireBreak(ctx, user._id, room._id)
     await ctx.db.insert('messages', {
       roomId: room._id,
       userId: user._id,
+      message: checked.text,
+    })
+    return null
+  },
+})
+
+export const town = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      _id: v.id('messages'),
+      _creationTime: v.number(),
+      message: v.string(),
+      name: v.string(),
+      isMine: v.boolean(),
+    }),
+  ),
+  handler: async (ctx) => {
+    const readerId = await getAuthUserId(ctx)
+    if (!readerId) return []
+    const newest = await ctx.db
+      .query('messages')
+      .withIndex('by_roomId', (q) => q.eq('roomId', null))
+      .order('desc')
+      .take(TOWN_SHOWN)
+    return newest
+      .reverse()
+      .map(({ _id, _creationTime, message, name, userId }) => ({
+        _id,
+        _creationTime,
+        message,
+        name: name ?? 'Someone',
+        isMine: userId === readerId,
+      }))
+  },
+})
+
+export const townLatest = query({
+  args: {},
+  returns: v.union(v.null(), v.number()),
+  handler: async (ctx) => {
+    const newest = await ctx.db
+      .query('messages')
+      .withIndex('by_roomId', (q) => q.eq('roomId', null))
+      .order('desc')
+      .first()
+    return newest?._creationTime ?? null
+  },
+})
+
+export const sendToTown = mutation({
+  args: { message: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx)
+    if (!user.householdId)
+      throw new ConvexError('You do not live in a house yet.')
+    const checked = checkText(args.message, TOWN.maxLength)
+    if ('problem' in checked) throw new ConvexError(checked.problem)
+    await requireBreak(ctx, user._id, null)
+    await ctx.db.insert('messages', {
+      roomId: null,
+      userId: user._id,
+      name: user.name,
       message: checked.text,
     })
     return null
@@ -157,7 +235,7 @@ export async function forgetMessages(
 ): Promise<boolean> {
   const messages = await ctx.db
     .query('messages')
-    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .withIndex('by_userId_and_roomId', (q) => q.eq('userId', userId))
     .take(BATCH)
   for (const { _id } of messages) await ctx.db.delete('messages', _id)
   return messages.length > 0

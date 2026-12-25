@@ -194,12 +194,13 @@ export default defineSchema({
     .index('by_building_and_flat', ['building', 'flat']),
 
   messages: defineTable({
-    roomId: v.id('rooms'),
+    roomId: v.union(v.id('rooms'), v.null()),
     userId: v.id('users'),
+    name: v.optional(v.string()),
     message: v.string(),
   })
     .index('by_roomId', ['roomId'])
-    .index('by_userId', ['userId']),
+    .index('by_userId_and_roomId', ['userId', 'roomId']),
 
   sessions: defineTable({
     userId: v.id('users'),
