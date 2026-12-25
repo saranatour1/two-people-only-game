@@ -34,6 +34,16 @@ Without the dashboard, this builds the page for a backend that is online already
 VITE_CONVEX_URL=https://your-deployment.convex.cloud pnpm run deploy
 ```
 
+### Emails
+
+Players can add an email and confirm it from a link, which [Resend](https://resend.com) sends. Until the first two of these are set on the Convex deployment, the game offers no email:
+
+- `RESEND_API_KEY`: the key from Resend.
+- `SENDER_EMAIL`: the address emails come from, on a domain you verified at Resend.
+- `SITE_URL`: where the link in the email leads. Only needed when the game is not on https://two-people-only.online, such as `http://localhost:3000` while developing.
+
+Set them with `npx convex env set RESEND_API_KEY`, which asks for the value, or in the Convex dashboard. Never commit them.
+
 The rest of the setup is in `wrangler.jsonc`. `cloudflare/worker.ts` answers for the relay and for files that are gone, and `public/_headers` says what browsers may keep.
 
 ## How it works
@@ -47,6 +57,7 @@ The rest of the setup is in `wrangler.jsonc`. `cloudflare/worker.ts` answers for
 - **The first minutes** go like this: the pet sits beside the sign-up card, also the one from an invite. You choose who you are and walk to the carrier. After adopting, a card asks for the second person, and once both live there another one says what the evening is about. Both cards are in `src/game/ui/welcome.tsx`. Each shows once for a flat in each browser, and never after the pet has picked its first lap. Until then, three paws above the next step count its wishes.
 - **1,000 new accounts a day** at most, counted from midnight UTC with Convex's Rate Limiter component. Signing in to an account you have is never counted. The number is `signUp` in `convex/users.ts`.
 - **Deleting an account** is under Leave on the phone, and at the door for somebody without a flat. It asks for the password, moves them out as usual, and deletes their sign-in at once. Then `forget` in `convex/account.ts` puts “Someone” where their name was in the diaries of the flats they lived in, and deletes their messages and what they wrote on the forum. A line that a flat stores belongs in a field called `text`, or their name stays in it. Convex Auth 2.1 cannot delete a password, so a random one replaces it.
+- **An email is optional** and sits on the phone under Email. Signing in stays with the username. The link works for an hour, and only in the browser that asked for it. The confirmed address is in Convex Auth's email component and not in `users`, and is deleted with the account. `convex/crons.ts` deletes the sent emails after a week. See `convex/email.ts` and `src/game/features/email`.
 - **Names that are ads are swapped.** The sign-up card recommends a pseudonym. When somebody moves in for the first time and their username is a link or a handle, the flat calls them something silly instead, and a card tells them. They still sign in with the username. Names of new pets work the same way. What counts as an ad is `isAd` in `convex/lib/names.ts`, which rather misses one than takes a normal name away.
 - **Exactly two people** live in a flat, and only an invite gets you in. The invite changes when someone moves out, and a flat disappears when the last person leaves. See `convex/lib/residents.ts`.
 - **Walking is live.** A browser says where you are, which way you go and how fast, and your partner's browser walks you on from there. So it only sends something when you turn, stop, start or do something, and every 3.5 seconds on a long way. Your partner sees you as you were a moment ago, which is as long as the news takes plus 0.05 seconds. Every step is a call to the server and one more for whoever watches, so it says less to neighbours and to a partner who is somewhere else, and nothing about the way while you are alone. When Convex fails or comes late, the relay takes over, see below. What decides is `WHO_HAS_TO_KNOW` in `src/game/steps.ts`, for cars and neighbours too. All of it is one row in `sessions`, which the rules go by as well. Before anything else you do, the server hears exactly where you are, see `src/game/client.ts`. A page says that it is still there every eight minutes, and says goodbye when it is closed: then you count as gone a minute later, or ten minutes later if the computer crashed. A tab that has been in the background for five minutes counts as gone too. See `src/game/use-here.ts`, `convex/presence.ts`, `src/game/use-presence.ts` and `src/game/use-partner-spot.ts`. Rules that ask where your partner is take the place of that moment, so that they never have to run again because somebody took a step.
