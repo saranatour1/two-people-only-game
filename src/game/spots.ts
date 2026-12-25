@@ -3,19 +3,18 @@ import { featureItem } from './features'
 import { usePay } from './features/family/use-pay'
 import { api } from '../../convex/_generated/api'
 import {
-  FOODS,
   FULL_LEVEL,
   ITEMS,
   NEED_ALARM_LEVEL,
-  STARTING_NEEDS,
   findItem,
   itemName,
   needLevel,
 } from '../../convex/lib/catalog'
 import { jobClosed } from '../../convex/lib/hours'
 import { whereFood } from './goals'
+import { FOOD_IS } from './next-step'
 import { surname } from './surname'
-import type { House, Landing, Me } from './types'
+import type { House, Landing } from './types'
 import { formatMoney } from '~/lib/format'
 import type { Run } from './use-action'
 import {
@@ -328,13 +327,6 @@ export const isFull = (house: House, now: number) =>
 export const staysInHandsOutside = (carrying: string | null) =>
   carrying !== null && featureItem(carrying) !== null
 
-const FOOD_IS = {
-  door: 'The food is by the front door.',
-  fridge: 'There is food in the fridge.',
-  cupboard: 'There is food in the kitchen cupboard.',
-  pantry: 'There is food in the pantry.',
-}
-
 export function complaints(
   house: House,
   parcels: Array<[string, number]>,
@@ -388,64 +380,3 @@ export function complaints(
   ]
 }
 const STARVING_BELOW_FOOD = 15
-
-export type Step = {
-  x: number
-  z: number
-  label: string
-  detail?: string
-  opens?: 'shop'
-}
-
-export function nextStep({
-  home,
-  place,
-  carrying,
-  parcels,
-  spots,
-}: {
-  home: { me: Me; house: House } | null
-  place: Place
-  carrying: string | null
-  parcels: Array<[string, number]>
-  spots: Array<Spot>
-}): Step | null {
-  const at = (id: string, label: string, detail?: string): Step | null => {
-    const spot = spots.find((one) => one.id === id)
-    return spot ? { x: spot.x, z: spot.z, label, detail } : null
-  }
-  if (!home) return at('carrier', 'Open the carrier', 'Your pet is inside.')
-  if (place !== 'flat') return null
-  const { me, house } = home
-  const fed = house.learned.some(
-    ({ itemId, verdict }) =>
-      verdict !== 'no' && findItem(itemId)?.kind === 'food',
-  )
-  const played = house.needs.fun.level !== STARTING_NEEDS.fun
-  if (fed && played) return null
-  const { petName } = house
-  if (carrying)
-    return at('bowl', `Feed ${petName}`) ?? at('rug', `Play with ${petName}`)
-
-  const isFood = (id: string) => findItem(id)?.kind === 'food'
-  const open: Array<Step> = []
-  if (!fed) {
-    const waiting = parcels.find(([itemId]) => isFood(itemId))
-    const coming = house.deliveries.some(({ itemId }) => isFood(itemId))
-    const step = waiting
-      ? at(`parcel-${waiting[0]}`, 'Pick up the food', FOOD_IS.door)
-      : !coming && house.wallet >= FOODS[0].price
-        ? at('computer', 'Buy some food', 'Use the computer, or click here.')
-        : null
-    if (step) open.push(waiting ? step : { ...step, opens: 'shop' })
-  }
-  if (!played) {
-    const step =
-      at('boxes', `Play with ${petName}`, 'There is a box in the kitchen.') ??
-      at('trash', `Play with ${petName}`, 'Take the box out of the trash.')
-    if (step) open.push(step)
-  }
-  const both = house.players.filter((player) => player.online && !player.shift)
-  const turn = both.findIndex((player) => player._id === me._id)
-  return open[Math.min(Math.max(turn, 0), open.length - 1)] ?? null
-}
