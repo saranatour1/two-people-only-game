@@ -639,6 +639,7 @@ export function Game() {
       onPhone: () => hasHome.current && latestPhone.current(),
       onBeckon: () => latestBeckon.current?.run(),
       onWrite: () => latestChat.current?.write(),
+      onSwap: () => latestChat.current?.swap(),
     }).current,
   )
 

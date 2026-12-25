@@ -181,6 +181,19 @@ export const town = query({
   },
 })
 
+export const townLatest = query({
+  args: {},
+  returns: v.union(v.null(), v.number()),
+  handler: async (ctx) => {
+    const newest = await ctx.db
+      .query('messages')
+      .withIndex('by_roomId', (q) => q.eq('roomId', null))
+      .order('desc')
+      .first()
+    return newest?._creationTime ?? null
+  },
+})
+
 export const sendToTown = mutation({
   args: { message: v.string() },
   returns: v.null(),

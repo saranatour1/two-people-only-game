@@ -340,6 +340,7 @@ export function useKeys(
     onPhone,
     onBeckon,
     onWrite,
+    onSwap,
   }: {
     onUse: () => void
     onDrop: () => void
@@ -349,6 +350,7 @@ export function useKeys(
     onPhone: () => void
     onBeckon: () => void
     onWrite: () => void
+    onSwap: () => void
   },
 ) {
   const walks = place !== null
@@ -387,7 +389,8 @@ export function useKeys(
       else if (!event.repeat && event.code === 'KeyT') {
         event.preventDefault()
         onWrite()
-      } else if (event.repeat || !canMove() || ride) return
+      } else if (!event.repeat && event.code === 'KeyR') onSwap()
+      else if (event.repeat || !canMove() || ride) return
       else if (event.code === 'KeyF') dodging = true
       else if (event.code === 'KeyG') onMoves()
       else if (event.code === 'KeyH') onBeckon()
@@ -417,6 +420,7 @@ export function useKeys(
     onPhone,
     onBeckon,
     onWrite,
+    onSwap,
     canMove,
   ])
 }

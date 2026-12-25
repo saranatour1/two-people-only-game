@@ -1,32 +1,79 @@
+import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
+import { api } from '../../../../convex/_generated/api'
+import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
 import { Key } from '../../ui/key'
 import { useAction } from '../../use-action'
+import type { Talk } from './rooms'
 import { Input } from '~/components/ui/input'
 
-export function Write({
-  label,
+type Place = {
+  shortcut?: string
+  box: RefObject<HTMLInputElement | null>
+  onFocus?: () => void
+  onLeave?: (from: Element) => void
+}
+
+export function Write({ talk, ...place }: Place & { talk: Talk }) {
+  const { room, partner, drafts } = talk
+  const send = useMutation(api.messages.send)
+  const sendToTown = useMutation(api.messages.sendToTown)
+  if (room === 'town')
+    return (
+      <Field
+        key="town"
+        {...place}
+        to="everybody"
+        draftKey="town"
+        drafts={drafts}
+        maxLength={TOWN.maxLength}
+        onSend={(message) => sendToTown({ message })}
+      />
+    )
+  if (!partner) return null
+  return (
+    <Field
+      key={partner.id}
+      {...place}
+      to={partner.name}
+      draftKey={partner.id}
+      drafts={drafts}
+      maxLength={PRIVATE.maxLength}
+      onSend={(message) => send({ message })}
+    />
+  )
+}
+
+function Field({
+  to,
+  draftKey,
+  drafts,
   maxLength,
   shortcut,
   box,
   onSend,
   onFocus,
   onLeave,
-}: {
-  label: string
+}: Place & {
+  to: string
+  draftKey: string
+  drafts: Talk['drafts']
   maxLength: number
-  shortcut?: string
-  box: RefObject<HTMLInputElement | null>
   onSend: (message: string) => Promise<unknown>
-  onFocus?: () => void
-  onLeave?: (from: Element) => void
 }) {
   const { problem, run } = useAction()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(
+    () => drafts.current.get(draftKey) ?? '',
+  )
+  const change = (text: string) => {
+    drafts.current.set(draftKey, text)
+    setMessage(text)
+  }
   const submit = async () => {
     if (!message.trim()) return
-    if (await run(() => onSend(message)))
-      setMessage((now) => (now === message ? '' : now))
+    const isSent = await run(() => onSend(message))
+    if (isSent && drafts.current.get(draftKey) === message) change('')
   }
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -50,16 +97,16 @@ export function Write({
       <div className="relative">
         <Input
           ref={box}
-          aria-label={label}
+          aria-label={`Message to ${to}`}
           aria-keyshortcuts={shortcut}
-          placeholder="Message"
+          placeholder={`Write to ${to}`}
           maxLength={maxLength}
           autoComplete="off"
           enterKeyHint="send"
           className="peer h-10 pr-12 focus:pr-2.5"
           value={message}
           onFocus={onFocus}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => change(event.target.value)}
           onKeyDown={press}
         />
         {shortcut && (
