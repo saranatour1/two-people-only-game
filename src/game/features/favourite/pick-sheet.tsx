@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import { findArrival } from '../../../../convex/lib/arrivals'
-import { whyText, pointsFor } from '../../../../convex/lib/favourite'
+import { pointsFor, whyText, wishesOf } from '../../../../convex/lib/favourite'
 import type { Deed, Pick } from '../../../../convex/lib/favourite'
 import {
   BowlIcon,
@@ -60,6 +60,7 @@ export function PickSheet({
     id: _id,
     name: _id === me._id ? 'You' : (name ?? 'Your partner'),
     deeds: pick.deeds[_id] ?? {},
+    wishes: wishesOf(pick, _id),
     wins: wins[_id] ?? 0,
   }))
   const nameOf = (id: string) =>
@@ -72,7 +73,7 @@ export function PickSheet({
       className="mr-4 w-[min(20rem,calc(100vw-2rem))] backdrop:bg-transparent max-sm:mb-4"
       onClose={onClose}
     >
-      <p className="text-muted-foreground">{whyText(pick, nameOf)}</p>
+      <p className="text-muted-foreground">{whyText(pick, nameOf, me._id)}</p>
       <ul className="mt-4 grid grid-cols-2 gap-3">
         {players.map((player) => (
           <li
@@ -85,6 +86,10 @@ export function PickSheet({
             <p className="truncate font-semibold">{player.name}</p>
             <p className="text-sm text-muted-foreground">
               Picked {times(player.wins)}
+            </p>
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+              <PawIcon className="size-4.5" />
+              {wishes(player.wishes)}
             </p>
             <Memories deeds={player.deeds} />
           </li>
@@ -101,6 +106,13 @@ export function PickSheet({
     </Sheet>
   )
 }
+
+const wishes = (count: number) =>
+  count === 0
+    ? 'No wishes'
+    : count === 1
+      ? '1 wish'
+      : `${formatCount(count)} wishes`
 
 const times = (count: number) =>
   count === 1 ? 'once' : `${formatCount(count)} times`
