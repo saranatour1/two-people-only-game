@@ -60,7 +60,7 @@ import { BREATHING_ROOM_S, HARDLY_MOVING_S } from './pace'
 import { useShadows } from './shadows'
 import { Jail } from './jail'
 import { seatAt } from './seats'
-import { USUAL_REACH_M, nearestSpot } from './spot'
+import { USUAL_REACH_M, spotToUse } from './spot'
 import type { Spot } from './spot'
 import { Stairwell } from './stairwell'
 import { illNow } from '../features/death/ill'
@@ -596,7 +596,7 @@ function Loop({
         lookAt = VIEW_WHILE_CHOOSING.look
       }
 
-      const id = nearestSpot(spots(), walker, USUAL_REACH_M)?.id ?? null
+      const id = spotToUse(spots(), walker, USUAL_REACH_M)?.id ?? null
       if (id !== lastNear.current) {
         lastNear.current = id
         onNear(id)
