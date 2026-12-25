@@ -122,6 +122,12 @@ the same town and the park, so they contain the map data and the satellite data
 named above. `streets.webp` there is made from `town.json` and `surfaces.webp`.
 Names on shops are invented.
 
+## Convex logo
+
+`src/assets/logos/convex.svg` is the unchanged logo from
+[Convex’s brand page](https://www.convex.dev/brand). It belongs to Convex and is
+not under this game's licence.
+
 ## Everything else
 
 The other files in `src/assets/models`, `src/assets/textures` and `src/assets/light`, and

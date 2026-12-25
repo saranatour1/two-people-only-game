@@ -7,6 +7,7 @@ import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
 import { Paws } from './paws'
+import { asset } from '~/assets'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
@@ -190,6 +191,21 @@ export function SignIn({
       >
         {isNew ? 'Sign in instead' : 'Create an account instead'}
       </Button>
+      <a
+        href="https://www.convex.dev/"
+        target="_blank"
+        rel="noopener"
+        className="-mb-3 flex h-11 items-center justify-self-start rounded-xl text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:outline-3 focus-visible:outline-ring"
+      >
+        Built with
+        <img
+          src={asset('/logos/convex.svg')}
+          alt="Convex"
+          width={382}
+          height={146}
+          className="h-11 w-auto"
+        />
+      </a>
     </Card>
   )
 }
