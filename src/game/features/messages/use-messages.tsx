@@ -44,7 +44,8 @@ export function useMessages(game: FeatureGame | null): Additions | null {
   const town = useReadAt(userId ? `town-read-${userId}` : null)
   const [isOpen, setIsOpen] = useState(false)
   const [chosen, setChosen] = useState<Room | null>(null)
-  const room = chosen ?? (partner ? 'home' : 'town')
+  const opensOn: Room = partner ? 'home' : 'town'
+  const room = chosen ?? opensOn
   const [shown, setShown] = useState<Room | null>(null)
   const unread = useQuery(
     api.messages.unread,
@@ -117,7 +118,7 @@ export function useMessages(game: FeatureGame | null): Additions | null {
       },
     ],
     chat: {
-      write: () => write(room),
+      write: () => write(isOpen ? room : opensOn),
       swap: () => show(otherThan(room)),
       panel: (
         <Chat
@@ -125,7 +126,7 @@ export function useMessages(game: FeatureGame | null): Additions | null {
           isOpen={isOpen && !game.isOpen}
           box={box}
           readAt={Math.max(home.readAt, town.readAt)}
-          onOpen={() => write(room)}
+          onOpen={() => write(opensOn)}
           onHide={hide}
           onEnlarge={() => {
             hide()
