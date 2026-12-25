@@ -1,10 +1,13 @@
+import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
+import { api } from '../../../../convex/_generated/api'
 import { findMilestone } from '../../../../convex/lib/milestones'
 import type { Milestone } from '../../../../convex/lib/milestones'
 import { MedalIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
 import { chime } from '../family/sound'
 import { MilestoneSheet } from './sheet'
+import { stuckOn } from './sounds'
 import { formatSignedMoney } from '~/lib/format'
 import { useHome } from '../../use-home'
 
@@ -53,12 +56,28 @@ function useFresh(reached: Record<string, number> | null | undefined) {
   return { shown, unseen, look: () => setUnseen([]) }
 }
 
+function useStickers(server: ReadonlyArray<string> | null | undefined) {
+  const send = useMutation(api.milestones.stick)
+  const [placed, setPlaced] = useState<ReadonlyArray<string>>([])
+  const stick = async (id: string) => {
+    setPlaced((all) => [...all, id])
+    stuckOn()
+    try {
+      await send({ id })
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setPlaced((all) => all.filter((one) => one !== id))
+    }
+  }
+  return { stuck: [...new Set([...(server ?? []), ...placed])], stick }
+}
+
 export const milestones: Feature = {
   use: (game) => {
-    const reached = useHome(
-      'milestones',
-      game ? { householdId: game.house._id } : 'skip',
-    )
+    const home = game ? { householdId: game.house._id } : 'skip'
+    const reached = useHome('milestones', home)
+    const { stuck, stick } = useStickers(useHome('stickers', home))
     const { shown, unseen, look } = useFresh(reached)
     if (!game || !reached) return null
     const close = () => {
@@ -76,14 +95,16 @@ export const milestones: Feature = {
           Icon: MedalIcon,
           on: 'both',
           group: 'together',
-          count: unseen.length,
+          count: Object.keys(reached).filter(
+            (id) => findMilestone(id) && !stuck.includes(id),
+          ).length,
           run: game.open,
         },
       ],
       icon:
         unseen.length > 0
           ? {
-              label: 'New milestone',
+              label: 'New sticker',
               detail: findMilestone(unseen[0])?.name,
               Icon: MedalIcon,
               run: game.open,
@@ -93,7 +114,8 @@ export const milestones: Feature = {
         <MilestoneSheet
           reached={reached}
           arrived={game.house.arrived}
-          fresh={unseen}
+          stuck={stuck}
+          onStick={stick}
           onClose={close}
         />
       ),

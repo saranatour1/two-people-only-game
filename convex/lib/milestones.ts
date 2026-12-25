@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import type { ArrivalId } from './arrivals.ts'
 import type { Collection } from './obsessions.ts'
 import type { Family } from './family.ts'
@@ -8,11 +9,10 @@ import { EGGS, FRIEND_FROM, MOST } from './people.ts'
 
 export const home = v.object({
   reached: v.optional(v.record(v.string(), v.number())),
+  stuck: v.optional(v.array(v.string())),
 })
 
-export const keeps = v.object({
-  reached: v.optional(v.record(v.string(), v.number())),
-})
+export const keeps = home
 
 export type Flat = {
   residents?: ReadonlyArray<string>
@@ -366,6 +366,17 @@ export const newlyReached = (
     ({ id, isReached }) =>
       !Object.hasOwn(already, id) && isReached(flat, line, now),
   )
+
+export const withSticker = (
+  { reached = {}, stuck = [] }: Infer<typeof home>,
+  id: string,
+): Array<string> | null =>
+  Object.hasOwn(reached, id) && !stuck.includes(id) ? [...stuck, id] : null
+
+export const mergeStuck = (
+  one: ReadonlyArray<string> = [],
+  two: ReadonlyArray<string> = [],
+): Array<string> => [...new Set([...one, ...two])]
 
 export const mergeMilestones = (
   one: Readonly<Record<string, number>> = {},

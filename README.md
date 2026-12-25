@@ -302,7 +302,8 @@ Things worth remembering, reached together and paid once, under Milestones on th
 
 - **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. Whatever should count needs a diary line.
 - **They move along** with a player, so nobody is paid for the same one twice.
-- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts`. With `needs`, the list says "Not yet" until that has arrived in the flat.
+- **The list is a sticker album.** A place stays empty until its milestone is reached. Then the sticker waits at the top, and either player sticks it in for both, see `stick` in `convex/milestones.ts`.
+- **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts` and draw its sticker in `src/game/features/milestones/stickers.tsx`. With `needs`, the album says "Comes on a later evening" until that has arrived in the flat.
 
 ### Museum
 

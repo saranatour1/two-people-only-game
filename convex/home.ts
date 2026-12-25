@@ -16,7 +16,7 @@ import { view as favourite } from './favourite'
 import { view as fishing } from './fishing'
 import { view as insurance } from './insurance'
 import { view as kitchen } from './kitchen'
-import { view as milestones } from './milestones'
+import { stickers, view as milestones } from './milestones'
 import { view as museum } from './museum'
 import { view as obsessions } from './obsessions'
 import { view as offices } from './offices'
@@ -65,6 +65,7 @@ export const viewsValidator = v.object({
   post: v.union(v.null(), post.returns),
   settle: v.union(v.null(), settle.returns),
   sleep: v.union(v.null(), sleep.returns),
+  stickers: v.union(v.null(), stickers.returns),
   store: v.union(v.null(), store.returns),
   tax: v.union(v.null(), tax.returns),
   tiergarten: v.union(v.null(), tiergarten.returns),
@@ -104,6 +105,7 @@ export const viewsOf = (
   post: post.of(home, userId),
   settle: settle.of(home, userId),
   sleep: sleep.of(home, userId),
+  stickers: stickers.of(home, userId),
   store: store.of(home, userId),
   tax: tax.of(home, userId),
   tiergarten: tiergarten.of(home, userId),

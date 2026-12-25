@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EGGS } from './people.ts'
-import { MILESTONES, newlyReached, mergeMilestones } from './milestones.ts'
+import {
+  MILESTONES,
+  mergeMilestones,
+  mergeStuck,
+  newlyReached,
+  withSticker,
+} from './milestones.ts'
 import type { Flat } from './milestones.ts'
 
 const NEW: Flat = {
@@ -90,4 +96,25 @@ test('two who move in together have both of their milestones', () => {
     box: 5,
     two: 3,
   })
+})
+
+test('a sticker goes in once, and only when it is unlocked', () => {
+  const reached = { box: 5, two: 9 }
+  assert.deepEqual(withSticker({ reached }, 'box'), ['box'])
+  assert.deepEqual(withSticker({ reached, stuck: ['box'] }, 'two'), [
+    'box',
+    'two',
+  ])
+  assert.equal(withSticker({ reached, stuck: ['box'] }, 'box'), null)
+  assert.equal(withSticker({ reached }, 'jail'), null)
+  assert.equal(withSticker({}, 'box'), null)
+})
+
+test('two who move in together have both of their stickers', () => {
+  assert.deepEqual(mergeStuck(['box', 'two'], ['two', 'fish']), [
+    'box',
+    'two',
+    'fish',
+  ])
+  assert.deepEqual(mergeStuck(), [])
 })
