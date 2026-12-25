@@ -1,9 +1,8 @@
 import { asset } from '~/assets'
 import { cn } from 'cn'
-import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentRef, ReactNode, Ref, RefObject } from 'react'
+import type { ReactNode, Ref, RefObject } from 'react'
 import {
   Fog,
   MathUtils,
@@ -23,7 +22,7 @@ import { isAboard } from '../world/aboard'
 import { YOU, isSomebodyMoving } from '../world/bodies'
 import { serverNow } from '../clock'
 import { Pace, useDots } from '../world/frames'
-import { BREATHING_ROOM_S, HARDLY_MOVING_S } from '../world/pace'
+import { HARDLY_MOVING_S } from '../world/pace'
 import { useShadows } from '../world/shadows'
 import { Person } from '../world/person'
 import { pictureTilt } from '../features/drinks/tipsy'
@@ -41,7 +40,6 @@ import type { Spot } from '../world/spot'
 import { isKind } from '../../../convex/lib/rental'
 import { isInTrain, trainFront } from '../features/death/railway'
 import { carNow, isSeat } from '../features/driving/car'
-import { MIDDLE, inPark } from '../features/heidepark/layout'
 import { covers } from '../features/toes/stub'
 import {
   carryOn,
@@ -63,8 +61,7 @@ import { Forest, nearForest } from './forest'
 import { Ground, flow } from './ground'
 import { Sky } from './night'
 import { turnToSeeTalker } from './company'
-import { pins, placeTag, usePin, waitAtEdge } from './pins'
-import type { Pin, Way } from './pins'
+import { pins, usePin } from './pins'
 import { Quarters } from './quarter'
 import { Specks } from './specks'
 import { Streetlife, Cars } from './streetlife'
@@ -74,9 +71,8 @@ import { watcher } from './viewer'
 import { freeSpot, ways } from './ways'
 
 type OutdoorsProps = {
-  view: 'walk' | 'map' | 'window'
-  from: { x: number; z: number } | null
-  hasList: boolean
+  view: 'walk' | 'window'
+  isBehindMap: boolean
   paused: boolean
   look: Look
   carrying: string | null
@@ -110,21 +106,9 @@ const EDGELESS = {
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const LIST_WIDTH_PX = 346
-const listWidth = (window: number) => (window < 640 ? 0 : LIST_WIDTH_PX)
-const KEPT_FREE_FOR_BARS = { top: 72, bottom: 40, side: 16 }
-
 const shortestTurn = (from: number, to: number) =>
   MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI
 
-const OVERVIEW = {
-  look: new Vector3(-20, 0, -8),
-  eye: new Vector3(-80, 218, 215),
-}
-const PARK_OVERVIEW = {
-  look: new Vector3(MIDDLE.x + 50, 0, MIDDLE.z),
-  eye: new Vector3(MIDDLE.x + 30, 650, MIDDLE.z + 440),
-}
 const UP = new Vector3(0, 1, 0)
 
 export default function Outdoors(props: OutdoorsProps) {
@@ -142,31 +126,9 @@ export default function Outdoors(props: OutdoorsProps) {
   )
 }
 
-const MAP_SETTLES_AFTER_S = 0.5
-const MAP_LIES_STILL_BELOW_M = 0.02
-
-function Asks({
-  view,
-  onStrain,
-}: Pick<OutdoorsProps, 'view'> & { onStrain: () => void }) {
-  const still = useRef(0)
-  const last = useRef(new Vector3())
-  useFrame(({ camera }, delta) => {
-    const lies =
-      view === 'map' &&
-      last.current.distanceTo(camera.position) < MAP_LIES_STILL_BELOW_M
-    last.current.copy(camera.position)
-    still.current = lies ? still.current + delta : 0
-  })
-  const isLazy = () => still.current > MAP_SETTLES_AFTER_S
-  return (
-    <Pace
-      name="Town"
-      isLazy={isLazy}
-      most={() => (isLazy() ? BREATHING_ROOM_S : HARDLY_MOVING_S)}
-      onStrain={onStrain}
-    />
-  )
+const Unseen = () => {
+  useFrame(() => {}, 1)
+  return null
 }
 
 function Arrived({ onArrive }: { onArrive: () => void }) {
@@ -179,7 +141,7 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
 }
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
-  const { offer, partner, view, hidden } = props
+  const { offer, partner, view, hidden, isBehindMap } = props
   const { dpr, giveIn } = useDots('town', 1.75)
   const body = useRef<Group>(null)
   const [arrived, setArrived] = useState(false)
@@ -199,7 +161,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
       >
         <Suspense fallback={null}>
           <Sky />
-          {view !== 'map' && !hidden && <Fall />}
+          {!hidden && <Fall />}
           <PlaceLight name="sky" intensity={1.5} dark={0.3} />
           <Ground town={town} />
           <Quarters town={town} />
@@ -210,13 +172,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             <Watch town={town} />
           ) : (
             <>
-              <Walk
-                key={visit.count}
-                {...props}
-                view={view}
-                town={town}
-                body={body}
-              />
+              <Walk key={visit.count} {...props} town={town} body={body} />
               <group ref={body} visible={false}>
                 <Person
                   look={props.look}
@@ -238,7 +194,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
                   ? null
                   : partner.carrying
               }
-              tag={view === 'map' ? undefined : partner.tag}
+              tag={partner.tag}
               drunk={partnerDrunk}
               ill={partnerIll}
             />
@@ -258,12 +214,20 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
             </LetGo>
           )}
           <Specks />
-          {!props.paused && !hidden && <Asks view={view} onStrain={giveIn} />}
+          {!props.paused && !hidden && (
+            <Pace
+              name="Town"
+              isLazy={() => isBehindMap}
+              most={() => HARDLY_MOVING_S}
+              onStrain={giveIn}
+            />
+          )}
+          {isBehindMap && <Unseen />}
           <Arrived onArrive={() => setArrived(true)} />
         </Suspense>
       </Canvas>
       {!arrived && !hidden && props.waiting}
-      {offer && view === 'walk' && !hidden && (
+      {offer && view === 'walk' && !hidden && !isBehindMap && (
         <Use key={offer.at.id} {...offer} />
       )}
     </>
@@ -278,7 +242,7 @@ function Use(offer: Offered) {
   ).current
   return (
     <div
-      ref={usePin('near', at, 'offer')}
+      ref={usePin('near', at)}
       className="invisible absolute top-0 left-0 z-[8]"
     >
       <div className="-translate-x-1/2 -translate-y-1/2">
@@ -334,9 +298,7 @@ function shineOn(
 }
 
 const SHADOWS_FOLLOW_AFTER_M = 3
-const MAP_SHADOWS_EVERY_S = 0.5
 const CLEAR_SHADOWS_WITHIN_M = 16
-const UNNOTICED_SHADOW_OFFSET = 0.02
 
 function Watch({ town }: { town: Town }) {
   const forest = useForest(town)
@@ -375,16 +337,13 @@ function Watch({ town }: { town: Town }) {
 
 function Walk({
   town,
-  view,
-  from,
-  hasList,
+  isBehindMap,
   spots,
   onNear,
   body,
   blocks,
   neighbours,
-}: Omit<OutdoorsProps, 'view'> & {
-  view: 'walk' | 'map'
+}: OutdoorsProps & {
   town: Town
   body: RefObject<Group | null>
 }) {
@@ -404,7 +363,6 @@ function Walk({
   )
   const canvas = useThree((state) => state.gl.domElement)
   const sun = useRef<DirectionalLight>(null)
-  const controls = useRef<ComponentRef<typeof MapControls>>(null)
   const eye = useRef({
     yaw: walker.turn,
     tilt: 0.08,
@@ -421,20 +379,13 @@ function Walk({
       ? { yaw: seat.turn, far: CAMERA_BEHIND_YOU.sitting }
       : { yaw: null, far: CAMERA_BEHIND_YOU.standing }
   }, [seat])
-  const look = useRef(new Vector3(walker.x, 1.5, walker.z))
-  const height = useRef(view === 'map' ? 1 : 0)
   const planted = useRef<readonly [number, number] | null>(null)
   const lastNear = useRef<string | null>(null)
-  const mapReady = useRef(false)
   const last = useRef({ x: walker.x, z: walker.z })
   const used = useRef(0)
-  const shaded = useRef({ x: 0, z: 0, half: 0 })
-  const isMapStill = useRef(false)
   const lit = useRef(new Vector3(Infinity))
-  const wasIndoors = useRef<boolean | null>(null)
 
   useEffect(() => {
-    if (view !== 'walk') return
     let from: { x: number; y: number } | null = null
     const down = (event: PointerEvent) => {
       from = { x: event.clientX, y: event.clientY }
@@ -476,32 +427,18 @@ function Walk({
       canvas.removeEventListener('pointercancel', up)
       canvas.removeEventListener('wheel', wheel)
     }
-  }, [canvas, view])
-
-  const overview = useRef({
-    eye: OVERVIEW.eye.clone(),
-    look: OVERVIEW.look.clone(),
-  })
-  const isInPark = !from && inPark(walker)
-  useEffect(() => {
-    if (view !== 'map') return
-    const { eye, look } = isInPark ? PARK_OVERVIEW : OVERVIEW
-    overview.current = { eye: eye.clone(), look: look.clone() }
-  }, [view, isInPark])
+  }, [canvas])
 
   useFrame(({ camera, size, scene }, delta) => {
     const seconds = Math.min(delta, 0.1)
     flow.value += seconds
     const now = eye.current
 
-    const you = from ?? walker
-    const cameOut = wasIndoors.current === true && !from
-    wasIndoors.current = from !== null
     const jumped =
-      cameOut || Math.hypot(you.x - last.current.x, you.z - last.current.z) > 6
-    const riding = carryOn(level, view === 'walk', seconds)
+      Math.hypot(walker.x - last.current.x, walker.z - last.current.z) > 6
+    const riding = carryOn(level, !isBehindMap, seconds)
     const follows = riding ? (riding.follow ?? CAMERA_IN_CAR) : null
-    if (!from && (jumped || !planted.current)) {
+    if (jumped || !planted.current) {
       if (!riding) {
         const [x, z] = freeSpot(solid(level), [walker.x, walker.z])
         walker.x = x
@@ -510,7 +447,7 @@ function Walk({
       now.yaw = walker.turn
       now.tilt = 0.08
     }
-    if (view === 'walk') {
+    if (!isBehindMap) {
       const forward = { x: Math.sin(now.yaw), z: Math.cos(now.yaw) }
       if (!riding) step(level, forward, seconds)
       now.held = Math.max(0, now.held - seconds)
@@ -537,20 +474,20 @@ function Walk({
         onNear(nearest)
       }
     }
-    last.current = { x: you.x, z: you.z }
+    last.current = { x: walker.x, z: walker.z }
     if (
       !planted.current ||
-      Math.hypot(planted.current[0] - you.x, planted.current[1] - you.z) > 6
+      Math.hypot(planted.current[0] - walker.x, planted.current[1] - walker.z) >
+        6
     ) {
-      planted.current = [you.x, you.z]
-      forest.around(you.x, you.z)
+      planted.current = [walker.x, walker.z]
+      forest.around(walker.x, walker.z)
     }
 
-    const head = new Vector3(you.x, follows?.height ?? 1.55, you.z)
-    const seen =
-      riding && view === 'walk'
-        ? rideView(shortestTurn(walker.turn, now.yaw), now.tilt)
-        : null
+    const head = new Vector3(walker.x, follows?.height ?? 1.55, walker.z)
+    const seen = riding
+      ? rideView(shortestTurn(walker.turn, now.yaw), now.tilt)
+      : null
     const drives = isSeat(riding?.move)
       ? carNow().speed
       : (riding?.speed?.() ?? 0)
@@ -588,8 +525,7 @@ function Walk({
       reach = Math.max(0.6, r - 0.45)
       break
     }
-    if (body.current)
-      body.current.visible = !from && (reach > 1.5 || view === 'map')
+    if (body.current) body.current.visible = reach > 1.5
     const streetEye = head.clone().addScaledVector(back, reach)
     streetEye.y = Math.max(0.35, streetEye.y + 0.25)
     const streetLook = head
@@ -601,55 +537,21 @@ function Walk({
     }
     camera.up.copy(seen && !calm() ? seen.up : UP)
 
-    const goal = view === 'map' ? 1 : 0
-    height.current =
-      calm() || jumped
-        ? goal
-        : MathUtils.clamp(
-            height.current + Math.sign(goal - height.current) * seconds * 0.8,
-            Math.min(goal, height.current),
-            Math.max(goal, height.current),
-          )
-    const t = MathUtils.smootherstep(height.current, 0, 1)
-    const above = height.current === 1
-    if (controls.current) controls.current.enabled = above
-    if (above && controls.current) {
-      if (!mapReady.current) {
-        mapReady.current = true
-        camera.position.copy(overview.current.eye)
-        controls.current.target.copy(overview.current.look)
-      }
-      controls.current.update()
-      overview.current.eye.copy(camera.position)
-      overview.current.look.copy(controls.current.target)
-      look.current.copy(controls.current.target)
-    } else {
-      mapReady.current = false
-      camera.position.lerpVectors(streetEye, overview.current.eye, t)
-      look.current.lerpVectors(streetLook, overview.current.look, t)
-      camera.lookAt(look.current)
-      if (!seen) camera.rotateZ(pictureTilt() * (1 - t))
-    }
-    const distance = camera.position.distanceTo(look.current)
+    camera.position.copy(streetEye)
+    camera.lookAt(streetLook)
+    if (!seen) camera.rotateZ(pictureTilt())
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = MathUtils.lerp(58 + rush * VIEW_AT_SPEED.fov, 38, t)
-      camera.near = MathUtils.lerp(0.2, 6, t * t)
-      camera.setViewOffset(
-        size.width,
-        size.height,
-        hasList ? (-listWidth(size.width) / 2) * t : 0,
-        hasList && listWidth(size.width) ? 0 : size.height * 0.2 * t,
-        size.width,
-        size.height,
-      )
+      camera.fov = 58 + rush * VIEW_AT_SPEED.fov
+      camera.near = 0.2
+      camera.updateProjectionMatrix()
     }
     if (scene.fog instanceof Fog) {
-      scene.fog.near = MathUtils.lerp(160, distance * 1.6, t)
-      scene.fog.far = MathUtils.lerp(3200, distance * 9 + 5000, t)
+      scene.fog.near = 160
+      scene.fog.far = 3200
     }
 
     if (sun.current) {
-      const { x: midX, z: midZ } = seen?.at ?? you
+      const { x: midX, z: midZ } = seen?.at ?? walker
       const ahead = new Vector3(
         midX + Math.sin(now.yaw) * 26,
         0,
@@ -657,25 +559,13 @@ function Walk({
       )
       if (!(lit.current.distanceTo(ahead) < SHADOWS_FOLLOW_AFTER_M))
         lit.current.copy(ahead)
-      const middle = t > 0.5 ? look.current : lit.current
-      const half = t > 0.5 ? MathUtils.clamp(distance * 0.8, 90, 1100) : 46
-      shineOn(sun.current, middle, half)
-      const { x, z } = middle
-      const off = Math.max(
-        Math.abs(x - shaded.current.x),
-        Math.abs(z - shaded.current.z),
-        Math.abs(half - shaded.current.half),
-      )
-      isMapStill.current = above && off < half * UNNOTICED_SHADOW_OFFSET
-      if (!isMapStill.current) shaded.current = { x, z, half }
+      shineOn(sun.current, lit.current, 46)
     }
     camera.updateMatrixWorld()
     movePins(camera, size.width, size.height)
   })
   useShadows(() => {
-    if (isMapStill.current) return MAP_SHADOWS_EVERY_S
     const moves =
-      view === 'map' ||
       rideView(0, 0) !== null ||
       Math.abs(carNow().speed) > 0.1 ||
       neighbours.some(
@@ -689,16 +579,6 @@ function Walk({
     <>
       <Sun ref={sun} />
       <Forest town={town} near={forest} />
-      <MapControls
-        ref={controls}
-        enabled={false}
-        minDistance={90}
-        maxDistance={11_000}
-        maxPolarAngle={1.25}
-        zoomSpeed={1.2}
-        screenSpacePanning={false}
-      />
-      <You view={view} from={from} />
     </>
   )
 }
@@ -706,134 +586,24 @@ function Walk({
 const point = new Vector3()
 
 export function movePins(camera: Camera, width: number, height: number) {
-  const seen = (pin: Pin) => {
-    point.set(...pin.at()).project(camera)
+  if (!pins.size) return
+  const taken = boxesOver()
+  for (const { element, at } of pins.values()) {
+    point.set(...at()).project(camera)
     const front = point.z < 1 ? 1 : -1
     const x = ((point.x * front + 1) / 2) * width
     const y = ((1 - point.y * front) / 2) * height
-    const inside = front > 0 && x > 0 && x < width && y > 0 && y < height
-    return { x, y, inside, behind: front < 0 }
-  }
-  const put = ({ element }: Pin, x: number, y: number) => {
+    const left = MathUtils.clamp(x, 80, width - 80)
+    const top = MathUtils.clamp(y, 100, height - 90)
+    const { offsetWidth, offsetHeight } = element
+    const box = {
+      left: left - offsetWidth / 2,
+      top: top - offsetHeight / 2,
+      right: left + offsetWidth / 2,
+      bottom: top + offsetHeight / 2,
+    }
+    const way = dodge(box, taken, { width, height })
     element.style.visibility = 'visible'
-    element.style.transform = `translate(${x}px, ${y}px)`
+    element.style.transform = `translate(${left + way.x}px, ${top + way.y}px)`
   }
-  const all = [...pins.values()]
-  const tags = all.filter(({ kind }) => kind === 'tag')
-  tags.sort((one, two) =>
-    one.element.compareDocumentPosition(two.element) &
-    Node.DOCUMENT_POSITION_FOLLOWING
-      ? -1
-      : 1,
-  )
-  const taken = all.length ? boxesOver() : []
-
-  for (const pin of all) {
-    if (pin.kind !== 'offer' && pin.kind !== 'token') continue
-    const { x, y, inside } = seen(pin)
-    if (pin.kind === 'offer') {
-      const left = MathUtils.clamp(x, 80, width - 80)
-      const top = MathUtils.clamp(y, 100, height - 90)
-      const { offsetWidth, offsetHeight } = pin.element
-      const box = {
-        left: left - offsetWidth / 2,
-        top: top - offsetHeight / 2,
-        right: left + offsetWidth / 2,
-        bottom: top + offsetHeight / 2,
-      }
-      const way = dodge(box, taken, { width, height })
-      put(pin, left + way.x, top + way.y)
-      continue
-    }
-    if (!inside) {
-      pin.element.style.visibility = 'hidden'
-      continue
-    }
-    put(pin, x, y)
-    taken.push({ left: x - 20, top: y - 20, right: x + 20, bottom: y + 20 })
-  }
-  const waiting: Array<{ pin: Pin; at: ReturnType<typeof seen> }> = []
-  for (const pin of tags) {
-    const { element } = pin
-    const at = seen(pin)
-    const { x, y, inside } = at
-    element.toggleAttribute('data-away', false)
-    const size = { width: element.offsetWidth, height: element.offsetHeight }
-    const placed = inside
-      ? placeTag({ x, y }, size, taken, sides.get(element))
-      : null
-    if (!placed) {
-      if (pin.stays) waiting.push({ pin, at })
-      else element.style.visibility = 'hidden'
-      continue
-    }
-    sides.set(element, placed.way)
-    element.toggleAttribute('data-left', placed.way.isLeft)
-    put(pin, placed.box.left, placed.box.top)
-    taken.push(placed.box)
-  }
-  for (const { pin, at } of waiting) {
-    const { element } = pin
-    element.toggleAttribute('data-away', true)
-    const placed = waitAtEdge(
-      at,
-      { width: element.offsetWidth, height: element.offsetHeight },
-      {
-        left:
-          listWidth(width) + (listWidth(width) ? 8 : KEPT_FREE_FOR_BARS.side),
-        top: KEPT_FREE_FOR_BARS.top,
-        right: width - KEPT_FREE_FOR_BARS.side,
-        bottom: listWidth(width)
-          ? height - KEPT_FREE_FOR_BARS.bottom
-          : height * 0.62 - 124,
-      },
-      taken,
-    )
-    if (!placed) {
-      element.style.visibility = 'hidden'
-      continue
-    }
-    element.toggleAttribute('data-left', Math.abs(placed.toward) < 90)
-    element.style.setProperty('--toward', `${placed.toward}deg`)
-    put(pin, placed.box.left, placed.box.top)
-    taken.push(placed.box)
-  }
-  for (const pin of all) {
-    if (pin.kind) continue
-    const { x, y, inside } = seen(pin)
-    const half = (pin.element.firstElementChild as HTMLElement).offsetWidth / 2
-    const isFree = !taken.some(
-      ({ left, top, right, bottom }) =>
-        x + half > left && x - half < right && y + 10 > top && y - 10 < bottom,
-    )
-    if (inside && isFree) put(pin, x, y)
-    else pin.element.style.visibility = 'hidden'
-  }
-}
-
-const sides = new WeakMap<HTMLElement, Way>()
-
-function You({ view, from }: Pick<OutdoorsProps, 'view' | 'from'>) {
-  const ring = useRef<Group>(null)
-  useFrame(({ camera }) => {
-    if (!ring.current) return
-    const { x, z } = from ?? walker
-    ring.current.position.set(x, 0.1, z)
-    ring.current.scale.setScalar(
-      Math.max(1, camera.position.distanceTo(ring.current.position) / 60),
-    )
-  })
-  return (
-    <group ref={ring} visible={view === 'map'}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={6}>
-        <ringGeometry args={[0.75, 1.05, 40]} />
-        <meshBasicMaterial
-          color="#ffd257"
-          toneMapped={false}
-          depthTest={false}
-          transparent
-        />
-      </mesh>
-    </group>
-  )
 }

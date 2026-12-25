@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { meet } from '../ui/boxes.ts'
-import { placeTag, waitAtEdge } from './pins.ts'
+import { placeTag, waitAtEdge } from './tags.ts'
 import type { Box } from '../ui/boxes.ts'
 
 const size = { width: 100, height: 36 }
@@ -45,7 +45,7 @@ test('without any room there is no tag', () => {
 })
 
 const area = { left: 354, top: 72, right: 1424, bottom: 860 }
-const seen = (x: number, y: number, behind = false) => ({ x, y, behind })
+const seen = (x: number, y: number) => ({ x, y })
 
 test('a place outside waits at the edge and points there', () => {
   const left = waitAtEdge(seen(-900, 500), size, area, [])
@@ -54,11 +54,6 @@ test('a place outside waits at the edge and points there', () => {
   assert.deepEqual([right?.box.right, right?.toward], [area.right, 0])
   const below = waitAtEdge(seen(700, 2000), size, area, [])
   assert.deepEqual([below?.box.bottom, below?.toward], [area.bottom, 90])
-})
-
-test('a place behind the camera never waits in the middle', () => {
-  const back = waitAtEdge(seen(900, 600, true), size, area, [])
-  assert.equal(back?.box.bottom, area.bottom)
 })
 
 test('tags at the same edge do not cover each other', () => {

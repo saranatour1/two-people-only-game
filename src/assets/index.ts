@@ -1,4 +1,4 @@
-const urls = import.meta.glob<string>('./*/**', {
+const urls = import.meta.glob<string>(['./*/**', '!./map/*/**'], {
   eager: true,
   query: '?url',
   import: 'default',

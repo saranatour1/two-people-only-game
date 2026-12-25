@@ -117,7 +117,9 @@ shapes are filled in where the map says nothing.
 (Sentinel-2, scene S2A_32UND_20260813_1_L2A), coloured with the map data above.
 
 The buildings, the landmarks, the cars and the train are modelled for this game,
-and `from-museum.webp` is a picture of them.
+and `from-museum.webp` is a picture of them. The pictures in `src/assets/map` show
+the same town and the park, so they contain the map data and the satellite data
+named above. `streets.webp` there is made from `town.json` and `surfaces.webp`.
 Names on shops are invented.
 
 ## Everything else

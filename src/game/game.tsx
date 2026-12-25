@@ -700,7 +700,7 @@ export function Game() {
         }
       : null
 
-  const outside = place === 'town' || overTown || looksOut
+  const outside = (place === 'town' && !working) || looksOut
   const hasBeenOut = useRef(false)
   if (home && outside) hasBeenOut.current = true
 
@@ -851,9 +851,8 @@ export function Game() {
             <Outdoors
               hidden={!outside}
               waiting={onTheWay}
-              view={looksOut ? 'window' : overTown ? 'map' : 'walk'}
-              from={mapFrom}
-              hasList={!home.me.shift}
+              view={looksOut ? 'window' : 'walk'}
+              isBehindMap={overTown}
               paused={dressing}
               look={look}
               carrying={carrying}
@@ -892,6 +891,7 @@ export function Game() {
           onHome={() =>
             place === 'flat' ? setMapOpen(false) : go('flat', inHall(outfit))
           }
+          waiting={onTheWay}
         />
       )}
       {home && !deciding && (
