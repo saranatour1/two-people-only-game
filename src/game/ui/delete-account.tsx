@@ -52,7 +52,7 @@ export function DeleteAccount({
       <p className="text-sm">
         {house &&
           (partnerName
-            ? `${partnerName} keeps the flat, ${house.petName} and the money. The diary will call you “${DELETED_PLAYER_NAME}”. `
+            ? `${partnerName} keeps the flat, ${house.petName} and the money. The diary will call you “${DELETED_PLAYER_NAME}”, and your messages are deleted. `
             : `The flat, the money and ${house.petName} go too. `)}
         {partnerName && family?.married && 'Your marriage ends. '}
         You cannot undo this.

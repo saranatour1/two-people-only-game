@@ -20,6 +20,7 @@ import { gather } from './gather'
 import { heidepark } from './heidepark'
 import { insurance } from './insurance'
 import { kitchen } from './kitchen'
+import { messages } from './messages'
 import { milestones } from './milestones'
 import { museum } from './museum'
 import { obsessions } from './obsessions'
@@ -80,6 +81,7 @@ const FEATURES = {
   insurance,
   people,
   forum,
+  messages,
   obsessions,
   closet,
   calendar,

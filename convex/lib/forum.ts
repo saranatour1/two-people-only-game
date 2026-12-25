@@ -10,6 +10,8 @@ import {
   TOPICS,
 } from './forumLines.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
+import { checkWords, withoutInvisible } from './words.ts'
+import type { Checked } from './words.ts'
 
 export const FORUM_NAME = 'Meckerecke'
 
@@ -82,26 +84,14 @@ export const postValidator = v.union(
   }),
 )
 
-const INVISIBLE_OR_TURNING_CHARACTERS =
-  /[^\P{Cc}\n]|[\u00ad\u061c\u115f\u1160\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/gu
 const LINK =
   /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|xyz|ru|shop)\b/i
 
-type Checked = { text: string } | { problem: string }
-
 export function checkText(raw: string, maxLength: number): Checked {
-  const text = raw
-    .replace(/\r\n?/g, '\n')
-    .replaceAll('\t', ' ')
-    .replace(INVISIBLE_OR_TURNING_CHARACTERS, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(text))
-    return { problem: 'Write something first.' }
-  if (text.length > maxLength)
-    return { problem: `Shorter. ${maxLength} characters at most.` }
-  if (LINK.test(text)) return { problem: 'No links. Use your own words.' }
-  return { text }
+  const checked = checkWords(raw, maxLength)
+  return 'text' in checked && LINK.test(checked.text)
+    ? { problem: 'No links. Use your own words.' }
+    : checked
 }
 
 const plain = (name: string) =>
@@ -124,7 +114,7 @@ export function checkName(
     return { problem: `Pick a name between ${min} and ${max} characters.` }
   if (
     /\p{C}/u.test(text) ||
-    text.replace(INVISIBLE_OR_TURNING_CHARACTERS, '') !== text ||
+    withoutInvisible(text) !== text ||
     !/\p{L}/u.test(text) ||
     mixesAlphabets(text)
   )

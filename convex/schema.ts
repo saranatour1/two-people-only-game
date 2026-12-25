@@ -133,6 +133,7 @@ export default defineSchema({
     seenUntil: v.optional(v.number()),
     look: v.optional(storedLookValidator),
     online: v.optional(v.boolean()),
+    movedInAt: v.optional(v.number()),
     keeps: v.optional(
       v.object({
         deadUntil: v.optional(v.number()),
@@ -191,6 +192,14 @@ export default defineSchema({
   })
     .index('by_householdId', ['householdId'])
     .index('by_building_and_flat', ['building', 'flat']),
+
+  messages: defineTable({
+    roomId: v.id('rooms'),
+    userId: v.id('users'),
+    message: v.string(),
+  })
+    .index('by_roomId', ['roomId'])
+    .index('by_userId', ['userId']),
 
   sessions: defineTable({
     userId: v.id('users'),
