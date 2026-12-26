@@ -62,6 +62,9 @@ export async function arrive(
       householdId: household._id,
     })
   }
+  const copy = household.players?.[userId]?.shiftEndsAt
+  if (user.shift && copy !== user.shift.endsAt)
+    await patchPlayer(ctx, userId, { shiftEndsAt: user.shift.endsAt })
   await runClock(ctx, household)
   await awaitEvent(ctx, household, wasEmpty)
 }

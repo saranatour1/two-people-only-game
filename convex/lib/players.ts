@@ -52,6 +52,7 @@ export async function setShift(
   shift: Shift | undefined,
 ): Promise<void> {
   await storeShift(ctx, userId, shift)
+  await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
 }
 
 export async function sendToJail(
