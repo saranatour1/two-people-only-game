@@ -1,8 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalQuery, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
@@ -11,21 +10,26 @@ import { requireUser, requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
-import { usersIn } from './lib/residents'
 import { openRoom, syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
 import {
   endVisitEarlier,
   extendVisit,
+  isOnline,
   looksLater,
   noteNextLook,
   partnerStepOf,
   presenceOf,
   stepOf,
+  setOnline,
   storeSession,
-  updateStoredSpot,
+  storeStep,
+  updateStoredStep,
 } from './lib/sessions'
+import type { Going, Spot } from './lib/sessions'
+import { playerOf, playersIn, userOf } from './lib/users'
+import type { User } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
 
 const tabValidator = v.union(
@@ -36,14 +40,11 @@ const tabValidator = v.union(
 const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
-type Spot = Infer<typeof spotValidator>
-type Going = Infer<typeof goingValidator>
-
-async function updateLights(ctx: MutationCtx, user: Doc<'users'>) {
+async function updateLights(ctx: MutationCtx, user: User) {
   if (!user.householdId) return
   const household = await ctx.db.get('households', user.householdId)
   if (!household) return
-  const players = await usersIn(ctx, household._id)
+  const players = await playersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
   if (household.lit !== lit) {
     await ctx.db.patch('households', household._id, { lit })
@@ -59,7 +60,7 @@ export async function arrive(
   userId: Id<'users'>,
   { wasEmpty }: { wasEmpty: boolean },
 ): Promise<void> {
-  const user = await ctx.db.get('users', userId)
+  const user = await playerOf(ctx, userId)
   const household =
     user?.householdId && (await ctx.db.get('households', user.householdId))
   if (!user || !household?.lit) return
@@ -100,16 +101,17 @@ export const checkIn = mutation({
     const user = await requireUser(ctx)
     if (!user.householdId)
       throw new ConvexError('You do not live in a house yet.')
+    const online = await isOnline(ctx, userId)
     const before = await presenceOf(ctx, userId)
     const isFirst = before.seenUntil === undefined
     const household = await ctx.db.get('households', user.householdId)
     await storeSession(ctx, userId, { seenUntil })
     await syncRoom(ctx, user.householdId)
-    if (!user.online || !looksLater(before.looksAt))
+    if (!online || !looksLater(before.looksAt))
       await scheduleCheckOut(ctx, userId, seenUntil)
-    if (user.online && !isFirst) return Date.now()
-    if (!user.online) {
-      await ctx.db.patch('users', user._id, { online: true })
+    if (online && !isFirst) return Date.now()
+    if (!online) {
+      await setOnline(ctx, userId, true)
       await updateLights(ctx, user)
     }
     await arrive(ctx, user._id, { wasEmpty: isFirst || !household?.lit })
@@ -127,9 +129,9 @@ export const checkOut = internalMutation({
       await scheduleCheckOut(ctx, userId, seenUntil)
       return null
     }
-    const user = await ctx.db.get('users', userId)
+    const user = await playerOf(ctx, userId)
     if (!user?.online) return null
-    await ctx.db.patch('users', userId, { online: false })
+    await setOnline(ctx, userId, false)
     if (user.householdId) await endVisit(ctx, userId, user.householdId)
     await updateLights(ctx, user)
     await ctx.scheduler.runAt(
@@ -147,11 +149,11 @@ export const checkOut = internalMutation({
 async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
     throw new ConvexError('Nobody can move like that.')
-  if (await updateStoredSpot(ctx, await requireUserId(ctx), spot, going)) return
+  if (await updateStoredStep(ctx, await requireUserId(ctx), spot, going)) return
   const user = await requireUser(ctx)
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
-  await storeSession(ctx, user._id, { spot, going })
+  await storeStep(ctx, user._id, spot, going)
   await openRoom(ctx, user.householdId)
 }
 
@@ -179,8 +181,8 @@ export const walk = mutation({
 
 async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
-  return user ? await partnerStepOf(ctx, user) : null
+  const user = userId && (await userOf(ctx, userId))
+  return user ? await partnerStepOf(ctx, user._id, user.householdId) : null
 }
 
 export const partnerStep = query({

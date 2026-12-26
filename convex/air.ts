@@ -6,9 +6,9 @@ import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { heal } from './lib/players'
-import { usersIn } from './lib/residents'
 import { payable } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
+import { userOf, usersIn } from './lib/users'
 
 export const hooks: Hooks<'air'> = {}
 
@@ -87,7 +87,7 @@ export const turnHeating = mutation({
       await patchHousehold(ctx, household, { air: next })
       return null
     }
-    const other = await ctx.db.get('users', turnedBy)
+    const other = await userOf(ctx, turnedBy)
     const text = rules.heatingLine(
       { name, dial },
       other?.householdId === household._id

@@ -13,6 +13,9 @@ type Database = {
   delete: (...args: Array<any>) => Promise<void>
 }
 
+const isElsewhere = ([table, id]: Array<unknown>) =>
+  typeof id === 'string' && !REMEMBERED_TABLES.includes(table as string)
+
 function asStored(change: Doc): Doc {
   return Object.fromEntries(
     Object.entries(change).map(([name, value]) => [
@@ -59,6 +62,7 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
   const forgetting =
     (write: (...args: Array<any>) => Promise<void>) =>
     async (...args: Array<any>) => {
+      if (isElsewhere(args)) return write(...args)
       await flush()
       forget()
       await write(...args)
@@ -93,6 +97,8 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
       },
     })
 
+  const patchAtOnce = forgetting(db.patch)
+
   const own: Database = {
     async get(...args) {
       const id: string = args.at(-1)
@@ -112,8 +118,8 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
         : query
     },
     async patch(...args) {
+      if (!REMEMBERED_TABLES.includes(args[0])) return patchAtOnce(...args)
       const [table, id, change]: [string, string, Doc] = args as never
-      if (!REMEMBERED_TABLES.includes(table)) return db.patch(...args)
       writes++
       const stored = asStored(change)
       waiting.set(id, {

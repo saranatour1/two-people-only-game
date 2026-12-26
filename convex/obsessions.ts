@@ -36,9 +36,9 @@ import {
   piecesForSale,
 } from './lib/obsessions'
 import type { Collector, Piece } from './lib/obsessions'
-import { usersIn } from './lib/residents'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import { playersIn, userOf, usersIn } from './lib/users'
 
 type News = typeof newsValidator.type
 
@@ -494,7 +494,7 @@ export const listen = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
-    const partner = (await usersIn(ctx, household._id)).find(
+    const partner = (await playersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
     const collector = partner && collectorIn(household, partner._id)
@@ -529,7 +529,7 @@ export async function soothedByTown(
   userId: Id<'users'>,
   townspersonId: string,
 ): Promise<void> {
-  const user = await ctx.db.get('users', userId)
+  const user = await userOf(ctx, userId)
   if (!user?.householdId) return
   await patchCollector(ctx, user.householdId, userId, ({ obsession }) =>
     sharesObsession(townspersonId, obsession) ? { fedAt: Date.now() } : {},

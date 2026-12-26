@@ -165,6 +165,18 @@ test('writes a flat it has not read before it reads it', async () => {
   assert.deepEqual(await db.get('households', 'a'), { wallet: 4, b: 1 })
 })
 
+test('keeps collecting while other tables are changed', async () => {
+  const { db: plain, written, reads } = fake({ a: { wallet: 5 }, s: {} })
+  const { db } = readingEachDocumentOnce(plain)
+  await db.get('households', 'a')
+  await db.patch('households', 'a', { wallet: 4 })
+  await db.replace('shifts', 's', { pay: 1 })
+  await db.delete('shifts', 's')
+  assert.equal((await db.get('households', 'a')).wallet, 4)
+  assert.equal(written.length, 0)
+  assert.equal(reads.length, 1)
+})
+
 test('says at the end that a write went wrong', async () => {
   const { db: plain } = fake({ a: { wallet: 5 } })
   const refused = async () => {

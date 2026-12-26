@@ -8,12 +8,13 @@ import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { internalMutation, mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
-import { blobLook, lookValidator } from './lib/look'
+import { lookValidator } from './lib/look'
 import { petPlace } from './lib/pet'
-import { freeFlat, usersIn } from './lib/residents'
+import { freeFlat } from './lib/residents'
 import { patchVisits } from './lib/visiting'
 import { doorsAround, syncRoom } from './lib/rooms'
 import { neighboursIn, stepOf } from './lib/sessions'
+import { lookOf, playerOf, userOf, usersIn } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
@@ -24,7 +25,7 @@ async function livesIn(
   householdId: Id<'households'>,
 ): Promise<boolean> {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
+  const user = userId && (await userOf(ctx, userId))
   return user ? user.householdId === householdId : false
 }
 
@@ -70,13 +71,15 @@ export const people = query({
   ),
   handler: async (ctx, { householdId }) => {
     if (!(await livesIn(ctx, householdId))) return []
-    return (await aboutIn(ctx, householdId)).map(
-      ({ user, flat, resident }) => ({
-        userId: user._id,
-        flat,
-        resident,
-        look: blobLook(user.look),
-      }),
+    return await Promise.all(
+      (await aboutIn(ctx, householdId)).map(
+        async ({ user, flat, resident }) => ({
+          userId: user._id,
+          flat,
+          resident,
+          look: await lookOf(ctx, user._id),
+        }),
+      ),
     )
   },
 })
@@ -92,12 +95,9 @@ export const steps = query({
   ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
-    const user = userId && (await ctx.db.get('users', userId))
+    const user = userId && (await userOf(ctx, userId))
     const home = user && user.householdId
-    const rows = home ? await neighboursIn(ctx, home, ['town', 'stairs']) : []
-    return rows.flatMap(({ userId, spot, going = null }) =>
-      spot ? [{ userId, spot, going }] : [],
-    )
+    return home ? await neighboursIn(ctx, home, ['town', 'stairs']) : []
   },
 })
 
@@ -117,7 +117,7 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
       .filter((household) => household !== null)
       .flatMap((household) =>
         (household.residents ?? []).map(async (_id, resident) => {
-          const user = await ctx.db.get('users', _id)
+          const user = await playerOf(ctx, _id)
           return user?.online && doingOf(user, household, now).state === 'free'
             ? [{ user, flat: household.flat!, resident }]
             : []
@@ -146,7 +146,8 @@ export const outside = query({
           const step = await stepOf(ctx, user._id)
           if (step?.spot.place !== 'town' && step?.spot.place !== 'stairs')
             return []
-          return [{ flat, resident, look: blobLook(user.look), ...step }]
+          const look = await lookOf(ctx, user._id)
+          return [{ flat, resident, look, ...step }]
         },
       ),
     )

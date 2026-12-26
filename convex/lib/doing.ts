@@ -1,4 +1,5 @@
 import type { Doc } from '../_generated/dataModel'
+import type { Player } from './users'
 
 export type Doing =
   'dead' | 'hospital' | 'down' | 'jail' | 'work' | 'asleep' | 'free'
@@ -32,7 +33,7 @@ export function doing(
 }
 
 export function doingOf(
-  user: Pick<Doc<'users'>, '_id' | 'shift'>,
+  user: Pick<Player, '_id' | 'shift'>,
   household: Pick<Doc<'households'>, 'players'>,
   now: number,
 ): { state: Doing; until: number | null } {

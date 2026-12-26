@@ -14,6 +14,7 @@ import { checkText } from './lib/forum'
 import { PRIVATE, TOWN, waitSeconds } from './lib/messages'
 import { openRoom, roomOf } from './lib/rooms'
 import { checkWords } from './lib/words'
+import { messagesVisibleFrom, userOf } from './lib/users'
 
 const BATCH = 200
 const MOST_UNREAD = 50
@@ -21,10 +22,14 @@ const TOWN_SHOWN = 50
 
 async function readerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
+  const user = userId && (await userOf(ctx, userId))
   const room = user?.householdId && (await roomOf(ctx, user.householdId))
   if (!user || !room || !room.players.includes(user._id)) return null
-  return { userId: user._id, room, since: user.movedInAt ?? 0 }
+  return {
+    userId: user._id,
+    room,
+    since: await messagesVisibleFrom(ctx, user._id),
+  }
 }
 
 export const list = query({

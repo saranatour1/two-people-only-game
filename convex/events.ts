@@ -6,7 +6,7 @@ import { doingOf } from './lib/doing'
 import { RETRY_WHEN_NOBODY_IS_UP_MS, nextEventTime } from './lib/events'
 import { oneEvent } from './lib/features'
 import { internalMutation } from './lib/functions'
-import { usersIn } from './lib/residents'
+import { playersIn } from './lib/users'
 
 export const happen = internalMutation({
   args: { userId: v.id('users'), householdId: v.id('households') },
@@ -37,7 +37,7 @@ export const due = internalMutation({
   handler: async (ctx, { householdId, at }) => {
     const household = await ctx.db.get('households', householdId)
     if (household?.nextEventAt !== at) return null
-    const here = (await usersIn(ctx, householdId)).filter((one) => one.online)
+    const here = (await playersIn(ctx, householdId)).filter((one) => one.online)
     if (here.length === 0) return null
     const now = Date.now()
     const free = here.filter(

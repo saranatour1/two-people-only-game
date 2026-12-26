@@ -14,9 +14,9 @@ import { isOpenAt } from './lib/hours'
 import { logEvent, patchHousehold } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
-import { usersIn } from './lib/residents'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
+import { playersIn } from './lib/users'
 import { addTrash } from './trash'
 
 type Home = Doc<'households'>
@@ -235,7 +235,7 @@ async function partnerOf(
   household: Home,
   userId: Id<'users'>,
 ) {
-  const residents = await usersIn(ctx, household._id)
+  const residents = await playersIn(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== userId)
   if (!partner) return null
   const { state } = doingOf(partner, household, Date.now())

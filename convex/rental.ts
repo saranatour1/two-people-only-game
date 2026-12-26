@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { mutation } from './lib/functions'
 import { requireHome, requireHousehold } from './lib/access'
@@ -9,11 +9,12 @@ import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/rental'
 import { residentsOf } from './lib/residents'
+import type { User } from './lib/users'
 
 async function handBack(
   ctx: MutationCtx,
   householdId: Id<'households'>,
-  rider: Pick<Doc<'users'>, '_id' | 'name'>,
+  rider: Pick<User, '_id' | 'name'>,
   endedAt: number,
   badSpot?: rules.BadSpot,
 ): Promise<number> {

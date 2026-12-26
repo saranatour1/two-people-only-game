@@ -8,9 +8,9 @@ import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
-import { usersIn } from './lib/residents'
 import * as rules from './lib/settle'
 import { homeQuery, homeView } from './lib/homeView'
+import { userOf, usersIn } from './lib/users'
 
 export async function jobDone(
   ctx: MutationCtx,
@@ -34,7 +34,7 @@ export async function jobDone(
     return
   }
   const [loser, user] = await Promise.all([
-    ctx.db.get('users', debt.who),
+    userOf(ctx, debt.who),
     ctx.db.get('users', userId),
   ])
   if (loser?.householdId !== householdId) return

@@ -10,7 +10,8 @@ import { internalMutation, mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/museum'
-import { residentsOf, usersIn } from './lib/residents'
+import { residentsOf } from './lib/residents'
+import { usersIn } from './lib/users'
 
 const patchMuseum = (
   ctx: MutationCtx,

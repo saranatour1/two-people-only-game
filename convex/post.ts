@@ -9,8 +9,10 @@ import { homeView } from './lib/homeView'
 import { isOpenAt } from './lib/hours'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/post'
-import { residentsOf, usersIn } from './lib/residents'
+import { residentsOf } from './lib/residents'
 import { receiptText } from './lib/store'
+import { playersIn } from './lib/users'
+import type { Player } from './lib/users'
 
 export async function missed(
   ctx: MutationCtx,
@@ -20,9 +22,9 @@ export async function missed(
 ): Promise<boolean> {
   const now = Date.now()
   if (!isOpenAt('post', now)) return false
-  const isUp = (user: Doc<'users'>) =>
+  const isUp = (user: Player) =>
     user.online === true && doingOf(user, household, now).state === 'free'
-  if (!(await usersIn(ctx, household._id)).some(isUp)) return false
+  if (!(await playersIn(ctx, household._id)).some(isUp)) return false
   if (!rules.isMissed(household, itemIds, now, Math.random)) return false
   const wasIn = (await residentsOf(ctx, household._id)).some(
     (user) => isUp(user) && user.spot?.place === 'flat',

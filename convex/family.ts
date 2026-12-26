@@ -7,8 +7,8 @@ import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
-import { usersIn } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
+import { usersIn } from './lib/users'
 
 export const hooks: Hooks<'family'> = {
   movingOut: async (ctx, { householdId }) => {

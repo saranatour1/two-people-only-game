@@ -32,8 +32,8 @@ import {
 import { FIRST_POSTS } from './lib/forumLines'
 import { internalMutation, mutation } from './lib/functions'
 import { patchHousehold } from './lib/house'
-import { usersIn } from './lib/residents'
 import { findTownsperson } from './lib/townspeople'
+import { userOf, usersIn } from './lib/users'
 
 const MINUTE = 60_000
 const TOWN_ANSWERS_AFTER_MS = [
@@ -290,7 +290,7 @@ async function tell(
   userId: Id<'users'>,
   last: Omit<News, 'count'>,
 ) {
-  const user = await ctx.db.get('users', userId)
+  const user = await userOf(ctx, userId)
   if (!user?.householdId) return
   await patchForum(ctx, user.householdId, userId, ({ news }) => ({
     news: { count: (news?.count ?? 0) + 1, ...last },
@@ -619,7 +619,7 @@ async function forgetComment(ctx: MutationCtx, { postId, name }: Comment) {
     if (to === name) await ctx.db.patch('posts', _id, { to: undefined })
   if (post.author.kind !== 'player') return
   const { id } = post.author
-  const householdId = (await ctx.db.get('users', id))?.householdId
+  const householdId = (await userOf(ctx, id))?.householdId
   if (householdId)
     await patchForum(ctx, householdId, id, ({ news }) => ({
       news: news?.from === name ? undefined : news,
