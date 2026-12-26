@@ -21,6 +21,7 @@ import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
+import { isExpired } from '../../convex/lib/joinCode'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
@@ -153,6 +154,7 @@ export function Game() {
   )
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
+  const renewCode = useMutation(api.households.renewCode)
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -183,6 +185,10 @@ export function Game() {
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
   const now = useNow()
+  const openInvite =
+    invite?.status === 'open' && !isExpired(invite.expiresAt, now)
+      ? invite
+      : null
   const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
@@ -803,8 +809,8 @@ export function Game() {
                 ? homeless && sheet === 'name'
                   ? petLook
                   : null
-                : invite?.status === 'open'
-                  ? invite.look
+                : openInvite
+                  ? openInvite.look
                   : joinCode && !invite
                     ? null
                     : PET_LOOKS[0].id
@@ -913,6 +919,7 @@ export function Game() {
           phoneOpen={sheet === 'phone'}
           onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
+          onRenewCode={() => void run(() => renewCode())}
           beckon={
             covered || overTown || looksOut || !added.beckon
               ? null
@@ -986,36 +993,36 @@ export function Game() {
       {!isAuthenticated && !current && (!joinCode || invite) && (
         <SignIn
           title={
-            invite?.status === 'open'
-              ? `${invite.hostName} and ${invite.petName} are waiting`
+            openInvite
+              ? `${openInvite.hostName} and ${openInvite.petName} are waiting`
               : joinCode && invite
-                ? NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+                ? NO_ENTRY[invite.status]
                 : TITLE
           }
           about={
-            invite?.status === 'open'
-              ? `Live with them. Every evening ${invite.petName} picks one lap: yours or ${invite.hostName}’s.`
+            openInvite
+              ? `Live with them. Every evening ${openInvite.petName} picks one lap: yours or ${openInvite.hostName}’s.`
               : joinCode
                 ? 'Ask for a new link, or adopt a pet of your own.'
                 : ABOUT
           }
           onSubmit={() => {
-            joinOnArrival.current = invite?.status === 'open'
+            joinOnArrival.current = openInvite !== null
           }}
         />
       )}
       {isAuthenticated && deciding && invite && !alreadyIn && (
         <Card
           title={
-            invite.status === 'open'
+            openInvite
               ? home
-                ? `Leave ${home.house.petName} for ${invite.petName}?`
-                : `${invite.hostName} and ${invite.petName} are waiting`
-              : NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+                ? `Leave ${home.house.petName} for ${openInvite.petName}?`
+                : `${openInvite.hostName} and ${openInvite.petName} are waiting`
+              : NO_ENTRY[invite.status]
           }
         >
           <div className="grid gap-3.5">
-            {invite.status === 'open' && (
+            {openInvite && (
               <Button
                 className="h-12 text-base"
                 onClick={() =>
@@ -1097,7 +1104,12 @@ export function Game() {
         />
       )}
       {home && sheet === 'invite' && (
-        <InviteSheet house={home.house} onClose={() => closeIntro('invite')} />
+        <InviteSheet
+          house={home.house}
+          now={now}
+          onRenew={() => void run(() => renewCode())}
+          onClose={() => closeIntro('invite')}
+        />
       )}
       {home && partner && sheet === 'evening' && (
         <EveningSheet
@@ -1184,7 +1196,9 @@ const ROOMS = {
 }
 
 const NO_ENTRY = {
+  open: 'That invite has expired',
   full: 'Two people already live there',
+  yours: 'You already live there',
   missing: 'That invite does not work',
 }
 
