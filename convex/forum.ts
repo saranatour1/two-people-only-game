@@ -38,6 +38,7 @@ import {
 } from './lib/posts'
 import type { Written } from './lib/posts'
 import { userOf, usersIn } from './lib/users'
+import { setVote, voteBy } from './lib/votes'
 import { getHousehold, patchHousehold, playerPatcher } from './lib/household'
 
 const MINUTE = 60_000
@@ -80,6 +81,7 @@ async function show(ctx: QueryCtx, row: Written, userId: Id<'users'>) {
     comments: row.postId ? 0 : await countComments(ctx, row),
     townsperson: row.townspersonId ?? null,
     mine: isBy(row, userId),
+    myVote: isBy(row, userId) ? 0 : await voteBy(ctx, row._id, { userId }),
     to: (answered ? answered.name : row.to) ?? null,
   }
 }
@@ -272,7 +274,7 @@ export const answer = internalMutation({
     const line = answerTo(post.text, { from, said, random: Math.random })
     if (!line) return null
     await writeAsTown(ctx, line, { postId })
-    await ctx.db.patch('posts', postId, { score: post.score + line.vote })
+    await setVote(ctx, post, { townspersonId: line.by }, line.vote)
     if (post.userId)
       await tell(ctx, post.userId, {
         postId,
@@ -362,7 +364,7 @@ export const vote = mutation({
     const row = await requireWritten(ctx, id)
     if (isBy(row, user._id))
       throw new ConvexError('Of course you agree with yourself.')
-    if (value) await ctx.db.patch('posts', id, { score: row.score + value })
+    await setVote(ctx, row, { userId: user._id }, value)
     return null
   },
 })
@@ -470,7 +472,16 @@ export async function forgetAuthor(
       .take(BATCH)),
   ]
   for (const { _id } of reports) await ctx.db.delete('reports', _id)
-  return rows.length > 0 || reports.length > 0
+  const votes = await ctx.db
+    .query('votes')
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .take(FORGET_AT_ONCE)
+  for (const { postId, _id } of votes) {
+    const about = await writtenAt(ctx, postId)
+    if (about) await setVote(ctx, about, { userId }, 0)
+    else await ctx.db.delete('votes', _id)
+  }
+  return rows.length > 0 || reports.length > 0 || votes.length > 0
 }
 
 async function takeBackOldVote(ctx: MutationCtx, row: Doc<'posts'>) {
@@ -502,6 +513,12 @@ export const clear = internalMutation({
   returns: v.null(),
   handler: async (ctx, { id }) => {
     const votes = await ctx.db
+      .query('votes')
+      .withIndex('by_postId_and_userId_and_townspersonId', (q) =>
+        q.eq('postId', id),
+      )
+      .take(BATCH)
+    const oldVotes = await ctx.db
       .query('posts')
       .withIndex('by_votedOn_and_author', (q) => q.eq('votedOn', id))
       .take(BATCH)
@@ -514,12 +531,13 @@ export const clear = internalMutation({
       .withIndex('by_postId', (q) => q.eq('postId', id))
       .take(BATCH)
     for (const { _id } of reports) await ctx.db.delete('reports', _id)
-    for (const { _id } of [...votes, ...comments])
+    for (const { _id } of votes) await ctx.db.delete('votes', _id)
+    for (const { _id } of [...oldVotes, ...comments])
       await ctx.db.delete('posts', _id)
     for (const { _id } of comments)
       await ctx.scheduler.runAfter(0, internal.forum.clear, { id: _id })
     await commentCount.reset(ctx, id)
-    if (votes.length === BATCH || comments.length === BATCH)
+    if ([votes, oldVotes, comments].some(({ length }) => length === BATCH))
       await ctx.scheduler.runAfter(0, internal.forum.clear, { id })
     return null
   },

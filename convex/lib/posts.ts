@@ -3,6 +3,7 @@ import { components } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { findTownsperson } from './townspeople'
+import { moveVote } from './votes'
 
 type Row = Doc<'posts'>
 type OldRow = Extract<Row, { type: 'post' | 'comment' }>
@@ -84,7 +85,8 @@ const lastCommentBy = (
     .first()
 
 export async function movePost(ctx: MutationCtx, row: Row): Promise<void> {
-  if (!isOld(row) || row.type === 'vote') return
+  if (!isOld(row)) return
+  if (row.type === 'vote') return await moveVote(ctx, row)
   const { _id, _creationTime, to, comments, ...written } = writtenIn(row)!
   const { postId, townspersonId, name } = written
   const answered =

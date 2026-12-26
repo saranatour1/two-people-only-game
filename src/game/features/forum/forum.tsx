@@ -386,12 +386,21 @@ function Votes({ row, run }: { row: Written; run: Run }) {
       type="button"
       aria-label={value === 1 ? 'I hate that too' : 'I like that'}
       title={value === 1 ? 'I hate that too' : 'I like that'}
+      aria-pressed={row.myVote === value}
       onClick={() =>
-        void vote({ id: row._id, value }).catch((error) =>
-          run(() => Promise.reject(error)),
-        )
+        void vote({
+          id: row._id,
+          value: row.myVote === value ? 0 : value,
+        }).catch((error) => run(() => Promise.reject(error)))
       }
-      className="grid size-7 place-items-center rounded-lg text-muted-foreground/60 hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+      className={cn(
+        'grid size-7 place-items-center rounded-lg hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring',
+        row.myVote !== value
+          ? 'text-muted-foreground/60'
+          : value === 1
+            ? 'text-destructive'
+            : 'text-primary',
+      )}
     >
       <VoteIcon down={value === -1} />
     </button>

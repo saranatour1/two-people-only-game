@@ -408,6 +408,19 @@ export default defineSchema({
     .index('by_votedOn_and_author', ['votedOn', 'author'])
     .index('by_author', ['author']),
 
+  votes: defineTable({
+    postId: v.id('posts'),
+    userId: v.optional(v.id('users')),
+    townspersonId: v.optional(v.string()),
+    isUp: v.boolean(),
+  })
+    .index('by_postId_and_userId_and_townspersonId', [
+      'postId',
+      'userId',
+      'townspersonId',
+    ])
+    .index('by_userId', ['userId']),
+
   reports: defineTable(
     v.union(
       v.object({

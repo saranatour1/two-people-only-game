@@ -203,6 +203,7 @@ import type * as lib_trouble from "../lib/trouble.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_visiting from "../lib/visiting.js";
 import type * as lib_visits from "../lib/visits.js";
+import type * as lib_votes from "../lib/votes.js";
 import type * as lib_walkies from "../lib/walkies.js";
 import type * as lib_witnesses from "../lib/witnesses.js";
 import type * as lib_words from "../lib/words.js";
@@ -445,6 +446,7 @@ declare const fullApi: ApiFromModules<{
   "lib/users": typeof lib_users;
   "lib/visiting": typeof lib_visiting;
   "lib/visits": typeof lib_visits;
+  "lib/votes": typeof lib_votes;
   "lib/walkies": typeof lib_walkies;
   "lib/witnesses": typeof lib_witnesses;
   "lib/words": typeof lib_words;
