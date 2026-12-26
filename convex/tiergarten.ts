@@ -3,12 +3,11 @@ import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
 import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
-import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent } from './lib/house'
 import { heal } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { partnerWithin } from './lib/residents'
 import * as rules from './lib/tiergarten'
 import { refresh } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
@@ -58,19 +57,8 @@ async function partnerBeside(
   household: Household<'players'>,
   user: Spotted,
 ) {
-  const residents = await residentsOf(ctx, household._id)
-  const partner = residents.find(({ _id }) => _id !== user._id)
-  if (
-    !partner?.online ||
-    doingOf(partner, household, Date.now()).state !== 'free' ||
-    !benchSatOn(partner) ||
-    !partner.spot ||
-    !user.spot ||
-    Math.hypot(user.spot.x - partner.spot.x, user.spot.z - partner.spot.z) >
-      rules.BESIDE
-  )
-    return null
-  return partner
+  const partner = await partnerWithin(ctx, household, user, rules.BESIDE)
+  return partner && benchSatOn(partner) ? partner : null
 }
 
 export const sitDown = mutation({

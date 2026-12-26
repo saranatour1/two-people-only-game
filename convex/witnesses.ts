@@ -19,10 +19,12 @@ import {
   keepsQuiet,
   shadyValidator,
 } from './lib/witnesses'
-import { inWordsOfFlat, knownTo, nameOf, pick } from './people'
+import { inWordsOfFlat, knownTo, nameOf } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
 import { patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
+import { pick } from './lib/random'
 
 function wouldTell(
   household: Household<'favourite' | 'people' | 'players' | 'police'>,
@@ -51,7 +53,7 @@ export const tellOn = mutation({
     const who = { userId: user._id, householdId: household._id }
     const witness = nameOf(household, personId)
     const { offence, diary } = SHADY[kind]
-    await patchCrook(ctx, who, ({ done }) => ({
+    await patchCrook(ctx, who.householdId, who.userId, ({ done }) => ({
       done: { ...done, [TOLD_ON_NOTE]: Date.now() },
     }))
     await tellPlayer(ctx, who, `${witness} told the police about you.`)
@@ -89,8 +91,7 @@ export const talkOut = mutation({
     }
     if (INCORRUPTIBLE.includes(personId))
       return { ...inWordsOfFlat(household, OFFENDED, 'cross'), hangsUp: false }
-    if (household.wallet < HUSH_MONEY)
-      throw new ConvexError(`You are €${HUSH_MONEY - household.wallet} short.`)
+    requireMoney(household, HUSH_MONEY)
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet - HUSH_MONEY,
     }))

@@ -44,6 +44,7 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playersIn, usersIn } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household, WholeHousehold } from './lib/household'
+import { requireMoney } from './lib/money'
 
 type Home = NonNullable<WholeHousehold['trouble']>
 
@@ -323,10 +324,6 @@ async function requireTrouble<Kind extends Trouble['kind']>(
   const { now } = caller.household.trouble ?? {}
   if (now?.id !== id || now.kind !== kind) throw new ConvexError(TOO_LATE)
   return { ...caller, now: now as Extract<Trouble, { kind: Kind }> }
-}
-
-function requireMoney({ wallet }: Household, price: number) {
-  if (wallet < price) throw new ConvexError(`You are €${price - wallet} short.`)
 }
 
 const id = { id: v.string() }

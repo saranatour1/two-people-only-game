@@ -12,27 +12,19 @@ import { logEvent } from './lib/house'
 import * as rules from './lib/museum'
 import { residentsOf } from './lib/residents'
 import { usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
+import { without } from './lib/select'
 
-const patchMuseum = (
-  ctx: MutationCtx,
-  household: Pick<Household, '_id'>,
-  change: (museum: rules.Home) => Partial<rules.Home>,
-) =>
-  patchHousehold(ctx, household, 'museum', ({ museum = {} }) => ({
-    museum: { ...museum, ...change(museum) },
-  }))
+const patchMuseum = partPatcher('museum')
 
 export const hooks: Hooks<'museum'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    await patchMuseum(ctx, { _id: householdId }, ({ wins = {}, game }) => {
-      const { [userId]: _, ...left } = wins
-      return {
-        wins: left,
-        game: game?.players.includes(userId) ? undefined : game,
-      }
-    })
+    await patchMuseum(ctx, { _id: householdId }, ({ wins, game }) => ({
+      wins: without(wins, userId),
+      game: game?.players.includes(userId) ? undefined : game,
+    }))
     return undefined
   },
 }
@@ -59,10 +51,7 @@ export const enter = mutation({
     requireOpen('museum')
     const now = Date.now()
     if (rules.hasCard(household.museum, now)) return null
-    if (household.wallet < rules.CARD_PRICE)
-      throw new ConvexError(
-        `You are €${rules.CARD_PRICE - household.wallet} short.`,
-      )
+    requireMoney(household, rules.CARD_PRICE)
     await patchHousehold(ctx, household, 'museum', ({ wallet, museum }) => ({
       wallet: wallet - rules.CARD_PRICE,
       museum: { ...museum, paidUntil: now + rules.CARD_MS },

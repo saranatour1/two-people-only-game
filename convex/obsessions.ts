@@ -42,11 +42,12 @@ import {
   patchHousehold,
 } from './lib/household'
 import type { Household } from './lib/household'
+import { pay } from './lib/money'
+import { pick } from './lib/random'
+import { without } from './lib/select'
 
 type News = typeof newsValidator.type
 
-const pick = <T>(list: ReadonlyArray<T>): T =>
-  list[Math.floor(Math.random() * list.length)]
 const collectorIn = (home: Household<'obsessions'>, userId: Id<'users'>) =>
   home.obsessions?.players?.[userId]
 
@@ -100,18 +101,6 @@ const tell = async (
       obsessions: { ...obsessions, news: { ...news, at: Date.now() } },
     }),
   )
-
-async function payFromWallet(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  price: number,
-) {
-  await patchHousehold(ctx, { _id: householdId }, ({ wallet }) => {
-    if (wallet < price)
-      throw new ConvexError(`You are €${price - wallet} short.`)
-    return { wallet: wallet - price }
-  })
-}
 
 async function givePiece(
   ctx: MutationCtx,
@@ -396,7 +385,7 @@ export const buy = mutation({
   handler: async (ctx, { offerId }) => {
     const { user, household, name, collector } = await requireCollector(ctx)
     const { piece, price } = requireOffer(collector, offerId)
-    await payFromWallet(ctx, household._id, price)
+    await pay(ctx, household, price)
     await patchCollector(ctx, household._id, user._id, withoutOffer(offerId))
     await logEvent(
       ctx,
@@ -437,7 +426,7 @@ export const surprise = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household, name, obsession } = await requireCollector(ctx)
-    await payFromWallet(ctx, household._id, SURPRISE_PRICE)
+    await pay(ctx, household, SURPRISE_PRICE)
     const piece = rollPiece(obsession, 'surprise', Math.random)
     await logEvent(
       ctx,
@@ -608,7 +597,7 @@ export const hooks: Hooks<'obsessions'> = {
         ({ piece }) => findPiece(piece)?.rarity === 'common',
       )
       if (common && common.price * 3 <= household.wallet) {
-        await payFromWallet(ctx, householdId, common.price)
+        await pay(ctx, { _id: householdId }, common.price)
         await tell(ctx, householdId, {
           kind: 'impulse',
           by: userId,
@@ -646,10 +635,12 @@ export const hooks: Hooks<'obsessions'> = {
     const household = await getHousehold(ctx, householdId, 'obsessions')
     const collector = household && collectorIn(household, userId)
     if (!collector) return undefined
-    await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => {
-      const { [userId]: _, ...players } = obsessions?.players ?? {}
-      return { obsessions: { ...obsessions, players } }
-    })
+    await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => ({
+      obsessions: {
+        ...obsessions,
+        players: without(obsessions?.players, userId),
+      },
+    }))
     await sortOutBox(ctx, householdId)
     const { obsession, since, fedAt, pieces } = collector
     const { find, nextFindAt } = household.obsessions ?? {}

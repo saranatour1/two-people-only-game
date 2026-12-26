@@ -21,6 +21,7 @@ import { waste, worldTotals } from './stats'
 import { addTrash, awaitInspection } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
 
 type Home = Household<'bath' | 'kitchen' | 'trash'>
 
@@ -32,8 +33,7 @@ export const buy = mutation({
     if (habits?.[habit] !== undefined)
       throw new ConvexError('You do that in your sleep already.')
     const { price } = rules.findHabit(habit)
-    if (household.wallet < price)
-      throw new ConvexError(`You are €${price - household.wallet} short.`)
+    requireMoney(household, price)
     await patchHousehold(ctx, household, { wallet: household.wallet - price })
     await patchSleeper(
       ctx,

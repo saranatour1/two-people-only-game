@@ -38,7 +38,7 @@ import {
 } from './lib/posts'
 import type { Written } from './lib/posts'
 import { userOf, usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, patchHousehold, playerPatcher } from './lib/household'
 
 const MINUTE = 60_000
 const TOWN_ANSWERS_AFTER_MS = [
@@ -54,25 +54,7 @@ const within = ({ min, max }: { min: number; max: number }) =>
   min + Math.random() * (max - min)
 const isBy = (row: Written, userId: Id<'users'>) => row.userId === userId
 
-async function patchForum(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  userId: Id<'users'>,
-  change: (player: ForumPlayer) => Partial<ForumPlayer>,
-) {
-  await patchHousehold(ctx, { _id: householdId }, 'forum', ({ forum }) => {
-    const player = forum?.players?.[userId] ?? {}
-    return {
-      forum: {
-        ...forum,
-        players: {
-          ...forum?.players,
-          [userId]: { ...player, ...change(player) },
-        },
-      },
-    }
-  })
-}
+const patchForum = playerPatcher('forum')
 
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)

@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import { pick } from './random.ts'
 
 export type Rarity = 'common' | 'rare' | 'legendary'
 export type Piece = { id: string; name: string; blurb: string; rarity: Rarity }
@@ -341,9 +342,6 @@ export const RESALE: Record<Rarity, number> = {
 
 export type Collection = Record<string, number>
 type Random = () => number
-
-const pick = <T>(list: ReadonlyArray<T>, random: Random): T =>
-  list[Math.min(list.length - 1, Math.floor(random() * list.length))]
 
 export function rollPiece(
   obsession: Obsession,

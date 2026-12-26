@@ -3,14 +3,15 @@ import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold, requireOpen } from './lib/access'
 import * as rules from './lib/family'
-import type { Ask, Family } from './lib/family'
+import type { Ask } from './lib/family'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent } from './lib/house'
 import { homeQuery, homeView } from './lib/homeView'
 import { usersIn } from './lib/users'
-import { patchHousehold } from './lib/household'
+import { partPatcher } from './lib/household'
 import type { Household } from './lib/household'
+import { pay } from './lib/money'
 
 export const hooks: Hooks<'family'> = {
   movingOut: async (ctx, { householdId }) => {
@@ -24,14 +25,7 @@ export const hooks: Hooks<'family'> = {
   },
 }
 
-const patchFamily = (
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (family: Family) => Partial<Family>,
-) =>
-  patchHousehold(ctx, { _id: householdId }, 'family', ({ family = {} }) => ({
-    family: { ...family, ...change(family) },
-  }))
+const patchFamily = partPatcher('family')
 
 async function tell(
   ctx: MutationCtx,
@@ -55,14 +49,6 @@ async function requirePartner(
   const partner = residents.find(({ _id }) => _id !== userId)
   if (!partner) throw new ConvexError('That takes two of you.')
   return { partner, theirName: partner.name ?? 'Your partner' }
-}
-
-async function pay(ctx: MutationCtx, household: Household, price: number) {
-  await patchHousehold(ctx, household, ({ wallet }) => {
-    if (wallet < price)
-      throw new ConvexError(`You are €${price - wallet} short.`)
-    return { wallet: wallet - price }
-  })
 }
 
 type Question = Ask extends infer One
