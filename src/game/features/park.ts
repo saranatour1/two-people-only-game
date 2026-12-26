@@ -9,15 +9,12 @@ type Partly = 'favours' | 'death' | 'police'
 type Waits = Exclude<ArrivalId, Partly> | 'benefits' | 'tax'
 
 const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
-  air: ['spots', 'scenes', 'blocks', 'lookout'],
   benefits: [],
   doner: ['scenes', 'blocks'],
   driving: ['scenes', 'blocks'],
   family: ['scenes', 'blocks'],
   forum: [],
   heidepark: [],
-  insurance: [],
-  museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
   tax: ['scenes'],
   tiergarten: ['scenes', 'blocks'],
@@ -63,10 +60,9 @@ const SLEEPY: ReadonlyArray<string> = ['benefits', 'offices']
 
 export function isAwake(
   name: keyof typeof LEFT,
-  game: Pick<FeatureGame, 'place'> & { house: { begun: Array<string> } },
+  game: Pick<FeatureGame, 'place'>,
 ): boolean {
-  if (isInside(game) || game.house.begun.includes(name)) return true
+  if (isInside(game)) return true
   if (!isParked(name) && !SLEEPY.includes(name)) return true
-  if (name === 'air') return true
   return game.place === 'town' && LEFT[name].length > 0
 }

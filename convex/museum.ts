@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner } from './anger'
-import { requireHome } from './lib/access'
+import { requireHome, requireOpen } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
@@ -56,6 +56,7 @@ export const enter = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx, 'museum')
+    requireOpen('museum')
     const now = Date.now()
     if (rules.hasCard(household.museum, now)) return null
     if (household.wallet < rules.CARD_PRICE)
