@@ -2,6 +2,7 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { makeClient } from './client'
+import { CurrentProvider } from './current-provider'
 import { Game } from './game'
 
 export function App() {
@@ -15,7 +16,9 @@ export function App() {
         isAuthenticated: api.auth.isAuthenticated,
       }}
     >
-      <Game />
+      <CurrentProvider>
+        <Game />
+      </CurrentProvider>
     </ConvexAuthProvider>
   )
 }
