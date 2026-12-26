@@ -392,7 +392,11 @@ export const pickUpBox = mutation({
 })
 
 export async function goToWork(ctx: MutationCtx, shiftId: ShiftId) {
-  const { user, household, name } = await requireHome(ctx, 'family')
+  const { user, household, name } = await requireHome(
+    ctx,
+    'family',
+    'residents',
+  )
   const closed = jobClosed(shiftId, Date.now())
   if (closed) throw new ConvexError(`${closed}.`)
   const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!

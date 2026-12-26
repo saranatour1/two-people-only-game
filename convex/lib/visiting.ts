@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { homeIdOf } from './users'
 import { isGuest } from './visits'
 import type { Visits } from './visits'
-import { getHousehold, patchHousehold } from './household'
+import { getHousehold, patchHousehold, usersLivingIn } from './household'
 import type { Household } from './household'
 
 export async function patchVisits(
@@ -74,14 +74,20 @@ export async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
     : null
 }
 
-export const otherPeopleInside = ({
-  host,
-  mine,
-}: {
-  host: Household<'visits'>
-  mine: Household
-}) => ({
-  residents: host._id === mine._id ? [] : (host.residents ?? []),
+export const otherPeopleInside = async (
+  ctx: QueryCtx,
+  {
+    host,
+    mine,
+  }: {
+    host: Household<'visits'>
+    mine: Household
+  },
+) => ({
+  residents:
+    host._id === mine._id
+      ? []
+      : (await usersLivingIn(ctx, host._id)).map(({ _id }) => _id),
   guests: (host.visits?.guests ?? []).filter(
     ({ householdId }) => householdId !== mine._id,
   ),

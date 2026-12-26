@@ -33,11 +33,11 @@ import { view as trash } from './trash'
 import { view as trouble } from './trouble'
 import { view as visits } from './visits'
 import { view as walkies } from './walkies'
-import type { Home } from './lib/homeView'
+import type { WholeHousehold } from './lib/household'
 import { homeOf } from './lib/homeView'
 import { query } from './lib/functions'
 
-export const viewsOf = (home: Home, userId: Id<'users'>) => ({
+export const viewsOf = (home: WholeHousehold, userId: Id<'users'>) => ({
   air: air(home, userId),
   anger: anger(home, userId),
   bath: bath(home, userId),

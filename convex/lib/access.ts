@@ -9,7 +9,7 @@ import { withSpot } from './coordinates'
 import { userOf, withShift } from './users'
 import type { User } from './users'
 import { getHousehold } from './household'
-import type { PartName } from './parts/index'
+import type { HomePart } from './household'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
@@ -24,7 +24,7 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<User> {
   return user
 }
 
-export async function requireResident<Read extends PartName = never>(
+export async function requireResident<Read extends HomePart = never>(
   ctx: QueryCtx | MutationCtx,
   ...parts: Array<Read>
 ) {
@@ -35,7 +35,7 @@ export async function requireResident<Read extends PartName = never>(
   return { user, household, name: user.name ?? 'Someone' }
 }
 
-export async function requireHousehold<Read extends PartName = never>(
+export async function requireHousehold<Read extends HomePart = never>(
   ctx: MutationCtx,
   ...parts: Array<Read>
 ) {
@@ -44,7 +44,7 @@ export async function requireHousehold<Read extends PartName = never>(
   return { user: await withSpot(ctx, working), household, name }
 }
 
-export async function requireHome<Read extends PartName = never>(
+export async function requireHome<Read extends HomePart = never>(
   ctx: MutationCtx,
   ...parts: Array<Read>
 ) {

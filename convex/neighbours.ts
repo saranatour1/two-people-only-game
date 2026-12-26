@@ -11,7 +11,7 @@ import { freeFlat } from './lib/residents'
 import { patchVisits } from './lib/visiting'
 import { doorsAround, syncRoom } from './lib/rooms'
 import { neighboursIn, stepOf } from './lib/coordinates'
-import { lookOf, playerOf, userOf, usersIn } from './lib/users'
+import { lookOf, playerOf, userOf } from './lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 import { getHousehold, neighbourAt, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
@@ -81,7 +81,7 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
   )
   const households = await Promise.all(
     litNeighbours.map(({ householdId }) =>
-      getHousehold(ctx, householdId, 'players'),
+      getHousehold(ctx, householdId, 'players', 'residents'),
     ),
   )
   const now = Date.now()
@@ -89,7 +89,7 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
     households
       .filter((household) => household !== null)
       .flatMap((household) =>
-        (household.residents ?? []).map(async (_id, resident) => {
+        household.residents.map(async (_id, resident) => {
           const user = await playerOf(ctx, _id)
           return user?.online && doingOf(user, household, now).state === 'free'
             ? [{ user, flat: household.flat!, resident }]
@@ -130,16 +130,7 @@ export const settle = internalMutation({
       household,
       RANKING_WRITE_QUEUE,
     )
-    const players = await usersIn(ctx, householdId)
-    const address = await freeFlat(ctx)
-    await patchHousehold(
-      ctx,
-      { _id: householdId },
-      {
-        ...address,
-        residents: players.map((player) => player._id),
-      },
-    )
+    await patchHousehold(ctx, household, await freeFlat(ctx))
     await syncRoom(ctx, householdId)
     return null
   },

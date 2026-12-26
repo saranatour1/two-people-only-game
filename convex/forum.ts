@@ -30,7 +30,7 @@ import {
 import { FIRST_POSTS } from './lib/forumLines'
 import { internalMutation, mutation, query } from './lib/functions'
 import { findTownsperson } from './lib/townspeople'
-import { userOf, usersIn } from './lib/users'
+import { homeIdOf, userOf, usersIn } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
 
 const MINUTE = 60_000
@@ -79,7 +79,8 @@ async function patchForum(
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
   const home = await getHousehold(ctx, householdId, 'forum')
-  if (!userId || !home?.residents?.includes(userId)) return null
+  if (!userId || !home || (await homeIdOf(ctx, userId)) !== householdId)
+    return null
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
 

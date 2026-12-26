@@ -57,7 +57,7 @@ export const stepsInside = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return []
-    const { residents, guests } = otherPeopleInside(inside)
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
     const found = await Promise.all(
       [
         ...residents.map((userId) => ({ userId, place: 'flat' })),

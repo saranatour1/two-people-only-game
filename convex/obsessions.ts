@@ -34,7 +34,7 @@ import {
 import type { Collector, Piece } from './lib/obsessions'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
-import { playersIn, userOf, usersIn } from './lib/users'
+import { homeIdOf, playersIn, userOf, usersIn } from './lib/users'
 import {
   getHousehold,
   householdsIn,
@@ -163,7 +163,8 @@ export const board = query({
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
     const home = await getHousehold(ctx, householdId)
-    if (!userId || !home?.residents?.includes(userId)) return []
+    if (!userId || !home || (await homeIdOf(ctx, userId)) !== householdId)
+      return []
     const { building } = home
     if (building === undefined) return []
     const flats = await householdsIn(ctx, building, 'obsessions')
@@ -540,9 +541,15 @@ export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
   handler: async (ctx, args) => {
     const { user, household, name, collector } = await requireCollector(ctx)
-    const neighbour = await neighbourAt(ctx, household, args.flat, 'obsessions')
+    const neighbour = await neighbourAt(
+      ctx,
+      household,
+      args.flat,
+      'obsessions',
+      'residents',
+    )
     const offering =
-      neighbour?.residents?.filter((_id) => {
+      neighbour?.residents.filter((_id) => {
         const theirs = collectorIn(neighbour, _id)
         return theirs?.swap === args.piece && spare(theirs, args.piece)
       }) ?? []

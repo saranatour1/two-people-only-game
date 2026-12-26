@@ -46,7 +46,7 @@ export const hooks: Hooks<'offices'> = {
 const PLACES = { permit: 'permit-office', work: 'work-office' } as const
 
 async function requireInside(ctx: MutationCtx, office: rules.OfficeId) {
-  const caller = await requireHome(ctx, 'offices', 'family')
+  const caller = await requireHome(ctx, 'offices', 'family', 'residents')
   if (caller.user.spot?.place !== PLACES[office])
     throw new ConvexError('You have to go there in person.')
   return caller
@@ -157,7 +157,7 @@ export const handIn = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household, name } = await requireTurn(ctx, 'permit')
-    const { offices, residents = [] } = household
+    const { offices, residents } = household
     if (offices?.readyAt !== undefined || allHavePermits(offices, residents))
       throw new ConvexError('There is nothing left to apply for.')
     const said = rules.handInFolder(offices?.papers ?? [], offices?.asked)

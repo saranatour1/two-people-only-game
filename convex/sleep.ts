@@ -481,8 +481,14 @@ export const meanwhile = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
-    const home = await getHousehold(ctx, householdId, 'players', 'sleep')
-    if (!userId || !home?.residents?.includes(userId)) return []
+    const home = await getHousehold(
+      ctx,
+      householdId,
+      'players',
+      'residents',
+      'sleep',
+    )
+    if (!userId || !home?.residents.includes(userId)) return []
     const since = home.players?.[userId]?.asleepSince
     const last = home.sleep?.players?.[userId]?.slept
     const from = since ?? last?.from
@@ -513,4 +519,4 @@ export const meanwhile = query({
     )
   },
 })
-const LOOK_BACK = 40
+const LOOK_BACK = 100

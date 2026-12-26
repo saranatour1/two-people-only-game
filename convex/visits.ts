@@ -231,7 +231,7 @@ export const people = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
-    const { residents, guests } = otherPeopleInside(inside)
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
     const host = await readAlso(ctx, inside.host, 'players')
     const now = Date.now()
     const hosts = await Promise.all(
@@ -255,13 +255,13 @@ export const people = query({
     const visitors = await Promise.all(
       guests.map(async ({ userId, householdId, flat }) => {
         const user = await playerOf(ctx, userId)
-        const home = await getHousehold(ctx, householdId)
+        const home = await getHousehold(ctx, householdId, 'residents')
         if (!user?.online || !home) return []
         return [
           {
             userId,
             flat,
-            resident: Math.max(0, home.residents?.indexOf(userId) ?? 0),
+            resident: Math.max(0, home.residents.indexOf(userId)),
             look: await lookOf(ctx, userId),
             isHost: false,
             inBed: false,

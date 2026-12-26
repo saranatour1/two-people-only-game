@@ -1,6 +1,6 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { FLATS_PER_BUILDING } from './catalog.ts'
+import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog.ts'
 import { isNotingChanges, noteChange } from './changes.ts'
 import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
@@ -10,24 +10,30 @@ import { keyOfPart } from './parts/store.ts'
 type Fields = Omit<Doc<'households'>, 'movedParts'>
 type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
 type HouseholdId = Id<'households'>
-type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
-type PartOf<Name extends PartName> = Name extends AlwaysThere
+export type HomePart = PartName | 'residents'
+type AlwaysThere =
+  'deliveries' | 'inventory' | 'learned' | 'needs' | 'residents' | 'tastes'
+type PartOf<Name extends HomePart> = Name extends AlwaysThere
   ? NonNullable<Stored[Name]>
   : Stored[Name] | undefined
-export type Household<Read extends PartName = never> = Omit<
+export type Household<Read extends HomePart = never> = Omit<
   Stored,
-  PartName
+  HomePart
 > & { [Name in Read]: PartOf<Name> }
-export type WholeHousehold = Household<PartName>
-type HouseholdPatch = Partial<Omit<Fields, '_id' | '_creationTime'>>
+export type WholeHousehold = Household<HomePart>
+type HouseholdPatch = Partial<
+  Omit<Fields, '_id' | '_creationTime' | 'residents'>
+>
 
-const isPart = (name: string): name is PartName => Object.hasOwn(PARTS, name)
 const PART_NAMES = Object.keys(PARTS) as Array<PartName>
+const HOME_PARTS: ReadonlyArray<HomePart> = [...PART_NAMES, 'residents']
+const isPart = (name: string): name is HomePart =>
+  HOME_PARTS.some((part) => part === name)
 
 const UNREAD = Object.create(
   Object.prototype,
   Object.fromEntries(
-    PART_NAMES.map((name) => [
+    HOME_PARTS.map((name) => [
       name,
       {
         get() {
@@ -38,17 +44,55 @@ const UNREAD = Object.create(
   ),
 )
 
-const partOf = async (
+export const residentsIn = async (ctx: QueryCtx, householdId: HouseholdId) =>
+  await ctx.db
+    .query('residents')
+    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
+    .take(MAX_PLAYERS)
+
+export async function usersLivingIn(
   ctx: QueryCtx,
   householdId: HouseholdId,
-  name: PartName,
-) =>
-  (await ctx.db.get(
+): Promise<Array<Doc<'users'>>> {
+  const residents = await residentsIn(ctx, householdId)
+  const users = await Promise.all(
+    residents.map(({ userId }) => ctx.db.get('users', userId)),
+  )
+  return users
+    .filter((user) => user !== null)
+    .sort((one, other) => one._creationTime - other._creationTime)
+}
+
+const residentIdsIn = async (ctx: QueryCtx, householdId: HouseholdId) =>
+  (await usersLivingIn(ctx, householdId)).map(({ _id }) => _id)
+
+export async function fillOldResidents(
+  ctx: MutationCtx,
+  householdId: HouseholdId,
+): Promise<void> {
+  const residents = await residentIdsIn(ctx, householdId)
+  await ctx.db.patch('households', householdId, { residents })
+  const room = await ctx.db
+    .query('rooms')
+    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
+    .unique()
+  if (room) await ctx.db.patch('rooms', room._id, { players: residents })
+}
+
+async function partOf(
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+  name: HomePart,
+): Promise<unknown> {
+  if (name === 'residents') return await residentIdsIn(ctx, householdId)
+  const part = (await ctx.db.get(
     'parts' as never,
     keyOfPart(householdId, name) as never,
   )) as { value?: unknown } | null
+  return part?.value
+}
 
-export async function getHousehold<Read extends PartName = never>(
+export async function getHousehold<Read extends HomePart = never>(
   ctx: QueryCtx,
   householdId: HouseholdId,
   ...parts: Array<Read>
@@ -62,7 +106,7 @@ export async function getHousehold<Read extends PartName = never>(
     ({
       __proto__: UNREAD,
       ...household,
-      ...Object.fromEntries(parts.map((name, at) => [name, read[at]?.value])),
+      ...Object.fromEntries(parts.map((name, at) => [name, read[at]])),
     } as unknown as Household<Read>)
   )
 }
@@ -72,10 +116,10 @@ export async function getWholeHousehold(
   householdId: HouseholdId,
 ): Promise<WholeHousehold | null> {
   await ctx.db.get('wholeHomes' as never, `${householdId}/` as never)
-  return await getHousehold(ctx, householdId, ...PART_NAMES)
+  return await getHousehold(ctx, householdId, ...HOME_PARTS)
 }
 
-export async function readAlso<Read extends PartName>(
+export async function readAlso<Read extends HomePart>(
   ctx: QueryCtx,
   { _id }: Pick<Household, '_id'>,
   ...parts: Array<Read>
@@ -92,7 +136,7 @@ export const readNamed = async (
 ): Promise<(Household & Partial<WholeHousehold>) | null> =>
   await getHousehold(ctx, householdId, ...names.filter(isPart))
 
-export async function householdsIn<Read extends PartName = never>(
+export async function householdsIn<Read extends HomePart = never>(
   ctx: QueryCtx,
   building: number,
   ...parts: Array<Read>
@@ -107,7 +151,7 @@ export async function householdsIn<Read extends PartName = never>(
   return households.filter((household) => household !== null)
 }
 
-export async function neighbourAt<Read extends PartName = never>(
+export async function neighbourAt<Read extends HomePart = never>(
   ctx: QueryCtx,
   { building, flat: own }: Pick<Household, 'building' | 'flat'>,
   flat: number,
@@ -126,10 +170,10 @@ export async function neighbourAt<Read extends PartName = never>(
 const valuesOf = (home: Record<string, unknown>, names: Array<string>) =>
   Object.fromEntries(names.map((name) => [name, home[name]]))
 
-type Change<Read extends PartName> =
+type Change<Read extends HomePart> =
   HouseholdPatch | ((household: Household<Read>) => HouseholdPatch)
 
-export async function patchHousehold<Read extends PartName = never>(
+export async function patchHousehold<Read extends HomePart = never>(
   ctx: MutationCtx,
   { _id }: Pick<Household, '_id'>,
   ...rest: [...parts: Array<Read>, change: Change<Read>]
