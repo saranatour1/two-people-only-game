@@ -146,8 +146,8 @@ export function Washing({
         overPet && 'cursor-none',
       )}
     >
-      <div className="absolute bottom-6 left-1/2 grid w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-2 rounded-2xl bg-card p-2.5 text-card-foreground shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-1.5">
+      <div className="absolute bottom-6 left-1/2 grid w-max -translate-x-1/2 gap-2 rounded-2xl bg-card p-2.5 text-card-foreground shadow-lg max-sm:w-[calc(100vw-2rem)]">
+        <div className="flex items-center justify-between gap-6 px-1.5 max-sm:grid max-sm:justify-stretch max-sm:gap-1">
           <ol aria-label="What is left to do" className="flex gap-3">
             {STEPS.map(({ id, name }, index) => {
               const at = STEPS.findIndex((one) => one.id === step)
@@ -177,7 +177,7 @@ export function Washing({
             Fear
             <Bar
               share={fear / 100}
-              className="w-20"
+              className="w-20 max-sm:w-auto max-sm:flex-1"
               color={fear > LOOKS_SCARED_AT ? 'bg-destructive' : undefined}
             />
           </span>
