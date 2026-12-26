@@ -200,7 +200,6 @@ export function useSpots(hands: Hands): Array<Spot> {
         id: 'home',
         ...FRONT_DOOR,
         y: 1.6,
-        reach: 3.2,
         label: 'Go in',
         run: () => go('stairs', inFrontDoor(hands.outfit)),
       },

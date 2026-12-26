@@ -642,12 +642,12 @@ function Loop({
   const touch = useTouch()
   const camera = useThree((state) => state.camera)
   const look = useRef(OVERVIEW.look.clone())
-  const lastNear = useRef<string | null>(null)
+  const lastNear = useRef<string | null | undefined>(undefined)
   const walked = useRef(0)
   const lastPlace = useRef(place)
   const last = useRef({ x: walker.x, z: walker.z, floor: 0 })
   useEffect(() => {
-    lastNear.current = null
+    lastNear.current = undefined
   }, [place])
 
   useFrame(({ size }, delta) => {

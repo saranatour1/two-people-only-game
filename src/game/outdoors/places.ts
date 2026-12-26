@@ -8,7 +8,9 @@ export type Stand = { x: number; z: number; turn: number }
 const SOUTH = 0
 const EAST = Math.PI / 2
 
-export const FRONT_DOOR = { x: 26.6, z: 57.5 }
+export const FRONT_DOOR = { x: 26.6, z: 57.5, reach: 3.5 }
+export const isAtFrontDoor = ({ x, z }: { x: number; z: number }) =>
+  Math.hypot(x - FRONT_DOOR.x, z - FRONT_DOOR.z) < FRONT_DOOR.reach
 
 export const LIVING_ROOM_WINDOW = { x: 27.17, y: 4.55, z: 58.9, turn: -1.386 }
 

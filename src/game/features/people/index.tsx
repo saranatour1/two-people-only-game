@@ -42,7 +42,11 @@ import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
 import { beside, stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { FRONT_DOOR, LIVING_ROOM_WINDOW } from '../../outdoors/places'
+import {
+  FRONT_DOOR,
+  LIVING_ROOM_WINDOW,
+  isAtFrontDoor,
+} from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
@@ -623,7 +627,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       if (id === 'grandma' && !hersInTown) continue
       spots.push(
         ...(id === 'grandma' && her.at === 'window'
-          ? spotsFor(id, { ...WINDOW.below, y: 0.45, reach: 2.2 })
+          ? spotsFor(id, { ...WINDOW.below, y: 0.45 })
           : spotsFor(id, {
               get x() {
                 return bodyOf(id).x
@@ -634,6 +638,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               y: 0.3,
               reach: 2.1,
               away: (you) => {
+                if (id === 'grandma' && caller !== id && isAtFrontDoor(you))
+                  return Infinity
                 const { x, z, sits } = bodyOf(id)
                 const away = Math.hypot(x - you.x, z - you.z)
                 return sits && isAtTable ? away - ACROSS_TABLE_M : away
