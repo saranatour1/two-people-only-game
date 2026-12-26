@@ -12,8 +12,7 @@ import {
   needLevel,
 } from '../../convex/lib/catalog'
 import { jobClosed } from '../../convex/lib/hours'
-import { whereFood } from './goals'
-import { FOOD_IS } from './next-step'
+import { FOOD_IS, whereFood } from './goals'
 import { surname } from './surname'
 import type { House, Landing } from './types'
 import { formatMoney } from '~/lib/format'

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { EXCUSES, FINE, SICK_PAY_SHARE } from '../../../../convex/lib/care'
 import type { ExcuseId } from '../../../../convex/lib/care'
-import { MAX_PLAYERS, SHIFTS } from '../../../../convex/lib/catalog'
+import { SHIFTS } from '../../../../convex/lib/catalog'
 import { PHONE, Sheet } from '../../ui/sheet'
 import { usePay } from '../family/use-pay'
 import type { FeatureGame } from '../feature'
@@ -53,8 +53,7 @@ export function Boss({
   const [refusal, setRefusal] = useState<string | null>(null)
   const isOff = offUntil > Date.now()
   const waits = triedUntil > Date.now()
-  const isAlone = house.players.length < MAX_PLAYERS
-  const canCall = isFree && onLap && !isOff && !waits && !isAlone
+  const canCall = isFree && onLap && !isOff && !waits
   const talks = Boolean(call ?? answer) || canCall
 
   const latest = useRef(pose)
@@ -178,13 +177,11 @@ export function Boss({
       says={
         isOff
           ? `You are off until ${clock.format(offUntil)}.`
-          : isAlone
-            ? 'Jobs need two of you. Invite someone.'
-            : game.doing.state === 'work'
-              ? 'You are at work already.'
-              : waits
-                ? `I have heard enough. Call again after ${clock.format(triedUntil)}.`
-                : `Call me when ${house.petName} is on your lap. Then you may stay home.`
+          : game.doing.state === 'work'
+            ? 'You are at work already.'
+            : waits
+              ? `I have heard enough. Call again after ${clock.format(triedUntil)}.`
+              : `Call me when ${house.petName} is on your lap. Then you may stay home.`
       }
       onClose={close}
     />

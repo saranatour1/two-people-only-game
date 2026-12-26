@@ -5,6 +5,7 @@ import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING } from './catalog'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
+import { JOIN_CODE_LASTS_MS } from './joinCode'
 import { isAd, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
@@ -25,7 +26,7 @@ import type { User } from './users'
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 12
 
-export async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
+async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
   for (;;) {
     const code = Array.from(
       { length: CODE_LENGTH },
@@ -33,6 +34,15 @@ export async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
     ).join('')
     if (!(await findByCode(ctx, code))) return code
   }
+}
+
+export async function freshJoinCode(ctx: MutationCtx) {
+  const joinCode = await unusedJoinCode(ctx)
+  const joinCodeExpiresAt = Date.now() + JOIN_CODE_LASTS_MS
+  await ctx.scheduler.runAt(joinCodeExpiresAt, internal.households.expireCode, {
+    joinCode,
+  })
+  return { joinCode, joinCodeExpiresAt }
 }
 
 export async function findByCode(ctx: QueryCtx, raw: string) {
@@ -137,7 +147,7 @@ export async function moveOut(
   }
   const lit = staying.some((player) => player.online)
   await ctx.db.patch('households', household._id, {
-    joinCode: await unusedJoinCode(ctx),
+    ...(await freshJoinCode(ctx)),
     residents: staying.map((player) => player._id),
     lit,
     ...(!lit &&

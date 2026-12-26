@@ -62,6 +62,7 @@ export function Hud({
   phoneOpen,
   onMap,
   onPhone,
+  onRenewCode,
   beckon,
   children,
 }: {
@@ -77,6 +78,7 @@ export function Hud({
   phoneOpen: boolean
   onMap: (() => void) | null
   onPhone: () => void
+  onRenewCode: () => void
   beckon: Beckoning | null
   children?: ReactNode
 }) {
@@ -181,7 +183,7 @@ export function Hud({
             mood={mood}
           />
         ) : (
-          <InviteButton joinCode={house.joinCode} />
+          <InviteButton house={house} now={now} onRenew={onRenewCode} />
         )}
       </div>
 

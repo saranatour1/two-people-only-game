@@ -50,7 +50,8 @@ export function restore(rows: ReadonlyArray<Backup>): Record<string, unknown> {
     let inside = kept
     keys.forEach((key, at) => {
       const next = keys[at + 1] ?? last
-      inside[key] ??= typeof next === 'number' ? [] : {}
+      if (!Object.hasOwn(inside, key))
+        inside[key] = typeof next === 'number' ? [] : {}
       inside = inside[key] as Tree
     })
     inside[last] = !emptyAs ? value : emptyAs === 'list' ? [] : {}

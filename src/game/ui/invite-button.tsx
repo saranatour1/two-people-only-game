@@ -1,28 +1,52 @@
+import { cn } from 'cn'
 import { useState } from 'react'
-import { inviteLink, spacedCode } from '../invite'
+import { isExpired } from '../../../convex/lib/joinCode'
+import { inviteLink, spacedCode, stopsWorking } from '../invite'
+import type { House } from '../types'
 import { CheckIcon, LinkIcon } from './icons'
 import { Button } from '~/components/ui/button'
 
-export function InviteButton({ joinCode }: { joinCode: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle')
+const MAIN_BUTTON =
+  'h-11 gap-2 bg-accent px-4 text-base text-accent-foreground shadow-md hover:bg-accent/90'
+
+export function InviteButton({
+  house: { joinCode, joinCodeExpiresAt },
+  now,
+  onRenew,
+}: {
+  house: House
+  now: number
+  onRenew: () => void
+}) {
+  const [last, setLast] = useState({ link: '', is: 'idle' })
   const link = inviteLink(joinCode)
+  const state = last.link === link ? last.is : 'idle'
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setState('copied')
-      setTimeout(() => setState('idle'), 2_000)
+      setLast({ link, is: 'copied' })
+      setTimeout(() => setLast({ link, is: 'idle' }), 2_000)
     } catch {
-      setState('refused')
+      setLast({ link, is: 'refused' })
     }
   }
 
-  return (
-    <div className="grid justify-items-end gap-1.5">
+  if (!joinCodeExpiresAt || isExpired(joinCodeExpiresAt, now))
+    return (
       <Button
-        onClick={() => void copy()}
-        className="h-11 gap-2 bg-accent px-4 text-base text-accent-foreground shadow-md hover:bg-accent/90"
+        onClick={onRenew}
+        className={cn(MAIN_BUTTON, 'max-sm:px-3 max-sm:text-sm')}
       >
+        <LinkIcon className="max-sm:hidden" />
+        <span className="sm:hidden">New code</span>
+        <span className="max-sm:hidden">New invite code</span>
+      </Button>
+    )
+
+  return (
+    <div className="grid justify-items-end gap-2.5">
+      <Button onClick={() => void copy()} className={MAIN_BUTTON}>
         {state === 'copied' ? <CheckIcon /> : <LinkIcon />}
         {state === 'copied' ? (
           'Copied'
@@ -43,10 +67,20 @@ export function InviteButton({ joinCode }: { joinCode: string }) {
           className="h-9 w-72 rounded-lg bg-card px-3 text-sm text-card-foreground"
         />
       ) : (
-        <p className="max-sm:hidden rounded-lg bg-card px-2.5 py-1 font-mono text-sm tracking-wide text-card-foreground shadow-sm">
+        <p
+          title={stopsWorking(joinCodeExpiresAt, now)}
+          className="max-sm:hidden rounded-lg bg-card px-2.5 py-1 font-mono text-sm tracking-wide text-card-foreground shadow-sm"
+        >
           {spacedCode(joinCode)}
         </p>
       )}
+      <Button
+        variant="outline"
+        title="The old code stops working"
+        onClick={onRenew}
+      >
+        New code
+      </Button>
     </div>
   )
 }

@@ -55,3 +55,8 @@ test('compares what is kept, in any order', () => {
   assert.ok(!isSame({ a: [1, 2] }, { a: [2, 1] }))
   assert.ok(!isSame({ a: 1 }, undefined))
 })
+
+test('keeps names that every object already has', () => {
+  const kept = { known: { constructor: { likes: 1 }, toString: { likes: 2 } } }
+  assert.deepEqual(restore(backUp(kept)), kept)
+})
