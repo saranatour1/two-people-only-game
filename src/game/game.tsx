@@ -984,7 +984,7 @@ export function Game() {
       {home && !deciding && touch && (
         <TouchHud
           {...hud(home.house)}
-          unread={apps.find(({ id }) => id === 'messages')?.count ?? 0}
+          unread={added.chat?.unread ?? 0}
           onChat={() => added.chat?.write()}
         >
           {!covered && added.call}
@@ -1007,7 +1007,7 @@ export function Game() {
               place={place}
               carrying={carrying}
               more={added.inHand}
-              hasCall={Boolean(added.call)}
+              yields={Boolean(added.call) || (added.chat?.isOpen ?? false)}
               onPutBack={() => {
                 setCarrying(null)
                 main.current?.focus()
@@ -1029,6 +1029,7 @@ export function Game() {
             carrying={carrying}
             inHand={added.inHand}
             beckon={beckon}
+            chatOpen={added.chat?.isOpen ?? false}
             onMap={home && canLeave ? toggleMap : null}
             onPhone={home && onPhone}
             onPutBack={() => setCarrying(null)}
@@ -1231,6 +1232,7 @@ export function Game() {
         className={cn(
           'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18 touch:right-3 touch:bottom-3 touch:left-3 touch:z-30',
           overTown ? 'bottom-11' : 'bottom-5',
+          added.chat?.isOpen && 'max-md:bottom-28 max-md:z-30',
         )}
       >
         {isOutdated && !covered && !dressing && (

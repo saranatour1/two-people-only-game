@@ -63,6 +63,18 @@ export function toDo(
   }
 }
 
+function withMessage(
+  apps: ReadonlyArray<App>,
+  open: (() => void) | null,
+): Array<App> {
+  if (!open) return [...apps]
+  return apps.map((app) => {
+    if (app.id !== 'messages') return app
+    const { count = 0, run } = app
+    return { ...app, count: count + 1, run: count > 0 ? run : open }
+  })
+}
+
 export function gather(
   all: ReadonlyArray<readonly [name: string, added: Additions]>,
 ): Gathered {
@@ -84,7 +96,10 @@ export function gather(
       list.flatMap(({ blocks }) => blocks?.[place] ?? []),
     ),
     pins: list.flatMap(({ pins }) => pins ?? []),
-    apps: list.flatMap(({ apps }) => apps ?? []),
+    apps: withMessage(
+      list.flatMap(({ apps }) => apps ?? []),
+      list.find((added) => added.strangersMessage)?.strangersMessage ?? null,
+    ),
     icons: list.flatMap(({ icon }) => icon ?? []),
     mood: list.find(({ mood }) => mood)?.mood ?? null,
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,

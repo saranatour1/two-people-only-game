@@ -118,6 +118,8 @@ export function useMessages(game: FeatureGame | null): Additions | null {
       },
     ],
     chat: {
+      isOpen: isOpen && !game.isOpen,
+      unread: count,
       write: () => write(isOpen ? room : opensOn),
       swap: () => show(otherThan(room)),
       panel: (
