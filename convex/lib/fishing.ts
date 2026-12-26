@@ -994,6 +994,54 @@ export const TACKLE = {
     price: 40,
     says: 'Rings when something bites, and you have longer to strike.',
   },
+  duck: {
+    name: 'Duck float',
+    german: 'Entenpose',
+    price: null,
+    says: 'A rubber duck instead of a float. It has always wanted this job.',
+  },
+  bucket: {
+    name: 'Bigger bucket',
+    german: 'Größerer Eimer',
+    price: null,
+    says: 'Holds eight fish for your pet.',
+  },
+  magnet: {
+    name: 'Magnet',
+    german: 'Magnet',
+    price: null,
+    says: 'Pulls coins out along with the trash. Every piece pays €2 more.',
+  },
+  map: {
+    name: 'Old river map',
+    german: 'Alte Flusskarte',
+    price: null,
+    says: 'Fish that live where you stand bite twice as often.',
+  },
+  cheese: {
+    name: 'Smelly cheese',
+    german: 'Stinkekäse',
+    price: null,
+    says: 'Wakes up the night fish, so they bite by day too.',
+  },
+  flask: {
+    name: 'Thermos flask',
+    german: 'Thermoskanne',
+    price: null,
+    says: 'Warm hands. You have longer for a perfect strike.',
+  },
+  boilies: {
+    name: 'Boilies',
+    german: 'Boilies',
+    price: null,
+    says: 'Little balls of bait. The fish that bite are bigger.',
+  },
+  hook: {
+    name: 'Circle hook',
+    german: 'Kreishaken',
+    price: null,
+    says: 'Fish stay on much longer when the line hangs loose.',
+  },
   gold: {
     name: 'Golden rod',
     german: 'Goldene Angel',
@@ -1027,23 +1075,47 @@ export const isDark = (at: number) => {
 const BITES_MORE_AT_HOME = 3
 const ELSEWHERE = 0.35
 const NIGHT_FISH_BITE_BY_DAY = 0.04
+const NIGHT_FISH_BITE_ON_CHEESE_BY_DAY = 0.6
+const BITES_MORE_WITH_A_MAP = 2
+const HEINZ_BITES_MORE_WITH_A_MAP = 1.5
 
 const BITES_MORE_ON_A_FLY = 2.5
 const BITES_MORE_ON_A_LIGHT = 2
 
 const chanceOf = (
   { often, night, deep, home, noble, salmon, old }: Kind,
-  { water, power, at, fly, glow, ready, clean = 0 }: Omit<Cast, 'by'>,
+  {
+    water,
+    power,
+    at,
+    fly,
+    glow,
+    cheese,
+    map,
+    ready,
+    clean = 0,
+  }: Omit<Cast, 'by'>,
 ) => {
-  if (old) return ready && home === water ? often : 0
+  if (old)
+    return ready && home === water
+      ? often * (map ? HEINZ_BITES_MORE_WITH_A_MAP : 1)
+      : 0
   return (
     often *
     (night && glow && isDark(at) ? BITES_MORE_ON_A_LIGHT : 1) *
     (noble && fly ? BITES_MORE_ON_A_FLY : 1) *
     (salmon ? 1 + 0.6 * clean : 1) *
-    (night && !isDark(at) ? NIGHT_FISH_BITE_BY_DAY : 1) *
+    (night && !isDark(at)
+      ? cheese
+        ? NIGHT_FISH_BITE_ON_CHEESE_BY_DAY
+        : NIGHT_FISH_BITE_BY_DAY
+      : 1) *
     (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
-    (home ? (home === water ? BITES_MORE_AT_HOME : ELSEWHERE) : 1)
+    (home
+      ? home === water
+        ? BITES_MORE_AT_HOME * (map ? BITES_MORE_WITH_A_MAP : 1)
+        : ELSEWHERE
+      : 1)
   )
 }
 
@@ -1055,9 +1127,14 @@ export type Cast = {
   fly?: boolean
   clean?: number
   glow?: boolean
+  cheese?: boolean
+  map?: boolean
+  boilies?: boolean
   ready?: boolean
 }
 export type Catch = { kind: CatchId; cm: number }
+
+const MOSTLY_SMALL = { usual: 2.2, boilies: 1.3 }
 
 export function catchOf(cast: Cast): Catch {
   const seed = `${cast.by} ${cast.water} ${cast.at}`
@@ -1067,7 +1144,9 @@ export function catchOf(cast: Cast): Catch {
   const index = chances.findIndex((one) => (left -= one) < 0)
   const kind = CATCH_IDS[Math.max(0, index)]
   const { cm } = CATCHES[kind]
-  const share = steadyRandom(`${seed} size`) ** 2.2
+  const share =
+    steadyRandom(`${seed} size`) **
+    (cast.boilies ? MOSTLY_SMALL.boilies : MOSTLY_SMALL.usual)
   return { kind, cm: Math.round(cm[0] + (cm[1] - cm[0]) * share) }
 }
 
@@ -1367,15 +1446,114 @@ export function payDoneTasks(fishing: Fishing) {
   }
 }
 
-export const BUCKET_HOLDS = 5
+const countOf = (book: Fishing['book'], ids: ReadonlyArray<CatchId>) =>
+  ids.reduce((sum, id) => sum + (book?.[id]?.count ?? 0), 0)
+
+function recordsOfWhoeverHasFewer(book: Fishing['book']) {
+  const records = new Map<string, number>()
+  for (const id of caughtOf(book, () => true)) {
+    const { by } = book![id]
+    records.set(by, (records.get(by) ?? 0) + 1)
+  }
+  return [...records.values()].sort((one, other) => other - one)[1] ?? 0
+}
+
+type Unlock = {
+  needs: number
+  one: string
+  more: string
+  has: (fishing: Fishing) => number
+}
+export const UNLOCKS = {
+  duck: {
+    needs: 5,
+    one: 'more fish',
+    more: 'more fish',
+    has: ({ book }) => countOf(book, FISH_IDS),
+  },
+  bucket: {
+    needs: 15,
+    one: 'more fish',
+    more: 'more fish',
+    has: ({ book }) => countOf(book, FISH_IDS),
+  },
+  magnet: {
+    needs: 15,
+    one: 'more piece of trash',
+    more: 'more pieces of trash',
+    has: ({ book }) => trashIn(book),
+  },
+  map: {
+    needs: 12,
+    one: 'more kind of fish',
+    more: 'more kinds of fish',
+    has: ({ book }) => caughtOf(book, () => true).length,
+  },
+  cheese: {
+    needs: 4,
+    one: 'more kind of fish that bites at night',
+    more: 'more kinds of fish that bite at night',
+    has: ({ book }) => caughtOf(book, ({ night }) => night === true).length,
+  },
+  flask: {
+    needs: 5,
+    one: 'more record for whoever has fewer',
+    more: 'more records for whoever has fewer',
+    has: ({ book }) => recordsOfWhoeverHasFewer(book),
+  },
+  boilies: {
+    needs: 6,
+    one: 'more kind of fish over 50 cm',
+    more: 'more kinds of fish over 50 cm',
+    has: ({ book }) =>
+      FISH_IDS.filter((id) => (book?.[id]?.cm ?? 0) > 50).length,
+  },
+  hook: {
+    needs: 50,
+    one: 'more fish',
+    more: 'more fish',
+    has: ({ book }) => countOf(book, FISH_IDS),
+  },
+  gold: {
+    needs: TASK_IDS.length,
+    one: 'more task',
+    more: 'more tasks',
+    has: ({ tasks = [] }) => TASK_IDS.filter((id) => tasks.includes(id)).length,
+  },
+} as const satisfies Partial<Record<TackleId, Unlock>>
+export type UnlockId = keyof typeof UNLOCKS
+export const UNLOCK_IDS = Object.keys(UNLOCKS) as Array<UnlockId>
+
+export function missingFor(id: UnlockId, fishing: Fishing) {
+  const { needs, one, more, has }: Unlock = UNLOCKS[id]
+  const count = Math.max(0, needs - has(fishing))
+  return { count, of: count === 1 ? one : more, share: 1 - count / needs }
+}
+
+export function unlockTackle(fishing: Fishing) {
+  const { tackle = [] } = fishing
+  const unlocked = UNLOCK_IDS.filter(
+    (id) => !tackle.includes(id) && missingFor(id, fishing).count === 0,
+  )
+  if (!unlocked.length) return { fishing, unlocked }
+  return { fishing: { ...fishing, tackle: [...tackle, ...unlocked] }, unlocked }
+}
+
+type Has = ReadonlyArray<TackleId>
+export const bucketHolds = (tackle: Has = []) =>
+  tackle.includes('bucket') ? 8 : 5
+const MAGNET_PAYS = 2
+export const payFor = (id: CatchId, tackle: Has = []) => {
+  const { junk, pays = 0 } = kindOf(id)
+  return pays + (junk && tackle.includes('magnet') ? MAGNET_PAYS : 0)
+}
 
 export const TRASH_FOR_CLEANER_RIVER = [
   { at: 10, pays: 25 },
   { at: 25, pays: 50 },
   { at: 50, pays: 100 },
 ] as const
-export const trashIn = (book: Fishing['book']) =>
-  JUNK_IDS.reduce((sum, id) => sum + (book?.[id]?.count ?? 0), 0)
+export const trashIn = (book: Fishing['book']) => countOf(book, JUNK_IDS)
 export const riverCleanness = (book: Fishing['book']) =>
   TRASH_FOR_CLEANER_RIVER.filter(({ at }) => trashIn(book) >= at).length
 
@@ -1383,15 +1561,21 @@ export const isEquipped = (
   {
     fly = false,
     glow = false,
+    cheese = false,
+    map = false,
+    boilies = false,
     ready = false,
     clean = 0,
-  }: Pick<Cast, 'fly' | 'glow' | 'ready' | 'clean'>,
+  }: Omit<Cast, 'by' | 'water' | 'power' | 'at'>,
   fishing: Fishing,
 ) => {
   const { tackle = [], book } = fishing
   return (
     (!fly || tackle.includes('fly')) &&
     (!glow || tackle.includes('glow')) &&
+    (!cheese || tackle.includes('cheese')) &&
+    (!map || tackle.includes('map')) &&
+    (!boilies || tackle.includes('boilies')) &&
     (!ready || onlyLastTaskLeft(fishing)) &&
     Number.isInteger(clean) &&
     clean >= 0 &&

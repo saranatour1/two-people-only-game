@@ -8,6 +8,12 @@ import {
   LICENCE_FEE,
   TASKS,
   TASK_IDS,
+  UNLOCKS,
+  UNLOCK_IDS,
+  bucketHolds,
+  missingFor,
+  payFor,
+  unlockTackle,
   WARDEN,
   caughtByWarden,
   findWater,
@@ -32,7 +38,7 @@ import {
   petVerdictOn,
   withCatchInBook,
 } from './fishing.ts'
-import type { CatchId, Fishing, WaterId } from './fishing.ts'
+import type { Cast, CatchId, Fishing, WaterId } from './fishing.ts'
 import { VISIT_FROM_POINTS, fineFor, heatOf } from './police.ts'
 
 const anna = 'anna' as GenericId<'users'>
@@ -266,12 +272,13 @@ test('every task can be done, and is paid once', () => {
 
 test('Old Heinz only bites once everything else is done', () => {
   const cast = { by: anna, water: 'meadow', power: 0.8 } as const
-  const count = (ready: boolean) =>
-    Array.from({ length: 1_000 }, (_, at) =>
-      catchOf({ ...cast, at: at * 7_919, ready }),
+  const count = (ready: boolean, extra: Partial<Cast> = {}) =>
+    Array.from({ length: 4_000 }, (_, at) =>
+      catchOf({ ...cast, at: at * 7_919, ready, ...extra }),
     ).filter(({ kind }) => kind === 'heinz').length
   assert.equal(count(false), 0)
-  assert.ok(count(true) > 100 && count(true) < 500)
+  assert.ok(count(true) > 400 && count(true) < 2_000)
+  assert.ok(count(true, { map: true, cheese: true }) > 0.9 * count(true))
   assert.ok(!isEquipped({ ready: true }, {}))
 })
 
@@ -301,4 +308,94 @@ test('the test for the licence can be passed', () => {
   assert.equal(wrongAnswer(EXAM.map(({ right }) => right)), null)
   assert.equal(wrongAnswer([0, 0, 2]), 1)
   assert.equal(wrongAnswer([]), 0)
+})
+
+const pages = (ids: ReadonlyArray<CatchId>, by = anna, cm = 20, count = 1) =>
+  Object.fromEntries(ids.map((id) => [id, { count, cm, by }]))
+
+test('every unlock says how much is missing, and can be reached', () => {
+  const fish = (count: number): Fishing => ({
+    book: pages(['roach'], anna, 20, count),
+  })
+  assert.deepEqual(missingFor('duck', {}), {
+    count: 5,
+    of: 'more fish',
+    share: 0,
+  })
+  assert.equal(missingFor('duck', fish(2)).count, 3)
+  assert.equal(missingFor('duck', fish(9)).count, 0)
+  assert.equal(
+    missingFor('magnet', { book: pages(['can'], anna, 11, 14) }).of,
+    'more piece of trash',
+  )
+  assert.equal(missingFor('flask', { book: pages(FISH_IDS) }).count, 5)
+  const everything: Fishing = {
+    tasks: [...TASK_IDS],
+    book: {
+      ...pages(FISH_IDS, anna, 60),
+      ...pages(FISH_IDS.slice(0, 20), ben, 60),
+      ...pages(JUNK_IDS, anna, 10, 5),
+    },
+  }
+  for (const id of UNLOCK_IDS)
+    assert.equal(missingFor(id, everything).count, 0, id)
+  assert.equal(missingFor('gold', { tasks: ['first'] }).count, 12)
+})
+
+test('what is unlocked stays, and is unlocked once', () => {
+  const owned: Fishing = { tackle: ['reel', 'gold'] }
+  assert.equal(unlockTackle(owned).fishing, owned)
+  const { fishing, unlocked } = unlockTackle({
+    ...owned,
+    book: pages(['roach'], anna, 20, UNLOCKS.bucket.needs),
+  })
+  assert.deepEqual(unlocked, ['duck', 'bucket'])
+  assert.deepEqual(fishing.tackle, ['reel', 'gold', 'duck', 'bucket'])
+  assert.deepEqual(unlockTackle(fishing).unlocked, [])
+  assert.deepEqual(unlockTackle({ ...fishing, book: {} }).fishing.tackle, [
+    ...fishing.tackle!,
+  ])
+})
+
+test('Old Heinz brings one golden rod', () => {
+  const tasks = TASK_IDS.filter((id) => id !== 'heinz')
+  const paid = payDoneTasks({ tasks, book: pages(['heinz'], anna, 231) })
+  const { tackle } = unlockTackle(paid.fishing).fishing
+  assert.equal(tackle?.filter((id) => id === 'gold').length, 1)
+})
+
+test('cheese, a map and boilies change what bites', () => {
+  const caught = (extra: {
+    cheese?: boolean
+    map?: boolean
+    boilies?: boolean
+  }) =>
+    Array.from({ length: 4_000 }, (_, day) =>
+      catchOf({
+        by: anna,
+        water: 'mill',
+        power: 0.5,
+        at: day * GAME_DAY + 12 * GAME_HOUR,
+        ...extra,
+      }),
+    )
+  const plain = caught({})
+  const nightly = (all: typeof plain) =>
+    all.filter(({ kind }) => kindOf(kind).night).length
+  const local = (all: typeof plain) =>
+    all.filter(({ kind }) => kindOf(kind).home === 'mill').length
+  const long = (all: typeof plain) => all.reduce((sum, { cm }) => sum + cm, 0)
+  assert.ok(nightly(caught({ cheese: true })) > 3 * nightly(plain))
+  assert.ok(local(caught({ map: true })) > 1.2 * local(plain))
+  assert.ok(long(caught({ boilies: true })) > 1.1 * long(plain))
+  for (const id of ['cheese', 'map', 'boilies'] as const) {
+    assert.ok(!isEquipped({ [id]: true }, {}))
+    assert.ok(isEquipped({ [id]: true }, { tackle: [id] }))
+  }
+})
+
+test('a magnet pays more for trash only, and a bigger bucket holds more', () => {
+  assert.equal(payFor('can', ['magnet']), payFor('can') + 2)
+  assert.equal(payFor('roach', ['magnet']), 0)
+  assert.ok(bucketHolds(['bucket']) > bucketHolds())
 })

@@ -274,13 +274,14 @@ Four places on the Böhme with room for two each: near home, in the meadow, by t
 - **What bites** follows from the cast alone, in `biting` in `convex/lib/fishing.ts`. The browser knows it at once and the server comes to the same answer, so a fish costs one call, and one that got away costs none.
 - **The fish book**, under Fish on the phone, belongs to both of you. It keeps the longest of every kind and who caught it.
 - **Speeds.** `pace` in `CATCHES` says whether a fish darts or leans on the line. The reel turns faster the longer you hold, and whoever strikes within half a second has half the work.
-- **Tackle** is bought in the same place and belongs to both of you: `TACKLE` has the prices, and `line.ts` says what each of them does. The fly and the glow stick change what bites, so they are part of the cast. A `price` of `null` is a prize that no shop sells.
+- **Tackle** is bought in the same place and belongs to both of you: `TACKLE` has the prices, and `line.ts` says what each of them does. What changes the catch, such as the fly and the glow stick, is part of the cast. A `price` of `null` is a prize that no shop sells.
 - **Trash** pays what `pays` in `CATCHES` says. Every step in `CLEANER` makes the river cleaner, which the town pays for, and which brings more salmon.
-- **The bucket** holds five for the pet. Serve them at the bowl. Which ones it loves is different in every flat and never changes. At the sink they become fillets for the pan, `filletsOf` says how many, and salmon is told apart from all other fish.
+- **The bucket** holds five for the pet, and eight once you unlocked the bigger one. Serve them at the bowl. Which ones it loves is different in every flat and never changes. At the sink they become fillets for the pan, `filletsOf` says how many, and salmon is told apart from all other fish.
 - **The licence** is under Fish on the phone, for each of you: the questions in `EXAM` and `LICENCE_FEE`. You can fish without one. Your partner can call the police while you stand at the water without one, or at the pond.
 - **Getting caught.** A warden with a dachshund walks along every water. When he comes follows from the time alone, in `wardenAt`, so both browsers see him at the same moment and the server knows it too. `WARDEN` says how often and how long the warning is. Whoever packs up in time gets away. The first time he only talks. After that he empties the bucket and calls the police, with the offence `fishing` or `poaching`. If they are already busy with you, or have not arrived in this home yet, he takes €10.
 - **Tasks** are in `TASKS`, in the order the fish book shows them. `has` counts from what the home has stored, so what was done before a task existed counts too, and it pays with the next catch. The last one is Old Heinz. He bites only when all the others are done, and brings the golden rod.
 - **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
+- **Unlocks** are in `UNLOCKS`, for the tackle that nobody sells. `has` counts from what the home has stored and `needs` says how much it takes, so the fish book can show what is still missing. Whatever is reached is stored with the rest of the tackle at the next catch, and stays even if the count goes down later.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.
 - **To fish somewhere else**, such as in a lake, add the place to `WATERS`. `beat` is the way the warden walks there. A test checks that both of you can stand there, that nothing stands in his way and that every cast lands in the water, for water that is on the map of the town.
 
@@ -372,7 +373,7 @@ The townspeople, and grandma next door. Their names and opinions are in `convex/
 - **Grandma** knows what is in your diary, and minds the pet. After ten minutes with her it comes back fuller.
 - **Her day** is in `grandma.ts` and goes by the game’s hours: she watches the street, runs errands, checks your bins and has her Mittagsruhe. Her front door is shut until somebody rings, and then she is there for both of you and not at her window. While she minds your pet she stays at home.
 - **Her cookies** cool on a stool beside her door. Carry them in and you get one. Smash them, run or jump with the plate, or run into the stool, and she is furious at whoever it was for 15 minutes: she shouts whenever she sees them, minds no pet for them and wants no favours, until they say sorry and pay. Both of you see it. The times, the price and what she shouts are in `convex/lib/cookies.ts`, and when a plate falls is in `stool.ts`.
-- **Easter eggs** are listed in `EGGS`, and where they lie is in `eggs.ts`.
+- **Easter eggs** are listed in `EGGS`. Where they lie, and when, is in `eggs.ts`: some are only out at night or once another one was found. The ones that are not a thing but something you do are in `use-moments.ts`.
 
 ### Police
 

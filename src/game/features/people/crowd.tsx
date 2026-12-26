@@ -17,7 +17,7 @@ import { follow } from '../moves/movement'
 import { Coin } from '../sleep/town'
 import { Bubble } from './bubble'
 import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
-import { EGG_SPOTS } from './eggs'
+import type { EGG_SPOTS } from './eggs'
 import { useGesture } from './gesture'
 import { bodyOf, catchUp, liveOn } from './folk'
 import type { Speech } from './folk'
@@ -84,6 +84,7 @@ function useClosest(hers: boolean) {
 }
 
 export default function Crowd({
+  eggs,
   looks,
   speech,
   watching,
@@ -93,6 +94,7 @@ export default function Crowd({
   isMad,
   atDoor,
 }: {
+  eggs: typeof EGG_SPOTS
   looks: Looks
   speech: Speech | null
   watching: Watching
@@ -155,7 +157,7 @@ export default function Crowd({
           </group>
         </group>
       )}
-      {EGG_SPOTS.map(({ id, place, x, z, turn = 0 }) => {
+      {eggs.map(({ id, place, x, z, turn = 0 }) => {
         const Shape = EGG_SHAPES[id]
         return place === 'town' && Shape ? (
           <group key={id} position={[x, 0, z]} rotation={[0, turn, 0]}>

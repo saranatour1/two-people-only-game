@@ -409,7 +409,9 @@ export const findOne = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} looked closely: ${withFlatsNames(egg.found, townOf(household).changed)}`,
+      egg.diary
+        ? `${name} ${egg.diary}`
+        : `${name} looked closely: ${withFlatsNames(egg.found, townOf(household).changed)}`,
       {
         kind: 'egg',
         by: user._id,
