@@ -88,16 +88,18 @@ export const unread = query({
     const reader = await readerOf(ctx)
     if (!reader) return { count: 0, latest: null }
     const { userId: readerId, room, since } = reader
-    const newest = await ctx.db
+    const partnerId = room.players.find((userId) => userId !== readerId)
+    if (!partnerId) return { count: 0, latest: null }
+    const theirs = await ctx.db
       .query('messages')
-      .withIndex('by_roomId', (q) =>
-        q.eq('roomId', room._id).gt('_creationTime', Math.max(after, since)),
+      .withIndex('by_userId_and_roomId', (q) =>
+        q
+          .eq('userId', partnerId)
+          .eq('roomId', room._id)
+          .gt('_creationTime', Math.max(after, since)),
       )
       .order('desc')
       .take(MOST_UNREAD)
-    const theirs = newest.filter(
-      ({ userId }) => userId !== readerId && room.players.includes(userId),
-    )
     const latest = theirs.at(0)
     return {
       count: theirs.length,
