@@ -164,13 +164,14 @@ function Tricks({ tricks }: { tricks: NonNullable<Additions['tricks']> }) {
           key={id}
           type="button"
           data-over-map
-          onClick={run}
+          onPointerDown={run}
+          onClick={({ detail }) => detail === 0 && run()}
           className={cn(
-            'press grid size-18 place-items-center rounded-full bg-accent px-3 text-sm leading-tight font-black text-accent-foreground',
+            'press grid size-18 touch-none place-items-center rounded-full bg-accent text-sm leading-tight font-black text-accent-foreground',
             focusRing,
           )}
         >
-          {label}
+          <span className="w-min">{label}</span>
         </button>
       ))}
     </div>

@@ -1,3 +1,5 @@
+import { kindOf } from '../../../../convex/lib/rental.ts'
+import { trickOf } from '../rental/tricks.ts'
 import type { TrickMove } from '../rental/tricks.ts'
 import type { PoseId } from './poses.ts'
 
@@ -94,10 +96,10 @@ const RESTING: ReadonlyArray<string> = [
 export const isResting = (id: string | undefined) =>
   id !== undefined && RESTING.includes(id)
 
-const plain = (id: string) => id.split('+')[0]
 export const moveOf = (id: MoveId): Move =>
-  MOVES[plain(id) as keyof typeof MOVES]
-const isMove = (id: string): id is MoveId => Object.hasOwn(MOVES, plain(id))
+  MOVES[kindOf(id) ?? (id as keyof typeof MOVES)]
+const isMove = (id: string): id is MoveId =>
+  Object.hasOwn(MOVES, id) || trickOf(id) !== null
 
 export type Signal = { id: string; count: number }
 export const CROUCH = 'crouch'

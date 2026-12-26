@@ -9,7 +9,7 @@ import { newSeen } from '../driving/seen'
 import type { Grips } from '../driving/wheel'
 import { RIDES, bendOf } from './roll'
 import type { Rolling } from './roll'
-import { cutShort, flies, isOver, poseOf, trickOf } from './tricks'
+import { cutShort, isOver, poseOf, trickOf } from './tricks'
 import type { Trick, TrickPose } from './tricks'
 import { DECK_HEIGHT_M, FRAMES } from './shape'
 
@@ -155,11 +155,6 @@ function showOff(
   one.shows = poseOf(one.trick)
 }
 
-export const isInTheAir = (who: string) => {
-  const trick = known.get(who)?.trick
-  return Boolean(trick && flies(trick.id) && !isOver(trick))
-}
-
 function goOn(
   one: Known,
   before: Known['pose'],
@@ -273,11 +268,11 @@ function settle(one: Known) {
   turn.copy(upright).multiply(roll)
   place.compose(position.set(pose.x, shows.up, pose.z), turn, ONE)
   if (shows.nose) {
-    const { back } = FRAMES[kind]
+    const { back, wheel } = FRAMES[kind]
     place
-      .multiply(over.makeTranslation(0, 0, back))
+      .multiply(over.makeTranslation(0, wheel, back))
       .multiply(swing.makeRotationX(-shows.nose))
-      .multiply(over.makeTranslation(0, 0, -back))
+      .multiply(over.makeTranslation(0, -wheel, -back))
   }
 
   const { grip } = FRAMES[kind]
@@ -290,11 +285,11 @@ function settle(one: Known) {
     hand.fingers.set(way * -0.12, 0.3, 0.8).transformDirection(fork)
     if (shows.hands) {
       const { up, ahead } = BODY[kind]
-      raised.set(way * 0.36, up + 1.12, ahead + 0.02).applyMatrix4(place)
+      raised.set(way * 0.62, up + 0.98, ahead + 0.12).applyMatrix4(place)
       hand.at.lerp(raised, shows.hands)
       raised.set(0, 0, -1).transformDirection(place)
       hand.out.lerp(raised, shows.hands).normalize()
-      raised.set(way * 0.25, 1, 0).transformDirection(place)
+      raised.set(way * 0.5, 1, 0).transformDirection(place)
       hand.fingers.lerp(raised, shows.hands).normalize()
     }
 

@@ -369,16 +369,22 @@ export function useRental(game: FeatureGame | null): Additions | null {
           rang = at
           ring()
         }
+        const { speed } = own
         const hard = roll(
           kind,
           own,
           inTheAir
             ? { gas: 0, wheel: 0 }
             : { gas: up, wheel: right * (doing?.id === 'hands' ? 0.4 : 1) },
-          { surface: surfaceAt(own.x, own.z), stop, blocked },
+          {
+            surface: surfaceAt(own.x, own.z),
+            stop: stop && !inTheAir,
+            blocked,
+          },
           seconds,
         )
         if (hard > SOFT_KNOCK_BELOW) bump(hard)
+        if (inTheAir && hard === 0) own.speed = speed
         if (doing) {
           doing.time += seconds
           const isTooSlow = Math.abs(own.speed) < ENDS_TRICKS_BELOW

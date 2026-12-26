@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TRICKS, TRICK_IDS, cutShort, flies, isOver, poseOf } from './tricks.ts'
+import {
+  TRICKS,
+  TRICK_IDS,
+  cutShort,
+  flies,
+  isOver,
+  poseOf,
+  trickOf,
+} from './tricks.ts'
 import type { TrickId } from './tricks.ts'
-import { trickOf } from './tricks.ts'
 
 const at = (id: TrickId, time: number) => ({ id, count: 1, time })
 
@@ -32,7 +39,11 @@ test('no trick jumps from one moment to the next', () => {
 test('only what stays on the ground can be cut short', () => {
   for (const id of TRICK_IDS) {
     const trick = at(id, 0.1)
+    const before = poseOf(trick)
     cutShort(trick)
+    const after = poseOf(trick)
+    assert.ok(Math.abs(after.nose - before.nose) < 0.05, id)
+    assert.ok(Math.abs(after.hands - before.hands) < 1e-6, id)
     assert.equal(trick.time === 0.1, flies(id))
     assert.ok(!isOver(trick))
   }

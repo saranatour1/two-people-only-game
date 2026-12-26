@@ -38,8 +38,10 @@ export const flies = (id: TrickId) => 'flies' in TRICKS[id]
 export const isOver = ({ id, time }: Trick) => time >= TRICKS[id].seconds
 
 export function cutShort(trick: Trick) {
-  if (!flies(trick.id))
-    trick.time = Math.max(trick.time, TRICKS[trick.id].seconds - ENDS_IN_S)
+  if (flies(trick.id)) return
+  const { seconds } = TRICKS[trick.id]
+  const down = Math.min(trick.time, ENDS_IN_S)
+  trick.time = Math.max(trick.time, seconds - down)
 }
 
 const smooth = (share: number) => {
