@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { backUp, isSame, restore } from './backups.ts'
+import { backUp, restore } from './backups.ts'
 
 const KEPT = {
   jailUntil: 5,
@@ -45,15 +45,6 @@ test('gives every value a name you can read', () => {
 test('has nothing to keep for somebody who has nothing', () => {
   assert.deepEqual(backUp({ care: undefined }), [])
   assert.deepEqual(restore([]), {})
-})
-
-test('compares what is kept, in any order', () => {
-  assert.ok(
-    isSame({ a: 1, b: { c: [2], d: undefined } }, { b: { c: [2] }, a: 1 }),
-  )
-  assert.ok(isSame(null, {}))
-  assert.ok(!isSame({ a: [1, 2] }, { a: [2, 1] }))
-  assert.ok(!isSame({ a: 1 }, undefined))
 })
 
 test('keeps names that every object already has', () => {

@@ -58,14 +58,3 @@ export function restore(rows: ReadonlyArray<Backup>): Record<string, unknown> {
   }
   return kept
 }
-
-const lines = (kept: object | null | undefined) =>
-  backUp(kept ?? {})
-    .map(({ name, value, emptyAs }) => JSON.stringify([name, value, emptyAs]))
-    .sort()
-    .join()
-
-export const isSame = (
-  one: object | null | undefined,
-  other: object | null | undefined,
-): boolean => lines(one) === lines(other)
