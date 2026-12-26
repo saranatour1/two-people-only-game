@@ -22,7 +22,7 @@ import type {
 } from '../../../../convex/lib/rental'
 import type { Parking } from '../../../../convex/lib/driving'
 import { loose } from '../../outdoors/obstacles'
-import { besideTracks } from '../../outdoors/rails'
+import { besideTracks, closestOffTracks } from '../../outdoors/rails'
 import { BikeIcon, ScooterIcon } from '../../ui/icons'
 import { showAtOnce } from '../../use-current'
 import { useHome } from '../../use-home'
@@ -69,7 +69,7 @@ const whereToLeave = (kind: Kind): Parking =>
 function whereItEndsUp(kind: Kind): Parking {
   const thrown = near(own)
   if (thrown === 0 || thrown > THROWN_OFF_WITHIN_M) return whereToLeave(kind)
-  return besideTracks(
+  const besideYou = closestOffTracks(
     { x: own.x, z: own.z, turn: own.turn },
     RIDES[kind].long,
     (x, z) => {
@@ -79,6 +79,7 @@ function whereItEndsUp(kind: Kind): Parking {
       )
     },
   )
+  return besideYou ?? whereToLeave(kind)
 }
 
 function badSpotAt(at: Parking): BadSpot | null {

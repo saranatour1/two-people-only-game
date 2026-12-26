@@ -30,12 +30,14 @@ export const toRails = (lines: Lines, at: { x: number; z: number }) =>
 const isOutside = (x: number, z: number) =>
   townNow()?.inBuilding(x, z) === undefined
 
-export function besideTracks<T extends Pose>(
+type Fits = (x: number, z: number) => boolean
+
+export function closestOffTracks<T extends Pose>(
   bike: T,
   long: number,
-  isFree: (x: number, z: number) => boolean = isOutside,
+  fits: Fits,
   lines: Lines = townNow()?.rails ?? [],
-): T {
+): T | null {
   const ends = [-1, 0, 1].map((share) => ({
     x: Math.sin(bike.turn) * share * long,
     z: Math.cos(bike.turn) * share * long,
@@ -54,19 +56,23 @@ export function besideTracks<T extends Pose>(
     )
   if (isClear(bike.x, bike.z)) return bike
 
-  const nearest = (fits: (x: number, z: number) => boolean) => {
-    for (let away = STEP_M; away <= LOOKS_WITHIN_M; away += STEP_M)
-      for (let i = 0; i < DIRECTIONS; i++) {
-        const angle = (i / DIRECTIONS) * Math.PI * 2
-        const x = bike.x + Math.sin(angle) * away
-        const z = bike.z + Math.cos(angle) * away
-        if (isClear(x, z) && fits(x, z)) return { ...bike, x, z }
-      }
-    return null
-  }
-  return (
-    nearest((x, z) => ends.every((end) => isFree(x + end.x, z + end.z))) ??
-    nearest(() => true) ??
-    bike
-  )
+  for (let away = STEP_M; away <= LOOKS_WITHIN_M; away += STEP_M)
+    for (let i = 0; i < DIRECTIONS; i++) {
+      const angle = (i / DIRECTIONS) * Math.PI * 2
+      const x = bike.x + Math.sin(angle) * away
+      const z = bike.z + Math.cos(angle) * away
+      if (isClear(x, z) && ends.every((end) => fits(x + end.x, z + end.z)))
+        return { ...bike, x, z }
+    }
+  return null
 }
+
+export const besideTracks = <T extends Pose>(
+  bike: T,
+  long: number,
+  isFree: Fits = isOutside,
+  lines?: Lines,
+): T =>
+  closestOffTracks(bike, long, isFree, lines) ??
+  closestOffTracks(bike, long, () => true, lines) ??
+  bike

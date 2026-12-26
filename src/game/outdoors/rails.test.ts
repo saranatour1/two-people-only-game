@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { WALKING_LIMITS } from './places.ts'
-import { CLEAR_OF_RAILS_M, besideTracks, toRails } from './rails.ts'
+import {
+  CLEAR_OF_RAILS_M,
+  besideTracks,
+  closestOffTracks,
+  toRails,
+} from './rails.ts'
 import { loadTown } from './town.ts'
 
 const RAW = readFileSync('src/assets/soltau/town.json', 'utf8')
@@ -53,4 +58,16 @@ test('a bike goes off the tracks even where nothing around looks free', () => {
   const [x, z] = rails[2].find(([at]) => at > -660)!
   const left = besideTracks({ x, z, turn: 0 }, LONG, () => false, rails)
   assert.ok(toRails(rails, left) >= CLEAR_OF_RAILS_M)
+})
+
+test('a wish for one side of the tracks is kept, or finds nothing', () => {
+  const [x, z] = rails[2].find(([at]) => at > -660)!
+  const bike = { x, z, turn: 0 }
+  assert.equal(
+    closestOffTracks(bike, LONG, () => false, rails),
+    null,
+  )
+  const north = closestOffTracks(bike, LONG, (_, to) => to < z, rails)!
+  assert.ok(north.z < z)
+  assert.ok(toRails(rails, north) >= CLEAR_OF_RAILS_M)
 })
