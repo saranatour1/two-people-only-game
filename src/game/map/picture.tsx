@@ -59,6 +59,7 @@ export function Picture({
   const frame = useRef<HTMLDivElement>(null)
   const canvas = useRef<DrawingCanvas>(null)
   const repaint = useRef(() => {})
+  const findYou = useRef(() => {})
   const latest = useRef({ middle, you, way, hasList, isMoving })
   latest.current = { middle, you, way, hasList, isMoving }
 
@@ -81,17 +82,18 @@ export function Picture({
       else request ||= requestAnimationFrame(paint)
     }
 
-    const open = () => {
-      const { middle, you, hasList } = latest.current
-      const at = freeMiddle(size, hasList)
-      const look = (point: MapPoint) =>
-        keepInside(lookAt(onPicture(area, point), OPENING_ZOOM, at), area, size)
-      const opening = look(middle)
-      const { x, y } = inView(opening, onPicture(area, you()))
+    const look = (point: MapPoint, zoom = OPENING_ZOOM) => {
+      const at = freeMiddle(size, latest.current.hasList)
+      return keepInside(lookAt(onPicture(area, point), zoom, at), area, size)
+    }
+    const withYou = (now: View) => {
+      const { you, hasList } = latest.current
+      const { x, y } = inView(now, onPicture(area, you()))
       const { left, top, right, bottom } = freeArea(size, hasList)
       const isYouInSight = x > left && x < right && y > top && y < bottom
-      return isYouInSight ? opening : look(you())
+      return isYouInSight ? now : look(you(), now.zoom)
     }
+    const open = () => withYou(look(latest.current.middle))
 
     const zoomOn = (now: View, seconds: number) => {
       if (!wanted) return now
@@ -242,6 +244,12 @@ export function Picture({
     })
     resized.observe(holder)
     repaint.current = ask
+    findYou.current = () => {
+      if (!view) return
+      wanted = null
+      view = withYou(view)
+      ask()
+    }
     picture.addEventListener('paint', paint)
     holder.addEventListener('pointerdown', down)
     holder.addEventListener('pointermove', drag)
@@ -252,6 +260,7 @@ export function Picture({
       cancelAnimationFrame(request)
       resized.disconnect()
       repaint.current = () => {}
+      findYou.current = () => {}
       picture.removeEventListener('paint', paint)
       holder.removeEventListener('pointerdown', down)
       holder.removeEventListener('pointermove', drag)
@@ -263,6 +272,9 @@ export function Picture({
   }, [area, drawsElements])
 
   useEffect(() => repaint.current())
+  useEffect(() => {
+    if (!hasList) findYou.current()
+  }, [hasList])
 
   return (
     <div

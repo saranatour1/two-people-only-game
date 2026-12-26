@@ -14,8 +14,15 @@ import {
   minutesCost,
   placeOf,
 } from '../../../../convex/lib/rental'
-import type { BadSpot, State, Vehicle } from '../../../../convex/lib/rental'
+import type {
+  BadSpot,
+  Kind,
+  State,
+  Vehicle,
+} from '../../../../convex/lib/rental'
+import type { Parking } from '../../../../convex/lib/driving'
 import { loose } from '../../outdoors/obstacles'
+import { besideTracks, closestOffTracks } from '../../outdoors/rails'
 import { BikeIcon, ScooterIcon } from '../../ui/icons'
 import { showAtOnce } from '../../use-current'
 import { useHome } from '../../use-home'
@@ -46,17 +53,42 @@ const RINGS_BELL = { from: 2.2, every: 3_500 }
 const UNLOCKING_HEARD_WITHIN_M = 14
 
 const PARKED_RADIUS_M = 0.2
+const THROWN_OFF_WITHIN_M = 3.9
+const ROOM_BESIDE_YOU_M = 0.6
 
 const near = (at: { x: number; z: number }) =>
   Math.hypot(at.x - walker.x, at.z - walker.z)
 
-function badSpotHere(): BadSpot | null {
-  if (!knowsStreets() || isInRow(own)) return null
-  const surface = surfaceAt(own.x, own.z)
+const whereToLeave = (kind: Kind): Parking =>
+  besideTracks(
+    { x: own.x, z: own.z, turn: own.turn },
+    RIDES[kind].long,
+    canStand,
+  )
+
+function whereItEndsUp(kind: Kind): Parking {
+  const thrown = near(own)
+  if (thrown === 0 || thrown > THROWN_OFF_WITHIN_M) return whereToLeave(kind)
+  const besideYou = closestOffTracks(
+    { x: own.x, z: own.z, turn: own.turn },
+    RIDES[kind].long,
+    (x, z) => {
+      const away = near({ x, z })
+      return (
+        away > ROOM_BESIDE_YOU_M && away < THROWN_OFF_WITHIN_M && canStand(x, z)
+      )
+    },
+  )
+  return besideYou ?? whereToLeave(kind)
+}
+
+function badSpotAt(at: Parking): BadSpot | null {
+  if (!knowsStreets() || isInRow(at)) return null
+  const surface = surfaceAt(at.x, at.z)
   const isEdge = [-1, 1].some(
     (side) =>
-      surfaceAt(own.x + side, own.z) !== surface ||
-      surfaceAt(own.x, own.z + side) !== surface,
+      surfaceAt(at.x + side, at.z) !== surface ||
+      surfaceAt(at.x, at.z + side) !== surface,
   )
   if (surface === 'paved' || isEdge) return null
   return surface === 'street' ? 'street' : 'grass'
@@ -145,7 +177,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
         if (theirRide?.id !== one.id) return [placeOf(state, one, now)]
         if (theirs) return []
         const last = lastSeen('partner', one.kind)
-        return [last ? { ...one, ...last } : placeOf(state, one, now)]
+        return [
+          last
+            ? besideTracks({ ...one, ...last }, RIDES[one.kind].long)
+            : placeOf(state, one, now),
+        ]
       })
     : []
   const standing = useRef(parked)
@@ -171,10 +207,9 @@ export function useRental(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     if (!riding) return
     leftIn.current = null
-    const whereItIs = () => ({ x: own.x, z: own.z, turn: own.turn })
     const handBack = async (badSpot: BadSpot | null) => {
       const paid = await park({
-        at: whereItIs(),
+        at: whereItEndsUp(riding),
         leaving: true,
         ...(badSpot && { badSpot }),
       })
@@ -184,7 +219,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
     const timer = setInterval(() => {
       if (Math.hypot(own.x - saved.x, own.z - saved.z) < 2) return
       saved = { x: own.x, z: own.z }
-      park({ at: whereItIs(), leaving: false }).catch(() => undefined)
+      park({ at: whereToLeave(riding), leaving: false }).catch(() => undefined)
     }, SAVE_EVERY_MS)
     return () => {
       clearInterval(timer)
@@ -206,8 +241,10 @@ export function useRental(game: FeatureGame | null): Additions | null {
 
   const getOff = (badSpot: BadSpot | null) => () => {
     if (!riding) return
-    const at = besideIt(own, RIDES[riding].long, canStand)
+    const rest = whereToLeave(riding)
+    const at = besideIt(rest, RIDES[riding].long, canStand)
     if (!at) return setTold('There is no room to get off here.')
+    Object.assign(own, rest)
     leftIn.current = badSpot
     handedBack()
     standAt(at)
@@ -297,7 +334,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
         })
       }
     else if (!isMoving) {
-      const badSpot = badSpotHere()
+      const badSpot = badSpotAt(own) && badSpotAt(whereToLeave(riding))
       const bad = badSpot && BAD_SPOTS[badSpot]
       spots.push({
         id: 'rental-off',

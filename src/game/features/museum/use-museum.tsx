@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
+import { closedNow } from '../../../../convex/lib/hours'
 import { defaultLook } from '../../../../convex/lib/look'
 import * as rules from '../../../../convex/lib/museum'
 import { formatMoney } from '~/lib/format'
@@ -34,6 +35,7 @@ import {
   HEAD_B,
   JACK,
   LEVELS,
+  besideStairs,
   OUTSIDE_MUSEUM,
   TRAINS,
   fromBoard,
@@ -145,7 +147,8 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const { me, partner, outfit, go, run, seat } = game
   const isFree = game.doing.state === 'free'
 
-  if (place === 'town')
+  if (place === 'town') {
+    const closed = closedNow('museum', now)
     return {
       scenes: { town: <Town /> },
       spots: isFree
@@ -156,9 +159,12 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
               z: ENTRANCE.z,
               y: 1.9,
               reach: 3,
-              label: rules.hasCard(state, now)
-                ? 'Go into the Spielmuseum'
-                : `Go into the Spielmuseum, ${formatMoney(rules.CARD_PRICE)}`,
+              label: closed
+                ? `Spielmuseum. ${closed}`
+                : rules.hasCard(state, now)
+                  ? 'Go into the Spielmuseum'
+                  : `Go into the Spielmuseum, ${formatMoney(rules.CARD_PRICE)}`,
+              off: closed !== null,
               run: () =>
                 void run(async () => {
                   await enter()
@@ -169,6 +175,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
           ]
         : [],
     }
+  }
   if (!floor) return null
 
   const nameOf = (who: string) =>
@@ -190,7 +197,13 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     at: { x: number; z: number },
     to: rules.Floor,
     then: { x: number; z: number; turn: number },
-  ): Spot => ({ id, ...at, y: 1.5, label, run: () => go(to, then) })
+  ): Spot => ({
+    id,
+    ...at,
+    y: 1.5,
+    label,
+    run: () => go(to, besideStairs(then, outfit)),
+  })
 
   const runs = (toy: rules.ToyId) =>
     rules.runShare(state.toys?.[toy], toy, now) !== null
