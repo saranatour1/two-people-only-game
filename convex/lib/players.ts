@@ -61,9 +61,9 @@ export async function sendToJail(
     })
     return
   }
-  await patchHousehold(ctx, home.household, {
-    petAt: petPlaceWithout(home.household.petAt, userId),
-  })
+  await patchHousehold(ctx, home.household, 'petAt', ({ petAt }) => ({
+    petAt: petPlaceWithout(petAt, userId),
+  }))
   await storeShift(ctx, userId, undefined)
   await wakeUp(ctx, { userId, householdId: home.household._id })
   await patchPlayer(ctx, userId, ({ jailUntil }) => ({
@@ -95,7 +95,7 @@ export async function layDown(
   ctx: MutationCtx,
   who: { userId: Id<'users'>; householdId: Id<'households'> },
 ): Promise<void> {
-  const household = await getHousehold(ctx, who.householdId)
+  const household = await getHousehold(ctx, who.householdId, 'petAt')
   if (!household) return
   await patchHousehold(ctx, household, {
     petAt: petPlaceWithout(household.petAt, who.userId),

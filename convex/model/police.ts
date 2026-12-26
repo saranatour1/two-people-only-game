@@ -378,7 +378,7 @@ const steal = mutation({
       return null
     }
     const { id } = pick(LOOT)
-    await patchHousehold(ctx, household, ({ inventory }) => ({
+    await patchHousehold(ctx, household, 'inventory', ({ inventory }) => ({
       inventory: { ...inventory, [id]: (inventory[id] ?? 0) + 1 },
     }))
     await tell(ctx, who, 'Nobody looked. Probably.')
@@ -519,6 +519,7 @@ export const complain = internalMutation({
       'bath',
       'police',
       'favourite',
+      'petAt',
     )
     const music = household?.police?.music
     if (!household || music?.at !== at) return null

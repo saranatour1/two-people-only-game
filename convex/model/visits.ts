@@ -24,7 +24,12 @@ import { stepOf } from '../lib/coordinates'
 import { lookOf, playerOf, userOf } from '../lib/users'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
-import { getHousehold, patchHousehold, usersLivingIn } from '../lib/household'
+import {
+  getHousehold,
+  patchHousehold,
+  readAlso,
+  usersLivingIn,
+} from '../lib/household'
 import type { Household } from '../lib/household'
 
 export const view = homeView(({ visits = {} }, userId) => {
@@ -51,7 +56,7 @@ const letIn = mutation({
     const theirs =
       knock &&
       rules.isWaiting(knock, now) &&
-      (await getHousehold(ctx, knock.householdId, 'players'))
+      (await getHousehold(ctx, knock.householdId, 'players', 'petAt'))
     const { flat } = household
     if (!theirs || flat === undefined || theirs.building !== household.building)
       throw new ConvexError('They have gone.')
@@ -128,7 +133,14 @@ const greet = mutation({
     const visit = household.visits?.out?.[user._id]
     const host =
       visit &&
-      (await getHousehold(ctx, visit.householdId, 'bath', 'care', 'visits'))
+      (await getHousehold(
+        ctx,
+        visit.householdId,
+        'bath',
+        'care',
+        'visits',
+        'petAt',
+      ))
     if (!host || !rules.isGuest(host.visits, user._id))
       throw new ConvexError('You are not visiting anybody.')
     requirePet(host)
@@ -218,32 +230,14 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const user = userId && (await userOf(ctx, userId))
   const mine =
     user && user.householdId
-      ? await getHousehold(
-          ctx,
-          user.householdId,
-          'bath',
-          'players',
-          'care',
-          'kitchen',
-          'air',
-          'visits',
-        )
+      ? await getHousehold(ctx, user.householdId, 'visits')
       : null
   if (!userId || mine?.building === undefined) return null
   if (mine.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
     visit?.flat === flat
-      ? await getHousehold(
-          ctx,
-          visit.householdId,
-          'bath',
-          'players',
-          'care',
-          'kitchen',
-          'air',
-          'visits',
-        )
+      ? await getHousehold(ctx, visit.householdId, 'visits')
       : null
   return host && rules.isGuest(host.visits, userId)
     ? { host, mine, isGuest: true }
@@ -269,12 +263,13 @@ const people = query({
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
     const { residents, guests } = await otherPeopleInside(ctx, inside)
+    const host = await readAlso(ctx, inside.host, 'players')
     const now = Date.now()
     const hosts = await Promise.all(
       residents.map(async (userId, resident) => {
         const user = await playerOf(ctx, userId)
         if (!user) return []
-        const { state } = doingOf(user, inside.host, now)
+        const { state } = doingOf(user, host, now)
         if (state !== 'free' && state !== 'asleep') return []
         return [
           {
@@ -333,7 +328,17 @@ const room = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside?.isGuest) return null
-    const { host } = inside
+    const host = await readAlso(
+      ctx,
+      inside.host,
+      'air',
+      'bath',
+      'care',
+      'floorBox',
+      'kitchen',
+      'needs',
+      'petAt',
+    )
     const { care, needs } = host
     const { stock, table, pan, meal, dirty, greasy } = host.kitchen ?? {}
     const petAt = petPlace(host)

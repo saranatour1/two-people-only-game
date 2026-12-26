@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { v } from 'convex/values'
 import type { Validator } from 'convex/values'
 import { home as air } from '../../lib/air.ts'
 import { home as anger } from '../../lib/anger.ts'
@@ -35,6 +36,16 @@ import { home as trash } from '../../lib/trash.ts'
 import { home as trouble } from '../../lib/trouble.ts'
 import { home as visits } from '../../lib/visits.ts'
 import { home as walkies } from '../../lib/walkies.ts'
+import { boxValidator } from '../../lib/box.ts'
+import { clockValidator } from '../../lib/clock.ts'
+import {
+  bellValidator,
+  deliveryValidator,
+  needsValidator,
+  petPlaceValidator,
+  reactionValidator,
+  tastesValidator,
+} from '../../lib/things.ts'
 import { PARTS } from '../../lib/parts/index.ts'
 import type { PartName } from '../../lib/parts/index.ts'
 import type { Part } from '../../lib/parts/part.ts'
@@ -42,6 +53,17 @@ import { fromRows, isSameValue, toRows } from '../../lib/parts/store.ts'
 import { join, split } from '../../lib/parts/tables.ts'
 
 const VALUES: Record<PartName, Validator<any, any, any>> = {
+  bell: bellValidator,
+  clock: clockValidator,
+  deliveries: v.array(deliveryValidator),
+  floorBox: boxValidator,
+  inventory: v.record(v.string(), v.number()),
+  lastReaction: reactionValidator,
+  learned: v.array(v.string()),
+  mat: v.object({ fromFlat: v.number() }),
+  needs: needsValidator,
+  petAt: petPlaceValidator,
+  tastes: tastesValidator,
   air,
   anger,
   bath,

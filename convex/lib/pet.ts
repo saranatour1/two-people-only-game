@@ -4,9 +4,10 @@ import type { MutationCtx } from '../_generated/server'
 import { washAt } from './bath.ts'
 import { patchHousehold } from './household.ts'
 import type { Household } from './household'
+import type { PetPlace } from './things'
 
-export type PetPlace = NonNullable<Household['petAt']>
-type Home = Pick<Household<'bath'>, 'petAt' | 'petName' | 'bath'>
+export type { PetPlace }
+type Home = Pick<Household<'bath' | 'petAt'>, 'petAt' | 'petName' | 'bath'>
 
 export function petPlace(household: Pick<Home, 'petAt'>): PetPlace {
   return household.petAt ?? { at: 'flat' }

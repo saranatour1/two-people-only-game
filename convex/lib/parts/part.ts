@@ -15,6 +15,7 @@ export type Part<Value = any, K extends Kinds = any> = {
       ObjectType<K[Kind]> | undefined | Array<ObjectType<K[Kind]>>
   }
   fromRows: (rows: { [Kind in keyof K]: Array<Read<K[Kind]>> }) => Value
+  empty?: () => Value
   forgets?: ReadonlyArray<string>
 }
 
