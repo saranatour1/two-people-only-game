@@ -279,15 +279,17 @@ export async function forgetSession(
 
 export async function copySession(
   ctx: MutationCtx,
-  userId: Id<'users'>,
+  user: Doc<'users'>,
 ): Promise<void> {
-  const step = await stepOf(ctx, userId)
-  const online = await isOnline(ctx, userId)
-  const { seenUntil } = await presenceOf(ctx, userId)
-  if (!step && !online && seenUntil === undefined) return
+  if (await isSessionCopied(ctx, user)) return
+  const { _id: userId, online = false } = user
+  const session = await sessionRow(ctx, userId)
+  const step = session?.spot
+    ? { spot: session.spot, going: session.going }
+    : await stepOf(ctx, userId)
   await storeSession(ctx, userId, { online })
   if (step) await storeStep(ctx, userId, step.spot, step.going)
-  else await forgetOldSpot(ctx, userId)
+  await forgetOldSpot(ctx, userId)
 }
 
 export async function isSessionCopied(

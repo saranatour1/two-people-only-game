@@ -13,7 +13,7 @@ export const copyUsers = migrations.define({
   batchSize: 20,
   migrateOne: async (ctx, user) => {
     await copyUser(ctx, user)
-    await copySession(ctx, user._id)
+    await copySession(ctx, user)
   },
 })
 

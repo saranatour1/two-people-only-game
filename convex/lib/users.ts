@@ -214,21 +214,22 @@ export async function copyUser(
   ctx: MutationCtx,
   user: Doc<'users'>,
 ): Promise<void> {
+  if (await isUserCopied(ctx, user)) return
   const { _id: userId, householdId, movedInAt = 0, shift, keeps } = user
-  if (householdId && !(await residentRow(ctx, userId)))
-    await ctx.db.insert('residents', {
-      userId,
-      householdId,
-      chatFrom: movedInAt,
-    })
+  const resident = await residentRow(ctx, userId)
+  if (resident?.householdId !== householdId) {
+    if (resident) await ctx.db.delete('residents', resident._id)
+    if (householdId)
+      await ctx.db.insert('residents', {
+        userId,
+        householdId,
+        chatFrom: movedInAt,
+      })
+  }
   const look = blobLook(user.look)
-  if (look && !(await lookRow(ctx, userId)))
-    await ctx.db.insert('looks', { ...look, userId })
-  if (shift && !(await shiftRow(ctx, userId)))
-    await ctx.db.insert('shifts', { ...shift, userId })
-  if (keeps && (await backupRows(ctx, userId)).length === 0)
-    for (const row of backUp(keeps))
-      await ctx.db.insert('backups', { userId, ...row })
+  if (look) await storeLook(ctx, userId, look)
+  await storeShift(ctx, userId, shift)
+  await storeBackup(ctx, userId, keeps)
 }
 
 export async function isUserCopied(
