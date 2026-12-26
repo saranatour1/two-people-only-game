@@ -25,7 +25,10 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
 export const createUser = internalMutation({
   args: {
     method: v.object({
-      name: v.literal('usernamePassword'),
+      name: v.union(
+        v.literal('usernamePassword'),
+        v.literal('usernamePasskey'),
+      ),
       profile: v.object({}),
     }),
   },

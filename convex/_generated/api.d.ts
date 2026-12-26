@@ -88,6 +88,7 @@ import type * as lib_offices from "../lib/offices.js";
 import type * as lib_oldPresence from "../lib/oldPresence.js";
 import type * as lib_online from "../lib/online.js";
 import type * as lib_parked from "../lib/parked.js";
+import type * as lib_password from "../lib/password.js";
 import type * as lib_people from "../lib/people.js";
 import type * as lib_pet from "../lib/pet.js";
 import type * as lib_petAnger from "../lib/petAnger.js";
@@ -101,6 +102,7 @@ import type * as lib_rental from "../lib/rental.js";
 import type * as lib_residents from "../lib/residents.js";
 import type * as lib_rooms from "../lib/rooms.js";
 import type * as lib_settle from "../lib/settle.js";
+import type * as lib_site from "../lib/site.js";
 import type * as lib_sleep from "../lib/sleep.js";
 import type * as lib_sleepwalk from "../lib/sleepwalk.js";
 import type * as lib_store from "../lib/store.js";
@@ -128,6 +130,7 @@ import type * as museum from "../museum.js";
 import type * as neighbours from "../neighbours.js";
 import type * as obsessions from "../obsessions.js";
 import type * as offices from "../offices.js";
+import type * as passkeys from "../passkeys.js";
 import type * as people from "../people.js";
 import type * as pet from "../pet.js";
 import type * as players from "../players.js";
@@ -241,6 +244,7 @@ declare const fullApi: ApiFromModules<{
   "lib/oldPresence": typeof lib_oldPresence;
   "lib/online": typeof lib_online;
   "lib/parked": typeof lib_parked;
+  "lib/password": typeof lib_password;
   "lib/people": typeof lib_people;
   "lib/pet": typeof lib_pet;
   "lib/petAnger": typeof lib_petAnger;
@@ -254,6 +258,7 @@ declare const fullApi: ApiFromModules<{
   "lib/residents": typeof lib_residents;
   "lib/rooms": typeof lib_rooms;
   "lib/settle": typeof lib_settle;
+  "lib/site": typeof lib_site;
   "lib/sleep": typeof lib_sleep;
   "lib/sleepwalk": typeof lib_sleepwalk;
   "lib/store": typeof lib_store;
@@ -281,6 +286,7 @@ declare const fullApi: ApiFromModules<{
   neighbours: typeof neighbours;
   obsessions: typeof obsessions;
   offices: typeof offices;
+  passkeys: typeof passkeys;
   people: typeof people;
   pet: typeof pet;
   players: typeof players;
@@ -337,6 +343,7 @@ export declare const internal: FilterApi<
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authPasskey: import("@convex-dev/auth/components/passkey/_generated/component.js").ComponentApi<"authPasskey">;
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
   aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
   shardedCounter: import("@convex-dev/sharded-counter/_generated/component.js").ComponentApi<"shardedCounter">;
