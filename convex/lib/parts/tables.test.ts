@@ -14,7 +14,7 @@ test('the five tables of a home stay narrow, whatever a part stores', () => {
       'status',
       'userId',
     ],
-    coordinates: ['position', 'thing', 'turn', 'userId', 'x', 'z'],
+    coordinates: ['thing', 'turn', 'userId', 'x', 'z'],
     items: ['count', 'itemId', 'place', 'position', 'userId'],
     levels: ['amount', 'measuredAt', 'name', 'position', 'userId'],
     notes: ['position', 'text', 'topic', 'userId', 'writtenAt'],

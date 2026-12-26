@@ -1,12 +1,15 @@
 import { Migrations, runToCompletion } from '@convex-dev/migrations'
+import { getManyFrom } from 'convex-helpers/server/relationships'
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
-import type { DataModel } from './_generated/dataModel'
-import type { ActionCtx } from './_generated/server'
+import type { DataModel, Id } from './_generated/dataModel'
+import type { ActionCtx, QueryCtx } from './_generated/server'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
+import { narrowStep, widenStep } from './lib/coordinates'
 import { payMissedMilestones } from './lib/house'
+import { gatherOnline } from './lib/online'
 import {
   gatherParts,
   isWhollyMoved,
@@ -28,10 +31,17 @@ export const linkPlayers = migrations.define({
   migrateOne: oldPlayers.linkAgain,
 })
 
+const residentsIn = (ctx: QueryCtx, householdId: Id<'households'>) =>
+  getManyFrom(ctx.db, 'residents', 'by_householdId', householdId)
+
 export const moveHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: moveParts,
+  migrateOne: async (ctx, household) => {
+    await moveParts(ctx, household)
+    for (const { userId } of await residentsIn(ctx, household._id))
+      await narrowStep(ctx, userId)
+  },
 })
 
 export const payMilestones = migrations.define({
@@ -44,7 +54,13 @@ export const payMilestones = migrations.define({
 export const gatherHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: gatherParts,
+  migrateOne: async (ctx, household) => {
+    await gatherParts(ctx, household)
+    for (const who of await residentsIn(ctx, household._id)) {
+      await widenStep(ctx, who.userId)
+      await gatherOnline(ctx, who)
+    }
+  },
 })
 
 export const run = migrations.runner()

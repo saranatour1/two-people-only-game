@@ -108,7 +108,7 @@ function fake(household: Row) {
   const ctx = { db: whole } as never
   const homes = {
     get: async (): Promise<Row> =>
-      (await getHousehold(ctx, 'h' as never, 'bath'))!,
+      (await getHousehold(ctx, 'h' as never, 'bath', 'walkies'))!,
     patch: async (change: Row) =>
       await patchHousehold(ctx, { _id: 'h' as never }, change),
     replace: async (value: Row) =>
@@ -261,4 +261,22 @@ test('notes a first change, when there was nothing before', async () => {
   assert.deepEqual(takeChanges(ctx), [
     ['h', { wallet: 5, lastReaction: undefined }],
   ])
+})
+
+test('things in a list keep their place without a number for it', async () => {
+  const { homes, tables } = fake({ _id: 'h', _creationTime: 0 })
+  const pile = (at: number) => ({ at, x: at, z: -at, turn: 0 })
+  const lists = [
+    [1, 2, 3],
+    [2, 3],
+    [2, 3, 4, 5],
+    [4, 5],
+    [5, 6],
+  ]
+  for (const list of lists) {
+    const walkies = { piles: list.map(pile) }
+    await homes.patch({ walkies })
+    assert.deepEqual((await homes.get()).walkies.piles, walkies.piles)
+  }
+  assert.ok(tables.coordinates.every((row) => !('position' in row)))
 })

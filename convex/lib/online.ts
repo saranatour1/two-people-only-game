@@ -76,3 +76,14 @@ export async function extendVisit(
   await store(ctx, who, 'online', endsAt)
   return true
 }
+
+export async function gatherOnline(
+  ctx: MutationCtx,
+  who: Resident,
+): Promise<void> {
+  const [online, check] = [await onlineRow(ctx, who), await checkRow(ctx, who)]
+  if (!check) return
+  if (online)
+    await ctx.db.patch('activities', online._id, { nextCheckAt: check.endsAt })
+  await ctx.db.delete('activities', check._id)
+}

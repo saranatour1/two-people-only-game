@@ -173,7 +173,8 @@ export const columnsIn = (
       table,
       [
         ...new Set([
-          ...[name, 'userId', 'position'],
+          ...[name, 'userId'],
+          ...(table === 'coordinates' ? [] : ['position']),
           ...homes
             .filter((home) => home.table === table)
             .map(({ column }) => column),
@@ -191,6 +192,22 @@ const NARROW = [
 export const isWide = ({ table, row }: Placed): boolean =>
   table === 'activities' &&
   Object.keys(row).some((column) => !NARROW.includes(column))
+
+export function inTheirOrder(rows: ReadonlyArray<Row>): Array<Row> {
+  const seen = new Map<string, number>()
+  return rows.map((row) => {
+    const { thing, userId } = row
+    const plan = plansOf(thing.split('.')[0]).find(({ homes }) =>
+      homes.some(
+        ({ table, name }) => table === 'coordinates' && name === thing,
+      ),
+    )
+    const key = `${thing} ${userId}`
+    const at = seen.get(key) ?? 0
+    seen.set(key, at + 1)
+    return plan?.hasPosition || at > 0 ? { ...row, position: at } : row
+  })
+}
 
 const written = (way: Way, field: string, value: any) =>
   way === 'flag'

@@ -3,7 +3,14 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
-import { TABLES, isWide, join, split, tablesOf } from './tables.ts'
+import {
+  TABLES,
+  inTheirOrder,
+  isWide,
+  join,
+  split,
+  tablesOf,
+} from './tables.ts'
 import type { Placed, Row, TableName } from './tables.ts'
 
 type Household = Doc<'households'>
@@ -43,7 +50,8 @@ async function rowsBetween(
         : after
     })
     .collect()
-  return rows.map((row) => ({ table, row }))
+  const found = table === 'coordinates' ? inTheirOrder(rows) : rows
+  return found.map((row) => ({ table, row }))
 }
 
 async function rowsOfHome(
@@ -172,9 +180,14 @@ async function storeRows(
 ): Promise<void> {
   const inTable = (rows: ReadonlyArray<Placed>, table: TableName) =>
     rows.filter((one) => one.table === table).map(({ row }) => row)
-  const full = (row: Row) => ({ ...row, householdId }) as never
   await Promise.all(
     TABLE_NAMES.flatMap((table) => {
+      const full = ({ position, ...row }: Row) =>
+        ({
+          ...row,
+          householdId,
+          ...(table !== 'coordinates' && { position }),
+        }) as never
       const { added, replaced, removed } = changesBetween(
         inTable(before, table),
         inTable(after, table),

@@ -100,6 +100,11 @@ const ofHome = {
   userId: v.optional(v.id('users')),
 }
 
+const ofAnybody = {
+  householdId: v.optional(v.id('households')),
+  userId: v.optional(v.id('users')),
+}
+
 const namesOf = (table: TableName) =>
   v.union(...namesIn(table).map((name) => v.literal(name)))
 
@@ -195,37 +200,54 @@ export default defineSchema({
         endsAt: v.optional(v.number()),
         position: v.optional(v.number()),
       }),
+      v.object({
+        userId: v.id('users'),
+        kind: v.literal('gesture'),
+        name: v.string(),
+        startedAt: v.number(),
+      }),
       ...rowsOf(ROWS),
     ),
-  ).index('by_householdId_and_kind_and_userId', [
-    'householdId',
-    'kind',
-    'userId',
-  ]),
+  )
+    .index('by_householdId_and_kind_and_userId', [
+      'householdId',
+      'kind',
+      'userId',
+    ])
+    .index('by_userId_and_kind', ['userId', 'kind']),
 
   levels: defineTable({
-    ...ofHome,
-    name: namesOf('levels'),
+    ...ofAnybody,
+    name: v.union(
+      v.literal('speed'),
+      v.literal('speed.sideways'),
+      v.literal('speed.turning'),
+      namesOf('levels'),
+    ),
     amount: v.optional(v.number()),
     measuredAt: v.optional(v.number()),
     position: v.optional(v.number()),
-  }).index('by_householdId_and_name_and_userId', [
-    'householdId',
-    'name',
-    'userId',
-  ]),
+  })
+    .index('by_householdId_and_name_and_userId', [
+      'householdId',
+      'name',
+      'userId',
+    ])
+    .index('by_userId_and_name', ['userId', 'name']),
 
   items: defineTable({
-    ...ofHome,
-    place: namesOf('items'),
+    ...ofAnybody,
+    place: v.union(v.literal('hands'), namesOf('items')),
     itemId: v.optional(v.string()),
     count: v.optional(v.number()),
     position: v.optional(v.number()),
-  }).index('by_householdId_and_place_and_userId', [
-    'householdId',
-    'place',
-    'userId',
-  ]),
+  })
+    .index('by_householdId_and_place_and_userId', [
+      'householdId',
+      'place',
+      'userId',
+    ])
+    .index('by_userId_and_place', ['userId', 'place']),
 
   notes: defineTable({
     ...ofHome,
@@ -256,12 +278,12 @@ export default defineSchema({
         turnSpeed: v.optional(v.number()),
       }),
       v.object({
-        ...ofHome,
-        thing: namesOf('coordinates'),
+        ...ofAnybody,
+        thing: v.union(v.literal('player'), namesOf('coordinates')),
+        place: v.optional(placeValidator),
         x: v.optional(v.number()),
         z: v.optional(v.number()),
         turn: v.optional(v.number()),
-        position: v.optional(v.number()),
       }),
     ),
   )
