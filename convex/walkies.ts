@@ -27,11 +27,10 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
-import {} from './lib/sessions'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot } from './lib/users'
 import type { Player } from './lib/users'
-import type { Spotted } from './lib/sessions'
+import type { Spotted } from './lib/coordinates'
 
 type Household = Doc<'households'>
 type Home = Infer<typeof rules.home>

@@ -10,8 +10,9 @@ import type { shiftValidator } from '../schema'
 import { backUp, isSame, restore } from './backups'
 import { blobLook } from './look'
 import type { Look } from './look'
-import { isOnline, seenFromAfar } from './sessions'
-import type { Spotted } from './sessions'
+import { seenFromAfar } from './coordinates'
+import type { Spotted } from './coordinates'
+import { onlineOf } from './online'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
 export type Shift = Infer<typeof shiftValidator>
@@ -63,6 +64,14 @@ const asShiftRow = (userId: Id<'users'>, shift: Shift) => ({
   endsAt: shift.endsAt,
   answeredNumber: shift.answered,
 })
+
+export async function homeIdOf(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+): Promise<Id<'households'> | undefined> {
+  const row = await residentRow(ctx, userId)
+  return row?.householdId ?? (await ctx.db.get('users', userId))?.householdId
+}
 
 export async function userOf(
   ctx: QueryCtx,
@@ -123,9 +132,16 @@ export const withShift = async <One extends User>(
   shift: await shiftOf(ctx, user._id),
 })
 
+export const isOnline = async (
+  ctx: QueryCtx,
+  { _id: userId, householdId }: User,
+): Promise<boolean> =>
+  householdId !== undefined &&
+  (await onlineOf(ctx, { userId, householdId })) !== null
+
 const asPlayer = async (ctx: QueryCtx, user: User): Promise<Player> => ({
   ...(await withShift(ctx, user)),
-  online: await isOnline(ctx, user._id),
+  online: await isOnline(ctx, user),
 })
 
 export async function playerOf(

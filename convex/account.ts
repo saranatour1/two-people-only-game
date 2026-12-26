@@ -9,7 +9,8 @@ import { internalMutation, mutation } from './lib/functions'
 import { forgetMessages } from './messages'
 import { refusePassword, refusedPassword } from './lib/password'
 import { moveOut } from './lib/residents'
-import { forgetSession } from './lib/sessions'
+import { forgetSpot } from './lib/coordinates'
+import { forgetOldPresence } from './lib/oldPresence'
 import { forgetUser } from './lib/users'
 
 const BATCH = 200
@@ -28,7 +29,8 @@ export const remove = mutation({
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (household) await moveOut(ctx, user, household)
-    await forgetSession(ctx, user._id)
+    await forgetSpot(ctx, user._id)
+    await forgetOldPresence(ctx, user._id)
     await forgetSignIn(ctx, user._id)
     await forgetUser(ctx, user)
     await ctx.scheduler.runAfter(0, internal.account.forget, {

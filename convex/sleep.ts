@@ -7,9 +7,11 @@ import { query } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
+import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { CAR_DOOR_REACH_M as CAR_DOOR } from './lib/driving'
+import { activityOf } from './lib/activities'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
@@ -19,7 +21,7 @@ import { KINDS, isKind } from './lib/rental'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
 import { BEGIN_MS } from './lib/sleepwalk'
-import { isOnline, presenceOf } from './lib/sessions'
+import { onlineOf } from './lib/online'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playersIn } from './lib/users'
@@ -123,16 +125,11 @@ export async function wakeUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
-  if (await isOnline(ctx, userId)) return true
-  const { seenUntil } = await presenceOf(ctx, userId)
-  if (seenUntil !== undefined)
-    await ctx.scheduler.runAt(
+  if (!(await onlineOf(ctx, { userId, householdId })))
+    await sendToBedAt(
+      ctx,
+      { userId, householdId },
       now + rules.PUT_TO_BED_AFTER_MS,
-      internal.sleep.bedtime,
-      {
-        userId,
-        seenUntil,
-      },
     )
   return true
 }
@@ -203,24 +200,26 @@ export const wakePartner = mutation({
 })
 
 export const bedtime = internalMutation({
-  args: { userId: v.id('users'), seenUntil: v.number() },
+  args: {
+    userId: v.id('users'),
+    at: v.optional(v.number()),
+    seenUntil: v.optional(v.number()),
+  },
   returns: v.null(),
-  handler: async (ctx, { userId, seenUntil }) => {
+  handler: async (ctx, { userId, at }) => {
     const user = await playerOf(ctx, userId)
     if (!user || user.online) return null
-    if ((await presenceOf(ctx, userId)).seenUntil !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (!household) return null
+    const who = { userId, householdId: household._id }
+    if ((await activityOf(ctx, 'bedtime', who))?.endsAt !== at) return null
+    await forgetBedtime(ctx, who)
     const now = Date.now()
     const { state, until } = doingOf(user, household, now)
     if (state === 'free') await lieDown(ctx, user, household)
     else if (until !== null)
-      await ctx.scheduler.runAt(
-        Math.max(until, now) + 60_000,
-        internal.sleep.bedtime,
-        { userId, seenUntil },
-      )
+      await sendToBedAt(ctx, who, Math.max(until, now) + 60_000)
     return null
   },
 })
