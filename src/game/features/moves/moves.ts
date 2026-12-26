@@ -1,3 +1,4 @@
+import type { TrickMove } from '../rental/tricks.ts'
 import type { PoseId } from './poses.ts'
 
 type Move = {
@@ -83,7 +84,7 @@ export const MOVES = {
   lie: { clip: 'Idle', loops: true },
 } satisfies Record<string, Move>
 
-export type MoveId = keyof typeof MOVES
+export type MoveId = keyof typeof MOVES | TrickMove
 export type Doing = { id: MoveId; count: number }
 
 const RESTING: ReadonlyArray<string> = [
@@ -93,8 +94,10 @@ const RESTING: ReadonlyArray<string> = [
 export const isResting = (id: string | undefined) =>
   id !== undefined && RESTING.includes(id)
 
-export const moveOf = (id: MoveId): Move => MOVES[id]
-const isMove = (id: string): id is MoveId => Object.hasOwn(MOVES, id)
+const plain = (id: string) => id.split('+')[0]
+export const moveOf = (id: MoveId): Move =>
+  MOVES[plain(id) as keyof typeof MOVES]
+const isMove = (id: string): id is MoveId => Object.hasOwn(MOVES, plain(id))
 
 export type Signal = { id: string; count: number }
 export const CROUCH = 'crouch'

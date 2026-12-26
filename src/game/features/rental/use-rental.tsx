@@ -11,7 +11,7 @@ import {
   STANDS,
   findVehicle,
   isInRow,
-  isKind,
+  kindOf,
   isOwn,
   costOf,
   placeOf,
@@ -30,7 +30,14 @@ import { showAtOnce } from '../../use-current'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
-import { board, canStand, standAt, useRide, walker } from '../../world/walker'
+import {
+  board,
+  canStand,
+  mover,
+  standAt,
+  useRide,
+  walker,
+} from '../../world/walker'
 import { isTouch } from '../../touch'
 import { knowsStreets, surfaceAt } from '../driving/roads'
 import { onFoot } from '../driving/use-driving'
@@ -41,6 +48,9 @@ import { BIKE, whereStolen } from '../trouble/places'
 import { BLOCKS, arrivalAt, awayFrom, besideIt } from './places'
 import { follow, lastSeen, own } from './riders'
 import { RIDES, mustStopFor, roll } from './roll'
+import { TRICKS, TRICK_IDS, flies, isOver } from './tricks'
+import type { Trick, TrickId } from './tricks'
+import { hold } from '../moves/movement'
 import { bump, handedBack, ring, unlocked } from './sound'
 
 const Parked = lazy(async () => ({ default: (await import('./scene')).Parked }))
@@ -51,6 +61,7 @@ const NOTICE_SHOWN_MS = 7_000
 const SAVE_EVERY_MS = 8_000
 const TRUSTS_EYES_MS = 3_000
 const RIDE_FORGOTTEN_AFTER_MS = 5_000
+const ENDS_TRICKS_BELOW = 1.2
 const SOFT_KNOCK_BELOW = 1.2
 const CAN_GET_OFF_BELOW = 0.4
 const SAYS_STUCK_AFTER_S = 0.7
@@ -185,11 +196,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
   latest.current = game
 
   const move = useRide()?.move
-  const riding = isKind(move) ? move : null
+  const riding = kindOf(move)
   const partnerId = game?.partner?.id
   const there = game?.partner?.spot
   const theirMove = there?.place === 'town' ? there.gesture?.id : undefined
-  const theirs = isKind(theirMove) ? theirMove : null
+  const theirs = kindOf(theirMove)
   const partnerNow = there ? game?.partner?.now : undefined
   useEffect(
     () => (partnerNow ? follow('partner', partnerNow) : undefined),
@@ -240,7 +251,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
   useEffect(() => {
     const solids = () =>
       standing.current
-        .filter(({ id }) => id !== own.id || !isKind(latestMove.current))
+        .filter(({ id }) => id !== own.id || !kindOf(latestMove.current))
         .map(({ kind, x, z, turn }) => ({
           x,
           z,
@@ -254,6 +265,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const latestMove = useRef(move)
   latestMove.current = move
 
+  const trick = useRef<Trick | null>(null)
   const mine = myId ? state?.rides[myId] : undefined
   const ending = useRef<{ badSpot: BadSpot | null; bill: Bill } | null>(null)
   useEffect(() => {
@@ -321,22 +333,34 @@ export function useRental(game: FeatureGame | null): Additions | null {
   }
   const oldOne = parked.find(({ id }) => id === mineNow?.id)
   const leftAt = oldOne ? badSpotAt(oldOne) : null
+  const show = (kind: Kind, id: TrickId) => {
+    if (trick.current) return
+    if (own.speed < TRICKS[id].faster) return tell('Tricks need more speed.')
+    trick.current = { id, count: 0, time: 0 }
+    hold(mover, `${kind}+${id}`)
+  }
   const getOn = ({ id, kind, x, z, turn }: Vehicle) => {
     Object.assign(own, { id, x, z, turn, speed: 0, steer: 0 })
+    trick.current = null
     let rang = -Infinity
     let stuck = 0
     unlocked(kind)
     board({
       move: kind,
       speed: () => Math.abs(own.speed),
+      keys: Object.fromEntries(
+        TRICK_IDS.map((id) => [TRICKS[id].key, () => show(kind, id)]),
+      ),
       go: ({ right, up }, blocked, seconds) => {
         const stop = mustStopFor(
           kind,
           own,
-          onFoot(latest.current, (id) => !isKind(id)),
+          onFoot(latest.current, (id) => !kindOf(id)),
           up,
         )
         const at = performance.now()
+        const doing = trick.current
+        const inTheAir = doing !== null && flies(doing.id)
         if (
           stop &&
           own.speed > RINGS_BELL.from &&
@@ -348,11 +372,21 @@ export function useRental(game: FeatureGame | null): Additions | null {
         const hard = roll(
           kind,
           own,
-          { gas: up, wheel: right },
+          inTheAir
+            ? { gas: 0, wheel: 0 }
+            : { gas: up, wheel: right * (doing?.id === 'hands' ? 0.4 : 1) },
           { surface: surfaceAt(own.x, own.z), stop, blocked },
           seconds,
         )
         if (hard > SOFT_KNOCK_BELOW) bump(hard)
+        if (doing) {
+          doing.time += seconds
+          const isTooSlow = Math.abs(own.speed) < ENDS_TRICKS_BELOW
+          if (isOver(doing) || (!inTheAir && (stop || isTooSlow || hard > 0))) {
+            trick.current = null
+            hold(mover, kind)
+          }
+        }
         stuck = up !== 0 && Math.abs(own.speed) < 0.05 ? stuck + seconds : 0
         if (stuck > SAYS_STUCK_AFTER_S) {
           stuck -= SAYS_SO_AGAIN_AFTER_S
@@ -520,10 +554,10 @@ export function useRental(game: FeatureGame | null): Additions | null {
             { id: 'partner', spot: there ?? null },
             ...neighbours.map(({ id, spot }) => ({ id, spot })),
           ].map(({ id, spot }) => {
-            const kind = spot?.gesture?.id
+            const kind = kindOf(spot?.gesture?.id)
             return (
               spot?.place === 'town' &&
-              isKind(kind) && (
+              kind && (
                 <Ridden
                   key={id}
                   who={id}
@@ -592,7 +626,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
     inHand: rented
       ? {
           name: riding === 'bike' ? 'Your bike' : KINDS[rented.kind].name,
-          hint: 'Stop to get off.',
+          hint: 'Space hops, F is a wheelie, G spins, H is hands up. Stop to get off.',
           Icon: iconOf(rented.kind),
           inBag: carrying !== null,
         }
@@ -605,6 +639,14 @@ export function useRental(game: FeatureGame | null): Additions | null {
           price: `€${soFar}`,
         }
       : null,
+    tricks:
+      riding && isMoving
+        ? TRICK_IDS.map((id) => ({
+            id,
+            label: TRICKS[id].name,
+            run: () => show(riding, id),
+          }))
+        : null,
     notice: news?.text ?? null,
   }
 }

@@ -3,7 +3,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { FOLK } from '../../../../convex/lib/people'
-import { NOTHING, isAtRack } from '../../../../convex/lib/rental'
+import { NOTHING, isAtRack, kindOf } from '../../../../convex/lib/rental'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
 import { FRONT_DOOR, JOBS } from '../../outdoors/places'
@@ -144,7 +144,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const isRiding = useRide()?.move === 'bike'
   const there = game?.partner?.spot
   const isPartnerRiding =
-    there?.place === 'town' && there.gesture?.id === 'bike'
+    there?.place === 'town' && kindOf(there.gesture?.id) === 'bike'
   const isRidden = isRiding || isPartnerRiding
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,

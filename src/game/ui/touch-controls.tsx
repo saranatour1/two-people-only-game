@@ -21,6 +21,7 @@ export function TouchControls({
   walked,
   carrying,
   inHand,
+  tricks,
   beckon,
   chatOpen,
   onMap,
@@ -32,6 +33,7 @@ export function TouchControls({
   walked: boolean
   carrying: string | null
   inHand: Additions['inHand']
+  tricks: Additions['tricks']
   beckon: Beckoning | null
   chatOpen: boolean
   onMap: (() => void) | null
@@ -84,7 +86,11 @@ export function TouchControls({
               onClick={beckon.run}
             />
           )}
-          <Use offer={offer} />
+          {tricks && !offer ? (
+            <Tricks tricks={tricks} />
+          ) : (
+            <Use offer={offer} />
+          )}
         </div>
       </div>
     </div>
@@ -147,6 +153,27 @@ function Use({ offer }: { offer: Offered | null }) {
     >
       {open ? <CrossIcon className="size-8" /> : says}
     </button>
+  )
+}
+
+function Tricks({ tricks }: { tricks: NonNullable<Additions['tricks']> }) {
+  return (
+    <div role="group" aria-label="Tricks" className="grid grid-cols-2 gap-3">
+      {tricks.map(({ id, label, run }) => (
+        <button
+          key={id}
+          type="button"
+          data-over-map
+          onClick={run}
+          className={cn(
+            'press grid size-18 place-items-center rounded-full bg-accent px-3 text-sm leading-tight font-black text-accent-foreground',
+            focusRing,
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 
