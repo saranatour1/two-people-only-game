@@ -33,7 +33,7 @@ import {
 } from '../lib/obsessions'
 import type { Collector, Piece } from '../lib/obsessions'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { homeIdOf, playersIn, userOf, usersIn } from '../lib/users'
 import {
   getHousehold,
@@ -135,7 +135,6 @@ export const view = homeView((home) => {
   const { players = {}, find = null, news = null } = home.obsessions ?? {}
   return { players, find, news }
 })
-const current = homeQuery(view)
 
 const spare = (collector: Collector | undefined, piece: string | undefined) =>
   piece !== undefined && (collector?.pieces[piece] ?? 0) > 1
@@ -696,7 +695,6 @@ export const hooks: Hooks<'obsessions'> = {
 }
 
 export const obsessionsApi = {
-  current,
   board,
   choose,
   takeFind,

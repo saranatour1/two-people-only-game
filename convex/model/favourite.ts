@@ -21,7 +21,7 @@ import {
   withPetMood,
 } from '../lib/petAnger'
 import { residentsOf } from '../lib/residents'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { usersIn } from '../lib/users'
 import { getWholeHousehold, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
@@ -64,7 +64,6 @@ export async function rememberDeed(
 export const view = homeView((home, userId) => {
   return rules.eveningFor(home.favourite ?? {}, userId)
 })
-const current = homeQuery(view)
 
 export async function bothOnSofa(
   ctx: MutationCtx,
@@ -250,4 +249,4 @@ export const hooks: Hooks<'favourite'> = {
   },
 }
 
-export const favouriteApi = { current, gather }
+export const favouriteApi = { gather }

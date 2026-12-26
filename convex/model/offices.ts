@@ -6,7 +6,7 @@ import { requireHome, requireOpen } from '../lib/access'
 import { wages } from '../lib/family'
 import type { Hooks } from '../lib/features'
 import { mutation } from '../lib/functions'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import * as rules from '../lib/offices'
 import { storeShift, usersIn } from '../lib/users'
@@ -264,7 +264,6 @@ const takeJob = mutation({
 export const view = homeView((household) => {
   return household.offices ?? {}
 })
-const current = homeQuery(view)
 
 export const officesApi = {
   takeNumber,
@@ -275,5 +274,4 @@ export const officesApi = {
   collectPermit,
   getLetter,
   takeJob,
-  current,
 }

@@ -569,8 +569,10 @@ export function Game() {
   latestPhone.current = onPhone
   const latestBeckon = useRef(added.beckon)
   latestBeckon.current = added.beckon
-  const latestChat = useRef(added.chat)
-  latestChat.current = added.chat
+  const chat =
+    home && !deciding && !looksOut && (!overTown || working) ? added.chat : null
+  const latestChat = useRef(chat)
+  latestChat.current = chat
   const ownSpots = useSpots({
     house: home?.house ?? null,
     landing: landing ?? null,
@@ -667,7 +669,11 @@ export function Game() {
     const isOver = isShared ? 'invite' : 'evening'
     setSheet((now) => (now === isOver ? null : now))
   }, [isShared])
-  const toggleMap = () => (mapOpen ? setMapOpen(false) : openMap())
+  const toggleMap = () => {
+    if (!mapOpen) return openMap()
+    setMapOpen(false)
+    main.current?.focus()
+  }
   const latestMap = useRef(toggleMap)
   latestMap.current = toggleMap
   const latestOffer = useRef(offer)
@@ -1023,7 +1029,7 @@ export function Game() {
         <TouchHud
           {...hud(home.house)}
           unread={added.chat?.unread ?? 0}
-          onChat={() => added.chat?.write()}
+          onChat={() => chat?.write()}
         >
           {!covered && added.call}
         </TouchHud>
@@ -1045,7 +1051,7 @@ export function Game() {
               place={place}
               carrying={carrying}
               more={added.inHand}
-              yields={Boolean(added.call) || (added.chat?.isOpen ?? false)}
+              yields={Boolean(added.call) || (chat?.isOpen ?? false)}
               onPutBack={() => {
                 setCarrying(null)
                 main.current?.focus()
@@ -1067,7 +1073,7 @@ export function Game() {
             carrying={carrying}
             inHand={added.inHand}
             beckon={beckon}
-            chatOpen={added.chat?.isOpen ?? false}
+            chatOpen={chat?.isOpen ?? false}
             onMap={home && canLeave ? toggleMap : null}
             onPhone={home && onPhone}
             onPutBack={() => setCarrying(null)}
@@ -1292,7 +1298,7 @@ export function Game() {
         className={cn(
           'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18 touch:right-3 touch:bottom-3 touch:left-3 touch:z-30',
           overTown ? 'bottom-11' : 'bottom-5',
-          added.chat?.isOpen && 'max-md:bottom-28 max-md:z-30',
+          chat?.isOpen && 'max-md:bottom-28 max-md:z-30',
         )}
       >
         {isOutdated && !covered && !dressing && (
@@ -1303,11 +1309,7 @@ export function Game() {
             Load the new version
           </Button>
         )}
-        {home &&
-          !deciding &&
-          !looksOut &&
-          (!overTown || working) &&
-          added.chat?.panel}
+        {chat?.panel}
       </div>
       <Note
         waits={(hasEverConnected && !isWebSocketConnected) || isLate}

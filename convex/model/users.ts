@@ -1,13 +1,12 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { DAY, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
 import { components } from '../_generated/api'
 import type { QueryCtx } from '../_generated/server'
 import { requireUser } from '../lib/access'
-import { internalMutation, mutation, query } from '../lib/functions'
+import { internalMutation, mutation } from '../lib/functions'
 import { NO_ACCOUNT } from '../lib/account'
 import { isWearable, lookValidator } from '../lib/look'
-import { lookOf, shiftOf, storeLook, userOf } from '../lib/users'
+import { lookOf, shiftOf, storeLook } from '../lib/users'
 import type { User } from '../lib/users'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
@@ -57,15 +56,6 @@ export const meOf = async (ctx: QueryCtx, { _id, householdId }: User) => ({
   look: await lookOf(ctx, _id),
 })
 
-const me = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx)
-    const user = userId && (await userOf(ctx, userId))
-    return user ? await meOf(ctx, user) : null
-  },
-})
-
 const dress = mutation({
   args: { look: lookValidator },
   handler: async (ctx, { look }) => {
@@ -76,4 +66,4 @@ const dress = mutation({
   },
 })
 
-export const usersApi = { me, dress }
+export const usersApi = { dress }

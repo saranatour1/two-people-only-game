@@ -5,7 +5,7 @@ import { canDrive } from '../lib/drinks'
 import * as rules from '../lib/driving'
 import { mutation } from '../lib/functions'
 import { residentsOf } from '../lib/residents'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
 
@@ -70,6 +70,5 @@ const park = mutation({
 export const view = homeView((home) => {
   return home.driving?.parked ?? rules.FIRST_PARKING
 })
-const current = homeQuery(view)
 
-export const drivingApi = { take, park, current }
+export const drivingApi = { take, park }

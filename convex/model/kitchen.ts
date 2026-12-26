@@ -20,7 +20,7 @@ import { leftWhenEaten, leftOfDish } from '../lib/trash'
 import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { patchHousehold } from '../lib/household'
 
 async function requireInFlat(ctx: MutationCtx) {
@@ -392,7 +392,6 @@ const wash = mutation({
 export const view = homeView((home) => {
   return home.kitchen ?? {}
 })
-const current = homeQuery(view)
 
 export const kitchenApi = {
   putAway,
@@ -409,5 +408,4 @@ export const kitchenApi = {
   serveToPet,
   eat,
   wash,
-  current,
 }

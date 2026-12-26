@@ -11,7 +11,7 @@ import { withFlatsNames } from '../lib/people'
 import * as rules from '../lib/trash'
 import { payable } from '../lib/trouble'
 import { jobDone } from './settle'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playersIn } from '../lib/users'
 import { getHousehold, patchHousehold } from '../lib/household'
 
@@ -139,6 +139,5 @@ export const inspect = internalMutation({
 })
 
 export const view = homeView((home) => rules.trashForBrowser(home.trash ?? {}))
-const current = homeQuery(view)
 
-export const trashApi = { sort, takeOut, current }
+export const trashApi = { sort, takeOut }

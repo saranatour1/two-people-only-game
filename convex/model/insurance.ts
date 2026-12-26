@@ -6,7 +6,7 @@ import { doingOf } from '../lib/doing'
 import type { Hooks } from '../lib/features'
 import { mutation } from '../lib/functions'
 import { MAX_HEALTH } from '../lib/health'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import * as rules from '../lib/insurance'
 import { heal } from '../lib/players'
@@ -254,7 +254,6 @@ export const view = homeView((household, userId) => {
     }),
   )
 })
-const current = homeQuery(view)
 
 export const insuranceApi = {
   readLetter,
@@ -263,5 +262,4 @@ export const insuranceApi = {
   takeSelfie,
   openCard,
   seeDoctor,
-  current,
 }

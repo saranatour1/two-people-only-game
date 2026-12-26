@@ -30,7 +30,7 @@ import { leaveUpsetPetAlone } from './care'
 import { rememberDeed } from './favourite'
 import { wakeUp } from './sleep'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { userOf } from '../lib/users'
 import type { Player } from '../lib/users'
 import type { Spotted } from '../lib/coordinates'
@@ -196,7 +196,6 @@ export const view = homeView((home, userId) => {
     theirsAtPet,
   }
 })
-const current = homeQuery(view)
 
 const getAngry = mutation({
   args: {},
@@ -544,7 +543,6 @@ const giveGift = mutation({
 })
 
 export const angerApi = {
-  current,
   getAngry,
   sulk,
   actOutAtPet,

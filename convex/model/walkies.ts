@@ -27,7 +27,7 @@ import { partnerWithin } from '../lib/residents'
 import * as rules from '../lib/walkies'
 import type { Ends, Happening, Lost, Walk } from '../lib/walkies'
 import { refresh } from './sleep'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playerOf, playerWithSpot } from '../lib/users'
 import type { Player } from '../lib/users'
 import type { Spotted } from '../lib/coordinates'
@@ -69,7 +69,6 @@ export const view = homeView((home) => {
     stroll: walkies?.stroll ?? {},
   }
 })
-const current = homeQuery(view)
 
 async function setOut(
   ctx: MutationCtx,
@@ -711,7 +710,6 @@ export const hooks: Hooks<'walkies'> = {
 }
 
 export const walkiesApi = {
-  current,
   start,
   comeHome,
   answer,

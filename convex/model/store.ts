@@ -14,14 +14,13 @@ import {
   wareOf,
   withoutLastOf,
 } from '../lib/store'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { patchHousehold } from '../lib/household'
 import { requireMoney } from '../lib/money'
 
 export const view = homeView((home) => {
   return { basket: home.store?.basket ?? [] }
 })
-const current = homeQuery(view)
 
 const enter = mutation({
   args: {},
@@ -112,4 +111,4 @@ const pay = mutation({
   },
 })
 
-export const storeApi = { current, enter, take, putBack, pay }
+export const storeApi = { enter, take, putBack, pay }
