@@ -34,19 +34,19 @@ import { homeQuery, homeView } from './lib/homeView'
 import { userOf } from './lib/users'
 import type { Player } from './lib/users'
 import type { Spotted } from './lib/coordinates'
-import { getHousehold, patchHousehold } from './lib/household'
-import type { Household, WholeHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
+import { without } from './lib/select'
 
 const AFFECTION_FOR_SCOLDING = -3
-
-type Anger = NonNullable<WholeHousehold['anger']>
 
 export const hooks: Hooks<'anger'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const { anger } = (await getHousehold(ctx, householdId, 'anger'))!
     if (!anger) return undefined
-    const { [userId]: _, ...gifts } = anger.gifts ?? {}
-    const { [userId]: _mood, ...petMoods } = anger.petMoods ?? {}
+    const gifts = without(anger.gifts, userId)
+    const petMoods = without(anger.petMoods, userId)
     await patchHousehold(
       ctx,
       { _id: householdId },
@@ -58,20 +58,7 @@ export const hooks: Hooks<'anger'> = {
   },
 }
 
-async function patchAnger(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (anger: Anger) => Partial<Anger>,
-) {
-  const { anger = {} } = (await getHousehold(ctx, householdId, 'anger'))!
-  await patchHousehold(
-    ctx,
-    { _id: householdId },
-    {
-      anger: { ...anger, ...change(anger) },
-    },
-  )
-}
+const patchAnger = partPatcher('anger')
 
 const patchMood = (
   ctx: MutationCtx,
@@ -514,8 +501,7 @@ export const buyGift = mutation({
     if (household.anger?.gifts?.[user._id])
       throw new ConvexError('Give them the first one first.')
     const { price } = GIFTS[gift]
-    if (household.wallet < price)
-      throw new ConvexError(`You are €${price - household.wallet} short.`)
+    requireMoney(household, price)
     await patchHousehold(ctx, household, { wallet: household.wallet - price })
     await patchAnger(ctx, household._id, ({ gifts }) => ({
       gifts: { ...gifts, [user._id]: gift },
@@ -537,10 +523,10 @@ export const giveGift = mutation({
     if (!gift) throw new ConvexError('You have nothing to give.')
     const { partner, theirName } = await requireNearby(ctx, household, user)
     const now = Date.now()
-    await patchAnger(ctx, household._id, ({ gifts = {}, vaseAt }) => {
-      const { [user._id]: _, ...left } = gifts
-      return { gifts: left, vaseAt: gift === 'flowers' ? now : vaseAt }
-    })
+    await patchAnger(ctx, household._id, ({ gifts, vaseAt }) => ({
+      gifts: without(gifts, user._id),
+      vaseAt: gift === 'flowers' ? now : vaseAt,
+    }))
     await patchMood(ctx, household._id, partner._id, (mood) =>
       eased(mood, GIFTS[gift].helps, now),
     )

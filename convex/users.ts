@@ -5,6 +5,7 @@ import { components } from './_generated/api'
 import type { QueryCtx } from './_generated/server'
 import { requireUser } from './lib/access'
 import { internalMutation, mutation, query } from './lib/functions'
+import { NO_ACCOUNT } from './lib/account'
 import { isWearable, lookValidator } from './lib/look'
 import { lookOf, shiftOf, storeLook, userOf } from './lib/users'
 import type { User } from './lib/users'
@@ -33,6 +34,19 @@ export const createUser = internalMutation({
   handler: async (ctx) => {
     await rateLimiter.limit(ctx, 'signUp', { throws: true })
     return await ctx.db.insert('users', {})
+  },
+})
+
+export const refuseUser = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal('emailMagicLink'),
+      profile: v.object({}),
+    }),
+  },
+  returns: v.id('users'),
+  handler: async () => {
+    throw new ConvexError(NO_ACCOUNT)
   },
 })
 

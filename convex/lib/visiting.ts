@@ -3,6 +3,7 @@ import type { MutationCtx } from '../_generated/server'
 import type { Visits } from './visits'
 import { getHousehold, patchHousehold } from './household'
 import type { Household } from './household'
+import { without } from './select'
 
 export async function patchVisits(
   ctx: MutationCtx,
@@ -25,11 +26,7 @@ const cameHome = (
   ctx: MutationCtx,
   userId: Id<'users'>,
   householdId: Id<'households'>,
-) =>
-  patchVisits(ctx, householdId, ({ out = {} }) => {
-    const { [userId]: _, ...others } = out
-    return { out: others }
-  })
+) => patchVisits(ctx, householdId, ({ out }) => ({ out: without(out, userId) }))
 
 export async function endVisit(
   ctx: MutationCtx,

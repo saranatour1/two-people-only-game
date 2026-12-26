@@ -6,6 +6,7 @@ import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
 import { Key } from '../../ui/key'
 import { useAction } from '../../use-action'
 import type { Talk } from './rooms'
+import { didSend } from './sent'
 import { Input } from '~/components/ui/input'
 
 type Place = {
@@ -40,7 +41,10 @@ export function Write({ talk, ...place }: Place & { talk: Talk }) {
       draftKey={partner.id}
       drafts={drafts}
       maxLength={PRIVATE.maxLength}
-      onSend={(message) => send({ message })}
+      onSend={async (message) => {
+        await send({ message })
+        didSend(message)
+      }}
     />
   )
 }

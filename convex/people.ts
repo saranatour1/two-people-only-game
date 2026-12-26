@@ -52,8 +52,10 @@ import { soothedByTown } from './obsessions'
 import { gather } from './sleep'
 import type * as people from './lib/people'
 import { homeQuery, homeView } from './lib/homeView'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { pick } from './lib/random'
+import { without } from './lib/select'
 
 type Home = Household
 type Town = Infer<typeof people.home>
@@ -66,15 +68,7 @@ export const knownTo = (
   personId: string,
 ): Known => townOf(household).known?.[userId]?.[personId] ?? STRANGER
 
-export const patchTown = (
-  ctx: MutationCtx,
-  household: Pick<Home, '_id'>,
-  change: (town: Town) => Partial<Town>,
-) =>
-  patchHousehold(ctx, household, 'people', (now) => {
-    const town = townOf(now)
-    return { people: { ...town, ...change(town) } }
-  })
+export const patchTown = partPatcher('people')
 
 export const remember = (
   ctx: MutationCtx,
@@ -89,14 +83,6 @@ export const remember = (
       [userId]: { ...town.known?.[userId], [personId]: known },
     },
   }))
-
-const without = <T>(
-  all: Record<Id<'users'>, T> | undefined,
-  userId: Id<'users'>,
-) => {
-  const { [userId]: _gone, ...rest } = all ?? {}
-  return rest
-}
 
 function requirePerson(personId: string) {
   const person = findTownsperson(personId)
@@ -195,9 +181,6 @@ export const inWordsOfFlat = (
   feels,
   liked,
 })
-
-export const pick = <T>(list: ReadonlyArray<T>) =>
-  list[Math.floor(Math.random() * list.length)]
 
 async function gossip(
   ctx: MutationCtx,
@@ -403,10 +386,9 @@ export const unstyle = mutation({
   args: { personId: v.string() },
   handler: async (ctx, { personId }) => {
     const { household } = await requireHome(ctx)
-    await patchTown(ctx, household, ({ changed }) => {
-      const { [personId]: _gone, ...rest } = changed ?? {}
-      return { changed: rest }
-    })
+    await patchTown(ctx, household, ({ changed }) => ({
+      changed: without(changed, personId),
+    }))
     return null
   },
 })
@@ -427,7 +409,9 @@ export const findOne = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} looked closely: ${withFlatsNames(egg.found, townOf(household).changed)}`,
+      egg.diary
+        ? `${name} ${egg.diary}`
+        : `${name} looked closely: ${withFlatsNames(egg.found, townOf(household).changed)}`,
       {
         kind: 'egg',
         by: user._id,

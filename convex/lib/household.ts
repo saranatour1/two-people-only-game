@@ -154,3 +154,46 @@ export async function patchHousehold<Read extends PartName = never>(
   if (Object.keys(patch).length > 0)
     await ctx.db.patch('households', _id, patch)
 }
+
+type Part<Name extends PartName> = NonNullable<Stored[Name]>
+type HomeOrId = HouseholdId | Pick<Household, '_id'>
+
+export const partPatcher =
+  <Name extends PartName>(name: Name) =>
+  (
+    ctx: MutationCtx,
+    home: HomeOrId,
+    change: (part: Part<Name>) => Partial<Part<Name>>,
+  ): Promise<void> =>
+    patchHousehold(
+      ctx,
+      typeof home === 'string' ? { _id: home } : home,
+      name,
+      (household) => {
+        const part = (household[name] ?? {}) as Part<Name>
+        return { [name]: { ...part, ...change(part) } }
+      },
+    )
+
+type Players<Player> = { players?: Record<Id<'users'>, Player> }
+type WithPlayers = {
+  [Name in PartName]: Part<Name> extends Players<object> ? Name : never
+}[PartName]
+type PlayerIn<Name extends WithPlayers> =
+  Part<Name> extends Players<infer Player extends object> ? Player : never
+
+export const playerPatcher =
+  <Name extends WithPlayers>(name: Name) =>
+  (
+    ctx: MutationCtx,
+    home: HomeOrId,
+    userId: Id<'users'>,
+    change: (player: PlayerIn<Name>) => Partial<PlayerIn<Name>>,
+  ): Promise<void> =>
+    partPatcher(name)(ctx, home, (part) => {
+      const { players } = part as Players<PlayerIn<Name>>
+      const player = (players?.[userId] ?? {}) as PlayerIn<Name>
+      return {
+        players: { ...players, [userId]: { ...player, ...change(player) } },
+      } as Partial<Part<Name>>
+    })

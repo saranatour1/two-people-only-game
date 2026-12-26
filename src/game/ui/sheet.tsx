@@ -14,12 +14,14 @@ export function Sheet({
   title,
   aside,
   className,
+  closesOutside = true,
   onClose,
   children,
 }: {
   title: string
   aside?: ReactNode
   className?: string
+  closesOutside?: boolean
   onClose?: () => void
   children: ReactNode
 }) {
@@ -28,7 +30,9 @@ export function Sheet({
     const element = dialog.current!
     stopWalking()
     element.showModal()
-    element.querySelector<HTMLElement>('[data-slot="tiles-tile"]')?.focus()
+    element
+      .querySelector<HTMLElement>('[data-first], [data-slot="tiles-tile"]')
+      ?.focus()
     return () => element.close()
   }, [])
   return (
@@ -49,7 +53,7 @@ export function Sheet({
         else element.showModal()
       }}
       onClick={(event) => {
-        if (event.target === dialog.current) onClose?.()
+        if (closesOutside && event.target === dialog.current) onClose?.()
       }}
       className={cn(
         'm-auto max-h-[calc(100dvh-2rem)] animate-in flex-col overflow-hidden rounded-3xl bg-card p-0 text-card-foreground shadow-2xl duration-150 zoom-in-95 backdrop:bg-foreground/55 open:flex motion-reduce:animate-none',

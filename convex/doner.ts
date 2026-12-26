@@ -4,31 +4,25 @@ import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
 import { requireHome, requireOpen } from './lib/access'
 import { learn } from './lib/cookbook'
-import { doingOf } from './lib/doing'
 import * as rules from './lib/doner'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent } from './lib/house'
 import { heal } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { partnerWithin } from './lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import type { Spotted } from './lib/coordinates'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household, WholeHousehold } from './lib/household'
+import { requireMoney } from './lib/money'
+import { without } from './lib/select'
 
 type Home = NonNullable<WholeHousehold['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]
 
-const patchDoner = (
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (doner: Home) => Partial<Home>,
-) =>
-  patchHousehold(ctx, { _id: householdId }, 'doner', ({ doner = {} }) => ({
-    doner: { ...doner, ...change(doner) },
-  }))
+const patchDoner = partPatcher('doner')
 
 const patchEater = (
   ctx: MutationCtx,
@@ -53,10 +47,9 @@ export const hooks: Hooks<'doner'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await getHousehold(ctx, householdId, 'doner')
     const ate = household?.doner?.players?.[userId]?.ate
-    await patchDoner(ctx, householdId, ({ players }) => {
-      const { [userId]: _, ...others } = players ?? {}
-      return { players: others }
-    })
+    await patchDoner(ctx, householdId, ({ players }) => ({
+      players: without(players, userId),
+    }))
     return { ateAt: ate?.at }
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {
@@ -67,25 +60,11 @@ export const hooks: Hooks<'doner'> = {
   },
 }
 
-export async function partnerBeside(
+export const partnerBeside = (
   ctx: MutationCtx,
   household: Household<'players'>,
   user: Spotted,
-) {
-  const residents = await residentsOf(ctx, household._id)
-  const partner = residents.find(({ _id }) => _id !== user._id)
-  const [here, there] = [user.spot, partner?.spot]
-  if (
-    !partner?.online ||
-    doingOf(partner, household, Date.now()).state !== 'free' ||
-    !here ||
-    !there ||
-    here.place !== there.place ||
-    Math.hypot(here.x - there.x, here.z - there.z) > rules.SIDE_BY_SIDE_M
-  )
-    return null
-  return partner
-}
+) => partnerWithin(ctx, household, user, rules.SIDE_BY_SIDE_M)
 
 export const order = mutation({
   args: { shop: rules.shopValidator, order: rules.orderValidator },
@@ -104,8 +83,7 @@ export const order = mutation({
       throw new ConvexError('You still have a döner. One after the other.')
     const free = rules.isFree(stamps)
     const price = free ? 0 : rules.priceOf(order)
-    if (household.wallet < price)
-      throw new ConvexError(`You are €${price - household.wallet} short.`)
+    requireMoney(household, price)
     const now = Date.now()
     await patchHousehold(ctx, household, { wallet: household.wallet - price })
     await patchDoner(ctx, household._id, () => ({

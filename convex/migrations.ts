@@ -7,6 +7,7 @@ import type { ActionCtx } from './_generated/server'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
 import { payMissedMilestones } from './lib/house'
+import { movePost, moveReport } from './lib/posts'
 import { isWhollyMoved, moveParts, withParts } from './lib/parts/store'
 
 const migrations = new Migrations<DataModel>(components.migrations)
@@ -36,6 +37,18 @@ export const payMilestones = migrations.define({
     await payMissedMilestones({ ...ctx, db: withParts(ctx.db).db }, _id),
 })
 
+export const movePosts = migrations.define({
+  table: 'posts',
+  batchSize: 10,
+  migrateOne: movePost,
+})
+
+export const moveReports = migrations.define({
+  table: 'reports',
+  batchSize: 50,
+  migrateOne: moveReport,
+})
+
 export const run = migrations.runner()
 
 const checked = v.object({
@@ -54,6 +67,13 @@ export const move = internalAction({
       internal.migrations.moveHomes,
       { cursor: null },
     )
+    for (const migration of [
+      internal.migrations.movePosts,
+      internal.migrations.moveReports,
+    ])
+      await runToCompletion(ctx, components.migrations, migration, {
+        cursor: null,
+      })
     let moved = 0
     let cursor: string | null = null
     do {

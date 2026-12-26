@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { MAX_HEALTH } from './health.ts'
+import { pick } from './random.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -105,13 +106,10 @@ export function shotOfPose(spot: { turn: number; gesture?: { id: string } }) {
   return Math.cos(spot.turn - PHOTO_MARK.turn) < -0.2 ? 'back' : 'good'
 }
 
-const pickOne = <T>(from: ReadonlyArray<T>, random: () => number) =>
-  from[Math.floor(random() * from.length)]
-
 export function takeBurst(posed: ShotId, random: () => number): Array<ShotId> {
   const shots: Array<ShotId> = [posed]
   while (shots.length < SHOTS_AT_ONCE) {
-    const next = pickOne(
+    const next = pick(
       SILLY.filter((id) => !shots.includes(id)),
       random,
     )
@@ -119,7 +117,7 @@ export function takeBurst(posed: ShotId, random: () => number): Array<ShotId> {
   }
   return shots
 }
-export const takeSelfie = (random: () => number) => pickOne(SILLY, random)
+export const takeSelfie = (random: () => number) => pick(SILLY, random)
 
 const cardValidator = v.object({
   until: v.number(),

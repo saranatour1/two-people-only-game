@@ -357,6 +357,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         petName={petName}
         book={book}
         bucket={bucket.length}
+        tackle={tackle}
         hasRoomForBox={house.boxes < MAX_BOXES}
         warning={isComing ? 'The warden is coming. Pack up!' : null}
         task={next ? taskLine(next, kept) : null}

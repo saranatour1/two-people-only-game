@@ -29,12 +29,11 @@ import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { GRANDMA_RESCUES_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
-import { setShift } from './lib/players'
 import { carry, withSpot } from './lib/coordinates'
 import { MAX_BASKET, receiptLines, receiptText, totalOf } from './lib/store'
 import { withTasteForNewFoods } from './lib/tastes'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
-import { playerOf, playersIn } from './lib/users'
+import { playerOf, playersIn, storeShift } from './lib/users'
 import { missed } from './post'
 import { jobDone } from './settle'
 import { waste, worldTotals } from './stats'
@@ -42,6 +41,7 @@ import { addPayslip } from './tax'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
 
 export function raised(
   name: NeedName,
@@ -74,9 +74,7 @@ export const order = mutation({
     if (!itemIds.every((id) => findItem(id)))
       throw new ConvexError('The shop does not sell that.')
     const total = totalOf(itemIds)
-    if (household.wallet < total) {
-      throw new ConvexError(`You are €${total - household.wallet} short.`)
-    }
+    requireMoney(household, total)
     if (boxesOf(household.deliveries).length >= MAX_PENDING_DELIVERIES) {
       throw new ConvexError(
         'The courier is already carrying enough. Wait for a delivery.',
@@ -371,7 +369,7 @@ export async function goToWork(ctx: MutationCtx, shiftId: ShiftId) {
   if (closed) throw new ConvexError(`${closed}.`)
   const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
   const endsAt = Date.now() + shift.durationMs
-  await setShift(ctx, user._id, {
+  await storeShift(ctx, user._id, {
     name: shift.name,
     pay: wages(shift.pay, user._id, household),
     gross: shift.pay,
@@ -403,7 +401,7 @@ export const quitShift = mutation({
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
     if (!user.shift) return null
-    await setShift(ctx, user._id, undefined)
+    await storeShift(ctx, user._id, undefined)
     await logEvent(ctx, household._id, `${name} left work early. Unpaid.`, {
       kind: 'shift',
       by: user._id,
@@ -430,7 +428,7 @@ export const finishShift = internalMutation({
     const household = await getHousehold(ctx, householdId)
     if (!household) return null
     const { pay, gross = pay, name: job } = user.shift
-    await setShift(ctx, userId, undefined)
+    await storeShift(ctx, userId, undefined)
     await patchHousehold(ctx, household, { wallet: household.wallet + pay })
     await logEvent(
       ctx,

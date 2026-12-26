@@ -4,9 +4,13 @@ import type { Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { query } from './functions'
 import { getWholeHousehold } from './household'
-import type { Household, WholeHousehold } from './household'
+import type { WholeHousehold } from './household'
+import { shiftEndsIn } from './users'
 
-export type Home = WholeHousehold & { residents: Array<Id<'users'>> }
+export type Home = WholeHousehold & {
+  residents: Array<Id<'users'>>
+  shiftEnds: Record<Id<'users'>, number>
+}
 
 export type HomeView<View> = (home: Home, userId: Id<'users'>) => View
 
@@ -18,14 +22,19 @@ export async function homeOf(
 ): Promise<{ home: Home; userId: Id<'users'> } | null> {
   const userId = await getAuthUserId(ctx)
   const home = await getWholeHousehold(ctx, householdId)
-  return userId && home && isHomeOf(home, userId) ? { home, userId } : null
+  const mine = userId && home && (await openHome(ctx, home, userId))
+  return mine ? { home: mine, userId } : null
 }
 
-export const isHomeOf = <Any extends Household>(
-  home: Any,
+export async function openHome(
+  ctx: QueryCtx,
+  home: WholeHousehold,
   userId: Id<'users'>,
-): home is Any & Pick<Home, 'residents'> =>
-  home.residents?.includes(userId) ?? false
+): Promise<Home | null> {
+  const { residents } = home
+  if (!residents?.includes(userId)) return null
+  return { ...home, residents, shiftEnds: await shiftEndsIn(ctx, residents) }
+}
 
 export const homeQuery = <View>(view: HomeView<View>) =>
   query({

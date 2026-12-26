@@ -20,6 +20,7 @@ import { WATERS } from '../../../../convex/lib/fishing'
 import type { TackleId, Water } from '../../../../convex/lib/fishing'
 import { isDark } from '../../../../convex/lib/fishing'
 import { serverNow } from '../../clock'
+import Body from './body'
 import { flightTime, isNibble, lying } from './line'
 import type { Phase } from './line'
 import { own } from './own'
@@ -47,7 +48,11 @@ export default function Fishing({
   return (
     <>
       {WATERS.map((water) => (
-        <Bank key={water.id} water={water} />
+        <Bank
+          key={water.id}
+          water={water}
+          bucketSize={tackle.includes('bucket') ? BIGGER_BUCKET : 1}
+        />
       ))}
       <Warden flat={flat} />
       {anglers.map((angler) => {
@@ -59,6 +64,7 @@ export default function Fishing({
             {...angler}
             isGold={has('gold')}
             glows={has('glow')}
+            hasDuck={has('duck')}
           />
         )
       })}
@@ -68,7 +74,9 @@ export default function Fishing({
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Bank({ water }: { water: Water }) {
+const BIGGER_BUCKET = 1.3
+
+function Bank({ water, bucketSize }: { water: Water; bucketSize: number }) {
   const board = useMemo(() => signBoard(water.closed), [water.closed])
   const middle = middleOf(water)
   const { ahead, left } = signOf(water)
@@ -92,7 +100,7 @@ function Bank({ water }: { water: Water }) {
           </mesh>
         </group>
       </group>
-      <group position={[bucket.x, 0, bucket.z]}>
+      <group position={[bucket.x, 0, bucket.z]} scale={bucketSize}>
         <mesh position={[0, 0.15, 0]} castShadow>
           <cylinderGeometry args={[0.17, 0.13, 0.3, 24, 1, true]} />
           <meshStandardMaterial
@@ -285,7 +293,8 @@ function Tackle({
   now,
   isGold,
   glows,
-}: Angler & { isGold: boolean; glows: boolean }) {
+  hasDuck,
+}: Angler & { isGold: boolean; glows: boolean; hasDuck: boolean }) {
   const tackle = useMemo(() => newTackle(isGold), [isGold])
   const light = useRef<Group>(null)
   const all = useRef<Group>(null)
@@ -561,29 +570,37 @@ function Tackle({
         </group>
         <primitive object={tackle.line} />
         <group ref={float}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.085, 20, 14]} />
-            <meshStandardMaterial color="#fbf8f0" roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.004, 0]}>
-            <sphereGeometry
-              args={[0.087, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]}
-            />
-            <meshStandardMaterial
-              color="#e2321f"
-              emissive="#e2321f"
-              emissiveIntensity={0.25}
-              roughness={0.35}
-            />
-          </mesh>
-          <mesh position={[0, 0.17, 0]}>
-            <cylinderGeometry args={[0.013, 0.018, 0.2, 8]} />
-            <meshStandardMaterial
-              color="#ffb01f"
-              emissive="#ffb01f"
-              emissiveIntensity={0.4}
-            />
-          </mesh>
+          {hasDuck ? (
+            <group position={[0, 0.03, 0]} rotation={[0, 0.7, 0]} scale={1.3}>
+              <Body id="duck" long={1} />
+            </group>
+          ) : (
+            <>
+              <mesh castShadow>
+                <sphereGeometry args={[0.085, 20, 14]} />
+                <meshStandardMaterial color="#fbf8f0" roughness={0.35} />
+              </mesh>
+              <mesh position={[0, 0.004, 0]}>
+                <sphereGeometry
+                  args={[0.087, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]}
+                />
+                <meshStandardMaterial
+                  color="#e2321f"
+                  emissive="#e2321f"
+                  emissiveIntensity={0.25}
+                  roughness={0.35}
+                />
+              </mesh>
+              <mesh position={[0, 0.17, 0]}>
+                <cylinderGeometry args={[0.013, 0.018, 0.2, 8]} />
+                <meshStandardMaterial
+                  color="#ffb01f"
+                  emissive="#ffb01f"
+                  emissiveIntensity={0.4}
+                />
+              </mesh>
+            </>
+          )}
           <group ref={light} visible={false}>
             <mesh position={[0, 0.2, 0]}>
               <capsuleGeometry args={[0.03, 0.16, 6, 12]} />

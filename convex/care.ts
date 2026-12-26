@@ -57,8 +57,14 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, shiftOf, usersIn } from './lib/users'
 import type { Player as Resident } from './lib/users'
 import type { Spotted } from './lib/coordinates'
-import { getHousehold, patchHousehold } from './lib/household'
-import type { Household, WholeHousehold } from './lib/household'
+import {
+  getHousehold,
+  partPatcher,
+  patchHousehold,
+  playerPatcher,
+} from './lib/household'
+import type { Household } from './lib/household'
+import { without } from './lib/select'
 
 const DEED_FOR_FEELING = {
   loves: 'stroked',
@@ -66,31 +72,9 @@ const DEED_FOR_FEELING = {
   enough: 'enough',
 } as const
 
-type Care = NonNullable<WholeHousehold['care']>
-type Player = NonNullable<Care['players']>[Id<'users'>]
-type Home = Pick<Household, '_id'>
+const patchCare = partPatcher('care')
 
-const patchCare = (
-  ctx: MutationCtx,
-  home: Home,
-  change: (care: Care) => Partial<Care>,
-) =>
-  patchHousehold(ctx, home, 'care', ({ care = {} }) => ({
-    care: { ...care, ...change(care) },
-  }))
-
-const patchMine = (
-  ctx: MutationCtx,
-  home: Home,
-  userId: Id<'users'>,
-  change: (mine: Player) => Partial<Player>,
-) =>
-  patchCare(ctx, home, ({ players }) => {
-    const mine = players?.[userId] ?? {}
-    return {
-      players: { ...players, [userId]: { ...mine, ...change(mine) } },
-    }
-  })
+const patchMine = playerPatcher('care')
 
 const isOnLapOf = (household: Household, userId: Id<'users'>) => {
   const petAt = petPlace(household)
@@ -571,10 +555,10 @@ export const hooks: Hooks<'care'> = {
     const household = await getHousehold(ctx, householdId, 'care')
     if (!household?.care) return undefined
     const mine = household.care.players?.[userId]
-    await patchCare(ctx, household, ({ players, trick }) => {
-      const { [userId]: _gone, ...rest } = players ?? {}
-      return { players: rest, trick: trick && trickWithout(trick, userId) }
-    })
+    await patchCare(ctx, household, ({ players, trick }) => ({
+      players: without(players, userId),
+      trick: trick && trickWithout(trick, userId),
+    }))
     if (!mine) return undefined
     const { calls, trust, excuses, offUntil, triedUntil } = mine
     return { calls, trust, excuses, offUntil, triedUntil }

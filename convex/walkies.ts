@@ -23,7 +23,7 @@ import { internalMutation, mutation } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { offend } from './lib/players'
-import { residentsOf } from './lib/residents'
+import { partnerWithin } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
@@ -31,20 +31,13 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot } from './lib/users'
 import type { Player } from './lib/users'
 import type { Spotted } from './lib/coordinates'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Home = Infer<typeof rules.home>
 type Stroll = NonNullable<Home['stroll']>
 
-export const patchWalkies = (
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (walkies: Home) => Partial<Home>,
-) =>
-  patchHousehold(ctx, { _id: householdId }, 'walkies', ({ walkies = {} }) => ({
-    walkies: { ...walkies, ...change(walkies) },
-  }))
+export const patchWalkies = partPatcher('walkies')
 
 const patchStroll = (
   ctx: MutationCtx,
@@ -570,23 +563,15 @@ export const find = mutation({
   },
 })
 
-async function besideMe(
+const besideMe = async (
   ctx: MutationCtx,
   household: Household<'players'>,
   user: Spotted,
   metres: number,
-) {
-  const partner = (await residentsOf(ctx, household._id)).find(
-    ({ _id }) => _id !== user._id,
-  )
-  return partner?.online &&
-    partner.spot &&
-    user.spot?.place === 'town' &&
-    rules.isWithin(user.spot, partner.spot, metres) &&
-    doingOf(partner, household, Date.now()).state === 'free'
-    ? partner
+) =>
+  user.spot?.place === 'town'
+    ? await partnerWithin(ctx, household, user, metres)
     : null
-}
 
 export const takeHand = mutation({
   args: {},

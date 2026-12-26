@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { pick } from './random.ts'
 
 export const PEOPLE = [
   { id: 'sprout', name: 'Sprout', on: 'Leaves' },
@@ -194,8 +195,6 @@ const SECOND_LOOK = inOriginalColors('flop', 'dungarees')
 
 export const defaultLook = (place: 0 | 1) => (place ? SECOND_LOOK : FIRST_LOOK)
 
-const pick = <T>(list: ReadonlyArray<T>) =>
-  list[Math.floor(Math.random() * list.length)]
 const maybe = <Id extends string>(
   list: ReadonlyArray<{ id: Id }>,
   chance: number,

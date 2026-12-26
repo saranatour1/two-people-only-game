@@ -1,3 +1,5 @@
+import { pick } from './random.ts'
+
 export type Renamed = { player?: string; pet?: string }
 
 const CLEARLY_ADS = [
@@ -45,9 +47,6 @@ const PETS = [
   'Agent Whiskers',
   'Little Goblin',
 ]
-
-const pick = (from: ReadonlyArray<string>, random: () => number) =>
-  from[Math.floor(random() * from.length)]
 
 export function sillyName(random: () => number, taken?: string): string {
   const first = pick(FIRST, random)

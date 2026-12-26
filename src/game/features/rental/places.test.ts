@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { FLEET, STANDS } from '../../../../convex/lib/rental.ts'
 import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
+import { CLEAR_OF_RAILS_M, toRails } from '../../outdoors/rails.ts'
 import { contains, loadTown } from '../../outdoors/town.ts'
 import { arrivalAt, awayFrom, besideIt } from './places.ts'
 import { RIDES, fromMiddle, roll } from './roll.ts'
@@ -39,6 +40,14 @@ for (const stand of STANDS) {
       for (let ahead = -0.9; ahead <= 2.4; ahead += 0.2) {
         const at = fromMiddle(stand, left, ahead)
         assert.ok(!blocked(at.x, at.z), `${left} left, ${ahead} ahead`)
+      }
+  })
+
+  test(`the row at ${id} is clear of the tracks`, () => {
+    for (const one of FLEET.filter((it) => it.id.startsWith(`${id}-`)))
+      for (const share of [-1, 0, 1]) {
+        const at = fromMiddle(one, 0, share * RIDES[one.kind].long)
+        assert.ok(toRails(town.rails, at) >= CLEAR_OF_RAILS_M, one.id)
       }
   })
 

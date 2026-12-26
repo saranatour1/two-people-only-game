@@ -9,21 +9,13 @@ import { mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
 import { logEvent } from './lib/house'
 import * as rules from './lib/offices'
-import { setShift } from './lib/players'
-import { usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import { storeShift, usersIn } from './lib/users'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Office = Infer<typeof rules.home>
 
-const patchOffices = (
-  ctx: MutationCtx,
-  household: Pick<Household, '_id'>,
-  change: (offices: Office) => Partial<Office>,
-) =>
-  patchHousehold(ctx, household, 'offices', ({ offices }) => ({
-    offices: { ...offices, ...change(offices ?? {}) },
-  }))
+const patchOffices = partPatcher('offices')
 
 export const hooks: Hooks<'offices'> = {
   movingOut: async (ctx, { userId, householdId }) => {
@@ -253,7 +245,7 @@ export const takeJob = mutation({
     const pay = wages(gross, user._id, household)
     const endsAt = now + rules.durationOf(job)
     await patchOffices(ctx, household, without('work'))
-    await setShift(ctx, user._id, { name: job.name, pay, gross, endsAt })
+    await storeShift(ctx, user._id, { name: job.name, pay, gross, endsAt })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
       userId: user._id,
       householdId: household._id,
