@@ -47,7 +47,7 @@ import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
 import { BOWL } from '../death/use-bowl'
 import { formatCents } from '../sleep/money'
-import { behindRegular } from '../friday/places'
+import { GROUP as FRIDAY_TABLE, behindRegular } from '../friday/places'
 import { useNews } from '../use-news'
 import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
@@ -510,7 +510,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         game.open()
       }),
     )
-    return spots
+    const isAcrossTable = game.seat?.group === FRIDAY_TABLE && bodyOf(id).sits
+    return isAcrossTable
+      ? spots.map((one) => ({ ...one, label: `${nameOf(id)}: ${one.label}` }))
+      : spots
   }
 
   const look = (eggId: string) => async () => {
