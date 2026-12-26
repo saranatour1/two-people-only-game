@@ -75,9 +75,7 @@ function whereItEndsUp(kind: Kind): Parking {
     (x, z) => {
       const away = near({ x, z })
       return (
-        away > ROOM_BESIDE_YOU_M &&
-        away < THROWN_OFF_WITHIN_M &&
-        canStand(x, z)
+        away > ROOM_BESIDE_YOU_M && away < THROWN_OFF_WITHIN_M && canStand(x, z)
       )
     },
   )
