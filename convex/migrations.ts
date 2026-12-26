@@ -7,6 +7,7 @@ import type { ActionCtx } from './_generated/server'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
 import { payMissedMilestones } from './lib/house'
+import { fillOldResidents as residentsBefore } from './lib/household'
 import { movePost, moveReport } from './lib/posts'
 import { isWhollyMoved, moveParts, withParts } from './lib/parts/store'
 
@@ -28,6 +29,12 @@ export const moveHomes = migrations.define({
   table: 'households',
   batchSize: 5,
   migrateOne: moveParts,
+})
+
+export const fillOldResidents = migrations.define({
+  table: 'households',
+  batchSize: 20,
+  migrateOne: (ctx, { _id }) => residentsBefore(ctx, _id),
 })
 
 export const payMilestones = migrations.define({

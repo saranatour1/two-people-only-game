@@ -5,7 +5,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { MAX_PLAYERS } from './catalog'
 import { coordinatesRow, storeStep } from './coordinates'
-import { getHousehold, patchHousehold } from './household'
+import { getHousehold } from './household'
 import { blobLook, lookValidator } from './look'
 import { stayUntil } from './online'
 import { syncRoom } from './rooms'
@@ -133,19 +133,8 @@ export async function linkAgain(
       messagesVisibleFrom: movedInAt,
     })
   if ((await homeIdOf(ctx, userId)) !== householdId || !householdId) return
-  await listAgain(ctx, householdId)
-  if (outcome === 'toLink') await fillPresence(ctx, user, householdId)
-}
-
-async function listAgain(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-): Promise<void> {
-  const household = (await homeAt(ctx, householdId))!
-  const living = (await usersIn(ctx, householdId)).map(({ _id }) => _id)
-  if (household.residents?.join() === living.join()) return
-  await patchHousehold(ctx, household, { residents: living })
   await syncRoom(ctx, householdId)
+  if (outcome === 'toLink') await fillPresence(ctx, user, householdId)
 }
 
 async function fillPresence(

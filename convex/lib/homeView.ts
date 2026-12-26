@@ -8,7 +8,6 @@ import type { WholeHousehold } from './household'
 import { shiftEndsIn } from './users'
 
 export type Home = WholeHousehold & {
-  residents: Array<Id<'users'>>
   shiftEnds: Record<Id<'users'>, number>
 }
 
@@ -32,8 +31,8 @@ export async function openHome(
   userId: Id<'users'>,
 ): Promise<Home | null> {
   const { residents } = home
-  if (!residents?.includes(userId)) return null
-  return { ...home, residents, shiftEnds: await shiftEndsIn(ctx, residents) }
+  if (!residents.includes(userId)) return null
+  return { ...home, shiftEnds: await shiftEndsIn(ctx, residents) }
 }
 
 export const homeQuery = <View>(view: HomeView<View>) =>

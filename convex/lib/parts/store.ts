@@ -203,7 +203,9 @@ const withoutParts = (household: Changes): Changes =>
   Object.fromEntries(
     Object.entries(household).filter(
       ([name]) =>
-        name !== 'movedParts' && !PART_NAMES.includes(name as PartName),
+        name !== 'movedParts' &&
+        name !== 'residents' &&
+        !PART_NAMES.includes(name as PartName),
     ),
   )
 

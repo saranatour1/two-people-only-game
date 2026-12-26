@@ -37,7 +37,7 @@ import {
   writtenIn,
 } from '../lib/posts'
 import type { Written } from '../lib/posts'
-import { userOf, usersIn } from '../lib/users'
+import { homeIdOf, userOf, usersIn } from '../lib/users'
 import { setVote, voteBy } from '../lib/votes'
 import { getHousehold, patchHousehold, playerPatcher } from '../lib/household'
 
@@ -60,7 +60,8 @@ const patchForum = playerPatcher('forum')
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
   const home = await getHousehold(ctx, householdId, 'forum')
-  if (!userId || !home?.residents?.includes(userId)) return null
+  if (!userId || !home || (await homeIdOf(ctx, userId)) !== householdId)
+    return null
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
 

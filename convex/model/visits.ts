@@ -24,7 +24,7 @@ import { stepOf } from '../lib/coordinates'
 import { lookOf, playerOf, userOf } from '../lib/users'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
-import { getHousehold, patchHousehold } from '../lib/household'
+import { getHousehold, patchHousehold, usersLivingIn } from '../lib/household'
 import type { Household } from '../lib/household'
 
 export const view = homeView(({ visits = {} }, userId) => {
@@ -250,14 +250,14 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
     : null
 }
 
-const otherPeopleInside = ({
-  host,
-  mine,
-}: {
-  host: Household<'visits'>
-  mine: Household
-}) => ({
-  residents: host._id === mine._id ? [] : (host.residents ?? []),
+const otherPeopleInside = async (
+  ctx: QueryCtx,
+  { host, mine }: { host: Household<'visits'>; mine: Household },
+) => ({
+  residents:
+    host._id === mine._id
+      ? []
+      : (await usersLivingIn(ctx, host._id)).map(({ _id }) => _id),
   guests: (host.visits?.guests ?? []).filter(
     ({ householdId }) => householdId !== mine._id,
   ),
@@ -268,7 +268,7 @@ const people = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
-    const { residents, guests } = otherPeopleInside(inside)
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
     const now = Date.now()
     const hosts = await Promise.all(
       residents.map(async (userId, resident) => {
@@ -291,13 +291,13 @@ const people = query({
     const visitors = await Promise.all(
       guests.map(async ({ userId, householdId, flat }) => {
         const user = await playerOf(ctx, userId)
-        const home = await getHousehold(ctx, householdId)
+        const home = await getHousehold(ctx, householdId, 'residents')
         if (!user?.online || !home) return []
         return [
           {
             userId,
             flat,
-            resident: Math.max(0, home.residents?.indexOf(userId) ?? 0),
+            resident: Math.max(0, home.residents.indexOf(userId)),
             look: await lookOf(ctx, userId),
             isHost: false,
             inBed: false,
@@ -314,7 +314,7 @@ const steps = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return []
-    const { residents, guests } = otherPeopleInside(inside)
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
     const found = await Promise.all(
       [
         ...residents.map((userId) => ({ userId, place: 'flat' })),
