@@ -519,4 +519,4 @@ export const meanwhile = query({
     )
   },
 })
-const LOOK_BACK = 40
+const LOOK_BACK = 100

@@ -231,7 +231,7 @@ export const people = query({
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
-    const { residents, guests } = otherPeopleInside(inside)
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
     const host = await readAlso(ctx, inside.host, 'players')
     const now = Date.now()
     const hosts = await Promise.all(
