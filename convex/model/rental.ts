@@ -5,6 +5,7 @@ import { mutation } from '../lib/functions'
 import { requireHome, requireHousehold } from '../lib/access'
 import { canDrive } from '../lib/drinks'
 import { isInTown, parkingValidator } from '../lib/driving'
+import type { Hooks } from '../lib/features'
 import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import * as rules from '../lib/rental'
@@ -54,6 +55,23 @@ async function handBack(
       },
     )
   return fine
+}
+
+export const hooks: Hooks<'rental'> = {
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await getHousehold(ctx, householdId, 'rental')
+    const { parked, rides } = household?.rental ?? rules.NOTHING
+    const ride = rides[userId]
+    if (!ride) return undefined
+    const rider = await ctx.db.get('users', userId)
+    await handBack(
+      ctx,
+      householdId,
+      { _id: userId, name: rider?.name },
+      parked[ride.id]?.at ?? ride.since,
+    )
+    return undefined
+  },
 }
 
 const rent = mutation({

@@ -53,6 +53,7 @@ const RIDE_FORGOTTEN_AFTER_MS = 5_000
 const SOFT_KNOCK_BELOW = 1.2
 const CAN_GET_OFF_BELOW = 0.4
 const SAYS_STUCK_AFTER_S = 0.7
+const SAYS_SO_AGAIN_AFTER_S = 9
 const RINGS_BELL = { from: 2.2, every: 3_500 }
 const UNLOCKING_HEARD_WITHIN_M = 14
 
@@ -115,8 +116,8 @@ function finedText(spot: BadSpot, paid: number) {
 
 function stuckText(up: number) {
   if (isTouch())
-    return `Something is in the way. ${up > 0 ? 'Pull the stick down to go back.' : 'Push the stick up to go.'}`
-  return `Something is in the way. ${up > 0 ? 'S goes back.' : 'W goes forward.'}`
+    return `Something is in the way. ${up > 0 ? 'Pull the stick down and to one side.' : 'Push the stick up and to one side.'}`
+  return `Something is in the way. Hold ${up > 0 ? 'S' : 'W'} and steer with A or D.`
 }
 
 export function useRental(game: FeatureGame | null): Additions | null {
@@ -162,13 +163,14 @@ export function useRental(game: FeatureGame | null): Additions | null {
     [tellPark, myId],
   )
   const now = useNow()
-  const [told, setTold] = useState<string | null>(null)
+  const [news, setNews] = useState<{ text: string } | null>(null)
+  const tell = (text: string) => setNews({ text })
   const [isMoving, setMoving] = useState(false)
   useEffect(() => {
-    if (!told) return
-    const timer = setTimeout(() => setTold(null), NOTICE_SHOWN_MS)
+    if (!news) return
+    const timer = setTimeout(() => setNews(null), NOTICE_SHOWN_MS)
     return () => clearTimeout(timer)
-  }, [told])
+  }, [news])
   const latest = useRef(game)
   latest.current = game
 
@@ -215,7 +217,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
         if (isMine(one.id)) return []
         if (theirRide?.id !== one.id) return restsAt(one, state) ?? []
         if (theirs) return []
-        const last = lastSeen('partner', one.kind)
+        const last = game?.partner?.online && lastSeen('partner', one.kind)
         return [
           last
             ? besideTracks({ ...one, ...last }, RIDES[one.kind].long)
@@ -252,7 +254,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
         leaving: true,
         ...(badSpot && { badSpot }),
       })
-      if (badSpot) setTold(finedText(badSpot, paid))
+      if (badSpot) tell(finedText(badSpot, paid))
     }
     let saved = { x: own.x, z: own.z }
     const timer = setInterval(() => {
@@ -282,7 +284,8 @@ export function useRental(game: FeatureGame | null): Additions | null {
     if (!riding) return
     const rest = whereToLeave(riding)
     const at = besideIt(rest, RIDES[riding].long, canStand)
-    if (!at) return setTold('There is no room to get off here.')
+    if (!at)
+      return tell('There is no room to get off here. Roll a little further.')
     Object.assign(own, rest)
     leftIn.current = badSpot
     handedBack(riding)
@@ -330,15 +333,16 @@ export function useRental(game: FeatureGame | null): Additions | null {
           seconds,
         )
         if (hard > SOFT_KNOCK_BELOW) bump(hard)
-        const wasStuck = stuck > SAYS_STUCK_AFTER_S
         stuck = up !== 0 && Math.abs(own.speed) < 0.05 ? stuck + seconds : 0
-        if (stuck > SAYS_STUCK_AFTER_S && !wasStuck)
-          setTold(stop ? 'Somebody is in the way.' : stuckText(up))
+        if (stuck > SAYS_STUCK_AFTER_S) {
+          stuck -= SAYS_SO_AGAIN_AFTER_S
+          tell(stop ? 'Somebody is in the way.' : stuckText(up))
+        }
         Object.assign(walker, { x: own.x, z: own.z, turn: own.turn })
         setMoving(Math.abs(own.speed) > CAN_GET_OFF_BELOW)
       },
     })
-    setTold(
+    tell(
       isTouch()
         ? 'Push the stick up to go, pull it down to brake and push back. Stop to get off.'
         : 'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.',
@@ -346,15 +350,15 @@ export function useRental(game: FeatureGame | null): Additions | null {
   }
   const take = (one: Vehicle) => () => {
     if (petAt?.at === 'out' && petAt.userId === game.me._id)
-      return setTold(
+      return tell(
         `Bring ${house.petName} home first. Nothing with four legs keeps up with this.`,
       )
     if (one.kind === 'e-scooter' && !handsFree(carrying))
-      return setTold(
+      return tell(
         'A scooter takes both hands. An e-bike has a basket for that.',
       )
     if (carrying && featureItem(carrying)?.beside)
-      return setTold('That does not fit in the basket.')
+      return tell('That does not fit in the basket.')
     void run(() => rent({ id: one.id })).then((isRented) => {
       if (isRented && latest.current?.place === 'town' && near(one) < 5)
         getOn(one)
@@ -493,6 +497,6 @@ export function useRental(game: FeatureGame | null): Additions | null {
           inBag: carrying !== null,
         }
       : null,
-    notice: told,
+    notice: news?.text ?? null,
   }
 }

@@ -3,14 +3,14 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { FOLK } from '../../../../convex/lib/people'
-import { OWN_BIKE } from '../../../../convex/lib/rental'
+import { NOTHING, isAtRack } from '../../../../convex/lib/rental'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
 import { FRONT_DOOR, JOBS } from '../../outdoors/places'
 import { besideTracks } from '../../outdoors/rails'
 import { SHARED_PLACES, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { canStand, mover, walker } from '../../world/walker'
+import { canStand, mover, useRide, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { behindRegular } from '../friday/places'
@@ -141,9 +141,11 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     'rental',
     game ? { householdId: game.house._id } : 'skip',
   )
-  const isRidden = Object.values(rental?.rides ?? {}).some(
-    (ride) => ride.id === OWN_BIKE.id,
-  )
+  const isRiding = useRide()?.move === 'bike'
+  const there = game?.partner?.spot
+  const isPartnerRiding =
+    there?.place === 'town' && there.gesture?.id === 'bike'
+  const isRidden = isRiding || isPartnerRiding
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,
   )
@@ -179,7 +181,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     news !== undefined &&
     ((isParcel(carrying) &&
       !(now?.kind === 'parcel' && parcelFor(now.owner) === carrying)) ||
-      (carrying === BIKE && (!bike?.back || place !== 'town')) ||
+      (carrying === BIKE && (!bike?.back || place !== 'town' || isRidden)) ||
       (isTheirs && game?.outfit === 1))
   const carry = game?.carry
   useEffect(() => {
@@ -324,9 +326,10 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       y: 1.3,
     }
     if (!bike) {
+      const { group, name, ...alone } = rack
       if (!news.lock)
         spots.push({
-          ...rack,
+          ...(isAtRack(rental ?? NOTHING, Date.now()) ? rack : alone),
           id: 'trouble-lock',
           label: 'Get a better lock',
           run: () => open(LOCK),
@@ -587,8 +590,18 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
         <BikeSheet
           bike={shown as BikeNews}
           atBike={about!.atBike}
-          riding={carrying === BIKE}
-          rider={partnerCarries === BIKE ? partnerName : null}
+          has={
+            isRiding
+              ? 'you ride'
+              : carrying === BIKE
+                ? 'you push'
+                : isPartnerRiding
+                  ? 'they ride'
+                  : partnerCarries === BIKE
+                    ? 'they push'
+                    : null
+          }
+          partnerName={partnerName ?? 'Your partner'}
           choices={choices}
           onClose={game.close}
         />

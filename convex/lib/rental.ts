@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import type { Id } from '../_generated/dataModel'
 import { GAME_DAY } from './clock.ts'
 import { parkingValidator } from './driving.ts'
 import type { Parking } from './driving.ts'
@@ -70,6 +71,7 @@ export const stateValidator = v.object({
 export type State = Infer<typeof stateValidator>
 export const home = stateValidator
 export const NOTHING: State = { parked: {}, rides: {} }
+export const keeps = v.object({})
 
 const COLLECTED_MS = GAME_DAY
 
@@ -90,7 +92,6 @@ export function isAtRack(state: State, now: number) {
   const { x, z } = placeOf(state, OWN_BIKE, now)
   return Math.hypot(x - OWN_BIKE.x, z - OWN_BIKE.z) < AT_RACK_M
 }
-export const isRidden = (state: State) => isTaken(state, OWN_BIKE.id)
 
 export const swept = (state: State, now: number): State['parked'] =>
   Object.fromEntries(
@@ -119,17 +120,31 @@ export const isInRow = ({ x, z }: { x: number; z: number }) =>
 export const REACH = 4
 
 const SETTLES_MS = 3_000
-export function isRiding(
-  {
-    online,
-    spot,
-  }: {
-    online?: boolean
-    spot?: { place: string; gesture?: { id: string } }
-  },
-  since: number,
-  now: number,
-) {
+type Rider = {
+  online?: boolean
+  spot?: { place: string; gesture?: { id: string } }
+}
+export function isRiding({ online, spot }: Rider, since: number, now: number) {
   if (!online || spot?.place !== 'town') return false
   return isKind(spot.gesture?.id) || now - since < SETTLES_MS
+}
+
+export const isOwnRidden = (
+  { rides }: State,
+  residents: ReadonlyArray<Rider & { _id: Id<'users'> }>,
+  now: number,
+) =>
+  residents.some((one) => {
+    const ride = rides[one._id]
+    return ride && isOwn(ride.id) && isRiding(one, ride.since, now)
+  })
+
+export function atRack({ parked, rides }: State): State {
+  const { [OWN_BIKE.id]: _, ...others } = parked
+  return {
+    parked: others,
+    rides: Object.fromEntries(
+      Object.entries(rides).filter(([, { id }]) => !isOwn(id)),
+    ),
+  }
 }
