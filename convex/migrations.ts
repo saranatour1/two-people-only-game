@@ -5,6 +5,7 @@ import { components, internal } from './_generated/api'
 import type { DataModel } from './_generated/dataModel'
 import { internalAction, internalQuery } from './_generated/server'
 import { gatheredLine, movedLine } from './lib/diary'
+import { gatherReporter, gatherWriter, reporterOf, writerOf } from './lib/forum'
 import * as oldPlayers from './lib/oldPlayers'
 import { payMissedMilestones } from './lib/house'
 import {
@@ -55,6 +56,30 @@ export const gatherEvents = migrations.define({
   migrateOne: (_, line) => gatheredLine(line),
 })
 
+export const moveWriters = migrations.define({
+  table: 'posts',
+  batchSize: 50,
+  migrateOne: (_, row) => (row.author ? writerOf(row) : undefined),
+})
+
+export const gatherWriters = migrations.define({
+  table: 'posts',
+  batchSize: 50,
+  migrateOne: (_, row) => gatherWriter(row),
+})
+
+export const moveReporters = migrations.define({
+  table: 'reports',
+  batchSize: 50,
+  migrateOne: (_, row) => (row.by ? reporterOf(row) : undefined),
+})
+
+export const gatherReporters = migrations.define({
+  table: 'reports',
+  batchSize: 50,
+  migrateOne: (_, row) => gatherReporter(row),
+})
+
 export const run = migrations.runner()
 
 const checked = v.object({
@@ -94,6 +119,16 @@ export const move = internalAction({
       ctx,
       components.migrations,
       internal.migrations.moveEvents,
+    )
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.moveWriters,
+    )
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.moveReporters,
     )
     return { moved }
   },

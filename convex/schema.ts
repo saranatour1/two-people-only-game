@@ -302,15 +302,18 @@ export default defineSchema({
     .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
     .index('by_postId', ['postId'])
     .index('by_name', ['name'])
+    .index('by_votedOn_and_userId_and_townspersonId', [
+      'votedOn',
+      'userId',
+      'townspersonId',
+    ])
+    .index('by_userId', ['userId'])
     .index('by_votedOn_and_author', ['votedOn', 'author'])
     .index('by_author', ['author']),
 
-  reports: defineTable({
-    postId: v.id('posts'),
-    flat: v.id('households'),
-    by: v.id('users'),
-  })
+  reports: defineTable(forum.reportRowValidator)
     .index('by_postId', ['postId'])
+    .index('by_userId', ['userId'])
     .index('by_by', ['by']),
 
   waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),

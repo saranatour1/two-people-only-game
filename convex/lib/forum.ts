@@ -58,8 +58,16 @@ const reportValidator = v.object({
   by: v.id('users'),
 })
 
+const writer = {
+  userId: v.optional(v.id('users')),
+  townspersonId: v.optional(v.string()),
+}
+const writerValidator = v.object(writer)
+export type Writer = Infer<typeof writerValidator>
+
 const written = {
-  author: authorValidator,
+  ...writer,
+  author: v.optional(authorValidator),
   name: v.string(),
   text: v.string(),
   at: v.number(),
@@ -79,10 +87,58 @@ export const postValidator = v.union(
   v.object({
     type: v.literal('vote'),
     votedOn: v.id('posts'),
-    author: authorValidator,
+    ...writer,
+    author: v.optional(authorValidator),
     value: v.union(v.literal(1), v.literal(-1)),
   }),
 )
+
+export const reportRowValidator = v.object({
+  postId: v.id('posts'),
+  householdId: v.optional(v.id('households')),
+  userId: v.optional(v.id('users')),
+  flat: v.optional(v.id('households')),
+  by: v.optional(v.id('users')),
+})
+type Reporter = Omit<Infer<typeof reportRowValidator>, 'postId'>
+
+export function writerOf({
+  author,
+  userId,
+  townspersonId,
+}: Writer & { author?: Author }): Writer {
+  if (!author) return { userId, townspersonId }
+  return author.kind === 'player'
+    ? { userId: author.id }
+    : { townspersonId: author.id }
+}
+
+export function authorOf({ userId, townspersonId }: Writer) {
+  if (userId) return { kind: 'player' as const, id: userId }
+  if (townspersonId) return { kind: 'townsperson' as const, id: townspersonId }
+  return undefined
+}
+
+export const gatherWriter = (row: Writer & { author?: Author }) => ({
+  author: row.author ?? authorOf(row),
+  userId: undefined,
+  townspersonId: undefined,
+})
+
+export const reporterOf = ({ householdId, userId, flat, by }: Reporter) => ({
+  householdId: householdId ?? flat,
+  userId: userId ?? by,
+})
+
+export const gatherReporter = (row: Reporter) => {
+  const { householdId, userId } = reporterOf(row)
+  return {
+    flat: householdId,
+    by: userId,
+    householdId: undefined,
+    userId: undefined,
+  }
+}
 
 const LINK =
   /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|xyz|ru|shop)\b/i
