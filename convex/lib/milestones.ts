@@ -259,7 +259,6 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     group: 'Town',
     name: 'The other one screamed',
     how: 'Ride the roller coaster together',
-    needs: 'heidepark',
     reward: 15,
     on: 'heidepark',
   },

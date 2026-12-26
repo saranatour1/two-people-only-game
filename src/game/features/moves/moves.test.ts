@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 import {
   INDOORS,
   OUTDOORS,
@@ -16,6 +16,8 @@ import {
 } from './movement.ts'
 import type { Mover } from './movement.ts'
 import { MOVES, readSignal } from './moves.ts'
+
+mock.timers.enable({ apis: ['Date'], now: 0 })
 
 const NORTH = { x: 0, z: 1 }
 const FRAME = 1 / 60

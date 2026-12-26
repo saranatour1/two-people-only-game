@@ -246,6 +246,7 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
         ...MIDDLE,
         ...(isNear && { x: ARRIVAL.x, z: ARRIVAL.z }),
         y: 14,
+        stays: true,
         run: () => game.go('town', beside(ARRIVAL, outfit)),
       },
       ...(isNear

@@ -41,7 +41,7 @@ export const newMover = (): Mover => ({
 })
 
 function begin(mover: Mover, id: MoveId) {
-  mover.count += 1
+  mover.count = Math.max(mover.count + 1, Date.now())
   mover.doing = mover.latest = { id, count: mover.count }
 }
 

@@ -8,7 +8,7 @@ import { select } from './lib/select'
 import { requireHousehold } from './lib/access'
 import { REFUSALS, doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
-import type { Author, ForumPlayer, News } from './lib/forum'
+import type { ForumPlayer, News } from './lib/forum'
 import {
   COMMENT_COOLDOWN_MS,
   MAX_COMMENT_LENGTH,
@@ -26,7 +26,17 @@ import {
 } from './lib/forum'
 import { FIRST_POSTS } from './lib/forumLines'
 import { internalMutation, mutation, query } from './lib/functions'
-import { findTownsperson } from './lib/townspeople'
+import {
+  commentCount,
+  commentsOn,
+  countComments,
+  movePost,
+  nameOf,
+  reportIn,
+  writtenAt,
+  writtenIn,
+} from './lib/posts'
+import type { Written } from './lib/posts'
 import { userOf, usersIn } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
 
@@ -37,22 +47,12 @@ const TOWN_ANSWERS_AFTER_MS = [
 ] as const
 const COMEBACK_MS = { min: 6_000, max: 20_000 } as const
 const TOWN_COMPLAINS_WITHIN_MS = 20 * MINUTE
-const MAX_COMMENTS = 200
 const BATCH = 200
 const FORGET_AT_ONCE = 20
 
-type Written = Extract<Doc<'posts'>, { type: 'post' | 'comment' }>
-type Post = Extract<Doc<'posts'>, { type: 'post' }>
-type Comment = Extract<Doc<'posts'>, { type: 'comment' }>
-const isPost = (row: Doc<'posts'>): row is Post => row.type === 'post'
-const isComment = (row: Doc<'posts'>): row is Comment => row.type === 'comment'
-
 const within = ({ min, max }: { min: number; max: number }) =>
   min + Math.random() * (max - min)
-const isBy = ({ author }: Written, userId: Id<'users'>) =>
-  author.kind === 'player' && author.id === userId
-const townspersonOf = ({ author }: Written) =>
-  author.kind === 'townsperson' ? author.id : null
+const isBy = (row: Written, userId: Id<'users'>) => row.userId === userId
 
 async function patchForum(
   ctx: MutationCtx,
@@ -90,25 +90,15 @@ async function requireWriter(ctx: MutationCtx) {
   return { user, household, forum, state }
 }
 
-async function voteOf(ctx: QueryCtx, votedOn: Id<'posts'>, author: Author) {
-  const vote = await ctx.db
-    .query('posts')
-    .withIndex('by_votedOn_and_author', (q) =>
-      q.eq('votedOn', votedOn).eq('author', author),
-    )
-    .unique()
-  return vote?.type === 'vote' ? vote : null
-}
-
 async function show(ctx: QueryCtx, row: Written, userId: Id<'users'>) {
-  const vote = await voteOf(ctx, row._id, { kind: 'player', id: userId })
+  const answered = row.replyToId && (await writtenAt(ctx, row.replyToId))
   return {
-    ...select(row, ['_id', 'name', 'text', 'at', 'score']),
-    comments: row.type === 'post' ? row.comments : 0,
-    townsperson: townspersonOf(row),
+    ...select(row, ['_id', 'name', 'text', 'score']),
+    at: row._creationTime,
+    comments: row.postId ? 0 : await countComments(ctx, row),
+    townsperson: row.townspersonId ?? null,
     mine: isBy(row, userId),
-    to: (row.type === 'comment' && row.to) || null,
-    myVote: vote?.value ?? (0 as const),
+    to: (answered ? answered.name : row.to) ?? null,
   }
 }
 
@@ -133,17 +123,17 @@ export const posts = query({
     const rows = ctx.db.query('posts')
     const result = await (
       sort === 'top'
-        ? rows.withIndex('by_type_and_hidden_and_score', (q) =>
-            q.eq('type', 'post').eq('hidden', false),
+        ? rows.withIndex('by_postId_and_hidden_and_score', (q) =>
+            q.eq('postId', undefined).eq('hidden', false),
           )
-        : rows.withIndex('by_type_and_hidden', (q) =>
-            q.eq('type', 'post').eq('hidden', false),
+        : rows.withIndex('by_postId_and_hidden', (q) =>
+            q.eq('postId', undefined).eq('hidden', false),
           )
     )
       .order('desc')
       .paginate(paginationOpts)
     const page = result.page
-      .filter(isPost)
+      .flatMap((row) => writtenIn(row) ?? [])
       .filter(({ _id }) => !reader.forum.hidden?.includes(_id))
     return {
       ...result,
@@ -156,10 +146,10 @@ export const thread = query({
   args: { householdId: v.id('households'), postId: v.id('posts') },
   handler: async (ctx, { householdId, postId }) => {
     const reader = await readerOf(ctx, householdId)
-    const post = await ctx.db.get('posts', postId)
-    if (!reader || post?.type !== 'post' || post.hidden) return null
+    const post = await openPost(ctx, postId)
+    if (!reader || !post) return null
     const comments = (await commentsOn(ctx, postId)).filter(
-      ({ _id, hidden }) => !hidden && !reader.forum.hidden?.includes(_id),
+      ({ _id }) => !reader.forum.hidden?.includes(_id),
     )
     return {
       post: await show(ctx, post, reader.userId),
@@ -170,13 +160,9 @@ export const thread = query({
   },
 })
 
-async function commentsOn(ctx: QueryCtx, postId: Id<'posts'>) {
-  const rows = await ctx.db
-    .query('posts')
-    .withIndex('by_postId', (q) => q.eq('postId', postId))
-    .order('desc')
-    .take(MAX_COMMENTS)
-  return rows.filter(isComment).reverse()
+async function openPost(ctx: QueryCtx, id: Id<'posts'>) {
+  const row = await writtenAt(ctx, id)
+  return row && !row.postId && !row.hidden ? row : null
 }
 
 export const visit = mutation({
@@ -193,57 +179,29 @@ export const visit = mutation({
 })
 
 async function writeFirstPosts(ctx: MutationCtx) {
-  const now = Date.now()
-  for (const [index, { score, answers, ...line }] of FIRST_POSTS.entries()) {
-    const at = now - (FIRST_POSTS.length - index) * 95 * MINUTE
-    const postId = await writeAsTown(ctx, line, { at, score })
-    for (const [later, answer] of answers.entries())
-      await writeAsTown(ctx, answer, {
-        at: at + (later + 1) * 7 * MINUTE,
-        postId,
-      })
+  for (const { score, answers, ...line } of FIRST_POSTS) {
+    const postId = await writeAsTown(ctx, line, { score })
+    for (const answer of answers) await writeAsTown(ctx, answer, { postId })
   }
 }
 
-async function writeAsTown(
+type NewPost = Pick<Written, 'text'> &
+  Partial<
+    Pick<
+      Written,
+      'userId' | 'townspersonId' | 'name' | 'score' | 'postId' | 'replyToId'
+    >
+  >
+
+const writeAsTown = (
   ctx: MutationCtx,
   { by, text }: { by: string; text: string },
-  {
-    at = Date.now(),
-    score = 0,
-    postId,
-    to,
-  }: { at?: number; score?: number; postId?: Id<'posts'>; to?: string } = {},
-) {
-  return await write(ctx, {
-    author: { kind: 'townsperson', id: by },
-    name: findTownsperson(by)?.name ?? 'Someone',
-    text,
-    at,
-    score,
-    postId,
-    to,
-  })
-}
+  about: Pick<NewPost, 'score' | 'postId' | 'replyToId'> = {},
+) => write(ctx, { ...about, townspersonId: by, text })
 
-async function write(
-  ctx: MutationCtx,
-  {
-    postId,
-    to,
-    ...row
-  }: Pick<Written, 'author' | 'name' | 'text' | 'at' | 'score'> & {
-    postId?: Id<'posts'>
-    to?: string
-  },
-) {
-  const fresh = { ...row, hidden: false }
-  if (!postId)
-    return await ctx.db.insert('posts', { type: 'post', comments: 0, ...fresh })
-  const post = await ctx.db.get('posts', postId)
-  if (post?.type === 'post')
-    await ctx.db.patch('posts', postId, { comments: post.comments + 1 })
-  return await ctx.db.insert('posts', { type: 'comment', postId, to, ...fresh })
+async function write(ctx: MutationCtx, row: NewPost) {
+  if (row.postId) await commentCount.inc(ctx, row.postId)
+  return await ctx.db.insert('posts', { score: 0, ...row, hidden: false })
 }
 
 async function tell(
@@ -274,7 +232,8 @@ export const setName = mutation({
       .query('posts')
       .withIndex('by_name', (q) => q.eq('name', checked.text))
       .first()
-    if (used && used.type !== 'vote' && !isBy(used, user._id))
+    const usedBy = writtenIn(used)
+    if (usedBy && !isBy(usedBy, user._id))
       throw new ConvexError('Someone is already angry under that name.')
     await patchForum(ctx, household._id, user._id, () => ({
       name: checked.text,
@@ -304,11 +263,9 @@ export const post = mutation({
     const checked = checkText(args.text, MAX_POST_LENGTH)
     if ('problem' in checked) throw new ConvexError(checked.problem)
     const postId = await write(ctx, {
-      author: { kind: 'player', id: user._id },
+      userId: user._id,
       name,
       text: checked.text,
-      at: now,
-      score: 0,
     })
     await patchForum(ctx, household._id, user._id, () => ({ postedAt: now }))
     for (const delay of TOWN_ANSWERS_AFTER_MS)
@@ -327,17 +284,17 @@ export const answer = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { postId, from }) => {
-    const post = await ctx.db.get('posts', postId)
-    if (post?.type !== 'post' || post.hidden) return null
+    const post = await openPost(ctx, postId)
+    if (!post) return null
     const said = await saidBy(ctx, postId)
     const line = answerTo(post.text, { from, said, random: Math.random })
     if (!line) return null
     await writeAsTown(ctx, line, { postId })
-    await setVote(ctx, postId, { kind: 'townsperson', id: line.by }, line.vote)
-    if (post.author.kind === 'player')
-      await tell(ctx, post.author.id, {
+    await ctx.db.patch('posts', postId, { score: post.score + line.vote })
+    if (post.userId)
+      await tell(ctx, post.userId, {
         postId,
-        from: findTownsperson(line.by)?.name ?? 'Someone',
+        from: nameOf(line.by),
         what: 'answer',
       })
     return null
@@ -346,7 +303,7 @@ export const answer = internalMutation({
 
 const saidBy = async (ctx: QueryCtx, postId: Id<'posts'>) =>
   (await commentsOn(ctx, postId)).map((row) => ({
-    by: townspersonOf(row),
+    by: row.townspersonId ?? null,
     text: row.text,
   }))
 
@@ -359,22 +316,19 @@ export const comment = mutation({
     requireWait(forum.commentedAt, COMMENT_COOLDOWN_MS, now)
     const checked = checkText(args.text, MAX_COMMENT_LENGTH)
     if ('problem' in checked) throw new ConvexError(checked.problem)
-    const post = await ctx.db.get('posts', postId)
-    if (post?.type !== 'post' || post.hidden)
-      throw new ConvexError('That post is gone.')
+    const post = await openPost(ctx, postId)
+    if (!post) throw new ConvexError('That post is gone.')
     const commentId = await write(ctx, {
-      author: { kind: 'player', id: user._id },
+      userId: user._id,
       name,
       text: checked.text,
-      at: now,
-      score: 0,
       postId,
     })
     await patchForum(ctx, household._id, user._id, () => ({
       commentedAt: now,
     }))
-    if (post.author.kind === 'player' && post.author.id !== user._id)
-      await tell(ctx, post.author.id, { postId, from: name, what: 'answer' })
+    if (post.userId && !isBy(post, user._id))
+      await tell(ctx, post.userId, { postId, from: name, what: 'answer' })
     await ctx.scheduler.runAfter(within(COMEBACK_MS), internal.forum.comeback, {
       commentId,
     })
@@ -386,21 +340,24 @@ export const comeback = internalMutation({
   args: { commentId: v.id('posts') },
   returns: v.null(),
   handler: async (ctx, { commentId }) => {
-    const comment = await ctx.db.get('posts', commentId)
-    if (comment?.type !== 'comment' || comment.hidden) return null
-    const post = await ctx.db.get('posts', comment.postId)
-    if (post?.type !== 'post' || post.hidden) return null
+    const comment = await writtenAt(ctx, commentId)
+    if (!comment?.postId || comment.hidden) return null
+    const post = await openPost(ctx, comment.postId)
+    if (!post) return null
     const line = replyTo(comment.text, {
-      author: townspersonOf(post),
+      author: post.townspersonId ?? null,
       said: await saidBy(ctx, post._id),
       random: Math.random,
     })
     if (!line) return null
-    await writeAsTown(ctx, line, { postId: post._id, to: comment.name })
-    if (comment.author.kind === 'player')
-      await tell(ctx, comment.author.id, {
+    await writeAsTown(ctx, line, {
+      postId: post._id,
+      replyToId: commentId,
+    })
+    if (comment.userId)
+      await tell(ctx, comment.userId, {
         postId: post._id,
-        from: findTownsperson(line.by)?.name ?? 'Someone',
+        from: nameOf(line.by),
         what: 'answer',
       })
     return null
@@ -408,27 +365,9 @@ export const comeback = internalMutation({
 })
 
 async function requireWritten(ctx: MutationCtx, id: Id<'posts'>) {
-  const row = await ctx.db.get('posts', id)
-  if (!row || row.type === 'vote' || row.hidden)
-    throw new ConvexError('That is gone.')
+  const row = await writtenAt(ctx, id)
+  if (!row || row.hidden) throw new ConvexError('That is gone.')
   return row
-}
-
-async function setVote(
-  ctx: MutationCtx,
-  votedOn: Id<'posts'>,
-  author: Author,
-  value: 1 | -1 | 0,
-) {
-  const before = await voteOf(ctx, votedOn, author)
-  if (value === (before?.value ?? 0)) return
-  if (before) await ctx.db.delete('posts', before._id)
-  if (value !== 0)
-    await ctx.db.insert('posts', { type: 'vote', votedOn, author, value })
-  const row = await requireWritten(ctx, votedOn)
-  await ctx.db.patch('posts', votedOn, {
-    score: row.score + value - (before?.value ?? 0),
-  })
 }
 
 export const vote = mutation({
@@ -441,7 +380,7 @@ export const vote = mutation({
     const row = await requireWritten(ctx, id)
     if (isBy(row, user._id))
       throw new ConvexError('Of course you agree with yourself.')
-    await setVote(ctx, id, { kind: 'player', id: user._id }, value)
+    if (value) await ctx.db.patch('posts', id, { score: row.score + value })
     return null
   },
 })
@@ -471,12 +410,17 @@ export const report = mutation({
     await patchForum(ctx, household._id, user._id, (player) =>
       hiding(player, id, true),
     )
-    if (townspersonOf(row)) return null
-    await moveReportsOf(ctx, row)
+    if (row.townspersonId) return null
+    await movePost(ctx, (await ctx.db.get('posts', id))!)
     const reports = await reportsOn(ctx, id)
     if (reports.length >= REPORTS_TO_HIDE) return null
-    const mine = { flat: household._id, by: user._id }
-    if (reports.some(({ flat, by }) => flat === mine.flat || by === mine.by))
+    const mine = { householdId: household._id, userId: user._id }
+    if (
+      reports.some(
+        ({ householdId, userId }) =>
+          householdId === mine.householdId || userId === mine.userId,
+      )
+    )
       return null
     await ctx.db.insert('reports', { postId: id, ...mine })
     if (reports.length + 1 === REPORTS_TO_HIDE)
@@ -485,48 +429,22 @@ export const report = mutation({
   },
 })
 
-const reportsOn = (ctx: QueryCtx, postId: Id<'posts'>) =>
-  ctx.db
+async function reportsOn(ctx: QueryCtx, postId: Id<'posts'>) {
+  const reports = await ctx.db
     .query('reports')
     .withIndex('by_postId', (q) => q.eq('postId', postId))
     .take(REPORTS_TO_HIDE)
-
-async function moveReportsOf(ctx: MutationCtx, row: Doc<'posts'>) {
-  if (row.type === 'vote' || !row.reports) return 0
-  for (const report of row.reports)
-    await ctx.db.insert('reports', { postId: row._id, ...report })
-  await ctx.db.patch('posts', row._id, { reports: undefined })
-  return row.reports.length
+  return reports.map(reportIn)
 }
-
-export const moveReports = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  returns: v.object({
-    moved: v.number(),
-    next: v.union(v.string(), v.null()),
-  }),
-  handler: async (ctx, { cursor = null }) => {
-    const { page, isDone, continueCursor } = await ctx.db
-      .query('posts')
-      .paginate({ numItems: BATCH, cursor })
-    let moved = 0
-    for (const row of page) moved += await moveReportsOf(ctx, row)
-    return { moved, next: isDone ? null : continueCursor }
-  },
-})
 
 export const remove = mutation({
   args: { id: v.id('posts') },
   handler: async (ctx, { id }) => {
     const { user, household } = await requireHousehold(ctx)
-    const row = await ctx.db.get('posts', id)
-    if (!row || row.type === 'vote') return null
+    const row = await writtenAt(ctx, id)
+    if (!row) return null
     if (!isBy(row, user._id)) throw new ConvexError('That is not yours.')
-    if (row.type === 'comment') {
-      const post = await ctx.db.get('posts', row.postId)
-      if (post?.type === 'post')
-        await ctx.db.patch('posts', post._id, { comments: post.comments - 1 })
-    }
+    if (row.postId) await commentCount.dec(ctx, row.postId)
     await patchForum(ctx, household._id, user._id, ({ news }) => ({
       news: news?.postId === id ? undefined : news,
     }))
@@ -540,42 +458,59 @@ export async function forgetAuthor(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<boolean> {
-  const author = { kind: 'player' as const, id: userId }
-  const rows = await ctx.db
+  const own = await ctx.db
     .query('posts')
-    .withIndex('by_author', (q) => q.eq('author', author))
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
     .take(FORGET_AT_ONCE)
+  const old = await ctx.db
+    .query('posts')
+    .withIndex('by_author', (q) =>
+      q.eq('author', { kind: 'player', id: userId }),
+    )
+    .take(FORGET_AT_ONCE)
+  const rows = [...own, ...old]
   for (const row of rows) {
-    if (row.type === 'vote') {
-      const about = await ctx.db.get('posts', row.votedOn)
-      if (about && about.type !== 'vote')
-        await ctx.db.patch('posts', about._id, {
-          score: about.score - row.value,
-        })
-    } else
+    const written = writtenIn(row)
+    if (written) {
       await ctx.scheduler.runAfter(0, internal.forum.clear, { id: row._id })
-    if (row.type === 'comment') await forgetComment(ctx, row)
+      if (written.postId) await forgetComment(ctx, written)
+    } else await takeBackOldVote(ctx, row)
     await ctx.db.delete('posts', row._id)
   }
-  const reports = await ctx.db
-    .query('reports')
-    .withIndex('by_by', (q) => q.eq('by', userId))
-    .take(BATCH)
+  const reports = [
+    ...(await ctx.db
+      .query('reports')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .take(BATCH)),
+    ...(await ctx.db
+      .query('reports')
+      .withIndex('by_by', (q) => q.eq('by', userId))
+      .take(BATCH)),
+  ]
   for (const { _id } of reports) await ctx.db.delete('reports', _id)
   return rows.length > 0 || reports.length > 0
 }
 
-async function forgetComment(ctx: MutationCtx, { postId, name }: Comment) {
-  const post = await ctx.db.get('posts', postId)
-  if (post?.type !== 'post') return
-  await ctx.db.patch('posts', postId, { comments: post.comments - 1 })
-  for (const { _id, to } of await commentsOn(ctx, postId))
+async function takeBackOldVote(ctx: MutationCtx, row: Doc<'posts'>) {
+  if (!('votedOn' in row)) return
+  const about = await writtenAt(ctx, row.votedOn)
+  if (about)
+    await ctx.db.patch('posts', about._id, { score: about.score - row.value })
+}
+
+async function forgetComment(ctx: MutationCtx, comment: Written) {
+  const { _id: commentId, name } = comment
+  const postId = comment.postId!
+  await commentCount.dec(ctx, postId)
+  for (const { _id, to, replyToId } of await commentsOn(ctx, postId)) {
     if (to === name) await ctx.db.patch('posts', _id, { to: undefined })
-  if (post.author.kind !== 'player') return
-  const { id } = post.author
-  const householdId = (await userOf(ctx, id))?.householdId
+    if (replyToId === commentId)
+      await ctx.db.patch('posts', _id, { replyToId: undefined })
+  }
+  const author = (await writtenAt(ctx, postId))?.userId
+  const householdId = author && (await userOf(ctx, author))?.householdId
   if (householdId)
-    await patchForum(ctx, householdId, id, ({ news }) => ({
+    await patchForum(ctx, householdId, author, ({ news }) => ({
       news: news?.from === name ? undefined : news,
     }))
 }
@@ -590,7 +525,7 @@ export const clear = internalMutation({
       .take(BATCH)
     const comments = await ctx.db
       .query('posts')
-      .withIndex('by_postId', (q) => q.eq('postId', id))
+      .withIndex('by_postId_and_hidden', (q) => q.eq('postId', id))
       .take(BATCH)
     const reports = await ctx.db
       .query('reports')
@@ -601,6 +536,7 @@ export const clear = internalMutation({
       await ctx.db.delete('posts', _id)
     for (const { _id } of comments)
       await ctx.scheduler.runAfter(0, internal.forum.clear, { id: _id })
+    await commentCount.reset(ctx, id)
     if (votes.length === BATCH || comments.length === BATCH)
       await ctx.scheduler.runAfter(0, internal.forum.clear, { id })
     return null
@@ -627,14 +563,14 @@ export const hooks: Hooks<'forum'> = {
       .take(10)
     const newest = await ctx.db
       .query('posts')
-      .withIndex('by_type_and_hidden', (q) =>
-        q.eq('type', 'post').eq('hidden', false),
+      .withIndex('by_postId_and_hidden', (q) =>
+        q.eq('postId', undefined).eq('hidden', false),
       )
       .order('desc')
       .take(50)
     const line = rantAbout(
       happened.flatMap(({ kind }) => kind ?? []),
-      newest.filter(isPost).map(({ text }) => text),
+      newest.flatMap((row) => writtenIn(row)?.text ?? []),
       Math.random,
     )
     if (!line) return false
@@ -643,7 +579,7 @@ export const hooks: Hooks<'forum'> = {
     await patchHousehold(ctx, household, 'forum', ({ forum }) => ({
       forum: { ...forum, rantedAt: now },
     }))
-    const from = findTownsperson(line.by)?.name ?? 'Someone'
+    const from = nameOf(line.by)
     for (const { _id } of await usersIn(ctx, householdId))
       await tell(ctx, _id, { postId, from, what: 'rant' })
     return true
