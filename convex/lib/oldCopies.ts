@@ -37,12 +37,11 @@ const without = <Row extends object>(names: ReadonlyArray<keyof Row>) =>
 
 async function savedFrom(ctx: QueryCtx, user: User) {
   const outcome = await outcomeFor(ctx, user)
-  const isResident = outcome === 'linked' || outcome === 'livesElsewhere'
-  const isHomeless = ['homeless', 'homeIsGone', 'homeIsFull'].includes(outcome)
+  const isHomeless = outcome === 'homeless' || outcome === 'homeIsGone'
   const look = blobLook(user.look)
   const isWorn = look && validate(lookValidator, look)
   return {
-    isClear: isResident || isHomeless,
+    isClear: isHomeless || (outcome === 'linked' && !user.keeps),
     look: isWorn && !(await lookOf(ctx, user._id)) ? look : undefined,
     keeps:
       isHomeless && !(await keptBy(ctx, user._id)) ? user.keeps : undefined,

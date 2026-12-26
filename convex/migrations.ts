@@ -117,7 +117,6 @@ const OLD_IN = [
   'jobs',
   'waiting',
 ] as const
-const MOVED_FROM = ['users', 'households', 'posts', 'reports'] as const
 const oldIn = v.union(...OLD_IN.map((name) => v.literal(name)))
 const found = v.object({ old: v.number(), onlyThere: v.number() })
 type Found = Infer<typeof found>
@@ -375,11 +374,9 @@ export const deleteOld = internalAction({
     after: Record<string, Found>
   }> => {
     const before = await countEverythingOld(ctx)
-    for (const place of MOVED_FROM)
+    for (const place of OLD_IN)
       if (before[place].onlyThere > 0)
-        throw new Error(
-          `Something is only in the old ${place}. Run linkEverybody and move.`,
-        )
+        throw new Error(`Something is only in the old ${place}.`)
     for (const migration of [
       internal.migrations.clearUsers,
       internal.migrations.clearHomes,
