@@ -15,7 +15,7 @@ const added: Additions = {
 }
 
 test('a parked feature leaves nothing to press', () => {
-  assert.deepEqual(park('forum', added, false), {})
+  assert.deepEqual(park('insurance', added, false), {})
   assert.deepEqual(Object.keys(park('museum', added, false)), [
     'scenes',
     'blocks',
@@ -54,7 +54,6 @@ test('a parked feature sleeps until something is under way in it', () => {
   })
   assert.equal(isAwake('insurance', at('flat')), false)
   assert.equal(isAwake('insurance', at('flat', ['insurance'])), true)
-  assert.equal(isAwake('forum', at('town')), false)
   assert.equal(isAwake('museum', at('flat')), false)
   assert.equal(isAwake('museum', at('town')), true)
   assert.equal(isAwake('museum', at('museum')), true)
