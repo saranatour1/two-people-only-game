@@ -10,7 +10,7 @@ import { petPlace } from '../lib/pet'
 import { freeFlat } from '../lib/residents'
 import { patchVisits } from '../lib/visiting'
 import { doorsAround, syncRoom } from '../lib/rooms'
-import { neighboursIn, stepOf } from '../lib/coordinates'
+import { neighboursIn } from '../lib/coordinates'
 import { lookOf, playerOf, userOf } from '../lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 import { getHousehold, neighbourAt, patchHousehold } from '../lib/household'
@@ -99,25 +99,6 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
   )
   return people.flat()
 }
-
-const outside = query({
-  args: { householdId: v.id('households') },
-  handler: async (ctx, { householdId }) => {
-    if (!(await livesIn(ctx, householdId))) return []
-    const found = await Promise.all(
-      (await aboutIn(ctx, householdId)).map(
-        async ({ user, flat, resident }) => {
-          const step = await stepOf(ctx, user._id)
-          if (step?.spot.place !== 'town' && step?.spot.place !== 'stairs')
-            return []
-          const look = await lookOf(ctx, user._id)
-          return [{ flat, resident, look, ...step }]
-        },
-      ),
-    )
-    return found.flat()
-  },
-})
 
 export const settle = internalMutation({
   args: { householdId: v.id('households') },
@@ -219,7 +200,7 @@ export const neighboursApi = {
   landing,
   people,
   steps,
-  outside,
+
   ring,
   leaveBox,
   takeBox,

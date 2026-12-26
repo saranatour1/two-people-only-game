@@ -8,6 +8,6 @@ export const {
   snack,
   dine,
   people,
-  steps,
+
   room,
 } = visitsApi

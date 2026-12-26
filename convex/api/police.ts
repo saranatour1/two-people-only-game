@@ -16,5 +16,4 @@ export const {
   scratch,
   playTune,
   bail,
-  current,
 } = policeApi

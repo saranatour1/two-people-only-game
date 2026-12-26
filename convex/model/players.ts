@@ -1,5 +1,5 @@
 import { MAX_HEALTH } from '../lib/health'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 
 export const view = homeView((home) => {
   return home.residents.map((_id) => {
@@ -16,6 +16,3 @@ export const view = homeView((home) => {
     }
   })
 })
-const current = homeQuery(view)
-
-export const playersApi = { current }

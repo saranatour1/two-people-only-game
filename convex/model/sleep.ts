@@ -22,7 +22,7 @@ import * as rules from '../lib/sleep'
 import { BEGIN_MS } from '../lib/sleepwalk'
 import { onlineOf } from '../lib/online'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playerOf, playersIn } from '../lib/users'
 import type { User } from '../lib/users'
 import { getHousehold, patchHousehold } from '../lib/household'
@@ -473,7 +473,6 @@ export const view = homeView((home) => {
     gnomes: sleep?.gnomes ?? 0,
   }
 })
-const current = homeQuery(view)
 
 const meanwhile = query({
   args: { householdId: v.id('households') },
@@ -526,6 +525,6 @@ export const sleepApi = {
   cashIn,
   pickUp,
   openPile,
-  current,
+
   meanwhile,
 }

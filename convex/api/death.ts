@@ -8,5 +8,4 @@ export const {
   takeCoin,
   meetTrain,
   getUp,
-  current,
 } = deathApi

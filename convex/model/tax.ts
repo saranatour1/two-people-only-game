@@ -8,7 +8,7 @@ import { hasArrived } from '../lib/arrivals'
 import { doingOf } from '../lib/doing'
 import type { Hooks } from '../lib/features'
 import { internalMutation, mutation, query } from '../lib/functions'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { isOpenAt } from '../lib/hours'
 import { logEvent } from '../lib/house'
 import { requirePet } from '../lib/pet'
@@ -550,7 +550,6 @@ export const view = homeView((flat) => {
     due: what && tax.remindedAt ? { what, at: rules.lateAt(tax) } : null,
   }
 })
-const current = homeQuery(view)
 
 function shown({ questions, said = {}, answered: index = 0, ...sent }: Sent) {
   const question = sent.decided ? undefined : questions?.[index]
@@ -589,6 +588,6 @@ export const taxApi = {
   answer,
   lookAtPet,
   open,
-  current,
+
   receipts,
 }

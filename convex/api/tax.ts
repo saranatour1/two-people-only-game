@@ -8,6 +8,6 @@ export const {
   answer,
   lookAtPet,
   open,
-  current,
+
   receipts,
 } = taxApi

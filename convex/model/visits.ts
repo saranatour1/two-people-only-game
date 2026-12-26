@@ -1,6 +1,5 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import type { MutationCtx, QueryCtx } from '../_generated/server'
+import type { MutationCtx } from '../_generated/server'
 import { hasEaten } from './doner'
 import { requireHome, requireResident } from '../lib/access'
 import { windowOf } from '../lib/air'
@@ -19,17 +18,17 @@ import { heal } from '../lib/players'
 import { residentsOf } from '../lib/residents'
 import { leftWhenEaten } from '../lib/trash'
 import * as rules from '../lib/visits'
-import { endVisit, patchVisits, sendAllOut } from '../lib/visiting'
-import { stepOf } from '../lib/coordinates'
-import { lookOf, playerOf, userOf } from '../lib/users'
+import {
+  endVisit,
+  flatOpenToCaller,
+  otherPeopleInside,
+  patchVisits,
+  sendAllOut,
+} from '../lib/visiting'
+import { lookOf, playerOf } from '../lib/users'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
-import {
-  getHousehold,
-  patchHousehold,
-  readAlso,
-  usersLivingIn,
-} from '../lib/household'
+import { getHousehold, patchHousehold, readAlso } from '../lib/household'
 import type { Household } from '../lib/household'
 
 export const view = homeView(({ visits = {} }, userId) => {
@@ -225,38 +224,6 @@ const dine = mutation({
   },
 })
 
-async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
-  const userId = await getAuthUserId(ctx)
-  const user = userId && (await userOf(ctx, userId))
-  const mine =
-    user && user.householdId
-      ? await getHousehold(ctx, user.householdId, 'visits')
-      : null
-  if (!userId || mine?.building === undefined) return null
-  if (mine.flat === flat) return { host: mine, mine, isGuest: false }
-  const visit = mine.visits?.out?.[userId]
-  const host =
-    visit?.flat === flat
-      ? await getHousehold(ctx, visit.householdId, 'visits')
-      : null
-  return host && rules.isGuest(host.visits, userId)
-    ? { host, mine, isGuest: true }
-    : null
-}
-
-const otherPeopleInside = async (
-  ctx: QueryCtx,
-  { host, mine }: { host: Household<'visits'>; mine: Household },
-) => ({
-  residents:
-    host._id === mine._id
-      ? []
-      : (await usersLivingIn(ctx, host._id)).map(({ _id }) => _id),
-  guests: (host.visits?.guests ?? []).filter(
-    ({ householdId }) => householdId !== mine._id,
-  ),
-})
-
 const people = query({
   args: { flat: v.number() },
   handler: async (ctx, { flat }) => {
@@ -301,25 +268,6 @@ const people = query({
       }),
     )
     return [...hosts, ...visitors].flat()
-  },
-})
-
-const steps = query({
-  args: { flat: v.number() },
-  handler: async (ctx, { flat }) => {
-    const inside = await flatOpenToCaller(ctx, flat)
-    if (!inside) return []
-    const { residents, guests } = await otherPeopleInside(ctx, inside)
-    const found = await Promise.all(
-      [
-        ...residents.map((userId) => ({ userId, place: 'flat' })),
-        ...guests.map(({ userId }) => ({ userId, place: 'visit' })),
-      ].map(async ({ userId, place }) => {
-        const step = await stepOf(ctx, userId)
-        return step?.spot.place === place ? [{ userId, ...step }] : []
-      }),
-    )
-    return found.flat()
   },
 })
 
@@ -374,6 +322,5 @@ export const visitsApi = {
   snack,
   dine,
   people,
-  steps,
   room,
 }

@@ -16,7 +16,6 @@ import { messagesVisibleFrom, userOf } from '../lib/users'
 
 const BATCH = 200
 const MOST_UNREAD = 50
-const TOWN_SHOWN = 50
 
 async function readerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
@@ -156,20 +155,6 @@ const townPages = query({
   },
 })
 
-const town = query({
-  args: {},
-  handler: async (ctx) => {
-    const readerId = await getAuthUserId(ctx)
-    if (!readerId) return []
-    const newest = await ctx.db
-      .query('messages')
-      .withIndex('by_roomId', (q) => q.eq('roomId', null))
-      .order('desc')
-      .take(TOWN_SHOWN)
-    return newest.reverse().map(saidInTown(readerId))
-  },
-})
-
 const townLatest = query({
   args: {},
   handler: async (ctx) => {
@@ -235,7 +220,7 @@ export const messagesApi = {
   unread,
   send,
   townPages,
-  town,
+
   townLatest,
   sendToTown,
 }

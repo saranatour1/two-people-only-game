@@ -51,7 +51,7 @@ import { TOWNSPEOPLE, findTownsperson } from '../lib/townspeople'
 import { soothedByTown } from './obsessions'
 import { gather } from './sleep'
 import type * as people from '../lib/people'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { getHousehold, partPatcher, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
 import { pick } from '../lib/random'
@@ -155,7 +155,6 @@ export const view = homeView((household, userId) => {
     ),
   }
 })
-const town = homeQuery(view)
 
 export const reply = v.object({
   says: v.string(),
@@ -664,7 +663,6 @@ export const hooks: Hooks<'people'> = {
 }
 
 export const peopleApi = {
-  town,
   talk,
   takeFavour,
   declineFavour,

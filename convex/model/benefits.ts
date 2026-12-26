@@ -5,7 +5,7 @@ import type { MutationCtx } from '../_generated/server'
 import { requireHousehold } from '../lib/access'
 import type { Hooks } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import {
   OBJECTION_MS,
@@ -143,6 +143,5 @@ export const view = homeView((flat) => {
     news: flat.benefits?.news ?? null,
   }
 })
-const current = homeQuery(view)
 
-export const benefitsApi = { apply, objectTo, fetchMoney, current }
+export const benefitsApi = { apply, objectTo, fetchMoney }

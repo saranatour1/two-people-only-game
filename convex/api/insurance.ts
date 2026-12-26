@@ -7,5 +7,4 @@ export const {
   takeSelfie,
   openCard,
   seeDoctor,
-  current,
 } = insuranceApi

@@ -1,5 +1,3 @@
-import type { FunctionReturnType } from 'convex/server'
-import type { api } from '~/lib/api'
 import {
   FLEES_AT_FEAR,
   LOOKS_SCARED_AT,
@@ -20,11 +18,12 @@ import { touches } from '../../world/touch'
 import type { Whose } from '../../world/touch'
 import { TUB } from '../../world/levels'
 import { catSpot } from '../../world/walker'
+import type { Views } from '../../memory'
 import { trackOf } from './run'
 import type { Track } from './run'
 import { WATER_HEIGHT_M, tubScene } from './places'
 
-type State = FunctionReturnType<typeof api.bath.current>
+type State = Views['bath'] | null
 
 export const bath: {
   state: State
