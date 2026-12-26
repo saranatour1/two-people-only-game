@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import {
@@ -37,6 +36,7 @@ import { PILES, blocksOf } from './places'
 import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
 import { useHome } from '../../use-home'
+import type { Views } from '../../memory'
 
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
@@ -49,9 +49,7 @@ const REACH_FROM_SADDLE_M = 2.6
 const AT_MACHINE = { foot: 3, saddle: 5 }
 const SPOTS_WITHOUT_GETTING_OFF = { group: 'ride', aboard: true }
 
-export type SleepState = NonNullable<
-  FunctionReturnType<typeof api.sleep.current>
->
+export type SleepState = NonNullable<Views['sleep']>
 
 export function useSleep(game: FeatureGame | null): Additions | null {
   const now = useNow()

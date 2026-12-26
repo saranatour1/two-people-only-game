@@ -40,7 +40,7 @@ import {
   caretakersVerdict,
 } from '../lib/trouble'
 import type { StolenBike, Trouble, TroubleKind } from '../lib/trouble'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playersIn, usersIn } from '../lib/users'
 import { getHousehold, patchHousehold } from '../lib/household'
 import type { Household, WholeHousehold } from '../lib/household'
@@ -311,7 +311,6 @@ export const view = homeView((home) => {
     said: said ?? null,
   }
 })
-const current = homeQuery(view)
 
 const TOO_LATE = 'That has been dealt with already.'
 
@@ -658,7 +657,6 @@ const buyLock = mutation({
 })
 
 export const troubleApi = {
-  current,
   pickUpWallet,
   settleWallet,
   turnOffWater,

@@ -58,7 +58,7 @@ import { petPlace, requirePet, washOf } from '../lib/pet'
 import { SOOTHES, annoyedBy, soothed } from '../lib/petAnger'
 import { isBig } from '../lib/petLooks'
 import { trickWithout } from '../lib/trick'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playerOf, shiftOf, usersIn } from '../lib/users'
 import type { Player as Resident } from '../lib/users'
 import type { Spotted } from '../lib/coordinates'
@@ -111,7 +111,6 @@ export const view = homeView((home, userId) => {
     strokedAt: mine?.strokedAt ?? null,
   }
 })
-const current = homeQuery(view)
 
 const hold = mutation({
   args: heldSpot,
@@ -582,7 +581,6 @@ export const hooks: Hooks<'care'> = {
 }
 
 export const careApi = {
-  current,
   hold,
   beckon,
   stroke,

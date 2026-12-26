@@ -9,6 +9,5 @@ export const {
   cashIn,
   pickUp,
   openPile,
-  current,
   meanwhile,
 } = sleepApi

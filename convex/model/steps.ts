@@ -14,6 +14,7 @@ import { mutation, query } from '../lib/functions'
 import { openRoom } from '../lib/rooms'
 import { goingValidator, spotValidator } from '../lib/spot'
 import { homeIdOf } from '../lib/users'
+import { flatOpenToCaller, otherPeopleInside } from '../lib/visiting'
 
 const MAX_GESTURE_LENGTH = 20
 
@@ -36,7 +37,7 @@ const walk = mutation({
   },
 })
 
-export async function partnerOf(ctx: QueryCtx) {
+async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
   return (
     userId && (await partnerStepOf(ctx, userId, await homeIdOf(ctx, userId)))
@@ -51,6 +52,25 @@ const partnerStep = query({
   },
 })
 
+const stepsInside = query({
+  args: { flat: v.number() },
+  handler: async (ctx, { flat }) => {
+    const inside = await flatOpenToCaller(ctx, flat)
+    if (!inside) return []
+    const { residents, guests } = await otherPeopleInside(ctx, inside)
+    const found = await Promise.all(
+      [
+        ...residents.map((userId) => ({ userId, place: 'flat' })),
+        ...guests.map(({ userId }) => ({ userId, place: 'visit' })),
+      ].map(async ({ userId, place }) => {
+        const step = await stepOf(ctx, userId)
+        return step?.spot.place === place ? [{ userId, ...step }] : []
+      }),
+    )
+    return found.flat()
+  },
+})
+
 export const spots = internalQuery({
   args: { userIds: v.array(v.id('users')) },
   returns: v.array(v.union(v.null(), spotValidator)),
@@ -60,4 +80,4 @@ export const spots = internalQuery({
     ),
 })
 
-export const stepsApi = { walk, partnerStep }
+export const stepsApi = { walk, partnerStep, stepsInside }

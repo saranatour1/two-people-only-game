@@ -45,7 +45,7 @@ import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
 import { complainAboutMusic } from './trouble'
 import { onlineOf } from '../lib/online'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playerOf, playerWithSpot, usersIn } from '../lib/users'
 import {
   getHousehold,
@@ -652,7 +652,6 @@ export const view = homeView((home, userId) => {
     }),
   }
 })
-const current = homeQuery(view)
 
 export const hooks: Hooks<'police'> = {
   event: async (ctx, { householdId }) => {
@@ -694,5 +693,4 @@ export const policeApi = {
   scratch,
   playTune,
   bail,
-  current,
 }

@@ -7,7 +7,7 @@ import type { Ask } from '../lib/family'
 import type { Hooks } from '../lib/features'
 import { mutation } from '../lib/functions'
 import { logEvent } from '../lib/house'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { usersIn } from '../lib/users'
 import { partPatcher } from '../lib/household'
 import type { Household } from '../lib/household'
@@ -243,7 +243,6 @@ export const view = homeView((flat, userId) => {
     news: news ?? null,
   }
 })
-const current = homeQuery(view)
 
 export const familyApi = {
   propose,
@@ -252,5 +251,4 @@ export const familyApi = {
   takeBack,
   answer,
   sayYes,
-  current,
 }

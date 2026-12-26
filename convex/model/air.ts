@@ -7,7 +7,7 @@ import { mutation } from '../lib/functions'
 import { logEvent } from '../lib/house'
 import { heal } from '../lib/players'
 import { payable } from '../lib/trouble'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { userOf, usersIn } from '../lib/users'
 import { patchHousehold } from '../lib/household'
 
@@ -103,6 +103,5 @@ const turnHeating = mutation({
 export const view = homeView((home) => {
   return home.air ?? {}
 })
-const current = homeQuery(view)
 
-export const airApi = { moveChair, turnWindow, turnHeating, current }
+export const airApi = { moveChair, turnWindow, turnHeating }

@@ -1,9 +1,7 @@
 import type { Id } from '../../convex/_generated/dataModel'
 import { keepSame } from './keep-same'
-import type { Current } from './memory'
+import type { Views } from './memory'
 import { useCurrent } from './use-current'
-
-type Views = NonNullable<Current['views']>
 
 const settled = keepSame<Views>()
 

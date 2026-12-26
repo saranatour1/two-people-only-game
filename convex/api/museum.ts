@@ -1,4 +1,3 @@
 import { museumApi } from '../model/museum'
 
-export const { current, enter, wind, write, returnPawn, newGame, roll, move } =
-  museumApi
+export const { enter, wind, write, returnPawn, newGame, roll, move } = museumApi

@@ -1,7 +1,6 @@
 import { peopleApi } from '../model/people'
 
 export const {
-  town,
   talk,
   takeFavour,
   declineFavour,

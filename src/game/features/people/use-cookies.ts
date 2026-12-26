@@ -1,5 +1,4 @@
 import { useMutation } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef } from 'react'
 import { api } from '~/lib/api'
 import {
@@ -20,6 +19,7 @@ import type { Spot } from '../../world/spot'
 import { makeMove, mover, onStub, walker } from '../../world/walker'
 import type { FeatureGame } from '../feature'
 import { useNews } from '../use-news'
+import type { Views } from '../../memory'
 import { bodyOf } from './folk'
 import type { Speech } from './folk'
 import { BESIDE_STOOL, RUNNING_FROM_SPEED, STOOL, balance } from './stool'
@@ -27,7 +27,7 @@ import { formatMoney } from '~/lib/format'
 
 export const COOKIES = 'people-cookies'
 
-type Town = NonNullable<FunctionReturnType<typeof api.people.town>>
+type Town = NonNullable<Views['people']>
 type Said = Omit<Speech, 'id' | 'count'>
 
 const LOOKS_EVERY_MS = 100

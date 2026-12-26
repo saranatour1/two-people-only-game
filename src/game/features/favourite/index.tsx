@@ -1,5 +1,4 @@
 import { useMutation } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '~/lib/api'
 import { serverNow } from '../../clock'
@@ -13,6 +12,7 @@ import type { Feature, FeatureGame } from '../feature'
 import { pacing, sofaView } from './sofa'
 import { useHome } from '../../use-home'
 import { onDemand } from '../../ui/on-demand'
+import type { Views } from '../../memory'
 
 const PickSheet = onDemand(async () => (await import('./pick-sheet')).PickSheet)
 
@@ -25,9 +25,7 @@ const MAX_CLIMB_MS = 10_000
 const LOOKS_AGAIN_MS = 200
 const SHEET_AFTER_CLIMB_MS = 1_500
 
-export type Tonight = NonNullable<
-  FunctionReturnType<typeof api.favourite.current>
->
+export type Tonight = NonNullable<Views['favourite']>
 
 export const favourite: Feature = {
   use: (game) => {
