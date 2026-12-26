@@ -1,26 +1,12 @@
-import { v } from 'convex/values'
+import type { offices as rows } from '../rows/offices.ts'
 import type { Infer } from 'convex/values'
-import { officeValidator, paperValidator } from '../offices.ts'
 import type { OfficeId, Ticket, home } from '../offices.ts'
 import { definePart } from './part.ts'
 
 const ticketRow = (office: OfficeId, ticket: Ticket | undefined) =>
   ticket ? [{ office, number: ticket.number, calledAt: ticket.calledAt }] : []
 
-export const offices = definePart<Infer<typeof home>>()({
-  kinds: {
-    ticket: {
-      office: officeValidator,
-      number: v.number(),
-      calledAt: v.number(),
-    },
-    permitApplication: {
-      papers: v.optional(v.array(paperValidator)),
-      papersAsked: v.optional(v.number()),
-      readyAt: v.optional(v.number()),
-    },
-    residencePermit: { userId: v.id('users') },
-  },
+export const offices = definePart<Infer<typeof home>, typeof rows>({
   toRows: ({ tickets, papers, asked, readyAt, permits = [] }) => ({
     ticket: [
       ...ticketRow('permit', tickets?.permit),

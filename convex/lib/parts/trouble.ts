@@ -1,31 +1,9 @@
-import { v } from 'convex/values'
+import type { trouble as rows } from '../rows/trouble.ts'
 import type { Infer, ObjectType } from 'convex/values'
-import { troubleValidator } from '../trouble.ts'
 import type { Trouble, home } from '../trouble.ts'
 import { definePart } from './part.ts'
 
-const [wallet, leak, parcel, complaint, scam] = troubleValidator.members
-
-const troubleRow = {
-  code: v.string(),
-  name: v.union(
-    wallet.fields.kind,
-    leak.fields.kind,
-    parcel.fields.kind,
-    complaint.fields.kind,
-    scam.fields.kind,
-  ),
-  endsAt: v.number(),
-  place: v.optional(v.string()),
-  owner: v.optional(v.string()),
-  money: v.optional(v.number()),
-  textNumber: v.optional(v.number()),
-  isFound: v.optional(v.boolean()),
-  isWaterOn: v.optional(v.boolean()),
-  puddles: v.optional(v.array(v.number())),
-  isAboutMusic: v.optional(v.boolean()),
-}
-type TroubleRow = ObjectType<typeof troubleRow>
+type TroubleRow = ObjectType<(typeof rows)['now']>
 
 function rowOf(now: Trouble): TroubleRow {
   const begun = { code: now.id, name: now.kind, endsAt: now.endsAt }
@@ -86,22 +64,7 @@ function troubleFrom({ code, name, endsAt, ...row }: TroubleRow): Trouble {
   }
 }
 
-export const trouble = definePart<Infer<typeof home>>()({
-  kinds: {
-    now: troubleRow,
-    latest: { name: v.string() },
-    stolenBike: {
-      code: v.string(),
-      route: v.array(v.string()),
-      cluesFound: v.number(),
-      isBack: v.boolean(),
-      x: v.optional(v.number()),
-      z: v.optional(v.number()),
-      turn: v.optional(v.number()),
-    },
-    bikeLock: { count: v.number() },
-    news: { text: v.string(), happenedAt: v.number() },
-  },
+export const trouble = definePart<Infer<typeof home>, typeof rows>({
   forgets: ['startedAt'],
   toRows: ({ now, last, bike, lock, said }) => ({
     now: now && rowOf(now),

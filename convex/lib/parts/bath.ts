@@ -1,40 +1,8 @@
-import { v } from 'convex/values'
-import { toolValidator } from '../bath.ts'
+import type { bath as rows } from '../rows/bath.ts'
 import type { Bath } from '../bath.ts'
-import { placeValidator } from '../care.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
-const user = { userId: v.id('users') }
-
-export const bath = definePart<Bath>()({
-  kinds: {
-    wash: {
-      ...user,
-      endsAt: v.number(),
-      wet: v.number(),
-      foam: v.number(),
-      fear: v.number(),
-      measuredAt: v.number(),
-      isSoaped: v.boolean(),
-      isOut: v.boolean(),
-      escapes: v.number(),
-    },
-    panic: { happenedAt: v.number(), seed: v.number() },
-    hand: {
-      ...user,
-      tool: toolValidator,
-      bodyPart: placeValidator,
-      happenedAt: v.number(),
-    },
-    bump: user,
-    scratch: { ...user, happenedAt: v.number() },
-    coat: {
-      waterFear: v.optional(v.number()),
-      cleanAt: v.optional(v.number()),
-      wet: v.optional(v.number()),
-      measuredAt: v.optional(v.number()),
-    },
-  },
+export const bath = definePart<Bath, typeof rows>({
   forgets: ['since'],
   toRows: ({ now, panic, hands, bumped = [], scratch, ...coat }) => ({
     wash: now && {

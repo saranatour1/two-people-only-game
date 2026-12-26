@@ -19,7 +19,7 @@ export function usePartnerSpot(
   const lastServerStepAt = useRef(0)
   useEffect(() => {
     if (!isWatching) return
-    const watch = convex.watchQuery(api.presence.partnerStep, {})
+    const watch = convex.watchQuery(api.steps.partnerStep, {})
     const hear = () => {
       const said = watch.localQueryResult()
       if (said === undefined) return

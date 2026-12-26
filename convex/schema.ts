@@ -5,9 +5,9 @@ import * as anger from './lib/anger'
 import { backupValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
-import { PARTS } from './lib/parts/index'
-import { oldBathRows } from './lib/parts/oldBath'
-import { rowsOf } from './lib/parts/part'
+import { ROWS } from './lib/rows/index'
+import { rowsOf } from './lib/rows/rowsOf'
+import { goingValidator, placeValidator, spotValidator } from './lib/spot'
 import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
 import * as condition from './lib/condition'
@@ -76,36 +76,6 @@ export const shiftValidator = v.object({
   gross: v.optional(v.number()),
   endsAt: v.number(),
   answered: v.optional(v.number()),
-})
-
-export const goingValidator = v.object({
-  at: v.number(),
-  x: v.number(),
-  z: v.number(),
-  turn: v.number(),
-})
-
-export const placeValidator = v.union(
-  v.literal('flat'),
-  v.literal('visit'),
-  v.literal('stairs'),
-  v.literal('town'),
-  v.literal('jail'),
-  v.literal('store'),
-  v.literal('permit-office'),
-  v.literal('work-office'),
-  v.literal('museum'),
-  v.literal('museum-up'),
-  v.literal('museum-top'),
-)
-
-export const spotValidator = v.object({
-  place: placeValidator,
-  x: v.number(),
-  z: v.number(),
-  turn: v.number(),
-  carrying: v.union(v.null(), v.string()),
-  gesture: v.optional(v.object({ id: v.string(), count: v.number() })),
 })
 
 export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })
@@ -201,8 +171,7 @@ export default defineSchema({
         kind: v.literal('bedtime'),
         endsAt: v.number(),
       }),
-      ...rowsOf(PARTS),
-      ...oldBathRows,
+      ...rowsOf(ROWS),
     ),
   ).index('by_householdId_and_kind_and_userId', [
     'householdId',

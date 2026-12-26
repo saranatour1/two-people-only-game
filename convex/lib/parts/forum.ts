@@ -1,30 +1,10 @@
-import { v } from 'convex/values'
+import type { forum as rows } from '../rows/forum.ts'
 import type { Infer } from 'convex/values'
-import { newsValidator } from '../forum.ts'
 import type { home } from '../forum.ts'
 import { definePart, ofUsers } from './part.ts'
 import { forEachUser, withoutEmpty } from './users.ts'
 
-const user = { userId: v.id('users') }
-
-export const forum = definePart<Infer<typeof home>>()({
-  kinds: {
-    member: {
-      ...user,
-      name: v.optional(v.string()),
-      postedAt: v.optional(v.number()),
-      commentedAt: v.optional(v.number()),
-      hiddenPostIds: v.optional(v.array(v.id('posts'))),
-    },
-    news: {
-      ...user,
-      what: newsValidator.fields.what,
-      count: v.number(),
-      postId: v.id('posts'),
-      name: v.string(),
-    },
-    rantAboutFlat: { happenedAt: v.number() },
-  },
+export const forum = definePart<Infer<typeof home>, typeof rows>({
   toRows: ({ players, rantedAt }) => {
     const everyone = ofUsers(players, (player) => player)
     return {

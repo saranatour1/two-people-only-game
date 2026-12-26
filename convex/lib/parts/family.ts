@@ -1,18 +1,7 @@
-import { v } from 'convex/values'
+import type { family as rows } from '../rows/family.ts'
 import type { ObjectType } from 'convex/values'
-import { askValidator, whyValidator } from '../family.ts'
 import type { Ask, Family } from '../family.ts'
 import { definePart } from './part.ts'
-
-const [marry, classes, part] = askValidator.members
-const user = { userId: v.id('users') }
-const partnerQuestion = {
-  ...user,
-  code: v.string(),
-  question: v.union(marry.fields.kind, classes.fields.kind, part.fields.kind),
-  reason: v.optional(whyValidator),
-  topEarnerUserId: v.optional(v.id('users')),
-}
 
 const askFrom = ({
   userId,
@@ -20,7 +9,7 @@ const askFrom = ({
   question,
   reason,
   topEarnerUserId,
-}: ObjectType<typeof partnerQuestion>): Ask | undefined => {
+}: ObjectType<(typeof rows)['question']>): Ask | undefined => {
   const asked = { id: code, by: userId }
   switch (question) {
     case 'marry':
@@ -32,22 +21,7 @@ const askFrom = ({
   }
 }
 
-export const family = definePart<Family>()({
-  kinds: {
-    question: partnerQuestion,
-    engagement: { reason: whyValidator, happenedAt: v.number() },
-    vow: { ...user, happenedAt: v.number() },
-    marriage: {
-      reason: whyValidator,
-      happenedAt: v.number(),
-      topEarnerUserId: v.optional(v.id('users')),
-    },
-    news: {
-      text: v.string(),
-      happenedAt: v.number(),
-      isWedding: v.optional(v.boolean()),
-    },
-  },
+export const family = definePart<Family, typeof rows>({
   toRows: ({ ask, engaged, vow, married, news }) => ({
     question: ask && {
       userId: ask.by,

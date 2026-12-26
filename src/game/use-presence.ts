@@ -29,7 +29,7 @@ export function usePresence(
   isPartnerOnline: boolean,
 ) {
   const convex = useConvex()
-  const walk = useMutation(api.presence.walk)
+  const walk = useMutation(api.steps.walk)
   const [delivery] = useState(newDelivery)
   const isAway = useAway()
   const isWatching = Boolean(householdId) && !isAway

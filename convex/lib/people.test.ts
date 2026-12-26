@@ -8,17 +8,14 @@ import {
 } from './cookies.ts'
 import { isWearable } from './look.ts'
 import {
-  EGGS,
   FED_UP_FROM,
   FOLK,
-  FRIEND_FROM,
   GREET_EVERY_MS,
   HELP_EVERY_MS,
   HELP_LIKES,
   LEAST,
   LEVELS,
   MAX_NAME,
-  MOST,
   HELLO_HELPS_UP_TO,
   GRANDMA_SPOILS_AFTER_MS,
   SPOIL_EVERY_MS,
@@ -39,6 +36,8 @@ import {
   teased,
   wantsHelp,
 } from './people.ts'
+import { EGGS } from './eggs.ts'
+import { FRIEND_FROM, MOST } from './friendship.ts'
 import { TOWNSPEOPLE } from './townspeople.ts'
 
 const now = 1_000_000_000

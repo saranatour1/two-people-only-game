@@ -1,28 +1,9 @@
-import { v } from 'convex/values'
+import type { visits as rows } from '../rows/visits.ts'
 import type { Visits } from '../visits.ts'
 import { inOrder } from './lists.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
-const neighbours = {
-  neighbourHouseholdId: v.id('households'),
-  neighbourFlat: v.number(),
-}
-
-export const visits = definePart<Visits>()({
-  kinds: {
-    knockByNeighbours: { ...neighbours, happenedAt: v.number() },
-    guest: {
-      userId: v.id('users'),
-      ...neighbours,
-      position: v.number(),
-    },
-    rangAtNeighbours: { neighbourFlat: v.number(), happenedAt: v.number() },
-    toNeighbours: {
-      userId: v.id('users'),
-      ...neighbours,
-      happenedAt: v.number(),
-    },
-  },
+export const visits = definePart<Visits, typeof rows>({
   toRows: ({ knock, guests = [], rang, out }) => ({
     knockByNeighbours: knock && {
       neighbourHouseholdId: knock.householdId,

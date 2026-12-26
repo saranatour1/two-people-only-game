@@ -1,31 +1,8 @@
-import { v } from 'convex/values'
-import { windowIs } from '../air.ts'
+import type { air as rows } from '../rows/air.ts'
 import type { Air } from '../air.ts'
 import { definePart } from './part.ts'
 
-export const air = definePart<Air>()({
-  kinds: {
-    now: {
-      window: v.optional(windowIs),
-      openedAt: v.optional(v.number()),
-      freshWhenOpened: v.optional(v.number()),
-      heating: v.optional(v.number()),
-      heatedByUserId: v.optional(v.id('users')),
-      degrees: v.optional(v.number()),
-      fresh: v.optional(v.number()),
-      measuredAt: v.optional(v.number()),
-    },
-    armchair: {
-      isAside: v.optional(v.boolean()),
-      movedByUserId: v.optional(v.id('users')),
-      movedAt: v.optional(v.number()),
-    },
-    news: {
-      userId: v.optional(v.id('users')),
-      text: v.string(),
-      happenedAt: v.number(),
-    },
-  },
+export const air = definePart<Air, typeof rows>({
   toRows: ({
     window,
     opened,

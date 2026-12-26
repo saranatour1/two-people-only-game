@@ -1,12 +1,10 @@
-import { v } from 'convex/values'
+import type { museum as rows } from '../rows/museum.ts'
 import { FRAU_EBEL, toyValidator } from '../museum.ts'
 import type { Game, Home } from '../museum.ts'
 import { inOrder } from './lists.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
 const TOYS = toyValidator.members.map(({ value }) => value)
-
-const user = { userId: v.id('users') }
 
 const playerRows = ({ players, pieces }: Game) =>
   Array.from(
@@ -23,38 +21,7 @@ const playerRows = ({ players, pieces }: Game) =>
     },
   )
 
-export const museum = definePart<Home>()({
-  kinds: {
-    card: {
-      endsAt: v.optional(v.number()),
-      isFree: v.optional(v.boolean()),
-    },
-    toy: { name: toyValidator, startedAt: v.number() },
-    chalkboard: { ...user, text: v.string() },
-    boardGame: {
-      code: v.string(),
-      nextPlayer: v.number(),
-      rolled: v.optional(v.number()),
-      count: v.number(),
-      winner: v.optional(v.number()),
-    },
-    boardGamePlayer: {
-      position: v.number(),
-      userId: v.optional(v.id('users')),
-      isFrauEbel: v.boolean(),
-      pieces: v.optional(v.array(v.number())),
-    },
-    lastBoardGameMove: {
-      player: v.number(),
-      rolled: v.number(),
-      piece: v.optional(v.number()),
-      movedFrom: v.optional(v.number()),
-      movedTo: v.optional(v.number()),
-      kickedPiece: v.optional(v.number()),
-      kickedFrom: v.optional(v.number()),
-    },
-    boardGameWins: { ...user, count: v.number() },
-  },
+export const museum = definePart<Home, typeof rows>({
   toRows: ({ paidUntil, honoured, toys, chalk, game, wins }) => ({
     card: { endsAt: paidUntil, isFree: honoured },
     toy: TOYS.flatMap((name) => {

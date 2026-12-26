@@ -1,31 +1,8 @@
-import { v } from 'convex/values'
+import type { anger as rows } from '../rows/anger.ts'
 import type { ObjectType } from 'convex/values'
-import {
-  giftValidator,
-  grudgeValidator,
-  sceneValidator,
-  sorryValidator,
-} from '../anger.ts'
 import type { Grudge, Scene, home } from '../anger.ts'
-import { petMoodValidator } from '../petAnger.ts'
 import { inOrder } from './lists.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
-
-const [plain, pillowThrown, hug, gift, show] = sceneValidator.members
-const user = { userId: v.id('users') }
-const point = { x: v.number(), z: v.number() }
-const angerRow = {
-  ...user,
-  level: v.number(),
-  measuredAt: v.number(),
-  relievedAt: v.optional(v.number()),
-}
-const grudge = {
-  grudgeId: v.string(),
-  reason: grudgeValidator.fields.kind,
-  itemId: v.optional(v.string()),
-  happenedAt: v.number(),
-}
 
 const grudgeRow = ({ id, kind, itemId, at }: Grudge) => ({
   grudgeId: id,
@@ -38,50 +15,14 @@ const grudgeFrom = ({
   reason,
   itemId,
   happenedAt,
-}: ObjectType<typeof grudge>): Grudge => ({
+}: ObjectType<(typeof rows)['shownGrudge']>): Grudge => ({
   id: grudgeId,
   kind: reason,
   itemId,
   at: happenedAt,
 })
 
-export const anger = definePart<typeof home.type>()({
-  kinds: {
-    atPartner: {
-      ...angerRow,
-      isSilent: v.optional(v.boolean()),
-      apology: v.optional(sorryValidator),
-    },
-    grudgeAtPartner: { ...user, ...grudge, position: v.number() },
-    atPet: angerRow,
-    grudgeAtPet: {
-      ...user,
-      reason: petMoodValidator.fields.grudges.element.fields.kind,
-      itemId: v.optional(v.string()),
-      happenedAt: v.number(),
-      position: v.number(),
-    },
-    scene: {
-      ...user,
-      sceneId: v.string(),
-      name: v.union(
-        ...plain.fields.kind.members,
-        pillowThrown.fields.kind,
-        hug.fields.kind,
-        gift.fields.kind,
-        show.fields.kind,
-      ),
-      gift: v.optional(giftValidator),
-      happenedAt: v.number(),
-    },
-    pillowThrow: { fromX: v.number(), fromZ: v.number(), ...point },
-    hugStand: { ...user, ...point, turn: v.number() },
-    shownGrudge: grudge,
-    openArms: { ...user, happenedAt: v.number() },
-    pillowOnFloor: point,
-    giftInHand: { ...user, gift: giftValidator },
-    flowersInVase: { happenedAt: v.number() },
-  },
+export const anger = definePart<typeof home.type, typeof rows>({
   toRows: ({ moods, petMoods, scene, arms, pillow, gifts, vaseAt }) => ({
     atPartner: ofUsers(moods, ({ level, at, relievedAt, silent, sorry }) => ({
       level,

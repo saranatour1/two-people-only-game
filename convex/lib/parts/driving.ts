@@ -1,13 +1,8 @@
-import { v } from 'convex/values'
-import { parkingValidator } from '../driving.ts'
+import type { driving as rows } from '../rows/driving.ts'
 import type { home } from '../driving.ts'
 import { definePart } from './part.ts'
 
-export const driving = definePart<typeof home.type>()({
-  kinds: {
-    parkedCar: parkingValidator.fields,
-    carDriver: { userId: v.id('users'), startedAt: v.number() },
-  },
+export const driving = definePart<typeof home.type, typeof rows>({
   toRows: ({ parked, driver }) => ({
     parkedCar: parked,
     carDriver: driver && { userId: driver.id, startedAt: driver.since },
