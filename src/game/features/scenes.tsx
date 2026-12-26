@@ -1,7 +1,8 @@
 import { Component, Suspense, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Steady } from '../steady'
-import { startOver } from '../missing-files'
+import { isMissingFile, startOver } from '../missing-files'
+import { findNewer } from '../new-version'
 import type { Gathered } from './gather'
 
 const JUST_OPENED_MS = 60_000
@@ -12,8 +13,10 @@ class Contained extends Component<
 > {
   state = { broken: false }
   static getDerivedStateFromError = () => ({ broken: true })
-  componentDidCatch(error: unknown) {
-    if (performance.now() < JUST_OPENED_MS) startOver(error)
+  async componentDidCatch(error: unknown) {
+    if (!isMissingFile(error)) return
+    if (performance.now() < JUST_OPENED_MS || (await findNewer()))
+      startOver(error)
   }
   render() {
     return this.state.broken ? null : this.props.children

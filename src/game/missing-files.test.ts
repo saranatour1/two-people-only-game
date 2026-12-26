@@ -54,3 +54,31 @@ test('knows a missing file from a browser without 3D graphics', () => {
     assert.ok(isMissingFile(new Error(message)), message)
   assert.ok(!isMissingFile(new Error('Error creating WebGL context.')))
 })
+
+function reloadsWith(field: object) {
+  const page = new EventTarget()
+  let reloads = 0
+  runInNewContext(WAIT_FOR_FILES, {
+    Date,
+    JSON,
+    navigator: { onLine: true },
+    location: { reload: () => reloads++ },
+    sessionStorage: { getItem: () => null, setItem: () => {} },
+    addEventListener: page.addEventListener.bind(page),
+    setTimeout: (go: () => void, ms: number) => ms !== 1_000 && go(),
+    document: {
+      querySelectorAll: (which: string) =>
+        which.startsWith('input') ? [field] : [],
+    },
+  })
+  page.dispatchEvent(new Event('missing-file', { cancelable: true }))
+  return reloads
+}
+
+test('waits for unsent text, but not for a link to copy', () => {
+  assert.equal(reloadsWith({ type: 'textarea', value: 'Hello' }), 0)
+  assert.equal(
+    reloadsWith({ type: 'text', value: 'https://…', readOnly: true }),
+    1,
+  )
+})

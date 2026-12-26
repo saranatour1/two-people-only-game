@@ -16,7 +16,7 @@ export const runningVersion =
     ? null
     : entryOf([...document.scripts].map(({ src }) => src).join(' '))
 
-async function look() {
+export async function findNewer() {
   try {
     const answer = await fetch('/', { cache: 'no-store' })
     return answer.ok ? newerThan(runningVersion, await answer.text()) : null
@@ -33,7 +33,7 @@ export function useNewVersion(isIdle: boolean) {
   useEffect(() => {
     if (!runningVersion) return
     const check = async () => {
-      const found = await look()
+      const found = await findNewer()
       setNewer(found)
       if (!found || !document.hidden || !idle.current) return
       if (sessionStorage.getItem(RELOADED_FOR_KEY) === found) return

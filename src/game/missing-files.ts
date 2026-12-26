@@ -11,7 +11,7 @@ const again=()=>{
     if(!wait)return false
     sessionStorage.setItem('${MISSING_FILE_EVENT}',JSON.stringify({at:now,tries:tries+1}))
     const go=()=>{
-      if([...document.querySelectorAll('input')].some(i=>/text|password|email/.test(i.type)&&i.value))setTimeout(go,1000)
+      if([...document.querySelectorAll('input,textarea')].some(i=>/text|password|email/.test(i.type)&&!i.readOnly&&i.value))setTimeout(go,1000)
       else if(!navigator.onLine)addEventListener('online',go,{once:true})
       else location.reload()
     }
