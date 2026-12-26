@@ -14,7 +14,6 @@ import {
   usersIn,
   withShift,
 } from './users'
-import type { Shift } from './users'
 import { getHousehold, patchHousehold } from './household'
 import type { Household, WholeHousehold } from './household'
 
