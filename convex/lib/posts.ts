@@ -9,7 +9,11 @@ type OldRow = Extract<Row, { type: 'post' | 'comment' }>
 type NewRow = Exclude<Row, { type: unknown }>
 type OldReport = Extract<Doc<'reports'>, { by: unknown }>
 type NewReport = Exclude<Doc<'reports'>, { by: unknown }>
-export type Written = Omit<NewRow, 'name'> & { name: string; to?: string }
+export type Written = Omit<NewRow, 'name'> & {
+  name: string
+  to?: string
+  comments?: number
+}
 
 const COUNTED_IN = 2
 const MAX_COMMENTS = 200
@@ -38,7 +42,9 @@ export function writtenIn(row: Row | null): Written | null {
     ...(author.kind === 'player'
       ? { userId: author.id }
       : { townspersonId: author.id }),
-    ...(row.type === 'comment' && { postId: row.postId, to: row.to }),
+    ...(row.type === 'comment'
+      ? { postId: row.postId, to: row.to }
+      : { comments: row.comments }),
   }
 }
 
@@ -59,29 +65,35 @@ export async function commentsOn(
   return rows.flatMap((row) => writtenIn(row) ?? []).reverse()
 }
 
-export async function countComments(
+export const countComments = async (
   ctx: QueryCtx,
-  id: Id<'posts'>,
-): Promise<number> {
-  const row = await ctx.db.get('posts', id)
-  const before = row && 'comments' in row ? row.comments : 0
-  return before + (await commentCount.count(ctx, id))
-}
+  { _id, comments = 0 }: Written,
+): Promise<number> => comments + (await commentCount.count(ctx, _id))
+
+const lastCommentBy = (
+  ctx: QueryCtx,
+  postId: Id<'posts'>,
+  name: string,
+  before: number,
+) =>
+  ctx.db
+    .query('posts')
+    .withIndex('by_name', (q) => q.eq('name', name).lt('_creationTime', before))
+    .order('desc')
+    .filter((q) => q.eq(q.field('postId'), postId))
+    .first()
 
 export async function movePost(ctx: MutationCtx, row: Row): Promise<void> {
   if (!isOld(row) || row.type === 'vote') return
-  const { _id, _creationTime, to, ...written } = writtenIn(row)!
+  const { _id, _creationTime, to, comments, ...written } = writtenIn(row)!
   const { postId, townspersonId, name } = written
-  const isAnswered = (one: Written) =>
-    one.name === to && one._creationTime < _creationTime
   const answered =
-    to && postId && (await commentsOn(ctx, postId)).filter(isAnswered).at(-1)
+    to && postId && (await lastCommentBy(ctx, postId, to, _creationTime))
   for (const { flat, by } of row.reports ?? [])
     await ctx.db.insert('reports', {
       ...{ postId: _id, householdId: flat, userId: by },
     })
-  if (row.type === 'post' && row.comments)
-    await commentCount.add(ctx, _id, row.comments)
+  if (comments) await commentCount.add(ctx, _id, comments)
   await ctx.db.replace('posts', _id, {
     ...written,
     name: townspersonId ? undefined : name,
@@ -90,7 +102,14 @@ export async function movePost(ctx: MutationCtx, row: Row): Promise<void> {
 }
 
 export async function gatherPost(ctx: MutationCtx, row: Row): Promise<void> {
-  if (isOld(row)) return
+  if (isOld(row)) {
+    if (row.type !== 'post') return
+    const comments = await countComments(ctx, writtenIn(row)!)
+    if (comments === row.comments) return
+    await commentCount.reset(ctx, row._id)
+    await ctx.db.patch('posts', row._id, { comments })
+    return
+  }
   const { _id, _creationTime: at, userId, townspersonId, ...rest } = row
   const { text, score, hidden, postId, replyToId } = rest
   const { name } = writtenIn(row)!

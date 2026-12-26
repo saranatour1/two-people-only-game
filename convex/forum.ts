@@ -30,6 +30,7 @@ import {
   commentCount,
   commentsOn,
   countComments,
+  movePost,
   nameOf,
   reportIn,
   writtenAt,
@@ -94,7 +95,7 @@ async function show(ctx: QueryCtx, row: Written, userId: Id<'users'>) {
   return {
     ...select(row, ['_id', 'name', 'text', 'score']),
     at: row._creationTime,
-    comments: row.postId ? 0 : await countComments(ctx, row._id),
+    comments: row.postId ? 0 : await countComments(ctx, row),
     townsperson: row.townspersonId ?? null,
     mine: isBy(row, userId),
     to: (answered ? answered.name : row.to) ?? null,
@@ -410,6 +411,7 @@ export const report = mutation({
       hiding(player, id, true),
     )
     if (row.townspersonId) return null
+    await movePost(ctx, (await ctx.db.get('posts', id))!)
     const reports = await reportsOn(ctx, id)
     if (reports.length >= REPORTS_TO_HIDE) return null
     const mine = { householdId: household._id, userId: user._id }
