@@ -1,3 +1,4 @@
+import { getFunctionAddress } from 'convex/server'
 import type { MutationCtx } from '../_generated/server'
 import {
   internalMutation as plainInternalMutation,
@@ -7,17 +8,32 @@ import { readingEachDocumentOnce } from './remember'
 
 type Handler = (ctx: MutationCtx, args: any) => unknown
 
+const isInComponent = (which: unknown) =>
+  getFunctionAddress(which).reference !== undefined
+
+const readsOnlyTheStart = ([, options]: Array<unknown>) =>
+  (options as { useStaleSnapshot?: boolean } | undefined)?.useStaleSnapshot ===
+  true
+
 const remembers =
   (handler: Handler): Handler =>
-  (ctx, args) => {
-    const { db, forget } = readingEachDocumentOnce(ctx.db)
+  async (ctx, args) => {
+    const { db, flush, forget } = readingEachDocumentOnce(ctx.db)
+    const runQuery: typeof ctx.runQuery = async (which, ...rest) => {
+      if (!isInComponent(which) && !readsOnlyTheStart(rest)) await flush()
+      return ctx.runQuery(which, ...rest)
+    }
     const runMutation: typeof ctx.runMutation = async (which, ...rest) => {
+      if (isInComponent(which)) return ctx.runMutation(which, ...rest)
+      await flush()
       forget()
       const result = await ctx.runMutation(which, ...rest)
       forget()
       return result
     }
-    return handler({ ...ctx, db, runMutation }, args)
+    const result = await handler({ ...ctx, db, runQuery, runMutation }, args)
+    await flush()
+    return result
   }
 
 export const mutation = ((definition: { handler: Handler }) =>

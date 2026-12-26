@@ -1,4 +1,4 @@
-import { usePaginatedQuery, useQuery } from 'convex/react'
+import { usePaginatedQuery } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -20,15 +20,7 @@ function Home({ talk }: { talk: Talk }) {
   )
   return (
     <Log room="home" talk={talk} newest={results.at(0)?._creationTime}>
-      {status === 'CanLoadMore' && (
-        <Button
-          variant="outline"
-          className="mb-3 w-full"
-          onClick={() => loadMore(PAGE)}
-        >
-          Show older messages
-        </Button>
-      )}
+      {status === 'CanLoadMore' && <Older onClick={() => loadMore(PAGE)} />}
       {results.length > 0 ? (
         <Lines
           messages={[...results].reverse().map(({ movedOut, ...message }) => ({
@@ -50,23 +42,35 @@ function Home({ talk }: { talk: Talk }) {
 }
 
 function Town({ talk }: { talk: Talk }) {
-  const messages = useQuery(api.messages.town)
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.messages.townPages,
+    {},
+    { initialNumItems: PAGE },
+  )
+  const isLoading = status === 'LoadingFirstPage'
   return (
     <Log
       room="town"
       talk={talk}
-      newest={messages && (messages.at(-1)?._creationTime ?? 0)}
+      newest={isLoading ? undefined : (results.at(0)?._creationTime ?? 0)}
     >
-      {!messages ? (
+      {status === 'CanLoadMore' && <Older onClick={() => loadMore(PAGE)} />}
+      {results.length > 0 ? (
+        <Lines messages={[...results].reverse()} />
+      ) : isLoading ? (
         <Fetching className="py-3" />
-      ) : messages.length === 0 ? (
-        <p className="text-sm">Everybody who plays can read this. Say hello.</p>
       ) : (
-        <Lines messages={messages} />
+        <p className="text-sm">Everybody who plays can read this. Say hello.</p>
       )}
     </Log>
   )
 }
+
+const Older = ({ onClick }: { onClick: () => void }) => (
+  <Button variant="outline" className="mb-3 w-full" onClick={onClick}>
+    Show older messages
+  </Button>
+)
 
 function Log({
   room,
