@@ -360,6 +360,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
+  const isAtTable = game.seat?.group === FRIDAY_TABLE
   const spotsFor = (
     id: string,
     at: {
@@ -370,7 +371,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       away?: Spot['away']
     },
   ): Array<Spot> => {
-    const isAcrossTable = game.seat?.group === FRIDAY_TABLE && bodyOf(id).sits
+    const isAcrossTable = isAtTable && bodyOf(id).sits
     const move = isAcrossTable ? () => undefined : makeMove
     const known = town.known[id] ?? STRANGER
     const action = (what: string, label: string, act: () => void): Spot => ({
@@ -614,7 +615,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               away: (you) => {
                 const { x, z, sits } = bodyOf(id)
                 const away = Math.hypot(x - you.x, z - you.z)
-                return sits ? away - ACROSS_TABLE_M : away
+                return sits && isAtTable ? away - ACROSS_TABLE_M : away
               },
             })),
       )
