@@ -12,7 +12,6 @@ import { internalMutation, mutation, query } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { isExpired } from './lib/joinCode'
 import { isAd, sillyPetName } from './lib/names'
-import { begunIn } from './lib/parked'
 import { findPetLook } from './lib/petLooks'
 import { select } from './lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from './lib/residents'
@@ -223,7 +222,7 @@ export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
     flat: house.flat ?? null,
     bell: house.bell ?? null,
     boxOnMat: house.mat !== undefined,
-    begun: begunIn(house),
+    begun: Array<string>(),
     arrived: arrivedIn(house),
     fresh: freshIn(house),
     players: await Promise.all(
