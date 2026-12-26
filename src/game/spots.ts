@@ -10,6 +10,7 @@ import {
   itemName,
   leftToPickUp,
   needLevel,
+  SHIFTS,
 } from '../../convex/lib/catalog'
 import { jobClosed } from '../../convex/lib/hours'
 import { FOOD_IS, whereFood } from './goals'
@@ -35,7 +36,6 @@ import { useNow } from './use-now'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
 import { serve, tease, teaseAtToys } from './features/care/helping'
-import { OPEN_SHIFTS } from '../../convex/lib/parked'
 import { FRONT_DOOR, JOBS, homeStep } from './outdoors/places'
 
 export function parcelsOf(
@@ -204,7 +204,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         label: 'Go in',
         run: () => go('stairs', inFrontDoor(hands.outfit)),
       },
-      ...OPEN_SHIFTS.map((job): Spot => {
+      ...SHIFTS.map((job): Spot => {
         const closed = jobClosed(job.id, now)
         return {
           id: `job-${job.id}`,

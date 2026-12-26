@@ -24,7 +24,7 @@ export const STANDS = [
   { id: 'river', x: 69, z: 115, turn: 4.71 },
   { id: 'museum', x: -106, z: -178, turn: 5.76 },
   { id: 'market', x: -332, z: 208.3, turn: 0 },
-  { id: 'station', x: -591, z: 262, turn: 2.62 },
+  { id: 'station', x: -611, z: 243.5, turn: -0.27 },
 ] as const
 export type Stand = (typeof STANDS)[number]
 

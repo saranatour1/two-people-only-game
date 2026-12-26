@@ -1,6 +1,6 @@
+import { SHIFTS } from './catalog.ts'
 import type { ShiftId } from './catalog.ts'
 import { GAME_DAY, GAME_HOUR, hourAt } from './clock.ts'
-import { OPEN_SHIFTS } from './parked.ts'
 
 export const HOURS = {
   market: { from: 7, to: 22 },
@@ -11,6 +11,8 @@ export const HOURS = {
   pub: { from: 15, to: 24 },
   street: { from: 8, to: 20 },
   station: { from: 6, to: 22 },
+  museum: { from: 10, to: 18 },
+  watch: { from: 18, to: 24 },
 } as const
 export type OpensId = keyof typeof HOURS
 
@@ -69,26 +71,26 @@ export function opensAgain(
   return `${what} ${day ? `${short.format(opens)} ` : ''}${time.format(opens)}`
 }
 
-const WORKPLACES: Readonly<Partial<Record<ShiftId, OpensId>>> = {
+const WORKPLACES: Readonly<Record<ShiftId, OpensId>> = {
   flyers: 'street',
   cafe: 'cafe',
   luggage: 'station',
   spit: 'doner',
   shelves: 'market',
+  guard: 'museum',
+  night: 'watch',
 }
 
 export function jobClosed(shiftId: ShiftId, now: number): string | null {
-  const place = WORKPLACES[shiftId]
-  return place ? closedNow(place, now, 'No work') : null
+  return closedNow(WORKPLACES[shiftId], now, 'No work')
 }
 
 export function jobStarts(shiftId: ShiftId, now: number): string | null {
-  const place = WORKPLACES[shiftId]
-  return place ? opensAgain(place, now, 'Starts') : null
+  return opensAgain(WORKPLACES[shiftId], now, 'Starts')
 }
 
 export function noWork(now: number): string | null {
-  const places = OPEN_SHIFTS.flatMap(({ id }) => WORKPLACES[id] ?? [])
+  const places = SHIFTS.map(({ id }) => WORKPLACES[id])
   if (places.some((place) => isOpenAt(place, now))) return null
   const [first] = places.sort((a, b) => opensNext(a, now) - opensNext(b, now))
   return closedNow(first, now, 'No work')

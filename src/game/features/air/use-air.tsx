@@ -1,4 +1,5 @@
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -9,12 +10,13 @@ import {
   windowOf,
 } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
-import { isParked } from '../../../../convex/lib/parked'
 import { useNow } from '../../use-now'
+import { ARMCHAIR } from '../../world/levels'
 import { seatAt } from '../../world/seats'
 import type { Spot } from '../../world/spot'
 import { makeMove, standAt } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
+import { covers } from '../toes/stub'
 import { useNews } from '../use-news'
 import {
   CHAIR,
@@ -38,7 +40,6 @@ const Cold = lazy(() => import('./breath'))
 const CHAIR_MOVES_MS = 2_300
 const DIAL_SETTLES_MS = 500
 
-const parked = isParked('air')
 const TURNS: ReadonlyArray<{ to: WindowIs; label: string }> = [
   { to: 'open', label: 'Open it wide' },
   { to: 'tilted', label: 'Tilt it' },
@@ -70,14 +71,11 @@ export function useAir(game: FeatureGame | null): Additions | null {
   }, [turned, turnHeating])
   const news = useNews(stored && (stored.said ?? null))
 
-  const air = parked ? { ...stored, dial: undefined } : (stored ?? {})
+  const air = stored ?? {}
   const chair = chairOf(air)
   const window = windowOf(air)
   const dial = turned ?? dialOf(air)
-  const { degrees, fresh } = airAt(
-    parked && window === 'closed' ? { ...air, measured: undefined } : air,
-    now,
-  )
+  const { degrees, fresh } = airAt(air, now)
   const cold = degrees < BREATH_SHOWS_BELOW && game !== null
   const partnerAt = game?.partner?.spot
   const partner = partnerAt?.place === 'flat' ? partnerAt : null
@@ -147,6 +145,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
       run: game.getUp,
     })
   if (free && !seat && !taken && settled) {
+    const goesTo = chair === 'front' ? 'aside' : 'front'
     const at = {
       ...holdAt(CHAIR[chair]),
       y: 1.75,
@@ -154,7 +153,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
       name: 'Armchair',
     }
     spots.push({ ...at, id: 'sit', label: 'Sit', run: () => game.sit(group) })
-    if (!carrying && (!parked || chair === 'aside'))
+    if (!carrying)
       spots.push({
         ...at,
         id: 'push',
@@ -162,7 +161,12 @@ export function useAir(game: FeatureGame | null): Additions | null {
           chair === 'front'
             ? 'Push it out of the way'
             : 'Push it back to the window',
-        run: () => void run(() => moveChair({ aside: chair === 'front' })),
+        run: () =>
+          void run(async () => {
+            if (partner && covers(ARMCHAIR[goesTo], partner.x, partner.z))
+              throw new ConvexError(`${game.partner?.name} is in the way.`)
+            await moveChair({ aside: goesTo === 'aside' })
+          }),
       })
   }
   if (free && !seat) {
@@ -178,23 +182,22 @@ export function useAir(game: FeatureGame | null): Additions | null {
       },
     })
     for (const { to, label } of TURNS)
-      if (to !== window && (!parked || to === 'closed'))
+      if (to !== window)
         spots.push({
           ...at,
           id: `window-${to}`,
           label,
           run: () => void run(() => turnWindow({ to })),
         })
-    if (!parked)
-      spots.push({
-        id: 'heating',
-        x: -6.45,
-        z: 1.98,
-        y: 1.1,
-        reach: 0.95,
-        label: 'Heating',
-        run: game.open,
-      })
+    spots.push({
+      id: 'heating',
+      x: -6.45,
+      z: 1.98,
+      y: 1.1,
+      reach: 0.95,
+      label: 'Heating',
+      run: game.open,
+    })
   }
 
   return {
@@ -216,7 +219,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
         window={window}
         onWave={() => makeMove('wave')}
         onTurn={
-          chair === 'aside' && (!parked || window !== 'closed')
+          chair === 'aside'
             ? () =>
                 void run(() =>
                   turnWindow({ to: window === 'open' ? 'closed' : 'open' }),

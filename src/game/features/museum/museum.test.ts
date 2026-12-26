@@ -21,6 +21,7 @@ import {
   LEVELS,
   SEATS,
   STOREY_HEIGHT_M,
+  besideStairs,
   floorAt,
 } from './places.ts'
 import { describe, placeOf, wayOf } from './track.ts'
@@ -148,4 +149,20 @@ test('a move says what it does', () => {
     'Front piece: go back and kick Ben out',
   )
   assert.equal(say(22, RING_FIELDS, [22, 9]), 'Front piece: go home')
+})
+
+test('two people who take the stairs do not end up in one spot', () => {
+  const ends = [
+    ['museum', FOOT_A],
+    ['museum-up', HEAD_A],
+    ['museum-up', FOOT_B],
+    ['museum-top', HEAD_B],
+  ] as const
+  for (const [place, end] of ends) {
+    assert.deepEqual(besideStairs(end, 0), end)
+    const { x, z } = besideStairs(end, 1)
+    assert.ok(Math.hypot(x - end.x, z - end.z) > 0.8, place)
+    assert.ok(free(place, x, z), place)
+    assert.equal(floorAt(place, x, z), place)
+  }
 })

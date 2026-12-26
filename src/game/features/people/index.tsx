@@ -31,6 +31,7 @@ import {
   payFor,
   wantsHelp,
 } from '../../../../convex/lib/people'
+import { hourAt } from '../../../../convex/lib/clock'
 import { EGGS } from '../../../../convex/lib/eggs'
 import { BOTTLES } from '../../../../convex/lib/sleep'
 import type { BottleId } from '../../../../convex/lib/sleep'
@@ -49,11 +50,12 @@ import { BOWL } from '../death/use-bowl'
 import { formatCents } from '../sleep/money'
 import { useNews } from '../use-news'
 import { useCalling } from './calling'
-import { EGG_SPOTS, LARGE_EGGS } from './eggs'
+import { blocksOf, eggsOut } from './eggs'
 import { ERRAND_SPOTS } from './errand-spots'
 import { bodyOf, theirTime } from './folk'
 import { COOKIES, useCookies } from './use-cookies'
 import { useLevels } from './use-levels'
+import { useMoments } from './use-moments'
 import { STOOL_BLOCK } from './stool'
 import { useWitnesses } from './witnesses'
 import type { Speech } from './folk'
@@ -80,6 +82,9 @@ const Crumbs = lazy(() =>
 )
 const Thing = lazy(() =>
   import('./things').then(({ Thing }) => ({ default: Thing })),
+)
+const Lodger = lazy(() =>
+  import('./things').then(({ Lodger }) => ({ default: Lodger })),
 )
 const Bottle = lazy(() =>
   import('../sleep/things').then(({ Bottle }) => ({ default: Bottle })),
@@ -179,12 +184,22 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const looksOut = useLooksOut()
   const found = town?.eggs.includes('window')
-  const notice = useRef<() => Promise<void>>(null)
+  const notice = useRef<() => Promise<unknown>>(null)
   useEffect(() => {
     if (!looksOut || found !== false) return
     const timer = setTimeout(() => void notice.current?.(), NOTICES_MS)
     return () => clearTimeout(timer)
   }, [looksOut, found])
+
+  const discover = useRef<(eggId: string) => Promise<boolean>>(null)
+  useMoments(
+    game,
+    town?.eggs,
+    async (eggId) => (await discover.current?.(eggId)) ?? false,
+  )
+  const hasGnome = town?.eggs.includes('gnome') ?? false
+  const gnomeLeft = useRef(false)
+  if (game && game.place !== 'town') gnomeLeft.current = hasGnome
 
   const her = herDay(theirTime('grandma'), {
     minds: game?.petAt?.at === 'grandma',
@@ -500,7 +515,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }
 
   const look = (eggId: string) => async () => {
-    if (!(await run(() => findOne({ eggId })))) return
+    if (!(await run(() => findOne({ eggId })))) return false
     const found = new Set([...town.eggs, eggId]).size
     const text = withFlatsNames(findEgg(eggId)!.found, town.changed)
     setNote(
@@ -508,7 +523,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         ? `${text} That was the last one. You see everything. Grandma is worried about her job.`
         : `${text} ${found}\u00a0of\u00a0${EGGS.length}`,
     )
+    return true
   }
+
+  discover.current = async (eggId) => isFree && look(eggId)()
 
   const { x: herX, z: herZ } = bodyOf('grandma')
   const seesYou =
@@ -554,8 +572,12 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
-  const spots: Array<Spot> = EGG_SPOTS.filter((egg) => egg.place === place).map(
-    ({ id, x, z, y }) => ({
+  const eggs = eggsOut(town.eggs, hourAt(now)).filter(
+    ({ id }) => id !== 'gnome' || !gnomeLeft.current,
+  )
+  const spots: Array<Spot> = eggs
+    .filter((egg) => egg.place === place)
+    .map(({ id, x, z, y }) => ({
       id: `people-egg-${id}`,
       x,
       z,
@@ -563,8 +585,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       reach: place === 'town' ? 1.7 : 0.9,
       label: 'Look',
       run: look(id),
-    }),
-  )
+    }))
   spots.push(...cookies.spots)
   if (place === 'stairs') {
     const at = { x: HER.x + 0.5, z: HER.z + 0.15, y: 1.15, reach: 1.2 }
@@ -733,6 +754,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       town: (
         <>
           <Crowd
+            eggs={eggs}
             isMad={cookies.looksMad}
             looks={Object.fromEntries(
               Object.keys(FOLK).map((id) => [id, lookOf(id)]),
@@ -781,6 +803,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
           <Suspense>
             <Stool full={cookies.onStool} />
           </Suspense>
+          {hasGnome && (
+            <Suspense>
+              <Lodger />
+            </Suspense>
+          )}
           {mess('stairs')}
         </>
       ),
@@ -790,7 +817,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         hersOpen && Math.hypot(walker.x - HER.x, walker.z - HER.z) > 0.7
           ? [STOOL_BLOCK, HER_BLOCK]
           : [STOOL_BLOCK],
-      town: LARGE_EGGS,
+      town: blocksOf(eggs),
     },
     inHand:
       errand && hasIt

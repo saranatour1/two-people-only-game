@@ -32,6 +32,13 @@ export function horn(volume: number) {
   tone(311, 0, 0.9, 0.12 * volume, 'sawtooth')
 }
 
+export function toot() {
+  for (const after of [0, 0.4]) {
+    tone(370, after, 0.3, 0.09, 'sawtooth')
+    tone(466, after, 0.3, 0.09, 'sawtooth')
+  }
+}
+
 export function siren(seconds: number) {
   const NOTE = 0.45
   for (let index = 0; index * NOTE < seconds; index++)
