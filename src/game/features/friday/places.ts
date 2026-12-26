@@ -42,10 +42,16 @@ const TO_THE_WALL: ReadonlyArray<Point> = [
   [19.2, 76.9],
   [15, 76.9],
 ]
+const BEHIND_REGULARS = TABLE.x - BENCH.away - BEHIND_M
+export const behindRegular = ({ z }: { z: number }) => ({
+  x: BEHIND_REGULARS,
+  z,
+  turn: Math.PI / 2,
+})
 const seatOf = (along: number): ReadonlyArray<Point> => {
   const z = TABLE.z + along
   return [
-    [TABLE.x - BENCH.away - BEHIND_M, z],
+    [BEHIND_REGULARS, z],
     [TABLE.x - BENCH.away, z],
   ]
 }
@@ -59,7 +65,14 @@ export const REGULARS: Readonly<
   },
   pharmacist: {
     leavesFrom: 'start',
-    way: [[28, 43.4], [21, 47.5], [20.6, 70], ...TO_THE_WALL, ...seatOf(0)],
+    way: [
+      [28, 43.4],
+      [22.6, 45.4],
+      [21, 47.5],
+      [20.6, 70],
+      ...TO_THE_WALL,
+      ...seatOf(0),
+    ],
   },
   caretaker: {
     leavesFrom: 'end',

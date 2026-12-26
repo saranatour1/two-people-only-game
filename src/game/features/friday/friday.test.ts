@@ -5,12 +5,11 @@ import { GAME_DAY, GAME_HOUR } from '../../../../convex/lib/clock.ts'
 import { PUB, REACH } from '../../../../convex/lib/drinks.ts'
 import { gameDate, isOpenAt } from '../../../../convex/lib/hours.ts'
 import { loadTown } from '../../outdoors/town.ts'
-import { BLOCKS as PUB_BLOCKS } from '../drinks/places.ts'
 import { whereabouts } from '../people/routes.ts'
-import { BLOCKS, REGULARS, SEATS } from './places.ts'
+import { REGULARS, SEATS } from './places.ts'
 import { isFridayBeer, lastFriday } from './time.ts'
 
-const { from, to } = lastFriday(1_798_281_650_000)
+const { from, to } = lastFriday(9_000 * GAME_DAY)
 const WEEK = 7 * GAME_DAY
 
 test('it is every Friday evening, while the pub is open', () => {
@@ -47,7 +46,6 @@ test('they walk there and back without a jump or a wall', async () => {
   const town = JSON.parse(readFileSync('src/assets/soltau/town.json', 'utf8'))
   globalThis.fetch = async () => Response.json(town)
   const { inBuilding } = await loadTown()
-  const solid = [...PUB_BLOCKS, BLOCKS[0], BLOCKS[2]]
   for (const id of Object.keys(REGULARS))
     for (const week of [0, 1, 2]) {
       const start = (from + week * WEEK) / 1000 - 400
@@ -58,14 +56,6 @@ test('they walk there and back without a jump or a wall', async () => {
         const where = `${id} at ${next.x}, ${next.z}`
         assert.ok(Math.hypot(next.x - last.x, next.z - last.z) < 0.7, where)
         assert.equal(inBuilding(next.x, next.z), undefined, where)
-        assert.ok(
-          !solid.some(
-            ({ x, z, w, d }) =>
-              Math.abs(x - next.x) < w / 2 + 0.2 &&
-              Math.abs(z - next.z) < d / 2 + 0.2,
-          ),
-          where,
-        )
         last = next
       }
     }

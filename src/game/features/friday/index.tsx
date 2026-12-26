@@ -5,7 +5,7 @@ import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import type { Feature, FeatureGame } from '../feature'
 import { BLOCKS, GROUP, SEATS, TABLE } from './places'
-import { ENDS, STARTS, lastFriday } from './time'
+import { ENDS, STARTS, isFridayBeer, lastFriday } from './time'
 import { formatMinutes } from '~/lib/format'
 
 const Table = lazy(() => import('./scene'))
@@ -21,7 +21,7 @@ function useFriday(game: FeatureGame | null) {
   const free = game.doing.state === 'free'
   const isAtTable = seat?.group === GROUP
   const { toldFrom, from, to } = lastFriday(now)
-  const isOn = now >= from && now < to
+  const isOn = isFridayBeer(now)
 
   const spots: Array<Spot> = []
   if (free && place === 'town') {
@@ -58,10 +58,10 @@ function useFriday(game: FeatureGame | null) {
     icon:
       now >= toldFrom && now < to && !isAtTable
         ? {
-            label: isOn ? 'Drink a beer in town' : `Beer in town at ${STARTS}`,
+            label: isOn ? 'Friday beer is on' : `Friday beer at ${STARTS}`,
             detail: isOn
               ? `At ${PUB.name} until ${ENDS}.`
-              : `In ${formatMinutes(Math.max(MINUTE, from - now))}, at ${PUB.name}.`,
+              : `In ${formatMinutes(Math.ceil((from - now) / MINUTE) * MINUTE)}, at ${PUB.name}.`,
             Icon: BeerIcon,
             run: game.openMap,
           }

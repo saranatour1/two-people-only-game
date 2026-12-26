@@ -11,6 +11,7 @@ import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
+import { behindRegular } from '../friday/places'
 import { bodyOf } from '../people/folk'
 import { BellIcon, BikeIcon, DropIcon, MessageIcon, WalletIcon } from './icons'
 import {
@@ -409,7 +410,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       'trouble-owner',
       nameOf(owner),
       body,
-      before(body, 1.8),
+      body.sits ? behindRegular(body) : before(body, 1.8),
       wallet ? 'Lost a wallet' : 'Waits for a parcel',
       wallet ? WalletIcon : BoxIcon,
     )

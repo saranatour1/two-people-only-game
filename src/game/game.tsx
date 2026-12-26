@@ -342,7 +342,9 @@ export function Game() {
       place,
       outfit,
       at: walker,
-      takenId: takenId ?? null,
+      taken: [partnerInRoom, ...neighbours.map(({ spot }) => spot)].flatMap(
+        (at) => (at && seatAt(allSeats(), place, at)?.id) ?? [],
+      ),
     })
   const landing = useQuery(
     api.neighbours.landing,

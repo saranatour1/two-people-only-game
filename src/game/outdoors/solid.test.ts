@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { SHIFTS } from '../../../convex/lib/catalog.ts'
+import { GAME_DAY } from '../../../convex/lib/clock.ts'
 import { PAVEMENTS } from '../../../convex/lib/obsessions.ts'
 import {
   BOTTLE_SPOTS,
@@ -12,7 +13,8 @@ import {
 import { SIGNAL_POST } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as PUB } from '../features/drinks/places.ts'
-import { BLOCKS as FRIDAY } from '../features/friday/places.ts'
+import { BLOCKS as FRIDAY, REGULARS } from '../features/friday/places.ts'
+import { lastFriday } from '../features/friday/time.ts'
 import { BLOCKS as REGISTRY } from '../features/family/places.ts'
 import { BLOCKS as HEIDEPARK } from '../features/heidepark/layout.ts'
 import { TIMETABLE } from '../features/offices/places.ts'
@@ -125,6 +127,25 @@ test('nobody walks through any of it on their round', () => {
         undefined,
         `${id} at ${at.x}, ${at.z}`,
       )
+    }
+})
+
+test('nobody walks through any of it to the Friday table and back', () => {
+  const [, theirBench] = FRIDAY
+  const solid = all.filter(
+    ({ x, z }) => x !== theirBench.x || z !== theirBench.z,
+  )
+  const { from, to } = lastFriday(9_000 * GAME_DAY)
+  for (const id of Object.keys(REGULARS))
+    for (let s = from / 1000 - 400; s < to / 1000 + 400; s += 0.5) {
+      const at = whereabouts(id, s)!
+      const where = `${id} at ${at.x}, ${at.z}`
+      assert.equal(
+        solid.find((block) => isIn(block, at, 0.2))?.name,
+        undefined,
+        where,
+      )
+      assert.ok(!cars.some((car) => touches(car, at, 0.2)), where)
     }
 })
 

@@ -116,6 +116,7 @@ export type Whereabouts = {
   does: MoveId | null
   round: number
   sits?: boolean
+  isExpected?: boolean
 }
 
 const lengthOf = (path: Route['path']) =>
@@ -189,6 +190,7 @@ function onFriday(id: string, seconds: number): Whereabouts | null {
     does: null,
     round: 0,
     sits,
+    isExpected: true,
   }
 }
 
@@ -221,5 +223,6 @@ export function whereabouts(id: string, seconds: number): Whereabouts | null {
     does: walking ? null : does,
     round,
     sits: false,
+    isExpected: false,
   }
 }

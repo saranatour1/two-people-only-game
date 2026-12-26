@@ -124,6 +124,10 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       tellOf(id, before)
     })
 
+  const openBar = () => {
+    if (handsFree(carrying)) game.open()
+    else setTold('Your hands are full. Put that down first.')
+  }
   const spots: Array<Spot> = []
   if (free && place === 'town')
     spots.push({
@@ -134,9 +138,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       label: closed ?? 'Order a drink',
       off: closed !== null,
       run: () => {
-        if (closed) return
-        if (handsFree(carrying)) game.open()
-        else setTold('Your hands are full. Put that down first.')
+        if (!closed) openBar()
       },
     })
   if (free && seat?.group === GROUP && !closed)
@@ -149,7 +151,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       y: 1.25,
       first: true,
       label: 'Order a drink',
-      run: game.open,
+      run: openBar,
     })
   if (free && place === 'flat' && isBottled(bottle)) {
     const label = `Drink the ${bottle}`

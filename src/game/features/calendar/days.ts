@@ -41,7 +41,6 @@ export const weekdayName = (day: string) => weekday.format(noon(day))
 export const monthName = (day: string) => month.format(noon(day))
 export const fullName = (day: string) => full.format(noon(day))
 export const isSunday = (day: string) => noon(day).getUTCDay() === 0
-
 export const isFriday = (day: string) => noon(day).getUTCDay() === 5
 
 export type Coming = {
@@ -75,6 +74,6 @@ export function notesFrom({ tax, papers }: Coming, now: number): Notes {
 
 export const notesOn = (notes: Notes, day: string): ReadonlyArray<string> => [
   ...(notes.get(day) ?? []),
-  ...(isFriday(day) ? [`Beer in town at ${STARTS}`] : []),
+  ...(isFriday(day) ? [`Friday beer at ${STARTS}`] : []),
   ...(isSunday(day) ? ['Shops and offices closed'] : []),
 ]

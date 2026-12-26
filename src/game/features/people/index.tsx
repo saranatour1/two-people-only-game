@@ -39,7 +39,7 @@ import { useLooksOut } from '../../outdoors/viewer'
 import { EyeIcon, PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
-import { stairsHeight } from '../../world/levels'
+import { beside, stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { FRONT_DOOR, LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
@@ -47,6 +47,7 @@ import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
 import { BOWL } from '../death/use-bowl'
 import { formatCents } from '../sleep/money'
+import { behindRegular } from '../friday/places'
 import { useNews } from '../use-news'
 import { useCalling } from './calling'
 import { EGG_SPOTS, LARGE_EGGS } from './eggs'
@@ -91,6 +92,7 @@ const Restyle = lazy(() =>
 const NOTE_MS = 6_000
 const NOTICES_MS = 3_500
 const SEES_INTO_WINDOW_WITHIN_M = 30
+const ACROSS_TABLE_M = 0.5
 const readingTime = (text: string) => 2_200 + text.length * 55
 
 const WIDTHS: Record<ThingId, number> = {
@@ -360,7 +362,13 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const spotsFor = (
     id: string,
-    at: { readonly x: number; readonly z: number; y: number; reach: number },
+    at: {
+      readonly x: number
+      readonly z: number
+      y: number
+      reach: number
+      away?: Spot['away']
+    },
   ): Array<Spot> => {
     const known = town.known[id] ?? STRANGER
     const action = (what: string, label: string, act: () => void): Spot => ({
@@ -376,6 +384,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       },
       y: at.y,
       reach: at.reach,
+      away: at.away,
       label,
       run: act,
     })
@@ -598,12 +607,22 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               },
               y: 0.3,
               reach: 2.1,
+              away: (you) => {
+                const { x, z, sits } = bodyOf(id)
+                const away = Math.hypot(x - you.x, z - you.z)
+                return sits ? away - ACROSS_TABLE_M : away
+              },
             })),
       )
     }
 
   const placeOf = (id: string) =>
     id === 'grandma' && her.at === 'home' ? FRONT_DOOR : bodyOf(id)
+
+  const visit = (id: string) =>
+    id !== 'grandma' && bodyOf(id).sits
+      ? () => game.go('town', beside(behindRegular(bodyOf(id)), game.outfit))
+      : undefined
 
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []
@@ -618,6 +637,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       z,
       stays: true,
       strong: true,
+      run: visit(trail.next),
     })
   }
   if (errand && goal) {
@@ -634,6 +654,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       z,
       stays: true,
       strong: true,
+      run: isPlace ? undefined : visit(goal),
     })
     if (isPlace && place === 'town' && isFree)
       spots.unshift({
