@@ -252,7 +252,7 @@ export const sulk = mutation({
 export const actOutAtPet = mutation({
   args: { how: v.union(v.literal('scold'), v.literal('sulk')) },
   handler: async (ctx, { how }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'bath')
     const now = Date.now()
     const { petName, anger, favourite } = household
     if (petAngerNow(anger?.petMoods?.[user._id] ?? FOND, now) <= 0)

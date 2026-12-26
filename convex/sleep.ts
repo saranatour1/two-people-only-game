@@ -26,6 +26,7 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playersIn } from './lib/users'
 import type { User } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
+import type { Spot } from './lib/coordinates'
 import type { Household } from './lib/household'
 
 export async function patchSleeper(
@@ -226,10 +227,7 @@ async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
   return caller
 }
 
-type Caller = Pick<
-  Awaited<ReturnType<typeof requireHome>>['user'],
-  '_id' | 'spot'
->
+type Caller = { _id: Id<'users'>; spot?: Spot }
 export async function gather(
   ctx: MutationCtx,
   household: Household,

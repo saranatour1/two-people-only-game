@@ -48,7 +48,7 @@ export async function jobDone(
 }
 
 async function requireBoth(ctx: MutationCtx) {
-  const caller = await requireHousehold(ctx)
+  const caller = await requireHousehold(ctx, 'bath')
   const residents = await usersIn(ctx, caller.household._id)
   const partner = residents.find(({ _id }) => _id !== caller.user._id)
   if (!partner) throw new ConvexError('You live alone. Guess who has to do it.')

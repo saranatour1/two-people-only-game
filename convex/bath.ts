@@ -27,7 +27,7 @@ const patchBath = (
   home: Pick<Home, '_id'>,
   change: (bath: rules.Bath) => Partial<rules.Bath>,
 ) =>
-  patchHousehold(ctx, home, ({ bath = {} }) => ({
+  patchHousehold(ctx, home, 'bath', ({ bath = {} }) => ({
     bath: { ...bath, ...change(bath) },
   }))
 
@@ -41,7 +41,7 @@ const change = (ctx: MutationCtx, home: Pick<Home, '_id'>, affection: number) =>
 
 const speciesOf = ({ look }: Home) => findPetLook(look).species
 
-function requireWash(household: Home): rules.Wash {
+function requireWash(household: Household<'bath'>): rules.Wash {
   const wash = washOf(household, Date.now())
   if (!wash) throw new ConvexError(`${household.petName} is not in the bath.`)
   return wash
@@ -92,7 +92,7 @@ export const current = homeQuery(view)
 export const start = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     const now = Date.now()
     const { petName } = household
     if (washOf(household, now)) return null
@@ -127,7 +127,7 @@ export const start = mutation({
 export const wash = mutation({
   args: { tool: rules.toolValidator, place: placeValidator },
   handler: async (ctx, { tool, place }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'bath')
     const { petName, bath, care } = household
     const species = speciesOf(household)
     const now = Date.now()
@@ -203,7 +203,7 @@ export const wash = mutation({
 export const bump = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     const { bath } = household
     const now = Date.now()
     if (petPlace(household).at !== 'flat' || !rules.isRacing(bath, now))
@@ -220,7 +220,7 @@ export const bump = mutation({
 export const fetch = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     const { petName, bath } = household
     const now = Date.now()
     const before = requireWash(household)
@@ -250,7 +250,7 @@ export const fetch = mutation({
 export const stop = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'bath')
     const now = Date.now()
     const wash = washOf(household, now)
     if (!wash) return null

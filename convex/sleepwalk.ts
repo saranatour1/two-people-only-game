@@ -68,7 +68,7 @@ export const turn = mutation({
 
 const timeIn = ({ clock }: Home) => clock?.pausedAt ?? Date.now()
 
-const flatOf = (home: Home) => ({
+const flatOf = (home: Household<'bath'>) => ({
   hasPet:
     ['flat', 'lap'].includes(petPlace(home).at) && !washOf(home, Date.now()),
   food: home.needs.food,
@@ -79,7 +79,7 @@ const flatOf = (home: Home) => ({
 
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
-    getHousehold(ctx, householdId),
+    getHousehold(ctx, householdId, 'bath'),
     playerOf(ctx, userId),
   ])
   if (!household || user?.householdId !== householdId) return null
@@ -134,7 +134,7 @@ export const finish = internalMutation({
     if (!user || night?.at !== at) return null
     await patchSleeper(ctx, who, { night: undefined })
     for (const job of night.jobs) {
-      const home = (await getHousehold(ctx, householdId))!
+      const home = (await getHousehold(ctx, householdId, 'bath'))!
       if (!rules.isDue(job, flatOf(home), timeIn(home))) continue
       const text = await JOBS[job](ctx, home, user.name ?? 'Someone')
       await jobDone(ctx, householdId, userId, job, 'asleep')

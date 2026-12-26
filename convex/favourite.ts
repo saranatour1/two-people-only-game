@@ -81,7 +81,7 @@ export async function bothOnSofa(
 export const gather = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'bath')
     const now = Date.now()
     const { favourite } = household
     const { at } = petPlace(household)

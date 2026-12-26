@@ -1,35 +1,103 @@
 import type { Doc, Id } from '../_generated/dataModel'
-import { FLATS_PER_BUILDING } from './catalog.ts'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
+import { FLATS_PER_BUILDING } from './catalog.ts'
+import { PARTS } from './parts/index.ts'
+import type { PartName } from './parts/index.ts'
+import { keyOfPart } from './parts/store.ts'
 
-export type Household = Doc<'households'>
+type Stored = Omit<Doc<'households'>, 'movedParts'>
 type HouseholdId = Id<'households'>
-type HouseholdPatch = Partial<Omit<Household, '_id' | '_creationTime'>>
+export type Household<Read extends PartName = never> = Omit<
+  Stored,
+  PartName
+> & { [Name in Read]: Stored[Name] | undefined }
+export type WholeHousehold = Household<PartName>
+type HouseholdPatch = Partial<Omit<Stored, '_id' | '_creationTime'>>
 
-export const getHousehold = async (
+const PART_NAMES = Object.keys(PARTS) as Array<PartName>
+
+const UNREAD = Object.create(
+  Object.prototype,
+  Object.fromEntries(
+    PART_NAMES.map((name) => [
+      name,
+      {
+        get() {
+          throw new Error(`Nobody has read ${name} of this home.`)
+        },
+      },
+    ]),
+  ),
+)
+
+const partOf = async (
   ctx: QueryCtx,
   householdId: HouseholdId,
-): Promise<Household | null> => await ctx.db.get('households', householdId)
+  name: PartName,
+) =>
+  (await ctx.db.get(
+    'parts' as never,
+    keyOfPart(householdId, name) as never,
+  )) as { value?: unknown } | null
 
-export async function householdsIn(
+export async function getHousehold<Read extends PartName = never>(
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+  ...parts: Array<Read>
+): Promise<Household<Read> | null> {
+  const [household, ...read] = await Promise.all([
+    ctx.db.get('households', householdId),
+    ...parts.map((name) => partOf(ctx, householdId, name)),
+  ])
+  return (
+    household &&
+    ({
+      __proto__: UNREAD,
+      ...household,
+      ...Object.fromEntries(parts.map((name, at) => [name, read[at]?.value])),
+    } as unknown as Household<Read>)
+  )
+}
+
+export async function getWholeHousehold(
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+): Promise<WholeHousehold | null> {
+  await ctx.db.get('wholeHomes' as never, `${householdId}/` as never)
+  return await getHousehold(ctx, householdId, ...PART_NAMES)
+}
+
+export async function readAlso<Read extends PartName>(
+  ctx: QueryCtx,
+  { _id }: Pick<Household, '_id'>,
+  ...parts: Array<Read>
+): Promise<Household<Read>> {
+  const household = await getHousehold(ctx, _id, ...parts)
+  if (!household) throw new Error('This home is gone.')
+  return household
+}
+
+export async function householdsIn<Read extends PartName = never>(
   ctx: QueryCtx,
   building: number,
-): Promise<Array<Household>> {
+  ...parts: Array<Read>
+): Promise<Array<Household<Read>>> {
   const flats = await ctx.db
     .query('households')
     .withIndex('by_building_and_flat', (q) => q.eq('building', building))
     .take(FLATS_PER_BUILDING)
   const households = await Promise.all(
-    flats.map(({ _id }) => getHousehold(ctx, _id)),
+    flats.map(({ _id }) => getHousehold(ctx, _id, ...parts)),
   )
   return households.filter((household) => household !== null)
 }
 
-export async function neighbourAt(
+export async function neighbourAt<Read extends PartName = never>(
   ctx: QueryCtx,
   { building, flat: own }: Pick<Household, 'building' | 'flat'>,
   flat: number,
-): Promise<Household | null> {
+  ...parts: Array<Read>
+): Promise<Household<Read> | null> {
   if (building === undefined || flat === own) return null
   const found = await ctx.db
     .query('households')
@@ -37,17 +105,33 @@ export async function neighbourAt(
       q.eq('building', building).eq('flat', flat),
     )
     .first()
-  return found && (await getHousehold(ctx, found._id))
+  return found && (await getHousehold(ctx, found._id, ...parts))
 }
 
-export async function patchHousehold(
+type Change<Read extends PartName> =
+  HouseholdPatch | ((household: Household<Read>) => HouseholdPatch)
+
+export async function patchHousehold<Read extends PartName = never>(
   ctx: MutationCtx,
   { _id }: Pick<Household, '_id'>,
-  change: HouseholdPatch | ((household: Household) => HouseholdPatch),
+  ...rest: [...parts: Array<Read>, change: Change<Read>]
 ): Promise<void> {
-  const patch =
+  const change = rest.at(-1) as Change<Read>
+  const parts = rest.slice(0, -1) as Array<Read>
+  const patch: Record<string, unknown> =
     typeof change === 'function'
-      ? change((await getHousehold(ctx, _id))!)
-      : change
-  await ctx.db.patch('households', _id, patch)
+      ? change((await getHousehold(ctx, _id, ...parts))!)
+      : { ...change }
+  for (const name of PART_NAMES)
+    if (Object.hasOwn(patch, name)) {
+      const { [name]: value } = patch
+      delete patch[name]
+      await ctx.db.patch(
+        'parts' as never,
+        keyOfPart(_id, name) as never,
+        { value } as never,
+      )
+    }
+  if (Object.keys(patch).length > 0)
+    await ctx.db.patch('households', _id, patch)
 }

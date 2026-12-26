@@ -1,7 +1,7 @@
 import { convexToJson, jsonToConvex } from 'convex/values'
 import type { Value } from 'convex/values'
 
-const REMEMBERED_TABLES = ['households', 'users']
+const REMEMBERED_TABLES = ['households', 'parts', 'users']
 const READS = ['collect', 'take', 'first', 'unique', 'paginate']
 
 type Doc = Record<string, unknown>

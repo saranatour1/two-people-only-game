@@ -68,25 +68,17 @@ const withoutOrderOfWords = (value: unknown): unknown => {
     : value
 }
 
-test('no two parts have the same kind of row', () => {
-  const kinds = Object.values<Part>(PARTS).flatMap((part) =>
-    Object.keys(part.kinds),
-  )
-  assert.deepEqual(kinds, [...new Set([...kinds])])
-  assert.ok(!kinds.includes('online') && !kinds.includes('bedtime'))
-})
-
 for (const [name, part] of Object.entries(PARTS) as Array<[PartName, Part]>)
   test(`every ${name} is the same after it went into rows and back`, () => {
     const random = numbersFrom(7)
     for (let time = 0; time < 300; time++) {
       const value = valueFor(VALUES[name], random)
-      const rows = toRows(part, value)
+      const rows = toRows(name, value)
       assert.ok(
-        isSameValue(value, fromRows(part, rows as never), part.forgets),
+        isSameValue(value, fromRows(name, rows as never), part.forgets),
         JSON.stringify({ value, rows }),
       )
-      const mixed = fromRows(part, rows.toReversed() as never)
+      const mixed = fromRows(name, rows.toReversed() as never)
       assert.ok(
         isSameValue(
           withoutOrderOfWords(value),

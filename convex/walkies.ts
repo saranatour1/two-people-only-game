@@ -109,7 +109,7 @@ const spotOf = ({ spot }: Spotted) => spot && { x: spot.x, z: spot.z }
 export const start = mutation({
   args: { how: rules.howValidator },
   handler: async (ctx, { how }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     const { petName, species, care } = household
     requirePet(household)
     const petAt = petPlace(household)
@@ -689,7 +689,7 @@ export const buyCoffee = mutation({
 
 export const hooks: Hooks<'walkies'> = {
   event: async (ctx, { householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'bath')
     if (!household || !maySlipOut(household, Date.now())) return false
     await slipsOut(ctx, household)
     return true

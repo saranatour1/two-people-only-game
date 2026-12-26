@@ -8,7 +8,7 @@ const user = { userId: v.id('users') }
 
 export const bath = definePart<Bath>()({
   kinds: {
-    bath: {
+    wash: {
       ...user,
       endsAt: v.number(),
       wet: v.number(),
@@ -19,16 +19,16 @@ export const bath = definePart<Bath>()({
       isOut: v.boolean(),
       escapes: v.number(),
     },
-    bathPanic: { happenedAt: v.number(), seed: v.number() },
-    bathHand: {
+    panic: { happenedAt: v.number(), seed: v.number() },
+    hand: {
       ...user,
       tool: toolValidator,
       bodyPart: placeValidator,
       happenedAt: v.number(),
     },
-    bathBump: user,
+    bump: user,
     scratch: { ...user, happenedAt: v.number() },
-    petCoat: {
+    coat: {
       waterFear: v.optional(v.number()),
       cleanAt: v.optional(v.number()),
       wet: v.optional(v.number()),
@@ -37,7 +37,7 @@ export const bath = definePart<Bath>()({
   },
   forgets: ['since'],
   toRows: ({ now, panic, hands, bumped = [], scratch, ...coat }) => ({
-    bath: now && {
+    wash: now && {
       userId: now.by,
       endsAt: now.until,
       wet: now.wet,
@@ -48,15 +48,15 @@ export const bath = definePart<Bath>()({
       isOut: now.out,
       escapes: now.escapes,
     },
-    bathPanic: panic && { happenedAt: panic.at, seed: panic.seed },
-    bathHand: ofUsers(hands, ({ tool, place, at }) => ({
+    panic: panic && { happenedAt: panic.at, seed: panic.seed },
+    hand: ofUsers(hands, ({ tool, place, at }) => ({
       tool,
       bodyPart: place,
       happenedAt: at,
     })),
-    bathBump: bumped.map((userId) => ({ userId })),
+    bump: bumped.map((userId) => ({ userId })),
     scratch: scratch && { userId: scratch.who, happenedAt: scratch.at },
-    petCoat: {
+    coat: {
       waterFear: coat.minds,
       cleanAt: coat.cleanAt,
       wet: coat.damp?.level,
@@ -64,12 +64,12 @@ export const bath = definePart<Bath>()({
     },
   }),
   fromRows: ({
-    bath: [now],
-    bathPanic: [panic],
-    bathHand,
-    bathBump,
+    wash: [now],
+    panic: [panic],
+    hand,
+    bump,
     scratch: [scratch],
-    petCoat: [coat],
+    coat: [coat],
   }) => ({
     now: now && {
       by: now.userId,
@@ -82,12 +82,12 @@ export const bath = definePart<Bath>()({
       escapes: now.escapes,
     },
     panic: panic && { at: panic.happenedAt, seed: panic.seed },
-    hands: byUser(bathHand, ({ tool, bodyPart, happenedAt }) => ({
+    hands: byUser(hand, ({ tool, bodyPart, happenedAt }) => ({
       tool,
       place: bodyPart,
       at: happenedAt,
     })),
-    bumped: bathBump.map(({ userId }) => userId),
+    bumped: bump.map(({ userId }) => userId),
     scratch: scratch && { who: scratch.userId, at: scratch.happenedAt },
     minds: coat?.waterFear,
     cleanAt: coat?.cleanAt,
