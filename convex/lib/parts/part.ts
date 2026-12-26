@@ -43,18 +43,33 @@ export const ofUsers = <Value, Row extends object>(
 
 const household = v.id('households')
 
-type RowValidator<K extends Kinds> = {
-  [Kind in keyof K & string]: VObject<
-    { householdId: Id<'households'>; kind: Kind } & ObjectType<K[Kind]>,
-    PropertyValidators
-  >
-}[keyof K & string]
+type RowValidator<
+  Kind extends string,
+  Fields extends PropertyValidators,
+> = VObject<
+  { householdId: Id<'households'>; kind: Kind } & ObjectType<Fields>,
+  PropertyValidators
+>
 
-type RowsOf<One> = One extends { kinds: infer K extends Kinds }
-  ? RowValidator<K>
-  : never
+type RowsOf<Parts> = {
+  [Name in keyof Parts & string]: Parts[Name] extends {
+    kinds: infer K extends Kinds
+  }
+    ? {
+        [Kind in keyof K & string]: RowValidator<`${Name}.${Kind}`, K[Kind]>
+      }[keyof K & string]
+    : never
+}[keyof Parts & string]
 
-export const rowsOf = <One extends { kinds: Kinds }>({ kinds }: One) =>
-  Object.entries(kinds).map(([kind, fields]) =>
-    v.object({ householdId: household, kind: v.literal(kind), ...fields }),
-  ) as unknown as Array<RowsOf<One>>
+export const rowsOf = <Parts extends Record<string, { kinds: Kinds }>>(
+  parts: Parts,
+) =>
+  Object.entries(parts).flatMap(([name, { kinds }]) =>
+    Object.entries(kinds).map(([kind, fields]) =>
+      v.object({
+        householdId: household,
+        kind: v.literal(`${name}.${kind}`),
+        ...fields,
+      }),
+    ),
+  ) as unknown as Array<RowsOf<Parts>>

@@ -126,7 +126,7 @@ export const greet = mutation({
   handler: async (ctx, spot) => {
     const { user, household } = await requireHome(ctx)
     const visit = household.visits?.out?.[user._id]
-    const host = visit && (await getHousehold(ctx, visit.householdId))
+    const host = visit && (await getHousehold(ctx, visit.householdId, 'bath'))
     if (!host || !rules.isGuest(host.visits, user._id))
       throw new ConvexError('You are not visiting anybody.')
     requirePet(host)
@@ -214,12 +214,16 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await userOf(ctx, userId))
   const mine =
-    user && user.householdId ? await getHousehold(ctx, user.householdId) : null
+    user && user.householdId
+      ? await getHousehold(ctx, user.householdId, 'bath')
+      : null
   if (!userId || mine?.building === undefined) return null
   if (mine.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
-    visit?.flat === flat ? await getHousehold(ctx, visit.householdId) : null
+    visit?.flat === flat
+      ? await getHousehold(ctx, visit.householdId, 'bath')
+      : null
   return host && rules.isGuest(host.visits, userId)
     ? { host, mine, isGuest: true }
     : null

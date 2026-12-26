@@ -3,10 +3,10 @@ import { v } from 'convex/values'
 import type { Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { query } from './functions'
-import { getHousehold } from './household'
-import type { Household } from './household'
+import { getWholeHousehold } from './household'
+import type { Household, WholeHousehold } from './household'
 
-export type Home = Household & { residents: Array<Id<'users'>> }
+export type Home = WholeHousehold & { residents: Array<Id<'users'>> }
 
 export type HomeView<View> = (home: Home, userId: Id<'users'>) => View
 
@@ -17,11 +17,14 @@ export async function homeOf(
   householdId: Id<'households'>,
 ): Promise<{ home: Home; userId: Id<'users'> } | null> {
   const userId = await getAuthUserId(ctx)
-  const home = await getHousehold(ctx, householdId)
+  const home = await getWholeHousehold(ctx, householdId)
   return userId && home && isHomeOf(home, userId) ? { home, userId } : null
 }
 
-export const isHomeOf = (home: Household, userId: Id<'users'>): home is Home =>
+export const isHomeOf = <Any extends Household>(
+  home: Any,
+  userId: Id<'users'>,
+): home is Any & Pick<Home, 'residents'> =>
   home.residents?.includes(userId) ?? false
 
 export const homeQuery = <View>(view: HomeView<View>) =>

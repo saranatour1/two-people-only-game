@@ -5,7 +5,7 @@ import { isHomeOf } from './lib/homeView'
 import { userOf } from './lib/users'
 import { meOf } from './users'
 import { query } from './lib/functions'
-import { getHousehold } from './lib/household'
+import { getWholeHousehold } from './lib/household'
 
 export const current = query({
   args: {},
@@ -14,7 +14,7 @@ export const current = query({
     const user = userId && (await userOf(ctx, userId))
     if (!user) return null
     const house =
-      user.householdId && (await getHousehold(ctx, user.householdId))
+      user.householdId && (await getWholeHousehold(ctx, user.householdId))
     return {
       me: await meOf(ctx, user),
       house: house ? await houseOf(ctx, house) : null,

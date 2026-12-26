@@ -511,7 +511,7 @@ export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'bath')
     const music = household?.police?.music
     if (!household || music?.at !== at) return null
     const quiet = isQuietTime(at)

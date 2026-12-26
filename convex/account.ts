@@ -12,8 +12,8 @@ import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
 import { forgetOldPresence } from './lib/oldPlayers'
 import { forgetUser } from './lib/users'
-import { getHousehold } from './lib/household'
-import type { Household } from './lib/household'
+import { getHousehold, getWholeHousehold } from './lib/household'
+import type { WholeHousehold } from './lib/household'
 
 const BATCH = 200
 
@@ -106,7 +106,7 @@ async function forgetInDiary(
     cursor,
   }: { householdId: Id<'households'>; cursor: string | null },
 ): Promise<string | null> {
-  const household = await getHousehold(ctx, householdId)
+  const household = await getWholeHousehold(ctx, householdId)
   const gone = name === household?.petName ? undefined : name
   if (household && cursor === null)
     await forgetInFlat(ctx, household, userId, gone)
@@ -127,7 +127,7 @@ async function forgetInDiary(
 
 async function forgetInFlat(
   ctx: MutationCtx,
-  { _id, _creationTime, ...stored }: Household,
+  { _id, _creationTime, ...stored }: WholeHousehold,
   userId: Id<'users'>,
   name: string | undefined,
 ) {
@@ -137,6 +137,5 @@ async function forgetInFlat(
       ? { ...stored, museum: { ...museum, chalk: undefined } }
       : stored
   const after = name ? forgetName(flat, name) : flat
-  if (after !== stored || stored.movedParts)
-    await ctx.db.replace('households', _id, after)
+  await ctx.db.replace('households', _id, after)
 }

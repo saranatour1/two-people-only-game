@@ -9,6 +9,7 @@ import { withSpot } from './coordinates'
 import { userOf, withShift } from './users'
 import type { User } from './users'
 import { getHousehold } from './household'
+import type { PartName } from './parts/index'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
@@ -23,22 +24,31 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<User> {
   return user
 }
 
-export async function requireResident(ctx: QueryCtx | MutationCtx) {
+export async function requireResident<Read extends PartName = never>(
+  ctx: QueryCtx | MutationCtx,
+  ...parts: Array<Read>
+) {
   const user = await requireUser(ctx)
   const household =
-    user.householdId && (await getHousehold(ctx, user.householdId))
+    user.householdId && (await getHousehold(ctx, user.householdId, ...parts))
   if (!household) throw new ConvexError('You do not live in a house yet.')
   return { user, household, name: user.name ?? 'Someone' }
 }
 
-export async function requireHousehold(ctx: MutationCtx) {
-  const caller = await requireResident(ctx)
-  const user = await withShift(ctx, caller.user)
-  return { ...caller, user: await withSpot(ctx, user) }
+export async function requireHousehold<Read extends PartName = never>(
+  ctx: MutationCtx,
+  ...parts: Array<Read>
+) {
+  const { user, household, name } = await requireResident(ctx, ...parts)
+  const working = await withShift(ctx, user)
+  return { user: await withSpot(ctx, working), household, name }
 }
 
-export async function requireHome(ctx: MutationCtx) {
-  const caller = await requireHousehold(ctx)
+export async function requireHome<Read extends PartName = never>(
+  ctx: MutationCtx,
+  ...parts: Array<Read>
+) {
+  const caller = await requireHousehold(ctx, ...parts)
   const { state } = doingOf(caller.user, caller.household, Date.now())
   if (state !== 'free') throw new ConvexError(REFUSALS[state])
   return caller

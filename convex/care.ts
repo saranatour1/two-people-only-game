@@ -127,7 +127,7 @@ export const current = homeQuery(view)
 export const hold = mutation({
   args: heldSpot,
   handler: async (ctx, spot) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'bath')
     requirePet(household)
     if (petPlace(household).at === 'lap') return null
     const now = Date.now()
@@ -143,7 +143,7 @@ export const hold = mutation({
 export const beckon = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     requirePet(household)
     const { spot } = user
     if (spot?.place !== 'flat')
@@ -197,7 +197,7 @@ export const beckon = mutation({
 export const stroke = mutation({
   args: { place: placeValidator },
   handler: async (ctx, { place }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     requirePet(household)
     const now = Date.now()
     const { care = {} } = household
@@ -233,7 +233,7 @@ export const stroke = mutation({
 export const climb = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     const now = Date.now()
     const { needs, care, floorBox, species } = household
     const petAt = petPlace(household)
@@ -284,7 +284,7 @@ export const climb = mutation({
 
 export async function leaveUpsetPetAlone(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'bath'>,
 ) {
   const now = Date.now()
   const { at } = petPlace(household)

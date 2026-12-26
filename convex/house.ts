@@ -169,7 +169,7 @@ export const pickUp = mutation({
 export const feed = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'bath')
     requirePet(household)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
@@ -237,7 +237,7 @@ export const feed = mutation({
 export const play = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'bath')
     requirePet(household)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
@@ -318,7 +318,7 @@ export const takeBoxFromTrash = mutation({
 export const playWithBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'bath')
     requirePet(household)
     if (household.boxes < 1)
       throw new ConvexError('No boxes left. Look next to the bin.')
