@@ -9,7 +9,14 @@ const KEPT = {
     { kind: 'steal', at: 1 },
     { kind: 'paint', at: 2 },
   ],
-  people: { known: { 'baker.1': { likes: 3, gifted: true }, 7: { likes: 0 } } },
+  people: {
+    known: {
+      'baker.1': { likes: 3, gifted: true },
+      7: { likes: 0 },
+      'odd [0] %.é': { likes: 1 },
+      '': { likes: 2 },
+    },
+  },
   obsessions: { obsession: 'trams', pieces: {} },
   favourite: { arrived: [] },
   police: { cell: { until: 3, notes: [1, 0, 2] } },
@@ -22,7 +29,17 @@ test('gives back exactly what was backed up', () => {
 
 test('keeps one plain value in each row', () => {
   for (const row of backUp(KEPT))
-    assert.ok(row.empty !== undefined || typeof row.value !== 'object')
+    assert.ok(row.emptyAs !== undefined || typeof row.value !== 'object')
+})
+
+test('gives every value a name you can read', () => {
+  assert.deepEqual(
+    backUp({ sleep: { energy: { level: 40 } }, offences: [{ kind: 'steal' }] }),
+    [
+      { name: 'sleep.energy.level', value: 40 },
+      { name: 'offences[0].kind', value: 'steal' },
+    ],
+  )
 })
 
 test('has nothing to keep for somebody who has nothing', () => {

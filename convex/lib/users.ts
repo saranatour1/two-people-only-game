@@ -32,16 +32,37 @@ const shiftRow = (ctx: QueryCtx, userId: Id<'users'>) =>
 const backupRows = (ctx: QueryCtx, userId: Id<'users'>) =>
   getManyFrom(ctx.db, 'backups', 'by_userId', userId)
 
-const nameOnly = ({ _id, _creationTime, name }: Doc<'users'>): User => ({
+const withoutOldFields = ({
+  _id,
+  _creationTime,
+  name,
+}: Doc<'users'>): User => ({
   _id,
   _creationTime,
   name,
 })
 
-function plain<Row extends Doc<'looks'> | Doc<'shifts'>>(row: Row) {
-  const { _id, _creationTime, userId, ...values } = row
-  return values
+function lookIn(row: Doc<'looks'>): Look {
+  const { _id, _creationTime, userId, ...look } = row
+  return look
 }
+
+const shiftIn = (row: Doc<'shifts'>): Shift => ({
+  name: row.jobName,
+  pay: row.pay,
+  gross: row.payBeforeTax,
+  endsAt: row.endsAt,
+  answered: row.answeredNumber,
+})
+
+const asShiftRow = (userId: Id<'users'>, shift: Shift) => ({
+  userId,
+  jobName: shift.name,
+  pay: shift.pay,
+  payBeforeTax: shift.gross,
+  endsAt: shift.endsAt,
+  answeredNumber: shift.answered,
+})
 
 export async function userOf(
   ctx: QueryCtx,
@@ -51,15 +72,15 @@ export async function userOf(
   if (!user) return null
   const householdId =
     (await residentRow(ctx, userId))?.householdId ?? user.householdId
-  return { ...nameOnly(user), householdId }
+  return { ...withoutOldFields(user), householdId }
 }
 
-export async function chatFrom(
+export async function messagesVisibleFrom(
   ctx: QueryCtx,
   userId: Id<'users'>,
 ): Promise<number> {
   const row = await residentRow(ctx, userId)
-  if (row) return row.chatFrom ?? row._creationTime
+  if (row) return row.messagesVisibleFrom ?? row._creationTime
   return (await ctx.db.get('users', userId))?.movedInAt ?? 0
 }
 
@@ -83,7 +104,7 @@ export async function usersIn(
   const users = [...residents, ...notCopied].filter((user) => user !== null)
   return [...new Map(users.map((user) => [user._id, user])).values()]
     .sort((one, other) => one._creationTime - other._creationTime)
-    .map((user) => ({ ...nameOnly(user), householdId }))
+    .map((user) => ({ ...withoutOldFields(user), householdId }))
 }
 
 export async function shiftOf(
@@ -91,7 +112,7 @@ export async function shiftOf(
   userId: Id<'users'>,
 ): Promise<Shift | undefined> {
   const row = await shiftRow(ctx, userId)
-  return row ? plain(row) : (await ctx.db.get('users', userId))?.shift
+  return row ? shiftIn(row) : (await ctx.db.get('users', userId))?.shift
 }
 
 export const withShift = async <One extends User>(
@@ -128,7 +149,7 @@ export async function lookOf(
   userId: Id<'users'>,
 ): Promise<Look | null> {
   const row = await lookRow(ctx, userId)
-  return row ? plain(row) : blobLook((await ctx.db.get('users', userId))?.look)
+  return row ? lookIn(row) : blobLook((await ctx.db.get('users', userId))?.look)
 }
 
 export async function keptBy(
@@ -180,9 +201,9 @@ export async function storeShift(
 ): Promise<void> {
   const row = await shiftRow(ctx, userId)
   if (row && shift)
-    await ctx.db.replace('shifts', row._id, { ...shift, userId })
+    await ctx.db.replace('shifts', row._id, asShiftRow(userId, shift))
   else if (row) await ctx.db.delete('shifts', row._id)
-  else if (shift) await ctx.db.insert('shifts', { ...shift, userId })
+  else if (shift) await ctx.db.insert('shifts', asShiftRow(userId, shift))
   await ctx.db.patch('users', userId, { shift })
 }
 
@@ -223,7 +244,7 @@ export async function copyUser(
       await ctx.db.insert('residents', {
         userId,
         householdId,
-        chatFrom: movedInAt,
+        messagesVisibleFrom: movedInAt,
       })
   }
   const look = blobLook(user.look)
@@ -241,8 +262,8 @@ export async function isUserCopied(
   const newShift = await shiftRow(ctx, userId)
   return (
     resident?.householdId === householdId &&
-    isSame(newLook && plain(newLook), blobLook(look)) &&
-    isSame(newShift && plain(newShift), shift) &&
+    isSame(newLook && lookIn(newLook), blobLook(look)) &&
+    isSame(newShift && shiftIn(newShift), shift) &&
     isSame(restore(await backupRows(ctx, userId)), keeps)
   )
 }

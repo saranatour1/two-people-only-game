@@ -36,15 +36,15 @@ const asRow = (
   carrying,
   gesture: gesture?.id,
   gestureCount: gesture?.count,
-  goingAt: going?.at,
-  goingX: going?.x,
-  goingZ: going?.z,
-  goingTurn: going?.turn,
+  measuredAt: going?.at,
+  speedX: going?.x,
+  speedZ: going?.z,
+  turnSpeed: going?.turn,
 })
 
 const asStep = (row: Coordinates): Step => {
   const { place, x, z, turn, carrying, gesture, gestureCount = 0 } = row
-  const { goingAt, goingX = 0, goingZ = 0, goingTurn = 0 } = row
+  const { measuredAt, speedX = 0, speedZ = 0, turnSpeed = 0 } = row
   return {
     spot: {
       place,
@@ -57,9 +57,9 @@ const asStep = (row: Coordinates): Step => {
       }),
     },
     going:
-      goingAt === undefined
+      measuredAt === undefined
         ? null
-        : { at: goingAt, x: goingX, z: goingZ, turn: goingTurn },
+        : { at: measuredAt, x: speedX, z: speedZ, turn: turnSpeed },
   }
 }
 

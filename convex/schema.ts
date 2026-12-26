@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
-import { backedUpValidator } from './lib/backups'
+import { backupValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
 import * as care from './lib/care'
@@ -173,7 +173,7 @@ export default defineSchema({
   residents: defineTable({
     userId: v.id('users'),
     householdId: v.id('households'),
-    chatFrom: v.optional(v.number()),
+    messagesVisibleFrom: v.optional(v.number()),
   })
     .index('by_userId', ['userId'])
     .index('by_householdId', ['householdId']),
@@ -185,7 +185,11 @@ export default defineSchema({
 
   shifts: defineTable({
     userId: v.id('users'),
-    ...shiftValidator.fields,
+    jobName: v.string(),
+    pay: v.number(),
+    payBeforeTax: v.optional(v.number()),
+    endsAt: v.number(),
+    answeredNumber: v.optional(v.number()),
   }).index('by_userId', ['userId']),
 
   coordinates: defineTable({
@@ -197,15 +201,15 @@ export default defineSchema({
     carrying: v.nullable(v.string()),
     gesture: v.optional(v.string()),
     gestureCount: v.optional(v.number()),
-    goingAt: v.optional(v.number()),
-    goingX: v.optional(v.number()),
-    goingZ: v.optional(v.number()),
-    goingTurn: v.optional(v.number()),
+    measuredAt: v.optional(v.number()),
+    speedX: v.optional(v.number()),
+    speedZ: v.optional(v.number()),
+    turnSpeed: v.optional(v.number()),
   }).index('by_userId_and_place', ['userId', 'place']),
 
   backups: defineTable({
     userId: v.id('users'),
-    ...backedUpValidator.fields,
+    ...backupValidator.fields,
   }).index('by_userId', ['userId']),
 
   whereabouts: defineTable({

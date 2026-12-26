@@ -1,46 +1,51 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
-export const backedUpValidator = v.object({
-  feature: v.string(),
-  path: v.array(v.union(v.string(), v.number())),
+export const backupValidator = v.object({
+  name: v.string(),
   value: v.optional(v.union(v.string(), v.number(), v.boolean(), v.null())),
-  empty: v.optional(v.union(v.literal('list'), v.literal('record'))),
+  emptyAs: v.optional(v.union(v.literal('list'), v.literal('record'))),
 })
-export type BackedUp = Infer<typeof backedUpValidator>
-type Path = BackedUp['path']
+export type Backup = Infer<typeof backupValidator>
 type Tree = Record<string | number, unknown>
 
 const isTree = (value: unknown): value is Tree =>
   typeof value === 'object' && value !== null
 
-function leavesOf(
-  feature: string,
-  path: Path,
-  value: unknown,
-): Array<BackedUp> {
-  if (value === undefined) return []
-  if (!isTree(value))
-    return [{ feature, path, value: value as BackedUp['value'] }]
-  const inside: Array<[string | number, unknown]> = Array.isArray(value)
-    ? value.map((one, at) => [at, one])
-    : Object.entries(value).filter(([, one]) => one !== undefined)
-  if (inside.length === 0)
-    return [{ feature, path, empty: Array.isArray(value) ? 'list' : 'record' }]
-  return inside.flatMap(([key, one]) => leavesOf(feature, [...path, key], one))
+const asPart = (key: string) =>
+  encodeURIComponent(key).replaceAll('.', '%2E') || '%'
+
+function keyOf(part: string): string | number {
+  if (part === '%') return ''
+  return part.startsWith('[') ? Number(part.slice(1)) : decodeURIComponent(part)
 }
 
-export const backUp = (kept: object): Array<BackedUp> =>
-  Object.entries(kept).flatMap(([feature, value]) =>
-    leavesOf(feature, [], value),
+const keysOf = (name: string) =>
+  name.replaceAll('[', '.[').replaceAll(']', '').split('.').map(keyOf)
+
+function backUpValue(name: string, value: unknown): Array<Backup> {
+  if (value === undefined) return []
+  if (!isTree(value)) return [{ name, value: value as Backup['value'] }]
+  if (Array.isArray(value)) {
+    if (value.length === 0) return [{ name, emptyAs: 'list' }]
+    return value.flatMap((one, at) => backUpValue(`${name}[${at}]`, one))
+  }
+  const inside = Object.entries(value).filter(([, one]) => one !== undefined)
+  if (inside.length === 0) return [{ name, emptyAs: 'record' }]
+  return inside.flatMap(([key, one]) =>
+    backUpValue(`${name}.${asPart(key)}`, one),
+  )
+}
+
+export const backUp = (kept: object): Array<Backup> =>
+  Object.entries(kept).flatMap(([key, value]) =>
+    backUpValue(asPart(key), value),
   )
 
-export function restore(
-  rows: ReadonlyArray<BackedUp>,
-): Record<string, unknown> {
+export function restore(rows: ReadonlyArray<Backup>): Record<string, unknown> {
   const kept: Tree = {}
-  for (const { feature, path, value, empty } of rows) {
-    const keys = [feature, ...path]
+  for (const { name, value, emptyAs } of rows) {
+    const keys = keysOf(name)
     const last = keys.pop()!
     let inside = kept
     keys.forEach((key, at) => {
@@ -48,16 +53,14 @@ export function restore(
       inside[key] ??= typeof next === 'number' ? [] : {}
       inside = inside[key] as Tree
     })
-    inside[last] = !empty ? value : empty === 'list' ? [] : {}
+    inside[last] = !emptyAs ? value : emptyAs === 'list' ? [] : {}
   }
   return kept
 }
 
 const lines = (kept: object | null | undefined) =>
   backUp(kept ?? {})
-    .map(({ feature, path, value, empty }) =>
-      JSON.stringify([feature, path, value, empty]),
-    )
+    .map(({ name, value, emptyAs }) => JSON.stringify([name, value, emptyAs]))
     .sort()
     .join()
 
