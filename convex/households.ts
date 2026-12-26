@@ -1,4 +1,8 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
@@ -313,17 +317,45 @@ export const current = query({
   },
 })
 
+const entryValidator = v.object({
+  _id: v.id('events'),
+  _creationTime: v.number(),
+  text: v.string(),
+  money: v.optional(v.number()),
+  kind: v.optional(v.string()),
+})
+
+const entryOf = ({
+  _id,
+  _creationTime,
+  text,
+  money,
+  kind,
+}: Doc<'events'>): Infer<typeof entryValidator> => ({
+  _id,
+  _creationTime,
+  text,
+  money,
+  kind,
+})
+
+export const diaryPages = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(entryValidator),
+  handler: async (ctx, { paginationOpts }) => {
+    const { household } = await requireResident(ctx)
+    const result = await ctx.db
+      .query('events')
+      .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
+      .order('desc')
+      .paginate(paginationOpts)
+    return { ...result, page: result.page.map(entryOf) }
+  },
+})
+
 export const diary = query({
   args: {},
-  returns: v.array(
-    v.object({
-      _id: v.id('events'),
-      _creationTime: v.number(),
-      text: v.string(),
-      money: v.optional(v.number()),
-      kind: v.optional(v.string()),
-    }),
-  ),
+  returns: v.array(entryValidator),
   handler: async (ctx) => {
     const { household } = await requireResident(ctx)
     const events = await ctx.db
@@ -331,12 +363,6 @@ export const diary = query({
       .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
       .order('desc')
       .take(40)
-    return events.map(({ _id, _creationTime, text, money, kind }) => ({
-      _id,
-      _creationTime,
-      text,
-      money,
-      kind,
-    }))
+    return events.map(entryOf)
   },
 })

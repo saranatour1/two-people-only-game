@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { usePaginatedQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import type { ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
@@ -12,9 +12,14 @@ import {
 import { pictureOf } from './diary-stickers'
 import { Fetching } from './paws'
 import { Sheet } from './sheet'
+import { Button } from '~/components/ui/button'
 import { formatDay, formatSignedMoney } from '~/lib/format'
 
-type Entry = FunctionReturnType<typeof api.households.diary>[number]
+type Entry = FunctionReturnType<
+  typeof api.households.diaryPages
+>['page'][number]
+const PAGE = 40
+
 type Bit = { picture: ReactNode; entries: Array<Entry> }
 
 const milestoneIn = ({ text }: Entry) =>
@@ -96,14 +101,31 @@ export function DiaryPages({ events }: { events: ReadonlyArray<Entry> }) {
 }
 
 export function Diary({ onClose }: { onClose: () => void }) {
-  const events = useQuery(api.households.diary)
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.households.diaryPages,
+    {},
+    { initialNumItems: PAGE },
+  )
   return (
     <Sheet
       title="Diary"
       className="mr-4 h-[calc(100dvh-2rem)] w-[min(440px,calc(100vw-2rem))]"
       onClose={onClose}
     >
-      {events ? <DiaryPages events={events} /> : <Fetching className="py-12" />}
+      {status === 'LoadingFirstPage' ? (
+        <Fetching className="py-12" />
+      ) : (
+        <DiaryPages events={results} />
+      )}
+      {status === 'CanLoadMore' && (
+        <Button
+          variant="outline"
+          className="mt-8 w-full"
+          onClick={() => loadMore(PAGE)}
+        >
+          Show older entries
+        </Button>
+      )}
     </Sheet>
   )
 }
