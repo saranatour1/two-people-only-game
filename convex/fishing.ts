@@ -169,7 +169,11 @@ export const land = mutation({
 export const check = mutation({
   args: { water: rules.waterIdValidator },
   handler: async (ctx, { water }) => {
-    const { user, household, name } = await requireHome(ctx, 'police')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'police',
+      'favourite',
+    )
     const { fishing = {}, wallet } = household
     const now = Date.now()
     if (!isAt(water, user.spot) || rules.isAllowed(water, fishing, user._id))
@@ -271,7 +275,7 @@ export const takeTest = mutation({
 export const report = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'police')
+    const { user, household } = await requireHome(ctx, 'police', 'favourite')
     const partner = (await residentsOf(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
@@ -388,7 +392,7 @@ export const serve = mutation({
 export const fillet = mutation({
   args: { kind: v.string(), cm: v.number() },
   handler: async (ctx, { kind, cm }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'kitchen')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')
     const { fishing = {}, kitchen = {}, petName } = household

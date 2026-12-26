@@ -68,7 +68,7 @@ export const putBack = mutation({
 export const pay = mutation({
   args: { total: v.number() },
   handler: async (ctx, { total }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'kitchen')
     const basket = household.store?.basket ?? []
     if (basket.length === 0) throw new ConvexError('The basket is empty.')
     if (totalOf(basket) !== total)

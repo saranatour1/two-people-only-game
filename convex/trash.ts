@@ -23,7 +23,7 @@ export async function addTrash(
   ...pieces: Array<rules.PieceId>
 ) {
   if (pieces.length > 0)
-    await patchHousehold(ctx, { _id: householdId }, ({ trash }) => ({
+    await patchHousehold(ctx, { _id: householdId }, 'trash', ({ trash }) => ({
       trash: rules.withPieces(trash ?? {}, pieces),
     }))
 }
@@ -42,7 +42,7 @@ export async function awaitInspection(
 }
 
 async function requireAtBins(ctx: MutationCtx) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'trash')
   const { spot } = caller.user
   if (spot?.place !== 'town' || !rules.isNear(spot))
     throw new ConvexError('Get a bit closer.')
@@ -96,7 +96,7 @@ export const inspect = internalMutation({
   args: { householdId: v.id('households'), checkAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, checkAt }) => {
-    const household = await getHousehold(ctx, householdId, 'players')
+    const household = await getHousehold(ctx, householdId, 'players', 'trash')
     const { trash } = household ?? {}
     if (!household || trash?.checkAt !== checkAt || !trash.wrong?.length)
       return null

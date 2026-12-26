@@ -15,13 +15,13 @@ export async function learn(
   text = '',
 ): Promise<string> {
   const recipe = taughtBy(lesson)
-  const house = await getHousehold(ctx, householdId)
+  const house = await getHousehold(ctx, householdId, 'kitchen')
   if (!recipe || !house || house.kitchen?.learned?.includes(recipe.id))
     return text
   const { id, name, needs } = recipe
   const news = `New recipe: ${name}, with ${named(needs)}.`
   const said = [text, news].filter(Boolean).join(' ')
-  await patchHousehold(ctx, house, ({ kitchen = {} }) => ({
+  await patchHousehold(ctx, house, 'kitchen', ({ kitchen = {} }) => ({
     kitchen: {
       ...kitchen,
       learned: [...(kitchen.learned ?? []), id],

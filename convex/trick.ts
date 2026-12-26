@@ -15,10 +15,10 @@ import type { Household } from './lib/household'
 const seatForLesson = { x: v.number(), z: v.number(), turn: v.number() }
 const BROWSER_LATE_MS = 4_000
 
-const trickOf = ({ care }: Household) => care?.trick ?? rules.NEW
+const trickOf = ({ care }: Household<'care'>) => care?.trick ?? rules.NEW
 
 async function requirePupil(ctx: MutationCtx) {
-  const caller = await requireHome(ctx, 'bath')
+  const caller = await requireHome(ctx, 'bath', 'care', 'favourite')
   const { user, household } = caller
   requirePet(household)
   if (user.spot?.place !== 'flat')
@@ -51,7 +51,7 @@ export const teach = mutation({
       throw new ConvexError(`${petName} has had enough school for now.`)
     const next = rules.withLesson(trick, user._id, now, HOLD_MS)
     const until = now + HOLD_MS
-    await patchHousehold(ctx, household, ({ care = {} }) => ({
+    await patchHousehold(ctx, household, 'care', ({ care = {} }) => ({
       care: { ...care, trick: next, held: { ...heldAt(spot), until } },
     }))
     return null
@@ -69,7 +69,7 @@ export const praise = mutation({
     const said = rules.afterPraise(trick, at, findPetLook(look).species)
     if (!said) return null
     const learned = rules.knowsIt(said.trick)
-    await patchHousehold(ctx, household, ({ care = {} }) => ({
+    await patchHousehold(ctx, household, 'care', ({ care = {} }) => ({
       care: {
         ...care,
         trick: said.trick,
@@ -101,7 +101,7 @@ export const praise = mutation({
 export const stop = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'care')
     const { care } = household
     if (care?.trick?.lesson?.by !== user._id) return null
     await patchHousehold(ctx, household, {

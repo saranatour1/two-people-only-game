@@ -41,19 +41,25 @@ export async function rememberDeed(
   deed: rules.Deed,
 ): Promise<void> {
   const now = Date.now()
-  await patchHousehold(ctx, { _id: householdId }, (house) => ({
-    favourite: rules.afterDeed(
-      house.favourite,
-      { userId, deed, now, isFull: isFull(house, now) },
-      Math.random,
-    ),
-    anger: {
-      ...house.anger,
-      petMoods: withPetMood(house.anger?.petMoods, userId, (mood) =>
-        afterPetDeed(mood, deed, now),
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    'favourite',
+    'anger',
+    (house) => ({
+      favourite: rules.afterDeed(
+        house.favourite,
+        { userId, deed, now, isFull: isFull(house, now) },
+        Math.random,
       ),
-    },
-  }))
+      anger: {
+        ...house.anger,
+        petMoods: withPetMood(house.anger?.petMoods, userId, (mood) =>
+          afterPetDeed(mood, deed, now),
+        ),
+      },
+    }),
+  )
 }
 
 export const view = homeView((home, userId) => {
@@ -81,7 +87,7 @@ export async function bothOnSofa(
 export const gather = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx, 'bath')
+    const { household } = await requireHome(ctx, 'bath', 'favourite', 'care')
     const now = Date.now()
     const { favourite } = household
     const { at } = petPlace(household)
@@ -91,15 +97,21 @@ export const gather = mutation({
     if ((household.care?.held?.until ?? 0) > now) return false
     if (!(await bothOnSofa(ctx, household))) return false
     const until = now + rules.MAKES_UP_ITS_MIND_MS
-    await patchHousehold(ctx, household, ({ favourite: before, care }) => ({
-      petAt: { at: 'flat' },
-      favourite: { ...before, pickingUntil: until },
-      care: {
-        ...care,
-        crossUntil: undefined,
-        held: { ...FRONT_OF_SOFA, until: until + HELD_LONGER_MS },
-      },
-    }))
+    await patchHousehold(
+      ctx,
+      household,
+      'favourite',
+      'care',
+      ({ favourite: before, care }) => ({
+        petAt: { at: 'flat' },
+        favourite: { ...before, pickingUntil: until },
+        care: {
+          ...care,
+          crossUntil: undefined,
+          held: { ...FRONT_OF_SOFA, until: until + HELD_LONGER_MS },
+        },
+      }),
+    )
     await ctx.scheduler.runAt(until, internal.favourite.decide, {
       householdId: household._id,
       until,
@@ -119,15 +131,24 @@ export const decide = internalMutation({
       'police',
       'death',
       'doner',
+      'favourite',
+      'driving',
+      'heidepark',
     )
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
     const players = await bothOnSofa(ctx, household)
     if (!players || petPlace(household).at !== 'flat') {
-      await patchHousehold(ctx, household, ({ favourite, care }) => ({
-        favourite: { ...favourite, pickingUntil: undefined },
-        care: { ...care, held: undefined },
-      }))
+      await patchHousehold(
+        ctx,
+        household,
+        'favourite',
+        'care',
+        ({ favourite, care }) => ({
+          favourite: { ...favourite, pickingUntil: undefined },
+          care: { ...care, held: undefined },
+        }),
+      )
       return null
     }
     const brings = nextArrival(household)
@@ -136,34 +157,41 @@ export const decide = internalMutation({
       brings,
     }
     const loser = players.find((id) => id !== picked.winner)!
-    await patchHousehold(ctx, household, ({ favourite, care, anger }) => ({
-      anger: {
-        ...anger,
-        petMoods: withPetMood(
-          withPetMood(anger?.petMoods, picked.winner, (mood) =>
-            soothed(mood, SOOTHES.lap, now),
+    await patchHousehold(
+      ctx,
+      household,
+      'favourite',
+      'care',
+      'anger',
+      ({ favourite, care, anger }) => ({
+        anger: {
+          ...anger,
+          petMoods: withPetMood(
+            withPetMood(anger?.petMoods, picked.winner, (mood) =>
+              soothed(mood, SOOTHES.lap, now),
+            ),
+            loser,
+            (mood) => annoyedBy(mood, { kind: 'picked', at: now }),
           ),
-          loser,
-          (mood) => annoyedBy(mood, { kind: 'picked', at: now }),
-        ),
-      },
-      favourite: {
-        ...rules.afterPick(
-          favourite ?? {},
-          picked,
-          isFull(household, now),
-          Math.random,
-        ),
-        arrived: [...arrivedIn(household), ...(brings ? [brings] : [])],
-      },
-      petAt: { at: 'lap', userId: picked.winner },
-      care: {
-        ...care,
-        held: undefined,
-        lapSince: now,
-        lapAgainAt: undefined,
-      },
-    }))
+        },
+        favourite: {
+          ...rules.afterPick(
+            favourite ?? {},
+            picked,
+            isFull(household, now),
+            Math.random,
+          ),
+          arrived: [...arrivedIn(household), ...(brings ? [brings] : [])],
+        },
+        petAt: { at: 'lap', userId: picked.winner },
+        care: {
+          ...care,
+          held: undefined,
+          lapSince: now,
+          lapAgainAt: undefined,
+        },
+      }),
+    )
     await ctx.scheduler.runAfter(STAYS_ON_LAP_MS.max, internal.care.hopOff, {
       householdId,
       lapSince: now,
@@ -202,20 +230,33 @@ export const hooks: Hooks<'favourite'> = {
       'police',
       'death',
       'doner',
+      'favourite',
+      'driving',
+      'heidepark',
     )
-    await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
-      favourite: favourite && rules.withoutLeaver(favourite, userId),
-    }))
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      'favourite',
+      ({ favourite }) => ({
+        favourite: favourite && rules.withoutLeaver(favourite, userId),
+      }),
+    )
     return { arrived: household ? arrivedIn(household) : [] }
   },
   movedIn: async (ctx, { householdId }, kept) => {
     const { arrived = [] } = kept ?? {}
     if (arrived.length === 0) return
-    await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
-      favourite: {
-        ...favourite,
-        arrived: [...new Set([...(favourite?.arrived ?? []), ...arrived])],
-      },
-    }))
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      'favourite',
+      ({ favourite }) => ({
+        favourite: {
+          ...favourite,
+          arrived: [...new Set([...(favourite?.arrived ?? []), ...arrived])],
+        },
+      }),
+    )
   },
 }

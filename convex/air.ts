@@ -14,7 +14,7 @@ import { patchHousehold } from './lib/household'
 export const hooks: Hooks<'air'> = {}
 
 async function requireInRoom(ctx: MutationCtx) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'air')
   if (caller.user.spot?.place !== 'flat')
     throw new ConvexError('You have to be home for that.')
   return { ...caller, air: caller.household.air ?? {} }

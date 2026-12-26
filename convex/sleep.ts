@@ -225,7 +225,7 @@ export const bedtime = internalMutation({
 })
 
 async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
-  const caller = await requireHome(ctx, 'sleep')
+  const caller = await requireHome(ctx, 'sleep', 'driving', 'favourite')
   const { spot } = caller.user
   if (spot?.place !== 'town' || !rules.isNear(spot, at))
     throw new ConvexError('Get a bit closer.')
@@ -235,7 +235,7 @@ async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
 type Caller = { _id: Id<'users'>; spot?: Spot }
 export async function gather(
   ctx: MutationCtx,
-  household: Household<'sleep'>,
+  household: Household<'driving' | 'favourite' | 'sleep'>,
   { _id: userId, spot }: Caller,
   bottles: ReadonlyArray<rules.BottleId>,
 ): Promise<rules.Bag> {
@@ -288,7 +288,12 @@ export const collect = mutation({
 export const loadCar = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'sleep')
+    const { user, household } = await requireHome(
+      ctx,
+      'sleep',
+      'driving',
+      'favourite',
+    )
     const car = await carAt(ctx, household, Date.now())
     const { spot } = user
     if (

@@ -14,7 +14,7 @@ const STAYS_WHILE_BUSY_MS = MINUTE
 
 export function maySlipOut(
   home: Pick<
-    Household<'bath'>,
+    Household<'bath' | 'care' | 'favourite'>,
     | 'petAt'
     | 'petName'
     | 'bath'

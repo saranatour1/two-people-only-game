@@ -15,7 +15,7 @@ import { patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 async function requireTube(ctx: MutationCtx, itemId: string) {
-  const caller = await requireHome(ctx, 'bath')
+  const caller = await requireHome(ctx, 'bath', 'care', 'favourite')
   const { user, household } = caller
   requirePet(household)
   if (user.spot?.place !== 'flat')
@@ -70,7 +70,7 @@ export const offer = mutation({
 export const withdraw = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'care')
     const { care } = household
     if (care?.tube?.by !== user._id) return null
     await patchHousehold(ctx, household, {

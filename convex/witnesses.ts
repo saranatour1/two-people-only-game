@@ -25,7 +25,7 @@ import { patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 function wouldTell(
-  household: Household<'players' | 'police'>,
+  household: Household<'favourite' | 'players' | 'police'>,
   userId: Id<'users'>,
   personId: string,
 ) {
@@ -41,7 +41,11 @@ function wouldTell(
 export const tellOn = mutation({
   args: { personId: v.string(), kind: shadyValidator },
   handler: async (ctx, { personId, kind }) => {
-    const { user, household, name } = await requireHome(ctx, 'police')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'police',
+      'favourite',
+    )
     if (!wouldTell(household, user._id, personId)) return null
     const who = { userId: user._id, householdId: household._id }
     const witness = nameOf(household, personId)
@@ -64,7 +68,11 @@ export const tellOn = mutation({
 export const talkOut = mutation({
   args: { personId: v.string(), pay: v.boolean() },
   handler: async (ctx, { personId, pay }) => {
-    const { user, household, name } = await requireHome(ctx, 'police')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'police',
+      'favourite',
+    )
     if (!wouldTell(household, user._id, personId))
       throw new ConvexError('They have put the phone away.')
     if (!pay) {

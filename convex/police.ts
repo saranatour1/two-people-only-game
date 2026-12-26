@@ -114,7 +114,7 @@ export async function reportFishing(
 }
 
 export function canReport(
-  household: Household<'players' | 'police'>,
+  household: Household<'favourite' | 'players' | 'police'>,
   userId: Id<'users'>,
 ): boolean {
   const offences = household.players?.[userId]?.offences
@@ -136,6 +136,7 @@ async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
     who.householdId,
     'police',
     'players',
+    'favourite',
   )
   if (!household || !user?.online || user.householdId !== household._id)
     return false
@@ -524,7 +525,13 @@ export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId, 'bath', 'police')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'bath',
+      'police',
+      'favourite',
+    )
     const music = household?.police?.music
     if (!household || music?.at !== at) return null
     const quiet = isQuietTime(at)

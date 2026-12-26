@@ -11,7 +11,7 @@ import type { Household } from './lib/household'
 
 export async function carAt(
   ctx: MutationCtx,
-  { _id, driving }: Household,
+  { _id, driving }: Household<'driving'>,
   now: number,
 ): Promise<{ x: number; z: number }> {
   const { parked = rules.FIRST_PARKING, driver } = driving ?? {}
@@ -26,7 +26,7 @@ export async function carAt(
 export const take = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'drinks')
+    const { user, household } = await requireHome(ctx, 'drinks', 'driving')
     const { parked = rules.FIRST_PARKING, driver } = household.driving ?? {}
     const { spot } = user
     if (
@@ -46,7 +46,7 @@ export const take = mutation({
       )
     if (other && rules.isAtWheel(other, driver.since, now))
       throw new ConvexError(`${other.name ?? 'Your partner'} is driving.`)
-    await patchHousehold(ctx, household, ({ driving }) => ({
+    await patchHousehold(ctx, household, 'driving', ({ driving }) => ({
       driving: { ...driving, driver: { id: user._id, since: now } },
     }))
     return null
@@ -56,7 +56,7 @@ export const take = mutation({
 export const park = mutation({
   args: { at: rules.parkingValidator, leaving: v.boolean() },
   handler: async (ctx, { at, leaving }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'driving')
     const { driver } = household.driving ?? {}
     if (driver?.id !== user._id) return null
     if (!rules.isInTown(at)) throw new ConvexError('That is not in town.')
