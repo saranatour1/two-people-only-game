@@ -23,7 +23,7 @@ import {
 import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 import { usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getWholeHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Home = Household
@@ -124,23 +124,7 @@ export const decide = internalMutation({
   args: { householdId: v.id('households'), until: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, until }) => {
-    const household = await getHousehold(
-      ctx,
-      householdId,
-      'players',
-      'police',
-      'death',
-      'doner',
-      'favourite',
-      'driving',
-      'heidepark',
-      'benefits',
-      'family',
-      'offices',
-      'tiergarten',
-      'people',
-      'trouble',
-    )
+    const household = await getWholeHousehold(ctx, householdId)
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
     const players = await bothOnSofa(ctx, household)
@@ -229,23 +213,7 @@ export const decide = internalMutation({
 
 export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(
-      ctx,
-      householdId,
-      'players',
-      'police',
-      'death',
-      'doner',
-      'favourite',
-      'driving',
-      'heidepark',
-      'benefits',
-      'family',
-      'offices',
-      'tiergarten',
-      'people',
-      'trouble',
-    )
+    const household = await getWholeHousehold(ctx, householdId)
     await patchHousehold(
       ctx,
       { _id: householdId },
