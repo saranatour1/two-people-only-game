@@ -111,6 +111,8 @@ export type InHand = {
   Icon?: Icon
 }
 
+export type Meter = { label: string; Icon: Icon; time: string; price: string }
+
 export type Beckoning = { name: string; label: string; run: () => void }
 
 export type Additions = {
@@ -124,6 +126,7 @@ export type Additions = {
   icon?: FeatureIcon | null
   mood?: { text: string; run: () => void } | null
   inHand?: (InHand & { inBag?: boolean; run?: () => void }) | null
+  meter?: Meter | null
   panel?: ReactNode
   call?: ReactNode
   sheet?: ReactNode
