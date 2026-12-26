@@ -153,6 +153,7 @@ export function Game() {
   )
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
+  const renewCode = useMutation(api.households.renewCode)
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -913,6 +914,10 @@ export function Game() {
           phoneOpen={sheet === 'phone'}
           onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
+          onRenewCode={() => {
+            void run(() => renewCode())
+            main.current?.focus()
+          }}
           beckon={
             covered || overTown || looksOut || !added.beckon
               ? null
@@ -989,7 +994,7 @@ export function Game() {
             invite?.status === 'open'
               ? `${invite.hostName} and ${invite.petName} are waiting`
               : joinCode && invite
-                ? NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+                ? NO_ENTRY[invite.status]
                 : TITLE
           }
           about={
@@ -1011,7 +1016,7 @@ export function Game() {
               ? home
                 ? `Leave ${home.house.petName} for ${invite.petName}?`
                 : `${invite.hostName} and ${invite.petName} are waiting`
-              : NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+              : NO_ENTRY[invite.status]
           }
         >
           <div className="grid gap-3.5">
@@ -1097,7 +1102,12 @@ export function Game() {
         />
       )}
       {home && sheet === 'invite' && (
-        <InviteSheet house={home.house} onClose={() => closeIntro('invite')} />
+        <InviteSheet
+          house={home.house}
+          now={now}
+          onRenew={() => void run(() => renewCode())}
+          onClose={() => closeIntro('invite')}
+        />
       )}
       {home && partner && sheet === 'evening' && (
         <EveningSheet
@@ -1184,6 +1194,8 @@ const ROOMS = {
 }
 
 const NO_ENTRY = {
+  expired: 'That invite has expired',
+  yours: 'You already live there',
   full: 'Two people already live there',
   missing: 'That invite does not work',
 }

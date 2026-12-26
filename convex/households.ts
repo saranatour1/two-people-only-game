@@ -12,15 +12,16 @@ import { boxValidator } from './lib/box'
 import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
+import { isExpired } from './lib/joinCode'
 import { blobLook, lookValidator } from './lib/look'
 import { isAd, renamedValidator, sillyPetName } from './lib/names'
 import { begunIn } from './lib/parked'
 import { findPetLook } from './lib/petLooks'
 import {
   findByCode,
+  freshJoinCode,
   moveIn,
   moveOut,
-  unusedJoinCode,
   usersIn,
 } from './lib/residents'
 import { rollTastes } from './lib/tastes'
@@ -55,7 +56,7 @@ export const create = mutation({
       throw new ConvexError('That pet is not here any more.')
     const now = Date.now()
     const householdId = await ctx.db.insert('households', {
-      joinCode: await unusedJoinCode(ctx),
+      ...(await freshJoinCode(ctx)),
       species: look.species,
       look: look.id,
       petName,
@@ -102,6 +103,7 @@ export const invite = query({
     v.object({
       status: v.union(
         v.literal('full'),
+        v.literal('expired'),
         v.literal('yours'),
         v.literal('missing'),
       ),
@@ -115,6 +117,7 @@ export const invite = query({
     if (players.some((player) => player._id === userId))
       return { status: 'yours' as const }
     if (players.length >= MAX_PLAYERS) return { status: 'full' as const }
+    if (!household.joinCodeExpiresAt) return { status: 'expired' as const }
     return {
       status: 'open' as const,
       petName: household.petName,
@@ -136,6 +139,8 @@ export const join = mutation({
     const players = await usersIn(ctx, household._id)
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live there.')
+    if (isExpired(household.joinCodeExpiresAt, Date.now()))
+      throw new ConvexError('That invite has expired. Ask for a new one.')
     if (user.householdId) {
       if (!args.leaveCurrent)
         throw new ConvexError('You already live somewhere.')
@@ -151,6 +156,32 @@ export const join = mutation({
       { kind: 'home', by: user._id },
     )
     return isRenamed ? { player: name } : {}
+  },
+})
+
+export const renewCode = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const { household } = await requireResident(ctx)
+    const players = await usersIn(ctx, household._id)
+    if (players.length >= MAX_PLAYERS)
+      throw new ConvexError('Two people already live here.')
+    await ctx.db.patch('households', household._id, await freshJoinCode(ctx))
+    return null
+  },
+})
+
+export const expireCode = internalMutation({
+  args: { joinCode: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { joinCode }) => {
+    const household = await findByCode(ctx, joinCode)
+    if (household)
+      await ctx.db.patch('households', household._id, {
+        joinCodeExpiresAt: undefined,
+      })
+    return null
   },
 })
 
@@ -185,6 +216,7 @@ export const clearDiary = internalMutation({
 export const houseValidator = v.object({
   _id: v.id('households'),
   joinCode: v.string(),
+  joinCodeExpiresAt: v.union(v.null(), v.number()),
   species: speciesValidator,
   look: v.string(),
   petName: v.string(),
@@ -229,6 +261,7 @@ export async function houseOf(
   return {
     _id: house._id,
     joinCode: house.joinCode,
+    joinCodeExpiresAt: house.joinCodeExpiresAt ?? null,
     species: house.species,
     look: findPetLook(house.look).id,
     petName: house.petName,
