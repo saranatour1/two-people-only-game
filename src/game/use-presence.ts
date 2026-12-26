@@ -1,7 +1,7 @@
 import { useConvex, useMutation } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { carried } from './carried'
 import { newDelivery } from './delivery'
 import { closer, newTeller } from './steps'

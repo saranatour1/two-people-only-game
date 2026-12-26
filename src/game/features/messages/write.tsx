@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
 import { Key } from '../../ui/key'
 import { useAction } from '../../use-action'

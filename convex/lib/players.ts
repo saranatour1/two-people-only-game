@@ -1,6 +1,6 @@
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-import { wakeUp } from '../sleep'
+import { wakeUp } from '../model/sleep'
 import { doingOf, isGone } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'

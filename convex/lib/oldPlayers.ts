@@ -156,7 +156,7 @@ async function fillPresence(
   const who = { userId, householdId }
   if (shift && !(await shiftOf(ctx, userId))) {
     await storeShift(ctx, userId, shift)
-    await ctx.scheduler.runAt(shift.endsAt, internal.house.finishShift, {
+    await ctx.scheduler.runAt(shift.endsAt, internal.model.house.finishShift, {
       ...who,
       endsAt: shift.endsAt,
     })

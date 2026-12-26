@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { isHere } from '../../../../convex/lib/arrivals'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
 import {

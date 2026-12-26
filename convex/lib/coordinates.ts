@@ -138,7 +138,7 @@ export async function seenFromAfar<One extends { _id: Id<'users'> }>(
   users: Array<One>,
 ): Promise<Array<One & Spotted>> {
   const spots: Array<Spot | null> = await ctx.runQuery(
-    internal.steps.spots,
+    internal.model.steps.spots,
     { userIds: users.map(({ _id }) => _id) },
     { useStaleSnapshot: true },
   )

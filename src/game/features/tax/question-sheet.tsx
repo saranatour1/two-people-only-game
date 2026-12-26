@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { questionOf } from '../../../../convex/lib/tax'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'

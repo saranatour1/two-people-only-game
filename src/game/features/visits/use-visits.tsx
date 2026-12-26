@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../../../convex/lib/catalog'
 import { cookedName } from '../../../../convex/lib/cooking'
 import { FOOD, stockOf } from '../../../../convex/lib/kitchen'

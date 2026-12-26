@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Item } from '../../../../convex/lib/catalog'
 import { isFood, stockOf } from '../../../../convex/lib/kitchen'
 import type { Kitchen } from '../../../../convex/lib/kitchen'

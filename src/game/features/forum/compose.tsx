@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { FORUM_NAME_LENGTH } from '../../../../convex/lib/forum'
 import type { Run } from '../../use-action'
 import { Button } from '~/components/ui/button'

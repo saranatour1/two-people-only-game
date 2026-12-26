@@ -51,7 +51,11 @@ export async function join(request: Request, env: Env): Promise<Response> {
       'content-type': 'application/json',
       authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ path: 'game:current', args: {}, format: 'json' }),
+    body: JSON.stringify({
+      path: 'api/game:current',
+      args: {},
+      format: 'json',
+    }),
   })
   const { value } = (await answer.json().catch(() => ({}))) as {
     value?: { me: { _id: string }; house: { _id: string } | null } | null

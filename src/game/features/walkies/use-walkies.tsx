@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import {
   CAFE,

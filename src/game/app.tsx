@@ -1,6 +1,6 @@
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { useState } from 'react'
-import { api } from '../../convex/_generated/api'
+import { authApi } from '~/lib/api'
 import { makeClient } from './client'
 import { CurrentProvider } from './current-provider'
 import { Game } from './game'
@@ -11,9 +11,9 @@ export function App() {
     <ConvexAuthProvider
       client={client}
       api={{
-        refreshSession: api.auth.refreshSession,
-        signOut: api.auth.signOut,
-        isAuthenticated: api.auth.isAuthenticated,
+        refreshSession: authApi.refreshSession,
+        signOut: authApi.signOut,
+        isAuthenticated: authApi.isAuthenticated,
       }}
     >
       <CurrentProvider>

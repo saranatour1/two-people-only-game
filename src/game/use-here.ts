@@ -2,7 +2,7 @@ import { useAuthToken } from '@convex-dev/auth/react'
 import { useConvex, useMutation } from 'convex/react'
 import { getFunctionName } from 'convex/server'
 import { useEffect, useRef } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { CHECK_IN_LASTS_MS } from '../../convex/lib/checkIn'
 import { setServerTime } from './clock'
 

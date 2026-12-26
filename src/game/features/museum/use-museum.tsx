@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { closedNow } from '../../../../convex/lib/hours'
 import { defaultLook } from '../../../../convex/lib/look'
 import * as rules from '../../../../convex/lib/museum'

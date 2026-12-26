@@ -10,7 +10,7 @@ import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   CLOTHES_COLORS,
   EYE_COLORS,

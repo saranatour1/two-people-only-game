@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   ARMS_LENGTH,
   FURIOUS_FROM,

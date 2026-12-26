@@ -1,7 +1,7 @@
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { House, Me } from '../types'
 import type { Run } from '../use-action'
 import { canUsePasskeys } from '../passkeys'

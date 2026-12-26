@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { onDemand } from '../../ui/on-demand'
 import { TownIcon } from './icons'
 import type { Additions, FeatureGame } from '../feature'

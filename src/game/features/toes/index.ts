@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useEffect } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { onStub } from '../../world/walker'
 import type { Feature } from '../feature'
 import { ow } from './sound'

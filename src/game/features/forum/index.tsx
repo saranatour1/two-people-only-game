@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { FORUM_NAME } from '../../../../convex/lib/forum'
 import type { News } from '../../../../convex/lib/forum'
 import type { App, Feature, FeatureGame } from '../feature'

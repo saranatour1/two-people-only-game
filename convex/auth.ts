@@ -20,7 +20,7 @@ export const {
 } = setupUsernamePassword(auth, {
   component: components.authPassword,
   usernameComponent: components.authUsername,
-}).attachUserCallbacks({ createUser: internal.users.createUser })
+}).attachUserCallbacks({ createUser: internal.model.users.createUser })
 
 export const {
   startAutofillSignInWithUsernamePasskey: startPasskeySignIn,
@@ -32,9 +32,10 @@ export const {
   rpId: siteDomain,
   rpName: SITE_NAME,
   origin: siteOrigins,
-}).attachUserCallbacks({ createUser: internal.users.createUser })
+}).attachUserCallbacks({ createUser: internal.model.users.createUser })
 
-const sendEmail: EmailSenderOptions['sendEmail'] = internal.email.sendSignInLink
+const sendEmail: EmailSenderOptions['sendEmail'] =
+  internal.model.email.sendSignInLink
 
 export const { sendEmailMagicLink, signInWithEmailMagicLink } =
   setupEmailMagicLink(auth, {
@@ -45,4 +46,4 @@ export const { sendEmailMagicLink, signInWithEmailMagicLink } =
       ...(sender() ?? { apiKey: '', from: '' }),
     },
     url: linkTo('sign-in-with-link'),
-  }).attachUserCallbacks({ createUser: internal.users.refuseUser })
+  }).attachUserCallbacks({ createUser: internal.model.users.refuseUser })

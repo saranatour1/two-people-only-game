@@ -2,7 +2,7 @@ import { asset } from '~/assets'
 import { useMutation, useQuery } from 'convex/react'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import {
   FIELDS,

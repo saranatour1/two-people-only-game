@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useMutation, usePaginatedQuery, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import {
   FORUM_NAME,

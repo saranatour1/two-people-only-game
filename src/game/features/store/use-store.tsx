@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { TREATS } from '../../../../convex/lib/catalog'
 import { closedNow } from '../../../../convex/lib/hours'
 import { wareName, wareOf } from '../../../../convex/lib/store'

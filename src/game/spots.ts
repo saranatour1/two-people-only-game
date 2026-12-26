@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { featureItem } from './features'
 import { usePay } from './features/family/use-pay'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   FULL_LEVEL,
   ITEMS,

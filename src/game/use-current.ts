@@ -1,7 +1,7 @@
 import { useConvexAuth } from 'convex/react'
 import type { OptimisticLocalStore } from 'convex/browser'
 import { createContext, useContext, useEffect } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'

@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   CRUMBS_LIE_FOR_MS,
   OUTBURSTS,

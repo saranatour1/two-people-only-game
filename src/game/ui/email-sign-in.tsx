@@ -1,12 +1,12 @@
 import { useSendEmailMagicLink } from '@convex-dev/auth/methods/email-magic-link/react'
 import { useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { authApi } from '~/lib/api'
 import { keepInvite } from '../features/email/invite'
 import { Card, OneField } from './entry'
 import { Button } from '~/components/ui/button'
 
 export function EmailSignIn({ onClose }: { onClose: () => void }) {
-  const { sendMagicLink, pending } = useSendEmailMagicLink(api.auth)
+  const { sendMagicLink, pending } = useSendEmailMagicLink(authApi)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 

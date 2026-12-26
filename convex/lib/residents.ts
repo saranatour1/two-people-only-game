@@ -1,7 +1,7 @@
 import { components, internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
+import { RANKING_WRITE_QUEUE, wastedRanking } from '../model/stats'
 import { FLATS_PER_BUILDING } from './catalog'
 import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
@@ -47,9 +47,13 @@ async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
 export async function freshJoinCode(ctx: MutationCtx) {
   const joinCode = await unusedJoinCode(ctx)
   const joinCodeExpiresAt = Date.now() + JOIN_CODE_LASTS_MS
-  await ctx.scheduler.runAt(joinCodeExpiresAt, internal.households.expireCode, {
-    joinCode,
-  })
+  await ctx.scheduler.runAt(
+    joinCodeExpiresAt,
+    internal.model.households.expireCode,
+    {
+      joinCode,
+    },
+  )
   return { joinCode, joinCodeExpiresAt }
 }
 
@@ -178,7 +182,7 @@ export async function moveOut(
     await wastedRanking.deleteIfExists(ctx, household, RANKING_WRITE_QUEUE)
     await ctx.db.delete('households', household._id)
     await deleteRoom(ctx, household._id)
-    await ctx.scheduler.runAfter(0, internal.households.clearDiary, {
+    await ctx.scheduler.runAfter(0, internal.model.households.clearDiary, {
       householdId: household._id,
     })
     return

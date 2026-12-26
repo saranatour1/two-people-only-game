@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { dutyText } from '../../../../convex/lib/settle'
 import { HABITS } from '../../../../convex/lib/sleepwalk'
 import type { Habits } from '../../../../convex/lib/sleepwalk'

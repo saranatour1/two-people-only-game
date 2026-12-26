@@ -3,6 +3,7 @@
 .prettierrc
 .tanstack/
 **/api
+!convex/api
 **/build
 **/public
 **/public
