@@ -1013,15 +1013,20 @@ export function Game() {
             onPutBack={() => setCarrying(null)}
           />
         )}
-      {playing && movesOpen && walked && !covered && !overTown && !looksOut && (
-        <MovePicker
-          onGesture={(id) => {
-            makeMove(id)
-            main.current?.focus()
-          }}
-          onClose={closeMoves}
-        />
-      )}
+      {playing &&
+        movesOpen &&
+        (walked || touch) &&
+        !covered &&
+        !overTown &&
+        !looksOut && (
+          <MovePicker
+            onGesture={(id) => {
+              makeMove(id)
+              main.current?.focus()
+            }}
+            onClose={closeMoves}
+          />
+        )}
       {playing &&
         place !== 'town' &&
         !walked &&

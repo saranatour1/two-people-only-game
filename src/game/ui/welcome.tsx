@@ -144,7 +144,7 @@ export function EveningSheet({
     >
       <div
         aria-hidden="true"
-        className="flex items-center justify-center gap-4 pt-1"
+        className="flex items-center justify-center gap-4 pt-1 touch:landscape:hidden"
       >
         {first}
         <span className="size-26 overflow-hidden rounded-full bg-accent shadow-lg">

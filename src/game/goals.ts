@@ -298,6 +298,7 @@ function foodFrom(
     label: `Buy ${named(next)}`,
     about,
     why: `${wish} Use the computer, or click here.`,
+    whyOnTouch: `${wish} Use the computer, or tap here.`,
     opens: 'shop',
     at: 'computer',
   }
@@ -356,6 +357,7 @@ function play({
         label: 'Buy a toy',
         about,
         why: `${wish} Use the computer, or click here.`,
+        whyOnTouch: `${wish} Use the computer, or tap here.`,
         opens: 'shop',
         at: 'computer',
       }

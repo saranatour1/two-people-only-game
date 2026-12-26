@@ -27,7 +27,7 @@ export function CallCard({
     <section
       role="alert"
       aria-label="The boss is calling"
-      className={cn(card, 'grid w-80 gap-3.5 p-4')}
+      className={cn(card, 'grid w-80 gap-3.5 p-4 touch:landscape:ml-40')}
     >
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white">
