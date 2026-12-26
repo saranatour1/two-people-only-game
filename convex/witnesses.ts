@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { requireHome } from './lib/access'
-import { arrivedIn, isHere } from './lib/arrivals'
+import { hasArrived } from './lib/arrivals'
 import { mutation } from './lib/functions'
 import { logEvent } from './lib/house'
 import { FOLK } from './lib/people'
@@ -32,7 +32,7 @@ function wouldTell(
   const toldAt = household.police?.players?.[userId]?.done?.[TOLD_ON_NOTE] ?? 0
   return (
     Object.hasOwn(FOLK, personId) &&
-    isHere(arrivedIn(household), 'police') &&
+    hasArrived(household, 'police') &&
     !keepsQuiet(knownTo(household, userId, personId)) &&
     Date.now() - toldAt >= NEXT_CALL_AFTER_MS
   )

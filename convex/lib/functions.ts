@@ -6,6 +6,8 @@ import {
   query as plainQuery,
 } from '../_generated/server'
 import { expectWork, finishWork } from './afterAction'
+import { noteChangesOf } from './changes'
+import { reachMilestones } from './house'
 import { withParts } from './parts/store'
 import { gettingEachDocumentOnce, readingEachDocumentOnce } from './remember'
 
@@ -39,8 +41,10 @@ const remembers =
     }
     const own = { ...ctx, db, runQuery, runMutation }
     expectWork(own)
+    noteChangesOf(own)
     const result = await handler(own, args)
     await finishWork(own)
+    await reachMilestones(own)
     await flush()
     return result
   }

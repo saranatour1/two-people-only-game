@@ -4,7 +4,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { requireHome } from './lib/access'
-import { arrivedIn, isHere } from './lib/arrivals'
+import { hasArrived } from './lib/arrivals'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
@@ -121,7 +121,7 @@ export async function addPayslip(
   }))
   if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
   const household = (await getHousehold(ctx, householdId))!
-  if (isHere(arrivedIn(household), 'tax')) await yearOver(ctx, household)
+  if (hasArrived(household, 'offices')) await yearOver(ctx, household)
 }
 
 async function settle(
@@ -450,7 +450,7 @@ export const answer = mutation({
     }))
     if (!decided) return same ? 'same' : 'different'
     const struck = claims.filter((claim) => claim.struck).length
-    if (struck > 1 && isHere(arrivedIn(household), 'police'))
+    if (struck > 1 && hasArrived(household, 'police'))
       await offend(ctx, sent.by, 'tax')
     await tell(
       ctx,

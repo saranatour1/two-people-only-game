@@ -5,10 +5,12 @@ import {
   MILESTONES,
   mergeMilestones,
   mergeStuck,
-  newlyReached,
+  milestonesOn,
+  reachedBy,
+  reachedSoFar,
   withSticker,
 } from './milestones.ts'
-import type { Flat } from './milestones.ts'
+import type { Flat, Line } from './milestones.ts'
 
 const NEW: Flat = {
   residents: ['anna'],
@@ -17,8 +19,16 @@ const NEW: Flat = {
   learned: [],
   tastes: { lovedFood: 'tuna' },
 }
-const ids = (flat: Partial<Flat>, line = { kind: 'home' }, already = {}) =>
-  newlyReached({ ...NEW, ...flat }, already, line, 1_000).map(({ id }) => id)
+const after = (before: Flat, change: Partial<Flat>) =>
+  reachedBy(before, { ...before, ...change }, Object.keys(change), 1_000)
+const ids = (change: Partial<Flat>, line: Line = { kind: 'home' }) =>
+  [
+    ...after(NEW, change),
+    ...milestonesOn(line).filter(
+      ({ isReached }) =>
+        isReached?.({ ...NEW, ...change }, line, 1_000) ?? true,
+    ),
+  ].map(({ id }) => id)
 
 test('a new flat has reached nothing', () => {
   assert.deepEqual(ids({}), [])
@@ -29,12 +39,20 @@ test('ids are different, and every milestone pays something', () => {
   assert.ok(MILESTONES.every(({ reward }) => reward > 0))
 })
 
-test('each counts once', () => {
-  assert.deepEqual(ids({ residents: ['anna', 'ben'] }), ['two'])
+test('only a change can reach one', () => {
+  const both = { residents: ['anna', 'ben'] }
+  assert.deepEqual(ids(both), ['two'])
+  assert.deepEqual(after({ ...NEW, ...both }, both), [])
+  assert.deepEqual(after({ ...NEW, ...both }, { wallet: 5 }), [])
+})
+
+test('one that was missed can still be found later', () => {
+  const both = { ...NEW, residents: ['anna', 'ben'], wallet: 1_000 }
   assert.deepEqual(
-    ids({ residents: ['anna', 'ben'] }, { kind: 'home' }, { two: 1 }),
-    [],
+    reachedSoFar(both, 1_000).map(({ id }) => id),
+    ['two', 'thousand'],
   )
+  assert.deepEqual(reachedSoFar(NEW, 1_000), [])
 })
 
 test('some are about what just happened', () => {
