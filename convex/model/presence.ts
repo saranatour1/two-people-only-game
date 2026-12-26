@@ -8,7 +8,7 @@ import { forgetBedtime, sendToBedAt } from '../lib/bedtime'
 import { requireUserId } from '../lib/access'
 import { CHECK_IN_LASTS_MS } from '../lib/checkIn'
 import type { Resident } from '../lib/features'
-import { internalMutation, mutation, query } from '../lib/functions'
+import { internalMutation, mutation } from '../lib/functions'
 import { syncRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
 import { endVisit, sendAllOut } from '../lib/visiting'
@@ -20,9 +20,7 @@ import {
   storeOnline,
 } from '../lib/online'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
-import { spotValidator } from '../lib/spot'
 import { getHousehold, patchHousehold } from '../lib/household'
-import { partnerOf, step } from './steps'
 
 const tabValidator = v.union(
   v.literal('open'),
@@ -123,34 +121,4 @@ export const checkOut = internalMutation({
   },
 })
 
-const walked = mutation({
-  args: {
-    samples: v.array(v.object({ t: v.number(), v: spotValidator })),
-    duration: v.number(),
-  },
-  handler: async (ctx, { samples }) => {
-    const last = samples.at(-1)
-    if (last) await step(ctx, last.v)
-    return null
-  },
-})
-
-const partnerSteps = query({
-  args: {},
-  handler: async (ctx) => {
-    const partner = await partnerOf(ctx)
-    if (!partner) return null
-    const spot = partner.step?.spot ?? null
-    return { userId: partner.userId, batches: [], spot }
-  },
-})
-
-const partner = query({
-  args: {},
-  handler: async (ctx) => {
-    const other = await partnerOf(ctx)
-    return other?.step?.spot ?? null
-  },
-})
-
-export const presenceApi = { checkIn, walked, partnerSteps, partner }
+export const presenceApi = { checkIn }

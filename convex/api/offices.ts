@@ -9,5 +9,4 @@ export const {
   collectPermit,
   getLetter,
   takeJob,
-  current,
 } = officesApi

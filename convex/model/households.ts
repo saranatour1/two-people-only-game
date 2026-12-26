@@ -11,23 +11,13 @@ import { MAX_PLAYERS } from '../lib/catalog'
 import { internalMutation, mutation, query } from '../lib/functions'
 import { logEvent } from '../lib/house'
 import { isExpired } from '../lib/joinCode'
-import { isAd, sillyPetName } from '../lib/names'
+import { isSwapped, sillyPetName } from '../lib/names'
 import { foundHome, logMoveIn } from '../lib/newHome'
 import { findPetLook } from '../lib/petLooks'
 import { select } from '../lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from '../lib/residents'
-import {
-  lookOf,
-  messagesVisibleFrom,
-  playersIn,
-  userOf,
-  usersIn,
-} from '../lib/users'
-import {
-  getHousehold,
-  getWholeHousehold,
-  patchHousehold,
-} from '../lib/household'
+import { lookOf, messagesVisibleFrom, playersIn, usersIn } from '../lib/users'
+import { getHousehold, patchHousehold } from '../lib/household'
 import type { WholeHousehold } from '../lib/household'
 
 function cleanPetName(raw: string): string {
@@ -45,7 +35,7 @@ const create = mutation({
     const user = await requireUser(ctx)
     if (user.householdId) throw new ConvexError('You already live in a house.')
     const wanted = cleanPetName(args.petName)
-    const petName = isAd(wanted) ? sillyPetName(Math.random) : wanted
+    const petName = isSwapped(wanted) ? sillyPetName(Math.random) : wanted
     const look = findPetLook(args.look)
     if (args.look && look.id !== args.look)
       throw new ConvexError('That pet is not here any more.')
@@ -211,19 +201,6 @@ export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
   }
 }
 
-const current = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx)
-    const user = userId && (await userOf(ctx, userId))
-    const house =
-      user &&
-      user.householdId &&
-      (await getWholeHousehold(ctx, user.householdId))
-    return house ? await houseOf(ctx, house) : null
-  },
-})
-
 const entryOf = (event: Doc<'events'>) =>
   select(event, ['_id', '_creationTime', 'text', 'money', 'kind'])
 
@@ -243,26 +220,11 @@ const diaryPages = query({
   },
 })
 
-const diary = query({
-  args: {},
-  handler: async (ctx) => {
-    const { household } = await requireResident(ctx)
-    const events = await ctx.db
-      .query('events')
-      .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
-      .order('desc')
-      .take(40)
-    return events.map(entryOf)
-  },
-})
-
 export const householdsApi = {
   create,
   invite,
   join,
   renewCode,
   leave,
-  current,
   diaryPages,
-  diary,
 }

@@ -1,3 +1,3 @@
 import { airApi } from '../model/air'
 
-export const { moveChair, turnWindow, turnHeating, current } = airApi
+export const { moveChair, turnWindow, turnHeating } = airApi

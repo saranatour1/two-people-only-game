@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import {
@@ -23,6 +22,7 @@ import { BOARD } from './places'
 import type { Row } from './scene'
 import { useHome } from '../../use-home'
 import { onDemand } from '../../ui/on-demand'
+import type { Views } from '../../memory'
 
 const BoardSheet = onDemand(async () => (await import('./sheets')).BoardSheet)
 const CollectionSheet = onDemand(
@@ -35,9 +35,7 @@ const FreeBox = lazy(async () => ({
 }))
 const Board = lazy(async () => ({ default: (await import('./scene')).Board }))
 
-export type Home = NonNullable<
-  FunctionReturnType<typeof api.obsessions.current>
->
+export type Home = NonNullable<Views['obsessions']>
 const NEWS_MS = 7_000
 const SULK_AGAIN_MS = 20_000
 

@@ -15,5 +15,4 @@ export const {
   serveToPet,
   eat,
   wash,
-  current,
 } = kitchenApi

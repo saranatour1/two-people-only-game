@@ -1,3 +1,3 @@
 import { tiergartenApi } from '../model/tiergarten'
 
-export const { sitDown, breathe, current } = tiergartenApi
+export const { sitDown, breathe } = tiergartenApi

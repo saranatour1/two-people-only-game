@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { api } from '~/lib/api'
 import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
@@ -20,11 +20,14 @@ export function Write({ talk, ...place }: Place & { talk: Talk }) {
   const { room, partner, drafts } = talk
   const send = useMutation(api.messages.send)
   const sendToTown = useMutation(api.messages.sendToTown)
+  const atHome = useAction()
+  const inTown = useAction()
+  // Neither field has a key, so the cursor stays when the chat changes.
   if (room === 'town')
     return (
       <Field
-        key="town"
         {...place}
+        {...inTown}
         to="everybody"
         draftKey="town"
         drafts={drafts}
@@ -35,8 +38,8 @@ export function Write({ talk, ...place }: Place & { talk: Talk }) {
   if (!partner) return null
   return (
     <Field
-      key={partner.id}
       {...place}
+      {...atHome}
       to={partner.name}
       draftKey={partner.id}
       drafts={drafts}
@@ -56,31 +59,24 @@ function Field({
   maxLength,
   shortcut,
   box,
+  problem,
+  run,
   onSend,
   onFocus,
   onLeave,
-}: Place & {
-  to: string
-  draftKey: string
-  drafts: Talk['drafts']
-  maxLength: number
-  onSend: (message: string) => Promise<unknown>
-}) {
-  const { problem, run } = useAction()
-  const [message, setMessage] = useState(
-    () => drafts.current.get(draftKey) ?? '',
-  )
-  const change = (text: string) => {
-    drafts.current.set(draftKey, text)
-    setMessage(text)
-  }
-  const submit = async () => {
-    if (!message.trim()) return
-    const isSent = await run(() => onSend(message))
-    if (isSent && drafts.current.get(draftKey) === message) change('')
-  }
+}: Place &
+  ReturnType<typeof useAction> & {
+    to: string
+    draftKey: string
+    drafts: Talk['drafts']
+    maxLength: number
+    onSend: (message: string) => Promise<unknown>
+  }) {
+  const current = () => drafts.get(draftKey)
+  const message = useSyncExternalStore(drafts.subscribe, current, current)
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
     if (!onLeave || event.nativeEvent.isComposing || event.key !== 'Escape')
       return
     event.preventDefault()
@@ -91,8 +87,9 @@ function Field({
       className="grid gap-1.5"
       onSubmit={(event) => {
         event.preventDefault()
-        onLeave?.(event.currentTarget)
-        void submit()
+        if (message.trim())
+          void drafts.send(draftKey, (text) => run(() => onSend(text)))
+        else onLeave?.(event.currentTarget)
       }}
     >
       <p role="status" className="text-sm font-medium empty:sr-only">
@@ -102,15 +99,15 @@ function Field({
         <Input
           ref={box}
           aria-label={`Message to ${to}`}
-          aria-keyshortcuts={shortcut}
+          aria-keyshortcuts={shortcut && `${shortcut} T`}
           placeholder={`Write to ${to}`}
           maxLength={maxLength}
           autoComplete="off"
           enterKeyHint="send"
-          className="peer h-10 pr-12 focus:pr-2.5"
+          className="peer h-10 pr-18 focus:pr-2.5"
           value={message}
           onFocus={onFocus}
-          onChange={(event) => change(event.target.value)}
+          onChange={(event) => drafts.set(draftKey, event.target.value)}
           onKeyDown={press}
         />
         {shortcut && (

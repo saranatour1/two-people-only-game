@@ -7,6 +7,7 @@ import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation, useQuery } from 'convex/react'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
+import { SWAPS_ADS } from '../../../convex/lib/names'
 import { api, authApi } from '~/lib/api'
 import {
   canUsePasskeys,
@@ -160,7 +161,7 @@ export function SignIn({
             label="Username"
             hint={
               isNew
-                ? 'Others see it, so use a pseudonym. Self-promotion gets swapped for a silly name.'
+                ? `Others see it, so use a pseudonym.${SWAPS_ADS ? ' Self-promotion gets swapped for a silly name.' : ''}`
                 : undefined
             }
             name="username"

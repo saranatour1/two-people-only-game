@@ -49,7 +49,7 @@ test('public functions leave model/ only inside its Api object', () => {
   for (const file of filesIn('model/'))
     assert.doesNotMatch(
       read(`model/${file}`),
-      /^export const \w+ = (query|mutation|action|homeQuery)\(/m,
+      /^export const \w+ = (query|mutation|action)\(/m,
       file,
     )
 })

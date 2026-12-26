@@ -9,7 +9,7 @@ import { logEvent } from '../lib/house'
 import { needsWashing } from '../lib/kitchen'
 import { petPlace, washOf } from '../lib/pet'
 import * as rules from '../lib/settle'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { userOf, usersIn } from '../lib/users'
 import { getHousehold, patchHousehold } from '../lib/household'
 
@@ -195,6 +195,5 @@ export const view = homeView((home, userId) => {
     owes,
   }
 })
-const current = homeQuery(view)
 
-export const settleApi = { start, pick, callOff, current }
+export const settleApi = { start, pick, callOff }

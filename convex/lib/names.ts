@@ -1,5 +1,7 @@
 import { pick } from './random.ts'
 
+export const SWAPS_ADS: boolean = false
+
 export type Renamed = { player?: string; pet?: string }
 
 const CLEARLY_ADS = [
@@ -16,6 +18,8 @@ export const isAd = (name: string) => {
   const plain = name.normalize('NFKC')
   return CLEARLY_ADS.some((ad) => ad.test(plain))
 }
+
+export const isSwapped = (name: string) => SWAPS_ADS && isAd(name)
 
 const FIRST = [
   'Captain',
