@@ -1,8 +1,4 @@
-import {
-  getManyFrom,
-  getManyVia,
-  getOneFrom,
-} from 'convex-helpers/server/relationships'
+import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
 import type { Infer } from 'convex/values'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -13,6 +9,7 @@ import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
 import { select } from './select'
 import { onlineOf } from './online'
+import { usersLivingIn } from './household'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
 export type Shift = Infer<typeof shiftValidator>
@@ -89,17 +86,10 @@ export async function usersIn(
   ctx: QueryCtx,
   householdId: Id<'households'>,
 ): Promise<Array<User>> {
-  const residents = await getManyVia(
-    ctx.db,
-    'residents',
-    'userId',
-    'by_householdId',
+  return (await usersLivingIn(ctx, householdId)).map((user) => ({
+    ...withoutOldFields(user),
     householdId,
-  )
-  return residents
-    .filter((user) => user !== null)
-    .sort((one, other) => one._creationTime - other._creationTime)
-    .map((user) => ({ ...withoutOldFields(user), householdId }))
+  }))
 }
 
 export async function shiftOf(

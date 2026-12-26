@@ -7,6 +7,7 @@ import { internalAction, internalQuery } from './_generated/server'
 import { gatheredLine, movedLine } from './lib/diary'
 import { gatherReporter, gatherWriter, reporterOf, writerOf } from './lib/forum'
 import * as oldPlayers from './lib/oldPlayers'
+import { fillOldResidents } from './lib/household'
 import { payMissedMilestones } from './lib/house'
 import {
   gatherParts,
@@ -39,7 +40,10 @@ export const payMilestones = migrations.define({
 export const gatherHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: gatherParts,
+  migrateOne: async (ctx, household) => {
+    await gatherParts(ctx, household)
+    await fillOldResidents(ctx, household._id)
+  },
 })
 
 export const moveEvents = migrations.define({

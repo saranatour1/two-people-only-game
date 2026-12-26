@@ -3,9 +3,12 @@ import { test } from 'node:test'
 import type { Bath } from '../bath.ts'
 import { noteChangesOf, takeChanges } from '../changes.ts'
 import {
+  fillOldResidents,
   getHousehold,
   getWholeHousehold,
   patchHousehold,
+  readNamed,
+  residentsIn,
 } from '../household.ts'
 import {
   changesBetween,
@@ -51,6 +54,17 @@ function fake(household: Row) {
       { _id: 'on', householdId: 'h', kind: 'online', userId: anna },
       { _id: 'bed', householdId: 'h', kind: 'bedtime', userId: ben },
     ],
+    residents: [
+      { _id: 'r1', householdId: 'h', userId: ben },
+      { _id: 'r2', householdId: 'other', userId: 'carl' },
+      { _id: 'r3', householdId: 'h', userId: anna },
+    ],
+    users: [
+      { _id: ben, _creationTime: 2 },
+      { _id: anna, _creationTime: 1 },
+      { _id: 'carl', _creationTime: 0 },
+    ],
+    rooms: [{ _id: 'room', householdId: 'h', players: [ben] }],
   }
   const written: Array<string> = []
   const got: Array<string> = []
@@ -79,14 +93,16 @@ function fake(household: Row) {
       withIndex: (_: string, range: (q: unknown) => unknown) => {
         const conditions: Array<Condition> = []
         range(compare(conditions))
+        const found = () =>
+          tables[table].filter((row) => conditions.every((is) => is(row)))
         return {
           collect: async () => {
-            const rows = tables[table].filter((row) =>
-              conditions.every((is) => is(row)),
-            )
+            const rows = found()
             collected.push(...rows.map(({ kind }) => kind))
             return rows
           },
+          take: async (most: number) => found().slice(0, most),
+          unique: async () => found().at(0) ?? null,
         }
       },
     }),
@@ -270,4 +286,42 @@ test('reads only the rows of the parts that are asked for', async () => {
   assert.deepEqual(home.mat, { fromFlat: 2 })
   assert.equal(collected.length, 1)
   assert.match(collected[0], /^mat\./)
+})
+
+test('residents come from their table, the oldest player first', async () => {
+  const { db, tables } = fake({ _id: 'h', residents: ['long gone'] })
+  const ctx = { db: withParts(db as never).db } as never
+  const h = 'h' as never
+  const inHome = async () =>
+    (await getHousehold(ctx, h, 'residents'))!.residents
+  assert.deepEqual(await inHome(), [anna, ben])
+  assert.deepEqual((await getWholeHousehold(ctx, h))!.residents, [anna, ben])
+  assert.deepEqual((await readNamed(ctx, h, ['residents']))!.residents, [
+    anna,
+    ben,
+  ])
+  tables.residents.splice(0, 1)
+  assert.deepEqual(await inHome(), [anna])
+  tables.residents.push({ _id: 'r4', householdId: 'h', userId: 'carl' })
+  assert.deepEqual(await inHome(), ['carl', anna])
+})
+
+test('a home does not read its residents, nor the old list, unasked', async () => {
+  const { db, got } = fake({ _id: 'h', residents: [anna] })
+  const ctx = { db: withParts(db as never).db } as never
+  const home = (await getHousehold(ctx, 'h' as never))!
+  assert.throws(
+    () => (home as { residents?: Array<User> }).residents,
+    /residents/,
+  )
+  assert.deepEqual({ ...home }, { _id: 'h' })
+  await residentsIn(ctx, 'h' as never)
+  assert.deepEqual(got, ['households'])
+})
+
+test('the old lists can be filled again for the code before', async () => {
+  const { db, tables } = fake({ _id: 'h', residents: [ben] })
+  await fillOldResidents({ db } as never, 'h' as never)
+  assert.deepEqual(tables.households[0].residents, [anna, ben])
+  assert.deepEqual(tables.rooms[0].players, [anna, ben])
 })

@@ -7,21 +7,13 @@ import type { Household } from './household'
 
 type Home = Household<'mat'>
 type Seen = Pick<Home, '_id'> &
-  Partial<Pick<Home, 'building' | 'flat' | 'residents' | 'lit' | 'mat'>>
-export type Door = Omit<Doc<'rooms'>, '_id' | '_creationTime'>
+  Partial<Pick<Home, 'building' | 'flat' | 'lit' | 'mat'>>
+export type Door = Omit<Doc<'rooms'>, '_id' | '_creationTime' | 'players'>
 
-const doorOf = ({
-  _id,
-  building,
-  flat,
-  residents = [],
-  lit,
-  mat,
-}: Seen): Door => ({
+const doorOf = ({ _id, building, flat, lit, mat }: Seen): Door => ({
   householdId: _id,
   building,
   flat,
-  players: residents,
   lit: lit ?? false,
   boxOnMat: mat !== undefined,
 })
@@ -31,16 +23,6 @@ export const roomOf = async (ctx: QueryCtx, householdId: Id<'households'>) =>
     .query('rooms')
     .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
     .unique()
-
-export async function doorTo(
-  ctx: QueryCtx,
-  householdId: Id<'households'>,
-): Promise<Door | null> {
-  const room = await roomOf(ctx, householdId)
-  if (room) return room
-  const home = await getHousehold(ctx, householdId, 'mat')
-  return home && doorOf(home)
-}
 
 export async function doorsAround(
   ctx: QueryCtx,
@@ -71,7 +53,6 @@ async function storeRoom(ctx: MutationCtx, home: Seen): Promise<void> {
   const isSame =
     room.building === door.building &&
     room.flat === door.flat &&
-    room.players.join() === door.players.join() &&
     room.lit === door.lit &&
     room.boxOnMat === door.boxOnMat
   if (!isSame) await ctx.db.patch('rooms', room._id, door)

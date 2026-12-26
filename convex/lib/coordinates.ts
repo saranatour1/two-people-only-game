@@ -4,7 +4,8 @@ import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { goingValidator, spotValidator } from './spot'
-import { doorTo, doorsAround } from './rooms'
+import { residentsIn } from './household'
+import { doorsAround } from './rooms'
 
 export type Spot = Infer<typeof spotValidator>
 export type Going = Infer<typeof goingValidator>
@@ -68,10 +69,11 @@ export async function partnerStepOf(
   me: Id<'users'>,
   householdId: Id<'households'> | undefined,
 ) {
-  const door = householdId && (await doorTo(ctx, householdId))
-  const partnerId = door && door.players.find((userId) => userId !== me)
-  return partnerId
-    ? { userId: partnerId, step: await stepOf(ctx, partnerId) }
+  if (!householdId) return null
+  const residents = await residentsIn(ctx, householdId)
+  const partner = residents.find(({ userId }) => userId !== me)
+  return partner
+    ? { userId: partner.userId, step: await stepOf(ctx, partner.userId) }
     : null
 }
 
@@ -133,11 +135,13 @@ export async function neighboursIn(
   places: ReadonlyArray<Spot['place']>,
 ) {
   const { doors = [] } = (await doorsAround(ctx, mine)) ?? {}
-  const neighbours = doors
-    .filter(({ householdId, lit }) => lit && householdId !== mine)
-    .flatMap(({ players }) => players)
+  const neighbours = await Promise.all(
+    doors
+      .filter(({ householdId, lit }) => lit && householdId !== mine)
+      .map(({ householdId }) => residentsIn(ctx, householdId)),
+  )
   const found = await Promise.all(
-    neighbours.flatMap((userId) =>
+    neighbours.flat().flatMap(({ userId }) =>
       places.map(async (place) => {
         const row = await ctx.db
           .query('coordinates')

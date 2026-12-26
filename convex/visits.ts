@@ -255,13 +255,13 @@ export const people = query({
     const visitors = await Promise.all(
       guests.map(async ({ userId, householdId, flat }) => {
         const user = await playerOf(ctx, userId)
-        const home = await getHousehold(ctx, householdId)
+        const home = await getHousehold(ctx, householdId, 'residents')
         if (!user?.online || !home) return []
         return [
           {
             userId,
             flat,
-            resident: Math.max(0, home.residents?.indexOf(userId) ?? 0),
+            resident: Math.max(0, home.residents.indexOf(userId)),
             look: await lookOf(ctx, userId),
             isHost: false,
             inBed: false,

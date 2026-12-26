@@ -15,7 +15,7 @@ import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
-import { playersIn } from './lib/users'
+import { homeIdOf, playersIn } from './lib/users'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
@@ -41,7 +41,11 @@ async function tell(
   await logEvent(ctx, householdId, text, { kind: 'tax-form', ...about })
 }
 
-function baseOf({ tax, family, residents = [] }: Household<'family' | 'tax'>) {
+function baseOf({
+  tax,
+  family,
+  residents,
+}: Household<'family' | 'residents' | 'tax'>) {
   const together =
     residents.length > 1 && Boolean(tax?.together || family?.married)
   return {
@@ -83,7 +87,7 @@ const nextYear = ({ year = 1 }: Tax): Partial<Tax> => ({
 
 async function yearOver(
   ctx: MutationCtx,
-  household: Household<'family' | 'tax'>,
+  household: Household<'family' | 'residents' | 'tax'>,
 ) {
   const { year = 1 } = household.tax ?? {}
   await patchTax(ctx, household._id, () => ({
@@ -136,6 +140,7 @@ export async function addPayslip(
     'offices',
     'tax',
     'family',
+    'residents',
   ))!
   if (hasArrived(household, 'offices')) await yearOver(ctx, household)
 }
@@ -170,7 +175,7 @@ async function settle(
 
 async function guess(
   ctx: MutationCtx,
-  household: Household<'family' | 'tax'>,
+  household: Household<'family' | 'residents' | 'tax'>,
   envelope?: Sent,
 ) {
   const { tax = {} } = household
@@ -178,7 +183,7 @@ async function guess(
   const sent: Sent = {
     id: crypto.randomUUID(),
     year: envelope?.year ?? tax.year ?? 1,
-    by: envelope?.by ?? household.residents![0],
+    by: envelope?.by ?? household.residents[0],
     base: envelope?.base ?? now.base,
     together: envelope?.together ?? now.together,
     claims: [],
@@ -199,7 +204,7 @@ async function guess(
 }
 
 function owedBy(
-  household: Household<'family' | 'tax'>,
+  household: Household<'family' | 'residents' | 'tax'>,
 ): 'form' | 'bill' | null {
   const { tax = {} } = household
   const { sent } = tax
@@ -213,7 +218,13 @@ function owedBy(
 
 export const hooks: Hooks<'tax'> = {
   event: async (ctx, { householdId }) => {
-    const household = (await getHousehold(ctx, householdId, 'tax', 'family'))!
+    const household = (await getHousehold(
+      ctx,
+      householdId,
+      'tax',
+      'family',
+      'residents',
+    ))!
     const { tax } = household
     if (!tax) return false
     const { sent, reminders = 0, remindedAt = 0 } = tax
@@ -305,8 +316,13 @@ export const sign = mutation({
     forPartner: v.boolean(),
   },
   handler: async (ctx, { refund, forPartner }) => {
-    const { user, household, name } = await requireHome(ctx, 'tax', 'family')
-    const { tax = {}, _id: householdId, residents = [] } = household
+    const { user, household, name } = await requireHome(
+      ctx,
+      'tax',
+      'family',
+      'residents',
+    )
+    const { tax = {}, _id: householdId, residents } = household
     if (!rules.isYearOver(tax))
       throw new ConvexError('The year is not over. Go to work.')
     if (tax.sent)
@@ -521,7 +537,7 @@ export const open = mutation({
 async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
   const flat = await getHousehold(ctx, householdId, 'tax')
-  return userId && flat?.residents?.includes(userId) ? flat : null
+  return userId && (await homeIdOf(ctx, userId)) === householdId ? flat : null
 }
 
 export const view = homeView(['family', 'tax'], (flat) => {

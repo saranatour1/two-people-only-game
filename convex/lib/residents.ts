@@ -3,6 +3,7 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING } from './catalog'
+import { noteChange } from './changes'
 import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
@@ -96,15 +97,14 @@ export async function moveIn(
   )
   const isRenamed =
     user.name === undefined && username !== null && isAd(username)
-  const partner = isRenamed
-    ? (await usersIn(ctx, household._id))[0]?.name
-    : undefined
+  const others = await usersIn(ctx, household._id)
   const name = isRenamed
-    ? sillyName(Math.random, partner)
+    ? sillyName(Math.random, others.at(0)?.name)
     : (user.name ?? username ?? 'Someone')
   const keeps = await keptBy(ctx, user._id)
   await ctx.db.patch('users', user._id, { name })
   await storeBackup(ctx, user._id, undefined)
+  noteChange(ctx, household._id, { residents: others.map(({ _id }) => _id) })
   await settleIn(ctx, user._id, household._id)
   await stayUntil(
     ctx,
@@ -113,7 +113,6 @@ export async function moveIn(
   )
   const players = await playersIn(ctx, household._id)
   await patchHousehold(ctx, household, {
-    residents: players.map((player) => player._id),
     lit: players.some((player) => player.online),
     nextEventAt: undefined,
   })
@@ -168,7 +167,6 @@ export async function moveOut(
   const lit = staying.some((player) => player.online)
   await patchHousehold(ctx, household, {
     ...(await freshJoinCode(ctx)),
-    residents: staying.map((player) => player._id),
     lit,
     ...(!lit &&
       household.clock && {

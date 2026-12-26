@@ -8,6 +8,7 @@ import { requireUser } from './lib/access'
 import { internalMutation, mutation, query } from './lib/functions'
 import { checkText } from './lib/forum'
 import { PRIVATE, TOWN, waitSeconds } from './lib/messages'
+import { residentsIn } from './lib/household'
 import { openRoom, roomOf } from './lib/rooms'
 import { checkWords } from './lib/words'
 import { select } from './lib/select'
@@ -21,10 +22,11 @@ async function readerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await userOf(ctx, userId))
   const room = user?.householdId && (await roomOf(ctx, user.householdId))
-  if (!user || !room || !room.players.includes(user._id)) return null
+  if (!user || !room) return null
   return {
     userId: user._id,
     room,
+    residents: await residentsIn(ctx, room.householdId),
     since: await messagesVisibleFrom(ctx, user._id),
   }
 }
@@ -34,7 +36,7 @@ export const list = query({
   handler: async (ctx, { paginationOpts }) => {
     const reader = await readerOf(ctx)
     if (!reader) return { page: [], isDone: true, continueCursor: '' }
-    const { userId: readerId, room, since } = reader
+    const { userId: readerId, room, residents, since } = reader
     const result = await ctx.db
       .query('messages')
       .withIndex('by_roomId', (q) =>
@@ -45,7 +47,7 @@ export const list = query({
     const gone = new Set(
       result.page
         .map(({ userId }) => userId)
-        .filter((userId) => !room.players.includes(userId)),
+        .filter((id) => residents.every(({ userId }) => userId !== id)),
     )
     const names = new Map<Id<'users'>, string>()
     for (const userId of gone)
@@ -66,14 +68,14 @@ export const unread = query({
   handler: async (ctx, { after }) => {
     const reader = await readerOf(ctx)
     if (!reader) return { count: 0, latest: null }
-    const { userId: readerId, room, since } = reader
-    const partnerId = room.players.find((userId) => userId !== readerId)
-    if (!partnerId) return { count: 0, latest: null }
+    const { userId: readerId, room, residents, since } = reader
+    const partner = residents.find(({ userId }) => userId !== readerId)
+    if (!partner) return { count: 0, latest: null }
     const theirs = await ctx.db
       .query('messages')
       .withIndex('by_userId_and_roomId', (q) =>
         q
-          .eq('userId', partnerId)
+          .eq('userId', partner.userId)
           .eq('roomId', room._id)
           .gt('_creationTime', Math.max(after, since)),
       )
@@ -121,9 +123,8 @@ export const send = mutation({
     if ('problem' in checked) throw new ConvexError(checked.problem)
     await openRoom(ctx, user.householdId)
     const room = await roomOf(ctx, user.householdId)
-    if (!room?.players.includes(user._id))
-      throw new ConvexError('You do not live in a house yet.')
-    if (room.players.length < 2)
+    if (!room) throw new ConvexError('You do not live in a house yet.')
+    if ((await residentsIn(ctx, user.householdId)).length < 2)
       throw new ConvexError('Nobody else lives here yet.')
     await requireBreak(ctx, user._id, room._id)
     await ctx.db.insert('messages', {

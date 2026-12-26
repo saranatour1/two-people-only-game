@@ -61,13 +61,15 @@ export async function sendAllOut(
 export async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
   const homeId = userId && (await homeIdOf(ctx, userId))
-  const mine = homeId ? await getHousehold(ctx, homeId, 'visits') : null
+  const mine = homeId
+    ? await getHousehold(ctx, homeId, 'visits', 'residents')
+    : null
   if (!userId || mine?.building === undefined) return null
   if (mine.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
     visit?.flat === flat
-      ? await getHousehold(ctx, visit.householdId, 'visits')
+      ? await getHousehold(ctx, visit.householdId, 'visits', 'residents')
       : null
   return host && isGuest(host.visits, userId)
     ? { host, mine, isGuest: true }
@@ -78,10 +80,10 @@ export const otherPeopleInside = ({
   host,
   mine,
 }: {
-  host: Household<'visits'>
+  host: Household<'residents' | 'visits'>
   mine: Household
 }) => ({
-  residents: host._id === mine._id ? [] : (host.residents ?? []),
+  residents: host._id === mine._id ? [] : host.residents,
   guests: (host.visits?.guests ?? []).filter(
     ({ householdId }) => householdId !== mine._id,
   ),

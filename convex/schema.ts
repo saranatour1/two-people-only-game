@@ -195,7 +195,7 @@ export default defineSchema({
     householdId: v.id('households'),
     building: v.optional(v.number()),
     flat: v.optional(v.number()),
-    players: v.array(v.id('users')),
+    players: v.optional(v.array(v.id('users'))),
     lit: v.boolean(),
     boxOnMat: v.boolean(),
   })
