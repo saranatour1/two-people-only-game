@@ -277,6 +277,7 @@ The forum on the phone and the computer, where players and townspeople write abo
 - **What the town writes** is in `convex/lib/forumLines.ts`: answers by topic, comebacks, and complaints about what happened in a flat. Those are picked by the `kind` of a diary event, so a feature with new kinds adds lines to `RANTS_ABOUT`.
 - **Players stay secret.** They pick a name for the forum, and not even their partner is told which one is theirs.
 - **Three reports** from different people and flats hide a post for everyone. To bring it back, set `hidden` to `false` in the `posts` table of the Convex dashboard. The reports themselves are in the `reports` table. Posts from before it still carry theirs until `npx convex run forum:moveReports` has run on that deployment and answered `next: null`.
+- **Who wrote, voted or reported** is in `userId`, or `townspersonId` for the town. A report has `householdId` too. `migrations:move` fills them once from the old `author`, `by` and `flat`, which stay on old rows and are still read. Before going back to code that does not know the new columns, run `migrations:run` with `{"fn":"migrations:gatherWriters","reset":true}` and then `{"fn":"migrations:gatherReporters","reset":true}` while this code is still online and nobody plays, and wait until both are done. After coming forward again, run `migrations:moveWriters` and `migrations:moveReporters` the same way, because a finished move does not start again.
 
 ### Insurance
 

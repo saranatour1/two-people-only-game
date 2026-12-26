@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Id } from '../_generated/dataModel'
 import type { Answer } from './forumLines.ts'
 import {
   ANY_ANSWERS,
@@ -17,12 +18,17 @@ import {
   MAX_COMMENT_LENGTH,
   MAX_POST_LENGTH,
   answerTo,
+  authorOf,
   checkName,
   checkText,
   comebackBy,
+  gatherReporter,
+  gatherWriter,
   rantAbout,
   replyTo,
+  reporterOf,
   waitSeconds,
+  writerOf,
 } from './forum.ts'
 import { findTownsperson } from './townspeople.ts'
 
@@ -91,6 +97,39 @@ test('a forum name is neither your sign-in name nor someone from the town', () =
       'problem' in checkName(name, { own: 'sara', partner: 'ben' }),
       name,
     )
+})
+
+test('who wrote a row is the same before and after it is moved, and back', () => {
+  const player = { kind: 'player' as const, id: 'u1' as Id<'users'> }
+  const town = { kind: 'townsperson' as const, id: 'pharmacist' }
+  for (const author of [player, town]) {
+    const moved = { author, ...writerOf({ author }) }
+    const { author: _, ...fresh } = moved
+    assert.deepEqual(writerOf(moved), writerOf({ author }))
+    assert.deepEqual(authorOf(fresh), author)
+    for (const row of [{ author }, moved, fresh])
+      assert.deepEqual(gatherWriter(row), {
+        author,
+        userId: undefined,
+        townspersonId: undefined,
+      })
+  }
+  assert.equal(writerOf({ author: player }).townspersonId, undefined)
+  assert.equal(writerOf({ author: town }).userId, undefined)
+  assert.equal(authorOf({}), undefined)
+})
+
+test('a report says who made it before and after it is moved, and back', () => {
+  const old = { flat: 'h1' as Id<'households'>, by: 'u1' as Id<'users'> }
+  const fresh = { householdId: old.flat, userId: old.by }
+  for (const row of [old, { ...old, ...fresh }, fresh]) {
+    assert.deepEqual(reporterOf(row), fresh)
+    assert.deepEqual(gatherReporter(row), {
+      ...old,
+      householdId: undefined,
+      userId: undefined,
+    })
+  }
 })
 
 test('people wait between two posts', () => {
