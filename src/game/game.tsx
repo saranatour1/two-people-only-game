@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { getRouteApi } from '@tanstack/react-router'
 import {
+  useConvex,
   useConvexAuth,
   useConvexConnectionState,
   useMutation,
@@ -26,7 +27,9 @@ import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
+import { startSearch, stopSearch } from './flatmate-search'
 import { codeFrom } from './invite'
+import { useCallWhileClosing } from './use-call-while-closing'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
 import { Loading } from './loading'
@@ -82,6 +85,7 @@ import { Apps } from './ui/apps'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
+import { FindFlatmate } from './ui/find-flatmate'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
 import { TouchControls } from './ui/touch-controls'
 import { TouchHud } from './ui/touch-hud'
@@ -148,6 +152,7 @@ type Sheet =
   | 'passkeys'
   | 'name'
   | 'code'
+  | 'flatmate'
   | 'invite'
   | 'evening'
   | 'add-email'
@@ -169,6 +174,8 @@ export function Game() {
   const join = useMutation(api.households.join)
   const renewCode = useMutation(api.households.renewCode)
   const skipEmail = useMutation(api.email.skip)
+  const convex = useConvex()
+  const callWhileClosing = useCallWhileClosing()
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -1062,20 +1069,34 @@ export function Game() {
           />
         )}
       {homeless && !sheet && !deciding && (
-        <div className="absolute top-4 right-4 z-20 flex gap-3.5">
-          <Button
-            className="h-11 px-4"
-            variant="outline"
-            onClick={() => setSheet('code')}
-          >
-            Enter invite code
-          </Button>
-          <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
-            <HangerIcon />
-          </IconButton>
-          <IconButton label="Leave" onClick={() => setSheet('leave')}>
-            <DoorIcon />
-          </IconButton>
+        <div className="pointer-events-none absolute top-4 right-4 left-4 z-20 flex flex-wrap-reverse justify-end gap-3.5 *:pointer-events-auto *:flex *:gap-3.5">
+          <div>
+            <Button
+              className="h-11 px-4"
+              variant="outline"
+              onClick={() => {
+                setSheet('flatmate')
+                startSearch({ convex, callWhileClosing, onRenamed: hearNames })
+              }}
+            >
+              Find a flatmate
+            </Button>
+            <Button
+              className="h-11 px-4"
+              variant="outline"
+              onClick={() => setSheet('code')}
+            >
+              Enter invite code
+            </Button>
+          </div>
+          <div>
+            <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
+              <HangerIcon />
+            </IconButton>
+            <IconButton label="Leave" onClick={() => setSheet('leave')}>
+              <DoorIcon />
+            </IconButton>
+          </div>
         </div>
       )}
 
@@ -1149,6 +1170,14 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
+      {sheet === 'flatmate' && homeless && (
+        <FindFlatmate
+          onClose={() => {
+            setSheet(null)
+            stopSearch(convex)
+          }}
+        />
+      )}
       {sheet === 'code' && homeless && (
         <OneField
           title="Move in"
@@ -1171,7 +1200,7 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
-      {home && renamed && !ownSheet && !arriving && (
+      {renamed && !arriving && (!ownSheet || sheet === 'flatmate') && (
         <RenamedSheet renamed={renamed} onClose={() => setRenamed(null)} />
       )}
       {home && !ownSheet && !renamed && !arriving && added.sheet}

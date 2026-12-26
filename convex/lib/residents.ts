@@ -3,6 +3,7 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../model/stats'
 import { FLATS_PER_BUILDING } from './catalog'
+import { endSearch, keepApart } from './flatmates'
 import { noteChange } from './changes'
 import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
@@ -113,10 +114,10 @@ export async function freeFlat(ctx: MutationCtx) {
   return { building: building + 1, flat: 0 }
 }
 
-export async function moveIn(
+export async function settleName(
   ctx: MutationCtx,
   user: User,
-  household: Household,
+  taken: string | undefined,
 ) {
   const username = await ctx.runQuery(
     components.authUsername.public.getUsername,
@@ -124,12 +125,22 @@ export async function moveIn(
   )
   const isRenamed =
     user.name === undefined && username !== null && isAd(username)
-  const others = await usersIn(ctx, household._id)
   const name = isRenamed
-    ? sillyName(Math.random, others.at(0)?.name)
+    ? sillyName(Math.random, taken)
     : (user.name ?? username ?? 'Someone')
+  if (name !== user.name) await ctx.db.patch('users', user._id, { name })
+  return { name, isRenamed }
+}
+
+export async function moveIn(
+  ctx: MutationCtx,
+  user: User,
+  household: Household,
+) {
+  const others = await usersIn(ctx, household._id)
+  const named = await settleName(ctx, user, others.at(0)?.name)
   const keeps = await keptBy(ctx, user._id)
-  await ctx.db.patch('users', user._id, { name })
+  await endSearch(ctx, user._id)
   await storeBackup(ctx, user._id, undefined)
   noteChange(ctx, household._id, { residents: others.map(({ _id }) => _id) })
   await settleIn(ctx, user._id, household._id)
@@ -150,7 +161,7 @@ export async function moveIn(
     offences: keeps?.offences,
   })
   await movedIn(ctx, { userId: user._id, householdId: household._id }, keeps)
-  return { name, isRenamed }
+  return named
 }
 
 export async function moveOut(
@@ -191,6 +202,7 @@ export async function moveOut(
     })
     return
   }
+  for (const { _id } of staying) await keepApart(ctx, user._id, _id)
   const lit = staying.some((player) => player.online)
   await patchHousehold(ctx, household, {
     ...(await freshJoinCode(ctx)),
