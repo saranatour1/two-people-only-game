@@ -1,12 +1,15 @@
 import { Migrations, runToCompletion } from '@convex-dev/migrations'
+import { getManyFrom } from 'convex-helpers/server/relationships'
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
-import type { DataModel } from './_generated/dataModel'
-import type { ActionCtx } from './_generated/server'
+import type { DataModel, Id } from './_generated/dataModel'
+import type { ActionCtx, QueryCtx } from './_generated/server'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
+import { narrowStep, widenStep } from './lib/coordinates'
 import { payMissedMilestones } from './lib/house'
+import { gatherOnline, splitOnline } from './lib/online'
 import {
   gatherParts,
   isWhollyMoved,
@@ -28,10 +31,17 @@ export const linkPlayers = migrations.define({
   migrateOne: oldPlayers.linkAgain,
 })
 
+const residentsIn = (ctx: QueryCtx, householdId: Id<'households'>) =>
+  getManyFrom(ctx.db, 'residents', 'by_householdId', householdId)
+
 export const moveHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: moveParts,
+  migrateOne: async (ctx, household) => {
+    await moveParts(ctx, household)
+    for (const who of await residentsIn(ctx, household._id))
+      await splitOnline(ctx, who)
+  },
 })
 
 export const payMilestones = migrations.define({
@@ -44,7 +54,23 @@ export const payMilestones = migrations.define({
 export const gatherHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: gatherParts,
+  migrateOne: async (ctx, household) => {
+    await gatherParts(ctx, household)
+    for (const who of await residentsIn(ctx, household._id))
+      await gatherOnline(ctx, who)
+  },
+})
+
+export const moveSteps = migrations.define({
+  table: 'coordinates',
+  batchSize: 20,
+  migrateOne: narrowStep,
+})
+
+export const gatherSteps = migrations.define({
+  table: 'coordinates',
+  batchSize: 20,
+  migrateOne: widenStep,
 })
 
 export const run = migrations.runner()
@@ -65,6 +91,12 @@ export const move = internalAction({
       internal.migrations.moveHomes,
       { cursor: null },
     )
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.moveSteps,
+      { cursor: null },
+    )
     let moved = 0
     let cursor: string | null = null
     do {
@@ -83,6 +115,21 @@ export const move = internalAction({
       { cursor: null },
     )
     return { moved }
+  },
+})
+
+export const gather = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    for (const migration of [
+      internal.migrations.gatherHomes,
+      internal.migrations.gatherSteps,
+    ])
+      await runToCompletion(ctx, components.migrations, migration, {
+        cursor: null,
+      })
+    return null
   },
 })
 
