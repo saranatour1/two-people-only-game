@@ -1,5 +1,3 @@
-const PARKED = ['forum'] as const
-export type Parked = (typeof PARKED)[number]
+const PARKED: ReadonlyArray<string> = []
 
-export const isParked = (feature: string): feature is Parked =>
-  PARKED.some((name) => name === feature)
+export const isParked = (feature: string) => PARKED.includes(feature)

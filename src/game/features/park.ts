@@ -1,19 +1,17 @@
 import { isHere } from '../../../convex/lib/arrivals.ts'
 import type { ArrivalId } from '../../../convex/lib/arrivals'
 import { isParked } from '../../../convex/lib/parked.ts'
-import type { Parked } from '../../../convex/lib/parked'
 import type { Place } from '../world/levels'
 import type { Additions, FeatureGame } from './feature'
 
 type Partly = 'favours' | 'death' | 'police'
 type Waits = Exclude<ArrivalId, Partly> | 'benefits' | 'tax'
 
-const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
+const LEFT: Record<Waits, ReadonlyArray<keyof Additions>> = {
   benefits: [],
   doner: ['scenes', 'blocks'],
   driving: ['scenes', 'blocks'],
   family: ['scenes', 'blocks'],
-  forum: [],
   offices: ['scenes', 'blocks'],
   tax: ['scenes'],
   tiergarten: ['scenes', 'blocks'],

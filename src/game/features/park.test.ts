@@ -14,8 +14,8 @@ const added: Additions = {
   sheet: 'open',
 }
 
-test('a parked feature leaves nothing to press', () => {
-  assert.deepEqual(park('forum', added, false), {})
+test('a feature that is off leaves nothing to press', () => {
+  assert.deepEqual(park('benefits', added, false), {})
 })
 
 test('it stays while money is on its way, and lets you out of its rooms', () => {
@@ -35,13 +35,9 @@ test('what the two of you need is never parked', () => {
     'museum',
     'insurance',
     'air',
+    'forum',
   ])
     assert.equal(isParked(name), false)
-})
-
-test('a parked feature sleeps', () => {
-  assert.equal(isAwake('forum', { place: 'flat' }), false)
-  assert.equal(isAwake('forum', { place: 'town' }), false)
 })
 
 test('a feature is off until its evening, and what stands in town stays', () => {
@@ -49,7 +45,7 @@ test('a feature is off until its evening, and what stands in town stays', () => 
   assert.equal(offName('doner', house()), 'doner')
   assert.equal(offName('doner', house('doner')), null)
   assert.equal(offName('benefits', house('offices')), null)
-  assert.equal(offName('forum', house('forum')), 'forum')
+  assert.equal(offName('forum', house()), null)
   assert.equal(offName('museum', house()), null)
   assert.equal(offName('insurance', house()), null)
   assert.equal(offName('air', house()), null)

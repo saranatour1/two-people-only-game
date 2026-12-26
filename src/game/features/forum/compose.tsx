@@ -76,14 +76,14 @@ export function Compose({
         }}
         className={area}
       />
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {!name && text && (
           <Input
             aria-label="Your name here"
             placeholder="A name nobody knows is yours"
             maxLength={FORUM_NAME_LENGTH.max}
             autoComplete="off"
-            className="mr-auto h-9 max-w-72"
+            className="mr-auto h-9 sm:w-72"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
           />
