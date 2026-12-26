@@ -197,6 +197,18 @@ test('changing an old home moves what was changed', async () => {
   assert.equal((await homes.get()).bath.cleanAt, 8)
 })
 
+test('rows with a column for each field are split when a home is moved', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
+  toRows('bath', bath).forEach((row, at) =>
+    tables.activities.push({ ...row, _id: `wide${at}`, householdId: 'h' }),
+  )
+  assert.ok(isSameValue((await homes.get()).bath, bath))
+  await moveParts({ db } as never, tables.households[0] as never)
+  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
+  assert.ok(tables.activities.every((row) => !('wet' in row)))
+  assert.ok(tables.levels.some(({ name }) => name === 'bath.wash.wet'))
+})
+
 test('refuses to move a home that would come out different', async () => {
   const { db } = fake({ _id: 'h' })
   const strange = { _id: 'h', bath: { ...bath, bubbles: 3 } }
