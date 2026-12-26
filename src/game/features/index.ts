@@ -26,6 +26,7 @@ import { museum } from './museum'
 import { obsessions } from './obsessions'
 import { offices } from './offices'
 import { asNew, isAwake, isInside, offName, park } from './park'
+import { passkeys } from './passkeys'
 import { people } from './people'
 import { police } from './police'
 import { rental } from './rental'
@@ -89,6 +90,7 @@ const FEATURES = {
   toes,
   milestones,
   sound,
+  passkeys,
 } satisfies Record<string, Feature>
 export type FeatureName = keyof typeof FEATURES
 
