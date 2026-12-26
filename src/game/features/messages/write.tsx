@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { useRef, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { api } from '~/lib/api'
 import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
@@ -67,22 +67,8 @@ function Field({
   onSend: (message: string) => Promise<unknown>
 }) {
   const { problem, run } = useAction()
-  const [message, setMessage] = useState(
-    () => drafts.current.get(draftKey) ?? '',
-  )
-  const change = (text: string) => {
-    drafts.current.set(draftKey, text)
-    setMessage(text)
-  }
-  const before = useRef<Promise<unknown>>(Promise.resolve())
-  const submit = async () => {
-    change('')
-    const sending = before.current.then(() => run(() => onSend(message)))
-    before.current = sending
-    if (await sending) return
-    const since = drafts.current.get(draftKey)
-    change(since ? `${message} ${since}` : message)
-  }
+  const current = () => drafts.get(draftKey)
+  const message = useSyncExternalStore(drafts.subscribe, current, current)
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
     if (event.key === 'Enter' && event.repeat) event.preventDefault()
@@ -96,7 +82,8 @@ function Field({
       className="grid gap-1.5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (message.trim()) void submit()
+        if (message.trim())
+          void drafts.send(draftKey, (text) => run(() => onSend(text)))
         else onLeave?.(event.currentTarget)
       }}
     >
@@ -115,7 +102,7 @@ function Field({
           className="peer h-10 pr-18 focus:pr-2.5"
           value={message}
           onFocus={onFocus}
-          onChange={(event) => change(event.target.value)}
+          onChange={(event) => drafts.set(draftKey, event.target.value)}
           onKeyDown={press}
         />
         {shortcut && (
