@@ -51,6 +51,10 @@ function fake(household: Row) {
       { _id: 'on', householdId: 'h', kind: 'online', userId: anna },
       { _id: 'bed', householdId: 'h', kind: 'bedtime', userId: ben },
     ],
+    levels: [],
+    items: [],
+    notes: [],
+    coordinates: [],
   }
   const written: Array<string> = []
   let last = 0
@@ -81,7 +85,7 @@ function fake(household: Row) {
       },
     }),
     insert: async (table: string, row: Row) => {
-      written.push(`insert ${row.kind}`)
+      written.push(`insert ${row.kind ?? row.name}`)
       tables[table].push({ ...row, _id: `new${last++}`, _creationTime: last })
     },
     patch: async (table: string, id: string, change: Row) => {
@@ -92,7 +96,7 @@ function fake(household: Row) {
       }
     },
     replace: async (table: string, id: string, row: Row) => {
-      written.push(`replace ${row.kind}`)
+      written.push(`replace ${row.kind ?? row.name}`)
       tables[table][at(table, id)] = { ...row, _id: id, _creationTime: 1 }
     },
     delete: async (table: string, id: string) => {
@@ -164,11 +168,14 @@ test('a new home keeps its bath in rows and not in the home', async () => {
   const { homes, tables, written } = fake({ _id: 'h', wallet: 5 })
   assert.equal((await homes.get()).bath, undefined)
   await homes.patch({ bath: { cleanAt: 1 } })
-  assert.deepEqual(written, ['insert bath.coat'])
+  assert.deepEqual(written, ['insert bath.coat.cleanAt'])
   assert.deepEqual(tables.households, [{ _id: 'h', wallet: 5 }])
   assert.equal((await homes.get()).bath.cleanAt, 1)
   await homes.patch({ wallet: 4, bath: { cleanAt: 2 } })
-  assert.deepEqual(written.slice(1), ['replace bath.coat', 'patch households'])
+  assert.deepEqual(written.slice(1), [
+    'replace bath.coat.cleanAt',
+    'patch households',
+  ])
 })
 
 test('an old home is read as it was until it is moved', async () => {
@@ -188,6 +195,18 @@ test('changing an old home moves what was changed', async () => {
   await homes.patch({ bath: { ...bath, cleanAt: 8 } })
   assert.deepEqual(tables.households[0].movedParts, ['bath'])
   assert.equal((await homes.get()).bath.cleanAt, 8)
+})
+
+test('rows with a column for each field are split when a home is moved', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
+  toRows('bath', bath).forEach((row, at) =>
+    tables.activities.push({ ...row, _id: `wide${at}`, householdId: 'h' }),
+  )
+  assert.ok(isSameValue((await homes.get()).bath, bath))
+  await moveParts({ db } as never, tables.households[0] as never)
+  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
+  assert.ok(tables.activities.every((row) => !('wet' in row)))
+  assert.ok(tables.levels.some(({ name }) => name === 'bath.wash.wet'))
 })
 
 test('refuses to move a home that would come out different', async () => {

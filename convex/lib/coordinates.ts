@@ -1,4 +1,3 @@
-import { getOneFrom } from 'convex-helpers/server/relationships'
 import type { Infer } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
@@ -10,10 +9,16 @@ export type Spot = Infer<typeof spotValidator>
 export type Going = Infer<typeof goingValidator>
 export type Spotted = { _id: Id<'users'>; spot?: Spot }
 export type Step = { spot: Spot; going: Going | null }
-type Coordinates = Omit<Doc<'coordinates'>, '_id' | '_creationTime'>
+type PersonRow = Extract<Doc<'coordinates'>, { carrying: unknown }>
+type Coordinates = Omit<PersonRow, '_id' | '_creationTime'>
 
-export const coordinatesRow = (ctx: QueryCtx, userId: Id<'users'>) =>
-  getOneFrom(ctx.db, 'coordinates', 'by_userId_and_place', userId, 'userId')
+export const coordinatesRow = async (ctx: QueryCtx, userId: Id<'users'>) =>
+  (await ctx.db
+    .query('coordinates')
+    .withIndex('by_userId_and_place', (q) =>
+      q.eq('userId', userId).gt('place', undefined),
+    )
+    .unique()) as PersonRow | null
 
 export const asRow = (
   userId: Id<'users'>,
@@ -145,7 +150,7 @@ export async function neighboursIn(
             q.eq('userId', userId).eq('place', place),
           )
           .unique()
-        return row && { userId, ...asStep(row) }
+        return row && { userId, ...asStep(row as PersonRow) }
       }),
     ),
   )

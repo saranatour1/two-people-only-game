@@ -1,30 +1,48 @@
 import { internal } from '../_generated/api'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { activityOf } from './activities'
-import type { Activity } from './activities'
 import type { Resident } from './features'
 
-type Online = Pick<Activity<'online'>, 'endsAt' | 'nextCheckAt'>
+type Online = { endsAt: number; nextCheckAt: number }
 
-export const onlineOf = (ctx: QueryCtx, who: Resident) =>
+export const onlineRow = (ctx: QueryCtx, who: Resident) =>
   activityOf(ctx, 'online', who)
+
+const checkRow = (ctx: QueryCtx, who: Resident) =>
+  activityOf(ctx, 'onlineCheck', who)
+
+export async function onlineOf(
+  ctx: QueryCtx,
+  who: Resident,
+): Promise<Online | null> {
+  const [row, check] = await Promise.all([
+    onlineRow(ctx, who),
+    checkRow(ctx, who),
+  ])
+  if (!row) return null
+  const nextCheckAt = check?.endsAt ?? row.nextCheckAt ?? row.endsAt
+  return { endsAt: row.endsAt, nextCheckAt }
+}
+
+async function store(
+  ctx: MutationCtx,
+  who: Resident,
+  kind: 'online' | 'onlineCheck',
+  endsAt: number,
+): Promise<void> {
+  const row = await activityOf(ctx, kind, who)
+  if (row?.endsAt === endsAt) return
+  if (row) await ctx.db.patch('activities', row._id, { endsAt })
+  else await ctx.db.insert('activities', { ...who, kind, endsAt })
+}
 
 export async function storeOnline(
   ctx: MutationCtx,
   who: Resident,
   { endsAt, nextCheckAt }: Online,
 ): Promise<void> {
-  const row = await onlineOf(ctx, who)
-  if (row) {
-    await ctx.db.patch('activities', row._id, { endsAt, nextCheckAt })
-    return
-  }
-  await ctx.db.insert('activities', {
-    ...who,
-    kind: 'online',
-    endsAt,
-    nextCheckAt,
-  })
+  await store(ctx, who, 'online', endsAt)
+  await store(ctx, who, 'onlineCheck', nextCheckAt)
 }
 
 export async function stayUntil(
@@ -43,8 +61,8 @@ export async function endOnline(
   ctx: MutationCtx,
   who: Resident,
 ): Promise<void> {
-  const row = await onlineOf(ctx, who)
-  if (row) await ctx.db.delete('activities', row._id)
+  const rows = [await onlineRow(ctx, who), await checkRow(ctx, who)]
+  for (const row of rows) if (row) await ctx.db.delete('activities', row._id)
 }
 
 export async function extendVisit(
@@ -52,9 +70,9 @@ export async function extendVisit(
   who: Resident,
   endsAt: number,
 ): Promise<boolean> {
-  const row = await onlineOf(ctx, who)
+  const online = await onlineOf(ctx, who)
   const now = Date.now()
-  if (!row || row.endsAt <= now || row.nextCheckAt <= now) return false
-  await ctx.db.patch('activities', row._id, { endsAt })
+  if (!online || online.endsAt <= now || online.nextCheckAt <= now) return false
+  await store(ctx, who, 'online', endsAt)
   return true
 }

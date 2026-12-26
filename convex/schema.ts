@@ -7,6 +7,8 @@ import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
 import { ROWS } from './lib/rows/index'
 import { rowsOf } from './lib/rows/rowsOf'
+import { namesIn } from './lib/parts/tables'
+import type { TableName } from './lib/parts/tables'
 import { goingValidator, placeValidator, spotValidator } from './lib/spot'
 import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
@@ -93,6 +95,14 @@ const ofResident = {
   userId: v.id('users'),
 }
 
+const ofHome = {
+  householdId: v.id('households'),
+  userId: v.optional(v.id('users')),
+}
+
+const namesOf = (table: TableName) =>
+  v.union(...namesIn(table).map((name) => v.literal(name)))
+
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -164,12 +174,26 @@ export default defineSchema({
         ...ofResident,
         kind: v.literal('online'),
         endsAt: v.number(),
-        nextCheckAt: v.number(),
+        nextCheckAt: v.optional(v.number()),
       }),
       v.object({
         ...ofResident,
         kind: v.literal('bedtime'),
         endsAt: v.number(),
+      }),
+      v.object({
+        ...ofResident,
+        kind: v.literal('onlineCheck'),
+        endsAt: v.number(),
+      }),
+      v.object({
+        ...ofHome,
+        kind: namesOf('activities'),
+        name: v.optional(v.string()),
+        status: v.optional(v.string()),
+        startedAt: v.optional(v.number()),
+        endsAt: v.optional(v.number()),
+        position: v.optional(v.number()),
       }),
       ...rowsOf(ROWS),
     ),
@@ -179,20 +203,70 @@ export default defineSchema({
     'userId',
   ]),
 
-  coordinates: defineTable({
-    userId: v.id('users'),
-    place: placeValidator,
-    x: v.number(),
-    z: v.number(),
-    turn: v.number(),
-    carrying: v.nullable(v.string()),
-    gesture: v.optional(v.string()),
-    gestureCount: v.optional(v.number()),
+  levels: defineTable({
+    ...ofHome,
+    name: namesOf('levels'),
+    amount: v.optional(v.number()),
     measuredAt: v.optional(v.number()),
-    speedX: v.optional(v.number()),
-    speedZ: v.optional(v.number()),
-    turnSpeed: v.optional(v.number()),
-  }).index('by_userId_and_place', ['userId', 'place']),
+    position: v.optional(v.number()),
+  }).index('by_householdId_and_name_and_userId', [
+    'householdId',
+    'name',
+    'userId',
+  ]),
+
+  items: defineTable({
+    ...ofHome,
+    place: namesOf('items'),
+    itemId: v.optional(v.string()),
+    count: v.optional(v.number()),
+    position: v.optional(v.number()),
+  }).index('by_householdId_and_place_and_userId', [
+    'householdId',
+    'place',
+    'userId',
+  ]),
+
+  notes: defineTable({
+    ...ofHome,
+    topic: namesOf('notes'),
+    text: v.string(),
+    writtenAt: v.optional(v.number()),
+    position: v.optional(v.number()),
+  }).index('by_householdId_and_topic_and_userId', [
+    'householdId',
+    'topic',
+    'userId',
+  ]),
+
+  coordinates: defineTable(
+    v.union(
+      v.object({
+        userId: v.id('users'),
+        place: placeValidator,
+        x: v.number(),
+        z: v.number(),
+        turn: v.number(),
+        carrying: v.nullable(v.string()),
+        gesture: v.optional(v.string()),
+        gestureCount: v.optional(v.number()),
+        measuredAt: v.optional(v.number()),
+        speedX: v.optional(v.number()),
+        speedZ: v.optional(v.number()),
+        turnSpeed: v.optional(v.number()),
+      }),
+      v.object({
+        ...ofHome,
+        thing: namesOf('coordinates'),
+        x: v.optional(v.number()),
+        z: v.optional(v.number()),
+        turn: v.optional(v.number()),
+        position: v.optional(v.number()),
+      }),
+    ),
+  )
+    .index('by_userId_and_place', ['userId', 'place'])
+    .index('by_householdId_and_thing', ['householdId', 'thing']),
 
   backups: defineTable({
     userId: v.id('users'),

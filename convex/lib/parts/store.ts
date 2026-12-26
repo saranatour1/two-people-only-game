@@ -3,44 +3,67 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
+import { TABLES, isWide, join, split, tablesOf } from './tables.ts'
+import type { Placed, Row, TableName } from './tables.ts'
 
 type Household = Doc<'households'>
 type HouseholdId = Id<'households'>
-type Row = Doc<'activities'>
-type NewRow = { kind: string } & Record<string, unknown>
+type NewRow = Row
 type Changes = Record<string, unknown>
 type Reader = Pick<QueryCtx['db'], 'get' | 'query'>
 type Writer = MutationCtx['db']
 
-const CHANGE_WITHOUT_THE_HOME = ['bedtime', 'online'] as const
+const CHANGE_WITHOUT_THE_HOME = ['bedtime', 'online', 'onlineCheck'] as const
+const INDEXES = {
+  activities: 'by_householdId_and_kind_and_userId',
+  levels: 'by_householdId_and_name_and_userId',
+  items: 'by_householdId_and_place_and_userId',
+  notes: 'by_householdId_and_topic_and_userId',
+  coordinates: 'by_householdId_and_thing',
+} as const satisfies Record<TableName, string>
+const TABLE_NAMES = Object.keys(TABLES) as Array<TableName>
 const parts = Object.entries(PARTS) as Array<[PartName, Part]>
 const PART_NAMES = parts.map(([name]) => name)
 
 async function rowsBetween(
   db: Reader,
+  table: TableName,
   householdId: HouseholdId,
   from: string | undefined,
   to: string | undefined,
-): Promise<Array<Row>> {
-  return await db
-    .query('activities')
-    .withIndex('by_householdId_and_kind_and_userId', (q) => {
+): Promise<Array<Placed>> {
+  const field = TABLES[table]
+  const rows = await db
+    .query(table as 'activities')
+    .withIndex(INDEXES[table] as (typeof INDEXES)['activities'], (q) => {
       const home = q.eq('householdId', householdId)
-      const after = from ? home.gt('kind', from as Row['kind']) : home
-      return to ? (after as typeof home).lt('kind', to as Row['kind']) : after
+      const after = from ? home.gt(field as 'kind', from as never) : home
+      return to
+        ? (after as typeof home).lt(field as 'kind', to as never)
+        : after
     })
     .collect()
+  return rows.map((row) => ({ table, row }))
 }
 
 async function rowsOfHome(
   db: Reader,
   householdId: HouseholdId,
-): Promise<Array<Row>> {
-  const between = await Promise.all(
-    [undefined, ...CHANGE_WITHOUT_THE_HOME].map((from, at) =>
-      rowsBetween(db, householdId, from, CHANGE_WITHOUT_THE_HOME[at]),
+): Promise<Array<Placed>> {
+  const between = await Promise.all([
+    ...[undefined, ...CHANGE_WITHOUT_THE_HOME].map((from, at) =>
+      rowsBetween(
+        db,
+        'activities',
+        householdId,
+        from,
+        CHANGE_WITHOUT_THE_HOME[at],
+      ),
     ),
-  )
+    ...TABLE_NAMES.filter((table) => table !== 'activities').map((table) =>
+      rowsBetween(db, table, householdId, undefined, undefined),
+    ),
+  ])
   return between.flat()
 }
 
@@ -48,14 +71,24 @@ const rowsOfPart = async (
   db: Reader,
   householdId: HouseholdId,
   name: PartName,
-) => await rowsBetween(db, householdId, `${name}.`, `${name}/`)
+): Promise<Array<Placed>> => {
+  const found = await Promise.all(
+    tablesOf(name).map((table) =>
+      rowsBetween(db, table, householdId, `${name}.`, `${name}/`),
+    ),
+  )
+  return found.flat()
+}
 
-const isOf = (name: PartName) => (row: Row) => row.kind.startsWith(`${name}.`)
+const isOf =
+  (name: PartName) =>
+  ({ table, row }: Placed) =>
+    row[TABLES[table]].startsWith(`${name}.`)
 
 export const fromRows = (name: PartName, rows: ReadonlyArray<Row>): unknown => {
   const { fromRows: from } = PARTS[name] as Part
   return from(
-    new Proxy({} as Record<string, Array<Row>>, {
+    new Proxy({} as Parameters<typeof from>[0], {
       get: (_, kind) =>
         rows.filter((row) => row.kind === `${name}.${String(kind)}`),
     }),
@@ -84,11 +117,13 @@ const isMoved = (household: Household, name: PartName) =>
 const partOf = (
   household: Household,
   name: PartName,
-  rows: ReadonlyArray<Row>,
+  rows: ReadonlyArray<Placed>,
 ): unknown => {
   if (!isMoved(household, name)) return household[name]
   const own = rows.filter(isOf(name))
-  return own.length > 0 ? fromRows(name, own) : undefined
+  if (own.length === 0) return undefined
+  const whole = own.some(isWide) ? own.map(({ row }) => row) : join(name, own)
+  return fromRows(name, whole)
 }
 
 const contentOf = ({
@@ -105,9 +140,10 @@ const contentOf = ({
 
 export function changesBetween(
   before: ReadonlyArray<Row>,
-  after: ReadonlyArray<NewRow>,
+  after: ReadonlyArray<Row>,
+  field: string,
 ) {
-  const left = new Map(before.map((row) => [row._id, row]))
+  const left = new Map<string, Row>(before.map((row) => [row._id, row]))
   const take = (fits: (row: Row) => boolean) => {
     const found = [...left.values()].find(fits)
     if (found) left.delete(found._id)
@@ -116,13 +152,11 @@ export function changesBetween(
   const changed = after.filter(
     (row) => !take((one) => contentOf(one) === contentOf(row)),
   )
-  const added: Array<NewRow> = []
-  const replaced: Array<[Id<'activities'>, NewRow]> = []
+  const added: Array<Row> = []
+  const replaced: Array<[string, Row]> = []
   for (const row of changed) {
     const old = take(
-      (one) =>
-        one.kind === row.kind &&
-        ('userId' in one ? one.userId : undefined) === row.userId,
+      (one) => one[field] === row[field] && one.userId === row.userId,
     )
     if (old) replaced.push([old._id, row])
     else added.push(row)
@@ -133,19 +167,32 @@ export function changesBetween(
 async function storeRows(
   db: Writer,
   householdId: HouseholdId,
-  before: ReadonlyArray<Row>,
-  after: ReadonlyArray<NewRow>,
+  before: ReadonlyArray<Placed>,
+  after: ReadonlyArray<Placed>,
 ): Promise<void> {
-  const { added, replaced, removed } = changesBetween(before, after)
-  const full = (row: NewRow) => ({ ...row, householdId }) as never
-  await Promise.all([
-    ...removed.map((rowId) => db.delete('activities', rowId)),
-    ...replaced.map(([rowId, row]) =>
-      db.replace('activities', rowId, full(row)),
-    ),
-    ...added.map((row) => db.insert('activities', full(row))),
-  ])
+  const inTable = (rows: ReadonlyArray<Placed>, table: TableName) =>
+    rows.filter((one) => one.table === table).map(({ row }) => row)
+  const full = (row: Row) => ({ ...row, householdId }) as never
+  await Promise.all(
+    TABLE_NAMES.flatMap((table) => {
+      const { added, replaced, removed } = changesBetween(
+        inTable(before, table),
+        inTable(after, table),
+        TABLES[table],
+      )
+      return [
+        ...removed.map((rowId) => db.delete(table, rowId as never)),
+        ...replaced.map(([rowId, row]) =>
+          db.replace(table, rowId as never, full(row)),
+        ),
+        ...added.map((row) => db.insert(table, full(row))),
+      ]
+    }),
+  )
 }
+
+const placedRows = (name: PartName, value: unknown) =>
+  split(name, toRows(name, value))
 
 const withoutParts = (household: Changes): Changes =>
   Object.fromEntries(
@@ -162,8 +209,8 @@ const partAt = (key: string) => key.split('/') as [HouseholdId, PartName]
 
 export function withParts<Db extends Reader>(db: Db) {
   const homes = new Map<string, Household | null>()
-  const wholeHomes = new Map<string, Promise<Array<Row>>>()
-  const known = new Map<string, Array<Row>>()
+  const wholeHomes = new Map<string, Promise<Array<Placed>>>()
+  const known = new Map<string, Array<Placed>>()
   const writer = db as unknown as Writer
 
   const homeAt = async (householdId: HouseholdId) => {
@@ -217,7 +264,7 @@ export function withParts<Db extends Reader>(db: Db) {
     const movedParts = [...(household.movedParts ?? []), name]
     if (isOld) homes.set(householdId, { ...household, movedParts })
     await Promise.all([
-      storeRows(writer, householdId, rows, toRows(name, value)),
+      storeRows(writer, householdId, rows, placedRows(name, value)),
       isOld && writer.patch('households', householdId, { movedParts }),
     ])
   }
@@ -249,15 +296,15 @@ export function withParts<Db extends Reader>(db: Db) {
         writer,
         householdId,
         rows.filter(isOf(name)),
-        toRows(name, value[name]),
+        placedRows(name, value[name]),
       )
   }
 
   const remove = async (table: string, id: string) => {
     if (table === 'households') {
       forget()
-      for (const { _id } of await rowsOfHome(db, id as HouseholdId))
-        await writer.delete('activities', _id)
+      for (const { table: own, row } of await rowsOfHome(db, id as HouseholdId))
+        await writer.delete(own, row._id)
     }
     await writer.delete(table as never, id as never)
   }
@@ -298,19 +345,25 @@ export async function moveParts(
   { db }: MutationCtx,
   household: Household,
 ): Promise<void> {
-  const left = PART_NAMES.filter((name) => !isMoved(household, name))
+  const stored = await rowsOfHome(db, household._id)
+  const isOld = (name: PartName) => !isMoved(household, name)
+  const isToSplit = (name: PartName) =>
+    stored.some((one) => isOf(name)(one) && isWide(one))
+  const left = PART_NAMES.filter((name) => isOld(name) || isToSplit(name))
   if (left.length === 0) return
   for (const name of left) {
-    const rows = toRows(name, household[name])
-    const again = fromRows(name, rows as never)
+    const value = partOf(household, name, stored)
+    const rows = placedRows(name, value)
     const { forgets }: Part = PARTS[name]
-    if (!isSameValue(household[name], again, forgets))
+    if (!isSameValue(value, fromRows(name, join(name, rows)), forgets))
       throw new Error(`${name} of ${household._id} would change by moving.`)
-    await storeRows(db, household._id, [], rows)
+    await storeRows(db, household._id, stored.filter(isOf(name)), rows)
   }
-  await db.patch('households', household._id, {
-    movedParts: [...(household.movedParts ?? []), ...left],
-  })
+  const movedParts = [
+    ...(household.movedParts ?? []),
+    ...left.filter((name) => isOld(name)),
+  ]
+  await db.patch('households', household._id, { movedParts })
 }
 
 export async function gatherParts(
@@ -324,7 +377,7 @@ export async function gatherParts(
     ),
     movedParts: undefined,
   })
-  for (const row of rows)
-    if (PART_NAMES.some((name) => isOf(name)(row)))
-      await db.delete('activities', row._id)
+  for (const one of rows)
+    if (PART_NAMES.some((name) => isOf(name)(one)))
+      await db.delete(one.table, one.row._id)
 }
