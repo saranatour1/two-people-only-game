@@ -18,7 +18,7 @@ export type Species = 'cat' | 'dog'
 
 const washValidator = v.object({
   by: v.id('users'),
-  since: v.number(),
+  since: v.optional(v.number()),
   until: v.number(),
   wet: v.number(),
   foam: v.number(),

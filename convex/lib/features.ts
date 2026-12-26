@@ -27,6 +27,7 @@ import * as walkies from '../walkies'
 import { arrivedIn, isHere } from './arrivals'
 import { isParked } from './parked'
 import type { Keeps } from './users'
+import { getHousehold } from './household'
 
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 
@@ -100,7 +101,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
 }
 
 export async function oneEvent(ctx: MutationCtx, who: Resident): Promise<void> {
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   if (!household) return
   const arrived = arrivedIn(household)
   const events = Object.entries(features()).flatMap(([name, { event }]) =>

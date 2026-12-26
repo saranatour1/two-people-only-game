@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import {
@@ -21,7 +21,7 @@ import { affectionAfter } from './lib/care'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { FOND, petAngerNow, ventedAt, withPetMood } from './lib/petAnger'
 import type { PetMood } from './lib/petAnger'
@@ -34,20 +34,26 @@ import { homeQuery, homeView } from './lib/homeView'
 import { userOf } from './lib/users'
 import type { Player } from './lib/users'
 import type { Spotted } from './lib/coordinates'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const AFFECTION_FOR_SCOLDING = -3
 
-type Anger = NonNullable<Doc<'households'>['anger']>
+type Anger = NonNullable<Household['anger']>
 
 export const hooks: Hooks<'anger'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const { anger } = (await ctx.db.get('households', householdId))!
+    const { anger } = (await getHousehold(ctx, householdId))!
     if (!anger) return undefined
     const { [userId]: _, ...gifts } = anger.gifts ?? {}
     const { [userId]: _mood, ...petMoods } = anger.petMoods ?? {}
-    await ctx.db.patch('households', householdId, {
-      anger: { gifts, petMoods, vaseAt: anger.vaseAt },
-    })
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      {
+        anger: { gifts, petMoods, vaseAt: anger.vaseAt },
+      },
+    )
     return undefined
   },
 }
@@ -57,10 +63,14 @@ async function patchAnger(
   householdId: Id<'households'>,
   change: (anger: Anger) => Partial<Anger>,
 ) {
-  const { anger = {} } = (await ctx.db.get('households', householdId))!
-  await ctx.db.patch('households', householdId, {
-    anger: { ...anger, ...change(anger) },
-  })
+  const { anger = {} } = (await getHousehold(ctx, householdId))!
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    {
+      anger: { ...anger, ...change(anger) },
+    },
+  )
 }
 
 const patchMood = (
@@ -79,7 +89,7 @@ export async function feelAboutPet(
   userId: Id<'users'>,
   change: (mood: PetMood) => PetMood,
 ): Promise<void> {
-  const before = (await ctx.db.get('households', householdId))?.anger?.petMoods
+  const before = (await getHousehold(ctx, householdId))?.anger?.petMoods
   const petMoods = withPetMood(before, userId, change)
   if (petMoods !== before)
     await patchAnger(ctx, householdId, () => ({ petMoods }))
@@ -101,7 +111,7 @@ const play = (
 
 async function partnerOf(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   userId: Id<'users'>,
 ) {
   const residents = await residentsOf(ctx, household._id)
@@ -110,7 +120,7 @@ async function partnerOf(
 
 async function requirePartner(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   userId: Id<'users'>,
 ) {
   const partner = await partnerOf(ctx, household, userId)
@@ -120,7 +130,7 @@ async function requirePartner(
 
 async function requireNearby(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   user: Spotted,
 ) {
   const partner = await requirePartner(ctx, household, user._id)
@@ -147,7 +157,7 @@ export async function annoyPartner(
 ): Promise<void> {
   const user = await userOf(ctx, userId)
   const household =
-    user?.householdId && (await ctx.db.get('households', user.householdId))
+    user?.householdId && (await getHousehold(ctx, user.householdId))
   const partner = household && (await partnerOf(ctx, household, userId))
   if (!partner) return
   await patchMood(ctx, household._id, partner._id, (mood) =>
@@ -283,7 +293,7 @@ export const actOutAtPet = mutation({
 
 function notices(
   player: Player & Spotted,
-  household: Doc<'households'>,
+  household: Household,
   places: ReadonlyArray<string>,
 ) {
   const { state } = doingOf(player, household, Date.now())

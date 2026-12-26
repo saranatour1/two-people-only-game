@@ -24,6 +24,8 @@ import {
   userOf,
   usersIn,
 } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -63,7 +65,7 @@ export const create = mutation({
       deliveries: [],
       clock: {},
     })
-    const household = (await ctx.db.get('households', householdId))!
+    const household = (await getHousehold(ctx, householdId))!
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
     await scheduleNeedAlarm(ctx, householdId, 'food', household.needs.food)
@@ -117,7 +119,7 @@ export const join = mutation({
     if (user.householdId) {
       if (!args.leaveCurrent)
         throw new ConvexError('You already live somewhere.')
-      const old = await ctx.db.get('households', user.householdId)
+      const old = await getHousehold(ctx, user.householdId)
       if (old) await moveOut(ctx, user, old)
     }
     const { name, isRenamed } = await moveIn(ctx, user, household)
@@ -139,7 +141,7 @@ export const renewCode = mutation({
     const players = await usersIn(ctx, household._id)
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live here.')
-    await ctx.db.patch('households', household._id, await freshJoinCode(ctx))
+    await patchHousehold(ctx, household, await freshJoinCode(ctx))
     return null
   },
 })
@@ -150,7 +152,7 @@ export const expireCode = internalMutation({
   handler: async (ctx, { joinCode }) => {
     const household = await findByCode(ctx, joinCode)
     if (household)
-      await ctx.db.patch('households', household._id, {
+      await patchHousehold(ctx, household, {
         joinCodeExpiresAt: undefined,
       })
     return null
@@ -184,7 +186,7 @@ export const clearDiary = internalMutation({
   },
 })
 
-export async function houseOf(ctx: QueryCtx, house: Doc<'households'>) {
+export async function houseOf(ctx: QueryCtx, house: Household) {
   const players = await playersIn(ctx, house._id)
   const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
@@ -238,9 +240,7 @@ export const current = query({
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))
     const house =
-      user &&
-      user.householdId &&
-      (await ctx.db.get('households', user.householdId))
+      user && user.householdId && (await getHousehold(ctx, user.householdId))
     return house ? await houseOf(ctx, house) : null
   },
 })

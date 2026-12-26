@@ -1,9 +1,9 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import { requireHome } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { FOLK } from './lib/people'
 import {
   BELIEVED,
@@ -21,9 +21,11 @@ import {
 } from './lib/witnesses'
 import { inWordsOfFlat, knownTo, nameOf, pick } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 function wouldTell(
-  household: Doc<'households'>,
+  household: Household,
   userId: Id<'users'>,
   personId: string,
 ) {

@@ -12,6 +12,8 @@ import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
 import { forgetOldPresence } from './lib/oldPlayers'
 import { forgetUser } from './lib/users'
+import { getHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const BATCH = 200
 
@@ -23,7 +25,7 @@ export const remove = mutation({
     if (refused) return refused
 
     const household =
-      user.householdId && (await ctx.db.get('households', user.householdId))
+      user.householdId && (await getHousehold(ctx, user.householdId))
     if (household) await moveOut(ctx, user, household)
     await forgetSpot(ctx, user._id)
     await forgetOldPresence(ctx, user._id)
@@ -104,7 +106,7 @@ async function forgetInDiary(
     cursor,
   }: { householdId: Id<'households'>; cursor: string | null },
 ): Promise<string | null> {
-  const household = await ctx.db.get('households', householdId)
+  const household = await getHousehold(ctx, householdId)
   const gone = name === household?.petName ? undefined : name
   if (household && cursor === null)
     await forgetInFlat(ctx, household, userId, gone)
@@ -125,7 +127,7 @@ async function forgetInDiary(
 
 async function forgetInFlat(
   ctx: MutationCtx,
-  { _id, _creationTime, ...stored }: Doc<'households'>,
+  { _id, _creationTime, ...stored }: Household,
   userId: Id<'users'>,
   name: string | undefined,
 ) {

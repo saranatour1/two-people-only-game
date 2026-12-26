@@ -4,11 +4,12 @@ import { requireHome } from './lib/access'
 import * as rules from './lib/air'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { heal } from './lib/players'
 import { payable } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
 import { userOf, usersIn } from './lib/users'
+import { patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'air'> = {}
 

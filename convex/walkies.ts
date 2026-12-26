@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner, easeAngerOfBoth } from './anger'
 import { rememberDeed } from './favourite'
@@ -20,7 +20,7 @@ import {
   newTrail,
 } from './lib/missing'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { offend } from './lib/players'
 import { residentsOf } from './lib/residents'
@@ -31,8 +31,9 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot } from './lib/users'
 import type { Player } from './lib/users'
 import type { Spotted } from './lib/coordinates'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Household = Doc<'households'>
 type Home = Infer<typeof rules.home>
 type Stroll = NonNullable<Home['stroll']>
 
@@ -178,7 +179,7 @@ export const lookAfter = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.walkies?.walk?.id !== id) return null
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (!walk) {
@@ -310,7 +311,7 @@ export const timeIsUp = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const walk = household && rules.walkOf(household.petAt, household.walkies)
     const now = walk?.now
     if (!household || !walk || now?.id !== id || now.ends) return null
@@ -509,7 +510,7 @@ export const returns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const lost = household && rules.lostOf(household.petAt, household.walkies)
     if (!household || lost?.id !== id) return null
     await patchWalkies(ctx, householdId, () => ({ lost: undefined }))
@@ -688,7 +689,7 @@ export const buyCoffee = mutation({
 
 export const hooks: Hooks<'walkies'> = {
   event: async (ctx, { householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || !maySlipOut(household, Date.now())) return false
     await slipsOut(ctx, household)
     return true

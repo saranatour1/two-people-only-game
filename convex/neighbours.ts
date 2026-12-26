@@ -1,12 +1,11 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { internalMutation, mutation, query } from './lib/functions'
-import { patchHousehold } from './lib/house'
 import { petPlace } from './lib/pet'
 import { freeFlat } from './lib/residents'
 import { patchVisits } from './lib/visiting'
@@ -14,6 +13,8 @@ import { doorsAround, syncRoom } from './lib/rooms'
 import { neighboursIn, stepOf } from './lib/coordinates'
 import { lookOf, playerOf, userOf, usersIn } from './lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const RING_COOLDOWN_MS = 60_000
 
@@ -79,9 +80,7 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
     ({ householdId, lit }) => lit && householdId !== mine,
   )
   const households = await Promise.all(
-    litNeighbours.map(({ householdId }) =>
-      ctx.db.get('households', householdId),
-    ),
+    litNeighbours.map(({ householdId }) => getHousehold(ctx, householdId)),
   )
   const now = Date.now()
   const people = await Promise.all(
@@ -122,7 +121,7 @@ export const settle = internalMutation({
   args: { householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, { householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.building !== undefined) return null
     await wastedRanking.insertIfDoesNotExist(
       ctx,
@@ -131,10 +130,14 @@ export const settle = internalMutation({
     )
     const players = await usersIn(ctx, householdId)
     const address = await freeFlat(ctx)
-    await ctx.db.patch('households', householdId, {
-      ...address,
-      residents: players.map((player) => player._id),
-    })
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      {
+        ...address,
+        residents: players.map((player) => player._id),
+      },
+    )
     await syncRoom(ctx, householdId)
     return null
   },
@@ -142,7 +145,7 @@ export const settle = internalMutation({
 
 async function requireNeighbour(
   ctx: MutationCtx,
-  home: Doc<'households'>,
+  home: Household,
   flat: number,
 ) {
   const neighbour =
@@ -160,7 +163,7 @@ async function requireNeighbour(
 
 export async function ringBell(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   flat: number,
 ): Promise<Id<'households'>> {
   const neighbour = await requireNeighbour(ctx, household, flat)
@@ -171,8 +174,8 @@ export async function ringBell(
   ) {
     throw new ConvexError('Give them a minute.')
   }
-  await ctx.db.patch('households', household._id, { rangAt: now })
-  await ctx.db.patch('households', neighbour._id, {
+  await patchHousehold(ctx, household, { rangAt: now })
+  await patchHousehold(ctx, neighbour, {
     bell: { fromFlat: household.flat!, at: now },
   })
   return neighbour._id

@@ -1,4 +1,4 @@
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { wakeUp } from '../sleep'
 import { doingOf, isGone } from './doing'
@@ -15,13 +15,15 @@ import {
   withShift,
 } from './users'
 import type { Shift } from './users'
+import { getHousehold, patchHousehold } from './household'
+import type { Household } from './household'
 
-export type Player = NonNullable<Doc<'households'>['players']>[Id<'users'>]
+export type Player = NonNullable<Household['players']>[Id<'users'>]
 
 async function homeOf(ctx: MutationCtx, userId: Id<'users'>) {
   const user = await userOf(ctx, userId)
   const household =
-    user?.householdId && (await ctx.db.get('households', user.householdId))
+    user?.householdId && (await getHousehold(ctx, user.householdId))
   return user && household ? { user, household } : null
 }
 
@@ -35,9 +37,13 @@ export async function patchPlayer(
   const { _id, players } = home.household
   const player = players?.[userId] ?? {}
   const patch = typeof change === 'function' ? change(player) : change
-  await ctx.db.patch('households', _id, {
-    players: { ...players, [userId]: { ...player, ...patch } },
-  })
+  await patchHousehold(
+    ctx,
+    { _id },
+    {
+      players: { ...players, [userId]: { ...player, ...patch } },
+    },
+  )
 }
 
 export async function setShift(
@@ -65,7 +71,7 @@ export async function sendToJail(
     })
     return
   }
-  await ctx.db.patch('households', home.household._id, {
+  await patchHousehold(ctx, home.household, {
     petAt: petPlaceWithout(home.household.petAt, userId),
   })
   await setShift(ctx, userId, undefined)
@@ -99,9 +105,9 @@ export async function layDown(
   ctx: MutationCtx,
   who: { userId: Id<'users'>; householdId: Id<'households'> },
 ): Promise<void> {
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   if (!household) return
-  await ctx.db.patch('households', household._id, {
+  await patchHousehold(ctx, household, {
     petAt: petPlaceWithout(household.petAt, who.userId),
   })
   await setShift(ctx, who.userId, undefined)
@@ -111,7 +117,7 @@ export async function layDown(
 
 async function someoneIsUp(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
 ): Promise<boolean> {
   const now = Date.now()
   const residents = await playersIn(ctx, household._id)

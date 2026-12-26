@@ -1,20 +1,21 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { HOLD_MS, affectionAt, heldAt } from './lib/care'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { tubeHeldOutAt } from './lib/treats'
 import * as rules from './lib/trick'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const seatForLesson = { x: v.number(), z: v.number(), turn: v.number() }
 const BROWSER_LATE_MS = 4_000
 
-const trickOf = ({ care }: Doc<'households'>) => care?.trick ?? rules.NEW
+const trickOf = ({ care }: Household) => care?.trick ?? rules.NEW
 
 async function requirePupil(ctx: MutationCtx) {
   const caller = await requireHome(ctx)

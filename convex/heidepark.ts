@@ -3,8 +3,9 @@ import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
 import { mutation } from './lib/functions'
 import * as rules from './lib/heidepark'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { residentsOf } from './lib/residents'
+import { patchHousehold } from './lib/household'
 
 export const rode = mutation({
   args: {},

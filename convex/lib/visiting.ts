@@ -1,18 +1,24 @@
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import type { Visits } from './visits'
+import { getHousehold, patchHousehold } from './household'
+import type { Household } from './household'
 
 export async function patchVisits(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   change: (visits: Visits) => Partial<Visits>,
 ): Promise<void> {
-  const household = await ctx.db.get('households', householdId)
+  const household = await getHousehold(ctx, householdId)
   if (!household) return
   const { visits = {} } = household
-  await ctx.db.patch('households', householdId, {
-    visits: { ...visits, ...change(visits) },
-  })
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    {
+      visits: { ...visits, ...change(visits) },
+    },
+  )
 }
 
 const cameHome = (
@@ -30,7 +36,7 @@ export async function endVisit(
   userId: Id<'users'>,
   householdId: Id<'households'>,
 ): Promise<void> {
-  const home = await ctx.db.get('households', householdId)
+  const home = await getHousehold(ctx, householdId)
   const visit = home?.visits?.out?.[userId]
   if (!visit) return
   await cameHome(ctx, userId, householdId)
@@ -41,7 +47,7 @@ export async function endVisit(
 
 export async function sendAllOut(
   ctx: MutationCtx,
-  { _id, visits }: Pick<Doc<'households'>, '_id' | 'visits'>,
+  { _id, visits }: Pick<Household, '_id' | 'visits'>,
 ): Promise<void> {
   if (!visits?.guests?.length) return
   for (const { userId, householdId } of visits.guests)

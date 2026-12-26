@@ -2,13 +2,13 @@ import { v } from 'convex/values'
 import type { Hooks } from './lib/features'
 import { requireResident } from './lib/access'
 import { mutation } from './lib/functions'
-import { patchHousehold } from './lib/house'
 import { mergeMilestones, mergeStuck, withSticker } from './lib/milestones'
 import { homeQuery, homeView } from './lib/homeView'
+import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'milestones'> = {
   movingOut: async (ctx, { householdId }) =>
-    (await ctx.db.get('households', householdId))?.milestones,
+    (await getHousehold(ctx, householdId))?.milestones,
   movedIn: async (ctx, { householdId }, kept) => {
     if (!kept?.reached) return
     await patchHousehold(ctx, { _id: householdId }, ({ milestones }) => ({

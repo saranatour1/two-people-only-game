@@ -1,10 +1,12 @@
 import { ConvexError } from 'convex/values'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { washAt } from './bath.ts'
+import { patchHousehold } from './household.ts'
+import type { Household } from './household'
 
-export type PetPlace = NonNullable<Doc<'households'>['petAt']>
-type Home = Pick<Doc<'households'>, 'petAt' | 'petName' | 'bath'>
+export type PetPlace = NonNullable<Household['petAt']>
+type Home = Pick<Household, 'petAt' | 'petName' | 'bath'>
 
 export function petPlace(household: Pick<Home, 'petAt'>): PetPlace {
   return household.petAt ?? { at: 'flat' }
@@ -20,7 +22,7 @@ export async function setPetPlace(
   householdId: Id<'households'>,
   petAt: PetPlace,
 ): Promise<void> {
-  await ctx.db.patch('households', householdId, { petAt })
+  await patchHousehold(ctx, { _id: householdId }, { petAt })
 }
 
 export function requirePet(household: Home): void {

@@ -2,8 +2,10 @@ import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { FLATS_PER_BUILDING } from './catalog'
+import { getHousehold } from './household'
+import type { Household } from './household'
 
-type Home = Doc<'households'>
+type Home = Household
 export type Door = Omit<Doc<'rooms'>, '_id' | '_creationTime'>
 
 const doorOf = ({
@@ -40,7 +42,7 @@ export async function doorTo(
 ): Promise<Door | null> {
   const room = await roomOf(ctx, householdId)
   if (room) return room
-  const home = await ctx.db.get('households', householdId)
+  const home = await getHousehold(ctx, householdId)
   return home && doorOf(home)
 }
 
@@ -49,7 +51,7 @@ export async function doorsAround(
   householdId: Id<'households'>,
 ): Promise<{ mine: Door; doors: Array<Door> } | null> {
   const room = await roomOf(ctx, householdId)
-  const home = room ? null : await ctx.db.get('households', householdId)
+  const home = room ? null : await getHousehold(ctx, householdId)
   const mine = room ?? (home && doorOf(home))
   if (!mine) return null
   const { building } = mine
@@ -83,7 +85,7 @@ export async function syncRoom(
   ctx: MutationCtx,
   householdId: Id<'households'>,
 ): Promise<void> {
-  const home = await ctx.db.get('households', householdId)
+  const home = await getHousehold(ctx, householdId)
   if (!home) return
   const before = await roomOf(ctx, householdId)
   if (home.building !== undefined && before?.building === undefined)

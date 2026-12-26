@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { feelAboutPet } from './anger'
@@ -48,7 +48,7 @@ import { jobClosed } from './lib/hours'
 import { isTimeForSofa } from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { SOOTHES, annoyedBy, soothed } from './lib/petAnger'
 import { isBig } from './lib/petLooks'
@@ -57,6 +57,8 @@ import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, shiftOf, usersIn } from './lib/users'
 import type { Player as Resident } from './lib/users'
 import type { Spotted } from './lib/coordinates'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const DEED_FOR_FEELING = {
   loves: 'stroked',
@@ -64,9 +66,9 @@ const DEED_FOR_FEELING = {
   enough: 'enough',
 } as const
 
-type Care = NonNullable<Doc<'households'>['care']>
+type Care = NonNullable<Household['care']>
 type Player = NonNullable<Care['players']>[Id<'users'>]
-type Home = Pick<Doc<'households'>, '_id'>
+type Home = Pick<Household, '_id'>
 
 const patchCare = (
   ctx: MutationCtx,
@@ -90,12 +92,12 @@ const patchMine = (
     }
   })
 
-const isOnLapOf = (household: Doc<'households'>, userId: Id<'users'>) => {
+const isOnLapOf = (household: Household, userId: Id<'users'>) => {
   const petAt = petPlace(household)
   return petAt.at === 'lap' && petAt.userId === userId
 }
 
-const isOnBoth = (household: Doc<'households'>, user: Spotted) =>
+const isOnBoth = (household: Household, user: Spotted) =>
   petPlace(household).at === 'lap' &&
   isBig(household.look) &&
   sitsOnSofa(user.spot)
@@ -282,7 +284,7 @@ export const climb = mutation({
 
 export async function leaveUpsetPetAlone(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
 ) {
   const now = Date.now()
   const { at } = petPlace(household)
@@ -302,7 +304,7 @@ export async function leaveUpsetPetAlone(
 
 async function takePetOffLap(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   user: Pick<Resident, '_id' | 'name' | 'shift'>,
   gotUp: boolean,
 ) {
@@ -337,7 +339,7 @@ export const hopOff = internalMutation({
   args: { householdId: v.id('households'), lapSince: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, lapSince }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.care?.lapSince !== lapSince) return null
     if (petPlace(household).at !== 'lap') return null
     await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
@@ -458,7 +460,7 @@ export const excuse = mutation({
 
 async function endCall(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   userId: Id<'users'>,
   name: string,
   hungUp: boolean,
@@ -515,7 +517,7 @@ export const callEnds = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, userId, until }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (household?.care?.players?.[userId]?.call?.until !== until) return null
     const user = await ctx.db.get('users', userId)
     await endCall(ctx, household, userId, user?.name ?? 'someone', false)
@@ -525,7 +527,7 @@ export const callEnds = internalMutation({
 
 export const hooks: Hooks<'care'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return false
     const now = Date.now()
     const mine = household.care?.players?.[userId]
@@ -556,7 +558,7 @@ export const hooks: Hooks<'care'> = {
     ctx,
     { userId, householdId },
   ): Promise<Infer<typeof keeps> | undefined> => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household?.care) return undefined
     const mine = household.care.players?.[userId]
     await patchCare(ctx, household, ({ players, trick }) => {

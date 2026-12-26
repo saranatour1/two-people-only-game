@@ -1,17 +1,17 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { canDrive } from './lib/drinks'
 import * as rules from './lib/driving'
 import { mutation } from './lib/functions'
-import { patchHousehold } from './lib/house'
 import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export async function carAt(
   ctx: MutationCtx,
-  { _id, driving }: Doc<'households'>,
+  { _id, driving }: Household,
   now: number,
 ): Promise<{ x: number; z: number }> {
   const { parked = rules.FIRST_PARKING, driver } = driving ?? {}

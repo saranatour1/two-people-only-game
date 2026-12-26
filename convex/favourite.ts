@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { arrivedIn, findArrival, nextArrival } from './lib/arrivals'
@@ -11,7 +11,7 @@ import { doingOf } from './lib/doing'
 import * as rules from './lib/favourite'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, washOf } from './lib/pet'
 import {
   SOOTHES,
@@ -23,8 +23,10 @@ import {
 import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
 import { usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Doc<'households'>
+type Home = Household
 
 const FRONT_OF_SOFA = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
 const HELD_LONGER_MS = 2_000
@@ -110,7 +112,7 @@ export const decide = internalMutation({
   args: { householdId: v.id('households'), until: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, until }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
     const players = await bothOnSofa(ctx, household)
@@ -186,7 +188,7 @@ export const decide = internalMutation({
 
 export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
       favourite: favourite && rules.withoutLeaver(favourite, userId),
     }))

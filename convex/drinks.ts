@@ -5,10 +5,11 @@ import * as rules from './lib/drinks'
 import type { Hooks, Resident } from './lib/features'
 import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { stockOf, withStock } from './lib/kitchen'
 import { leftWhenEaten } from './lib/trash'
 import { addTrash } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
 
 const setDrinker = (
   ctx: MutationCtx,
@@ -21,7 +22,7 @@ const setDrinker = (
 
 export const hooks: Hooks<'drinks'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const { [userId]: drinker, ...players } = household?.drinks?.players ?? {}
     if (!drinker) return undefined
     await patchHousehold(ctx, { _id: householdId }, { drinks: { players } })

@@ -3,9 +3,10 @@ import { rememberDeed } from './favourite'
 import { raised } from './house'
 import { requireHome } from './lib/access'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { FUN_PER_GAME, countsNow } from './lib/thread'
+import { patchHousehold } from './lib/household'
 
 export const played = mutation({
   args: {},

@@ -6,13 +6,14 @@ import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { withFlatsNames } from './lib/people'
 import * as rules from './lib/trash'
 import { payable } from './lib/trouble'
 import { jobDone } from './settle'
 import { homeQuery, homeView } from './lib/homeView'
 import { playersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'trash'> = {}
 
@@ -95,7 +96,7 @@ export const inspect = internalMutation({
   args: { householdId: v.id('households'), checkAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, checkAt }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const { trash } = household ?? {}
     if (!household || trash?.checkAt !== checkAt || !trash.wrong?.length)
       return null

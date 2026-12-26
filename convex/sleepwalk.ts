@@ -1,6 +1,5 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { raised, withLearned } from './house'
 import { requireHousehold } from './lib/access'
@@ -8,7 +7,7 @@ import { MEALS, findItem, itemName } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import { dutyText } from './lib/settle'
@@ -18,10 +17,12 @@ import { LEFT_OF_PET_FOOD } from './lib/trash'
 import { playerOf } from './lib/users'
 import { jobDone } from './settle'
 import { patchSleeper } from './sleep'
-import { worldTotals } from './stats'
+import { waste, worldTotals } from './stats'
 import { addTrash, awaitInspection } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Doc<'households'>
+type Home = Household
 
 export const buy = mutation({
   args: { habit: rules.habitValidator },
@@ -78,7 +79,7 @@ const flatOf = (home: Home) => ({
 
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
-    ctx.db.get('households', householdId),
+    getHousehold(ctx, householdId),
     playerOf(ctx, userId),
   ])
   if (!household || user?.householdId !== householdId) return null
@@ -133,7 +134,7 @@ export const finish = internalMutation({
     if (!user || night?.at !== at) return null
     await patchSleeper(ctx, who, { night: undefined })
     for (const job of night.jobs) {
-      const home = (await ctx.db.get('households', householdId))!
+      const home = (await getHousehold(ctx, householdId))!
       if (!rules.isDue(job, flatOf(home), timeIn(home))) continue
       const text = await JOBS[job](ctx, home, user.name ?? 'Someone')
       await jobDone(ctx, householdId, userId, job, 'asleep')
@@ -170,9 +171,9 @@ const JOBS: Record<
     if (!eats.includes(itemId)) {
       await patchHousehold(ctx, home, {
         ...used,
-        wasted: home.wasted + item.price,
         lastReaction: { kind: 'refused', itemId, at: Date.now() },
       })
+      await waste(ctx, home, item.price)
       await worldTotals.inc(ctx, 'mealsRefused')
       return `${name} served ${food} while asleep. ${petName} let it stand there. €${item.price} wasted.`
     }

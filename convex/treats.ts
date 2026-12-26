@@ -1,17 +1,18 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { rememberDeed } from './favourite'
 import { requireHome } from './lib/access'
 import { affectionAfter, heldAt } from './lib/care'
 import { findItem } from './lib/catalog'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
 import * as rules from './lib/treats'
 import { addTrash } from './trash'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 async function requireTube(ctx: MutationCtx, itemId: string) {
   const caller = await requireHome(ctx)
@@ -26,7 +27,7 @@ async function requireTube(ctx: MutationCtx, itemId: string) {
 
 const says = (
   why: NonNullable<ReturnType<typeof rules.whyItRefuses>>,
-  { petName }: Doc<'households'>,
+  { petName }: Household,
 ) => {
   switch (why) {
     case 'cross':

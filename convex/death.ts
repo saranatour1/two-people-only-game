@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { bowlIn, filledAt, isFull, canSaladGoOff } from './lib/bowl'
@@ -11,7 +11,7 @@ import { REFUSALS, doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { MAX_HEALTH } from './lib/health'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, hurt, layDown, letBothDie, patchPlayer } from './lib/players'
 import { residentsOf } from './lib/residents'
@@ -21,6 +21,8 @@ import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { playersIn, usersIn } from './lib/users'
 import type { User } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 type Home = Infer<typeof rules.home>
 type Part = NonNullable<Home['players']>[Id<'users'>]
@@ -49,11 +51,7 @@ const patchPart = (
 const warn = (ctx: MutationCtx, who: Resident, warning: rules.Warnings) =>
   patchPart(ctx, who, ({ warned }) => ({ warned: { ...warned, ...warning } }))
 
-async function emptyBowl(
-  ctx: MutationCtx,
-  household: Doc<'households'>,
-  now: number,
-) {
+async function emptyBowl(ctx: MutationCtx, household: Household, now: number) {
   const fills = canSaladGoOff(household)
   await patchHousehold(ctx, household, ({ kitchen }) => ({
     kitchen: { ...kitchen, bowl: undefined },
@@ -69,9 +67,9 @@ async function die(
   { userId, householdId }: Resident,
   cause: rules.Cause,
 ): Promise<void> {
-  const before = await ctx.db.get('households', householdId)
+  const before = await getHousehold(ctx, householdId)
   await letBothDie(ctx, userId, rules.DEATH_MS)
-  const household = await ctx.db.get('households', householdId)
+  const household = await getHousehold(ctx, householdId)
   const until = household?.players?.[userId]?.deadUntil
   if (!household || !until) return
   const now = Date.now()
@@ -134,7 +132,7 @@ async function die(
 }
 
 const sinkingOf = (
-  household: Doc<'households'> | null,
+  household: Household | null,
   userId: Id<'users'>,
 ): rules.Sinking | undefined => household?.death?.players?.[userId]?.sinking
 
@@ -149,7 +147,7 @@ async function startSinking(
   who: Resident,
   cause: Exclude<rules.Cause, 'train'>,
 ): Promise<void> {
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   if (!household || sinkingOf(household, who.userId)) return
   const sinking = rules.sinkingFrom(cause, crypto.randomUUID(), Date.now())
   await patchPart(ctx, who, () => ({ sinking }))
@@ -163,7 +161,7 @@ export const collapse = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
   handler: async (ctx, { id, ...who }) => {
-    const household = await ctx.db.get('households', who.householdId)
+    const household = await getHousehold(ctx, who.householdId)
     const sinking = sinkingOf(household, who.userId)
     if (!household || sinking?.id !== id) return null
     const now = Date.now()
@@ -202,7 +200,7 @@ export const tooLate = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
   handler: async (ctx, { id, ...who }) => {
-    const household = await ctx.db.get('households', who.householdId)
+    const household = await getHousehold(ctx, who.householdId)
     const sinking = sinkingOf(household, who.userId)
     if (sinking?.id !== id || sinking.help) return null
     const residents = await playersIn(ctx, who.householdId)
@@ -254,7 +252,7 @@ export const ambulance = internalMutation({
   args: sinkingArgs,
   returns: v.null(),
   handler: async (ctx, { id, ...who }) => {
-    const household = await ctx.db.get('households', who.householdId)
+    const household = await getHousehold(ctx, who.householdId)
     const sinking = sinkingOf(household, who.userId)
     if (sinking?.id !== id || !sinking.help) return null
     await admitToHospital(ctx, who, sinking.cause, sinking.help.by)
@@ -345,7 +343,7 @@ export async function scratched(
   who: Resident,
   claws: { hurts: number; kills: number },
 ): Promise<'hurt' | 'down'> {
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   const now = Date.now()
   const health = household?.players?.[who.userId]?.health ?? MAX_HEALTH
   const warned = household?.death?.players?.[who.userId]?.warned?.scratch
@@ -362,7 +360,7 @@ export const comeBack = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const last = household?.death?.last
     if (!household || last?.id !== id || last.bill !== undefined) return null
     const residents = (await usersIn(ctx, householdId)).filter(({ _id }) =>
@@ -555,7 +553,7 @@ export const hooks: Hooks<'death'> = {
   healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),
   event: async (ctx, who) => {
     const { userId, householdId } = who
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const energy = household?.sleep?.players?.[userId]?.energy
     if (!household || !energy) return false
     const now = Date.now()
@@ -573,7 +571,7 @@ export const hooks: Hooks<'death'> = {
     return true
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const deaths = household?.death?.players?.[userId]?.deaths
     await patchDeath(ctx, householdId, ({ players }) => {
       const { [userId]: _, ...others } = players ?? {}

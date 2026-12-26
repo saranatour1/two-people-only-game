@@ -1,13 +1,13 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { MAX_PLAYERS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { offend } from './lib/players'
 import { withFlatsNames } from './lib/people'
 import { findTownsperson } from './lib/townspeople'
@@ -42,14 +42,16 @@ import {
 import type { StolenBike, Trouble, TroubleKind } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
 import { playersIn, usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = NonNullable<Doc<'households'>['trouble']>
+type Home = NonNullable<Household['trouble']>
 
 const nameOf = (owner: string) => findTownsperson(owner)?.name ?? 'someone'
 
 async function patchTrouble(
   ctx: MutationCtx,
-  household: Pick<Doc<'households'>, '_id'>,
+  household: Pick<Household, '_id'>,
   change: Partial<Home>,
 ) {
   await patchHousehold(ctx, household, ({ trouble }) => ({
@@ -59,7 +61,7 @@ async function patchTrouble(
 
 async function tell(
   ctx: MutationCtx,
-  { _id }: Pick<Doc<'households'>, '_id'>,
+  { _id }: Pick<Household, '_id'>,
   {
     text,
     diary = text,
@@ -76,7 +78,7 @@ async function tell(
     change?: Partial<Home>
   },
 ) {
-  const { wallet, people } = (await ctx.db.get('households', _id))!
+  const { wallet, people } = (await getHousehold(ctx, _id))!
   const moved = money < 0 ? -payable(wallet, -money) : money
   const named = (line: string) => withFlatsNames(line, people?.changed ?? {})
   const sum = moved ? ` ${moved < 0 ? '−' : '+'}€${Math.abs(moved)}` : ''
@@ -104,7 +106,7 @@ const STARTS: Record<TroubleKind, string> = {
 
 export const hooks: Hooks<'trouble'> = {
   event: async (ctx, { householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return false
     const { now, bike, last } = household.trouble ?? {}
     const kind = nextKind(
@@ -119,7 +121,7 @@ export const hooks: Hooks<'trouble'> = {
 
 async function open(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   now: Trouble,
   change: Partial<Home> = {},
 ) {
@@ -136,7 +138,7 @@ async function open(
 
 export async function complainAboutMusic(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
 ) {
   if (household.trouble?.now || household.police?.visit) return
   await open(ctx, household, beginAboutMusic(crypto.randomUUID(), Date.now()))
@@ -144,7 +146,7 @@ export async function complainAboutMusic(
 
 async function start(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   kind: TroubleKind,
 ) {
   const at = Date.now()
@@ -182,7 +184,7 @@ async function start(
   )
 }
 
-async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
+async function someoneCould(ctx: MutationCtx, household: Household) {
   const now = Date.now()
   return (await playersIn(ctx, household._id)).some(
     (one) => one.online && doingOf(one, household, now).state === 'free',
@@ -193,7 +195,7 @@ export const lastCall = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const now = household?.trouble?.now
     if (!household || now?.id !== id) return null
     const wasThere = await someoneCould(ctx, household)
@@ -214,7 +216,7 @@ export const expire = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, id, wasThere }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const now = household?.trouble?.now
     if (!household || now?.id !== id) return null
     const fair = wasThere && (await someoneCould(ctx, household))
@@ -281,7 +283,7 @@ export const bikeReturns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.trouble?.bike?.id !== id) return null
     await tell(ctx, household, {
       text: 'The lost property office brought your bike back. It smells of adventure.',
@@ -323,7 +325,7 @@ async function requireTrouble<Kind extends Trouble['kind']>(
   return { ...caller, now: now as Extract<Trouble, { kind: Kind }> }
 }
 
-function requireMoney({ wallet }: Doc<'households'>, price: number) {
+function requireMoney({ wallet }: Household, price: number) {
   if (wallet < price) throw new ConvexError(`You are €${price - wallet} short.`)
 }
 
@@ -560,7 +562,7 @@ export const answerScam = mutation({
   },
 })
 
-function requireBike(household: Doc<'households'>, id: string): StolenBike {
+function requireBike(household: Household, id: string): StolenBike {
   const bike = household.trouble?.bike
   if (bike?.id !== id) throw new ConvexError(TOO_LATE)
   return bike

@@ -1,14 +1,16 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold, requireOpen } from './lib/access'
 import * as rules from './lib/family'
 import type { Ask, Family } from './lib/family'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { homeQuery, homeView } from './lib/homeView'
 import { usersIn } from './lib/users'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export const hooks: Hooks<'family'> = {
   movingOut: async (ctx, { householdId }) => {
@@ -46,7 +48,7 @@ async function tell(
 
 async function requirePartner(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   userId: Id<'users'>,
 ) {
   const residents = await usersIn(ctx, household._id)
@@ -55,11 +57,7 @@ async function requirePartner(
   return { partner, theirName: partner.name ?? 'Your partner' }
 }
 
-async function pay(
-  ctx: MutationCtx,
-  household: Doc<'households'>,
-  price: number,
-) {
+async function pay(ctx: MutationCtx, household: Household, price: number) {
   await patchHousehold(ctx, household, ({ wallet }) => {
     if (wallet < price)
       throw new ConvexError(`You are €${price - wallet} short.`)

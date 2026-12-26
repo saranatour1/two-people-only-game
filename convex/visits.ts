@@ -1,6 +1,5 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { hasEaten } from './doner'
 import { requireHome, requireResident } from './lib/access'
@@ -12,7 +11,7 @@ import { msUntilHungry } from './lib/doner'
 import type { Resident } from './lib/features'
 import { mutation, query } from './lib/functions'
 import { homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { FOOD, eatenFrom, stockOf, withStock } from './lib/kitchen'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
@@ -25,6 +24,8 @@ import { stepOf } from './lib/coordinates'
 import { lookOf, playerOf, userOf } from './lib/users'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export const view = homeView(({ visits = {} }, userId) => {
   const { knock, guests = [], rang, out = {} } = visits
@@ -50,7 +51,7 @@ export const letIn = mutation({
     const theirs =
       knock &&
       rules.isWaiting(knock, now) &&
-      (await ctx.db.get('households', knock.householdId))
+      (await getHousehold(ctx, knock.householdId))
     const { flat } = household
     if (!theirs || flat === undefined || theirs.building !== household.building)
       throw new ConvexError('They have gone.')
@@ -125,7 +126,7 @@ export const greet = mutation({
   handler: async (ctx, spot) => {
     const { user, household } = await requireHome(ctx)
     const visit = household.visits?.out?.[user._id]
-    const host = visit && (await ctx.db.get('households', visit.householdId))
+    const host = visit && (await getHousehold(ctx, visit.householdId))
     if (!host || !rules.isGuest(host.visits, user._id))
       throw new ConvexError('You are not visiting anybody.')
     requirePet(host)
@@ -152,7 +153,7 @@ export const greet = mutation({
 async function requireHungryGuest(ctx: MutationCtx) {
   const { user, household } = await requireHome(ctx)
   const visit = household.visits?.out?.[user._id]
-  const host = visit && (await ctx.db.get('households', visit.householdId))
+  const host = visit && (await getHousehold(ctx, visit.householdId))
   if (
     !host ||
     !rules.isGuest(host.visits, user._id) ||
@@ -166,7 +167,7 @@ async function requireHungryGuest(ctx: MutationCtx) {
 
 async function hasEatenThere(
   ctx: MutationCtx,
-  host: Doc<'households'>,
+  host: Household,
   who: Resident,
   { health, energy }: { health: number; energy: number },
   what: string,
@@ -213,16 +214,12 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
   const user = userId && (await userOf(ctx, userId))
   const mine =
-    user && user.householdId
-      ? await ctx.db.get('households', user.householdId)
-      : null
+    user && user.householdId ? await getHousehold(ctx, user.householdId) : null
   if (!userId || mine?.building === undefined) return null
   if (mine.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
-    visit?.flat === flat
-      ? await ctx.db.get('households', visit.householdId)
-      : null
+    visit?.flat === flat ? await getHousehold(ctx, visit.householdId) : null
   return host && rules.isGuest(host.visits, userId)
     ? { host, mine, isGuest: true }
     : null
@@ -232,8 +229,8 @@ const otherPeopleInside = ({
   host,
   mine,
 }: {
-  host: Doc<'households'>
-  mine: Doc<'households'>
+  host: Household
+  mine: Household
 }) => ({
   residents: host._id === mine._id ? [] : (host.residents ?? []),
   guests: (host.visits?.guests ?? []).filter(
@@ -269,7 +266,7 @@ export const people = query({
     const visitors = await Promise.all(
       guests.map(async ({ userId, householdId, flat }) => {
         const user = await playerOf(ctx, userId)
-        const home = await ctx.db.get('households', householdId)
+        const home = await getHousehold(ctx, householdId)
         if (!user?.online || !home) return []
         return [
           {

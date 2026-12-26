@@ -6,10 +6,11 @@ import { requireHome, requireHousehold } from './lib/access'
 import { canDrive } from './lib/drinks'
 import { isInTown, parkingValidator } from './lib/driving'
 import { homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import * as rules from './lib/rental'
 import { residentsOf } from './lib/residents'
 import type { User } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
 
 async function handBack(
   ctx: MutationCtx,
@@ -18,7 +19,7 @@ async function handBack(
   endedAt: number,
   badSpot?: rules.BadSpot,
 ): Promise<number> {
-  const household = (await ctx.db.get('households', householdId))!
+  const household = (await getHousehold(ctx, householdId))!
   const { rental = rules.NOTHING, wallet } = household
   const { [rider._id]: ride, ...rides } = rental.rides
   if (!ride) return 0
@@ -85,8 +86,8 @@ export const rent = mutation({
       )
     }
 
-    const { wallet, rental = rules.NOTHING } = (await ctx.db.get(
-      'households',
+    const { wallet, rental = rules.NOTHING } = (await getHousehold(
+      ctx,
       household._id,
     ))!
     const { name: thing, unlock } = rules.KINDS[one.kind]
