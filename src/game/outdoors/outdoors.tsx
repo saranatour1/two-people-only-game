@@ -35,7 +35,7 @@ import {
 } from '../world/stage'
 import type { Neighbour, Partner } from '../world/stage'
 import type { Block } from '../world/levels'
-import { nearestSpot } from '../world/spot'
+import { spotToUse } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { isKind } from '../../../convex/lib/rental'
 import { isInTrain, trainFront } from '../features/death/railway'
@@ -468,7 +468,7 @@ function Walk({
         if (Math.abs(gap) < 0.01 && Math.abs(far - now.far) < 0.02)
           settle.current = null
       }
-      const nearest = nearestSpot(spots(), walker, REACH_M)?.id ?? null
+      const nearest = spotToUse(spots(), walker, REACH_M)?.id ?? null
       if (nearest !== lastNear.current) {
         lastNear.current = nearest
         onNear(nearest)

@@ -38,3 +38,29 @@
     animation: none;
   }
 }
+
+@utility sticker {
+  overflow: visible;
+  filter: url('#die-cut') drop-shadow(0 1.5px 1px rgb(42 30 32 / 0.35));
+}
+
+.slaps-on {
+  animation: slaps-on 0.38s cubic-bezier(0.3, 0, 0.5, 1);
+}
+@keyframes slaps-on {
+  0% {
+    scale: 1.55;
+    rotate: 12deg;
+    opacity: 0.6;
+  }
+  55% {
+    scale: 0.93;
+    rotate: -2deg;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slaps-on {
+    animation: none;
+  }
+}

@@ -23,7 +23,7 @@ import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
-import { doorbell, knock, throughDoor } from './sound'
+import { doorbell, greet, knock, throughDoor } from './sound'
 import { Loading } from './loading'
 import { OnTheWay } from './on-the-way'
 import { FRONT_DOOR, jobAt } from './outdoors/places'
@@ -376,11 +376,7 @@ export function Game() {
           ? 'led'
           : 'alone',
   )
-  const news = useNews(
-    liveHome?.house,
-    partner?.name,
-    liveHome?.me.shift ?? null,
-  )
+  const news = useNews(liveHome?.house, partner, liveHome?.me.shift ?? null)
 
   const parcels = parcelsOf(home?.house, [
     carrying,
@@ -1217,18 +1213,21 @@ const lovedToys = (house?: House) =>
 
 function useNews(
   house: House | undefined,
-  partnerName: string | undefined,
+  partner: House['players'][number] | undefined,
   shift: Me['shift'],
 ) {
   const [news, setNews] = useState<string | null>(null)
   const seen = useRef<{
     id: string
     partner?: string
+    isPartnerOnline: boolean
     parcels: number
     rang: number
   }>(undefined)
 
   const id = house?._id
+  const partnerName = partner?.name
+  const isPartnerOnline = partner?.online ?? false
   const parcels = boxesOf(house?.deliveries ?? []).length
   const rang = house?.bell?.at ?? 0
   useEffect(() => {
@@ -1237,8 +1236,15 @@ function useNews(
       return
     }
     const before = seen.current
-    seen.current = { id, partner: partnerName, parcels, rang }
+    seen.current = {
+      id,
+      partner: partnerName,
+      isPartnerOnline,
+      parcels,
+      rang,
+    }
     if (before?.id !== id) return
+    if (isPartnerOnline && !before.isPartnerOnline) greet()
     if (partnerName && !before.partner) setNews(`${partnerName} moved in`)
     else if (!partnerName && before.partner)
       setNews(`${before.partner} moved out`)
@@ -1247,7 +1253,7 @@ function useNews(
       setNews(`${surname(house.building, house.bell.fromFlat)} rang`)
     }
     if (parcels < before.parcels) knock()
-  }, [id, partnerName, parcels, rang])
+  }, [id, partnerName, isPartnerOnline, parcels, rang])
 
   const worked = useRef<Me['shift']>(null)
   useEffect(() => {
