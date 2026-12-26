@@ -64,6 +64,8 @@ bath.coat.waterFear is amount in levels bath.coat.waterFear, spread
 bath.coat.cleanAt is startedAt in activities bath.coat.cleanAt, spread
 bath.coat.wet is amount in levels bath.coat.wet, spread
 bath.coat.measuredAt is measuredAt in levels bath.coat.waterFear, spread
+bell.ring.fromFlat is amount in levels bell.ring.fromFlat, spread
+bell.ring.rangAt is startedAt in activities bell.ring.rangAt, spread
 benefits.application.name is name in activities benefits.application, spread
 benefits.application.state is status in activities benefits.application, spread
 benefits.application.answerAt is endsAt in activities benefits.application, spread
@@ -121,6 +123,8 @@ care.bossCall.shift is name in activities care.bossCall
 care.bossCall.endsAt is endsAt in activities care.bossCall
 care.bossCall.isCaught is status in activities care.bossCall, flag
 care.bossExcuse.name is name in activities care.bossExcuse
+clock.state.isRunning is status in activities clock.state, flag, spread
+clock.state.pausedAt is startedAt in activities clock.state.pausedAt, spread
 death.latest.code is name in activities death.latest, spread
 death.latest.cause is status in activities death.latest, spread
 death.latest.hasSurvived is status in activities death.latest.hasSurvived, flag, spread
@@ -146,6 +150,9 @@ death.medicalRecord.nursedAt is startedAt in activities death.medicalRecord.nurs
 death.hospitalBill.happenedAt is startedAt in activities death.hospitalBill
 death.potatoSalad.nextAt is endsAt in activities death.potatoSalad
 death.railwayCoin.nextAt is endsAt in activities death.railwayCoin
+deliveries.item.code is name in activities deliveries.item, spread
+deliveries.item.itemId is itemId in items deliveries.item, spread
+deliveries.item.arrivesAt is startedAt in activities deliveries.item.arrivesAt, spread
 doner.inHand.bread is name in activities doner.inHand, spread
 doner.inHand.filling is status in activities doner.inHand, spread
 doner.inHand.sauces is name in activities doner.inHand.sauces, list, spread
@@ -206,6 +213,7 @@ fishing.tackle.name is name in activities fishing.tackle
 fishing.taskDone.name is name in activities fishing.taskDone
 fishing.angler.lastCastAt is startedAt in activities fishing.angler.lastCastAt, spread
 fishing.angler.wardenRound is amount in levels fishing.angler.wardenRound, spread
+floorBox.open.openedAt is startedAt in activities floorBox.open.openedAt
 forum.member.name is name in activities forum.member, spread
 forum.member.postedAt is startedAt in activities forum.member.postedAt, spread
 forum.member.commentedAt is startedAt in activities forum.member.commentedAt, spread
@@ -230,6 +238,8 @@ insurance.photoChoice.photographerUserId is userId in activities insurance.photo
 insurance.doctorVisit.treatedAt is startedAt in activities insurance.doctorVisit.treatedAt, spread
 insurance.doctorVisit.money is amount in levels insurance.doctorVisit.money, spread
 insurance.doctorVisit.billedAt is startedAt in activities insurance.doctorVisit.billedAt, spread
+inventory.item.itemId is itemId in items inventory.item
+inventory.item.count is count in items inventory.item
 kitchen.stock.itemId is itemId in items kitchen.stock
 kitchen.stock.count is count in items kitchen.stock
 kitchen.bag.itemId is itemId in items kitchen.bag
@@ -252,6 +262,12 @@ kitchen.meal.emptyPlates is amount in levels kitchen.meal.emptyPlates, list, spr
 kitchen.recipe.name is name in activities kitchen.recipe
 kitchen.news.text is text in notes kitchen.news
 kitchen.news.happenedAt is writtenAt in notes kitchen.news
+lastReaction.latest.result is name in activities lastReaction.latest, spread
+lastReaction.latest.itemId is itemId in items lastReaction.latest, spread
+lastReaction.latest.isAtToys is status in activities lastReaction.latest, flag, spread
+lastReaction.latest.happenedAt is startedAt in activities lastReaction.latest, spread
+learned.item.itemId is itemId in items learned.item
+mat.box.fromFlat is amount in levels mat.box.fromFlat
 milestones.reached.name is name in activities milestones.reached
 milestones.reached.happenedAt is startedAt in activities milestones.reached
 milestones.sticker.name is name in activities milestones.sticker
@@ -275,6 +291,10 @@ museum.lastBoardGameMove.movedTo is amount in levels museum.lastBoardGameMove.mo
 museum.lastBoardGameMove.kickedPiece is amount in levels museum.lastBoardGameMove.kickedPiece, spread
 museum.lastBoardGameMove.kickedFrom is startedAt in activities museum.lastBoardGameMove.kickedFrom, spread
 museum.boardGameWins.count is amount in levels museum.boardGameWins.count
+needs.food.level is amount in levels needs.food.level
+needs.food.measuredAt is measuredAt in levels needs.food.level
+needs.fun.level is amount in levels needs.fun.level
+needs.fun.measuredAt is measuredAt in levels needs.fun.level
 obsessions.current.name is name in activities obsessions.current, spread
 obsessions.current.startedAt is startedAt in activities obsessions.current, spread
 obsessions.current.fedAt is startedAt in activities obsessions.current.fedAt, spread
@@ -339,6 +359,7 @@ people.grandmasCookies.x is x in coordinates people.grandmasCookies, spread
 people.grandmasCookies.z is z in coordinates people.grandmasCookies, spread
 people.news.text is text in notes people.news
 people.news.happenedAt is writtenAt in notes people.news
+petAt.place.name is name in activities petAt.place
 players.condition.health is amount in levels players.condition.health, spread
 players.condition.asleepSince is startedAt in activities players.condition.asleepSince, spread
 players.condition.shiftEndsAt is startedAt in activities players.condition.shiftEndsAt, spread
@@ -413,6 +434,9 @@ sleep.bottleMachine.paidSince is startedAt in activities sleep.bottleMachine.pai
 sleep.bottleMachine.paidCents is amount in levels sleep.bottleMachine.paidCents, spread
 sleep.bedsideGnomes.count is amount in levels sleep.bedsideGnomes.count
 store.thingInBasket.itemId is itemId in items store.thingInBasket
+tastes.lovedFood.itemId is itemId in items tastes.lovedFood
+tastes.okayFood.itemId is itemId in items tastes.okayFood
+tastes.lovedToy.itemId is itemId in items tastes.lovedToy
 tax.year.year is amount in levels tax.year.year, spread
 tax.year.startedAt is startedAt in activities tax.year, spread
 tax.year.months is amount in levels tax.year.months, spread

@@ -32,6 +32,9 @@ async function requireInFlat(ctx: MutationCtx) {
     'kitchen',
     'favourite',
     'family',
+    'inventory',
+    'petAt',
+    'needs',
   )
   if (caller.user.spot?.place !== 'flat')
     throw new ConvexError('You are not in the flat.')

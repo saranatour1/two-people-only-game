@@ -245,6 +245,7 @@ const actOutAtPet = mutation({
       'bath',
       'anger',
       'favourite',
+      'petAt',
     )
     const now = Date.now()
     const { petName, anger, favourite } = household
