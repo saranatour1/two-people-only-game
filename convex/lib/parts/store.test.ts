@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Bath } from '../bath.ts'
+import { noteChangesOf, takeChanges } from '../changes.ts'
 import {
   getHousehold,
   getWholeHousehold,
@@ -241,4 +242,32 @@ test('rows of the bath from before get their new names', async () => {
   assert.equal((await fakeAgain(db).get()).bath, undefined)
   await moveParts({ db } as never, tables.households[0] as never)
   assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
+})
+
+test('a pet washed before the old rows are renamed is still afraid of water', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
+  const old = { householdId: 'h', _creationTime: 1 }
+  tables.activities.push(
+    { ...old, _id: 'coat', kind: 'petCoat', waterFear: 1.2 },
+    { ...old, _id: 'wash', kind: 'bath', endsAt: 2 },
+  )
+  await homes.patch({ bath: { now: wash } })
+  await moveParts({ db } as never, tables.households[0] as never)
+  const washed = (await fakeAgain(db).get()).bath
+  assert.equal(washed.minds, 1.2)
+  assert.equal(washed.now.until, wash.until)
+  assert.equal(tables.activities.length, 4)
+})
+
+test('notes a first change, when there was nothing before', async () => {
+  const { db } = fake({ _id: 'h', wallet: 5 })
+  const ctx = { db: withParts(db as never).db } as never
+  noteChangesOf(ctx)
+  await patchHousehold(ctx, { _id: 'h' as never }, {
+    wallet: 6,
+    lastReaction: { kind: 'box' },
+  } as never)
+  assert.deepEqual(takeChanges(ctx), [
+    ['h', { wallet: 5, lastReaction: undefined }],
+  ])
 })
