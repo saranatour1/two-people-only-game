@@ -6,9 +6,10 @@ import { FOLK } from '../../../../convex/lib/people'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
 import { FRONT_DOOR, JOBS } from '../../outdoors/places'
+import { besideTracks } from '../../outdoors/rails'
 import { SHARED_PLACES, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { mover, walker } from '../../world/walker'
+import { canStand, mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
@@ -64,6 +65,8 @@ const standBeside = (you: Stand): Stand => {
   const { x, z } = beside(you, 1)
   return { x, z, turn: you.turn }
 }
+
+const HALF_BIKE_M = 0.9
 
 const isCrowded = (to: { x: number; z: number }) =>
   [FRONT_DOOR, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
@@ -184,7 +187,9 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     const last = heldAt.current
     const save = (spot: Stand) => {
       savedAt.current = spot
-      if (bikeId) void putBikeDown({ id: bikeId, ...spot }).catch(console.error)
+      if (!bikeId) return
+      const at = besideTracks(spot, HALF_BIKE_M, canStand)
+      void putBikeDown({ id: bikeId, ...at }).catch(console.error)
     }
     if (carrying === BIKE) {
       if (!walking) return
