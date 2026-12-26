@@ -354,6 +354,34 @@ export const isSameValue = (
 export const isWhollyMoved = (household: Household): boolean =>
   PART_NAMES.every((name) => isMoved(household, name))
 
+async function storeSplit(
+  db: Writer,
+  household: Household,
+  name: PartName,
+  stored: ReadonlyArray<Placed>,
+): Promise<void> {
+  const value = partOf(household, name, stored)
+  const rows = placedRows(name, value)
+  const { forgets }: Part = PARTS[name]
+  if (!isSameValue(value, fromRows(name, join(name, rows)), forgets))
+    throw new Error(`${name} of ${household._id} would change by moving.`)
+  await storeRows(db, household._id, stored.filter(isOf(name)), rows)
+}
+
+export async function splitRowsOf(
+  { db }: MutationCtx,
+  householdId: HouseholdId,
+): Promise<void> {
+  const stored = await rowsOfHome(db, householdId)
+  const allMoved = {
+    _id: householdId,
+    movedParts: PART_NAMES,
+  } as Partial<Household> as Household
+  for (const name of PART_NAMES)
+    if (stored.some((one) => isOf(name)(one) && isWide(one)))
+      await storeSplit(db, allMoved, name, stored)
+}
+
 export async function moveParts(
   { db }: MutationCtx,
   household: Household,
@@ -364,14 +392,7 @@ export async function moveParts(
     stored.some((one) => isOf(name)(one) && isWide(one))
   const left = PART_NAMES.filter((name) => isOld(name) || isToSplit(name))
   if (left.length === 0) return
-  for (const name of left) {
-    const value = partOf(household, name, stored)
-    const rows = placedRows(name, value)
-    const { forgets }: Part = PARTS[name]
-    if (!isSameValue(value, fromRows(name, join(name, rows)), forgets))
-      throw new Error(`${name} of ${household._id} would change by moving.`)
-    await storeRows(db, household._id, stored.filter(isOf(name)), rows)
-  }
+  for (const name of left) await storeSplit(db, household, name, stored)
   const movedParts = [
     ...(household.movedParts ?? []),
     ...left.filter((name) => isOld(name)),
