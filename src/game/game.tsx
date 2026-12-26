@@ -371,7 +371,9 @@ export function Game() {
   const [followers] = useState(newFollowers)
   useEffect(() => followers.hear(about), [followers, about])
   const neighbours = [...about]
-    .filter(([, { spot }]) => spot.place === place)
+    .filter(
+      ([, { spot, awayUntil }]) => spot.place === place && awayUntil <= now,
+    )
     .map(([id, { flat, resident, look, spot }]) => ({
       id,
       spot,

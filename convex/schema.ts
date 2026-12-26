@@ -221,6 +221,7 @@ export default defineSchema({
     score: v.number(),
     hidden: v.boolean(),
   })
+    // eslint-disable-next-line @convex-dev/no-duplicate-indexes -- sorts by _creationTime, which the longer index cannot
     .index('by_postId_and_hidden', ['postId', 'hidden'])
     .index('by_postId_and_hidden_and_score', ['postId', 'hidden', 'score'])
     .index('by_userId', ['userId'])
