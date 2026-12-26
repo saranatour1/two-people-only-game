@@ -58,9 +58,9 @@ export async function sendAllOut(
 export async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
   const homeId = userId && (await homeIdOf(ctx, userId))
-  const mine = homeId ? await getHousehold(ctx, homeId, 'visits') : null
-  if (!userId || mine?.building === undefined) return null
-  if (mine.flat === flat) return { host: mine, mine, isGuest: false }
+  const mine = homeId ? await getHousehold(ctx, homeId, 'visits', 'room') : null
+  if (!userId || mine?.room.building === undefined) return null
+  if (mine.room.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
     visit?.flat === flat

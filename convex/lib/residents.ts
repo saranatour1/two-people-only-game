@@ -13,7 +13,7 @@ import { isSwapped, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
-import { deleteRoom, syncRoom } from './rooms'
+import { deleteRoom, openRoomsIn, patchRoom, roomsIn } from './rooms'
 import { forgetSpot, seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
 import { forgetBedtime } from './bedtime'
@@ -97,17 +97,18 @@ export async function partnerWithin(
 }
 
 export async function freeFlat(ctx: MutationCtx) {
-  const newest = await ctx.db
-    .query('households')
-    .withIndex('by_building_and_flat')
-    .order('desc')
-    .first()
-  const building = newest?.building ?? 1
-  const neighbours = await ctx.db
-    .query('households')
-    .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-    .take(FLATS_PER_BUILDING)
-  const taken = neighbours.map((neighbour) => neighbour.flat)
+  const [room, home] = await Promise.all(
+    (['rooms', 'households'] as const).map((table) =>
+      ctx.db
+        .query(table)
+        .withIndex('by_building_and_flat')
+        .order('desc')
+        .first(),
+    ),
+  )
+  const building = Math.max(room?.building ?? 1, home?.building ?? 1)
+  await openRoomsIn(ctx, building)
+  const taken = (await roomsIn(ctx, building)).map((one) => one.flat)
   for (let flat = 0; flat < FLATS_PER_BUILDING; flat++) {
     if (!taken.includes(flat)) return { building, flat }
   }
@@ -150,11 +151,10 @@ export async function moveIn(
     Date.now() + CHECK_IN_LASTS_MS.open,
   )
   const players = await playersIn(ctx, household._id)
-  await patchHousehold(ctx, household, {
+  await patchHousehold(ctx, household, { nextEventAt: undefined })
+  await patchRoom(ctx, household._id, {
     lit: players.some((player) => player.online),
-    nextEventAt: undefined,
   })
-  await syncRoom(ctx, household._id)
   await patchPlayer(ctx, user._id, {
     deadUntil: keeps?.deadUntil,
     jailUntil: keeps?.jailUntil,
@@ -206,7 +206,6 @@ export async function moveOut(
   const lit = staying.some((player) => player.online)
   await patchHousehold(ctx, household, {
     ...(await freshJoinCode(ctx)),
-    lit,
     ...(!lit &&
       household.clock && {
         clock: { pausedAt: household.clock.pausedAt ?? Date.now() },
@@ -214,7 +213,7 @@ export async function moveOut(
     players,
     petAt: petPlaceWithout(household.petAt, user._id),
   })
-  await syncRoom(ctx, household._id)
+  await patchRoom(ctx, household._id, { lit })
   await logEvent(
     ctx,
     household._id,

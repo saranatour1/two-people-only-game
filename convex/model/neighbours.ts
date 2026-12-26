@@ -9,11 +9,11 @@ import { internalMutation, mutation, query } from '../lib/functions'
 import { petPlace } from '../lib/pet'
 import { freeFlat } from '../lib/residents'
 import { patchVisits } from '../lib/visiting'
-import { doorsAround, syncRoom } from '../lib/rooms'
+import { neighbourAt, patchRoom, roomsAround } from '../lib/rooms'
 import { neighboursIn } from '../lib/coordinates'
 import { lookOf, playerOf, userOf } from '../lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
-import { getHousehold, neighbourAt, patchHousehold } from '../lib/household'
+import { getHousehold, patchHousehold, roomOrOld } from '../lib/household'
 import type { Household } from '../lib/household'
 
 const RING_COOLDOWN_MS = 60_000
@@ -31,14 +31,13 @@ const landing = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     if (!(await livesIn(ctx, householdId))) return null
-    const around = await doorsAround(ctx, householdId)
-    if (!around) return null
-    const { building, flat: myFlat } = around.mine
-    if (building === undefined || myFlat === undefined) return null
+    const rooms = await roomsAround(ctx, householdId)
+    const mine = rooms.find((room) => room.householdId === householdId)
+    if (mine?.building === undefined || mine.flat === undefined) return null
     return {
-      building,
-      myFlat,
-      flats: around.doors.map(({ flat, lit, boxOnMat }) => ({
+      building: mine.building,
+      myFlat: mine.flat,
+      flats: rooms.map(({ flat, lit, boxOnMat }) => ({
         flat: flat!,
         lit,
         boxOnMat,
@@ -76,13 +75,12 @@ const steps = query({
 })
 
 async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
-  const { doors = [] } = (await doorsAround(ctx, mine)) ?? {}
-  const litNeighbours = doors.filter(
+  const litNeighbours = (await roomsAround(ctx, mine)).filter(
     ({ householdId, lit }) => lit && householdId !== mine,
   )
   const households = await Promise.all(
     litNeighbours.map(({ householdId }) =>
-      getHousehold(ctx, householdId, 'players', 'residents'),
+      getHousehold(ctx, householdId, 'players', 'residents', 'room'),
     ),
   )
   const people = await Promise.all(
@@ -94,7 +92,7 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
           if (!user?.online) return []
           const { state, awayUntil } = doingOnceBack(user, household)
           return state === 'free'
-            ? [{ user, flat: household.flat!, resident, awayUntil }]
+            ? [{ user, flat: household.room.flat!, resident, awayUntil }]
             : []
         }),
       ),
@@ -106,22 +104,21 @@ export const settle = internalMutation({
   args: { householdId: v.id('households') },
   returns: v.null(),
   handler: async (ctx, { householdId }) => {
-    const household = await getHousehold(ctx, householdId)
-    if (!household || household.building !== undefined) return null
+    const household = await getHousehold(ctx, householdId, 'room')
+    if (!household || household.room.building !== undefined) return null
     await wastedRanking.insertIfDoesNotExist(
       ctx,
       household,
       RANKING_WRITE_QUEUE,
     )
-    await patchHousehold(ctx, household, await freeFlat(ctx))
-    await syncRoom(ctx, householdId)
+    await patchRoom(ctx, householdId, await freeFlat(ctx))
     return null
   },
 })
 
 async function requireNeighbour(
   ctx: MutationCtx,
-  home: Household,
+  home: Pick<Household, '_id'>,
   flat: number,
 ) {
   const neighbour = await neighbourAt(ctx, home, flat, 'bell', 'mat')
@@ -135,6 +132,7 @@ export async function ringBell(
   flat: number,
 ): Promise<Id<'households'>> {
   const neighbour = await requireNeighbour(ctx, household, flat)
+  const { flat: fromFlat } = await roomOrOld(ctx, household._id)
   const now = Date.now()
   if (
     now - (household.rangAt ?? 0) < RING_COOLDOWN_MS ||
@@ -144,7 +142,7 @@ export async function ringBell(
   }
   await patchHousehold(ctx, household, { rangAt: now })
   await patchHousehold(ctx, neighbour, {
-    bell: { fromFlat: household.flat!, at: now },
+    bell: { fromFlat: fromFlat!, at: now },
   })
   return neighbour._id
 }
@@ -152,7 +150,7 @@ export async function ringBell(
 const ring = mutation({
   args: { flat: v.number() },
   handler: async (ctx, { flat }) => {
-    const { user, household } = await requireHome(ctx, 'petAt')
+    const { user, household } = await requireHome(ctx, 'petAt', 'room')
     const petAt = petPlace(household)
     if (petAt.at === 'out' && petAt.userId === user._id)
       throw new ConvexError(
@@ -162,7 +160,7 @@ const ring = mutation({
     const at = Date.now()
     await patchVisits(ctx, household._id, () => ({ rang: { flat, at } }))
     await patchVisits(ctx, theirs, () => ({
-      knock: { householdId: household._id, flat: household.flat!, at },
+      knock: { householdId: household._id, flat: household.room.flat!, at },
     }))
     return null
   },
@@ -171,13 +169,15 @@ const ring = mutation({
 const leaveBox = mutation({
   args: { flat: v.number() },
   handler: async (ctx, { flat }) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'room')
     const neighbour = await requireNeighbour(ctx, household, flat)
     if (household.boxes < 1) throw new ConvexError('You have no box.')
     if (neighbour.mat) throw new ConvexError('There is a box there already.')
     await patchHousehold(ctx, household, { boxes: household.boxes - 1 })
-    await patchHousehold(ctx, neighbour, { mat: { fromFlat: household.flat! } })
-    await syncRoom(ctx, neighbour._id)
+    await patchHousehold(ctx, neighbour, {
+      mat: { fromFlat: household.room.flat! },
+    })
+    await patchRoom(ctx, neighbour._id, { boxOnMat: true })
     return null
   },
 })
@@ -193,7 +193,7 @@ const takeBox = mutation({
       mat: undefined,
       boxes: household.boxes + 1,
     })
-    await syncRoom(ctx, household._id)
+    await patchRoom(ctx, household._id, { boxOnMat: false })
     return null
   },
 })

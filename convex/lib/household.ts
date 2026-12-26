@@ -1,6 +1,6 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog.ts'
+import { MAX_PLAYERS } from './catalog.ts'
 import { isNotingChanges, noteChange } from './changes.ts'
 import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
@@ -8,22 +8,25 @@ import type { PartName } from './parts/index.ts'
 import type { Part as Stores } from './parts/part.ts'
 import { keyOfPart } from './parts/store.ts'
 
-type Row = Doc<'households'>
+type Row = Omit<Doc<'households'>, 'building' | 'flat' | 'lit'>
+export type Room = Omit<Doc<'rooms'>, '_id' | '_creationTime'>
 type Stored = { [Name in keyof Required<Row>]: Row[Name] } & {
   [Name in PartName]: (typeof PARTS)[Name] extends Stores<infer Value, any>
     ? Value
     : never
 }
 type HouseholdId = Id<'households'>
-export type HomePart = PartName | 'residents'
+export type HomePart = PartName | 'residents' | 'room'
 type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
 type PartOf<Name extends HomePart> = Name extends 'residents'
   ? Array<Id<'users'>>
-  : Name extends AlwaysThere
-    ? NonNullable<Stored[Name]>
-    : Name extends PartName
-      ? Stored[Name] | undefined
-      : never
+  : Name extends 'room'
+    ? Room
+    : Name extends AlwaysThere
+      ? NonNullable<Stored[Name]>
+      : Name extends PartName
+        ? Stored[Name] | undefined
+        : never
 export type Household<Read extends HomePart = never> = Omit<
   Stored,
   HomePart
@@ -34,7 +37,7 @@ type HouseholdPatch = Partial<
 >
 
 const PART_NAMES = Object.keys(PARTS) as Array<PartName>
-const HOME_PARTS: ReadonlyArray<HomePart> = [...PART_NAMES, 'residents']
+const HOME_PARTS: ReadonlyArray<HomePart> = [...PART_NAMES, 'residents', 'room']
 const isPart = (name: string): name is HomePart =>
   HOME_PARTS.some((part) => part === name)
 
@@ -74,12 +77,33 @@ export async function usersLivingIn(
 const residentIdsIn = async (ctx: QueryCtx, householdId: HouseholdId) =>
   (await usersLivingIn(ctx, householdId)).map(({ _id }) => _id)
 
+export const roomOf = async (ctx: QueryCtx, householdId: HouseholdId) =>
+  await ctx.db
+    .query('rooms')
+    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
+    .unique()
+
+export async function roomOrOld(
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+): Promise<Room> {
+  const room = await roomOf(ctx, householdId)
+  if (room) return room
+  const {
+    building,
+    flat,
+    lit = false,
+  } = (await ctx.db.get('households', householdId)) ?? {}
+  return { householdId, building, flat, lit, boxOnMat: false }
+}
+
 async function partOf(
   ctx: QueryCtx,
   householdId: HouseholdId,
   name: HomePart,
 ): Promise<unknown> {
   if (name === 'residents') return await residentIdsIn(ctx, householdId)
+  if (name === 'room') return await roomOrOld(ctx, householdId)
   const part = (await ctx.db.get(
     'parts' as never,
     keyOfPart(householdId, name) as never,
@@ -130,37 +154,6 @@ export const readNamed = async (
   names: ReadonlyArray<string>,
 ): Promise<(Household & Partial<WholeHousehold>) | null> =>
   await getHousehold(ctx, householdId, ...names.filter(isPart))
-
-export async function householdsIn<Read extends HomePart = never>(
-  ctx: QueryCtx,
-  building: number,
-  ...parts: Array<Read>
-): Promise<Array<Household<Read>>> {
-  const flats = await ctx.db
-    .query('households')
-    .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-    .take(FLATS_PER_BUILDING)
-  const households = await Promise.all(
-    flats.map(({ _id }) => getHousehold(ctx, _id, ...parts)),
-  )
-  return households.filter((household) => household !== null)
-}
-
-export async function neighbourAt<Read extends HomePart = never>(
-  ctx: QueryCtx,
-  { building, flat: own }: Pick<Household, 'building' | 'flat'>,
-  flat: number,
-  ...parts: Array<Read>
-): Promise<Household<Read> | null> {
-  if (building === undefined || flat === own) return null
-  const found = await ctx.db
-    .query('households')
-    .withIndex('by_building_and_flat', (q) =>
-      q.eq('building', building).eq('flat', flat),
-    )
-    .first()
-  return found && (await getHousehold(ctx, found._id, ...parts))
-}
 
 const valuesOf = (home: Record<string, unknown>, names: Array<string>) =>
   Object.fromEntries(names.map((name) => [name, home[name]]))
