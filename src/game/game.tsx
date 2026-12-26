@@ -28,7 +28,7 @@ import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
 import { startSearch, stopSearch } from './flatmate-search'
-import { codeFrom } from './invite'
+import { codeFrom, inviteAbout, inviteTitle } from './invite'
 import { useCallWhileClosing } from './use-call-while-closing'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
@@ -1138,20 +1138,8 @@ export function Game() {
 
       {!isAuthenticated && !current && (!joinCode || invite) && (
         <SignIn
-          title={
-            invite?.status === 'open'
-              ? `${invite.hostName} and ${invite.petName} are waiting`
-              : joinCode && invite
-                ? NO_ENTRY[invite.status]
-                : TITLE
-          }
-          about={
-            invite?.status === 'open'
-              ? `Live with them. Every evening ${invite.petName} picks one lap: yours or ${invite.hostName}’s.`
-              : joinCode
-                ? 'Ask for a new link, or adopt a pet of your own.'
-                : ABOUT
-          }
+          title={joinCode && invite ? inviteTitle(invite) : TITLE}
+          about={joinCode && invite ? inviteAbout(invite) : ABOUT}
           onSubmit={() => {
             joinOnArrival.current = invite?.status === 'open'
           }}
@@ -1160,11 +1148,9 @@ export function Game() {
       {isAuthenticated && deciding && invite && !alreadyIn && (
         <Card
           title={
-            invite.status === 'open'
-              ? home
-                ? `Leave ${home.house.petName} for ${invite.petName}?`
-                : `${invite.hostName} and ${invite.petName} are waiting`
-              : NO_ENTRY[invite.status]
+            invite.status === 'open' && home
+              ? `Leave ${home.house.petName} for ${invite.petName}?`
+              : inviteTitle(invite)
           }
         >
           <div className="grid gap-3.5">
@@ -1363,13 +1349,6 @@ const ROOMS = {
   museum: 'The Spielmuseum',
   'museum-up': 'The Spielmuseum, upstairs',
   'museum-top': 'The Spielmuseum, in the yellow box',
-}
-
-const NO_ENTRY = {
-  expired: 'That invite has expired',
-  yours: 'You already live there',
-  full: 'Two people already live there',
-  missing: 'That invite does not work',
 }
 
 function hasFoodOut(house: House | undefined, now: number) {
