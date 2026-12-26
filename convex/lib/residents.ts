@@ -9,7 +9,7 @@ import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { JOIN_CODE_LASTS_MS } from './joinCode'
-import { isAd, sillyName } from './names'
+import { isSwapped, sillyName } from './names'
 import { forgetOldHome } from './oldPlayers'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
@@ -125,7 +125,7 @@ export async function settleName(
     { userId: user._id },
   )
   const isRenamed =
-    user.name === undefined && username !== null && isAd(username)
+    user.name === undefined && username !== null && isSwapped(username)
   const name = isRenamed
     ? sillyName(Math.random, taken)
     : (user.name ?? username ?? 'Someone')

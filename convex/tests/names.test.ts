@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isAd, sillyName, sillyPetName } from '../lib/names.ts'
+import {
+  SWAPS_ADS,
+  isAd,
+  isSwapped,
+  sillyName,
+  sillyPetName,
+} from '../lib/names.ts'
 
 test('addresses, handles and invites are ads', () => {
   for (const name of [
@@ -50,6 +56,11 @@ test('normal names are not, not even odd ones', () => {
     'www',
   ])
     assert.ok(!isAd(name), name)
+})
+
+test('an ad is only swapped while the swap is on', () => {
+  assert.equal(isSwapped('https://x.y'), SWAPS_ADS)
+  assert.equal(isSwapped('sara'), false)
 })
 
 test('new names are short, no ads, and never the one next door', () => {
