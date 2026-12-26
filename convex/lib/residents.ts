@@ -13,7 +13,7 @@ import { isSwapped, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
-import { deleteRoom, openRoomsIn, patchRoom, roomsIn } from './rooms'
+import { deleteRoom, patchRoom, roomsIn } from './rooms'
 import { forgetSpot, seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
 import { forgetBedtime } from './bedtime'
@@ -97,17 +97,12 @@ export async function partnerWithin(
 }
 
 export async function freeFlat(ctx: MutationCtx) {
-  const [room, home] = await Promise.all(
-    (['rooms', 'households'] as const).map((table) =>
-      ctx.db
-        .query(table)
-        .withIndex('by_building_and_flat')
-        .order('desc')
-        .first(),
-    ),
-  )
-  const building = Math.max(room?.building ?? 1, home?.building ?? 1)
-  await openRoomsIn(ctx, building)
+  const newest = await ctx.db
+    .query('rooms')
+    .withIndex('by_building_and_flat')
+    .order('desc')
+    .first()
+  const building = newest?.building ?? 1
   const taken = (await roomsIn(ctx, building)).map((one) => one.flat)
   for (let flat = 0; flat < FLATS_PER_BUILDING; flat++) {
     if (!taken.includes(flat)) return { building, flat }

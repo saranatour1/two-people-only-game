@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from './clock.ts'
-import { isKind } from './rental.ts'
+import { kindOf } from './rental.ts'
 import type { Kind } from './rental.ts'
 import { habitsValidator, nightValidator } from './sleepwalk.ts'
 
@@ -103,8 +103,10 @@ export const EXTRA_ROOM_WHILE_RIDING: Record<Kind, number> = {
   'e-scooter': 15,
   bike: 15,
 }
-export const roomOn = (move: string | undefined) =>
-  MAX_BAG + (isKind(move) ? EXTRA_ROOM_WHILE_RIDING[move] : 0)
+export function roomOn(move: string | undefined) {
+  const kind = kindOf(move)
+  return MAX_BAG + (kind ? EXTRA_ROOM_WHILE_RIDING[kind] : 0)
+}
 export const TRUNK_HOLDS = 80
 export const CAR_REACH_M = 30
 export const REFILL_MS = 15 * MINUTE

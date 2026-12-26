@@ -113,6 +113,8 @@ export type InHand = {
 
 export type Meter = { label: string; Icon: Icon; time: string; price: string }
 
+export type TrickButton = { id: string; label: string; run: () => void }
+
 export type Beckoning = { name: string; label: string; run: () => void }
 
 export type Additions = {
@@ -127,6 +129,7 @@ export type Additions = {
   mood?: { text: string; run: () => void } | null
   inHand?: (InHand & { inBag?: boolean; run?: () => void }) | null
   meter?: Meter | null
+  tricks?: ReadonlyArray<TrickButton> | null
   panel?: ReactNode
   call?: ReactNode
   sheet?: ReactNode

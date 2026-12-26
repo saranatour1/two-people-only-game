@@ -203,14 +203,9 @@ export default defineSchema({
     wallet: v.number(),
     wasted: v.number(),
     boxes: v.number(),
-    lit: v.optional(v.boolean()),
-    building: v.optional(v.number()),
-    flat: v.optional(v.number()),
     rangAt: v.optional(v.number()),
     nextEventAt: v.optional(v.number()),
-  })
-    .index('by_joinCode', ['joinCode'])
-    .index('by_building_and_flat', ['building', 'flat']),
+  }).index('by_joinCode', ['joinCode']),
 
   events: defineTable({
     householdId: v.id('households'),

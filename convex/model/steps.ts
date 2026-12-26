@@ -11,7 +11,6 @@ import {
 } from '../lib/coordinates'
 import type { Going, Spot } from '../lib/coordinates'
 import { mutation, query } from '../lib/functions'
-import { openRoom } from '../lib/rooms'
 import { goingValidator, spotValidator } from '../lib/spot'
 import { homeIdOf } from '../lib/users'
 import { flatOpenToCaller, otherPeopleInside } from '../lib/visiting'
@@ -26,7 +25,6 @@ export async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
   if (!user.householdId)
     throw new ConvexError('You do not live in a house yet.')
   await storeStep(ctx, user._id, spot, going)
-  await openRoom(ctx, user.householdId)
 }
 
 const walk = mutation({

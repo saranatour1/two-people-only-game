@@ -16,7 +16,7 @@ import { internalMutation, mutation, query } from '../lib/functions'
 import { logEvent } from '../lib/house'
 import { carAt } from './driving'
 import { heal, patchPlayer } from '../lib/players'
-import { KINDS, isKind } from '../lib/rental'
+import { KINDS, kindOf } from '../lib/rental'
 import type { Sleeper } from '../lib/sleep'
 import * as rules from '../lib/sleep'
 import { BEGIN_MS } from '../lib/sleepwalk'
@@ -241,11 +241,12 @@ export async function gather(
 ): Promise<rules.Bag> {
   const { bag } = household.sleep?.players?.[userId] ?? {}
   const move = spot?.gesture?.id
+  const kind = kindOf(move)
   const room = rules.roomOn(move)
   if (rules.count(bag) >= room)
     throw new ConvexError(
-      isKind(move)
-        ? `The ${KINDS[move].name.toLowerCase()} is full. Off to the machine.`
+      kind
+        ? `The ${KINDS[kind].name.toLowerCase()} is full. Off to the machine.`
         : hasArrived(household, 'driving')
           ? 'The huge bag is full. Get Grandma’s car, a bike or a scooter.'
           : 'The huge bag is full. Rent a bike or a scooter to take more.',

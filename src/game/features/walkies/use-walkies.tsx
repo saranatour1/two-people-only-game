@@ -20,7 +20,7 @@ import { SHARED_PLACES, onLanding } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { canStand, mover, useRide, walker } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
-import { isKind } from '../../../../convex/lib/rental'
+import { kindOf } from '../../../../convex/lib/rental'
 import { isSeat } from '../driving/car'
 import { didShady } from '../people/shady'
 import type { Additions, FeatureGame, MapPin } from '../feature'
@@ -244,7 +244,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
     beside !== null &&
     !isRiding &&
     !isSeat(beside.gesture?.id) &&
-    !isKind(beside.gesture?.id)
+    !kindOf(beside.gesture?.id)
   const touches =
     holds &&
     hasHand &&
