@@ -96,6 +96,7 @@ const ofResident = {
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
+    skippedEmail: v.optional(v.boolean()),
     householdId: v.optional(v.id('households')),
     shift: v.optional(shiftValidator),
     spot: v.optional(spotValidator),

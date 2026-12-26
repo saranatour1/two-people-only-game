@@ -98,6 +98,7 @@ import {
 } from './ui/icons'
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
+import { EmailSheet } from './features/email'
 import { PasskeysSheet } from './ui/passkeys-sheet'
 import { EveningSheet, InviteSheet, RenamedSheet } from './ui/welcome'
 import { useSheetsAhead } from './ui/on-demand'
@@ -146,6 +147,7 @@ type Sheet =
   | 'code'
   | 'invite'
   | 'evening'
+  | 'add-email'
   | FeatureName
 const LYING_ASLEEP = { gesture: { id: 'lie', count: 0 }, carrying: null }
 
@@ -163,6 +165,7 @@ export function Game() {
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
   const renewCode = useMutation(api.households.renewCode)
+  const skipEmail = useMutation(api.email.skip)
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -598,6 +601,21 @@ export function Game() {
   useEffect(() => {
     if (introFor) setSheet(introFor)
   }, [introFor])
+  const myEmail = useQuery(api.email.mine, liveHome ? {} : 'skip')
+  const hadCard = useRef(false)
+  if (homeless || introFor) hadCard.current = true
+  const asksEmail =
+    isIdle &&
+    liveHome !== null &&
+    tonight !== undefined &&
+    Boolean(me?.look) &&
+    Boolean(myEmail?.asks) &&
+    !hadCard.current
+  useEffect(() => {
+    if (!asksEmail) return
+    hadCard.current = true
+    setSheet('add-email')
+  }, [asksEmail])
   const closeIntro = (card: keyof typeof CLOSED_CARD_KEYS) => {
     if (homeId) localStorage.setItem(CLOSED_CARD_KEYS[card], homeId)
     setSheet(null)
@@ -1136,6 +1154,16 @@ export function Game() {
           house={home.house}
           partnerName={partner.name}
           onClose={() => closeIntro('evening')}
+        />
+      )}
+      {home && sheet === 'add-email' && (
+        <EmailSheet
+          asks
+          confirmed={myEmail?.email ?? null}
+          onClose={() => {
+            setSheet(null)
+            void skipEmail()
+          }}
         />
       )}
       {home && sheet === 'diary' && <Diary onClose={() => setSheet(null)} />}

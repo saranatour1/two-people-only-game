@@ -2,7 +2,11 @@ import { useQuery } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
 import { EnvelopeIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
-import { EmailSheet } from './sheet'
+import { onDemand } from '../../ui/on-demand'
+
+export const EmailSheet = onDemand(
+  async () => (await import('./sheet')).EmailSheet,
+)
 
 export const email: Feature = {
   use: (game) => {

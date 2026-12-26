@@ -24,7 +24,22 @@ export const mine = query({
       components.authEmail.verifiedEmails.getPrimaryEmail,
       { userId },
     )
-    return { canSend: sender() !== null, email }
+    const canSend = sender() !== null
+    const user = await ctx.db.get('users', userId)
+    return {
+      canSend,
+      email,
+      asks: canSend && !email && user !== null && !user.skippedEmail,
+    }
+  },
+})
+
+export const skip = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx)
+    await ctx.db.patch('users', userId, { skippedEmail: true })
+    return null
   },
 })
 

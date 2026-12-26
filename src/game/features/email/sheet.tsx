@@ -9,15 +9,25 @@ import { Button } from '~/components/ui/button'
 
 export function EmailSheet({
   confirmed,
+  asks = false,
   onClose,
 }: {
   confirmed: string | null
+  asks?: boolean
   onClose: () => void
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null)
   return (
     <Sheet
-      title={confirmed ? 'Your email' : sentTo ? 'Look in your inbox' : 'Email'}
+      title={
+        confirmed
+          ? 'Your email'
+          : sentTo
+            ? 'Look in your inbox'
+            : asks
+              ? 'Add your email'
+              : 'Email'
+      }
       className="w-[min(22rem,calc(100vw-2rem))]"
       onClose={onClose}
     >
@@ -41,7 +51,19 @@ export function EmailSheet({
           </Button>
         </div>
       ) : (
-        <AddEmail onSent={setSentTo} />
+        <div className="grid gap-4">
+          {asks && (
+            <p className="text-sm">
+              You can then sign in with a link, without your password.
+            </p>
+          )}
+          <AddEmail onSent={setSentTo} />
+          {asks && (
+            <Button variant="outline" className="h-11" onClick={onClose}>
+              Not now
+            </Button>
+          )}
+        </div>
       )}
     </Sheet>
   )
