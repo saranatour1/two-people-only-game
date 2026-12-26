@@ -45,7 +45,7 @@ export function InviteButton({
     )
 
   return (
-    <div className="grid justify-items-end gap-2.5">
+    <div className="pointer-events-none! grid justify-items-end gap-2.5 *:pointer-events-auto">
       <Button onClick={() => void copy()} className={MAIN_BUTTON}>
         {state === 'copied' ? <CheckIcon /> : <LinkIcon />}
         {state === 'copied' ? (
@@ -77,6 +77,7 @@ export function InviteButton({
       <Button
         variant="outline"
         title="The old code stops working"
+        className="touch:portrait:mt-18"
         onClick={onRenew}
       >
         New code

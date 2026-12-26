@@ -232,6 +232,7 @@ const under = (
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
 const FURTHER_ON_A_TALL_SCREEN = 1.32
+const CLOSER_TO_WALLS_ON_A_TALL_SCREEN_M = 1.5
 const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 const CAMERA_LOOKS_ALONG = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
@@ -675,17 +676,18 @@ function Loop({
       const clamp = (value: number, limit: number) =>
         Math.min(limit, Math.max(-limit, value))
       const you = sleepwalker?.live() ?? walker
+      const tall = touch && size.width < size.height
       lookAt = new Vector3(
         clamp(you.x, level.camera.x),
         0.8 + floorUnder(place, you),
-        clamp(you.z, level.camera.z),
+        clamp(
+          you.z,
+          level.camera.z + (tall ? CLOSER_TO_WALLS_ON_A_TALL_SCREEN_M : 0),
+        ),
       )
       eyeAt = lookAt
         .clone()
-        .addScaledVector(
-          EYE,
-          touch && size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1,
-        )
+        .addScaledVector(EYE, tall ? FURTHER_ON_A_TALL_SCREEN : 1)
       if (place === 'flat' && racingFor() !== null && !calm()) {
         lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)
         eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)

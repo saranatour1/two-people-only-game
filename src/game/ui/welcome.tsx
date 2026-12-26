@@ -63,8 +63,8 @@ export function InviteSheet({
       onClose={onClose}
     >
       <p>
-        Send this link to your partner or a friend. They need a laptop too.{' '}
-        {stopsWorking(joinCodeExpiresAt, now)}.
+        Send this link to your partner or a friend. It opens on a laptop or a
+        phone. {stopsWorking(joinCodeExpiresAt, now)}.
       </p>
       <Input
         id="invite-link"

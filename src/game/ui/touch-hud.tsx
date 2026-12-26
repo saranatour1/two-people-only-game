@@ -109,7 +109,7 @@ export function TouchHud({
         </ul>
       )}
       {children}
-      <div className="fixed top-3 right-3 flex items-start gap-3">
+      <div className="pointer-events-none! fixed top-3 right-3 flex items-start gap-3 *:pointer-events-auto">
         {mapOpen && (
           <RoundButton
             Icon={PhoneIcon}
