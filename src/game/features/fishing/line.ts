@@ -67,6 +67,7 @@ export const NIBBLE_S = 0.45
 const UNDER = { weak: 1.7, strong: 1.05 }
 
 export const CLEAN_STRIKE_WITHIN_S = 0.5
+const CLEAN_STRIKE_WITH_FLASK_S = 0.8
 const HALF_TIRED = 0.55
 
 const REEL_SPEED = 2.6
@@ -89,6 +90,7 @@ const PACES: Record<Pace, { beat: number; takes: number; comes: number }> = {
 const STRAINS = { reeling: 0.17, weight: 0.2, running: 0.36 }
 const EASES = 0.6
 export const SLACK_LOSES_FISH_S = 2.4
+const SLACK_LOSES_FISH_ON_CIRCLE_HOOK_S = 4.5
 const FISH_TIRES_PER_S = { strong: 0.045, weak: 0.25 }
 export const LANDED_WITHIN_M = 1.6
 const MAX_BEYOND_CAST_M = 3
@@ -101,7 +103,11 @@ export function press(line: Line): void {
     line.phase = { is: 'swing', time: 0, power: 0 }
   } else if (phase.is === 'bite') {
     const { far } = lying(line)
-    const clean = underFor(line) - phase.left <= CLEAN_STRIKE_WITHIN_S
+    const clean =
+      underFor(line) - phase.left <=
+      (line.tackle.includes('flask')
+        ? CLEAN_STRIKE_WITH_FLASK_S
+        : CLEAN_STRIKE_WITHIN_S)
     line.phase = {
       is: 'fight',
       time: 0,
@@ -136,6 +142,9 @@ export function release(
     at: Math.round(now),
     fly: line.tackle.includes('fly'),
     glow: line.tackle.includes('glow'),
+    cheese: line.tackle.includes('cheese'),
+    map: line.tackle.includes('map'),
+    boilies: line.tackle.includes('boilies'),
   }
   line.cast = cast
   line.caught = catchOf(cast)
@@ -252,7 +261,10 @@ export function goOn(line: Line, seconds: number): void {
       if (phase.strain >= 1) return lose(line, 'snap')
       phase.strain = Math.max(0, phase.strain)
       phase.slack = phase.strain > 0 ? 0 : phase.slack + seconds
-      if (phase.slack >= SLACK_LOSES_FISH_S) return lose(line, 'slack')
+      const holds = line.tackle.includes('hook')
+        ? SLACK_LOSES_FISH_ON_CIRCLE_HOOK_S
+        : SLACK_LOSES_FISH_S
+      if (phase.slack >= holds) return lose(line, 'slack')
       if (phase.far <= LANDED_WITHIN_M) line.phase = { is: 'landed' }
     }
   }

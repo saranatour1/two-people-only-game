@@ -205,3 +205,21 @@ test('a net, a golden rod and a bell each make it easier', () => {
   until(line, () => line.phase.is === 'bite')
   assert.ok(line.phase.is === 'bite' && line.phase.left > 1.5)
 })
+
+test('warm hands make a perfect strike easier', () => {
+  const isClean = (tackle: Array<TackleId>) => {
+    const { phase } = hooked({ kind: 'roach', cm: 20 }, undefined, tackle, 0.65)
+    return phase.is === 'fight' && phase.clean
+  }
+  assert.ok(!isClean([]))
+  assert.ok(isClean(['flask']))
+})
+
+test('a circle hook holds longer on a loose line', () => {
+  const loose = (tackle: Array<TackleId>) => {
+    const line = hooked({ kind: 'roach', cm: 20 }, undefined, tackle)
+    line.held = false
+    return until(line, () => line.phase.is !== 'fight')
+  }
+  assert.ok(loose(['hook']) > loose([]) + 1.5)
+})

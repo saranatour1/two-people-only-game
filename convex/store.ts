@@ -16,6 +16,7 @@ import {
 } from './lib/store'
 import { homeQuery, homeView } from './lib/homeView'
 import { patchHousehold } from './lib/household'
+import { requireMoney } from './lib/money'
 
 export const view = homeView((home) => {
   return { basket: home.store?.basket ?? [] }
@@ -73,8 +74,7 @@ export const pay = mutation({
     if (basket.length === 0) throw new ConvexError('The basket is empty.')
     if (totalOf(basket) !== total)
       throw new ConvexError('The basket has changed. Check it again.')
-    if (household.wallet < total)
-      throw new ConvexError(`You are €${total - household.wallet} short.`)
+    requireMoney(household, total)
     const inventory = { ...household.inventory }
     for (const id of basket)
       if (!isFood(id)) inventory[id] = (inventory[id] ?? 0) + 1

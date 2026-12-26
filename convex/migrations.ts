@@ -1,24 +1,35 @@
 import { Migrations, runToCompletion } from '@convex-dev/migrations'
 import { getManyFrom } from 'convex-helpers/server/relationships'
+import { validate } from 'convex-helpers/validators'
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
-import type { DataModel, Id } from './_generated/dataModel'
+import type { DataModel, Doc, Id } from './_generated/dataModel'
 import type { ActionCtx, QueryCtx } from './_generated/server'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
+import { activityValidator, coordinatesValidator } from './schema'
 import { narrowStep, widenStep } from './lib/coordinates'
 import { payMissedMilestones } from './lib/house'
+import { getHousehold } from './lib/household'
 import { gatherOnline, splitOnline } from './lib/online'
 import { gatherPost, gatherReport, movePost, moveReport } from './lib/posts'
 import {
   gatherParts,
   isWhollyMoved,
   moveParts,
+  splitRowsOf,
   withParts,
 } from './lib/parts/store'
 
 const migrations = new Migrations<DataModel>(components.migrations)
+
+const isNarrow = ({
+  _id,
+  _creationTime,
+  ...row
+}: Doc<'activities'> | Doc<'coordinates'>): boolean =>
+  validate(v.union(activityValidator, coordinatesValidator), row)
 
 export const fillOldFields = migrations.define({
   table: 'users',
@@ -38,10 +49,16 @@ const residentsIn = (ctx: QueryCtx, householdId: Id<'households'>) =>
 export const moveHomes = migrations.define({
   table: 'households',
   batchSize: 5,
-  migrateOne: async (ctx, household) => {
-    await moveParts(ctx, household)
-    for (const who of await residentsIn(ctx, household._id))
-      await splitOnline(ctx, who)
+  migrateOne: moveParts,
+})
+
+export const moveActivities = migrations.define({
+  table: 'activities',
+  batchSize: 20,
+  migrateOne: async (ctx, row) => {
+    if (isNarrow(row)) return
+    if (row.kind === 'online') await splitOnline(ctx, row)
+    else if ('householdId' in row) await splitRowsOf(ctx, row.householdId)
   },
 })
 
@@ -106,10 +123,16 @@ const checked = v.object({
   next: v.union(v.string(), v.null()),
 })
 
+const moved = v.object({
+  moved: v.number(),
+  old: v.object({ activities: v.number(), coordinates: v.number() }),
+  ofGoneHomes: v.number(),
+})
+
 export const move = internalAction({
   args: {},
-  returns: v.object({ moved: v.number() }),
-  handler: async (ctx): Promise<{ moved: number }> => {
+  returns: moved,
+  handler: async (ctx): Promise<Infer<typeof moved>> => {
     await runToCompletion(
       ctx,
       components.migrations,
@@ -117,6 +140,7 @@ export const move = internalAction({
       { cursor: null },
     )
     for (const migration of [
+      internal.migrations.moveActivities,
       internal.migrations.moveSteps,
       internal.migrations.movePosts,
       internal.migrations.moveReports,
@@ -124,7 +148,7 @@ export const move = internalAction({
       await runToCompletion(ctx, components.migrations, migration, {
         cursor: null,
       })
-    let moved = 0
+    let homes = 0
     let cursor: string | null = null
     do {
       const page: Infer<typeof checked> = await ctx.runQuery(
@@ -132,7 +156,7 @@ export const move = internalAction({
         { cursor },
       )
       if (page.left > 0) throw new Error(`${page.left} homes not moved.`)
-      moved += page.moved
+      homes += page.moved
       cursor = page.next
     } while (cursor !== null)
     await runToCompletion(
@@ -141,7 +165,54 @@ export const move = internalAction({
       internal.migrations.payMilestones,
       { cursor: null },
     )
-    return { moved }
+    const old = { activities: 0, coordinates: 0 }
+    let ofGoneHomes = 0
+    for (const table of ['activities', 'coordinates'] as const) {
+      let cursor: string | null = null
+      do {
+        const page: Infer<typeof counts> = await ctx.runQuery(
+          internal.migrations.countOldRows,
+          { table, cursor },
+        )
+        old[table] += page.old
+        ofGoneHomes += page.ofGoneHomes
+        cursor = page.next
+      } while (cursor !== null)
+    }
+    if (old.activities + old.coordinates > 0)
+      throw new Error(`Rows with old columns: ${JSON.stringify(old)}`)
+    return { moved: homes, old, ofGoneHomes }
+  },
+})
+
+const counts = v.object({
+  old: v.number(),
+  ofGoneHomes: v.number(),
+  next: v.nullable(v.string()),
+})
+
+export const countOldRows = internalQuery({
+  args: {
+    table: v.union(v.literal('activities'), v.literal('coordinates')),
+    cursor: v.nullable(v.string()),
+  },
+  returns: counts,
+  handler: async (ctx, { table, cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query(table)
+      .paginate({ numItems: 200, cursor })
+    const homes = page.flatMap((row) =>
+      'householdId' in row && row.householdId ? [row.householdId] : [],
+    )
+    const found = await Promise.all(
+      [...new Set(homes)].map((id) => getHousehold(ctx, id)),
+    )
+    const there = new Set(found.map((home) => home?._id))
+    return {
+      old: page.filter((row) => !isNarrow(row)).length,
+      ofGoneHomes: homes.filter((id) => !there.has(id)).length,
+      next: isDone ? null : continueCursor,
+    }
   },
 })
 

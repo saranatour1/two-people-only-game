@@ -17,19 +17,12 @@ import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
 import { playersIn } from './lib/users'
 import { addTrash } from './trash'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Home = Household
 
-const patchTax = (
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (tax: Tax) => Partial<Tax>,
-) =>
-  patchHousehold(ctx, { _id: householdId }, 'tax', ({ tax = {} }) => ({
-    tax: { ...tax, ...change(tax) },
-  }))
+const patchTax = partPatcher('tax')
 
 async function tell(
   ctx: MutationCtx,

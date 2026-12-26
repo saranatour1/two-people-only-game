@@ -12,6 +12,7 @@ import {
   fromRows,
   isSameValue,
   moveParts,
+  splitRowsOf,
   toRows,
   withParts,
 } from './store.ts'
@@ -207,6 +208,17 @@ test('rows with a column for each field are split when a home is moved', async (
   assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
   assert.ok(tables.activities.every((row) => !('wet' in row)))
   assert.ok(tables.levels.some(({ name }) => name === 'bath.wash.wet'))
+})
+
+test('rows of a home that is gone are split too', async () => {
+  const { db, tables } = fake({ _id: 'other' })
+  toRows('bath', bath).forEach((row, at) =>
+    tables.activities.push({ ...row, _id: `wide${at}`, householdId: 'h' }),
+  )
+  await splitRowsOf({ db } as never, 'h' as never)
+  tables.households.push({ _id: 'h', movedParts: ['bath'] })
+  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
+  assert.ok(tables.activities.every((row) => !('wet' in row)))
 })
 
 test('refuses to move a home that would come out different', async () => {

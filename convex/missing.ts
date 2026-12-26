@@ -11,8 +11,9 @@ import {
 } from './lib/missing'
 import { FOLK, isFurious, moodOf } from './lib/people'
 import { lostOf } from './lib/walkies'
-import { inWordsOfFlat, knownTo, pick } from './people'
+import { inWordsOfFlat, knownTo } from './people'
 import { patchWalkies } from './walkies'
+import { pick } from './lib/random'
 
 export const ask = mutation({
   args: { personId: v.string() },

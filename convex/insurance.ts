@@ -9,30 +9,13 @@ import { MAX_HEALTH } from './lib/health'
 import { homeQuery, homeView } from './lib/homeView'
 import { logEvent } from './lib/house'
 import * as rules from './lib/insurance'
-import type { Insured } from './lib/insurance'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, patchHousehold, playerPatcher } from './lib/household'
 import type { Household } from './lib/household'
+import { without } from './lib/select'
 
-const patchInsured = (
-  ctx: MutationCtx,
-  household: Pick<Household, '_id'>,
-  userId: Id<'users'>,
-  change: (insured: Insured) => Partial<Insured>,
-) =>
-  patchHousehold(ctx, household, 'insurance', ({ insurance }) => {
-    const insured = insurance?.players?.[userId] ?? {}
-    return {
-      insurance: {
-        ...insurance,
-        players: {
-          ...insurance?.players,
-          [userId]: { ...insured, ...change(insured) },
-        },
-      },
-    }
-  })
+const patchInsured = playerPatcher('insurance')
 
 function insuredIn(
   household: Household<'insurance' | 'players'>,
@@ -58,10 +41,9 @@ export const hooks: Hooks<'insurance'> = {
     if (!household) return undefined
     const { insured, card } = insuredIn(household, userId)
     const { burst: _, ...kept } = insured
-    await patchHousehold(ctx, household, 'insurance', ({ insurance }) => {
-      const { [userId]: __, ...players } = insurance?.players ?? {}
-      return { insurance: { ...insurance, players } }
-    })
+    await patchHousehold(ctx, household, 'insurance', ({ insurance }) => ({
+      insurance: { ...insurance, players: without(insurance?.players, userId) },
+    }))
     return { ...kept, card }
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {

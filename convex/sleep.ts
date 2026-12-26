@@ -28,6 +28,7 @@ import type { User } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Spot } from './lib/coordinates'
 import type { Household } from './lib/household'
+import { without } from './lib/select'
 
 export async function patchSleeper(
   ctx: MutationCtx,
@@ -62,10 +63,9 @@ export const hooks: Hooks<'sleep'> = {
     if (!household) return undefined
     const energy = energyOf(household, userId, Date.now())
     const { habits } = household.sleep?.players?.[userId] ?? {}
-    await patchHousehold(ctx, household, 'sleep', ({ sleep }) => {
-      const { [userId]: _, ...players } = sleep?.players ?? {}
-      return { sleep: { ...sleep, players } }
-    })
+    await patchHousehold(ctx, household, 'sleep', ({ sleep }) => ({
+      sleep: { ...sleep, players: without(sleep?.players, userId) },
+    }))
     return { energy, habits }
   },
   movedIn: async (ctx, who, kept) => {

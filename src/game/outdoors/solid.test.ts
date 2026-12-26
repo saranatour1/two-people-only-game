@@ -18,6 +18,7 @@ import { lastFriday } from '../features/friday/time.ts'
 import { BLOCKS as REGISTRY } from '../features/family/places.ts'
 import { BLOCKS as HEIDEPARK } from '../features/heidepark/layout.ts'
 import { TIMETABLE } from '../features/offices/places.ts'
+import { EGG_SPOTS, blocksOf } from '../features/people/eggs.ts'
 import { ERRAND_SPOTS } from '../features/people/errand-spots.ts'
 import { ROUTES, whereabouts } from '../features/people/routes.ts'
 import {
@@ -34,7 +35,7 @@ import { RACK } from '../features/trouble/places.ts'
 import { beside } from '../world/levels.ts'
 import type { Block } from '../world/levels.ts'
 import { parked, touches } from './obstacles.ts'
-import { JOBS, WALKING_LIMITS, jobAt } from './places.ts'
+import { JOBS, WALKING_LIMITS, isWithin, jobAt } from './places.ts'
 import { GABLES, CANOPY_POSTS, LAMP_POSTS, STORE_FRONT } from './storefront.ts'
 import { loadTown } from './town.ts'
 
@@ -52,6 +53,7 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   'heide park': HEIDEPARK,
   post: POST,
   trash: TRASH,
+  eggs: blocksOf(EGG_SPOTS.filter(({ id }) => id !== 'pumpkin')),
   machine: [{ ...BOTTLE_MACHINE, w: 1.2, d: 0.75 }],
   offers: [{ ...SPECIAL_OFFERS, w: 1.8, d: 0.9 }],
   roadworks: [{ ...ROADWORKS, w: 2.6, d: 1.2 }],
@@ -163,6 +165,16 @@ test('the front of the supermarket is as solid as it looks', async () => {
   assert.ok(!isWall(26.5, 1))
   for (const { x, z } of [JOBS.shelves, ERRAND_SPOTS.supermarket])
     assert.equal(inBuilding(x, z), undefined)
+})
+
+test('whoever looks for easter eggs can reach them', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  for (const { id, place, x, z } of EGG_SPOTS) {
+    if (place !== 'town') continue
+    assert.equal(inBuilding(x, z), undefined, id)
+    assert.ok(isWithin(x, z), id)
+  }
 })
 
 test('both of you can walk away from every job', async () => {

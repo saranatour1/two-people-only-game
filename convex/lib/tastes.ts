@@ -1,4 +1,5 @@
 import { FOODS, TOYS } from './catalog.ts'
+import { pick } from './random.ts'
 
 export type Tastes = {
   lovedFood: string
@@ -9,9 +10,6 @@ export type Tastes = {
 const FOODS_IT_PUTS_UP_WITH = 3
 const FOODS_FROM_THE_START = ['kibble', 'tuna', 'stew', 'pate', 'raw', 'vet']
 
-const pickFrom = <T>(list: ReadonlyArray<T>, random: () => number): T =>
-  list[Math.floor(random() * list.length)]
-
 function withEnough(
   okay: ReadonlyArray<string>,
   ids: ReadonlyArray<string>,
@@ -20,7 +18,7 @@ function withEnough(
   const all = [...okay]
   while (all.length < FOODS_IT_PUTS_UP_WITH)
     all.push(
-      pickFrom(
+      pick(
         ids.filter((id) => !all.includes(id)),
         random,
       ),
@@ -46,12 +44,12 @@ export const withTasteForNewFoods = (
       }
 
 export function rollTastes(random: () => number): Tastes {
-  const safe = pickFrom(FOODS.slice(0, 2), random).id
-  const lovedFood = pickFrom(FOODS, random).id
+  const safe = pick(FOODS.slice(0, 2), random).id
+  const lovedFood = pick(FOODS, random).id
   const others = FOODS.map(({ id }) => id).filter((id) => id !== lovedFood)
   return {
     lovedFood,
     okayFoods: withEnough(safe === lovedFood ? [] : [safe], others, random),
-    lovedToy: pickFrom(TOYS, random).id,
+    lovedToy: pick(TOYS, random).id,
   }
 }
