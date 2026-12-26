@@ -65,28 +65,45 @@ const isAt = (
       ({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < BANK_REACH_M,
     )
 
+const listed = (names: ReadonlyArray<string>) =>
+  new Intl.ListFormat('en-GB').format(names)
+
 async function announce(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
   name: string,
   { done, pays }: ReturnType<typeof rules.payDoneTasks>,
+  unlocked: ReadonlyArray<rules.UnlockId> = [],
 ) {
-  if (!done.length) return
-  const names = done.map((id) => rules.TASKS[id].name)
-  const list = new Intl.ListFormat('en-GB').format(names)
-  await tellPlayer(
-    ctx,
-    { userId, householdId },
-    `${done.length > 1 ? 'Tasks' : 'Task'} done: ${list}. That is €${pays}${done.includes('heinz') ? ' and a golden rod' : ''}.`,
-  )
-  await logEvent(
-    ctx,
-    householdId,
-    done.includes('heinz')
-      ? `${name} caught Old Heinz, shook his fin and let him go. There is nothing left to prove on the Böhme, and a golden rod for each of you.`
-      : `${name} did a job for the fish book: ${list}. It paid €${pays}.`,
-    { kind: 'fishing', by: userId, money: pays },
-  )
+  const news: Array<string> = []
+  if (done.length) {
+    const list = listed(done.map((id) => rules.TASKS[id].name))
+    news.push(
+      `${done.length > 1 ? 'Tasks' : 'Task'} done: ${list}. That is €${pays}${done.includes('heinz') ? ' and a golden rod' : ''}.`,
+    )
+    await logEvent(
+      ctx,
+      householdId,
+      done.includes('heinz')
+        ? `${name} caught Old Heinz, shook his fin and let him go. There is nothing left to prove on the Böhme, and a golden rod for each of you.`
+        : `${name} did a job for the fish book: ${list}. It paid €${pays}.`,
+      { kind: 'fishing', by: userId, money: pays },
+    )
+  }
+  if (unlocked.length) {
+    const things = listed(
+      unlocked.map((id) => rules.TACKLE[id].name.toLowerCase()),
+    )
+    news.push(`Unlocked for both of you: ${things}.`)
+    await logEvent(
+      ctx,
+      householdId,
+      `${name} unlocked something for fishing: ${things}.`,
+      { kind: 'fishing', by: userId },
+    )
+  }
+  if (news.length)
+    await tellPlayer(ctx, { userId, householdId }, news.join(' '))
 }
 
 export const land = mutation({
@@ -97,6 +114,9 @@ export const land = mutation({
     fly: v.optional(v.boolean()),
     clean: v.optional(v.number()),
     glow: v.optional(v.boolean()),
+    cheese: v.optional(v.boolean()),
+    map: v.optional(v.boolean()),
+    boilies: v.optional(v.boolean()),
     ready: v.optional(v.boolean()),
     keep: v.boolean(),
   },
@@ -114,10 +134,10 @@ export const land = mutation({
 
     const caught = rules.catchOf({ ...cast, by: user._id })
     const { kind, cm } = caught
-    const { name: fish, junk, old, pays = 0 } = rules.kindOf(kind)
+    const { name: fish, junk, old } = rules.kindOf(kind)
     const bucket = fishing.bucket ?? []
     const isKept = keep && !junk && !old
-    if (isKept && bucket.length >= rules.BUCKET_HOLDS)
+    if (isKept && bucket.length >= rules.bucketHolds(fishing.tackle))
       throw new ConvexError('The bucket is full.')
     const isBox = keep && kind === 'box' && household.boxes < MAX_BOXES
     const news = rules.newsOf(fishing.book, caught)
@@ -133,9 +153,11 @@ export const land = mutation({
       bucket: isKept ? [...bucket, caught] : bucket,
       last: { ...fishing.last, [user._id]: cast.at },
     })
-    const money = (isBox ? 0 : pays) + prize + ticked.pays
+    const { fishing: after, unlocked } = rules.unlockTackle(ticked.fishing)
+    const pays = isBox ? 0 : rules.payFor(kind, fishing.tackle)
+    const money = pays + prize + ticked.pays
     await patchHousehold(ctx, household, {
-      fishing: ticked.fishing,
+      fishing: after,
       ...(isBox && { boxes: household.boxes + 1 }),
       ...(money > 0 && { wallet: household.wallet + money }),
     })
@@ -166,7 +188,7 @@ export const land = mutation({
         about,
       )
     const who = { userId: user._id, householdId: household._id }
-    await announce(ctx, who, name, ticked)
+    await announce(ctx, who, name, ticked, unlocked)
     return null
   },
 })

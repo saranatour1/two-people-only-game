@@ -7,14 +7,18 @@ import {
   TACKLE_IDS,
   TASKS,
   TASK_IDS,
+  UNLOCK_IDS,
   WATERS,
   kindOf,
+  missingFor,
+  payFor,
 } from '../../../../convex/lib/fishing'
 import type {
   CatchId,
   Fishing,
   TackleId,
   TaskId,
+  UnlockId,
 } from '../../../../convex/lib/fishing'
 import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
@@ -54,9 +58,7 @@ export function Book({
       <section className="mb-6">
         <h3 className="mb-2 text-lg font-black">Tackle</h3>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {TACKLE_IDS.filter(
-            (id) => TACKLE[id].price !== null || tackle.includes(id),
-          ).map((id) => (
+          {TACKLE_IDS.filter((id) => TACKLE[id].price !== null).map((id) => (
             <Tackle
               key={id}
               {...{ id, wallet }}
@@ -66,17 +68,25 @@ export function Book({
           ))}
         </ul>
       </section>
+      <section className="mb-6">
+        <h3 className="mb-2 text-lg font-black">Unlock by fishing</h3>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {UNLOCK_IDS.map((id) => (
+            <Unlock key={id} {...{ id, fishing }} />
+          ))}
+        </ul>
+      </section>
       <River trash={trash} />
       <h3 className="mb-2 text-lg font-black">Fish</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {FISH_IDS.map((id) => (
-          <Page key={id} {...{ id, petName, nameOf }} page={book[id]} />
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>
       <h3 className="mt-6 mb-2 text-lg font-black">Trash</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {JUNK_IDS.map((id) => (
-          <Page key={id} {...{ id, petName, nameOf }} page={book[id]} />
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>
     </Sheet>
@@ -108,6 +118,31 @@ function Tackle({
         <BarButton strong={!isDear} onClick={onBuy}>
           Buy, €{price}
         </BarButton>
+      )}
+    </li>
+  )
+}
+
+function Unlock({ id, fishing }: { id: UnlockId; fishing: Fishing }) {
+  const { name, says } = TACKLE[id]
+  const isYours = fishing.tackle?.includes(id)
+  const { count, of, share } = missingFor(id, fishing)
+  return (
+    <li className="rounded-xl bg-muted px-3.5 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className="text-base leading-tight font-black">{name}</h4>
+        {isYours && <p className="text-sm font-bold">Yours</p>}
+      </div>
+      <p className="mt-0.5 text-sm leading-snug">{says}</p>
+      {!isYours && (
+        <>
+          <Bar share={share} className="mt-2.5" />
+          <p className="mt-1.5 text-sm font-bold">
+            {count
+              ? `${formatCount(count)} ${of}`
+              : 'Yours with your next catch'}
+          </p>
+        </>
       )}
     </li>
   )
@@ -211,14 +246,16 @@ function Page({
   id,
   page,
   petName,
+  tackle,
   nameOf,
 }: {
   id: CatchId
   page: NonNullable<Fishing['book']>[string] | undefined
   petName: string
+  tackle: ReadonlyArray<TackleId>
   nameOf: (id: string) => string
 }) {
-  const { name, german, junk, pays } = kindOf(id)
+  const { name, german, junk } = kindOf(id)
   return (
     <li className="grid grid-cols-[minmax(0,1fr)] content-start rounded-xl bg-muted p-2.5">
       <CatchPicture
@@ -239,7 +276,7 @@ function Page({
           )}
           {junk && (
             <p className="mt-1 text-sm font-semibold">
-              {id === 'box' ? 'For your pet, or ' : ''}€{pays}
+              {id === 'box' ? 'For your pet, or ' : ''}€{payFor(id, tackle)}
             </p>
           )}
           {page.pet && (
