@@ -26,7 +26,7 @@ import * as trouble from '../model/trouble'
 import * as walkies from '../model/walkies'
 import { arrivedIn, isHere } from './arrivals'
 import { isParked } from './parked'
-import type { Keeps } from './users'
+import type { Keeps } from './keeps'
 import { getWholeHousehold } from './household'
 
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }

@@ -57,17 +57,20 @@ const create = mutation({
       petName,
       wallet: STARTING_WALLET,
       wasted: 0,
-      needs: {
-        food: { level: STARTING_NEEDS.food, at: now },
-        fun: { level: STARTING_NEEDS.fun, at: now },
-      },
-      tastes: rollTastes(Math.random),
-      learned: [],
-      inventory: {},
       boxes: 0,
-      deliveries: [],
-      clock: {},
     })
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      {
+        needs: {
+          food: { level: STARTING_NEEDS.food, at: now },
+          fun: { level: STARTING_NEEDS.fun, at: now },
+        },
+        tastes: rollTastes(Math.random),
+        clock: {},
+      },
+    )
     const household = (await getHousehold(ctx, householdId, 'needs'))!
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })

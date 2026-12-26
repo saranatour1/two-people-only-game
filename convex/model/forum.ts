@@ -2,7 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { select } from '../lib/select'
 import { requireHousehold } from '../lib/access'
@@ -30,11 +30,9 @@ import {
   commentCount,
   commentsOn,
   countComments,
-  movePost,
   nameOf,
-  reportIn,
   writtenAt,
-  writtenIn,
+  written,
 } from '../lib/posts'
 import type { Written } from '../lib/posts'
 import { homeIdOf, userOf, usersIn } from '../lib/users'
@@ -83,7 +81,7 @@ async function show(ctx: QueryCtx, row: Written, userId: Id<'users'>) {
     townsperson: row.townspersonId ?? null,
     mine: isBy(row, userId),
     myVote: isBy(row, userId) ? 0 : await voteBy(ctx, row._id, { userId }),
-    to: (answered ? answered.name : row.to) ?? null,
+    to: answered ? answered.name : null,
   }
 }
 
@@ -118,7 +116,7 @@ const posts = query({
       .order('desc')
       .paginate(paginationOpts)
     const page = result.page
-      .flatMap((row) => writtenIn(row) ?? [])
+      .map(written)
       .filter(({ _id }) => !reader.forum.hidden?.includes(_id))
     return {
       ...result,
@@ -217,8 +215,7 @@ const setName = mutation({
       .query('posts')
       .withIndex('by_name', (q) => q.eq('name', checked.text))
       .first()
-    const usedBy = writtenIn(used)
-    if (usedBy && !isBy(usedBy, user._id))
+    if (used && used.userId !== user._id)
       throw new ConvexError('Someone is already angry under that name.')
     await patchForum(ctx, household._id, user._id, () => ({
       name: checked.text,
@@ -400,7 +397,6 @@ const report = mutation({
       hiding(player, id, true),
     )
     if (row.townspersonId) return null
-    await movePost(ctx, (await ctx.db.get('posts', id))!)
     const reports = await reportsOn(ctx, id)
     if (reports.length >= REPORTS_TO_HIDE) return null
     const mine = { householdId: household._id, userId: user._id }
@@ -419,11 +415,10 @@ const report = mutation({
 })
 
 async function reportsOn(ctx: QueryCtx, postId: Id<'posts'>) {
-  const reports = await ctx.db
+  return await ctx.db
     .query('reports')
     .withIndex('by_postId', (q) => q.eq('postId', postId))
     .take(REPORTS_TO_HIDE)
-  return reports.map(reportIn)
 }
 
 const remove = mutation({
@@ -447,37 +442,19 @@ export async function forgetAuthor(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<boolean> {
-  const own = await ctx.db
+  const rows = await ctx.db
     .query('posts')
     .withIndex('by_userId', (q) => q.eq('userId', userId))
     .take(FORGET_AT_ONCE)
-  const old = await ctx.db
-    .query('posts')
-    .withIndex('by_author', (q) =>
-      q.eq('author', { kind: 'player', id: userId }),
-    )
-    .take(FORGET_AT_ONCE)
-  const rows = [...own, ...old]
   for (const row of rows) {
-    const written = writtenIn(row)
-    if (written) {
-      await ctx.scheduler.runAfter(0, internal.model.forum.clear, {
-        id: row._id,
-      })
-      if (written.postId) await forgetComment(ctx, written)
-    } else await takeBackOldVote(ctx, row)
+    await ctx.scheduler.runAfter(0, internal.model.forum.clear, { id: row._id })
+    if (row.postId) await forgetComment(ctx, written(row))
     await ctx.db.delete('posts', row._id)
   }
-  const reports = [
-    ...(await ctx.db
-      .query('reports')
-      .withIndex('by_userId', (q) => q.eq('userId', userId))
-      .take(BATCH)),
-    ...(await ctx.db
-      .query('reports')
-      .withIndex('by_by', (q) => q.eq('by', userId))
-      .take(BATCH)),
-  ]
+  const reports = await ctx.db
+    .query('reports')
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .take(BATCH)
   for (const { _id } of reports) await ctx.db.delete('reports', _id)
   const votes = await ctx.db
     .query('votes')
@@ -491,19 +468,11 @@ export async function forgetAuthor(
   return rows.length > 0 || reports.length > 0 || votes.length > 0
 }
 
-async function takeBackOldVote(ctx: MutationCtx, row: Doc<'posts'>) {
-  if (!('votedOn' in row)) return
-  const about = await writtenAt(ctx, row.votedOn)
-  if (about)
-    await ctx.db.patch('posts', about._id, { score: about.score - row.value })
-}
-
 async function forgetComment(ctx: MutationCtx, comment: Written) {
   const { _id: commentId, name } = comment
   const postId = comment.postId!
   await commentCount.dec(ctx, postId)
-  for (const { _id, to, replyToId } of await commentsOn(ctx, postId)) {
-    if (to === name) await ctx.db.patch('posts', _id, { to: undefined })
+  for (const { _id, replyToId } of await commentsOn(ctx, postId)) {
     if (replyToId === commentId)
       await ctx.db.patch('posts', _id, { replyToId: undefined })
   }
@@ -525,10 +494,6 @@ export const clear = internalMutation({
         q.eq('postId', id),
       )
       .take(BATCH)
-    const oldVotes = await ctx.db
-      .query('posts')
-      .withIndex('by_votedOn_and_author', (q) => q.eq('votedOn', id))
-      .take(BATCH)
     const comments = await ctx.db
       .query('posts')
       .withIndex('by_postId_and_hidden', (q) => q.eq('postId', id))
@@ -539,12 +504,12 @@ export const clear = internalMutation({
       .take(BATCH)
     for (const { _id } of reports) await ctx.db.delete('reports', _id)
     for (const { _id } of votes) await ctx.db.delete('votes', _id)
-    for (const { _id } of [...oldVotes, ...comments])
+    for (const { _id } of comments) {
       await ctx.db.delete('posts', _id)
-    for (const { _id } of comments)
       await ctx.scheduler.runAfter(0, internal.model.forum.clear, { id: _id })
+    }
     await commentCount.reset(ctx, id)
-    if ([votes, oldVotes, comments].some(({ length }) => length === BATCH))
+    if ([votes, comments].some(({ length }) => length === BATCH))
       await ctx.scheduler.runAfter(0, internal.model.forum.clear, { id })
     return null
   },
@@ -577,7 +542,7 @@ export const hooks: Hooks<'forum'> = {
       .take(50)
     const line = rantAbout(
       happened.flatMap(({ kind }) => kind ?? []),
-      newest.flatMap((row) => writtenIn(row)?.text ?? []),
+      newest.map(({ text }) => text),
       Math.random,
     )
     if (!line) return false

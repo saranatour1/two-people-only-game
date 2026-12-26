@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import type { Bath } from '../../lib/bath.ts'
 import { noteChangesOf, takeChanges } from '../../lib/changes.ts'
 import {
-  fillOldResidents,
   getHousehold,
   getWholeHousehold,
   patchHousehold,
@@ -13,11 +12,10 @@ import {
 import {
   changesBetween,
   fromRows,
-  isSameValue,
-  moveParts,
   toRows,
   withParts,
 } from '../../lib/parts/store.ts'
+import { isSameValue } from './same.ts'
 
 type User = NonNullable<Bath['now']>['by']
 const anna = 'anna' as User
@@ -64,7 +62,6 @@ function fake(household: Row) {
       { _id: anna, _creationTime: 1 },
       { _id: 'carl', _creationTime: 0 },
     ],
-    rooms: [{ _id: 'room', householdId: 'h', players: [ben] }],
     levels: [],
     items: [],
     notes: [],
@@ -199,31 +196,6 @@ test('a new home keeps its bath in rows and not in the home', async () => {
   ])
 })
 
-test('an old home is read as it was until it is moved', async () => {
-  const { db, homes, tables } = fake({ _id: 'h', bath })
-  assert.equal((await homes.get()).bath, bath)
-  await moveParts({ db } as never, tables.households[0] as never)
-  const [home] = tables.households
-  assert.deepEqual([home.bath, home.movedParts], [bath, ['bath']])
-  assert.ok(isSameValue((await homes.get()).bath, bath))
-  await homes.patch({ bath: undefined })
-  assert.equal((await homes.get()).bath, undefined)
-  assert.deepEqual(home.bath, bath)
-})
-
-test('changing an old home moves what was changed', async () => {
-  const { homes, tables } = fake({ _id: 'h', bath })
-  await homes.patch({ bath: { ...bath, cleanAt: 8 } })
-  assert.deepEqual(tables.households[0].movedParts, ['bath'])
-  assert.equal((await homes.get()).bath.cleanAt, 8)
-})
-
-test('refuses to move a home that would come out different', async () => {
-  const { db } = fake({ _id: 'h' })
-  const strange = { _id: 'h', bath: { ...bath, bubbles: 3 } }
-  await assert.rejects(moveParts({ db } as never, strange as never), /bath/)
-})
-
 test('a home that goes takes its rows along', async () => {
   const { homes, tables } = fake({ _id: 'h' })
   await homes.patch({ bath })
@@ -235,28 +207,27 @@ test('a home that goes takes its rows along', async () => {
 })
 
 test('a home that is replaced keeps nothing old', async () => {
-  const { homes, tables } = fake({ _id: 'h', bath, wallet: 5 })
+  const { homes, tables } = fake({ _id: 'h', wallet: 5 })
+  await homes.patch({ bath })
   await homes.patch({ bath: { cleanAt: 1 } })
-  assert.deepEqual(tables.households[0].bath, bath)
   const { _id, ...whole } = await homes.get()
   await homes.replace(whole)
-  const [home] = tables.households
-  assert.deepEqual(
-    [home.bath, home.movedParts, home.wallet],
-    [undefined, undefined, 5],
-  )
+  assert.deepEqual(tables.households, [
+    { _id: 'h', _creationTime: 1, wallet: 5 },
+  ])
   assert.equal((await homes.get()).bath.cleanAt, 1)
 })
 
 test('a part that nobody asked for says so instead of looking empty', async () => {
-  const { db } = fake({ _id: 'h', bath, wallet: 5 })
+  const { db, homes } = fake({ _id: 'h', wallet: 5 })
+  await homes.patch({ bath })
   const ctx = { db: withParts(db as never).db } as never
   const home = (await getHousehold(ctx, 'h' as never))!
   assert.equal(home.wallet, 5)
   assert.throws(() => (home as { bath?: Bath }).bath, /bath/)
   assert.deepEqual({ ...home }, { _id: 'h', wallet: 5 })
   const whole = (await getWholeHousehold(ctx, 'h' as never))!
-  assert.deepEqual(whole.bath, bath)
+  assert.ok(isSameValue(whole.bath, bath))
 })
 
 test('notes a first change, when there was nothing before', async () => {
@@ -291,7 +262,7 @@ test('things in a list keep their place without a number for it', async () => {
 })
 
 test('residents come from their table, the oldest player first', async () => {
-  const { db, tables } = fake({ _id: 'h', residents: ['long gone'] })
+  const { db, tables } = fake({ _id: 'h' })
   const ctx = { db: withParts(db as never).db } as never
   const h = 'h' as never
   const inHome = async () =>
@@ -308,8 +279,8 @@ test('residents come from their table, the oldest player first', async () => {
   assert.deepEqual(await inHome(), ['carl', anna])
 })
 
-test('a home does not read its residents, nor the old list, unasked', async () => {
-  const { db, got } = fake({ _id: 'h', residents: [anna] })
+test('a home does not read its residents unasked', async () => {
+  const { db, got } = fake({ _id: 'h' })
   const ctx = { db: withParts(db as never).db } as never
   const home = (await getHousehold(ctx, 'h' as never))!
   assert.throws(
@@ -322,15 +293,8 @@ test('a home does not read its residents, nor the old list, unasked', async () =
 })
 
 test('reads the home itself once, however many parts are asked for', async () => {
-  const { db, got } = fake({ _id: 'h', bath })
+  const { db, got } = fake({ _id: 'h' })
   const ctx = { db: withParts(db as never).db } as never
   await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
   assert.deepEqual(got, ['households'])
-})
-
-test('the old lists can be filled again for the code before', async () => {
-  const { db, tables } = fake({ _id: 'h', residents: [ben] })
-  await fillOldResidents({ db } as never, 'h' as never)
-  assert.deepEqual(tables.households[0].residents, [anna, ben])
-  assert.deepEqual(tables.rooms[0].players, [anna, ben])
 })
