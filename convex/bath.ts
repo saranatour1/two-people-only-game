@@ -107,7 +107,6 @@ export const start = mutation({
       minds: minds ?? rules.rollFearOfWater(speciesOf(household), Math.random),
       now: {
         by: user._id,
-        since: now,
         until: now + rules.ABANDONED_AFTER_MS,
         wet: Math.round(rules.dampAt(damp, now)),
         foam: 0,

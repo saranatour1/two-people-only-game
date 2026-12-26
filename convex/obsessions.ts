@@ -4,7 +4,6 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
-import { FLATS_PER_BUILDING } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
@@ -36,7 +35,12 @@ import type { Collector, Piece } from './lib/obsessions'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { playersIn, userOf, usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import {
+  getHousehold,
+  householdsIn,
+  neighbourAt,
+  patchHousehold,
+} from './lib/household'
 import type { Household } from './lib/household'
 
 type News = typeof newsValidator.type
@@ -157,10 +161,7 @@ export const board = query({
     if (!userId || !home?.residents?.includes(userId)) return []
     const { building } = home
     if (building === undefined) return []
-    const flats = await ctx.db
-      .query('households')
-      .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-      .take(FLATS_PER_BUILDING)
+    const flats = await householdsIn(ctx, building)
     return flats.flatMap(({ _id, flat, obsessions }) =>
       Object.values(obsessions?.players ?? {}).flatMap((collector) =>
         spare(collector, collector.swap)
@@ -529,16 +530,7 @@ export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
   handler: async (ctx, args) => {
     const { user, household, name, collector } = await requireCollector(ctx)
-    const { building } = household
-    const neighbour =
-      building === undefined || args.flat === household.flat
-        ? null
-        : await ctx.db
-            .query('households')
-            .withIndex('by_building_and_flat', (q) =>
-              q.eq('building', building).eq('flat', args.flat),
-            )
-            .first()
+    const neighbour = await neighbourAt(ctx, household, args.flat)
     const offering =
       neighbour?.residents?.filter((_id) => {
         const theirs = collectorIn(neighbour, _id)

@@ -6,6 +6,7 @@ import {
   query as plainQuery,
 } from '../_generated/server'
 import { expectWork, finishWork } from './afterAction'
+import { withParts } from './parts/store'
 import { gettingEachDocumentOnce, readingEachDocumentOnce } from './remember'
 
 type Handler = (ctx: MutationCtx, args: any) => unknown
@@ -20,7 +21,8 @@ const readsOnlyTheStart = ([, options]: Array<unknown>) =>
 const remembers =
   (handler: Handler): Handler =>
   async (ctx, args) => {
-    const { db, flush, forget } = readingEachDocumentOnce(ctx.db)
+    const homes = withParts(ctx.db)
+    const { db, flush, forget } = readingEachDocumentOnce(homes.db)
     const runQuery: typeof ctx.runQuery = async (which, ...rest) => {
       if (!isInComponent(which) && !readsOnlyTheStart(rest)) await flush()
       return ctx.runQuery(which, ...rest)
@@ -29,8 +31,10 @@ const remembers =
       if (isInComponent(which)) return ctx.runMutation(which, ...rest)
       await flush()
       forget()
+      homes.forget()
       const result = await ctx.runMutation(which, ...rest)
       forget()
+      homes.forget()
       return result
     }
     const own = { ...ctx, db, runQuery, runMutation }
@@ -47,7 +51,10 @@ export const query = ((definition: {
   plainQuery({
     ...definition,
     handler: (ctx: QueryCtx, args: unknown) =>
-      definition.handler({ ...ctx, db: gettingEachDocumentOnce(ctx.db) }, args),
+      definition.handler(
+        { ...ctx, db: gettingEachDocumentOnce(withParts(ctx.db).db) },
+        args,
+      ),
   } as never)) as typeof plainQuery
 
 export const mutation = ((definition: { handler: Handler }) =>

@@ -53,10 +53,11 @@ export async function freshJoinCode(ctx: MutationCtx) {
 export async function findByCode(ctx: QueryCtx, raw: string) {
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (code.length !== CODE_LENGTH) return null
-  return await ctx.db
+  const found = await ctx.db
     .query('households')
     .withIndex('by_joinCode', (q) => q.eq('joinCode', code))
     .unique()
+  return found && (await getHousehold(ctx, found._id))
 }
 
 export async function residentsOf(

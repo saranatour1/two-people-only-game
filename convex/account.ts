@@ -137,5 +137,6 @@ async function forgetInFlat(
       ? { ...stored, museum: { ...museum, chalk: undefined } }
       : stored
   const after = name ? forgetName(flat, name) : flat
-  if (after !== stored) await ctx.db.replace('households', _id, after)
+  if (after !== stored || stored.movedParts)
+    await ctx.db.replace('households', _id, after)
 }
