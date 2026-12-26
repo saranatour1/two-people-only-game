@@ -4,7 +4,7 @@ import {
 } from '@convex-dev/auth/methods/username-password/react'
 import { isRateLimitError } from '@convex-dev/rate-limiter'
 import { useAuthActions } from '@convex-dev/auth/react'
-import { useMutation } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
@@ -14,6 +14,7 @@ import {
   pickPasskey,
   wasCancelled,
 } from '../passkeys'
+import { EmailSignIn } from './email-sign-in'
 import { Paws } from './paws'
 import { asset } from '~/assets'
 import { Button } from '~/components/ui/button'
@@ -98,6 +99,7 @@ export function Field({
 }
 
 const KNOWN = 'has-account'
+export const rememberAccount = () => localStorage.setItem(KNOWN, 'yes')
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
 type Problem = { field: 'username' | 'password' | 'form'; text: string }
@@ -116,6 +118,8 @@ export function SignIn({
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
   const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
   const passkey = usePasskeySignIn()
+  const canEmail = useQuery(api.email.canSend, isNew ? 'skip' : {})
+  const [isByEmail, setIsByEmail] = useState(false)
   const pending = signingUp || signingIn || passkey.pending
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -131,7 +135,7 @@ export function SignIn({
     setError(null)
     onSubmit()
     const result = await (isNew ? signUp : signIn)({ username, password })
-    if (result.status === 'complete') localStorage.setItem(KNOWN, 'yes')
+    if (result.status === 'complete') rememberAccount()
     else {
       if (result.userError.error === 'USERNAME_TAKEN') setIsNew(false)
       setError(describe(result.userError))
@@ -144,9 +148,10 @@ export function SignIn({
     onSubmit()
     const problem = await passkey.signIn()
     if (problem) setError({ field: 'form', text: problem })
-    else localStorage.setItem(KNOWN, 'yes')
+    else rememberAccount()
   }
 
+  if (isByEmail) return <EmailSignIn onClose={() => setIsByEmail(false)} />
   return (
     <>
       <Card title={title} about={isNew ? about : null}>
@@ -204,6 +209,15 @@ export function SignIn({
               ) : (
                 'Sign in with a passkey'
               )}
+            </Button>
+          )}
+          {!isNew && canEmail && (
+            <Button
+              variant="outline"
+              className="h-12 text-base"
+              onClick={() => setIsByEmail(true)}
+            >
+              Sign in with an email link
             </Button>
           )}
         </form>
@@ -315,6 +329,9 @@ export function OneField({
   button,
   empty,
   maxLength,
+  type,
+  autoComplete = 'off',
+  pending = false,
   problem,
   onSubmit,
   onClose,
@@ -324,6 +341,9 @@ export function OneField({
   button: string
   empty: string
   maxLength?: number
+  type?: 'email'
+  autoComplete?: string
+  pending?: boolean
   problem: string | null
   onSubmit: (value: string) => void
   onClose: () => void
@@ -347,14 +367,19 @@ export function OneField({
         <Field
           label={label}
           name="value"
-          autoComplete="off"
+          type={type}
+          autoComplete={autoComplete}
           autoFocus
           maxLength={maxLength}
           onChange={() => setMissing(false)}
           error={missing ? empty : problem}
         />
-        <Button type="submit" className="h-12 text-base">
-          {button}
+        <Button
+          type="submit"
+          className="h-12 text-base"
+          aria-label={pending ? 'One moment' : undefined}
+        >
+          {pending ? <Paws className="size-auto h-6" /> : button}
         </Button>
         <Button
           variant="link"
