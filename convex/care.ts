@@ -442,9 +442,6 @@ export const excuse = mutation({
         throw new ConvexError('You are off already.')
       if ((mine.triedUntil ?? 0) > now)
         throw new ConvexError('The boss has heard enough for now.')
-      const players = await usersIn(ctx, household._id)
-      if (players.length < MAX_PLAYERS)
-        throw new ConvexError('Jobs need two of you. Invite someone.')
     }
     const believed =
       Math.random() <
