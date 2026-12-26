@@ -7,7 +7,8 @@ import { SofaIcon } from '../features/anger/icons'
 import type { Icon } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
 import type { Renamed } from '../../../convex/lib/names'
-import { inviteLink } from '../invite'
+import { isExpired } from '../../../convex/lib/joinCode'
+import { inviteLink, stopsWorking } from '../invite'
 import type { House } from '../types'
 import { Face } from './face'
 import { HeartIcon } from './icons'
@@ -18,23 +19,42 @@ import { Input } from '~/components/ui/input'
 const WIDTH = 'w-[min(27rem,calc(100vw-2rem))]'
 
 export function InviteSheet({
-  house: { petName, joinCode },
+  house: { petName, joinCode, joinCodeExpiresAt },
+  now,
+  onRenew,
   onClose,
 }: {
   house: House
+  now: number
+  onRenew: () => void
   onClose: () => void
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const link = inviteLink(joinCode)
+  const copied = copiedLink === link
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setCopied(true)
+      setCopiedLink(link)
     } catch {
       document.querySelector<HTMLInputElement>('#invite-link')?.select()
     }
   }
+
+  if (!joinCodeExpiresAt || isExpired(joinCodeExpiresAt, now))
+    return (
+      <Sheet
+        title={`${petName} needs two people`}
+        className={WIDTH}
+        onClose={onClose}
+      >
+        <p>Your invite link has expired.</p>
+        <Button className="mt-4 mb-1.5 h-12 px-6 text-base" onClick={onRenew}>
+          New invite link
+        </Button>
+      </Sheet>
+    )
 
   return (
     <Sheet
@@ -42,7 +62,10 @@ export function InviteSheet({
       className={WIDTH}
       onClose={onClose}
     >
-      <p>Send this link to your partner or a friend. They need a laptop too.</p>
+      <p>
+        Send this link to your partner or a friend. They need a laptop too.{' '}
+        {stopsWorking(joinCodeExpiresAt, now)}.
+      </p>
       <Input
         id="invite-link"
         aria-label="Invite link"
