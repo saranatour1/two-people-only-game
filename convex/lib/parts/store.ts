@@ -303,10 +303,12 @@ async function renameOldBath(
 ): Promise<void> {
   const rows = await rowsOfHome(db, householdId)
   const isWashedSince = rows.some(isOf('bath'))
+  const hasCoat = rows.some(({ kind }) => kind === 'bath.coat')
   for (const { _id, _creationTime, ...row } of rows) {
     const kind = NEW_NAMES[row.kind]
     if (!kind) continue
-    if (isWashedSince) await db.delete('activities', _id)
+    const isKept = !isWashedSince || (kind === 'bath.coat' && !hasCoat)
+    if (!isKept) await db.delete('activities', _id)
     else await db.replace('activities', _id, { ...row, kind } as never)
   }
 }
