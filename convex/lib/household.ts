@@ -5,10 +5,15 @@ import { isNotingChanges, noteChange } from './changes.ts'
 import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
 import type { PartName } from './parts/index.ts'
+import type { Part as Stores } from './parts/part.ts'
 import { keyOfPart } from './parts/store.ts'
 
-type Fields = Omit<Doc<'households'>, 'movedParts'>
-type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
+type Row = Doc<'households'>
+type Stored = { [Name in keyof Required<Row>]: Row[Name] } & {
+  [Name in PartName]: (typeof PARTS)[Name] extends Stores<infer Value, any>
+    ? Value
+    : never
+}
 type HouseholdId = Id<'households'>
 export type HomePart = PartName | 'residents'
 type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
@@ -16,14 +21,16 @@ type PartOf<Name extends HomePart> = Name extends 'residents'
   ? Array<Id<'users'>>
   : Name extends AlwaysThere
     ? NonNullable<Stored[Name]>
-    : Stored[Name] | undefined
+    : Name extends PartName
+      ? Stored[Name] | undefined
+      : never
 export type Household<Read extends HomePart = never> = Omit<
   Stored,
   HomePart
 > & { [Name in Read]: PartOf<Name> }
 export type WholeHousehold = Household<HomePart>
 type HouseholdPatch = Partial<
-  Omit<Fields, '_id' | '_creationTime' | 'residents'>
+  Omit<Row, '_id' | '_creationTime'> & Omit<Stored, keyof Row>
 >
 
 const PART_NAMES = Object.keys(PARTS) as Array<PartName>
@@ -66,19 +73,6 @@ export async function usersLivingIn(
 
 const residentIdsIn = async (ctx: QueryCtx, householdId: HouseholdId) =>
   (await usersLivingIn(ctx, householdId)).map(({ _id }) => _id)
-
-export async function fillOldResidents(
-  ctx: MutationCtx,
-  householdId: HouseholdId,
-): Promise<void> {
-  const residents = await residentIdsIn(ctx, householdId)
-  await ctx.db.patch('households', householdId, { residents })
-  const room = await ctx.db
-    .query('rooms')
-    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
-    .unique()
-  if (room) await ctx.db.patch('rooms', room._id, { players: residents })
-}
 
 async function partOf(
   ctx: QueryCtx,

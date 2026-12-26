@@ -46,6 +46,16 @@ export function doingOf(
   )
 }
 
+export function doingOnceBack(
+  user: Pick<Player, '_id' | 'shift'>,
+  household: Pick<Household<'players'>, 'players'>,
+): { state: Doing; awayUntil: number } {
+  const { deadUntil, hospitalUntil, jailUntil } =
+    household.players?.[user._id] ?? {}
+  const awayUntil = Math.max(deadUntil ?? 0, hospitalUntil ?? 0, jailUntil ?? 0)
+  return { state: doingOf(user, household, awayUntil).state, awayUntil }
+}
+
 export const REFUSALS: Record<Exclude<Doing, 'free'>, string> = {
   dead: 'You are dead. It passes.',
   hospital: 'You are in hospital.',

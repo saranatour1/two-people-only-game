@@ -10,7 +10,6 @@ import { forgetMessages } from './messages'
 import { refusePassword } from '../lib/password'
 import { moveOut } from '../lib/residents'
 import { forgetSpot } from '../lib/coordinates'
-import { forgetOldPresence } from '../lib/oldPlayers'
 import { forgetUser } from '../lib/users'
 import { getHousehold, getWholeHousehold } from '../lib/household'
 import type { WholeHousehold } from '../lib/household'
@@ -28,7 +27,6 @@ const remove = mutation({
       user.householdId && (await getHousehold(ctx, user.householdId))
     if (household) await moveOut(ctx, user, household)
     await forgetSpot(ctx, user._id)
-    await forgetOldPresence(ctx, user._id)
     await forgetSignIn(ctx, user._id)
     await forgetUser(ctx, user)
     await ctx.scheduler.runAfter(0, internal.model.account.forget, {
