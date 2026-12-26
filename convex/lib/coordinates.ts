@@ -214,6 +214,49 @@ export async function carry(
   if (row) await storeHands(ctx, userId, await handsOf(ctx, userId), itemId)
 }
 
+const rowIn = async (
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+  place: Spot['place'],
+) =>
+  (await ctx.db
+    .query('coordinates')
+    .withIndex('by_userId_and_place', (q) =>
+      q.eq('userId', userId).eq('place', place),
+    )
+    .unique()) as PlayerRow | null
+
+export async function stepsIn(
+  ctx: QueryCtx,
+  users: ReadonlyArray<Id<'users'>>,
+  places: ReadonlyArray<Spot['place']>,
+) {
+  const found = await Promise.all(
+    users.flatMap((userId) =>
+      places.map(async (place) => {
+        const row = await rowIn(ctx, userId, place)
+        return row && { userId, ...(await asStep(ctx, row)) }
+      }),
+    ),
+  )
+  return found.filter((step) => step !== null)
+}
+
+export async function placesOf(
+  ctx: QueryCtx,
+  users: ReadonlyArray<Id<'users'>>,
+  places: ReadonlyArray<Spot['place']>,
+) {
+  const found = await Promise.all(
+    users.flatMap((userId) =>
+      places.map(
+        async (place) => (await rowIn(ctx, userId, place)) && { userId, place },
+      ),
+    ),
+  )
+  return found.filter((one) => one !== null)
+}
+
 export async function neighboursIn(
   ctx: QueryCtx,
   mine: Id<'households'>,
@@ -225,25 +268,8 @@ export async function neighboursIn(
       .filter(({ householdId, lit }) => lit && householdId !== mine)
       .map(({ householdId }) => residentsIn(ctx, householdId)),
   )
-  const found = await Promise.all(
-    neighbours.flat().flatMap(({ userId }) =>
-      places.map(async (place) => {
-        const row = await ctx.db
-          .query('coordinates')
-          .withIndex('by_userId_and_place', (q) =>
-            q.eq('userId', userId).eq('place', place),
-          )
-          .unique()
-        return (
-          row && {
-            userId,
-            ...(await asStep(ctx, row as PlayerRow)),
-          }
-        )
-      }),
-    ),
-  )
-  return found.filter((step) => step !== null)
+  const users = neighbours.flat().map(({ userId }) => userId)
+  return await stepsIn(ctx, users, places)
 }
 
 async function forgetRest(

@@ -5,6 +5,8 @@ import { FLATS_PER_BUILDING } from './catalog'
 import { getHousehold, householdsIn } from './household'
 import type { Household } from './household'
 
+const MOST_LIT = 100
+
 type Home = Household<'mat'>
 type Seen = Pick<Home, '_id'> &
   Partial<Pick<Home, 'building' | 'flat' | 'lit' | 'mat'>>
@@ -42,6 +44,12 @@ export async function doorsAround(
     : (await householdsIn(ctx, building, 'mat')).map(doorOf)
   return { mine, doors }
 }
+
+export const litRooms = async (ctx: QueryCtx) =>
+  await ctx.db
+    .query('rooms')
+    .withIndex('by_lit', (q) => q.eq('lit', true))
+    .take(MOST_LIT)
 
 async function storeRoom(ctx: MutationCtx, home: Seen): Promise<void> {
   const door = doorOf(home)
