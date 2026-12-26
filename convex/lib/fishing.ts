@@ -1077,6 +1077,7 @@ const ELSEWHERE = 0.35
 const NIGHT_FISH_BITE_BY_DAY = 0.04
 const NIGHT_FISH_BITE_ON_CHEESE_BY_DAY = 0.6
 const BITES_MORE_WITH_A_MAP = 2
+const HEINZ_BITES_MORE_WITH_A_MAP = 1.5
 
 const BITES_MORE_ON_A_FLY = 2.5
 const BITES_MORE_ON_A_LIGHT = 2
@@ -1095,7 +1096,10 @@ const chanceOf = (
     clean = 0,
   }: Omit<Cast, 'by'>,
 ) => {
-  if (old) return ready && home === water ? often : 0
+  if (old)
+    return ready && home === water
+      ? often * (map ? HEINZ_BITES_MORE_WITH_A_MAP : 1)
+      : 0
   return (
     often *
     (night && glow && isDark(at) ? BITES_MORE_ON_A_LIGHT : 1) *

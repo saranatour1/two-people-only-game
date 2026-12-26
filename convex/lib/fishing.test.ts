@@ -38,7 +38,7 @@ import {
   petVerdictOn,
   withCatchInBook,
 } from './fishing.ts'
-import type { CatchId, Fishing, WaterId } from './fishing.ts'
+import type { Cast, CatchId, Fishing, WaterId } from './fishing.ts'
 import { VISIT_FROM_POINTS, fineFor, heatOf } from './police.ts'
 
 const anna = 'anna' as GenericId<'users'>
@@ -272,12 +272,13 @@ test('every task can be done, and is paid once', () => {
 
 test('Old Heinz only bites once everything else is done', () => {
   const cast = { by: anna, water: 'meadow', power: 0.8 } as const
-  const count = (ready: boolean) =>
-    Array.from({ length: 1_000 }, (_, at) =>
-      catchOf({ ...cast, at: at * 7_919, ready }),
+  const count = (ready: boolean, extra: Partial<Cast> = {}) =>
+    Array.from({ length: 4_000 }, (_, at) =>
+      catchOf({ ...cast, at: at * 7_919, ready, ...extra }),
     ).filter(({ kind }) => kind === 'heinz').length
   assert.equal(count(false), 0)
-  assert.ok(count(true) > 100 && count(true) < 500)
+  assert.ok(count(true) > 400 && count(true) < 2_000)
+  assert.ok(count(true, { map: true, cheese: true }) > 0.9 * count(true))
   assert.ok(!isEquipped({ ready: true }, {}))
 })
 
