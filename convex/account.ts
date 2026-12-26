@@ -45,6 +45,9 @@ async function forgetSignIn(ctx: MutationCtx, userId: Id<'users'>) {
   await ctx.runMutation(components.authPasskey.registration.deleteUser, {
     userId,
   })
+  await ctx.runMutation(components.authEmail.verifiedEmails.deleteUser, {
+    userId,
+  })
   const replaced = await ctx.runMutation(
     components.authPassword.public._internal_dangerous_setPassword,
     { userId, password: crypto.randomUUID(), minimumLength: 10 },

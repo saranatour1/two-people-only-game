@@ -1,7 +1,9 @@
+import { setupEmailMagicLink } from '@convex-dev/auth/methods/email-magic-link/server'
 import { setupUsernamePasskey } from '@convex-dev/auth/methods/username-passkey/server'
 import { setupUsernamePassword } from '@convex-dev/auth/methods/username-password/server'
 import { setupConvexAuth } from '@convex-dev/auth/server'
 import { components, internal } from './_generated/api'
+import { linkTo, sender } from './lib/email'
 import { SITE_NAME, siteDomain, siteOrigins } from './lib/site'
 
 const auth = setupConvexAuth({
@@ -30,3 +32,14 @@ export const {
   rpName: SITE_NAME,
   origin: siteOrigins,
 }).attachUserCallbacks({ createUser: internal.users.createUser })
+
+export const { sendEmailMagicLink, signInWithEmailMagicLink } =
+  setupEmailMagicLink(auth, {
+    component: components.authEmail,
+    emailSender: {
+      kind: 'resend',
+      sendEmail: components.resend.lib.sendEmail,
+      ...(sender() ?? { apiKey: '', from: '' }),
+    },
+    url: linkTo('sign-in-with-link'),
+  }).attachUserCallbacks({ createUser: internal.users.refuseUser })

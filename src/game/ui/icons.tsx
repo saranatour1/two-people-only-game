@@ -136,6 +136,11 @@ export const DoorIcon = (props: IconProps) => (
     <path d="M14 4H5v16h9M10 12h11M17.5 8.5L21 12l-3.5 3.5" />
   </Icon>
 )
+export const EnvelopeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 6h17v12h-17zM4 7l8 6 8-6" />
+  </Icon>
+)
 export const LinkIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7L12 17" />

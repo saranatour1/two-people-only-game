@@ -1,4 +1,5 @@
 export const DELETED_PLAYER_NAME = 'Someone'
+export const NO_ACCOUNT = 'No account has this email.'
 
 const escaped = (name: string) => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
 
