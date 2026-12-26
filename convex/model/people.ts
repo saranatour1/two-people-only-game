@@ -16,7 +16,6 @@ import {
   isErrandPlace,
   isOpen,
 } from '../lib/errands'
-import { writerOf } from '../lib/diary'
 import type { Errand } from '../lib/errands'
 import type { Hooks } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
@@ -193,7 +192,7 @@ async function gossip(
     .order('desc')
     .take(12)
   return grandmaSawLine(
-    latest.filter((line) => writerOf(line) === userId).map(({ kind }) => kind),
+    latest.filter((line) => line.userId === userId).map(({ kind }) => kind),
     Boolean(
       household.players?.[userId]?.offences?.some(
         ({ at }) => Date.now() - at < GRANDMA_MENTIONS_POLICE_MS,

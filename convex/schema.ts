@@ -217,11 +217,9 @@ export default defineSchema({
     money: v.optional(v.number()),
     kind: v.optional(v.string()),
     userId: v.optional(v.id('users')),
-    by: v.optional(v.id('users')),
   })
     .index('by_householdId', ['householdId'])
-    .index('by_userId', ['userId'])
-    .index('by_by', ['by']),
+    .index('by_userId', ['userId']),
 
   posts: defineTable({
     postId: v.optional(v.id('posts')),
