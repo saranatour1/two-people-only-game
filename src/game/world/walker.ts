@@ -93,6 +93,26 @@ const DIRECTIONS: Record<string, [right: number, up: number]> = {
   ArrowRight: [1, 0],
 }
 const held = new Set<string>()
+const stick = { right: 0, up: 0 }
+let stickHeld = false
+
+export function takeStick() {
+  stickHeld = true
+}
+
+export function push({
+  right,
+  up,
+  runs,
+}: {
+  right: number
+  up: number
+  runs: boolean
+}) {
+  if (!stickHeld) return
+  Object.assign(stick, { right, up })
+  mover.running = runs
+}
 
 function takeSeat(next: Seat | null) {
   rising = null
@@ -216,6 +236,7 @@ export const canStand = (x: number, z: number) =>
   !ground.blocks.some((block) => covers(block, x, z))
 
 function pressed() {
+  if (stick.right || stick.up) return stick
   let right = 0
   let up = 0
   for (const key of held) {
@@ -431,6 +452,8 @@ export function useKeys(
 
 export function stopWalking() {
   held.clear()
+  Object.assign(stick, { right: 0, up: 0 })
+  stickHeld = false
   mover.running = false
   mover.crouching = false
   dodging = false

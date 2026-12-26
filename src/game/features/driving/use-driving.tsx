@@ -29,6 +29,7 @@ import { limitFor } from './roads'
 import { bump, door } from './sound'
 import { loose } from '../../outdoors/obstacles'
 import { useHome } from '../../use-home'
+import { isTouch } from '../../touch'
 
 const Car = lazy(() => import('./scene'))
 
@@ -187,7 +188,9 @@ export function useDriving(game: FeatureGame | null): Additions | null {
       },
     })
     setTold(
-      'W drives, S brakes and goes back, A and D steer. Stop to get out with E.',
+      isTouch()
+        ? 'Push the stick up to drive, pull it down to brake and go back. Stop to get out.'
+        : 'W drives, S brakes and goes back, A and D steer. Stop to get out with E.',
     )
   }
   const hasPet = petAt?.at === 'out' && petAt.userId === game.me._id

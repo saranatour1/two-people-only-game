@@ -302,7 +302,7 @@ export function TownMap({
           className={cn(
             card,
 
-            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] [@media(max-height:64rem)]:gap-4',
+            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] touch:portrait:right-4 touch:portrait:bottom-13 touch:portrait:w-auto touch:portrait:max-w-none [@media(max-height:64rem)]:gap-4',
           )}
         >
           {shown.map(([name, goals], group) => (
@@ -324,7 +324,7 @@ export function TownMap({
       )}
       <p
         className={cn(
-          'absolute bottom-2.5 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground max-sm:right-52 max-sm:left-4',
+          'absolute bottom-2.5 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground max-sm:right-52 max-sm:left-4 touch:portrait:right-4',
           shift ? 'left-4' : 'left-90',
         )}
       >
@@ -359,7 +359,7 @@ function Row({
       onClick={go}
       {...aim}
       className={cn(
-        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 touch:h-11! focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         strong
           ? 'bg-accent text-accent-foreground hover:brightness-105'
           : 'hover:bg-muted',

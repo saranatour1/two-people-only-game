@@ -22,6 +22,7 @@ import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
 import type { Spot } from '../../world/spot'
 import { board, canStand, standAt, useRide, walker } from '../../world/walker'
+import { isTouch } from '../../touch'
 import { knowsStreets, surfaceAt } from '../driving/roads'
 import { onFoot } from '../driving/use-driving'
 import type { Additions, FeatureGame } from '../feature'
@@ -257,7 +258,9 @@ export function useRental(game: FeatureGame | null): Additions | null {
       },
     })
     setTold(
-      'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.',
+      isTouch()
+        ? 'Push the stick up to go, pull it down to brake and push back. Stop to get off.'
+        : 'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.',
     )
   }
   const take = (one: Vehicle) => () => {

@@ -83,6 +83,9 @@ import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
+import { TouchControls } from './ui/touch-controls'
+import { TouchHud } from './ui/touch-hud'
+import { useTouch } from './touch'
 import {
   BowlIcon,
   DiaryIcon,
@@ -178,6 +181,7 @@ export function Game() {
     () => localStorage.getItem(HAS_WALKED_KEY) !== null,
   )
   const main = useRef<HTMLElement>(null)
+  const touch = useTouch()
 
   const me = current?.me ?? null
   const house = current?.house ?? null
@@ -707,7 +711,9 @@ export function Game() {
       ? {
           label: goal.label,
           detail:
-            isGoalAtHome && goalOpens === 'map' ? 'Go home first.' : goal.why,
+            isGoalAtHome && goalOpens === 'map'
+              ? 'Go home first.'
+              : ((touch ? goal.whyOnTouch : undefined) ?? goal.why),
           Icon: GOAL_ICONS[goal.about],
           run:
             goalOpens === 'map'
@@ -735,6 +741,33 @@ export function Game() {
 
   if (!current && (isLoading || (isAuthenticated && !isLive)))
     return <Loading />
+
+  const beckon =
+    covered || overTown || looksOut || !added.beckon
+      ? null
+      : {
+          ...added.beckon,
+          run: () => {
+            added.beckon?.run()
+            main.current?.focus()
+          },
+        }
+  const hud = (house: House) => ({
+    house,
+    partner: others,
+    place,
+    ...list,
+    prize: tonight?.last === null ? prizeOf(house.petName) : null,
+    wishesMet: tonight?.met ?? 0,
+    mood: added.mood,
+    mapOpen: overTown,
+    onMap: canLeave && !looksOut ? toggleMap : null,
+    onPhone,
+    onRenewCode: () => {
+      void run(() => renewCode())
+      main.current?.focus()
+    },
+  })
 
   const onTheWay = (
     <OnTheWay
@@ -766,9 +799,13 @@ export function Game() {
       inert={home !== null && !isLive}
       aria-label={
         playing
-          ? place === 'town'
-            ? 'Soltau. Walk with W, A, S, D or the arrow keys, use things with E, open the map with M.'
-            : `${ROOMS[place]}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
+          ? touch
+            ? place === 'town'
+              ? 'Soltau'
+              : ROOMS[place]
+            : place === 'town'
+              ? 'Soltau. Walk with W, A, S, D or the arrow keys, use things with E, open the map with M.'
+              : `${ROOMS[place]}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
           : TITLE
       }
       className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
@@ -864,7 +901,7 @@ export function Game() {
             sleepwalker={sleepwalker}
             neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
-            offer={place === 'town' ? null : offer}
+            offer={place === 'town' || touch ? null : offer}
             next={marked && !isThere ? marked : null}
             waiting={onTheWay}
             furnishing={<Loading />}
@@ -900,7 +937,7 @@ export function Game() {
               }
               neighbours={neighbours}
               spots={() => latestSpots.current}
-              offer={offer}
+              offer={touch ? null : offer}
               onNear={setNearId}
             />
           </Suspense>
@@ -923,35 +960,17 @@ export function Game() {
           waiting={onTheWay}
         />
       )}
-      {home && !deciding && (
-        <Hud
-          house={home.house}
-          partner={others}
-          place={place}
-          {...list}
-          prize={tonight?.last === null ? prizeOf(home.house.petName) : null}
-          wishesMet={tonight?.met ?? 0}
-          mood={added.mood}
-          mapOpen={overTown}
-          phoneOpen={sheet === 'phone'}
-          onMap={canLeave && !looksOut ? toggleMap : null}
-          onPhone={onPhone}
-          onRenewCode={() => {
-            void run(() => renewCode())
-            main.current?.focus()
-          }}
-          beckon={
-            covered || overTown || looksOut || !added.beckon
-              ? null
-              : {
-                  ...added.beckon,
-                  run: () => {
-                    added.beckon?.run()
-                    main.current?.focus()
-                  },
-                }
-          }
+      {home && !deciding && touch && (
+        <TouchHud
+          {...hud(home.house)}
+          unread={apps.find(({ id }) => id === 'messages')?.count ?? 0}
+          onChat={() => added.chat?.write()}
         >
+          {!covered && added.call}
+        </TouchHud>
+      )}
+      {home && !deciding && !touch && (
+        <Hud {...hud(home.house)} phoneOpen={sheet === 'phone'} beckon={beckon}>
           {!covered && added.call}
         </Hud>
       )}
@@ -960,28 +979,54 @@ export function Game() {
         !covered &&
         !overTown &&
         !looksOut &&
-        (added.panel ?? (
-          <Hands
-            house={home.house}
-            place={place}
+        (added.panel ??
+          (touch ? null : (
+            <Hands
+              house={home.house}
+              place={place}
+              carrying={carrying}
+              more={added.inHand}
+              hasCall={Boolean(added.call)}
+              onPutBack={() => {
+                setCarrying(null)
+                main.current?.focus()
+              }}
+            />
+          )))}
+      {touch &&
+        playing &&
+        !arriving &&
+        !covered &&
+        !overTown &&
+        !looksOut &&
+        !isDown &&
+        !added.panel && (
+          <TouchControls
+            house={home?.house ?? null}
+            offer={offer}
+            walked={walked}
             carrying={carrying}
-            more={added.inHand}
-            hasCall={Boolean(added.call)}
-            onPutBack={() => {
-              setCarrying(null)
+            inHand={added.inHand}
+            beckon={beckon}
+            onMap={home && canLeave ? toggleMap : null}
+            onPhone={home && onPhone}
+            onPutBack={() => setCarrying(null)}
+          />
+        )}
+      {playing &&
+        movesOpen &&
+        (walked || touch) &&
+        !covered &&
+        !overTown &&
+        !looksOut && (
+          <MovePicker
+            onGesture={(id) => {
+              makeMove(id)
               main.current?.focus()
             }}
+            onClose={closeMoves}
           />
-        ))}
-      {playing && movesOpen && walked && !covered && !overTown && !looksOut && (
-        <MovePicker
-          onGesture={(id) => {
-            makeMove(id)
-            main.current?.focus()
-          }}
-          onClose={closeMoves}
-        />
-      )}
+        )}
       {playing &&
         place !== 'town' &&
         !walked &&
@@ -1153,13 +1198,13 @@ export function Game() {
       )}
       <div
         className={cn(
-          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18',
+          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18 touch:right-3 touch:bottom-3 touch:left-3 touch:z-30',
           overTown ? 'bottom-11' : 'bottom-5',
         )}
       >
         {isOutdated && !covered && !dressing && (
           <Button
-            className="pointer-events-auto h-11 px-4"
+            className="pointer-events-auto h-11 px-4 touch:fixed touch:top-37 touch:right-3"
             onClick={() => window.location.reload()}
           >
             Load the new version

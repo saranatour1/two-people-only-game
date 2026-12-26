@@ -2,7 +2,9 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-The game is made for a laptop: walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet, and T writes to your partner. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+On a laptop, walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet, and T writes to your partner. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+
+On a phone, a stick at the bottom left walks, and pulling it well past its ring runs. The big yellow button does what E does. Your partner's face opens the chat, and the paw calls your pet. What only a phone gets is in `src/game/ui/touch-controls.tsx` and `src/game/ui/touch-hud.tsx`, and in classes that start with `touch:`. All of it goes by the main pointer being a finger, see `src/game/touch.ts`.
 
 ## Run it
 

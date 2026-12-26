@@ -13,6 +13,7 @@ import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
+import { useTouch } from '../touch'
 import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
@@ -230,6 +231,8 @@ const under = (
   doing: { id: string } | null | undefined,
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
+const FURTHER_ON_A_TALL_SCREEN = 1.32
+const CLOSER_TO_WALLS_ON_A_TALL_SCREEN_M = 1.5
 const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 const CAMERA_LOOKS_ALONG = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
@@ -636,6 +639,7 @@ function Loop({
   onNear,
   onWalked,
 }: StageProps) {
+  const touch = useTouch()
   const camera = useThree((state) => state.camera)
   const look = useRef(OVERVIEW.look.clone())
   const lastNear = useRef<string | null>(null)
@@ -646,7 +650,7 @@ function Loop({
     lastNear.current = null
   }, [place])
 
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
     const seconds = Math.min(delta, 0.1)
     const plan: Level = LEVELS[place === 'town' ? 'flat' : place]
     const more = added.blocks[place]
@@ -672,12 +676,18 @@ function Loop({
       const clamp = (value: number, limit: number) =>
         Math.min(limit, Math.max(-limit, value))
       const you = sleepwalker?.live() ?? walker
+      const tall = touch && size.width < size.height
       lookAt = new Vector3(
         clamp(you.x, level.camera.x),
         0.8 + floorUnder(place, you),
-        clamp(you.z, level.camera.z),
+        clamp(
+          you.z,
+          level.camera.z + (tall ? CLOSER_TO_WALLS_ON_A_TALL_SCREEN_M : 0),
+        ),
       )
-      eyeAt = lookAt.clone().add(EYE)
+      eyeAt = lookAt
+        .clone()
+        .addScaledVector(EYE, tall ? FURTHER_ON_A_TALL_SCREEN : 1)
       if (place === 'flat' && racingFor() !== null && !calm()) {
         lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)
         eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)

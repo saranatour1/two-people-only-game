@@ -63,8 +63,8 @@ export function InviteSheet({
       onClose={onClose}
     >
       <p>
-        Send this link to your partner or a friend. They need a laptop too.{' '}
-        {stopsWorking(joinCodeExpiresAt, now)}.
+        Send this link to your partner or a friend. It opens on a laptop or a
+        phone. {stopsWorking(joinCodeExpiresAt, now)}.
       </p>
       <Input
         id="invite-link"
@@ -144,7 +144,7 @@ export function EveningSheet({
     >
       <div
         aria-hidden="true"
-        className="flex items-center justify-center gap-4 pt-1"
+        className="flex items-center justify-center gap-4 pt-1 touch:landscape:hidden"
       >
         {first}
         <span className="size-26 overflow-hidden rounded-full bg-accent shadow-lg">

@@ -97,8 +97,6 @@ export function Field({
   )
 }
 
-const hasKeys = () => window.matchMedia('(any-pointer: fine)').matches
-
 const KNOWN = 'has-account'
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
@@ -152,11 +150,6 @@ export function SignIn({
   return (
     <>
       <Card title={title} about={isNew ? about : null}>
-        {!hasKeys() && (
-          <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm font-semibold">
-            You walk with a keyboard, so open this page on a laptop.
-          </p>
-        )}
         <form onSubmit={submit} noValidate className="grid gap-4">
           <Field
             label="Username"
