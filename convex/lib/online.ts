@@ -1,7 +1,6 @@
 import { internal } from '../_generated/api'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { activityOf } from './activities'
-import type { Activity } from './activities'
 import type { Resident } from './features'
 
 type Online = { endsAt: number; nextCheckAt: number }
@@ -21,8 +20,7 @@ export async function onlineOf(
     checkRow(ctx, who),
   ])
   if (!row) return null
-  const old = 'nextCheckAt' in row ? row.nextCheckAt : undefined
-  const nextCheckAt = check?.endsAt ?? old ?? row.endsAt
+  const nextCheckAt = check?.endsAt ?? row.endsAt
   return { endsAt: row.endsAt, nextCheckAt }
 }
 
@@ -80,28 +78,4 @@ export async function extendVisit(
   if (!online || online.endsAt <= now || online.nextCheckAt <= now) return false
   await store(ctx, who, 'online', endsAt)
   return true
-}
-
-export async function gatherOnline(
-  ctx: MutationCtx,
-  who: Resident,
-): Promise<void> {
-  const [online, check] = [await onlineRow(ctx, who), await checkRow(ctx, who)]
-  if (!check) return
-  if (online)
-    await ctx.db.patch('activities', online._id, { nextCheckAt: check.endsAt })
-  await ctx.db.delete('activities', check._id)
-}
-
-export async function splitOnline(
-  ctx: MutationCtx,
-  row: Activity<'online'>,
-): Promise<void> {
-  const { _id, userId, householdId, endsAt } = row
-  if (!('nextCheckAt' in row) || row.nextCheckAt === undefined) return
-  if (!(await checkRow(ctx, row)))
-    await store(ctx, row, 'onlineCheck', row.nextCheckAt)
-  await ctx.db.replace('activities', _id, {
-    ...{ userId, householdId, kind: 'online', endsAt },
-  })
 }

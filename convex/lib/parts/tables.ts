@@ -200,15 +200,6 @@ export const columnsIn = (
   )
 }
 
-const NARROW = [
-  ...['_id', '_creationTime', 'householdId', 'userId', 'kind', 'position'],
-  ...['name', 'status', 'startedAt', 'endsAt'],
-]
-
-export const isWide = ({ table, row }: Placed): boolean =>
-  table === 'activities' &&
-  Object.keys(row).some((column) => !NARROW.includes(column))
-
 export function inTheirOrder(rows: ReadonlyArray<Row>): Array<Row> {
   const seen = new Map<string, number>()
   return rows.map((row) => {

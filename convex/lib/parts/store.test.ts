@@ -12,7 +12,6 @@ import {
   fromRows,
   isSameValue,
   moveParts,
-  splitRowsOf,
   toRows,
   withParts,
 } from './store.ts'
@@ -196,29 +195,6 @@ test('changing an old home moves what was changed', async () => {
   await homes.patch({ bath: { ...bath, cleanAt: 8 } })
   assert.deepEqual(tables.households[0].movedParts, ['bath'])
   assert.equal((await homes.get()).bath.cleanAt, 8)
-})
-
-test('rows with a column for each field are split when a home is moved', async () => {
-  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
-  toRows('bath', bath).forEach((row, at) =>
-    tables.activities.push({ ...row, _id: `wide${at}`, householdId: 'h' }),
-  )
-  assert.ok(isSameValue((await homes.get()).bath, bath))
-  await moveParts({ db } as never, tables.households[0] as never)
-  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
-  assert.ok(tables.activities.every((row) => !('wet' in row)))
-  assert.ok(tables.levels.some(({ name }) => name === 'bath.wash.wet'))
-})
-
-test('rows of a home that is gone are split too', async () => {
-  const { db, tables } = fake({ _id: 'other' })
-  toRows('bath', bath).forEach((row, at) =>
-    tables.activities.push({ ...row, _id: `wide${at}`, householdId: 'h' }),
-  )
-  await splitRowsOf({ db } as never, 'h' as never)
-  tables.households.push({ _id: 'h', movedParts: ['bath'] })
-  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
-  assert.ok(tables.activities.every((row) => !('wet' in row)))
 })
 
 test('refuses to move a home that would come out different', async () => {

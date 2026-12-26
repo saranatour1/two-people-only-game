@@ -5,8 +5,6 @@ import * as anger from './lib/anger'
 import { backupValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
-import { ROWS } from './lib/rows/index'
-import { rowsOf } from './lib/rows/rowsOf'
 import { namesIn } from './lib/parts/tables'
 import type { PartName } from './lib/parts/index'
 import type { TableName } from './lib/parts/tables'
@@ -111,48 +109,6 @@ const namesOf = (table: TableName) =>
     ...namesIn(table).map((name) => v.literal(name as `${PartName}.${string}`)),
   )
 
-export const activityValidator = v.union(
-  v.object({
-    ...ofResident,
-    kind: v.literal('online'),
-    endsAt: v.number(),
-  }),
-  v.object({
-    ...ofResident,
-    kind: v.literal('bedtime'),
-    endsAt: v.number(),
-  }),
-  v.object({
-    ...ofResident,
-    kind: v.literal('onlineCheck'),
-    endsAt: v.number(),
-  }),
-  v.object({
-    ...ofHome,
-    kind: namesOf('activities'),
-    name: v.optional(v.string()),
-    status: v.optional(v.string()),
-    startedAt: v.optional(v.number()),
-    endsAt: v.optional(v.number()),
-    position: v.optional(v.number()),
-  }),
-  v.object({
-    userId: v.id('users'),
-    kind: v.literal('gesture'),
-    name: v.string(),
-    startedAt: v.number(),
-  }),
-)
-
-export const coordinatesValidator = v.object({
-  ...ofAnybody,
-  thing: v.union(v.literal('player'), namesOf('coordinates')),
-  place: v.optional(placeValidator),
-  x: v.optional(v.number()),
-  z: v.optional(v.number()),
-  turn: v.optional(v.number()),
-})
-
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -221,14 +177,36 @@ export default defineSchema({
 
   activities: defineTable(
     v.union(
-      ...activityValidator.members,
       v.object({
         ...ofResident,
         kind: v.literal('online'),
         endsAt: v.number(),
-        nextCheckAt: v.optional(v.number()),
       }),
-      ...rowsOf(ROWS),
+      v.object({
+        ...ofResident,
+        kind: v.literal('bedtime'),
+        endsAt: v.number(),
+      }),
+      v.object({
+        ...ofResident,
+        kind: v.literal('onlineCheck'),
+        endsAt: v.number(),
+      }),
+      v.object({
+        ...ofHome,
+        kind: namesOf('activities'),
+        name: v.optional(v.string()),
+        status: v.optional(v.string()),
+        startedAt: v.optional(v.number()),
+        endsAt: v.optional(v.number()),
+        position: v.optional(v.number()),
+      }),
+      v.object({
+        userId: v.id('users'),
+        kind: v.literal('gesture'),
+        name: v.string(),
+        startedAt: v.number(),
+      }),
     ),
   )
     .index('by_householdId_and_kind_and_userId', [
@@ -283,25 +261,14 @@ export default defineSchema({
     'userId',
   ]),
 
-  coordinates: defineTable(
-    v.union(
-      v.object({
-        userId: v.id('users'),
-        place: placeValidator,
-        x: v.number(),
-        z: v.number(),
-        turn: v.number(),
-        carrying: v.nullable(v.string()),
-        gesture: v.optional(v.string()),
-        gestureCount: v.optional(v.number()),
-        measuredAt: v.optional(v.number()),
-        speedX: v.optional(v.number()),
-        speedZ: v.optional(v.number()),
-        turnSpeed: v.optional(v.number()),
-      }),
-      coordinatesValidator,
-    ),
-  )
+  coordinates: defineTable({
+    ...ofAnybody,
+    thing: v.union(v.literal('player'), namesOf('coordinates')),
+    place: v.optional(placeValidator),
+    x: v.optional(v.number()),
+    z: v.optional(v.number()),
+    turn: v.optional(v.number()),
+  })
     .index('by_userId_and_place', ['userId', 'place'])
     .index('by_householdId_and_thing', ['householdId', 'thing']),
 
