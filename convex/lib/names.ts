@@ -58,4 +58,11 @@ export function sillyName(random: () => number, taken?: string): string {
   return `${first} ${pick(free, random)}`
 }
 
+const SILLY = new Set(
+  FIRST.flatMap((first) => LAST.map((last) => `${first} ${last}`)),
+)
+
+export const wasSwapped = (name: string | undefined, username: string) =>
+  name !== undefined && SILLY.has(name) && name !== username && isAd(username)
+
 export const sillyPetName = (random: () => number) => pick(PETS, random)

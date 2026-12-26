@@ -6,6 +6,7 @@ import {
   isSwapped,
   sillyName,
   sillyPetName,
+  wasSwapped,
 } from '../lib/names.ts'
 
 test('addresses, handles and invites are ads', () => {
@@ -61,6 +62,21 @@ test('normal names are not, not even odd ones', () => {
 test('an ad is only swapped while the swap is on', () => {
   assert.equal(isSwapped('https://x.y'), SWAPS_ADS)
   assert.equal(isSwapped('sara'), false)
+})
+
+test('only a silly name that stands for an ad was swapped', () => {
+  for (let i = 0; i < 64; i++)
+    assert.ok(
+      wasSwapped(
+        sillyName(() => i / 64),
+        '@sara',
+      ),
+    )
+  assert.equal(wasSwapped('Soggy Pretzel', 'sara'), false)
+  assert.equal(wasSwapped('Soggy Pretzel', 'Soggy Pretzel'), false)
+  assert.equal(wasSwapped('@sara', '@sara'), false)
+  assert.equal(wasSwapped('Ben', '@sara'), false)
+  assert.equal(wasSwapped(undefined, '@sara'), false)
 })
 
 test('new names are short, no ads, and never the one next door', () => {
