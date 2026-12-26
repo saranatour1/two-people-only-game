@@ -3,7 +3,7 @@ import type { ShiftId } from './catalog.ts'
 import type { home as insurance } from './insurance.ts'
 import type { Infer } from 'convex/values'
 
-const PARKED = ['air', 'forum', 'insurance', 'museum'] as const
+const PARKED = ['air', 'insurance', 'museum'] as const
 export type Parked = (typeof PARKED)[number]
 
 export const isParked = (feature: string): feature is Parked =>
