@@ -552,17 +552,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
               detail: 'Look at the lock outside.',
             }),
   })
-  if (now?.kind === 'scam')
-    added.apps = [
-      {
-        id: 'messages',
-        label: 'Messages',
-        Icon: MessageIcon,
-        count: 1,
-        on: 'phone',
-        run: () => open(now.id),
-      },
-    ]
+  if (now?.kind === 'scam') added.strangersMessage = () => open(now.id)
   if (known)
     added.icon = {
       ...(now ? ICONS[now.kind] : bikeStep()),

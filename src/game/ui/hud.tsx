@@ -188,7 +188,7 @@ export function Hud({
             <InviteButton house={house} now={now} onRenew={onRenewCode} />
           )}
         </div>
-        <div data-over-map>
+        <div data-over-map className="max-sm:hidden">
           <VolumeButtons />
         </div>
       </div>
