@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 
 export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
+export type Offence = Infer<typeof offenceValidator>
 
 export const playerValidator = v.object({
   deadUntil: v.optional(v.number()),

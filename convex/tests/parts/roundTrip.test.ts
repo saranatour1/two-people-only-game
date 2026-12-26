@@ -49,7 +49,8 @@ import {
 import { PARTS } from '../../lib/parts/index.ts'
 import type { PartName } from '../../lib/parts/index.ts'
 import type { Part } from '../../lib/parts/part.ts'
-import { fromRows, isSameValue, toRows } from '../../lib/parts/store.ts'
+import { fromRows, toRows } from '../../lib/parts/store.ts'
+import { isSameValue } from './same.ts'
 import { join, split } from '../../lib/parts/tables.ts'
 
 const VALUES: Record<PartName, Validator<any, any, any>> = {

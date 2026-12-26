@@ -1,10 +1,9 @@
 import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
-import type { Infer } from 'convex/values'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import type { shiftValidator } from '../schema'
 import { backUp, restore } from './backups'
 import { forgetFlatmates } from './flatmates'
+import type { Keeps } from './keeps'
 import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
@@ -12,8 +11,13 @@ import { select } from './select'
 import { onlineRow } from './online'
 import { usersLivingIn } from './household'
 
-export type Keeps = NonNullable<Doc<'users'>['keeps']>
-export type Shift = Infer<typeof shiftValidator>
+export type Shift = {
+  name: string
+  pay: number
+  gross?: number
+  endsAt: number
+  answered?: number
+}
 export type User = Pick<Doc<'users'>, '_id' | '_creationTime' | 'name'> & {
   householdId?: Id<'households'>
 }

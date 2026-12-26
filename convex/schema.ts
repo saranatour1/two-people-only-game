@@ -1,63 +1,11 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
-import * as air from './lib/air'
-import * as anger from './lib/anger'
 import { backupValidator } from './lib/backups'
-import { boxValidator } from './lib/box'
-import * as bath from './lib/bath'
 import { namesIn } from './lib/parts/tables'
 import type { PartName } from './lib/parts/index'
 import type { TableName } from './lib/parts/tables'
-import { goingValidator, placeValidator, spotValidator } from './lib/spot'
-import * as care from './lib/care'
-import { clockValidator } from './lib/clock'
-import * as condition from './lib/condition'
-import * as death from './lib/death'
-import * as doner from './lib/doner'
-import * as drinks from './lib/drinks'
-import * as driving from './lib/driving'
-import * as family from './lib/family'
-import * as favourite from './lib/favourite'
-import * as fishing from './lib/fishing'
-import * as forum from './lib/forum'
-import * as heidepark from './lib/heidepark'
-import * as insurance from './lib/insurance'
-import { lookValidator, storedLookValidator } from './lib/look'
-import * as museum from './lib/museum'
-import * as kitchen from './lib/kitchen'
-import * as milestones from './lib/milestones'
-import * as obsessions from './lib/obsessions'
-import * as benefits from './lib/benefits'
-import * as offices from './lib/offices'
-import * as people from './lib/people'
-import * as police from './lib/police'
-import * as rental from './lib/rental'
-import * as post from './lib/post'
-import * as settle from './lib/settle'
-import * as sleep from './lib/sleep'
-import * as store from './lib/store'
-import * as tax from './lib/tax'
-import {
-  bellValidator,
-  deliveryValidator,
-  needsValidator,
-  petPlaceValidator,
-  reactionValidator,
-  tastesValidator,
-} from './lib/things'
-import * as tiergarten from './lib/tiergarten'
-import * as trash from './lib/trash'
-import * as trouble from './lib/trouble'
-import * as visits from './lib/visits'
-import * as walkies from './lib/walkies'
-
-export const shiftValidator = v.object({
-  name: v.string(),
-  pay: v.number(),
-  gross: v.optional(v.number()),
-  endsAt: v.number(),
-  answered: v.optional(v.number()),
-})
+import { placeValidator } from './lib/spot'
+import { lookValidator } from './lib/look'
 
 const ofResident = {
   householdId: v.id('households'),
@@ -90,44 +38,6 @@ export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
     skippedEmail: v.optional(v.boolean()),
-    householdId: v.optional(v.id('households')),
-    shift: v.optional(shiftValidator),
-    spot: v.optional(spotValidator),
-    seenUntil: v.optional(v.number()),
-    look: v.optional(storedLookValidator),
-    online: v.optional(v.boolean()),
-    movedInAt: v.optional(v.number()),
-    keeps: v.optional(
-      v.object({
-        deadUntil: v.optional(v.number()),
-        jailUntil: v.optional(v.number()),
-        offences: v.optional(v.array(condition.offenceValidator)),
-        air: v.optional(air.keeps),
-        anger: v.optional(anger.keeps),
-        care: v.optional(care.keeps),
-        death: v.optional(death.keeps),
-        doner: v.optional(doner.keeps),
-        drinks: v.optional(drinks.keeps),
-        family: v.optional(family.keeps),
-        favourite: v.optional(favourite.keeps),
-        fishing: v.optional(fishing.keeps),
-        forum: v.optional(forum.keeps),
-        museum: v.optional(museum.keeps),
-        insurance: v.optional(insurance.keeps),
-        milestones: v.optional(milestones.keeps),
-        obsessions: v.optional(obsessions.keeps),
-        benefits: v.optional(benefits.keeps),
-        offices: v.optional(offices.keeps),
-        people: v.optional(people.keeps),
-        police: v.optional(police.keeps),
-        sleep: v.optional(sleep.keeps),
-        tax: v.optional(tax.keeps),
-        tiergarten: v.optional(tiergarten.keeps),
-        trash: v.optional(trash.keeps),
-        trouble: v.optional(trouble.keeps),
-        walkies: v.optional(walkies.keeps),
-      }),
-    ),
   }),
 
   residents: defineTable({
@@ -264,26 +174,10 @@ export default defineSchema({
     ...backupValidator.fields,
   }).index('by_userId', ['userId']),
 
-  whereabouts: defineTable({
-    userId: v.id('users'),
-    spot: v.optional(spotValidator),
-    going: v.optional(goingValidator),
-    seenUntil: v.optional(v.number()),
-    looksAt: v.optional(v.number()),
-    home: v.optional(v.object({ building: v.number(), flat: v.number() })),
-  })
-    .index('by_userId_and_place', ['userId', 'spot.place'])
-    .index('by_building_and_place', [
-      'home.building',
-      'spot.place',
-      'home.flat',
-    ]),
-
   rooms: defineTable({
     householdId: v.id('households'),
     building: v.optional(v.number()),
     flat: v.optional(v.number()),
-    players: v.optional(v.array(v.id('users'))),
     lit: v.boolean(),
     boxOnMat: v.boolean(),
   })
@@ -299,76 +193,20 @@ export default defineSchema({
     .index('by_roomId', ['roomId'])
     .index('by_userId_and_roomId', ['userId', 'roomId']),
 
-  sessions: defineTable({
-    userId: v.id('users'),
-    spot: v.optional(spotValidator),
-    going: v.optional(goingValidator),
-    seenUntil: v.optional(v.number()),
-    looksAt: v.optional(v.number()),
-    online: v.optional(v.boolean()),
-  }).index('by_userId_and_place', ['userId', 'spot.place']),
-
   households: defineTable({
     joinCode: v.string(),
-    movedParts: v.optional(v.array(v.string())),
     joinCodeExpiresAt: v.optional(v.number()),
     species: speciesValidator,
     petName: v.string(),
     look: v.optional(v.string()),
     wallet: v.number(),
     wasted: v.number(),
-    needs: v.optional(needsValidator),
-    tastes: v.optional(tastesValidator),
-    learned: v.optional(v.array(v.string())),
-    inventory: v.optional(v.record(v.string(), v.number())),
     boxes: v.number(),
-    floorBox: v.optional(boxValidator),
-    deliveries: v.optional(v.array(deliveryValidator)),
-    lastReaction: v.optional(reactionValidator),
-    residents: v.optional(v.array(v.id('users'))),
     lit: v.optional(v.boolean()),
     building: v.optional(v.number()),
     flat: v.optional(v.number()),
-    bell: v.optional(bellValidator),
     rangAt: v.optional(v.number()),
-    mat: v.optional(v.object({ fromFlat: v.number() })),
-    players: v.optional(condition.home),
-    petAt: v.optional(petPlaceValidator),
-    clock: v.optional(clockValidator),
     nextEventAt: v.optional(v.number()),
-    air: v.optional(air.home),
-    anger: v.optional(anger.home),
-    bath: v.optional(bath.home),
-    care: v.optional(care.home),
-    death: v.optional(death.home),
-    doner: v.optional(doner.home),
-    drinks: v.optional(drinks.home),
-    driving: v.optional(driving.home),
-    family: v.optional(family.home),
-    favourite: v.optional(favourite.home),
-    fishing: v.optional(fishing.home),
-    forum: v.optional(forum.home),
-    heidepark: v.optional(heidepark.home),
-    museum: v.optional(museum.home),
-    insurance: v.optional(insurance.home),
-    kitchen: v.optional(kitchen.home),
-    milestones: v.optional(milestones.home),
-    obsessions: v.optional(obsessions.home),
-    benefits: v.optional(benefits.home),
-    offices: v.optional(offices.home),
-    people: v.optional(people.home),
-    police: v.optional(police.home),
-    rental: v.optional(rental.home),
-    post: v.optional(post.home),
-    settle: v.optional(settle.home),
-    sleep: v.optional(sleep.home),
-    store: v.optional(store.home),
-    tax: v.optional(tax.home),
-    tiergarten: v.optional(tiergarten.home),
-    trash: v.optional(trash.home),
-    trouble: v.optional(trouble.home),
-    visits: v.optional(visits.home),
-    walkies: v.optional(walkies.home),
   })
     .index('by_joinCode', ['joinCode'])
     .index('by_building_and_flat', ['building', 'flat']),
@@ -383,13 +221,20 @@ export default defineSchema({
     .index('by_householdId', ['householdId'])
     .index('by_by', ['by']),
 
-  posts: defineTable(forum.postValidator)
+  posts: defineTable({
+    postId: v.optional(v.id('posts')),
+    userId: v.optional(v.id('users')),
+    townspersonId: v.optional(v.string()),
+    name: v.optional(v.string()),
+    text: v.string(),
+    replyToId: v.optional(v.id('posts')),
+    score: v.number(),
+    hidden: v.boolean(),
+  })
     .index('by_postId_and_hidden', ['postId', 'hidden'])
     .index('by_postId_and_hidden_and_score', ['postId', 'hidden', 'score'])
     .index('by_userId', ['userId'])
-    .index('by_name', ['name'])
-    .index('by_votedOn_and_author', ['votedOn', 'author'])
-    .index('by_author', ['author']),
+    .index('by_name', ['name']),
 
   votes: defineTable({
     postId: v.id('posts'),
@@ -404,23 +249,11 @@ export default defineSchema({
     ])
     .index('by_userId', ['userId']),
 
-  reports: defineTable(
-    v.union(
-      v.object({
-        postId: v.id('posts'),
-        userId: v.id('users'),
-        householdId: v.id('households'),
-      }),
-      v.object({
-        postId: v.id('posts'),
-        flat: v.id('households'),
-        by: v.id('users'),
-      }),
-    ),
-  )
+  reports: defineTable({
+    postId: v.id('posts'),
+    userId: v.id('users'),
+    householdId: v.id('households'),
+  })
     .index('by_postId', ['postId'])
-    .index('by_userId', ['userId'])
-    .index('by_by', ['by']),
-
-  waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),
+    .index('by_userId', ['userId']),
 })
