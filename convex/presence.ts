@@ -22,7 +22,13 @@ import {
   updateStoredStep,
 } from './lib/coordinates'
 import type { Going, Spot } from './lib/coordinates'
-import { endOnline, extendVisit, onlineOf, storeOnline } from './lib/online'
+import {
+  endOnline,
+  extendVisit,
+  onlineOf,
+  stayUntil,
+  storeOnline,
+} from './lib/online'
 import { homeIdOf, playerOf, playersIn, userOf } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
 
@@ -69,19 +75,11 @@ export async function arrive(
   await awaitEvent(ctx, household, wasEmpty)
 }
 
-async function checkOutAt(ctx: MutationCtx, who: Resident, at: number) {
-  await storeOnline(ctx, who, { endsAt: at, nextCheckAt: at })
-  await ctx.scheduler.runAt(at, internal.presence.checkOut, {
-    userId: who.userId,
-    at,
-  })
-}
-
 async function endVisitEarlier(ctx: MutationCtx, who: Resident, at: number) {
   const online = await onlineOf(ctx, who)
   if (!online || online.endsAt <= Math.max(at, Date.now())) return
   if (online.nextCheckAt > at || online.nextCheckAt <= Date.now())
-    await checkOutAt(ctx, who, at)
+    await stayUntil(ctx, who, at)
   else await storeOnline(ctx, who, { ...online, endsAt: at })
 }
 
@@ -107,7 +105,7 @@ export const checkIn = mutation({
     await syncRoom(ctx, householdId)
     if (online && online.nextCheckAt > now)
       await storeOnline(ctx, who, { ...online, endsAt })
-    else await checkOutAt(ctx, who, endsAt)
+    else await stayUntil(ctx, who, endsAt)
     if (online && online.nextCheckAt > now) return now
     await forgetBedtime(ctx, who)
     await updateLights(ctx, householdId)
@@ -126,7 +124,7 @@ export const checkOut = internalMutation({
     const online = await onlineOf(ctx, who)
     if (!online || online.nextCheckAt !== at) return null
     if (online.endsAt > Date.now()) {
-      await checkOutAt(ctx, who, online.endsAt)
+      await stayUntil(ctx, who, online.endsAt)
       return null
     }
     await endOnline(ctx, who)

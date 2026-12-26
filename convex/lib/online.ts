@@ -1,3 +1,4 @@
+import { internal } from '../_generated/api'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { activityOf } from './activities'
 import type { Activity } from './activities'
@@ -35,6 +36,18 @@ export async function storeOnline(
   await ctx.db.patch('users', who.userId, { online: true })
 }
 
+export async function stayUntil(
+  ctx: MutationCtx,
+  who: Resident,
+  at: number,
+): Promise<void> {
+  await storeOnline(ctx, who, { endsAt: at, nextCheckAt: at })
+  await ctx.scheduler.runAt(at, internal.presence.checkOut, {
+    userId: who.userId,
+    at,
+  })
+}
+
 export async function endOnline(
   ctx: MutationCtx,
   who: Resident,
@@ -52,7 +65,8 @@ export async function extendVisit(
   endsAt: number,
 ): Promise<boolean> {
   const row = await onlineRow(ctx, who)
-  if (!row || row.endsAt <= Date.now()) return false
+  const now = Date.now()
+  if (!row || row.endsAt <= now || row.nextCheckAt <= now) return false
   await ctx.db.patch('activities', row._id, { endsAt })
   return true
 }

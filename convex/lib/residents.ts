@@ -3,6 +3,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING } from './catalog'
+import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { JOIN_CODE_LASTS_MS } from './joinCode'
@@ -13,7 +14,7 @@ import { endVisit, sendAllOut } from './visiting'
 import { deleteRoom, syncRoom } from './rooms'
 import { forgetSpot, seenFromAfar } from './coordinates'
 import { forgetBedtime } from './bedtime'
-import { endOnline } from './online'
+import { endOnline, stayUntil } from './online'
 import {
   keptBy,
   playersIn,
@@ -102,6 +103,11 @@ export async function moveIn(
   await ctx.db.patch('users', user._id, { name })
   await storeBackup(ctx, user._id, undefined)
   await settleIn(ctx, user._id, household._id)
+  await stayUntil(
+    ctx,
+    { userId: user._id, householdId: household._id },
+    Date.now() + CHECK_IN_LASTS_MS.open,
+  )
   const players = await playersIn(ctx, household._id)
   await ctx.db.patch('households', household._id, {
     residents: players.map((player) => player._id),
