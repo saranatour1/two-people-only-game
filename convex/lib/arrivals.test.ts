@@ -50,6 +50,7 @@ test('a new flat has none of them, and everything else', () => {
     'people',
     'settle',
     'obsessions',
+    'heidepark',
   ])
     assert.equal(isHere([], name), true)
 })
@@ -81,6 +82,15 @@ test('empty lists of somebody who moved out are not a beginning', () => {
     people: { known: {}, favours: {}, asks: {} },
   }
   assert.deepEqual(arrivedIn(left), [])
+})
+
+test('the Heide Park costs nobody an evening, whatever was stored before', () => {
+  const arrived = ['offices', 'doner', 'tiergarten', 'heidepark']
+  const favourite = { arrived, last: { brings: 'heidepark' } }
+  assert.equal(isHere([], 'heidepark'), true)
+  assert.equal(nextArrival({ favourite }), 'trouble')
+  assert.deepEqual(arrivedIn({ favourite }), ['offices', 'doner', 'tiergarten'])
+  assert.equal(freshIn({ favourite }), null)
 })
 
 test('talking to people is not doing them a favour', () => {

@@ -47,11 +47,10 @@ export const home = v.object({
   rantedAt: v.optional(v.number()),
 })
 
-export const authorValidator = v.union(
+const authorValidator = v.union(
   v.object({ kind: v.literal('player'), id: v.id('users') }),
   v.object({ kind: v.literal('townsperson'), id: v.string() }),
 )
-export type Author = Infer<typeof authorValidator>
 
 const reportValidator = v.object({
   flat: v.id('households'),
@@ -69,6 +68,16 @@ const written = {
 }
 
 export const postValidator = v.union(
+  v.object({
+    postId: v.optional(v.id('posts')),
+    userId: v.optional(v.id('users')),
+    townspersonId: v.optional(v.string()),
+    name: v.optional(v.string()),
+    text: v.string(),
+    replyToId: v.optional(v.id('posts')),
+    score: v.number(),
+    hidden: v.boolean(),
+  }),
   v.object({ type: v.literal('post'), comments: v.number(), ...written }),
   v.object({
     type: v.literal('comment'),
