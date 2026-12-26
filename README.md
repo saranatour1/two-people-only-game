@@ -304,7 +304,7 @@ Dishes with `pet` are cooked for the pet, and go from the pan into its bowl (`se
 
 Things worth remembering, reached together and paid once, under Milestones on the phone or the computer.
 
-- **They are checked** whenever `logEvent` writes in the diary, against the flat as it is then. They are paid at the end of the same action, see `afterAction` in `convex/lib/afterAction.ts`. Whatever should count needs a diary line.
+- **They are checked** at the end of a mutation that changed something they depend on. Each one says under `reads` which values those are, or under `on` which kind of line in the diary it waits for. Every deploy also pays whatever a flat had earned before but never got, such as a milestone that is new, see `payMilestones` in `convex/migrations.ts`.
 - **They move along** with a player, so nobody is paid for the same one twice.
 - **The list is a sticker map.** The groups are its regions, and `layOut` in `src/game/features/milestones/map.ts` finds the places for any width. A place stays empty until its milestone is reached. Then the sticker waits at the top, and either player sticks it in for both, see `stick` in `convex/milestones.ts`.
 - **To add one**, add a line to `MILESTONES` in `convex/lib/milestones.ts` and draw its sticker in `src/game/features/milestones/stickers.tsx`. With `needs`, the map says "Comes on a later evening" until that has arrived in the flat.
