@@ -207,6 +207,16 @@ export default defineSchema({
         name: v.string(),
         startedAt: v.number(),
       }),
+      v.object({
+        userId: v.id('users'),
+        kind: v.literal('flatmateSearch'),
+        endsAt: v.number(),
+      }),
+      v.object({
+        userId: v.id('users'),
+        kind: v.literal('formerFlatmate'),
+        name: v.id('users'),
+      }),
     ),
   )
     .index('by_householdId_and_kind_and_userId', [

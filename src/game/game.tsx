@@ -82,6 +82,7 @@ import { Apps } from './ui/apps'
 import { Adopt } from './ui/adopt'
 import { Diary } from './ui/diary'
 import { Card, OneField, SignIn } from './ui/entry'
+import { FindFlatmate } from './ui/find-flatmate'
 import { Hud, IconButton, Note, WalkKeys } from './ui/hud'
 import { TouchControls } from './ui/touch-controls'
 import { TouchHud } from './ui/touch-hud'
@@ -148,6 +149,7 @@ type Sheet =
   | 'passkeys'
   | 'name'
   | 'code'
+  | 'flatmate'
   | 'invite'
   | 'evening'
   | 'add-email'
@@ -237,6 +239,7 @@ export function Game() {
 
   const homeId = home?.house._id ?? (homeless ? 'empty' : null)
   useEffect(() => {
+    if (home && sheet === 'flatmate') greet()
     standAt(inHall(outfit))
     setPlace('flat')
     setCarrying(null)
@@ -1060,20 +1063,31 @@ export function Game() {
           />
         )}
       {homeless && !sheet && !deciding && (
-        <div className="absolute top-4 right-4 z-20 flex gap-3.5">
-          <Button
-            className="h-11 px-4"
-            variant="outline"
-            onClick={() => setSheet('code')}
-          >
-            Enter invite code
-          </Button>
-          <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
-            <HangerIcon />
-          </IconButton>
-          <IconButton label="Leave" onClick={() => setSheet('leave')}>
-            <DoorIcon />
-          </IconButton>
+        <div className="pointer-events-none absolute top-4 right-4 left-4 z-20 flex flex-wrap-reverse justify-end gap-3.5 *:pointer-events-auto *:flex *:gap-3.5">
+          <div>
+            <Button
+              className="h-11 px-4"
+              variant="outline"
+              onClick={() => setSheet('flatmate')}
+            >
+              Find a flatmate
+            </Button>
+            <Button
+              className="h-11 px-4"
+              variant="outline"
+              onClick={() => setSheet('code')}
+            >
+              Enter invite code
+            </Button>
+          </div>
+          <div>
+            <IconButton label="Wardrobe" onClick={() => setSheet('wardrobe')}>
+              <HangerIcon />
+            </IconButton>
+            <IconButton label="Leave" onClick={() => setSheet('leave')}>
+              <DoorIcon />
+            </IconButton>
+          </div>
         </div>
       )}
 
@@ -1146,6 +1160,9 @@ export function Game() {
           }
           onClose={() => setSheet(null)}
         />
+      )}
+      {sheet === 'flatmate' && homeless && (
+        <FindFlatmate onRenamed={hearNames} onClose={() => setSheet(null)} />
       )}
       {sheet === 'code' && homeless && (
         <OneField

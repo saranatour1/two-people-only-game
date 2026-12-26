@@ -594,7 +594,7 @@ export function WalkKeys({ why }: { why: string | null }) {
   return (
     <div
       className={cn(
-        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto',
+        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto touch:portrait:top-34',
         !why && 'touch:hidden',
       )}
     >

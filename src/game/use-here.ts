@@ -1,10 +1,9 @@
-import { useAuthToken } from '@convex-dev/auth/react'
-import { useConvex, useMutation } from 'convex/react'
-import { getFunctionName } from 'convex/server'
+import { useMutation } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import { api } from '~/lib/api'
 import { CHECK_IN_LASTS_MS } from '../../convex/lib/checkIn'
 import { setServerTime } from './clock'
+import { useCallWhileClosing } from './use-call-while-closing'
 
 const CHECK_IN_WHEN_LEFT_MS = 2 * 60_000
 const LOOK_EVERY_MS = 15_000
@@ -17,10 +16,8 @@ export const sayGoodbye = async () => {
 }
 
 export function useHere(householdId: string | undefined, isOnline: boolean) {
-  const convex = useConvex()
   const checkIn = useMutation(api.presence.checkIn)
-  const token = useRef<string | null>(null)
-  token.current = useAuthToken()
+  const callWhileClosing = useCallWhileClosing()
   const again = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -68,19 +65,7 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       hasSaid = false
       until = Infinity
       tabs.postMessage('closed')
-      await fetch(`${convex.url}/api/mutation`, {
-        method: 'POST',
-        keepalive: true,
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${token.current}`,
-        },
-        body: JSON.stringify({
-          path: getFunctionName(api.presence.checkIn),
-          args: { tab: 'closed' },
-          format: 'json',
-        }),
-      }).catch(() => undefined)
+      await callWhileClosing(api.presence.checkIn, { tab: 'closed' })
     }
     again.current = () => {
       until = 0
@@ -103,7 +88,7 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
       tabs.close()
       goodbye = again.current = null
     }
-  }, [householdId, convex, checkIn])
+  }, [householdId, callWhileClosing, checkIn])
 
   const wasOnline = useRef(false)
   useEffect(() => {
