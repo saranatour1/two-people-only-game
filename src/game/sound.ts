@@ -28,6 +28,7 @@ export const doorbell = () => play(dingDong)
 export const knock = () => play(knocking)
 export const greet = () => play(hello)
 
+export const beep = () => tone(660, 0, 0.15, 0.07)
 export const ding = () => tone(880, 0, 0.5, 0.07)
 
 export function throughDoor(from: Place, to: Place) {
