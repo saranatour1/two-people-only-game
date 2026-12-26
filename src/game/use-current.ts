@@ -1,6 +1,6 @@
-import { useConvexAuth, useQuery } from 'convex/react'
+import { useConvexAuth } from 'convex/react'
 import type { OptimisticLocalStore } from 'convex/browser'
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { api } from '../../convex/_generated/api'
 import { serverNow } from './clock'
 import { keepSame } from './keep-same'
@@ -25,19 +25,23 @@ function remember() {
   return lastSeen
 }
 
-export function useCurrent(): {
-  current: Current | null | undefined
-  isLive: boolean
-} {
-  const { isLoading, isAuthenticated } = useConvexAuth()
-  const live = useQuery(api.game.current, isAuthenticated ? {} : 'skip')
-  if (live !== undefined)
-    return { current: live && settled(live), isLive: true }
-  const isComing = isLoading || isAuthenticated
-  return { current: isComing ? remember() : undefined, isLive: false }
-}
+type Known = { current: Current | null | undefined; isLive: boolean }
 
-export function useMemory({ current, isLive }: ReturnType<typeof useCurrent>) {
+export const currentOf = (
+  live: Current | null | undefined,
+  isComing: boolean,
+): Known =>
+  live === undefined
+    ? { current: isComing ? remember() : undefined, isLive: false }
+    : { current: live && settled(live), isLive: true }
+
+export const CurrentContext = createContext<Known>({
+  current: undefined,
+  isLive: false,
+})
+export const useCurrent = () => useContext(CurrentContext)
+
+export function useMemory({ current, isLive }: Known) {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const isOver = (!isLoading && !isAuthenticated) || (isLive && !current?.house)
   useEffect(() => {

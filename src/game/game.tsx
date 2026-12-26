@@ -100,6 +100,7 @@ import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
 import { PasskeysSheet } from './ui/passkeys-sheet'
 import { EveningSheet, InviteSheet, RenamedSheet } from './ui/welcome'
+import { useSheetsAhead } from './ui/on-demand'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
 import { Wardrobe } from './ui/wardrobe'
@@ -107,7 +108,9 @@ import { Button } from '~/components/ui/button'
 import { formatSignedMoney } from '~/lib/format'
 import { useHome } from './use-home'
 
-const Stage = lazy(() => import('./world/stage'))
+const loadStage = () => import('./world/stage')
+if (!import.meta.env.SSR) void loadStage().catch(() => undefined)
+const Stage = lazy(loadStage)
 const Outdoors = lazy(() => import('./outdoors/outdoors'))
 const route = getRouteApi('/')
 const HAS_WALKED_KEY = 'has-walked'
@@ -182,6 +185,7 @@ export function Game() {
   const home = me && house ? { me, house } : null
   const liveHome = isLive ? home : null
   const isLate = useIsLate(home !== null && !isLive)
+  useSheetsAhead(liveHome !== null)
   const alreadyIn = invite?.status === 'yours'
   const outfit = home && home.house.players[0]?._id !== home.me._id ? 1 : 0
   const otherOutfit = outfit ? 0 : 1

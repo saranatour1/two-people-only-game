@@ -1,5 +1,6 @@
 import { Component, Suspense, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
+import { Steady } from '../steady'
 import { startOver } from '../missing-files'
 import type { Gathered } from './gather'
 
@@ -38,6 +39,8 @@ export const Scenes = ({
 }) =>
   list.map(({ name, node }) => (
     <Contained key={name}>
-      <Suspense fallback={onWait && <Waits onWait={onWait} />}>{node}</Suspense>
+      <Suspense fallback={onWait && <Waits onWait={onWait} />}>
+        <Steady>{node}</Steady>
+      </Suspense>
     </Contained>
   ))
