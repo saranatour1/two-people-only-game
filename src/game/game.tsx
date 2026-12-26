@@ -822,6 +822,7 @@ export function Game() {
     prize: tonight?.last === null ? prizeOf(house.petName) : null,
     wishesMet: tonight?.met ?? 0,
     mood: added.mood,
+    meter: added.meter,
     mapOpen: overTown,
     onMap: canLeave && !looksOut ? toggleMap : null,
     onPhone,

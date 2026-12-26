@@ -1,5 +1,12 @@
 import { FLOORS } from '../../../convex/lib/museum.ts'
-import type { Additions, App, Beckoning, FeatureIcon, MapPin } from './feature'
+import type {
+  Additions,
+  App,
+  Beckoning,
+  FeatureIcon,
+  MapPin,
+  Meter,
+} from './feature'
 import type { Block, Place } from '../world/levels'
 import type { Spot } from '../world/spot'
 import type { ReactNode } from 'react'
@@ -14,6 +21,7 @@ export type Gathered = {
   icons: Array<FeatureIcon>
   mood: NonNullable<Additions['mood']> | null
   inHand: NonNullable<Additions['inHand']> | null
+  meter: Meter | null
   panel: ReactNode
   call: ReactNode
   sheet: ReactNode
@@ -103,6 +111,7 @@ export function gather(
     icons: list.flatMap(({ icon }) => icon ?? []),
     mood: list.find(({ mood }) => mood)?.mood ?? null,
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
+    meter: list.find(({ meter }) => meter)?.meter ?? null,
     panel: list.find(({ panel }) => panel)?.panel ?? null,
     call: list.find(({ call }) => call)?.call ?? null,
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,

@@ -17,17 +17,16 @@ async function handBack(
   ctx: MutationCtx,
   householdId: Id<'households'>,
   rider: Pick<User, '_id' | 'name'>,
-  endedAt: number,
   badSpot?: rules.BadSpot,
 ): Promise<number> {
-  const household = (await getHousehold(ctx, householdId, 'rental'))!
-  const { rental = rules.NOTHING, wallet } = household
+  const household = (await getHousehold(ctx, householdId, 'clock', 'rental'))!
+  const { rental = rules.NOTHING, wallet, clock } = household
   const { [rider._id]: ride, ...rides } = rental.rides
   if (!ride) return 0
   const isFree = rules.isOwn(ride.id)
   const cost = isFree
     ? 0
-    : Math.min(wallet, rules.minutesCost(ride.since, endedAt))
+    : Math.min(wallet, rules.costOf(ride.since, clock?.pausedAt ?? Date.now()))
   const bad = !isFree && badSpot && rules.BAD_SPOTS[badSpot]
   const fine = Math.min(wallet - cost, bad ? bad.fine : 0)
   await patchHousehold(ctx, household, {
@@ -40,7 +39,7 @@ async function handBack(
     await logEvent(
       ctx,
       householdId,
-      `${name} handed the ${thing} back. The minutes came to €${cost}.`,
+      `${name} gave the ${thing} back. That was €${cost}.`,
       { kind: 'rental', by: rider._id, money: -cost },
     )
   if (bad)
@@ -60,16 +59,9 @@ async function handBack(
 export const hooks: Hooks<'rental'> = {
   movingOut: async (ctx, { userId, householdId }) => {
     const household = await getHousehold(ctx, householdId, 'rental')
-    const { parked, rides } = household?.rental ?? rules.NOTHING
-    const ride = rides[userId]
-    if (!ride) return undefined
+    if (!household?.rental?.rides[userId]) return undefined
     const rider = await ctx.db.get('users', userId)
-    await handBack(
-      ctx,
-      householdId,
-      { _id: userId, name: rider?.name },
-      parked[ride.id]?.at ?? ride.since,
-    )
+    await handBack(ctx, householdId, { _id: userId, name: rider?.name })
     return undefined
   },
 }
@@ -101,18 +93,29 @@ const rent = mutation({
     )
       throw new ConvexError('You are too far away from it.')
 
+    const { x, z, turn } = at
+    const mine = before.rides[user._id]
+    if (mine?.id === id && !rules.isOwn(id)) {
+      await patchHousehold(ctx, household, {
+        rental: {
+          ...before,
+          parked: { ...before.parked, [id]: { x, z, turn, at: now } },
+        },
+      })
+      return null
+    }
+
     const residents = await residentsOf(ctx, household._id)
     for (const [riderId, ride] of Object.entries(before.rides)) {
       const rider = residents.find(({ _id }) => _id === riderId)
       const isMine = riderId === user._id
       if (!isMine && ride.id !== id) continue
-      if (!isMine && rider && rules.isRiding(rider, ride.since, now))
+      if (!isMine && rider && rules.isTheirs(ride, rider, now))
         throw new ConvexError(`${rider.name ?? 'Your partner'} has that one.`)
       await handBack(
         ctx,
         household._id,
         rider ?? { _id: riderId as Id<'users'> },
-        before.parked[ride.id]?.at ?? ride.since,
       )
     }
 
@@ -121,14 +124,11 @@ const rent = mutation({
       household._id,
       'rental',
     ))!
-    const { name: thing, unlock } = rules.KINDS[one.kind]
-    if (wallet < unlock)
+    if (!rules.isOwn(id) && wallet < rules.PER_HOUR)
       throw new ConvexError(
-        `Unlocking it costs €${unlock}. You have €${wallet}.`,
+        `It costs €${rules.PER_HOUR} an hour. You have €${wallet}.`,
       )
-    const { x, z, turn } = at
     await patchHousehold(ctx, household, {
-      wallet: wallet - unlock,
       rental: {
         parked: { ...rules.swept(rental, now), [id]: { x, z, turn, at: now } },
         rides: { ...rental.rides, [user._id]: { id, since: now } },
@@ -138,8 +138,8 @@ const rent = mutation({
     await logEvent(
       ctx,
       household._id,
-      `${name} rented an ${thing.toLowerCase()}.`,
-      { kind: 'rental', by: user._id, money: -unlock },
+      `${name} rented an ${rules.KINDS[one.kind].name.toLowerCase()}.`,
+      { kind: 'rental', by: user._id },
     )
     return null
   },
@@ -176,7 +176,6 @@ const park = mutation({
       ctx,
       household._id,
       user,
-      at ? now : (rental.parked[ride.id]?.at ?? ride.since),
       at && !rules.isInRow(at) ? badSpot : undefined,
     )
   },

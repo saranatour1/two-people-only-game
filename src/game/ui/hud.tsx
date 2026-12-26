@@ -59,6 +59,7 @@ export function Hud({
   prize,
   wishesMet,
   mood,
+  meter,
   mapOpen,
   phoneOpen,
   onMap,
@@ -75,6 +76,7 @@ export function Hud({
   prize: string | null
   wishesMet: number
   mood: Additions['mood']
+  meter: Additions['meter']
   mapOpen: boolean
   phoneOpen: boolean
   onMap: (() => void) | null
@@ -140,6 +142,17 @@ export function Hud({
                 <span className="sr-only">Time in the game</span>
                 {formatGameDay(now)} {formatGameTime(now)}
               </p>
+              {meter && (
+                <p
+                  title={meter.label}
+                  className="flex h-8 items-center gap-1.5 rounded-full bg-foreground pr-3.5 pl-1.5 text-lg font-black text-background tabular-nums"
+                >
+                  <meter.Icon className="size-5.5" />
+                  <span className="sr-only">{meter.label}</span>
+                  {meter.time}
+                  <span className="ml-1.5">{meter.price}</span>
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -631,7 +644,7 @@ export function Note({
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-37',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-37 touch:landscape:left-82 touch:landscape:max-w-[calc(100vw-26rem)] touch:landscape:translate-x-0',
         !text && 'sr-only',
       )}
     >

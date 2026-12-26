@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Parking as Pose } from '../../../../convex/lib/driving'
 import { isKind } from '../../../../convex/lib/rental'
 import type { Kind } from '../../../../convex/lib/rental'
-import { frameTime } from '../../clock'
+import { frameTime, serverNow } from '../../clock'
 import { mover } from '../../world/walker'
 import type { Neighbour } from '../../world/stage'
 import { newSeen } from '../driving/seen'
@@ -59,10 +59,10 @@ export type Feet = Record<'L' | 'R', { at: Vector3; pitch: number }>
 const others = new Map<string, () => Neighbour['spot'] | null>()
 const known = new Map<string, Known>()
 const FORGETS_MS = 1_000
-const left = new Map<string, Pose & { kind: Kind }>()
-export function lastSeen(who: string, kind: Kind): Pose | null {
+const left = new Map<string, Pose & { kind: Kind; at: number }>()
+export function lastSeen(who: string, kind: Kind) {
   const one = left.get(who)
-  return one?.kind === kind ? { x: one.x, z: one.z, turn: one.turn } : null
+  return one?.kind === kind ? one : null
 }
 
 export function follow(who: string, now: () => Neighbour['spot'] | null) {
@@ -130,7 +130,7 @@ function find(who: string): Known | null {
   if (!isFirst && seconds > 0) goOn(one, before, isYou, seconds)
   settle(one)
   const { x, z, turn } = one.pose
-  left.set(who, { kind: one.kind, x, z, turn })
+  left.set(who, { kind: one.kind, x, z, turn, at: serverNow() })
   return one
 }
 

@@ -400,13 +400,15 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 
 E-bikes and e-scooters of Husch, a company that is made up. Six rows of them stand about in town, two of each kind, so that both of you can ride at the same time.
 
-- **Renting**: stand next to one and press E. Unlocking costs €2 or €1, every full minute €1, and the minutes never more than €10. `KINDS` and the other prices are in `convex/lib/rental.ts`. Stop anywhere to get off. It stays there for a day in the game, and then it is back in its row.
-- **Fines**: the pavement and the rows are free. Whoever leaves one in the road pays €15, and on the grass €10, see `BAD_SPOTS`. The button says so before you press it. The browser says what the ground is made of, because only it has the picture of the town. Whoever dies or closes the page on the way pays no fine.
+- **Renting**: stand next to one and press E. Every hour that has begun on the clock of the game costs €1, and that is five real minutes. It never costs more than €10. `PER_HOUR` and the other prices are in `convex/lib/rental.ts`.
+- **The timer** stands next to the clock with the price so far. It keeps running when you get off, so you can go into a shop, find your bike on the map and ride on. It stops when you give the bike back, and then you pay. Nobody has to come back to the row for that. A bike that was given back stays there for a day in the game, and then it is back in its row.
+- **One each**: whoever takes another one gives the first one back. Your partner can't take the one you rented while you play. Once you have left the game they can, and that ends your ride. The timer stops with the clock of the game while neither of you plays.
+- **Fines**: the pavement and the rows are free. Whoever leaves one in the road pays €15, and on the grass €10, see `BAD_SPOTS`. The button says so before you press it. The browser says what the ground is made of, because only it has the picture of the town. The fine is due when you give it back, not when you only get off.
 - **How they ride** is in `roll.ts`. The bike is faster and does not mind grass much, the scooter gets away quicker and hates it. Both brake and ring by themselves for people in the way.
 - **Riders**: `riders.ts` works out the lean, the pedals, the handlebars and where hands and feet go, for you, your partner and the neighbours. Everybody else only hears where the rider is, as with the car, and sees the rest follow from that. In `world/person.tsx`, `grips` and `feet` put hands and soles on anything that moves.
 - **Things to carry** lie in the basket of the bike. A scooter needs both hands. The pet does not come along, and nobody rides after a drink.
 - **Your own bike** stands in the rack in front of the house and is free to ride. It is `OWN_BIKE` in `convex/lib/rental.ts` and goes through the same code as the others, so the two of you share one and see each other on it. Stop anywhere to get off, and close to the rack it rolls back into it. A day later it is back there by itself. Thieves only come while it is in the rack, and a stolen one can be ridden again as soon as you have it back.
-- **Closing the page on the way** ends the ride where the server last heard of it, and only the minutes until then count.
+- **Closing the page on the way** leaves the bike where the server last heard of it. A rented one is still yours when you come back.
 - **To add a row**, add it to `STANDS`. Tests check that there is room to stand, to park and to ride away.
 
 ### Post

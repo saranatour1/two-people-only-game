@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { GAME_DAY } from '../lib/clock.ts'
+import { GAME_DAY, GAME_HOUR } from '../lib/clock.ts'
 import {
   FLEET,
   MOST,
   NOTHING,
   OWN_BIKE,
   atRack,
+  costOf,
   isAtRack,
   isInRow,
   isOwnRidden,
   isRiding,
-  minutesCost,
+  isTheirs,
   placeOf,
   swept,
 } from '../lib/rental.ts'
 import type { State } from '../lib/rental.ts'
 
 const NOW = 1_800_000_000_000
-const MINUTE = 60_000
 const [one] = FLEET
 const me = 'me' as keyof State['rides']
 const at = (ago: number) => ({ x: 5, z: 6, turn: 1, at: NOW - ago })
@@ -27,12 +27,21 @@ test('every one of them has its own id', () => {
   assert.equal(new Set(FLEET.map(({ id }) => id)).size, FLEET.length)
 })
 
-test('only full minutes count, and never more than the most', () => {
-  assert.equal(minutesCost(NOW, NOW + MINUTE - 1), 0)
-  assert.equal(minutesCost(NOW, NOW + MINUTE), 1)
-  assert.equal(minutesCost(NOW, NOW + 3.5 * MINUTE), 3)
-  assert.equal(minutesCost(NOW, NOW + 500 * MINUTE), MOST)
-  assert.equal(minutesCost(NOW + 2_000, NOW), 0)
+test('every hour that has begun costs the same, up to the most', () => {
+  assert.equal(costOf(NOW, NOW), 1)
+  assert.equal(costOf(NOW, NOW + GAME_HOUR), 1)
+  assert.equal(costOf(NOW, NOW + GAME_HOUR + 1), 2)
+  assert.equal(costOf(NOW, NOW + 3.5 * GAME_HOUR), 4)
+  assert.equal(costOf(NOW, NOW + 500 * GAME_HOUR), MOST)
+  assert.equal(costOf(NOW + 2_000, NOW), 1)
+})
+
+test('a rented one stays with whoever plays, your own only while it is ridden', () => {
+  const shopping = { online: true, spot: { place: 'store' } }
+  const rented = { id: one.id, since: 0 }
+  assert.ok(isTheirs(rented, shopping, NOW))
+  assert.ok(!isTheirs(rented, { ...shopping, online: false }, NOW))
+  assert.ok(!isTheirs({ id: OWN_BIKE.id, since: 0 }, shopping, NOW))
 })
 
 test('one that was left somewhere is there until the next day', () => {

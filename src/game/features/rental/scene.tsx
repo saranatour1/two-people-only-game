@@ -17,7 +17,7 @@ import {
   BAD_SPOTS,
   BRAND,
   KINDS,
-  PER_MINUTE,
+  PER_HOUR,
   STANDS,
 } from '../../../../convex/lib/rental'
 import type { Kind, Stand, Vehicle } from '../../../../convex/lib/rental'
@@ -94,15 +94,12 @@ const poster = () =>
     pen.font = `italic 900 150px ${FONT}`
     pen.fillText(BRAND, 250, 130, 450)
     pen.font = `700 44px ${FONT}`
-    ;[KINDS['e-bike'], KINDS['e-scooter']].forEach(({ name, unlock }, row) => {
-      pen.textAlign = 'left'
-      pen.fillText(name, 56, 300 + row * 76)
-      pen.textAlign = 'right'
-      pen.fillText(`€${unlock}`, 456, 300 + row * 76)
-    })
-    pen.fillRect(56, 432, 400, 5)
-    pen.textAlign = 'center'
-    pen.fillText(`+ €${PER_MINUTE} a minute`, 256, 500)
+    ;[KINDS['e-bike'], KINDS['e-scooter']].forEach(({ name }, row) =>
+      pen.fillText(`${name}s`, 256, 262 + row * 62),
+    )
+    pen.fillRect(56, 378, 400, 5)
+    pen.font = `900 84px ${FONT}`
+    pen.fillText(`€${PER_HOUR} an hour`, 256, 460, 420)
     pen.font = `500 32px ${FONT}`
     const { street, grass } = BAD_SPOTS
     pen.fillText(

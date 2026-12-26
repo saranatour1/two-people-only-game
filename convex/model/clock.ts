@@ -30,8 +30,9 @@ async function moveTimes(
     'care',
     'sleep',
     'players',
+    'rental',
     (house) => {
-      const { needs, care, sleep, players } = house
+      const { needs, care, sleep, players, rental } = house
       const { food, fun } = needs
       const sleepers = Object.entries(sleep?.players ?? {}).map(([id, one]) => {
         const { energy } = one
@@ -50,6 +51,17 @@ async function moveTimes(
           care: {
             ...care,
             affection: { ...care.affection, at: move.hours(care.affection.at) },
+          },
+        }),
+        ...(rental && {
+          rental: {
+            ...rental,
+            rides: Object.fromEntries(
+              Object.entries(rental.rides).map(([id, ride]) => [
+                id,
+                { ...ride, since: move.hours(ride.since) },
+              ]),
+            ),
           },
         }),
         ...(sleep && {
