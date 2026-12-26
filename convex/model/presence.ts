@@ -9,7 +9,7 @@ import { requireUserId } from '../lib/access'
 import { CHECK_IN_LASTS_MS } from '../lib/checkIn'
 import type { Resident } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
-import { syncRoom } from '../lib/rooms'
+import { openRoom, patchRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
 import { endVisit, sendAllOut } from '../lib/visiting'
 import {
@@ -20,7 +20,7 @@ import {
   storeOnline,
 } from '../lib/online'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
-import { getHousehold, patchHousehold } from '../lib/household'
+import { getHousehold } from '../lib/household'
 
 const tabValidator = v.union(
   v.literal('open'),
@@ -34,10 +34,7 @@ async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
   if (!household) return
   const players = await playersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
-  if (household.lit !== lit) {
-    await patchHousehold(ctx, household, { lit })
-    await syncRoom(ctx, household._id)
-  }
+  await patchRoom(ctx, household._id, { lit })
   if (lit) return
   await sendAllOut(ctx, household)
   await pauseClock(ctx, household._id)
@@ -51,9 +48,9 @@ export async function arrive(
   const user = await playerOf(ctx, userId)
   const household =
     user?.householdId &&
-    (await getHousehold(ctx, user.householdId, 'players', 'clock'))
-  if (!user || !household?.lit) return
-  if (household.building === undefined) {
+    (await getHousehold(ctx, user.householdId, 'players', 'clock', 'room'))
+  if (!user || !household?.room.lit) return
+  if (household.room.building === undefined) {
     await ctx.scheduler.runAfter(0, internal.model.neighbours.settle, {
       householdId: household._id,
     })
@@ -87,15 +84,14 @@ const checkIn = mutation({
     const who = { userId, householdId }
     if (await extendVisit(ctx, who, endsAt)) return now
     const online = await onlineOf(ctx, who)
-    const household = await getHousehold(ctx, householdId)
-    await syncRoom(ctx, householdId)
+    const room = await openRoom(ctx, householdId)
     if (online && online.nextCheckAt > now)
       await storeOnline(ctx, who, { ...online, endsAt })
     else await stayUntil(ctx, who, endsAt)
     if (online && online.nextCheckAt > now) return now
     await forgetBedtime(ctx, who)
     await updateLights(ctx, householdId)
-    await arrive(ctx, userId, { wasEmpty: !household?.lit })
+    await arrive(ctx, userId, { wasEmpty: !room?.lit })
     return now
   },
 })

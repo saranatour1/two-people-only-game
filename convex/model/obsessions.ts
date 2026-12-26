@@ -35,13 +35,9 @@ import type { Collector, Piece } from '../lib/obsessions'
 import { addTrash } from './trash'
 import { homeView } from '../lib/homeView'
 import { homeIdOf, playersIn, userOf, usersIn } from '../lib/users'
-import {
-  getHousehold,
-  householdsIn,
-  neighbourAt,
-  patchHousehold,
-} from '../lib/household'
+import { getHousehold, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
+import { neighbourAt, roomsAround } from '../lib/rooms'
 import { pay } from '../lib/money'
 import { pick } from '../lib/random'
 import { without } from '../lib/select'
@@ -150,21 +146,23 @@ const board = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
-    const home = await getHousehold(ctx, householdId)
-    if (!userId || !home || (await homeIdOf(ctx, userId)) !== householdId)
-      return []
-    const { building } = home
-    if (building === undefined) return []
-    const flats = await householdsIn(ctx, building, 'obsessions')
-    return flats.flatMap(({ _id, flat, obsessions }) =>
-      Object.values(obsessions?.players ?? {}).flatMap((collector) =>
+    if (!userId || (await homeIdOf(ctx, userId)) !== householdId) return []
+    const rooms = await roomsAround(ctx, householdId)
+    const flats = await Promise.all(
+      rooms.map(async (room) => ({
+        ...room,
+        home: await getHousehold(ctx, room.householdId, 'obsessions'),
+      })),
+    )
+    return flats.flatMap(({ householdId: theirs, flat, home }) =>
+      Object.values(home?.obsessions?.players ?? {}).flatMap((collector) =>
         spare(collector, collector.swap)
           ? [
               {
                 flat: flat!,
                 piece: collector.swap!,
                 wants: collector.obsession,
-                mine: _id === householdId,
+                mine: theirs === householdId,
               },
             ]
           : [],

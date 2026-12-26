@@ -6,7 +6,7 @@ import type { Activity } from './activities'
 import type { goingValidator, spotValidator } from './spot'
 import { goingFrom, speedsFrom } from './speed'
 import { residentsIn } from './household'
-import { doorsAround } from './rooms'
+import { roomsAround } from './rooms'
 
 export type Spot = Infer<typeof spotValidator>
 export type Going = Infer<typeof goingValidator>
@@ -262,9 +262,9 @@ export async function neighboursIn(
   mine: Id<'households'>,
   places: ReadonlyArray<Spot['place']>,
 ) {
-  const { doors = [] } = (await doorsAround(ctx, mine)) ?? {}
+  const rooms = await roomsAround(ctx, mine)
   const neighbours = await Promise.all(
-    doors
+    rooms
       .filter(({ householdId, lit }) => lit && householdId !== mine)
       .map(({ householdId }) => residentsIn(ctx, householdId)),
   )

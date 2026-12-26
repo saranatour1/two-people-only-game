@@ -63,6 +63,7 @@ function fake(household: Row) {
       { _id: 'carl', _creationTime: 0 },
     ],
     levels: [],
+    rooms: [],
     items: [],
     notes: [],
     coordinates: [],
@@ -307,4 +308,21 @@ test('reads the home itself once, however many parts are asked for', async () =>
   const ctx = { db: withParts(db as never).db } as never
   await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
   assert.deepEqual(got, ['households'])
+})
+
+test('the address and the light come from the room, not from the home', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', building: 1, flat: 2 })
+  const ctx = { db: withParts(db as never).db } as never
+  const h = 'h' as never
+  const room = { householdId: 'h', lit: true, boxOnMat: false }
+  const inHome = async () => (await getHousehold(ctx, h, 'room'))!.room
+  assert.deepEqual(await inHome(), {
+    ...{ ...room, lit: false },
+    ...{ building: 1, flat: 2 },
+  })
+  tables.rooms.push({ _id: 'r', ...room, building: 3, flat: 4 })
+  assert.deepEqual(await inHome(), tables.rooms[0])
+  const { _id, ...whole } = (await getWholeHousehold(ctx, h))!
+  await homes.replace(whole)
+  assert.ok(!('room' in tables.households[0]))
 })

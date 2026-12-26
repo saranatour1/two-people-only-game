@@ -8,8 +8,10 @@ import { internalAction, internalQuery } from './_generated/server'
 import { payMissedMilestones } from './lib/house'
 import { wasSwapped } from './lib/names'
 import { withParts } from './lib/parts/store'
+import { openRoom } from './lib/rooms'
 
 const migrations = new Migrations<DataModel>(components.migrations)
+const MOST_COUNTED = 5_000
 
 export const payMilestones = migrations.define({
   table: 'households',
@@ -105,5 +107,43 @@ export const restoreUsernames = internalAction({
       { cursor: null },
     )
     return { before, after: await countSwapped(ctx) }
+  },
+})
+
+const isOld = ({ building, flat, lit }: Doc<'households'>) =>
+  building !== undefined || flat !== undefined || lit !== undefined
+
+export const moveAddress = migrations.define({
+  table: 'households',
+  batchSize: 20,
+  migrateOne: async (ctx, home) => {
+    const room = await openRoom({ ...ctx, db: withParts(ctx.db).db }, home._id)
+    if (!isOld(home)) return
+    if (room?.building !== home.building || room?.flat !== home.flat)
+      throw new Error(`The room of ${home._id} has another address.`)
+    return { building: undefined, flat: undefined, lit: undefined }
+  },
+})
+
+export const oldAddresses = internalQuery({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) =>
+    (await ctx.db.query('households').take(MOST_COUNTED)).filter(isOld).length,
+})
+
+export const moveAddresses = internalAction({
+  args: {},
+  returns: v.object({ before: v.number(), after: v.number() }),
+  handler: async (ctx): Promise<{ before: number; after: number }> => {
+    const before = await ctx.runQuery(internal.migrations.oldAddresses)
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.moveAddress,
+      { cursor: null },
+    )
+    const after = await ctx.runQuery(internal.migrations.oldAddresses)
+    return { before, after }
   },
 })

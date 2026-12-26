@@ -8,8 +8,8 @@ import { requireUser } from '../lib/access'
 import { internalMutation, mutation, query } from '../lib/functions'
 import { checkText } from '../lib/forum'
 import { PRIVATE, TOWN, waitSeconds } from '../lib/messages'
-import { residentsIn } from '../lib/household'
-import { openRoom, roomOf } from '../lib/rooms'
+import { residentsIn, roomOf } from '../lib/household'
+import { openRoom } from '../lib/rooms'
 import { checkWords } from '../lib/words'
 import { select } from '../lib/select'
 import { messagesVisibleFrom, userOf } from '../lib/users'
@@ -120,8 +120,7 @@ const send = mutation({
       throw new ConvexError('You do not live in a house yet.')
     const checked = checkWords(args.message, PRIVATE.maxLength)
     if ('problem' in checked) throw new ConvexError(checked.problem)
-    await openRoom(ctx, user.householdId)
-    const room = await roomOf(ctx, user.householdId)
+    const room = await openRoom(ctx, user.householdId)
     if (!room) throw new ConvexError('You do not live in a house yet.')
     if ((await residentsIn(ctx, user.householdId)).length < 2)
       throw new ConvexError('Nobody else lives here yet.')
