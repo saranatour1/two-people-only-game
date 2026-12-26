@@ -89,6 +89,7 @@ import type * as lib_cookies from "../lib/cookies.js";
 import type * as lib_cooking from "../lib/cooking.js";
 import type * as lib_coordinates from "../lib/coordinates.js";
 import type * as lib_death from "../lib/death.js";
+import type * as lib_diary from "../lib/diary.js";
 import type * as lib_doing from "../lib/doing.js";
 import type * as lib_doner from "../lib/doner.js";
 import type * as lib_drinks from "../lib/drinks.js";
@@ -418,6 +419,7 @@ declare const fullApi: ApiFromModules<{
   "lib/cooking": typeof lib_cooking;
   "lib/coordinates": typeof lib_coordinates;
   "lib/death": typeof lib_death;
+  "lib/diary": typeof lib_diary;
   "lib/doing": typeof lib_doing;
   "lib/doner": typeof lib_doner;
   "lib/drinks": typeof lib_drinks;

@@ -13,6 +13,7 @@ import { CAR_DOOR_REACH_M as CAR_DOOR } from '../lib/driving'
 import { activityOf } from '../lib/activities'
 import type { Hooks, Resident } from '../lib/features'
 import { internalMutation, mutation, query } from '../lib/functions'
+import { writerOf } from '../lib/diary'
 import { logEvent } from '../lib/house'
 import { carAt } from './driving'
 import { heal, patchPlayer } from '../lib/players'
@@ -502,12 +503,14 @@ const meanwhile = query({
       .order('desc')
       .take(100)
     return events
-      .filter(
-        ({ by, kind }) =>
-          by &&
-          (by !== userId || kind === 'sleepwalk') &&
-          !QUIET.includes(kind ?? ''),
-      )
+      .filter((line) => {
+        const writerId = writerOf(line)
+        return (
+          writerId &&
+          (writerId !== userId || line.kind === 'sleepwalk') &&
+          !QUIET.includes(line.kind ?? '')
+        )
+      })
       .slice(0, MAX_LINES)
       .reverse()
       .map(({ _id, text, kind, money }) => ({ _id, text, kind, money }))
