@@ -4,7 +4,7 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { requireHome } from '../lib/access'
 import { MAX_BOXES } from '../lib/catalog'
-import { doingOf } from '../lib/doing'
+import { doingOnceBack } from '../lib/doing'
 import { internalMutation, mutation, query } from '../lib/functions'
 import { petPlace } from '../lib/pet'
 import { freeFlat } from '../lib/residents'
@@ -53,10 +53,11 @@ const people = query({
     if (!(await livesIn(ctx, householdId))) return []
     return await Promise.all(
       (await aboutIn(ctx, householdId)).map(
-        async ({ user, flat, resident }) => ({
+        async ({ user, flat, resident, awayUntil }) => ({
           userId: user._id,
           flat,
           resident,
+          awayUntil,
           look: await lookOf(ctx, user._id),
         }),
       ),
@@ -84,15 +85,16 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
       getHousehold(ctx, householdId, 'players', 'residents'),
     ),
   )
-  const now = Date.now()
   const people = await Promise.all(
     households
       .filter((household) => household !== null)
       .flatMap((household) =>
         household.residents.map(async (_id, resident) => {
           const user = await playerOf(ctx, _id)
-          return user?.online && doingOf(user, household, now).state === 'free'
-            ? [{ user, flat: household.flat!, resident }]
+          if (!user?.online) return []
+          const { state, awayUntil } = doingOnceBack(user, household)
+          return state === 'free'
+            ? [{ user, flat: household.flat!, resident, awayUntil }]
             : []
         }),
       ),
@@ -200,7 +202,6 @@ export const neighboursApi = {
   landing,
   people,
   steps,
-
   ring,
   leaveBox,
   takeBox,

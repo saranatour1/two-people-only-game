@@ -17,7 +17,7 @@ pnpm run dev
 
 Open the page in two browsers. One player adopts a pet and copies the invite link, and the other opens it. Or both click “Find a flatmate”.
 
-`pnpm test` runs the tests for the game's rules. It needs Node 22.18 or newer.
+`pnpm test` runs the tests for the game's rules. It needs Node 22.18 or newer. `pnpm run lint` checks `convex/` with the [Convex rules for ESLint](https://docs.convex.dev/eslint).
 
 ## Put it online
 

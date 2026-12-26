@@ -133,7 +133,8 @@ export function useVisits(game: FeatureGame | null): Additions | null {
       ),
     [followers, inside],
   )
-  const bodies = inside.flatMap(
+  const present = inside.filter(({ awayUntil }) => awayUntil <= now)
+  const bodies = present.flatMap(
     ({ userId, flat, resident, look: worn, inBed, step }): Array<Neighbour> => {
       const look = worn ?? defaultLook(resident ? 1 : 0)
       const tag = { name: nameOf(flat), second: resident === 1 }
@@ -171,7 +172,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
     place === 'visit' &&
     people !== undefined &&
     (people?.length === 0 || steps !== undefined) &&
-    !inside.some(({ isHost, inBed }) => isHost && !inBed)
+    !present.some(({ isHost, inBed }) => isHost && !inBed)
   useEffect(() => {
     if (!isAlone) return
     const timer = setTimeout(() => {
