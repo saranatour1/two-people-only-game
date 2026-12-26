@@ -33,7 +33,10 @@ async function store(
   const row = await activityOf(ctx, kind, who)
   if (row?.endsAt === endsAt) return
   if (row) await ctx.db.patch('activities', row._id, { endsAt })
-  else await ctx.db.insert('activities', { ...who, kind, endsAt })
+  else {
+    const { householdId, userId } = who
+    await ctx.db.insert('activities', { householdId, userId, kind, endsAt })
+  }
 }
 
 export async function storeOnline(
@@ -86,4 +89,14 @@ export async function gatherOnline(
   if (online)
     await ctx.db.patch('activities', online._id, { nextCheckAt: check.endsAt })
   await ctx.db.delete('activities', check._id)
+}
+
+export async function splitOnline(
+  ctx: MutationCtx,
+  who: Resident,
+): Promise<void> {
+  const row = await onlineRow(ctx, who)
+  if (row?.nextCheckAt === undefined) return
+  await store(ctx, who, 'onlineCheck', (await onlineOf(ctx, who))!.nextCheckAt)
+  await ctx.db.patch('activities', row._id, { nextCheckAt: undefined })
 }

@@ -1,0 +1,545 @@
+air.now.window is name in activities air.now, spread
+air.now.openedAt is startedAt in activities air.now.openedAt, spread
+air.now.freshWhenOpened is amount in levels air.now.freshWhenOpened, spread
+air.now.heating is amount in levels air.now.heating, spread
+air.now.heatedByUserId is userId in activities air.now.heatedByUserId, person, spread
+air.now.degrees is amount in levels air.now.degrees, spread
+air.now.fresh is amount in levels air.now.fresh, spread
+air.now.measuredAt is measuredAt in levels air.now.freshWhenOpened, spread
+air.armchair.isAside is status in activities air.armchair, flag, spread
+air.armchair.movedByUserId is userId in activities air.armchair.movedByUserId, person, spread
+air.armchair.movedAt is startedAt in activities air.armchair.movedAt, spread
+air.news.text is text in notes air.news
+air.news.happenedAt is writtenAt in notes air.news
+anger.atPartner.level is amount in levels anger.atPartner.level, spread
+anger.atPartner.relievedAt is startedAt in activities anger.atPartner.relievedAt, spread
+anger.atPartner.isSilent is status in activities anger.atPartner, flag, spread
+anger.atPartner.apology is name in activities anger.atPartner, spread
+anger.atPartner.measuredAt is measuredAt in levels anger.atPartner.level, spread
+anger.grudgeAtPartner.grudgeId is name in activities anger.grudgeAtPartner, spread
+anger.grudgeAtPartner.reason is status in activities anger.grudgeAtPartner, spread
+anger.grudgeAtPartner.itemId is itemId in items anger.grudgeAtPartner, spread
+anger.grudgeAtPartner.happenedAt is startedAt in activities anger.grudgeAtPartner, spread
+anger.atPet.level is amount in levels anger.atPet.level, spread
+anger.atPet.relievedAt is startedAt in activities anger.atPet.relievedAt, spread
+anger.atPet.measuredAt is measuredAt in levels anger.atPet.level, spread
+anger.grudgeAtPet.reason is name in activities anger.grudgeAtPet, spread
+anger.grudgeAtPet.itemId is itemId in items anger.grudgeAtPet, spread
+anger.grudgeAtPet.happenedAt is startedAt in activities anger.grudgeAtPet, spread
+anger.scene.sceneId is name in activities anger.scene, spread
+anger.scene.name is status in activities anger.scene, spread
+anger.scene.gift is name in activities anger.scene.gift, spread
+anger.scene.happenedAt is startedAt in activities anger.scene, spread
+anger.pillowThrow.fromX is x in coordinates anger.pillowThrow.from, spread
+anger.pillowThrow.fromZ is z in coordinates anger.pillowThrow.from, spread
+anger.pillowThrow.x is x in coordinates anger.pillowThrow, spread
+anger.pillowThrow.z is z in coordinates anger.pillowThrow, spread
+anger.hugStand.x is x in coordinates anger.hugStand
+anger.hugStand.z is z in coordinates anger.hugStand
+anger.hugStand.turn is turn in coordinates anger.hugStand
+anger.shownGrudge.grudgeId is name in activities anger.shownGrudge, spread
+anger.shownGrudge.reason is status in activities anger.shownGrudge, spread
+anger.shownGrudge.itemId is itemId in items anger.shownGrudge, spread
+anger.shownGrudge.happenedAt is startedAt in activities anger.shownGrudge, spread
+anger.openArms.happenedAt is startedAt in activities anger.openArms
+anger.pillowOnFloor.x is x in coordinates anger.pillowOnFloor
+anger.pillowOnFloor.z is z in coordinates anger.pillowOnFloor
+anger.giftInHand.gift is name in activities anger.giftInHand
+anger.flowersInVase.happenedAt is startedAt in activities anger.flowersInVase
+bath.wash.endsAt is endsAt in activities bath.wash, spread
+bath.wash.wet is amount in levels bath.wash.wet, spread
+bath.wash.foam is amount in levels bath.wash.foam, spread
+bath.wash.fear is amount in levels bath.wash.fear, spread
+bath.wash.isSoaped is status in activities bath.wash, flag, spread
+bath.wash.isOut is status in activities bath.wash.isOut, flag, spread
+bath.wash.escapes is amount in levels bath.wash.escapes, spread
+bath.wash.measuredAt is measuredAt in levels bath.wash.wet, spread
+bath.panic.happenedAt is startedAt in activities bath.panic, spread
+bath.panic.seed is amount in levels bath.panic.seed, spread
+bath.hand.tool is name in activities bath.hand
+bath.hand.bodyPart is status in activities bath.hand
+bath.hand.happenedAt is startedAt in activities bath.hand
+bath.scratch.happenedAt is startedAt in activities bath.scratch
+bath.coat.waterFear is amount in levels bath.coat.waterFear, spread
+bath.coat.cleanAt is startedAt in activities bath.coat.cleanAt, spread
+bath.coat.wet is amount in levels bath.coat.wet, spread
+bath.coat.measuredAt is measuredAt in levels bath.coat.waterFear, spread
+benefits.application.name is name in activities benefits.application, spread
+benefits.application.state is status in activities benefits.application, spread
+benefits.application.answerAt is endsAt in activities benefits.application, spread
+benefits.application.hasObjected is status in activities benefits.application.hasObjected, flag, spread
+benefits.application.reason is name in activities benefits.application.reason, spread
+benefits.application.nextAt is startedAt in activities benefits.application.nextAt, spread
+benefits.application.endsAt is startedAt in activities benefits.application.endsAt, spread
+benefits.news.text is text in notes benefits.news
+benefits.news.happenedAt is writtenAt in notes benefits.news
+care.affection.level is amount in levels care.affection.level
+care.affection.measuredAt is measuredAt in levels care.affection.level
+care.patience.level is amount in levels care.patience.level
+care.patience.measuredAt is measuredAt in levels care.patience.level
+care.touch.lovedBodyPart is name in activities care.touch
+care.touch.hatedBodyPart is status in activities care.touch
+care.times.crossEndsAt is startedAt in activities care.times.crossEndsAt, spread
+care.times.lapStartedAt is startedAt in activities care.times.lapStartedAt, spread
+care.times.lapAgainAt is startedAt in activities care.times.lapAgainAt, spread
+care.times.treatedAt is startedAt in activities care.times.treatedAt, spread
+care.times.chasedAt is startedAt in activities care.times.chasedAt, spread
+care.hold.x is x in coordinates care.hold, spread
+care.hold.z is z in coordinates care.hold, spread
+care.hold.turn is turn in coordinates care.hold, spread
+care.hold.furniture is name in activities care.hold, spread
+care.hold.endsAt is endsAt in activities care.hold, spread
+care.tube.startedAt is startedAt in activities care.tube
+care.tube.endsAt is endsAt in activities care.tube
+care.call.happenedAt is startedAt in activities care.call, spread
+care.call.x is x in coordinates care.call, spread
+care.call.z is z in coordinates care.call, spread
+care.call.turn is turn in coordinates care.call, spread
+care.call.isComing is status in activities care.call, flag, spread
+care.call.isChosen is status in activities care.call.isChosen, flag, spread
+care.stroke.happenedAt is startedAt in activities care.stroke, spread
+care.stroke.feeling is name in activities care.stroke, spread
+care.stroke.bodyPart is status in activities care.stroke, spread
+care.stroke.isWary is status in activities care.stroke.isWary, flag, spread
+care.lastStroke.happenedAt is startedAt in activities care.lastStroke
+care.trick.progress is amount in levels care.trick.progress, spread
+care.trick.taughtAt is startedAt in activities care.trick.taughtAt, spread
+care.trickTeacher.progress is amount in levels care.trickTeacher.progress
+care.trickLesson.startedAt is startedAt in activities care.trickLesson, spread
+care.trickLesson.endsAt is endsAt in activities care.trickLesson, spread
+care.trickLesson.lastLiftPraised is amount in levels care.trickLesson.lastLiftPraised, spread
+care.trickLesson.triedAt is startedAt in activities care.trickLesson.triedAt, spread
+care.trickLesson.isRight is status in activities care.trickLesson, flag, spread
+care.trickShow.happenedAt is startedAt in activities care.trickShow
+care.trickShow.isGivingPaw is status in activities care.trickShow, flag
+care.boss.howOften is name in activities care.boss, spread
+care.boss.trust is amount in levels care.boss.trust, spread
+care.boss.calledAt is startedAt in activities care.boss.calledAt, spread
+care.boss.dayOffEndsAt is startedAt in activities care.boss.dayOffEndsAt, spread
+care.boss.triedEndsAt is startedAt in activities care.boss.triedEndsAt, spread
+care.bossCall.shift is name in activities care.bossCall
+care.bossCall.endsAt is endsAt in activities care.bossCall
+care.bossCall.isCaught is status in activities care.bossCall, flag
+care.bossExcuse.name is name in activities care.bossExcuse
+death.latest.code is name in activities death.latest, spread
+death.latest.cause is status in activities death.latest, spread
+death.latest.hasSurvived is status in activities death.latest.hasSurvived, flag, spread
+death.latest.savedByUserId is userId in activities death.latest.savedByUserId, person, spread
+death.latest.patientUserIds is userId in activities death.latest.patientUserIds, list, spread
+death.latest.seenByUserIds is userId in activities death.latest.seenByUserIds, list, spread
+death.latest.happenedAt is startedAt in activities death.latest, spread
+death.latest.endsAt is endsAt in activities death.latest, spread
+death.latest.isPetAway is status in activities death.latest.isPetAway, flag, spread
+death.latest.money is amount in levels death.latest.money, spread
+death.emergency.code is name in activities death.emergency, spread
+death.emergency.cause is status in activities death.emergency, spread
+death.emergency.happenedAt is startedAt in activities death.emergency, spread
+death.emergency.collapsesAt is startedAt in activities death.emergency.collapsesAt, spread
+death.emergency.endsAt is endsAt in activities death.emergency, spread
+death.emergency.helpedByUserId is userId in activities death.emergency.helpedByUserId, person, spread
+death.emergency.helpArrivesAt is startedAt in activities death.emergency.helpArrivesAt, spread
+death.warning.cause is name in activities death.warning, spread
+death.warning.happenedAt is startedAt in activities death.warning, spread
+death.warning.count is amount in levels death.warning.count, spread
+death.medicalRecord.deathCount is amount in levels death.medicalRecord.deathCount, spread
+death.medicalRecord.nursedAt is startedAt in activities death.medicalRecord.nursedAt, spread
+death.hospitalBill.happenedAt is startedAt in activities death.hospitalBill
+death.potatoSalad.nextAt is endsAt in activities death.potatoSalad
+death.railwayCoin.nextAt is endsAt in activities death.railwayCoin
+doner.inHand.bread is name in activities doner.inHand, spread
+doner.inHand.filling is status in activities doner.inHand, spread
+doner.inHand.sauces is name in activities doner.inHand.sauces, list, spread
+doner.inHand.hasOnions is status in activities doner.inHand.hasOnions, flag, spread
+doner.inHand.hasExtra is status in activities doner.inHand.hasExtra, flag, spread
+doner.inHand.shop is name in activities doner.inHand.shop, spread
+doner.inHand.madeAt is startedAt in activities doner.inHand.madeAt, spread
+doner.eaten.happenedAt is startedAt in activities doner.eaten
+doner.eaten.hasGarlic is status in activities doner.eaten, flag
+doner.stampCard.count is amount in levels doner.stampCard.count, spread
+doner.stampCard.shop is name in activities doner.stampCard, spread
+doner.stampCard.happenedAt is startedAt in activities doner.stampCard, spread
+doner.news.text is text in notes doner.news
+doner.news.happenedAt is writtenAt in notes doner.news
+drinks.drunkenness.level is amount in levels drinks.drunkenness.level
+drinks.drunkenness.measuredAt is measuredAt in levels drinks.drunkenness.level
+driving.parkedCar.x is x in coordinates driving.parkedCar
+driving.parkedCar.z is z in coordinates driving.parkedCar
+driving.parkedCar.turn is turn in coordinates driving.parkedCar
+driving.carDriver.startedAt is startedAt in activities driving.carDriver
+family.question.code is name in activities family.question, spread
+family.question.question is status in activities family.question, spread
+family.question.reason is name in activities family.question.reason, spread
+family.question.topEarnerUserId is userId in activities family.question.topEarnerUserId, person, spread
+family.engagement.reason is name in activities family.engagement
+family.engagement.happenedAt is startedAt in activities family.engagement
+family.vow.happenedAt is startedAt in activities family.vow
+family.marriage.reason is name in activities family.marriage, spread
+family.marriage.happenedAt is startedAt in activities family.marriage, spread
+family.marriage.topEarnerUserId is userId in activities family.marriage.topEarnerUserId, person, spread
+family.news.text is text in notes family.news, spread
+family.news.happenedAt is writtenAt in notes family.news, spread
+family.news.isWedding is status in activities family.news, flag, spread
+favourite.evening.wishesGranted is amount in levels favourite.evening.wishesGranted, spread
+favourite.evening.wish is name in activities favourite.evening, spread
+favourite.evening.wishFrom is startedAt in activities favourite.evening.wishFrom, spread
+favourite.evening.choosingEndsAt is startedAt in activities favourite.evening.choosingEndsAt, spread
+favourite.evening.winsInARow is amount in levels favourite.evening.winsInARow, spread
+favourite.deedForPet.name is name in activities favourite.deedForPet, spread
+favourite.deedForPet.count is amount in levels favourite.deedForPet.count, spread
+favourite.lapPick.loserUserId is userId in activities favourite.lapPick.loserUserId, person, spread
+favourite.lapPick.happenedAt is startedAt in activities favourite.lapPick, spread
+favourite.lapPick.reason is name in activities favourite.lapPick, spread
+favourite.lapPick.reasonUserId is userId in activities favourite.lapPick.reasonUserId, person, spread
+favourite.lapPick.reasonDeed is status in activities favourite.lapPick, spread
+favourite.lapPick.brings is name in activities favourite.lapPick.brings, spread
+favourite.deedBeforeLapPick.name is name in activities favourite.deedBeforeLapPick, spread
+favourite.deedBeforeLapPick.count is amount in levels favourite.deedBeforeLapPick.count, spread
+favourite.lapWins.count is amount in levels favourite.lapWins.count
+favourite.arrival.name is name in activities favourite.arrival
+fishing.page.name is name in activities fishing.page, spread
+fishing.page.count is amount in levels fishing.page.count, spread
+fishing.page.lengthCm is amount in levels fishing.page.lengthCm, spread
+fishing.page.petVerdict is status in activities fishing.page, spread
+fishing.inBucket.name is name in activities fishing.inBucket, spread
+fishing.inBucket.lengthCm is amount in levels fishing.inBucket.lengthCm, spread
+fishing.tackle.name is name in activities fishing.tackle
+fishing.taskDone.name is name in activities fishing.taskDone
+fishing.angler.lastCastAt is startedAt in activities fishing.angler.lastCastAt, spread
+fishing.angler.wardenRound is amount in levels fishing.angler.wardenRound, spread
+forum.member.name is name in activities forum.member, spread
+forum.member.postedAt is startedAt in activities forum.member.postedAt, spread
+forum.member.commentedAt is startedAt in activities forum.member.commentedAt, spread
+forum.member.hiddenPostIds is name in activities forum.member.hiddenPostIds, list, spread
+forum.news.what is name in activities forum.news, spread
+forum.news.count is amount in levels forum.news.count, spread
+forum.news.postId is status in activities forum.news, spread
+forum.news.name is name in activities forum.news.name, spread
+forum.rantAboutFlat.happenedAt is startedAt in activities forum.rantAboutFlat
+heidepark.rollerCoasterRide.happenedAt is startedAt in activities heidepark.rollerCoasterRide, spread
+heidepark.rollerCoasterRide.toldAt is startedAt in activities heidepark.rollerCoasterRide.toldAt, spread
+insurance.card.endsAt is endsAt in activities insurance.card, spread
+insurance.card.photo is name in activities insurance.card, spread
+insurance.card.photographerName is status in activities insurance.card, spread
+insurance.card.isChecked is status in activities insurance.card.isChecked, flag, spread
+insurance.renewal.letterReadAt is startedAt in activities insurance.renewal.letterReadAt, spread
+insurance.renewal.photo is name in activities insurance.renewal, spread
+insurance.renewal.photographerName is status in activities insurance.renewal, spread
+insurance.renewal.sentAt is startedAt in activities insurance.renewal.sentAt, spread
+insurance.photoChoice.photos is name in activities insurance.photoChoice.photos, list, spread
+insurance.photoChoice.photographerUserId is userId in activities insurance.photoChoice.photographerUserId, person, spread
+insurance.doctorVisit.treatedAt is startedAt in activities insurance.doctorVisit.treatedAt, spread
+insurance.doctorVisit.money is amount in levels insurance.doctorVisit.money, spread
+insurance.doctorVisit.billedAt is startedAt in activities insurance.doctorVisit.billedAt, spread
+kitchen.stock.itemId is itemId in items kitchen.stock
+kitchen.stock.count is count in items kitchen.stock
+kitchen.bag.itemId is itemId in items kitchen.bag
+kitchen.bag.count is count in items kitchen.bag
+kitchen.petFood.itemId is itemId in items kitchen.petFood
+kitchen.petFood.count is count in items kitchen.petFood
+kitchen.onTable.itemId is itemId in items kitchen.onTable
+kitchen.inPan.itemId is itemId in items kitchen.inPan
+kitchen.state.hasDirtyPlates is status in activities kitchen.state, flag, spread
+kitchen.state.isPanGreasy is status in activities kitchen.state.isPanGreasy, flag, spread
+kitchen.state.panHotAt is startedAt in activities kitchen.state.panHotAt, spread
+kitchen.state.panStirs is amount in levels kitchen.state.panStirs, spread
+kitchen.state.panStirredAt is startedAt in activities kitchen.state.panStirredAt, spread
+kitchen.state.isBowlClean is status in activities kitchen.state.isBowlClean, flag, spread
+kitchen.state.bowlFilledAt is startedAt in activities kitchen.state.bowlFilledAt, spread
+kitchen.meal.name is name in activities kitchen.meal, spread
+kitchen.meal.how is status in activities kitchen.meal, spread
+kitchen.meal.isServed is status in activities kitchen.meal.isServed, flag, spread
+kitchen.meal.emptyPlates is amount in levels kitchen.meal.emptyPlates, list, spread
+kitchen.recipe.name is name in activities kitchen.recipe
+kitchen.news.text is text in notes kitchen.news
+kitchen.news.happenedAt is writtenAt in notes kitchen.news
+milestones.reached.name is name in activities milestones.reached
+milestones.reached.happenedAt is startedAt in activities milestones.reached
+milestones.sticker.name is name in activities milestones.sticker
+museum.card.endsAt is endsAt in activities museum.card
+museum.card.isFree is status in activities museum.card, flag
+museum.toy.name is name in activities museum.toy
+museum.toy.startedAt is startedAt in activities museum.toy
+museum.chalkboard.text is text in notes museum.chalkboard
+museum.boardGame.code is name in activities museum.boardGame, spread
+museum.boardGame.nextPlayer is amount in levels museum.boardGame.nextPlayer, spread
+museum.boardGame.rolled is amount in levels museum.boardGame.rolled, spread
+museum.boardGame.count is amount in levels museum.boardGame.count, spread
+museum.boardGame.winner is amount in levels museum.boardGame.winner, spread
+museum.boardGamePlayer.isFrauEbel is status in activities museum.boardGamePlayer, flag, spread
+museum.boardGamePlayer.pieces is amount in levels museum.boardGamePlayer.pieces, list, spread
+museum.lastBoardGameMove.player is amount in levels museum.lastBoardGameMove.player, spread
+museum.lastBoardGameMove.rolled is amount in levels museum.lastBoardGameMove.rolled, spread
+museum.lastBoardGameMove.piece is amount in levels museum.lastBoardGameMove.piece, spread
+museum.lastBoardGameMove.movedFrom is startedAt in activities museum.lastBoardGameMove.movedFrom, spread
+museum.lastBoardGameMove.movedTo is amount in levels museum.lastBoardGameMove.movedTo, spread
+museum.lastBoardGameMove.kickedPiece is amount in levels museum.lastBoardGameMove.kickedPiece, spread
+museum.lastBoardGameMove.kickedFrom is startedAt in activities museum.lastBoardGameMove.kickedFrom, spread
+museum.boardGameWins.count is amount in levels museum.boardGameWins.count
+obsessions.current.name is name in activities obsessions.current, spread
+obsessions.current.startedAt is startedAt in activities obsessions.current, spread
+obsessions.current.fedAt is startedAt in activities obsessions.current.fedAt, spread
+obsessions.current.stockedAt is startedAt in activities obsessions.current.stockedAt, spread
+obsessions.current.swapItemId is itemId in items obsessions.current.swapItemId, spread
+obsessions.collectedPiece.itemId is itemId in items obsessions.collectedPiece
+obsessions.collectedPiece.count is count in items obsessions.collectedPiece
+obsessions.pieceForSale.code is name in activities obsessions.pieceForSale, spread
+obsessions.pieceForSale.itemId is itemId in items obsessions.pieceForSale, spread
+obsessions.pieceForSale.money is amount in levels obsessions.pieceForSale.money, spread
+obsessions.pieceForSale.isHaggled is status in activities obsessions.pieceForSale, flag, spread
+obsessions.pieceForSale.endsAt is endsAt in activities obsessions.pieceForSale, spread
+obsessions.pieceOnPavement.code is name in activities obsessions.pieceOnPavement, spread
+obsessions.pieceOnPavement.itemId is itemId in items obsessions.pieceOnPavement, spread
+obsessions.pieceOnPavement.place is status in activities obsessions.pieceOnPavement, spread
+obsessions.nextPieceOnPavement.nextAt is endsAt in activities obsessions.nextPieceOnPavement
+obsessions.news.name is name in activities obsessions.news, spread
+obsessions.news.happenedAt is startedAt in activities obsessions.news, spread
+obsessions.news.itemId is itemId in items obsessions.news, spread
+obsessions.news.text is text in notes obsessions.news, spread
+obsessions.news.ownerUserId is userId in activities obsessions.news.ownerUserId, person, spread
+offices.ticket.office is name in activities offices.ticket, spread
+offices.ticket.number is amount in levels offices.ticket.number, spread
+offices.ticket.calledAt is startedAt in activities offices.ticket.calledAt, spread
+offices.permitApplication.papers is name in activities offices.permitApplication.papers, list, spread
+offices.permitApplication.papersAsked is amount in levels offices.permitApplication.papersAsked, spread
+offices.permitApplication.readyAt is endsAt in activities offices.permitApplication, spread
+people.friendship.name is name in activities people.friendship, spread
+people.friendship.likes is amount in levels people.friendship.likes, spread
+people.friendship.greetedAt is startedAt in activities people.friendship.greetedAt, spread
+people.friendship.helpedAt is startedAt in activities people.friendship.helpedAt, spread
+people.friendship.hasGift is status in activities people.friendship, flag, spread
+people.friendship.furiousAt is startedAt in activities people.friendship.furiousAt, spread
+people.favourInTown.name is name in activities people.favourInTown, spread
+people.favourInTown.isAccepted is status in activities people.favourInTown, flag, spread
+people.favourInTown.askedAt is startedAt in activities people.favourInTown.askedAt, spread
+people.townspersonStyle.name is name in activities people.townspersonStyle, spread
+people.townspersonStyle.newName is status in activities people.townspersonStyle, spread
+people.townspersonStyle.person is name in activities people.townspersonStyle.person, spread
+people.townspersonStyle.outfit is name in activities people.townspersonStyle.outfit, spread
+people.townspersonStyle.skin is name in activities people.townspersonStyle.skin, spread
+people.townspersonStyle.eyes is name in activities people.townspersonStyle.eyes, spread
+people.townspersonStyle.hair is name in activities people.townspersonStyle.hair, spread
+people.townspersonStyle.hairstyle is name in activities people.townspersonStyle.hairstyle, nullable, spread
+people.townspersonStyle.top is name in activities people.townspersonStyle.top, spread
+people.townspersonStyle.bottom is name in activities people.townspersonStyle.bottom, spread
+people.townspersonStyle.shoes is name in activities people.townspersonStyle.shoes, spread
+people.townspersonStyle.glasses is name in activities people.townspersonStyle.glasses, spread
+people.townspersonStyle.height is amount in levels people.townspersonStyle.height, spread
+people.townspersonStyle.width is amount in levels people.townspersonStyle.width, spread
+people.foundEgg.name is name in activities people.foundEgg
+people.bottleFromTownsperson.name is name in activities people.bottleFromTownsperson, spread
+people.bottleFromTownsperson.round is amount in levels people.bottleFromTownsperson.round, spread
+people.grandma.petLeftAt is startedAt in activities people.grandma.petLeftAt, spread
+people.grandma.spoiledAt is startedAt in activities people.grandma.spoiledAt, spread
+people.grandma.fetchedAt is startedAt in activities people.grandma.fetchedAt, spread
+people.grandma.rangAt is startedAt in activities people.grandma.rangAt, spread
+people.grandmasCookies.goneAt is startedAt in activities people.grandmasCookies.goneAt, spread
+people.grandmasCookies.isBroken is status in activities people.grandmasCookies, flag, spread
+people.grandmasCookies.place is name in activities people.grandmasCookies, spread
+people.grandmasCookies.x is x in coordinates people.grandmasCookies, spread
+people.grandmasCookies.z is z in coordinates people.grandmasCookies, spread
+people.news.text is text in notes people.news
+people.news.happenedAt is writtenAt in notes people.news
+players.condition.health is amount in levels players.condition.health, spread
+players.condition.asleepSince is startedAt in activities players.condition.asleepSince, spread
+players.condition.shiftEndsAt is startedAt in activities players.condition.shiftEndsAt, spread
+players.condition.collapsedAt is startedAt in activities players.condition.collapsedAt, spread
+players.condition.hospitalEndsAt is startedAt in activities players.condition.hospitalEndsAt, spread
+players.condition.deathEndsAt is startedAt in activities players.condition.deathEndsAt, spread
+players.condition.jailEndsAt is startedAt in activities players.condition.jailEndsAt, spread
+players.offence.name is name in activities players.offence
+players.offence.happenedAt is startedAt in activities players.offence
+police.visit.happenedAt is startedAt in activities police.visit, spread
+police.visit.offenceNames is name in activities police.visit.offenceNames, list, spread
+police.visit.money is amount in levels police.visit.money, spread
+police.visit.isOpened is status in activities police.visit, flag, spread
+police.visit.excuses is name in activities police.visit.excuses, list, spread
+police.visit.failedExcuses is amount in levels police.visit.failedExcuses, spread
+police.visit.partnerSaid is name in activities police.visit, spread
+police.loudMusic.happenedAt is startedAt in activities police.loudMusic
+police.record.coneCount is amount in levels police.record.coneCount, spread
+police.record.wallMarkCount is amount in levels police.record.wallMarkCount, spread
+police.record.paintedAt is startedAt in activities police.record.paintedAt, spread
+police.crime.name is name in activities police.crime
+police.crime.happenedAt is startedAt in activities police.crime
+police.news.text is text in notes police.news
+police.news.happenedAt is writtenAt in notes police.news
+police.jailCell.endsAt is endsAt in activities police.jailCell, spread
+police.jailCell.tunesPlayed is amount in levels police.jailCell.tunesPlayed, spread
+police.jailCell.notes is amount in levels police.jailCell.notes, list, spread
+police.jailCell.happenedAt is startedAt in activities police.jailCell, spread
+post.missedParcel.text is text in notes post.missedParcel, spread
+post.missedParcel.happenedAt is startedAt in activities post.missedParcel, spread
+post.thingAtPostOffice.itemId is itemId in items post.thingAtPostOffice
+rental.rentalBikeOutside.itemId is itemId in items rental.rentalBikeOutside, spread
+rental.rentalBikeOutside.x is x in coordinates rental.rentalBikeOutside, spread
+rental.rentalBikeOutside.z is z in coordinates rental.rentalBikeOutside, spread
+rental.rentalBikeOutside.turn is turn in coordinates rental.rentalBikeOutside, spread
+rental.rentalBikeOutside.happenedAt is startedAt in activities rental.rentalBikeOutside, spread
+rental.rentalRide.itemId is itemId in items rental.rentalRide, spread
+rental.rentalRide.startedAt is startedAt in activities rental.rentalRide, spread
+settle.round.code is name in activities settle.round, spread
+settle.round.chore is status in activities settle.round, spread
+settle.round.way is name in activities settle.round.way, spread
+settle.round.happenedAt is startedAt in activities settle.round, spread
+settle.round.isOver is status in activities settle.round.isOver, flag, spread
+settle.round.isAgain is status in activities settle.round.isAgain, flag, spread
+settle.round.landed is name in activities settle.round.landed, spread
+settle.round.loserUserId is userId in activities settle.round.loserUserId, person, spread
+settle.pick.pick is name in activities settle.pick
+settle.pick.isOver is status in activities settle.pick, flag
+settle.debt.chore is name in activities settle.debt
+settle.debt.way is status in activities settle.debt
+settle.debt.happenedAt is startedAt in activities settle.debt
+sleep.energy.level is amount in levels sleep.energy.level
+sleep.energy.measuredAt is measuredAt in levels sleep.energy.level
+sleep.lastSleep.startedAt is startedAt in activities sleep.lastSleep
+sleep.lastSleep.endsAt is endsAt in activities sleep.lastSleep
+sleep.gifts.foundNumbers is amount in levels sleep.gifts.foundNumbers, list, spread
+sleep.gifts.giftNames is name in activities sleep.gifts.giftNames, list, spread
+sleep.habit.name is name in activities sleep.habit
+sleep.habit.isOn is status in activities sleep.habit, flag
+sleep.sleepwalk.startedAt is startedAt in activities sleep.sleepwalk, spread
+sleep.sleepwalk.jobs is name in activities sleep.sleepwalk.jobs, list, spread
+sleep.bottleBag.cans is amount in levels sleep.bottleBag.cans, spread
+sleep.bottleBag.waterBottles is amount in levels sleep.bottleBag.waterBottles, spread
+sleep.bottleBag.beerBottles is amount in levels sleep.bottleBag.beerBottles, spread
+sleep.bottleTrunk.cans is amount in levels sleep.bottleTrunk.cans, spread
+sleep.bottleTrunk.waterBottles is amount in levels sleep.bottleTrunk.waterBottles, spread
+sleep.bottleTrunk.beerBottles is amount in levels sleep.bottleTrunk.beerBottles, spread
+sleep.emptyBottleSpot.name is name in activities sleep.emptyBottleSpot
+sleep.emptyBottleSpot.endsAt is endsAt in activities sleep.emptyBottleSpot
+sleep.bottleMachine.changeCents is amount in levels sleep.bottleMachine.changeCents, spread
+sleep.bottleMachine.paidSince is startedAt in activities sleep.bottleMachine.paidSince, spread
+sleep.bottleMachine.paidCents is amount in levels sleep.bottleMachine.paidCents, spread
+sleep.bedsideGnomes.count is amount in levels sleep.bedsideGnomes.count
+store.thingInBasket.itemId is itemId in items store.thingInBasket
+tax.year.year is amount in levels tax.year.year, spread
+tax.year.startedAt is startedAt in activities tax.year, spread
+tax.year.months is amount in levels tax.year.months, spread
+tax.year.isTogether is status in activities tax.year, flag, spread
+tax.year.commuteChoice is amount in levels tax.year.commuteChoice, spread
+tax.year.sofaChoice is amount in levels tax.year.sofaChoice, spread
+tax.year.petChoice is amount in levels tax.year.petChoice, spread
+tax.year.signedByUserIds is userId in activities tax.year.signedByUserIds, list, spread
+tax.year.reminders is amount in levels tax.year.reminders, spread
+tax.year.remindedAt is startedAt in activities tax.year.remindedAt, spread
+tax.earnings.payBeforeTax is amount in levels tax.earnings.payBeforeTax, spread
+tax.earnings.pay is amount in levels tax.earnings.pay, spread
+tax.receipt.receiptId is name in activities tax.receipt
+tax.receipt.pile is status in activities tax.receipt
+tax.return.code is name in activities tax.return, spread
+tax.return.year is amount in levels tax.return.year, spread
+tax.return.wages is amount in levels tax.return.wages, spread
+tax.return.taxPaid is amount in levels tax.return.taxPaid, spread
+tax.return.taxOwed is amount in levels tax.return.taxOwed, spread
+tax.return.workers is amount in levels tax.return.workers, spread
+tax.return.isTogether is status in activities tax.return, flag, spread
+tax.return.isForged is status in activities tax.return.isForged, flag, spread
+tax.return.postedAt is startedAt in activities tax.return.postedAt, spread
+tax.return.answeredCount is amount in levels tax.return.answeredCount, spread
+tax.return.isDecided is status in activities tax.return.isDecided, flag, spread
+tax.return.isGuessed is status in activities tax.return.isGuessed, flag, spread
+tax.claim.claimId is name in activities tax.claim, spread
+tax.claim.pile is status in activities tax.claim, spread
+tax.claim.text is text in notes tax.claim, spread
+tax.claim.money is amount in levels tax.claim.money, spread
+tax.claim.question is name in activities tax.claim.question, spread
+tax.claim.isStruck is status in activities tax.claim.isStruck, flag, spread
+tax.question.question is name in activities tax.question, spread
+tax.question.claimId is status in activities tax.question, spread
+tax.question.petAnswer is amount in levels tax.question.petAnswer, spread
+tax.answer.answer is amount in levels tax.answer.answer
+tax.news.text is text in notes tax.news
+tax.news.happenedAt is writtenAt in notes tax.news
+tiergarten.benchRest.minutes is amount in levels tiergarten.benchRest.minutes
+tiergarten.benchRest.measuredAt is measuredAt in levels tiergarten.benchRest.minutes
+trash.piece.name is name in activities trash.piece
+trash.mistake.name is name in activities trash.mistake
+trash.mistake.bin is status in activities trash.mistake
+trash.sorting.checkAt is endsAt in activities trash.sorting, spread
+trash.sorting.rightInARow is amount in levels trash.sorting.rightInARow, spread
+trash.sorting.isWarned is status in activities trash.sorting, flag, spread
+trash.news.text is text in notes trash.news
+trash.news.happenedAt is writtenAt in notes trash.news
+trouble.now.code is name in activities trouble.now, spread
+trouble.now.name is status in activities trouble.now, spread
+trouble.now.endsAt is endsAt in activities trouble.now, spread
+trouble.now.place is name in activities trouble.now.place, spread
+trouble.now.owner is name in activities trouble.now.owner, spread
+trouble.now.money is amount in levels trouble.now.money, spread
+trouble.now.textNumber is amount in levels trouble.now.textNumber, spread
+trouble.now.isFound is status in activities trouble.now.isFound, flag, spread
+trouble.now.isWaterOn is status in activities trouble.now.isWaterOn, flag, spread
+trouble.now.puddles is amount in levels trouble.now.puddles, list, spread
+trouble.now.isAboutMusic is status in activities trouble.now.isAboutMusic, flag, spread
+trouble.latest.name is name in activities trouble.latest
+trouble.stolenBike.code is name in activities trouble.stolenBike, spread
+trouble.stolenBike.route is name in activities trouble.stolenBike.route, list, spread
+trouble.stolenBike.cluesFound is amount in levels trouble.stolenBike.cluesFound, spread
+trouble.stolenBike.isBack is status in activities trouble.stolenBike, flag, spread
+trouble.stolenBike.x is x in coordinates trouble.stolenBike, spread
+trouble.stolenBike.z is z in coordinates trouble.stolenBike, spread
+trouble.stolenBike.turn is turn in coordinates trouble.stolenBike, spread
+trouble.bikeLock.count is amount in levels trouble.bikeLock.count
+trouble.news.text is text in notes trouble.news
+trouble.news.happenedAt is writtenAt in notes trouble.news
+visits.knockByNeighbours.neighbourHouseholdId is name in activities visits.knockByNeighbours, spread
+visits.knockByNeighbours.neighbourFlat is amount in levels visits.knockByNeighbours.neighbourFlat, spread
+visits.knockByNeighbours.happenedAt is startedAt in activities visits.knockByNeighbours, spread
+visits.guest.neighbourHouseholdId is name in activities visits.guest, spread
+visits.guest.neighbourFlat is amount in levels visits.guest.neighbourFlat, spread
+visits.rangAtNeighbours.neighbourFlat is amount in levels visits.rangAtNeighbours.neighbourFlat, spread
+visits.rangAtNeighbours.happenedAt is startedAt in activities visits.rangAtNeighbours, spread
+visits.toNeighbours.neighbourHouseholdId is name in activities visits.toNeighbours, spread
+visits.toNeighbours.neighbourFlat is amount in levels visits.toNeighbours.neighbourFlat, spread
+visits.toNeighbours.happenedAt is startedAt in activities visits.toNeighbours, spread
+walkies.walk.code is name in activities walkies.walk, spread
+walkies.walk.startedAt is startedAt in activities walkies.walk, spread
+walkies.walk.how is status in activities walkies.walk, spread
+walkies.walk.pastEndings is name in activities walkies.walk.pastEndings, list, spread
+walkies.walk.metBismarckAt is startedAt in activities walkies.walk.metBismarckAt, spread
+walkies.walk.lastStranger is name in activities walkies.walk.lastStranger, spread
+walkies.walk.carriedMs is amount in levels walkies.walk.carriedMs, spread
+walkies.walk.carriedSince is startedAt in activities walkies.walk.carriedSince, spread
+walkies.walk.x is x in coordinates walkies.walk, spread
+walkies.walk.z is z in coordinates walkies.walk, spread
+walkies.walk.movedAt is startedAt in activities walkies.walk.movedAt, spread
+walkies.happening.code is name in activities walkies.happening, spread
+walkies.happening.name is status in activities walkies.happening, spread
+walkies.happening.happenedAt is startedAt in activities walkies.happening, spread
+walkies.happening.endsAt is endsAt in activities walkies.happening, spread
+walkies.happening.x is x in coordinates walkies.happening, spread
+walkies.happening.z is z in coordinates walkies.happening, spread
+walkies.happening.turn is turn in coordinates walkies.happening, spread
+walkies.happening.stranger is name in activities walkies.happening.stranger, spread
+walkies.happening.isLeadTight is status in activities walkies.happening.isLeadTight, flag, spread
+walkies.happening.tries is amount in levels walkies.happening.tries, spread
+walkies.happening.triedAt is startedAt in activities walkies.happening.triedAt, spread
+walkies.happening.ending is name in activities walkies.happening.ending, spread
+walkies.lostPet.code is name in activities walkies.lostPet, spread
+walkies.lostPet.happenedAt is startedAt in activities walkies.lostPet, spread
+walkies.lostPet.endsAt is endsAt in activities walkies.lostPet, spread
+walkies.lostPet.fromX is x in coordinates walkies.lostPet.from, spread
+walkies.lostPet.fromZ is z in coordinates walkies.lostPet.from, spread
+walkies.lostPet.hideout is amount in levels walkies.lostPet.hideout, spread
+walkies.lostPet.nearX is x in coordinates walkies.lostPet.near, spread
+walkies.lostPet.nearZ is z in coordinates walkies.lostPet.near, spread
+walkies.lostPet.bolts is amount in levels walkies.lostPet.bolts, spread
+walkies.lostPet.witnesses is name in activities walkies.lostPet.witnesses, list, spread
+walkies.lostPet.askedWitnesses is name in activities walkies.lostPet.askedWitnesses, list, spread
+walkies.lostPet.nextWitness is status in activities walkies.lostPet, spread
+walkies.slippedOut.happenedAt is startedAt in activities walkies.slippedOut
+walkies.pile.x is x in coordinates walkies.pile, spread
+walkies.pile.z is z in coordinates walkies.pile, spread
+walkies.pile.turn is turn in coordinates walkies.pile, spread
+walkies.pile.happenedAt is startedAt in activities walkies.pile, spread
+walkies.moneyDugUp.startedAt is startedAt in activities walkies.moneyDugUp, spread
+walkies.moneyDugUp.money is amount in levels walkies.moneyDugUp.money, spread
+walkies.stroll.offeredByUserId is userId in activities walkies.stroll.offeredByUserId, person, spread
+walkies.stroll.offeredAt is startedAt in activities walkies.stroll.offeredAt, spread
+walkies.stroll.leadUserId is userId in activities walkies.stroll.leadUserId, person, spread
+walkies.stroll.followUserId is userId in activities walkies.stroll.followUserId, person, spread
+walkies.stroll.handsHeldAt is startedAt in activities walkies.stroll.handsHeldAt, spread
+walkies.stroll.easedAt is startedAt in activities walkies.stroll.easedAt, spread
+walkies.coffeeBreak.drinkerUserIds is userId in activities walkies.coffeeBreak.drinkerUserIds, list, spread
+walkies.coffeeBreak.happenedAt is startedAt in activities walkies.coffeeBreak, spread

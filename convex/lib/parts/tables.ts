@@ -13,7 +13,7 @@ export type Row = Record<string, any>
 export type Placed = { table: TableName; row: Row }
 
 type Fields = Record<string, any>
-type Way = 'value' | 'flag' | 'person' | 'list'
+type Way = 'value' | 'nullable' | 'flag' | 'person' | 'list'
 type Home = {
   field: string
   table: TableName
@@ -58,6 +58,9 @@ function typeOf(validator: any): string {
   return typeOf(members.find((one: GenericValidator) => one.kind !== 'null'))
 }
 
+const isNullable = ({ kind, members }: any): boolean =>
+  kind === 'union' && members.some((one: any) => one.kind === 'null')
+
 const wordFor = (field: string) =>
   field
     .replace(/^(is|has)(?=[A-Z])/, '')
@@ -88,7 +91,7 @@ function planFor(kind: string, fields: Fields): Plan {
       const column = inside === 'user' ? 'userId' : 'name'
       return { table: 'activities', name: own, column, way: 'list' }
     }
-    const way = 'value'
+    const way = isNullable(fields[field]) ? 'nullable' : 'value'
     if (Object.hasOwn(AXES, field)) {
       const [end, column] = AXES[field]
       return { table: 'coordinates', name: kind + end, column, way }
@@ -164,6 +167,19 @@ export const tablesOf = (part: string): Array<TableName> => [
   ]),
 ]
 
+export const homesOfFacts = (): Array<string> =>
+  Object.keys(ROWS)
+    .flatMap(plansOf)
+    .flatMap(({ kind, homes, isSpread }) =>
+      homes.map(({ field, table, name, column, way }) =>
+        [
+          `${kind}.${field} is ${column} in ${table} ${name}`,
+          ...(way === 'value' ? [] : [way]),
+          ...(isSpread ? ['spread'] : []),
+        ].join(', '),
+      ),
+    )
+
 export const columnsIn = (
   parts: ReadonlyArray<string>,
 ): Record<string, Array<string>> => {
@@ -212,12 +228,16 @@ export function inTheirOrder(rows: ReadonlyArray<Row>): Array<Row> {
 const written = (way: Way, field: string, value: any) =>
   way === 'flag'
     ? `${value ? '' : 'not '}${wordFor(field)}`
-    : value === null
-      ? ''
+    : way === 'nullable'
+      ? (value ?? '')
       : value
 
 const read = (way: Way, value: any) =>
-  way === 'flag' ? !value.startsWith('not ') : value === '' ? null : value
+  way === 'flag'
+    ? !value.startsWith('not ')
+    : way === 'nullable' && value === ''
+      ? null
+      : value
 
 function splitOne(
   { kind, homes, hasPosition, hasPeople, isSpread }: Plan,

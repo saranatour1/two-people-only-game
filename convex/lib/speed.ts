@@ -4,6 +4,8 @@ import type { goingValidator } from './spot'
 type Going = Infer<typeof goingValidator>
 type SpeedName = 'speed' | 'speed.sideways' | 'speed.turning'
 
+const SLOWEST_SLIDE = 0.04
+
 const round = (value: number) => Math.round(value * 100) / 100
 
 export const speedsFrom = (
@@ -11,9 +13,13 @@ export const speedsFrom = (
   going: Going,
 ): Array<{ name: SpeedName; amount: number }> => {
   const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+  const sideways = going.x * cos - going.z * sin
   return [
     { name: 'speed', amount: going.x * sin + going.z * cos },
-    { name: 'speed.sideways', amount: going.x * cos - going.z * sin },
+    {
+      name: 'speed.sideways',
+      amount: Math.abs(sideways) < SLOWEST_SLIDE ? 0 : sideways,
+    },
     { name: 'speed.turning', amount: going.turn },
   ]
 }

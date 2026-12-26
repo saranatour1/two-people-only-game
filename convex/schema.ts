@@ -8,6 +8,7 @@ import * as bath from './lib/bath'
 import { ROWS } from './lib/rows/index'
 import { rowsOf } from './lib/rows/rowsOf'
 import { namesIn } from './lib/parts/tables'
+import type { PartName } from './lib/parts/index'
 import type { TableName } from './lib/parts/tables'
 import { goingValidator, placeValidator, spotValidator } from './lib/spot'
 import * as care from './lib/care'
@@ -106,7 +107,9 @@ const ofAnybody = {
 }
 
 const namesOf = (table: TableName) =>
-  v.union(...namesIn(table).map((name) => v.literal(name)))
+  v.union(
+    ...namesIn(table).map((name) => v.literal(name as `${PartName}.${string}`)),
+  )
 
 export default defineSchema({
   users: defineTable({
