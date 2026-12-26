@@ -151,3 +151,30 @@ test('the closest spot within reach is the one you use', () => {
   assert.equal(nearestSpot(spots, { x: 0, z: 0 }, 1.3)?.id, 'close')
   assert.equal(nearestSpot(spots, { x: 5, z: 0 }, 1.3), null)
 })
+
+test('a message from a stranger waits in the one Messages app', () => {
+  const opened: Array<string> = []
+  const messages = (count: number): Additions => ({
+    apps: [
+      {
+        id: 'messages',
+        label: 'Messages',
+        Icon: () => null,
+        on: 'both',
+        count,
+        run: () => opened.push('partner'),
+      },
+    ],
+  })
+  const stranger = { strangersMessage: () => opened.push('stranger') }
+  const appOf = (count: number, ...more: Array<Additions>) => {
+    const { apps } = from(...more, messages(count))
+    assert.equal(apps.length, 1)
+    apps[0].run()
+    return apps[0].count
+  }
+  assert.equal(appOf(0), 0)
+  assert.equal(appOf(0, stranger), 1)
+  assert.equal(appOf(2, stranger), 3)
+  assert.deepEqual(opened, ['partner', 'stranger', 'partner'])
+})

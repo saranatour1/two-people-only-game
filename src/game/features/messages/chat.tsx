@@ -101,7 +101,7 @@ export function Chat({
       <div
         key={talk.room}
         tabIndex={0}
-        className="scrolls max-h-[clamp(4rem,calc(100dvh-27.5rem),15rem)] max-lg:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] pt-3 pb-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
+        className="scrolls max-h-[clamp(4rem,calc(100dvh-27.5rem),15rem)] max-lg:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] max-md:max-h-[clamp(4rem,calc(100dvh-33rem),15rem)] pt-3 pb-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
       >
         <Written talk={talk} />
       </div>

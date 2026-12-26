@@ -131,7 +131,14 @@ export type Additions = {
   notice?: string | null
   onPhone?: (() => void) | null
   beckon?: Beckoning | null
-  chat?: { panel: ReactNode; write: () => void; swap: () => void } | null
+  chat?: {
+    panel: ReactNode
+    isOpen: boolean
+    unread: number
+    write: () => void
+    swap: () => void
+  } | null
+  strangersMessage?: (() => void) | null
 }
 
 export type Carried = Partial<InHand> & {

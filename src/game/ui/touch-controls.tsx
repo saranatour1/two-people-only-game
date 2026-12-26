@@ -22,6 +22,7 @@ export function TouchControls({
   carrying,
   inHand,
   beckon,
+  chatOpen,
   onMap,
   onPhone,
   onPutBack,
@@ -32,6 +33,7 @@ export function TouchControls({
   carrying: string | null
   inHand: Additions['inHand']
   beckon: Beckoning | null
+  chatOpen: boolean
   onMap: (() => void) | null
   onPhone: (() => void) | null
   onPutBack: () => void
@@ -46,7 +48,10 @@ export function TouchControls({
           (onMap || onPhone) && (
             <nav
               aria-label="Map and phone"
-              className="flex flex-col gap-4 landscape:flex-row"
+              className={cn(
+                'flex flex-col gap-4 landscape:flex-row',
+                chatOpen && 'portrait:hidden',
+              )}
             >
               {onMap && (
                 <RoundButton

@@ -422,7 +422,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
             }
           />
         }
-        onBuy={(id) => void run(() => buy({ id }))}
+        onBuy={(id) => buy({ id })}
         nameOf={(id) =>
           id === me._id
             ? 'you'
