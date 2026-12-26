@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { api } from '~/lib/api'
 import { PRIVATE, TOWN } from '../../../../convex/lib/messages'
@@ -74,13 +74,18 @@ function Field({
     drafts.current.set(draftKey, text)
     setMessage(text)
   }
+  const before = useRef<Promise<unknown>>(Promise.resolve())
   const submit = async () => {
-    if (!message.trim()) return
-    const isSent = await run(() => onSend(message))
-    if (isSent && drafts.current.get(draftKey) === message) change('')
+    change('')
+    const sending = before.current.then(() => run(() => onSend(message)))
+    before.current = sending
+    if (await sending) return
+    const since = drafts.current.get(draftKey)
+    change(since ? `${message} ${since}` : message)
   }
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
     if (!onLeave || event.nativeEvent.isComposing || event.key !== 'Escape')
       return
     event.preventDefault()
@@ -91,8 +96,8 @@ function Field({
       className="grid gap-1.5"
       onSubmit={(event) => {
         event.preventDefault()
-        onLeave?.(event.currentTarget)
-        void submit()
+        if (message.trim()) void submit()
+        else onLeave?.(event.currentTarget)
       }}
     >
       <p role="status" className="text-sm font-medium empty:sr-only">
@@ -102,12 +107,12 @@ function Field({
         <Input
           ref={box}
           aria-label={`Message to ${to}`}
-          aria-keyshortcuts={shortcut}
+          aria-keyshortcuts={shortcut && `${shortcut} T`}
           placeholder={`Write to ${to}`}
           maxLength={maxLength}
           autoComplete="off"
           enterKeyHint="send"
-          className="peer h-10 pr-12 focus:pr-2.5"
+          className="peer h-10 pr-18 focus:pr-2.5"
           value={message}
           onFocus={onFocus}
           onChange={(event) => change(event.target.value)}

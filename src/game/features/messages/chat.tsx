@@ -108,7 +108,7 @@ export function Chat({
       <div className="p-3">
         <Write
           talk={talk}
-          shortcut="T"
+          shortcut="Enter"
           box={box}
           onFocus={stopWalking}
           onLeave={(from) => {
@@ -134,8 +134,8 @@ function Opener({
       type="button"
       data-over-map
       aria-label={isNew ? 'Messages, something new' : 'Messages'}
-      aria-keyshortcuts="T"
-      title="Messages (T)"
+      aria-keyshortcuts="Enter T"
+      title="Messages (Enter)"
       onClick={onOpen}
       className={cn(
         'touch:hidden pointer-events-auto relative grid size-11 place-items-center rounded-full bg-foreground/45 text-white hover:bg-foreground focus-visible:bg-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent',
