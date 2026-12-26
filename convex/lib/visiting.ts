@@ -9,7 +9,7 @@ export async function patchVisits(
   householdId: Id<'households'>,
   change: (visits: Visits) => Partial<Visits>,
 ): Promise<void> {
-  const household = await getHousehold(ctx, householdId)
+  const household = await getHousehold(ctx, householdId, 'visits')
   if (!household) return
   const { visits = {} } = household
   await patchHousehold(
@@ -36,7 +36,7 @@ export async function endVisit(
   userId: Id<'users'>,
   householdId: Id<'households'>,
 ): Promise<void> {
-  const home = await getHousehold(ctx, householdId)
+  const home = await getHousehold(ctx, householdId, 'visits')
   const visit = home?.visits?.out?.[userId]
   if (!visit) return
   await cameHome(ctx, userId, householdId)
@@ -47,7 +47,7 @@ export async function endVisit(
 
 export async function sendAllOut(
   ctx: MutationCtx,
-  { _id, visits }: Pick<Household, '_id' | 'visits'>,
+  { _id, visits }: Pick<Household<'visits'>, '_id' | 'visits'>,
 ): Promise<void> {
   if (!visits?.guests?.length) return
   for (const { userId, householdId } of visits.guests)

@@ -43,7 +43,7 @@ export const view = homeView(({ visits = {} }, userId) => {
 export const letIn = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'visits')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not at home.')
     const now = Date.now()
@@ -106,7 +106,7 @@ export const letIn = mutation({
 export const sendOut = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'visits')
     await sendAllOut(ctx, household)
     return null
   },
@@ -124,10 +124,11 @@ export const leave = mutation({
 export const greet = mutation({
   args: heldSpot,
   handler: async (ctx, spot) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'visits')
     const visit = household.visits?.out?.[user._id]
     const host =
-      visit && (await getHousehold(ctx, visit.householdId, 'bath', 'care'))
+      visit &&
+      (await getHousehold(ctx, visit.householdId, 'bath', 'care', 'visits'))
     if (!host || !rules.isGuest(host.visits, user._id))
       throw new ConvexError('You are not visiting anybody.')
     requirePet(host)
@@ -152,9 +153,10 @@ export const greet = mutation({
 })
 
 async function requireHungryGuest(ctx: MutationCtx) {
-  const { user, household } = await requireHome(ctx, 'doner')
+  const { user, household } = await requireHome(ctx, 'doner', 'visits')
   const visit = household.visits?.out?.[user._id]
-  const host = visit && (await getHousehold(ctx, visit.householdId, 'kitchen'))
+  const host =
+    visit && (await getHousehold(ctx, visit.householdId, 'kitchen', 'visits'))
   if (
     !host ||
     !rules.isGuest(host.visits, user._id) ||
@@ -224,6 +226,7 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
           'care',
           'kitchen',
           'air',
+          'visits',
         )
       : null
   if (!userId || mine?.building === undefined) return null
@@ -239,6 +242,7 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
           'care',
           'kitchen',
           'air',
+          'visits',
         )
       : null
   return host && rules.isGuest(host.visits, userId)
@@ -250,7 +254,7 @@ const otherPeopleInside = ({
   host,
   mine,
 }: {
-  host: Household
+  host: Household<'visits'>
   mine: Household
 }) => ({
   residents: host._id === mine._id ? [] : (host.residents ?? []),

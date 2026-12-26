@@ -135,7 +135,7 @@ export function beginTrouble(
   kind: Trouble['kind'],
   { id, now, roll }: { id: string; now: number; roll: () => number },
 ): Trouble {
-  const base = { id, startedAt: now, endsAt: now + LASTS_MS[kind] }
+  const base = { id, endsAt: now + LASTS_MS[kind] }
   switch (kind) {
     case 'wallet':
       return {
@@ -165,7 +165,6 @@ export function beginTrouble(
 
 export const beginAboutMusic = (id: string, now: number): Trouble => ({
   id,
-  startedAt: now,
   endsAt: now + LASTS_MS.complaint,
   kind: 'complaint',
   about: 'music',

@@ -567,7 +567,7 @@ export const fetchCaretaker = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId, 'police')
+    const household = await getHousehold(ctx, householdId, 'police', 'trouble')
     if (household?.police?.music?.at === at)
       await complainAboutMusic(ctx, household)
     return null

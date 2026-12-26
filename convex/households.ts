@@ -24,8 +24,12 @@ import {
   userOf,
   usersIn,
 } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
-import type { Household } from './lib/household'
+import {
+  getHousehold,
+  getWholeHousehold,
+  patchHousehold,
+} from './lib/household'
+import type { WholeHousehold } from './lib/household'
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -186,23 +190,7 @@ export const clearDiary = internalMutation({
   },
 })
 
-export async function houseOf(
-  ctx: QueryCtx,
-  house: Household<
-    | 'benefits'
-    | 'death'
-    | 'doner'
-    | 'driving'
-    | 'family'
-    | 'favourite'
-    | 'heidepark'
-    | 'insurance'
-    | 'offices'
-    | 'players'
-    | 'police'
-    | 'tiergarten'
-  >,
-) {
+export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
   const players = await playersIn(ctx, house._id)
   const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
@@ -258,22 +246,7 @@ export const current = query({
     const house =
       user &&
       user.householdId &&
-      (await getHousehold(
-        ctx,
-        user.householdId,
-        'death',
-        'doner',
-        'insurance',
-        'players',
-        'police',
-        'driving',
-        'favourite',
-        'heidepark',
-        'benefits',
-        'family',
-        'offices',
-        'tiergarten',
-      ))
+      (await getWholeHousehold(ctx, user.householdId))
     return house ? await houseOf(ctx, house) : null
   },
 })

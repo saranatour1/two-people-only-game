@@ -20,7 +20,7 @@ const patchMuseum = (
   household: Pick<Household, '_id'>,
   change: (museum: rules.Home) => Partial<rules.Home>,
 ) =>
-  patchHousehold(ctx, household, ({ museum = {} }) => ({
+  patchHousehold(ctx, household, 'museum', ({ museum = {} }) => ({
     museum: { ...museum, ...change(museum) },
   }))
 
@@ -38,13 +38,13 @@ export const hooks: Hooks<'museum'> = {
 }
 
 async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'museum', 'people')
   if (caller.user.spot?.place !== floor)
     throw new ConvexError('You have to be there for that.')
   return caller
 }
 
-const foundPawn = (household: Household) =>
+const foundPawn = (household: Household<'people'>) =>
   household.people?.eggs?.includes(rules.PAWN) ?? false
 
 export const view = homeView((home) => {
@@ -55,14 +55,14 @@ export const current = homeQuery(view)
 export const enter = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'museum')
     const now = Date.now()
     if (rules.hasCard(household.museum, now)) return null
     if (household.wallet < rules.CARD_PRICE)
       throw new ConvexError(
         `You are €${rules.CARD_PRICE - household.wallet} short.`,
       )
-    await patchHousehold(ctx, household, ({ wallet, museum }) => ({
+    await patchHousehold(ctx, household, 'museum', ({ wallet, museum }) => ({
       wallet: wallet - rules.CARD_PRICE,
       museum: { ...museum, paidUntil: now + rules.CARD_MS },
     }))
@@ -251,7 +251,7 @@ export const deskPlays = internalMutation({
   args: { householdId: v.id('households'), id: v.string(), count: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, id, count }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'museum')
     const game = household?.museum?.game
     if (!household || game?.id !== id || game.count !== count) return null
     if (

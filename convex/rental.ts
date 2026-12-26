@@ -19,7 +19,7 @@ async function handBack(
   endedAt: number,
   badSpot?: rules.BadSpot,
 ): Promise<number> {
-  const household = (await getHousehold(ctx, householdId))!
+  const household = (await getHousehold(ctx, householdId, 'rental'))!
   const { rental = rules.NOTHING, wallet } = household
   const { [rider._id]: ride, ...rides } = rental.rides
   if (!ride) return 0
@@ -56,7 +56,7 @@ async function handBack(
 export const rent = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx, 'drinks')
+    const { user, household, name } = await requireHome(ctx, 'drinks', 'rental')
     const one = rules.findVehicle(id)
     if (!one) throw new ConvexError('That one is not for rent.')
     const now = Date.now()
@@ -89,6 +89,7 @@ export const rent = mutation({
     const { wallet, rental = rules.NOTHING } = (await getHousehold(
       ctx,
       household._id,
+      'rental',
     ))!
     const { name: thing, unlock } = rules.KINDS[one.kind]
     if (wallet < unlock)
@@ -120,7 +121,7 @@ export const park = mutation({
     badSpot: v.optional(rules.badSpotValidator),
   },
   handler: async (ctx, { at, leaving, badSpot }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'rental')
     const { rental = rules.NOTHING } = household
     const ride = rental.rides[user._id]
     if (!ride) return 0
