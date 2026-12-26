@@ -20,7 +20,6 @@ import {
   storeOnline,
 } from '../lib/online'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
-import {} from '../lib/spot'
 import { getHousehold, patchHousehold } from '../lib/household'
 
 const tabValidator = v.union(
