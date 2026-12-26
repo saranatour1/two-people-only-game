@@ -81,8 +81,5 @@ export function taxClassOf(
 export const wages = (
   gross: number,
   userId: string,
-  {
-    family,
-    residents = [],
-  }: { family?: Family; residents?: ReadonlyArray<string> },
+  { family, residents }: { family?: Family; residents: ReadonlyArray<string> },
 ) => takeHome(gross, taxClassOf(family, userId, residents.length))
