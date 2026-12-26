@@ -1,7 +1,7 @@
 import { cronJobs } from 'convex/server'
 import { v } from 'convex/values'
 import { components, internal } from './_generated/api'
-import { internalMutation } from './_generated/server'
+import { internalMutation } from './lib/functions'
 
 const KEPT_MS = 7 * 24 * 60 * 60 * 1_000
 

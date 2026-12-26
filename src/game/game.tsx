@@ -605,6 +605,7 @@ export function Game() {
   const hadCard = useRef(false)
   if (homeless || introFor) hadCard.current = true
   const asksEmail =
+    playing &&
     isIdle &&
     liveHome !== null &&
     tonight !== undefined &&

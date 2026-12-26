@@ -1,4 +1,5 @@
 import { useMutation } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import { useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { Field } from '../../ui/entry'
@@ -29,6 +30,7 @@ export function EmailSheet({
               : 'Email'
       }
       className="w-[min(22rem,calc(100vw-2rem))]"
+      closesOutside={!asks}
       onClose={onClose}
     >
       {confirmed ? (
@@ -69,32 +71,55 @@ export function EmailSheet({
   )
 }
 
+type Problem = { field: 'email' | 'password'; text: string }
+
+function describe(
+  refused: Exclude<
+    FunctionReturnType<typeof api.email.sendLink>,
+    { status: 'sent' }
+  >,
+): Problem {
+  switch (refused.status) {
+    case 'invalid':
+      return { field: 'email', text: 'That does not look like an email.' }
+    case 'taken':
+      return { field: 'email', text: 'Another player uses that email.' }
+    case 'wrong':
+      return { field: 'password', text: 'That is not your password.' }
+    case 'wait':
+      return {
+        field: 'password',
+        text: `Too many tries. Wait ${Math.ceil(refused.forMs / 60_000)} min.`,
+      }
+  }
+}
+
 function AddEmail({ onSent }: { onSent: (email: string) => void }) {
   const sendLink = useMutation(api.email.sendLink)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [isPending, setIsPending] = useState(false)
 
-  async function submit(email: string) {
+  async function submit(email: string, password: string) {
     if (isPending) return
-    if (!email) return setProblem('Type your email first.')
+    if (!email)
+      return setProblem({ field: 'email', text: 'Type your email first.' })
+    if (!password)
+      return setProblem({
+        field: 'password',
+        text: 'Type your password first.',
+      })
     setProblem(null)
     setIsPending(true)
     try {
-      const result = await sendLink({ email })
+      const result = await sendLink({ email, password })
       if (result.status === 'sent') {
         keepSecret(result.browserSecret)
         return onSent(email)
       }
-      setProblem(
-        result.status === 'invalid'
-          ? 'That does not look like an email.'
-          : result.status === 'taken'
-            ? 'Another player uses that email.'
-            : `Too many tries. Wait ${Math.ceil(result.forMs / 60_000)} min.`,
-      )
+      setProblem(describe(result))
     } catch (error) {
       console.error(error)
-      setProblem('That did not work. Try again.')
+      setProblem({ field: 'password', text: 'That did not work. Try again.' })
     }
     setIsPending(false)
   }
@@ -105,8 +130,11 @@ function AddEmail({ onSent }: { onSent: (email: string) => void }) {
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        const email = new FormData(event.currentTarget).get('email')
-        void submit(String(email).trim())
+        const form = new FormData(event.currentTarget)
+        void submit(
+          String(form.get('email')).trim(),
+          String(form.get('password')),
+        )
       }}
     >
       <Field
@@ -114,9 +142,17 @@ function AddEmail({ onSent }: { onSent: (email: string) => void }) {
         name="email"
         type="email"
         autoComplete="email"
-        autoFocus
+        data-first
         onChange={() => setProblem(null)}
-        error={problem}
+        error={problem?.field === 'email' ? problem.text : null}
+      />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        onChange={() => setProblem(null)}
+        error={problem?.field === 'password' ? problem.text : null}
       />
       <Button
         type="submit"

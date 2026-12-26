@@ -36,8 +36,9 @@ export function EmailSignIn({ onClose }: { onClose: () => void }) {
     return (
       <Card title="Look in your inbox">
         <p className="leading-snug">
-          We sent a link to <strong className="break-all">{sentTo}</strong>.
-          Open it in this browser within 10 minutes.
+          If you confirmed <strong className="break-all">{sentTo}</strong> in
+          the game, we sent a link there. Open it in this browser within 10
+          minutes.
         </p>
         <Button
           variant="link"

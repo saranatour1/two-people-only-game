@@ -1,5 +1,4 @@
 import { useSignInWithEmailMagicLink } from '@convex-dev/auth/methods/email-magic-link/react'
-import { Navigate } from '@tanstack/react-router'
 import { ConvexError } from 'convex/values'
 import { useEffect, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
@@ -31,20 +30,16 @@ export function SignInWithLink({ code }: { code: string | undefined }) {
 function Result({ code }: { code: string }) {
   const state = useSignInWithEmailMagicLink(api.auth, { emailCode: code })
   const [join] = useState(readInvite)
+  const gameAt = join ? `/?join=${encodeURIComponent(join)}` : '/'
   const isIn = state.status === 'complete'
   useEffect(() => {
     if (!isIn) return
     rememberAccount()
     forgetInvite()
-  }, [isIn])
-  if (isIn) return <Navigate to="/" search={join ? { join } : {}} replace />
-  if (state.status === 'loading') return <OneMoment />
-  return (
-    <Outcome
-      {...describe(state.userError)}
-      href={join ? `/?join=${encodeURIComponent(join)}` : '/'}
-    />
-  )
+    location.replace(gameAt)
+  }, [isIn, gameAt])
+  if (state.status !== 'error') return <OneMoment />
+  return <Outcome {...describe(state.userError)} href={gameAt} />
 }
 
 function describe(problem: Problem) {

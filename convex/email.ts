@@ -2,10 +2,10 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { createFunctionHandle } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { components } from './_generated/api'
-import { query } from './_generated/server'
 import { requireUserId } from './lib/access'
 import { linkTo, sender } from './lib/email'
-import { mutation } from './lib/functions'
+import { internalMutation, mutation, query } from './lib/functions'
+import { refusePassword } from './lib/password'
 
 const RETRY_AFTER_MS = 30_000
 const RETRIES = 5
@@ -43,10 +43,37 @@ export const skip = mutation({
   },
 })
 
+export const sendSignInLink = internalMutation({
+  args: {
+    options: v.object({
+      apiKey: v.string(),
+      testMode: v.boolean(),
+      initialBackoffMs: v.number(),
+      retryAttempts: v.number(),
+    }),
+    from: v.string(),
+    to: v.array(v.string()),
+    subject: v.optional(v.string()),
+    text: v.optional(v.string()),
+  },
+  returns: v.string(),
+  handler: async (ctx, message): Promise<string> => {
+    if (!sender()) throw new ConvexError('The game cannot send emails yet.')
+    const player = await ctx.runMutation(
+      components.authEmail.verifiedEmails.lookupEmail,
+      { email: message.to[0] },
+    )
+    if (!player.success) return 'not sent'
+    return await ctx.runMutation(components.resend.lib.sendEmail, message)
+  },
+})
+
 export const sendLink = mutation({
-  args: { email: v.string() },
-  handler: async (ctx, { email }) => {
+  args: { email: v.string(), password: v.string() },
+  handler: async (ctx, { email, password }) => {
     const userId = await requireUserId(ctx)
+    const refused = await refusePassword(ctx, userId, password)
+    if (refused) return refused
     const from = sender()
     if (!from) throw new ConvexError('The game cannot send emails yet.')
     const confirmed = await ctx.runQuery(
