@@ -71,6 +71,7 @@ import type * as lib_homeView from "../lib/homeView.js";
 import type * as lib_hours from "../lib/hours.js";
 import type * as lib_house from "../lib/house.js";
 import type * as lib_insurance from "../lib/insurance.js";
+import type * as lib_joinCode from "../lib/joinCode.js";
 import type * as lib_kitchen from "../lib/kitchen.js";
 import type * as lib_look from "../lib/look.js";
 import type * as lib_messages from "../lib/messages.js";
@@ -219,6 +220,7 @@ declare const fullApi: ApiFromModules<{
   "lib/hours": typeof lib_hours;
   "lib/house": typeof lib_house;
   "lib/insurance": typeof lib_insurance;
+  "lib/joinCode": typeof lib_joinCode;
   "lib/kitchen": typeof lib_kitchen;
   "lib/look": typeof lib_look;
   "lib/messages": typeof lib_messages;

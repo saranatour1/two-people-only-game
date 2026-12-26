@@ -91,9 +91,10 @@ async function moveOldOnline(ctx: MutationCtx, { _id: userId, ...user }: User) {
   }
   const row = await onlineRow(ctx, { userId, householdId })
   const online = await oldOnlineOf(ctx, userId)
-  if (row) await ctx.db.delete('features', row._id)
-  if (online)
-    await ctx.db.insert('features', {
+  if (row) await ctx.db.delete('activities', row._id)
+  if (!online?.endsAt) await ctx.db.patch('users', userId, { online: false })
+  else
+    await ctx.db.insert('activities', {
       householdId,
       userId,
       kind: 'online',
@@ -103,9 +104,11 @@ async function moveOldOnline(ctx: MutationCtx, { _id: userId, ...user }: User) {
 
 export async function isPresenceMoved(
   ctx: QueryCtx,
-  { _id: userId, spot, seenUntil }: User,
+  { _id: userId, householdId, spot, seenUntil, online = false }: User,
 ): Promise<boolean> {
+  const row = householdId && (await onlineRow(ctx, { userId, householdId }))
   return (
+    Boolean(row) === online &&
     !spot &&
     seenUntil === undefined &&
     !(await sessionRow(ctx, userId)) &&

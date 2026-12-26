@@ -7,9 +7,11 @@ import { query } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
+import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { CAR_DOOR_REACH_M as CAR_DOOR } from './lib/driving'
+import { activityOf } from './lib/activities'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
@@ -124,10 +126,10 @@ export async function wakeUp(
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
   if (!(await onlineOf(ctx, { userId, householdId })))
-    await ctx.scheduler.runAt(
+    await sendToBedAt(
+      ctx,
+      { userId, householdId },
       now + rules.PUT_TO_BED_AFTER_MS,
-      internal.sleep.bedtime,
-      { userId },
     )
   return true
 }
@@ -198,23 +200,26 @@ export const wakePartner = mutation({
 })
 
 export const bedtime = internalMutation({
-  args: { userId: v.id('users'), seenUntil: v.optional(v.number()) },
+  args: {
+    userId: v.id('users'),
+    at: v.optional(v.number()),
+    seenUntil: v.optional(v.number()),
+  },
   returns: v.null(),
-  handler: async (ctx, { userId }) => {
+  handler: async (ctx, { userId, at }) => {
     const user = await playerOf(ctx, userId)
     if (!user || user.online) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (!household) return null
+    const who = { userId, householdId: household._id }
+    if ((await activityOf(ctx, 'bedtime', who))?.endsAt !== at) return null
+    await forgetBedtime(ctx, who)
     const now = Date.now()
     const { state, until } = doingOf(user, household, now)
     if (state === 'free') await lieDown(ctx, user, household)
     else if (until !== null)
-      await ctx.scheduler.runAt(
-        Math.max(until, now) + 60_000,
-        internal.sleep.bedtime,
-        { userId },
-      )
+      await sendToBedAt(ctx, who, Math.max(until, now) + 60_000)
     return null
   },
 })

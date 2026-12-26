@@ -6,6 +6,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalQuery, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
+import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { requireUser, requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import type { Resident } from './lib/features'
@@ -107,7 +108,8 @@ export const checkIn = mutation({
     if (online && online.nextCheckAt > now)
       await storeOnline(ctx, who, { ...online, endsAt })
     else await checkOutAt(ctx, who, endsAt)
-    if (online) return now
+    if (online && online.nextCheckAt > now) return now
+    await forgetBedtime(ctx, who)
     await updateLights(ctx, householdId)
     await arrive(ctx, userId, { wasEmpty: !household?.lit })
     return now
@@ -130,11 +132,7 @@ export const checkOut = internalMutation({
     await endOnline(ctx, who)
     await endVisit(ctx, userId, householdId)
     await updateLights(ctx, householdId)
-    await ctx.scheduler.runAt(
-      online.endsAt + PUT_TO_BED_AFTER_MS,
-      internal.sleep.bedtime,
-      { userId },
-    )
+    await sendToBedAt(ctx, who, online.endsAt + PUT_TO_BED_AFTER_MS)
     return null
   },
 })

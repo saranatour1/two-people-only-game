@@ -1,23 +1,13 @@
-import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
+import { activityOf } from './activities'
+import type { Activity } from './activities'
 import type { Resident } from './features'
 import { moveOldPresence, oldOnlineOf } from './oldPresence'
 
-type Online = Pick<Doc<'features'>, 'endsAt' | 'nextCheckAt'>
+type Online = Pick<Activity<'online'>, 'endsAt' | 'nextCheckAt'>
 
-export const onlineRow = async (
-  ctx: QueryCtx,
-  { userId, householdId }: Resident,
-) =>
-  await ctx.db
-    .query('features')
-    .withIndex('by_householdId_and_kind_and_userId', (q) =>
-      q
-        .eq('householdId', householdId)
-        .eq('kind', 'online')
-        .eq('userId', userId),
-    )
-    .unique()
+export const onlineRow = (ctx: QueryCtx, who: Resident) =>
+  activityOf(ctx, 'online', who)
 
 export const onlineOf = async (
   ctx: QueryCtx,
@@ -33,11 +23,15 @@ export async function storeOnline(
   await moveOldPresence(ctx, who.userId)
   const row = await onlineRow(ctx, who)
   if (row) {
-    await ctx.db.patch('features', row._id, { endsAt, nextCheckAt })
+    await ctx.db.patch('activities', row._id, { endsAt, nextCheckAt })
     return
   }
-  const online = { kind: 'online' as const, endsAt, nextCheckAt }
-  await ctx.db.insert('features', { ...who, ...online })
+  await ctx.db.insert('activities', {
+    ...who,
+    kind: 'online',
+    endsAt,
+    nextCheckAt,
+  })
   await ctx.db.patch('users', who.userId, { online: true })
 }
 
@@ -47,7 +41,7 @@ export async function endOnline(
 ): Promise<void> {
   await moveOldPresence(ctx, who.userId)
   const row = await onlineRow(ctx, who)
-  if (row) await ctx.db.delete('features', row._id)
+  if (row) await ctx.db.delete('activities', row._id)
   await ctx.db.patch('users', who.userId, { online: false })
 }
 
@@ -58,6 +52,6 @@ export async function extendVisit(
 ): Promise<boolean> {
   const row = await onlineRow(ctx, who)
   if (!row || row.endsAt <= Date.now()) return false
-  await ctx.db.patch('features', row._id, { endsAt })
+  await ctx.db.patch('activities', row._id, { endsAt })
   return true
 }
