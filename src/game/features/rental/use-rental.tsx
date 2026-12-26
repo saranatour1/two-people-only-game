@@ -1,19 +1,19 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '~/lib/api'
+import { formatGameSpan } from '~/lib/format'
 import {
   BAD_SPOTS,
-  BRAND,
   FLEET,
   OWN_BIKE,
   KINDS,
-  PER_MINUTE,
+  PER_HOUR,
   STANDS,
   findVehicle,
   isInRow,
   isKind,
   isOwn,
-  minutesCost,
+  costOf,
   placeOf,
 } from '../../../../convex/lib/rental'
 import type {
@@ -48,7 +48,8 @@ const Ridden = lazy(async () => ({ default: (await import('./scene')).Ridden }))
 const Rows = lazy(async () => ({ default: (await import('./scene')).Rows }))
 
 const NOTICE_SHOWN_MS = 7_000
-const SAVE_EVERY_MS = 20_000
+const SAVE_EVERY_MS = 8_000
+const TRUSTS_EYES_MS = 3_000
 const RIDE_FORGOTTEN_AFTER_MS = 5_000
 const SOFT_KNOCK_BELOW = 1.2
 const CAN_GET_OFF_BELOW = 0.4
@@ -105,13 +106,15 @@ function badSpotAt(at: Parking): BadSpot | null {
   return surface === 'street' ? 'street' : 'grass'
 }
 
-function finedText(spot: BadSpot, paid: number) {
-  const { where, fine } = BAD_SPOTS[spot]
-  if (paid === fine)
-    return `You left it ${where}. ${BRAND} took €${fine} for that.`
-  return paid > 0
-    ? `You left it ${where}. ${BRAND} wanted €${fine} and took your last €${paid}.`
-    : `You left it ${where}. ${BRAND} wanted €${fine}, but you have nothing.`
+type Bill = { cost: number; fine: number }
+const said = ({ cost, fine }: Bill) =>
+  fine > 0 ? `€${cost} and a €${fine} fine` : `€${cost}`
+
+function givesBack(cost: number, badSpot: BadSpot | null) {
+  const bad = badSpot && BAD_SPOTS[badSpot]
+  return bad
+    ? `Leave it ${bad.where}, €${cost} and a €${bad.fine} fine`
+    : `Give it back, €${cost}`
 }
 
 function stuckText(up: number) {
@@ -119,6 +122,13 @@ function stuckText(up: number) {
     return `Something is in the way. ${up > 0 ? 'Pull the stick down and to one side.' : 'Push the stick up and to one side.'}`
   return `Something is in the way. Hold ${up > 0 ? 'S' : 'W'} and steer with A or D.`
 }
+
+const iconOf = (kind: Kind) => (kind === 'e-scooter' ? ScooterIcon : BikeIcon)
+const nameOf = ({ kind }: Pick<Vehicle, 'kind'>) =>
+  KINDS[kind].name.toLowerCase()
+
+const wentBack = (kind: Kind, bill: Bill) =>
+  `The ${nameOf({ kind })} went back for ${said(bill)}.`
 
 export function useRental(game: FeatureGame | null): Additions | null {
   const state = useHome(
@@ -217,9 +227,9 @@ export function useRental(game: FeatureGame | null): Additions | null {
         if (isMine(one.id)) return []
         if (theirRide?.id !== one.id) return restsAt(one, state) ?? []
         if (theirs) return []
-        const last = game?.partner?.online && lastSeen('partner', one.kind)
+        const last = lastSeen('partner', one.kind)
         return [
-          last
+          last && now - last.at < TRUSTS_EYES_MS
             ? besideTracks({ ...one, ...last }, RIDES[one.kind].long)
             : (restsAt(one, state) ?? one),
         ]
@@ -244,17 +254,19 @@ export function useRental(game: FeatureGame | null): Additions | null {
   const latestMove = useRef(move)
   latestMove.current = move
 
-  const leftIn = useRef<BadSpot | null>(null)
+  const mine = myId ? state?.rides[myId] : undefined
+  const ending = useRef<{ badSpot: BadSpot | null; bill: Bill } | null>(null)
   useEffect(() => {
     if (!riding) return
-    leftIn.current = null
-    const handBack = async (badSpot: BadSpot | null) => {
-      const paid = await park({
+    ending.current = null
+    const leave = async (badSpot?: BadSpot | null) => {
+      if (ending.current && riding !== 'bike')
+        tell(wentBack(riding, ending.current.bill))
+      await park({
         at: whereItEndsUp(riding),
-        leaving: true,
+        leaving: riding === 'bike' || ending.current !== null,
         ...(badSpot && { badSpot }),
       })
-      if (badSpot) tell(finedText(badSpot, paid))
     }
     let saved = { x: own.x, z: own.z }
     const timer = setInterval(() => {
@@ -265,12 +277,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
     return () => {
       clearInterval(timer)
       setMoving(false)
-      handBack(leftIn.current).catch(() => undefined)
+      leave(ending.current?.badSpot).catch(() => undefined)
     }
   }, [riding, park])
 
-  const mine = myId ? state?.rides[myId] : undefined
-  const isForgotten = mine !== undefined && !riding
+  const isForgotten = mine !== undefined && isOwn(mine.id) && !riding
   useEffect(() => {
     if (!isForgotten) return
     const timer = setTimeout(
@@ -280,14 +291,14 @@ export function useRental(game: FeatureGame | null): Additions | null {
     return () => clearTimeout(timer)
   }, [isForgotten, park])
 
-  const getOff = (badSpot: BadSpot | null) => () => {
+  const getOff = (gives: typeof ending.current) => () => {
     if (!riding) return
     const rest = whereToLeave(riding)
     const at = besideIt(rest, RIDES[riding].long, canStand)
     if (!at)
       return tell('There is no room to get off here. Roll a little further.')
     Object.assign(own, rest)
-    leftIn.current = badSpot
+    ending.current = gives
     handedBack(riding)
     standAt(at)
   }
@@ -299,8 +310,17 @@ export function useRental(game: FeatureGame | null): Additions | null {
   }, [riding, isFree])
 
   if (!game || !state) return null
-  const { place, house, petAt, run, carrying } = game
+  const { place, house, petAt, run, carrying, partner } = game
 
+  const mineNow = mine && !isOwn(mine.id) ? findVehicle(mine.id) : undefined
+  const soFar = mineNow ? costOf(mine!.since, now) : 0
+  const billFor = (badSpot: BadSpot | null): Bill => {
+    const cost = Math.min(house.wallet, soFar)
+    const fine = badSpot ? BAD_SPOTS[badSpot].fine : 0
+    return { cost, fine: Math.min(house.wallet - cost, fine) }
+  }
+  const oldOne = parked.find(({ id }) => id === mineNow?.id)
+  const leftAt = oldOne ? badSpotAt(oldOne) : null
   const getOn = ({ id, kind, x, z, turn }: Vehicle) => {
     Object.assign(own, { id, x, z, turn, speed: 0, steer: 0 })
     let rang = -Infinity
@@ -342,10 +362,13 @@ export function useRental(game: FeatureGame | null): Additions | null {
         setMoving(Math.abs(own.speed) > CAN_GET_OFF_BELOW)
       },
     })
+    const howTo = isTouch()
+      ? 'Push the stick up to go, pull it down to brake and push back. Stop to get off.'
+      : 'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.'
     tell(
-      isTouch()
-        ? 'Push the stick up to go, pull it down to brake and push back. Stop to get off.'
-        : 'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.',
+      mineNow && mineNow.id !== id
+        ? `${wentBack(mineNow.kind, billFor(leftAt))} ${howTo}`
+        : howTo,
     )
   }
   const take = (one: Vehicle) => () => {
@@ -359,61 +382,122 @@ export function useRental(game: FeatureGame | null): Additions | null {
       )
     if (carrying && featureItem(carrying)?.beside)
       return tell('That does not fit in the basket.')
-    void run(() => rent({ id: one.id })).then((isRented) => {
+    void run(() =>
+      rent({ id: one.id, ...(leftAt && { badSpot: leftAt }) }),
+    ).then((isRented) => {
       if (isRented && latest.current?.place === 'town' && near(one) < 5)
         getOn(one)
     })
+  }
+
+  const giveBack = async (one: Vehicle, badSpot: BadSpot | null) => {
+    handedBack(one.kind)
+    const { x, z, turn } = one
+    await run(async () => {
+      await park({
+        at: { x, z, turn },
+        leaving: true,
+        ...(badSpot && { badSpot }),
+      })
+      tell(wentBack(one.kind, billFor(badSpot)))
+    })
+  }
+
+  const rentLabel = (one: Vehicle) => {
+    if (mineNow) {
+      const takes = isOwn(one.id) ? 'Ride your bike' : 'Rent this one'
+      const goes = `the ${nameOf(mineNow)} goes back for`
+      return `${takes}, ${goes} ${said(billFor(leftAt))}`
+    }
+    if (isOwn(one.id)) return 'Ride your bike'
+    const price = `€${PER_HOUR} an hour`
+    return theirRide?.id === one.id && partner
+      ? `Take over ${partner.name}’s ${nameOf(one)}, ${price}`
+      : `Rent the ${nameOf(one)}, ${price}`
   }
 
   const spots: Array<Spot> = []
   if (place === 'town' && isFree) {
     if (!riding)
       for (const one of parked) {
-        const { name, unlock } = KINDS[one.kind]
-        const isMyBike = isOwn(one.id)
-        spots.push({
-          id: `rental-${one.id}`,
+        const here = {
           x: one.x,
           z: one.z,
           y: 1.35,
           reach: 1.25,
-          away: (you) => awayFrom(one, RIDES[one.kind].long, you),
+          away: (you: { x: number; z: number }) =>
+            awayFrom(one, RIDES[one.kind].long, you),
+        }
+        if (one.id === mineNow?.id) {
+          const yours = {
+            ...here,
+            group: 'rental-yours',
+            name: `Your ${nameOf(one)}`,
+          }
+          const badSpot = badSpotAt(one)
+          spots.push(
+            { ...yours, id: 'rental-on', label: 'Ride on', run: take(one) },
+            {
+              ...yours,
+              id: 'rental-back',
+              label: givesBack(soFar, badSpot),
+              run: () => void giveBack(one, badSpot),
+            },
+          )
+          continue
+        }
+        const isMyBike = isOwn(one.id)
+        const isPartners = theirRide?.id === one.id && partner?.online
+        spots.push({
+          ...here,
+          id: `rental-${one.id}`,
           ...(isMyBike && {
             group: 'own-bike',
             name: 'Your bike',
           }),
-          label: isMyBike
-            ? 'Ride your bike'
-            : `Rent the ${name.toLowerCase()}, €${unlock} + €${PER_MINUTE}/min`,
-          run: take(one),
+          ...(isPartners && !isMyBike
+            ? {
+                label: `Rented by ${partner.name}`,
+                run: () =>
+                  tell(`${partner.name} has not given this one back yet.`),
+              }
+            : {
+                label: rentLabel(one),
+                run: take(one),
+              }),
         })
       }
     else if (!isMoving) {
-      const badSpot =
-        riding !== 'bike' && badSpotAt(own) && badSpotAt(whereToLeave(riding))
-      const bad = badSpot && BAD_SPOTS[badSpot]
-      spots.push({
-        id: 'rental-off',
+      const off = {
         group: 'ride',
         name: riding === 'bike' ? 'Your bike' : KINDS[riding].name,
         x: own.x,
         z: own.z,
         y: 1.95,
         reach: 2,
-        label: bad
-          ? `Leave it ${bad.where}, €${bad.fine} fine`
-          : riding === 'bike'
-            ? 'Get off'
-            : 'Get off and hand it back',
-        run: getOff(badSpot || null),
+      }
+      spots.push({
+        ...off,
+        id: 'rental-off',
+        label: 'Get off',
+        run: getOff(null),
       })
+      if (mineNow) {
+        const badSpot = badSpotAt(own) && badSpotAt(whereToLeave(riding))
+        spots.push({
+          ...off,
+          id: 'rental-back',
+          label: givesBack(soFar, badSpot),
+          run: getOff({ badSpot, bill: billFor(badSpot) }),
+        })
+      }
     }
   }
 
   const closest = STANDS.reduce((best, one) =>
     near(one) < near(best) ? one : best,
   )
-  const Icon = riding === 'e-scooter' ? ScooterIcon : BikeIcon
+  const yourRental = parked.find(({ id }) => id === mineNow?.id)
   const rented = riding && findVehicle(own.id)
   const myBike = parked.find(({ id }) => isOwn(id))
   const isMyBikeOut =
@@ -465,6 +549,28 @@ export function useRental(game: FeatureGame | null): Additions | null {
             y: 4,
             run: () => game.go('town', arrivalAt(closest, game.outfit)),
           },
+          ...(yourRental
+            ? [
+                {
+                  id: 'rental-yours',
+                  name: `Your ${nameOf(yourRental)}`,
+                  detail: 'The timer is running',
+                  Icon: iconOf(yourRental.kind),
+                  x: yourRental.x,
+                  z: yourRental.z,
+                  strong: true,
+                  run: () =>
+                    game.go(
+                      'town',
+                      besideIt(
+                        yourRental,
+                        RIDES[yourRental.kind].long,
+                        () => true,
+                      )!,
+                    ),
+                },
+              ]
+            : []),
           ...(isMyBikeOut
             ? [
                 {
@@ -486,15 +592,17 @@ export function useRental(game: FeatureGame | null): Additions | null {
     inHand: rented
       ? {
           name: riding === 'bike' ? 'Your bike' : KINDS[rented.kind].name,
-          hint:
-            riding === 'bike'
-              ? 'Stop to get off.'
-              : `€${
-                  KINDS[rented.kind].unlock +
-                  minutesCost(mine?.since ?? now, now)
-                } so far`,
-          Icon,
+          hint: 'Stop to get off.',
+          Icon: iconOf(rented.kind),
           inBag: carrying !== null,
+        }
+      : null,
+    meter: mineNow
+      ? {
+          label: `Rented ${nameOf(mineNow)}, time and price so far`,
+          Icon: iconOf(mineNow.kind),
+          time: formatGameSpan(now - mine!.since),
+          price: `€${soFar}`,
         }
       : null,
     notice: news?.text ?? null,

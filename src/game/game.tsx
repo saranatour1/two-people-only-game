@@ -822,6 +822,7 @@ export function Game() {
     prize: tonight?.last === null ? prizeOf(house.petName) : null,
     wishesMet: tonight?.met ?? 0,
     mood: added.mood,
+    meter: added.meter,
     mapOpen: overTown,
     onMap: canLeave && !looksOut ? toggleMap : null,
     onPhone,
@@ -1289,7 +1290,7 @@ export function Game() {
       >
         {isOutdated && !covered && !dressing && (
           <Button
-            className="pointer-events-auto h-11 px-4 touch:fixed touch:top-37 touch:right-3"
+            className="pointer-events-auto h-11 px-4 touch:fixed touch:top-45 touch:right-3"
             onClick={() => window.location.reload()}
           >
             Load the new version

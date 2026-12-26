@@ -37,6 +37,7 @@ export function TouchHud({
   prize,
   wishesMet,
   mood,
+  meter,
   unread,
   mapOpen,
   onMap,
@@ -86,6 +87,12 @@ export function TouchHud({
           <Pill Icon={ClockIcon} label="Time in the game">
             {formatGameDay(now)} {formatGameTime(now)}
           </Pill>
+          {meter && (
+            <Pill Icon={meter.Icon} label={meter.label}>
+              {meter.time}
+              <span className="ml-1">{meter.price}</span>
+            </Pill>
+          )}
         </div>
       </div>
       {!mapOpen && next && (

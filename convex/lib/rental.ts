@@ -1,24 +1,23 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import type { Id } from '../_generated/dataModel'
-import { GAME_DAY } from './clock.ts'
+import { GAME_DAY, GAME_HOUR } from './clock.ts'
 import { parkingValidator } from './driving.ts'
 import type { Parking } from './driving.ts'
 
 export const BRAND = 'Husch'
 
 export const KINDS = {
-  'e-bike': { name: 'E-bike', unlock: 2 },
-  'e-scooter': { name: 'E-scooter', unlock: 1 },
-  bike: { name: 'Bike', unlock: 0 },
+  'e-bike': { name: 'E-bike' },
+  'e-scooter': { name: 'E-scooter' },
+  bike: { name: 'Bike' },
 } as const
 export type Kind = keyof typeof KINDS
 export const isKind = (id: string | undefined): id is Kind =>
   id !== undefined && Object.hasOwn(KINDS, id)
 
-export const PER_MINUTE = 1
+export const PER_HOUR = 1
 export const MOST = 10
-const MINUTE_MS = 60_000
 
 export const STANDS = [
   { id: 'home', x: 16.6, z: 54, turn: 1.57 },
@@ -61,6 +60,7 @@ export const findVehicle = (id: string) =>
   isOwn(id) ? OWN_BIKE : FLEET.find((one) => one.id === id)
 
 const rideValidator = v.object({ id: v.string(), since: v.number() })
+type Ride = Infer<typeof rideValidator>
 export const stateValidator = v.object({
   parked: v.record(
     v.string(),
@@ -100,11 +100,8 @@ export const swept = (state: State, now: number): State['parked'] =>
     ),
   )
 
-export const minutesCost = (since: number, now: number) =>
-  Math.min(
-    MOST,
-    Math.max(0, Math.floor((now - since) / MINUTE_MS)) * PER_MINUTE,
-  )
+export const costOf = (since: number, now: number) =>
+  Math.min(MOST, Math.max(1, Math.ceil((now - since) / GAME_HOUR)) * PER_HOUR)
 
 export const BAD_SPOTS = {
   street: { where: 'in the road', fine: 15 },
@@ -128,6 +125,9 @@ export function isRiding({ online, spot }: Rider, since: number, now: number) {
   if (!online || spot?.place !== 'town') return false
   return isKind(spot.gesture?.id) || now - since < SETTLES_MS
 }
+
+export const isTheirs = ({ id, since }: Ride, rider: Rider, now: number) =>
+  isOwn(id) ? isRiding(rider, since, now) : Boolean(rider.online)
 
 export const isOwnRidden = (
   { rides }: State,
