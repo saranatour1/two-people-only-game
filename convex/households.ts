@@ -343,10 +343,14 @@ export const diaryPages = query({
   args: { paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(entryValidator),
   handler: async (ctx, { paginationOpts }) => {
-    const { household } = await requireResident(ctx)
+    const { user, household } = await requireResident(ctx)
     const result = await ctx.db
       .query('events')
-      .withIndex('by_householdId', (q) => q.eq('householdId', household._id))
+      .withIndex('by_householdId', (q) =>
+        q
+          .eq('householdId', household._id)
+          .gte('_creationTime', user.movedInAt ?? 0),
+      )
       .order('desc')
       .paginate(paginationOpts)
     return { ...result, page: result.page.map(entryOf) }
