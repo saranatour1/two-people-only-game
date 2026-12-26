@@ -146,8 +146,8 @@ export function Washing({
         overPet && 'cursor-none',
       )}
     >
-      <div className="absolute bottom-6 left-1/2 grid -translate-x-1/2 gap-2 rounded-2xl bg-card p-2.5 text-card-foreground shadow-lg">
-        <div className="flex items-center justify-between gap-6 px-1.5">
+      <div className="absolute bottom-6 left-1/2 grid w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-2 rounded-2xl bg-card p-2.5 text-card-foreground shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-1.5">
           <ol aria-label="What is left to do" className="flex gap-3">
             {STEPS.map(({ id, name }, index) => {
               const at = STEPS.findIndex((one) => one.id === step)
@@ -182,7 +182,7 @@ export function Washing({
             />
           </span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:grid max-sm:grid-cols-4">
           {TOOLS.map(({ id, name, Icon }) => (
             <button
               key={id}
@@ -193,7 +193,7 @@ export function Washing({
                 void send(id, ROUND[turns.current++ % ROUND.length])
               }}
               className={cn(
-                'flex h-10 items-center gap-2 rounded-xl px-3 text-base font-semibold focus-visible:outline-3 focus-visible:outline-ring',
+                'flex h-10 items-center gap-2 rounded-xl px-3 text-base font-semibold focus-visible:outline-3 focus-visible:outline-ring max-sm:h-14 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0 max-sm:text-sm',
                 tool === id
                   ? 'bg-primary text-primary-foreground'
                   : 'hover:bg-muted',
@@ -208,7 +208,7 @@ export function Washing({
               void stop({}).catch(() => undefined)
               onClose()
             }}
-            className="h-10 rounded-xl px-3 text-base font-semibold whitespace-nowrap hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+            className="h-10 rounded-xl px-3 text-base font-semibold whitespace-nowrap hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring max-sm:col-span-3 max-sm:h-11"
           >
             Let out
           </button>
@@ -216,7 +216,7 @@ export function Washing({
             type="button"
             aria-label="Step back"
             onClick={onClose}
-            className="grid size-10 place-items-center rounded-xl hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring"
+            className="grid size-10 place-items-center rounded-xl hover:bg-muted focus-visible:outline-3 focus-visible:outline-ring max-sm:h-11 max-sm:w-full"
           >
             <CrossIcon />
           </button>
