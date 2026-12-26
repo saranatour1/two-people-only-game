@@ -24,7 +24,8 @@ const PREVIEW = [
   { property: 'og:image:height', content: '630' },
   {
     property: 'og:image:alt',
-    content: 'Two players on a sofa. The cat lies on the lap of one of them.',
+    content:
+      'Two players on a sofa. The cat lies on the lap of one, and the other looks jealous.',
   },
   { name: 'twitter:card', content: 'summary_large_image' },
 ]
