@@ -189,6 +189,16 @@ export async function updateStoredStep(
   return true
 }
 
+export async function carry(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  itemId: string,
+): Promise<void> {
+  const step = await stepOf(ctx, userId)
+  if (step)
+    await storeStep(ctx, userId, { ...step.spot, carrying: itemId }, step.going)
+}
+
 export async function extendVisit(
   ctx: MutationCtx,
   userId: Id<'users'>,

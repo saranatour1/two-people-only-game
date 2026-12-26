@@ -31,7 +31,7 @@ import { GRANDMA_RESCUES_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
-import { storeSession, withSpot } from './lib/sessions'
+import { carry, withSpot } from './lib/sessions'
 import { MAX_BASKET, receiptLines, receiptText, totalOf } from './lib/store'
 import { withTasteForNewFoods } from './lib/tastes'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
@@ -162,9 +162,7 @@ export const pickUp = mutation({
     const held = await heldByPartner(ctx, household, user._id)
     if (leftToPickUp(household.inventory, itemId, [held]) < 1)
       throw new ConvexError('Your partner was faster.')
-    await storeSession(ctx, user._id, {
-      spot: { ...user.spot, carrying: itemId },
-    })
+    await carry(ctx, user._id, itemId)
     return null
   },
 })
