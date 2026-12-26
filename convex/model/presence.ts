@@ -110,7 +110,7 @@ export const checkOut = internalMutation({
       return null
     }
     await endOnline(ctx, who)
-    await endVisit(ctx, userId, householdId)
+    await endVisit(ctx, userId)
     await updateLights(ctx, householdId)
     await sendToBedAt(ctx, who, online.endsAt + PUT_TO_BED_AFTER_MS)
     return null

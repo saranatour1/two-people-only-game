@@ -165,7 +165,7 @@ export async function moveOut(
   { _id: householdId }: Pick<Household, '_id'>,
 ) {
   const kept = await movingOut(ctx, { userId: user._id, householdId })
-  await endVisit(ctx, user._id, householdId)
+  await endVisit(ctx, user._id)
   const household = (await getHousehold(
     ctx,
     householdId,

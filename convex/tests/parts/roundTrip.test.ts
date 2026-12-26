@@ -61,7 +61,6 @@ const VALUES: Record<PartName, Validator<any, any, any>> = {
   inventory: v.record(v.string(), v.number()),
   lastReaction: reactionValidator,
   learned: v.array(v.string()),
-  mat: v.object({ fromFlat: v.number() }),
   needs: needsValidator,
   petAt: petPlaceValidator,
   tastes: tastesValidator,

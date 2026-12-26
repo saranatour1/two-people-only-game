@@ -185,7 +185,7 @@ export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
     building: house.room.building ?? null,
     flat: house.room.flat ?? null,
     bell: house.bell ?? null,
-    boxOnMat: house.mat !== undefined,
+    boxOnMat: house.room.boxOnMat,
     begun: Array<string>(),
     arrived: arrivedIn(house),
     fresh: freshIn(house),

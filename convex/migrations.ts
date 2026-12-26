@@ -10,6 +10,7 @@ import { wasSwapped } from './lib/names'
 import { withParts } from './lib/parts/store'
 
 const migrations = new Migrations<DataModel>(components.migrations)
+const MOST_ROWS = 15_000
 
 export const payMilestones = migrations.define({
   table: 'households',
@@ -105,5 +106,50 @@ export const restoreUsernames = internalAction({
       { cursor: null },
     )
     return { before, after: await countSwapped(ctx) }
+  },
+})
+
+const isTwice = (name: string) =>
+  name.startsWith('visits.toNeighbours') || name.startsWith('mat.')
+
+export const deleteTwiceActivities = migrations.define({
+  table: 'activities',
+  migrateOne: async (ctx, { _id, kind }) => {
+    if (isTwice(kind)) await ctx.db.delete('activities', _id)
+  },
+})
+
+export const deleteTwiceLevels = migrations.define({
+  table: 'levels',
+  migrateOne: async (ctx, { _id, name }) => {
+    if (isTwice(name)) await ctx.db.delete('levels', _id)
+  },
+})
+
+export const countTwice = internalQuery({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const activities = await ctx.db.query('activities').take(MOST_ROWS)
+    const levels = await ctx.db.query('levels').take(MOST_ROWS)
+    return [
+      ...activities.map(({ kind }) => kind),
+      ...levels.map(({ name }) => name),
+    ].filter(isTwice).length
+  },
+})
+
+export const deleteNeighbourCopies = internalAction({
+  args: {},
+  returns: v.object({ before: v.number(), after: v.number() }),
+  handler: async (ctx): Promise<{ before: number; after: number }> => {
+    const before = await ctx.runQuery(internal.migrations.countTwice)
+    for (const step of [
+      internal.migrations.deleteTwiceActivities,
+      internal.migrations.deleteTwiceLevels,
+    ])
+      await runToCompletion(ctx, components.migrations, step, { cursor: null })
+    const after = await ctx.runQuery(internal.migrations.countTwice)
+    return { before, after }
   },
 })
