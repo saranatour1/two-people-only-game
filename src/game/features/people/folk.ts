@@ -65,7 +65,8 @@ export function liveOn(
   if (body.late >= WAITS_AT_MOST_S) body.fedUpWaiting = true
   if (!isNear) body.fedUpWaiting = false
   const waits =
-    isTalking || isWatching || isBlocked || (isNear && !body.fedUpWaiting)
+    !body.isExpected &&
+    (isTalking || isWatching || isBlocked || (isNear && !body.fedUpWaiting))
   if (waits) {
     body.late += seconds
     body.speed = 0

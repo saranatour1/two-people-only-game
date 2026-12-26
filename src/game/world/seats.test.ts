@@ -46,11 +46,11 @@ test('a seat is recognised by where somebody is', () => {
 test('two people never get the same seat', () => {
   const at = { x: 1.7, z: 1.9 }
   const ask = { group: 'sofa', place: 'flat', outfit: 0, at } as const
-  const first = freeSeat(SEATS, { ...ask, takenId: null })
+  const first = freeSeat(SEATS, { ...ask, taken: [] })
   assert.equal(first?.id, 'sofa-0')
-  const second = freeSeat(SEATS, { ...ask, outfit: 1, takenId: 'sofa-0' })
+  const second = freeSeat(SEATS, { ...ask, outfit: 1, taken: ['sofa-0'] })
   assert.equal(second?.id, 'sofa-1')
-  const chair = { ...ask, group: 'easy-chair', takenId: 'easy-chair' }
+  const chair = { ...ask, group: 'easy-chair', taken: ['easy-chair'] }
   assert.equal(freeSeat(SEATS, chair), null)
 })
 
@@ -58,7 +58,7 @@ test('everyone has their own side of the bed', () => {
   const ask = { group: 'bed', place: 'flat', at: { x: 0, z: 0 } } as const
   for (const outfit of [0, 1] as const)
     assert.equal(
-      freeSeat(SEATS, { ...ask, outfit, takenId: null })?.id,
+      freeSeat(SEATS, { ...ask, outfit, taken: [] })?.id,
       `bed-${outfit}`,
     )
 })

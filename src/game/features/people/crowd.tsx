@@ -15,6 +15,9 @@ import { PERSON_ROOM_M, roundOthers, trail } from '../../world/bodies'
 import { PetBody } from '../../world/pet-body'
 import { follow } from '../moves/movement'
 import { Coin } from '../sleep/town'
+import { servedAs } from '../drinks/items'
+import ServedDrink from '../drinks/things'
+import { REGULAR_SEAT, TABLE } from '../friday/places'
 import { Bubble } from './bubble'
 import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import type { EGG_SPOTS } from './eggs'
@@ -36,6 +39,9 @@ type Drink = {
 }
 
 const SIPPING_S = { every: 9, takes: 2.6 }
+const TOAST_EVERY_S = 15
+const GLASS_FROM_MIDDLE_M = 0.18
+const SITTING_LOWER_M = 0.3
 const COIN_ABOVE_EYES_M = 0.75 - 1.3
 
 const MAX_BODIES_DRAWN = 5
@@ -193,6 +199,8 @@ function Somebody({
   const doing = useRef<ReturnType<typeof gesture>>(null)
   const shown = useRef<{ x: number; z: number } | null>(null)
   const isTalking = speech !== null
+  const [sits, setSits] = useState(false)
+  const [toasts, setToasts] = useState(false)
   useEffect(() => () => void catchUp(id), [id])
   useEffect(() => {
     if (!isTalking) return
@@ -217,6 +225,10 @@ function Somebody({
       isBlocked: isBlocked(bodyOf(id)),
     })
     const { x, z, turn, does, round, waits } = body
+    if (sits !== Boolean(body.sits)) setSits(Boolean(body.sits))
+    const lifts =
+      body.sits === true && body.at % TOAST_EVERY_S < SIPPING_S.takes
+    if (toasts !== lifts) setToasts(lifts)
     body.facing =
       waits && (isNear || isTalking || watches)
         ? Math.atan2(watcher().x - x, watcher().z - z)
@@ -229,10 +241,14 @@ function Somebody({
       : waits
         ? null
         : does
-    doing.current =
-      gesture(seconds) ??
-      (watches === 'calls' ? ON_THE_PHONE : null) ??
-      (own && { id: own, count: -1 - round })
+    doing.current = body.sits
+      ? {
+          id: lifts ? 'sit-drink' : 'sit',
+          count: 0,
+        }
+      : (gesture(seconds) ??
+        (watches === 'calls' ? ON_THE_PHONE : null) ??
+        (own && { id: own, count: -1 - round }))
     shown.current = trail(
       shown,
       PERSON_ROOM_M,
@@ -240,7 +256,11 @@ function Somebody({
       body,
       seconds * MAX_SIDESTEP_SPEED,
     )
-    over.current?.position.set(shown.current.x, 0, shown.current.z)
+    over.current?.position.set(
+      shown.current.x,
+      body.sits ? -SITTING_LOWER_M : 0,
+      shown.current.z,
+    )
     if (ears.current) ears.current.rotation.y = body.facing
   })
   return (
@@ -255,14 +275,30 @@ function Somebody({
             z,
             speed,
             turn: facing,
+            seat: sits ? REGULAR_SEAT : null,
             crouching: false,
             doing: doing.current,
             mood: isMad ? 'furious' : faceFor(watches),
           }
         }}
-        carrying={watches === 'calls' ? null : (drink?.itemId ?? null)}
+        carrying={
+          sits
+            ? toasts
+              ? servedAs('beer')
+              : null
+            : watches === 'calls'
+              ? null
+              : (drink?.itemId ?? null)
+        }
         who={shown}
       />
+      {sits && !toasts && (
+        <group
+          position={[TABLE.x - GLASS_FROM_MIDDLE_M, TABLE.top, bodyOf(id).z]}
+        >
+          <ServedDrink id="beer" />
+        </group>
+      )}
       <group ref={over}>
         {isMad && (
           <group ref={ears}>

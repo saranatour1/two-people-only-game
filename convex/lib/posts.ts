@@ -103,37 +103,6 @@ export async function movePost(ctx: MutationCtx, row: Row): Promise<void> {
   })
 }
 
-export async function gatherPost(ctx: MutationCtx, row: Row): Promise<void> {
-  if (isOld(row)) {
-    if (row.type !== 'post') return
-    const comments = await countComments(ctx, writtenIn(row)!)
-    if (comments === row.comments) return
-    await commentCount.reset(ctx, row._id)
-    await ctx.db.patch('posts', row._id, { comments })
-    return
-  }
-  const { _id, _creationTime: at, userId, townspersonId, ...rest } = row
-  const { text, score, hidden, postId, replyToId } = rest
-  const { name } = writtenIn(row)!
-  const written = {
-    ...{ name, text, score, hidden, at },
-    author: userId
-      ? { kind: 'player' as const, id: userId }
-      : { kind: 'townsperson' as const, id: townspersonId! },
-  }
-  if (postId) {
-    const answered = replyToId && (await writtenAt(ctx, replyToId))
-    const to = answered ? answered.name : undefined
-    await ctx.db.replace('posts', _id, {
-      ...{ type: 'comment', postId, to, ...written },
-    })
-    return
-  }
-  const comments = await commentCount.count(ctx, _id)
-  await commentCount.reset(ctx, _id)
-  await ctx.db.replace('posts', _id, { type: 'post', comments, ...written })
-}
-
 export const reportIn = (
   report: OldReport | NewReport,
 ): Pick<NewReport, 'postId' | 'householdId' | 'userId'> =>
@@ -151,15 +120,4 @@ export async function moveReport(
 ): Promise<void> {
   if ('by' in report)
     await ctx.db.replace('reports', report._id, reportIn(report))
-}
-
-export async function gatherReport(
-  ctx: MutationCtx,
-  report: Doc<'reports'>,
-): Promise<void> {
-  if ('by' in report) return
-  const { postId, householdId, userId } = report
-  await ctx.db.replace('reports', report._id, {
-    ...{ postId, flat: householdId, by: userId },
-  })
 }
