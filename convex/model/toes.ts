@@ -1,6 +1,5 @@
 import { v } from 'convex/values'
 import { requireHome } from '../lib/access'
-import { writerOf } from '../lib/diary'
 import { mutation } from '../lib/functions'
 import { MAX_HEALTH } from '../lib/health'
 import { logEvent } from '../lib/house'
@@ -27,7 +26,7 @@ const stub = mutation({
     const known = latest.some(
       (line) =>
         line.kind === 'toe' &&
-        writerOf(line) === user._id &&
+        line.userId === user._id &&
         Date.now() - line._creationTime < DIARY_LINE_EVERY_MS,
     )
     if (!known)

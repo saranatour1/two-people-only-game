@@ -408,10 +408,15 @@ export function useKeys(
       } else if (!event.repeat && event.code === 'KeyE') {
         event.preventDefault()
         onUse()
-      } else if (!event.repeat && event.code === 'KeyQ') onDrop()
-      else if (!event.repeat && event.code === 'KeyM') onMap()
+      } else if (!event.repeat && event.code === 'KeyQ') {
+        if (!ride) onDrop()
+      } else if (!event.repeat && event.code === 'KeyM') onMap()
       else if (!event.repeat && event.code === 'KeyP') onPhone()
-      else if (!event.repeat && event.code === 'KeyT') {
+      else if (
+        event.code === 'KeyT' ||
+        (event.key === 'Enter' && !isButton(event.target))
+      ) {
+        if (event.repeat || event.defaultPrevented) return
         event.preventDefault()
         onWrite()
       } else if (!event.repeat && event.code === 'KeyR') onSwap()

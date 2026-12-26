@@ -7,6 +7,7 @@ import type { Additions, FeatureGame } from '../feature'
 import { MessageIcon } from '../trouble/icons'
 import { useNews } from '../use-news'
 import { Chat } from './chat'
+import { createDrafts } from './drafts'
 import { otherThan } from './rooms'
 import type { Room, Talk } from './rooms'
 
@@ -56,7 +57,7 @@ export function useMessages(game: FeatureGame | null): Additions | null {
     game && shown !== 'town' ? {} : 'skip',
   )
   const fresh = useNews(unread && unread.latest)
-  const drafts = useRef(new Map<string, string>())
+  const [drafts] = useState(createDrafts)
   const box = useRef<HTMLInputElement>(null)
   const wantsToWrite = useRef(false)
   const [, redraw] = useState(0)

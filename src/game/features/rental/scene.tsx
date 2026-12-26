@@ -29,12 +29,16 @@ import { isBottleBag } from '../feature'
 import { roughAt } from '../driving/roads'
 import { POST } from './places'
 import { forkTurn, pedalAt, riderOf } from './riders'
-import { BASKET, BRAND_COLOR, FRAMES, piecesOf } from './shape'
+import { BASKET, BRAND_COLOR, FRAMES, REAR_RACK, piecesOf } from './shape'
 import { whirr } from './sound'
 
 const RIDES_DRAWN_WITHIN_M = 130
 const EARSHOT = 26
-const LEAN_ON_STAND: Record<Kind, number> = { 'e-bike': 0.09, 'e-scooter': 0.1 }
+const LEAN_ON_STAND: Record<Kind, number> = {
+  'e-bike': 0.09,
+  'e-scooter': 0.1,
+  bike: 0.06,
+}
 
 function surface() {
   const material = new MeshStandardMaterial({ vertexColors: true })
@@ -90,7 +94,7 @@ const poster = () =>
     pen.font = `italic 900 150px ${FONT}`
     pen.fillText(BRAND, 250, 130, 450)
     pen.font = `700 44px ${FONT}`
-    Object.values(KINDS).forEach(({ name, unlock }, row) => {
+    ;[KINDS['e-bike'], KINDS['e-scooter']].forEach(({ name, unlock }, row) => {
       pen.textAlign = 'left'
       pen.fillText(name, 56, 300 + row * 76)
       pen.textAlign = 'right'
@@ -121,9 +125,11 @@ const paint = () =>
     pen.fillText(BRAND, 512, 456)
   })
 
-const LABELS: Record<
-  Kind,
-  { at: readonly [number, number, number]; size: readonly [number, number] }
+const LABELS: Partial<
+  Record<
+    Kind,
+    { at: readonly [number, number, number]; size: readonly [number, number] }
+  >
 > = {
   'e-bike': { at: [0.0705, 0.37, -0.51], size: [0.24, 0.09] },
   'e-scooter': { at: [0.0905, 0.112, -0.03], size: [0.066, 0.02] },
@@ -185,7 +191,9 @@ const away = (at: { x: number; z: number }) =>
   Math.hypot(at.x - watcher().x, at.z - watcher().z)
 
 function Names({ kind }: { kind: Kind }) {
-  const { at, size } = LABELS[kind]
+  const label = LABELS[kind]
+  if (!label) return null
+  const { at, size } = label
   return [1, -1].map((side) => (
     <mesh
       key={side}
@@ -200,7 +208,7 @@ function Names({ kind }: { kind: Kind }) {
 
 function useShade(kind: Kind) {
   const shade = useMemo(() => {
-    const long = kind === 'e-bike' ? 1.9 : 1.3
+    const long = kind === 'e-scooter' ? 1.3 : 1.9
     const made = makeShade(0.6, long)
     made.mesh.renderOrder = 4
     return made
@@ -211,6 +219,15 @@ function useShade(kind: Kind) {
   }, [shade])
   return shade.mesh
 }
+
+export const Bike = () => (
+  <mesh
+    geometry={piecesOf('bike').whole}
+    material={materials().surface}
+    castShadow
+    receiveShadow
+  />
+)
 
 export function Parked({ kind, x, z, turn }: Vehicle) {
   const root = useRef<Group>(null)
@@ -355,6 +372,11 @@ export function Ridden({
           <sphereGeometry args={[0.014, 10, 8]} />
         </mesh>
         <Names kind={kind} />
+        {carrying && kind === 'bike' && (
+          <group position={[0, REAR_RACK.up, REAR_RACK.ahead]} scale={0.72}>
+            <Held itemId={carrying} />
+          </group>
+        )}
         <group ref={fork} matrixAutoUpdate={false}>
           <mesh geometry={pieces.fork} {...solid} />
           <mesh

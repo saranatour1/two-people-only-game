@@ -79,7 +79,8 @@ export function whirr(
   }
   const { audio, out, motor, clicks, tyres } = engine
   const now = audio.currentTime
-  const isBike = kind === 'e-bike'
+  const isBike = kind !== 'e-scooter'
+  const isElectric = kind !== 'bike'
   const fast = Math.abs(speed)
   const turns = Math.min(1, fast / 1.2)
   const works = Math.min(1, Math.max(0, 0.35 + push * 0.3))
@@ -91,7 +92,8 @@ export function whirr(
     0.1,
   )
   motor.loudness.setTargetAtTime(
-    turns *
+    Number(isElectric) *
+      turns *
       (isBike
         ? 0.3 * pedals * (0.6 + works * 0.6)
         : 0.38 * (0.6 + works * 0.6)),
@@ -120,12 +122,14 @@ export function whirr(
 }
 
 export const ring = () => play('bike-bell', { volume: 0.26 })
-export function unlocked(volume = 1) {
+export function unlocked(kind: Kind, volume = 1) {
+  if (kind === 'bike') return play('kickstand-up', { volume: 0.5 * volume })
   play(beeps, { volume: 0.22 * volume })
   play('kickstand-up', { volume: 0.5 * volume, after: 0.45 })
 }
-export function handedBack(volume = 1) {
+export function handedBack(kind: Kind, volume = 1) {
   play('kickstand-down', { volume: 0.5 * volume })
+  if (kind === 'bike') return
   play(beeps, { volume: 0.16 * volume, after: 0.55, speed: 0.8 })
 }
 export const bump = (hard: number) =>

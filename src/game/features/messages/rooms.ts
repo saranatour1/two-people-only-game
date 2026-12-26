@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { Drafts } from './drafts'
 
 export type Room = 'home' | 'town'
 
@@ -7,7 +7,7 @@ export type Talk = {
   partner: { id: string; name: string } | null
   unread: number
   hasTownNews: boolean
-  drafts: RefObject<Map<string, string>>
+  drafts: Drafts
   onSelect: (room: Room) => void
   onShown: (room: Room | null) => void
   onRead: Record<Room, (at: number) => void>

@@ -327,15 +327,15 @@ export const LockSheet = ({
 export function BikeSheet({
   bike,
   atBike,
-  riding,
-  rider,
+  has,
+  partnerName,
   choices,
   onClose,
 }: {
   bike: BikeNews
   atBike: boolean
-  riding: boolean
-  rider: string | null
+  has: 'you ride' | 'you push' | 'they ride' | 'they push' | null
+  partnerName: string
   choices: Choices
   onClose: () => void
 }) {
@@ -343,11 +343,15 @@ export function BikeSheet({
     return (
       <Page title="Your bike is back" onClose={onClose}>
         <p>
-          {riding
-            ? 'Push it home and lock it in front of your house.'
-            : rider
-              ? `${rider} is pushing it home.`
-              : 'It stands where you left it, and it is on your map. Push it home and lock it up.'}
+          {has === 'you ride'
+            ? 'Ride it home, get off at the rack by your front door and lock it.'
+            : has === 'you push'
+              ? 'Push it home and lock it in front of your house.'
+              : has === 'they ride'
+                ? `${partnerName} is riding it.`
+                : has === 'they push'
+                  ? `${partnerName} is pushing it home.`
+                  : 'It stands where you left it, and it is on your map. Ride it home and lock it up.'}
         </p>
       </Page>
     )

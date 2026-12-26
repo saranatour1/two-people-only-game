@@ -22,14 +22,18 @@ import { FRONT_DOOR, JOBS, SIGHTS, jobAt } from '../outdoors/places'
 import type { Stand } from '../outdoors/places'
 import type { Run } from '../use-action'
 import type { House, Me } from '../types'
+import type { Player } from '../use-players'
+import type { Spot } from '../steps'
 import { useNow } from '../use-now'
 import { beside } from '../world/levels'
+import type { Place } from '../world/levels'
 import { useRide, walker } from '../world/walker'
 import { AtWork } from './at-work'
 import { Face } from './face'
-import { card } from './hud'
+import { card, whereIs } from './hud'
 import {
   ArrowIcon,
+  ChevronIcon,
   DiceIcon,
   HomeIcon,
   PinIcon,
@@ -42,6 +46,9 @@ const WALK_MS = 1_500
 const STREET_LOOK: MapPoint = [-20, 0, -8]
 const PARK_LOOK: MapPoint = [PARK.middle.x, 0, PARK.middle.z]
 const NEAREST_M = 2
+const BEHIND_M = 1.2
+const FIRST_SHOWN = 3
+const HOME_DOORS = new Set<Place>(['flat', 'visit', 'stairs', 'jail'])
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SIGHT_ICONS: Record<(typeof SIGHTS)[number]['id'], Icon> = {
@@ -69,6 +76,13 @@ type Goal = {
   stays?: boolean
   go: () => void
 }
+type Someone = Pick<Player, 'id' | 'name' | 'look' | 'second'> & {
+  says: string | null
+  at: Point | null
+  now: () => Point
+  isGoing: boolean
+  go: (() => void) | null
+}
 type Aim = {
   onPointerEnter: () => void
   onPointerLeave: () => void
@@ -81,6 +95,9 @@ export function TownMap({
   house,
   from,
   partnerSpot,
+  players,
+  playerNow,
+  doors,
   outfit,
   pins,
   run,
@@ -92,6 +109,9 @@ export function TownMap({
   house: House
   from: { x: number; z: number } | null
   partnerSpot: { x: number; z: number } | null
+  players: ReadonlyArray<Player> | undefined
+  playerNow: (id: string) => Spot | null
+  doors: Record<Place, { x: number; z: number } | null>
   outfit: 0 | 1
   pins: ReadonlyArray<MapPin>
   run: Run
@@ -156,6 +176,47 @@ export function TownMap({
     return [x, 1, z] as const
   }
   const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
+
+  const isInPark = !from && inPark(walker)
+  const someone = (player: Player): Someone => {
+    const { id, name, look, second, job, doing, isUp, place, step } = player
+    const isFree = isUp && doing.state === 'free'
+    const spot = isFree && place === 'town' && step ? step.spot : null
+    const isTheirPark = spot !== null && inPark(spot)
+    const door = isFree && place && !HOME_DOORS.has(place) ? doors[place] : null
+    const still = job ? jobAt({ name: job }) : (spot ?? door)
+    const at: Point | null = still && [still.x, still.z]
+    return {
+      ...{ id, name, look, second, at },
+      says: isTheirPark
+        ? 'In Heide Park'
+        : whereIs({ doing, online: true, spot: place && { place } }, null, now),
+      now: () => {
+        const live = spot && playerNow(id)
+        return live ? [live.x, live.z] : (at ?? [0, 0])
+      },
+      isGoing: Boolean(spot && (step?.going?.x || step?.going?.z)),
+      go:
+        spot && isTheirPark === isInPark
+          ? () => {
+              const { x, z, turn } = playerNow(id) ?? spot
+              go({
+                x: x - Math.sin(turn) * BEHIND_M,
+                z: z - Math.cos(turn) * BEHIND_M,
+                turn,
+              })
+            }
+          : null,
+    }
+  }
+  const others = (players ?? [])
+    .map(someone)
+    .sort(
+      (one, two) =>
+        Number(two.go !== null) - Number(one.go !== null) ||
+        Number(two.at !== null) - Number(one.at !== null) ||
+        one.name.localeCompare(two.name),
+    )
 
   const added = pins.map(
     ({
@@ -251,7 +312,6 @@ export function TownMap({
       onBlur: leave,
     }
   }
-  const isInPark = !from && inPark(walker)
   const area = isInPark ? PARK : TOWN
 
   return (
@@ -263,7 +323,9 @@ export function TownMap({
         you={you}
         way={way}
         hasList={!shift}
-        isMoving={goingTo !== null || isRiding}
+        isMoving={
+          goingTo !== null || isRiding || others.some(({ isGoing }) => isGoing)
+        }
         waiting={waiting}
       >
         {shown
@@ -277,6 +339,12 @@ export function TownMap({
               away={Boolean(shift)}
             />
           ))}
+        {others.map(
+          (one) =>
+            one.at && (
+              <PlayerToken key={one.id} {...one} away={Boolean(shift)} />
+            ),
+        )}
         {partner && partnerAt && (
           <Token
             name={partner.name}
@@ -303,6 +371,7 @@ export function TownMap({
             'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] touch:portrait:right-4 touch:portrait:bottom-13 touch:portrait:w-auto touch:portrait:max-w-none [@media(max-height:64rem)]:gap-4',
           )}
         >
+          {players && <Players list={others} />}
           {shown.map(([name, goals], group) => (
             <section key={name} aria-label={name}>
               <ul className="grid gap-1.5 [@media(max-height:64rem)]:gap-0.5">
@@ -340,6 +409,132 @@ export function TownMap({
   )
 }
 
+function Players({ list }: { list: ReadonlyArray<Someone> }) {
+  const [showsAll, setShowsAll] = useState(false)
+  const shown = showsAll ? list : list.slice(0, FIRST_SHOWN)
+  return (
+    <section aria-labelledby="players">
+      <h2 id="players" className="px-1.5 pb-1 text-sm font-bold">
+        Players online
+      </h2>
+      {list.length === 0 && (
+        <p className="px-1.5 text-sm text-muted-foreground">
+          Nobody else is playing right now.
+        </p>
+      )}
+      <ul className="grid gap-0.5">
+        {shown.map((one) => (
+          <li key={one.id}>
+            <PlayerRow {...one} />
+          </li>
+        ))}
+      </ul>
+      {list.length > FIRST_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={showsAll}
+          onClick={() => setShowsAll(!showsAll)}
+          className={cn(
+            row,
+            'justify-between text-sm font-semibold hover:bg-muted',
+          )}
+        >
+          {showsAll ? 'Show less' : 'Show more'}
+          <ChevronIcon className={cn('size-5', showsAll && 'rotate-180')} />
+        </button>
+      )}
+    </section>
+  )
+}
+
+function PlayerRow({ name, look, second, says, go }: Someone) {
+  const inside = (
+    <>
+      <Portrait look={look} second={second} className="size-7" />
+      <span className="min-w-0 truncate font-bold">{name}</span>
+      {says && (
+        <span className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">
+          {says}
+        </span>
+      )}
+      {go && (
+        <ChevronIcon className="-ml-1 size-4 shrink-0 -rotate-90 text-muted-foreground" />
+      )}
+    </>
+  )
+  return go ? (
+    <button
+      type="button"
+      title={`Go to ${name}`}
+      onClick={go}
+      className={cn(row, 'hover:bg-muted')}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={row}>{inside}</div>
+  )
+}
+
+const Portrait = ({
+  look,
+  second,
+  className,
+}: Pick<Someone, 'look' | 'second'> & { className: string }) => (
+  <span
+    className={cn(
+      'block shrink-0 overflow-hidden rounded-full',
+      second ? 'bg-second' : 'bg-primary',
+      className,
+    )}
+  >
+    <Face look={look} className="size-full translate-y-0.5" />
+  </span>
+)
+
+function PlayerToken({
+  id,
+  name,
+  look,
+  second,
+  now,
+  go,
+  away,
+}: Someone & { away: boolean }) {
+  const latest = useRef(now)
+  latest.current = now
+  const at = useRef((): MapPoint => {
+    const [x, z] = latest.current()
+    return [x, 1, z]
+  }).current
+  return (
+    <span
+      ref={useMark(`player-${id}`, at, 'token')}
+      {...DRAWABLE}
+      className="absolute top-0 left-0 z-[4] block p-2"
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={away ? undefined : (go ?? undefined)}
+        className={cn(
+          'grid justify-items-center',
+          (away || !go) && 'pointer-events-none',
+        )}
+      >
+        <Portrait look={look} second={second} className="size-9 shadow-md" />
+        <span className="-mt-1 max-w-28 truncate rounded-full bg-card px-2 text-xs leading-5 font-bold text-card-foreground">
+          {name}
+        </span>
+      </button>
+    </span>
+  )
+}
+
+const row =
+  'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 touch:h-11! focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+
 function Row({
   name,
   detail,
@@ -357,7 +552,7 @@ function Row({
       onClick={go}
       {...aim}
       className={cn(
-        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 touch:h-11! focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        row,
         strong
           ? 'bg-accent text-accent-foreground hover:brightness-105'
           : 'hover:bg-muted',

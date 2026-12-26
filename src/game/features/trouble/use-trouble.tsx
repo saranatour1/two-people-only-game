@@ -3,27 +3,30 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { FOLK } from '../../../../convex/lib/people'
+import { NOTHING, isAtRack } from '../../../../convex/lib/rental'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'
 import { FRONT_DOOR, JOBS } from '../../outdoors/places'
 import { besideTracks } from '../../outdoors/rails'
 import { SHARED_PLACES, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { canStand, mover, walker } from '../../world/walker'
+import { canStand, mover, useRide, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { behindRegular } from '../friday/places'
 import { bodyOf } from '../people/folk'
 import { BellIcon, BikeIcon, DropIcon, MessageIcon, WalletIcon } from './icons'
 import {
+  BIKE,
   CALLER,
   CLUE_SPOTS,
-  HIDEOUT_SPOTS,
+  HALF_BIKE_M,
   PARCEL_SPOT,
   PUDDLE_SPOTS,
   RACK,
   WALLETS,
   before,
+  whereStolen,
 } from './places'
 import type { Stand } from './places'
 import type { BikeNews, Choices } from './sheets'
@@ -46,7 +49,6 @@ const StrangeParcel = lazy(async () => ({
   default: (await import('./scene')).StrangeParcel,
 }))
 
-export const BIKE = 'trouble-bike'
 export const parcelFor = (owner: string) => `trouble-parcel-${owner}`
 const isParcel = (item: string | null) => /^trouble-parcel/.test(item ?? '')
 const LOCK = 'lock'
@@ -66,8 +68,6 @@ const standBeside = (you: Stand): Stand => {
   const { x, z } = beside(you, 1)
   return { x, z, turn: you.turn }
 }
-
-const HALF_BIKE_M = 0.9
 
 const isCrowded = (to: { x: number; z: number }) =>
   [FRONT_DOOR, ...Object.values(JOBS)].some((one) => away(one, to) < 32)
@@ -137,6 +137,15 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     'police',
     game ? { householdId: game.house._id } : 'skip',
   )
+  const rental = useHome(
+    'rental',
+    game ? { householdId: game.house._id } : 'skip',
+  )
+  const isRiding = useRide()?.move === 'bike'
+  const there = game?.partner?.spot
+  const isPartnerRiding =
+    there?.place === 'town' && there.gesture?.id === 'bike'
+  const isRidden = isRiding || isPartnerRiding
   const [about, setAbout] = useState<{ id: string; atBike: boolean } | null>(
     null,
   )
@@ -172,7 +181,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
     news !== undefined &&
     ((isParcel(carrying) &&
       !(now?.kind === 'parcel' && parcelFor(now.owner) === carrying)) ||
-      (carrying === BIKE && (!bike?.back || place !== 'town')) ||
+      (carrying === BIKE && (!bike?.back || place !== 'town' || isRidden)) ||
       (isTheirs && game?.outfit === 1))
   const carry = game?.carry
   useEffect(() => {
@@ -221,9 +230,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const id = known?.id ?? ''
   const takeBike = async (pay: boolean) => {
     game.close()
-    if (bike && (await run(() => getBikeBack({ id: bike.id, pay })))) {
-      if (handsFree(carrying)) game.carry(BIKE)
-    }
+    if (bike) await run(() => getBikeBack({ id: bike.id, pay }))
   }
   const nameOf = (person: string) =>
     town?.changed[person]?.name ?? ownerName(person)
@@ -265,17 +272,11 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const lostAt = wallet && !wallet.found ? at(WALLETS, wallet.place) : null
 
   const nextPlace = bike?.places.at(-1)
-  const hideout = bike?.found ? at(HIDEOUT_SPOTS, bike.places.at(-1)!) : null
   const clue =
     nextPlace && bike && !bike.found ? at(CLUE_SPOTS, nextPlace) : null
-  const bikeStands: Stand | null =
-    bike?.back && !somebodyHas(BIKE)
-      ? bike.at
-        ? besideTracks(bike.at, HALF_BIKE_M)
-        : (hideout ?? null)
-      : bike && !bike.back
-        ? (hideout ?? null)
-        : null
+  const isOnTheWay = somebodyHas(BIKE) || isRidden
+  const bikeStands =
+    bike?.found && !(bike.back && isOnTheWay) ? whereStolen(bike) : null
 
   if (free && game.place === 'town') {
     if (lostAt)
@@ -318,11 +319,17 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
           () => void run(() => settleParcel({ id: parcel.id, open: false })),
         )
     }
-    const rack = { ...before({ ...RACK, turn: -Math.PI / 2 }, 0.8), y: 1.3 }
+    const ownBike = { group: 'own-bike', name: 'Your bike' }
+    const rack = {
+      ...before({ ...RACK, turn: -Math.PI / 2 }, 0.8),
+      ...ownBike,
+      y: 1.3,
+    }
     if (!bike) {
+      const { group, name, ...alone } = rack
       if (!news.lock)
         spots.push({
-          ...rack,
+          ...(isAtRack(rental ?? NOTHING, Date.now()) ? rack : alone),
           id: 'trouble-lock',
           label: 'Get a better lock',
           run: () => open(LOCK),
@@ -364,7 +371,9 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       })
     if (bikeStands && bike && handsFree(carrying))
       spots.push({
-        ...(bike.back ? bikeStands : before(bikeStands, 0.8)),
+        ...(bike.back
+          ? { ...bikeStands, ...ownBike }
+          : before(bikeStands, 0.8)),
         id: 'trouble-bike',
         y: 1.4,
         label: bike.back ? 'Push the bike' : 'Look at the bike',
@@ -513,7 +522,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
       <InTown
         wallet={lostAt ?? null}
         owner={owner}
-        bike={!bike ? 'home' : 'gone'}
+        isStolen={Boolean(bike)}
         bikeAt={bikeStands}
         forSale={Boolean(bike?.found && !bike.back)}
         clue={clue ? { id: nextPlace!, at: clue } : null}
@@ -581,8 +590,18 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
         <BikeSheet
           bike={shown as BikeNews}
           atBike={about!.atBike}
-          riding={carrying === BIKE}
-          rider={partnerCarries === BIKE ? partnerName : null}
+          has={
+            isRiding
+              ? 'you ride'
+              : carrying === BIKE
+                ? 'you push'
+                : isPartnerRiding
+                  ? 'they ride'
+                  : partnerCarries === BIKE
+                    ? 'they push'
+                    : null
+          }
+          partnerName={partnerName ?? 'Your partner'}
           choices={choices}
           onClose={game.close}
         />

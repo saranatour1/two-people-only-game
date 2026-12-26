@@ -182,7 +182,8 @@ export default defineSchema({
     boxOnMat: v.boolean(),
   })
     .index('by_householdId', ['householdId'])
-    .index('by_building_and_flat', ['building', 'flat']),
+    .index('by_building_and_flat', ['building', 'flat'])
+    .index('by_lit', ['lit']),
 
   messages: defineTable({
     roomId: v.union(v.id('rooms'), v.null()),
@@ -217,11 +218,9 @@ export default defineSchema({
     money: v.optional(v.number()),
     kind: v.optional(v.string()),
     userId: v.optional(v.id('users')),
-    by: v.optional(v.id('users')),
   })
     .index('by_householdId', ['householdId'])
-    .index('by_userId', ['userId'])
-    .index('by_by', ['by']),
+    .index('by_userId', ['userId']),
 
   posts: defineTable({
     postId: v.optional(v.id('posts')),
