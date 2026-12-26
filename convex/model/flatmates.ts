@@ -22,7 +22,7 @@ const search = mutation({
       user,
       flatmate ? flatmate.name : undefined,
     )
-    if (flatmate) {
+    if (flatmate && !flatmate.householdId) {
       const { _id } = await foundHome(
         ctx,
         sillyPetName(Math.random),

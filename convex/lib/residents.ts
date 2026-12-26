@@ -129,7 +129,7 @@ export async function settleName(
   const name = isRenamed
     ? sillyName(Math.random, taken)
     : (user.name ?? username ?? 'Someone')
-  await ctx.db.patch('users', user._id, { name })
+  if (name !== user.name) await ctx.db.patch('users', user._id, { name })
   return { name, isRenamed }
 }
 

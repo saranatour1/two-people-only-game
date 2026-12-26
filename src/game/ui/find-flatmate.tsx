@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { useEffect, useState } from 'react'
 import type { Renamed } from '../../../convex/lib/names'
+import { useAway } from '../use-away'
 import { useCallWhileClosing } from '../use-call-while-closing'
 import { Card } from './entry'
 import { Paws } from './paws'
@@ -19,9 +20,11 @@ export function FindFlatmate({
   const search = useMutation(api.flatmates.search)
   const stop = useMutation(api.flatmates.stop)
   const callWhileClosing = useCallWhileClosing()
+  const isAway = useAway()
   const [isAlone, setIsAlone] = useState(false)
 
   useEffect(() => {
+    if (isAway) return
     let isAsking = false
     let isOver = false
     const ask = async () => {
@@ -53,14 +56,14 @@ export function FindFlatmate({
       window.removeEventListener('pageshow', askWhenSeen)
       stop().catch(() => undefined)
     }
-  }, [search, stop, callWhileClosing, onRenamed])
+  }, [isAway, search, stop, callWhileClosing, onRenamed])
 
   return (
     <Card
       title="Looking for a flatmate"
       about={
         isAlone
-          ? 'Nobody else is looking right now. When somebody does, you move in together and get a pet. Keep this page open.'
+          ? 'There is nobody to move in with right now. When somebody comes, you get a flat and a pet together. Keep this page open.'
           : null
       }
     >

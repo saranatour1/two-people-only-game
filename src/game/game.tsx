@@ -1186,7 +1186,7 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
-      {home && renamed && !ownSheet && !arriving && (
+      {renamed && !arriving && (home ? !ownSheet : sheet === 'flatmate') && (
         <RenamedSheet renamed={renamed} onClose={() => setRenamed(null)} />
       )}
       {home && !ownSheet && !renamed && !arriving && added.sheet}
