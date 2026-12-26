@@ -783,7 +783,6 @@ export const EGG_SHAPES: Record<string, () => ReactNode> = {
           size={[w, h, d]}
           color="#d6d0c4"
           scan="teddy"
-          glow={0.05}
         />
       ))}
       {[-0.13, 0.13].flatMap((x) =>

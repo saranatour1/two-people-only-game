@@ -14,12 +14,15 @@ const ANSWERS_AFTER_MS = 700
 
 export function useMoments(
   game: FeatureGame | null,
-  onMoment: (eggId: string) => void,
+  found: ReadonlyArray<string> | undefined,
+  onMoment: (eggId: string) => Promise<boolean>,
 ) {
-  const latest = useRef({ game, onMoment })
-  latest.current = { game, onMoment }
+  const latest = useRef({ game, found, onMoment })
+  latest.current = { game, found, onMoment }
+  const isNew = (eggId: string) =>
+    latest.current.found?.includes(eggId) === false
   const place = game?.place
-  const petIsHome = game?.petAt?.at === 'flat'
+  const petIsHome = game?.petAt?.at === 'flat' || game?.petAt?.at === 'lap'
   const partnerIsHere =
     game?.partner?.online === true && game.partner.spot?.place === place
 
@@ -37,7 +40,7 @@ export function useMoments(
         return
       wavedAt = -Infinity
       toot()
-      latest.current.onMoment('train')
+      if (isNew('train')) void latest.current.onMoment('train')
     }, LOOKS_EVERY_MS)
     return () => clearInterval(timer)
   }, [place])
@@ -45,16 +48,22 @@ export function useMoments(
   useEffect(() => {
     if (place !== 'flat' || !petIsHome || !partnerIsHere) return
     let since: number | null = null
+    let isFirstDance = false
     const timer = setInterval(() => {
       const theirs = latest.current.game?.partner?.now()?.gesture?.id
       if (!isDancing(mover.doing?.id) || !isDancing(theirs)) {
         since = null
         return
       }
-      since ??= performance.now()
-      if (performance.now() - since < DANCE_LASTS_MS) return
-      clearInterval(timer)
-      latest.current.onMoment('dance')
+      if (since === null) {
+        since = performance.now()
+        isFirstDance = isNew('dance')
+      }
+      if (!isFirstDance || performance.now() - since < DANCE_LASTS_MS) return
+      isFirstDance = false
+      void latest.current.onMoment('dance').then((isTold) => {
+        if (!isTold) since = null
+      })
     }, LOOKS_EVERY_MS)
     return () => clearInterval(timer)
   }, [place, petIsHome, partnerIsHere])
@@ -68,7 +77,7 @@ export function useMoments(
       timers.add(
         setTimeout(() => {
           call(species, 0.8)
-          latest.current.onMoment('accent')
+          if (isNew('accent')) void latest.current.onMoment('accent')
         }, ANSWERS_AFTER_MS),
       )
     })

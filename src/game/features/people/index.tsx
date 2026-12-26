@@ -184,15 +184,19 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
 
   const looksOut = useLooksOut()
   const found = town?.eggs.includes('window')
-  const notice = useRef<() => Promise<void>>(null)
+  const notice = useRef<() => Promise<unknown>>(null)
   useEffect(() => {
     if (!looksOut || found !== false) return
     const timer = setTimeout(() => void notice.current?.(), NOTICES_MS)
     return () => clearTimeout(timer)
   }, [looksOut, found])
 
-  const discover = useRef<(eggId: string) => void>(null)
-  useMoments(game, (eggId) => discover.current?.(eggId))
+  const discover = useRef<(eggId: string) => Promise<boolean>>(null)
+  useMoments(
+    game,
+    town?.eggs,
+    async (eggId) => (await discover.current?.(eggId)) ?? false,
+  )
   const hasGnome = town?.eggs.includes('gnome') ?? false
   const gnomeLeft = useRef(false)
   if (game && game.place !== 'town') gnomeLeft.current = hasGnome
@@ -511,7 +515,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }
 
   const look = (eggId: string) => async () => {
-    if (!(await run(() => findOne({ eggId })))) return
+    if (!(await run(() => findOne({ eggId })))) return false
     const found = new Set([...town.eggs, eggId]).size
     const text = withFlatsNames(findEgg(eggId)!.found, town.changed)
     setNote(
@@ -519,11 +523,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         ? `${text} That was the last one. You see everything. Grandma is worried about her job.`
         : `${text} ${found}\u00a0of\u00a0${EGGS.length}`,
     )
+    return true
   }
 
-  discover.current = (eggId) => {
-    if (!town.eggs.includes(eggId)) void look(eggId)()
-  }
+  discover.current = async (eggId) => isFree && look(eggId)()
 
   const { x: herX, z: herZ } = bodyOf('grandma')
   const seesYou =
