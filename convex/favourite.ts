@@ -20,8 +20,9 @@ import {
   soothed,
   withPetMood,
 } from './lib/petAnger'
-import { residentsOf, usersIn } from './lib/residents'
+import { residentsOf } from './lib/residents'
 import { homeQuery, homeView } from './lib/homeView'
+import { usersIn } from './lib/users'
 
 type Home = Doc<'households'>
 

@@ -14,6 +14,7 @@ import { residentsOf } from './lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import type { Spotted } from './lib/sessions'
 
 type Home = NonNullable<Doc<'households'>['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]
@@ -67,7 +68,7 @@ export const hooks: Hooks<'doner'> = {
 export async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
-  user: Doc<'users'>,
+  user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== user._id)

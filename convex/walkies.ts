@@ -27,8 +27,11 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/walkies'
 import type { Ends, Happening, Lost, Walk } from './lib/walkies'
 import { refresh } from './sleep'
-import { playerWithSpot } from './lib/sessions'
+import {} from './lib/sessions'
 import { homeQuery, homeView } from './lib/homeView'
+import { playerOf, playerWithSpot } from './lib/users'
+import type { Player } from './lib/users'
+import type { Spotted } from './lib/sessions'
 
 type Household = Doc<'households'>
 type Home = Infer<typeof rules.home>
@@ -109,7 +112,7 @@ async function setOut(
   )
 }
 
-const spotOf = ({ spot }: Doc<'users'>) => spot && { x: spot.x, z: spot.z }
+const spotOf = ({ spot }: Spotted) => spot && { x: spot.x, z: spot.z }
 
 export const start = mutation({
   args: { how: rules.howValidator },
@@ -134,7 +137,7 @@ async function endWalk(
   ctx: MutationCtx,
   household: Household,
   walk: Walk,
-  walker: Doc<'users'> | null,
+  walker: Player | null,
 ) {
   const now = Date.now()
   if (walk.now?.kind === 'pile' && !walk.now.ends && walker?.online)
@@ -177,7 +180,7 @@ export const comeHome = mutation({
     const { user, household } = await requireHousehold(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (walk?.id === id && walk.by === user._id)
-      await endWalk(ctx, household, walk, user)
+      await endWalk(ctx, household, walk, await playerOf(ctx, user._id))
     return null
   },
 })
@@ -586,7 +589,7 @@ export const find = mutation({
 async function besideMe(
   ctx: MutationCtx,
   household: Household,
-  user: Doc<'users'>,
+  user: Spotted,
   metres: number,
 ) {
   const partner = (await residentsOf(ctx, household._id)).find(

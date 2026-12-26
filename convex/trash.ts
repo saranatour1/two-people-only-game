@@ -8,11 +8,11 @@ import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { withFlatsNames } from './lib/people'
-import { usersIn } from './lib/residents'
 import * as rules from './lib/trash'
 import { payable } from './lib/trouble'
 import { jobDone } from './settle'
 import { homeQuery, homeView } from './lib/homeView'
+import { playersIn } from './lib/users'
 
 export const hooks: Hooks<'trash'> = {}
 
@@ -102,7 +102,7 @@ export const inspect = internalMutation({
     if (!household || trash?.checkAt !== checkAt || !trash.wrong?.length)
       return null
     const now = Date.now()
-    const residents = await usersIn(ctx, householdId)
+    const residents = await playersIn(ctx, householdId)
     const someoneIsUp = residents.some(
       (one) => one.online && doingOf(one, household, now).state === 'free',
     )

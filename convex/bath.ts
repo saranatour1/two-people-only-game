@@ -17,6 +17,7 @@ import { findPetLook } from './lib/petLooks'
 import { jobDone } from './settle'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import type { User } from './lib/users'
 
 type Home = Doc<'households'>
 
@@ -48,7 +49,7 @@ function requireWash(household: Home): rules.Wash {
 async function scratch(
   ctx: MutationCtx,
   household: Home,
-  user: Doc<'users'>,
+  user: User,
 ): Promise<'hurt' | 'down'> {
   const now = Date.now()
   const who = { userId: user._id, householdId: household._id }

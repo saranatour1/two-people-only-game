@@ -13,18 +13,13 @@ import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { isExpired } from './lib/joinCode'
-import { blobLook, lookValidator } from './lib/look'
+import { lookValidator } from './lib/look'
 import { isAd, renamedValidator, sillyPetName } from './lib/names'
 import { begunIn } from './lib/parked'
 import { findPetLook } from './lib/petLooks'
-import {
-  findByCode,
-  freshJoinCode,
-  moveIn,
-  moveOut,
-  usersIn,
-} from './lib/residents'
+import { findByCode, freshJoinCode, moveIn, moveOut } from './lib/residents'
 import { rollTastes } from './lib/tastes'
+import { lookOf, playersIn, userOf, usersIn } from './lib/users'
 import {
   bellValidator,
   deliveryValidator,
@@ -256,7 +251,7 @@ export async function houseOf(
   ctx: QueryCtx,
   house: Doc<'households'>,
 ): Promise<Infer<typeof houseValidator>> {
-  const players = await usersIn(ctx, house._id)
+  const players = await playersIn(ctx, house._id)
   const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
     _id: house._id,
@@ -289,13 +284,15 @@ export async function houseOf(
     begun: begunIn(house),
     arrived: arrivedIn(house),
     fresh: freshIn(house),
-    players: players.map((player) => ({
-      _id: player._id,
-      name: player.name ?? 'Someone',
-      online: player.online ?? false,
-      shift: player.shift ?? null,
-      look: blobLook(player.look),
-    })),
+    players: await Promise.all(
+      players.map(async ({ _id, name, online, shift }) => ({
+        _id,
+        name: name ?? 'Someone',
+        online,
+        shift: shift ?? null,
+        look: await lookOf(ctx, _id),
+      })),
+    ),
   }
 }
 
@@ -304,7 +301,7 @@ export const current = query({
   returns: v.union(v.null(), houseValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
-    const user = userId && (await ctx.db.get('users', userId))
+    const user = userId && (await userOf(ctx, userId))
     const house =
       user &&
       user.householdId &&

@@ -15,6 +15,7 @@ import { dutyText } from './lib/settle'
 import * as rules from './lib/sleepwalk'
 import { withTasteForNewFoods } from './lib/tastes'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
+import { playerOf } from './lib/users'
 import { jobDone } from './settle'
 import { patchSleeper } from './sleep'
 import { worldTotals } from './stats'
@@ -80,7 +81,7 @@ const flatOf = (home: Home) => ({
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
     ctx.db.get('households', householdId),
-    ctx.db.get('users', userId),
+    playerOf(ctx, userId),
   ])
   if (!household || user?.householdId !== householdId) return null
   if (doingOf(user, household, Date.now()).state !== 'asleep') return null

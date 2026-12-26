@@ -1,11 +1,13 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError } from 'convex/values'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { REFUSALS, doingOf } from './doing'
 import { closedNow } from './hours'
 import type { OpensId } from './hours'
 import { withSpot } from './sessions'
+import { userOf, withShift } from './users'
+import type { User } from './users'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
@@ -13,11 +15,9 @@ export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   return userId
 }
 
-export async function requireUser(
-  ctx: QueryCtx | MutationCtx,
-): Promise<Doc<'users'>> {
+export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<User> {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
+  const user = userId && (await userOf(ctx, userId))
   if (!user) throw new ConvexError('Sign in first.')
   return user
 }
@@ -32,7 +32,8 @@ export async function requireResident(ctx: QueryCtx | MutationCtx) {
 
 export async function requireHousehold(ctx: MutationCtx) {
   const caller = await requireResident(ctx)
-  return { ...caller, user: await withSpot(ctx, caller.user) }
+  const user = await withShift(ctx, caller.user)
+  return { ...caller, user: await withSpot(ctx, user) }
 }
 
 export async function requireHome(ctx: MutationCtx) {
