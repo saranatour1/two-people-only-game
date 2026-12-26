@@ -10,7 +10,7 @@ export const view = homeView((home) => {
       hospitalUntil: player?.hospitalUntil ?? null,
       downAt: player?.downAt ?? null,
       jailUntil: player?.jailUntil ?? null,
-      shiftEndsAt: player?.shiftEndsAt ?? null,
+      shiftEndsAt: home.shiftEnds[_id] ?? null,
       asleepSince: player?.asleepSince ?? null,
       health: player?.health ?? MAX_HEALTH,
     }

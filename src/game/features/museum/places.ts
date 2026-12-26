@@ -144,6 +144,13 @@ export const FOOT_A = { x: 2.4, z: FLIGHT_A.z, turn: Math.PI / 2 }
 export const HEAD_A = { x: -2.75, z: FLIGHT_A.z, turn: -Math.PI / 2 }
 export const FOOT_B = { x: FLIGHT_B.x, z: -2.1, turn: Math.PI }
 export const HEAD_B = { x: FLIGHT_B.x, z: 3.35, turn: Math.PI / 2 }
+export const besideStairs = <Spot extends { x: number; z: number }>(
+  spot: Spot,
+  outfit: 0 | 1,
+): Spot =>
+  spot.x === FLIGHT_B.x
+    ? { ...spot, x: spot.x + 0.9 * outfit }
+    : { ...spot, z: spot.z + 0.9 * outfit }
 
 export const SEATS: ReadonlyArray<Seat> = BENCHES.flatMap(({ x, z }, row) =>
   [-0.45, 0.45].map((side): Seat => ({
