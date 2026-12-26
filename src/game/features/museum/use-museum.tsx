@@ -35,6 +35,7 @@ import {
   HEAD_B,
   JACK,
   LEVELS,
+  besideStairs,
   OUTSIDE_MUSEUM,
   TRAINS,
   fromBoard,
@@ -196,7 +197,13 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
     at: { x: number; z: number },
     to: rules.Floor,
     then: { x: number; z: number; turn: number },
-  ): Spot => ({ id, ...at, y: 1.5, label, run: () => go(to, then) })
+  ): Spot => ({
+    id,
+    ...at,
+    y: 1.5,
+    label,
+    run: () => go(to, besideStairs(then, outfit)),
+  })
 
   const runs = (toy: rules.ToyId) =>
     rules.runShare(state.toys?.[toy], toy, now) !== null

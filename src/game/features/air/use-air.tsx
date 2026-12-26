@@ -1,4 +1,5 @@
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import {
@@ -10,10 +11,12 @@ import {
 } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
 import { useNow } from '../../use-now'
+import { ARMCHAIR } from '../../world/levels'
 import { seatAt } from '../../world/seats'
 import type { Spot } from '../../world/spot'
 import { makeMove, standAt } from '../../world/walker'
 import type { Additions, FeatureGame } from '../feature'
+import { covers } from '../toes/stub'
 import { useNews } from '../use-news'
 import {
   CHAIR,
@@ -142,6 +145,7 @@ export function useAir(game: FeatureGame | null): Additions | null {
       run: game.getUp,
     })
   if (free && !seat && !taken && settled) {
+    const goesTo = chair === 'front' ? 'aside' : 'front'
     const at = {
       ...holdAt(CHAIR[chair]),
       y: 1.75,
@@ -157,7 +161,12 @@ export function useAir(game: FeatureGame | null): Additions | null {
           chair === 'front'
             ? 'Push it out of the way'
             : 'Push it back to the window',
-        run: () => void run(() => moveChair({ aside: chair === 'front' })),
+        run: () =>
+          void run(async () => {
+            if (partner && covers(ARMCHAIR[goesTo], partner.x, partner.z))
+              throw new ConvexError(`${game.partner?.name} is in the way.`)
+            await moveChair({ aside: goesTo === 'aside' })
+          }),
       })
   }
   if (free && !seat) {

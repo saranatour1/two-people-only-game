@@ -372,7 +372,7 @@ function diagnosis(
       bonus
         ? rules.isSilly(shot)
           ? `The receptionist holds your card beside your face, and has to sit down for a moment. Then the others are called in. The check-up is ${formatMoney(bonus)} from the Kasse, laughing included.`
-          : `The receptionist looks at your card, and then at you. It matches, which is rare. The check-up is ${formatMoney(bonus)} from the Kasse.`
+          : `The receptionist looks at your card, and then at you. ${shot ? 'It matches, which is rare.' : 'There is no photo on it yet, so it could be anybody. You are waved through.'} The check-up is ${formatMoney(bonus)} from the Kasse.`
         : '',
       refund
         ? `You also get back the ${formatMoney(refund)} from last time.`

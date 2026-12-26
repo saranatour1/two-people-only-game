@@ -111,7 +111,10 @@ export function windowTurned(
     air: next,
     aired: {
       minutes: Math.round(ms / MINUTE),
-      done: opened.fresh < AIRING_COUNTS_BELOW && fresh >= GOOD_AIR,
+      done:
+        dialOf(air) === 0 &&
+        opened.fresh < AIRING_COUNTS_BELOW &&
+        fresh >= GOOD_AIR,
       bill: wasted
         ? Math.min(MAX_BILL, Math.floor(ms / HEATING_STREET_COSTS_EURO_EVERY))
         : 0,
