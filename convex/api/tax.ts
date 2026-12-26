@@ -1,13 +1,4 @@
 import { taxApi } from '../model/tax'
 
-export const {
-  fill,
-  sort,
-  sign,
-  post,
-  answer,
-  lookAtPet,
-  open,
-
-  receipts,
-} = taxApi
+export const { fill, sort, sign, post, answer, lookAtPet, open, receipts } =
+  taxApi

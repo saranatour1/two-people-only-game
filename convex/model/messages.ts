@@ -220,7 +220,6 @@ export const messagesApi = {
   unread,
   send,
   townPages,
-
   townLatest,
   sendToTown,
 }

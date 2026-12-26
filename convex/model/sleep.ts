@@ -525,6 +525,5 @@ export const sleepApi = {
   cashIn,
   pickUp,
   openPile,
-
   meanwhile,
 }

@@ -310,7 +310,7 @@ The BKK Heidschnucke, which is made up, and its health insurance cards. They exp
 
 - **Everything follows from times** that are stored: when the card expires, when the letter was read, when the photo was sent. `phaseOf` in `convex/lib/insurance.ts` turns them into the next step, so nothing has to run. A card lasts three days, and the first one 40 minutes.
 - **The post** comes to your mailbox on the landing. Other features can use it too: spread `mailboxOf(flat)` from `world/levels.ts` into a spot, and a letter sticks out for as long as the spot is there.
-- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `current` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
+- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `view` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
 - **How you stand counts.** Whoever laughs, dances or turns around in front of the camera is among the three like that. See `posedAs`.
 - **The doctor** heals for free with a valid card and pays a bonus for one check-up per card. Without one it costs €25, which you get back with a new card within the hour. Nothing else happens to anyone with an expired card.
 - **To add a photo**, add it to `shotValidator` and `SHOTS` in `convex/lib/insurance.ts`, and how it is taken to `SETUPS` in `photo.tsx`.

@@ -226,6 +226,5 @@ export const householdsApi = {
   join,
   renewCode,
   leave,
-
   diaryPages,
 }

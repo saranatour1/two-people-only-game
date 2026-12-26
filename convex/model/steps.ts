@@ -37,7 +37,7 @@ const walk = mutation({
   },
 })
 
-export async function partnerOf(ctx: QueryCtx) {
+async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
   return (
     userId && (await partnerStepOf(ctx, userId, await homeIdOf(ctx, userId)))
