@@ -2,7 +2,7 @@ import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { activityOf } from './activities'
 import type { Activity } from './activities'
 import type { Resident } from './features'
-import { moveOldPresence, oldOnlineOf } from './oldPresence'
+import { endOldVisit, moveOldPresence, oldOnlineOf } from './oldPresence'
 
 type Online = Pick<Activity<'online'>, 'endsAt' | 'nextCheckAt'>
 
@@ -42,6 +42,7 @@ export async function endOnline(
   await moveOldPresence(ctx, who.userId)
   const row = await onlineRow(ctx, who)
   if (row) await ctx.db.delete('activities', row._id)
+  await endOldVisit(ctx, who.userId)
   await ctx.db.patch('users', who.userId, { online: false })
 }
 

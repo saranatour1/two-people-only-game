@@ -1,7 +1,7 @@
 import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import type { Spot, Step } from './coordinates'
+import type { Step } from './coordinates'
 import { asRow, coordinatesRow } from './coordinates'
 import { onlineRow } from './online'
 
@@ -37,20 +37,6 @@ export async function oldStepOf(
   return spot ? { spot, going } : null
 }
 
-export async function oldStepAt(
-  ctx: QueryCtx,
-  userId: Id<'users'>,
-  place: Spot['place'],
-): Promise<Step | null> {
-  const row = await ctx.db
-    .query('sessions')
-    .withIndex('by_userId_and_place', (q) =>
-      q.eq('userId', userId).eq('spot.place', place),
-    )
-    .unique()
-  return row?.spot ? { spot: row.spot, going: row.going ?? null } : null
-}
-
 export async function oldOnlineOf(ctx: QueryCtx, userId: Id<'users'>) {
   const user = await ctx.db.get('users', userId)
   if (!user?.online) return null
@@ -63,23 +49,17 @@ export async function moveOldPresence(
   userId: Id<'users'>,
 ): Promise<void> {
   const user = await ctx.db.get('users', userId)
-  if (!user || (await isPresenceMoved(ctx, user))) return
-  const session = await sessionRow(ctx, userId)
-  const { spot, going } = await oldPresence(ctx, user)
-  const coordinates = await coordinatesRow(ctx, userId)
-  if (coordinates && session?.spot)
-    await ctx.db.replace(
-      'coordinates',
-      coordinates._id,
-      asRow(userId, session.spot, session.going),
-    )
-  else if (!coordinates && spot)
-    await ctx.db.insert('coordinates', asRow(userId, spot, going))
+  if (!user) return
+  if (!(await isStepMoved(ctx, userId))) {
+    const step = await oldStepOf(ctx, userId)
+    if (step)
+      await ctx.db.insert('coordinates', asRow(userId, step.spot, step.going))
+  }
+  if (await isOnlineMoved(ctx, user)) return
   await moveOldOnline(ctx, user)
-  if (session) await ctx.db.delete('sessions', session._id)
-  for (const { _id } of await whereaboutsRows(ctx, userId))
-    await ctx.db.delete('whereabouts', _id)
-  await ctx.db.patch('users', userId, { spot: undefined, seenUntil: undefined })
+  const session = await sessionRow(ctx, userId)
+  if (session)
+    await ctx.db.patch('sessions', session._id, { online: undefined })
 }
 
 async function moveOldOnline(ctx: MutationCtx, { _id: userId, ...user }: User) {
@@ -102,16 +82,55 @@ async function moveOldOnline(ctx: MutationCtx, { _id: userId, ...user }: User) {
     })
 }
 
-export async function isPresenceMoved(
+const isStepMoved = async (ctx: QueryCtx, userId: Id<'users'>) =>
+  (await coordinatesRow(ctx, userId)) !== null ||
+  (await oldStepOf(ctx, userId)) === null
+
+async function isOnlineMoved(
   ctx: QueryCtx,
-  { _id: userId, householdId, spot, seenUntil, online = false }: User,
-): Promise<boolean> {
+  { _id: userId, householdId, online = false }: User,
+) {
+  if ((await sessionRow(ctx, userId))?.online !== undefined) return false
   const row = householdId && (await onlineRow(ctx, { userId, householdId }))
-  return (
-    Boolean(row) === online &&
-    !spot &&
-    seenUntil === undefined &&
-    !(await sessionRow(ctx, userId)) &&
-    (await whereaboutsRows(ctx, userId)).length === 0
-  )
+  return Boolean(row) === online
+}
+
+export const isPresenceMoved = async (
+  ctx: QueryCtx,
+  user: User,
+): Promise<boolean> =>
+  (await isStepMoved(ctx, user._id)) && (await isOnlineMoved(ctx, user))
+
+export async function endOldVisit(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  const now = Date.now()
+  const session = await sessionRow(ctx, userId)
+  if (session?.seenUntil && session.seenUntil > now)
+    await ctx.db.patch('sessions', session._id, { seenUntil: now })
+}
+
+export async function forgetOldStep(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  if (!(await oldStepOf(ctx, userId))) return
+  const session = await sessionRow(ctx, userId)
+  if (session)
+    await ctx.db.patch('sessions', session._id, {
+      spot: undefined,
+      going: undefined,
+    })
+  else await ctx.db.insert('sessions', { userId })
+}
+
+export async function forgetOldPresence(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  const session = await sessionRow(ctx, userId)
+  if (session) await ctx.db.delete('sessions', session._id)
+  for (const { _id } of await whereaboutsRows(ctx, userId))
+    await ctx.db.delete('whereabouts', _id)
 }

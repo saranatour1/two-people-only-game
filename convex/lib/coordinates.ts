@@ -4,7 +4,7 @@ import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { goingValidator, spotValidator } from '../schema'
-import { moveOldPresence, oldStepAt, oldStepOf } from './oldPresence'
+import { forgetOldStep, moveOldPresence, oldStepOf } from './oldPresence'
 import { doorTo, doorsAround } from './rooms'
 
 export type Spot = Infer<typeof spotValidator>
@@ -148,8 +148,7 @@ export async function neighboursIn(
             q.eq('userId', userId).eq('place', place),
           )
           .unique()
-        const step = row ? asStep(row) : await oldStepAt(ctx, userId, place)
-        return step && { userId, ...step }
+        return row && { userId, ...asStep(row) }
       }),
     ),
   )
@@ -160,7 +159,7 @@ export async function forgetSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<void> {
-  await moveOldPresence(ctx, userId)
+  await forgetOldStep(ctx, userId)
   const row = await coordinatesRow(ctx, userId)
   if (row) await ctx.db.delete('coordinates', row._id)
 }
