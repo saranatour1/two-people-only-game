@@ -2,7 +2,7 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { STARTING_NEEDS, STARTING_WALLET } from './catalog'
 import { logEvent, scheduleNeedAlarm } from './house'
-import { getHousehold } from './household'
+import { getHousehold, patchHousehold } from './household'
 import type { Household } from './household'
 import type { PetLook } from './petLooks'
 import { freshJoinCode } from './residents'
@@ -23,14 +23,13 @@ export async function foundHome(
     petName,
     wallet: STARTING_WALLET,
     wasted: 0,
-    needs: { food, fun },
-    tastes: rollTastes(Math.random),
-    learned: [],
-    inventory: {},
     boxes: 0,
-    deliveries: [],
-    clock: {},
   })
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    { needs: { food, fun }, tastes: rollTastes(Math.random), clock: {} },
+  )
   await scheduleNeedAlarm(ctx, householdId, 'food', food)
   await scheduleNeedAlarm(ctx, householdId, 'fun', fun)
   return (await getHousehold(ctx, householdId))!

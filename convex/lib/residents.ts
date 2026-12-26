@@ -9,8 +9,7 @@ import { CHECK_IN_LASTS_MS } from './checkIn'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { JOIN_CODE_LASTS_MS } from './joinCode'
-import { isAd, sillyName } from './names'
-import { forgetOldHome } from './oldPlayers'
+import { isSwapped, sillyName } from './names'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
@@ -125,7 +124,7 @@ export async function settleName(
     { userId: user._id },
   )
   const isRenamed =
-    user.name === undefined && username !== null && isAd(username)
+    user.name === undefined && username !== null && isSwapped(username)
   const name = isRenamed
     ? sillyName(Math.random, taken)
     : (user.name ?? username ?? 'Someone')
@@ -184,7 +183,6 @@ export async function moveOut(
   await endOnline(ctx, { userId: user._id, householdId })
   await forgetBedtime(ctx, { userId: user._id, householdId })
   await removeResident(ctx, user._id)
-  await forgetOldHome(ctx, user._id, householdId)
   await storeShift(ctx, user._id, undefined)
   await storeBackup(ctx, user._id, {
     ...kept,

@@ -111,16 +111,7 @@ export function toRows(name: PartName, value: unknown): Array<NewRow> {
   )
 }
 
-const isMoved = (household: Household, name: PartName) =>
-  household[name] === undefined ||
-  (household.movedParts?.includes(name) ?? false)
-
-const partOf = (
-  household: Household,
-  name: PartName,
-  rows: ReadonlyArray<Placed>,
-): unknown => {
-  if (!isMoved(household, name)) return household[name]
+const partOf = (name: PartName, rows: ReadonlyArray<Placed>): unknown => {
   const own = rows.filter(isOf(name))
   if (own.length > 0) return fromRows(name, join(name, own))
   const { empty }: Part = PARTS[name]
@@ -204,9 +195,7 @@ const withoutParts = (household: Changes): Changes =>
   Object.fromEntries(
     Object.entries(household).filter(
       ([name]) =>
-        name !== 'movedParts' &&
-        name !== 'residents' &&
-        !PART_NAMES.includes(name as PartName),
+        name !== 'residents' && !PART_NAMES.includes(name as PartName),
     ),
   )
 
@@ -216,24 +205,17 @@ export const keyOfPart = (householdId: HouseholdId, name: PartName) =>
 const partAt = (key: string) => key.split('/') as [HouseholdId, PartName]
 
 export function withParts<Db extends Reader>(db: Db) {
-  const homes = new Map<string, Household | null>()
-  const homesOnTheWay = new Map<string, Promise<Household | null>>()
+  const homes = new Map<string, Promise<Household | null>>()
   const wholeHomes = new Map<string, Promise<Array<Placed>>>()
   const known = new Map<string, Array<Placed>>()
   const writer = db as unknown as Writer
 
-  const homeAt = async (householdId: HouseholdId) => {
+  const homeAt = (householdId: HouseholdId) => {
     const kept = homes.get(householdId)
-    if (kept !== undefined) return kept
-    const onTheWay =
-      homesOnTheWay.get(householdId) ?? db.get('households', householdId)
-    homesOnTheWay.set(householdId, onTheWay)
-    const household = await onTheWay
-    if (homesOnTheWay.get(householdId) === onTheWay) {
-      homesOnTheWay.delete(householdId)
-      homes.set(householdId, household)
-    }
-    return homes.get(householdId) ?? household
+    if (kept) return kept
+    const household = db.get('households', householdId)
+    homes.set(householdId, household)
+    return household
   }
 
   const rowsAt = async (key: string) => {
@@ -251,9 +233,7 @@ export function withParts<Db extends Reader>(db: Db) {
   const get = async (table: string, id: string) => {
     if (table === 'households') {
       homes.delete(id)
-      homesOnTheWay.delete(id)
-      const household = await homeAt(id as HouseholdId)
-      return household && withoutParts(household)
+      return await homeAt(id as HouseholdId)
     }
     if (table === 'wholeHomes') {
       const rows = rowsOfHome(db, partAt(id)[0])
@@ -262,28 +242,16 @@ export function withParts<Db extends Reader>(db: Db) {
       return null
     }
     if (table !== 'parts') return await db.get(table as never, id as never)
-    const [householdId, name] = partAt(id)
-    const household = await homeAt(householdId)
-    if (!household) return null
-    const rows = isMoved(household, name) ? await rowsAt(id) : []
-    return { value: partOf(household, name, rows) }
+    return { value: partOf(partAt(id)[1], await rowsAt(id)) }
   }
 
   const patchPart = async (key: string, value: unknown) => {
     const [householdId, name] = partAt(key)
-    const found = await homeAt(householdId)
-    if (!found) throw new Error('This home is gone.')
+    if (!(await homeAt(householdId))) throw new Error('This home is gone.')
     const rows = await rowsAt(key)
     known.delete(key)
     wholeHomes.delete(householdId)
-    const household = homes.get(householdId) ?? found
-    const isOld = !isMoved(household, name)
-    const movedParts = [...(household.movedParts ?? []), name]
-    if (isOld) homes.set(householdId, { ...household, movedParts })
-    await Promise.all([
-      storeRows(writer, householdId, rows, placedRows(name, value)),
-      isOld && writer.patch('households', householdId, { movedParts }),
-    ])
+    await storeRows(writer, householdId, rows, placedRows(name, value))
   }
 
   const patch = async (table: string, id: string, change: Changes) =>
@@ -293,7 +261,6 @@ export function withParts<Db extends Reader>(db: Db) {
 
   const forget = () => {
     homes.clear()
-    homesOnTheWay.clear()
     wholeHomes.clear()
     known.clear()
   }
@@ -318,18 +285,6 @@ export function withParts<Db extends Reader>(db: Db) {
       )
   }
 
-  const insert = async (table: string, value: Changes) => {
-    if (table !== 'households')
-      return await writer.insert(table as never, value as never)
-    const householdId = await writer.insert(
-      'households',
-      withoutParts(value) as never,
-    )
-    for (const name of PART_NAMES)
-      await storeRows(writer, householdId, [], placedRows(name, value[name]))
-    return householdId
-  }
-
   const remove = async (table: string, id: string) => {
     if (table === 'households') {
       forget()
@@ -340,52 +295,7 @@ export function withParts<Db extends Reader>(db: Db) {
   }
 
   return {
-    db: { ...db, get, insert, patch, replace, delete: remove } as unknown as Db,
+    db: { ...db, get, patch, replace, delete: remove } as unknown as Db,
     forget,
   }
-}
-
-const tidied = (value: unknown, forgets: ReadonlyArray<string>): unknown => {
-  if (Array.isArray(value)) return value.map((one) => tidied(one, forgets))
-  if (typeof value !== 'object' || value === null) return value
-  const kept = Object.entries(value)
-    .filter(([name]) => !forgets.includes(name))
-    .map(([name, one]) => [name, tidied(one, forgets)] as const)
-    .filter(
-      ([, one]) =>
-        one !== undefined &&
-        !(typeof one === 'object' && one && Object.keys(one).length === 0),
-    )
-    .sort(([one], [other]) => (one < other ? -1 : 1))
-  return Object.fromEntries(kept)
-}
-
-export const isSameValue = (
-  one: unknown,
-  other: unknown,
-  forgets: ReadonlyArray<string> = [],
-): boolean =>
-  JSON.stringify(tidied(one ?? {}, forgets)) ===
-  JSON.stringify(tidied(other ?? {}, forgets))
-
-export const isWhollyMoved = (household: Household): boolean =>
-  PART_NAMES.every((name) => isMoved(household, name))
-
-export async function moveParts(
-  { db }: MutationCtx,
-  household: Household,
-): Promise<void> {
-  const stored = await rowsOfHome(db, household._id)
-  const left = PART_NAMES.filter((name) => !isMoved(household, name))
-  if (left.length === 0) return
-  for (const name of left) {
-    const value = partOf(household, name, stored)
-    const rows = placedRows(name, value)
-    const { forgets }: Part = PARTS[name]
-    if (!isSameValue(value, fromRows(name, join(name, rows)), forgets))
-      throw new Error(`${name} of ${household._id} would change by moving.`)
-    await storeRows(db, household._id, stored.filter(isOf(name)), rows)
-  }
-  const movedParts = [...(household.movedParts ?? []), ...left]
-  await db.patch('households', household._id, { movedParts })
 }

@@ -6,14 +6,14 @@ import { requireHome, requireResident } from '../lib/access'
 import { windowOf } from '../lib/air'
 import { HOLD_MS, heldAt, heldSpot } from '../lib/care'
 import { MEAL_DOES, cookedName } from '../lib/cooking'
-import { doingOf } from '../lib/doing'
+import { doingOf, doingOnceBack } from '../lib/doing'
 import { msUntilHungry } from '../lib/doner'
 import type { Resident } from '../lib/features'
 import { mutation, query } from '../lib/functions'
 import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import { FOOD, eatenFrom, stockOf, withStock } from '../lib/kitchen'
-import { petPlace, requirePet, washOf } from '../lib/pet'
+import { petPlace, requirePet } from '../lib/pet'
 import { findPetLook } from '../lib/petLooks'
 import { heal } from '../lib/players'
 import { residentsOf } from '../lib/residents'
@@ -264,12 +264,11 @@ const people = query({
     if (!inside) return null
     const { residents, guests } = await otherPeopleInside(ctx, inside)
     const host = await readAlso(ctx, inside.host, 'players')
-    const now = Date.now()
     const hosts = await Promise.all(
       residents.map(async (userId, resident) => {
         const user = await playerOf(ctx, userId)
         if (!user) return []
-        const { state } = doingOf(user, host, now)
+        const { state, awayUntil } = doingOnceBack(user, host)
         if (state !== 'free' && state !== 'asleep') return []
         return [
           {
@@ -278,6 +277,7 @@ const people = query({
             resident,
             look: await lookOf(ctx, userId),
             isHost: true,
+            awayUntil,
             inBed: state === 'asleep' || !user.online,
           },
         ]
@@ -295,6 +295,7 @@ const people = query({
             resident: Math.max(0, home.residents.indexOf(userId)),
             look: await lookOf(ctx, userId),
             isHost: false,
+            awayUntil: 0,
             inBed: false,
           },
         ]
@@ -342,7 +343,7 @@ const room = query({
     const { care, needs } = host
     const { stock, table, pan, meal, dirty, greasy } = host.kitchen ?? {}
     const petAt = petPlace(host)
-    const wash = washOf(host, Date.now())
+    const wash = petAt.at === 'flat' ? host.bath?.now : undefined
     return {
       boxes: host.boxes,
       floorBox: host.floorBox ?? null,
