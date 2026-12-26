@@ -8,7 +8,7 @@ import { rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { doingOf, isGone } from './lib/doing'
 import { wages } from './lib/family'
-import type { NeedName } from './lib/catalog'
+import type { NeedName, ShiftId } from './lib/catalog'
 import {
   DELIVERY_MS,
   FULL_LEVEL,
@@ -364,32 +364,36 @@ export const pickUpBox = mutation({
   },
 })
 
+export async function goToWork(ctx: MutationCtx, shiftId: ShiftId) {
+  const { user, household, name } = await requireHome(ctx)
+  const closed = jobClosed(shiftId, Date.now())
+  if (closed) throw new ConvexError(`${closed}.`)
+  const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
+  const endsAt = Date.now() + shift.durationMs
+  await setShift(ctx, user._id, {
+    name: shift.name,
+    pay: wages(shift.pay, user._id, household),
+    gross: shift.pay,
+    endsAt,
+  })
+  await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
+    userId: user._id,
+    householdId: household._id,
+    endsAt,
+  })
+  await logEvent(ctx, household._id, `${name} went to work: ${shift.name}.`, {
+    kind: 'shift',
+    by: user._id,
+  })
+}
+
 export const startShift = mutation({
   args: {
     shiftId: v.union(...SHIFTS.map(({ id }) => v.literal(id))),
   },
   returns: v.null(),
   handler: async (ctx, { shiftId }) => {
-    const { user, household, name } = await requireHome(ctx)
-    const closed = jobClosed(shiftId, Date.now())
-    if (closed) throw new ConvexError(`${closed}.`)
-    const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
-    const endsAt = Date.now() + shift.durationMs
-    await setShift(ctx, user._id, {
-      name: shift.name,
-      pay: wages(shift.pay, user._id, household),
-      gross: shift.pay,
-      endsAt,
-    })
-    await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
-      userId: user._id,
-      householdId: household._id,
-      endsAt,
-    })
-    await logEvent(ctx, household._id, `${name} went to work: ${shift.name}.`, {
-      kind: 'shift',
-      by: user._id,
-    })
+    await goToWork(ctx, shiftId)
     return null
   },
 })

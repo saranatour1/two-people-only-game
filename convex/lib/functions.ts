@@ -5,6 +5,7 @@ import {
   mutation as plainMutation,
   query as plainQuery,
 } from '../_generated/server'
+import { expectWork, finishWork } from './afterAction'
 import { gettingEachDocumentOnce, readingEachDocumentOnce } from './remember'
 
 type Handler = (ctx: MutationCtx, args: any) => unknown
@@ -32,7 +33,10 @@ const remembers =
       forget()
       return result
     }
-    const result = await handler({ ...ctx, db, runQuery, runMutation }, args)
+    const own = { ...ctx, db, runQuery, runMutation }
+    expectWork(own)
+    const result = await handler(own, args)
+    await finishWork(own)
     await flush()
     return result
   }

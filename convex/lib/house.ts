@@ -4,7 +4,9 @@ import type { MutationCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
 import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
+import { afterAction } from './afterAction'
 import { newlyReached } from './milestones'
+import type { Milestone } from './milestones'
 
 export async function logEvent(
   ctx: MutationCtx,
@@ -22,9 +24,36 @@ export async function logEvent(
     Date.now(),
   )
   if (reached.length > 0)
-    await ctx.scheduler.runAfter(0, internal.milestones.reach, {
+    afterAction(ctx, () => reach(ctx, householdId, reached))
+}
+
+async function reach(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  milestones: ReadonlyArray<Milestone>,
+) {
+  const house = await ctx.db.get('households', householdId)
+  if (!house) return
+  const { reached = {} } = house.milestones ?? {}
+  const fresh = milestones.filter(({ id }) => !Object.hasOwn(reached, id))
+  if (fresh.length === 0) return
+  const now = Date.now()
+  await patchHousehold(ctx, house, {
+    wallet: fresh.reduce((sum, { reward }) => sum + reward, house.wallet),
+    milestones: {
+      ...house.milestones,
+      reached: {
+        ...reached,
+        ...Object.fromEntries(fresh.map(({ id }) => [id, now])),
+      },
+    },
+  })
+  for (const { name, reward } of fresh)
+    await ctx.db.insert('events', {
       householdId,
-      ids: reached.map(({ id }) => id),
+      text: `Milestone: ${name}`,
+      kind: 'milestone',
+      money: reward,
     })
 }
 
