@@ -5,6 +5,7 @@ import type { MutationCtx } from './_generated/server'
 import { forgetAuthor } from './forum'
 import { requireUser } from './lib/access'
 import { forgetName, withoutName } from './lib/account'
+import { anyLineOf, writerOf } from './lib/diary'
 import { internalMutation, mutation } from './lib/functions'
 import { forgetMessages } from './messages'
 import { refusePassword } from './lib/password'
@@ -70,13 +71,7 @@ export const forget = internalMutation({
     const user = await ctx.db.get('users', userId)
     if (!user) return null
     const householdId =
-      diary?.householdId ??
-      (
-        await ctx.db
-          .query('events')
-          .withIndex('by_by', (q) => q.eq('by', userId))
-          .first()
-      )?.householdId
+      diary?.householdId ?? (await anyLineOf(ctx, userId))?.householdId
     if (householdId) {
       const cursor = await forgetInDiary(ctx, user, {
         householdId,
@@ -114,12 +109,13 @@ async function forgetInDiary(
     .query('events')
     .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
     .paginate({ numItems: BATCH, cursor })
-  for (const { _id, text, by } of page) {
-    const after = gone ? withoutName(text, gone) : text
-    if (after !== text || by === userId)
-      await ctx.db.patch('events', _id, {
-        text: after,
-        by: by === userId ? undefined : by,
+  for (const line of page) {
+    const text = gone ? withoutName(line.text, gone) : line.text
+    const isTheirs = writerOf(line) === userId
+    if (text !== line.text || isTheirs)
+      await ctx.db.patch('events', line._id, {
+        text,
+        ...(isTheirs && { userId: undefined, by: undefined }),
       })
   }
   return isDone ? null : continueCursor
