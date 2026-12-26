@@ -11,7 +11,7 @@ import { MAX_PLAYERS } from '../lib/catalog'
 import { internalMutation, mutation, query } from '../lib/functions'
 import { logEvent } from '../lib/house'
 import { isExpired } from '../lib/joinCode'
-import { isAd, sillyPetName } from '../lib/names'
+import { isSwapped, sillyPetName } from '../lib/names'
 import { foundHome, logMoveIn } from '../lib/newHome'
 import { findPetLook } from '../lib/petLooks'
 import { select } from '../lib/select'
@@ -35,7 +35,7 @@ const create = mutation({
     const user = await requireUser(ctx)
     if (user.householdId) throw new ConvexError('You already live in a house.')
     const wanted = cleanPetName(args.petName)
-    const petName = isAd(wanted) ? sillyPetName(Math.random) : wanted
+    const petName = isSwapped(wanted) ? sillyPetName(Math.random) : wanted
     const look = findPetLook(args.look)
     if (args.look && look.id !== args.look)
       throw new ConvexError('That pet is not here any more.')
