@@ -3,9 +3,12 @@ import { test } from 'node:test'
 import type { Bath } from '../../lib/bath.ts'
 import { noteChangesOf, takeChanges } from '../../lib/changes.ts'
 import {
+  fillOldResidents,
   getHousehold,
   getWholeHousehold,
   patchHousehold,
+  readNamed,
+  residentsIn,
 } from '../../lib/household.ts'
 import {
   changesBetween,
@@ -51,12 +54,24 @@ function fake(household: Row) {
       { _id: 'on', householdId: 'h', kind: 'online', userId: anna },
       { _id: 'bed', householdId: 'h', kind: 'bedtime', userId: ben },
     ],
+    residents: [
+      { _id: 'r1', householdId: 'h', userId: ben },
+      { _id: 'r2', householdId: 'other', userId: 'carl' },
+      { _id: 'r3', householdId: 'h', userId: anna },
+    ],
+    users: [
+      { _id: ben, _creationTime: 2 },
+      { _id: anna, _creationTime: 1 },
+      { _id: 'carl', _creationTime: 0 },
+    ],
+    rooms: [{ _id: 'room', householdId: 'h', players: [ben] }],
     levels: [],
     items: [],
     notes: [],
     coordinates: [],
   }
   const written: Array<string> = []
+  const got: Array<string> = []
   let last = 0
   const at = (table: string, id: string) =>
     tables[table].findIndex(({ _id }) => _id === id)
@@ -73,14 +88,20 @@ function fake(household: Row) {
     return q
   }
   const db = {
-    get: async (table: string, id: string) => tables[table][at(table, id)],
+    get: async (table: string, id: string) => {
+      got.push(table)
+      return tables[table][at(table, id)]
+    },
     query: (table: string) => ({
       withIndex: (_: string, range: (q: unknown) => unknown) => {
         const conditions: Array<Condition> = []
         range(compare(conditions))
+        const found = () =>
+          tables[table].filter((row) => conditions.every((is) => is(row)))
         return {
-          collect: async () =>
-            tables[table].filter((row) => conditions.every((is) => is(row))),
+          collect: async () => found(),
+          take: async (most: number) => found().slice(0, most),
+          unique: async () => found().at(0) ?? null,
         }
       },
     }),
@@ -115,7 +136,7 @@ function fake(household: Row) {
       await whole.replace('households', 'h', value),
     delete: async () => await whole.delete('households', 'h'),
   }
-  return { db, tables, written, homes }
+  return { db, tables, written, got, homes }
 }
 
 const fakeAgain = (db: unknown) => ({
@@ -267,4 +288,42 @@ test('things in a list keep their place without a number for it', async () => {
     assert.deepEqual((await homes.get()).walkies.piles, walkies.piles)
   }
   assert.ok(tables.coordinates.every((row) => !('position' in row)))
+})
+
+test('residents come from their table, the oldest player first', async () => {
+  const { db, tables } = fake({ _id: 'h', residents: ['long gone'] })
+  const ctx = { db: withParts(db as never).db } as never
+  const h = 'h' as never
+  const inHome = async () =>
+    (await getHousehold(ctx, h, 'residents'))!.residents
+  assert.deepEqual(await inHome(), [anna, ben])
+  assert.deepEqual((await getWholeHousehold(ctx, h))!.residents, [anna, ben])
+  assert.deepEqual((await readNamed(ctx, h, ['residents']))!.residents, [
+    anna,
+    ben,
+  ])
+  tables.residents.splice(0, 1)
+  assert.deepEqual(await inHome(), [anna])
+  tables.residents.push({ _id: 'r4', householdId: 'h', userId: 'carl' })
+  assert.deepEqual(await inHome(), ['carl', anna])
+})
+
+test('a home does not read its residents, nor the old list, unasked', async () => {
+  const { db, got } = fake({ _id: 'h', residents: [anna] })
+  const ctx = { db: withParts(db as never).db } as never
+  const home = (await getHousehold(ctx, 'h' as never))!
+  assert.throws(
+    () => (home as { residents?: Array<User> }).residents,
+    /residents/,
+  )
+  assert.deepEqual({ ...home }, { _id: 'h' })
+  await residentsIn(ctx, 'h' as never)
+  assert.deepEqual(got, ['households'])
+})
+
+test('the old lists can be filled again for the code before', async () => {
+  const { db, tables } = fake({ _id: 'h', residents: [ben] })
+  await fillOldResidents({ db } as never, 'h' as never)
+  assert.deepEqual(tables.households[0].residents, [anna, ben])
+  assert.deepEqual(tables.rooms[0].players, [anna, ben])
 })
