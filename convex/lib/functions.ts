@@ -1,10 +1,12 @@
 import { getFunctionAddress } from 'convex/server'
-import type { MutationCtx } from '../_generated/server'
+import type { MutationCtx, QueryCtx } from '../_generated/server'
 import {
   internalMutation as plainInternalMutation,
   mutation as plainMutation,
+  query as plainQuery,
 } from '../_generated/server'
-import { readingEachDocumentOnce } from './remember'
+import { expectWork, finishWork } from './afterAction'
+import { gettingEachDocumentOnce, readingEachDocumentOnce } from './remember'
 
 type Handler = (ctx: MutationCtx, args: any) => unknown
 
@@ -31,10 +33,22 @@ const remembers =
       forget()
       return result
     }
-    const result = await handler({ ...ctx, db, runQuery, runMutation }, args)
+    const own = { ...ctx, db, runQuery, runMutation }
+    expectWork(own)
+    const result = await handler(own, args)
+    await finishWork(own)
     await flush()
     return result
   }
+
+export const query = ((definition: {
+  handler: (ctx: QueryCtx, args: any) => unknown
+}) =>
+  plainQuery({
+    ...definition,
+    handler: (ctx: QueryCtx, args: unknown) =>
+      definition.handler({ ...ctx, db: gettingEachDocumentOnce(ctx.db) }, args),
+  } as never)) as typeof plainQuery
 
 export const mutation = ((definition: { handler: Handler }) =>
   plainMutation({

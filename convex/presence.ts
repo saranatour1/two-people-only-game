@@ -3,14 +3,14 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
-import { internalQuery, query } from './_generated/server'
+import { internalQuery } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
 import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { requireUser, requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import type { Resident } from './lib/features'
-import { internalMutation, mutation } from './lib/functions'
+import { internalMutation, mutation, query } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { openRoom, syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
@@ -29,7 +29,7 @@ import {
   stayUntil,
   storeOnline,
 } from './lib/online'
-import { homeIdOf, playerOf, playersIn, userOf } from './lib/users'
+import { homeIdOf, playerOf, playersIn } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
 
 const tabValidator = v.union(
@@ -170,8 +170,9 @@ export const walk = mutation({
 
 async function partnerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await userOf(ctx, userId))
-  return user ? await partnerStepOf(ctx, user._id, user.householdId) : null
+  return (
+    userId && (await partnerStepOf(ctx, userId, await homeIdOf(ctx, userId)))
+  )
 }
 
 export const partnerStep = query({

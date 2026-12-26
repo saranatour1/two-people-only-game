@@ -8,6 +8,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { shiftValidator } from '../schema'
 import { backUp, isSame, restore } from './backups'
+import { MAX_PLAYERS } from './catalog'
 import { blobLook } from './look'
 import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
@@ -104,12 +105,10 @@ export async function usersIn(
     'by_householdId',
     householdId,
   )
-  const notCopied = await getManyFrom(
-    ctx.db,
-    'users',
-    'by_householdId',
-    householdId,
-  )
+  const notCopied =
+    residents.length < MAX_PLAYERS
+      ? await getManyFrom(ctx.db, 'users', 'by_householdId', householdId)
+      : []
   const users = [...residents, ...notCopied].filter((user) => user !== null)
   return [...new Map(users.map((user) => [user._id, user])).values()]
     .sort((one, other) => one._creationTime - other._creationTime)

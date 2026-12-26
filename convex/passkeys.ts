@@ -1,8 +1,7 @@
 import { v } from 'convex/values'
 import { components } from './_generated/api'
-import { query } from './_generated/server'
 import { requireUser } from './lib/access'
-import { mutation } from './lib/functions'
+import { mutation, query } from './lib/functions'
 import { refusePassword, refusedPassword } from './lib/password'
 import { SITE_NAME, siteDomain } from './lib/site'
 

@@ -35,6 +35,21 @@ function afterPatch(doc: Doc, change: Doc): Doc {
   )
 }
 
+export function gettingEachDocumentOnce<Db extends Pick<Database, 'get'>>(
+  db: Db,
+): Db {
+  const known = new Map<string, Promise<unknown>>()
+  return {
+    ...db,
+    async get(...args: Array<any>) {
+      const id: string = args.at(-1)
+      const doc = known.get(id) ?? db.get(...args)
+      known.set(id, doc)
+      return await doc
+    },
+  }
+}
+
 export function readingEachDocumentOnce<Db extends Database>(db: Db) {
   const known = new Map<string, Doc | null>()
   const waiting = new Map<string, { table: string; change: Doc }>()

@@ -3,8 +3,8 @@ import { ShardedCounter } from '@convex-dev/sharded-counter'
 import { v } from 'convex/values'
 import { components } from './_generated/api'
 import type { DataModel, Doc } from './_generated/dataModel'
-import { query } from './_generated/server'
 import { requireResident } from './lib/access'
+import { query } from './lib/functions'
 
 export const wastedRanking = new TableAggregate<{
   Namespace: Doc<'households'>['species']

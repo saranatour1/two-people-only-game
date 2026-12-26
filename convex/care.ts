@@ -1,9 +1,10 @@
 import { ConvexError, v } from 'convex/values'
-import { api, internal } from './_generated/api'
+import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { Infer } from 'convex/values'
 import type { MutationCtx } from './_generated/server'
 import { feelAboutPet } from './anger'
+import { goToWork } from './house'
 import { bothOnSofa, rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from './lib/access'
 import { prefersBox } from './lib/box'
@@ -398,7 +399,7 @@ export const come = mutation({
     if (!call) throw new ConvexError('The boss has hung up.')
     await patchMine(ctx, household, user._id, () => ({ call: undefined }))
     await takePetOffLap(ctx, household, user, true)
-    await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
+    await goToWork(ctx, call.shiftId)
     const shift = await shiftOf(ctx, user._id)
     if (shift && !call.caught)
       await ctx.scheduler.runAt(shift.endsAt - 1_000, internal.care.came, {
