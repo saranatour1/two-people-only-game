@@ -5,7 +5,7 @@ import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
 import { afterAction } from './afterAction'
 import { takeChanges } from './changes'
-import { milestonesOn, reachedBy } from './milestones'
+import { milestonesOn, reachedBy, reachedSoFar, WATCHED } from './milestones'
 import type { Milestone } from './milestones'
 import { getHousehold, patchHousehold, readNamed } from './household'
 
@@ -50,6 +50,14 @@ export async function reachMilestones(ctx: MutationCtx): Promise<void> {
       )
       if (reached.length > 0) await reach(ctx, householdId, reached)
     }
+}
+
+export async function payMissedMilestones(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+): Promise<void> {
+  const house = await readNamed(ctx, householdId, [...WATCHED])
+  if (house) await reach(ctx, householdId, reachedSoFar(house, Date.now()))
 }
 
 async function reach(
