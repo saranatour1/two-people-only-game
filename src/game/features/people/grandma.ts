@@ -7,7 +7,7 @@ export const WINDOW = {
   z: 53,
   y: 2.95,
   turn: -1.386,
-  below: { x: 22.3, z: 56.4 },
+  below: { x: 22.3, z: 53.7, reach: 2.2 },
 } as const
 
 export const DOORWAY = { x: -4.88, z: -0.56 } as const

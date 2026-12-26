@@ -548,6 +548,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   discover.current = async (eggId) => isFree && look(eggId)()
 
   const { x: herX, z: herZ } = bodyOf('grandma')
+  const isAtYourDoor =
+    her.at === 'out' &&
+    caller !== 'grandma' &&
+    Math.hypot(herX - FRONT_DOOR.x, herZ - FRONT_DOOR.z) < FRONT_DOOR.reach
   const seesYou =
     (her.at === 'window' && !hersOpen) ||
     (her.at === 'out' &&
@@ -620,10 +624,10 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }
   if (place === 'town')
     for (const id of Object.keys(FOLK)) {
-      if (id === 'grandma' && !hersInTown) continue
+      if (id === 'grandma' && (!hersInTown || isAtYourDoor)) continue
       spots.push(
         ...(id === 'grandma' && her.at === 'window'
-          ? spotsFor(id, { ...WINDOW.below, y: 0.45, reach: 2.2 })
+          ? spotsFor(id, { ...WINDOW.below, y: 0.45 })
           : spotsFor(id, {
               get x() {
                 return bodyOf(id).x

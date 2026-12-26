@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_HOUR } from '../../../../convex/lib/clock.ts'
-import { LIVING_ROOM_WINDOW } from '../../outdoors/places.ts'
-import { ERRANDS, STAIRS_TAKE_S, ERRANDS_TAKE_S, herDay } from './grandma.ts'
+import {
+  FRONT_DOOR,
+  LIVING_ROOM_WINDOW,
+  homeStep,
+} from '../../outdoors/places.ts'
+import { nearestSpot } from '../../world/spot.ts'
+import {
+  ERRANDS,
+  STAIRS_TAKE_S,
+  ERRANDS_TAKE_S,
+  WINDOW,
+  herDay,
+} from './grandma.ts'
 import { whereabouts } from './routes.ts'
 
 const HOUR = GAME_HOUR / 1000
@@ -67,4 +78,24 @@ test('on one errand she stops to look up at your window', () => {
   const towards =
     (dx * Math.sin(turn) + dz * Math.cos(turn)) / Math.hypot(dx, dz)
   assert.ok(towards > 0.98 && Math.hypot(dx, dz) < 12)
+})
+
+test('at her window she never takes the key from your front door', () => {
+  const spot = { y: 1, label: '', run: () => {} }
+  const spots = [
+    { ...spot, ...WINDOW.below, id: 'her' },
+    { ...spot, ...FRONT_DOOR, id: 'home' },
+  ]
+  const use = (you: { x: number; z: number }) => nearestSpot(spots, you, 0)?.id
+  for (const outfit of [0, 1] as const)
+    assert.equal(use(homeStep(outfit)), 'home')
+  for (let turn = 0; turn < Math.PI * 2; turn += 0.1)
+    assert.equal(
+      use({
+        x: FRONT_DOOR.x + Math.sin(turn) * 3.2,
+        z: FRONT_DOOR.z + Math.cos(turn) * 3.2,
+      }),
+      'home',
+    )
+  assert.equal(use(WINDOW.below), 'her')
 })
