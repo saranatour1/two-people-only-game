@@ -121,7 +121,7 @@ async function requireNeighbour(
   home: Pick<Household, '_id'>,
   flat: number,
 ) {
-  const neighbour = await neighbourAt(ctx, home, flat, 'bell', 'mat')
+  const neighbour = await neighbourAt(ctx, home, flat, 'bell', 'room')
   if (!neighbour) throw new ConvexError('Nobody lives there yet.')
   return neighbour
 }
@@ -169,14 +169,12 @@ const ring = mutation({
 const leaveBox = mutation({
   args: { flat: v.number() },
   handler: async (ctx, { flat }) => {
-    const { household } = await requireHome(ctx, 'room')
+    const { household } = await requireHome(ctx)
     const neighbour = await requireNeighbour(ctx, household, flat)
     if (household.boxes < 1) throw new ConvexError('You have no box.')
-    if (neighbour.mat) throw new ConvexError('There is a box there already.')
+    if (neighbour.room.boxOnMat)
+      throw new ConvexError('There is a box there already.')
     await patchHousehold(ctx, household, { boxes: household.boxes - 1 })
-    await patchHousehold(ctx, neighbour, {
-      mat: { fromFlat: household.room.flat! },
-    })
     await patchRoom(ctx, neighbour._id, { boxOnMat: true })
     return null
   },
@@ -185,14 +183,12 @@ const leaveBox = mutation({
 const takeBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx, 'mat')
-    if (!household.mat) throw new ConvexError('Your partner was faster.')
+    const { household } = await requireHome(ctx, 'room')
+    if (!household.room.boxOnMat)
+      throw new ConvexError('Your partner was faster.')
     if (household.boxes >= MAX_BOXES)
       throw new ConvexError('That is enough cardboard for one home.')
-    await patchHousehold(ctx, household, {
-      mat: undefined,
-      boxes: household.boxes + 1,
-    })
+    await patchHousehold(ctx, household, { boxes: household.boxes + 1 })
     await patchRoom(ctx, household._id, { boxOnMat: false })
     return null
   },

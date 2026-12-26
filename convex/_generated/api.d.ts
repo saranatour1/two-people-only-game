@@ -156,7 +156,6 @@ import type * as lib_parts_kitchen from "../lib/parts/kitchen.js";
 import type * as lib_parts_lastReaction from "../lib/parts/lastReaction.js";
 import type * as lib_parts_learned from "../lib/parts/learned.js";
 import type * as lib_parts_lists from "../lib/parts/lists.js";
-import type * as lib_parts_mat from "../lib/parts/mat.js";
 import type * as lib_parts_milestones from "../lib/parts/milestones.js";
 import type * as lib_parts_museum from "../lib/parts/museum.js";
 import type * as lib_parts_needs from "../lib/parts/needs.js";
@@ -487,7 +486,6 @@ declare const fullApi: ApiFromModules<{
   "lib/parts/lastReaction": typeof lib_parts_lastReaction;
   "lib/parts/learned": typeof lib_parts_learned;
   "lib/parts/lists": typeof lib_parts_lists;
-  "lib/parts/mat": typeof lib_parts_mat;
   "lib/parts/milestones": typeof lib_parts_milestones;
   "lib/parts/museum": typeof lib_parts_museum;
   "lib/parts/needs": typeof lib_parts_needs;

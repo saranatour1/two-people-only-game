@@ -2,11 +2,14 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { homeIdOf } from './users'
-import { isGuest } from './visits'
 import type { Visits } from './visits'
-import { getHousehold, patchHousehold, usersLivingIn } from './household'
+import {
+  getHousehold,
+  patchHousehold,
+  roomOf,
+  usersLivingIn,
+} from './household'
 import type { Household } from './household'
-import { without } from './select'
 
 export async function patchVisits(
   ctx: MutationCtx,
@@ -25,21 +28,23 @@ export async function patchVisits(
   )
 }
 
-const cameHome = (
-  ctx: MutationCtx,
-  userId: Id<'users'>,
-  householdId: Id<'households'>,
-) => patchVisits(ctx, householdId, ({ out }) => ({ out: without(out, userId) }))
+export async function visitOf(ctx: QueryCtx, userId: Id<'users'>) {
+  const guest = await ctx.db
+    .query('activities')
+    .withIndex('by_userId_and_kind', (q) =>
+      q.eq('userId', userId).eq('kind', 'visits.guest'),
+    )
+    .first()
+  if (guest?.kind !== 'visits.guest') return null
+  return { householdId: guest.householdId, at: guest.startedAt ?? 0 }
+}
 
 export async function endVisit(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  householdId: Id<'households'>,
 ): Promise<void> {
-  const home = await getHousehold(ctx, householdId, 'visits')
-  const visit = home?.visits?.out?.[userId]
+  const visit = await visitOf(ctx, userId)
   if (!visit) return
-  await cameHome(ctx, userId, householdId)
   await patchVisits(ctx, visit.householdId, ({ guests = [] }) => ({
     guests: guests.filter((guest) => guest.userId !== userId),
   }))
@@ -49,10 +54,24 @@ export async function sendAllOut(
   ctx: MutationCtx,
   { _id, visits }: Pick<Household<'visits'>, '_id' | 'visits'>,
 ): Promise<void> {
-  if (!visits?.guests?.length) return
-  for (const { userId, householdId } of visits.guests)
-    await cameHome(ctx, userId, householdId)
-  await patchVisits(ctx, _id, () => ({ guests: [] }))
+  if (visits?.guests?.length)
+    await patchVisits(ctx, _id, () => ({ guests: [] }))
+}
+
+export async function visitsOf(
+  ctx: QueryCtx,
+  residents: ReadonlyArray<Id<'users'>>,
+) {
+  const found = await Promise.all(
+    residents.map(async (userId) => {
+      const visit = await visitOf(ctx, userId)
+      const room = visit && (await roomOf(ctx, visit.householdId))
+      return room?.flat === undefined
+        ? []
+        : [{ userId, flat: room.flat, at: visit!.at }]
+    }),
+  )
+  return found.flat()
 }
 
 export async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
@@ -61,14 +80,10 @@ export async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const mine = homeId ? await getHousehold(ctx, homeId, 'visits', 'room') : null
   if (!userId || mine?.room.building === undefined) return null
   if (mine.room.flat === flat) return { host: mine, mine, isGuest: false }
-  const visit = mine.visits?.out?.[userId]
+  const visit = await visitOf(ctx, userId)
   const host =
-    visit?.flat === flat
-      ? await getHousehold(ctx, visit.householdId, 'visits')
-      : null
-  return host && isGuest(host.visits, userId)
-    ? { host, mine, isGuest: true }
-    : null
+    visit && (await getHousehold(ctx, visit.householdId, 'visits', 'room'))
+  return host?.room.flat === flat ? { host, mine, isGuest: true } : null
 }
 
 export const otherPeopleInside = async (

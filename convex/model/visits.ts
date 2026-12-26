@@ -24,6 +24,7 @@ import {
   otherPeopleInside,
   patchVisits,
   sendAllOut,
+  visitOf,
 } from '../lib/visiting'
 import { lookOf, playerOf } from '../lib/users'
 import { refresh } from './sleep'
@@ -31,10 +32,10 @@ import { addTrash } from './trash'
 import { getHousehold, patchHousehold, readAlso } from '../lib/household'
 import type { Household } from '../lib/household'
 
-export const view = homeView(({ visits = {} }, userId) => {
-  const { knock, guests = [], rang, out = {} } = visits
-  const mine = out[userId]
-  const [, theirs] = Object.entries(out).find(([id]) => id !== userId) ?? []
+export const view = homeView(({ visits = {}, visitsOut }, userId) => {
+  const { knock, guests = [], rang } = visits
+  const mine = visitsOut.find((visit) => visit.userId === userId)
+  const theirs = visitsOut.find((visit) => visit.userId !== userId)
   return {
     knock: knock ? { flat: knock.flat, at: knock.at } : null,
     guests: guests.map(({ userId, flat }) => ({ userId, flat })),
@@ -73,7 +74,7 @@ const letIn = mutation({
     )
     if (others.length + waiting.length > rules.MAX_GUESTS)
       throw new ConvexError('Your flat is full.')
-    for (const { _id } of waiting) await endVisit(ctx, _id, theirs._id)
+    for (const { _id } of waiting) await endVisit(ctx, _id)
     await patchVisits(ctx, household._id, () => ({
       knock: undefined,
       guests: [
@@ -82,21 +83,11 @@ const letIn = mutation({
           userId: _id,
           householdId: theirs._id,
           flat: theirs.room.flat!,
+          at: now,
         })),
       ],
     }))
-    await patchVisits(ctx, theirs._id, ({ out }) => ({
-      rang: undefined,
-      out: {
-        ...out,
-        ...Object.fromEntries(
-          waiting.map(({ _id }) => [
-            _id,
-            { householdId: household._id, flat, at: now },
-          ]),
-        ),
-      },
-    }))
+    await patchVisits(ctx, theirs._id, () => ({ rang: undefined }))
     await logEvent(
       ctx,
       household._id,
@@ -119,8 +110,8 @@ const sendOut = mutation({
 const leave = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireResident(ctx)
-    await endVisit(ctx, user._id, household._id)
+    const { user } = await requireResident(ctx)
+    await endVisit(ctx, user._id)
     return null
   },
 })
@@ -128,20 +119,12 @@ const leave = mutation({
 const greet = mutation({
   args: heldSpot,
   handler: async (ctx, spot) => {
-    const { user, household } = await requireHome(ctx, 'visits')
-    const visit = household.visits?.out?.[user._id]
+    const { user } = await requireHome(ctx)
+    const visit = await visitOf(ctx, user._id)
     const host =
       visit &&
-      (await getHousehold(
-        ctx,
-        visit.householdId,
-        'bath',
-        'care',
-        'visits',
-        'petAt',
-      ))
-    if (!host || !rules.isGuest(host.visits, user._id))
-      throw new ConvexError('You are not visiting anybody.')
+      (await getHousehold(ctx, visit.householdId, 'bath', 'care', 'petAt'))
+    if (!host) throw new ConvexError('You are not visiting anybody.')
     requirePet(host)
     const now = Date.now()
     const { crossUntil = 0, stroke, held } = host.care ?? {}
@@ -164,15 +147,10 @@ const greet = mutation({
 })
 
 async function requireHungryGuest(ctx: MutationCtx) {
-  const { user, household } = await requireHome(ctx, 'doner', 'visits')
-  const visit = household.visits?.out?.[user._id]
-  const host =
-    visit && (await getHousehold(ctx, visit.householdId, 'kitchen', 'visits'))
-  if (
-    !host ||
-    !rules.isGuest(host.visits, user._id) ||
-    user.spot?.place !== 'visit'
-  )
+  const { user, household } = await requireHome(ctx, 'doner')
+  const visit = await visitOf(ctx, user._id)
+  const host = visit && (await getHousehold(ctx, visit.householdId, 'kitchen'))
+  if (!host || user.spot?.place !== 'visit')
     throw new ConvexError('You are not visiting anybody.')
   if (msUntilHungry(household.doner?.players?.[user._id]?.ate, Date.now()) > 0)
     throw new ConvexError('You are still full.')

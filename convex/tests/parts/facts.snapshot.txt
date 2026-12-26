@@ -512,6 +512,7 @@ visits.knockByNeighbours.neighbourFlat is amount in levels visits.knockByNeighbo
 visits.knockByNeighbours.happenedAt is startedAt in activities visits.knockByNeighbours, spread
 visits.guest.neighbourHouseholdId is name in activities visits.guest, spread
 visits.guest.neighbourFlat is amount in levels visits.guest.neighbourFlat, spread
+visits.guest.happenedAt is startedAt in activities visits.guest, spread
 visits.rangAtNeighbours.neighbourFlat is amount in levels visits.rangAtNeighbours.neighbourFlat, spread
 visits.rangAtNeighbours.happenedAt is startedAt in activities visits.rangAtNeighbours, spread
 visits.toNeighbours.neighbourHouseholdId is name in activities visits.toNeighbours, spread

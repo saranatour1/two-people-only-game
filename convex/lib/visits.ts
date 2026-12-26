@@ -27,20 +27,11 @@ export const home = v.object({
         userId: v.id('users'),
         householdId: v.id('households'),
         flat: v.number(),
+        at: v.optional(v.number()),
       }),
     ),
   ),
   rang: v.optional(v.object({ flat: v.number(), at: v.number() })),
-  out: v.optional(
-    v.record(
-      v.id('users'),
-      v.object({
-        householdId: v.id('households'),
-        flat: v.number(),
-        at: v.number(),
-      }),
-    ),
-  ),
 })
 export type Visits = Infer<typeof home>
 
@@ -66,9 +57,6 @@ type Spot = { place: string; x: number; z: number }
 export const isAtDoor = (spot: Spot | null | undefined, flat: number) =>
   spot?.place === 'stairs' &&
   Math.hypot(spot.x - doorX(flat), spot.z - DOORMAT_Z) < AT_DOOR
-
-export const isGuest = (visits: Visits | undefined, userId: string) =>
-  visits?.guests?.some((guest) => guest.userId === userId) ?? false
 
 export function petGreetsStranger(
   species: string,
