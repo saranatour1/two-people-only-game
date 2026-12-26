@@ -23,6 +23,7 @@ import type {
 import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
 import { Sheet } from '../../ui/sheet'
+import { useAction } from '../../use-action'
 import { CatchPicture } from './picture'
 import { formatLong, verdictOn } from './words'
 import { formatCount } from '~/lib/format'
@@ -42,7 +43,7 @@ export function Book({
   wallet: number
   trash: number
   licence: ReactNode
-  onBuy: (id: TackleId) => void
+  onBuy: (id: TackleId) => Promise<unknown>
   nameOf: (id: string) => string
   onClose: () => void
 }) {
@@ -102,20 +103,27 @@ function Tackle({
   id: TackleId
   isYours: boolean
   wallet: number
-  onBuy: () => void
+  onBuy: () => Promise<unknown>
 }) {
   const { name, price, says } = TACKLE[id]
+  const { problem, run } = useAction()
   const isDear = price !== null && wallet < price
   return (
     <li className="flex items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
       <div className="min-w-0 flex-1">
         <h4 className="text-base leading-tight font-black">{name}</h4>
-        <p className="mt-0.5 text-sm leading-snug">{says}</p>
+        {!problem && <p className="mt-0.5 text-sm leading-snug">{says}</p>}
+        <p
+          role="status"
+          className="mt-0.5 text-sm leading-snug font-bold empty:sr-only"
+        >
+          {problem}
+        </p>
       </div>
       {isYours ? (
         <p className="text-sm font-bold">Yours</p>
       ) : (
-        <BarButton strong={!isDear} onClick={onBuy}>
+        <BarButton strong={!isDear} onClick={() => void run(onBuy)}>
           Buy, €{price}
         </BarButton>
       )}

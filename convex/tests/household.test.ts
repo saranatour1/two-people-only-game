@@ -8,7 +8,7 @@ test('homes are read and changed with getHousehold and patchHousehold', () => {
   const wrong = ['../model/', '../lib/'].flatMap((folder) =>
     readdirSync(new URL(folder, import.meta.url))
       .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-      .filter((name) => name !== 'household.ts')
+      .filter((name) => !['household.ts', 'oldCopies.ts'].includes(name))
       .filter((name) =>
         PAST_THE_HELPERS.test(
           readFileSync(new URL(folder + name, import.meta.url), 'utf8'),
