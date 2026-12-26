@@ -2,7 +2,7 @@ import { components, internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
-import { FLATS_PER_BUILDING, MAX_PLAYERS } from './catalog'
+import { FLATS_PER_BUILDING } from './catalog'
 import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { JOIN_CODE_LASTS_MS } from './joinCode'
@@ -12,6 +12,16 @@ import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
 import { deleteRoom, syncRoom } from './rooms'
 import { forgetSpot, seenFromAfar } from './sessions'
+import {
+  keptBy,
+  playersIn,
+  removeResident,
+  settleIn,
+  storeBackup,
+  storeShift,
+  usersIn,
+} from './users'
+import type { User } from './users'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 12
@@ -44,18 +54,11 @@ export async function findByCode(ctx: QueryCtx, raw: string) {
     .unique()
 }
 
-export async function usersIn(ctx: QueryCtx, householdId: Id<'households'>) {
-  return await ctx.db
-    .query('users')
-    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
-    .take(MAX_PLAYERS)
-}
-
 export async function residentsOf(
   ctx: MutationCtx,
   householdId: Id<'households'>,
 ) {
-  return await seenFromAfar(ctx, await usersIn(ctx, householdId))
+  return await seenFromAfar(ctx, await playersIn(ctx, householdId))
 }
 
 export async function freeFlat(ctx: MutationCtx) {
@@ -78,7 +81,7 @@ export async function freeFlat(ctx: MutationCtx) {
 
 export async function moveIn(
   ctx: MutationCtx,
-  user: Doc<'users'>,
+  user: User,
   household: Doc<'households'>,
 ) {
   const username = await ctx.runQuery(
@@ -93,14 +96,11 @@ export async function moveIn(
   const name = isRenamed
     ? sillyName(Math.random, partner)
     : (user.name ?? username ?? 'Someone')
-  const { keeps } = (await ctx.db.get('users', user._id))!
-  await ctx.db.patch('users', user._id, {
-    name,
-    householdId: household._id,
-    movedInAt: Date.now(),
-    keeps: undefined,
-  })
-  const players = await usersIn(ctx, household._id)
+  const keeps = await keptBy(ctx, user._id)
+  await ctx.db.patch('users', user._id, { name })
+  await storeBackup(ctx, user._id, undefined)
+  await settleIn(ctx, user._id, household._id)
+  const players = await playersIn(ctx, household._id)
   await ctx.db.patch('households', household._id, {
     residents: players.map((player) => player._id),
     lit: players.some((player) => player.online),
@@ -118,26 +118,23 @@ export async function moveIn(
 
 export async function moveOut(
   ctx: MutationCtx,
-  user: Doc<'users'>,
+  user: User,
   { _id: householdId }: Pick<Doc<'households'>, '_id'>,
 ) {
   const kept = await movingOut(ctx, { userId: user._id, householdId })
   await endVisit(ctx, user._id, householdId)
   const household = (await ctx.db.get('households', householdId))!
   const { [user._id]: leaver, ...players } = household.players ?? {}
-  await ctx.db.patch('users', user._id, {
-    householdId: undefined,
-    movedInAt: undefined,
-    shift: undefined,
-    keeps: {
-      ...kept,
-      deadUntil: leaver?.deadUntil,
-      jailUntil: leaver?.jailUntil,
-      offences: leaver?.offences,
-    },
+  await removeResident(ctx, user._id)
+  await storeShift(ctx, user._id, undefined)
+  await storeBackup(ctx, user._id, {
+    ...kept,
+    deadUntil: leaver?.deadUntil,
+    jailUntil: leaver?.jailUntil,
+    offences: leaver?.offences,
   })
   await forgetSpot(ctx, user._id)
-  const staying = await usersIn(ctx, household._id)
+  const staying = await playersIn(ctx, household._id)
   if (staying.length === 0) {
     await sendAllOut(ctx, household)
     await wastedRanking.deleteIfExists(ctx, household, RANKING_WRITE_QUEUE)

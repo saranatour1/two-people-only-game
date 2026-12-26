@@ -14,11 +14,13 @@ import { MAX_HEALTH } from './lib/health'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { petPlace, setPetPlace } from './lib/pet'
 import { heal, hurt, layDown, letBothDie, patchPlayer } from './lib/players'
-import { residentsOf, usersIn } from './lib/residents'
+import { residentsOf } from './lib/residents'
 import { energyLevel } from './lib/sleep'
 import { lieDown, rest } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import { playersIn, usersIn } from './lib/users'
+import type { User } from './lib/users'
 
 type Home = Infer<typeof rules.home>
 type Part = NonNullable<Home['players']>[Id<'users'>]
@@ -117,7 +119,7 @@ async function die(
     householdId,
     id,
   })
-  const nameOf = (one: Doc<'users'> | undefined) => one?.name ?? 'Someone'
+  const nameOf = (one: User | undefined) => one?.name ?? 'Someone'
   const partner = residents.find(({ _id }) => _id !== userId)
   await logEvent(
     ctx,
@@ -203,7 +205,7 @@ export const tooLate = internalMutation({
     const household = await ctx.db.get('households', who.householdId)
     const sinking = sinkingOf(household, who.userId)
     if (sinking?.id !== id || sinking.help) return null
-    const residents = await usersIn(ctx, who.householdId)
+    const residents = await playersIn(ctx, who.householdId)
     if (residents.some(({ online }) => online))
       await die(ctx, who, sinking.cause)
     else await admitToHospital(ctx, who, sinking.cause, null)

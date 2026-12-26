@@ -5,12 +5,21 @@ import { doingOf, isGone } from './doing'
 import { healthGone } from './features'
 import { healthAfter, withOffence } from './health'
 import { petPlaceWithout } from './pet'
-import { usersIn } from './residents'
+import {
+  keptBy,
+  playersIn,
+  storeBackup,
+  storeShift,
+  userOf,
+  usersIn,
+  withShift,
+} from './users'
+import type { Shift } from './users'
 
 export type Player = NonNullable<Doc<'households'>['players']>[Id<'users'>]
 
 async function homeOf(ctx: MutationCtx, userId: Id<'users'>) {
-  const user = await ctx.db.get('users', userId)
+  const user = await userOf(ctx, userId)
   const household =
     user?.householdId && (await ctx.db.get('households', user.householdId))
   return user && household ? { user, household } : null
@@ -34,9 +43,9 @@ export async function patchPlayer(
 export async function setShift(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  shift: Doc<'users'>['shift'],
+  shift: Shift | undefined,
 ): Promise<void> {
-  await ctx.db.patch('users', userId, { shift })
+  await storeShift(ctx, userId, shift)
   await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
 }
 
@@ -48,14 +57,12 @@ export async function sendToJail(
   const until = Date.now() + forMs
   const home = await homeOf(ctx, userId)
   if (!home) {
-    const user = await ctx.db.get('users', userId)
-    if (user)
-      await ctx.db.patch('users', userId, {
-        keeps: {
-          ...user.keeps,
-          jailUntil: Math.max(user.keeps?.jailUntil ?? 0, until),
-        },
-      })
+    if (!(await userOf(ctx, userId))) return
+    const keeps = await keptBy(ctx, userId)
+    await storeBackup(ctx, userId, {
+      ...keeps,
+      jailUntil: Math.max(keeps?.jailUntil ?? 0, until),
+    })
     return
   }
   await ctx.db.patch('households', home.household._id, {
@@ -107,7 +114,7 @@ async function someoneIsUp(
   household: Doc<'households'>,
 ): Promise<boolean> {
   const now = Date.now()
-  const residents = await usersIn(ctx, household._id)
+  const residents = await playersIn(ctx, household._id)
   return residents.some((resident) => {
     const asleep = household.players?.[resident._id]?.asleepSince
     const { state } = doingOf(resident, household, now)
@@ -122,7 +129,8 @@ export async function hurt(
 ): Promise<void> {
   const home = await homeOf(ctx, userId)
   if (!home || !(await someoneIsUp(ctx, home.household))) return
-  const { user, household } = home
+  const { household } = home
+  const user = await withShift(ctx, home.user)
   if (isGone(doingOf(user, household, Date.now()).state)) return
   const health = healthAfter(household.players?.[userId]?.health, -amount)
   await patchPlayer(ctx, userId, { health })

@@ -15,6 +15,7 @@ import { checkText } from './lib/forum'
 import { PRIVATE, TOWN, waitSeconds } from './lib/messages'
 import { openRoom, roomOf } from './lib/rooms'
 import { checkWords } from './lib/words'
+import { messagesVisibleFrom, userOf } from './lib/users'
 
 const BATCH = 200
 const MOST_UNREAD = 50
@@ -22,10 +23,14 @@ const TOWN_SHOWN = 50
 
 async function readerOf(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
+  const user = userId && (await userOf(ctx, userId))
   const room = user?.householdId && (await roomOf(ctx, user.householdId))
   if (!user || !room || !room.players.includes(user._id)) return null
-  return { userId: user._id, room, since: user.movedInAt ?? 0 }
+  return {
+    userId: user._id,
+    room,
+    since: await messagesVisibleFrom(ctx, user._id),
+  }
 }
 
 export const list = query({
@@ -84,16 +89,18 @@ export const unread = query({
     const reader = await readerOf(ctx)
     if (!reader) return { count: 0, latest: null }
     const { userId: readerId, room, since } = reader
-    const newest = await ctx.db
+    const partnerId = room.players.find((userId) => userId !== readerId)
+    if (!partnerId) return { count: 0, latest: null }
+    const theirs = await ctx.db
       .query('messages')
-      .withIndex('by_roomId', (q) =>
-        q.eq('roomId', room._id).gt('_creationTime', Math.max(after, since)),
+      .withIndex('by_userId_and_roomId', (q) =>
+        q
+          .eq('userId', partnerId)
+          .eq('roomId', room._id)
+          .gt('_creationTime', Math.max(after, since)),
       )
       .order('desc')
       .take(MOST_UNREAD)
-    const theirs = newest.filter(
-      ({ userId }) => userId !== readerId && room.players.includes(userId),
-    )
     const latest = theirs.at(0)
     return {
       count: theirs.length,

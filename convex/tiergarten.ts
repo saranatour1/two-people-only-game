@@ -13,6 +13,7 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/tiergarten'
 import { refresh } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
+import type { Spotted } from './lib/sessions'
 
 const patchRest = (
   ctx: MutationCtx,
@@ -43,13 +44,13 @@ export const hooks: Hooks<'tiergarten'> = {
   },
 }
 
-const benchSatOn = ({ spot }: Doc<'users'>) =>
+const benchSatOn = ({ spot }: Spotted) =>
   spot?.place === 'town' ? rules.benchAt(spot) : null
 
 async function partnerBeside(
   ctx: MutationCtx,
   household: Doc<'households'>,
-  user: Doc<'users'>,
+  user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)
   const partner = residents.find(({ _id }) => _id !== user._id)

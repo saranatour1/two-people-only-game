@@ -40,6 +40,9 @@ import { rememberDeed } from './favourite'
 import { wakeUp } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import { userOf } from './lib/users'
+import type { Player } from './lib/users'
+import type { Spotted } from './lib/sessions'
 
 const AFFECTION_FOR_SCOLDING = -3
 
@@ -127,7 +130,7 @@ async function requirePartner(
 async function requireNearby(
   ctx: MutationCtx,
   household: Doc<'households'>,
-  user: Doc<'users'>,
+  user: Spotted,
 ) {
   const partner = await requirePartner(ctx, household, user._id)
   const theirName = partner.name ?? 'Your partner'
@@ -151,7 +154,7 @@ export async function annoyPartner(
   userId: Id<'users'>,
   { kind, itemId }: { kind: GrudgeKind; itemId?: string },
 ): Promise<void> {
-  const user = await ctx.db.get('users', userId)
+  const user = await userOf(ctx, userId)
   const household =
     user?.householdId && (await ctx.db.get('households', user.householdId))
   const partner = household && (await partnerOf(ctx, household, userId))
@@ -305,7 +308,7 @@ export const actOutAtPet = mutation({
 })
 
 function notices(
-  player: Doc<'users'>,
+  player: Player & Spotted,
   household: Doc<'households'>,
   places: ReadonlyArray<string>,
 ) {
