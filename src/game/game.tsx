@@ -46,7 +46,9 @@ import { prizeOf } from './goals'
 import type { Goal } from './goals'
 import { useNewVersion } from './new-version'
 import { useGoal } from './use-goal'
+import { nearestTo } from './nearby'
 import { useNow } from './use-now'
+import { usePlayers } from './use-players'
 import { noWork } from '../../convex/lib/hours'
 import { usePresence } from './use-presence'
 import { newFollowers } from './followers'
@@ -359,12 +361,18 @@ export function Game() {
       ? { householdId: liveHome.house._id }
       : 'skip',
   )
-  const isOut = place === 'stairs' || place === 'town'
   const people = useQuery(
     api.neighbours.people,
-    liveHome && isOut ? { householdId: liveHome.house._id } : 'skip',
+    liveHome && place === 'stairs'
+      ? { householdId: liveHome.house._id }
+      : 'skip',
   )
   const steps = useQuery(api.neighbours.steps, people?.length ? {} : 'skip')
+  const players = usePlayers(
+    liveHome !== null && place === 'town',
+    liveHome !== null && overTown,
+    now,
+  )
   const about = useMemo(() => {
     const stepOf = new Map(steps?.map((one) => [one.userId, one]))
     return new Map(
@@ -375,23 +383,39 @@ export function Game() {
       }),
     )
   }, [people, steps])
+  const inTown = (players ?? []).flatMap(({ step, ...one }) =>
+    step && one.isUp && one.doing.state === 'free' ? [{ ...one, ...step }] : [],
+  )
   const [followers] = useState(newFollowers)
-  useEffect(() => followers.hear(about), [followers, about])
-  const neighbours = [...about]
-    .filter(
-      ([, { spot, awayUntil }]) => spot.place === place && awayUntil <= now,
-    )
-    .map(([id, { flat, resident, look, spot }]) => ({
-      id,
-      spot,
-      live: () => followers.now(id),
-      look: look ?? defaultLook(resident ? 1 : 0),
-      tag: {
-        name: surname(home?.house.building ?? 0, flat),
-        second: resident === 1,
-      },
-      carrying: spot.carrying,
-    }))
+  followers.hear([...about, ...inTown.map((one) => [one.id, one] as const)])
+  const neighbours =
+    place === 'town'
+      ? nearestTo(walker, inTown, ({ spot }) => spot).map(
+          ({ id, name, second, look, spot }) => ({
+            id,
+            spot,
+            live: () => followers.now(id),
+            look,
+            tag: { name, second },
+            carrying: spot.carrying,
+          }),
+        )
+      : [...about]
+          .filter(
+            ([, { spot, awayUntil }]) =>
+              spot.place === place && awayUntil <= now,
+          )
+          .map(([id, { flat, resident, look, spot }]) => ({
+            id,
+            spot,
+            live: () => followers.now(id),
+            look: look ?? defaultLook(resident ? 1 : 0),
+            tag: {
+              name: surname(home?.house.building ?? 0, flat),
+              second: resident === 1,
+            },
+            carrying: spot.carrying,
+          }))
   setAudience(
     partnerHere?.place === place
       ? 'close'
@@ -404,7 +428,9 @@ export function Game() {
         ? 'passing'
         : petAt?.at === 'out' && petAt.userId === me?._id
           ? 'led'
-          : 'alone',
+          : place === 'town' && players?.length
+            ? 'apart'
+            : 'alone',
   )
   const news = useNews(liveHome?.house, partner, liveHome?.me.shift ?? null)
 
@@ -986,6 +1012,9 @@ export function Game() {
           {...home}
           from={mapFrom}
           partnerSpot={partnerInTown}
+          players={players}
+          playerNow={followers.now}
+          doors={DOORS_ON_MAP}
           outfit={outfit}
           pins={added.pins}
           run={run}

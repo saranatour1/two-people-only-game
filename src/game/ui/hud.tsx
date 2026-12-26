@@ -404,8 +404,12 @@ const PLACES: Record<Place, string> = {
 }
 
 export function whereIs(
-  { doing: { state, until }, online, spot }: Partner,
-  place: Place,
+  {
+    doing: { state, until },
+    online,
+    spot,
+  }: Pick<Partner, 'doing' | 'online'> & { spot: { place: Place } | null },
+  place: Place | null,
   now: number,
 ): string | null {
   if (state === 'dead') return 'Dead for now'
