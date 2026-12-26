@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import type { ThingId } from '../../../../convex/lib/errands'
+import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { sign } from '../../world/textures'
+import { EGG_SPOTS } from './eggs'
 
 const THINGS: Record<ThingId, ReactNode> = {
   rolls: (
@@ -738,6 +740,119 @@ export const EGG_SHAPES: Record<string, () => ReactNode> = {
       <Ball at={[0, 0.79, 0]} size={0.135} color="#1d1b1a" rough={0.25} />
     </>
   ),
+  bielefeld: () => (
+    <>
+      <Rod
+        at={[0, 0.93, 0]}
+        radius={0.035}
+        height={1.86}
+        color="#aeb4b5"
+        metal={0.6}
+        rough={0.4}
+      />
+      <Block
+        at={[0.2, 2.05, 0]}
+        size={[1.5, 0.42, 0.03]}
+        color="#1d1b1a"
+        rough={0.5}
+      />
+      {[0, Math.PI].map((turn) => (
+        <group key={turn} position={[0.2, 2.05, 0]} rotation={[0, turn, 0]}>
+          <Label
+            text="Bielefeld ? km"
+            at={[0, 0, 0.018]}
+            width={1.44}
+            ink="#1d1b1a"
+            paper="#f2c521"
+          />
+        </group>
+      ))}
+    </>
+  ),
+  sheep: () => (
+    <>
+      {[
+        { at: [0, 0.62, -0.05], size: [0.27, 0.27, 0.42] },
+        { at: [0, 0.66, 0.22], size: [0.23, 0.24, 0.22] },
+        { at: [0, 0.6, -0.34], size: [0.23, 0.23, 0.2] },
+        { at: [0, 0.8, 0.36], size: [0.14, 0.19, 0.14] },
+      ].map(({ at: [x, y, z], size: [w, h, d] }) => (
+        <Ball
+          key={z}
+          at={[x, y, z]}
+          size={[w, h, d]}
+          color="#d6d0c4"
+          scan="teddy"
+          glow={0.05}
+        />
+      ))}
+      {[-0.13, 0.13].flatMap((x) =>
+        [-0.3, 0.24].map((z) => (
+          <Rod
+            key={`${x} ${z}`}
+            at={[x, 0.22, z]}
+            radius={0.03}
+            top={0.045}
+            height={0.44}
+            color="#1f1c1b"
+            rough={0.8}
+          />
+        )),
+      )}
+      <Ball
+        at={[0, 0.95, 0.52]}
+        size={[0.085, 0.1, 0.16]}
+        color="#1f1c1b"
+        rough={0.7}
+      />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Ball
+            at={[side * 0.13, 0.97, 0.42]}
+            size={[0.075, 0.025, 0.035]}
+            color="#1f1c1b"
+            rough={0.8}
+          />
+          <Ball
+            at={[side * 0.07, 0.99, 0.57]}
+            size={0.017}
+            color="#e0b13c"
+            rough={0.2}
+          />
+          <Rod
+            at={[side * 0.07, 1.08, 0.38]}
+            radius={0.028}
+            top={0.018}
+            height={0.17}
+            rotation={[-0.9, 0, side * -0.35]}
+            color="#6e6353"
+            rough={0.6}
+          />
+          <Rod
+            at={[side * 0.13, 1.06, 0.27]}
+            radius={0.019}
+            top={0.005}
+            height={0.16}
+            rotation={[-2.3, 0, side * -0.4]}
+            color="#6e6353"
+            rough={0.6}
+          />
+        </group>
+      ))}
+    </>
+  ),
+}
+
+export function Lodger() {
+  const { x, z, turn } = EGG_SPOTS.find(({ id }) => id === 'lodger')!
+  const Gnome = EGG_SHAPES.gnome
+  return (
+    <group position={[x, 0, z]} rotation={[0, turn ?? 0, 0]}>
+      <Baked>
+        <Gnome />
+      </Baked>
+    </group>
+  )
 }
 
 export function Thing({ id }: { id: ThingId }) {
