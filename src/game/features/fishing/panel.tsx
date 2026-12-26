@@ -2,12 +2,13 @@ import { cn } from 'cn'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
-  BUCKET_HOLDS,
+  bucketHolds,
   gramsOf,
   kindOf,
   newsOf,
+  payFor,
 } from '../../../../convex/lib/fishing'
-import type { Fishing } from '../../../../convex/lib/fishing'
+import type { Fishing, TackleId } from '../../../../convex/lib/fishing'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
@@ -52,6 +53,7 @@ export function Panel({
   petName,
   book,
   bucket,
+  tackle,
   hasRoomForBox,
   warning,
   task,
@@ -61,6 +63,7 @@ export function Panel({
   petName: string
   book: Fishing['book']
   bucket: number
+  tackle: ReadonlyArray<TackleId>
   hasRoomForBox: boolean
   warning: string | null
   task: string | null
@@ -72,7 +75,9 @@ export function Panel({
   const { phase, miss, caught } = own.line
   if (phase.is === 'landed' && caught)
     return (
-      <Landed {...{ petName, book, bucket, hasRoomForBox, caught, onDone }} />
+      <Landed
+        {...{ petName, book, bucket, tackle, hasRoomForBox, caught, onDone }}
+      />
     )
   return (
     <Reel
@@ -230,6 +235,7 @@ function Landed({
   petName,
   book,
   bucket,
+  tackle,
   hasRoomForBox,
   caught,
   onDone,
@@ -238,11 +244,12 @@ function Landed({
 }) {
   const since = useRef(performance.now())
   const { kind, cm } = caught
-  const { name, german, junk, old, pays, says } = kindOf(kind)
+  const { name, german, junk, old, says } = kindOf(kind)
+  const pays = payFor(kind, tackle)
   const news = useRef(newsOf(book, caught)).current
   const verdict = book?.[kind]?.pet
   const isBox = kind === 'box' && hasRoomForBox
-  const canKeep = junk ? isBox : !old && bucket < BUCKET_HOLDS
+  const canKeep = junk ? isBox : !old && bucket < bucketHolds(tackle)
   const done = (keep: boolean) => {
     if (performance.now() - since.current > IGNORES_KEYS_FOR_MS) onDone(keep)
   }
