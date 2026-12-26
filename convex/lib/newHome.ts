@@ -25,6 +25,7 @@ export async function foundHome(
     wasted: 0,
     boxes: 0,
   })
+  await ctx.db.insert('rooms', { householdId, lit: false, boxOnMat: false })
   await patchHousehold(
     ctx,
     { _id: householdId },

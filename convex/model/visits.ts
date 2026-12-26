@@ -47,7 +47,7 @@ export const view = homeView(({ visits = {} }, userId) => {
 const letIn = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'visits')
+    const { user, household, name } = await requireHome(ctx, 'visits', 'room')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not at home.')
     const now = Date.now()
@@ -55,9 +55,9 @@ const letIn = mutation({
     const theirs =
       knock &&
       rules.isWaiting(knock, now) &&
-      (await getHousehold(ctx, knock.householdId, 'players', 'petAt'))
-    const { flat } = household
-    if (!theirs || flat === undefined || theirs.building !== household.building)
+      (await getHousehold(ctx, knock.householdId, 'players', 'petAt', 'room'))
+    const { building, flat } = household.room
+    if (!theirs || flat === undefined || theirs.room.building !== building)
       throw new ConvexError('They have gone.')
     const petAt = petPlace(theirs)
     const waiting = (await residentsOf(ctx, theirs._id)).filter(
@@ -81,7 +81,7 @@ const letIn = mutation({
         ...waiting.map(({ _id }) => ({
           userId: _id,
           householdId: theirs._id,
-          flat: theirs.flat!,
+          flat: theirs.room.flat!,
         })),
       ],
     }))

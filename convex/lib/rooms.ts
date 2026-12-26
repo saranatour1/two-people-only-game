@@ -2,47 +2,44 @@ import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { FLATS_PER_BUILDING } from './catalog'
-import { getHousehold, householdsIn } from './household'
-import type { Household } from './household'
+import { getHousehold, roomOf } from './household'
+import type { HomePart, Household } from './household'
+
+type Room = Omit<Doc<'rooms'>, '_id' | '_creationTime' | 'householdId'>
 
 const MOST_LIT = 100
 
-type Home = Household<'mat'>
-type Seen = Pick<Home, '_id'> &
-  Partial<Pick<Home, 'building' | 'flat' | 'lit' | 'mat'>>
-export type Door = Omit<Doc<'rooms'>, '_id' | '_creationTime' | 'players'>
-
-const doorOf = ({ _id, building, flat, lit, mat }: Seen): Door => ({
-  householdId: _id,
-  building,
-  flat,
-  lit: lit ?? false,
-  boxOnMat: mat !== undefined,
-})
-
-export const roomOf = async (ctx: QueryCtx, householdId: Id<'households'>) =>
+export const roomsIn = async (ctx: QueryCtx, building: number) =>
   await ctx.db
     .query('rooms')
-    .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
-    .unique()
+    .withIndex('by_building_and_flat', (q) => q.eq('building', building))
+    .take(FLATS_PER_BUILDING)
 
-export async function doorsAround(
+export async function roomsAround(
   ctx: QueryCtx,
   householdId: Id<'households'>,
-): Promise<{ mine: Door; doors: Array<Door> } | null> {
-  const room = await roomOf(ctx, householdId)
-  const home = room ? null : await getHousehold(ctx, householdId, 'mat')
-  const mine = room ?? (home && doorOf(home))
-  if (!mine) return null
-  const { building } = mine
-  if (building === undefined) return { mine, doors: [] }
-  const doors = room
-    ? await ctx.db
-        .query('rooms')
-        .withIndex('by_building_and_flat', (q) => q.eq('building', building))
-        .take(FLATS_PER_BUILDING)
-    : (await householdsIn(ctx, building, 'mat')).map(doorOf)
-  return { mine, doors }
+): Promise<Array<Doc<'rooms'>>> {
+  const { building } = (await roomOf(ctx, householdId)) ?? {}
+  return building === undefined ? [] : await roomsIn(ctx, building)
+}
+
+export async function neighbourAt<Read extends HomePart = never>(
+  ctx: QueryCtx,
+  { _id }: Pick<Household, '_id'>,
+  flat: number,
+  ...parts: Array<Read>
+): Promise<Household<Read> | null> {
+  const { building } = (await roomOf(ctx, _id)) ?? {}
+  if (building === undefined) return null
+  const found = await ctx.db
+    .query('rooms')
+    .withIndex('by_building_and_flat', (q) =>
+      q.eq('building', building).eq('flat', flat),
+    )
+    .first()
+  return found && found.householdId !== _id
+    ? await getHousehold(ctx, found.householdId, ...parts)
+    : null
 }
 
 export const litRooms = async (ctx: QueryCtx) =>
@@ -51,39 +48,17 @@ export const litRooms = async (ctx: QueryCtx) =>
     .withIndex('by_lit', (q) => q.eq('lit', true))
     .take(MOST_LIT)
 
-async function storeRoom(ctx: MutationCtx, home: Seen): Promise<void> {
-  const door = doorOf(home)
-  const room = await roomOf(ctx, home._id)
-  if (!room) {
-    await ctx.db.insert('rooms', door)
-    return
-  }
-  const isSame =
-    room.building === door.building &&
-    room.flat === door.flat &&
-    room.lit === door.lit &&
-    room.boxOnMat === door.boxOnMat
-  if (!isSame) await ctx.db.patch('rooms', room._id, door)
-}
-
-export async function syncRoom(
+export async function patchRoom(
   ctx: MutationCtx,
   householdId: Id<'households'>,
+  change: Partial<Room>,
 ): Promise<void> {
-  const home = await getHousehold(ctx, householdId, 'mat')
-  if (!home) return
-  const before = await roomOf(ctx, householdId)
-  if (home.building !== undefined && before?.building === undefined)
-    for (const neighbour of await householdsIn(ctx, home.building, 'mat'))
-      await storeRoom(ctx, neighbour)
-  await storeRoom(ctx, home)
-}
-
-export async function openRoom(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-): Promise<void> {
-  if (!(await roomOf(ctx, householdId))) await syncRoom(ctx, householdId)
+  const room = await roomOf(ctx, householdId)
+  if (!room) return
+  const isSame = Object.entries(change).every(
+    ([name, value]) => room[name as keyof Room] === value,
+  )
+  if (!isSame) await ctx.db.patch('rooms', room._id, change)
 }
 
 export async function deleteRoom(
