@@ -249,7 +249,7 @@ function usePasskeySignIn() {
       if (result.userError.error !== 'UNKNOWN_CREDENTIAL')
         return 'That did not work. Try again.'
       void forgetPasskey(response.id, options.rpId)
-      return 'That passkey no longer works. It was removed, or its account was deleted.'
+      return 'That passkey was removed, or its account was deleted. Use a username and password.'
     } catch (error) {
       if (wasCancelled(error))
         return 'No passkey was used. Try again, or use a username and password.'

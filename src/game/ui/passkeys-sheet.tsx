@@ -13,6 +13,7 @@ type Passkey = FunctionReturnType<typeof api.passkeys.mine>[number]
 type Step = { does: 'list' } | { does: 'add' } | { does: 'remove'; it: Passkey }
 
 const nameOf = ({ name }: Passkey) => name ?? 'Passkey'
+const addedOn = ({ addedAt }: Passkey) => `Added ${formatStamp(addedAt)}`
 
 export function PasskeysSheet({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>({ does: 'list' })
@@ -71,13 +72,13 @@ function PasskeyList({
                   {nameOf(passkey)}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  Added {formatStamp(passkey.addedAt)}
+                  {addedOn(passkey)}
                 </span>
               </span>
               <Button
                 variant="outline"
                 className="h-11 px-4"
-                aria-label={`Remove ${nameOf(passkey)}`}
+                aria-label={`Remove ${nameOf(passkey)}, ${addedOn(passkey)}`}
                 onClick={() => onRemove(passkey)}
               >
                 Remove
@@ -122,7 +123,7 @@ function AddPasskey({ onDone }: { onDone: () => void }) {
 }
 
 function RemovePasskey({
-  passkey: { passkeyId },
+  passkey,
   onDone,
 }: {
   passkey: Passkey
@@ -131,11 +132,15 @@ function RemovePasskey({
   const remove = useMutation(api.passkeys.remove)
   return (
     <WithPassword
+      intro={addedOn(passkey)}
       button="Remove passkey"
       isDestructive
       onDone={onDone}
       submit={async (password) => {
-        const result = await remove({ password, passkeyId })
+        const result = await remove({
+          password,
+          passkeyId: passkey.passkeyId,
+        })
         return result.status === 'removed' ? null : refusal(result)
       }}
     />
@@ -150,11 +155,13 @@ const refusal = (
     : `Wait ${Math.ceil(refused.forMs / 1_000)} seconds, then try again.`
 
 function WithPassword({
+  intro,
   button,
   isDestructive = false,
   submit,
   onDone,
 }: {
+  intro?: string
   button: string
   isDestructive?: boolean
   submit: (password: string, signal: AbortSignal) => Promise<string | null>
@@ -196,6 +203,7 @@ function WithPassword({
         void send(String(new FormData(event.currentTarget).get('password')))
       }}
     >
+      {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
       <Field
         label="Password"
         name="password"
