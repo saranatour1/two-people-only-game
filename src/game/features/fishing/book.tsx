@@ -1,4 +1,3 @@
-import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import {
   TRASH_FOR_CLEANER_RIVER,
@@ -113,11 +112,12 @@ function Tackle({
     <li className="flex items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
       <div className="min-w-0 flex-1">
         <h4 className="text-base leading-tight font-black">{name}</h4>
+        {!problem && <p className="mt-0.5 text-sm leading-snug">{says}</p>}
         <p
           role="status"
-          className={cn('mt-0.5 text-sm leading-snug', problem && 'font-bold')}
+          className="mt-0.5 text-sm leading-snug font-bold empty:sr-only"
         >
-          {problem ?? says}
+          {problem}
         </p>
       </div>
       {isYours ? (

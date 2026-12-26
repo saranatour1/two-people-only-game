@@ -50,7 +50,7 @@ export function TouchControls({
               aria-label="Map and phone"
               className={cn(
                 'flex flex-col gap-4 landscape:flex-row',
-                chatOpen && 'portrait:hidden',
+                chatOpen && 'max-md:portrait:hidden',
               )}
             >
               {onMap && (

@@ -1007,7 +1007,7 @@ export function Game() {
               place={place}
               carrying={carrying}
               more={added.inHand}
-              hasCall={Boolean(added.call)}
+              yields={Boolean(added.call) || (added.chat?.isOpen ?? false)}
               onPutBack={() => {
                 setCarrying(null)
                 main.current?.focus()

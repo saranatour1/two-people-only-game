@@ -18,18 +18,18 @@ export function Hands({
   place,
   carrying,
   more,
-  hasCall,
+  yields,
   onPutBack,
 }: {
   house: House
   place: Place
   carrying: string | null
   more: Additions['inHand']
-  hasCall: boolean
+  yields: boolean
   onPutBack: () => void
 }) {
   const now = useNow()
-  const className = hasCall ? 'max-md:hidden' : undefined
+  const className = yields ? 'max-md:hidden' : undefined
   if (more?.inBag || !carrying)
     return (
       more && (
