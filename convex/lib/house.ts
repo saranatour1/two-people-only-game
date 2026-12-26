@@ -98,7 +98,7 @@ export async function scheduleNeedAlarm(
 ) {
   const delay = msUntilAlarm(name, need)
   if (delay === null) return
-  await ctx.scheduler.runAt(need.at + delay, internal.house.needAlarm, {
+  await ctx.scheduler.runAt(need.at + delay, internal.model.house.needAlarm, {
     householdId,
     name,
     setAt: need.at,

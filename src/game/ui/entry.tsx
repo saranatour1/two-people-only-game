@@ -7,7 +7,7 @@ import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation, useQuery } from 'convex/react'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api, authApi } from '~/lib/api'
 import {
   canUsePasskeys,
   forgetPasskey,
@@ -115,8 +115,8 @@ export function SignIn({
 }) {
   const [isNew, setIsNew] = useState(() => localStorage.getItem(KNOWN) === null)
   const [error, setError] = useState<Problem | null>(null)
-  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
-  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
+  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(authApi)
+  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(authApi)
   const passkey = usePasskeySignIn()
   const canEmail = useQuery(api.email.canSend, isNew ? 'skip' : {})
   const [isByEmail, setIsByEmail] = useState(false)
@@ -238,8 +238,8 @@ export function SignIn({
 }
 
 function usePasskeySignIn() {
-  const start = useMutation(api.auth.startPasskeySignIn)
-  const finish = useMutation(api.auth.finishPasskeySignIn)
+  const start = useMutation(authApi.startPasskeySignIn)
+  const finish = useMutation(authApi.finishPasskeySignIn)
   const { setSession } = useAuthActions()
   const [pending, setPending] = useState(false)
 

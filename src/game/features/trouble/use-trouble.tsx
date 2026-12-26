@@ -1,7 +1,7 @@
 import { ownerName } from './owner'
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { FOLK } from '../../../../convex/lib/people'
 import type { Trouble } from '../../../../convex/lib/trouble'
 import { knock } from '../../sound'

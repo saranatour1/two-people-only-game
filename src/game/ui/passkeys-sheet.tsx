@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api, authApi } from '~/lib/api'
 import { isAlreadyHere, makePasskey, wasCancelled } from '../passkeys'
 import { Field } from './entry'
 import { Paws } from './paws'
@@ -96,7 +96,7 @@ function PasskeyList({
 
 function AddPasskey({ onDone }: { onDone: () => void }) {
   const startAdding = useMutation(api.passkeys.startAdding)
-  const finishAdding = useMutation(api.auth.finishAddPasskey)
+  const finishAdding = useMutation(authApi.finishAddPasskey)
   return (
     <WithPassword
       button="Add passkey"

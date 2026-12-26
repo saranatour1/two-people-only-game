@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { findMilestone } from '../../../../convex/lib/milestones'
 import type { Milestone } from '../../../../convex/lib/milestones'
 import { MedalIcon } from '../../ui/icons'

@@ -1,7 +1,7 @@
 import { useSignInWithEmailMagicLink } from '@convex-dev/auth/methods/email-magic-link/react'
 import { ConvexError } from 'convex/values'
 import { useEffect, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { authApi } from '~/lib/api'
 import { NO_ACCOUNT } from '../../../../convex/lib/account'
 import { rememberAccount } from '../../ui/entry'
 import { forgetInvite, readInvite } from './invite'
@@ -28,7 +28,7 @@ export function SignInWithLink({ code }: { code: string | undefined }) {
 }
 
 function Result({ code }: { code: string }) {
-  const state = useSignInWithEmailMagicLink(api.auth, { emailCode: code })
+  const state = useSignInWithEmailMagicLink(authApi, { emailCode: code })
   const [join] = useState(readInvite)
   const gameAt = join ? `/?join=${encodeURIComponent(join)}` : '/'
   const isIn = state.status === 'complete'

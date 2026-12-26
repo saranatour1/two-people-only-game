@@ -1,7 +1,3 @@
-import { petPlace } from './lib/pet'
-import { homeQuery, homeView } from './lib/homeView'
+import { petApi } from './model/pet'
 
-export const view = homeView((home) => {
-  return petPlace(home)
-})
-export const place = homeQuery(view)
+export const { place } = petApi

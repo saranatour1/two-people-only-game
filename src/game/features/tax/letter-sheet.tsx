@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { cn } from 'cn'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   GUESSED_RETURN_FEE,
   FINE_PER_STRUCK_CLAIM,

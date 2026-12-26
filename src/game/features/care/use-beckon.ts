@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Answer, Beckon } from '../../../../convex/lib/care'
 import { serverNow } from '../../clock'
 import { whistle } from '../../sounds/calls'

@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { shiftLengthOf, momentAt } from '../../../convex/lib/moments'
 import type { Moment } from '../../../convex/lib/moments'
 import { ding } from '../sound'

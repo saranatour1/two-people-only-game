@@ -1,14 +1,14 @@
 import type { FunctionArgs, FunctionReturnType } from 'convex/server'
-import type { api } from '../../convex/_generated/api'
+import type { api, authApi } from '~/lib/api'
 
 type SignInOptions = FunctionReturnType<
-  typeof api.auth.startPasskeySignIn
+  typeof authApi.startPasskeySignIn
 >['options']
 type SignInResponse = FunctionArgs<
-  typeof api.auth.finishPasskeySignIn
+  typeof authApi.finishPasskeySignIn
 >['response']
 type NewPasskeyResponse = FunctionArgs<
-  typeof api.auth.finishAddPasskey
+  typeof authApi.finishAddPasskey
 >['response']
 type NewPasskey = Extract<
   FunctionReturnType<typeof api.passkeys.startAdding>,

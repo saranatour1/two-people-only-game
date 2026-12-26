@@ -1,7 +1,7 @@
 import { useConvexAuth, useQuery } from 'convex/react'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { CurrentContext, currentOf } from './use-current'
 
 export function CurrentProvider({ children }: { children: ReactNode }) {

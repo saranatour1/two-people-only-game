@@ -3,7 +3,7 @@ import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   LOOKS_SCARED_AT,
   TOOL_FOR,

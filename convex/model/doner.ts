@@ -1,0 +1,173 @@
+import { ConvexError } from 'convex/values'
+import type { Id } from '../_generated/dataModel'
+import type { MutationCtx } from '../_generated/server'
+import { easeAngerOfBoth } from './anger'
+import { requireHome, requireOpen } from '../lib/access'
+import { learn } from '../lib/cookbook'
+import * as rules from '../lib/doner'
+import type { Hooks } from '../lib/features'
+import { mutation } from '../lib/functions'
+import { logEvent } from '../lib/house'
+import { heal } from '../lib/players'
+import { partnerWithin } from '../lib/residents'
+import { refresh } from './sleep'
+import { addTrash } from './trash'
+import { homeQuery, homeView } from '../lib/homeView'
+import type { Spotted } from '../lib/coordinates'
+import { getHousehold, partPatcher, patchHousehold } from '../lib/household'
+import type { Household, WholeHousehold } from '../lib/household'
+import { requireMoney } from '../lib/money'
+import { without } from '../lib/select'
+
+type Home = NonNullable<WholeHousehold['doner']>
+type Eater = NonNullable<Home['players']>[Id<'users'>]
+
+const patchDoner = partPatcher('doner')
+
+const patchEater = (
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  userId: Id<'users'>,
+  change: Partial<Eater>,
+) =>
+  patchDoner(ctx, householdId, ({ players }) => ({
+    players: { ...players, [userId]: { ...players?.[userId], ...change } },
+  }))
+
+export const hasEaten = (
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  userId: Id<'users'>,
+) =>
+  patchEater(ctx, householdId, userId, {
+    ate: { at: Date.now(), garlic: false },
+  })
+
+export const hooks: Hooks<'doner'> = {
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await getHousehold(ctx, householdId, 'doner')
+    const ate = household?.doner?.players?.[userId]?.ate
+    await patchDoner(ctx, householdId, ({ players }) => ({
+      players: without(players, userId),
+    }))
+    return { ateAt: ate?.at }
+  },
+  movedIn: async (ctx, { userId, householdId }, kept) => {
+    if (kept?.ateAt !== undefined)
+      await patchEater(ctx, householdId, userId, {
+        ate: { at: kept.ateAt, garlic: false },
+      })
+  },
+}
+
+export const partnerBeside = (
+  ctx: MutationCtx,
+  household: Household<'players'>,
+  user: Spotted,
+) => partnerWithin(ctx, household, user, rules.SIDE_BY_SIDE_M)
+
+const order = mutation({
+  args: { shop: rules.shopValidator, order: rules.orderValidator },
+  handler: async (ctx, { shop, order }) => {
+    const { user, household, name } = await requireHome(ctx, 'doner')
+    const { x, z, name: shopName } = rules.SHOPS[shop]
+    const { spot } = user
+    if (
+      spot?.place !== 'town' ||
+      Math.hypot(spot.x - x, spot.z - z) > rules.COUNTER_REACH_M
+    )
+      throw new ConvexError('You are too far from the counter.')
+    requireOpen('doner')
+    const { players, stamps } = household.doner ?? {}
+    if (players?.[user._id]?.doner)
+      throw new ConvexError('You still have a döner. One after the other.')
+    const free = rules.isFree(stamps)
+    const price = free ? 0 : rules.priceOf(order)
+    requireMoney(household, price)
+    const now = Date.now()
+    await patchHousehold(ctx, household, { wallet: household.wallet - price })
+    await patchDoner(ctx, household._id, () => ({
+      stamps: rules.stampsAfter(stamps),
+      last: { shop, at: now },
+    }))
+    await patchEater(ctx, household._id, user._id, {
+      doner: { order: rules.withoutDoubleSauces(order), shop, madeAt: now },
+    })
+    await logEvent(
+      ctx,
+      household._id,
+      free
+        ? `${name} handed in a full stamp card at ${shopName}. The döner was free.`
+        : `${name} bought a döner at ${shopName}.`,
+      { kind: 'doner', by: user._id, ...(price > 0 && { money: -price }) },
+    )
+    return null
+  },
+})
+
+const eat = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx, 'doner')
+    const players = household.doner?.players
+    const { doner, ate } = players?.[user._id] ?? {}
+    if (!doner) throw new ConvexError('You have no döner.')
+    const now = Date.now()
+    if (rules.msUntilHungry(ate, now) > 0)
+      throw new ConvexError('You are still full. Give it to your partner.')
+    const who = { userId: user._id, householdId: household._id }
+    const does = rules.isWarm(doner, now) ? rules.WARM : rules.COLD
+    await heal(ctx, user._id, does.health)
+    await refresh(ctx, who, does.energy)
+
+    const partner = await partnerBeside(ctx, household, user)
+    const theirs = partner && players?.[partner._id]?.ate
+    const together = rules.isTogether(theirs ?? undefined, now)
+    const garlic = doner.order.sauces.includes('garlic')
+    await patchEater(ctx, household._id, user._id, {
+      doner: undefined,
+      ate: { at: now, garlic },
+    })
+    if (together)
+      await easeAngerOfBoth(ctx, household._id, rules.MEAL_EASES_ANGER)
+    const text = rules.verdictOnMeal(
+      { name, garlic },
+      partner && {
+        name: partner.name ?? 'Someone',
+        garlic: together && theirs ? theirs.garlic : null,
+      },
+    )
+    const said = await learn(ctx, who, 'doner', text)
+    await patchDoner(ctx, household._id, () => ({
+      said: { text: said, at: now },
+    }))
+    if (together)
+      await logEvent(ctx, household._id, text, { kind: 'doner', by: user._id })
+    if (user.spot?.place === 'flat') await addTrash(ctx, household._id, 'foil')
+    return null
+  },
+})
+
+const give = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx, 'doner')
+    const players = household.doner?.players
+    const doner = players?.[user._id]?.doner
+    if (!doner) throw new ConvexError('You have no döner.')
+    const partner = await partnerBeside(ctx, household, user)
+    if (!partner) throw new ConvexError('Your partner is too far away.')
+    if (players?.[partner._id]?.doner)
+      throw new ConvexError(`${partner.name ?? 'Your partner'} has one.`)
+    await patchEater(ctx, household._id, user._id, { doner: undefined })
+    await patchEater(ctx, household._id, partner._id, { doner })
+    return null
+  },
+})
+
+export const view = homeView((home) => {
+  return home.doner ?? {}
+})
+const current = homeQuery(view)
+
+export const donerApi = { order, eat, give, current }

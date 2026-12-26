@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { DELETED_PLAYER_NAME } from '../../../convex/lib/account'
 import type { House } from '../types'
 import { useHome } from '../use-home'

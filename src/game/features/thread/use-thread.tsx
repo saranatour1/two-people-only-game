@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { CATCHES_PER_GAME, countsNow } from '../../../../convex/lib/thread'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'

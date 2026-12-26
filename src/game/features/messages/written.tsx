@@ -1,7 +1,7 @@
 import { usePaginatedQuery } from 'convex/react'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { Fetching } from '../../ui/paws'
 import { Lines } from './lines'
 import type { Room, Talk } from './rooms'

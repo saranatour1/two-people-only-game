@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { stepOf, washAt } from '../../../../convex/lib/bath'
 import type { Tool } from '../../../../convex/lib/bath'
 import { findPetLook } from '../../../../convex/lib/petLooks'

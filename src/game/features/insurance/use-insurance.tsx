@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import type { FunctionReturnType } from 'convex/server'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import * as rules from '../../../../convex/lib/insurance'
 import type { ShotId, Shown } from '../../../../convex/lib/insurance'
 import { defaultLook } from '../../../../convex/lib/look'

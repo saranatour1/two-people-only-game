@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Item } from '../../../convex/lib/catalog'
 import { ITEMS, itemName } from '../../../convex/lib/catalog'
 import { MAX_BASKET, totalOf, withoutLastOf } from '../../../convex/lib/store'

@@ -1,0 +1,121 @@
+import type { Id } from '../_generated/dataModel'
+import type { MutationCtx } from '../_generated/server'
+import { easeAngerOfBoth } from './anger'
+import { requireHome } from '../lib/access'
+import { learn } from '../lib/cookbook'
+import type { Hooks } from '../lib/features'
+import { mutation } from '../lib/functions'
+import { logEvent } from '../lib/house'
+import { heal } from '../lib/players'
+import { partnerWithin } from '../lib/residents'
+import * as rules from '../lib/tiergarten'
+import { refresh } from './sleep'
+import { homeQuery, homeView } from '../lib/homeView'
+import type { Spotted } from '../lib/coordinates'
+import { getHousehold, patchHousehold } from '../lib/household'
+import type { Household } from '../lib/household'
+
+const patchRest = (
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  userId: Id<'users'>,
+  change: (rest: rules.Rest | undefined) => rules.Rest | undefined,
+) =>
+  patchHousehold(
+    ctx,
+    { _id: householdId },
+    'tiergarten',
+    ({ tiergarten = {} }) => {
+      const { [userId]: rest, ...others } = tiergarten.rests ?? {}
+      const next = change(rest)
+      return {
+        tiergarten: {
+          ...tiergarten,
+          rests: next ? { ...others, [userId]: next } : others,
+        },
+      }
+    },
+  )
+
+export const hooks: Hooks<'tiergarten'> = {
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await getHousehold(ctx, householdId, 'tiergarten')
+    const rest = household?.tiergarten?.rests?.[userId]
+    await patchRest(ctx, householdId, userId, () => undefined)
+    return { rest }
+  },
+  movedIn: async (ctx, { userId, householdId }, kept) => {
+    if (kept?.rest) await patchRest(ctx, householdId, userId, () => kept.rest)
+  },
+}
+
+const benchSatOn = ({ spot }: Spotted) =>
+  spot?.place === 'town' ? rules.benchAt(spot) : null
+
+async function partnerBeside(
+  ctx: MutationCtx,
+  household: Household<'players'>,
+  user: Spotted,
+) {
+  const partner = await partnerWithin(ctx, household, user, rules.BESIDE)
+  return partner && benchSatOn(partner) ? partner : null
+}
+
+const sitDown = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx)
+    await patchRest(ctx, household._id, user._id, (rest) =>
+      rules.satDown(rest, Date.now()),
+    )
+    return null
+  },
+})
+
+const breathe = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx, 'tiergarten')
+    const bench = benchSatOn(user)
+    const rests = household.tiergarten?.rests
+    const rest = rests?.[user._id]
+    const now = Date.now()
+    if (!bench || !rest || rules.nextMinute(rest, now) !== 0) return null
+
+    const minutes = rest.minutes + 1
+    await patchRest(ctx, household._id, user._id, () => ({ minutes, at: now }))
+    await heal(ctx, user._id, rules.EACH.health)
+    await refresh(
+      ctx,
+      { userId: user._id, householdId: household._id },
+      rules.EACH.energy,
+    )
+    const partner = await partnerBeside(ctx, household, user)
+    if (partner) {
+      await easeAngerOfBoth(ctx, household._id, rules.PEACE)
+      await learn(
+        ctx,
+        { householdId: household._id, userId: user._id },
+        'bench',
+      )
+    }
+    if (
+      minutes === rules.MINUTES &&
+      (!partner || rules.isRelaxed(rests?.[partner._id], now))
+    )
+      await logEvent(
+        ctx,
+        household._id,
+        rules.memory(name, bench.sees, partner && (partner.name ?? 'Someone')),
+        { kind: 'tiergarten', by: user._id },
+      )
+    return { minutes, together: partner !== null }
+  },
+})
+
+export const view = homeView((home, userId) => {
+  return home.tiergarten?.rests?.[userId] ?? null
+})
+const current = homeQuery(view)
+
+export const tiergartenApi = { sitDown, breathe, current }

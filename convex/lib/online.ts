@@ -54,7 +54,7 @@ export async function stayUntil(
   at: number,
 ): Promise<void> {
   await storeOnline(ctx, who, { endsAt: at, nextCheckAt: at })
-  await ctx.scheduler.runAt(at, internal.presence.checkOut, {
+  await ctx.scheduler.runAt(at, internal.model.presence.checkOut, {
     userId: who.userId,
     at,
   })

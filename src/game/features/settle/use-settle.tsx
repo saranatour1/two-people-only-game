@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { needsWashing } from '../../../../convex/lib/kitchen'
 import { defaultLook } from '../../../../convex/lib/look'
 import {

@@ -1,0 +1,623 @@
+import { ConvexError, v } from 'convex/values'
+import { internal } from '../_generated/api'
+import type { Id } from '../_generated/dataModel'
+import type { MutationCtx } from '../_generated/server'
+import { requireHome, requireHousehold } from '../lib/access'
+import { bowlIn, filledAt, isFull, canSaladGoOff } from '../lib/bowl'
+import { needLevel } from '../lib/catalog'
+import * as rules from '../lib/death'
+import { REFUSALS, doingOf } from '../lib/doing'
+import type { Hooks, Resident } from '../lib/features'
+import { internalMutation, mutation } from '../lib/functions'
+import { MAX_HEALTH } from '../lib/health'
+import { logEvent, scheduleNeedAlarm } from '../lib/house'
+import { petPlace, setPetPlace } from '../lib/pet'
+import { heal, hurt, layDown, letBothDie, patchPlayer } from '../lib/players'
+import { residentsOf } from '../lib/residents'
+import { energyLevel } from '../lib/sleep'
+import { lieDown, rest } from './sleep'
+import { addTrash } from './trash'
+import { homeQuery, homeView } from '../lib/homeView'
+import { playersIn, usersIn } from '../lib/users'
+import type { User } from '../lib/users'
+import {
+  getHousehold,
+  partPatcher,
+  patchHousehold,
+  playerPatcher,
+} from '../lib/household'
+import type { Household } from '../lib/household'
+import { without } from '../lib/select'
+
+const patchDeath = partPatcher('death')
+
+const patchPart = playerPatcher('death')
+
+const warn = (ctx: MutationCtx, who: Resident, warning: rules.Warnings) =>
+  patchPart(ctx, who.householdId, who.userId, ({ warned }) => ({
+    warned: { ...warned, ...warning },
+  }))
+
+async function emptyBowl(
+  ctx: MutationCtx,
+  household: Household<'death' | 'favourite'>,
+  now: number,
+) {
+  const fills = canSaladGoOff(household)
+  await patchHousehold(ctx, household, 'kitchen', ({ kitchen }) => ({
+    kitchen: { ...kitchen, bowl: undefined },
+  }))
+  if (fills)
+    await patchDeath(ctx, household._id, () => ({
+      saladAt: now + rules.SALAD_EVERY_MS,
+    }))
+}
+
+async function die(
+  ctx: MutationCtx,
+  { userId, householdId }: Resident,
+  cause: rules.Cause,
+): Promise<void> {
+  const before = await getHousehold(ctx, householdId, 'death', 'players')
+  await letBothDie(ctx, userId, rules.DEATH_MS)
+  const household = await getHousehold(ctx, householdId, 'players')
+  const until = household?.players?.[userId]?.deadUntil
+  if (!household || !until) return
+  const now = Date.now()
+  const residents = await usersIn(ctx, householdId)
+  const { at } = petPlace(household)
+  const taken = at !== 'grandma' && at !== 'lost'
+  if (taken) await setPetPlace(ctx, householdId, { at: 'grandma' })
+  const unfinished = before?.death?.last
+  const petAway =
+    taken || (unfinished?.bill === undefined && unfinished?.petAway === true)
+  const id = crypto.randomUUID()
+  const paused = (
+    name: 'food' | 'fun',
+    need: { level: number; at: number },
+  ) => ({
+    level: needLevel(name, need, now),
+    at: until,
+  })
+  await patchHousehold(ctx, household, ({ needs }) => ({
+    needs: { food: paused('food', needs.food), fun: paused('fun', needs.fun) },
+  }))
+  await patchDeath(ctx, householdId, () => ({
+    last: {
+      id,
+      cause,
+      by: userId,
+      who: residents.map(({ _id }) => _id),
+      seen: [],
+      at: now,
+      until,
+      petAway,
+    },
+  }))
+  for (const { _id } of residents) {
+    const who = { userId: _id, householdId }
+    await rest(ctx, who, until)
+    const wasDead = (before?.players?.[_id]?.deadUntil ?? 0) > now
+    await patchPart(ctx, who.householdId, who.userId, ({ deaths }) => ({
+      deaths: (deaths ?? 0) + (wasDead ? 0 : 1),
+      warned: undefined,
+      sinking: undefined,
+    }))
+  }
+  await ctx.scheduler.runAt(until, internal.model.death.comeBack, {
+    householdId,
+    id,
+  })
+  const nameOf = (one: User | undefined) => one?.name ?? 'Someone'
+  const partner = residents.find(({ _id }) => _id !== userId)
+  await logEvent(
+    ctx,
+    householdId,
+    rules.obituaryText(
+      cause,
+      nameOf(residents.find(({ _id }) => _id === userId)),
+      partner ? nameOf(partner) : null,
+    ),
+    { kind: 'death', by: userId },
+  )
+}
+
+const sinkingOf = (
+  household: Household<'death'> | null,
+  userId: Id<'users'>,
+): rules.Sinking | undefined => household?.death?.players?.[userId]?.sinking
+
+const sinkingArgs = {
+  householdId: v.id('households'),
+  userId: v.id('users'),
+  id: v.string(),
+}
+
+async function startSinking(
+  ctx: MutationCtx,
+  who: Resident,
+  cause: Exclude<rules.Cause, 'train'>,
+): Promise<void> {
+  const household = await getHousehold(ctx, who.householdId, 'death')
+  if (!household || sinkingOf(household, who.userId)) return
+  const sinking = rules.sinkingFrom(cause, crypto.randomUUID(), Date.now())
+  await patchPart(ctx, who.householdId, who.userId, () => ({ sinking }))
+  await ctx.scheduler.runAt(sinking.downAt, internal.model.death.collapse, {
+    ...who,
+    id: sinking.id,
+  })
+}
+
+export const collapse = internalMutation({
+  args: sinkingArgs,
+  returns: v.null(),
+  handler: async (ctx, { id, ...who }) => {
+    const household = await getHousehold(
+      ctx,
+      who.householdId,
+      'players',
+      'death',
+      'sleep',
+    )
+    const sinking = sinkingOf(household, who.userId)
+    if (!household || sinking?.id !== id) return null
+    const now = Date.now()
+    const residents = await residentsOf(ctx, who.householdId)
+    const patient = residents.find(({ _id }) => _id === who.userId)
+    const isAsleep = Boolean(household.players?.[who.userId]?.asleepSince)
+    const isInBed = isAsleep || patient?.spot?.gesture?.id === 'lie'
+    if (patient && isInBed && sinking.cause === 'sleepless') {
+      await patchPart(ctx, who.householdId, who.userId, () => ({
+        sinking: undefined,
+      }))
+      if (!isAsleep) await lieDown(ctx, patient, household)
+      return null
+    }
+    const isWatched = residents.some((one) => {
+      const { state } = doingOf(one, household, now)
+      return (
+        one._id !== who.userId &&
+        one.online &&
+        (state === 'free' || state === 'work')
+      )
+    })
+    const until = rules.tooLateAt(now, isWatched)
+    await layDown(ctx, who)
+    await patchPart(ctx, who.householdId, who.userId, () => ({
+      sinking: { ...sinking, until },
+    }))
+    await ctx.scheduler.runAt(until, internal.model.death.tooLate, {
+      ...who,
+      id,
+    })
+    await logEvent(
+      ctx,
+      who.householdId,
+      rules.collapseText(sinking.cause, patient?.name ?? 'Someone'),
+      { kind: 'collapse', by: who.userId },
+    )
+    return null
+  },
+})
+
+export const tooLate = internalMutation({
+  args: sinkingArgs,
+  returns: v.null(),
+  handler: async (ctx, { id, ...who }) => {
+    const household = await getHousehold(ctx, who.householdId, 'death')
+    const sinking = sinkingOf(household, who.userId)
+    if (sinking?.id !== id || sinking.help) return null
+    const residents = await playersIn(ctx, who.householdId)
+    if (residents.some(({ online }) => online))
+      await die(ctx, who, sinking.cause)
+    else await admitToHospital(ctx, who, sinking.cause, null)
+    return null
+  },
+})
+
+const callHelp = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHousehold(
+      ctx,
+      'players',
+      'death',
+    )
+    const now = Date.now()
+    const { state } = doingOf(user, household, now)
+    if (state !== 'free' && state !== 'work')
+      throw new ConvexError(REFUSALS[state])
+    const residents = await usersIn(ctx, household._id)
+    const ill = residents.filter(({ _id }) => {
+      const sinking = sinkingOf(household, _id)
+      return sinking && !sinking.help
+    })
+    const at = now + rules.AMBULANCE_ARRIVES_MS
+    for (const { _id } of ill) {
+      const who = { userId: _id, householdId: household._id }
+      const sinking = sinkingOf(household, _id)!
+      await patchPart(ctx, who.householdId, who.userId, () => ({
+        sinking: { ...sinking, help: { by: user._id, at } },
+      }))
+      await ctx.scheduler.runAt(at, internal.model.death.ambulance, {
+        ...who,
+        id: sinking.id,
+      })
+      await logEvent(
+        ctx,
+        household._id,
+        _id === user._id
+          ? `${name} called an ambulance, and apologised for the trouble.`
+          : `${name} called an ambulance for ${residents.find((one) => one._id === _id)?.name ?? 'someone'}.`,
+        { kind: 'ambulance', by: user._id },
+      )
+    }
+    return null
+  },
+})
+
+export const ambulance = internalMutation({
+  args: sinkingArgs,
+  returns: v.null(),
+  handler: async (ctx, { id, ...who }) => {
+    const household = await getHousehold(ctx, who.householdId, 'death')
+    const sinking = sinkingOf(household, who.userId)
+    if (sinking?.id !== id || !sinking.help) return null
+    await admitToHospital(ctx, who, sinking.cause, sinking.help.by)
+    return null
+  },
+})
+
+async function admitToHospital(
+  ctx: MutationCtx,
+  who: Resident,
+  cause: rules.Cause,
+  savedBy: Id<'users'> | null,
+): Promise<void> {
+  const now = Date.now()
+  const until = now + rules.HOSPITAL_MS
+  await layDown(ctx, who)
+  await patchPlayer(ctx, who.userId, {
+    downAt: undefined,
+    hospitalUntil: until,
+    health: undefined,
+  })
+  await rest(ctx, who, until)
+  await patchPart(ctx, who.householdId, who.userId, () => ({
+    sinking: undefined,
+    warned: undefined,
+  }))
+  const id = crypto.randomUUID()
+  await patchDeath(ctx, who.householdId, () => ({
+    last: {
+      id,
+      cause,
+      by: who.userId,
+      savedBy,
+      who: [who.userId],
+      seen: [],
+      at: now,
+      until,
+      petAway: false,
+    },
+  }))
+  await ctx.scheduler.runAt(until, internal.model.death.comeBack, {
+    householdId: who.householdId,
+    id,
+  })
+}
+
+const nurse = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx, 'death')
+    const partner = (await residentsOf(ctx, household._id)).find(
+      ({ _id }) => _id !== user._id,
+    )
+    if (!partner) throw new ConvexError('Nobody lives here with you.')
+    const theirs = partner.name ?? 'Your partner'
+    const now = Date.now()
+    const [here, there] = [user.spot, partner.spot]
+    if (
+      !partner.online ||
+      doingOf(partner, household, now).state !== 'free' ||
+      here?.place !== there?.place ||
+      !here ||
+      !there ||
+      Math.hypot(here.x - there.x, here.z - there.z) > NURSE_REACH_M
+    )
+      throw new ConvexError(`${theirs} is too far away.`)
+    const health = household.players?.[partner._id]?.health ?? MAX_HEALTH
+    const nursedAt = household.death?.players?.[partner._id]?.nursedAt
+    if (!rules.canNurse({ health, nursedAt }, now))
+      throw new ConvexError(`${theirs} has had enough tea.`)
+    await patchPart(ctx, household, partner._id, () => ({ nursedAt: now }))
+    await heal(ctx, partner._id, rules.NURSE_HEALS)
+    if (here.place === 'flat') await addTrash(ctx, household._id, 'teabag')
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} looked after ${theirs}, who had been fine, apparently.`,
+      { kind: 'nursed', by: user._id },
+    )
+    return null
+  },
+})
+const NURSE_REACH_M = 2.5
+
+export async function scratched(
+  ctx: MutationCtx,
+  who: Resident,
+  claws: { hurts: number; kills: number },
+): Promise<'hurt' | 'down'> {
+  const household = await getHousehold(ctx, who.householdId, 'players', 'death')
+  const now = Date.now()
+  const health = household?.players?.[who.userId]?.health ?? MAX_HEALTH
+  const warned = household?.death?.players?.[who.userId]?.warned?.scratch
+  if (rules.scratchKills(warned, { ...claws, health }, now, Math.random)) {
+    await startSinking(ctx, who, 'scratch')
+    return 'down'
+  }
+  if (!rules.scratchWarned(warned, now)) await warn(ctx, who, { scratch: now })
+  await hurt(ctx, who.userId, rules.hurtWithoutKilling(claws.hurts, health))
+  return 'hurt'
+}
+
+export const comeBack = internalMutation({
+  args: { householdId: v.id('households'), id: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { householdId, id }) => {
+    const household = await getHousehold(ctx, householdId, 'death', 'people')
+    const last = household?.death?.last
+    if (!household || last?.id !== id || last.bill !== undefined) return null
+    const residents = (await usersIn(ctx, householdId)).filter(({ _id }) =>
+      last.who.includes(_id),
+    )
+    const now = Date.now()
+    for (const { _id } of residents)
+      await patchPlayer(ctx, _id, ({ deadUntil }) => ({
+        hospitalUntil: undefined,
+        ...((deadUntil ?? 0) <= last.until && { deadUntil: undefined }),
+      }))
+    if (
+      last.petAway &&
+      petPlace(household).at === 'grandma' &&
+      household.people?.leftAt === undefined
+    )
+      await setPetPlace(ctx, householdId, { at: 'flat' })
+    for (const name of ['food', 'fun'] as const)
+      if (household.needs[name].at === last.until)
+        await scheduleNeedAlarm(ctx, householdId, name, household.needs[name])
+    const bill = rules.hospitalBill({
+      wallet: household.wallet,
+      patients: residents.length,
+      billedAt: household.death?.billedAt,
+      now,
+    })
+    await patchHousehold(ctx, household, ({ wallet }) => ({
+      wallet: wallet - bill,
+    }))
+    await patchDeath(ctx, householdId, () => ({
+      last: { ...last, bill },
+      ...(bill > 0 && { billedAt: now }),
+    }))
+    if (residents.length === 0) return null
+    const names = residents.map(({ name }) => name ?? 'Someone').join(' and ')
+    await logEvent(
+      ctx,
+      householdId,
+      `${names} ${last.savedBy === undefined ? 'came back from the dead' : 'came home from the hospital'}.${bill > 0 ? ' The hospital sent a bill.' : ''}`,
+      { kind: 'hospital', ...(bill > 0 && { money: -bill }) },
+    )
+    return null
+  },
+})
+
+const eatSalad = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(
+      ctx,
+      'death',
+      'kitchen',
+      'favourite',
+    )
+    const who = { userId: user._id, householdId: household._id }
+    const now = Date.now()
+    const saladAt = filledAt(household)
+    const stage = bowlIn(household, now)
+    if (!isFull(stage)) throw new ConvexError('The bowl is empty.')
+    const health = household.players?.[user._id]?.health ?? MAX_HEALTH
+    const kills = rules.saladKills(stage, health)
+    const warnedAt = household.death?.players?.[user._id]?.warned?.salad
+    if (kills && !rules.saladWarned(warnedAt, saladAt, now)) {
+      if (warnedAt === undefined || warnedAt < saladAt)
+        await warn(ctx, who, { salad: now })
+      return 'warned'
+    }
+    await emptyBowl(ctx, household, now)
+    if (kills) {
+      await logEvent(
+        ctx,
+        household._id,
+        `${name} ate the potato salad, and it looked back.`,
+        { kind: 'salad', by: user._id },
+      )
+      await startSinking(ctx, who, 'salad')
+      return 'ill'
+    }
+    if (stage === 'fresh') await heal(ctx, user._id, rules.SALAD_HEALS)
+    else await hurt(ctx, user._id, rules.SALAD_HURTS)
+    await logEvent(
+      ctx,
+      household._id,
+      stage === 'fresh'
+        ? `${name} ate all of grandma's potato salad.`
+        : `${name} ate grandma's old potato salad and spent a while in the bathroom.`,
+      { kind: 'salad', by: user._id },
+    )
+    return stage === 'fresh' ? 'good' : 'bad'
+  },
+})
+
+const binSalad = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(
+      ctx,
+      'death',
+      'kitchen',
+      'favourite',
+    )
+    const now = Date.now()
+    if (!isFull(bowlIn(household, now))) return null
+    await emptyBowl(ctx, household, now)
+    await addTrash(ctx, household._id, 'leftovers')
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} threw away grandma's potato salad. Nobody tell her.`,
+      { kind: 'salad', by: user._id },
+    )
+    return null
+  },
+})
+
+const takeCoin = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household, name } = await requireHome(ctx, 'death')
+    const who = { userId: user._id, householdId: household._id }
+    const { spot } = user
+    if (spot?.place !== 'town' || !rules.nearCoin(spot))
+      throw new ConvexError('Get a bit closer.')
+    const now = Date.now()
+    if ((household.death?.coinAt ?? 0) > now)
+      throw new ConvexError('Someone was faster.')
+    if (rules.railwayLight(now).red) {
+      const warned = household.death?.players?.[user._id]?.warned?.train
+      if (!rules.trainWarned(warned, now)) await warn(ctx, who, { train: now })
+      return 'warned'
+    }
+    await patchDeath(ctx, household._id, () => ({
+      coinAt: now + rules.COIN_EVERY_MS,
+    }))
+    await patchHousehold(ctx, household, ({ wallet }) => ({
+      wallet: wallet + rules.COIN_MONEY,
+    }))
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} picked a coin off the railway line. Worth it.`,
+      { kind: 'coin', by: user._id, money: rules.COIN_MONEY },
+    )
+    return 'coin'
+  },
+})
+
+const meetTrain = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { user, household } = await requireHome(ctx, 'death')
+    if (user.spot?.place !== 'town')
+      throw new ConvexError('There are no trains here.')
+    const who = { userId: user._id, householdId: household._id }
+    const now = Date.now()
+    const warned = household.death?.players?.[user._id]?.warned?.train
+    if (rules.trainKills(warned, now)) {
+      await die(ctx, who, 'train')
+      return 'dead'
+    }
+    if (!rules.trainWarned(warned, now)) await warn(ctx, who, { train: now })
+    return 'jumped'
+  },
+})
+
+const getUp = mutation({
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
+    const { user, household } = await requireHousehold(ctx)
+    await patchDeath(ctx, household._id, ({ last }) =>
+      last?.id === id && !last.seen.includes(user._id)
+        ? { last: { ...last, seen: [...last.seen, user._id] } }
+        : {},
+    )
+    return null
+  },
+})
+
+export const view = homeView((household, userId) => {
+  const { last, players, coinAt } = household.death ?? {}
+  return {
+    last: last ?? null,
+    deaths: players?.[userId]?.deaths ?? 0,
+    warned: players?.[userId]?.warned,
+    ill: Object.fromEntries(
+      household.residents.map((id) => {
+        const { warned, sinking, nursedAt } = players?.[id] ?? {}
+        const energyAt = household.sleep?.players?.[id]?.energy?.at
+        const tired = rules.tiredness(warned?.sleepless, energyAt)
+        return [id, { tired, sinking, nursedAt }]
+      }),
+    ),
+    saladAt: filledAt(household),
+    coinAt: coinAt ?? 0,
+  }
+})
+const current = homeQuery(view)
+
+export const hooks: Hooks<'death'> = {
+  healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),
+  event: async (ctx, who) => {
+    const { userId, householdId } = who
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'sleep',
+      'players',
+      'death',
+    )
+    const energy = household?.sleep?.players?.[userId]?.energy
+    if (!household || !energy) return false
+    const now = Date.now()
+    const { asleepSince, health = MAX_HEALTH } =
+      household.players?.[userId] ?? {}
+    if (energyLevel(energy, asleepSince, now) > 0) return false
+    const { sleepless } = household.death?.players?.[userId]?.warned ?? {}
+    const stage = rules.sleeplessStage(sleepless, energy.at)
+    if (stage === 'dead') {
+      await startSinking(ctx, who, 'sleepless')
+      return true
+    }
+    await warn(ctx, who, { sleepless: { stage, at: now } })
+    if (stage === 2) await hurt(ctx, userId, rules.doorHurts(health))
+    return true
+  },
+  movingOut: async (ctx, { userId, householdId }) => {
+    const household = await getHousehold(ctx, householdId, 'death', 'players')
+    const deaths = household?.death?.players?.[userId]?.deaths
+    await patchDeath(ctx, householdId, ({ players }) => ({
+      players: without(players, userId),
+    }))
+    return { health: household?.players?.[userId]?.health, deaths }
+  },
+  movedIn: async (ctx, who, kept) => {
+    if (kept?.health !== undefined)
+      await patchPlayer(ctx, who.userId, { health: kept.health })
+    if (kept?.deaths)
+      await patchPart(ctx, who.householdId, who.userId, () => ({
+        deaths: kept.deaths,
+      }))
+  },
+}
+
+export const deathApi = {
+  callHelp,
+  nurse,
+  eatSalad,
+  binSalad,
+  takeCoin,
+  meetTrain,
+  getUp,
+  current,
+}

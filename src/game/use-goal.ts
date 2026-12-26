@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { findArrival } from '../../convex/lib/arrivals'
 import { washAt } from '../../convex/lib/bath'
 import { findItem } from '../../convex/lib/catalog'

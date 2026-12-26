@@ -1,5 +1,5 @@
 import { useQuery } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { EnvelopeIcon } from '../../ui/icons'
 import type { Feature } from '../feature'
 import { onDemand } from '../../ui/on-demand'

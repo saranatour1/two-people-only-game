@@ -1,5 +1,5 @@
 import { useMutation } from 'convex/react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Calls } from '../../../../convex/lib/care'
 import { PHONE, Sheet } from '../../ui/sheet'
 import type { FeatureGame } from '../feature'

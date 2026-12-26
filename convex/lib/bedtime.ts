@@ -11,7 +11,7 @@ export async function sendToBedAt(
   await forgetBedtime(ctx, who)
   await ctx.db.insert('activities', { ...who, kind: 'bedtime', endsAt: at })
   const { userId } = who
-  await ctx.scheduler.runAt(at, internal.sleep.bedtime, { userId, at })
+  await ctx.scheduler.runAt(at, internal.model.sleep.bedtime, { userId, at })
 }
 
 export async function forgetBedtime(

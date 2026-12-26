@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { TRUNK_HOLDS, count } from '../../../../convex/lib/sleep'
 import { FOLK } from '../../../../convex/lib/people'
 import { board, canStand, standAt, useRide, walker } from '../../world/walker'

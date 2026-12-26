@@ -2,7 +2,7 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { ConvexReactClient } from 'convex/react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { authApi } from '~/lib/api'
 import { Card } from '../../ui/entry'
 import { Paws } from '../../ui/paws'
 
@@ -14,9 +14,9 @@ export function LinkPage({ children }: { children: ReactNode }) {
     <ConvexAuthProvider
       client={client}
       api={{
-        refreshSession: api.auth.refreshSession,
-        signOut: api.auth.signOut,
-        isAuthenticated: api.auth.isAuthenticated,
+        refreshSession: authApi.refreshSession,
+        signOut: authApi.signOut,
+        isAuthenticated: authApi.isAuthenticated,
       }}
     >
       <main className="fixed inset-0 bg-background">{children}</main>

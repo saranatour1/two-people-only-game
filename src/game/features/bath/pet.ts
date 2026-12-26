@@ -1,5 +1,5 @@
 import type { FunctionReturnType } from 'convex/server'
-import type { api } from '../../../../convex/_generated/api'
+import type { api } from '~/lib/api'
 import {
   FLEES_AT_FEAR,
   LOOKS_SCARED_AT,

@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Quaternion, Vector3 } from 'three'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { isAboard } from '../../world/aboard'
 import { beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'

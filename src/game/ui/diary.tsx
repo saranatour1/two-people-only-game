@@ -1,7 +1,7 @@
 import { usePaginatedQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import type { ReactNode } from 'react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { MILESTONES } from '../../../convex/lib/milestones'
 import {
   Cutout,

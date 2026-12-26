@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { lazy, useEffect, useRef, useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import {
   BREATH_SHOWS_BELOW,
   GLASS_STEAMS_UP_BELOW,

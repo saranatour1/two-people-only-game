@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import type { FunctionReturnType } from 'convex/server'
-import type { api } from '../../../../convex/_generated/api'
+import type { api } from '~/lib/api'
 import { FINDS } from '../../../../convex/lib/sleep'
 import type { FindKind } from '../../../../convex/lib/sleep'
 import { Bar } from '../../ui/bar'

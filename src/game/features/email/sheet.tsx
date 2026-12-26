@@ -1,7 +1,7 @@
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { Field } from '../../ui/entry'
 import { Paws } from '../../ui/paws'
 import { Sheet } from '../../ui/sheet'

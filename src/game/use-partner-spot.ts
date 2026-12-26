@@ -1,6 +1,6 @@
 import { useConvex } from 'convex/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { isAlike } from './alike'
 import { newDelays } from './delivery'
 import { newFollowers } from './followers'

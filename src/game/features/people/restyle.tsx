@@ -1,6 +1,6 @@
 import { useMutation } from 'convex/react'
 import { useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
+import { api } from '~/lib/api'
 import type { Look } from '../../../../convex/lib/look'
 import { MAX_NAME } from '../../../../convex/lib/people'
 import { useAction } from '../../use-action'

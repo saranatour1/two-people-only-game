@@ -1,6 +1,6 @@
 import { ConvexReactClient } from 'convex/react'
 import { getFunctionName } from 'convex/server'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/lib/api'
 import { tellWhere } from './use-presence'
 
 const WALK_FUNCTION = getFunctionName(api.steps.walk)

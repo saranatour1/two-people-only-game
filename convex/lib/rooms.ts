@@ -110,7 +110,7 @@ export async function deleteRoom(
   const room = await roomOf(ctx, householdId)
   if (!room) return
   await ctx.db.delete('rooms', room._id)
-  await ctx.scheduler.runAfter(0, internal.messages.clearRoom, {
+  await ctx.scheduler.runAfter(0, internal.model.messages.clearRoom, {
     roomId: room._id,
   })
 }
