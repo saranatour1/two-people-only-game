@@ -98,6 +98,7 @@ import {
 } from './ui/icons'
 import { Hands } from './ui/in-hand'
 import { Leave } from './ui/leave'
+import { PasskeysSheet } from './ui/passkeys-sheet'
 import { EveningSheet, InviteSheet, RenamedSheet } from './ui/welcome'
 import { Shop } from './ui/shop'
 import { TownMap } from './ui/town-map'
@@ -137,6 +138,7 @@ type Sheet =
   | 'diary'
   | 'wardrobe'
   | 'leave'
+  | 'passkeys'
   | 'name'
   | 'code'
   | 'invite'
@@ -1134,7 +1136,16 @@ export function Game() {
       )}
       {home && sheet === 'diary' && <Diary onClose={() => setSheet(null)} />}
       {playing && me && sheet === 'leave' && (
-        <Leave me={me} house={house} run={run} onClose={() => setSheet(null)} />
+        <Leave
+          me={me}
+          house={house}
+          run={run}
+          onPasskeys={() => setSheet('passkeys')}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {playing && sheet === 'passkeys' && (
+        <PasskeysSheet onClose={() => setSheet(null)} />
       )}
       <div
         className={cn(

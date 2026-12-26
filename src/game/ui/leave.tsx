@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { House, Me } from '../types'
 import type { Run } from '../use-action'
+import { canUsePasskeys } from '../passkeys'
 import { DeleteAccount } from './delete-account'
 import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
@@ -20,11 +21,13 @@ export function Leave({
   me,
   house,
   run,
+  onPasskeys,
   onClose,
 }: {
   me: Me
   house: House | null
   run: Run
+  onPasskeys: () => void
   onClose: () => void
 }) {
   const leave = useMutation(api.households.leave)
@@ -46,6 +49,11 @@ export function Leave({
           >
             Sign out
           </Button>
+          {canUsePasskeys() && (
+            <Button variant="outline" className="h-11" onClick={onPasskeys}>
+              Passkeys
+            </Button>
+          )}
           {house && (
             <Button
               variant="outline"
