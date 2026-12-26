@@ -1,4 +1,4 @@
-import { arrivedIn, isHere } from './arrivals.ts'
+import { hasArrived } from './arrivals.ts'
 import { saladStage } from './death.ts'
 import type { SaladStage } from './death.ts'
 import type { Kitchen } from './kitchen.ts'
@@ -37,8 +37,7 @@ type Home = Pick<Household, '_id' | '_creationTime' | 'kitchen' | 'death'>
 export const filledAt = ({ kitchen, death, _creationTime }: Home) =>
   kitchen?.bowl?.fullAt ?? death?.saladAt ?? _creationTime
 
-export const canSaladGoOff = (home: Household) =>
-  isHere(arrivedIn(home), 'death')
+export const canSaladGoOff = (home: Household) => hasArrived(home, 'death')
 
 export const bowlIn = (home: Household, now: number) =>
   bowlOf(

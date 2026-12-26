@@ -1,13 +1,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  ARRIVALS,
-  arrivedIn,
-  freshIn,
-  isHere,
-  nextArrival,
-} from './arrivals.ts'
+import * as arrivals from './arrivals.ts'
+import { ARRIVALS, hasArrived, isHere } from './arrivals.ts'
 import { beginAboutMusic } from './trouble.ts'
+
+type Flat = Parameters<typeof arrivals.arrivedIn>[0]
+const EMPTY = Object.fromEntries(
+  [
+    'favourite',
+    'people',
+    'players',
+    'benefits',
+    ...ARRIVALS.map(({ id }) => id),
+  ]
+    .filter((name) => name !== 'favours')
+    .map((name) => [name, undefined]),
+) as Flat
+const arrivedIn = (known: Partial<Flat>) =>
+  arrivals.arrivedIn({ ...EMPTY, ...known })
+const nextArrival = (known: Partial<Flat>) =>
+  arrivals.nextArrival({ ...EMPTY, ...known })
+const freshIn = (known: Partial<Flat>) =>
+  arrivals.freshIn({ ...EMPTY, ...known })
 
 const ids = ARRIVALS.map(({ id }) => id)
 
@@ -94,4 +108,11 @@ test('something is new until somebody has tried it', () => {
   assert.equal(freshIn({ favourite }), 'doner')
   assert.equal(freshIn({ favourite, doner: { stamps: 1 } }), null)
   assert.equal(freshIn({}), null)
+})
+
+test('one thing can be asked for with only what tells it', () => {
+  const favourite = { arrived: ['doner'] }
+  assert.ok(hasArrived({ favourite, doner: undefined }, 'doner'))
+  assert.ok(!hasArrived({ favourite, driving: undefined }, 'driving'))
+  assert.ok(hasArrived({ favourite, people: { asks: { mia: 1 } } }, 'favours'))
 })

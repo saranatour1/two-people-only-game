@@ -4,9 +4,10 @@ import type { MutationCtx } from '../_generated/server'
 import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
 import { afterAction } from './afterAction'
-import { newlyReached } from './milestones'
+import { takeChanges } from './changes'
+import { milestonesOn, reachedBy } from './milestones'
 import type { Milestone } from './milestones'
-import { getHousehold, patchHousehold } from './household'
+import { getHousehold, patchHousehold, readNamed } from './household'
 
 export async function logEvent(
   ctx: MutationCtx,
@@ -15,16 +16,40 @@ export async function logEvent(
   about: { kind: string; by?: Id<'users'>; money?: number },
 ) {
   await ctx.db.insert('events', { householdId, text, ...about })
-  const house = await getHousehold(ctx, householdId)
+  const possible = milestonesOn(about)
+  if (possible.length === 0) return
+  const house = await readNamed(
+    ctx,
+    householdId,
+    possible.flatMap(({ reads = [] }) => reads),
+  )
   if (!house) return
-  const reached = newlyReached(
-    house,
-    house.milestones?.reached ?? {},
-    about,
-    Date.now(),
+  const now = Date.now()
+  const reached = possible.filter(
+    ({ isReached }) => isReached?.(house, about, now) ?? true,
   )
   if (reached.length > 0)
     afterAction(ctx, () => reach(ctx, householdId, reached))
+}
+
+export async function reachMilestones(ctx: MutationCtx): Promise<void> {
+  for (
+    let changes = takeChanges(ctx);
+    changes.length > 0;
+    changes = takeChanges(ctx)
+  )
+    for (const [householdId, before] of changes) {
+      const changed = Object.keys(before)
+      const after = await readNamed(ctx, householdId, changed)
+      if (!after) continue
+      const reached = reachedBy(
+        { ...after, ...before },
+        after,
+        changed,
+        Date.now(),
+      )
+      if (reached.length > 0) await reach(ctx, householdId, reached)
+    }
 }
 
 async function reach(

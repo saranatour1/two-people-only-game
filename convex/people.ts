@@ -5,7 +5,7 @@ import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { REFILL_MS, bowlIn } from './lib/bowl'
 import { learn } from './lib/cookbook'
-import { arrivedIn, isHere } from './lib/arrivals'
+import { hasArrived } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
 import { RANTS } from './lib/cookies'
 import { EMPTIES, drinkOf } from './lib/empties'
@@ -584,7 +584,7 @@ async function askFavour(
   household: Home,
   userId: Id<'users'>,
 ): Promise<boolean> {
-  if (!isHere(arrivedIn(household), 'favours')) return false
+  if (!hasArrived(household, 'favours')) return false
   const now = Date.now()
   const { known, favours, asks } = townOf(household)
   const open = asks?.[userId]

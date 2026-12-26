@@ -5,7 +5,7 @@ import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
-import { arrivedIn, isHere } from './lib/arrivals'
+import { hasArrived } from './lib/arrivals'
 import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -241,7 +241,7 @@ export async function gather(
     throw new ConvexError(
       isKind(move)
         ? `The ${KINDS[move].name.toLowerCase()} is full. Off to the machine.`
-        : isHere(arrivedIn(household), 'driving')
+        : hasArrived(household, 'driving')
           ? 'The huge bag is full. Get Grandma’s car, a bike or a scooter.'
           : 'The huge bag is full. Rent a bike or a scooter to take more.',
     )
@@ -287,7 +287,7 @@ export const loadCar = mutation({
     const car = await carAt(ctx, household, Date.now())
     const { spot } = user
     if (
-      !isHere(arrivedIn(household), 'driving') ||
+      !hasArrived(household, 'driving') ||
       spot?.place !== 'town' ||
       !rules.isNear(spot, car, CAR_DOOR)
     )

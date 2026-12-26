@@ -80,25 +80,37 @@ export const findArrival = (id: string | null | undefined) =>
 const WITH: Record<string, ArrivalId> = { benefits: 'offices', tax: 'offices' }
 
 type Stored = {
-  favourite?: { arrived?: ReadonlyArray<string>; last?: { brings?: string } }
-  police?: {
-    cones?: number
-    paintedAt?: number
-    marks?: number
-    players?: Record<string, { done?: Record<string, number> }>
-  }
-  trouble?: { bike?: object; lock?: number; last?: string }
-  people?: {
-    favours?: object
-    asks?: object
-    known?: Record<string, Record<string, { helpedAt?: number }>>
-  }
-  players?: Record<string, { jailUntil?: number }>
+  favourite:
+    { arrived?: ReadonlyArray<string>; last?: { brings?: string } } | undefined
+  police:
+    | {
+        cones?: number
+        paintedAt?: number
+        marks?: number
+        players?: Record<string, { done?: Record<string, number> }>
+      }
+    | undefined
+  trouble: { bike?: object; lock?: number; last?: string } | undefined
+  people:
+    | {
+        favours?: object
+        asks?: object
+        known?: Record<string, Record<string, { helpedAt?: number }>>
+      }
+    | undefined
+  players: Record<string, { jailUntil?: number }> | undefined
 } & {
-  [
-    Name in Exclude<ArrivalId, 'favours' | 'police' | 'trouble'> | 'benefits'
-  ]?: object
+  [Name in Exclude<ArrivalId, 'favours' | 'police' | 'trouble'> | 'benefits']:
+    object | undefined
 }
+type Telling<Name extends ArrivalId> = Pick<
+  Stored,
+  | 'favourite'
+  | Extract<Name, keyof Stored>
+  | (Name extends 'favours' ? 'people' : never)
+  | (Name extends 'offices' ? 'benefits' : never)
+  | (Name extends 'police' ? 'players' : never)
+>
 
 const hasAnything = (value: unknown): boolean =>
   typeof value === 'object' && value !== null
@@ -133,10 +145,14 @@ function isBegun(house: Stored, id: ArrivalId): boolean {
   return hasAnything(house[id])
 }
 
+export const hasArrived = <Name extends ArrivalId>(
+  house: Telling<Name>,
+  id: Name,
+): boolean =>
+  house.favourite?.arrived?.includes(id) || isBegun(house as Stored, id)
+
 export const arrivedIn = (house: Stored): Array<ArrivalId> =>
-  ARRIVALS.flatMap(({ id }) =>
-    house.favourite?.arrived?.includes(id) || isBegun(house, id) ? id : [],
-  )
+  ARRIVALS.flatMap(({ id }) => (hasArrived(house, id) ? id : []))
 
 export function nextArrival(house: Stored): ArrivalId | undefined {
   const arrived = arrivedIn(house)

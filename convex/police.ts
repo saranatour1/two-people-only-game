@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
-import { arrivedIn, isHere } from './lib/arrivals'
+import { hasArrived } from './lib/arrivals'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
@@ -111,7 +111,7 @@ export async function reportFishing(
 export function canReport(household: Household, userId: Id<'users'>): boolean {
   const offences = household.players?.[userId]?.offences
   return (
-    isHere(arrivedIn(household), 'police') &&
+    hasArrived(household, 'police') &&
     !household.police?.visit &&
     !stillHeldAgainst(offences, Date.now()).some(({ kind }) =>
       ['fishing', 'poaching'].includes(kind),
@@ -128,7 +128,7 @@ async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
     return false
   const now = Date.now()
   if (household.police?.visit) return false
-  if (!isHere(arrivedIn(household), 'police')) return false
+  if (!hasArrived(household, 'police')) return false
   if (doingOf(user, household, now).state !== 'free') return false
   const offences = stillHeldAgainst(
     household.players?.[user._id]?.offences,

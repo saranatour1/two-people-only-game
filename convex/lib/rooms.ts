@@ -6,6 +6,8 @@ import { getHousehold } from './household'
 import type { Household } from './household'
 
 type Home = Household
+type Seen = Pick<Home, '_id'> &
+  Partial<Pick<Home, 'building' | 'flat' | 'residents' | 'lit' | 'mat'>>
 export type Door = Omit<Doc<'rooms'>, '_id' | '_creationTime'>
 
 const doorOf = ({
@@ -15,7 +17,7 @@ const doorOf = ({
   residents = [],
   lit,
   mat,
-}: Home): Door => ({
+}: Seen): Door => ({
   householdId: _id,
   building,
   flat,
@@ -65,7 +67,7 @@ export async function doorsAround(
   return { mine, doors }
 }
 
-async function storeRoom(ctx: MutationCtx, home: Home): Promise<void> {
+async function storeRoom(ctx: MutationCtx, home: Seen): Promise<void> {
   const door = doorOf(home)
   const room = await roomOf(ctx, home._id)
   if (!room) {

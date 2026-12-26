@@ -38,6 +38,8 @@ export type Flat = {
 }
 export type Line = { kind: string; money?: number }
 
+const NOTHING_SAID: Line = { kind: '' }
+
 type Group = 'Home' | 'Pet' | 'Town' | 'Trouble' | 'Family' | 'Paperwork'
 export type Milestone = {
   id: string
@@ -47,7 +49,9 @@ export type Milestone = {
   secret?: true
   needs?: ArrivalId
   reward: number
-  isReached: (flat: Flat, line: Line, now: number) => boolean
+  on?: string
+  reads?: ReadonlyArray<keyof Flat>
+  isReached?: (flat: Flat, line: Line, now: number) => boolean
 }
 
 const papersOf = ({ benefits }: Flat) => Object.values(benefits?.papers ?? {})
@@ -64,6 +68,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Two toothbrushes',
     how: 'Move in together',
     reward: 10,
+    reads: ['residents'],
     isReached: ({ residents }) => (residents?.length ?? 0) > 1,
   },
   {
@@ -72,7 +77,8 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Honest work',
     how: 'Bring home the first wages',
     reward: 10,
-    isReached: (_, { kind, money }) => kind === 'shift' && (money ?? 0) > 0,
+    on: 'shift',
+    isReached: (_, { money }) => (money ?? 0) > 0,
   },
   {
     id: 'dinner',
@@ -80,7 +86,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Table for two',
     how: 'Eat together at home',
     reward: 10,
-    isReached: (_, { kind }) => kind === 'dinner',
+    on: 'dinner',
   },
   {
     id: 'guests',
@@ -88,6 +94,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Shoes off, please',
     how: 'Let the neighbours in',
     reward: 10,
+    reads: ['visits'],
     isReached: ({ visits }) => (visits?.guests?.length ?? 0) > 0,
   },
   {
@@ -96,6 +103,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Four digits',
     how: 'Have €1,000 at once',
     reward: 50,
+    reads: ['wallet'],
     isReached: ({ wallet }) => wallet >= 1_000,
   },
   {
@@ -104,6 +112,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'This is the one',
     how: 'Find the food your pet loves',
     reward: 20,
+    reads: ['learned', 'tastes'],
     isReached: ({ learned, tastes }) => learned.includes(tastes.lovedFood),
   },
   {
@@ -112,6 +121,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'The chosen one',
     how: 'Sit on the sofa until your pet picks a lap',
     reward: 10,
+    reads: ['favourite'],
     isReached: ({ favourite }) => Object.keys(favourite?.wins ?? {}).length > 0,
   },
   {
@@ -120,6 +130,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Fair is fair',
     how: 'Each be picked at least once',
     reward: 15,
+    reads: ['favourite'],
     isReached: ({ favourite }) => Object.keys(favourite?.wins ?? {}).length > 1,
   },
   {
@@ -128,6 +139,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Not even close',
     how: 'Be picked three evenings in a row',
     reward: 25,
+    reads: ['favourite'],
     isReached: ({ favourite }) => (favourite?.streak ?? 0) >= 3,
   },
   {
@@ -136,6 +148,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'It cost nothing',
     how: 'Let your pet hunt a ball of thread',
     reward: 5,
+    reads: ['care'],
     isReached: ({ care }) => care?.chasedAt !== undefined,
   },
   {
@@ -144,7 +157,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Not impressed',
     how: 'Find your pet after it ran off',
     reward: 15,
-    isReached: (_, { kind }) => kind === 'found',
+    on: 'found',
   },
   {
     id: 'box',
@@ -152,6 +165,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'The box wins',
     how: 'Lose to cardboard',
     reward: 5,
+    reads: ['lastReaction'],
     isReached: ({ lastReaction }) => lastReaction?.kind === 'box',
   },
   {
@@ -160,6 +174,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'It was on offer',
     how: 'Waste €100 on your pet',
     reward: 10,
+    reads: ['wasted'],
     isReached: ({ wasted }) => wasted >= 100,
   },
   {
@@ -168,6 +183,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Patron of the arts',
     how: 'Waste €500 on your pet',
     reward: 40,
+    reads: ['wasted'],
     isReached: ({ wasted }) => wasted >= 500,
   },
   {
@@ -177,6 +193,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Make a friend in town',
     needs: 'favours',
     reward: 15,
+    reads: ['people'],
     isReached: (flat) => isLikedInTown(flat, FRIEND_FROM),
   },
   {
@@ -186,6 +203,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Become the best friend of somebody in town',
     needs: 'favours',
     reward: 40,
+    reads: ['people'],
     isReached: (flat) => isLikedInTown(flat, MOST),
   },
   {
@@ -194,6 +212,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Nothing gets past you',
     how: `Find all ${EGGS.length} odd little things`,
     reward: 40,
+    reads: ['people'],
     isReached: ({ people }) =>
       EGGS.every(({ id }) => people?.eggs?.includes(id)),
   },
@@ -203,7 +222,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Eight cents each',
     how: 'Return your empty bottles',
     reward: 5,
-    isReached: (_, { kind }) => kind === 'pfand',
+    on: 'pfand',
   },
   {
     id: 'empties',
@@ -211,8 +230,9 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Are you done with that?',
     how: 'Return a bottle that somebody in town gave you',
     reward: 5,
-    isReached: ({ people }, { kind }) =>
-      kind === 'pfand' && Object.keys(people?.empties ?? {}).length > 0,
+    on: 'pfand',
+    reads: ['people'],
+    isReached: ({ people }) => Object.keys(people?.empties ?? {}).length > 0,
   },
   {
     id: 'fish',
@@ -220,6 +240,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Petri Heil',
     how: 'Catch your first fish',
     reward: 10,
+    reads: ['fishing'],
     isReached: ({ fishing }) => fishing?.tasks?.includes('first') ?? false,
   },
   {
@@ -229,6 +250,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Catch Old Heinz',
     secret: true,
     reward: 50,
+    reads: ['fishing'],
     isReached: ({ fishing }) => fishing?.tasks?.includes('heinz') ?? false,
   },
   {
@@ -238,7 +260,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Ride the roller coaster together',
     needs: 'heidepark',
     reward: 15,
-    isReached: (_, { kind }) => kind === 'heidepark',
+    on: 'heidepark',
   },
   {
     id: 'set',
@@ -246,6 +268,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'And now?',
     how: 'Complete a collection',
     reward: 40,
+    reads: ['obsessions'],
     isReached: ({ obsessions }) =>
       Object.values(obsessions?.players ?? {}).some(({ pieces }) =>
         Object.keys(pieces).some((id) => {
@@ -260,7 +283,8 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Cough, cough',
     how: 'Get paid for calling in sick',
     reward: 5,
-    isReached: (_, { kind, money }) => kind === 'sick' && (money ?? 0) > 0,
+    on: 'sick',
+    isReached: (_, { money }) => (money ?? 0) > 0,
   },
   {
     id: 'hug',
@@ -268,8 +292,9 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     name: 'Fine. Come here.',
     how: 'Make up after a fight',
     reward: 10,
-    isReached: ({ anger }, { kind }) =>
-      kind === 'anger' &&
+    on: 'anger',
+    reads: ['anger'],
+    isReached: ({ anger }) =>
       ['hug', 'forgiven'].includes(anger?.scene?.kind ?? ''),
   },
   {
@@ -280,6 +305,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     needs: 'police',
     secret: true,
     reward: 5,
+    reads: ['players'],
     isReached: ({ players }, _, now) =>
       Object.values(players ?? {}).some(({ jailUntil = 0 }) => jailUntil > now),
   },
@@ -291,7 +317,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     needs: 'death',
     secret: true,
     reward: 5,
-    isReached: (_, { kind }) => kind === 'death',
+    on: 'death',
   },
   {
     id: 'engaged',
@@ -300,6 +326,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Get engaged',
     needs: 'family',
     reward: 10,
+    reads: ['family'],
     isReached: ({ family }) => Boolean(family?.engaged || family?.married),
   },
   {
@@ -309,6 +336,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Marry at the registry office',
     needs: 'family',
     reward: 50,
+    reads: ['family'],
     isReached: ({ family }) => Boolean(family?.married),
   },
   {
@@ -318,6 +346,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Change your tax classes',
     needs: 'family',
     reward: 15,
+    reads: ['family'],
     isReached: ({ family }) => Boolean(family?.married?.top),
   },
   {
@@ -328,6 +357,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     needs: 'offices',
     secret: true,
     reward: 5,
+    reads: ['benefits'],
     isReached: (flat) =>
       papersOf(flat).some(
         ({ state, objected }) => state === 'refused' || objected,
@@ -340,6 +370,7 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Get money from the state',
     needs: 'offices',
     reward: 15,
+    reads: ['benefits'],
     isReached: (flat) =>
       papersOf(flat).some(({ state }) => state === 'granted'),
   },
@@ -350,21 +381,32 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'File a tax return',
     needs: 'offices',
     reward: 20,
-    isReached: (_, { kind }) => kind === 'tax',
+    on: 'tax',
   },
 ]
 export const findMilestone = (id: string) =>
   MILESTONES.find((milestone) => milestone.id === id)
 
-export const newlyReached = (
-  flat: Flat,
-  already: Readonly<Record<string, number>>,
-  line: Line,
+export const milestonesOn = ({ kind }: Line): Array<Milestone> =>
+  MILESTONES.filter(({ on }) => on === kind)
+
+const STATES = MILESTONES.filter(({ on }) => on === undefined)
+const WATCHED = new Set(STATES.flatMap(({ reads = [] }) => reads))
+
+export const isWatched = (name: string): name is keyof Flat =>
+  WATCHED.has(name as keyof Flat)
+
+export const reachedBy = (
+  before: Flat,
+  after: Flat,
+  changed: ReadonlyArray<string>,
   now: number,
 ): Array<Milestone> =>
-  MILESTONES.filter(
-    ({ id, isReached }) =>
-      !Object.hasOwn(already, id) && isReached(flat, line, now),
+  STATES.filter(
+    ({ reads = [], isReached }) =>
+      reads.some((name) => changed.includes(name)) &&
+      isReached?.(after, NOTHING_SAID, now) &&
+      !isReached(before, NOTHING_SAID, now),
   )
 
 export const withSticker = (

@@ -1,19 +1,24 @@
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { FLATS_PER_BUILDING } from './catalog.ts'
+import { isNotingChanges, noteChange } from './changes.ts'
+import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
 import type { PartName } from './parts/index.ts'
 import { keyOfPart } from './parts/store.ts'
+import { select } from './select.ts'
 
-type Stored = Omit<Doc<'households'>, 'movedParts'>
+type Fields = Omit<Doc<'households'>, 'movedParts'>
+type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
 type HouseholdId = Id<'households'>
 export type Household<Read extends PartName = never> = Omit<
   Stored,
   PartName
 > & { [Name in Read]: Stored[Name] | undefined }
 export type WholeHousehold = Household<PartName>
-type HouseholdPatch = Partial<Omit<Stored, '_id' | '_creationTime'>>
+type HouseholdPatch = Partial<Omit<Fields, '_id' | '_creationTime'>>
 
+const isPart = (name: string): name is PartName => Object.hasOwn(PARTS, name)
 const PART_NAMES = Object.keys(PARTS) as Array<PartName>
 
 const UNREAD = Object.create(
@@ -77,6 +82,13 @@ export async function readAlso<Read extends PartName>(
   return household
 }
 
+export const readNamed = async (
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+  names: ReadonlyArray<string>,
+): Promise<Household | null> =>
+  await getHousehold(ctx, householdId, ...names.filter(isPart))
+
 export async function householdsIn<Read extends PartName = never>(
   ctx: QueryCtx,
   building: number,
@@ -122,6 +134,11 @@ export async function patchHousehold<Read extends PartName = never>(
     typeof change === 'function'
       ? change((await getHousehold(ctx, _id, ...parts))!)
       : { ...change }
+  const watched = Object.keys(patch).filter(isWatched)
+  if (watched.length > 0 && isNotingChanges(ctx)) {
+    const before = await readNamed(ctx, _id, watched)
+    if (before) noteChange(ctx, _id, select({ ...before }, watched))
+  }
   for (const name of PART_NAMES)
     if (Object.hasOwn(patch, name)) {
       const { [name]: value } = patch
