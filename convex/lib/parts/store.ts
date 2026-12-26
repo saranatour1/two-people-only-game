@@ -12,7 +12,7 @@ type Changes = Record<string, unknown>
 type Reader = Pick<QueryCtx['db'], 'get' | 'query'>
 type Writer = MutationCtx['db']
 
-const WRITTEN_ALL_THE_TIME = 'online'
+const CHANGE_WITHOUT_THE_HOME = ['bedtime', 'online'] as const
 const parts = Object.entries(PARTS) as Array<[PartName, Part]>
 const kindsOf = ({ kinds }: Part) => Object.keys(kinds)
 
@@ -20,21 +20,20 @@ async function rowsOf(
   db: Reader,
   householdId: HouseholdId,
 ): Promise<Array<Row>> {
-  const [before, after] = await Promise.all([
-    db
-      .query('activities')
-      .withIndex('by_householdId_and_kind_and_userId', (q) =>
-        q.eq('householdId', householdId).lt('kind', WRITTEN_ALL_THE_TIME),
-      )
-      .collect(),
-    db
-      .query('activities')
-      .withIndex('by_householdId_and_kind_and_userId', (q) =>
-        q.eq('householdId', householdId).gt('kind', WRITTEN_ALL_THE_TIME),
-      )
-      .collect(),
-  ])
-  return [...before, ...after]
+  const between = await Promise.all(
+    [undefined, ...CHANGE_WITHOUT_THE_HOME].map((from, at) => {
+      const to = CHANGE_WITHOUT_THE_HOME[at]
+      return db
+        .query('activities')
+        .withIndex('by_householdId_and_kind_and_userId', (q) => {
+          const home = q.eq('householdId', householdId)
+          const after = from ? home.gt('kind', from) : home
+          return to ? (after as typeof home).lt('kind', to) : after
+        })
+        .collect()
+    }),
+  )
+  return between.flat()
 }
 
 const isOf = (part: Part) => (row: Row) => kindsOf(part).includes(row.kind)

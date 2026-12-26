@@ -177,6 +177,6 @@ test('a home that goes takes its rows along', async () => {
   await homes.delete('households', 'h')
   assert.deepEqual(
     tables.activities.map(({ kind }) => kind),
-    ['online'],
+    ['online', 'bedtime'],
   )
 })
