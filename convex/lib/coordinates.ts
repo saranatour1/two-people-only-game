@@ -12,13 +12,19 @@ export type Going = Infer<typeof goingValidator>
 export type Spotted = { _id: Id<'users'>; spot?: Spot }
 export type Step = { spot: Spot; going: Going | null }
 type Coordinates = Doc<'coordinates'>
-type StandsAt = Pick<Coordinates, 'userId' | 'place' | 'x' | 'z' | 'turn'>
-type PlayerRow = Coordinates & Required<StandsAt>
+type WideRow = Extract<Coordinates, { carrying: unknown }>
+type StandsAt = Pick<WideRow, 'userId' | 'place' | 'x' | 'z' | 'turn'>
+type PlayerRow = Extract<Coordinates, { thing: unknown }> & StandsAt
 type StoredStep = {
   speeds: Array<Doc<'levels'>>
   hands: Doc<'items'> | null
   gesture: Activity<'gesture'> | null
 }
+
+const isWide = (row: Coordinates): row is WideRow => 'carrying' in row
+
+const isPlayer = (row: Coordinates): row is PlayerRow =>
+  'thing' in row && row.thing === 'player'
 
 export const coordinatesRow = async (ctx: QueryCtx, userId: Id<'users'>) =>
   (await ctx.db
@@ -26,7 +32,7 @@ export const coordinatesRow = async (ctx: QueryCtx, userId: Id<'users'>) =>
     .withIndex('by_userId_and_place', (q) =>
       q.eq('userId', userId).gt('place', undefined),
     )
-    .unique()) as PlayerRow | null
+    .unique()) as WideRow | PlayerRow | null
 
 const speedsOf = (ctx: QueryCtx, userId: Id<'users'>) =>
   ctx.db
@@ -64,7 +70,28 @@ async function storedStepOf(
   return { speeds, hands, gesture }
 }
 
-async function asStep(ctx: QueryCtx, found: PlayerRow): Promise<Step> {
+function wideStep(row: WideRow): Step {
+  const { place, x, z, turn, carrying, gesture, gestureCount = 0 } = row
+  const { measuredAt, speedX = 0, speedZ = 0, turnSpeed = 0 } = row
+  return {
+    spot: {
+      ...{ place, x, z, turn, carrying },
+      ...(gesture !== undefined && {
+        gesture: { id: gesture, count: gestureCount },
+      }),
+    },
+    going:
+      measuredAt === undefined
+        ? null
+        : { at: measuredAt, x: speedX, z: speedZ, turn: turnSpeed },
+  }
+}
+
+async function asStep(
+  ctx: QueryCtx,
+  found: WideRow | PlayerRow,
+): Promise<Step> {
+  if (isWide(found)) return wideStep(found)
   const { place, x, z, turn, userId } = found
   const { speeds, hands, gesture } = await storedStepOf(ctx, userId)
   return {
@@ -209,7 +236,39 @@ export async function carry(
   itemId: string,
 ): Promise<void> {
   const row = await coordinatesRow(ctx, userId)
-  if (row) await storeHands(ctx, userId, await handsOf(ctx, userId), itemId)
+  if (!row) return
+  if (isWide(row))
+    await ctx.db.patch('coordinates', row._id, { carrying: itemId })
+  else await storeHands(ctx, userId, await handsOf(ctx, userId), itemId)
+}
+
+export async function narrowStep(
+  ctx: MutationCtx,
+  row: Coordinates,
+): Promise<void> {
+  if (!isWide(row)) return
+  const { spot, going } = wideStep(row)
+  await updateStoredStep(ctx, row.userId, spot, going)
+}
+
+export async function widenStep(
+  ctx: MutationCtx,
+  row: Coordinates,
+): Promise<void> {
+  if (!isPlayer(row)) return
+  const { spot, going } = await asStep(ctx, row)
+  const { gesture, ...standsAt } = spot
+  await forgetRest(ctx, row.userId)
+  await ctx.db.replace('coordinates', row._id, {
+    userId: row.userId,
+    ...standsAt,
+    gesture: gesture?.id,
+    gestureCount: gesture?.count,
+    measuredAt: going?.at,
+    speedX: going?.x,
+    speedZ: going?.z,
+    turnSpeed: going?.turn,
+  })
 }
 
 export async function neighboursIn(
@@ -233,7 +292,7 @@ export async function neighboursIn(
         return (
           row && {
             userId,
-            ...(await asStep(ctx, row as PlayerRow)),
+            ...(await asStep(ctx, row as WideRow | PlayerRow)),
           }
         )
       }),

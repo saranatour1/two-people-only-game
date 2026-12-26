@@ -20,7 +20,7 @@ export async function onlineOf(
     checkRow(ctx, who),
   ])
   if (!row) return null
-  const nextCheckAt = check?.endsAt ?? row.endsAt
+  const nextCheckAt = check?.endsAt ?? row.nextCheckAt ?? row.endsAt
   return { endsAt: row.endsAt, nextCheckAt }
 }
 
@@ -78,4 +78,25 @@ export async function extendVisit(
   if (!online || online.endsAt <= now || online.nextCheckAt <= now) return false
   await store(ctx, who, 'online', endsAt)
   return true
+}
+
+export async function gatherOnline(
+  ctx: MutationCtx,
+  who: Resident,
+): Promise<void> {
+  const [online, check] = [await onlineRow(ctx, who), await checkRow(ctx, who)]
+  if (!check) return
+  if (online)
+    await ctx.db.patch('activities', online._id, { nextCheckAt: check.endsAt })
+  await ctx.db.delete('activities', check._id)
+}
+
+export async function splitOnline(
+  ctx: MutationCtx,
+  who: Resident,
+): Promise<void> {
+  const row = await onlineRow(ctx, who)
+  if (row?.nextCheckAt === undefined) return
+  await store(ctx, who, 'onlineCheck', (await onlineOf(ctx, who))!.nextCheckAt)
+  await ctx.db.patch('activities', row._id, { nextCheckAt: undefined })
 }
