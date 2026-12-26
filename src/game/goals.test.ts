@@ -10,6 +10,9 @@ const day: Facts = {
   me: 'mia',
   partner: { id: 'leo', name: 'Leo' },
   petAt: { at: 'flat' },
+  isInBath: false,
+  isCross: false,
+  isPetFull: false,
   learned: [],
   holds: null,
   partnerHolds: null,
@@ -77,8 +80,48 @@ test('it sends you for food that you can pay for and have not tried', () => {
 test('nobody is sent to work at night', () => {
   const noWork = 'No work until 06:00'
   const goal = nextGoal({ ...day, wish: 'food', wallet: 0, noWork })
+  assert.equal(goal.label, 'Stroke Pixel')
   assert.equal(goal.opens, undefined)
   assert.match(goal.why ?? '', /No work until 06:00\.$/)
+})
+
+test('food it does not mind will do when the new kind costs too much', () => {
+  const learned = FOODS.filter(({ price }) => price < 18).map(({ id }) => ({
+    itemId: id,
+    verdict: id === 'kibble' ? 'okay' : 'no',
+  }))
+  const poor = { ...day, wish: 'food', wallet: 13, learned } as const
+  assert.equal(labelOf(poor), 'Buy corner shop kibble')
+  const where = (id: string) => (id === 'kibble' ? 'cupboard' : null)
+  assert.equal(nextGoal({ ...poor, where }).at, 'kitchen-cupboard')
+  assert.equal(labelOf({ ...poor, wallet: 3 }), 'Earn some money')
+})
+
+test('a pet that is not there can still be shopped for', () => {
+  const outWith = (userId: string) =>
+    ({ at: 'out', userId: userId as never }) as const
+  assert.equal(
+    labelOf({ petAt: outWith('mia'), wish: 'play' }),
+    'Bring Pixel home',
+  )
+  const leo = { petAt: outWith('leo') }
+  assert.equal(labelOf({ ...leo, wish: 'play' }), 'Wait for Pixel')
+  assert.equal(labelOf({ ...leo, holds: 'food' }), 'Wait for Pixel')
+  assert.equal(labelOf({ ...leo, wish: 'food' }), 'Buy corner shop kibble')
+  assert.equal(labelOf({ isInBath: true, wish: 'stroke' }), 'Wait for Pixel')
+  assert.equal(labelOf({ petAt: { at: 'grandma' } }), 'Fetch Pixel')
+  assert.equal(labelOf({ petAt: { at: 'lost' } }), 'Pixel is gone')
+})
+
+test('nobody is told to do what the pet or their hands refuse', () => {
+  const cross = nextGoal({ ...day, wish: 'stroke', isCross: true })
+  assert.equal(cross.label, 'Leave Pixel alone for a moment')
+  assert.equal(cross.at, undefined)
+  assert.equal(labelOf({ holds: 'food', isPetFull: true }), 'Put the food back')
+  const why = (change: Partial<Facts>) =>
+    nextGoal({ ...day, holds: 'other', ...change }).why ?? ''
+  assert.match(why({ wish: 'stroke' }), /hands are full/)
+  assert.doesNotMatch(why({ wish: 'food' }), /hands are full/)
 })
 
 test('with something for it in your hands, that is the next step', () => {

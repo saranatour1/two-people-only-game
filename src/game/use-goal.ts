@@ -2,17 +2,20 @@ import { useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { findArrival } from '../../convex/lib/arrivals'
+import { washAt } from '../../convex/lib/bath'
 import { findItem } from '../../convex/lib/catalog'
 import { msUntilHungry } from '../../convex/lib/doner'
 import { waitingIn } from '../../convex/lib/post'
 import { isOpenAt, isWorthATrip, noWork } from '../../convex/lib/hours'
 import type { PetPlace } from '../../convex/lib/pet'
+import { handsFree } from './features/feature'
 import type { Partner } from './features/feature'
 import { PET_FOOD } from '../../convex/lib/kitchen'
 import { nextGoal } from './goals'
 import type { Facts, Goal } from './goals'
 import type { House, Me } from './types'
 import { THREAD } from './features/thread/thread'
+import { isFull } from './spots'
 import { SEATS, seatAt } from './world/seats'
 import type { Seat } from './world/seats'
 import { useHome } from './use-home'
@@ -42,6 +45,8 @@ export function useGoal(
   const doner = useHome('doner', householdId)
   const kitchen = useHome('kitchen', householdId)
   const post = useHome('post', householdId)
+  const care = useHome('care', householdId)
+  const bath = useHome('bath', householdId)
   const visits = useHome('visits', householdId)
   const [hasRung, setHasRung] = useState(
     () => localStorage.getItem(HAS_RUNG_KEY) !== null,
@@ -65,6 +70,11 @@ export function useGoal(
     me: me._id,
     partner,
     petAt,
+    isInBath:
+      (petAt === null || petAt.at === 'flat') &&
+      washAt(bath ?? undefined, now) !== null,
+    isCross: (care?.crossUntil ?? 0) > now,
+    isPetFull: isFull(house, now),
     learned: house.learned,
     holds: heldFor(carrying),
     partnerHolds: heldFor(partner?.spot?.carrying ?? null),
@@ -102,7 +112,8 @@ function heldFor(carrying: string | null): Facts['holds'] {
   if (carrying === THREAD) return 'thread'
   if (carrying === 'box') return 'toy'
   const held = carrying ? findItem(carrying) : undefined
-  return held && held.kind !== 'treat' ? held.kind : null
+  if (held && held.kind !== 'treat') return held.kind
+  return handsFree(carrying) ? null : 'other'
 }
 
 const isLovedToy = ({ learned, inventory }: House, id: string) =>

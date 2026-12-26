@@ -16,7 +16,12 @@ import {
   useState,
 } from 'react'
 import { api } from '../../convex/_generated/api'
-import { NEED_ALARM_LEVEL, boxesOf, needLevel } from '../../convex/lib/catalog'
+import {
+  NEED_ALARM_LEVEL,
+  boxesOf,
+  findItem,
+  needLevel,
+} from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
@@ -643,7 +648,10 @@ export function Game() {
   const closeMoves = useCallback(() => setMovesOpen(false), [])
 
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
-  const feeds = goal?.about === 'food'
+  const feeds =
+    goal?.about === 'food' ||
+    goal?.hasNoFood ||
+    findItem(partnerHere?.carrying ?? '')?.kind === 'food'
   const ownIcons = (): Array<FeatureIcon> => {
     if (!home || !canLeave) return []
     const about =
@@ -681,7 +689,6 @@ export function Game() {
         label: 'Earn some money',
         detail: 'Pick a job on the map.',
         Icon: WorkIcon,
-        leads: !partner && !carrying,
         run: openMap,
       })
     return icons
