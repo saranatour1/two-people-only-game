@@ -2,6 +2,7 @@ import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { backUp, restore } from './backups'
+import { forgetFlatmates } from './flatmates'
 import type { Keeps } from './keeps'
 import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
@@ -225,6 +226,7 @@ export async function forgetUser(
   await storeShift(ctx, userId, undefined)
   await storeBackup(ctx, userId, undefined)
   await removeResident(ctx, userId)
+  await forgetFlatmates(ctx, userId)
   await ctx.db.replace('users', userId, { name })
 }
 
