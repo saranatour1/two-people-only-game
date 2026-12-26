@@ -147,13 +147,15 @@ function prepare(raw: Raw): Town {
 
 const TOWN_FILE = new URL('../../assets/soltau/town.json', import.meta.url).href
 let loading: Promise<Town> | undefined
+let loaded: Town | undefined
+export const townNow = () => loaded
 export const loadTown = () =>
   (loading ??= fetch(TOWN_FILE)
     .then((response) => {
       if (!response.ok) throw new Error('The town did not load.')
       return response.json() as Promise<Raw>
     })
-    .then(prepare)
+    .then((raw) => (loaded = prepare(raw)))
     .catch((error: unknown) => {
       loading = undefined
       throw error
