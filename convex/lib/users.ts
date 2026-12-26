@@ -4,6 +4,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { shiftValidator } from '../schema'
 import { backUp, restore } from './backups'
+import { forgetFlatmates } from './flatmates'
 import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
@@ -221,6 +222,7 @@ export async function forgetUser(
   await storeShift(ctx, userId, undefined)
   await storeBackup(ctx, userId, undefined)
   await removeResident(ctx, userId)
+  await forgetFlatmates(ctx, userId)
   await ctx.db.replace('users', userId, { name })
 }
 
