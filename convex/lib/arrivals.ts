@@ -2,7 +2,6 @@ export type ArrivalId =
   | 'offices'
   | 'doner'
   | 'tiergarten'
-  | 'heidepark'
   | 'trouble'
   | 'favours'
   | 'driving'
@@ -33,12 +32,6 @@ export const ARRIVALS: ReadonlyArray<Arrival> = [
     id: 'tiergarten',
     name: 'The Tiergarten',
     says: 'Look at the animals and sit on a bench.',
-    onMap: true,
-  },
-  {
-    id: 'heidepark',
-    name: 'The Heide Park',
-    says: 'Ride the big wooden roller coaster side by side.',
     onMap: true,
   },
   {
