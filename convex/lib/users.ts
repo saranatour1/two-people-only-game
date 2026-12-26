@@ -110,6 +110,16 @@ export async function shiftOf(
   return row ? shiftIn(row) : undefined
 }
 
+export async function shiftEndsIn(
+  ctx: QueryCtx,
+  residents: ReadonlyArray<Id<'users'>>,
+): Promise<Record<Id<'users'>, number>> {
+  const rows = await Promise.all(residents.map((id) => shiftRow(ctx, id)))
+  return Object.fromEntries(
+    rows.flatMap((row) => (row ? [[row.userId, row.endsAt]] : [])),
+  )
+}
+
 export const withShift = async <One extends User>(
   ctx: QueryCtx,
   user: One,

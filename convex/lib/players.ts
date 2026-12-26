@@ -46,15 +46,6 @@ export async function patchPlayer(
   )
 }
 
-export async function setShift(
-  ctx: MutationCtx,
-  userId: Id<'users'>,
-  shift: Shift | undefined,
-): Promise<void> {
-  await storeShift(ctx, userId, shift)
-  await patchPlayer(ctx, userId, { shiftEndsAt: shift?.endsAt })
-}
-
 export async function sendToJail(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -74,7 +65,7 @@ export async function sendToJail(
   await patchHousehold(ctx, home.household, {
     petAt: petPlaceWithout(home.household.petAt, userId),
   })
-  await setShift(ctx, userId, undefined)
+  await storeShift(ctx, userId, undefined)
   await wakeUp(ctx, { userId, householdId: home.household._id })
   await patchPlayer(ctx, userId, ({ jailUntil }) => ({
     jailUntil: Math.max(jailUntil ?? 0, until),
@@ -89,7 +80,7 @@ export async function letBothDie(
   const home = await homeOf(ctx, causedBy)
   if (!home) return
   const until = Date.now() + forMs
-  await setShift(ctx, causedBy, undefined)
+  await storeShift(ctx, causedBy, undefined)
   for (const { _id } of await usersIn(ctx, home.household._id)) {
     await wakeUp(ctx, { userId: _id, householdId: home.household._id })
     await patchPlayer(ctx, _id, ({ deadUntil }) => ({
@@ -110,7 +101,7 @@ export async function layDown(
   await patchHousehold(ctx, household, {
     petAt: petPlaceWithout(household.petAt, who.userId),
   })
-  await setShift(ctx, who.userId, undefined)
+  await storeShift(ctx, who.userId, undefined)
   await wakeUp(ctx, who)
   await patchPlayer(ctx, who.userId, { downAt: Date.now() })
 }
