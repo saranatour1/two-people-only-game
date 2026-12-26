@@ -54,14 +54,20 @@ export async function pickPasskey(
   }
 }
 
-export async function makePasskey({
-  site,
-  username,
-  userHandle,
-  challenge,
-  existing,
-}: NewPasskey): Promise<NewPasskeyResponse> {
+export async function forgetPasskey(credentialId: string, rpId: string) {
+  try {
+    await PublicKeyCredential.signalUnknownCredential?.({ rpId, credentialId })
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+export async function makePasskey(
+  { site, username, userHandle, challenge, existing }: NewPasskey,
+  signal: AbortSignal,
+): Promise<NewPasskeyResponse> {
   const credential = (await navigator.credentials.create({
+    signal,
     publicKey: {
       rp: site,
       user: { id: userHandle, name: username, displayName: username },

@@ -8,7 +8,12 @@ import { useMutation } from 'convex/react'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
-import { canUsePasskeys, pickPasskey, wasCancelled } from '../passkeys'
+import {
+  canUsePasskeys,
+  forgetPasskey,
+  pickPasskey,
+  wasCancelled,
+} from '../passkeys'
 import { Paws } from './paws'
 import { asset } from '~/assets'
 import { Button } from '~/components/ui/button'
@@ -235,17 +240,19 @@ function usePasskeySignIn() {
     setPending(true)
     try {
       const { options } = await start()
-      const result = await finish({ response: await pickPasskey(options) })
+      const response = await pickPasskey(options)
+      const result = await finish({ response })
       if (result.status === 'complete') {
         await setSession(result.tokens)
         return null
       }
-      return result.userError.error === 'UNKNOWN_CREDENTIAL'
-        ? 'That passkey was removed. Sign in with your password.'
-        : 'That did not work. Try again.'
+      if (result.userError.error !== 'UNKNOWN_CREDENTIAL')
+        return 'That did not work. Try again.'
+      void forgetPasskey(response.id, options.rpId)
+      return 'That passkey no longer works. It was removed, or its account was deleted.'
     } catch (error) {
       if (wasCancelled(error))
-        return 'No passkey was used. To add one, sign in with your password, then open Phone and Passkeys.'
+        return 'No passkey was used. Try again, or use a username and password.'
       console.error(error)
       return 'That did not work. Try again.'
     } finally {

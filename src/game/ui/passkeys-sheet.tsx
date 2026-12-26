@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { useState } from 'react'
-import { api } from '../../../../convex/_generated/api'
-import { isAlreadyHere, makePasskey, wasCancelled } from '../../passkeys'
-import { Field } from '../../ui/entry'
-import { Paws } from '../../ui/paws'
-import { Sheet } from '../../ui/sheet'
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../../../convex/_generated/api'
+import { isAlreadyHere, makePasskey, wasCancelled } from '../passkeys'
+import { Field } from './entry'
+import { Paws } from './paws'
+import { Sheet } from './sheet'
 import { Button } from '~/components/ui/button'
-import { formatDay } from '~/lib/format'
+import { formatStamp } from '~/lib/format'
 
 type Passkey = FunctionReturnType<typeof api.passkeys.mine>[number]
 type Step = { does: 'list' } | { does: 'add' } | { does: 'remove'; it: Passkey }
@@ -71,7 +71,7 @@ function PasskeyList({
                   {nameOf(passkey)}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  Added {formatDay(passkey.addedAt)}
+                  Added {formatStamp(passkey.addedAt)}
                 </span>
               </span>
               <Button
@@ -86,7 +86,7 @@ function PasskeyList({
           ))}
         </ul>
       )}
-      <Button className="h-11" onClick={onAdd}>
+      <Button autoFocus className="h-11" onClick={onAdd}>
         Add a passkey
       </Button>
     </div>
@@ -100,12 +100,12 @@ function AddPasskey({ onDone }: { onDone: () => void }) {
     <WithPassword
       button="Add passkey"
       onDone={onDone}
-      submit={async (password) => {
+      submit={async (password, signal) => {
         const start = await startAdding({ password })
         if (start.status !== 'ready') return refusal(start)
         try {
           const added = await finishAdding({
-            response: await makePasskey(start),
+            response: await makePasskey(start, signal),
           })
           if (added.success) return null
           return added.userError.error === 'TOO_MANY_PASSKEYS'
@@ -147,7 +147,7 @@ const refusal = (
 ) =>
   refused.status === 'wrong'
     ? 'That is not your password.'
-    : `Too many tries. Wait ${Math.ceil(refused.forMs / 1_000)} seconds.`
+    : `Wait ${Math.ceil(refused.forMs / 1_000)} seconds, then try again.`
 
 function WithPassword({
   button,
@@ -157,19 +157,27 @@ function WithPassword({
 }: {
   button: string
   isDestructive?: boolean
-  submit: (password: string) => Promise<string | null>
+  submit: (password: string, signal: AbortSignal) => Promise<string | null>
   onDone: () => void
 }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
+  const closing = useRef(new AbortController())
+  useEffect(() => {
+    const controller = new AbortController()
+    closing.current = controller
+    return () => controller.abort()
+  }, [])
 
   async function send(password: string) {
     if (isPending) return
+    const { signal } = closing.current
     if (!password) return setProblem('Type your password first.')
     setProblem(null)
     setIsPending(true)
     try {
-      const refused = await submit(password)
+      const refused = await submit(password, signal)
+      if (signal.aborted) return
       if (refused === null) return onDone()
       setProblem(refused)
     } catch (error) {

@@ -141,11 +141,6 @@ export const LinkIcon = (props: IconProps) => (
     <path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7L12 17" />
   </Icon>
 )
-export const KeyIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M8 11.5a4.25 4.25 0 1 1 0 8.5 4.25 4.25 0 0 1 0-8.5zM11 12.7L19.5 4.2M16 7.7l3 3" />
-  </Icon>
-)
 export const PersonIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM5.5 20.5c0-4.4 2.6-7.2 6.5-7.2s6.5 2.8 6.5 7.2" />
