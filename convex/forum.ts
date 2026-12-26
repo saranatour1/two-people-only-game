@@ -82,7 +82,7 @@ async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
 }
 
 async function requireWriter(ctx: MutationCtx) {
-  const { user, household } = await requireHousehold(ctx)
+  const { user, household } = await requireHousehold(ctx, 'players')
   const { state } = doingOf(user, household, Date.now())
   if (state === 'dead' || state === 'down' || state === 'asleep')
     throw new ConvexError(REFUSALS[state])

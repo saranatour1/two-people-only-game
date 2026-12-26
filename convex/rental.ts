@@ -56,7 +56,7 @@ async function handBack(
 export const rent = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'drinks')
     const one = rules.findVehicle(id)
     if (!one) throw new ConvexError('That one is not for rent.')
     const now = Date.now()

@@ -8,22 +8,27 @@ import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'milestones'> = {
   movingOut: async (ctx, { householdId }) =>
-    (await getHousehold(ctx, householdId))?.milestones,
+    (await getHousehold(ctx, householdId, 'milestones'))?.milestones,
   movedIn: async (ctx, { householdId }, kept) => {
     if (!kept?.reached) return
-    await patchHousehold(ctx, { _id: householdId }, ({ milestones }) => ({
-      milestones: {
-        reached: mergeMilestones(milestones?.reached, kept.reached),
-        stuck: mergeStuck(milestones?.stuck, kept.stuck),
-      },
-    }))
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      'milestones',
+      ({ milestones }) => ({
+        milestones: {
+          reached: mergeMilestones(milestones?.reached, kept.reached),
+          stuck: mergeStuck(milestones?.stuck, kept.stuck),
+        },
+      }),
+    )
   },
 }
 
 export const stick = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { household } = await requireResident(ctx)
+    const { household } = await requireResident(ctx, 'milestones')
     const { milestones = {} } = household
     const stuck = withSticker(milestones, id)
     if (stuck)

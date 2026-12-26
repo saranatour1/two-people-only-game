@@ -2,12 +2,30 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Validator } from 'convex/values'
 import { home as bath } from '../bath.ts'
+import { home as death } from '../death.ts'
+import { home as doner } from '../doner.ts'
+import { home as drinks } from '../drinks.ts'
+import { home as insurance } from '../insurance.ts'
+import { home as milestones } from '../milestones.ts'
+import { home as players } from '../condition.ts'
+import { home as police } from '../police.ts'
+import { home as sleep } from '../sleep.ts'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
 import { fromRows, isSameValue, toRows } from './store.ts'
 
-const VALUES: Record<PartName, Validator<any, any, any>> = { bath }
+const VALUES: Record<PartName, Validator<any, any, any>> = {
+  bath,
+  death,
+  doner,
+  drinks,
+  insurance,
+  milestones,
+  players,
+  police,
+  sleep,
+}
 
 const numbersFrom = (seed: number) => () => {
   seed = (seed * 48_271) % 2_147_483_647

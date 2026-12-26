@@ -50,7 +50,7 @@ const benchSatOn = ({ spot }: Spotted) =>
 
 async function partnerBeside(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)

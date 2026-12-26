@@ -24,7 +24,7 @@ import { homeQuery, homeView } from './lib/homeView'
 import { patchHousehold } from './lib/household'
 
 async function requireInFlat(ctx: MutationCtx) {
-  const caller = await requireHome(ctx, 'bath')
+  const caller = await requireHome(ctx, 'bath', 'doner', 'death')
   if (caller.user.spot?.place !== 'flat')
     throw new ConvexError('You are not in the flat.')
   return caller

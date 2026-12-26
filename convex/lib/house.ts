@@ -57,7 +57,7 @@ async function reach(
   householdId: Id<'households'>,
   milestones: ReadonlyArray<Milestone>,
 ) {
-  const house = await getHousehold(ctx, householdId)
+  const house = await getHousehold(ctx, householdId, 'milestones')
   if (!house) return
   const { reached = {} } = house.milestones ?? {}
   const fresh = milestones.filter(({ id }) => !Object.hasOwn(reached, id))

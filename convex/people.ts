@@ -200,7 +200,7 @@ export const pick = <T>(list: ReadonlyArray<T>) =>
 
 async function gossip(
   ctx: MutationCtx,
-  household: Home,
+  household: Household<'players'>,
   userId: Id<'users'>,
 ): Promise<string | null> {
   const latest = await ctx.db
@@ -359,7 +359,7 @@ export const handOver = mutation({
 export const takeEmpty = mutation({
   args: { personId: v.string() },
   handler: async (ctx, { personId }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'sleep')
     const { cold } = requirePerson(personId)
     if (user.spot?.place !== 'town') throw new ConvexError('Get a bit closer.')
     if (moodOf(knownTo(household, user._id, personId)) === 'fedUp')
@@ -470,7 +470,7 @@ export const leavePet = mutation({
 export const returnBowl = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'death')
     const now = Date.now()
     if (bowlIn(household, now) !== 'clean')
       throw new ConvexError('Wash it up first.')

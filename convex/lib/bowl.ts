@@ -33,13 +33,17 @@ export function bowlOf(
 export const isFull = (bowl: Bowl): bowl is Exclude<SaladStage, 'none'> =>
   bowl === 'fresh' || bowl === 'smelly' || bowl === 'alive'
 
-type Home = Pick<Household, '_id' | '_creationTime' | 'kitchen' | 'death'>
+type Home = Pick<
+  Household<'death'>,
+  '_id' | '_creationTime' | 'kitchen' | 'death'
+>
 export const filledAt = ({ kitchen, death, _creationTime }: Home) =>
   kitchen?.bowl?.fullAt ?? death?.saladAt ?? _creationTime
 
-export const canSaladGoOff = (home: Household) => hasArrived(home, 'death')
+export const canSaladGoOff = (home: Household<'death'>) =>
+  hasArrived(home, 'death')
 
-export const bowlIn = (home: Household, now: number) =>
+export const bowlIn = (home: Household<'death'>, now: number) =>
   bowlOf(
     {
       bowl: home.kitchen?.bowl,

@@ -186,7 +186,10 @@ export const clearDiary = internalMutation({
   },
 })
 
-export async function houseOf(ctx: QueryCtx, house: Household) {
+export async function houseOf(
+  ctx: QueryCtx,
+  house: Household<'death' | 'doner' | 'insurance' | 'players' | 'police'>,
+) {
   const players = await playersIn(ctx, house._id)
   const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
@@ -240,7 +243,17 @@ export const current = query({
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))
     const house =
-      user && user.householdId && (await getHousehold(ctx, user.householdId))
+      user &&
+      user.householdId &&
+      (await getHousehold(
+        ctx,
+        user.householdId,
+        'death',
+        'doner',
+        'insurance',
+        'players',
+        'police',
+      ))
     return house ? await houseOf(ctx, house) : null
   },
 })

@@ -179,7 +179,7 @@ export const lookAfter = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'players')
     if (!household || household.walkies?.walk?.id !== id) return null
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (!walk) {
@@ -572,7 +572,7 @@ export const find = mutation({
 
 async function besideMe(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   user: Spotted,
   metres: number,
 ) {

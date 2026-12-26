@@ -3,7 +3,11 @@ import type { Infer } from 'convex/values'
 
 const MINUTE = 60_000
 
-const begun = { id: v.string(), startedAt: v.number(), endsAt: v.number() }
+const begun = {
+  id: v.string(),
+  startedAt: v.optional(v.number()),
+  endsAt: v.number(),
+}
 
 export const troubleValidator = v.union(
   v.object({

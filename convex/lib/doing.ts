@@ -34,7 +34,7 @@ export function doing(
 
 export function doingOf(
   user: Pick<Player, '_id' | 'shift'>,
-  household: Pick<Household, 'players'>,
+  household: Pick<Household<'players'>, 'players'>,
   now: number,
 ): { state: Doing; until: number | null } {
   return doing(

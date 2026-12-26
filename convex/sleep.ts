@@ -34,7 +34,7 @@ export async function patchSleeper(
   { userId, householdId }: Resident,
   change: Partial<Sleeper>,
 ) {
-  await patchHousehold(ctx, { _id: householdId }, ({ sleep }) => ({
+  await patchHousehold(ctx, { _id: householdId }, 'sleep', ({ sleep }) => ({
     sleep: {
       ...sleep,
       players: {
@@ -45,7 +45,11 @@ export async function patchSleeper(
   }))
 }
 
-const energyOf = (household: Household, userId: Id<'users'>, now: number) =>
+const energyOf = (
+  household: Household<'players' | 'sleep'>,
+  userId: Id<'users'>,
+  now: number,
+) =>
   rules.energyLevel(
     household.sleep?.players?.[userId]?.energy,
     household.players?.[userId]?.asleepSince,
@@ -54,11 +58,11 @@ const energyOf = (household: Household, userId: Id<'users'>, now: number) =>
 
 export const hooks: Hooks<'sleep'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'sleep', 'players')
     if (!household) return undefined
     const energy = energyOf(household, userId, Date.now())
     const { habits } = household.sleep?.players?.[userId] ?? {}
-    await patchHousehold(ctx, household, ({ sleep }) => {
+    await patchHousehold(ctx, household, 'sleep', ({ sleep }) => {
       const { [userId]: _, ...players } = sleep?.players ?? {}
       return { sleep: { ...sleep, players } }
     })
@@ -75,7 +79,7 @@ export const hooks: Hooks<'sleep'> = {
 export async function lieDown(
   ctx: MutationCtx,
   user: User,
-  household: Household,
+  household: Household<'sleep'>,
 ) {
   const who = { userId: user._id, householdId: household._id }
   const now = Date.now()
@@ -101,7 +105,7 @@ export async function wakeUp(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
 ): Promise<boolean> {
-  const household = await getHousehold(ctx, householdId)
+  const household = await getHousehold(ctx, householdId, 'players', 'sleep')
   const from = household?.players?.[userId]?.asleepSince
   if (!household || !from) return false
   const now = Date.now()
@@ -140,7 +144,7 @@ export async function refresh(
   who: Resident,
   by: number,
 ): Promise<void> {
-  const household = await getHousehold(ctx, who.householdId)
+  const household = await getHousehold(ctx, who.householdId, 'players', 'sleep')
   if (!household) return
   const now = Date.now()
   const level = energyOf(household, who.userId, now) + by
@@ -152,7 +156,7 @@ export async function refresh(
 export const goToBed = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'sleep')
     await lieDown(ctx, user, household)
     return null
   },
@@ -205,7 +209,8 @@ export const bedtime = internalMutation({
     const user = await playerOf(ctx, userId)
     if (!user || user.online) return null
     const household =
-      user.householdId && (await getHousehold(ctx, user.householdId))
+      user.householdId &&
+      (await getHousehold(ctx, user.householdId, 'players', 'sleep'))
     if (!household) return null
     const who = { userId, householdId: household._id }
     if ((await activityOf(ctx, 'bedtime', who))?.endsAt !== at) return null
@@ -220,7 +225,7 @@ export const bedtime = internalMutation({
 })
 
 async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'sleep')
   const { spot } = caller.user
   if (spot?.place !== 'town' || !rules.isNear(spot, at))
     throw new ConvexError('Get a bit closer.')
@@ -230,7 +235,7 @@ async function requireNear(ctx: MutationCtx, at: { x: number; z: number }) {
 type Caller = { _id: Id<'users'>; spot?: Spot }
 export async function gather(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'sleep'>,
   { _id: userId, spot }: Caller,
   bottles: ReadonlyArray<rules.BottleId>,
 ): Promise<rules.Bag> {
@@ -267,7 +272,7 @@ export const collect = mutation({
       Math.random() < rules.DROP_CHANCE
     const picked = clumsy ? bottles.slice(1) : bottles
     const next = await gather(ctx, household, user, picked)
-    await patchHousehold(ctx, household, ({ sleep }) => ({
+    await patchHousehold(ctx, household, 'sleep', ({ sleep }) => ({
       sleep: {
         ...sleep,
         emptyUntil: { ...sleep?.emptyUntil, [key]: now + rules.REFILL_MS },
@@ -283,7 +288,7 @@ export const collect = mutation({
 export const loadCar = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'sleep')
     const car = await carAt(ctx, household, Date.now())
     const { spot } = user
     if (
@@ -366,7 +371,7 @@ export const cashIn = mutation({
 export const pickUp = mutation({
   args: { number: v.number() },
   handler: async (ctx, { number }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'sleep')
     const partner = (await playersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
@@ -403,7 +408,7 @@ export const pickUp = mutation({
 export const openPile = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'sleep')
     const { sleep } = household
     const pile = sleep?.players?.[user._id]?.pile ?? []
     if (pile.length === 0) return null
@@ -469,7 +474,7 @@ export const meanwhile = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
-    const home = await getHousehold(ctx, householdId)
+    const home = await getHousehold(ctx, householdId, 'players', 'sleep')
     if (!userId || !home?.residents?.includes(userId)) return []
     const since = home.players?.[userId]?.asleepSince
     const last = home.sleep?.players?.[userId]?.slept

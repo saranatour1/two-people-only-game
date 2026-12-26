@@ -169,7 +169,7 @@ export const land = mutation({
 export const check = mutation({
   args: { water: rules.waterIdValidator },
   handler: async (ctx, { water }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'police')
     const { fishing = {}, wallet } = household
     const now = Date.now()
     if (!isAt(water, user.spot) || rules.isAllowed(water, fishing, user._id))
@@ -271,7 +271,7 @@ export const takeTest = mutation({
 export const report = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'police')
     const partner = (await residentsOf(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )

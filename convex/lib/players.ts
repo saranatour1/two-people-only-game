@@ -16,14 +16,14 @@ import {
 } from './users'
 import type { Shift } from './users'
 import { getHousehold, patchHousehold } from './household'
-import type { Household } from './household'
+import type { Household, WholeHousehold } from './household'
 
-export type Player = NonNullable<Household['players']>[Id<'users'>]
+export type Player = NonNullable<WholeHousehold['players']>[Id<'users'>]
 
 async function homeOf(ctx: MutationCtx, userId: Id<'users'>) {
   const user = await userOf(ctx, userId)
   const household =
-    user?.householdId && (await getHousehold(ctx, user.householdId))
+    user?.householdId && (await getHousehold(ctx, user.householdId, 'players'))
   return user && household ? { user, household } : null
 }
 
@@ -117,7 +117,7 @@ export async function layDown(
 
 async function someoneIsUp(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
 ): Promise<boolean> {
   const now = Date.now()
   const residents = await playersIn(ctx, household._id)
