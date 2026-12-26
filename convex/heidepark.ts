@@ -10,7 +10,7 @@ import { patchHousehold } from './lib/household'
 export const rode = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'heidepark')
     if (!rules.isAtPlatform(user.spot)) return null
     const done = rules.afterRide(
       household.heidepark ?? {},

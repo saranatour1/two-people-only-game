@@ -27,6 +27,7 @@ async function moveTimes(
   await patchHousehold(
     ctx,
     { _id: householdId },
+    'care',
     'sleep',
     'players',
     (house) => {

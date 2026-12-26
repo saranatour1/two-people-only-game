@@ -116,7 +116,12 @@ export const deliver = internalMutation({
   args: { householdId: v.id('households'), deliveryId: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, deliveryId }) => {
-    const household = await getHousehold(ctx, householdId, 'players')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'players',
+      'favourite',
+    )
     if (!household) return null
     const itemIds = household.deliveries
       .filter(({ id }) => id === deliveryId)

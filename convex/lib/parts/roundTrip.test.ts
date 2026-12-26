@@ -1,30 +1,46 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Validator } from 'convex/values'
+import { home as air } from '../air.ts'
+import { home as anger } from '../anger.ts'
 import { home as bath } from '../bath.ts'
+import { home as care } from '../care.ts'
 import { home as death } from '../death.ts'
 import { home as doner } from '../doner.ts'
 import { home as drinks } from '../drinks.ts'
+import { home as driving } from '../driving.ts'
+import { home as favourite } from '../favourite.ts'
+import { home as heidepark } from '../heidepark.ts'
 import { home as insurance } from '../insurance.ts'
+import { home as kitchen } from '../kitchen.ts'
 import { home as milestones } from '../milestones.ts'
 import { home as players } from '../condition.ts'
 import { home as police } from '../police.ts'
 import { home as sleep } from '../sleep.ts'
+import { home as trash } from '../trash.ts'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
 import { fromRows, isSameValue, toRows } from './store.ts'
 
 const VALUES: Record<PartName, Validator<any, any, any>> = {
+  air,
+  anger,
   bath,
+  care,
   death,
   doner,
   drinks,
+  driving,
+  favourite,
+  heidepark,
   insurance,
+  kitchen,
   milestones,
   players,
   police,
   sleep,
+  trash,
 }
 
 const numbersFrom = (seed: number) => () => {

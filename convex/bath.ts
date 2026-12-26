@@ -32,7 +32,7 @@ const patchBath = (
   }))
 
 const change = (ctx: MutationCtx, home: Pick<Home, '_id'>, affection: number) =>
-  patchHousehold(ctx, home, ({ care = {} }) => ({
+  patchHousehold(ctx, home, 'care', ({ care = {} }) => ({
     care: {
       ...care,
       affection: affectionAfter(care.affection, affection, Date.now()),
@@ -92,7 +92,7 @@ export const current = homeQuery(view)
 export const start = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(ctx, 'bath', 'care')
     const now = Date.now()
     const { petName } = household
     if (washOf(household, now)) return null
@@ -127,7 +127,7 @@ export const start = mutation({
 export const wash = mutation({
   args: { tool: rules.toolValidator, place: placeValidator },
   handler: async (ctx, { tool, place }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath')
+    const { user, household, name } = await requireHome(ctx, 'bath', 'care')
     const { petName, bath, care } = household
     const species = speciesOf(household)
     const now = Date.now()

@@ -35,15 +35,15 @@ import { userOf } from './lib/users'
 import type { Player } from './lib/users'
 import type { Spotted } from './lib/coordinates'
 import { getHousehold, patchHousehold } from './lib/household'
-import type { Household } from './lib/household'
+import type { Household, WholeHousehold } from './lib/household'
 
 const AFFECTION_FOR_SCOLDING = -3
 
-type Anger = NonNullable<Household['anger']>
+type Anger = NonNullable<WholeHousehold['anger']>
 
 export const hooks: Hooks<'anger'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const { anger } = (await getHousehold(ctx, householdId))!
+    const { anger } = (await getHousehold(ctx, householdId, 'anger'))!
     if (!anger) return undefined
     const { [userId]: _, ...gifts } = anger.gifts ?? {}
     const { [userId]: _mood, ...petMoods } = anger.petMoods ?? {}
@@ -63,7 +63,7 @@ async function patchAnger(
   householdId: Id<'households'>,
   change: (anger: Anger) => Partial<Anger>,
 ) {
-  const { anger = {} } = (await getHousehold(ctx, householdId))!
+  const { anger = {} } = (await getHousehold(ctx, householdId, 'anger'))!
   await patchHousehold(
     ctx,
     { _id: householdId },
@@ -89,7 +89,8 @@ export async function feelAboutPet(
   userId: Id<'users'>,
   change: (mood: PetMood) => PetMood,
 ): Promise<void> {
-  const before = (await getHousehold(ctx, householdId))?.anger?.petMoods
+  const before = (await getHousehold(ctx, householdId, 'anger'))?.anger
+    ?.petMoods
   const petMoods = withPetMood(before, userId, change)
   if (petMoods !== before)
     await patchAnger(ctx, householdId, () => ({ petMoods }))
@@ -213,7 +214,7 @@ export const current = homeQuery(view)
 export const getAngry = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'anger')
     await requirePartner(ctx, household, user._id)
     const mood = household.anger?.moods?.[user._id] ?? CALM
     const now = Date.now()
@@ -226,7 +227,7 @@ export const getAngry = mutation({
 })
 
 async function actOut(ctx: MutationCtx) {
-  const { user, household, name } = await requireHome(ctx)
+  const { user, household, name } = await requireHome(ctx, 'anger')
   const partner = await requirePartner(ctx, household, user._id)
   const now = Date.now()
   if (angerNow(household.anger?.moods?.[user._id] ?? CALM, now) <= 0)
@@ -252,7 +253,12 @@ export const sulk = mutation({
 export const actOutAtPet = mutation({
   args: { how: v.union(v.literal('scold'), v.literal('sulk')) },
   handler: async (ctx, { how }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'bath',
+      'anger',
+      'favourite',
+    )
     const now = Date.now()
     const { petName, anger, favourite } = household
     if (petAngerNow(anger?.petMoods?.[user._id] ?? FOND, now) <= 0)
@@ -272,7 +278,7 @@ export const actOutAtPet = mutation({
       ventedAt(mood, now),
     )
     if (how === 'sulk') return null
-    await patchHousehold(ctx, household, ({ care }) => ({
+    await patchHousehold(ctx, household, 'care', ({ care }) => ({
       care: {
         ...care,
         affection: affectionAfter(care?.affection, AFFECTION_FOR_SCOLDING, now),
@@ -393,7 +399,7 @@ export const setSilent = mutation({
 export const show = mutation({
   args: { grudgeId: v.string() },
   handler: async (ctx, { grudgeId }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'anger')
     const mood = household.anger?.moods?.[user._id] ?? CALM
     const grudge = mood.grudges.find(({ id }) => id === grudgeId)
     if (!grudge) throw new ConvexError('You are over that already.')
@@ -405,7 +411,7 @@ export const show = mutation({
 export const hug = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'anger')
     const { partner, theirName, here, there } = await requireNearby(
       ctx,
       household,
@@ -459,7 +465,7 @@ export const hug = mutation({
 export const saySorry = mutation({
   args: { sorry: sorryValidator },
   handler: async (ctx, { sorry }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'anger')
     const partner = await requirePartner(ctx, household, user._id)
     const now = Date.now()
     const theirs = household.anger?.moods?.[partner._id] ?? CALM
@@ -478,7 +484,7 @@ export const saySorry = mutation({
 export const answerSorry = mutation({
   args: { forgive: v.boolean() },
   handler: async (ctx, { forgive }) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'anger')
     const partner = await requirePartner(ctx, household, user._id)
     const mood = household.anger?.moods?.[user._id] ?? CALM
     if (!mood.sorry) return null
@@ -503,7 +509,7 @@ export const answerSorry = mutation({
 export const buyGift = mutation({
   args: { gift: giftValidator },
   handler: async (ctx, { gift }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'anger')
     await requirePartner(ctx, household, user._id)
     if (household.anger?.gifts?.[user._id])
       throw new ConvexError('Give them the first one first.')
@@ -526,7 +532,7 @@ export const buyGift = mutation({
 export const giveGift = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'anger')
     const gift = household.anger?.gifts?.[user._id]
     if (!gift) throw new ConvexError('You have nothing to give.')
     const { partner, theirName } = await requireNearby(ctx, household, user)

@@ -53,11 +53,11 @@ const warn = (ctx: MutationCtx, who: Resident, warning: rules.Warnings) =>
 
 async function emptyBowl(
   ctx: MutationCtx,
-  household: Household<'death'>,
+  household: Household<'death' | 'favourite'>,
   now: number,
 ) {
   const fills = canSaladGoOff(household)
-  await patchHousehold(ctx, household, ({ kitchen }) => ({
+  await patchHousehold(ctx, household, 'kitchen', ({ kitchen }) => ({
     kitchen: { ...kitchen, bowl: undefined },
   }))
   if (fills)
@@ -423,7 +423,12 @@ export const comeBack = internalMutation({
 export const eatSalad = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'death')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'death',
+      'kitchen',
+      'favourite',
+    )
     const who = { userId: user._id, householdId: household._id }
     const now = Date.now()
     const saladAt = filledAt(household)
@@ -465,7 +470,12 @@ export const eatSalad = mutation({
 export const binSalad = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'death')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'death',
+      'kitchen',
+      'favourite',
+    )
     const now = Date.now()
     if (!isFull(bowlIn(household, now))) return null
     await emptyBowl(ctx, household, now)

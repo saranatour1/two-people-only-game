@@ -58,7 +58,7 @@ import { playerOf, shiftOf, usersIn } from './lib/users'
 import type { Player as Resident } from './lib/users'
 import type { Spotted } from './lib/coordinates'
 import { getHousehold, patchHousehold } from './lib/household'
-import type { Household } from './lib/household'
+import type { Household, WholeHousehold } from './lib/household'
 
 const DEED_FOR_FEELING = {
   loves: 'stroked',
@@ -66,7 +66,7 @@ const DEED_FOR_FEELING = {
   enough: 'enough',
 } as const
 
-type Care = NonNullable<Household['care']>
+type Care = NonNullable<WholeHousehold['care']>
 type Player = NonNullable<Care['players']>[Id<'users'>]
 type Home = Pick<Household, '_id'>
 
@@ -75,7 +75,7 @@ const patchCare = (
   home: Home,
   change: (care: Care) => Partial<Care>,
 ) =>
-  patchHousehold(ctx, home, ({ care = {} }) => ({
+  patchHousehold(ctx, home, 'care', ({ care = {} }) => ({
     care: { ...care, ...change(care) },
   }))
 
@@ -143,7 +143,12 @@ export const hold = mutation({
 export const beckon = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(
+      ctx,
+      'bath',
+      'care',
+      'favourite',
+    )
     requirePet(household)
     const { spot } = user
     if (spot?.place !== 'flat')
@@ -197,7 +202,7 @@ export const beckon = mutation({
 export const stroke = mutation({
   args: { place: placeValidator },
   handler: async (ctx, { place }) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(ctx, 'bath', 'care')
     requirePet(household)
     const now = Date.now()
     const { care = {} } = household
@@ -233,7 +238,12 @@ export const stroke = mutation({
 export const climb = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(
+      ctx,
+      'bath',
+      'care',
+      'favourite',
+    )
     const now = Date.now()
     const { needs, care, floorBox, species } = household
     const petAt = petPlace(household)
@@ -284,7 +294,7 @@ export const climb = mutation({
 
 export async function leaveUpsetPetAlone(
   ctx: MutationCtx,
-  household: Household<'bath'>,
+  household: Household<'bath' | 'favourite'>,
 ) {
   const now = Date.now()
   const { at } = petPlace(household)
@@ -339,7 +349,7 @@ export const hopOff = internalMutation({
   args: { householdId: v.id('households'), lapSince: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, lapSince }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'care')
     if (!household || household.care?.lapSince !== lapSince) return null
     if (petPlace(household).at !== 'lap') return null
     await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
@@ -353,7 +363,7 @@ export const hopOff = internalMutation({
 export const come = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'care')
     const call = household.care?.players?.[user._id]?.call
     if (!call) throw new ConvexError('The boss has hung up.')
     await patchMine(ctx, household, user._id, () => ({ call: undefined }))
@@ -391,7 +401,7 @@ export const came = internalMutation({
 export const excuse = mutation({
   args: { excuse: excuseValidator },
   handler: async (ctx, args) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'care')
     const now = Date.now()
     const mine = household.care?.players?.[user._id] ?? {}
     const { call } = mine
@@ -460,7 +470,7 @@ export const excuse = mutation({
 
 async function endCall(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'care'>,
   userId: Id<'users'>,
   name: string,
   hungUp: boolean,
@@ -491,7 +501,7 @@ async function endCall(
 export const hangUp = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'care')
     await endCall(ctx, household, user._id, name, true)
     return null
   },
@@ -517,7 +527,7 @@ export const callEnds = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, userId, until }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'care')
     if (household?.care?.players?.[userId]?.call?.until !== until) return null
     const user = await ctx.db.get('users', userId)
     await endCall(ctx, household, userId, user?.name ?? 'someone', false)
@@ -527,7 +537,7 @@ export const callEnds = internalMutation({
 
 export const hooks: Hooks<'care'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'care', 'favourite')
     if (!household) return false
     const now = Date.now()
     const mine = household.care?.players?.[userId]
@@ -558,7 +568,7 @@ export const hooks: Hooks<'care'> = {
     ctx,
     { userId, householdId },
   ): Promise<Infer<typeof keeps> | undefined> => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'care')
     if (!household?.care) return undefined
     const mine = household.care.players?.[userId]
     await patchCare(ctx, household, ({ players, trick }) => {

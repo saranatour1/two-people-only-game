@@ -86,7 +86,7 @@ async function setOut(
   last?: Walk['last'],
 ) {
   const id = crypto.randomUUID()
-  await patchHousehold(ctx, { _id: householdId }, ({ care }) => ({
+  await patchHousehold(ctx, { _id: householdId }, 'care', ({ care }) => ({
     petAt: { at: 'out', userId: by },
     ...(care?.held && { care: { ...care, held: undefined } }),
   }))
@@ -109,7 +109,7 @@ const spotOf = ({ spot }: Spotted) => spot && { x: spot.x, z: spot.z }
 export const start = mutation({
   args: { how: rules.howValidator },
   handler: async (ctx, { how }) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(ctx, 'bath', 'care')
     const { petName, species, care } = household
     requirePet(household)
     const petAt = petPlace(household)
@@ -143,7 +143,7 @@ async function endWalk(
     at: now,
   }
   await patchWalkies(ctx, household._id, () => ({ walk: undefined }))
-  await patchHousehold(ctx, household, ({ needs, care }) => ({
+  await patchHousehold(ctx, household, 'care', ({ needs, care }) => ({
     petAt: { at: 'flat' },
     ...(fun > 0 && { needs: { ...needs, fun: raised } }),
     ...(joy !== 0 && {
@@ -689,7 +689,13 @@ export const buyCoffee = mutation({
 
 export const hooks: Hooks<'walkies'> = {
   event: async (ctx, { householdId }) => {
-    const household = await getHousehold(ctx, householdId, 'bath')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'bath',
+      'care',
+      'favourite',
+    )
     if (!household || !maySlipOut(household, Date.now())) return false
     await slipsOut(ctx, household)
     return true

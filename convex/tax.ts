@@ -120,7 +120,7 @@ export async function addPayslip(
     signed: undefined,
   }))
   if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
-  const household = (await getHousehold(ctx, householdId))!
+  const household = (await getHousehold(ctx, householdId, 'favourite'))!
   if (hasArrived(household, 'offices')) await yearOver(ctx, household)
 }
 
@@ -413,7 +413,11 @@ function requireQuestion({ tax }: Home, index: number) {
 export const answer = mutation({
   args: { index: v.number(), says: v.number() },
   handler: async (ctx, { index, says }) => {
-    const { user, household, name } = await requireHome(ctx, 'police')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'police',
+      'favourite',
+    )
     const { sent, question } = requireQuestion(household, index)
     if (user.spot?.place !== 'flat')
       throw new ConvexError('She is in your living room. You are not.')

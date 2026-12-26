@@ -359,7 +359,12 @@ export const handOver = mutation({
 export const takeEmpty = mutation({
   args: { personId: v.string() },
   handler: async (ctx, { personId }) => {
-    const { user, household } = await requireHome(ctx, 'sleep')
+    const { user, household } = await requireHome(
+      ctx,
+      'sleep',
+      'driving',
+      'favourite',
+    )
     const { cold } = requirePerson(personId)
     if (user.spot?.place !== 'town') throw new ConvexError('Get a bit closer.')
     if (moodOf(knownTo(household, user._id, personId)) === 'fedUp')
@@ -470,11 +475,16 @@ export const leavePet = mutation({
 export const returnBowl = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'death')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'death',
+      'kitchen',
+      'favourite',
+    )
     const now = Date.now()
     if (bowlIn(household, now) !== 'clean')
       throw new ConvexError('Wash it up first.')
-    await patchHousehold(ctx, household, ({ kitchen }) => ({
+    await patchHousehold(ctx, household, 'kitchen', ({ kitchen }) => ({
       kitchen: { ...kitchen, bowl: { fullAt: now + REFILL_MS } },
     }))
     const known = knownTo(household, user._id, 'grandma')
@@ -581,7 +591,7 @@ const CHANCE_OF_FAVOUR = 0.6
 
 async function askFavour(
   ctx: MutationCtx,
-  household: Home,
+  household: Household<'favourite'>,
   userId: Id<'users'>,
 ): Promise<boolean> {
   if (!hasArrived(household, 'favours')) return false
@@ -603,7 +613,7 @@ async function askFavour(
 
 export const hooks: Hooks<'people'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'favourite')
     if (!household) return false
     if (
       Math.random() < CHANCE_OF_FAVOUR &&

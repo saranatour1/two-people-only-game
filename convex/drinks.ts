@@ -70,7 +70,7 @@ export const order = mutation({
 export const drink = mutation({
   args: { drink: v.string() },
   handler: async (ctx, { drink: id }) => {
-    const { user, household } = await requireHome(ctx, 'drinks')
+    const { user, household } = await requireHome(ctx, 'drinks', 'kitchen')
     if (!rules.isBottled(id)) throw new ConvexError('You cannot drink that.')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')
