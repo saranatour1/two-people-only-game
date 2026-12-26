@@ -175,7 +175,6 @@ import type * as lib_rows_players from "../lib/rows/players.js";
 import type * as lib_rows_police from "../lib/rows/police.js";
 import type * as lib_rows_post from "../lib/rows/post.js";
 import type * as lib_rows_rental from "../lib/rows/rental.js";
-import type * as lib_rows_rowsOf from "../lib/rows/rowsOf.js";
 import type * as lib_rows_settle from "../lib/rows/settle.js";
 import type * as lib_rows_sleep from "../lib/rows/sleep.js";
 import type * as lib_rows_supermarket from "../lib/rows/supermarket.js";
@@ -418,7 +417,6 @@ declare const fullApi: ApiFromModules<{
   "lib/rows/police": typeof lib_rows_police;
   "lib/rows/post": typeof lib_rows_post;
   "lib/rows/rental": typeof lib_rows_rental;
-  "lib/rows/rowsOf": typeof lib_rows_rowsOf;
   "lib/rows/settle": typeof lib_rows_settle;
   "lib/rows/sleep": typeof lib_rows_sleep;
   "lib/rows/supermarket": typeof lib_rows_supermarket;

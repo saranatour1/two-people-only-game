@@ -5,8 +5,6 @@ import * as anger from './lib/anger'
 import { backupValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
-import { ROWS } from './lib/rows/index'
-import { rowsOf } from './lib/rows/rowsOf'
 import { namesIn } from './lib/parts/tables'
 import type { PartName } from './lib/parts/index'
 import type { TableName } from './lib/parts/tables'
@@ -183,7 +181,6 @@ export default defineSchema({
         ...ofResident,
         kind: v.literal('online'),
         endsAt: v.number(),
-        nextCheckAt: v.optional(v.number()),
       }),
       v.object({
         ...ofResident,
@@ -210,7 +207,6 @@ export default defineSchema({
         name: v.string(),
         startedAt: v.number(),
       }),
-      ...rowsOf(ROWS),
     ),
   )
     .index('by_householdId_and_kind_and_userId', [
@@ -265,32 +261,14 @@ export default defineSchema({
     'userId',
   ]),
 
-  coordinates: defineTable(
-    v.union(
-      v.object({
-        userId: v.id('users'),
-        place: placeValidator,
-        x: v.number(),
-        z: v.number(),
-        turn: v.number(),
-        carrying: v.nullable(v.string()),
-        gesture: v.optional(v.string()),
-        gestureCount: v.optional(v.number()),
-        measuredAt: v.optional(v.number()),
-        speedX: v.optional(v.number()),
-        speedZ: v.optional(v.number()),
-        turnSpeed: v.optional(v.number()),
-      }),
-      v.object({
-        ...ofAnybody,
-        thing: v.union(v.literal('player'), namesOf('coordinates')),
-        place: v.optional(placeValidator),
-        x: v.optional(v.number()),
-        z: v.optional(v.number()),
-        turn: v.optional(v.number()),
-      }),
-    ),
-  )
+  coordinates: defineTable({
+    ...ofAnybody,
+    thing: v.union(v.literal('player'), namesOf('coordinates')),
+    place: v.optional(placeValidator),
+    x: v.optional(v.number()),
+    z: v.optional(v.number()),
+    turn: v.optional(v.number()),
+  })
     .index('by_userId_and_place', ['userId', 'place'])
     .index('by_householdId_and_thing', ['householdId', 'thing']),
 
