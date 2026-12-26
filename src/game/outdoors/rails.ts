@@ -27,10 +27,13 @@ export const toRails = (lines: Lines, at: { x: number; z: number }) =>
     ),
   )
 
+const isOutside = (x: number, z: number) =>
+  townNow()?.inBuilding(x, z) === undefined
+
 export function besideTracks<T extends Pose>(
   bike: T,
   long: number,
-  isFree: (x: number, z: number) => boolean,
+  isFree: (x: number, z: number) => boolean = isOutside,
   lines: Lines = townNow()?.rails ?? [],
 ): T {
   const ends = [-1, 0, 1].map((share) => ({

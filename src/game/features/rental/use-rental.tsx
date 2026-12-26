@@ -159,7 +159,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
         if (theirRide?.id !== one.id) return [placeOf(state, one, now)]
         if (theirs) return []
         const last = lastSeen('partner', one.kind)
-        return [last ? { ...one, ...last } : placeOf(state, one, now)]
+        return [
+          last
+            ? besideTracks({ ...one, ...last }, RIDES[one.kind].long)
+            : placeOf(state, one, now),
+        ]
       })
     : []
   const standing = useRef(parked)
@@ -312,7 +316,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
         })
       }
     else if (!isMoving) {
-      const badSpot = badSpotAt(whereToLeave(riding))
+      const badSpot = badSpotAt(own) && badSpotAt(whereToLeave(riding))
       const bad = badSpot && BAD_SPOTS[badSpot]
       spots.push({
         id: 'rental-off',

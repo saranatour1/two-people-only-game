@@ -270,7 +270,7 @@ export function useTrouble(game: FeatureGame | null): Additions | null {
   const bikeStands: Stand | null =
     bike?.back && !somebodyHas(BIKE)
       ? bike.at
-        ? bike.at
+        ? besideTracks(bike.at, HALF_BIKE_M)
         : (hideout ?? null)
       : bike && !bike.back
         ? (hideout ?? null)
