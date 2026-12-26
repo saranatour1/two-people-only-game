@@ -247,7 +247,6 @@ async function partnerOf(
 
 export const fill = mutation({
   args: { field: rules.fieldValidator, option: v.number() },
-  returns: v.null(),
   handler: async (ctx, { field, option }) => {
     const { household } = await requireHome(ctx)
     const options = rules.FIELDS.find(({ id }) => id === field)!.options
@@ -263,7 +262,6 @@ export const fill = mutation({
 
 export const sort = mutation({
   args: { receipt: v.id('events'), pile: rules.pileValidator },
-  returns: v.null(),
   handler: async (ctx, { receipt, pile }) => {
     const { household } = await requireHome(ctx)
     const line = await ctx.db.get('events', receipt)
@@ -282,7 +280,6 @@ export const sign = mutation({
     refund: v.number(),
     forPartner: v.boolean(),
   },
-  returns: v.union(v.literal('waiting'), v.literal('sealed')),
   handler: async (ctx, { refund, forPartner }) => {
     const { user, household, name } = await requireHome(ctx)
     const { tax = {}, _id: householdId, residents = [] } = household
@@ -334,7 +331,6 @@ export const sign = mutation({
 
 export const post = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const sent = household.tax?.sent
@@ -414,11 +410,6 @@ function requireQuestion({ tax }: Home, index: number) {
 
 export const answer = mutation({
   args: { index: v.number(), says: v.number() },
-  returns: v.union(
-    v.literal('waiting'),
-    v.literal('same'),
-    v.literal('different'),
-  ),
   handler: async (ctx, { index, says }) => {
     const { user, household, name } = await requireHome(ctx)
     const { sent, question } = requireQuestion(household, index)
@@ -473,7 +464,6 @@ export const answer = mutation({
 
 export const lookAtPet = mutation({
   args: { index: v.number() },
-  returns: v.string(),
   handler: async (ctx, { index }) => {
     const { user, household } = await requireHome(ctx)
     const { question } = requireQuestion(household, index)
@@ -489,7 +479,6 @@ export const lookAtPet = mutation({
 
 export const open = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household, name } = await requireHome(ctx)
     const sent = household.tax?.sent
@@ -506,58 +495,22 @@ async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   return userId && flat?.residents?.includes(userId) ? flat : null
 }
 
-export const view = homeView({
-  returns: v.object({
-    year: v.number(),
-    months: v.number(),
-    earned: v.record(v.id('users'), rules.earnedValidator),
-    base: rules.baseValidator,
-    together: v.boolean(),
-    answers: rules.answersValidator,
-    piles: v.record(v.string(), rules.pileValidator),
-    signed: v.array(v.id('users')),
-    sent: v.union(
-      v.null(),
-      rules.sentValidator.omit('questions', 'said', 'answered').extend({
-        question: v.union(
-          v.null(),
-          v.object({
-            index: v.number(),
-            of: v.number(),
-            id: v.string(),
-            claim: v.optional(v.string()),
-            said: v.array(v.id('users')),
-            hint: v.union(v.null(), v.string()),
-          }),
-        ),
-      }),
-    ),
-    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    due: v.union(
-      v.null(),
-      v.object({
-        what: v.union(v.literal('form'), v.literal('bill')),
-        at: v.number(),
-      }),
-    ),
-  }),
-  of: (flat) => {
-    const { tax = {} } = flat
-    const { sent, news } = tax
-    const what = owedBy(flat)
-    return {
-      year: tax.year ?? 1,
-      months: tax.months ?? 0,
-      earned: tax.earned ?? {},
-      ...baseOf(flat),
-      answers: tax.answers ?? {},
-      piles: tax.piles ?? {},
-      signed: tax.signed ?? [],
-      sent: sent ? shown(sent) : null,
-      news: news ?? null,
-      due: what && tax.remindedAt ? { what, at: rules.lateAt(tax) } : null,
-    }
-  },
+export const view = homeView((flat) => {
+  const { tax = {} } = flat
+  const { sent, news } = tax
+  const what = owedBy(flat)
+  return {
+    year: tax.year ?? 1,
+    months: tax.months ?? 0,
+    earned: tax.earned ?? {},
+    ...baseOf(flat),
+    answers: tax.answers ?? {},
+    piles: tax.piles ?? {},
+    signed: tax.signed ?? [],
+    sent: sent ? shown(sent) : null,
+    news: news ?? null,
+    due: what && tax.remindedAt ? { what, at: rules.lateAt(tax) } : null,
+  }
 })
 export const current = homeQuery(view)
 
@@ -584,7 +537,6 @@ function shown({ questions, said = {}, answered: index = 0, ...sent }: Sent) {
 
 export const receipts = query({
   args: { householdId: v.id('households') },
-  returns: v.union(v.null(), v.array(rules.receiptValidator)),
   handler: async (ctx, { householdId }) => {
     const flat = await myFlat(ctx, householdId)
     return flat && (await shoebox(ctx, flat))

@@ -22,7 +22,6 @@ export const hooks: Hooks<'milestones'> = {
 
 export const stick = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { household } = await requireResident(ctx)
     const { milestones = {} } = household
@@ -35,14 +34,8 @@ export const stick = mutation({
   },
 })
 
-export const stickers = homeView({
-  returns: v.array(v.string()),
-  of: ({ milestones }) => milestones?.stuck ?? [],
-})
-export const view = homeView({
-  returns: v.record(v.string(), v.number()),
-  of: (home) => {
-    return home.milestones?.reached ?? {}
-  },
+export const stickers = homeView(({ milestones }) => milestones?.stuck ?? [])
+export const view = homeView((home) => {
+  return home.milestones?.reached ?? {}
 })
 export const current = homeQuery(view)

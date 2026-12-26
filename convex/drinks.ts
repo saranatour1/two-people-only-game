@@ -34,7 +34,6 @@ export const hooks: Hooks<'drinks'> = {
 
 export const order = mutation({
   args: { drink: v.union(...rules.DRINK_IDS.map((id) => v.literal(id))) },
-  returns: v.null(),
   handler: async (ctx, { drink }) => {
     const { user, household, name } = await requireHome(ctx)
     const { spot } = user
@@ -69,7 +68,6 @@ export const order = mutation({
 
 export const drink = mutation({
   args: { drink: v.string() },
-  returns: v.null(),
   handler: async (ctx, { drink: id }) => {
     const { user, household } = await requireHome(ctx)
     if (!rules.isBottled(id)) throw new ConvexError('You cannot drink that.')
@@ -99,7 +97,4 @@ export const drink = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: (home) => home.drinks ?? {},
-})
+export const view = homeView((home) => home.drinks ?? {})

@@ -1,20 +1,14 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
-import type { Infer, Validator } from 'convex/values'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { query } from './functions'
 
 export type Home = Doc<'households'> & { residents: Array<Id<'users'>> }
 
-export type HomeView<Shape extends Validator<any, 'required', any>> = {
-  returns: Shape
-  of: (home: Home, userId: Id<'users'>) => Infer<Shape> | null
-}
+export type HomeView<View> = (home: Home, userId: Id<'users'>) => View
 
-export const homeView = <Shape extends Validator<any, 'required', any>>(
-  view: HomeView<Shape>,
-) => view
+export const homeView = <View>(view: HomeView<View>) => view
 
 export async function homeOf(
   ctx: QueryCtx,
@@ -30,15 +24,11 @@ export const isHomeOf = (
   userId: Id<'users'>,
 ): home is Home => home.residents?.includes(userId) ?? false
 
-export const homeQuery = <Shape extends Validator<any, 'required', any>>({
-  returns,
-  of,
-}: HomeView<Shape>) =>
+export const homeQuery = <View>(view: HomeView<View>) =>
   query({
     args: { householdId: v.id('households') },
-    returns: v.union(v.null(), returns),
-    handler: async (ctx, { householdId }): Promise<Infer<Shape> | null> => {
+    handler: async (ctx, { householdId }) => {
       const mine = await homeOf(ctx, householdId)
-      return mine && of(mine.home, mine.userId)
+      return mine && view(mine.home, mine.userId)
     },
   })

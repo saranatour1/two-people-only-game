@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError } from 'convex/values'
 import { rememberDeed } from './favourite'
 import { raised } from './house'
 import { requireHome } from './lib/access'
@@ -9,7 +9,6 @@ import { FUN_PER_GAME, countsNow } from './lib/thread'
 
 export const played = mutation({
   args: {},
-  returns: v.boolean(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     requirePet(household)

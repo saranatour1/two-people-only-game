@@ -1,4 +1,3 @@
-import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
@@ -69,7 +68,6 @@ async function partnerBeside(
 
 export const sitDown = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     await patchRest(ctx, household._id, user._id, (rest) =>
@@ -81,10 +79,6 @@ export const sitDown = mutation({
 
 export const breathe = mutation({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({ minutes: v.number(), together: v.boolean() }),
-  ),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const bench = benchSatOn(user)
@@ -124,10 +118,7 @@ export const breathe = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({ minutes: v.number(), at: v.number() }),
-  of: (home, userId) => {
-    return home.tiergarten?.rests?.[userId] ?? null
-  },
+export const view = homeView((home, userId) => {
+  return home.tiergarten?.rests?.[userId] ?? null
 })
 export const current = homeQuery(view)

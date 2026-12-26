@@ -65,7 +65,6 @@ async function requireBoth(ctx: MutationCtx) {
 
 export const start = mutation({
   args: { job: rules.jobValidator, way: rules.wayValidator },
-  returns: v.null(),
   handler: async (ctx, { job, way }) => {
     const { user, household, partner, round, owes, settle } =
       await requireBoth(ctx)
@@ -110,7 +109,6 @@ export const start = mutation({
 
 export const pick = mutation({
   args: { roundId: v.string(), pick: v.string() },
-  returns: v.null(),
   handler: async (ctx, { roundId, pick }) => {
     const { user, household, name, partner, round, owes, settle } =
       await requireBoth(ctx)
@@ -167,7 +165,6 @@ export const pick = mutation({
 
 export const callOff = mutation({
   args: { roundId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { roundId }) => {
     const { household } = await requireHousehold(ctx)
     const { settle } = household
@@ -179,33 +176,15 @@ export const callOff = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    round: v.union(
-      v.null(),
-      v.object({
-        id: v.string(),
-        job: rules.jobValidator,
-        way: rules.wayValidator,
-        by: v.id('users'),
-        again: v.boolean(),
-        picked: v.boolean(),
-        theyPicked: v.boolean(),
-      }),
-    ),
-    last: v.union(v.null(), rules.resultValidator),
-    owes: v.array(rules.debtValidator),
-  }),
-  of: (home, userId) => {
-    const { round, last, owes } = rules.onlyResidents(
-      home.settle ?? {},
-      home.residents,
-    )
-    return {
-      round: round && rules.roundAsSeenBy(round, userId),
-      last,
-      owes,
-    }
-  },
+export const view = homeView((home, userId) => {
+  const { round, last, owes } = rules.onlyResidents(
+    home.settle ?? {},
+    home.residents,
+  )
+  return {
+    round: round && rules.roundAsSeenBy(round, userId),
+    last,
+    owes,
+  }
 })
 export const current = homeQuery(view)

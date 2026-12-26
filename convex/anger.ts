@@ -10,12 +10,9 @@ import {
   angerNow,
   armsOpen,
   eased,
-  grudgeValidator,
   giftValidator,
   hugStands,
-  moodValidator,
   relieved,
-  sceneValidator,
   sorryValidator,
   withGrudge,
 } from './lib/anger'
@@ -26,13 +23,7 @@ import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet } from './lib/pet'
-import {
-  FOND,
-  petAngerNow,
-  petMoodValidator,
-  ventedAt,
-  withPetMood,
-} from './lib/petAnger'
+import { FOND, petAngerNow, ventedAt, withPetMood } from './lib/petAnger'
 import type { PetMood } from './lib/petAnger'
 import { residentsOf } from './lib/residents'
 import { leaveUpsetPetAlone } from './care'
@@ -188,44 +179,29 @@ export const easeAngerOfBoth = (
     }
   })
 
-export const view = homeView({
-  returns: v.object({
-    mine: moodValidator,
-    theirs: moodValidator.omit('grudges'),
-    theirGrudge: v.union(v.null(), grudgeValidator),
-    scene: v.union(v.null(), sceneValidator),
-    pillow: v.union(v.null(), v.object({ x: v.number(), z: v.number() })),
-    gift: v.union(v.null(), giftValidator),
-    theirGift: v.union(v.null(), giftValidator),
-    flowers: v.boolean(),
-    atPet: petMoodValidator,
-    theirsAtPet: petMoodValidator.omit('grudges'),
-  }),
-  of: (home, userId) => {
-    const { moods, petMoods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
-    const partnerId = home.residents.find((id) => id !== userId)
-    const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
-    const { grudges: _, ...theirsAtPet } =
-      (partnerId && petMoods?.[partnerId]) || FOND
-    return {
-      mine: moods?.[userId] ?? CALM,
-      theirs,
-      theirGrudge: grudges.at(-1) ?? null,
-      scene: scene ?? null,
-      pillow: pillow ?? null,
-      gift: gifts?.[userId] ?? null,
-      theirGift: (partnerId && gifts?.[partnerId]) || null,
-      flowers: vaseAt !== undefined,
-      atPet: petMoods?.[userId] ?? FOND,
-      theirsAtPet,
-    }
-  },
+export const view = homeView((home, userId) => {
+  const { moods, petMoods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
+  const partnerId = home.residents.find((id) => id !== userId)
+  const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM
+  const { grudges: _, ...theirsAtPet } =
+    (partnerId && petMoods?.[partnerId]) || FOND
+  return {
+    mine: moods?.[userId] ?? CALM,
+    theirs,
+    theirGrudge: grudges.at(-1) ?? null,
+    scene: scene ?? null,
+    pillow: pillow ?? null,
+    gift: gifts?.[userId] ?? null,
+    theirGift: (partnerId && gifts?.[partnerId]) || null,
+    flowers: vaseAt !== undefined,
+    atPet: petMoods?.[userId] ?? FOND,
+    theirsAtPet,
+  }
 })
 export const current = homeQuery(view)
 
 export const getAngry = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     await requirePartner(ctx, household, user._id)
@@ -251,7 +227,6 @@ async function actOut(ctx: MutationCtx) {
 
 export const sulk = mutation({
   args: { how: v.union(v.literal('sulk'), v.literal('sofa')) },
-  returns: v.null(),
   handler: async (ctx, { how }) => {
     const { user, household, name } = await actOut(ctx)
     await play(ctx, household._id, { kind: how, by: user._id })
@@ -266,7 +241,6 @@ export const sulk = mutation({
 
 export const actOutAtPet = mutation({
   args: { how: v.union(v.literal('scold'), v.literal('sulk')) },
-  returns: v.null(),
   handler: async (ctx, { how }) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -323,7 +297,6 @@ function notices(
 
 export const slamDoor = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name, partner } = await actOut(ctx)
     await play(ctx, household._id, { kind: 'slam', by: user._id })
@@ -360,7 +333,6 @@ export const throwPillow = mutation({
     from: v.object({ x: v.number(), z: v.number() }),
     to: v.object({ x: v.number(), z: v.number() }),
   },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, partner } = await actOut(ctx)
     if (household.anger?.pillow)
@@ -380,7 +352,6 @@ export const throwPillow = mutation({
 
 export const pickUpPillow = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     await patchAnger(ctx, household._id, () => ({ pillow: undefined }))
@@ -390,7 +361,6 @@ export const pickUpPillow = mutation({
 
 export const setSilent = mutation({
   args: { silent: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { silent }) => {
     if (!silent) {
       const { user, household } = await requireHousehold(ctx)
@@ -412,7 +382,6 @@ export const setSilent = mutation({
 
 export const show = mutation({
   args: { grudgeId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { grudgeId }) => {
     const { user, household } = await requireHousehold(ctx)
     const mood = household.anger?.moods?.[user._id] ?? CALM
@@ -425,7 +394,6 @@ export const show = mutation({
 
 export const hug = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { partner, theirName, here, there } = await requireNearby(
@@ -480,7 +448,6 @@ export const hug = mutation({
 
 export const saySorry = mutation({
   args: { sorry: sorryValidator },
-  returns: v.null(),
   handler: async (ctx, { sorry }) => {
     const { user, household } = await requireHousehold(ctx)
     const partner = await requirePartner(ctx, household, user._id)
@@ -500,7 +467,6 @@ export const saySorry = mutation({
 
 export const answerSorry = mutation({
   args: { forgive: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { forgive }) => {
     const { user, household, name } = await requireHousehold(ctx)
     const partner = await requirePartner(ctx, household, user._id)
@@ -526,7 +492,6 @@ export const answerSorry = mutation({
 
 export const buyGift = mutation({
   args: { gift: giftValidator },
-  returns: v.null(),
   handler: async (ctx, { gift }) => {
     const { user, household, name } = await requireHome(ctx)
     await requirePartner(ctx, household, user._id)
@@ -550,7 +515,6 @@ export const buyGift = mutation({
 
 export const giveGift = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const gift = household.anger?.gifts?.[user._id]

@@ -1,7 +1,6 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { DAY, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
-import type { Infer } from 'convex/values'
 import { components } from './_generated/api'
 import type { QueryCtx } from './_generated/server'
 import { requireUser } from './lib/access'
@@ -9,7 +8,6 @@ import { internalMutation, mutation, query } from './lib/functions'
 import { isWearable, lookValidator } from './lib/look'
 import { lookOf, shiftOf, storeLook, userOf } from './lib/users'
 import type { User } from './lib/users'
-import { shiftValidator } from './schema'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
   signUp: {
@@ -38,17 +36,7 @@ export const createUser = internalMutation({
   },
 })
 
-export const meValidator = v.object({
-  _id: v.id('users'),
-  householdId: v.union(v.null(), v.id('households')),
-  shift: v.union(v.null(), shiftValidator),
-  look: v.union(v.null(), lookValidator),
-})
-
-export const meOf = async (
-  ctx: QueryCtx,
-  { _id, householdId }: User,
-): Promise<Infer<typeof meValidator>> => ({
+export const meOf = async (ctx: QueryCtx, { _id, householdId }: User) => ({
   _id,
   householdId: householdId ?? null,
   shift: (await shiftOf(ctx, _id)) ?? null,
@@ -57,7 +45,6 @@ export const meOf = async (
 
 export const me = query({
   args: {},
-  returns: v.union(v.null(), meValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))
@@ -67,7 +54,6 @@ export const me = query({
 
 export const dress = mutation({
   args: { look: lookValidator },
-  returns: v.null(),
   handler: async (ctx, { look }) => {
     const user = await requireUser(ctx)
     if (!isWearable(look)) throw new ConvexError('That does not fit.')

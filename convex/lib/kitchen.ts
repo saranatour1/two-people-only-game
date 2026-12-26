@@ -306,11 +306,6 @@ export function putOnTable(kitchen: Kitchen, id: ThingId): Kitchen | string {
   return withStock(next, id, -1)
 }
 
-export const leftValidator = v.object({
-  left: v.array(v.string()),
-  why: v.union(v.null(), v.string()),
-})
-
 export function putArmfulOnTable(
   kitchen: Kitchen,
   ids: ReadonlyArray<ThingId>,

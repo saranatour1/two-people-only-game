@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireOpen } from './lib/access'
@@ -52,7 +52,6 @@ export async function missed(
 
 export const collect = mutation({
   args: {},
-  returns: v.object({ itemId: v.string() }),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { spot } = user
@@ -80,7 +79,4 @@ export const collect = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: ({ post }) => post ?? {},
-})
+export const view = homeView(({ post }) => post ?? {})

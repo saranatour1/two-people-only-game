@@ -1,11 +1,4 @@
-import type { Infer } from 'convex/values'
-import { v } from 'convex/values'
-
-export const renamedValidator = v.object({
-  player: v.optional(v.string()),
-  pet: v.optional(v.string()),
-})
-export type Renamed = Infer<typeof renamedValidator>
+export type Renamed = { player?: string; pet?: string }
 
 const CLEARLY_ADS = [
   /https?:\/\//i,

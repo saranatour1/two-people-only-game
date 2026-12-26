@@ -7,7 +7,6 @@ import { storeShift } from './lib/users'
 
 export const answer = mutation({
   args: { number: v.number(), choice: v.union(v.literal(0), v.literal(1)) },
-  returns: v.number(),
   handler: async (ctx, { number, choice }) => {
     const { user, household } = await requireHousehold(ctx)
     const { shift } = user

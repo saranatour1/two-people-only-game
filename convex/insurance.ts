@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
@@ -70,7 +70,6 @@ async function requireMailbox(ctx: MutationCtx) {
 
 export const readLetter = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireMailbox(ctx)
     if (insuredIn(household, user._id).phase !== 'letter')
@@ -90,7 +89,6 @@ function requireWanted(household: Home, userId: Id<'users'>, name: string) {
 
 export const takePhotos = mutation({
   args: {},
-  returns: v.array(rules.shotValidator),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const partner = (await residentsOf(ctx, household._id)).find(
@@ -122,7 +120,6 @@ export const takePhotos = mutation({
 
 export const sendPhoto = mutation({
   args: { shot: rules.shotValidator },
-  returns: v.null(),
   handler: async (ctx, { shot }) => {
     const { user, household, name } = await requireHome(ctx)
     const found = Object.entries(household.insurance?.players ?? {}).find(
@@ -149,7 +146,6 @@ export const sendPhoto = mutation({
 
 export const takeSelfie = mutation({
   args: {},
-  returns: rules.shotValidator,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     requireWanted(household, user._id, 'you')
@@ -172,7 +168,6 @@ export const takeSelfie = mutation({
 
 export const openCard = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireMailbox(ctx)
     const { insured, phase } = insuredIn(household, user._id)
@@ -197,14 +192,6 @@ export const openCard = mutation({
 
 export const seeDoctor = mutation({
   args: {},
-  returns: v.object({
-    valid: v.boolean(),
-    refund: v.number(),
-    bonus: v.number(),
-    healed: v.boolean(),
-    paid: v.number(),
-    tooSoon: v.boolean(),
-  }),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (!user.spot || !rules.isAtPractice(user.spot))
@@ -254,26 +241,23 @@ export const seeDoctor = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.record(v.id('users'), rules.shownValidator),
-  of: (household, userId) => {
-    return Object.fromEntries(
-      household.residents.map((id): [Id<'users'>, rules.Shown] => {
-        const { readAt, sent, bill, treatedAt, burst, ...insured } =
-          household.insurance?.players?.[id] ?? {}
-        return [
-          id,
-          {
-            card: rules.cardOf(insured, household._creationTime),
-            readAt,
-            sentAt: sent?.at,
-            bill,
-            treatedAt,
-            burst: burst?.by === userId ? burst.shots : undefined,
-          },
-        ]
-      }),
-    )
-  },
+export const view = homeView((household, userId) => {
+  return Object.fromEntries(
+    household.residents.map((id): [Id<'users'>, rules.Shown] => {
+      const { readAt, sent, bill, treatedAt, burst, ...insured } =
+        household.insurance?.players?.[id] ?? {}
+      return [
+        id,
+        {
+          card: rules.cardOf(insured, household._creationTime),
+          readAt,
+          sentAt: sent?.at,
+          bill,
+          treatedAt,
+          burst: burst?.by === userId ? burst.shots : undefined,
+        },
+      ]
+    }),
+  )
 })
 export const current = homeQuery(view)

@@ -1,13 +1,10 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import {
-  paginationOptsValidator,
-  paginationResultValidator,
-} from 'convex/server'
-import type { Infer } from 'convex/values'
+import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
+import { select } from './lib/select'
 import { requireHousehold } from './lib/access'
 import { REFUSALS, doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
@@ -23,7 +20,6 @@ import {
   answerTo,
   checkName,
   checkText,
-  newsValidator,
   rantAbout,
   replyTo,
   waitSeconds,
@@ -94,19 +90,6 @@ async function requireWriter(ctx: MutationCtx) {
   return { user, household, forum, state }
 }
 
-const shownValidator = v.object({
-  _id: v.id('posts'),
-  name: v.string(),
-  text: v.string(),
-  at: v.number(),
-  score: v.number(),
-  comments: v.number(),
-  townsperson: v.union(v.null(), v.string()),
-  mine: v.boolean(),
-  to: v.union(v.null(), v.string()),
-  myVote: v.union(v.literal(1), v.literal(-1), v.literal(0)),
-})
-
 async function voteOf(ctx: QueryCtx, votedOn: Id<'posts'>, author: Author) {
   const vote = await ctx.db
     .query('posts')
@@ -117,35 +100,20 @@ async function voteOf(ctx: QueryCtx, votedOn: Id<'posts'>, author: Author) {
   return vote?.type === 'vote' ? vote : null
 }
 
-async function show(
-  ctx: QueryCtx,
-  row: Written,
-  userId: Id<'users'>,
-): Promise<Infer<typeof shownValidator>> {
+async function show(ctx: QueryCtx, row: Written, userId: Id<'users'>) {
   const vote = await voteOf(ctx, row._id, { kind: 'player', id: userId })
   return {
-    _id: row._id,
-    name: row.name,
-    text: row.text,
-    at: row.at,
-    score: row.score,
+    ...select(row, ['_id', 'name', 'text', 'at', 'score']),
     comments: row.type === 'post' ? row.comments : 0,
     townsperson: townspersonOf(row),
     mine: isBy(row, userId),
     to: (row.type === 'comment' && row.to) || null,
-    myVote: vote?.value ?? 0,
+    myVote: vote?.value ?? (0 as const),
   }
 }
 
 export const mine = query({
   args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      name: v.union(v.null(), v.string()),
-      news: v.union(v.null(), newsValidator),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     const reader = await readerOf(ctx, householdId)
     if (!reader) return null
@@ -159,7 +127,6 @@ export const posts = query({
     sort: v.union(v.literal('new'), v.literal('top')),
     paginationOpts: paginationOptsValidator,
   },
-  returns: paginationResultValidator(shownValidator),
   handler: async (ctx, { householdId, sort, paginationOpts }) => {
     const reader = await readerOf(ctx, householdId)
     if (!reader) return { page: [], isDone: true, continueCursor: '' }
@@ -187,10 +154,6 @@ export const posts = query({
 
 export const thread = query({
   args: { householdId: v.id('households'), postId: v.id('posts') },
-  returns: v.union(
-    v.null(),
-    v.object({ post: shownValidator, comments: v.array(shownValidator) }),
-  ),
   handler: async (ctx, { householdId, postId }) => {
     const reader = await readerOf(ctx, householdId)
     const post = await ctx.db.get('posts', postId)
@@ -218,7 +181,6 @@ async function commentsOn(ctx: QueryCtx, postId: Id<'posts'>) {
 
 export const visit = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     if (household.forum?.players?.[user._id]?.news)
@@ -298,7 +260,6 @@ async function tell(
 
 export const setName = mutation({
   args: { name: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household } = await requireWriter(ctx)
     const partner = (await usersIn(ctx, household._id)).find(
@@ -335,7 +296,6 @@ function requireWait(last: number | undefined, cooldown: number, now: number) {
 
 export const post = mutation({
   args: { text: v.string() },
-  returns: v.id('posts'),
   handler: async (ctx, args) => {
     const { user, household, forum, state } = await requireWriter(ctx)
     const name = requireName(forum)
@@ -392,7 +352,6 @@ const saidBy = async (ctx: QueryCtx, postId: Id<'posts'>) =>
 
 export const comment = mutation({
   args: { postId: v.id('posts'), text: v.string() },
-  returns: v.null(),
   handler: async (ctx, { postId, ...args }) => {
     const { user, household, forum } = await requireWriter(ctx)
     const name = requireName(forum)
@@ -477,7 +436,6 @@ export const vote = mutation({
     id: v.id('posts'),
     value: v.union(v.literal(1), v.literal(-1), v.literal(0)),
   },
-  returns: v.null(),
   handler: async (ctx, { id, value }) => {
     const { user } = await requireWriter(ctx)
     const row = await requireWritten(ctx, id)
@@ -495,7 +453,6 @@ const hiding = (player: ForumPlayer, id: Id<'posts'>, hidden: boolean) => {
 
 export const hide = mutation({
   args: { id: v.id('posts'), hidden: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { id, hidden }) => {
     const { user, household } = await requireHousehold(ctx)
     await patchForum(ctx, household._id, user._id, (player) =>
@@ -507,7 +464,6 @@ export const hide = mutation({
 
 export const report = mutation({
   args: { id: v.id('posts') },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household } = await requireHousehold(ctx)
     const row = await requireWritten(ctx, id)
@@ -561,7 +517,6 @@ export const moveReports = internalMutation({
 
 export const remove = mutation({
   args: { id: v.id('posts') },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household } = await requireHousehold(ctx)
     const row = await ctx.db.get('posts', id)

@@ -7,7 +7,7 @@ import { requireUser } from './lib/access'
 import { forgetName, withoutName } from './lib/account'
 import { internalMutation, mutation } from './lib/functions'
 import { forgetMessages } from './messages'
-import { refusePassword, refusedPassword } from './lib/password'
+import { refusePassword } from './lib/password'
 import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
 import { forgetOldPresence } from './lib/oldPresence'
@@ -17,10 +17,6 @@ const BATCH = 200
 
 export const remove = mutation({
   args: { password: v.string() },
-  returns: v.union(
-    v.object({ status: v.literal('deleted') }),
-    ...refusedPassword,
-  ),
   handler: async (ctx, { password }) => {
     const user = await requireUser(ctx)
     const refused = await refusePassword(ctx, user._id, password)

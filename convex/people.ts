@@ -7,7 +7,7 @@ import { REFILL_MS, bowlIn } from './lib/bowl'
 import { learn } from './lib/cookbook'
 import { arrivedIn, isHere } from './lib/arrivals'
 import { MAX_BOXES, needLevel } from './lib/catalog'
-import { RANTS, cookiesValidator } from './lib/cookies'
+import { RANTS } from './lib/cookies'
 import { EMPTIES, drinkOf } from './lib/empties'
 import {
   ERRAND_PLACES,
@@ -36,7 +36,6 @@ import {
   withFlatsNames,
   isFurious,
   isSpoiled,
-  knownValidator,
   levelOf,
   moodOf,
   payFor,
@@ -139,51 +138,33 @@ async function giveFriendsPresent(
   })
 }
 
-export const view = homeView({
-  returns: v.object({
-    known: v.record(v.string(), knownValidator),
-    changed: v.record(
-      v.string(),
-      v.object({ name: v.string(), look: v.optional(lookValidator) }),
+export const view = homeView((household, userId) => {
+  const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
+    townOf(household)
+  const { cookies, empties } = townOf(household)
+  return {
+    known: known?.[userId] ?? {},
+    changed: Object.fromEntries(
+      Object.entries(changed ?? {}).map(([id, { name, look }]) => [
+        id,
+        { name, look: blobLook(look) ?? undefined },
+      ]),
     ),
-    eggs: v.array(v.string()),
-    empties: v.record(v.string(), v.number()),
-    favour: v.union(v.null(), v.string()),
-    ask: v.union(v.null(), v.object({ errand: v.string(), at: v.number() })),
-    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    fetchedAt: v.number(),
-    rangAt: v.number(),
-    cookies: v.union(v.null(), cookiesValidator),
-    furiousAt: v.number(),
-  }),
-  of: (household, userId) => {
-    const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
-      townOf(household)
-    const { cookies, empties } = townOf(household)
-    return {
-      known: known?.[userId] ?? {},
-      changed: Object.fromEntries(
-        Object.entries(changed ?? {}).map(([id, { name, look }]) => [
-          id,
-          { name, look: blobLook(look) ?? undefined },
-        ]),
+    eggs: eggs ?? [],
+    empties: empties ?? {},
+    favour: favours?.[userId] ?? null,
+    ask: asks?.[userId] ?? null,
+    news: news ?? null,
+    fetchedAt: fetchedAt ?? 0,
+    rangAt: rangAt ?? 0,
+    cookies: cookies ?? null,
+    furiousAt: Math.max(
+      0,
+      ...Object.values(known ?? {}).map(
+        ({ grandma }) => grandma?.furiousAt ?? 0,
       ),
-      eggs: eggs ?? [],
-      empties: empties ?? {},
-      favour: favours?.[userId] ?? null,
-      ask: asks?.[userId] ?? null,
-      news: news ?? null,
-      fetchedAt: fetchedAt ?? 0,
-      rangAt: rangAt ?? 0,
-      cookies: cookies ?? null,
-      furiousAt: Math.max(
-        0,
-        ...Object.values(known ?? {}).map(
-          ({ grandma }) => grandma?.furiousAt ?? 0,
-        ),
-      ),
-    }
-  },
+    ),
+  }
 })
 export const town = homeQuery(view)
 
@@ -241,7 +222,6 @@ export const talk = mutation({
     personId: v.string(),
     how: v.union(v.literal('greet'), v.literal('chat'), v.literal('tease')),
   },
-  returns: reply,
   handler: async (ctx, { personId, how }) => {
     const { user, household } = await requireHome(ctx)
     const person = requirePerson(personId)
@@ -292,7 +272,6 @@ const HELLOS = ['Moin.', 'Moin moin.', 'Na?', 'Tach.', 'Moin. Cold today.']
 
 export const takeFavour = mutation({
   args: { errandId: v.string() },
-  returns: reply,
   handler: async (ctx, { errandId }) => {
     const { user, household } = await requireHome(ctx)
     const errand = findErrand(errandId)
@@ -312,7 +291,6 @@ export const takeFavour = mutation({
 
 export const declineFavour = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     await patchTown(ctx, household, ({ asks }) => ({
@@ -336,7 +314,6 @@ function errandLine(
 
 export const handOver = mutation({
   args: { to: v.string() },
-  returns: reply,
   handler: async (ctx, { to }) => {
     const { user, household, name } = await requireHome(ctx)
     const errand = findErrand(townOf(household).favours?.[user._id])
@@ -379,7 +356,6 @@ export const handOver = mutation({
 
 export const takeEmpty = mutation({
   args: { personId: v.string() },
-  returns: reply,
   handler: async (ctx, { personId }) => {
     const { user, household } = await requireHome(ctx)
     const { cold } = requirePerson(personId)
@@ -400,7 +376,6 @@ export const takeEmpty = mutation({
 
 export const restyle = mutation({
   args: { personId: v.string(), name: v.string(), look: lookValidator },
-  returns: v.null(),
   handler: async (ctx, { personId, name, look }) => {
     const { household } = await requireHome(ctx)
     requirePerson(personId)
@@ -417,7 +392,6 @@ export const restyle = mutation({
 
 export const unstyle = mutation({
   args: { personId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { personId }) => {
     const { household } = await requireHome(ctx)
     await patchTown(ctx, household, ({ changed }) => {
@@ -430,7 +404,6 @@ export const unstyle = mutation({
 
 export const findOne = mutation({
   args: { eggId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { eggId }) => {
     const { user, household, name } = await requireHome(ctx)
     const egg = findEgg(eggId)
@@ -458,7 +431,6 @@ export const findOne = mutation({
 
 export const ring = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     await patchTown(ctx, household, () => ({ rangAt: Date.now() }))
@@ -468,7 +440,6 @@ export const ring = mutation({
 
 export const leavePet = mutation({
   args: {},
-  returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { petName } = household
@@ -496,7 +467,6 @@ export const leavePet = mutation({
 
 export const returnBowl = mutation({
   args: {},
-  returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -566,7 +536,6 @@ export const rescue = internalMutation({
 
 export const fetchPet = mutation({
   args: {},
-  returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { petName, needs } = household

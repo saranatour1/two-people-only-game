@@ -215,7 +215,6 @@ export const tooLate = internalMutation({
 
 export const callHelp = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
     const now = Date.now()
@@ -301,7 +300,6 @@ async function admitToHospital(
 
 export const nurse = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const partner = (await residentsOf(ctx, household._id)).find(
@@ -412,12 +410,6 @@ export const comeBack = internalMutation({
 
 export const eatSalad = mutation({
   args: {},
-  returns: v.union(
-    v.literal('good'),
-    v.literal('bad'),
-    v.literal('warned'),
-    v.literal('ill'),
-  ),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const who = { userId: user._id, householdId: household._id }
@@ -460,7 +452,6 @@ export const eatSalad = mutation({
 
 export const binSalad = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -479,7 +470,6 @@ export const binSalad = mutation({
 
 export const takeCoin = mutation({
   args: {},
-  returns: v.union(v.literal('coin'), v.literal('warned')),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const who = { userId: user._id, householdId: household._id }
@@ -512,7 +502,6 @@ export const takeCoin = mutation({
 
 export const meetTrain = mutation({
   args: {},
-  returns: v.union(v.literal('jumped'), v.literal('dead')),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     if (user.spot?.place !== 'town')
@@ -531,7 +520,6 @@ export const meetTrain = mutation({
 
 export const getUp = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household } = await requireHousehold(ctx)
     await patchDeath(ctx, household._id, ({ last }) =>
@@ -543,40 +531,23 @@ export const getUp = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    last: v.union(v.null(), rules.lastValidator),
-    deaths: v.number(),
-    warned: v.optional(rules.warningsValidator),
-    ill: v.record(
-      v.id('users'),
-      v.object({
-        tired: v.number(),
-        sinking: v.optional(rules.sinkingValidator),
-        nursedAt: v.optional(v.number()),
+export const view = homeView((household, userId) => {
+  const { last, players, coinAt } = household.death ?? {}
+  return {
+    last: last ?? null,
+    deaths: players?.[userId]?.deaths ?? 0,
+    warned: players?.[userId]?.warned,
+    ill: Object.fromEntries(
+      household.residents.map((id) => {
+        const { warned, sinking, nursedAt } = players?.[id] ?? {}
+        const energyAt = household.sleep?.players?.[id]?.energy?.at
+        const tired = rules.tiredness(warned?.sleepless, energyAt)
+        return [id, { tired, sinking, nursedAt }]
       }),
     ),
-    saladAt: v.number(),
-    coinAt: v.number(),
-  }),
-  of: (household, userId) => {
-    const { last, players, coinAt } = household.death ?? {}
-    return {
-      last: last ?? null,
-      deaths: players?.[userId]?.deaths ?? 0,
-      warned: players?.[userId]?.warned,
-      ill: Object.fromEntries(
-        household.residents.map((id) => {
-          const { warned, sinking, nursedAt } = players?.[id] ?? {}
-          const energyAt = household.sleep?.players?.[id]?.energy?.at
-          const tired = rules.tiredness(warned?.sleepless, energyAt)
-          return [id, { tired, sinking, nursedAt }]
-        }),
-      ),
-      saladAt: filledAt(household),
-      coinAt: coinAt ?? 0,
-    }
-  },
+    saladAt: filledAt(household),
+    coinAt: coinAt ?? 0,
+  }
 })
 export const current = homeQuery(view)
 

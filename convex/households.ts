@@ -1,25 +1,20 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import {
-  paginationOptsValidator,
-  paginationResultValidator,
-} from 'convex/server'
+import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
-import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from './lib/access'
 import { arrivedIn, freshIn } from './lib/arrivals'
-import { boxValidator } from './lib/box'
 import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from './lib/catalog'
 import { internalMutation, mutation, query } from './lib/functions'
 import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { isExpired } from './lib/joinCode'
-import { lookValidator } from './lib/look'
-import { isAd, renamedValidator, sillyPetName } from './lib/names'
+import { isAd, sillyPetName } from './lib/names'
 import { begunIn } from './lib/parked'
 import { findPetLook } from './lib/petLooks'
+import { select } from './lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from './lib/residents'
 import { rollTastes } from './lib/tastes'
 import {
@@ -29,14 +24,6 @@ import {
   userOf,
   usersIn,
 } from './lib/users'
-import {
-  bellValidator,
-  deliveryValidator,
-  needValidator,
-  reactionValidator,
-  shiftValidator,
-  speciesValidator,
-} from './schema'
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -49,7 +36,6 @@ function cleanPetName(raw: string): string {
 
 export const create = mutation({
   args: { petName: v.string(), look: v.optional(v.string()) },
-  returns: renamedValidator,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (user.householdId) throw new ConvexError('You already live in a house.')
@@ -97,22 +83,6 @@ export const create = mutation({
 
 export const invite = query({
   args: { joinCode: v.string() },
-  returns: v.union(
-    v.object({
-      status: v.literal('open'),
-      petName: v.string(),
-      look: v.string(),
-      hostName: v.string(),
-    }),
-    v.object({
-      status: v.union(
-        v.literal('full'),
-        v.literal('expired'),
-        v.literal('yours'),
-        v.literal('missing'),
-      ),
-    }),
-  ),
   handler: async (ctx, args) => {
     const household = await findByCode(ctx, args.joinCode)
     if (!household) return { status: 'missing' as const }
@@ -133,7 +103,6 @@ export const invite = query({
 
 export const join = mutation({
   args: { joinCode: v.string(), leaveCurrent: v.optional(v.boolean()) },
-  returns: renamedValidator,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const household = await findByCode(ctx, args.joinCode)
@@ -165,7 +134,6 @@ export const join = mutation({
 
 export const renewCode = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireResident(ctx)
     const players = await usersIn(ctx, household._id)
@@ -191,7 +159,6 @@ export const expireCode = internalMutation({
 
 export const leave = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     await moveOut(ctx, user, household)
@@ -217,61 +184,24 @@ export const clearDiary = internalMutation({
   },
 })
 
-export const houseValidator = v.object({
-  _id: v.id('households'),
-  joinCode: v.string(),
-  joinCodeExpiresAt: v.union(v.null(), v.number()),
-  species: speciesValidator,
-  look: v.string(),
-  petName: v.string(),
-  wallet: v.number(),
-  wasted: v.number(),
-  needs: v.object({ food: needValidator, fun: needValidator }),
-  learned: v.array(
-    v.object({
-      itemId: v.string(),
-      verdict: v.union(v.literal('loves'), v.literal('okay'), v.literal('no')),
-    }),
-  ),
-  inventory: v.record(v.string(), v.number()),
-  boxes: v.number(),
-  floorBox: v.union(v.null(), boxValidator),
-  deliveries: v.array(deliveryValidator),
-  lastReaction: v.union(v.null(), reactionValidator),
-  building: v.union(v.null(), v.number()),
-  flat: v.union(v.null(), v.number()),
-  bell: v.union(v.null(), bellValidator),
-  boxOnMat: v.boolean(),
-  begun: v.array(v.string()),
-  arrived: v.array(v.string()),
-  fresh: v.union(v.null(), v.string()),
-  players: v.array(
-    v.object({
-      _id: v.id('users'),
-      name: v.string(),
-      online: v.boolean(),
-      shift: v.union(v.null(), shiftValidator),
-      look: v.union(v.null(), lookValidator),
-    }),
-  ),
-})
-
-export async function houseOf(
-  ctx: QueryCtx,
-  house: Doc<'households'>,
-): Promise<Infer<typeof houseValidator>> {
+export async function houseOf(ctx: QueryCtx, house: Doc<'households'>) {
   const players = await playersIn(ctx, house._id)
   const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
-    _id: house._id,
-    joinCode: house.joinCode,
+    ...select(house, [
+      '_id',
+      'joinCode',
+      'species',
+      'petName',
+      'wallet',
+      'wasted',
+      'needs',
+      'inventory',
+      'boxes',
+      'deliveries',
+    ]),
     joinCodeExpiresAt: house.joinCodeExpiresAt ?? null,
-    species: house.species,
     look: findPetLook(house.look).id,
-    petName: house.petName,
-    wallet: house.wallet,
-    wasted: house.wasted,
-    needs: house.needs,
     learned: house.learned.map((itemId) => ({
       itemId,
       verdict:
@@ -281,10 +211,7 @@ export async function houseOf(
             ? ('okay' as const)
             : ('no' as const),
     })),
-    inventory: house.inventory,
-    boxes: house.boxes,
     floorBox: house.floorBox ?? null,
-    deliveries: house.deliveries,
     lastReaction: house.lastReaction ?? null,
     building: house.building ?? null,
     flat: house.flat ?? null,
@@ -307,7 +234,6 @@ export async function houseOf(
 
 export const current = query({
   args: {},
-  returns: v.union(v.null(), houseValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))
@@ -319,31 +245,11 @@ export const current = query({
   },
 })
 
-const entryValidator = v.object({
-  _id: v.id('events'),
-  _creationTime: v.number(),
-  text: v.string(),
-  money: v.optional(v.number()),
-  kind: v.optional(v.string()),
-})
-
-const entryOf = ({
-  _id,
-  _creationTime,
-  text,
-  money,
-  kind,
-}: Doc<'events'>): Infer<typeof entryValidator> => ({
-  _id,
-  _creationTime,
-  text,
-  money,
-  kind,
-})
+const entryOf = (event: Doc<'events'>) =>
+  select(event, ['_id', '_creationTime', 'text', 'money', 'kind'])
 
 export const diaryPages = query({
   args: { paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(entryValidator),
   handler: async (ctx, { paginationOpts }) => {
     const { user, household } = await requireResident(ctx)
     const since = await messagesVisibleFrom(ctx, user._id)
@@ -360,7 +266,6 @@ export const diaryPages = query({
 
 export const diary = query({
   args: {},
-  returns: v.array(entryValidator),
   handler: async (ctx) => {
     const { household } = await requireResident(ctx)
     const events = await ctx.db

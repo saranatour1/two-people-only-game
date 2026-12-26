@@ -17,7 +17,6 @@ import {
   home,
   isOpenAgain,
   moneyDue,
-  paperValidator,
   refusalOf,
 } from './lib/benefits'
 import type { FormId, Paper } from './lib/benefits'
@@ -53,7 +52,6 @@ async function send(
 
 export const apply = mutation({
   args: { form: formValidator },
-  returns: v.null(),
   handler: async (ctx, { form }) => {
     const { user, household, name } = await requireHousehold(ctx)
     const now = Date.now()
@@ -78,7 +76,6 @@ export const apply = mutation({
 
 export const objectTo = mutation({
   args: { form: formValidator },
-  returns: v.null(),
   handler: async (ctx, { form }) => {
     const { user, household, name } = await requireHousehold(ctx)
     if (household.benefits?.papers?.[form]?.state !== 'refused')
@@ -128,7 +125,6 @@ export const answer = internalMutation({
 
 export const fetchMoney = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
     const now = Date.now()
@@ -151,16 +147,10 @@ export const fetchMoney = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    papers: v.record(v.string(), paperValidator),
-    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-  }),
-  of: (flat) => {
-    return {
-      papers: flat.benefits?.papers ?? {},
-      news: flat.benefits?.news ?? null,
-    }
-  },
+export const view = homeView((flat) => {
+  return {
+    papers: flat.benefits?.papers ?? {},
+    news: flat.benefits?.news ?? null,
+  }
 })
 export const current = homeQuery(view)

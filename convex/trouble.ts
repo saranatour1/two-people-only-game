@@ -37,7 +37,6 @@ import {
   parcelTip,
   payable,
   scamOutcome,
-  troubleValidator,
   caretakersVerdict,
 } from './lib/trouble'
 import type { StolenBike, Trouble, TroubleKind } from './lib/trouble'
@@ -292,42 +291,22 @@ export const bikeReturns = internalMutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    now: v.union(v.null(), troubleValidator),
-    bike: v.union(
-      v.null(),
-      v.object({
-        id: v.string(),
-        places: v.array(v.string()),
-        found: v.boolean(),
-        back: v.boolean(),
-        at: v.union(
-          v.null(),
-          v.object({ x: v.number(), z: v.number(), turn: v.number() }),
-        ),
-      }),
-    ),
-    lock: v.number(),
-    said: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-  }),
-  of: (home) => {
-    const { now, bike, lock, said } = home.trouble ?? {}
-    return {
-      now: now ?? null,
-      bike: bike
-        ? {
-            id: bike.id,
-            places: knownPlaces(bike),
-            found: isFound(bike),
-            back: bike.back,
-            at: bike.at ?? null,
-          }
-        : null,
-      lock: lock ?? 0,
-      said: said ?? null,
-    }
-  },
+export const view = homeView((home) => {
+  const { now, bike, lock, said } = home.trouble ?? {}
+  return {
+    now: now ?? null,
+    bike: bike
+      ? {
+          id: bike.id,
+          places: knownPlaces(bike),
+          found: isFound(bike),
+          back: bike.back,
+          at: bike.at ?? null,
+        }
+      : null,
+    lock: lock ?? 0,
+    said: said ?? null,
+  }
 })
 export const current = homeQuery(view)
 
@@ -352,7 +331,6 @@ const id = { id: v.string() }
 
 export const pickUpWallet = mutation({
   args: id,
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { household, now } = await requireTrouble(ctx, 'wallet', args.id)
     if (now.found) throw new ConvexError('Your partner was faster.')
@@ -363,7 +341,6 @@ export const pickUpWallet = mutation({
 
 export const settleWallet = mutation({
   args: { ...id, keep: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requireTrouble(
       ctx,
@@ -394,7 +371,6 @@ export const settleWallet = mutation({
 
 export const turnOffWater = mutation({
   args: id,
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requireTrouble(
       ctx,
@@ -409,7 +385,6 @@ export const turnOffWater = mutation({
 
 export const mop = mutation({
   args: { ...id, puddle: v.number() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requireTrouble(
       ctx,
@@ -443,7 +418,6 @@ async function mopped(
 
 export const callPlumber = mutation({
   args: id,
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireTrouble(ctx, 'leak', args.id)
     requireMoney(household, PLUMBER_PRICE)
@@ -460,7 +434,6 @@ export const callPlumber = mutation({
 
 export const settleParcel = mutation({
   args: { ...id, open: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requireTrouble(
       ctx,
@@ -508,7 +481,6 @@ export const answerDoor = mutation({
       v.literal('argue'),
     ),
   },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireTrouble(
       ctx,
@@ -548,7 +520,6 @@ export const answerScam = mutation({
     ...id,
     answer: v.union(v.literal('pay'), v.literal('block'), v.literal('play')),
   },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requireTrouble(
       ctx,
@@ -597,7 +568,6 @@ function requireBike(household: Doc<'households'>, id: string): StolenBike {
 
 export const followClue = mutation({
   args: { ...id, step: v.number() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { household } = await requireHome(ctx)
     const bike = requireBike(household, args.id)
@@ -611,7 +581,6 @@ export const followClue = mutation({
 
 export const getBikeBack = mutation({
   args: { ...id, pay: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireHome(ctx)
     const bike = requireBike(household, args.id)
@@ -643,7 +612,6 @@ export const getBikeBack = mutation({
 
 export const putBikeDown = mutation({
   args: { ...id, x: v.number(), z: v.number(), turn: v.number() },
-  returns: v.null(),
   handler: async (ctx, { id: bikeId, x, z, turn }) => {
     const { household } = await requireHousehold(ctx)
     const bike = household.trouble?.bike
@@ -658,7 +626,6 @@ export const putBikeDown = mutation({
 
 export const lockBike = mutation({
   args: id,
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireHome(ctx)
     if (!requireBike(household, args.id).back)
@@ -674,7 +641,6 @@ export const lockBike = mutation({
 
 export const buyLock = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (household.trouble?.bike)

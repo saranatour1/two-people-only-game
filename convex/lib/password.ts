@@ -1,12 +1,6 @@
-import { v } from 'convex/values'
 import { components } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-
-export const refusedPassword = [
-  v.object({ status: v.literal('wrong') }),
-  v.object({ status: v.literal('wait'), forMs: v.number() }),
-] as const
 
 export async function refusePassword(
   ctx: MutationCtx,

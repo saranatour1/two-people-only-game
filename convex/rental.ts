@@ -54,7 +54,6 @@ async function handBack(
 
 export const rent = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household, name } = await requireHome(ctx)
     const one = rules.findVehicle(id)
@@ -119,7 +118,6 @@ export const park = mutation({
     leaving: v.boolean(),
     badSpot: v.optional(rules.badSpotValidator),
   },
-  returns: v.number(),
   handler: async (ctx, { at, leaving, badSpot }) => {
     const { user, household } = await requireHousehold(ctx)
     const { rental = rules.NOTHING } = household
@@ -146,7 +144,4 @@ export const park = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.stateValidator,
-  of: ({ rental }) => rental ?? rules.NOTHING,
-})
+export const view = homeView(({ rental }) => rental ?? rules.NOTHING)

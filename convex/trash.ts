@@ -50,7 +50,6 @@ async function requireAtBins(ctx: MutationCtx) {
 
 export const sort = mutation({
   args: { piece: rules.pieceValidator, bin: rules.binValidator },
-  returns: v.object({ right: v.boolean() }),
   handler: async (ctx, { piece, bin }) => {
     const { user, household } = await requireAtBins(ctx)
     const before = household.trash ?? {}
@@ -83,7 +82,6 @@ export const sort = mutation({
 
 export const takeOut = mutation({
   args: { piece: rules.pieceValidator, bin: rules.binValidator },
-  returns: v.null(),
   handler: async (ctx, wrong) => {
     const { household } = await requireAtBins(ctx)
     const trash = rules.takenOutOfBin(household.trash ?? {}, wrong)
@@ -133,8 +131,5 @@ export const inspect = internalMutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.shown,
-  of: (home) => rules.trashForBrowser(home.trash ?? {}),
-})
+export const view = homeView((home) => rules.trashForBrowser(home.trash ?? {}))
 export const current = homeQuery(view)

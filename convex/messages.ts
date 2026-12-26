@@ -1,10 +1,6 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import {
-  paginationOptsValidator,
-  paginationResultValidator,
-} from 'convex/server'
+import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
-import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
@@ -14,6 +10,7 @@ import { checkText } from './lib/forum'
 import { PRIVATE, TOWN, waitSeconds } from './lib/messages'
 import { openRoom, roomOf } from './lib/rooms'
 import { checkWords } from './lib/words'
+import { select } from './lib/select'
 import { messagesVisibleFrom, userOf } from './lib/users'
 
 const BATCH = 200
@@ -34,15 +31,6 @@ async function readerOf(ctx: QueryCtx) {
 
 export const list = query({
   args: { paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(
-    v.object({
-      _id: v.id('messages'),
-      _creationTime: v.number(),
-      message: v.string(),
-      isMine: v.boolean(),
-      movedOut: v.union(v.null(), v.string()),
-    }),
-  ),
   handler: async (ctx, { paginationOpts }) => {
     const reader = await readerOf(ctx)
     if (!reader) return { page: [], isDone: true, continueCursor: '' }
@@ -64,12 +52,10 @@ export const list = query({
       names.set(userId, (await ctx.db.get('users', userId))?.name ?? 'Someone')
     return {
       ...result,
-      page: result.page.map(({ _id, _creationTime, message, userId }) => ({
-        _id,
-        _creationTime,
-        message,
-        isMine: userId === readerId,
-        movedOut: names.get(userId) ?? null,
+      page: result.page.map((row) => ({
+        ...select(row, ['_id', '_creationTime', 'message']),
+        isMine: row.userId === readerId,
+        movedOut: names.get(row.userId) ?? null,
       })),
     }
   },
@@ -77,13 +63,6 @@ export const list = query({
 
 export const unread = query({
   args: { after: v.number() },
-  returns: v.object({
-    count: v.number(),
-    latest: v.union(
-      v.null(),
-      v.object({ message: v.string(), at: v.number() }),
-    ),
-  }),
   handler: async (ctx, { after }) => {
     const reader = await readerOf(ctx)
     if (!reader) return { count: 0, latest: null }
@@ -134,7 +113,6 @@ async function requireBreak(
 
 export const send = mutation({
   args: { message: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (!user.householdId)
@@ -157,33 +135,14 @@ export const send = mutation({
   },
 })
 
-const saidInTownValidator = v.object({
-  _id: v.id('messages'),
-  _creationTime: v.number(),
-  message: v.string(),
-  name: v.string(),
-  isMine: v.boolean(),
+const saidInTown = (readerId: string) => (row: Doc<'messages'>) => ({
+  ...select(row, ['_id', '_creationTime', 'message']),
+  name: row.name ?? 'Someone',
+  isMine: row.userId === readerId,
 })
-
-const saidInTown =
-  (readerId: string) =>
-  ({
-    _id,
-    _creationTime,
-    message,
-    name,
-    userId,
-  }: Doc<'messages'>): Infer<typeof saidInTownValidator> => ({
-    _id,
-    _creationTime,
-    message,
-    name: name ?? 'Someone',
-    isMine: userId === readerId,
-  })
 
 export const townPages = query({
   args: { paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(saidInTownValidator),
   handler: async (ctx, { paginationOpts }) => {
     const readerId = await getAuthUserId(ctx)
     if (!readerId) return { page: [], isDone: true, continueCursor: '' }
@@ -198,7 +157,6 @@ export const townPages = query({
 
 export const town = query({
   args: {},
-  returns: v.array(saidInTownValidator),
   handler: async (ctx) => {
     const readerId = await getAuthUserId(ctx)
     if (!readerId) return []
@@ -213,7 +171,6 @@ export const town = query({
 
 export const townLatest = query({
   args: {},
-  returns: v.union(v.null(), v.number()),
   handler: async (ctx) => {
     const newest = await ctx.db
       .query('messages')
@@ -226,7 +183,6 @@ export const townLatest = query({
 
 export const sendToTown = mutation({
   args: { message: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (!user.householdId)

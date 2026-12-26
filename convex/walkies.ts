@@ -66,22 +66,14 @@ const patchWalk = (
 const between = (least: number, most: number) =>
   least + Math.random() * (most - least)
 
-export const view = homeView({
-  returns: v.object({
-    walk: v.union(v.null(), rules.walkValidator),
-    lost: v.union(v.null(), rules.lostValidator),
-    piles: v.array(rules.pileValidator),
-    stroll: rules.strollValidator,
-  }),
-  of: (home) => {
-    const { petAt, walkies } = home
-    return {
-      walk: rules.walkOf(petAt, walkies),
-      lost: rules.lostOf(petAt, walkies),
-      piles: walkies?.piles ?? [],
-      stroll: walkies?.stroll ?? {},
-    }
-  },
+export const view = homeView((home) => {
+  const { petAt, walkies } = home
+  return {
+    walk: rules.walkOf(petAt, walkies),
+    lost: rules.lostOf(petAt, walkies),
+    piles: walkies?.piles ?? [],
+    stroll: walkies?.stroll ?? {},
+  }
 })
 export const current = homeQuery(view)
 
@@ -115,7 +107,6 @@ const spotOf = ({ spot }: Spotted) => spot && { x: spot.x, z: spot.z }
 
 export const start = mutation({
   args: { how: rules.howValidator },
-  returns: v.null(),
   handler: async (ctx, { how }) => {
     const { user, household } = await requireHome(ctx)
     const { petName, species, care } = household
@@ -174,7 +165,6 @@ async function endWalk(
 
 export const comeHome = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household } = await requireHousehold(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
@@ -353,7 +343,6 @@ export const answer = mutation({
       v.literal('gone'),
     ),
   },
-  returns: v.null(),
   handler: async (ctx, { id, how }) => {
     const { user, household } = await requireHome(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
@@ -407,7 +396,6 @@ export const answer = mutation({
 
 export const letOut = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
@@ -423,7 +411,6 @@ export const letOut = mutation({
 
 export const meetBismarck = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const walk = rules.walkOf(household.petAt, household.walkies)
@@ -440,7 +427,6 @@ export const meetBismarck = mutation({
 
 export const cleanUp = mutation({
   args: { at: v.number() },
-  returns: v.null(),
   handler: async (ctx, { at }) => {
     const { household } = await requireHome(ctx)
     await patchWalkies(ctx, household._id, ({ piles }) => ({
@@ -540,7 +526,6 @@ export const returns = internalMutation({
 
 export const startle = mutation({
   args: { id: v.string(), bolts: v.number() },
-  returns: v.null(),
   handler: async (ctx, { id, bolts }) => {
     const { household } = await requireHome(ctx)
     const lost = rules.lostOf(household.petAt, household.walkies)
@@ -564,7 +549,6 @@ export const startle = mutation({
 
 export const find = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household, name } = await requireHome(ctx)
     const { petName } = household
@@ -605,7 +589,6 @@ async function besideMe(
 
 export const takeHand = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const partner = await besideMe(ctx, household, user, rules.ARMS_LENGTH)
@@ -630,7 +613,6 @@ export const takeHand = mutation({
 
 export const letGo = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHousehold(ctx)
     await patchStroll(ctx, household._id, {
@@ -643,7 +625,6 @@ export const letGo = mutation({
 
 export const together = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { hands, easedAt = 0 } = household.walkies?.stroll ?? {}
@@ -661,7 +642,6 @@ export const together = mutation({
 
 export const buyCoffee = mutation({
   args: { both: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { both }) => {
     const { user, household } = await requireHome(ctx)
     const cafe = { ...rules.CAFE, place: 'town' }
