@@ -242,3 +242,18 @@ test('rows of the bath from before get their new names', async () => {
   await moveParts({ db } as never, tables.households[0] as never)
   assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
 })
+
+test('a pet washed before the old rows are renamed is still afraid of water', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
+  const old = { householdId: 'h', _creationTime: 1 }
+  tables.activities.push(
+    { ...old, _id: 'coat', kind: 'petCoat', waterFear: 1.2 },
+    { ...old, _id: 'wash', kind: 'bath', endsAt: 2 },
+  )
+  await homes.patch({ bath: { now: wash } })
+  await moveParts({ db } as never, tables.households[0] as never)
+  const washed = (await fakeAgain(db).get()).bath
+  assert.equal(washed.minds, 1.2)
+  assert.equal(washed.now.until, wash.until)
+  assert.equal(tables.activities.length, 4)
+})
