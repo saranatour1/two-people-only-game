@@ -55,10 +55,8 @@ test('public functions leave model/ only inside its Api object', () => {
 })
 
 test('functions are written in model/ and nowhere else', () => {
-  const elsewhere = [
-    ...filesIn('./').filter((file) => !READ_BY_CONVEX.includes(file)),
-    ...filesIn('lib/').map((file) => `lib/${file}`),
-  ]
-  for (const file of elsewhere)
-    assert.doesNotMatch(read(file), DEFINITION, file)
+  for (const file of filesIn('./'))
+    assert.ok(READ_BY_CONVEX.includes(file), file)
+  for (const file of filesIn('lib/'))
+    assert.doesNotMatch(read(`lib/${file}`), DEFINITION, file)
 })

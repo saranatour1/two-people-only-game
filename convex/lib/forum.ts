@@ -47,52 +47,6 @@ export const home = v.object({
   rantedAt: v.optional(v.number()),
 })
 
-const authorValidator = v.union(
-  v.object({ kind: v.literal('player'), id: v.id('users') }),
-  v.object({ kind: v.literal('townsperson'), id: v.string() }),
-)
-
-const reportValidator = v.object({
-  flat: v.id('households'),
-  by: v.id('users'),
-})
-
-const written = {
-  author: authorValidator,
-  name: v.string(),
-  text: v.string(),
-  at: v.number(),
-  score: v.number(),
-  reports: v.optional(v.array(reportValidator)),
-  hidden: v.boolean(),
-}
-
-export const postValidator = v.union(
-  v.object({
-    postId: v.optional(v.id('posts')),
-    userId: v.optional(v.id('users')),
-    townspersonId: v.optional(v.string()),
-    name: v.optional(v.string()),
-    text: v.string(),
-    replyToId: v.optional(v.id('posts')),
-    score: v.number(),
-    hidden: v.boolean(),
-  }),
-  v.object({ type: v.literal('post'), comments: v.number(), ...written }),
-  v.object({
-    type: v.literal('comment'),
-    postId: v.id('posts'),
-    to: v.optional(v.string()),
-    ...written,
-  }),
-  v.object({
-    type: v.literal('vote'),
-    votedOn: v.id('posts'),
-    author: authorValidator,
-    value: v.union(v.literal(1), v.literal(-1)),
-  }),
-)
-
 const LINK =
   /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|de|ly|gg|xyz|ru|shop)\b/i
 
