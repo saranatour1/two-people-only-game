@@ -205,35 +205,17 @@ export const keyOfPart = (householdId: HouseholdId, name: PartName) =>
 const partAt = (key: string) => key.split('/') as [HouseholdId, PartName]
 
 export function withParts<Db extends Reader>(db: Db) {
-<<<<<<< HEAD
   const homes = new Map<string, Promise<Household | null>>()
-=======
-  const homes = new Map<string, Household | null>()
-  const homesOnTheWay = new Map<string, Promise<Household | null>>()
->>>>>>> origin/master
   const wholeHomes = new Map<string, Promise<Array<Placed>>>()
   const known = new Map<string, Array<Placed>>()
   const writer = db as unknown as Writer
 
   const homeAt = (householdId: HouseholdId) => {
     const kept = homes.get(householdId)
-<<<<<<< HEAD
     if (kept) return kept
     const household = db.get('households', householdId)
     homes.set(householdId, household)
     return household
-=======
-    if (kept !== undefined) return kept
-    const onTheWay =
-      homesOnTheWay.get(householdId) ?? db.get('households', householdId)
-    homesOnTheWay.set(householdId, onTheWay)
-    const household = await onTheWay
-    if (homesOnTheWay.get(householdId) === onTheWay) {
-      homesOnTheWay.delete(householdId)
-      homes.set(householdId, household)
-    }
-    return homes.get(householdId) ?? household
->>>>>>> origin/master
   }
 
   const rowsAt = async (key: string) => {
@@ -251,13 +233,7 @@ export function withParts<Db extends Reader>(db: Db) {
   const get = async (table: string, id: string) => {
     if (table === 'households') {
       homes.delete(id)
-<<<<<<< HEAD
       return await homeAt(id as HouseholdId)
-=======
-      homesOnTheWay.delete(id)
-      const household = await homeAt(id as HouseholdId)
-      return household && withoutParts(household)
->>>>>>> origin/master
     }
     if (table === 'wholeHomes') {
       const rows = rowsOfHome(db, partAt(id)[0])
@@ -271,23 +247,11 @@ export function withParts<Db extends Reader>(db: Db) {
 
   const patchPart = async (key: string, value: unknown) => {
     const [householdId, name] = partAt(key)
-    const found = await homeAt(householdId)
-    if (!found) throw new Error('This home is gone.')
+    if (!(await homeAt(householdId))) throw new Error('This home is gone.')
     const rows = await rowsAt(key)
     known.delete(key)
     wholeHomes.delete(householdId)
-<<<<<<< HEAD
     await storeRows(writer, householdId, rows, placedRows(name, value))
-=======
-    const household = homes.get(householdId) ?? found
-    const isOld = !isMoved(household, name)
-    const movedParts = [...(household.movedParts ?? []), name]
-    if (isOld) homes.set(householdId, { ...household, movedParts })
-    await Promise.all([
-      storeRows(writer, householdId, rows, placedRows(name, value)),
-      isOld && writer.patch('households', householdId, { movedParts }),
-    ])
->>>>>>> origin/master
   }
 
   const patch = async (table: string, id: string, change: Changes) =>
@@ -297,7 +261,6 @@ export function withParts<Db extends Reader>(db: Db) {
 
   const forget = () => {
     homes.clear()
-    homesOnTheWay.clear()
     wholeHomes.clear()
     known.clear()
   }
@@ -322,18 +285,6 @@ export function withParts<Db extends Reader>(db: Db) {
       )
   }
 
-  const insert = async (table: string, value: Changes) => {
-    if (table !== 'households')
-      return await writer.insert(table as never, value as never)
-    const householdId = await writer.insert(
-      'households',
-      withoutParts(value) as never,
-    )
-    for (const name of PART_NAMES)
-      await storeRows(writer, householdId, [], placedRows(name, value[name]))
-    return householdId
-  }
-
   const remove = async (table: string, id: string) => {
     if (table === 'households') {
       forget()
@@ -344,7 +295,7 @@ export function withParts<Db extends Reader>(db: Db) {
   }
 
   return {
-    db: { ...db, get, insert, patch, replace, delete: remove } as unknown as Db,
+    db: { ...db, get, patch, replace, delete: remove } as unknown as Db,
     forget,
   }
 }

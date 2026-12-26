@@ -4,63 +4,9 @@ import { backupValidator } from './lib/backups'
 import { namesIn } from './lib/parts/tables'
 import type { PartName } from './lib/parts/index'
 import type { TableName } from './lib/parts/tables'
-<<<<<<< HEAD
 import { placeValidator } from './lib/spot'
 import { lookValidator } from './lib/look'
 
-=======
-import { goingValidator, placeValidator, spotValidator } from './lib/spot'
-import * as care from './lib/care'
-import { clockValidator } from './lib/clock'
-import * as condition from './lib/condition'
-import * as death from './lib/death'
-import * as doner from './lib/doner'
-import * as drinks from './lib/drinks'
-import * as driving from './lib/driving'
-import * as family from './lib/family'
-import * as favourite from './lib/favourite'
-import * as fishing from './lib/fishing'
-import * as forum from './lib/forum'
-import * as heidepark from './lib/heidepark'
-import * as insurance from './lib/insurance'
-import { lookValidator, storedLookValidator } from './lib/look'
-import * as museum from './lib/museum'
-import * as kitchen from './lib/kitchen'
-import * as milestones from './lib/milestones'
-import * as obsessions from './lib/obsessions'
-import * as benefits from './lib/benefits'
-import * as offices from './lib/offices'
-import * as people from './lib/people'
-import * as police from './lib/police'
-import * as rental from './lib/rental'
-import * as post from './lib/post'
-import * as settle from './lib/settle'
-import * as sleep from './lib/sleep'
-import * as store from './lib/store'
-import * as tax from './lib/tax'
-import {
-  bellValidator,
-  deliveryValidator,
-  needsValidator,
-  petPlaceValidator,
-  reactionValidator,
-  tastesValidator,
-} from './lib/things'
-import * as tiergarten from './lib/tiergarten'
-import * as trash from './lib/trash'
-import * as trouble from './lib/trouble'
-import * as visits from './lib/visits'
-import * as walkies from './lib/walkies'
-
-export const shiftValidator = v.object({
-  name: v.string(),
-  pay: v.number(),
-  gross: v.optional(v.number()),
-  endsAt: v.number(),
-  answered: v.optional(v.number()),
-})
-
->>>>>>> origin/master
 const ofResident = {
   householdId: v.id('households'),
   userId: v.id('users'),
@@ -245,19 +191,7 @@ export default defineSchema({
     look: v.optional(v.string()),
     wallet: v.number(),
     wasted: v.number(),
-<<<<<<< HEAD
     boxes: v.number(),
-=======
-    needs: v.optional(needsValidator),
-    tastes: v.optional(tastesValidator),
-    learned: v.optional(v.array(v.string())),
-    inventory: v.optional(v.record(v.string(), v.number())),
-    boxes: v.number(),
-    floorBox: v.optional(boxValidator),
-    deliveries: v.optional(v.array(deliveryValidator)),
-    lastReaction: v.optional(reactionValidator),
-    residents: v.optional(v.array(v.id('users'))),
->>>>>>> origin/master
     lit: v.optional(v.boolean()),
     building: v.optional(v.number()),
     flat: v.optional(v.number()),

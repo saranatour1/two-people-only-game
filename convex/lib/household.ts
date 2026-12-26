@@ -21,13 +21,9 @@ type PartOf<Name extends HomePart> = Name extends 'residents'
   ? Array<Id<'users'>>
   : Name extends AlwaysThere
     ? NonNullable<Stored[Name]>
-<<<<<<< HEAD
     : Name extends PartName
       ? Stored[Name] | undefined
       : never
-=======
-    : Stored[Name] | undefined
->>>>>>> origin/master
 export type Household<Read extends HomePart = never> = Omit<
   Stored,
   HomePart

@@ -303,22 +303,8 @@ test('a home does not read its residents unasked', async () => {
 })
 
 test('reads the home itself once, however many parts are asked for', async () => {
-<<<<<<< HEAD
   const { db, got } = fake({ _id: 'h' })
   const ctx = { db: withParts(db as never).db } as never
   await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
   assert.deepEqual(got, ['households'])
-=======
-  const { db, got } = fake({ _id: 'h', bath })
-  const ctx = { db: withParts(db as never).db } as never
-  await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
-  assert.deepEqual(got, ['households'])
-})
-
-test('the old lists can be filled again for the code before', async () => {
-  const { db, tables } = fake({ _id: 'h', residents: [ben] })
-  await fillOldResidents({ db } as never, 'h' as never)
-  assert.deepEqual(tables.households[0].residents, [anna, ben])
-  assert.deepEqual(tables.rooms[0].players, [anna, ben])
->>>>>>> origin/master
 })

@@ -59,7 +59,6 @@ const create = mutation({
       wasted: 0,
       boxes: 0,
     })
-<<<<<<< HEAD
     await patchHousehold(
       ctx,
       { _id: householdId },
@@ -72,8 +71,6 @@ const create = mutation({
         clock: {},
       },
     )
-=======
->>>>>>> origin/master
     const household = (await getHousehold(ctx, householdId, 'needs'))!
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
