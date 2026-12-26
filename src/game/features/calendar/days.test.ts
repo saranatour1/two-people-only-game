@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GAME_DAY, GAME_HOUR } from '../../../../convex/lib/clock.ts'
 import { isSunday as isSundayAt } from '../../../../convex/lib/hours.ts'
-import { dayAt, daysOf, isSunday, notesFrom, notesOn, weeksOf } from './days.ts'
+import {
+  dayAt,
+  daysOf,
+  isFriday,
+  isSunday,
+  notesFrom,
+  notesOn,
+  weeksOf,
+} from './days.ts'
 
 const NOON = 9_000 * GAME_DAY + 12 * GAME_HOUR
 const at = (days: number) => NOON + days * GAME_DAY
@@ -58,4 +66,9 @@ test('every Sunday says that the shops are closed, after what matters more', () 
     'Tax bill due',
     'Shops and offices closed',
   ])
+})
+
+test('every Friday says when the beer starts', () => {
+  const friday = daysOf('2653-10').find(isFriday)!
+  assert.deepEqual(notesOn(new Map(), friday), ['Friday beer at 18:00'])
 })

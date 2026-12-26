@@ -3,14 +3,7 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
-import {
-  TABLES,
-  inTheirOrder,
-  isWide,
-  join,
-  split,
-  tablesOf,
-} from './tables.ts'
+import { TABLES, inTheirOrder, join, split, tablesOf } from './tables.ts'
 import type { Placed, Row, TableName } from './tables.ts'
 
 type Household = Doc<'households'>
@@ -130,8 +123,7 @@ const partOf = (
   if (!isMoved(household, name)) return household[name]
   const own = rows.filter(isOf(name))
   if (own.length === 0) return undefined
-  const whole = own.some(isWide) ? own.map(({ row }) => row) : join(name, own)
-  return fromRows(name, whole)
+  return fromRows(name, join(name, own))
 }
 
 const contentOf = ({
@@ -359,10 +351,7 @@ export async function moveParts(
   household: Household,
 ): Promise<void> {
   const stored = await rowsOfHome(db, household._id)
-  const isOld = (name: PartName) => !isMoved(household, name)
-  const isToSplit = (name: PartName) =>
-    stored.some((one) => isOf(name)(one) && isWide(one))
-  const left = PART_NAMES.filter((name) => isOld(name) || isToSplit(name))
+  const left = PART_NAMES.filter((name) => !isMoved(household, name))
   if (left.length === 0) return
   for (const name of left) {
     const value = partOf(household, name, stored)
@@ -372,25 +361,6 @@ export async function moveParts(
       throw new Error(`${name} of ${household._id} would change by moving.`)
     await storeRows(db, household._id, stored.filter(isOf(name)), rows)
   }
-  const movedParts = [
-    ...(household.movedParts ?? []),
-    ...left.filter((name) => isOld(name)),
-  ]
+  const movedParts = [...(household.movedParts ?? []), ...left]
   await db.patch('households', household._id, { movedParts })
-}
-
-export async function gatherParts(
-  { db }: MutationCtx,
-  household: Household,
-): Promise<void> {
-  const rows = await rowsOfHome(db, household._id)
-  await db.patch('households', household._id, {
-    ...Object.fromEntries(
-      PART_NAMES.map((name) => [name, partOf(household, name, rows)]),
-    ),
-    movedParts: undefined,
-  })
-  for (const one of rows)
-    if (PART_NAMES.some((name) => isOf(name)(one)))
-      await db.delete(one.table, one.row._id)
 }
