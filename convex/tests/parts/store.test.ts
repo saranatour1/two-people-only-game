@@ -218,6 +218,16 @@ test('a home that is replaced keeps nothing old', async () => {
   assert.equal((await homes.get()).bath.cleanAt, 1)
 })
 
+test('a whole home can be written back as it was read', async () => {
+  const { db, homes, tables } = fake({ _id: 'h', wallet: 5 })
+  const ctx = { db: withParts(db as never).db } as never
+  const { _id, ...whole } = (await getWholeHousehold(ctx, 'h' as never))!
+  await homes.replace(whole)
+  assert.deepEqual(tables.households, [
+    { _id: 'h', _creationTime: 1, wallet: 5 },
+  ])
+})
+
 test('a part that nobody asked for says so instead of looking empty', async () => {
   const { db, homes } = fake({ _id: 'h', wallet: 5 })
   await homes.patch({ bath })

@@ -194,7 +194,8 @@ const placedRows = (name: PartName, value: unknown) =>
 const withoutParts = (household: Changes): Changes =>
   Object.fromEntries(
     Object.entries(household).filter(
-      ([name]) => !PART_NAMES.includes(name as PartName),
+      ([name]) =>
+        name !== 'residents' && !PART_NAMES.includes(name as PartName),
     ),
   )
 
