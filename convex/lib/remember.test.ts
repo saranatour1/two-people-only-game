@@ -150,15 +150,6 @@ test('a search for people leaves changes of the flat waiting', async () => {
   assert.equal(written.length, 0)
 })
 
-test('does not read somebody again who was found by a search', async () => {
-  const { db: plain, reads } = fake({ b: { _id: 'b', health: 3 } })
-  const { db } = readingEachDocumentOnce(plain)
-  await db.query('users').withIndex().collect()
-  await db.patch('users', 'b', { health: 2 })
-  assert.deepEqual(await db.get('users', 'b'), { _id: 'b', health: 2 })
-  assert.equal(reads.length, 0)
-})
-
 test('writes a flat it has not read before it reads it', async () => {
   const { db } = readingEachDocumentOnce(fake({ a: { wallet: 5, b: 1 } }).db)
   await db.patch('households', 'a', { wallet: 4 })

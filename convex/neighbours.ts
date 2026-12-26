@@ -13,7 +13,7 @@ import { doorsAround, syncRoom } from './lib/rooms'
 import { neighboursIn, stepOf } from './lib/coordinates'
 import { lookOf, playerOf, userOf, usersIn } from './lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, neighbourAt, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 const RING_COOLDOWN_MS = 60_000
@@ -148,15 +148,7 @@ async function requireNeighbour(
   home: Household,
   flat: number,
 ) {
-  const neighbour =
-    home.building === undefined || flat === home.flat
-      ? null
-      : await ctx.db
-          .query('households')
-          .withIndex('by_building_and_flat', (q) =>
-            q.eq('building', home.building).eq('flat', flat),
-          )
-          .first()
+  const neighbour = await neighbourAt(ctx, home, flat)
   if (!neighbour) throw new ConvexError('Nobody lives there yet.')
   return neighbour
 }

@@ -7,9 +7,9 @@
   "scripts": {
     "dev": "convex dev --start 'vite dev'",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'convex/lib/*.test.ts' 'src/game/**/*.test.ts'",
+    "test": "node --test 'convex/lib/**/*.test.ts' 'src/game/**/*.test.ts'",
     "build": "pnpm run typecheck && vite build",
-    "build:cloudflare": "convex deploy --check-build-environment disable --cmd 'pnpm run build' && sh cloudflare/deploy.sh",
+    "build:cloudflare": "convex deploy --check-build-environment disable --cmd 'pnpm run build' && sh cloudflare/deploy.sh && convex run migrations:move",
     "start": "vite preview",
     "deploy": "pnpm run build && pnpm dlx wrangler@4.177.0 deploy",
     "format": "prettier --write ."

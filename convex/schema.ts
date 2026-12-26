@@ -5,6 +5,8 @@ import * as anger from './lib/anger'
 import { backupValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
+import { PARTS } from './lib/parts/index'
+import { rowsOf } from './lib/parts/part'
 import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
 import * as death from './lib/death'
@@ -210,6 +212,7 @@ export default defineSchema({
         kind: v.literal('bedtime'),
         endsAt: v.number(),
       }),
+      ...Object.values(PARTS).flatMap(rowsOf),
     ),
   ).index('by_householdId_and_kind_and_userId', [
     'householdId',
@@ -283,6 +286,7 @@ export default defineSchema({
 
   households: defineTable({
     joinCode: v.string(),
+    movedParts: v.optional(v.array(v.string())),
     joinCodeExpiresAt: v.optional(v.number()),
     species: speciesValidator,
     petName: v.string(),

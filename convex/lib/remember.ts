@@ -100,12 +100,7 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
         if (READS.includes(name as string))
           return async (...args: Array<any>) => {
             await flush(table)
-            const before = writes
-            const found = await method.apply(target, args)
-            if (writes === before)
-              for (const doc of [found].flat())
-                if (typeof doc?._id === 'string') remember(doc._id, doc)
-            return found
+            return await method.apply(target, args)
           }
         return (...args: Array<any>) =>
           readingWhatWasWritten(table, method.apply(target, args))

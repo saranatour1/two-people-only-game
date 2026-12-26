@@ -12,7 +12,7 @@ import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
 import { forgetOldPresence } from './lib/oldPlayers'
 import { forgetUser } from './lib/users'
-import { getHousehold } from './lib/household'
+import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 const BATCH = 200
@@ -137,5 +137,5 @@ async function forgetInFlat(
       ? { ...stored, museum: { ...museum, chalk: undefined } }
       : stored
   const after = name ? forgetName(flat, name) : flat
-  if (after !== stored) await ctx.db.replace('households', _id, after)
+  if (after !== stored) await patchHousehold(ctx, { _id }, after)
 }
