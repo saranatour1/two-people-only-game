@@ -253,7 +253,7 @@ export const seeDoctor = mutation({
   },
 })
 
-export const view = homeView((household, userId) => {
+export const view = homeView(['insurance'], (household, userId) => {
   return Object.fromEntries(
     household.residents.map((id): [Id<'users'>, rules.Shown] => {
       const { readAt, sent, bill, treatedAt, burst, ...insured } =

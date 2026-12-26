@@ -524,7 +524,7 @@ async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   return userId && flat?.residents?.includes(userId) ? flat : null
 }
 
-export const view = homeView((flat) => {
+export const view = homeView(['family', 'tax'], (flat) => {
   const { tax = {} } = flat
   const { sent, news } = tax
   const what = owedBy(flat)

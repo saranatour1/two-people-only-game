@@ -98,4 +98,4 @@ export const drink = mutation({
   },
 })
 
-export const view = homeView((home) => home.drinks ?? {})
+export const view = homeView(['drinks'], (home) => home.drinks ?? {})

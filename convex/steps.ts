@@ -14,6 +14,7 @@ import { mutation, query } from './lib/functions'
 import { openRoom } from './lib/rooms'
 import { goingValidator, spotValidator } from './lib/spot'
 import { homeIdOf } from './lib/users'
+import { flatOpenToCaller, otherPeopleInside } from './lib/visiting'
 
 const MAX_GESTURE_LENGTH = 20
 
@@ -48,6 +49,25 @@ export const partnerStep = query({
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
     return other?.step ? { userId: other.userId, ...other.step } : null
+  },
+})
+
+export const stepsInside = query({
+  args: { flat: v.number() },
+  handler: async (ctx, { flat }) => {
+    const inside = await flatOpenToCaller(ctx, flat)
+    if (!inside) return []
+    const { residents, guests } = otherPeopleInside(inside)
+    const found = await Promise.all(
+      [
+        ...residents.map((userId) => ({ userId, place: 'flat' })),
+        ...guests.map(({ userId }) => ({ userId, place: 'visit' })),
+      ].map(async ({ userId, place }) => {
+        const step = await stepOf(ctx, userId)
+        return step?.spot.place === place ? [{ userId, ...step }] : []
+      }),
+    )
+    return found.flat()
   },
 })
 

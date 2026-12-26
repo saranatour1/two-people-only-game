@@ -67,7 +67,7 @@ const patchWalk = (
 const between = (least: number, most: number) =>
   least + Math.random() * (most - least)
 
-export const view = homeView((home) => {
+export const view = homeView(['petAt', 'walkies'], (home) => {
   const { petAt, walkies } = home
   return {
     walk: rules.walkOf(petAt, walkies),

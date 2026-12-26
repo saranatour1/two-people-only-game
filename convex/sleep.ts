@@ -463,7 +463,7 @@ export const openPile = mutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['sleep'], (home) => {
   const { sleep } = home
   return {
     players: sleep?.players ?? {},

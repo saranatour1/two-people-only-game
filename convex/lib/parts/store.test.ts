@@ -54,6 +54,7 @@ function fake(household: Row) {
   }
   const written: Array<string> = []
   const got: Array<string> = []
+  const collected: Array<string> = []
   let last = 0
   const at = (table: string, id: string) =>
     tables[table].findIndex(({ _id }) => _id === id)
@@ -79,8 +80,13 @@ function fake(household: Row) {
         const conditions: Array<Condition> = []
         range(compare(conditions))
         return {
-          collect: async () =>
-            tables[table].filter((row) => conditions.every((is) => is(row))),
+          collect: async () => {
+            const rows = tables[table].filter((row) =>
+              conditions.every((is) => is(row)),
+            )
+            collected.push(...rows.map(({ kind }) => kind))
+            return rows
+          },
         }
       },
     }),
@@ -115,7 +121,7 @@ function fake(household: Row) {
       await whole.replace('households', 'h', value),
     delete: async () => await whole.delete('households', 'h'),
   }
-  return { db, tables, written, got, homes }
+  return { db, tables, written, got, collected, homes }
 }
 
 const fakeAgain = (db: unknown) => ({
@@ -253,4 +259,15 @@ test('reads the home itself once, however many parts are asked for', async () =>
   const ctx = { db: withParts(db as never).db } as never
   await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
   assert.deepEqual(got, ['households'])
+})
+
+test('reads only the rows of the parts that are asked for', async () => {
+  const { db, homes, collected } = fake({ _id: 'h' })
+  await homes.patch({ bath: { cleanAt: 1 }, mat: { fromFlat: 2 } })
+  collected.length = 0
+  const ctx = { db: withParts(db as never).db } as never
+  const home = (await getHousehold(ctx, 'h' as never, 'mat'))!
+  assert.deepEqual(home.mat, { fromFlat: 2 })
+  assert.equal(collected.length, 1)
+  assert.match(collected[0], /^mat\./)
 })

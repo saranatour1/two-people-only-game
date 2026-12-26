@@ -153,7 +153,7 @@ export const fetchMoney = mutation({
   },
 })
 
-export const view = homeView((flat) => {
+export const view = homeView(['benefits'], (flat) => {
   return {
     papers: flat.benefits?.papers ?? {},
     news: flat.benefits?.news ?? null,

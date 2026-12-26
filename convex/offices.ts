@@ -269,7 +269,7 @@ export const takeJob = mutation({
   },
 })
 
-export const view = homeView((household) => {
+export const view = homeView(['offices'], (household) => {
   return household.offices ?? {}
 })
 export const current = homeQuery(view)

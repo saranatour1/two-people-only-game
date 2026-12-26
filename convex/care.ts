@@ -102,7 +102,7 @@ const isOnBoth = (household: Household<'petAt'>, user: Spotted) =>
   isBig(household.look) &&
   sitsOnSofa(user.spot)
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['care'], (home, userId) => {
   const mine = home.care?.players?.[userId]
   return {
     affection: home.care?.affection ?? null,

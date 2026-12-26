@@ -17,7 +17,7 @@ import {
 import { homeQuery, homeView } from './lib/homeView'
 import { patchHousehold } from './lib/household'
 
-export const view = homeView((home) => {
+export const view = homeView(['store'], (home) => {
   return { basket: home.store?.basket ?? [] }
 })
 export const current = homeQuery(view)

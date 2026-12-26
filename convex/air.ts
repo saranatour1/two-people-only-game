@@ -100,7 +100,7 @@ export const turnHeating = mutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['air'], (home) => {
   return home.air ?? {}
 })
 export const current = homeQuery(view)

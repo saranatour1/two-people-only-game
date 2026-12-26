@@ -142,7 +142,7 @@ async function givePiece(
   )
 }
 
-export const view = homeView((home) => {
+export const view = homeView(['obsessions'], (home) => {
   const { players = {}, find = null, news = null } = home.obsessions ?? {}
   return { players, find, news }
 })

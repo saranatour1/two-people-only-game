@@ -649,7 +649,7 @@ export const bail = mutation({
   },
 })
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['police'], (home, userId) => {
   const { visit, music, cones, paintedAt, marks, players } = home.police ?? {}
   return {
     visit: visit ?? null,

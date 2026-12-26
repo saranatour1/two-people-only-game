@@ -389,7 +389,7 @@ export const wash = mutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['kitchen'], (home) => {
   return home.kitchen ?? {}
 })
 export const current = homeQuery(view)
