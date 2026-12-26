@@ -80,4 +80,4 @@ export const collect = mutation({
   },
 })
 
-export const view = homeView(({ post }) => post ?? {})
+export const view = homeView(['post'], ({ post }) => post ?? {})

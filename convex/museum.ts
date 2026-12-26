@@ -47,7 +47,7 @@ async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
 const foundPawn = (household: Household<'people'>) =>
   household.people?.eggs?.includes(rules.PAWN) ?? false
 
-export const view = homeView((home) => {
+export const view = homeView(['museum', 'people'], (home) => {
   return { ...home.museum, foundPawn: foundPawn(home) }
 })
 export const current = homeQuery(view)

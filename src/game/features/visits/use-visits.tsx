@@ -114,7 +114,7 @@ export function useVisits(game: FeatureGame | null): Additions | null {
         : undefined
   const at = flat === undefined || flat === null ? 'skip' : { flat }
   const people = useQuery(api.visits.people, at)
-  const steps = useQuery(api.visits.steps, people?.length ? at : 'skip')
+  const steps = useQuery(api.steps.stepsInside, people?.length ? at : 'skip')
   const room = useQuery(api.visits.room, place === 'visit' ? at : 'skip')
   const [followers] = useState(newFollowers)
   const inside = useMemo(() => {

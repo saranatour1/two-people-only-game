@@ -141,7 +141,7 @@ async function giveFriendsPresent(
   })
 }
 
-export const view = homeView((household, userId) => {
+export const view = homeView(['people'], (household, userId) => {
   const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
     townOf(household)
   const { cookies, empties } = townOf(household)

@@ -67,7 +67,7 @@ export const park = mutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['driving'], (home) => {
   return home.driving?.parked ?? rules.FIRST_PARKING
 })
 export const current = homeQuery(view)

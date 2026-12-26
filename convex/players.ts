@@ -1,7 +1,7 @@
 import { MAX_HEALTH } from './lib/health'
 import { homeQuery, homeView } from './lib/homeView'
 
-export const view = homeView((home) => {
+export const view = homeView(['players'], (home) => {
   return home.residents.map((_id) => {
     const player = home.players?.[_id]
     return {

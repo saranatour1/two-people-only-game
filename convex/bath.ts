@@ -76,7 +76,7 @@ async function scratch(
   return end
 }
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['bath'], (home, userId) => {
   const { now, panic, hands, damp, scratch, bumped } = home.bath ?? {}
   return {
     now,

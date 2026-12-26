@@ -61,7 +61,7 @@ export async function rememberDeed(
   )
 }
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['favourite'], (home, userId) => {
   return rules.eveningFor(home.favourite ?? {}, userId)
 })
 export const current = homeQuery(view)

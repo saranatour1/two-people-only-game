@@ -512,7 +512,7 @@ Ring at a neighbour's door, and if they let you in you can look around, meet the
 - **Food:** something out of the fridge or the cupboard that needs no cooking, or a portion that is on the table. It is gone for the hosts, whose diary says so. Then the guest is full, as after a döner.
 - **The pet** can be stroked, and shows what it thinks of that. It does not love anybody more or less for it.
 - **It ends** when the guest leaves, when a host says goodbye at the front door, a few seconds after the last host has gone, or when the guest reloads the page or goes offline.
-- **Who may see what** is in `convex/visits.ts`, where `insideOf` guards every query. The rules are in `convex/lib/visits.ts`, and what a flat stores is `households.visits`.
+- **Who may see what** is in `convex/lib/visiting.ts`, where `flatOpenToCaller` guards every query. The rules are in `convex/lib/visits.ts`, and what a flat stores is `households.visits`.
 
 ### Walkies
 

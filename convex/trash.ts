@@ -138,5 +138,7 @@ export const inspect = internalMutation({
   },
 })
 
-export const view = homeView((home) => rules.trashForBrowser(home.trash ?? {}))
+export const view = homeView(['trash'], (home) =>
+  rules.trashForBrowser(home.trash ?? {}),
+)
 export const current = homeQuery(view)
