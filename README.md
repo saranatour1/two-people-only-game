@@ -21,7 +21,7 @@ Open the page in two browsers. One player adopts a pet and copies the invite lin
 
 The backend runs on Convex, and Cloudflare Workers serves the web app, which is a static page. Cloudflare builds every merge to `master` and puts both online. This is set there under Settings > Build:
 
-- Build command: `pnpm run build:cloudflare`. It deploys the backend first, builds the web app with its address, and then runs the migrations that have not run yet. On `master` it then puts the web app online with `cloudflare/deploy.sh`.
+- Build command: `pnpm run build:cloudflare`. It deploys the backend first, builds the web app with its address, and then runs the migrations that have not run yet. On `master` it then puts the web app online with `cloudflare/deploy.sh`. Last, `migrations:confirm` finishes the migrations and fails the build if a player was not moved.
 - Deploy command: `pnpm dlx wrangler@4.177.0 deploy`
 - Build variable: `CONVEX_DEPLOY_KEY`, as a secret. It says which Convex deployment the game runs on.
 - Builds of other branches: off. They would deploy to the live game as well, because the build command turns off the check that takes every branch but `main` for a preview.
