@@ -73,7 +73,7 @@ async function die(
 ): Promise<void> {
   const before = await getHousehold(ctx, householdId, 'death', 'players')
   await letBothDie(ctx, userId, rules.DEATH_MS)
-  const household = await getHousehold(ctx, householdId, 'players')
+  const household = await getHousehold(ctx, householdId, 'players', 'petAt')
   const until = household?.players?.[userId]?.deadUntil
   if (!household || !until) return
   const now = Date.now()
@@ -92,7 +92,7 @@ async function die(
     level: needLevel(name, need, now),
     at: until,
   })
-  await patchHousehold(ctx, household, ({ needs }) => ({
+  await patchHousehold(ctx, household, 'needs', ({ needs }) => ({
     needs: { food: paused('food', needs.food), fun: paused('fun', needs.fun) },
   }))
   await patchDeath(ctx, householdId, () => ({
@@ -374,7 +374,14 @@ export const comeBack = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'death', 'people')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'death',
+      'people',
+      'petAt',
+      'needs',
+    )
     const last = household?.death?.last
     if (!household || last?.id !== id || last.bill !== undefined) return null
     const residents = (await usersIn(ctx, householdId)).filter(({ _id }) =>

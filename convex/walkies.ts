@@ -109,7 +109,7 @@ const spotOf = ({ spot }: Spotted) => spot && { x: spot.x, z: spot.z }
 export const start = mutation({
   args: { how: rules.howValidator },
   handler: async (ctx, { how }) => {
-    const { user, household } = await requireHome(ctx, 'bath', 'care')
+    const { user, household } = await requireHome(ctx, 'bath', 'care', 'petAt')
     const { petName, species, care } = household
     requirePet(household)
     const petAt = petPlace(household)
@@ -126,7 +126,7 @@ export const start = mutation({
 
 async function endWalk(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'needs'>,
   walk: Walk,
   walker: Player | null,
 ) {
@@ -143,7 +143,7 @@ async function endWalk(
     at: now,
   }
   await patchWalkies(ctx, household._id, () => ({ walk: undefined }))
-  await patchHousehold(ctx, household, 'care', ({ needs, care }) => ({
+  await patchHousehold(ctx, household, 'needs', 'care', ({ needs, care }) => ({
     petAt: { at: 'flat' },
     ...(fun > 0 && { needs: { ...needs, fun: raised } }),
     ...(joy !== 0 && {
@@ -167,7 +167,12 @@ async function endWalk(
 export const comeHome = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household } = await requireHousehold(ctx, 'walkies')
+    const { user, household } = await requireHousehold(
+      ctx,
+      'walkies',
+      'petAt',
+      'needs',
+    )
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (walk?.id === id && walk.by === user._id)
       await endWalk(ctx, household, walk, await playerOf(ctx, user._id))
@@ -179,7 +184,14 @@ export const lookAfter = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'players', 'walkies')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'players',
+      'walkies',
+      'petAt',
+      'needs',
+    )
     if (!household || household.walkies?.walk?.id !== id) return null
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (!walk) {
@@ -311,7 +323,7 @@ export const timeIsUp = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'walkies')
+    const household = await getHousehold(ctx, householdId, 'walkies', 'petAt')
     const walk = household && rules.walkOf(household.petAt, household.walkies)
     const now = walk?.now
     if (!household || !walk || now?.id !== id || now.ends) return null
@@ -345,7 +357,7 @@ export const answer = mutation({
     ),
   },
   handler: async (ctx, { id, how }) => {
-    const { user, household } = await requireHome(ctx, 'walkies')
+    const { user, household } = await requireHome(ctx, 'walkies', 'petAt')
     const walk = rules.walkOf(household.petAt, household.walkies)
     const now = walk?.now
     if (!walk || walk.by !== user._id || now?.id !== id || now.ends) return null
@@ -398,7 +410,7 @@ export const answer = mutation({
 export const letOut = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'walkies')
+    const { user, household } = await requireHome(ctx, 'walkies', 'petAt')
     const walk = rules.walkOf(household.petAt, household.walkies)
     if (walk?.by === user._id && walk.how === 'carrier')
       await patchWalk(
@@ -413,7 +425,7 @@ export const letOut = mutation({
 export const meetBismarck = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'walkies')
+    const { user, household } = await requireHome(ctx, 'walkies', 'petAt')
     const walk = rules.walkOf(household.petAt, household.walkies)
     const { spot } = user
     const now = Date.now()
@@ -510,7 +522,7 @@ export const returns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'walkies')
+    const household = await getHousehold(ctx, householdId, 'walkies', 'petAt')
     const lost = household && rules.lostOf(household.petAt, household.walkies)
     if (!household || lost?.id !== id) return null
     await patchWalkies(ctx, householdId, () => ({ lost: undefined }))
@@ -528,7 +540,7 @@ export const returns = internalMutation({
 export const startle = mutation({
   args: { id: v.string(), bolts: v.number() },
   handler: async (ctx, { id, bolts }) => {
-    const { household } = await requireHome(ctx, 'walkies')
+    const { household } = await requireHome(ctx, 'walkies', 'petAt')
     const lost = rules.lostOf(household.petAt, household.walkies)
     if (household.species !== 'cat' || lost?.id !== id) return null
     if (lost.bolts !== bolts || bolts >= rules.MAX_BOLTS) return null
@@ -551,7 +563,7 @@ export const startle = mutation({
 export const find = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx, 'walkies')
+    const { user, household, name } = await requireHome(ctx, 'walkies', 'petAt')
     const { petName } = household
     const lost = rules.lostOf(household.petAt, household.walkies)
     if (lost?.id !== id) throw new ConvexError(`${petName} is not lost.`)
@@ -697,6 +709,8 @@ export const hooks: Hooks<'walkies'> = {
       'favourite',
       'walkies',
       'people',
+      'lastReaction',
+      'petAt',
     )
     if (!household || !maySlipOut(household, Date.now())) return false
     await slipsOut(ctx, household)

@@ -55,7 +55,8 @@ export async function arrive(
 ): Promise<void> {
   const user = await playerOf(ctx, userId)
   const household =
-    user?.householdId && (await getHousehold(ctx, user.householdId, 'players'))
+    user?.householdId &&
+    (await getHousehold(ctx, user.householdId, 'players', 'clock'))
   if (!user || !household?.lit) return
   if (household.building === undefined) {
     await ctx.scheduler.runAfter(0, internal.neighbours.settle, {

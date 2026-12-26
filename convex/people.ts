@@ -450,7 +450,7 @@ export const ring = mutation({
 export const leavePet = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'people')
+    const { user, household, name } = await requireHome(ctx, 'people', 'petAt')
     const { petName } = household
     if (isFurious(knownTo(household, user._id, 'grandma'), Date.now()))
       throw new ConvexError(
@@ -515,7 +515,14 @@ export const rescue = internalMutation({
   args: { householdId: v.id('households'), setAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, setAt }) => {
-    const household = await getHousehold(ctx, householdId, 'people')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'people',
+      'needs',
+      'clock',
+      'petAt',
+    )
     if (
       household?.needs.food.at !== setAt ||
       household.clock?.pausedAt !== undefined ||
@@ -535,7 +542,7 @@ export const rescue = internalMutation({
       },
     }))
     const food = { level: SPOILED_LEVEL, at }
-    await patchHousehold(ctx, household, ({ needs }) => ({
+    await patchHousehold(ctx, household, 'needs', ({ needs }) => ({
       needs: { ...needs, food },
     }))
     await scheduleNeedAlarm(ctx, householdId, 'food', food)
@@ -552,7 +559,12 @@ export const rescue = internalMutation({
 export const fetchPet = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'people')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'people',
+      'needs',
+      'petAt',
+    )
     const { petName, needs } = household
     if (petPlace(household).at !== 'grandma')
       throw new ConvexError(`${petName} is not here.`)
@@ -568,7 +580,7 @@ export const fetchPet = mutation({
     }))
     if (spoiled) {
       const food = { level: SPOILED_LEVEL, at: now }
-      await patchHousehold(ctx, household, (house) => ({
+      await patchHousehold(ctx, household, 'needs', (house) => ({
         needs: { ...house.needs, food },
       }))
       await scheduleNeedAlarm(ctx, household._id, 'food', food)

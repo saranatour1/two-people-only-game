@@ -134,7 +134,14 @@ export async function moveOut(
 ) {
   const kept = await movingOut(ctx, { userId: user._id, householdId })
   await endVisit(ctx, user._id, householdId)
-  const household = (await getHousehold(ctx, householdId, 'players', 'visits'))!
+  const household = (await getHousehold(
+    ctx,
+    householdId,
+    'players',
+    'visits',
+    'clock',
+    'petAt',
+  ))!
   const { [user._id]: leaver, ...players } = household.players ?? {}
   await endOnline(ctx, { userId: user._id, householdId })
   await forgetBedtime(ctx, { userId: user._id, householdId })

@@ -19,8 +19,8 @@ export type Flat = {
   residents?: ReadonlyArray<string>
   wallet: number
   wasted: number
-  learned: ReadonlyArray<string>
-  tastes: { lovedFood: string }
+  learned?: ReadonlyArray<string>
+  tastes?: { lovedFood: string }
   lastReaction?: { kind: string }
   players?: Record<string, { jailUntil?: number }>
   anger?: { scene?: { kind: string } }
@@ -114,7 +114,8 @@ export const MILESTONES: ReadonlyArray<Milestone> = [
     how: 'Find the food your pet loves',
     reward: 20,
     reads: ['learned', 'tastes'],
-    isReached: ({ learned, tastes }) => learned.includes(tastes.lovedFood),
+    isReached: ({ learned = [], tastes }) =>
+      tastes !== undefined && learned.includes(tastes.lovedFood),
   },
   {
     id: 'picked',
@@ -396,6 +397,16 @@ export const WATCHED = new Set(STATES.flatMap(({ reads = [] }) => reads))
 
 export const isWatched = (name: string): name is keyof Flat =>
   WATCHED.has(name as keyof Flat)
+
+export const alsoReadFor = (
+  changed: ReadonlyArray<string>,
+): Array<keyof Flat> => [
+  ...new Set(
+    STATES.flatMap(({ reads = [] }) =>
+      reads.some((name) => changed.includes(name)) ? reads : [],
+    ),
+  ),
+]
 
 export const reachedSoFar = (flat: Flat, now: number): Array<Milestone> =>
   STATES.filter(({ isReached }) => isReached?.(flat, NOTHING_SAID, now))

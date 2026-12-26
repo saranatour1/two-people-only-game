@@ -5,7 +5,13 @@ import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
 import { afterAction } from './afterAction'
 import { takeChanges } from './changes'
-import { milestonesOn, reachedBy, reachedSoFar, WATCHED } from './milestones'
+import {
+  alsoReadFor,
+  milestonesOn,
+  reachedBy,
+  reachedSoFar,
+  WATCHED,
+} from './milestones'
 import type { Milestone } from './milestones'
 import { getHousehold, patchHousehold, readNamed } from './household'
 
@@ -40,7 +46,7 @@ export async function reachMilestones(ctx: MutationCtx): Promise<void> {
   )
     for (const [householdId, before] of changes) {
       const changed = Object.keys(before)
-      const after = await readNamed(ctx, householdId, changed)
+      const after = await readNamed(ctx, householdId, alsoReadFor(changed))
       if (!after) continue
       const reached = reachedBy(
         { ...after, ...before },

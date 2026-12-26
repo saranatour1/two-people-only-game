@@ -54,6 +54,7 @@ async function requireBoth(ctx: MutationCtx) {
     'kitchen',
     'trash',
     'settle',
+    'petAt',
   )
   const residents = await usersIn(ctx, caller.household._id)
   const partner = residents.find(({ _id }) => _id !== caller.user._id)

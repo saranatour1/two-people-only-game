@@ -459,7 +459,7 @@ export const settleParcel = mutation({
     )
     const { item } = inside
     if (item)
-      await patchHousehold(ctx, household, ({ inventory }) => ({
+      await patchHousehold(ctx, household, 'inventory', ({ inventory }) => ({
         inventory: { ...inventory, [item]: (inventory[item] ?? 0) + 1 },
       }))
     await offend(ctx, user._id, 'parcel')

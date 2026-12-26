@@ -53,6 +53,7 @@ function fake(household: Row) {
     ],
   }
   const written: Array<string> = []
+  const got: Array<string> = []
   let last = 0
   const at = (table: string, id: string) =>
     tables[table].findIndex(({ _id }) => _id === id)
@@ -69,7 +70,10 @@ function fake(household: Row) {
     return q
   }
   const db = {
-    get: async (table: string, id: string) => tables[table][at(table, id)],
+    get: async (table: string, id: string) => {
+      got.push(table)
+      return tables[table][at(table, id)]
+    },
     query: (table: string) => ({
       withIndex: (_: string, range: (q: unknown) => unknown) => {
         const conditions: Array<Condition> = []
@@ -111,7 +115,7 @@ function fake(household: Row) {
       await whole.replace('households', 'h', value),
     delete: async () => await whole.delete('households', 'h'),
   }
-  return { db, tables, written, homes }
+  return { db, tables, written, got, homes }
 }
 
 const fakeAgain = (db: unknown) => ({
@@ -242,4 +246,11 @@ test('notes a first change, when there was nothing before', async () => {
   assert.deepEqual(takeChanges(ctx), [
     ['h', { wallet: 5, lastReaction: undefined }],
   ])
+})
+
+test('reads the home itself once, however many parts are asked for', async () => {
+  const { db, got } = fake({ _id: 'h', bath })
+  const ctx = { db: withParts(db as never).db } as never
+  await getHousehold(ctx, 'h' as never, 'bath', 'kitchen', 'needs', 'petAt')
+  assert.deepEqual(got, ['households'])
 })

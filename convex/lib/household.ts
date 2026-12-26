@@ -10,10 +10,14 @@ import { keyOfPart } from './parts/store.ts'
 type Fields = Omit<Doc<'households'>, 'movedParts'>
 type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
 type HouseholdId = Id<'households'>
+type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
+type PartOf<Name extends PartName> = Name extends AlwaysThere
+  ? NonNullable<Stored[Name]>
+  : Stored[Name] | undefined
 export type Household<Read extends PartName = never> = Omit<
   Stored,
   PartName
-> & { [Name in Read]: Stored[Name] | undefined }
+> & { [Name in Read]: PartOf<Name> }
 export type WholeHousehold = Household<PartName>
 type HouseholdPatch = Partial<Omit<Fields, '_id' | '_creationTime'>>
 

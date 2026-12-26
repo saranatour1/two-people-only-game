@@ -17,7 +17,7 @@ import type { Household } from './lib/household'
 
 export async function missed(
   ctx: MutationCtx,
-  household: Household<'favourite' | 'players' | 'post'>,
+  household: Household<'favourite' | 'needs' | 'players' | 'post'>,
   id: string,
   itemIds: ReadonlyArray<string>,
 ): Promise<boolean> {
@@ -31,7 +31,7 @@ export async function missed(
     (user) => isUp(user) && user.spot?.place === 'flat',
   )
   const [itemId, ...more] = itemIds
-  await patchHousehold(ctx, household, ({ deliveries }) => ({
+  await patchHousehold(ctx, household, 'deliveries', ({ deliveries }) => ({
     deliveries: deliveries.filter((parcel) => parcel.id !== id),
     post: {
       waiting: {
@@ -66,7 +66,7 @@ export const collect = mutation({
     const { waiting, missedAt } = household.post ?? {}
     if (!waiting) throw new ConvexError('Your partner was faster.')
     const itemIds = rules.waitingIn({ waiting })
-    await patchHousehold(ctx, household, ({ inventory }) => ({
+    await patchHousehold(ctx, household, 'inventory', ({ inventory }) => ({
       post: { missedAt },
       inventory: addToSupplies(inventory, itemIds),
     }))
