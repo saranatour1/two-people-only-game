@@ -4,12 +4,12 @@ import { definePart, ofUsers } from './part.ts'
 import { forEachUser, withoutEmpty } from './users.ts'
 
 export const players = definePart<Players, typeof rows>({
+  forgets: ['shiftEndsAt'],
   toRows: (all) => ({
     condition: withoutEmpty(
       ofUsers(all, (player) => ({
         health: player.health,
         asleepSince: player.asleepSince,
-        shiftEndsAt: player.shiftEndsAt,
         collapsedAt: player.downAt,
         hospitalEndsAt: player.hospitalUntil,
         deathEndsAt: player.deadUntil,
@@ -32,7 +32,6 @@ export const players = definePart<Players, typeof rows>({
       return {
         health: times?.health,
         asleepSince: times?.asleepSince,
-        shiftEndsAt: times?.shiftEndsAt,
         downAt: times?.collapsedAt,
         hospitalUntil: times?.hospitalEndsAt,
         deadUntil: times?.deathEndsAt,

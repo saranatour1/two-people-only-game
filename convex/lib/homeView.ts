@@ -6,7 +6,10 @@ import { query } from './functions'
 import { getWholeHousehold } from './household'
 import type { Household, WholeHousehold } from './household'
 
-export type Home = WholeHousehold & { residents: Array<Id<'users'>> }
+export type Home = WholeHousehold & {
+  residents: Array<Id<'users'>>
+  shiftEnds: Record<Id<'users'>, number>
+}
 
 export type HomeView<View> = (home: Home, userId: Id<'users'>) => View
 
