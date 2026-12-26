@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Parking as Pose } from '../../../../convex/lib/driving'
-import { isKind } from '../../../../convex/lib/rental'
+import { kindOf } from '../../../../convex/lib/rental'
 import type { Kind } from '../../../../convex/lib/rental'
 import { frameTime, serverNow } from '../../clock'
 import { mover } from '../../world/walker'
@@ -9,6 +9,8 @@ import { newSeen } from '../driving/seen'
 import type { Grips } from '../driving/wheel'
 import { RIDES, bendOf } from './roll'
 import type { Rolling } from './roll'
+import { cutShort, isOver, poseOf, trickOf } from './tricks'
+import type { Trick, TrickPose } from './tricks'
 import { DECK_HEIGHT_M, FRAMES } from './shape'
 
 export const own: Rolling & { id: string } = {
@@ -46,8 +48,10 @@ export type Rider = {
   pose: Pose & { speed: number }
   motion: Motion
   place: Matrix4
+  shows: TrickPose
 }
 type Known = Rider & {
+  trick: Trick | null
   seen: ReturnType<typeof newSeen>
   at: number
   grips: Grips
@@ -93,6 +97,8 @@ function newKnown(kind: Kind, pose: Pose): Known {
     pose: { ...pose, speed: 0 },
     motion: still(),
     place: new Matrix4(),
+    trick: null,
+    shows: poseOf(null),
     seen: newSeen(pose),
     at: -Infinity,
     grips: { L: newHand(), R: newHand() },
@@ -109,8 +115,9 @@ function find(who: string): Known | null {
   const now = frameTime()
   const isYou = who === 'you'
   const spot = isYou ? null : (others.get(who)?.() ?? null)
-  const move = isYou ? mover.doing?.id : spot?.gesture?.id
-  if (!isKind(move) || (!isYou && spot?.place !== 'town')) {
+  const signal = isYou ? mover.doing : spot?.gesture
+  const move = kindOf(signal?.id)
+  if (!move || (!isYou && spot?.place !== 'town')) {
     known.delete(who)
     return null
   }
@@ -128,10 +135,24 @@ function find(who: string): Known | null {
     ? { x: own.x, z: own.z, turn: own.turn, speed: own.speed }
     : one.seen.at(now, () => spot)
   if (!isFirst && seconds > 0) goOn(one, before, isYou, seconds)
+  showOff(one, signal!, seconds)
   settle(one)
   const { x, z, turn } = one.pose
   left.set(who, { kind: one.kind, x, z, turn, at: serverNow() })
   return one
+}
+
+function showOff(
+  one: Known,
+  { id: move, count }: { id: string; count: number },
+  seconds: number,
+) {
+  const id = trickOf(move)
+  if (one.trick) one.trick.time += seconds
+  if (id && one.trick?.count !== count) one.trick = { id, count, time: 0 }
+  else if (!id && one.trick) cutShort(one.trick)
+  if (!id && one.trick && isOver(one.trick)) one.trick = null
+  one.shows = poseOf(one.trick)
 }
 
 function goOn(
@@ -218,6 +239,7 @@ const swing = new Matrix4()
 const over = new Matrix4()
 const axis = new Vector3()
 const down = new Vector3()
+const raised = new Vector3()
 
 export function forkTurn(kind: Kind, steer: number, into: Matrix4) {
   const { head, rake } = FRAMES[kind]
@@ -240,11 +262,18 @@ export function pedalAt(crank: number, side: 'L' | 'R', into: Vector3) {
 
 const fork = new Matrix4()
 function settle(one: Known) {
-  const { kind, pose, motion, place, grips, feet, sees } = one
-  upright.setFromAxisAngle(UP, pose.turn)
+  const { kind, pose, motion, place, grips, feet, sees, shows } = one
+  upright.setFromAxisAngle(UP, pose.turn + shows.yaw)
   roll.setFromAxisAngle(AHEAD, -motion.lean)
   turn.copy(upright).multiply(roll)
-  place.compose(position.set(pose.x, 0, pose.z), turn, ONE)
+  place.compose(position.set(pose.x, shows.up, pose.z), turn, ONE)
+  if (shows.nose) {
+    const { back, wheel } = FRAMES[kind]
+    place
+      .multiply(over.makeTranslation(0, wheel, back))
+      .multiply(swing.makeRotationX(-shows.nose))
+      .multiply(over.makeTranslation(0, -wheel, -back))
+  }
 
   const { grip } = FRAMES[kind]
   forkTurn(kind, motion.steer, fork).premultiply(place)
@@ -254,6 +283,15 @@ function settle(one: Known) {
     hand.at.set(way * grip[0], grip[1] + 0.016, grip[2]).applyMatrix4(fork)
     hand.out.set(0, 0.9, -0.45).normalize().transformDirection(fork)
     hand.fingers.set(way * -0.12, 0.3, 0.8).transformDirection(fork)
+    if (shows.hands) {
+      const { up, ahead } = BODY[kind]
+      raised.set(way * 0.62, up + 0.98, ahead + 0.12).applyMatrix4(place)
+      hand.at.lerp(raised, shows.hands)
+      raised.set(0, 0, -1).transformDirection(place)
+      hand.out.lerp(raised, shows.hands).normalize()
+      raised.set(way * 0.5, 1, 0).transformDirection(place)
+      hand.fingers.lerp(raised, shows.hands).normalize()
+    }
 
     const foot = feet[side]
     if (kind !== 'e-scooter') {
@@ -281,7 +319,7 @@ function settle(one: Known) {
     }
   }
   const ahead = 9
-  const bend = pose.turn + motion.steer * 1.1
+  const bend = pose.turn + shows.yaw + motion.steer * 1.1
   sees.set(
     pose.x + Math.sin(bend) * ahead,
     0.7,
@@ -293,7 +331,7 @@ const hips = new Vector3()
 export function mounted(who: string) {
   const one = find(who)
   if (!one) return null
-  const { kind, pose, motion, place, grips, feet, sees } = one
+  const { kind, pose, motion, place, grips, feet, sees, shows } = one
   const { up, ahead, stoop } = BODY[kind]
   const gives =
     kind === 'e-scooter' ? 0.012 * Math.min(1, Math.abs(motion.push) / 5) : 0
@@ -303,14 +341,15 @@ export function mounted(who: string) {
     x: hips.x,
     z: hips.z,
     floor: hips.y,
-    turn: pose.turn,
-    lean: { pitch: 0, roll: -motion.lean },
+    turn: pose.turn + shows.yaw,
+    lean: { pitch: shows.nose * -0.7, roll: -motion.lean },
     speed: 0,
     grips,
     feet,
     sees,
     stoop:
       stoop +
+      shows.crouch +
       0.012 * Math.min(9, Math.abs(pose.speed)) +
       0.02 * MathUtils.clamp(motion.push, -3, 4),
   }

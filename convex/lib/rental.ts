@@ -13,8 +13,12 @@ export const KINDS = {
   bike: { name: 'Bike' },
 } as const
 export type Kind = keyof typeof KINDS
-export const isKind = (id: string | undefined): id is Kind =>
-  id !== undefined && Object.hasOwn(KINDS, id)
+export function kindOf(move: string | undefined): Kind | null {
+  const kind = move?.split('+')[0]
+  return kind !== undefined && Object.hasOwn(KINDS, kind)
+    ? (kind as Kind)
+    : null
+}
 
 export const PER_HOUR = 1
 export const MOST = 10
@@ -123,7 +127,7 @@ type Rider = {
 }
 export function isRiding({ online, spot }: Rider, since: number, now: number) {
   if (!online || spot?.place !== 'town') return false
-  return isKind(spot.gesture?.id) || now - since < SETTLES_MS
+  return kindOf(spot.gesture?.id) !== null || now - since < SETTLES_MS
 }
 
 export const isTheirs = ({ id, since }: Ride, rider: Rider, now: number) =>

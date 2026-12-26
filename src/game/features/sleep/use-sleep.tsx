@@ -19,7 +19,7 @@ import {
   worth,
 } from '../../../../convex/lib/sleep'
 import { isHere } from '../../../../convex/lib/arrivals'
-import { KINDS, isKind } from '../../../../convex/lib/rental'
+import { KINDS, kindOf } from '../../../../convex/lib/rental'
 import { isWalking } from '../../../../convex/lib/sleepwalk'
 import { BikeIcon, BottleIcon, BoxIcon, CarIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
@@ -107,7 +107,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const bottles = count(mine?.bag)
   const bag = BOTTLE_BAGS[bagFor(bottles)]
   const move = useRide()?.move
-  const ride = isKind(move) ? move : null
+  const ride = kindOf(move)
   useEffect(() => {
     const game = latest.current
     if (!game) return

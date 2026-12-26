@@ -61,12 +61,14 @@ export function whirr(
     pedals,
     rough,
     volume,
+    isLifted,
   }: {
     speed: number
     push: number
     pedals: number
     rough: number
     volume: number
+    isLifted: boolean
   },
 ) {
   let engine = engines.get(who)
@@ -112,7 +114,7 @@ export function whirr(
     0.04,
   )
   tyres.setTargetAtTime(
-    0.3 * Math.min(1, fast / 9) ** 1.4 * (0.5 + rough),
+    Number(!isLifted) * 0.3 * Math.min(1, fast / 9) ** 1.4 * (0.5 + rough),
     now,
     0.15,
   )
@@ -132,8 +134,8 @@ export function handedBack(kind: Kind, volume = 1) {
   if (kind === 'bike') return
   play(beeps, { volume: 0.16 * volume, after: 0.55, speed: 0.8 })
 }
-export const bump = (hard: number) =>
-  play(crunch, { volume: Math.min(0.7, 0.1 + hard * 0.06) })
+export const bump = (hard: number, volume = 1) =>
+  play(crunch, { volume: Math.min(0.7, 0.1 + hard * 0.06) * volume })
 
 function beeps(rate: number) {
   const samples = new Float32Array(Math.ceil(rate * 0.3))

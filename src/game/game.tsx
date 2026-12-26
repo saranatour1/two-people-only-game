@@ -1073,6 +1073,7 @@ export function Game() {
             walked={walked}
             carrying={carrying}
             inHand={added.inHand}
+            tricks={added.tricks}
             beckon={beckon}
             chatOpen={chat?.isOpen ?? false}
             onMap={home && canLeave ? toggleMap : null}

@@ -56,6 +56,7 @@ export type Ride = {
     aside: number
   }
   view?: (aside: number, down: number) => View
+  keys?: Record<string, () => void>
 }
 export type View = {
   eye: Vector3
@@ -392,6 +393,12 @@ export function useKeys(
         return
       if (isTyping(event.target)) return
       mover.running = event.shiftKey
+      const act = ride?.keys?.[event.code]
+      if (act && !(event.code === 'Space' && isButton(event.target))) {
+        event.preventDefault()
+        if (!event.repeat && canMove()) act()
+        return
+      }
       const pose = gestureFor(event.code)
       if (event.code in DIRECTIONS) {
         if (event.code.startsWith('Arrow')) event.preventDefault()

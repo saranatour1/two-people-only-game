@@ -30,7 +30,7 @@ import { roughAt } from '../driving/roads'
 import { POST } from './places'
 import { forkTurn, pedalAt, riderOf } from './riders'
 import { BASKET, BRAND_COLOR, FRAMES, REAR_RACK, piecesOf } from './shape'
-import { whirr } from './sound'
+import { bump, whirr } from './sound'
 
 const RIDES_DRAWN_WITHIN_M = 130
 const EARSHOT = 26
@@ -271,6 +271,7 @@ export function Ridden({
   const arms = useRef<Mesh>(null)
   const pedals = useRef<Array<Mesh | null>>([])
   const stand = useRef<Mesh>(null)
+  const flew = useRef(false)
   const shade = useShade(kind)
   const under = useRef<Group>(null)
   const lights = useMemo(
@@ -287,11 +288,11 @@ export function Ridden({
     if (!root.current || !under.current) return
     root.current.visible = under.current.visible = rider !== null
     if (!rider) return
-    const { place, motion, pose } = rider
+    const { place, motion, pose, shows } = rider
     root.current.matrix.copy(place)
     root.current.matrixWorldNeedsUpdate = true
     under.current.position.set(pose.x, 0, pose.z)
-    under.current.rotation.y = pose.turn
+    under.current.rotation.y = pose.turn + shows.yaw
     if (fork.current) {
       fork.current.matrix.copy(forkTurn(kind, motion.steer, forkPlace))
       fork.current.matrixWorldNeedsUpdate = true
@@ -308,12 +309,16 @@ export function Ridden({
     lights.back.emissiveIntensity = on * 1.2 + (motion.push < -2 ? 1.6 : 0.1)
     lights.beam.uniforms.on.value = on
     const far = who === 'you' ? 0 : away(pose)
+    const volume = Math.max(0, 1 - far / EARSHOT) ** 2
+    if (flew.current && !shows.up) bump(3, volume)
+    flew.current = shows.up > 0
     whirr(who, kind, {
+      isLifted: shows.up > 0,
       speed: pose.speed,
       push: motion.push,
       pedals: motion.pedals,
       rough: roughAt(pose),
-      volume: Math.max(0, 1 - far / EARSHOT) ** 2,
+      volume,
     })
   })
 

@@ -22,6 +22,7 @@ export type Gathered = {
   mood: NonNullable<Additions['mood']> | null
   inHand: NonNullable<Additions['inHand']> | null
   meter: Meter | null
+  tricks: NonNullable<Additions['tricks']> | null
   panel: ReactNode
   call: ReactNode
   sheet: ReactNode
@@ -112,6 +113,7 @@ export function gather(
     mood: list.find(({ mood }) => mood)?.mood ?? null,
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
     meter: list.find(({ meter }) => meter)?.meter ?? null,
+    tricks: list.find(({ tricks }) => tricks)?.tricks ?? null,
     panel: list.find(({ panel }) => panel)?.panel ?? null,
     call: list.find(({ call }) => call)?.call ?? null,
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,
