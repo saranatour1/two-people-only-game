@@ -14,7 +14,6 @@ const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
   doner: ['scenes', 'blocks'],
   driving: ['scenes', 'blocks'],
   family: ['scenes', 'blocks'],
-  forum: [],
   insurance: [],
   museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
