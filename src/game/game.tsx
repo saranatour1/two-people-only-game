@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { getRouteApi } from '@tanstack/react-router'
 import {
+  useConvex,
   useConvexAuth,
   useConvexConnectionState,
   useMutation,
@@ -26,7 +27,9 @@ import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
+import { startSearch, stopSearch } from './flatmate-search'
 import { codeFrom } from './invite'
+import { useCallWhileClosing } from './use-call-while-closing'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
 import { Loading } from './loading'
@@ -171,6 +174,8 @@ export function Game() {
   const join = useMutation(api.households.join)
   const renewCode = useMutation(api.households.renewCode)
   const skipEmail = useMutation(api.email.skip)
+  const convex = useConvex()
+  const callWhileClosing = useCallWhileClosing()
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -239,7 +244,6 @@ export function Game() {
 
   const homeId = home?.house._id ?? (homeless ? 'empty' : null)
   useEffect(() => {
-    if (home && sheet === 'flatmate') greet()
     standAt(inHall(outfit))
     setPlace('flat')
     setCarrying(null)
@@ -1068,7 +1072,10 @@ export function Game() {
             <Button
               className="h-11 px-4"
               variant="outline"
-              onClick={() => setSheet('flatmate')}
+              onClick={() => {
+                setSheet('flatmate')
+                startSearch({ convex, callWhileClosing, onRenamed: hearNames })
+              }}
             >
               Find a flatmate
             </Button>
@@ -1162,7 +1169,12 @@ export function Game() {
         />
       )}
       {sheet === 'flatmate' && homeless && (
-        <FindFlatmate onRenamed={hearNames} onClose={() => setSheet(null)} />
+        <FindFlatmate
+          onClose={() => {
+            setSheet(null)
+            stopSearch(convex)
+          }}
+        />
       )}
       {sheet === 'code' && homeless && (
         <OneField
@@ -1186,7 +1198,7 @@ export function Game() {
           onClose={() => setSheet(null)}
         />
       )}
-      {renamed && !arriving && (home ? !ownSheet : sheet === 'flatmate') && (
+      {renamed && !arriving && (!ownSheet || sheet === 'flatmate') && (
         <RenamedSheet renamed={renamed} onClose={() => setRenamed(null)} />
       )}
       {home && !ownSheet && !renamed && !arriving && added.sheet}
