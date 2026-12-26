@@ -12,7 +12,7 @@ import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
 import { select } from './select'
-import { onlineOf } from './online'
+import { onlineRow } from './online'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
 export type Shift = Infer<typeof shiftValidator>
@@ -123,7 +123,7 @@ export const isOnline = async (
   { _id: userId, householdId }: User,
 ): Promise<boolean> =>
   householdId !== undefined &&
-  (await onlineOf(ctx, { userId, householdId })) !== null
+  (await onlineRow(ctx, { userId, householdId })) !== null
 
 const asPlayer = async (ctx: QueryCtx, user: User): Promise<Player> => ({
   ...(await withShift(ctx, user)),

@@ -39,6 +39,7 @@ import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
 import type { Part } from './part.ts'
 import { fromRows, isSameValue, toRows } from './store.ts'
+import { join, split } from './tables.ts'
 
 const VALUES: Record<PartName, Validator<any, any, any>> = {
   air,
@@ -141,12 +142,13 @@ for (const [name, part] of Object.entries(PARTS) as Array<[PartName, Part]>)
     const random = numbersFrom(7)
     for (let time = 0; time < 300; time++) {
       const value = valueFor(VALUES[name], random)
-      const rows = toRows(name, value)
+      const placed = split(name, toRows(name, value))
+      const rows = join(name, placed)
       assert.ok(
         isSameValue(value, fromRows(name, rows as never), part.forgets),
         JSON.stringify({ value, rows }),
       )
-      const mixed = fromRows(name, rows.toReversed() as never)
+      const mixed = fromRows(name, join(name, placed.toReversed()) as never)
       assert.ok(
         isSameValue(
           withoutOrderOfWords(value),
