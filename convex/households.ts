@@ -99,11 +99,11 @@ export const invite = query({
       petName: v.string(),
       look: v.string(),
       hostName: v.string(),
-      expiresAt: v.union(v.null(), v.number()),
     }),
     v.object({
       status: v.union(
         v.literal('full'),
+        v.literal('expired'),
         v.literal('yours'),
         v.literal('missing'),
       ),
@@ -117,12 +117,12 @@ export const invite = query({
     if (players.some((player) => player._id === userId))
       return { status: 'yours' as const }
     if (players.length >= MAX_PLAYERS) return { status: 'full' as const }
+    if (!household.joinCodeExpiresAt) return { status: 'expired' as const }
     return {
       status: 'open' as const,
       petName: household.petName,
       look: findPetLook(household.look).id,
       hostName: players[0]?.name ?? 'Someone',
-      expiresAt: household.joinCodeExpiresAt ?? null,
     }
   },
 })
@@ -168,6 +168,19 @@ export const renewCode = mutation({
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live here.')
     await ctx.db.patch('households', household._id, await freshJoinCode(ctx))
+    return null
+  },
+})
+
+export const expireCode = internalMutation({
+  args: { joinCode: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { joinCode }) => {
+    const household = await findByCode(ctx, joinCode)
+    if (household)
+      await ctx.db.patch('households', household._id, {
+        joinCodeExpiresAt: undefined,
+      })
     return null
   },
 })

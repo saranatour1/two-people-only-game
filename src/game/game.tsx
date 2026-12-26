@@ -21,7 +21,6 @@ import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
-import { isExpired } from '../../convex/lib/joinCode'
 import { codeFrom } from './invite'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
@@ -185,10 +184,6 @@ export function Game() {
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
   const now = useNow()
-  const openInvite =
-    invite?.status === 'open' && !isExpired(invite.expiresAt, now)
-      ? invite
-      : null
   const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'
@@ -809,8 +804,8 @@ export function Game() {
                 ? homeless && sheet === 'name'
                   ? petLook
                   : null
-                : openInvite
-                  ? openInvite.look
+                : invite?.status === 'open'
+                  ? invite.look
                   : joinCode && !invite
                     ? null
                     : PET_LOOKS[0].id
@@ -919,7 +914,10 @@ export function Game() {
           phoneOpen={sheet === 'phone'}
           onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
-          onRenewCode={() => void run(() => renewCode())}
+          onRenewCode={() => {
+            void run(() => renewCode())
+            main.current?.focus()
+          }}
           beckon={
             covered || overTown || looksOut || !added.beckon
               ? null
@@ -993,36 +991,36 @@ export function Game() {
       {!isAuthenticated && !current && (!joinCode || invite) && (
         <SignIn
           title={
-            openInvite
-              ? `${openInvite.hostName} and ${openInvite.petName} are waiting`
+            invite?.status === 'open'
+              ? `${invite.hostName} and ${invite.petName} are waiting`
               : joinCode && invite
                 ? NO_ENTRY[invite.status]
                 : TITLE
           }
           about={
-            openInvite
-              ? `Live with them. Every evening ${openInvite.petName} picks one lap: yours or ${openInvite.hostName}’s.`
+            invite?.status === 'open'
+              ? `Live with them. Every evening ${invite.petName} picks one lap: yours or ${invite.hostName}’s.`
               : joinCode
                 ? 'Ask for a new link, or adopt a pet of your own.'
                 : ABOUT
           }
           onSubmit={() => {
-            joinOnArrival.current = openInvite !== null
+            joinOnArrival.current = invite?.status === 'open'
           }}
         />
       )}
       {isAuthenticated && deciding && invite && !alreadyIn && (
         <Card
           title={
-            openInvite
+            invite.status === 'open'
               ? home
-                ? `Leave ${home.house.petName} for ${openInvite.petName}?`
-                : `${openInvite.hostName} and ${openInvite.petName} are waiting`
+                ? `Leave ${home.house.petName} for ${invite.petName}?`
+                : `${invite.hostName} and ${invite.petName} are waiting`
               : NO_ENTRY[invite.status]
           }
         >
           <div className="grid gap-3.5">
-            {openInvite && (
+            {invite.status === 'open' && (
               <Button
                 className="h-12 text-base"
                 onClick={() =>
@@ -1196,9 +1194,9 @@ const ROOMS = {
 }
 
 const NO_ENTRY = {
-  open: 'That invite has expired',
-  full: 'Two people already live there',
+  expired: 'That invite has expired',
   yours: 'You already live there',
+  full: 'Two people already live there',
   missing: 'That invite does not work',
 }
 

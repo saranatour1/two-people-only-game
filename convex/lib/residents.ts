@@ -26,10 +26,14 @@ async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
   }
 }
 
-export const freshJoinCode = async (ctx: MutationCtx) => ({
-  joinCode: await unusedJoinCode(ctx),
-  joinCodeExpiresAt: Date.now() + JOIN_CODE_LASTS_MS,
-})
+export async function freshJoinCode(ctx: MutationCtx) {
+  const joinCode = await unusedJoinCode(ctx)
+  const joinCodeExpiresAt = Date.now() + JOIN_CODE_LASTS_MS
+  await ctx.scheduler.runAt(joinCodeExpiresAt, internal.households.expireCode, {
+    joinCode,
+  })
+  return { joinCode, joinCodeExpiresAt }
+}
 
 export async function findByCode(ctx: QueryCtx, raw: string) {
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')

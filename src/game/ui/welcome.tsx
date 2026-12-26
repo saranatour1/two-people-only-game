@@ -29,13 +29,14 @@ export function InviteSheet({
   onRenew: () => void
   onClose: () => void
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const link = inviteLink(joinCode)
+  const copied = copiedLink === link
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setCopied(true)
+      setCopiedLink(link)
     } catch {
       document.querySelector<HTMLInputElement>('#invite-link')?.select()
     }

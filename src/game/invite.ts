@@ -14,8 +14,8 @@ const HOUR_MS = 60 * MINUTE_MS
 export function stopsWorking(expiresAt: number, now: number) {
   const left = expiresAt - now
   return `It stops working ${
-    left < HOUR_MS
-      ? relative.format(Math.ceil(left / MINUTE_MS), 'minute')
-      : relative.format(Math.round(left / HOUR_MS), 'hour')
+    left < 2 * HOUR_MS
+      ? relative.format(Math.max(1, Math.floor(left / MINUTE_MS)), 'minute')
+      : relative.format(Math.floor((left + MINUTE_MS) / HOUR_MS), 'hour')
   }`
 }

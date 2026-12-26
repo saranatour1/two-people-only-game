@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { useState } from 'react'
 import { isExpired } from '../../../convex/lib/joinCode'
 import { inviteLink, spacedCode, stopsWorking } from '../invite'
@@ -17,24 +18,29 @@ export function InviteButton({
   now: number
   onRenew: () => void
 }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle')
+  const [last, setLast] = useState({ link: '', is: 'idle' })
   const link = inviteLink(joinCode)
+  const state = last.link === link ? last.is : 'idle'
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setState('copied')
-      setTimeout(() => setState('idle'), 2_000)
+      setLast({ link, is: 'copied' })
+      setTimeout(() => setLast({ link, is: 'idle' }), 2_000)
     } catch {
-      setState('refused')
+      setLast({ link, is: 'refused' })
     }
   }
 
   if (!joinCodeExpiresAt || isExpired(joinCodeExpiresAt, now))
     return (
-      <Button onClick={onRenew} className={MAIN_BUTTON}>
-        <LinkIcon />
-        New invite code
+      <Button
+        onClick={onRenew}
+        className={cn(MAIN_BUTTON, 'max-sm:px-3 max-sm:text-sm')}
+      >
+        <LinkIcon className="max-sm:hidden" />
+        <span className="sm:hidden">New code</span>
+        <span className="max-sm:hidden">New invite code</span>
       </Button>
     )
 
