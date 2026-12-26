@@ -109,6 +109,7 @@ const count = v.object({
   livesElsewhere: v.number(),
   homeIsGone: v.number(),
   homeIsFull: v.number(),
+  linkedTwice: v.number(),
 })
 type Count = Infer<typeof count>
 
@@ -119,6 +120,7 @@ const nobody = (): Count => ({
   livesElsewhere: 0,
   homeIsGone: 0,
   homeIsFull: 0,
+  linkedTwice: 0,
 })
 
 const counted = v.object({ count, next: v.nullable(v.string()) })

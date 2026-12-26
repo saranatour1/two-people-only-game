@@ -8,6 +8,7 @@ import { movedIn, movingOut } from './features'
 import { logEvent } from './house'
 import { JOIN_CODE_LASTS_MS } from './joinCode'
 import { isAd, sillyName } from './names'
+import { forgetOldHome } from './oldPlayers'
 import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
@@ -139,6 +140,7 @@ export async function moveOut(
   await endOnline(ctx, { userId: user._id, householdId })
   await forgetBedtime(ctx, { userId: user._id, householdId })
   await removeResident(ctx, user._id)
+  await forgetOldHome(ctx, user._id, householdId)
   await storeShift(ctx, user._id, undefined)
   await storeBackup(ctx, user._id, {
     ...kept,
