@@ -18,11 +18,11 @@ async function handBack(
   householdId: Id<'households'>,
   rider: Pick<User, '_id' | 'name'>,
   badSpot?: rules.BadSpot,
-): Promise<number> {
+): Promise<void> {
   const household = (await getHousehold(ctx, householdId, 'clock', 'rental'))!
   const { rental = rules.NOTHING, wallet, clock } = household
   const { [rider._id]: ride, ...rides } = rental.rides
-  if (!ride) return 0
+  if (!ride) return
   const isFree = rules.isOwn(ride.id)
   const place = rental.parked[ride.id]
   const parked = place
@@ -57,7 +57,6 @@ async function handBack(
         ...(fine > 0 && { money: -fine }),
       },
     )
-  return fine
 }
 
 export const hooks: Hooks<'rental'> = {
@@ -160,7 +159,7 @@ const park = mutation({
     const { user, household } = await requireHousehold(ctx, 'rental', 'trouble')
     const { rental = rules.NOTHING } = household
     const ride = rental.rides[user._id]
-    if (!ride) return 0
+    if (!ride) return null
     const now = Date.now()
     if (at) {
       if (!isInTown(at)) throw new ConvexError('That is not in town.')
@@ -176,13 +175,14 @@ const park = mutation({
         }),
       })
     }
-    if (!leaving) return 0
-    return await handBack(
+    if (!leaving) return null
+    await handBack(
       ctx,
       household._id,
       user,
       at && !rules.isInRow(at) ? badSpot : undefined,
     )
+    return null
   },
 })
 

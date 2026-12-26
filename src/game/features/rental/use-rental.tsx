@@ -4,7 +4,6 @@ import { api } from '~/lib/api'
 import { formatGameSpan } from '~/lib/format'
 import {
   BAD_SPOTS,
-  BRAND,
   FLEET,
   OWN_BIKE,
   KINDS,
@@ -107,19 +106,9 @@ function badSpotAt(at: Parking): BadSpot | null {
   return surface === 'street' ? 'street' : 'grass'
 }
 
-function finedText(spot: BadSpot, paid: number) {
-  const { where, fine } = BAD_SPOTS[spot]
-  if (paid === fine)
-    return `You left it ${where}. ${BRAND} took €${fine} for that.`
-  return paid > 0
-    ? `You left it ${where}. ${BRAND} wanted €${fine} and took your last €${paid}.`
-    : `You left it ${where}. ${BRAND} wanted €${fine}, but you have nothing.`
-}
-
-function wentBack(kind: Kind, cost: number, badSpot?: BadSpot | null) {
-  const fine = badSpot ? ` and a €${BAD_SPOTS[badSpot].fine} fine` : ''
-  return `The ${KINDS[kind].name.toLowerCase()} went back for €${cost}${fine}.`
-}
+type Bill = { cost: number; fine: number }
+const said = ({ cost, fine }: Bill) =>
+  fine > 0 ? `€${cost} and a €${fine} fine` : `€${cost}`
 
 function givesBack(cost: number, badSpot: BadSpot | null) {
   const bad = badSpot && BAD_SPOTS[badSpot]
@@ -135,7 +124,11 @@ function stuckText(up: number) {
 }
 
 const iconOf = (kind: Kind) => (kind === 'e-scooter' ? ScooterIcon : BikeIcon)
-const nameOf = ({ kind }: Vehicle) => KINDS[kind].name.toLowerCase()
+const nameOf = ({ kind }: Pick<Vehicle, 'kind'>) =>
+  KINDS[kind].name.toLowerCase()
+
+const wentBack = (kind: Kind, bill: Bill) =>
+  `The ${nameOf({ kind })} went back for ${said(bill)}.`
 
 export function useRental(game: FeatureGame | null): Additions | null {
   const state = useHome(
@@ -262,19 +255,18 @@ export function useRental(game: FeatureGame | null): Additions | null {
   latestMove.current = move
 
   const mine = myId ? state?.rides[myId] : undefined
-  const ending = useRef<{ badSpot: BadSpot | null; cost: number } | null>(null)
+  const ending = useRef<{ badSpot: BadSpot | null; bill: Bill } | null>(null)
   useEffect(() => {
     if (!riding) return
     ending.current = null
     const leave = async (badSpot?: BadSpot | null) => {
-      const paid = await park({
+      if (ending.current && riding !== 'bike')
+        tell(wentBack(riding, ending.current.bill))
+      await park({
         at: whereItEndsUp(riding),
         leaving: riding === 'bike' || ending.current !== null,
         ...(badSpot && { badSpot }),
       })
-      if (badSpot) tell(finedText(badSpot, paid))
-      else if (ending.current && riding !== 'bike')
-        tell(wentBack(riding, ending.current.cost))
     }
     let saved = { x: own.x, z: own.z }
     const timer = setInterval(() => {
@@ -322,7 +314,11 @@ export function useRental(game: FeatureGame | null): Additions | null {
 
   const mineNow = mine && !isOwn(mine.id) ? findVehicle(mine.id) : undefined
   const soFar = mineNow ? costOf(mine!.since, now) : 0
-  const willPay = Math.min(house.wallet, soFar)
+  const billFor = (badSpot: BadSpot | null): Bill => {
+    const cost = Math.min(house.wallet, soFar)
+    const fine = badSpot ? BAD_SPOTS[badSpot].fine : 0
+    return { cost, fine: Math.min(house.wallet - cost, fine) }
+  }
   const oldOne = parked.find(({ id }) => id === mineNow?.id)
   const leftAt = oldOne ? badSpotAt(oldOne) : null
   const getOn = ({ id, kind, x, z, turn }: Vehicle) => {
@@ -371,7 +367,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
       : 'W goes, S brakes and pushes back, A and D steer. Stop to get off with E.'
     tell(
       mineNow && mineNow.id !== id
-        ? `${wentBack(mineNow.kind, willPay, leftAt)} ${howTo}`
+        ? `${wentBack(mineNow.kind, billFor(leftAt))} ${howTo}`
         : howTo,
     )
   }
@@ -398,25 +394,25 @@ export function useRental(game: FeatureGame | null): Additions | null {
     handedBack(one.kind)
     const { x, z, turn } = one
     await run(async () => {
-      const paid = await park({
+      await park({
         at: { x, z, turn },
         leaving: true,
         ...(badSpot && { badSpot }),
       })
-      tell(badSpot ? finedText(badSpot, paid) : wentBack(one.kind, willPay))
+      tell(wentBack(one.kind, billFor(badSpot)))
     })
   }
 
   const rentLabel = (one: Vehicle) => {
-    if (isOwn(one.id))
-      return mineNow
-        ? `Give the ${nameOf(mineNow)} back and ride`
-        : 'Ride your bike'
+    if (mineNow) {
+      const takes = isOwn(one.id) ? 'Ride your bike' : 'Rent this one'
+      const goes = `the ${nameOf(mineNow)} goes back for`
+      return `${takes}, ${goes} ${said(billFor(leftAt))}`
+    }
+    if (isOwn(one.id)) return 'Ride your bike'
     const price = `€${PER_HOUR} an hour`
-    if (theirRide?.id === one.id && partner)
-      return `Take over ${partner.name}’s ${nameOf(one)}, ${price}`
-    return mineNow
-      ? `Swap your ${nameOf(mineNow)} for this one, ${price}`
+    return theirRide?.id === one.id && partner
+      ? `Take over ${partner.name}’s ${nameOf(one)}, ${price}`
       : `Rent the ${nameOf(one)}, ${price}`
   }
 
@@ -492,7 +488,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
           ...off,
           id: 'rental-back',
           label: givesBack(soFar, badSpot),
-          run: getOff({ badSpot, cost: willPay }),
+          run: getOff({ badSpot, bill: billFor(badSpot) }),
         })
       }
     }
