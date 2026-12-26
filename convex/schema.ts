@@ -173,7 +173,7 @@ export default defineSchema({
         walkies: v.optional(walkies.keeps),
       }),
     ),
-  }).index('by_householdId', ['householdId']),
+  }),
 
   residents: defineTable({
     userId: v.id('users'),

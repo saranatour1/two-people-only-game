@@ -4,7 +4,6 @@ import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { goingValidator, spotValidator } from '../schema'
-import { forgetOldStep, moveOldPresence, oldStepOf } from './oldPresence'
 import { doorTo, doorsAround } from './rooms'
 
 export type Spot = Infer<typeof spotValidator>
@@ -61,7 +60,7 @@ export async function stepOf(
   userId: Id<'users'>,
 ): Promise<Step | null> {
   const row = await coordinatesRow(ctx, userId)
-  return row ? asStep(row) : await oldStepOf(ctx, userId)
+  return row && asStep(row)
 }
 
 export async function partnerStepOf(
@@ -102,8 +101,6 @@ export async function storeStep(
   spot: Spot,
   going?: Going | null,
 ): Promise<void> {
-  if (await updateStoredStep(ctx, userId, spot, going)) return
-  await moveOldPresence(ctx, userId)
   if (await updateStoredStep(ctx, userId, spot, going)) return
   await ctx.db.insert('coordinates', asRow(userId, spot, going))
 }
@@ -159,7 +156,6 @@ export async function forgetSpot(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<void> {
-  await forgetOldStep(ctx, userId)
   const row = await coordinatesRow(ctx, userId)
   if (row) await ctx.db.delete('coordinates', row._id)
 }

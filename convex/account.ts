@@ -10,7 +10,7 @@ import { forgetMessages } from './messages'
 import { refusePassword } from './lib/password'
 import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
-import { forgetOldPresence } from './lib/oldPresence'
+import { forgetOldPresence } from './lib/oldPlayers'
 import { forgetUser } from './lib/users'
 
 const BATCH = 200
