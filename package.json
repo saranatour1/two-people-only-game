@@ -20,6 +20,7 @@
     "@convex-dev/auth": "2.1.0",
     "@convex-dev/migrations": "0.3.9",
     "@convex-dev/rate-limiter": "0.5.0",
+    "@convex-dev/resend": "0.2.10",
     "@convex-dev/sharded-counter": "0.2.4",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
