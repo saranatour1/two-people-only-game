@@ -42,7 +42,7 @@ import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { userOf } from './lib/users'
 import type { Player } from './lib/users'
-import type { Spotted } from './lib/sessions'
+import type { Spotted } from './lib/coordinates'
 
 const AFFECTION_FOR_SCOLDING = -3
 

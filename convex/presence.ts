@@ -6,30 +6,30 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { internalQuery, query } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
+import { forgetBedtime, sendToBedAt } from './lib/bedtime'
 import { requireUser, requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
+import type { Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { patchPlayer } from './lib/players'
 import { openRoom, syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
 import {
-  endVisitEarlier,
-  extendVisit,
-  isOnline,
-  looksLater,
-  noteNextLook,
   partnerStepOf,
-  presenceOf,
   stepOf,
-  setOnline,
-  storeSession,
   storeStep,
   updateStoredStep,
-} from './lib/sessions'
-import type { Going, Spot } from './lib/sessions'
-import { playerOf, playersIn, userOf } from './lib/users'
-import type { User } from './lib/users'
+} from './lib/coordinates'
+import type { Going, Spot } from './lib/coordinates'
+import {
+  endOnline,
+  extendVisit,
+  onlineOf,
+  stayUntil,
+  storeOnline,
+} from './lib/online'
+import { homeIdOf, playerOf, playersIn, userOf } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
 
 const tabValidator = v.union(
@@ -40,9 +40,8 @@ const tabValidator = v.union(
 const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
-async function updateLights(ctx: MutationCtx, user: User) {
-  if (!user.householdId) return
-  const household = await ctx.db.get('households', user.householdId)
+async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
+  const household = await ctx.db.get('households', householdId)
   if (!household) return
   const players = await playersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
@@ -76,46 +75,42 @@ export async function arrive(
   await awaitEvent(ctx, household, wasEmpty)
 }
 
-async function scheduleCheckOut(
-  ctx: MutationCtx,
-  userId: Id<'users'>,
-  at: number,
-) {
-  await noteNextLook(ctx, userId, at)
-  await ctx.scheduler.runAt(at, internal.presence.checkOut, { userId, at })
+async function endVisitEarlier(ctx: MutationCtx, who: Resident, at: number) {
+  const online = await onlineOf(ctx, who)
+  if (!online || online.endsAt <= Math.max(at, Date.now())) return
+  if (online.nextCheckAt > at || online.nextCheckAt <= Date.now())
+    await stayUntil(ctx, who, at)
+  else await storeOnline(ctx, who, { ...online, endsAt: at })
 }
 
 export const checkIn = mutation({
   args: { tab: v.optional(tabValidator) },
   returns: v.number(),
   handler: async (ctx, { tab }) => {
-    const seenUntil =
-      Date.now() + (tab ? CHECK_IN_LASTS_MS[tab] : OLD_PAGE_CHECK_IN_LASTS_MS)
+    const now = Date.now()
+    const endsAt =
+      now + (tab ? CHECK_IN_LASTS_MS[tab] : OLD_PAGE_CHECK_IN_LASTS_MS)
     const userId = await requireUserId(ctx)
+    const householdId = await homeIdOf(ctx, userId)
     if (tab === 'hidden' || tab === 'closed') {
-      if (await endVisitEarlier(ctx, userId, seenUntil))
-        await scheduleCheckOut(ctx, userId, seenUntil)
-      return Date.now()
+      if (householdId)
+        await endVisitEarlier(ctx, { userId, householdId }, endsAt)
+      return now
     }
-    if (await extendVisit(ctx, userId, seenUntil)) return Date.now()
-    const user = await requireUser(ctx)
-    if (!user.householdId)
-      throw new ConvexError('You do not live in a house yet.')
-    const online = await isOnline(ctx, userId)
-    const before = await presenceOf(ctx, userId)
-    const isFirst = before.seenUntil === undefined
-    const household = await ctx.db.get('households', user.householdId)
-    await storeSession(ctx, userId, { seenUntil })
-    await syncRoom(ctx, user.householdId)
-    if (!online || !looksLater(before.looksAt))
-      await scheduleCheckOut(ctx, userId, seenUntil)
-    if (online && !isFirst) return Date.now()
-    if (!online) {
-      await setOnline(ctx, userId, true)
-      await updateLights(ctx, user)
-    }
-    await arrive(ctx, user._id, { wasEmpty: isFirst || !household?.lit })
-    return Date.now()
+    if (!householdId) throw new ConvexError('You do not live in a house yet.')
+    const who = { userId, householdId }
+    if (await extendVisit(ctx, who, endsAt)) return now
+    const online = await onlineOf(ctx, who)
+    const household = await ctx.db.get('households', householdId)
+    await syncRoom(ctx, householdId)
+    if (online && online.nextCheckAt > now)
+      await storeOnline(ctx, who, { ...online, endsAt })
+    else await stayUntil(ctx, who, endsAt)
+    if (online && online.nextCheckAt > now) return now
+    await forgetBedtime(ctx, who)
+    await updateLights(ctx, householdId)
+    await arrive(ctx, userId, { wasEmpty: !household?.lit })
+    return now
   },
 })
 
@@ -123,25 +118,19 @@ export const checkOut = internalMutation({
   args: { userId: v.id('users'), at: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { userId, at }) => {
-    const { looksAt, seenUntil = Date.now() } = await presenceOf(ctx, userId)
-    if (looksAt !== at) return null
-    if (seenUntil > Date.now()) {
-      await scheduleCheckOut(ctx, userId, seenUntil)
+    const householdId = await homeIdOf(ctx, userId)
+    if (!householdId) return null
+    const who = { userId, householdId }
+    const online = await onlineOf(ctx, who)
+    if (!online || online.nextCheckAt !== at) return null
+    if (online.endsAt > Date.now()) {
+      await stayUntil(ctx, who, online.endsAt)
       return null
     }
-    const user = await playerOf(ctx, userId)
-    if (!user?.online) return null
-    await setOnline(ctx, userId, false)
-    if (user.householdId) await endVisit(ctx, userId, user.householdId)
-    await updateLights(ctx, user)
-    await ctx.scheduler.runAt(
-      seenUntil + PUT_TO_BED_AFTER_MS,
-      internal.sleep.bedtime,
-      {
-        userId,
-        seenUntil,
-      },
-    )
+    await endOnline(ctx, who)
+    await endVisit(ctx, userId, householdId)
+    await updateLights(ctx, householdId)
+    await sendToBedAt(ctx, who, online.endsAt + PUT_TO_BED_AFTER_MS)
     return null
   },
 })

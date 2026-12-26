@@ -14,7 +14,7 @@ import { residentsOf } from './lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
-import type { Spotted } from './lib/sessions'
+import type { Spotted } from './lib/coordinates'
 
 type Home = NonNullable<Doc<'households'>['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]

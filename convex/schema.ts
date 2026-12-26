@@ -127,6 +127,11 @@ export const petPlaceValidator = v.union(
   v.object({ at: v.literal('grandma') }),
 )
 
+const ofResident = {
+  householdId: v.id('households'),
+  userId: v.id('users'),
+}
+
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -191,6 +196,26 @@ export default defineSchema({
     endsAt: v.number(),
     answeredNumber: v.optional(v.number()),
   }).index('by_userId', ['userId']),
+
+  activities: defineTable(
+    v.union(
+      v.object({
+        ...ofResident,
+        kind: v.literal('online'),
+        endsAt: v.number(),
+        nextCheckAt: v.number(),
+      }),
+      v.object({
+        ...ofResident,
+        kind: v.literal('bedtime'),
+        endsAt: v.number(),
+      }),
+    ),
+  ).index('by_householdId_and_kind_and_userId', [
+    'householdId',
+    'kind',
+    'userId',
+  ]),
 
   coordinates: defineTable({
     userId: v.id('users'),
