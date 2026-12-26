@@ -10,6 +10,7 @@ import { closet } from './closet'
 import { death } from './death'
 import { doner } from './doner'
 import { drinks } from './drinks'
+import { friday } from './friday'
 import { driving } from './driving'
 import { family } from './family'
 import { favourite } from './favourite'
@@ -68,6 +69,7 @@ const FEATURES = {
   trash,
   doner,
   drinks,
+  friday,
   driving,
   rental,
   fishing,

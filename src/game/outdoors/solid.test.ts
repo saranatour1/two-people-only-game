@@ -12,6 +12,7 @@ import {
 import { SIGNAL_POST } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as PUB } from '../features/drinks/places.ts'
+import { BLOCKS as FRIDAY } from '../features/friday/places.ts'
 import { BLOCKS as REGISTRY } from '../features/family/places.ts'
 import { BLOCKS as HEIDEPARK } from '../features/heidepark/layout.ts'
 import { TIMETABLE } from '../features/offices/places.ts'
@@ -41,6 +42,7 @@ const cars = parked(town.cars)
 const FEATURES: Record<string, ReadonlyArray<Block>> = {
   doner: DONER,
   pub: PUB,
+  friday: FRIDAY,
   registry: REGISTRY,
   fishing: FISHING,
   rental: RENTAL,

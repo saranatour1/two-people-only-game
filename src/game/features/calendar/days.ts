@@ -2,6 +2,7 @@ import { FORMS, daysDue } from '../../../../convex/lib/benefits.ts'
 import type { Paper } from '../../../../convex/lib/benefits.ts'
 import { GAME_DAY } from '../../../../convex/lib/clock.ts'
 import { gameDate } from '../../../../convex/lib/hours.ts'
+import { STARTS } from '../friday/time.ts'
 
 export const dayAt = (at: number) => gameDate(at).toISOString().slice(0, 10)
 export const monthOf = (day: string) => day.slice(0, 7)
@@ -41,6 +42,8 @@ export const monthName = (day: string) => month.format(noon(day))
 export const fullName = (day: string) => full.format(noon(day))
 export const isSunday = (day: string) => noon(day).getUTCDay() === 0
 
+export const isFriday = (day: string) => noon(day).getUTCDay() === 5
+
 export type Coming = {
   tax: { what: 'form' | 'bill'; at: number } | null
   papers: Partial<Record<string, Paper>>
@@ -72,5 +75,6 @@ export function notesFrom({ tax, papers }: Coming, now: number): Notes {
 
 export const notesOn = (notes: Notes, day: string): ReadonlyArray<string> => [
   ...(notes.get(day) ?? []),
+  ...(isFriday(day) ? [`Beer in town at ${STARTS}`] : []),
   ...(isSunday(day) ? ['Shops and offices closed'] : []),
 ]

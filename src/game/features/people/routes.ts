@@ -1,4 +1,6 @@
 import type { MoveId } from '../moves/moves'
+import { REGULARS } from '../friday/places.ts'
+import { lastFriday } from '../friday/time.ts'
 import { herDay } from './grandma.ts'
 
 type Point = readonly [x: number, z: number]
@@ -113,6 +115,7 @@ export type Whereabouts = {
   speed: number
   does: MoveId | null
   round: number
+  sits?: boolean
 }
 
 const lengthOf = (path: Route['path']) =>
@@ -143,12 +146,60 @@ function along(path: Route['path'], metres: number) {
   return { x: path[0][0], z: path[0][1], turn: 0 }
 }
 
+const LEAVES_BEFORE_S = 150
+
+function atRest(
+  { path, rest, pace = PACE }: Route,
+  leavesFrom: 'start' | 'end',
+  after: number,
+) {
+  const walk = lengthOf(path) / pace
+  const half = walk + rest
+  const round = Math.floor(after / half)
+  const isThere = (round % 2 === 0) === (leavesFrom === 'end')
+  return isThere
+    ? Math.max(after, round * half + walk)
+    : (round + 1) * half + walk
+}
+
+function onFriday(id: string, seconds: number): Whereabouts | null {
+  if (!Object.hasOwn(REGULARS, id)) return null
+  const { leavesFrom, way } = REGULARS[id]
+  const route = ROUTES[id]
+  const { path, pace = PACE } = route
+  const { from, to } = lastFriday((seconds + LEAVES_BEFORE_S) * 1000)
+  const leaves = atRest(route, leavesFrom, from / 1000 - LEAVES_BEFORE_S)
+  if (seconds < leaves) return null
+  const there = [leavesFrom === 'end' ? path[path.length - 1] : path[0], ...way]
+  const length = lengthOf(there)
+  const goesBack = to / 1000
+  const isBack = goesBack + length / pace
+  if (seconds >= atRest(route, leavesFrom, isBack)) return null
+  const isGoingBack = seconds >= goesBack
+  const metres = isGoingBack
+    ? length - (seconds - goesBack) * pace
+    : (seconds - leaves) * pace
+  const at = along(there, Math.min(length, Math.max(0, metres)))
+  const sits = !isGoingBack && metres >= length
+  return {
+    x: at.x,
+    z: at.z,
+    turn: at.turn + (isGoingBack ? Math.PI : 0),
+    speed: sits || metres < 0 ? 0 : pace,
+    does: null,
+    round: 0,
+    sits,
+  }
+}
+
 export function whereabouts(id: string, seconds: number): Whereabouts | null {
   if (id === 'grandma') {
     const her = herDay(seconds)
     return her.at === 'out' ? her.spot : null
   }
   if (!Object.hasOwn(ROUTES, id)) return null
+  const friday = onFriday(id, seconds)
+  if (friday) return friday
   const { path, rest, does = null, faces, pace = PACE } = ROUTES[id]
   const length = lengthOf(path)
   const walk = length / pace
@@ -169,5 +220,6 @@ export function whereabouts(id: string, seconds: number): Whereabouts | null {
     speed: walking ? pace : 0,
     does: walking ? null : does,
     round,
+    sits: false,
   }
 }

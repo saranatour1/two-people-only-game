@@ -206,7 +206,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
   const favours = game !== null && isHere(game.house.arrived, 'favours')
-  const drinkIn = (id: string) => drinkOf(id, now, town?.empties[id])
+  const drinkIn = (id: string) =>
+    bodyOf(id).sits ? null : drinkOf(id, now, town?.empties[id])
   const hasEmpty = (id: string) =>
     drinkIn(id)?.isEmpty === true &&
     moodOf(town?.known[id] ?? STRANGER) !== 'fedUp'
@@ -326,7 +327,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }[her.at]
 
   const whereIs = (id: string) =>
-    id === 'grandma' ? whereSheIs : FOLK[id].where
+    id === 'grandma'
+      ? whereSheIs
+      : bodyOf(id).sits
+        ? 'at the table by the pub'
+        : FOLK[id].where
   const directions = (to: string) =>
     isErrandPlace(to)
       ? `to ${ERRAND_PLACES[to].name}`
