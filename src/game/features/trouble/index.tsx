@@ -4,7 +4,8 @@ import { WALLET_AND_PARCEL_OWNERS } from '../../../../convex/lib/trouble'
 import { BoxIcon } from '../../ui/icons'
 import { BikeIcon } from './icons'
 import { ownerName } from './owner'
-import { BIKE, parcelFor, useTrouble } from './use-trouble'
+import { BIKE } from './places'
+import { parcelFor, useTrouble } from './use-trouble'
 
 const LabelledBox = lazy(async () => ({
   default: (await import('./scene')).LabelledBox,
@@ -19,7 +20,7 @@ export const trouble: Feature = {
       Icon: BikeIcon,
       putBack: 'Let go',
       width: 0.5,
-      beside: { side: 0.3, y: 1.075, z: 0.26 },
+      beside: { side: 0.3, y: 0.856, z: 0.28 },
       Body: lazy(() => import('./bike')),
     },
     ...Object.fromEntries(

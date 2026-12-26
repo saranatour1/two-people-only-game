@@ -101,6 +101,7 @@ export const MAX_BAG = BAGS[2].holds
 export const EXTRA_ROOM_WHILE_RIDING: Record<Kind, number> = {
   'e-bike': 30,
   'e-scooter': 15,
+  bike: 15,
 }
 export const roomOn = (move: string | undefined) =>
   MAX_BAG + (isKind(move) ? EXTRA_ROOM_WHILE_RIDING[move] : 0)

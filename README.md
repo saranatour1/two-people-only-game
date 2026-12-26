@@ -405,6 +405,7 @@ E-bikes and e-scooters of Husch, a company that is made up. Six rows of them sta
 - **How they ride** is in `roll.ts`. The bike is faster and does not mind grass much, the scooter gets away quicker and hates it. Both brake and ring by themselves for people in the way.
 - **Riders**: `riders.ts` works out the lean, the pedals, the handlebars and where hands and feet go, for you, your partner and the neighbours. Everybody else only hears where the rider is, as with the car, and sees the rest follow from that. In `world/person.tsx`, `grips` and `feet` put hands and soles on anything that moves.
 - **Things to carry** lie in the basket of the bike. A scooter needs both hands. The pet does not come along, and nobody rides after a drink.
+- **Your own bike** stands in the rack in front of the house and is free to ride. It is `OWN_BIKE` in `convex/lib/rental.ts` and goes through the same code as the others, so the two of you share one and see each other on it. Stop anywhere to get off, and close to the rack it rolls back into it. A day later it is back there by itself. Thieves only come while it is in the rack, and a stolen one can be ridden again as soon as you have it back.
 - **Closing the page on the way** ends the ride where the server last heard of it, and only the minutes until then count.
 - **To add a row**, add it to `STANDS`. Tests check that there is room to stand, to park and to ride away.
 

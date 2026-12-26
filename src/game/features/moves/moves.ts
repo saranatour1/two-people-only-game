@@ -54,6 +54,7 @@ export const MOVES = {
   ride: { clip: 'Sit', loops: true, quick: true },
   'e-bike': { clip: 'Idle', loops: true, quick: true },
   'e-scooter': { clip: 'Idle', loops: true, quick: true },
+  bike: { clip: 'Idle', loops: true, quick: true },
   'fish-rod': { clip: 'Idle', loops: true },
   'fish-back': { clip: 'Idle', loops: true },
   fish: { clip: 'Idle', loops: true },

@@ -408,8 +408,9 @@ export function useKeys(
       } else if (!event.repeat && event.code === 'KeyE') {
         event.preventDefault()
         onUse()
-      } else if (!event.repeat && event.code === 'KeyQ') onDrop()
-      else if (!event.repeat && event.code === 'KeyM') onMap()
+      } else if (!event.repeat && event.code === 'KeyQ') {
+        if (!ride) onDrop()
+      } else if (!event.repeat && event.code === 'KeyM') onMap()
       else if (!event.repeat && event.code === 'KeyP') onPhone()
       else if (
         event.code === 'KeyT' ||

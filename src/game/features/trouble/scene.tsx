@@ -3,14 +3,13 @@ import { useRef } from 'react'
 import { DoubleSide, Shape } from 'three'
 import type { Group, Mesh } from 'three'
 import type { Look } from '../../../../convex/lib/look'
-import { Baked } from '../../world/baked'
 import { ClosedBox } from '../../world/items'
 import { Block, Rod, Surface } from '../../world/parts'
 import { Person } from '../../world/person'
 import { Model } from '../../world/real'
 import { sign } from '../../world/textures'
 import { bodyOf } from '../people/folk'
-import { Bike } from './bike'
+import { Bike } from '../rental/scene'
 import { CALLER, PARCEL_SPOT, PUDDLE_SPOTS, RACK, SINK } from './places'
 import type { Stand } from './places'
 
@@ -171,7 +170,7 @@ const FallenBell = () => (
 export type TownTrouble = {
   wallet: { x: number; z: number } | null
   owner: string | null
-  bike: 'home' | 'gone' | 'carried'
+  isStolen: boolean
   bikeAt: Stand | null
   forSale: boolean
   clue: { id: string; at: Stand } | null
@@ -181,7 +180,7 @@ export type TownTrouble = {
 export function InTown({
   wallet,
   owner,
-  bike,
+  isStolen,
   bikeAt,
   forSale,
   clue,
@@ -198,25 +197,16 @@ export function InTown({
       {owner && <Over owner={owner} />}
       <At at={RACK}>
         <Hoop />
-        {bike === 'home' ? (
-          <Baked>
-            <Bike />
-          </Baked>
-        ) : (
-          <CutLock />
-        )}
+        {isStolen && <CutLock />}
         {rackCalls && <Marker height={1.5} />}
       </At>
       {bikeAt && (
         <At at={bikeAt}>
-          <group
-            position={[0, 0, forSale ? 0.1 : 0]}
-            rotation={[0, forSale ? Math.PI / 2 : 0, forSale ? 0 : 0.06]}
-          >
-            <Baked>
+          {forSale && (
+            <group position={[0, 0, 0.1]} rotation={[0, Math.PI / 2, 0]}>
               <Bike />
-            </Baked>
-          </group>
+            </group>
+          )}
           {forSale && (
             <group position={[0, 0, 0.62]}>
               <Board text={`For sale, €25`} height={0.55} paper="#f4e27a" />

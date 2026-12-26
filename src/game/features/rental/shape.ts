@@ -27,6 +27,8 @@ const STEEL: Look = { color: '#c4c9cc', stuff: 'steel' }
 const RUBBER: Look = { color: '#1a1b1d', stuff: 'rubber' }
 const LAMP: Look = { color: '#f6f3e6', stuff: 'paint' }
 const RED: Look = { color: '#9c1511', stuff: 'paint' }
+const TEAL: Look = { color: '#2b7074', stuff: 'paint' }
+const LEATHER: Look = { color: '#6b4128', stuff: 'rubber' }
 
 export type Frame = {
   wheel: number
@@ -40,18 +42,20 @@ export type Frame = {
   tail: Vec
 }
 
+const BIKE: Frame = {
+  wheel: 0.29,
+  front: 0.53,
+  back: -0.53,
+  head: [0, 0.72, 0.41],
+  rake: 0.3,
+  grip: [0.245, 0.84, 0.23],
+  crank: { at: [0, 0.27, 0.0], long: 0.115, side: 0.115 },
+  lamp: [0, 0.72, 0.5],
+  tail: [0, 0.6, -0.79],
+}
 export const FRAMES: Record<Kind, Frame> = {
-  'e-bike': {
-    wheel: 0.29,
-    front: 0.53,
-    back: -0.53,
-    head: [0, 0.72, 0.41],
-    rake: 0.3,
-    grip: [0.245, 0.84, 0.23],
-    crank: { at: [0, 0.27, 0.0], long: 0.115, side: 0.115 },
-    lamp: [0, 0.72, 0.5],
-    tail: [0, 0.6, -0.79],
-  },
+  'e-bike': BIKE,
+  bike: { ...BIKE, lamp: [0, 0.68, 0.5], tail: [0, 0.6, -0.8] },
   'e-scooter': {
     wheel: 0.125,
     front: 0.47,
@@ -313,6 +317,148 @@ function bikeFork() {
   return kit.build()
 }
 
+function ownFrame() {
+  const { wheel, back, crank, tail } = FRAMES.bike
+  const [, up, middle] = crank!.at
+  const seat: Vec = [0, 0.6, -0.19]
+  const kit = new Kit()
+    .pipe(
+      [
+        [0, 0.62, 0.435],
+        [0, 0.79, 0.385],
+      ],
+      0.024,
+      TEAL,
+    )
+    .pipe(
+      [
+        [0, 0.65, 0.42],
+        [0, up, middle],
+      ],
+      0.021,
+      TEAL,
+    )
+    .pipe(
+      [
+        [0, 0.73, 0.4],
+        [0, 0.44, -0.09],
+      ],
+      0.017,
+      TEAL,
+    )
+    .pipe([[0, up, middle], seat], 0.018, TEAL)
+    .pipe([seat, [0, 0.67, -0.215]], 0.013, STEEL)
+    .disc([0, up, middle], 0.03, 0.09, STEEL)
+    .disc([0.065, up, middle], 0.066, 0.008, STEEL)
+    .ball([0, 0.68, -0.26], [0.095, 0.033, 0.09], LEATHER)
+    .ball([0, 0.685, -0.17], [0.045, 0.026, 0.11], LEATHER)
+    .box([0.075, up + 0.015, -0.27], [0.018, 0.08, 0.5], TEAL, 0.009)
+    .pipe(
+      [
+        [0, 0.6, back - 0.2],
+        [0, wheel, back],
+      ],
+      0.007,
+      STEEL,
+    )
+    .box(tail, [0.045, 0.04, 0.03], RED, 0.012)
+  for (const side of [-1, 1])
+    kit
+      .pipe(
+        [
+          [side * 0.03, up, middle - 0.03],
+          [side * 0.055, wheel, back],
+        ],
+        0.01,
+        TEAL,
+      )
+      .pipe(
+        [
+          [side * 0.02, 0.55, -0.18],
+          [side * 0.055, wheel, back],
+        ],
+        0.009,
+        TEAL,
+      )
+      .pipe(
+        [
+          [side * 0.055, wheel, back],
+          [side * 0.05, 0.63, back - 0.1],
+        ],
+        0.006,
+        STEEL,
+      )
+  for (const x of [-0.05, 0, 0.05])
+    kit.pipe(
+      [
+        [x, 0.635, back + 0.18],
+        [x, 0.635, back - 0.22],
+      ],
+      0.006,
+      STEEL,
+    )
+  for (const x of [-0.014, 0.014])
+    kit.hoop([x, wheel, back], wheel + 0.026, 0.013, TEAL, {
+      from: 0.45,
+      long: 2.5,
+    })
+  return kit.build()
+}
+
+function ownFork() {
+  const { wheel, front, grip, lamp } = FRAMES.bike
+  const bar = grip[1]
+  const kit = new Kit()
+  for (const side of [-1, 1])
+    kit
+      .pipe(
+        [
+          [side * 0.04, 0.6, 0.44],
+          [side * 0.045, wheel + 0.1, 0.5],
+          [side * 0.045, wheel, front],
+        ],
+        0.012,
+        TEAL,
+      )
+      .pipe(
+        [
+          [0, bar - 0.01, 0.34],
+          [side * 0.09, bar + 0.02, 0.35],
+          [side * 0.19, bar + 0.015, 0.3],
+        ],
+        0.011,
+        STEEL,
+      )
+      .pipe(
+        [
+          [side * 0.19, bar + 0.015, 0.3],
+          [side * grip[0], grip[1], grip[2]],
+          [side * 0.265, bar - 0.01, 0.18],
+        ],
+        0.0165,
+        LEATHER,
+      )
+  for (const x of [-0.014, 0.014])
+    kit.hoop([x, wheel, front], wheel + 0.026, 0.013, TEAL, {
+      from: 0.45,
+      long: 1.9,
+    })
+  return kit
+    .box([0, 0.605, 0.44], [0.1, 0.03, 0.045], TEAL, 0.012)
+    .pipe(
+      [
+        [0, 0.76, 0.395],
+        [0, bar - 0.01, 0.345],
+      ],
+      0.014,
+      STEEL,
+    )
+    .ball([0.12, bar + 0.045, 0.33], [0.028, 0.024, 0.028], STEEL)
+    .ball([lamp[0], lamp[1], lamp[2]], [0.036, 0.036, 0.034], LAMP)
+    .build()
+}
+
+export const REAR_RACK = { up: 0.645, ahead: -0.55 }
 export const BASKET = {
   up: 0.77,
   ahead: 0.6,
@@ -509,7 +655,7 @@ function scooterFork() {
 
 function kickstand(kind: Kind) {
   const [from, to]: [Vec, Vec] =
-    kind === 'e-bike'
+    kind !== 'e-scooter'
       ? [
           [0.05, 0.25, -0.12],
           [0.2, 0.0, -0.17],
@@ -535,11 +681,21 @@ export type Pieces = {
   whole: BufferGeometry
 }
 
+const BUILD: Record<
+  Kind,
+  { frame: () => BufferGeometry; fork: () => BufferGeometry }
+> = {
+  'e-bike': { frame: bikeFrame, fork: bikeFork },
+  'e-scooter': { frame: scooterFrame, fork: scooterFork },
+  bike: { frame: ownFrame, fork: ownFork },
+}
+
 function make(kind: Kind): Pieces {
-  const isBike = kind === 'e-bike'
+  const isBike = kind !== 'e-scooter'
+  const build = BUILD[kind]
   const parts = {
-    frame: isBike ? bikeFrame() : scooterFrame(),
-    fork: isBike ? bikeFork() : scooterFork(),
+    frame: build.frame(),
+    fork: build.fork(),
     frontWheel: isBike ? bikeWheel(false) : scooterWheel(),
     backWheel: isBike ? bikeWheel(true) : scooterWheel(),
     stand: kickstand(kind),

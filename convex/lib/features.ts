@@ -18,6 +18,7 @@ import * as benefits from '../model/benefits'
 import * as offices from '../model/offices'
 import * as people from '../model/people'
 import * as police from '../model/police'
+import * as rental from '../model/rental'
 import * as sleep from '../model/sleep'
 import * as tax from '../model/tax'
 import * as tiergarten from '../model/tiergarten'
@@ -50,6 +51,7 @@ export type FeatureName =
   | 'offices'
   | 'people'
   | 'police'
+  | 'rental'
   | 'sleep'
   | 'tax'
   | 'tiergarten'
@@ -91,6 +93,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
     offices: offices.hooks,
     people: people.hooks,
     police: police.hooks,
+    rental: rental.hooks,
     sleep: sleep.hooks,
     tax: tax.hooks,
     tiergarten: tiergarten.hooks,
