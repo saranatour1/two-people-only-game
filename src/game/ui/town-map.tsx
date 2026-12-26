@@ -3,10 +3,10 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
+import { SHIFTS } from '../../../convex/lib/catalog'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { jobStarts, opensAgain } from '../../../convex/lib/hours'
 import type { Look } from '../../../convex/lib/look'
-import { OPEN_SHIFTS, isParked } from '../../../convex/lib/parked'
 import { usePay } from '../features/family/use-pay'
 import type { Icon, MapPin } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
@@ -197,25 +197,23 @@ export function TownMap({
           stand: [FRONT_DOOR.x, FRONT_DOOR.z],
           go: onHome,
         },
-        ...SIGHTS.filter(({ id }) => !isParked(id)).map(
-          ({ id, name, x, y, z, stand }) => ({
-            id,
-            name,
-            detail:
-              id === 'market' ? (opensAgain(id, now) ?? undefined) : undefined,
-            Icon: SIGHT_ICONS[id],
-            at: [x, y, z] as const,
-            stand: [stand.x, stand.z] as const,
-            stays: id === 'market',
-            go: () => go(beside(stand, outfit)),
-          }),
-        ),
+        ...SIGHTS.map(({ id, name, x, y, z, stand }) => ({
+          id,
+          name,
+          detail:
+            id === 'station' ? undefined : (opensAgain(id, now) ?? undefined),
+          Icon: SIGHT_ICONS[id],
+          at: [x, y, z] as const,
+          stand: [stand.x, stand.z] as const,
+          stays: id === 'market',
+          go: () => go(beside(stand, outfit)),
+        })),
         ...added.filter((goal) => !goal.strong && !isOffice(goal)),
       ],
     ],
     [
       'Work',
-      OPEN_SHIFTS.map(({ id, name, durationMs, pay }) => ({
+      SHIFTS.map(({ id, name, durationMs, pay }) => ({
         id,
         name,
         detail:

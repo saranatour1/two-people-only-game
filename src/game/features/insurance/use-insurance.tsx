@@ -6,7 +6,6 @@ import * as rules from '../../../../convex/lib/insurance'
 import type { ShotId, Shown } from '../../../../convex/lib/insurance'
 import { defaultLook } from '../../../../convex/lib/look'
 import { useAction } from '../../use-action'
-import { isParked } from '../../../../convex/lib/parked'
 import { useNow } from '../../use-now'
 import { HeartIcon } from '../../ui/icons'
 import { beside, mailboxOf } from '../../world/levels'
@@ -67,7 +66,7 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
     before.current = phase
     if (was === null || phase === null) return
     if (phase === 'letter' || phase === 'card') {
-      if (!isParked('insurance')) flap()
+      flap()
       setNote('Something fell into the mailbox, out on the landing.')
     }
     if (was === 'photo' && phase === 'post') {
@@ -302,7 +301,6 @@ export function useInsurance(game: FeatureGame | null): Additions | null {
   const photoWanted = phase === 'photo' || theirPhase === 'photo'
   const hasPost = phase === 'letter' || phase === 'card'
   return {
-    pending: owed > 0,
     spots,
     scenes: {
       flat: photoWanted && <PhotoCorner />,
@@ -374,7 +372,7 @@ function diagnosis(
       bonus
         ? rules.isSilly(shot)
           ? `The receptionist holds your card beside your face, and has to sit down for a moment. Then the others are called in. The check-up is ${formatMoney(bonus)} from the Kasse, laughing included.`
-          : `The receptionist looks at your card, and then at you. It matches, which is rare. The check-up is ${formatMoney(bonus)} from the Kasse.`
+          : `The receptionist looks at your card, and then at you. ${shot ? 'It matches, which is rare.' : 'There is no photo on it yet, so it could be anybody. You are waved through.'} The check-up is ${formatMoney(bonus)} from the Kasse.`
         : '',
       refund
         ? `You also get back the ${formatMoney(refund)} from last time.`

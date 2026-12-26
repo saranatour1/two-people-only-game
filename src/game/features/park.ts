@@ -1,23 +1,17 @@
 import { isHere } from '../../../convex/lib/arrivals.ts'
 import type { ArrivalId } from '../../../convex/lib/arrivals'
 import { isParked } from '../../../convex/lib/parked.ts'
-import type { Parked } from '../../../convex/lib/parked'
 import type { Place } from '../world/levels'
 import type { Additions, FeatureGame } from './feature'
 
 type Partly = 'favours' | 'death' | 'police'
 type Waits = Exclude<ArrivalId, Partly> | 'benefits' | 'tax'
 
-const LEFT: Record<Parked | Waits, ReadonlyArray<keyof Additions>> = {
-  air: ['spots', 'scenes', 'blocks', 'lookout'],
+const LEFT: Record<Waits, ReadonlyArray<keyof Additions>> = {
   benefits: [],
   doner: ['scenes', 'blocks'],
   driving: ['scenes', 'blocks'],
   family: ['scenes', 'blocks'],
-  forum: [],
-  heidepark: [],
-  insurance: [],
-  museum: ['scenes', 'blocks'],
   offices: ['scenes', 'blocks'],
   tax: ['scenes'],
   tiergarten: ['scenes', 'blocks'],
@@ -63,10 +57,9 @@ const SLEEPY: ReadonlyArray<string> = ['benefits', 'offices']
 
 export function isAwake(
   name: keyof typeof LEFT,
-  game: Pick<FeatureGame, 'place'> & { house: { begun: Array<string> } },
+  game: Pick<FeatureGame, 'place'>,
 ): boolean {
-  if (isInside(game) || game.house.begun.includes(name)) return true
+  if (isInside(game)) return true
   if (!isParked(name) && !SLEEPY.includes(name)) return true
-  if (name === 'air') return true
   return game.place === 'town' && LEFT[name].length > 0
 }

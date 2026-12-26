@@ -71,6 +71,11 @@ test('heating the street costs a little, and nothing while nobody is home', () =
   assert.equal(airing(stuffy, 600)?.bill, 0)
 })
 
+test('nobody is praised for airing with the heating on', () => {
+  for (const minutes of [0.5, 5, 600])
+    assert.equal(airing(stuffy, minutes)?.done, false, String(minutes))
+})
+
 test('only closing a wide open window counts', () => {
   const tilted = windowTurned(stuffy, 'tilted', now)
   assert.equal(tilted.aired, null)

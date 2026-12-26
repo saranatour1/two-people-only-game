@@ -9,7 +9,6 @@ import { requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import type { Resident } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
-import { patchPlayer } from './lib/players'
 import { syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
@@ -62,9 +61,6 @@ export async function arrive(
       householdId: household._id,
     })
   }
-  const copy = household.players?.[userId]?.shiftEndsAt
-  if (user.shift && copy !== user.shift.endsAt)
-    await patchPlayer(ctx, userId, { shiftEndsAt: user.shift.endsAt })
   await runClock(ctx, household)
   await awaitEvent(ctx, household, wasEmpty)
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { SHIFTS } from './catalog.ts'
 import { GAME_DAY, GAME_HOUR, GAME_MINUTE } from './clock.ts'
 import {
   HOURS,
@@ -14,7 +15,6 @@ import {
   opensNext,
 } from './hours.ts'
 import type { OpensId } from './hours.ts'
-import { OPEN_SHIFTS } from './parked.ts'
 
 const ALL = Object.keys(HOURS) as Array<OpensId>
 const sunday =
@@ -83,16 +83,36 @@ test('it is open at the moment that it names', () => {
 })
 
 test('no job starts after hours or on a Sunday', () => {
-  for (const { id } of OPEN_SHIFTS) {
+  for (const { id } of SHIFTS) {
     for (let hour = 0; hour < 24; hour++)
       assert.equal(
         jobClosed(id, sunday + hour * GAME_HOUR),
         'No work on Sundays',
       )
-    for (const hour of [0, 3, 5, 22, 23])
+    for (const hour of [0, 3, 5])
       assert.ok(jobClosed(id, monday + hour * GAME_HOUR), `${id} at ${hour}`)
-    assert.equal(jobClosed(id, monday + 12 * GAME_HOUR), null)
   }
+  const openAt = (hour: number) =>
+    SHIFTS.filter(({ id }) => !jobClosed(id, monday + hour * GAME_HOUR)).map(
+      ({ id }) => id,
+    )
+  assert.deepEqual(openAt(12), [
+    'flyers',
+    'cafe',
+    'luggage',
+    'spit',
+    'shelves',
+    'guard',
+  ])
+  assert.deepEqual(openAt(18), [
+    'flyers',
+    'cafe',
+    'luggage',
+    'spit',
+    'shelves',
+    'night',
+  ])
+  assert.deepEqual(openAt(23), ['spit', 'night'])
   assert.equal(jobClosed('flyers', monday), 'No work until 08:00')
   assert.equal(jobStarts('flyers', sunday), 'Starts Mon 08:00')
   assert.equal(jobStarts('flyers', monday + 8 * GAME_HOUR), null)
@@ -103,8 +123,8 @@ test('there is no work at all only while every job is over', () => {
   assert.equal(at(monday, 5), 'No work until 06:00')
   assert.equal(at(monday, 6), null)
   assert.equal(at(monday, 21), null)
-  assert.equal(at(monday, 22), 'No work until 06:00')
-  assert.equal(at(saturday, 23), 'No work until Monday, 06:00')
+  assert.equal(at(monday, 23), null)
+  assert.equal(at(monday, 24), 'No work until 06:00')
   assert.equal(at(sunday, 12), 'No work on Sundays')
 })
 

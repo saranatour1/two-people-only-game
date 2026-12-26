@@ -10,6 +10,7 @@ import * as oldPlayers from './lib/oldPlayers'
 import { narrowStep, widenStep } from './lib/coordinates'
 import { payMissedMilestones } from './lib/house'
 import { gatherOnline, splitOnline } from './lib/online'
+import { gatherPost, gatherReport, movePost, moveReport } from './lib/posts'
 import {
   gatherParts,
   isWhollyMoved,
@@ -73,6 +74,30 @@ export const gatherSteps = migrations.define({
   migrateOne: widenStep,
 })
 
+export const movePosts = migrations.define({
+  table: 'posts',
+  batchSize: 10,
+  migrateOne: movePost,
+})
+
+export const moveReports = migrations.define({
+  table: 'reports',
+  batchSize: 50,
+  migrateOne: moveReport,
+})
+
+export const gatherPosts = migrations.define({
+  table: 'posts',
+  batchSize: 10,
+  migrateOne: gatherPost,
+})
+
+export const gatherReports = migrations.define({
+  table: 'reports',
+  batchSize: 50,
+  migrateOne: gatherReport,
+})
+
 export const run = migrations.runner()
 
 const checked = v.object({
@@ -91,12 +116,14 @@ export const move = internalAction({
       internal.migrations.moveHomes,
       { cursor: null },
     )
-    await runToCompletion(
-      ctx,
-      components.migrations,
+    for (const migration of [
       internal.migrations.moveSteps,
-      { cursor: null },
-    )
+      internal.migrations.movePosts,
+      internal.migrations.moveReports,
+    ])
+      await runToCompletion(ctx, components.migrations, migration, {
+        cursor: null,
+      })
     let moved = 0
     let cursor: string | null = null
     do {
@@ -125,6 +152,8 @@ export const gather = internalAction({
     for (const migration of [
       internal.migrations.gatherHomes,
       internal.migrations.gatherSteps,
+      internal.migrations.gatherPosts,
+      internal.migrations.gatherReports,
     ])
       await runToCompletion(ctx, components.migrations, migration, {
         cursor: null,
