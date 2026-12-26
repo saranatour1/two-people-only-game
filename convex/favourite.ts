@@ -63,7 +63,7 @@ export const current = homeQuery(view)
 
 export async function bothOnSofa(
   ctx: MutationCtx,
-  household: Home,
+  household: Household<'players'>,
 ): Promise<[Id<'users'>, Id<'users'>] | null> {
   const now = Date.now()
   const residents = await residentsOf(ctx, household._id)
@@ -112,7 +112,14 @@ export const decide = internalMutation({
   args: { householdId: v.id('households'), until: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, until }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'players',
+      'police',
+      'death',
+      'doner',
+    )
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
     const players = await bothOnSofa(ctx, household)
@@ -188,7 +195,14 @@ export const decide = internalMutation({
 
 export const hooks: Hooks<'favourite'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'players',
+      'police',
+      'death',
+      'doner',
+    )
     await patchHousehold(ctx, { _id: householdId }, ({ favourite }) => ({
       favourite: favourite && rules.withoutLeaver(favourite, userId),
     }))

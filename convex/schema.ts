@@ -10,6 +10,7 @@ import { oldBathRows } from './lib/parts/oldBath'
 import { rowsOf } from './lib/parts/part'
 import * as care from './lib/care'
 import { clockValidator } from './lib/clock'
+import * as condition from './lib/condition'
 import * as death from './lib/death'
 import * as doner from './lib/doner'
 import * as drinks from './lib/drinks'
@@ -109,19 +110,6 @@ export const spotValidator = v.object({
 
 export const bellValidator = v.object({ fromFlat: v.number(), at: v.number() })
 
-export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
-
-export const playerValidator = v.object({
-  deadUntil: v.optional(v.number()),
-  hospitalUntil: v.optional(v.number()),
-  downAt: v.optional(v.number()),
-  jailUntil: v.optional(v.number()),
-  shiftEndsAt: v.optional(v.number()),
-  asleepSince: v.optional(v.number()),
-  health: v.optional(v.number()),
-  offences: v.optional(v.array(offenceValidator)),
-})
-
 export const petPlaceValidator = v.union(
   v.object({ at: v.literal('flat') }),
   v.object({ at: v.literal('lap'), userId: v.id('users') }),
@@ -149,7 +137,7 @@ export default defineSchema({
       v.object({
         deadUntil: v.optional(v.number()),
         jailUntil: v.optional(v.number()),
-        offences: v.optional(v.array(offenceValidator)),
+        offences: v.optional(v.array(condition.offenceValidator)),
         air: v.optional(air.keeps),
         anger: v.optional(anger.keeps),
         care: v.optional(care.keeps),
@@ -314,7 +302,7 @@ export default defineSchema({
     bell: v.optional(bellValidator),
     rangAt: v.optional(v.number()),
     mat: v.optional(v.object({ fromFlat: v.number() })),
-    players: v.optional(v.record(v.id('users'), playerValidator)),
+    players: v.optional(condition.home),
     petAt: v.optional(petPlaceValidator),
     clock: v.optional(clockValidator),
     nextEventAt: v.optional(v.number()),

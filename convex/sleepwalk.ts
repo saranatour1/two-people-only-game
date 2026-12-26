@@ -27,7 +27,7 @@ type Home = Household
 export const buy = mutation({
   args: { habit: rules.habitValidator },
   handler: async (ctx, { habit }) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'sleep')
     const { habits } = household.sleep?.players?.[user._id] ?? {}
     if (habits?.[habit] !== undefined)
       throw new ConvexError('You do that in your sleep already.')
@@ -53,7 +53,7 @@ export const buy = mutation({
 export const turn = mutation({
   args: { habit: rules.habitValidator, on: v.boolean() },
   handler: async (ctx, { habit, on }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'sleep')
     const { habits } = household.sleep?.players?.[user._id] ?? {}
     if (habits?.[habit] === undefined)
       throw new ConvexError('You have to buy that first.')
@@ -79,7 +79,7 @@ const flatOf = (home: Household<'bath'>) => ({
 
 async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
   const [household, user] = await Promise.all([
-    getHousehold(ctx, householdId, 'bath'),
+    getHousehold(ctx, householdId, 'bath', 'players', 'sleep'),
     playerOf(ctx, userId),
   ])
   if (!household || user?.householdId !== householdId) return null

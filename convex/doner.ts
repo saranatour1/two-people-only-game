@@ -16,9 +16,9 @@ import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import type { Spotted } from './lib/coordinates'
 import { getHousehold, patchHousehold } from './lib/household'
-import type { Household } from './lib/household'
+import type { Household, WholeHousehold } from './lib/household'
 
-type Home = NonNullable<Household['doner']>
+type Home = NonNullable<WholeHousehold['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]
 
 const patchDoner = (
@@ -26,7 +26,7 @@ const patchDoner = (
   householdId: Id<'households'>,
   change: (doner: Home) => Partial<Home>,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ doner = {} }) => ({
+  patchHousehold(ctx, { _id: householdId }, 'doner', ({ doner = {} }) => ({
     doner: { ...doner, ...change(doner) },
   }))
 
@@ -51,7 +51,7 @@ export const hasEaten = (
 
 export const hooks: Hooks<'doner'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'doner')
     const ate = household?.doner?.players?.[userId]?.ate
     await patchDoner(ctx, householdId, ({ players }) => {
       const { [userId]: _, ...others } = players ?? {}
@@ -69,7 +69,7 @@ export const hooks: Hooks<'doner'> = {
 
 export async function partnerBeside(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)
@@ -90,7 +90,7 @@ export async function partnerBeside(
 export const order = mutation({
   args: { shop: rules.shopValidator, order: rules.orderValidator },
   handler: async (ctx, { shop, order }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'doner')
     const { x, z, name: shopName } = rules.SHOPS[shop]
     const { spot } = user
     if (
@@ -130,7 +130,7 @@ export const order = mutation({
 export const eat = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'doner')
     const players = household.doner?.players
     const { doner, ate } = players?.[user._id] ?? {}
     if (!doner) throw new ConvexError('You have no döner.')
@@ -173,7 +173,7 @@ export const eat = mutation({
 export const give = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'doner')
     const players = household.doner?.players
     const doner = players?.[user._id]?.doner
     if (!doner) throw new ConvexError('You have no döner.')

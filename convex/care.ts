@@ -304,7 +304,7 @@ export async function leaveUpsetPetAlone(
 
 async function takePetOffLap(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   user: Pick<Resident, '_id' | 'name' | 'shift'>,
   gotUp: boolean,
 ) {
@@ -329,7 +329,7 @@ async function takePetOffLap(
 export const leaveLap = mutation({
   args: { gotUp: v.boolean() },
   handler: async (ctx, { gotUp }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'players')
     await takePetOffLap(ctx, household, user, gotUp)
     return null
   },

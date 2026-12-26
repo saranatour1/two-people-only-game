@@ -15,15 +15,13 @@ import { residentsOf } from './lib/residents'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
-type Home = Pick<Household, '_id' | '_creationTime' | 'insurance'>
-
 const patchInsured = (
   ctx: MutationCtx,
   household: Pick<Household, '_id'>,
   userId: Id<'users'>,
   change: (insured: Insured) => Partial<Insured>,
 ) =>
-  patchHousehold(ctx, household, ({ insurance }) => {
+  patchHousehold(ctx, household, 'insurance', ({ insurance }) => {
     const insured = insurance?.players?.[userId] ?? {}
     return {
       insurance: {
@@ -36,7 +34,10 @@ const patchInsured = (
     }
   })
 
-function insuredIn(household: Home, userId: Id<'users'>) {
+function insuredIn(
+  household: Household<'insurance' | 'players'>,
+  userId: Id<'users'>,
+) {
   const insured = household.insurance?.players?.[userId] ?? {}
   const card = rules.cardOf(insured, household._creationTime)
   const phase = rules.phaseOf(
@@ -48,11 +49,16 @@ function insuredIn(household: Home, userId: Id<'users'>) {
 
 export const hooks: Hooks<'insurance'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'insurance',
+      'players',
+    )
     if (!household) return undefined
     const { insured, card } = insuredIn(household, userId)
     const { burst: _, ...kept } = insured
-    await patchHousehold(ctx, household, ({ insurance }) => {
+    await patchHousehold(ctx, household, 'insurance', ({ insurance }) => {
       const { [userId]: __, ...players } = insurance?.players ?? {}
       return { insurance: { ...insurance, players } }
     })
@@ -64,7 +70,7 @@ export const hooks: Hooks<'insurance'> = {
 }
 
 async function requireMailbox(ctx: MutationCtx) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'insurance')
   if (caller.user.spot?.place !== 'stairs')
     throw new ConvexError('The mailbox is out on the landing.')
   return caller
@@ -83,7 +89,11 @@ export const readLetter = mutation({
   },
 })
 
-function requireWanted(household: Home, userId: Id<'users'>, name: string) {
+function requireWanted(
+  household: Household<'insurance' | 'players'>,
+  userId: Id<'users'>,
+  name: string,
+) {
   const { phase } = insuredIn(household, userId)
   if (phase !== 'photo')
     throw new ConvexError(`Nobody has asked for a photo of ${name}.`)
@@ -92,7 +102,7 @@ function requireWanted(household: Home, userId: Id<'users'>, name: string) {
 export const takePhotos = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'insurance')
     const partner = (await residentsOf(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
@@ -123,7 +133,7 @@ export const takePhotos = mutation({
 export const sendPhoto = mutation({
   args: { shot: rules.shotValidator },
   handler: async (ctx, { shot }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'insurance')
     const found = Object.entries(household.insurance?.players ?? {}).find(
       ([, { burst }]) => burst?.by === user._id && burst.shots.includes(shot),
     )
@@ -149,7 +159,7 @@ export const sendPhoto = mutation({
 export const takeSelfie = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'insurance')
     requireWanted(household, user._id, 'you')
     if (!user.spot || user.spot.place !== 'flat')
       throw new ConvexError('The white wardrobe is in the flat.')
@@ -195,7 +205,7 @@ export const openCard = mutation({
 export const seeDoctor = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'insurance')
     if (!user.spot || !rules.isAtPractice(user.spot))
       throw new ConvexError('The practice is on Marktstraße.')
     const now = Date.now()

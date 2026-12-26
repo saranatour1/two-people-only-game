@@ -96,7 +96,7 @@ export const inspect = internalMutation({
   args: { householdId: v.id('households'), checkAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, checkAt }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'players')
     const { trash } = household ?? {}
     if (!household || trash?.checkAt !== checkAt || !trash.wrong?.length)
       return null

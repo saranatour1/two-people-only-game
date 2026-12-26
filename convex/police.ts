@@ -59,9 +59,14 @@ async function patchPolice(
   householdId: Id<'households'>,
   change: (police: PoliceHome) => Partial<PoliceHome>,
 ) {
-  await patchHousehold(ctx, { _id: householdId }, ({ police = {} }) => ({
-    police: { ...police, ...change(police) },
-  }))
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    'police',
+    ({ police = {} }) => ({
+      police: { ...police, ...change(police) },
+    }),
+  )
 }
 
 export async function patchCrook(
@@ -81,7 +86,7 @@ const tell = (ctx: MutationCtx, who: Resident, text: string) =>
   patchCrook(ctx, who, () => ({ news: { text, at: Date.now() } }))
 
 async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'police')
   const who = { userId: caller.user._id, householdId: caller.household._id }
   const now = Date.now()
   const done = caller.household.police?.players?.[who.userId]?.done
@@ -92,7 +97,7 @@ async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
 
 export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   await offend(ctx, who.userId, kind)
-  const home = await getHousehold(ctx, who.householdId)
+  const home = await getHousehold(ctx, who.householdId, 'players')
   const offences = home?.players?.[who.userId]?.offences
   if (heatOf(offences, Date.now()) >= VISIT_FROM_POINTS)
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
@@ -108,7 +113,10 @@ export async function reportFishing(
   await commit(ctx, who, kind)
 }
 
-export function canReport(household: Household, userId: Id<'users'>): boolean {
+export function canReport(
+  household: Household<'players' | 'police'>,
+  userId: Id<'users'>,
+): boolean {
   const offences = household.players?.[userId]?.offences
   return (
     hasArrived(household, 'police') &&
@@ -123,7 +131,12 @@ export { tell as tellPlayer }
 
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
   const user = await playerOf(ctx, who.userId)
-  const household = await getHousehold(ctx, who.householdId)
+  const household = await getHousehold(
+    ctx,
+    who.householdId,
+    'police',
+    'players',
+  )
   if (!household || !user?.online || user.householdId !== household._id)
     return false
   const now = Date.now()
@@ -190,7 +203,7 @@ export const giveUp = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'police', 'players')
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
     const suspect = await playerOf(ctx, visit.suspect)
@@ -239,7 +252,7 @@ export const giveUp = internalMutation({
 })
 
 async function requireVisit(ctx: MutationCtx, at: number) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'police')
   const visit = caller.household.police?.visit
   if (visit?.at !== at) throw new ConvexError('They have left.')
   const who = { userId: caller.user._id, householdId: caller.household._id }
@@ -511,7 +524,7 @@ export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId, 'bath')
+    const household = await getHousehold(ctx, householdId, 'bath', 'police')
     const music = household?.police?.music
     if (!household || music?.at !== at) return null
     const quiet = isQuietTime(at)
@@ -547,7 +560,7 @@ export const fetchCaretaker = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'police')
     if (household?.police?.music?.at === at)
       await complainAboutMusic(ctx, household)
     return null
@@ -555,7 +568,7 @@ export const fetchCaretaker = internalMutation({
 })
 
 async function requirePrisoner(ctx: MutationCtx) {
-  const { user, household } = await requireHousehold(ctx)
+  const { user, household } = await requireHousehold(ctx, 'players', 'police')
   const { state, until } = doingOf(user, household, Date.now())
   if (state !== 'jail' || !until) throw new ConvexError('You are free. Go.')
   const who = { userId: user._id, householdId: household._id }
@@ -653,7 +666,7 @@ export const hooks: Hooks<'police'> = {
     return false
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const home = await getHousehold(ctx, householdId)
+    const home = await getHousehold(ctx, householdId, 'police')
     const { visit, music, players } = home?.police ?? {}
     const { [userId]: leaver, ...staying } = players ?? {}
     await patchPolice(ctx, householdId, () => ({

@@ -130,7 +130,7 @@ async function requirePartner(
 
 async function requireNearby(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   user: Spotted,
 ) {
   const partner = await requirePartner(ctx, household, user._id)
@@ -293,7 +293,7 @@ export const actOutAtPet = mutation({
 
 function notices(
   player: Player & Spotted,
-  household: Household,
+  household: Household<'players'>,
   places: ReadonlyArray<string>,
 ) {
   const { state } = doingOf(player, household, Date.now())

@@ -80,7 +80,9 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
     ({ householdId, lit }) => lit && householdId !== mine,
   )
   const households = await Promise.all(
-    litNeighbours.map(({ householdId }) => getHousehold(ctx, householdId)),
+    litNeighbours.map(({ householdId }) =>
+      getHousehold(ctx, householdId, 'players'),
+    ),
   )
   const now = Date.now()
   const people = await Promise.all(

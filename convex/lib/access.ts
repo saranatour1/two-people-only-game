@@ -48,7 +48,11 @@ export async function requireHome<Read extends PartName = never>(
   ctx: MutationCtx,
   ...parts: Array<Read>
 ) {
-  const caller = await requireHousehold(ctx, ...parts)
+  const caller = await requireHousehold<Read | 'players'>(
+    ctx,
+    'players',
+    ...parts,
+  )
   const { state } = doingOf(caller.user, caller.household, Date.now())
   if (state !== 'free') throw new ConvexError(REFUSALS[state])
   return caller

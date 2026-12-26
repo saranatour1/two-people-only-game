@@ -106,7 +106,7 @@ const STARTS: Record<TroubleKind, string> = {
 
 export const hooks: Hooks<'trouble'> = {
   event: async (ctx, { householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'police')
     if (!household) return false
     const { now, bike, last } = household.trouble ?? {}
     const kind = nextKind(
@@ -138,7 +138,7 @@ async function open(
 
 export async function complainAboutMusic(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'police'>,
 ) {
   if (household.trouble?.now || household.police?.visit) return
   await open(ctx, household, beginAboutMusic(crypto.randomUUID(), Date.now()))
@@ -184,7 +184,7 @@ async function start(
   )
 }
 
-async function someoneCould(ctx: MutationCtx, household: Household) {
+async function someoneCould(ctx: MutationCtx, household: Household<'players'>) {
   const now = Date.now()
   return (await playersIn(ctx, household._id)).some(
     (one) => one.online && doingOf(one, household, now).state === 'free',
@@ -195,7 +195,7 @@ export const lastCall = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'players')
     const now = household?.trouble?.now
     if (!household || now?.id !== id) return null
     const wasThere = await someoneCould(ctx, household)
@@ -216,7 +216,7 @@ export const expire = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, id, wasThere }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'players')
     const now = household?.trouble?.now
     if (!household || now?.id !== id) return null
     const fair = wasThere && (await someoneCould(ctx, household))

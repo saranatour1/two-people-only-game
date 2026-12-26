@@ -26,7 +26,7 @@ export async function carAt(
 export const take = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'drinks')
     const { parked = rules.FIRST_PARKING, driver } = household.driving ?? {}
     const { spot } = user
     if (

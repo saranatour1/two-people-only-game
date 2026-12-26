@@ -24,33 +24,39 @@ async function moveTimes(
     energy: (at: number, until: number) => number
   },
 ) {
-  await patchHousehold(ctx, { _id: householdId }, (house) => {
-    const { needs, care, sleep, players } = house
-    const { food, fun } = needs
-    const sleepers = Object.entries(sleep?.players ?? {}).map(([id, one]) => {
-      const { energy } = one
-      if (!energy) return [id, one]
-      const until = players?.[id as Id<'users'>]?.asleepSince ?? now
-      const at = move.energy(energy.at, until)
-      return [id, { ...one, energy: { ...energy, at } }]
-    })
-    return {
-      clock: {},
-      needs: {
-        food: { ...food, at: move.hours(food.at) },
-        fun: { ...fun, at: move.hours(fun.at) },
-      },
-      ...(care?.affection && {
-        care: {
-          ...care,
-          affection: { ...care.affection, at: move.hours(care.affection.at) },
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    'sleep',
+    'players',
+    (house) => {
+      const { needs, care, sleep, players } = house
+      const { food, fun } = needs
+      const sleepers = Object.entries(sleep?.players ?? {}).map(([id, one]) => {
+        const { energy } = one
+        if (!energy) return [id, one]
+        const until = players?.[id as Id<'users'>]?.asleepSince ?? now
+        const at = move.energy(energy.at, until)
+        return [id, { ...one, energy: { ...energy, at } }]
+      })
+      return {
+        clock: {},
+        needs: {
+          food: { ...food, at: move.hours(food.at) },
+          fun: { ...fun, at: move.hours(fun.at) },
         },
-      }),
-      ...(sleep && {
-        sleep: { ...sleep, players: Object.fromEntries(sleepers) },
-      }),
-    }
-  })
+        ...(care?.affection && {
+          care: {
+            ...care,
+            affection: { ...care.affection, at: move.hours(care.affection.at) },
+          },
+        }),
+        ...(sleep && {
+          sleep: { ...sleep, players: Object.fromEntries(sleepers) },
+        }),
+      }
+    },
+  )
   const house = (await getHousehold(ctx, householdId))!
   for (const name of NEEDS) {
     const need = house.needs[name]

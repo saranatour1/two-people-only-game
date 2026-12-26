@@ -51,7 +51,7 @@ export const letIn = mutation({
     const theirs =
       knock &&
       rules.isWaiting(knock, now) &&
-      (await getHousehold(ctx, knock.householdId))
+      (await getHousehold(ctx, knock.householdId, 'players'))
     const { flat } = household
     if (!theirs || flat === undefined || theirs.building !== household.building)
       throw new ConvexError('They have gone.')
@@ -151,7 +151,7 @@ export const greet = mutation({
 })
 
 async function requireHungryGuest(ctx: MutationCtx) {
-  const { user, household } = await requireHome(ctx)
+  const { user, household } = await requireHome(ctx, 'doner')
   const visit = household.visits?.out?.[user._id]
   const host = visit && (await getHousehold(ctx, visit.householdId))
   if (
@@ -215,14 +215,14 @@ async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const user = userId && (await userOf(ctx, userId))
   const mine =
     user && user.householdId
-      ? await getHousehold(ctx, user.householdId, 'bath')
+      ? await getHousehold(ctx, user.householdId, 'bath', 'players')
       : null
   if (!userId || mine?.building === undefined) return null
   if (mine.flat === flat) return { host: mine, mine, isGuest: false }
   const visit = mine.visits?.out?.[userId]
   const host =
     visit?.flat === flat
-      ? await getHousehold(ctx, visit.householdId, 'bath')
+      ? await getHousehold(ctx, visit.householdId, 'bath', 'players')
       : null
   return host && rules.isGuest(host.visits, userId)
     ? { host, mine, isGuest: true }

@@ -16,13 +16,13 @@ const setDrinker = (
   { userId, householdId }: Resident,
   drinker: rules.Drinker,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ drinks }) => ({
+  patchHousehold(ctx, { _id: householdId }, 'drinks', ({ drinks }) => ({
     drinks: { players: { ...drinks?.players, [userId]: drinker } },
   }))
 
 export const hooks: Hooks<'drinks'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'drinks')
     const { [userId]: drinker, ...players } = household?.drinks?.players ?? {}
     if (!drinker) return undefined
     await patchHousehold(ctx, { _id: householdId }, { drinks: { players } })
@@ -36,7 +36,7 @@ export const hooks: Hooks<'drinks'> = {
 export const order = mutation({
   args: { drink: v.union(...rules.DRINK_IDS.map((id) => v.literal(id))) },
   handler: async (ctx, { drink }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'drinks')
     const { spot } = user
     const { x, z, name: pub, enough } = rules.PUB
     if (
@@ -70,7 +70,7 @@ export const order = mutation({
 export const drink = mutation({
   args: { drink: v.string() },
   handler: async (ctx, { drink: id }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'drinks')
     if (!rules.isBottled(id)) throw new ConvexError('You cannot drink that.')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')

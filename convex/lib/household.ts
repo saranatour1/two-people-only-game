@@ -85,7 +85,7 @@ export const readNamed = async (
   ctx: QueryCtx,
   householdId: HouseholdId,
   names: ReadonlyArray<string>,
-): Promise<Household | null> =>
+): Promise<(Household & Partial<WholeHousehold>) | null> =>
   await getHousehold(ctx, householdId, ...names.filter(isPart))
 
 export async function householdsIn<Read extends PartName = never>(

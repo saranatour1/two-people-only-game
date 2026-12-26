@@ -233,7 +233,7 @@ export const hooks: Hooks<'tax'> = {
 
 async function partnerOf(
   ctx: MutationCtx,
-  household: Home,
+  household: Household<'players'>,
   userId: Id<'users'>,
 ) {
   const residents = await playersIn(ctx, household._id)
@@ -413,7 +413,7 @@ function requireQuestion({ tax }: Home, index: number) {
 export const answer = mutation({
   args: { index: v.number(), says: v.number() },
   handler: async (ctx, { index, says }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'police')
     const { sent, question } = requireQuestion(household, index)
     if (user.spot?.place !== 'flat')
       throw new ConvexError('She is in your living room. You are not.')

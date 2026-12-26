@@ -37,7 +37,7 @@ export const due = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'players')
     if (household?.nextEventAt !== at) return null
     const here = (await playersIn(ctx, householdId)).filter((one) => one.online)
     if (here.length === 0) return null

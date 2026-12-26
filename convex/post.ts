@@ -17,7 +17,7 @@ import type { Household } from './lib/household'
 
 export async function missed(
   ctx: MutationCtx,
-  household: Household,
+  household: Household<'players'>,
   id: string,
   itemIds: ReadonlyArray<string>,
 ): Promise<boolean> {
