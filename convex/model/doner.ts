@@ -12,7 +12,7 @@ import { heal } from '../lib/players'
 import { partnerWithin } from '../lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import type { Spotted } from '../lib/coordinates'
 import { getHousehold, partPatcher, patchHousehold } from '../lib/household'
 import type { Household, WholeHousehold } from '../lib/household'
@@ -168,6 +168,5 @@ const give = mutation({
 export const view = homeView((home) => {
   return home.doner ?? {}
 })
-const current = homeQuery(view)
 
-export const donerApi = { order, eat, give, current }
+export const donerApi = { order, eat, give }

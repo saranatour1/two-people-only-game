@@ -1,7 +1,6 @@
 import { walkiesApi } from '../model/walkies'
 
 export const {
-  current,
   start,
   comeHome,
   answer,

@@ -1,7 +1,6 @@
 import { angerApi } from '../model/anger'
 
 export const {
-  current,
   getAngry,
   sulk,
   actOutAtPet,

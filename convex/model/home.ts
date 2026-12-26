@@ -1,4 +1,3 @@
-import { v } from 'convex/values'
 import type { Id } from '../_generated/dataModel'
 import { view as air } from './air'
 import { view as anger } from './anger'
@@ -34,8 +33,6 @@ import { view as trouble } from './trouble'
 import { view as visits } from './visits'
 import { view as walkies } from './walkies'
 import type { Home } from '../lib/homeView'
-import { homeOf } from '../lib/homeView'
-import { query } from '../lib/functions'
 
 export const viewsOf = (home: Home, userId: Id<'users'>) => ({
   air: air(home, userId),
@@ -73,15 +70,3 @@ export const viewsOf = (home: Home, userId: Id<'users'>) => ({
   visits: visits(home, userId),
   walkies: walkies(home, userId),
 })
-
-const current = query({
-  args: { householdId: v.id('households') },
-  handler: async (ctx, { householdId }) => {
-    const mine = await homeOf(ctx, householdId)
-    if (!mine) return null
-    const { home, userId } = mine
-    return viewsOf(home, userId)
-  },
-})
-
-export const homeApi = { current }

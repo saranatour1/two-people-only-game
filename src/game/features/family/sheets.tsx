@@ -1,6 +1,5 @@
 import { cn } from 'cn'
 import { useMutation } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import type { ReactNode } from 'react'
 import { api } from '~/lib/api'
 import { RING, TAKE_HOME, taxClassOf } from '../../../../convex/lib/family'
@@ -8,10 +7,11 @@ import type { Ask, TaxClass } from '../../../../convex/lib/family'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
 import type { FeatureGame } from '../feature'
+import type { Views } from '../../memory'
 import { Button } from '~/components/ui/button'
 import { formatMoney } from '~/lib/format'
 
-type News = NonNullable<FunctionReturnType<typeof api.family.current>>
+type News = NonNullable<Views['family']>
 
 const CLASS_IS: Record<TaxClass, string> = {
   I: 'single',

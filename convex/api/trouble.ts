@@ -1,7 +1,6 @@
 import { troubleApi } from '../model/trouble'
 
 export const {
-  current,
   pickUpWallet,
   settleWallet,
   turnOffWater,

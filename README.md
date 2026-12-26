@@ -310,7 +310,7 @@ The BKK Heidschnucke, which is made up, and its health insurance cards. They exp
 
 - **Everything follows from times** that are stored: when the card expires, when the letter was read, when the photo was sent. `phaseOf` in `convex/lib/insurance.ts` turns them into the next step, so nothing has to run. A card lasts three days, and the first one 40 minutes.
 - **The post** comes to your mailbox on the landing. Other features can use it too: spread `mailboxOf(flat)` from `world/levels.ts` into a spot, and a letter sticks out for as long as the spot is there.
-- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `current` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
+- **The photo** is taken in front of the white wardrobe. Your partner gets three and picks which one is sent. You find out when you open the envelope: `view` never returns a photo that is still on its way. The self-timer works alone, and never picks a good one.
 - **How you stand counts.** Whoever laughs, dances or turns around in front of the camera is among the three like that. See `posedAs`.
 - **The doctor** heals for free with a valid card and pays a bonus for one check-up per card. Without one it costs €25, which you get back with a new card within the hour. Nothing else happens to anyone with an expired card.
 - **To add a photo**, add it to `shotValidator` and `SHOTS` in `convex/lib/insurance.ts`, and how it is taken to `SETUPS` in `photo.tsx`.
@@ -539,7 +539,7 @@ Ring at a neighbour's door, and if they let you in you can look around, meet the
 - **Food:** something out of the fridge or the cupboard that needs no cooking, or a portion that is on the table. It is gone for the hosts, whose diary says so. Then the guest is full, as after a döner.
 - **The pet** can be stroked, and shows what it thinks of that. It does not love anybody more or less for it.
 - **It ends** when the guest leaves, when a host says goodbye at the front door, a few seconds after the last host has gone, or when the guest reloads the page or goes offline.
-- **Who may see what** is in `convex/model/visits.ts`, where `insideOf` guards every query. The rules are in `convex/lib/visits.ts`, and what a flat stores is `households.visits`.
+- **Who may see what** is in `convex/lib/visiting.ts`, where `flatOpenToCaller` guards every query. The rules are in `convex/lib/visits.ts`, and what a flat stores is `households.visits`.
 
 ### Walkies
 

@@ -13,6 +13,7 @@ import { CAR_DOOR_REACH_M as CAR_DOOR } from '../lib/driving'
 import { activityOf } from '../lib/activities'
 import type { Hooks, Resident } from '../lib/features'
 import { internalMutation, mutation, query } from '../lib/functions'
+import { writerOf } from '../lib/diary'
 import { logEvent } from '../lib/house'
 import { carAt } from './driving'
 import { heal, patchPlayer } from '../lib/players'
@@ -22,7 +23,7 @@ import * as rules from '../lib/sleep'
 import { BEGIN_MS } from '../lib/sleepwalk'
 import { onlineOf } from '../lib/online'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playerOf, playersIn } from '../lib/users'
 import type { User } from '../lib/users'
 import { getHousehold, patchHousehold } from '../lib/household'
@@ -473,7 +474,6 @@ export const view = homeView((home) => {
     gnomes: sleep?.gnomes ?? 0,
   }
 })
-const current = homeQuery(view)
 
 const meanwhile = query({
   args: { householdId: v.id('households') },
@@ -503,12 +503,14 @@ const meanwhile = query({
       .order('desc')
       .take(100)
     return events
-      .filter(
-        ({ by, kind }) =>
-          by &&
-          (by !== userId || kind === 'sleepwalk') &&
-          !QUIET.includes(kind ?? ''),
-      )
+      .filter((line) => {
+        const writerId = writerOf(line)
+        return (
+          writerId &&
+          (writerId !== userId || line.kind === 'sleepwalk') &&
+          !QUIET.includes(line.kind ?? '')
+        )
+      })
       .slice(0, MAX_LINES)
       .reverse()
       .map(({ _id, text, kind, money }) => ({ _id, text, kind, money }))
@@ -526,6 +528,5 @@ export const sleepApi = {
   cashIn,
   pickUp,
   openPile,
-  current,
   meanwhile,
 }

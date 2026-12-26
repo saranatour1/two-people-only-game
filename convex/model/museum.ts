@@ -7,7 +7,7 @@ import { requireHome, requireOpen } from '../lib/access'
 import { doingOf } from '../lib/doing'
 import type { Hooks } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import * as rules from '../lib/museum'
 import { residentsOf } from '../lib/residents'
@@ -42,7 +42,6 @@ const foundPawn = (household: Household<'people'>) =>
 export const view = homeView((home) => {
   return { ...home.museum, foundPawn: foundPawn(home) }
 })
-const current = homeQuery(view)
 
 const enter = mutation({
   args: {},
@@ -265,7 +264,6 @@ export const deskPlays = internalMutation({
 })
 
 export const museumApi = {
-  current,
   enter,
   wind,
   write,

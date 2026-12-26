@@ -5,7 +5,7 @@ import { api } from '~/lib/api'
 import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
-import type { Current } from './memory'
+import type { Current, Views } from './memory'
 import { runningVersion } from './new-version'
 import { drawPet } from './pet-drawn'
 
@@ -70,7 +70,6 @@ export function showAtOnce(
   if (now) store.setQuery(api.game.current, {}, { ...now, ...change(now) })
 }
 
-type Views = NonNullable<Current['views']>
 export const showInView = <Name extends keyof Views>(
   store: OptimisticLocalStore,
   name: Name,

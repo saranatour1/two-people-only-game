@@ -1,7 +1,6 @@
 import { obsessionsApi } from '../model/obsessions'
 
 export const {
-  current,
   board,
   choose,
   takeFind,

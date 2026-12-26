@@ -15,7 +15,7 @@ import { petPlace, requirePet, washOf } from '../lib/pet'
 import { findPetLook } from '../lib/petLooks'
 import { jobDone } from './settle'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import type { User } from '../lib/users'
 import { partPatcher, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
@@ -80,7 +80,6 @@ export const view = homeView((home, userId) => {
     bumped: bumped?.includes(userId) ?? false,
   }
 })
-const current = homeQuery(view)
 
 const start = mutation({
   args: {},
@@ -268,4 +267,4 @@ const stop = mutation({
   },
 })
 
-export const bathApi = { current, start, wash, bump, fetch, stop }
+export const bathApi = { start, wash, bump, fetch, stop }

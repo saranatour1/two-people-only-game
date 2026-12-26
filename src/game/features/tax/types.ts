@@ -1,5 +1,4 @@
-import type { FunctionReturnType } from 'convex/server'
-import type { api } from '~/lib/api'
+import type { Views } from '../../memory'
 
-export type TaxYear = NonNullable<FunctionReturnType<typeof api.tax.current>>
+export type TaxYear = NonNullable<Views['tax']>
 export type Sent = NonNullable<TaxYear['sent']>

@@ -17,7 +17,7 @@ import { residentsOf } from '../lib/residents'
 import { energyLevel } from '../lib/sleep'
 import { lieDown, rest } from './sleep'
 import { addTrash } from './trash'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import { playersIn, usersIn } from '../lib/users'
 import type { User } from '../lib/users'
 import {
@@ -571,7 +571,6 @@ export const view = homeView((household, userId) => {
     coinAt: coinAt ?? 0,
   }
 })
-const current = homeQuery(view)
 
 export const hooks: Hooks<'death'> = {
   healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),
@@ -626,5 +625,4 @@ export const deathApi = {
   takeCoin,
   meetTrain,
   getUp,
-  current,
 }

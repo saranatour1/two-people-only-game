@@ -1,5 +1,4 @@
 import { useMutation } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import {
@@ -28,6 +27,7 @@ import { holdOf, lapOf } from './lap'
 import { purr, ring } from './sounds'
 import { Stroking } from './stroking'
 import { useHome } from '../../use-home'
+import type { Views } from '../../memory'
 
 const CloseUp = lazy(() => import('./close-up'))
 const Hands = lazy(() => import('./hands'))
@@ -211,7 +211,7 @@ export function useCare(game: FeatureGame | null): Additions | null {
   }
 }
 
-type Care = FunctionReturnType<typeof api.care.current>
+type Care = Views['care'] | null
 
 function useFeelings(care: Care, cross: boolean, isCat: boolean) {
   const [felt, setFelt] = useState<Bond>(null)

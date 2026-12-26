@@ -10,7 +10,7 @@ import { heal } from '../lib/players'
 import { partnerWithin } from '../lib/residents'
 import * as rules from '../lib/tiergarten'
 import { refresh } from './sleep'
-import { homeQuery, homeView } from '../lib/homeView'
+import { homeView } from '../lib/homeView'
 import type { Spotted } from '../lib/coordinates'
 import { getHousehold, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
@@ -116,6 +116,5 @@ const breathe = mutation({
 export const view = homeView((home, userId) => {
   return home.tiergarten?.rests?.[userId] ?? null
 })
-const current = homeQuery(view)
 
-export const tiergartenApi = { sitDown, breathe, current }
+export const tiergartenApi = { sitDown, breathe }

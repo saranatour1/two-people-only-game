@@ -1,7 +1,6 @@
 import { careApi } from '../model/care'
 
 export const {
-  current,
   hold,
   beckon,
   stroke,
