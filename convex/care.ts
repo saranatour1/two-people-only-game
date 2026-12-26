@@ -57,9 +57,11 @@ import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { SOOTHES, annoyedBy, soothed } from './lib/petAnger'
 import { isBig } from './lib/petLooks'
-import { usersIn } from './lib/residents'
 import { trickValidator, trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
+import { playerOf, shiftOf, usersIn } from './lib/users'
+import type { Player as Resident } from './lib/users'
+import type { Spotted } from './lib/sessions'
 
 const DEED_FOR_FEELING = {
   loves: 'stroked',
@@ -98,7 +100,7 @@ const isOnLapOf = (household: Doc<'households'>, userId: Id<'users'>) => {
   return petAt.at === 'lap' && petAt.userId === userId
 }
 
-const isOnBoth = (household: Doc<'households'>, user: Doc<'users'>) =>
+const isOnBoth = (household: Doc<'households'>, user: Spotted) =>
   petPlace(household).at === 'lap' &&
   isBig(household.look) &&
   sitsOnSofa(user.spot)
@@ -275,7 +277,7 @@ export const climb = mutation({
     const petAt = petPlace(household)
     if (petAt.at === 'lap') {
       if (petAt.userId === user._id) return false
-      const holder = await ctx.db.get('users', petAt.userId)
+      const holder = await playerOf(ctx, petAt.userId)
       const sits =
         holder?.householdId === household._id &&
         holder.online &&
@@ -341,7 +343,7 @@ export async function leaveUpsetPetAlone(
 async function takePetOffLap(
   ctx: MutationCtx,
   household: Doc<'households'>,
-  user: Doc<'users'>,
+  user: Pick<Resident, '_id' | 'name' | 'shift'>,
   gotUp: boolean,
 ) {
   if (!isOnLapOf(household, user._id)) return
@@ -397,7 +399,7 @@ export const come = mutation({
     await patchMine(ctx, household, user._id, () => ({ call: undefined }))
     await takePetOffLap(ctx, household, user, true)
     await ctx.runMutation(api.house.startShift, { shiftId: call.shiftId })
-    const shift = (await ctx.db.get('users', user._id))?.shift
+    const shift = await shiftOf(ctx, user._id)
     if (shift && !call.caught)
       await ctx.scheduler.runAt(shift.endsAt - 1_000, internal.care.came, {
         householdId: household._id,
@@ -416,7 +418,7 @@ export const came = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, userId, endsAt }) => {
-    const user = await ctx.db.get('users', userId)
+    const user = await playerOf(ctx, userId)
     if (user?.householdId !== householdId || user.shift?.endsAt !== endsAt)
       return null
     await patchMine(ctx, { _id: householdId }, userId, ({ trust }) => ({

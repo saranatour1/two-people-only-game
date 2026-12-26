@@ -27,7 +27,7 @@ import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { FOOD, eatenFrom, stockOf, withStock } from './lib/kitchen'
-import { blobLook, lookValidator } from './lib/look'
+import { lookValidator } from './lib/look'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { heal } from './lib/players'
@@ -36,6 +36,7 @@ import { leftWhenEaten } from './lib/trash'
 import * as rules from './lib/visits'
 import { endVisit, patchVisits, sendAllOut } from './lib/visiting'
 import { stepOf } from './lib/sessions'
+import { lookOf, playerOf, userOf } from './lib/users'
 import { goingValidator, needValidator, spotValidator } from './schema'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
@@ -240,7 +241,7 @@ export const dine = mutation({
 
 async function flatOpenToCaller(ctx: QueryCtx, flat: number) {
   const userId = await getAuthUserId(ctx)
-  const user = userId && (await ctx.db.get('users', userId))
+  const user = userId && (await userOf(ctx, userId))
   const mine =
     user && user.householdId
       ? await ctx.db.get('households', user.householdId)
@@ -292,7 +293,7 @@ export const people = query({
     const now = Date.now()
     const hosts = await Promise.all(
       residents.map(async (userId, resident) => {
-        const user = await ctx.db.get('users', userId)
+        const user = await playerOf(ctx, userId)
         if (!user) return []
         const { state } = doingOf(user, inside.host, now)
         if (state !== 'free' && state !== 'asleep') return []
@@ -301,7 +302,7 @@ export const people = query({
             userId,
             flat,
             resident,
-            look: blobLook(user.look),
+            look: await lookOf(ctx, userId),
             isHost: true,
             inBed: state === 'asleep' || !user.online,
           },
@@ -310,7 +311,7 @@ export const people = query({
     )
     const visitors = await Promise.all(
       guests.map(async ({ userId, householdId, flat }) => {
-        const user = await ctx.db.get('users', userId)
+        const user = await playerOf(ctx, userId)
         const home = await ctx.db.get('households', householdId)
         if (!user?.online || !home) return []
         return [
@@ -318,7 +319,7 @@ export const people = query({
             userId,
             flat,
             resident: Math.max(0, home.residents?.indexOf(userId) ?? 0),
-            look: blobLook(user.look),
+            look: await lookOf(ctx, userId),
             isHost: false,
             inBed: false,
           },

@@ -42,12 +42,12 @@ import {
 import { TOLD_ON_NOTE } from './lib/witnesses'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
-import { usersIn } from './lib/residents'
 import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
 import { complainAboutMusic } from './trouble'
-import { playerWithSpot, presenceOf } from './lib/sessions'
+import { presenceOf } from './lib/sessions'
 import { homeQuery, homeView } from './lib/homeView'
+import { playerOf, playerWithSpot, usersIn } from './lib/users'
 
 const LOOT = FOODS.filter(({ price }) => price <= 12)
 const pick = <T>(list: ReadonlyArray<T>) =>
@@ -124,7 +124,7 @@ export function canReport(
 export { tell as tellPlayer }
 
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
-  const user = await ctx.db.get('users', who.userId)
+  const user = await playerOf(ctx, who.userId)
   const household = await ctx.db.get('households', who.householdId)
   if (!household || !user?.online || user.householdId !== household._id)
     return false
@@ -195,7 +195,7 @@ export const giveUp = internalMutation({
     const household = await ctx.db.get('households', householdId)
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
-    const suspect = await ctx.db.get('users', visit.suspect)
+    const suspect = await playerOf(ctx, visit.suspect)
     const { seenUntil } = await presenceOf(ctx, visit.suspect)
     const leftAt = (seenUntil ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect

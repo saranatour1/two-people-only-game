@@ -3,11 +3,13 @@ import { DAY, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { components } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
+import type { QueryCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { requireUser } from './lib/access'
 import { internalMutation, mutation } from './lib/functions'
-import { blobLook, isWearable, lookValidator } from './lib/look'
+import { isWearable, lookValidator } from './lib/look'
+import { lookOf, shiftOf, storeLook, userOf } from './lib/users'
+import type { User } from './lib/users'
 import { shiftValidator } from './schema'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
@@ -41,11 +43,14 @@ export const meValidator = v.object({
   look: v.union(v.null(), lookValidator),
 })
 
-export const meOf = (user: Doc<'users'>): Infer<typeof meValidator> => ({
-  _id: user._id,
-  householdId: user.householdId ?? null,
-  shift: user.shift ?? null,
-  look: blobLook(user.look),
+export const meOf = async (
+  ctx: QueryCtx,
+  { _id, householdId }: User,
+): Promise<Infer<typeof meValidator>> => ({
+  _id,
+  householdId: householdId ?? null,
+  shift: (await shiftOf(ctx, _id)) ?? null,
+  look: await lookOf(ctx, _id),
 })
 
 export const me = query({
@@ -53,8 +58,8 @@ export const me = query({
   returns: v.union(v.null(), meValidator),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
-    const user = userId && (await ctx.db.get('users', userId))
-    return user ? meOf(user) : null
+    const user = userId && (await userOf(ctx, userId))
+    return user ? await meOf(ctx, user) : null
   },
 })
 
@@ -64,7 +69,7 @@ export const dress = mutation({
   handler: async (ctx, { look }) => {
     const user = await requireUser(ctx)
     if (!isWearable(look)) throw new ConvexError('That does not fit.')
-    await ctx.db.patch('users', user._id, { look })
+    await storeLook(ctx, user._id, look)
     return null
   },
 })

@@ -9,7 +9,6 @@ import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { logEvent, patchHousehold } from './lib/house'
 import { offend } from './lib/players'
-import { usersIn } from './lib/residents'
 import { withFlatsNames } from './lib/people'
 import { findTownsperson } from './lib/townspeople'
 import {
@@ -43,6 +42,7 @@ import {
 } from './lib/trouble'
 import type { StolenBike, Trouble, TroubleKind } from './lib/trouble'
 import { homeQuery, homeView } from './lib/homeView'
+import { playersIn, usersIn } from './lib/users'
 
 type Home = NonNullable<Doc<'households'>['trouble']>
 
@@ -185,7 +185,7 @@ async function start(
 
 async function someoneCould(ctx: MutationCtx, household: Doc<'households'>) {
   const now = Date.now()
-  return (await usersIn(ctx, household._id)).some(
+  return (await playersIn(ctx, household._id)).some(
     (one) => one.online && doingOf(one, household, now).state === 'free',
   )
 }

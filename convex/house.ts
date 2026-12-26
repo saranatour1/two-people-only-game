@@ -31,11 +31,11 @@ import { GRANDMA_RESCUES_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
 import { setShift } from './lib/players'
-import { usersIn } from './lib/residents'
 import { storeSession, withSpot } from './lib/sessions'
 import { MAX_BASKET, receiptLines, receiptText, totalOf } from './lib/store'
 import { withTasteForNewFoods } from './lib/tastes'
 import { LEFT_OF_PET_FOOD } from './lib/trash'
+import { playerOf, playersIn, usersIn } from './lib/users'
 import { missed } from './post'
 import { jobDone } from './settle'
 import { worldTotals } from './stats'
@@ -144,7 +144,7 @@ async function heldByPartner(
   household: Doc<'households'>,
   me: Doc<'users'>['_id'],
 ) {
-  const partner = (await usersIn(ctx, household._id)).find(
+  const partner = (await playersIn(ctx, household._id)).find(
     ({ _id }) => _id !== me,
   )
   if (!partner?.online || partner.shift) return null
@@ -423,7 +423,7 @@ export const finishShift = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { userId, householdId, endsAt }) => {
-    const user = await ctx.db.get('users', userId)
+    const user = await playerOf(ctx, userId)
     if (
       !user?.shift ||
       user.shift.endsAt !== endsAt ||

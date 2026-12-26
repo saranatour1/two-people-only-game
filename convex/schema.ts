@@ -2,6 +2,7 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import * as air from './lib/air'
 import * as anger from './lib/anger'
+import { backedUpValidator } from './lib/backups'
 import { boxValidator } from './lib/box'
 import * as bath from './lib/bath'
 import * as care from './lib/care'
@@ -16,7 +17,7 @@ import * as fishing from './lib/fishing'
 import * as forum from './lib/forum'
 import * as heidepark from './lib/heidepark'
 import * as insurance from './lib/insurance'
-import { storedLookValidator } from './lib/look'
+import { lookValidator, storedLookValidator } from './lib/look'
 import * as museum from './lib/museum'
 import * as kitchen from './lib/kitchen'
 import * as milestones from './lib/milestones'
@@ -80,20 +81,22 @@ export const goingValidator = v.object({
   turn: v.number(),
 })
 
+export const placeValidator = v.union(
+  v.literal('flat'),
+  v.literal('visit'),
+  v.literal('stairs'),
+  v.literal('town'),
+  v.literal('jail'),
+  v.literal('store'),
+  v.literal('permit-office'),
+  v.literal('work-office'),
+  v.literal('museum'),
+  v.literal('museum-up'),
+  v.literal('museum-top'),
+)
+
 export const spotValidator = v.object({
-  place: v.union(
-    v.literal('flat'),
-    v.literal('visit'),
-    v.literal('stairs'),
-    v.literal('town'),
-    v.literal('jail'),
-    v.literal('store'),
-    v.literal('permit-office'),
-    v.literal('work-office'),
-    v.literal('museum'),
-    v.literal('museum-up'),
-    v.literal('museum-top'),
-  ),
+  place: placeValidator,
   x: v.number(),
   z: v.number(),
   turn: v.number(),
@@ -167,6 +170,44 @@ export default defineSchema({
     ),
   }).index('by_householdId', ['householdId']),
 
+  residents: defineTable({
+    userId: v.id('users'),
+    householdId: v.id('households'),
+    chatFrom: v.optional(v.number()),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_householdId', ['householdId']),
+
+  looks: defineTable({ userId: v.id('users'), ...lookValidator.fields }).index(
+    'by_userId',
+    ['userId'],
+  ),
+
+  shifts: defineTable({
+    userId: v.id('users'),
+    ...shiftValidator.fields,
+  }).index('by_userId', ['userId']),
+
+  coordinates: defineTable({
+    userId: v.id('users'),
+    place: placeValidator,
+    x: v.number(),
+    z: v.number(),
+    turn: v.number(),
+    carrying: v.nullable(v.string()),
+    gesture: v.optional(v.string()),
+    gestureCount: v.optional(v.number()),
+    goingAt: v.optional(v.number()),
+    goingX: v.optional(v.number()),
+    goingZ: v.optional(v.number()),
+    goingTurn: v.optional(v.number()),
+  }).index('by_userId_and_place', ['userId', 'place']),
+
+  backups: defineTable({
+    userId: v.id('users'),
+    ...backedUpValidator.fields,
+  }).index('by_userId', ['userId']),
+
   whereabouts: defineTable({
     userId: v.id('users'),
     spot: v.optional(spotValidator),
@@ -208,6 +249,7 @@ export default defineSchema({
     going: v.optional(goingValidator),
     seenUntil: v.optional(v.number()),
     looksAt: v.optional(v.number()),
+    online: v.optional(v.boolean()),
   }).index('by_userId_and_place', ['userId', 'spot.place']),
 
   households: defineTable({

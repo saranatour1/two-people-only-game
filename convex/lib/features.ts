@@ -1,4 +1,4 @@
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import * as air from '../air'
 import * as anger from '../anger'
@@ -26,8 +26,8 @@ import * as trouble from '../trouble'
 import * as walkies from '../walkies'
 import { arrivedIn, isHere } from './arrivals'
 import { isParked } from './parked'
+import type { Keeps } from './users'
 
-export type Keeps = NonNullable<Doc<'users'>['keeps']>
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 
 export type FeatureName =

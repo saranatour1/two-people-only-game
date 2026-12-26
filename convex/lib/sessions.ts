@@ -1,29 +1,70 @@
+import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
+import type { Infer } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
+import type { goingValidator, spotValidator } from '../schema'
 import { doorTo, doorsAround } from './rooms'
 
-type Session = Doc<'sessions'>
-type Presence = Pick<Session, 'spot' | 'going' | 'seenUntil' | 'looksAt'>
-type Spot = NonNullable<Session['spot']>
+type Presence = Pick<Doc<'sessions'>, 'seenUntil' | 'looksAt'>
+type Session = Omit<Doc<'sessions'>, '_id' | '_creationTime' | 'userId'>
+export type Spot = Infer<typeof spotValidator>
+export type Going = Infer<typeof goingValidator>
+export type Spotted = { _id: Id<'users'>; spot?: Spot }
+type Step = { spot: Spot; going: Going | null }
+type Coordinates = Omit<Doc<'coordinates'>, '_id' | '_creationTime'>
 
-const rowOf = async (ctx: QueryCtx, userId: Id<'users'>) =>
-  await ctx.db
-    .query('sessions')
-    .withIndex('by_userId_and_place', (q) => q.eq('userId', userId))
-    .unique()
+const sessionRow = (ctx: QueryCtx, userId: Id<'users'>) =>
+  getOneFrom(ctx.db, 'sessions', 'by_userId_and_place', userId, 'userId')
 
-const whereaboutsRowsOf = async (ctx: QueryCtx, userId: Id<'users'>) =>
-  await ctx.db
-    .query('whereabouts')
-    .withIndex('by_userId_and_place', (q) => q.eq('userId', userId))
-    .take(2)
+const coordinatesRow = (ctx: QueryCtx, userId: Id<'users'>) =>
+  getOneFrom(ctx.db, 'coordinates', 'by_userId_and_place', userId, 'userId')
 
-async function presenceBeforeSessions(
-  ctx: QueryCtx,
+const whereaboutsRows = (ctx: QueryCtx, userId: Id<'users'>) =>
+  getManyFrom(ctx.db, 'whereabouts', 'by_userId_and_place', userId, 'userId')
+
+const asRow = (
   userId: Id<'users'>,
-): Promise<Presence> {
-  const rows = await whereaboutsRowsOf(ctx, userId)
+  { place, x, z, turn, carrying, gesture }: Spot,
+  going: Going | null | undefined,
+): Coordinates => ({
+  userId,
+  place,
+  x,
+  z,
+  turn,
+  carrying,
+  gesture: gesture?.id,
+  gestureCount: gesture?.count,
+  goingAt: going?.at,
+  goingX: going?.x,
+  goingZ: going?.z,
+  goingTurn: going?.turn,
+})
+
+const asStep = (row: Coordinates): Step => {
+  const { place, x, z, turn, carrying, gesture, gestureCount = 0 } = row
+  const { goingAt, goingX = 0, goingZ = 0, goingTurn = 0 } = row
+  return {
+    spot: {
+      place,
+      x,
+      z,
+      turn,
+      carrying,
+      ...(gesture !== undefined && {
+        gesture: { id: gesture, count: gestureCount },
+      }),
+    },
+    going:
+      goingAt === undefined
+        ? null
+        : { at: goingAt, x: goingX, z: goingZ, turn: goingTurn },
+  }
+}
+
+async function beforeSessions(ctx: QueryCtx, userId: Id<'users'>) {
+  const rows = await whereaboutsRows(ctx, userId)
   const place = rows.find(({ spot }) => spot)
   const visit = rows.find(({ spot }) => !spot)
   const user = await ctx.db.get('users', userId)
@@ -35,21 +76,38 @@ async function presenceBeforeSessions(
   }
 }
 
-export const presenceOf = async (
+export async function presenceOf(
   ctx: QueryCtx,
   userId: Id<'users'>,
-): Promise<Presence> =>
-  (await rowOf(ctx, userId)) ?? (await presenceBeforeSessions(ctx, userId))
+): Promise<Presence> {
+  const { seenUntil, looksAt } =
+    (await sessionRow(ctx, userId)) ?? (await beforeSessions(ctx, userId))
+  return { seenUntil, looksAt }
+}
 
-const stepFrom = ({ spot, going }: Presence) =>
-  spot ? { spot, going: going ?? null } : null
+export async function isOnline(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+): Promise<boolean> {
+  const online = (await sessionRow(ctx, userId))?.online
+  return online ?? (await ctx.db.get('users', userId))?.online ?? false
+}
 
-export const stepOf = async (ctx: QueryCtx, userId: Id<'users'>) =>
-  stepFrom(await presenceOf(ctx, userId))
+export async function stepOf(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+): Promise<Step | null> {
+  const row = await coordinatesRow(ctx, userId)
+  if (row) return asStep(row)
+  const { spot, going = null } =
+    (await sessionRow(ctx, userId)) ?? (await beforeSessions(ctx, userId))
+  return spot ? { spot, going } : null
+}
 
 export async function partnerStepOf(
   ctx: QueryCtx,
-  { _id: me, householdId }: Doc<'users'>,
+  me: Id<'users'>,
+  householdId: Id<'households'> | undefined,
 ) {
   const door = householdId && (await doorTo(ctx, householdId))
   const partnerId = door && door.players.find((userId) => userId !== me)
@@ -58,18 +116,18 @@ export async function partnerStepOf(
     : null
 }
 
-export async function withSpot(
+export const withSpot = async <One extends { _id: Id<'users'> }>(
   ctx: MutationCtx,
-  user: Doc<'users'>,
-): Promise<Doc<'users'>> {
-  const { spot } = await presenceOf(ctx, user._id)
-  return { ...user, spot }
-}
+  user: One,
+): Promise<One & Spotted> => ({
+  ...user,
+  spot: (await stepOf(ctx, user._id))?.spot,
+})
 
-export async function seenFromAfar(
+export async function seenFromAfar<One extends { _id: Id<'users'> }>(
   ctx: MutationCtx,
-  users: Array<Doc<'users'>>,
-): Promise<Array<Doc<'users'>>> {
+  users: Array<One>,
+): Promise<Array<One & Spotted>> {
   const spots: Array<Spot | null> = await ctx.runQuery(
     internal.presence.spots,
     { userIds: users.map(({ _id }) => _id) },
@@ -78,38 +136,56 @@ export async function seenFromAfar(
   return users.map((user, at) => ({ ...user, spot: spots[at] ?? undefined }))
 }
 
-export async function playerWithSpot(
-  ctx: MutationCtx,
-  userId: Id<'users'>,
-): Promise<Doc<'users'> | null> {
-  const user = await ctx.db.get('users', userId)
-  return user && (await seenFromAfar(ctx, [user]))[0]
-}
-
 export async function storeSession(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  change: Partial<Presence>,
+  change: Partial<Session>,
 ): Promise<void> {
-  const row = await rowOf(ctx, userId)
+  const row = await sessionRow(ctx, userId)
   if (row) await ctx.db.patch('sessions', row._id, change)
   else
     await ctx.db.insert('sessions', {
-      ...(await presenceBeforeSessions(ctx, userId)),
+      ...(await beforeSessions(ctx, userId)),
       ...change,
       userId,
     })
 }
 
-export async function updateStoredSpot(
+export async function setOnline(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  online: boolean,
+): Promise<void> {
+  await storeSession(ctx, userId, { online })
+  await ctx.db.patch('users', userId, { online })
+}
+
+async function forgetOldSpot(ctx: MutationCtx, userId: Id<'users'>) {
+  const session = await sessionRow(ctx, userId)
+  if (!session || session.spot || session.going)
+    await storeSession(ctx, userId, { spot: undefined, going: undefined })
+}
+
+export async function storeStep(
   ctx: MutationCtx,
   userId: Id<'users'>,
   spot: Spot,
-  going?: Session['going'],
+  going?: Going | null,
+): Promise<void> {
+  if (await updateStoredStep(ctx, userId, spot, going)) return
+  await forgetOldSpot(ctx, userId)
+  await ctx.db.insert('coordinates', asRow(userId, spot, going))
+}
+
+export async function updateStoredStep(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  spot: Spot,
+  going?: Going | null,
 ): Promise<boolean> {
-  const row = await rowOf(ctx, userId)
-  if (!row?.spot) return false
-  await ctx.db.patch('sessions', row._id, { spot, going })
+  const row = await coordinatesRow(ctx, userId)
+  if (!row) return false
+  await ctx.db.patch('coordinates', row._id, asRow(userId, spot, going))
   return true
 }
 
@@ -118,8 +194,10 @@ export async function extendVisit(
   userId: Id<'users'>,
   seenUntil: number,
 ): Promise<boolean> {
-  const row = await rowOf(ctx, userId)
-  if (!row?.spot || (row.seenUntil ?? 0) <= Date.now()) return false
+  const row = await sessionRow(ctx, userId)
+  if (!row || (row.seenUntil ?? 0) <= Date.now()) return false
+  if (!(await getOneFrom(ctx.db, 'residents', 'by_userId', userId)))
+    return false
   await ctx.db.patch('sessions', row._id, { seenUntil })
   return true
 }
@@ -155,31 +233,70 @@ export async function neighboursIn(
     .flatMap(({ players }) => players)
   const found = await Promise.all(
     neighbours.flatMap((userId) =>
-      places.map((place) =>
-        ctx.db
+      places.map(async (place) => {
+        const row = await ctx.db
+          .query('coordinates')
+          .withIndex('by_userId_and_place', (q) =>
+            q.eq('userId', userId).eq('place', place),
+          )
+          .unique()
+        if (row) return { userId, ...asStep(row) }
+        const old = await ctx.db
           .query('sessions')
           .withIndex('by_userId_and_place', (q) =>
             q.eq('userId', userId).eq('spot.place', place),
           )
-          .unique(),
-      ),
+          .unique()
+        return old?.spot
+          ? { userId, spot: old.spot, going: old.going ?? null }
+          : null
+      }),
     ),
   )
-  return found.filter((session) => session !== null)
+  return found.filter((step) => step !== null)
 }
 
-export const forgetSpot = (ctx: MutationCtx, userId: Id<'users'>) =>
-  storeSession(ctx, userId, {
-    spot: undefined,
-    going: undefined,
-  })
+export async function forgetSpot(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  const row = await coordinatesRow(ctx, userId)
+  if (row) await ctx.db.delete('coordinates', row._id)
+  await forgetOldSpot(ctx, userId)
+}
 
 export async function forgetSession(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<void> {
-  const row = await rowOf(ctx, userId)
-  if (row) await ctx.db.delete('sessions', row._id)
-  for (const old of await whereaboutsRowsOf(ctx, userId))
+  const coordinates = await coordinatesRow(ctx, userId)
+  if (coordinates) await ctx.db.delete('coordinates', coordinates._id)
+  const session = await sessionRow(ctx, userId)
+  if (session) await ctx.db.delete('sessions', session._id)
+  for (const old of await whereaboutsRows(ctx, userId))
     await ctx.db.delete('whereabouts', old._id)
+}
+
+export async function copySession(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  const step = await stepOf(ctx, userId)
+  const online = await isOnline(ctx, userId)
+  const { seenUntil } = await presenceOf(ctx, userId)
+  if (!step && !online && seenUntil === undefined) return
+  await storeSession(ctx, userId, { online })
+  if (step) await storeStep(ctx, userId, step.spot, step.going)
+  else await forgetOldSpot(ctx, userId)
+}
+
+export async function isSessionCopied(
+  ctx: QueryCtx,
+  { _id: userId, online = false }: Doc<'users'>,
+): Promise<boolean> {
+  const session = await sessionRow(ctx, userId)
+  if (session)
+    return !session.spot && !session.going && session.online === online
+  const { spot, seenUntil } = await beforeSessions(ctx, userId)
+  return !spot && !online && seenUntil === undefined
 }

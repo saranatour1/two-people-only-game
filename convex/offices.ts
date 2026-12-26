@@ -12,7 +12,7 @@ import { homeQuery, homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import * as rules from './lib/offices'
 import { setShift } from './lib/players'
-import { usersIn } from './lib/residents'
+import { usersIn } from './lib/users'
 
 type Office = Infer<typeof rules.home>
 
