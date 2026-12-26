@@ -503,7 +503,7 @@ const answer = mutation({
 const lookAtPet = mutation({
   args: { index: v.number() },
   handler: async (ctx, { index }) => {
-    const { user, household } = await requireHome(ctx, 'bath', 'tax')
+    const { user, household } = await requireHome(ctx, 'bath', 'tax', 'petAt')
     const { question } = requireQuestion(household, index)
     const { petName } = household
     requirePet(household)

@@ -11,9 +11,12 @@ type Fields = Omit<Doc<'households'>, 'movedParts'>
 type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
 type HouseholdId = Id<'households'>
 export type HomePart = PartName | 'residents'
+type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
 type PartOf<Name extends HomePart> = Name extends 'residents'
   ? Array<Id<'users'>>
-  : Stored[Name] | undefined
+  : Name extends AlwaysThere
+    ? NonNullable<Stored[Name]>
+    : Stored[Name] | undefined
 export type Household<Read extends HomePart = never> = Omit<
   Stored,
   HomePart
@@ -241,5 +244,5 @@ export const playerPatcher =
       const player = (players?.[userId] ?? {}) as PlayerIn<Name>
       return {
         players: { ...players, [userId]: { ...player, ...change(player) } },
-      } as Partial<Part<Name>>
+      } as unknown as Partial<Part<Name>>
     })
