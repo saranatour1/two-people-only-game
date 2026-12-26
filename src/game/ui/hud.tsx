@@ -38,6 +38,7 @@ import {
 import { Paws } from './paws'
 import { InviteButton } from './invite-button'
 import { Key } from './key'
+import { VolumeButtons } from './volume-buttons'
 import {
   formatCount,
   formatGameDay,
@@ -174,17 +175,22 @@ export function Hud({
         )}
       </div>
 
-      <div data-over-map className="absolute top-4 right-4 z-20">
-        {partner ? (
-          <PartnerCard
-            partner={partner}
-            second={house.players[0]?._id !== partner.id}
-            says={whereIs(partner, place, now)}
-            mood={mood}
-          />
-        ) : (
-          <InviteButton house={house} now={now} onRenew={onRenewCode} />
-        )}
+      <div className="pointer-events-none absolute top-4 right-4 z-20 grid justify-items-end gap-4 *:pointer-events-auto">
+        <div data-over-map>
+          {partner ? (
+            <PartnerCard
+              partner={partner}
+              second={house.players[0]?._id !== partner.id}
+              says={whereIs(partner, place, now)}
+              mood={mood}
+            />
+          ) : (
+            <InviteButton house={house} now={now} onRenew={onRenewCode} />
+          )}
+        </div>
+        <div data-over-map>
+          <VolumeButtons />
+        </div>
       </div>
 
       <div

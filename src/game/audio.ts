@@ -25,6 +25,9 @@ export function setVolume(to: number) {
   watchers.forEach((tell) => tell())
 }
 
+export const changeVolume = (by: number) =>
+  setVolume(Math.round((getVolume() + by) * 100) / 100)
+
 export const useVolume = () =>
   useSyncExternalStore((tell) => {
     watchers.add(tell)
