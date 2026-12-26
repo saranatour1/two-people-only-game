@@ -53,6 +53,7 @@ export type Goal = {
   label: string
   about: 'food' | 'play' | 'pet' | 'sofa' | 'cook' | 'money' | 'invite' | 'new'
   why?: string
+  whyOnTouch?: string
   opens?: 'map' | 'shop' | 'invite'
   at?: string
   hasNoFood?: true
@@ -168,10 +169,10 @@ function goalWithPet(facts: Facts): Goal {
   if (facts.wish === 'food') return feed(facts)
   if (facts.wish === 'play') return play(facts)
   if (facts.wish === 'stroke')
-    return stroke(
-      facts,
-      'Press H to call it, then find the spot it likes best.',
-    )
+    return {
+      ...stroke(facts, 'Press H to call it, then find the spot it likes best.'),
+      whyOnTouch: 'Tap the paw to call it, then find the spot it likes best.',
+    }
   if (facts.isFirstEvening)
     return {
       label: 'Wait for the next wish',

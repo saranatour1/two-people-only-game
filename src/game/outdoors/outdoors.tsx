@@ -87,6 +87,7 @@ type OutdoorsProps = {
   hidden: boolean
 }
 
+const FURTHER_ON_A_TALL_SCREEN = 1.4
 const REACH_M = 2.4
 const CAMERA_BEHIND_YOU = { standing: 5.4, sitting: 3.6 }
 const CAMERA_IN_CAR = { height: 1.9, further: 1.35, swing: 2.6, aside: 0 }
@@ -505,7 +506,11 @@ function Walk({
       VIEW_AT_SPEED.most,
     )
     const far =
-      now.far * (follows?.further ?? 1) + rush * VIEW_AT_SPEED.back + lag
+      now.far *
+        (size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1) *
+        (follows?.further ?? 1) +
+      rush * VIEW_AT_SPEED.back +
+      lag
     const flat = Math.cos(now.tilt)
     const back = new Vector3(
       -Math.sin(now.yaw) * flat,

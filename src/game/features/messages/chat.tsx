@@ -74,7 +74,7 @@ export function Chat({
       }}
       className={cn(
         card,
-        'pointer-events-auto w-80 max-w-[calc(100vw-2rem)] animate-in overflow-hidden duration-150 fade-in motion-reduce:animate-none',
+        'pointer-events-auto w-80 max-w-[calc(100vw-2rem)] touch:w-full touch:max-w-md animate-in overflow-hidden duration-150 fade-in motion-reduce:animate-none',
       )}
     >
       <div className="flex h-11 items-center bg-primary px-1 text-primary-foreground">
@@ -138,7 +138,7 @@ function Opener({
       title="Messages (T)"
       onClick={onOpen}
       className={cn(
-        'pointer-events-auto relative grid size-11 place-items-center rounded-full bg-foreground/45 text-white hover:bg-foreground focus-visible:bg-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent',
+        'touch:hidden pointer-events-auto relative grid size-11 place-items-center rounded-full bg-foreground/45 text-white hover:bg-foreground focus-visible:bg-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent',
         isNew && 'bg-foreground',
       )}
     >

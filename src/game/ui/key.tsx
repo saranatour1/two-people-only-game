@@ -12,7 +12,7 @@ export function Key({
     <kbd
       aria-hidden="true"
       className={cn(
-        'grid h-6.5 min-w-6.5 shrink-0 place-items-center rounded-md bg-white px-1.5 font-sans text-sm font-bold text-foreground shadow-[0_0_0_2px_var(--foreground),0_2px_0_2px_var(--foreground)]',
+        'touch:hidden grid h-6.5 min-w-6.5 shrink-0 place-items-center rounded-md bg-white px-1.5 font-sans text-sm font-bold text-foreground shadow-[0_0_0_2px_var(--foreground),0_2px_0_2px_var(--foreground)]',
         className,
       )}
     >

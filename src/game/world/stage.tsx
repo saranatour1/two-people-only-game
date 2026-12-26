@@ -221,6 +221,7 @@ const under = (
   doing: { id: string } | null | undefined,
 ) => (isResting(doing?.id) ? seatAt(allSeats(), place, spot) : null)
 
+const FURTHER_ON_A_TALL_SCREEN = 1.32
 const EYE = new Vector3(FROM.x, FROM.y, FROM.z)
 const CAMERA_LOOKS_ALONG = new Vector3(-EYE.x, 0, -EYE.z).normalize()
 const OVERVIEW = {
@@ -614,7 +615,7 @@ function Loop({
     lastNear.current = null
   }, [place])
 
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
     const seconds = Math.min(delta, 0.1)
     const plan: Level = LEVELS[place === 'town' ? 'flat' : place]
     const more = added.blocks[place]
@@ -645,7 +646,12 @@ function Loop({
         0.8 + floorUnder(place, you),
         clamp(you.z, level.camera.z),
       )
-      eyeAt = lookAt.clone().add(EYE)
+      eyeAt = lookAt
+        .clone()
+        .addScaledVector(
+          EYE,
+          size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1,
+        )
       if (place === 'flat' && racingFor() !== null && !calm()) {
         lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)
         eyeAt = lookAt.clone().addScaledVector(EYE, 1.15)

@@ -289,16 +289,29 @@ function ToDo({
   )
 }
 
-function Wishes({ met }: { met: number }) {
+export function Wishes({
+  met,
+  className,
+}: {
+  met: number
+  className?: string
+}) {
   const says = `${met} of ${WISHES_A_DAY} wishes came true`
   return (
-    <span role="img" aria-label={says} title={says} className="flex gap-0.5">
+    <span
+      role="img"
+      aria-label={says}
+      title={says}
+      className={cn('flex gap-0.5', className)}
+    >
       {Array.from({ length: WISHES_A_DAY }, (_, index) => (
         <PawIcon
           key={`${index} ${index < met}`}
           className={cn(
             'size-5',
-            index < met ? 'drops-in text-accent' : 'opacity-35',
+            index < met
+              ? cn('drops-in', !className && 'text-accent')
+              : 'opacity-35',
           )}
         />
       ))}
@@ -306,7 +319,7 @@ function Wishes({ met }: { met: number }) {
   )
 }
 
-function Task({
+export function Task({
   task: { label, detail, Icon, run, urgent },
   isNext = false,
 }: {
@@ -384,7 +397,7 @@ const PLACES: Record<Place, string> = {
   'museum-top': 'Under the museum roof',
 }
 
-function whereIs(
+export function whereIs(
   { doing: { state, until }, online, spot }: Partner,
   place: Place,
   now: number,
@@ -462,7 +475,7 @@ function PartnerCard({
   )
 }
 
-function Portrait({
+export function Portrait({
   className,
   children,
 }: {
@@ -537,7 +550,7 @@ export function IconButton({
   )
 }
 
-function Need({
+export function Need({
   label,
   Icon,
   level,
@@ -573,12 +586,17 @@ function Need({
 
 export function WalkKeys({ why }: { why: string | null }) {
   return (
-    <div className="absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32">
+    <div
+      className={cn(
+        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto',
+        !why && 'touch:hidden',
+      )}
+    >
       {why && <p className="leading-tight font-black">{why}</p>}
       <div
         role="img"
         aria-label="Walk with W, A, S and D or the arrow keys"
-        className="grid grid-cols-3 gap-2.5"
+        className="grid grid-cols-3 gap-2.5 touch:hidden"
       >
         <span />
         <Key>W</Key>
@@ -603,7 +621,7 @@ export function Note({
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)]',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-37',
         !text && 'sr-only',
       )}
     >
