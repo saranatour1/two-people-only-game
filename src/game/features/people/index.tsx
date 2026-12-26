@@ -370,6 +370,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       away?: Spot['away']
     },
   ): Array<Spot> => {
+    const isAcrossTable = game.seat?.group === FRIDAY_TABLE && bodyOf(id).sits
+    const move = isAcrossTable ? () => undefined : makeMove
     const known = town.known[id] ?? STRANGER
     const action = (what: string, label: string, act: () => void): Spot => ({
       id: `people-${id}-${what}`,
@@ -404,7 +406,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         spots.push(
           action('explain', 'Explain yourself', () => {
             setExplained(id)
-            makeMove('shrug')
+            move('shrug')
             talkThemOut(false)()
           }),
         )
@@ -480,7 +482,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         () => void ask(id, () => talk({ personId: id, how: 'chat' })),
       ),
       action('greet', 'Say moin', () => {
-        makeMove('wave')
+        move('wave')
         void ask(id, () => talk({ personId: id, how: 'greet' }))
       }),
     )
@@ -500,7 +502,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     const isFedUp = moodOf(known) === 'fedUp'
     spots.push(
       action('tease', isFedUp ? 'Insult (illegal)' : 'Tease', async () => {
-        makeMove('laugh')
+        move('laugh')
         const worked = await ask(id, () => talk({ personId: id, how: 'tease' }))
         if (worked && isFedUp)
           setNote('Insults are a crime in Germany. Somebody wrote yours down.')
@@ -510,7 +512,6 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         game.open()
       }),
     )
-    const isAcrossTable = game.seat?.group === FRIDAY_TABLE && bodyOf(id).sits
     return isAcrossTable
       ? spots.map((one) => ({ ...one, label: `${nameOf(id)}: ${one.label}` }))
       : spots
