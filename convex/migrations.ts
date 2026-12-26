@@ -4,6 +4,7 @@ import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
 import type { DataModel } from './_generated/dataModel'
 import { internalAction, internalQuery } from './_generated/server'
+import { gatheredLine, movedLine } from './lib/diary'
 import * as oldPlayers from './lib/oldPlayers'
 import { payMissedMilestones } from './lib/house'
 import {
@@ -40,6 +41,20 @@ export const gatherHomes = migrations.define({
   migrateOne: gatherParts,
 })
 
+export const moveEvents = migrations.define({
+  table: 'events',
+  batchSize: 200,
+  parallelize: true,
+  migrateOne: (_, line) => movedLine(line),
+})
+
+export const gatherEvents = migrations.define({
+  table: 'events',
+  batchSize: 200,
+  parallelize: true,
+  migrateOne: (_, line) => gatheredLine(line),
+})
+
 export const run = migrations.runner()
 
 const checked = v.object({
@@ -74,6 +89,11 @@ export const move = internalAction({
       components.migrations,
       internal.migrations.payMilestones,
       { cursor: null },
+    )
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.moveEvents,
     )
     return { moved }
   },

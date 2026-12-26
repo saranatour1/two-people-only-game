@@ -13,12 +13,14 @@ import { CAR_DOOR_REACH_M as CAR_DOOR } from './lib/driving'
 import { activityOf } from './lib/activities'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
+import { linesOf, toldInTheMorning } from './lib/diary'
 import { logEvent } from './lib/house'
 import { carAt } from './driving'
 import { heal, patchPlayer } from './lib/players'
 import { KINDS, isKind } from './lib/rental'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
+import { select } from './lib/select'
 import { BEGIN_MS } from './lib/sleepwalk'
 import { onlineOf } from './lib/online'
 import { addTrash } from './trash'
@@ -486,27 +488,29 @@ export const meanwhile = query({
     const from = since ?? last?.from
     if (from === undefined) return []
     const to = since || !last ? Number.MAX_VALUE : last.to + 1_000
-    const events = await ctx.db
-      .query('events')
-      .withIndex('by_householdId', (q) =>
-        q
-          .eq('householdId', householdId)
-          .gt('_creationTime', from)
-          .lte('_creationTime', to),
-      )
-      .order('desc')
-      .take(100)
-    return events
-      .filter(
-        ({ by, kind }) =>
-          by &&
-          (by !== userId || kind === 'sleepwalk') &&
-          !QUIET.includes(kind ?? ''),
-      )
-      .slice(0, MAX_LINES)
-      .reverse()
-      .map(({ _id, text, kind, money }) => ({ _id, text, kind, money }))
+    const during = { after: from, until: to }
+    const partnerId = home.residents.find((id) => id !== userId)
+    const lines = partnerId
+      ? (
+          await Promise.all(
+            [partnerId, userId].map((id) =>
+              linesOf(ctx, { userId: id, householdId }, during, LOOK_BACK),
+            ),
+          )
+        ).flat()
+      : await ctx.db
+          .query('events')
+          .withIndex('by_householdId', (q) =>
+            q
+              .eq('householdId', householdId)
+              .gt('_creationTime', from)
+              .lte('_creationTime', to),
+          )
+          .order('desc')
+          .take(LOOK_BACK)
+    return toldInTheMorning(lines, userId).map((line) =>
+      select(line, ['_id', 'text', 'kind', 'money']),
+    )
   },
 })
-const MAX_LINES = 8
-const QUIET = ['sleep', 'pile', 'find']
+const LOOK_BACK = 40

@@ -21,7 +21,8 @@ export async function logEvent(
   text: string,
   about: { kind: string; by?: Id<'users'>; money?: number },
 ) {
-  await ctx.db.insert('events', { householdId, text, ...about })
+  const { by: userId, ...rest } = about
+  await ctx.db.insert('events', { householdId, text, userId, ...rest })
   const possible = milestonesOn(about)
   if (possible.length === 0) return
   const house = await readNamed(

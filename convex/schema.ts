@@ -290,9 +290,11 @@ export default defineSchema({
     text: v.string(),
     money: v.optional(v.number()),
     kind: v.optional(v.string()),
+    userId: v.optional(v.id('users')),
     by: v.optional(v.id('users')),
   })
     .index('by_householdId', ['householdId'])
+    .index('by_userId_and_householdId', ['userId', 'householdId'])
     .index('by_by', ['by']),
 
   posts: defineTable(forum.postValidator)
