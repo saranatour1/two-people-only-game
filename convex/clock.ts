@@ -5,9 +5,8 @@ import type { NeedName } from './lib/catalog'
 import { NEED_ALARM_LEVEL, needLevel } from './lib/catalog'
 import { GAME_HOUR, afterPause, broughtCloser } from './lib/clock'
 import { scheduleNeedAlarm } from './lib/house'
-import { setShift } from './lib/players'
 import { AWAKE_MS } from './lib/sleep'
-import { playersIn } from './lib/users'
+import { playersIn, storeShift } from './lib/users'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
@@ -74,7 +73,7 @@ async function hurryShifts(
   for (const { _id: userId, shift } of await playersIn(ctx, householdId)) {
     if (!shift || shift.endsAt <= now) continue
     const endsAt = broughtCloser(shift.endsAt, now, REAL_HOUR / GAME_HOUR)
-    await setShift(ctx, userId, { ...shift, endsAt })
+    await storeShift(ctx, userId, { ...shift, endsAt })
     await ctx.scheduler.runAt(endsAt, internal.house.finishShift, {
       userId,
       householdId,
