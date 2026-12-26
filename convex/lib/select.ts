@@ -10,3 +10,11 @@ export function select<
     ),
   ) as Pick<Row, Fields[number]>
 }
+
+export function without<Value>(
+  all: Record<string, Value> | undefined,
+  key: string,
+): Record<string, Value> {
+  const { [key]: _gone, ...rest } = all ?? {}
+  return rest
+}

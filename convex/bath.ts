@@ -17,19 +17,12 @@ import { jobDone } from './settle'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import type { User } from './lib/users'
-import { patchHousehold } from './lib/household'
+import { partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Home = Household
 
-const patchBath = (
-  ctx: MutationCtx,
-  home: Pick<Home, '_id'>,
-  change: (bath: rules.Bath) => Partial<rules.Bath>,
-) =>
-  patchHousehold(ctx, home, 'bath', ({ bath = {} }) => ({
-    bath: { ...bath, ...change(bath) },
-  }))
+const patchBath = partPatcher('bath')
 
 const change = (ctx: MutationCtx, home: Pick<Home, '_id'>, affection: number) =>
   patchHousehold(ctx, home, 'care', ({ care = {} }) => ({

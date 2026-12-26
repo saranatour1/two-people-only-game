@@ -15,6 +15,7 @@ import { canReport, reportFishing, tellPlayer } from './police'
 import { jobDone } from './settle'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
+import { requireMoney } from './lib/money'
 
 export const hooks: Hooks<'fishing'> = {
   movingOut: async (ctx, { userId, householdId }) => {
@@ -252,8 +253,7 @@ export const takeTest = mutation({
       throw new ConvexError('You have a licence already.')
     const wrong = rules.wrongAnswer(answers)
     if (wrong !== null) return wrong
-    if (wallet < rules.LICENCE_FEE)
-      throw new ConvexError(`You are €${rules.LICENCE_FEE - wallet} short.`)
+    requireMoney(household, rules.LICENCE_FEE)
     const ticked = rules.payDoneTasks({
       ...fishing,
       licences: [...licences, user._id],
@@ -325,8 +325,7 @@ export const buy = mutation({
     if (tackle.includes(id)) throw new ConvexError('You two have one already.')
     const { name: thing, price } = rules.TACKLE[id]
     if (price === null) throw new ConvexError('Nobody sells that.')
-    if (wallet < price)
-      throw new ConvexError(`You are €${price - wallet} short.`)
+    requireMoney(household, price)
     await patchHousehold(ctx, household, {
       wallet: wallet - price,
       fishing: { ...fishing, tackle: [...tackle, id] },

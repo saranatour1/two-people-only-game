@@ -41,6 +41,7 @@ import { addPayslip } from './tax'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
 
 export function raised(
   name: NeedName,
@@ -73,9 +74,7 @@ export const order = mutation({
     if (!itemIds.every((id) => findItem(id)))
       throw new ConvexError('The shop does not sell that.')
     const total = totalOf(itemIds)
-    if (household.wallet < total) {
-      throw new ConvexError(`You are €${total - household.wallet} short.`)
-    }
+    requireMoney(household, total)
     if (boxesOf(household.deliveries).length >= MAX_PENDING_DELIVERIES) {
       throw new ConvexError(
         'The courier is already carrying enough. Wait for a delivery.',

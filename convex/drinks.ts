@@ -10,6 +10,7 @@ import { stockOf, withStock } from './lib/kitchen'
 import { leftWhenEaten } from './lib/trash'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
+import { requireMoney } from './lib/money'
 
 const setDrinker = (
   ctx: MutationCtx,
@@ -49,8 +50,7 @@ export const order = mutation({
     const drinker = household.drinks?.players?.[user._id]
     if (rules.hadEnough(drinker, now)) throw new ConvexError(enough)
     const { price } = rules.MENU[drink]
-    if (household.wallet < price)
-      throw new ConvexError(`You are €${price - household.wallet} short.`)
+    requireMoney(household, price)
     await patchHousehold(ctx, household, { wallet: household.wallet - price })
     await setDrinker(
       ctx,

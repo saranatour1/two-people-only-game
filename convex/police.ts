@@ -39,7 +39,7 @@ import {
   stillHeldAgainst,
 } from './lib/police'
 import { TOLD_ON_NOTE } from './lib/witnesses'
-import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
+import type { Crime, Visit } from './lib/police'
 import { offend, patchPlayer, sendToJail } from './lib/players'
 import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
@@ -47,43 +47,26 @@ import { complainAboutMusic } from './trouble'
 import { onlineOf } from './lib/online'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot, usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import {
+  getHousehold,
+  partPatcher,
+  patchHousehold,
+  playerPatcher,
+} from './lib/household'
 import type { Household } from './lib/household'
+import { requireMoney } from './lib/money'
+import { pick } from './lib/random'
 
 const LOOT = FOODS.filter(({ price }) => price <= 12)
-const pick = <T>(list: ReadonlyArray<T>) =>
-  list[Math.floor(Math.random() * list.length)]
 
-async function patchPolice(
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (police: PoliceHome) => Partial<PoliceHome>,
-) {
-  await patchHousehold(
-    ctx,
-    { _id: householdId },
-    'police',
-    ({ police = {} }) => ({
-      police: { ...police, ...change(police) },
-    }),
-  )
-}
+const patchPolice = partPatcher('police')
 
-export async function patchCrook(
-  ctx: MutationCtx,
-  { userId, householdId }: Resident,
-  change: (player: PolicePlayer) => Partial<PolicePlayer>,
-) {
-  await patchPolice(ctx, householdId, ({ players }) => {
-    const player = players?.[userId] ?? {}
-    return {
-      players: { ...players, [userId]: { ...player, ...change(player) } },
-    }
-  })
-}
+export const patchCrook = playerPatcher('police')
 
 const tell = (ctx: MutationCtx, who: Resident, text: string) =>
-  patchCrook(ctx, who, () => ({ news: { text, at: Date.now() } }))
+  patchCrook(ctx, who.householdId, who.userId, () => ({
+    news: { text, at: Date.now() },
+  }))
 
 async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
   const caller = await requireHome(ctx, 'police')
@@ -91,7 +74,9 @@ async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
   const now = Date.now()
   const done = caller.household.police?.players?.[who.userId]?.done
   if (coolingDown(done, crime, now)) throw new ConvexError(refusal)
-  await patchCrook(ctx, who, () => ({ done: { ...done, [crime]: now } }))
+  await patchCrook(ctx, who.householdId, who.userId, () => ({
+    done: { ...done, [crime]: now },
+  }))
   return { ...caller, who, now }
 }
 
@@ -310,8 +295,7 @@ export const pay = mutation({
   args: visitArgs,
   handler: async (ctx, { at }) => {
     const { household, visit, name } = await requireVisit(ctx, at)
-    if (household.wallet < visit.fine)
-      throw new ConvexError(`You are €${visit.fine - household.wallet} short.`)
+    requireMoney(household, visit.fine)
     const text = `${name} paid the police. There was a receipt.`
     await settle(ctx, household, visit, text, visit.fine)
     return null
@@ -604,7 +588,7 @@ export const playTune = mutation({
     const bonus = next.round < MAX_TUNES ? TUNE_SHORTENS_JAIL_MS : 0
     const jailUntil = Math.max(Date.now(), until - bonus)
     await patchPlayer(ctx, who.userId, { jailUntil })
-    await patchCrook(ctx, who, () => ({
+    await patchCrook(ctx, who.householdId, who.userId, () => ({
       cell: {
         until: jailUntil,
         tunes: Math.min(next.round + 1, MAX_TUNES),
@@ -627,8 +611,7 @@ export const bail = mutation({
     if (!partner || !until || until <= now)
       throw new ConvexError('Nobody of yours is in there.')
     const price = bailFor(until - now)
-    if (household.wallet < price)
-      throw new ConvexError(`You are €${price - household.wallet} short.`)
+    requireMoney(household, price)
     await patchHousehold(ctx, household, ({ wallet }) => ({
       wallet: wallet - price,
     }))
@@ -686,6 +669,6 @@ export const hooks: Hooks<'police'> = {
   movedIn: async (ctx, who, kept) => {
     if (!kept) return
     const { done, cell } = kept
-    await patchCrook(ctx, who, () => ({ done, cell }))
+    await patchCrook(ctx, who.householdId, who.userId, () => ({ done, cell }))
   },
 }

@@ -14,6 +14,7 @@ import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
 import { deleteRoom, syncRoom } from './rooms'
 import { forgetSpot, seenFromAfar } from './coordinates'
+import type { Spotted } from './coordinates'
 import { forgetBedtime } from './bedtime'
 import { endOnline, stayUntil } from './online'
 import {
@@ -28,6 +29,7 @@ import {
 import type { User } from './users'
 import { getHousehold, patchHousehold } from './household'
 import type { Household } from './household'
+import { doingOf } from './doing'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 12
@@ -66,6 +68,27 @@ export async function residentsOf(
   householdId: Id<'households'>,
 ) {
   return await seenFromAfar(ctx, await playersIn(ctx, householdId))
+}
+
+export async function partnerWithin(
+  ctx: MutationCtx,
+  household: Household<'players'>,
+  { _id, spot: here }: Spotted,
+  metres: number,
+) {
+  const residents = await residentsOf(ctx, household._id)
+  const partner = residents.find((one) => one._id !== _id)
+  const there = partner?.spot
+  if (
+    !partner?.online ||
+    doingOf(partner, household, Date.now()).state !== 'free' ||
+    !here ||
+    !there ||
+    here.place !== there.place ||
+    Math.hypot(here.x - there.x, here.z - there.z) > metres
+  )
+    return null
+  return partner
 }
 
 export async function freeFlat(ctx: MutationCtx) {

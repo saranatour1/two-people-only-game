@@ -10,19 +10,12 @@ import { homeQuery, homeView } from './lib/homeView'
 import { logEvent } from './lib/house'
 import * as rules from './lib/offices'
 import { storeShift, usersIn } from './lib/users'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 type Office = Infer<typeof rules.home>
 
-const patchOffices = (
-  ctx: MutationCtx,
-  household: Pick<Household, '_id'>,
-  change: (offices: Office) => Partial<Office>,
-) =>
-  patchHousehold(ctx, household, 'offices', ({ offices }) => ({
-    offices: { ...offices, ...change(offices ?? {}) },
-  }))
+const patchOffices = partPatcher('offices')
 
 export const hooks: Hooks<'offices'> = {
   movingOut: async (ctx, { userId, householdId }) => {

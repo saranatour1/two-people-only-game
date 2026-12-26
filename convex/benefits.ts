@@ -1,5 +1,4 @@
 import { ConvexError, v } from 'convex/values'
-import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
@@ -14,31 +13,16 @@ import {
   fetched,
   formOf,
   formValidator,
-  home,
   isOpenAgain,
   moneyDue,
   refusalOf,
 } from './lib/benefits'
 import type { FormId, Paper } from './lib/benefits'
-import { getHousehold, patchHousehold } from './lib/household'
+import { getHousehold, partPatcher, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'benefits'> = {}
 
-type Benefits = Infer<typeof home>
-
-const patchBenefits = (
-  ctx: MutationCtx,
-  householdId: Id<'households'>,
-  change: (benefits: Benefits) => Partial<Benefits>,
-) =>
-  patchHousehold(
-    ctx,
-    { _id: householdId },
-    'benefits',
-    ({ benefits = {} }) => ({
-      benefits: { ...benefits, ...change(benefits) },
-    }),
-  )
+const patchBenefits = partPatcher('benefits')
 
 async function send(
   ctx: MutationCtx,
