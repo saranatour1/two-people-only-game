@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readingEachDocumentOnce } from './remember.ts'
+import { gettingEachDocumentOnce, readingEachDocumentOnce } from './remember.ts'
 
 function fake(docs: Record<string, any>) {
   const reads: Array<string> = []
@@ -185,4 +185,17 @@ test('says at the end that a write went wrong', async () => {
   const { db, flush } = readingEachDocumentOnce({ ...plain, patch: refused })
   await db.patch('households', 'a', { wallet: 'none' })
   await assert.rejects(flush, /refused/)
+})
+
+test('a query gets each document once, also at the same time', async () => {
+  const { db: plain, reads } = fake({ a: { name: 'Mo' } })
+  const db = gettingEachDocumentOnce(plain)
+  const [one, other] = await Promise.all([
+    db.get('users', 'a'),
+    db.get('users', 'a'),
+  ])
+  assert.deepEqual([one, other], [{ name: 'Mo' }, { name: 'Mo' }])
+  assert.equal(await db.get('users', 'b'), null)
+  assert.equal(await db.get('users', 'b'), null)
+  assert.deepEqual(reads, ['a', 'b'])
 })

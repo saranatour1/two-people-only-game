@@ -1,7 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import type { Id } from './_generated/dataModel'
-import { query } from './_generated/server'
 import { view as air } from './air'
 import { view as anger } from './anger'
 import { view as bath } from './bath'
@@ -37,6 +36,7 @@ import { view as visits } from './visits'
 import { view as walkies } from './walkies'
 import type { Home } from './lib/homeView'
 import { homeOf } from './lib/homeView'
+import { query } from './lib/functions'
 
 export const viewsValidator = v.object({
   air: v.union(v.null(), air.returns),

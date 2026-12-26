@@ -3,7 +3,7 @@ import { v } from 'convex/values'
 import type { Infer, Validator } from 'convex/values'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
-import { query } from '../_generated/server'
+import { query } from './functions'
 
 export type Home = Doc<'households'> & { residents: Array<Id<'users'>> }
 

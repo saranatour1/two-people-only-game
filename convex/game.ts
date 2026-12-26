@@ -1,11 +1,11 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
-import { query } from './_generated/server'
 import { viewsOf, viewsValidator } from './home'
 import { houseOf, houseValidator } from './households'
 import { isHomeOf } from './lib/homeView'
 import { userOf } from './lib/users'
 import { meOf, meValidator } from './users'
+import { query } from './lib/functions'
 
 export const current = query({
   args: {},
