@@ -1,4 +1,5 @@
 import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
+import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { Step } from './coordinates'
@@ -72,13 +73,20 @@ async function moveOldOnline(ctx: MutationCtx, { _id: userId, ...user }: User) {
   const row = await onlineRow(ctx, { userId, householdId })
   const online = await oldOnlineOf(ctx, userId)
   if (row) await ctx.db.delete('activities', row._id)
-  if (!online?.endsAt) await ctx.db.patch('users', userId, { online: false })
-  else
-    await ctx.db.insert('activities', {
-      householdId,
+  if (!online?.endsAt) {
+    await ctx.db.patch('users', userId, { online: false })
+    return
+  }
+  await ctx.db.insert('activities', {
+    householdId,
+    userId,
+    kind: 'online',
+    ...online,
+  })
+  if (online.nextCheckAt <= Date.now())
+    await ctx.scheduler.runAfter(0, internal.presence.checkOut, {
       userId,
-      kind: 'online',
-      ...online,
+      at: online.nextCheckAt,
     })
 }
 
