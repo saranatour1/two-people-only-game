@@ -4,8 +4,9 @@ import {
   paginationResultValidator,
 } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { query } from './_generated/server'
 import { requireUser } from './lib/access'
@@ -157,17 +158,48 @@ export const send = mutation({
   },
 })
 
+const saidInTownValidator = v.object({
+  _id: v.id('messages'),
+  _creationTime: v.number(),
+  message: v.string(),
+  name: v.string(),
+  isMine: v.boolean(),
+})
+
+const saidInTown =
+  (readerId: string) =>
+  ({
+    _id,
+    _creationTime,
+    message,
+    name,
+    userId,
+  }: Doc<'messages'>): Infer<typeof saidInTownValidator> => ({
+    _id,
+    _creationTime,
+    message,
+    name: name ?? 'Someone',
+    isMine: userId === readerId,
+  })
+
+export const townPages = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(saidInTownValidator),
+  handler: async (ctx, { paginationOpts }) => {
+    const readerId = await getAuthUserId(ctx)
+    if (!readerId) return { page: [], isDone: true, continueCursor: '' }
+    const result = await ctx.db
+      .query('messages')
+      .withIndex('by_roomId', (q) => q.eq('roomId', null))
+      .order('desc')
+      .paginate(paginationOpts)
+    return { ...result, page: result.page.map(saidInTown(readerId)) }
+  },
+})
+
 export const town = query({
   args: {},
-  returns: v.array(
-    v.object({
-      _id: v.id('messages'),
-      _creationTime: v.number(),
-      message: v.string(),
-      name: v.string(),
-      isMine: v.boolean(),
-    }),
-  ),
+  returns: v.array(saidInTownValidator),
   handler: async (ctx) => {
     const readerId = await getAuthUserId(ctx)
     if (!readerId) return []
@@ -176,15 +208,7 @@ export const town = query({
       .withIndex('by_roomId', (q) => q.eq('roomId', null))
       .order('desc')
       .take(TOWN_SHOWN)
-    return newest
-      .reverse()
-      .map(({ _id, _creationTime, message, name, userId }) => ({
-        _id,
-        _creationTime,
-        message,
-        name: name ?? 'Someone',
-        isMine: userId === readerId,
-      }))
+    return newest.reverse().map(saidInTown(readerId))
   },
 })
 
