@@ -5,7 +5,7 @@ export const sender = () =>
   env.RESEND_API_KEY && env.SENDER_EMAIL
     ? {
         apiKey: env.RESEND_API_KEY,
-        from: `"${SITE_NAME}" <${env.SENDER_EMAIL}>`,
+        from: `${SITE_NAME.replace(',', '')} <${env.SENDER_EMAIL}>`,
       }
     : null
 
