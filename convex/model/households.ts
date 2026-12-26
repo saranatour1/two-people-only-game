@@ -7,15 +7,15 @@ import type { QueryCtx } from '../_generated/server'
 import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from '../lib/access'
 import { arrivedIn, freshIn } from '../lib/arrivals'
-import { MAX_PLAYERS, STARTING_NEEDS, STARTING_WALLET } from '../lib/catalog'
+import { MAX_PLAYERS } from '../lib/catalog'
 import { internalMutation, mutation, query } from '../lib/functions'
-import { logEvent, scheduleNeedAlarm } from '../lib/house'
+import { logEvent } from '../lib/house'
 import { isExpired } from '../lib/joinCode'
 import { isAd, sillyPetName } from '../lib/names'
+import { foundHome, logMoveIn } from '../lib/newHome'
 import { findPetLook } from '../lib/petLooks'
 import { select } from '../lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from '../lib/residents'
-import { rollTastes } from '../lib/tastes'
 import {
   lookOf,
   messagesVisibleFrom,
@@ -49,33 +49,12 @@ const create = mutation({
     const look = findPetLook(args.look)
     if (args.look && look.id !== args.look)
       throw new ConvexError('That pet is not here any more.')
-    const now = Date.now()
-    const householdId = await ctx.db.insert('households', {
-      ...(await freshJoinCode(ctx)),
-      species: look.species,
-      look: look.id,
-      petName,
-      wallet: STARTING_WALLET,
-      wasted: 0,
-      needs: {
-        food: { level: STARTING_NEEDS.food, at: now },
-        fun: { level: STARTING_NEEDS.fun, at: now },
-      },
-      tastes: rollTastes(Math.random),
-      learned: [],
-      inventory: {},
-      boxes: 0,
-      deliveries: [],
-      clock: {},
-    })
-    const household = (await getHousehold(ctx, householdId, 'needs'))!
+    const household = await foundHome(ctx, petName, look)
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
-    await scheduleNeedAlarm(ctx, householdId, 'food', household.needs.food)
-    await scheduleNeedAlarm(ctx, householdId, 'fun', household.needs.fun)
     await logEvent(
       ctx,
-      householdId,
+      household._id,
       `${name} adopted ${petName}, who is already unimpressed.`,
       { kind: 'home', by: user._id },
     )
@@ -127,12 +106,7 @@ const join = mutation({
     }
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
-    await logEvent(
-      ctx,
-      household._id,
-      `${name} moved in. ${household.petName} sniffed their shoes.`,
-      { kind: 'home', by: user._id },
-    )
+    await logMoveIn(ctx, household, user._id, name)
     return isRenamed ? { player: name } : {}
   },
 })
