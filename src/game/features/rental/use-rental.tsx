@@ -53,6 +53,8 @@ const RINGS_BELL = { from: 2.2, every: 3_500 }
 const UNLOCKING_HEARD_WITHIN_M = 14
 
 const PARKED_RADIUS_M = 0.2
+const THROWN_OFF_WITHIN_M = 3.9
+const ROOM_BESIDE_YOU_M = 0.6
 
 const near = (at: { x: number; z: number }) =>
   Math.hypot(at.x - walker.x, at.z - walker.z)
@@ -63,6 +65,23 @@ const whereToLeave = (kind: Kind): Parking =>
     RIDES[kind].long,
     canStand,
   )
+
+function whereItEndsUp(kind: Kind): Parking {
+  const thrown = near(own)
+  if (thrown === 0 || thrown > THROWN_OFF_WITHIN_M) return whereToLeave(kind)
+  return besideTracks(
+    { x: own.x, z: own.z, turn: own.turn },
+    RIDES[kind].long,
+    (x, z) => {
+      const away = near({ x, z })
+      return (
+        away > ROOM_BESIDE_YOU_M &&
+        away < THROWN_OFF_WITHIN_M &&
+        canStand(x, z)
+      )
+    },
+  )
+}
 
 function badSpotAt(at: Parking): BadSpot | null {
   if (!knowsStreets() || isInRow(at)) return null
@@ -191,7 +210,7 @@ export function useRental(game: FeatureGame | null): Additions | null {
     leftIn.current = null
     const handBack = async (badSpot: BadSpot | null) => {
       const paid = await park({
-        at: whereToLeave(riding),
+        at: whereItEndsUp(riding),
         leaving: true,
         ...(badSpot && { badSpot }),
       })
