@@ -1,7 +1,15 @@
 import { asset } from '~/assets'
 import { cn } from 'cn'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  memo,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
 import {
   Fog,
@@ -53,6 +61,8 @@ import {
 import type { Gathered } from '../features/gather'
 import { stepped } from '../features/sound/room'
 import { Scenes } from '../features/scenes'
+import { useAlike } from '../alike'
+import { Steady } from '../steady'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
 import { boxesOver, dodge } from '../ui/boxes'
@@ -111,7 +121,10 @@ const shortestTurn = (from: number, to: number) =>
 
 const UP = new Vector3(0, 1, 0)
 
-export default function Outdoors(props: OutdoorsProps) {
+const areHidden = (before: OutdoorsProps, after: OutdoorsProps) =>
+  before.hidden && after.hidden
+
+export default memo(function Outdoors(props: OutdoorsProps) {
   return (
     <div
       className={cn(
@@ -124,7 +137,7 @@ export default function Outdoors(props: OutdoorsProps) {
       </Suspense>
     </div>
   )
-}
+}, areHidden)
 
 const Unseen = () => {
   useFrame(() => {}, 1)
@@ -139,6 +152,9 @@ function Arrived({ onArrive }: { onArrive: () => void }) {
   })
   return null
 }
+
+const motionInTown = () => ownMotion('town')
+const stepInTown = (now: Parameters<typeof stepped>[1]) => stepped('town', now)
 
 function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   const { offer, partner, view, hidden, isBehindMap } = props
@@ -160,44 +176,50 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
-          <Sky />
-          {!hidden && <Fall />}
-          <PlaceLight name="sky" intensity={1.5} dark={0.3} />
-          <Ground town={town} />
-          <Quarters town={town} />
-          <Entrance />
-          <Streetlife town={town} />
-          <Cars town={town} />
+          <Steady>
+            <Sky />
+            {!hidden && <Fall />}
+            <PlaceLight name="sky" intensity={1.5} dark={0.3} />
+            <Ground town={town} />
+            <Quarters town={town} />
+            <Entrance />
+            <Streetlife town={town} />
+            <Cars town={town} />
+          </Steady>
           {hidden ? null : view === 'window' ? (
             <Watch town={town} />
           ) : (
             <>
               <Walk key={visit.count} {...props} town={town} body={body} />
               <group ref={body} visible={false}>
-                <Person
-                  look={props.look}
-                  motion={() => ownMotion('town')}
-                  carrying={isSeated ? null : props.carrying}
-                  onStep={(now) => stepped('town', now)}
-                  who={YOU}
-                />
+                <Steady>
+                  <Person
+                    look={props.look}
+                    motion={motionInTown}
+                    carrying={isSeated ? null : props.carrying}
+                    onStep={stepInTown}
+                    who={YOU}
+                  />
+                </Steady>
               </group>
             </>
           )}
           {partner && !hidden && (
-            <PartnerBody
-              {...partner}
-              carrying={
-                isSeat(partner.spot.gesture?.id) ||
-                isAboard(partner.spot.gesture?.id) ||
-                isKind(partner.spot.gesture?.id)
-                  ? null
-                  : partner.carrying
-              }
-              tag={partner.tag}
-              drunk={partnerDrunk}
-              ill={partnerIll}
-            />
+            <Steady>
+              <PartnerBody
+                {...partner}
+                carrying={
+                  isSeat(partner.spot.gesture?.id) ||
+                  isAboard(partner.spot.gesture?.id) ||
+                  isKind(partner.spot.gesture?.id)
+                    ? null
+                    : partner.carrying
+                }
+                tag={partner.tag}
+                drunk={partnerDrunk}
+                ill={partnerIll}
+              />
+            </Steady>
           )}
           <Neighbours
             list={
@@ -213,7 +235,9 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               <Scenes list={props.scenes} />
             </LetGo>
           )}
-          <Specks />
+          <Steady>
+            <Specks />
+          </Steady>
           {!props.paused && !hidden && (
             <Pace
               name="Town"
@@ -341,12 +365,13 @@ function Walk({
   spots,
   onNear,
   body,
-  blocks,
+  blocks: added,
   neighbours,
 }: OutdoorsProps & {
   town: Town
   body: RefObject<Group | null>
 }) {
+  const blocks = useAlike(added)
   const forest = useForest(town)
   const blocked = once(town, 'ways', () => ways(town, forest.spots))
   const tall = useMemo(() => blocks.filter((block) => block.tall), [blocks])

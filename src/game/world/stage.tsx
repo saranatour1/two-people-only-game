@@ -1,5 +1,13 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import {
+  Suspense,
+  memo,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
@@ -52,6 +60,7 @@ import { NameTag } from './name-tag'
 import { Person, headHeight, preloadPerson } from './person'
 import { nearestFree, isFree } from './path'
 import { serverNow } from '../clock'
+import { Steady } from '../steady'
 import { weatherAt } from './weather'
 import { Pet } from './pet'
 import { petTraits } from './pet-body'
@@ -262,7 +271,14 @@ function floorOf(place: Place) {
 }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function Stage(props: StageProps) {
+const isAwayInTown = (before: StageProps, after: StageProps) =>
+  before.place === 'town' &&
+  after.place === 'town' &&
+  before.hidden === after.hidden &&
+  before.paused === after.paused &&
+  before.playing === after.playing
+
+export default memo(function Stage(props: StageProps) {
   const { place, playing, partner, sleepwalker, cat, offer, petHome } = props
   const box = props.flat.floorBox && cat && petTraits(cat.look).box
   const { scenes, blocks } = props.added
@@ -286,6 +302,14 @@ export default function Stage(props: StageProps) {
     cat && petHome && place === 'flat' && !isClose
       ? thought(mood, bond, wish, findPetLook(cat.look).species)
       : null
+  const motion = useCallback(
+    () => (sleepwalker ? motionAsleep(sleepwalker) : ownMotion(place)),
+    [sleepwalker, place],
+  )
+  const onStep = useCallback(
+    (now: Parameters<typeof stepped>[1]) => stepped(place, now),
+    [place],
+  )
   const seat = useSeat()
   const ownSeat = sleepwalker ? null : seat
   const partnerSeat =
@@ -343,14 +367,18 @@ export default function Stage(props: StageProps) {
           <Jail />
         ) : DRAWN_BY_FEATURES.includes(place) ? null : (
           <>
-            <Flat
-              {...props.flat}
-              onWait={countFurniture}
-              sofaTaken={seats.some(({ group }) => group === 'sofa')}
-            />
+            <Steady>
+              <Flat
+                {...props.flat}
+                onWait={countFurniture}
+                sofaTaken={seats.some(({ group }) => group === 'sofa')}
+              />
+            </Steady>
             <Suspense>
-              <TableLamp />
-              <Covers seats={seats} />
+              <Steady>
+                <TableLamp />
+                <Covers seats={seats} />
+              </Steady>
               {box && (
                 <group
                   position={[FLAT.floorBox.x, 0.03, FLAT.floorBox.z]}
@@ -362,22 +390,24 @@ export default function Stage(props: StageProps) {
               )}
             </Suspense>
             <Suspense fallback={<Waits onWait={countPets} />}>
-              {cat && petHome && (
-                <Pet
-                  look={cat.look}
-                  mood={mood}
-                  people={seats}
-                  lap={
-                    props.lap === 'mine'
-                      ? ownSeat
-                      : props.lap && !partner?.inBed
-                        ? partnerSeat
-                        : null
-                  }
-                  blocks={added.blocks.flat}
-                  box={props.flat.floorBox}
-                />
-              )}
+              <Steady>
+                {cat && petHome && (
+                  <Pet
+                    look={cat.look}
+                    mood={mood}
+                    people={seats}
+                    lap={
+                      props.lap === 'mine'
+                        ? ownSeat
+                        : props.lap && !partner?.inBed
+                          ? partnerSeat
+                          : null
+                    }
+                    blocks={added.blocks.flat}
+                    box={props.flat.floorBox}
+                  />
+                )}
+              </Steady>
               {props.choosing && (
                 <Pet
                   look={props.choosing}
@@ -399,25 +429,27 @@ export default function Stage(props: StageProps) {
         )}
         <Suspense>
           {playing && !sleepwalker?.isOut && (
-            <Person
-              look={props.look}
-              motion={() =>
-                sleepwalker ? motionAsleep(sleepwalker) : ownMotion(place)
-              }
-              carrying={sleepwalker?.carrying ?? props.carrying}
-              onStep={(now) => stepped(place, now)}
-              who={YOU}
-            />
+            <Steady>
+              <Person
+                look={props.look}
+                motion={motion}
+                carrying={sleepwalker?.carrying ?? props.carrying}
+                onStep={onStep}
+                who={YOU}
+              />
+            </Steady>
           )}
         </Suspense>
         <Suspense>
           {partner && (
-            <PartnerBody
-              {...partner}
-              touch={touches.partner}
-              drunk={partnerDrunk}
-              ill={partnerIll}
-            />
+            <Steady>
+              <PartnerBody
+                {...partner}
+                touch={touches.partner}
+                drunk={partnerDrunk}
+                ill={partnerIll}
+              />
+            </Steady>
           )}
         </Suspense>
         <Neighbours list={props.neighbours} />
@@ -486,7 +518,7 @@ export default function Stage(props: StageProps) {
       )}
     </>
   )
-}
+}, isAwayInTown)
 
 const FALLING_BEHIND_WINDOW_S = 1 / 20
 function mostIndoors() {
