@@ -1,6 +1,7 @@
 import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships'
 import type { Doc, Id } from '../_generated/dataModel'
-import type { MutationCtx } from '../_generated/server'
+import type { MutationCtx, QueryCtx } from '../_generated/server'
+import { coordinatesRow } from './coordinates'
 import {
   homeIdOf,
   keptBy,
@@ -8,6 +9,9 @@ import {
   messagesVisibleFrom,
   playerOf,
 } from './users'
+
+const sessionRow = (ctx: QueryCtx, userId: Id<'users'>) =>
+  getOneFrom(ctx.db, 'sessions', 'by_userId_and_place', userId, 'userId')
 
 export async function fillOldFields(
   ctx: MutationCtx,
@@ -23,19 +27,27 @@ export async function fillOldFields(
     keeps: await keptBy(ctx, userId),
     online: player?.online,
   })
+  if (!(await coordinatesRow(ctx, userId))) await forgetOldSpot(ctx, userId)
+}
+
+async function forgetOldSpot(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+): Promise<void> {
+  const session = await sessionRow(ctx, userId)
+  if (session)
+    await ctx.db.patch('sessions', session._id, {
+      spot: undefined,
+      going: undefined,
+    })
+  else await ctx.db.insert('sessions', { userId })
 }
 
 export async function forgetOldPresence(
   ctx: MutationCtx,
   userId: Id<'users'>,
 ): Promise<void> {
-  const session = await getOneFrom(
-    ctx.db,
-    'sessions',
-    'by_userId_and_place',
-    userId,
-    'userId',
-  )
+  const session = await sessionRow(ctx, userId)
   if (session) await ctx.db.delete('sessions', session._id)
   for (const { _id } of await getManyFrom(
     ctx.db,
