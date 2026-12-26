@@ -20,11 +20,14 @@ export function Write({ talk, ...place }: Place & { talk: Talk }) {
   const { room, partner, drafts } = talk
   const send = useMutation(api.messages.send)
   const sendToTown = useMutation(api.messages.sendToTown)
+  const atHome = useAction()
+  const inTown = useAction()
+  // Neither field has a key, so the cursor stays when the chat changes.
   if (room === 'town')
     return (
       <Field
-        key="town"
         {...place}
+        {...inTown}
         to="everybody"
         draftKey="town"
         drafts={drafts}
@@ -35,8 +38,8 @@ export function Write({ talk, ...place }: Place & { talk: Talk }) {
   if (!partner) return null
   return (
     <Field
-      key={partner.id}
       {...place}
+      {...atHome}
       to={partner.name}
       draftKey={partner.id}
       drafts={drafts}
@@ -56,17 +59,19 @@ function Field({
   maxLength,
   shortcut,
   box,
+  problem,
+  run,
   onSend,
   onFocus,
   onLeave,
-}: Place & {
-  to: string
-  draftKey: string
-  drafts: Talk['drafts']
-  maxLength: number
-  onSend: (message: string) => Promise<unknown>
-}) {
-  const { problem, run } = useAction()
+}: Place &
+  ReturnType<typeof useAction> & {
+    to: string
+    draftKey: string
+    drafts: Talk['drafts']
+    maxLength: number
+    onSend: (message: string) => Promise<unknown>
+  }) {
   const current = () => drafts.get(draftKey)
   const message = useSyncExternalStore(drafts.subscribe, current, current)
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
