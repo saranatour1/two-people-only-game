@@ -7,6 +7,7 @@ import {
   mergeStuck,
   milestonesOn,
   reachedBy,
+  reachedSoFar,
   withSticker,
 } from './milestones.ts'
 import type { Flat, Line } from './milestones.ts'
@@ -43,6 +44,15 @@ test('only a change can reach one', () => {
   assert.deepEqual(ids(both), ['two'])
   assert.deepEqual(after({ ...NEW, ...both }, both), [])
   assert.deepEqual(after({ ...NEW, ...both }, { wallet: 5 }), [])
+})
+
+test('one that was missed can still be found later', () => {
+  const both = { ...NEW, residents: ['anna', 'ben'], wallet: 1_000 }
+  assert.deepEqual(
+    reachedSoFar(both, 1_000).map(({ id }) => id),
+    ['two', 'thousand'],
+  )
+  assert.deepEqual(reachedSoFar(NEW, 1_000), [])
 })
 
 test('some are about what just happened', () => {

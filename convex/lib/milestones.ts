@@ -391,10 +391,13 @@ export const milestonesOn = ({ kind }: Line): Array<Milestone> =>
   MILESTONES.filter(({ on }) => on === kind)
 
 const STATES = MILESTONES.filter(({ on }) => on === undefined)
-const WATCHED = new Set(STATES.flatMap(({ reads = [] }) => reads))
+export const WATCHED = new Set(STATES.flatMap(({ reads = [] }) => reads))
 
 export const isWatched = (name: string): name is keyof Flat =>
   WATCHED.has(name as keyof Flat)
+
+export const reachedSoFar = (flat: Flat, now: number): Array<Milestone> =>
+  STATES.filter(({ isReached }) => isReached?.(flat, NOTHING_SAID, now))
 
 export const reachedBy = (
   before: Flat,
