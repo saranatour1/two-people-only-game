@@ -100,7 +100,7 @@ const poster = () =>
     pen.fillRect(56, 378, 400, 5)
     pen.font = `900 84px ${FONT}`
     pen.fillText(`€${PER_HOUR} an hour`, 256, 460, 420)
-    pen.font = `500 32px ${FONT}`
+    pen.font = `700 38px ${FONT}`
     const { street, grass } = BAD_SPOTS
     pen.fillText(
       `Fines: road €${street.fine}, grass €${grass.fine}`,

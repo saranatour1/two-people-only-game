@@ -611,7 +611,7 @@ export function WalkKeys({ why }: { why: string | null }) {
   return (
     <div
       className={cn(
-        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto touch:portrait:top-34',
+        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto touch:portrait:top-42',
         !why && 'touch:hidden',
       )}
     >
@@ -644,7 +644,7 @@ export function Note({
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-37 touch:landscape:left-82 touch:landscape:max-w-[calc(100vw-26rem)] touch:landscape:translate-x-0',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-xl:top-32 max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-45 touch:landscape:top-4 touch:landscape:left-82 touch:landscape:max-w-[max(14rem,calc(100vw-33rem))] touch:landscape:translate-x-0',
         !text && 'sr-only',
       )}
     >

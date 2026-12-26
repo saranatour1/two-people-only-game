@@ -24,13 +24,17 @@ async function handBack(
   const { [rider._id]: ride, ...rides } = rental.rides
   if (!ride) return 0
   const isFree = rules.isOwn(ride.id)
+  const place = rental.parked[ride.id]
+  const parked = place
+    ? { ...rental.parked, [ride.id]: { ...place, at: Date.now() } }
+    : rental.parked
   const cost = isFree
     ? 0
     : Math.min(wallet, rules.costOf(ride.since, clock?.pausedAt ?? Date.now()))
   const bad = !isFree && badSpot && rules.BAD_SPOTS[badSpot]
   const fine = Math.min(wallet - cost, bad ? bad.fine : 0)
   await patchHousehold(ctx, household, {
-    rental: { ...rental, rides },
+    rental: { parked, rides },
     ...(cost + fine > 0 && { wallet: wallet - cost - fine }),
   })
   const name = rider.name ?? 'Someone'
@@ -39,7 +43,7 @@ async function handBack(
     await logEvent(
       ctx,
       householdId,
-      `${name} gave the ${thing} back. That was €${cost}.`,
+      `${name}’s ${thing} went back. That was €${cost}.`,
       { kind: 'rental', by: rider._id, money: -cost },
     )
   if (bad)
@@ -67,8 +71,8 @@ export const hooks: Hooks<'rental'> = {
 }
 
 const rent = mutation({
-  args: { id: v.string() },
-  handler: async (ctx, { id }) => {
+  args: { id: v.string(), badSpot: v.optional(rules.badSpotValidator) },
+  handler: async (ctx, { id, badSpot }) => {
     const { user, household, name } = await requireHome(
       ctx,
       'drinks',
@@ -116,6 +120,7 @@ const rent = mutation({
         ctx,
         household._id,
         rider ?? { _id: riderId as Id<'users'> },
+        isMine ? badSpot : undefined,
       )
     }
 

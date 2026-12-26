@@ -77,7 +77,7 @@ export function InviteButton({
       <Button
         variant="outline"
         title="The old code stops working"
-        className="touch:portrait:mt-18"
+        className="touch:portrait:mt-26"
         onClick={onRenew}
       >
         New code
