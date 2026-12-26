@@ -5,7 +5,13 @@ import { components, internal } from './_generated/api'
 import type { DataModel } from './_generated/dataModel'
 import { internalAction, internalQuery } from './_generated/server'
 import * as oldPlayers from './lib/oldPlayers'
-import { gatherParts, isWhollyMoved, moveParts } from './lib/parts/store'
+import { payMissedMilestones } from './lib/house'
+import {
+  gatherParts,
+  isWhollyMoved,
+  moveParts,
+  withParts,
+} from './lib/parts/store'
 
 const migrations = new Migrations<DataModel>(components.migrations)
 
@@ -19,6 +25,13 @@ export const moveHomes = migrations.define({
   table: 'households',
   batchSize: 5,
   migrateOne: moveParts,
+})
+
+export const payMilestones = migrations.define({
+  table: 'households',
+  batchSize: 5,
+  migrateOne: async (ctx, { _id }) =>
+    await payMissedMilestones({ ...ctx, db: withParts(ctx.db).db }, _id),
 })
 
 export const gatherHomes = migrations.define({
@@ -56,6 +69,12 @@ export const move = internalAction({
       moved += page.moved
       cursor = page.next
     } while (cursor !== null)
+    await runToCompletion(
+      ctx,
+      components.migrations,
+      internal.migrations.payMilestones,
+      { cursor: null },
+    )
     return { moved }
   },
 })
