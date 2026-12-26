@@ -7,7 +7,7 @@ import { requireHousehold } from './lib/access'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import {
   OBJECTION_MS,
   answered,
@@ -20,6 +20,7 @@ import {
   refusalOf,
 } from './lib/benefits'
 import type { FormId, Paper } from './lib/benefits'
+import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'benefits'> = {}
 
@@ -104,7 +105,7 @@ export const answer = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, form, answerAt }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const paper = household?.benefits?.papers?.[form]
     if (paper?.state !== 'sent' || paper.answerAt !== answerAt) return null
     const now = Date.now()

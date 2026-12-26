@@ -1,23 +1,24 @@
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireOpen } from './lib/access'
 import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import * as rules from './lib/offices'
 import { setShift } from './lib/players'
 import { usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 type Office = Infer<typeof rules.home>
 
 const patchOffices = (
   ctx: MutationCtx,
-  household: Pick<Doc<'households'>, '_id'>,
+  household: Pick<Household, '_id'>,
   change: (offices: Office) => Partial<Office>,
 ) =>
   patchHousehold(ctx, household, ({ offices }) => ({
@@ -26,7 +27,7 @@ const patchOffices = (
 
 export const hooks: Hooks<'offices'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const permits = household?.offices?.permits ?? []
     if (!permits.includes(userId)) return undefined
     await patchOffices(ctx, { _id: householdId }, () => ({
@@ -92,7 +93,7 @@ export const takeNumber = mutation({
 
 async function addPaper(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   paper: rules.Paper,
 ) {
   await patchOffices(ctx, household, ({ papers = [] }) => ({
@@ -100,7 +101,7 @@ async function addPaper(
   }))
 }
 
-function requireNeeded(household: Doc<'households'>, paper: rules.Paper) {
+function requireNeeded(household: Household, paper: rules.Paper) {
   const { offices } = household
   if (offices?.readyAt !== undefined)
     throw new ConvexError('They have everything they need. Really.')

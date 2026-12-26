@@ -1,7 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
@@ -10,15 +10,17 @@ import type { Hooks } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
 import { isOpenAt } from './lib/hours'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { requirePet } from './lib/pet'
 import { offend } from './lib/players'
 import * as rules from './lib/tax'
 import type { Sent, Tax } from './lib/tax'
 import { playersIn } from './lib/users'
 import { addTrash } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Doc<'households'>
+type Home = Household
 
 const patchTax = (
   ctx: MutationCtx,
@@ -102,7 +104,7 @@ export async function addPayslip(
   }: { userId: Id<'users'>; householdId: Id<'households'> },
   { gross, net }: rules.Earned,
 ): Promise<void> {
-  const { tax = {}, family } = (await ctx.db.get('households', householdId))!
+  const { tax = {}, family } = (await getHousehold(ctx, householdId))!
   const before = tax.earned?.[userId] ?? { gross: 0, net: 0 }
   const months = Math.min(
     rules.MONTHS_IN_TAX_YEAR,
@@ -118,7 +120,7 @@ export async function addPayslip(
     signed: undefined,
   }))
   if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
-  const household = (await ctx.db.get('households', householdId))!
+  const household = (await getHousehold(ctx, householdId))!
   if (isHere(arrivedIn(household), 'tax')) await yearOver(ctx, household)
 }
 
@@ -189,7 +191,7 @@ function owedBy(household: Home): 'form' | 'bill' | null {
 
 export const hooks: Hooks<'tax'> = {
   event: async (ctx, { householdId }) => {
-    const household = (await ctx.db.get('households', householdId))!
+    const household = (await getHousehold(ctx, householdId))!
     const { tax } = household
     if (!tax) return false
     const { sent, reminders = 0, remindedAt = 0 } = tax
@@ -208,7 +210,7 @@ export const hooks: Hooks<'tax'> = {
     return true
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const tax = household?.tax
     if (!tax) return undefined
     const { [userId]: mine, ...earned } = tax.earned ?? {}
@@ -374,7 +376,7 @@ export const read = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const sent = household?.tax?.sent
     if (sent?.id !== id || sent.questions || sent.decided) return null
     const brow = rules.browFor(sent.claims, sent.forged ?? false)
@@ -491,7 +493,7 @@ export const open = mutation({
 
 async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
-  const flat = await ctx.db.get('households', householdId)
+  const flat = await getHousehold(ctx, householdId)
   return userId && flat?.residents?.includes(userId) ? flat : null
 }
 

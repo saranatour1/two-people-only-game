@@ -7,17 +7,18 @@ import { mutation } from './lib/functions'
 import { homeView } from './lib/homeView'
 import type { Hooks, Resident } from './lib/features'
 import type { MutationCtx } from './_generated/server'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { withStock } from './lib/kitchen'
 import { requirePet } from './lib/pet'
 import { residentsOf } from './lib/residents'
 import { canReport, reportFishing, tellPlayer } from './police'
 import { jobDone } from './settle'
 import { addTrash } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'fishing'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const { licences = [], warned = [] } = household?.fishing ?? {}
     const without = (list: typeof licences) =>
       list.filter((id) => id !== userId)

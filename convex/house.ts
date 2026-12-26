@@ -25,7 +25,7 @@ import {
 } from './lib/catalog'
 import { internalMutation, mutation } from './lib/functions'
 import { jobClosed } from './lib/hours'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { GRANDMA_RESCUES_AFTER_MS } from './lib/people'
 import { requirePet } from './lib/pet'
 import { annoyedBy } from './lib/petAnger'
@@ -37,9 +37,11 @@ import { LEFT_OF_PET_FOOD } from './lib/trash'
 import { playerOf, playersIn } from './lib/users'
 import { missed } from './post'
 import { jobDone } from './settle'
-import { worldTotals } from './stats'
+import { waste, worldTotals } from './stats'
 import { addPayslip } from './tax'
 import { addTrash } from './trash'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export function raised(
   name: NeedName,
@@ -50,7 +52,7 @@ export function raised(
   return { level: Math.min(100, needLevel(name, need, now) + by), at: now }
 }
 
-async function putBoxDown(ctx: MutationCtx, household: Doc<'households'>) {
+async function putBoxDown(ctx: MutationCtx, household: Household) {
   await patchHousehold(ctx, household, { floorBox: { since: Date.now() } })
   if (household.floorBox) await addTrash(ctx, household._id, 'cardboard')
 }
@@ -114,7 +116,7 @@ export const deliver = internalMutation({
   args: { householdId: v.id('households'), deliveryId: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, deliveryId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return null
     const itemIds = household.deliveries
       .filter(({ id }) => id === deliveryId)
@@ -139,7 +141,7 @@ export const deliver = internalMutation({
 
 async function heldByPartner(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   me: Doc<'users'>['_id'],
 ) {
   const partner = (await playersIn(ctx, household._id)).find(
@@ -192,9 +194,9 @@ export const feed = mutation({
     if (!loved && !okay) {
       await patchHousehold(ctx, household, {
         ...used,
-        wasted: household.wasted + item.price,
         lastReaction: { kind: 'refused', itemId, at: now },
       })
+      await waste(ctx, household, item.price)
       await worldTotals.inc(ctx, 'mealsRefused')
       await annoyPartner(ctx, user._id, { kind: 'food', itemId })
       await rememberDeed(ctx, household._id, user._id, 'refused')
@@ -273,11 +275,11 @@ export const play = mutation({
     await patchHousehold(ctx, household, {
       learned,
       inventory: { ...household.inventory, [itemId]: stock - 1 },
-      wasted: household.wasted + item.price,
       needs: { ...household.needs, fun },
       lastReaction: { kind: 'box', itemId, at: now },
     })
     await putBoxDown(ctx, household)
+    await waste(ctx, household, item.price)
     await worldTotals.inc(ctx, 'boxesChosen')
     await annoyPartner(ctx, user._id, { kind: 'toy', itemId })
     await feelAboutPet(ctx, household._id, user._id, (mood) =>
@@ -419,7 +421,7 @@ export const finishShift = internalMutation({
       user.householdId !== householdId
     )
       return null
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return null
     const { pay, gross = pay, name: job } = user.shift
     await setShift(ctx, userId, undefined)
@@ -443,7 +445,7 @@ export const needAlarm = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, name, setAt }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household || household.needs[name].at !== setAt) return null
     if (household.clock?.pausedAt !== undefined) return null
     await logEvent(

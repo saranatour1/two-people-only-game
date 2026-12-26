@@ -8,6 +8,7 @@ import type { OpensId } from './hours'
 import { withSpot } from './coordinates'
 import { userOf, withShift } from './users'
 import type { User } from './users'
+import { getHousehold } from './household'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
@@ -25,7 +26,7 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<User> {
 export async function requireResident(ctx: QueryCtx | MutationCtx) {
   const user = await requireUser(ctx)
   const household =
-    user.householdId && (await ctx.db.get('households', user.householdId))
+    user.householdId && (await getHousehold(ctx, user.householdId))
   if (!household) throw new ConvexError('You do not live in a house yet.')
   return { user, household, name: user.name ?? 'Someone' }
 }

@@ -26,9 +26,9 @@ import {
 } from './lib/forum'
 import { FIRST_POSTS } from './lib/forumLines'
 import { internalMutation, mutation, query } from './lib/functions'
-import { patchHousehold } from './lib/house'
 import { findTownsperson } from './lib/townspeople'
 import { userOf, usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
 
 const MINUTE = 60_000
 const TOWN_ANSWERS_AFTER_MS = [
@@ -76,7 +76,7 @@ async function patchForum(
 
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
-  const home = await ctx.db.get('households', householdId)
+  const home = await getHousehold(ctx, householdId)
   if (!userId || !home?.residents?.includes(userId)) return null
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
@@ -610,7 +610,7 @@ export const clear = internalMutation({
 export const hooks: Hooks<'forum'> = {
   event: async (ctx, { householdId }) => {
     const now = Date.now()
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (
       !household ||
       (household.forum?.rantedAt ?? 0) + RANT_ABOUT_FLAT_EVERY_MS > now

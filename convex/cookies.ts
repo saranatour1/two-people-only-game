@@ -8,7 +8,7 @@ import {
   howValidator,
 } from './lib/cookies'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import {
   afterBrokenCookies,
   afterForgiving,
@@ -24,6 +24,7 @@ import {
   remember,
   townOf,
 } from './people'
+import { patchHousehold } from './lib/household'
 
 export const smash = mutation({
   args: {

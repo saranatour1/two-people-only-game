@@ -1,5 +1,5 @@
 import { ConvexError } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
 import { requireHome, requireOpen } from './lib/access'
@@ -8,15 +8,17 @@ import { doingOf } from './lib/doing'
 import * as rules from './lib/doner'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import type { Spotted } from './lib/coordinates'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = NonNullable<Doc<'households'>['doner']>
+type Home = NonNullable<Household['doner']>
 type Eater = NonNullable<Home['players']>[Id<'users'>]
 
 const patchDoner = (
@@ -49,7 +51,7 @@ export const hasEaten = (
 
 export const hooks: Hooks<'doner'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const ate = household?.doner?.players?.[userId]?.ate
     await patchDoner(ctx, householdId, ({ players }) => {
       const { [userId]: _, ...others } = players ?? {}
@@ -67,7 +69,7 @@ export const hooks: Hooks<'doner'> = {
 
 export async function partnerBeside(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)

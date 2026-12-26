@@ -1,5 +1,4 @@
 import { ConvexError } from 'convex/values'
-import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { scratched } from './death'
 import { rememberDeed } from './favourite'
@@ -11,15 +10,17 @@ import {
   rollLovedAndHatedPlace,
 } from './lib/care'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { jobDone } from './settle'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import type { User } from './lib/users'
+import { patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Doc<'households'>
+type Home = Household
 
 const patchBath = (
   ctx: MutationCtx,

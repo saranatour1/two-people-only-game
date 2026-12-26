@@ -1,8 +1,9 @@
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { taughtBy } from './cooking'
-import { logEvent, patchHousehold } from './house'
+import { logEvent } from './house'
 import { named } from './recipes'
+import { getHousehold, patchHousehold } from './household'
 
 export async function learn(
   ctx: MutationCtx,
@@ -14,7 +15,7 @@ export async function learn(
   text = '',
 ): Promise<string> {
   const recipe = taughtBy(lesson)
-  const house = await ctx.db.get('households', householdId)
+  const house = await getHousehold(ctx, householdId)
   if (!recipe || !house || house.kitchen?.learned?.includes(recipe.id))
     return text
   const { id, name, needs } = recipe

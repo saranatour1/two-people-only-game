@@ -1,9 +1,9 @@
 import { ConvexError, v } from 'convex/values'
 import { requireHousehold } from './lib/access'
 import { mutation } from './lib/functions'
-import { patchHousehold } from './lib/house'
 import { TIP, momentOfAnswer } from './lib/moments'
 import { storeShift } from './lib/users'
+import { patchHousehold } from './lib/household'
 
 export const answer = mutation({
   args: { number: v.number(), choice: v.union(v.literal(0), v.literal(1)) },

@@ -1,4 +1,4 @@
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
 import { requireHome } from './lib/access'
@@ -6,13 +6,15 @@ import { learn } from './lib/cookbook'
 import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
 import * as rules from './lib/tiergarten'
 import { refresh } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
 import type { Spotted } from './lib/coordinates'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const patchRest = (
   ctx: MutationCtx,
@@ -33,7 +35,7 @@ const patchRest = (
 
 export const hooks: Hooks<'tiergarten'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const rest = household?.tiergarten?.rests?.[userId]
     await patchRest(ctx, householdId, userId, () => undefined)
     return { rest }
@@ -48,7 +50,7 @@ const benchSatOn = ({ spot }: Spotted) =>
 
 async function partnerBeside(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   user: Spotted,
 ) {
   const residents = await residentsOf(ctx, household._id)

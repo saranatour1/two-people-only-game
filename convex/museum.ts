@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome } from './lib/access'
@@ -8,14 +8,16 @@ import { doingOf } from './lib/doing'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
 import { homeQuery, homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import * as rules from './lib/museum'
 import { residentsOf } from './lib/residents'
 import { usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const patchMuseum = (
   ctx: MutationCtx,
-  household: Pick<Doc<'households'>, '_id'>,
+  household: Pick<Household, '_id'>,
   change: (museum: rules.Home) => Partial<rules.Home>,
 ) =>
   patchHousehold(ctx, household, ({ museum = {} }) => ({
@@ -42,7 +44,7 @@ async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
   return caller
 }
 
-const foundPawn = (household: Doc<'households'>) =>
+const foundPawn = (household: Household) =>
   household.people?.eggs?.includes(rules.PAWN) ?? false
 
 export const view = homeView((home) => {
@@ -124,7 +126,7 @@ const die = () => 1 + Math.floor(Math.random() * 6)
 
 async function storeGame(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   game: rules.Game,
 ) {
   await patchMuseum(ctx, household, () => ({ game }))
@@ -157,7 +159,7 @@ async function callDesk(
 
 async function finish(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   { players, winner }: rules.Game,
 ) {
   const residents = await usersIn(ctx, household._id)
@@ -249,7 +251,7 @@ export const deskPlays = internalMutation({
   args: { householdId: v.id('households'), id: v.string(), count: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, id, count }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const game = household?.museum?.game
     if (!household || game?.id !== id || game.count !== count) return null
     if (

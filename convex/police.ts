@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireHousehold } from './lib/access'
 import { arrivedIn, isHere } from './lib/arrivals'
@@ -9,7 +9,7 @@ import { FOODS } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import {
   CARETAKER_AFTER_MS,
   CAUGHT_CHANCE,
@@ -47,6 +47,8 @@ import { complainAboutMusic } from './trouble'
 import { onlineOf } from './lib/online'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot, usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 const LOOT = FOODS.filter(({ price }) => price <= 12)
 const pick = <T>(list: ReadonlyArray<T>) =>
@@ -90,7 +92,7 @@ async function requireCrook(ctx: MutationCtx, crime: Crime, refusal: string) {
 
 export async function commit(ctx: MutationCtx, who: Resident, kind: string) {
   await offend(ctx, who.userId, kind)
-  const home = await ctx.db.get('households', who.householdId)
+  const home = await getHousehold(ctx, who.householdId)
   const offences = home?.players?.[who.userId]?.offences
   if (heatOf(offences, Date.now()) >= VISIT_FROM_POINTS)
     await ctx.scheduler.runAfter(TURN_UP_MS, internal.police.turnUp, who)
@@ -106,10 +108,7 @@ export async function reportFishing(
   await commit(ctx, who, kind)
 }
 
-export function canReport(
-  household: Doc<'households'>,
-  userId: Id<'users'>,
-): boolean {
+export function canReport(household: Household, userId: Id<'users'>): boolean {
   const offences = household.players?.[userId]?.offences
   return (
     isHere(arrivedIn(household), 'police') &&
@@ -124,7 +123,7 @@ export { tell as tellPlayer }
 
 async function startVisit(ctx: MutationCtx, who: Resident): Promise<boolean> {
   const user = await playerOf(ctx, who.userId)
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   if (!household || !user?.online || user.householdId !== household._id)
     return false
   const now = Date.now()
@@ -167,7 +166,7 @@ export const turnUp = internalMutation({
 
 async function settle(
   ctx: MutationCtx,
-  household: Pick<Doc<'households'>, '_id'>,
+  household: Pick<Household, '_id'>,
   { suspect, at: since }: Visit,
   text: string,
   money = 0,
@@ -191,7 +190,7 @@ export const giveUp = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
     const suspect = await playerOf(ctx, visit.suspect)
@@ -248,7 +247,7 @@ async function requireVisit(ctx: MutationCtx, at: number) {
 }
 const changeVisit = (
   ctx: MutationCtx,
-  { _id }: Doc<'households'>,
+  { _id }: Household,
   visit: Visit,
   change: Partial<Visit>,
 ) => patchPolice(ctx, _id, () => ({ visit: { ...visit, ...change } }))
@@ -512,7 +511,7 @@ export const complain = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const music = household?.police?.music
     if (!household || music?.at !== at) return null
     const quiet = isQuietTime(at)
@@ -548,7 +547,7 @@ export const fetchCaretaker = internalMutation({
   args: { householdId: v.id('households'), at: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, at }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (household?.police?.music?.at === at)
       await complainAboutMusic(ctx, household)
     return null
@@ -654,7 +653,7 @@ export const hooks: Hooks<'police'> = {
     return false
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const home = await ctx.db.get('households', householdId)
+    const home = await getHousehold(ctx, householdId)
     const { visit, music, players } = home?.police ?? {}
     const { [userId]: leaver, ...staying } = players ?? {}
     await patchPolice(ctx, householdId, () => ({

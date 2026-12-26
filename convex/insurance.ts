@@ -1,5 +1,5 @@
 import { ConvexError } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { doingOf } from './lib/doing'
@@ -7,17 +7,19 @@ import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
 import { MAX_HEALTH } from './lib/health'
 import { homeQuery, homeView } from './lib/homeView'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import * as rules from './lib/insurance'
 import type { Insured } from './lib/insurance'
 import { heal } from './lib/players'
 import { residentsOf } from './lib/residents'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Pick<Doc<'households'>, '_id' | '_creationTime' | 'insurance'>
+type Home = Pick<Household, '_id' | '_creationTime' | 'insurance'>
 
 const patchInsured = (
   ctx: MutationCtx,
-  household: Pick<Doc<'households'>, '_id'>,
+  household: Pick<Household, '_id'>,
   userId: Id<'users'>,
   change: (insured: Insured) => Partial<Insured>,
 ) =>
@@ -46,7 +48,7 @@ function insuredIn(household: Home, userId: Id<'users'>) {
 
 export const hooks: Hooks<'insurance'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return undefined
     const { insured, card } = insuredIn(household, userId)
     const { burst: _, ...kept } = insured

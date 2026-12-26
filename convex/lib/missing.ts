@@ -1,9 +1,9 @@
-import type { Doc } from '../_generated/dataModel'
 import { GAME_HOUR } from './clock.ts'
 import { isTimeForSofa } from './favourite.ts'
 import { petPlace, washOf } from './pet.ts'
 import { HIDEOUTS, roughly } from './walkies.ts'
 import type { Lost, Trail } from './walkies.ts'
+import type { Household } from './household'
 
 const MINUTE = 60_000
 type Random = () => number
@@ -14,7 +14,7 @@ const STAYS_WHILE_BUSY_MS = MINUTE
 
 export function maySlipOut(
   home: Pick<
-    Doc<'households'>,
+    Household,
     | 'petAt'
     | 'petName'
     | 'bath'

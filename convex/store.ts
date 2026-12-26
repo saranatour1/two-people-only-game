@@ -3,7 +3,7 @@ import { annoyPartner } from './anger'
 import { requireHome, requireOpen } from './lib/access'
 import { BIG_SPENDING_FROM } from './lib/anger'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { bought, isFood } from './lib/kitchen'
 import { residentsOf } from './lib/residents'
 import {
@@ -15,6 +15,7 @@ import {
   withoutLastOf,
 } from './lib/store'
 import { homeQuery, homeView } from './lib/homeView'
+import { patchHousehold } from './lib/household'
 
 export const view = homeView((home) => {
   return { basket: home.store?.basket ?? [] }

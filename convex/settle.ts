@@ -5,12 +5,13 @@ import { rememberDeed } from './favourite'
 import { requireHousehold } from './lib/access'
 import { learn } from './lib/cookbook'
 import { mutation } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { needsWashing } from './lib/kitchen'
 import { petPlace, washOf } from './lib/pet'
 import * as rules from './lib/settle'
 import { homeQuery, homeView } from './lib/homeView'
 import { userOf, usersIn } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
 
 export async function jobDone(
   ctx: MutationCtx,
@@ -23,7 +24,7 @@ export async function jobDone(
     await rememberDeed(ctx, householdId, userId, 'chore')
   if ((job === 'trash' || job === 'bath') && !how)
     await learn(ctx, { householdId, userId }, job)
-  const home = await ctx.db.get('households', householdId)
+  const home = await getHousehold(ctx, householdId)
   const settle = home && rules.withoutJob(home.settle, job)
   if (!settle) return
   await patchHousehold(ctx, home, { settle })

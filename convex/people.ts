@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome } from './lib/access'
 import { REFILL_MS, bowlIn } from './lib/bowl'
@@ -19,7 +19,7 @@ import {
 import type { Errand } from './lib/errands'
 import type { Hooks } from './lib/features'
 import { internalMutation, mutation } from './lib/functions'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { blobLook, isWearable, lookValidator } from './lib/look'
 import {
   EGG_MONEY,
@@ -52,8 +52,10 @@ import { soothedByTown } from './obsessions'
 import { gather } from './sleep'
 import type * as people from './lib/people'
 import { homeQuery, homeView } from './lib/homeView'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
-type Home = Doc<'households'>
+type Home = Household
 type Town = Infer<typeof people.home>
 
 export const townOf = (household: Home): Town => household.people ?? {}
@@ -113,7 +115,7 @@ async function giveFriendsPresent(
   userId: Id<'users'>,
   personId: string,
 ): Promise<void> {
-  const now = (await ctx.db.get('households', household._id))!
+  const now = (await getHousehold(ctx, household._id))!
   const known = knownTo(now, userId, personId)
   if (known.gifted || moodOf(known) !== 'friend') return
   const { gift } = FOLK[personId]
@@ -500,7 +502,7 @@ export const rescue = internalMutation({
   args: { householdId: v.id('households'), setAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, setAt }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (
       household?.needs.food.at !== setAt ||
       household.clock?.pausedAt !== undefined ||
@@ -601,7 +603,7 @@ async function askFavour(
 
 export const hooks: Hooks<'people'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return false
     if (
       Math.random() < CHANCE_OF_FAVOUR &&
@@ -626,7 +628,7 @@ export const hooks: Hooks<'people'> = {
     return true
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = (await ctx.db.get('households', householdId))!
+    const household = (await getHousehold(ctx, householdId))!
     const kept = townOf(household).known?.[userId]
     await patchTown(ctx, household, (town) => {
       return {
@@ -638,7 +640,7 @@ export const hooks: Hooks<'people'> = {
     return kept && { known: kept }
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     const { known } = kept ?? {}
     if (!household || !known) return
     await patchTown(ctx, household, (town) => ({

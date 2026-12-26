@@ -1,8 +1,8 @@
-import type { Doc } from '../_generated/dataModel'
 import { arrivedIn, isHere } from './arrivals.ts'
 import { saladStage } from './death.ts'
 import type { SaladStage } from './death.ts'
 import type { Kitchen } from './kitchen.ts'
+import type { Household } from './household'
 
 export type Bowl = Exclude<SaladStage, 'none'> | 'dirty' | 'clean' | 'away'
 
@@ -33,17 +33,14 @@ export function bowlOf(
 export const isFull = (bowl: Bowl): bowl is Exclude<SaladStage, 'none'> =>
   bowl === 'fresh' || bowl === 'smelly' || bowl === 'alive'
 
-type Home = Pick<
-  Doc<'households'>,
-  '_id' | '_creationTime' | 'kitchen' | 'death'
->
+type Home = Pick<Household, '_id' | '_creationTime' | 'kitchen' | 'death'>
 export const filledAt = ({ kitchen, death, _creationTime }: Home) =>
   kitchen?.bowl?.fullAt ?? death?.saladAt ?? _creationTime
 
-export const canSaladGoOff = (home: Doc<'households'>) =>
+export const canSaladGoOff = (home: Household) =>
   isHere(arrivedIn(home), 'death')
 
-export const bowlIn = (home: Doc<'households'>, now: number) =>
+export const bowlIn = (home: Household, now: number) =>
   bowlOf(
     {
       bowl: home.kitchen?.bowl,

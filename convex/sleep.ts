@@ -1,7 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import type { Doc, Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { annoyPartner } from './anger'
 import { requireHome, requireHousehold } from './lib/access'
@@ -13,7 +13,7 @@ import { CAR_DOOR_REACH_M as CAR_DOOR } from './lib/driving'
 import { activityOf } from './lib/activities'
 import type { Hooks, Resident } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
-import { logEvent, patchHousehold } from './lib/house'
+import { logEvent } from './lib/house'
 import { carAt } from './driving'
 import { heal, patchPlayer } from './lib/players'
 import { KINDS, isKind } from './lib/rental'
@@ -25,6 +25,8 @@ import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playersIn } from './lib/users'
 import type { User } from './lib/users'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export async function patchSleeper(
   ctx: MutationCtx,
@@ -42,11 +44,7 @@ export async function patchSleeper(
   }))
 }
 
-const energyOf = (
-  household: Doc<'households'>,
-  userId: Id<'users'>,
-  now: number,
-) =>
+const energyOf = (household: Household, userId: Id<'users'>, now: number) =>
   rules.energyLevel(
     household.sleep?.players?.[userId]?.energy,
     household.players?.[userId]?.asleepSince,
@@ -55,7 +53,7 @@ const energyOf = (
 
 export const hooks: Hooks<'sleep'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     if (!household) return undefined
     const energy = energyOf(household, userId, Date.now())
     const { habits } = household.sleep?.players?.[userId] ?? {}
@@ -76,7 +74,7 @@ export const hooks: Hooks<'sleep'> = {
 export async function lieDown(
   ctx: MutationCtx,
   user: User,
-  household: Doc<'households'>,
+  household: Household,
 ) {
   const who = { userId: user._id, householdId: household._id }
   const now = Date.now()
@@ -102,7 +100,7 @@ export async function wakeUp(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
 ): Promise<boolean> {
-  const household = await ctx.db.get('households', householdId)
+  const household = await getHousehold(ctx, householdId)
   const from = household?.players?.[userId]?.asleepSince
   if (!household || !from) return false
   const now = Date.now()
@@ -141,7 +139,7 @@ export async function refresh(
   who: Resident,
   by: number,
 ): Promise<void> {
-  const household = await ctx.db.get('households', who.householdId)
+  const household = await getHousehold(ctx, who.householdId)
   if (!household) return
   const now = Date.now()
   const level = energyOf(household, who.userId, now) + by
@@ -206,7 +204,7 @@ export const bedtime = internalMutation({
     const user = await playerOf(ctx, userId)
     if (!user || user.online) return null
     const household =
-      user.householdId && (await ctx.db.get('households', user.householdId))
+      user.householdId && (await getHousehold(ctx, user.householdId))
     if (!household) return null
     const who = { userId, householdId: household._id }
     if ((await activityOf(ctx, 'bedtime', who))?.endsAt !== at) return null
@@ -234,7 +232,7 @@ type Caller = Pick<
 >
 export async function gather(
   ctx: MutationCtx,
-  household: Doc<'households'>,
+  household: Household,
   { _id: userId, spot }: Caller,
   bottles: ReadonlyArray<rules.BottleId>,
 ): Promise<rules.Bag> {
@@ -473,7 +471,7 @@ export const meanwhile = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
-    const home = await ctx.db.get('households', householdId)
+    const home = await getHousehold(ctx, householdId)
     if (!userId || !home?.residents?.includes(userId)) return []
     const since = home.players?.[userId]?.asleepSince
     const last = home.sleep?.players?.[userId]?.slept

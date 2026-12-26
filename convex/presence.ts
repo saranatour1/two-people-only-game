@@ -31,6 +31,7 @@ import {
 } from './lib/online'
 import { homeIdOf, playerOf, playersIn } from './lib/users'
 import { goingValidator, spotValidator } from './schema'
+import { getHousehold, patchHousehold } from './lib/household'
 
 const tabValidator = v.union(
   v.literal('open'),
@@ -41,12 +42,12 @@ const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
 async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
-  const household = await ctx.db.get('households', householdId)
+  const household = await getHousehold(ctx, householdId)
   if (!household) return
   const players = await playersIn(ctx, household._id)
   const lit = players.some((player) => player.online)
   if (household.lit !== lit) {
-    await ctx.db.patch('households', household._id, { lit })
+    await patchHousehold(ctx, household, { lit })
     await syncRoom(ctx, household._id)
   }
   if (lit) return
@@ -61,7 +62,7 @@ export async function arrive(
 ): Promise<void> {
   const user = await playerOf(ctx, userId)
   const household =
-    user?.householdId && (await ctx.db.get('households', user.householdId))
+    user?.householdId && (await getHousehold(ctx, user.householdId))
   if (!user || !household?.lit) return
   if (household.building === undefined) {
     await ctx.scheduler.runAfter(0, internal.neighbours.settle, {
@@ -100,7 +101,7 @@ export const checkIn = mutation({
     const who = { userId, householdId }
     if (await extendVisit(ctx, who, endsAt)) return now
     const online = await onlineOf(ctx, who)
-    const household = await ctx.db.get('households', householdId)
+    const household = await getHousehold(ctx, householdId)
     await syncRoom(ctx, householdId)
     if (online && online.nextCheckAt > now)
       await storeOnline(ctx, who, { ...online, endsAt })

@@ -9,7 +9,7 @@ import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { MEAL_EASES_ANGER, msUntilHungry, isTogether } from './lib/doner'
-import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
+import { logEvent, scheduleNeedAlarm } from './lib/house'
 import { mutation } from './lib/functions'
 import * as rules from './lib/kitchen'
 import { requirePet } from './lib/pet'
@@ -21,6 +21,7 @@ import { jobDone } from './settle'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
+import { patchHousehold } from './lib/household'
 
 async function requireInFlat(ctx: MutationCtx) {
   const caller = await requireHome(ctx)

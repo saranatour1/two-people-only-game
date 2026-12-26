@@ -1,5 +1,5 @@
 import { components, internal } from '../_generated/api'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../stats'
 import { FLATS_PER_BUILDING } from './catalog'
@@ -25,6 +25,8 @@ import {
   usersIn,
 } from './users'
 import type { User } from './users'
+import { getHousehold, patchHousehold } from './household'
+import type { Household } from './household'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 12
@@ -85,7 +87,7 @@ export async function freeFlat(ctx: MutationCtx) {
 export async function moveIn(
   ctx: MutationCtx,
   user: User,
-  household: Doc<'households'>,
+  household: Household,
 ) {
   const username = await ctx.runQuery(
     components.authUsername.public.getUsername,
@@ -109,7 +111,7 @@ export async function moveIn(
     Date.now() + CHECK_IN_LASTS_MS.open,
   )
   const players = await playersIn(ctx, household._id)
-  await ctx.db.patch('households', household._id, {
+  await patchHousehold(ctx, household, {
     residents: players.map((player) => player._id),
     lit: players.some((player) => player.online),
     nextEventAt: undefined,
@@ -127,11 +129,11 @@ export async function moveIn(
 export async function moveOut(
   ctx: MutationCtx,
   user: User,
-  { _id: householdId }: Pick<Doc<'households'>, '_id'>,
+  { _id: householdId }: Pick<Household, '_id'>,
 ) {
   const kept = await movingOut(ctx, { userId: user._id, householdId })
   await endVisit(ctx, user._id, householdId)
-  const household = (await ctx.db.get('households', householdId))!
+  const household = (await getHousehold(ctx, householdId))!
   const { [user._id]: leaver, ...players } = household.players ?? {}
   await endOnline(ctx, { userId: user._id, householdId })
   await forgetBedtime(ctx, { userId: user._id, householdId })
@@ -156,7 +158,7 @@ export async function moveOut(
     return
   }
   const lit = staying.some((player) => player.online)
-  await ctx.db.patch('households', household._id, {
+  await patchHousehold(ctx, household, {
     ...(await freshJoinCode(ctx)),
     residents: staying.map((player) => player._id),
     lit,

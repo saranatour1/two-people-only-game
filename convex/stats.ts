@@ -1,12 +1,15 @@
 import { TableAggregate } from '@convex-dev/aggregate'
 import { ShardedCounter } from '@convex-dev/sharded-counter'
 import { components } from './_generated/api'
-import type { DataModel, Doc } from './_generated/dataModel'
+import type { DataModel } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
 import { requireResident } from './lib/access'
 import { query } from './lib/functions'
+import { getHousehold, patchHousehold } from './lib/household'
+import type { Household } from './lib/household'
 
 export const wastedRanking = new TableAggregate<{
-  Namespace: Doc<'households'>['species']
+  Namespace: Household['species']
   Key: number
   DataModel: DataModel
   TableName: 'households'
@@ -21,6 +24,17 @@ export const RANKING_WRITE_QUEUE = { async: true }
 export const worldTotals = new ShardedCounter<'boxesChosen' | 'mealsRefused'>(
   components.shardedCounter,
 )
+
+export async function waste(
+  ctx: MutationCtx,
+  { _id }: Pick<Household, '_id'>,
+  price: number,
+): Promise<void> {
+  const before = (await getHousehold(ctx, _id))!
+  const after = { ...before, wasted: before.wasted + price }
+  await patchHousehold(ctx, before, { wasted: after.wasted })
+  await wastedRanking.replaceOrInsert(ctx, before, after, RANKING_WRITE_QUEUE)
+}
 
 export const world = query({
   args: {},
