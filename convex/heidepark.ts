@@ -1,4 +1,3 @@
-import { v } from 'convex/values'
 import { easeAngerOfBoth } from './anger'
 import { requireHome } from './lib/access'
 import { learn } from './lib/cookbook'
@@ -9,7 +8,6 @@ import { residentsOf } from './lib/residents'
 
 export const rode = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (!rules.isAtPlatform(user.spot)) return null

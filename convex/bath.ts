@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError } from 'convex/values'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { scratched } from './death'
@@ -75,32 +75,21 @@ async function scratch(
   return end
 }
 
-export const view = homeView({
-  returns: v.object({
-    now: v.optional(rules.home.fields.now),
-    panic: v.optional(rules.home.fields.panic),
-    hands: v.optional(rules.home.fields.hands),
-    damp: v.optional(rules.home.fields.damp),
-    scratch: v.optional(rules.home.fields.scratch),
-    bumped: v.boolean(),
-  }),
-  of: (home, userId) => {
-    const { now, panic, hands, damp, scratch, bumped } = home.bath ?? {}
-    return {
-      now,
-      panic,
-      hands,
-      damp,
-      scratch,
-      bumped: bumped?.includes(userId) ?? false,
-    }
-  },
+export const view = homeView((home, userId) => {
+  const { now, panic, hands, damp, scratch, bumped } = home.bath ?? {}
+  return {
+    now,
+    panic,
+    hands,
+    damp,
+    scratch,
+    bumped: bumped?.includes(userId) ?? false,
+  }
 })
 export const current = homeQuery(view)
 
 export const start = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const now = Date.now()
@@ -135,17 +124,8 @@ export const start = mutation({
   },
 })
 
-const outcome = v.union(
-  v.literal('goes on'),
-  v.literal('panics'),
-  v.literal('scratched'),
-  v.literal('down'),
-  v.literal('done'),
-)
-
 export const wash = mutation({
   args: { tool: rules.toolValidator, place: placeValidator },
-  returns: v.union(v.null(), outcome),
   handler: async (ctx, { tool, place }) => {
     const { user, household, name } = await requireHome(ctx)
     const { petName, bath, care } = household
@@ -222,7 +202,6 @@ export const wash = mutation({
 
 export const bump = mutation({
   args: {},
-  returns: v.union(v.null(), v.literal('hurt'), v.literal('down')),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { bath } = household
@@ -240,7 +219,6 @@ export const bump = mutation({
 
 export const fetch = mutation({
   args: {},
-  returns: v.union(v.literal('back'), v.literal('hurt'), v.literal('down')),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { petName, bath } = household
@@ -271,7 +249,6 @@ export const fetch = mutation({
 
 export const stop = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()

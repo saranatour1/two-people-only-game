@@ -214,14 +214,7 @@ const BONUS_FOR_LAST_PICKED = 0.2
 export const beckonedBy = (beckon: Beckon | undefined, now: number) =>
   beckon?.comes && now - beckon.at < STAYS_AFTER_CALL_MS ? beckon.by : null
 
-export const answerValidator = v.union(
-  v.literal('comes'),
-  v.literal('lap'),
-  v.literal('cross'),
-  v.literal('stroked'),
-  v.literal('partner'),
-)
-export type Answer = Infer<typeof answerValidator>
+export type Answer = 'comes' | 'lap' | 'cross' | 'stroked' | 'partner'
 
 export function answerToCall(
   { beckon, crossUntil = 0, held, stroke }: Infer<typeof home>,

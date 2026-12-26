@@ -27,25 +27,19 @@ import {
   CALL_BOSS_AGAIN_MS,
   affectionAfter,
   answerToCall,
-  answerValidator,
-  beckonValidator,
   beckonedBy,
   chanceBossBelieves,
-  callValidator,
   callsValidator,
   excuseValidator,
-  feelingValidator,
   keeps,
   heldAt,
   heldSpot,
-  heldValidator,
   bossMayCall,
   placeValidator,
   rollLovedAndHatedPlace,
   sitsOnSofa,
   afterStroke,
   trustAfter,
-  tubeValidator,
   withExcuse,
 } from './lib/care'
 import { MAX_PLAYERS, NEED_ALARM_LEVEL, SHIFTS, needLevel } from './lib/catalog'
@@ -58,7 +52,7 @@ import { logEvent, patchHousehold } from './lib/house'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { SOOTHES, annoyedBy, soothed } from './lib/petAnger'
 import { isBig } from './lib/petLooks'
-import { trickValidator, trickWithout } from './lib/trick'
+import { trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, shiftOf, usersIn } from './lib/users'
 import type { Player as Resident } from './lib/users'
@@ -106,62 +100,30 @@ const isOnBoth = (household: Doc<'households'>, user: Spotted) =>
   isBig(household.look) &&
   sitsOnSofa(user.spot)
 
-export const view = homeView({
-  returns: v.object({
-    affection: v.union(
-      v.null(),
-      v.object({ level: v.number(), at: v.number() }),
-    ),
-    crossUntil: v.union(v.null(), v.number()),
-    stroke: v.union(
-      v.null(),
-      v.object({
-        by: v.id('users'),
-        feels: feelingValidator,
-        at: v.number(),
-        wary: v.optional(v.boolean()),
-        place: v.optional(placeValidator),
-      }),
-    ),
-    held: v.union(v.null(), heldValidator),
-    tube: v.union(v.null(), tubeValidator),
-    treatedAt: v.union(v.null(), v.number()),
-    chasedAt: v.union(v.null(), v.number()),
-    trick: v.union(v.null(), trickValidator),
-    beckon: v.union(v.null(), beckonValidator),
-    lapAgainAt: v.union(v.null(), v.number()),
-    call: v.union(v.null(), callValidator),
-    offUntil: v.union(v.null(), v.number()),
-    triedUntil: v.union(v.null(), v.number()),
-    calls: callsValidator,
-    strokedAt: v.union(v.null(), v.number()),
-  }),
-  of: (home, userId) => {
-    const mine = home.care?.players?.[userId]
-    return {
-      affection: home.care?.affection ?? null,
-      crossUntil: home.care?.crossUntil ?? null,
-      stroke: home.care?.stroke ?? null,
-      held: home.care?.held ?? null,
-      tube: home.care?.tube ?? null,
-      treatedAt: home.care?.treatedAt ?? null,
-      chasedAt: home.care?.chasedAt ?? null,
-      trick: home.care?.trick ?? null,
-      beckon: home.care?.beckon ?? null,
-      lapAgainAt: home.care?.lapAgainAt ?? null,
-      call: mine?.call ?? null,
-      offUntil: mine?.offUntil ?? null,
-      triedUntil: mine?.triedUntil ?? null,
-      calls: mine?.calls ?? 'hourly',
-      strokedAt: mine?.strokedAt ?? null,
-    }
-  },
+export const view = homeView((home, userId) => {
+  const mine = home.care?.players?.[userId]
+  return {
+    affection: home.care?.affection ?? null,
+    crossUntil: home.care?.crossUntil ?? null,
+    stroke: home.care?.stroke ?? null,
+    held: home.care?.held ?? null,
+    tube: home.care?.tube ?? null,
+    treatedAt: home.care?.treatedAt ?? null,
+    chasedAt: home.care?.chasedAt ?? null,
+    trick: home.care?.trick ?? null,
+    beckon: home.care?.beckon ?? null,
+    lapAgainAt: home.care?.lapAgainAt ?? null,
+    call: mine?.call ?? null,
+    offUntil: mine?.offUntil ?? null,
+    triedUntil: mine?.triedUntil ?? null,
+    calls: mine?.calls ?? 'hourly',
+    strokedAt: mine?.strokedAt ?? null,
+  }
 })
 export const current = homeQuery(view)
 
 export const hold = mutation({
   args: heldSpot,
-  returns: v.null(),
   handler: async (ctx, spot) => {
     const { household } = await requireHome(ctx)
     requirePet(household)
@@ -178,7 +140,6 @@ export const hold = mutation({
 
 export const beckon = mutation({
   args: {},
-  returns: answerValidator,
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     requirePet(household)
@@ -233,7 +194,6 @@ export const beckon = mutation({
 
 export const stroke = mutation({
   args: { place: placeValidator },
-  returns: v.union(v.null(), feelingValidator),
   handler: async (ctx, { place }) => {
     const { user, household } = await requireHome(ctx)
     requirePet(household)
@@ -270,7 +230,6 @@ export const stroke = mutation({
 
 export const climb = mutation({
   args: {},
-  returns: v.boolean(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const now = Date.now()
@@ -367,7 +326,6 @@ async function takePetOffLap(
 
 export const leaveLap = mutation({
   args: { gotUp: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { gotUp }) => {
     const { user, household } = await requireHousehold(ctx)
     await takePetOffLap(ctx, household, user, gotUp)
@@ -392,7 +350,6 @@ export const hopOff = internalMutation({
 
 export const come = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const call = household.care?.players?.[user._id]?.call
@@ -431,7 +388,6 @@ export const came = internalMutation({
 
 export const excuse = mutation({
   args: { excuse: excuseValidator },
-  returns: v.object({ believed: v.boolean(), money: v.number() }),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -532,7 +488,6 @@ async function endCall(
 
 export const hangUp = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
     await endCall(ctx, household, user._id, name, true)
@@ -542,7 +497,6 @@ export const hangUp = mutation({
 
 export const setCalls = mutation({
   args: { calls: callsValidator },
-  returns: v.null(),
   handler: async (ctx, { calls }) => {
     const { user, household } = await requireHousehold(ctx)
     await patchMine(ctx, household, user._id, ({ call }) => ({

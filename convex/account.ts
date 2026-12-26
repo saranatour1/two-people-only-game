@@ -16,11 +16,6 @@ const BATCH = 200
 
 export const remove = mutation({
   args: { password: v.string() },
-  returns: v.union(
-    v.object({ status: v.literal('deleted') }),
-    v.object({ status: v.literal('wrong') }),
-    v.object({ status: v.literal('wait'), forMs: v.number() }),
-  ),
   handler: async (ctx, { password }) => {
     const user = await requireUser(ctx)
     const verified = await ctx.runMutation(

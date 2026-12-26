@@ -37,7 +37,6 @@ import {
   nextTune,
   offeredExcuses,
   stillHeldAgainst,
-  visitValidator,
 } from './lib/police'
 import { TOLD_ON_NOTE } from './lib/witnesses'
 import type { Crime, PoliceHome, PolicePlayer, Visit } from './lib/police'
@@ -257,7 +256,6 @@ const visitArgs = { at: v.number() }
 
 export const open = mutation({
   args: visitArgs,
-  returns: v.null(),
   handler: async (ctx, { at }) => {
     const { household, visit } = await requireVisit(ctx, at)
     await changeVisit(ctx, household, visit, { opened: true })
@@ -267,7 +265,6 @@ export const open = mutation({
 
 export const talk = mutation({
   args: { ...visitArgs, excuse: v.string() },
-  returns: v.boolean(),
   handler: async (ctx, { at, excuse }) => {
     const { household, visit, mine, name, who } = await requireVisit(ctx, at)
     if (
@@ -298,7 +295,6 @@ export const talk = mutation({
 
 export const pay = mutation({
   args: visitArgs,
-  returns: v.null(),
   handler: async (ctx, { at }) => {
     const { household, visit, name } = await requireVisit(ctx, at)
     if (household.wallet < visit.fine)
@@ -311,7 +307,6 @@ export const pay = mutation({
 
 export const comeAlong = mutation({
   args: visitArgs,
-  returns: v.null(),
   handler: async (ctx, { at }) => {
     const { household, visit, mine, name } = await requireVisit(ctx, at)
     if (!mine) throw new ConvexError('It is not you they want.')
@@ -324,7 +319,6 @@ export const comeAlong = mutation({
 
 export const cover = mutation({
   args: visitArgs,
-  returns: v.boolean(),
   handler: async (ctx, { at }) => {
     const { household, visit, mine, name, who } = await requireVisit(ctx, at)
     if (mine || visit.partner)
@@ -351,7 +345,6 @@ export const cover = mutation({
 
 export const giveAway = mutation({
   args: visitArgs,
-  returns: v.null(),
   handler: async (ctx, { at }) => {
     const { user, household, visit, mine, name } = await requireVisit(ctx, at)
     if (mine || visit.partner)
@@ -369,7 +362,6 @@ export const giveAway = mutation({
 
 export const steal = mutation({
   args: {},
-  returns: v.union(v.null(), v.string()),
   handler: async (ctx) => {
     const { household, name, who } = await requireCrook(
       ctx,
@@ -406,7 +398,6 @@ export const steal = mutation({
 
 export const ringAndRun = mutation({
   args: { flat: v.number() },
-  returns: v.null(),
   handler: async (ctx, { flat }) => {
     const { household, who } = await requireCrook(
       ctx,
@@ -448,7 +439,6 @@ export const lookOut = internalMutation({
 
 export const takeCone = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household, name, who } = await requireCrook(
       ctx,
@@ -472,7 +462,6 @@ export const takeCone = mutation({
 
 export const paint = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household, name, who, now } = await requireCrook(
       ctx,
@@ -493,7 +482,6 @@ export const paint = mutation({
 
 export const playMusic = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household, user, now } = await requireCrook(
       ctx,
@@ -513,7 +501,6 @@ export const playMusic = mutation({
 
 export const stopMusic = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHousehold(ctx)
     await patchPolice(ctx, household._id, () => ({ music: undefined }))
@@ -578,7 +565,6 @@ async function requirePrisoner(ctx: MutationCtx) {
 
 export const scratch = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requirePrisoner(ctx)
     const marks = household.police?.marks ?? 0
@@ -590,7 +576,6 @@ export const scratch = mutation({
 
 export const playTune = mutation({
   args: { notes: v.array(v.number()) },
-  returns: v.null(),
   handler: async (ctx, { notes }) => {
     const { household, who, until } = await requirePrisoner(ctx)
     const cell = household.police?.players?.[who.userId]?.cell
@@ -614,7 +599,6 @@ export const playTune = mutation({
 
 export const bail = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -645,43 +629,21 @@ export const bail = mutation({
   },
 })
 
-const nullable = v.union(v.null(), v.number())
-
-export const view = homeView({
-  returns: v.object({
-    visit: v.union(v.null(), visitValidator),
-    musicAt: nullable,
-    cones: v.number(),
-    paintedAt: nullable,
-    marks: v.number(),
-    toldAt: nullable,
-    news: v.union(v.null(), v.object({ text: v.string(), at: v.number() })),
-    cells: v.array(
-      v.object({
-        userId: v.id('users'),
-        until: v.number(),
-        tunes: v.number(),
-        notes: v.array(v.number()),
-        at: v.number(),
-      }),
-    ),
-  }),
-  of: (home, userId) => {
-    const { visit, music, cones, paintedAt, marks, players } = home.police ?? {}
-    return {
-      visit: visit ?? null,
-      musicAt: music?.at ?? null,
-      cones: cones ?? 0,
-      paintedAt: paintedAt ?? null,
-      marks: marks ?? 0,
-      toldAt: players?.[userId]?.done?.[TOLD_ON_NOTE] ?? null,
-      news: players?.[userId]?.news ?? null,
-      cells: home.residents.flatMap((one) => {
-        const cell = players?.[one]?.cell
-        return cell ? [{ userId: one, ...cell }] : []
-      }),
-    }
-  },
+export const view = homeView((home, userId) => {
+  const { visit, music, cones, paintedAt, marks, players } = home.police ?? {}
+  return {
+    visit: visit ?? null,
+    musicAt: music?.at ?? null,
+    cones: cones ?? 0,
+    paintedAt: paintedAt ?? null,
+    marks: marks ?? 0,
+    toldAt: players?.[userId]?.done?.[TOLD_ON_NOTE] ?? null,
+    news: players?.[userId]?.news ?? null,
+    cells: home.residents.flatMap((one) => {
+      const cell = players?.[one]?.cell
+      return cell ? [{ userId: one, ...cell }] : []
+    }),
+  }
 })
 export const current = homeQuery(view)
 

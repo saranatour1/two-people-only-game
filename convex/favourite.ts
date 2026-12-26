@@ -54,20 +54,8 @@ export async function rememberDeed(
   }))
 }
 
-export const view = homeView({
-  returns: v.object({
-    wish: v.union(v.null(), rules.wishValidator),
-    met: v.number(),
-    ready: v.boolean(),
-    pickingUntil: v.union(v.null(), v.number()),
-    mine: v.record(v.string(), v.number()),
-    last: v.union(v.null(), rules.pickValidator),
-    streak: v.number(),
-    wins: v.record(v.id('users'), v.number()),
-  }),
-  of: (home, userId) => {
-    return rules.eveningFor(home.favourite ?? {}, userId)
-  },
+export const view = homeView((home, userId) => {
+  return rules.eveningFor(home.favourite ?? {}, userId)
 })
 export const current = homeQuery(view)
 
@@ -90,7 +78,6 @@ export async function bothOnSofa(
 
 export const gather = mutation({
   args: {},
-  returns: v.boolean(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     const now = Date.now()

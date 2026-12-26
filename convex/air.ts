@@ -21,7 +21,6 @@ async function requireInRoom(ctx: MutationCtx) {
 
 export const moveChair = mutation({
   args: { aside: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { aside }) => {
     const { user, household, air } = await requireInRoom(ctx)
     if (Boolean(air.aside) === aside) return null
@@ -36,7 +35,6 @@ export const moveChair = mutation({
 
 export const turnWindow = mutation({
   args: { to: rules.windowIs },
-  returns: v.null(),
   handler: async (ctx, { to }) => {
     const { user, household, name, air: before } = await requireInRoom(ctx)
     if (rules.windowOf(before) === to) return null
@@ -71,7 +69,6 @@ export const turnWindow = mutation({
 
 export const turnHeating = mutation({
   args: { dial: v.number() },
-  returns: v.null(),
   handler: async (ctx, { dial }) => {
     const { user, household, name, air } = await requireInRoom(ctx)
     if (!rules.isDial(dial)) throw new ConvexError('It does not go that far.')
@@ -102,10 +99,7 @@ export const turnHeating = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: (home) => {
-    return home.air ?? {}
-  },
+export const view = homeView((home) => {
+  return home.air ?? {}
 })
 export const current = homeQuery(view)

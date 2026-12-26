@@ -86,7 +86,6 @@ async function ask(ctx: MutationCtx, question: Question) {
 
 export const propose = mutation({
   args: { why: v.union(v.literal('love'), v.literal('tax')) },
-  returns: v.null(),
   handler: async (ctx, { why }) => {
     const { user, household, name, theirName } = await ask(ctx, {
       kind: 'marry',
@@ -109,7 +108,6 @@ export const propose = mutation({
 
 export const askForClasses = mutation({
   args: { mine: v.union(v.literal('III'), v.literal('IV'), v.literal('V')) },
-  returns: v.null(),
   handler: async (ctx, { mine }) => {
     const { user, household } = await requireHousehold(ctx)
     const { partner } = await requirePartner(ctx, household, user._id)
@@ -125,7 +123,6 @@ export const askForClasses = mutation({
 
 export const askToPart = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await ask(ctx, { kind: 'part' })
     const { married, engaged } = household.family ?? {}
@@ -136,7 +133,6 @@ export const askToPart = mutation({
 
 export const takeBack = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     if (household.family?.ask?.by === user._id)
@@ -147,7 +143,6 @@ export const takeBack = mutation({
 
 export const answer = mutation({
   args: { id: v.string(), yes: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { id, yes }) => {
     const { user, household, name } = await requireHousehold(ctx)
     const { theirName } = await requirePartner(ctx, household, user._id)
@@ -208,7 +203,6 @@ export const answer = mutation({
 
 export const sayYes = mutation({
   args: {},
-  returns: v.union(v.literal('waiting'), v.literal('married')),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const { partner, theirName } = await requirePartner(
@@ -253,36 +247,16 @@ export const sayYes = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    taxClass: rules.taxClassValidator,
-    ask: v.union(v.null(), rules.askValidator),
-    engaged: v.union(
-      v.null(),
-      v.object({ why: rules.whyValidator, at: v.number() }),
-    ),
-    vow: v.union(v.null(), v.object({ by: v.id('users'), at: v.number() })),
-    married: v.union(
-      v.null(),
-      v.object({
-        why: rules.whyValidator,
-        at: v.number(),
-        top: v.optional(v.id('users')),
-      }),
-    ),
-    news: v.union(v.null(), rules.newsValidator),
-  }),
-  of: (flat, userId) => {
-    const family = flat.family ?? {}
-    const { ask: open, engaged, vow, married, news } = family
-    return {
-      taxClass: rules.taxClassOf(family, userId, flat.residents.length),
-      ask: open ?? null,
-      engaged: engaged ?? null,
-      vow: vow ?? null,
-      married: married ?? null,
-      news: news ?? null,
-    }
-  },
+export const view = homeView((flat, userId) => {
+  const family = flat.family ?? {}
+  const { ask: open, engaged, vow, married, news } = family
+  return {
+    taxClass: rules.taxClassOf(family, userId, flat.residents.length),
+    ask: open ?? null,
+    engaged: engaged ?? null,
+    vow: vow ?? null,
+    married: married ?? null,
+    news: news ?? null,
+  }
 })
 export const current = homeQuery(view)

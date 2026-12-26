@@ -13,6 +13,7 @@ import { blobLook } from './look'
 import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
+import { select } from './select'
 import { onlineOf } from './online'
 
 export type Keeps = NonNullable<Doc<'users'>['keeps']>
@@ -34,15 +35,8 @@ const shiftRow = (ctx: QueryCtx, userId: Id<'users'>) =>
 const backupRows = (ctx: QueryCtx, userId: Id<'users'>) =>
   getManyFrom(ctx.db, 'backups', 'by_userId', userId)
 
-const withoutOldFields = ({
-  _id,
-  _creationTime,
-  name,
-}: Doc<'users'>): User => ({
-  _id,
-  _creationTime,
-  name,
-})
+const withoutOldFields = (user: Doc<'users'>): User =>
+  select(user, ['_id', '_creationTime', 'name'])
 
 function lookIn(row: Doc<'looks'>): Look {
   const { _id, _creationTime, userId, ...look } = row

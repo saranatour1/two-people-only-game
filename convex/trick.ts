@@ -39,7 +39,6 @@ async function requirePupil(ctx: MutationCtx) {
 
 export const teach = mutation({
   args: seatForLesson,
-  returns: v.null(),
   handler: async (ctx, spot) => {
     const { user, household, now } = await requirePupil(ctx)
     const { petName } = household
@@ -60,7 +59,6 @@ export const teach = mutation({
 
 export const praise = mutation({
   args: { at: v.number() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, now } = await requirePupil(ctx)
     const { petName, look } = household
@@ -101,7 +99,6 @@ export const praise = mutation({
 
 export const stop = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { care } = household
@@ -119,7 +116,6 @@ export const stop = mutation({
 
 export const ask = mutation({
   args: seatForLesson,
-  returns: v.boolean(),
   handler: async (ctx, spot) => {
     const { user, household, now } = await requirePupil(ctx)
     const { petName, look, care = {} } = household

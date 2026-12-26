@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { easeAngerOfBoth } from './anger'
@@ -87,7 +87,6 @@ export async function partnerBeside(
 
 export const order = mutation({
   args: { shop: rules.shopValidator, order: rules.orderValidator },
-  returns: v.null(),
   handler: async (ctx, { shop, order }) => {
     const { user, household, name } = await requireHome(ctx)
     const { x, z, name: shopName } = rules.SHOPS[shop]
@@ -128,7 +127,6 @@ export const order = mutation({
 
 export const eat = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const players = household.doner?.players
@@ -172,7 +170,6 @@ export const eat = mutation({
 
 export const give = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const players = household.doner?.players
@@ -188,10 +185,7 @@ export const give = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: (home) => {
-    return home.doner ?? {}
-  },
+export const view = homeView((home) => {
+  return home.doner ?? {}
 })
 export const current = homeQuery(view)

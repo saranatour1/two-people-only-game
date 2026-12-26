@@ -25,7 +25,6 @@ type Home = Doc<'households'>
 
 export const buy = mutation({
   args: { habit: rules.habitValidator },
-  returns: v.null(),
   handler: async (ctx, { habit }) => {
     const { user, household, name } = await requireHousehold(ctx)
     const { habits } = household.sleep?.players?.[user._id] ?? {}
@@ -52,7 +51,6 @@ export const buy = mutation({
 
 export const turn = mutation({
   args: { habit: rules.habitValidator, on: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { habit, on }) => {
     const { user, household } = await requireHousehold(ctx)
     const { habits } = household.sleep?.players?.[user._id] ?? {}

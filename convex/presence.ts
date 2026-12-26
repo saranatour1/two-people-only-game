@@ -85,7 +85,6 @@ async function endVisitEarlier(ctx: MutationCtx, who: Resident, at: number) {
 
 export const checkIn = mutation({
   args: { tab: v.optional(tabValidator) },
-  returns: v.number(),
   handler: async (ctx, { tab }) => {
     const now = Date.now()
     const endsAt =
@@ -151,7 +150,6 @@ export const walked = mutation({
     samples: v.array(v.object({ t: v.number(), v: spotValidator })),
     duration: v.number(),
   },
-  returns: v.null(),
   handler: async (ctx, { samples }) => {
     const last = samples.at(-1)
     if (last) await step(ctx, last.v)
@@ -161,7 +159,6 @@ export const walked = mutation({
 
 export const walk = mutation({
   args: { spot: spotValidator, going: v.optional(goingValidator) },
-  returns: v.null(),
   handler: async (ctx, { spot, going }) => {
     await step(ctx, spot, going)
     return null
@@ -177,14 +174,6 @@ async function partnerOf(ctx: QueryCtx) {
 
 export const partnerStep = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      userId: v.id('users'),
-      spot: spotValidator,
-      going: v.union(v.null(), goingValidator),
-    }),
-  ),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
     return other?.step ? { userId: other.userId, ...other.step } : null
@@ -193,23 +182,6 @@ export const partnerStep = query({
 
 export const partnerSteps = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      userId: v.id('users'),
-      batches: v.array(
-        v.object({
-          _id: v.string(),
-          _creationTime: v.number(),
-          seq: v.number(),
-          start: v.number(),
-          end: v.number(),
-          samples: v.array(v.object({ t: v.number(), v: spotValidator })),
-        }),
-      ),
-      spot: v.union(v.null(), spotValidator),
-    }),
-  ),
   handler: async (ctx) => {
     const partner = await partnerOf(ctx)
     if (!partner) return null
@@ -229,7 +201,6 @@ export const spots = internalQuery({
 
 export const partner = query({
   args: {},
-  returns: v.union(v.null(), spotValidator),
   handler: async (ctx) => {
     const other = await partnerOf(ctx)
     return other?.step?.spot ?? null

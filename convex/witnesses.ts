@@ -19,7 +19,7 @@ import {
   keepsQuiet,
   shadyValidator,
 } from './lib/witnesses'
-import { inWordsOfFlat, knownTo, nameOf, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, nameOf, pick } from './people'
 import { commit, patchCrook, tellPlayer } from './police'
 
 function wouldTell(
@@ -38,7 +38,6 @@ function wouldTell(
 
 export const tellOn = mutation({
   args: { personId: v.string(), kind: shadyValidator },
-  returns: v.null(),
   handler: async (ctx, { personId, kind }) => {
     const { user, household, name } = await requireHome(ctx)
     if (!wouldTell(household, user._id, personId)) return null
@@ -62,7 +61,6 @@ export const tellOn = mutation({
 
 export const talkOut = mutation({
   args: { personId: v.string(), pay: v.boolean() },
-  returns: v.object({ ...reply.fields, hangsUp: v.boolean() }),
   handler: async (ctx, { personId, pay }) => {
     const { user, household, name } = await requireHome(ctx)
     if (!wouldTell(household, user._id, personId))

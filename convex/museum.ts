@@ -45,17 +45,13 @@ async function requireInside(ctx: MutationCtx, floor: rules.Floor) {
 const foundPawn = (household: Doc<'households'>) =>
   household.people?.eggs?.includes(rules.PAWN) ?? false
 
-export const view = homeView({
-  returns: v.object({ ...rules.home.fields, foundPawn: v.boolean() }),
-  of: (home) => {
-    return { ...home.museum, foundPawn: foundPawn(home) }
-  },
+export const view = homeView((home) => {
+  return { ...home.museum, foundPawn: foundPawn(home) }
 })
 export const current = homeQuery(view)
 
 export const enter = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -80,7 +76,6 @@ export const enter = mutation({
 
 export const wind = mutation({
   args: { toy: rules.toyValidator },
-  returns: v.null(),
   handler: async (ctx, { toy }) => {
     const { household } = await requireInside(ctx, rules.TOYS[toy].floor)
     const now = Date.now()
@@ -95,7 +90,6 @@ export const wind = mutation({
 
 export const write = mutation({
   args: { text: v.string() },
-  returns: v.null(),
   handler: async (ctx, { text }) => {
     const { user, household } = await requireInside(ctx, 'museum-top')
     const chalk = rules.chalked(text)
@@ -110,7 +104,6 @@ export const write = mutation({
 
 export const returnPawn = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireInside(ctx, 'museum-top')
     if (household.museum?.honoured) return null
@@ -190,7 +183,6 @@ async function finish(
 
 export const newGame = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireInside(ctx, 'museum-up')
     const partner = (await residentsOf(ctx, household._id)).find(
@@ -231,7 +223,6 @@ async function requireTurn(ctx: MutationCtx) {
 
 export const roll = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household, game } = await requireTurn(ctx)
     if (game.rolled !== undefined) throw new ConvexError('You have rolled.')
@@ -242,7 +233,6 @@ export const roll = mutation({
 
 export const move = mutation({
   args: { piece: v.number(), to: v.number() },
-  returns: v.null(),
   handler: async (ctx, { piece, to }) => {
     const { household, game } = await requireTurn(ctx)
     if (game.rolled === undefined) throw new ConvexError('Roll first.')

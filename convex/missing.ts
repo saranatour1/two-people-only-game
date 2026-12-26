@@ -11,12 +11,11 @@ import {
 } from './lib/missing'
 import { FOLK, isFurious, moodOf } from './lib/people'
 import { lostOf } from './lib/walkies'
-import { inWordsOfFlat, knownTo, pick, reply } from './people'
+import { inWordsOfFlat, knownTo, pick } from './people'
 import { patchWalkies } from './walkies'
 
 export const ask = mutation({
   args: { personId: v.string() },
-  returns: reply,
   handler: async (ctx, { personId }) => {
     const { user, household } = await requireHome(ctx)
     const lost = lostOf(household.petAt, household.walkies)

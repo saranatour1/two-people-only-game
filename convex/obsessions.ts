@@ -19,11 +19,9 @@ import {
   RESTOCK_MS,
   SURPRISE_PRICE,
   NEXT_OBSESSION_AFTER_MS,
-  collectorValidator,
   cheapOffer,
   findObsession,
   findPiece,
-  findValidator,
   haggle as answerTo,
   isComplete,
   isGrumpy,
@@ -133,16 +131,9 @@ async function givePiece(
   )
 }
 
-export const view = homeView({
-  returns: v.object({
-    players: v.record(v.id('users'), collectorValidator),
-    find: v.union(v.null(), findValidator),
-    news: v.union(v.null(), newsValidator),
-  }),
-  of: (home) => {
-    const { players = {}, find = null, news = null } = home.obsessions ?? {}
-    return { players, find, news }
-  },
+export const view = homeView((home) => {
+  const { players = {}, find = null, news = null } = home.obsessions ?? {}
+  return { players, find, news }
 })
 export const current = homeQuery(view)
 
@@ -158,14 +149,6 @@ const withoutOnePiece =
 
 export const board = query({
   args: { householdId: v.id('households') },
-  returns: v.array(
-    v.object({
-      flat: v.number(),
-      piece: v.string(),
-      wants: v.string(),
-      mine: v.boolean(),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
     const home = await ctx.db.get('households', householdId)
@@ -195,7 +178,6 @@ export const board = query({
 
 export const choose = mutation({
   args: { obsession: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name } = await requireHome(ctx)
     const obsession = findObsession(args.obsession)
@@ -313,7 +295,6 @@ export const placeFind = internalMutation({
 
 export const takeFind = mutation({
   args: { id: v.string() },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household, name } = await requireHome(ctx)
     const find = household.obsessions?.find
@@ -355,7 +336,6 @@ export const takeFind = mutation({
 
 export const browse = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, collector, obsession } =
       await requireCollector(ctx)
@@ -400,7 +380,6 @@ const withoutOffer =
 
 export const buy = mutation({
   args: { offerId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { offerId }) => {
     const { user, household, name, collector } = await requireCollector(ctx)
     const { piece, price } = requireOffer(collector, offerId)
@@ -419,7 +398,6 @@ export const buy = mutation({
 
 export const haggle = mutation({
   args: { offerId: v.string() },
-  returns: v.string(),
   handler: async (ctx, { offerId }) => {
     const { user, household, collector } = await requireCollector(ctx)
     const offer = requireOffer(collector, offerId)
@@ -444,7 +422,6 @@ export const haggle = mutation({
 
 export const surprise = mutation({
   args: {},
-  returns: v.string(),
   handler: async (ctx) => {
     const { user, household, name, obsession } = await requireCollector(ctx)
     await payFromWallet(ctx, household._id, SURPRISE_PRICE)
@@ -462,7 +439,6 @@ export const surprise = mutation({
 
 export const sell = mutation({
   args: { piece: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, collector } = await requireCollector(ctx)
     const piece = requirePiece(args.piece)
@@ -489,7 +465,6 @@ export const sell = mutation({
 
 export const listen = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -537,7 +512,6 @@ export async function soothedByTown(
 
 export const offerSwap = mutation({
   args: { piece: v.union(v.null(), v.string()) },
-  returns: v.null(),
   handler: async (ctx, { piece }) => {
     const { user, household, collector } = await requireCollector(ctx)
     if (piece !== null && !spare(collector, piece))
@@ -551,7 +525,6 @@ export const offerSwap = mutation({
 
 export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
-  returns: v.null(),
   handler: async (ctx, args) => {
     const { user, household, name, collector } = await requireCollector(ctx)
     const { building } = household

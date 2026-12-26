@@ -13,7 +13,6 @@ const FURNITURE = ['dining table', 'coffee table', 'bed', 'armchair']
 
 export const stub = mutation({
   args: { on: v.string() },
-  returns: v.null(),
   handler: async (ctx, { on }) => {
     const { user, household, name } = await requireHome(ctx)
     if (user.spot?.place !== 'flat' || !FURNITURE.includes(on)) return null

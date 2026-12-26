@@ -45,7 +45,6 @@ export const offer = mutation({
     z: v.number(),
     turn: v.number(),
   },
-  returns: v.null(),
   handler: async (ctx, { itemId, ...spot }) => {
     const { user, household } = await requireTube(ctx, itemId)
     const { care = {}, favourite, petName } = household
@@ -69,7 +68,6 @@ export const offer = mutation({
 
 export const withdraw = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { care } = household
@@ -83,7 +81,6 @@ export const withdraw = mutation({
 
 export const finish = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { user, household, name } = await requireTube(ctx, itemId)
     const { care = {}, inventory, petName, look } = household

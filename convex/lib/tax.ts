@@ -110,13 +110,12 @@ export const sourceOf = (kind: string | undefined): Source =>
     : UNKNOWN_SOURCE
 
 export type Line = { id: string; kind?: string; text: string; money?: number }
-export const receiptValidator = v.object({
-  id: v.string(),
-  kind: v.optional(v.string()),
-  what: v.string(),
-  amount: v.number(),
-})
-export type Receipt = Infer<typeof receiptValidator>
+export type Receipt = {
+  id: string
+  kind?: string
+  what: string
+  amount: number
+}
 
 export const MAX_RECEIPTS = 10
 export const MAX_DIARY_LINES = 300

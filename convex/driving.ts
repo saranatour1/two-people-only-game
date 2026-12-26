@@ -25,7 +25,6 @@ export async function carAt(
 
 export const take = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { parked = rules.FIRST_PARKING, driver } = household.driving ?? {}
@@ -56,7 +55,6 @@ export const take = mutation({
 
 export const park = mutation({
   args: { at: rules.parkingValidator, leaving: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { at, leaving }) => {
     const { user, household } = await requireHousehold(ctx)
     const { driver } = household.driving ?? {}
@@ -69,10 +67,7 @@ export const park = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.parkingValidator,
-  of: (home) => {
-    return home.driving?.parked ?? rules.FIRST_PARKING
-  },
+export const view = homeView((home) => {
+  return home.driving?.parked ?? rules.FIRST_PARKING
 })
 export const current = homeQuery(view)

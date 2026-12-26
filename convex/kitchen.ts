@@ -9,7 +9,6 @@ import { FULL_LEVEL, needLevel } from './lib/catalog'
 import { learn } from './lib/cookbook'
 import * as cooking from './lib/cooking'
 import { MEAL_EASES_ANGER, msUntilHungry, isTogether } from './lib/doner'
-import { verdictValidator } from './lib/fishing'
 import { logEvent, patchHousehold, scheduleNeedAlarm } from './lib/house'
 import { mutation } from './lib/functions'
 import * as rules from './lib/kitchen'
@@ -32,7 +31,6 @@ async function requireInFlat(ctx: MutationCtx) {
 
 export const putAway = mutation({
   args: { itemId: v.string(), back: v.optional(v.boolean()) },
-  returns: v.null(),
   handler: async (ctx, { itemId, back = false }) => {
     const { household } = await requireInFlat(ctx)
     const { inventory, kitchen = {} } = household
@@ -54,7 +52,6 @@ export const putAway = mutation({
 
 export const unpack = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireInFlat(ctx)
     const { kitchen = {} } = household
@@ -84,7 +81,6 @@ const MAX_TAKEN_AT_ONCE = 10
 
 export const put = mutation({
   args: { thing: v.string(), more: v.optional(v.array(v.string())) },
-  returns: rules.leftValidator,
   handler: async (ctx, { thing, more = [] }) => {
     const { user, household, name } = await requireInFlat(ctx)
     const things = [thing, ...more.slice(0, MAX_TAKEN_AT_ONCE)]
@@ -106,7 +102,6 @@ export const put = mutation({
 
 export const clear = mutation({
   args: { thing: v.string() },
-  returns: v.null(),
   handler: async (ctx, { thing }) => {
     const { household } = await requireInFlat(ctx)
     const after =
@@ -130,7 +125,6 @@ async function changeKitchen(
 
 export const addToPan = mutation({
   args: { food: v.string(), more: v.optional(v.array(v.string())) },
-  returns: rules.leftValidator,
   handler: async (ctx, { food, more = [] }) => {
     const foods = [food, ...more.slice(0, MAX_TAKEN_AT_ONCE)]
     if (!foods.every(rules.isFood)) throw new ConvexError('Not in the pan.')
@@ -156,7 +150,6 @@ export const addToPan = mutation({
 
 export const emptyPan = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     await changeKitchen(ctx, (kitchen, now) => {
       if (cooking.stageOf(kitchen.pan, now) !== 'cold')
@@ -176,7 +169,6 @@ export const emptyPan = mutation({
 
 export const turnOn = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     let used: ReadonlyArray<string> = []
     const { household, kitchen } = await changeKitchen(ctx, (kitchen, now) => {
@@ -195,7 +187,6 @@ export const turnOn = mutation({
 
 export const stir = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     await changeKitchen(ctx, ({ pan }, now) =>
       pan && cooking.canStir(pan, now)
@@ -208,7 +199,6 @@ export const stir = mutation({
 
 export const takeOff = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name, kitchen } = await changeKitchen(
       ctx,
@@ -238,7 +228,6 @@ export const takeOff = mutation({
 
 export const serve = mutation({
   args: { served: v.boolean() },
-  returns: v.null(),
   handler: async (ctx, { served }) => {
     await changeKitchen(ctx, ({ meal }) => {
       if (!meal) throw new ConvexError('That is gone already.')
@@ -250,7 +239,6 @@ export const serve = mutation({
 
 export const scrape = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     let scraped: string | undefined
     const { household } = await changeKitchen(ctx, ({ meal, greasy }) => {
@@ -264,7 +252,6 @@ export const scrape = mutation({
 
 export const serveToPet = mutation({
   args: {},
-  returns: verdictValidator,
   handler: async (ctx) => {
     const { user, household, name } = await requireInFlat(ctx)
     requirePet(household)
@@ -314,7 +301,6 @@ export const serveToPet = mutation({
 
 export const eat = mutation({
   args: { place: v.union(v.literal(0), v.literal(1)) },
-  returns: v.null(),
   handler: async (ctx, { place }) => {
     const { user, household, name } = await requireInFlat(ctx)
     const { kitchen = {}, doner } = household
@@ -372,7 +358,6 @@ export const eat = mutation({
 
 export const wash = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireInFlat(ctx)
     const { kitchen = {} } = household
@@ -392,10 +377,7 @@ export const wash = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: (home) => {
-    return home.kitchen ?? {}
-  },
+export const view = homeView((home) => {
+  return home.kitchen ?? {}
 })
 export const current = homeQuery(view)

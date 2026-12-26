@@ -152,7 +152,6 @@ export async function refresh(
 
 export const goToBed = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     await lieDown(ctx, user, household)
@@ -162,7 +161,6 @@ export const goToBed = mutation({
 
 export const wake = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHousehold(ctx)
     await wakeUp(ctx, { userId: user._id, householdId: household._id })
@@ -172,7 +170,6 @@ export const wake = mutation({
 
 export const wakePartner = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const partner = (await playersIn(ctx, household._id)).find(
@@ -259,7 +256,6 @@ export async function gather(
 
 export const collect = mutation({
   args: { spot: v.number() },
-  returns: v.object({ picked: v.number(), dropped: v.number() }),
   handler: async (ctx, args) => {
     const at = rules.BOTTLE_SPOTS[args.spot]
     if (!at) throw new ConvexError('There is nothing there.')
@@ -290,7 +286,6 @@ export const collect = mutation({
 
 export const loadCar = mutation({
   args: {},
-  returns: v.object({ loaded: v.number(), left: v.number() }),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const car = await carAt(ctx, household, Date.now())
@@ -321,7 +316,6 @@ export const loadCar = mutation({
 
 export const cashIn = mutation({
   args: {},
-  returns: v.object({ cents: v.number(), left: v.number() }),
   handler: async (ctx) => {
     const { user, household, name } = await requireNear(
       ctx,
@@ -375,7 +369,6 @@ export const cashIn = mutation({
 
 export const pickUp = mutation({
   args: { number: v.number() },
-  returns: v.null(),
   handler: async (ctx, { number }) => {
     const { user, household, name } = await requireHome(ctx)
     const partner = (await playersIn(ctx, household._id)).find(
@@ -413,7 +406,6 @@ export const pickUp = mutation({
 
 export const openPile = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const { sleep } = household
@@ -465,39 +457,20 @@ export const openPile = mutation({
   },
 })
 
-const amount = v.number()
-
-export const view = homeView({
-  returns: v.object({
-    players: v.record(v.id('users'), rules.sleeperValidator),
-    emptyUntil: v.record(v.string(), v.number()),
-    trunk: rules.bagValidator,
-    change: amount,
-    gnomes: amount,
-  }),
-  of: (home) => {
-    const { sleep } = home
-    return {
-      players: sleep?.players ?? {},
-      emptyUntil: sleep?.emptyUntil ?? {},
-      trunk: sleep?.trunk ?? {},
-      change: sleep?.change ?? 0,
-      gnomes: sleep?.gnomes ?? 0,
-    }
-  },
+export const view = homeView((home) => {
+  const { sleep } = home
+  return {
+    players: sleep?.players ?? {},
+    emptyUntil: sleep?.emptyUntil ?? {},
+    trunk: sleep?.trunk ?? {},
+    change: sleep?.change ?? 0,
+    gnomes: sleep?.gnomes ?? 0,
+  }
 })
 export const current = homeQuery(view)
 
 export const meanwhile = query({
   args: { householdId: v.id('households') },
-  returns: v.array(
-    v.object({
-      _id: v.id('events'),
-      text: v.string(),
-      kind: v.optional(v.string()),
-      money: v.optional(v.number()),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
     const home = await ctx.db.get('households', householdId)

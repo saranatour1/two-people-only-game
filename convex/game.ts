@@ -1,22 +1,13 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { v } from 'convex/values'
-import { viewsOf, viewsValidator } from './home'
-import { houseOf, houseValidator } from './households'
+import { viewsOf } from './home'
+import { houseOf } from './households'
 import { isHomeOf } from './lib/homeView'
 import { userOf } from './lib/users'
-import { meOf, meValidator } from './users'
+import { meOf } from './users'
 import { query } from './lib/functions'
 
 export const current = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      me: meValidator,
-      house: v.union(v.null(), houseValidator),
-      views: v.union(v.null(), viewsValidator),
-    }),
-  ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))

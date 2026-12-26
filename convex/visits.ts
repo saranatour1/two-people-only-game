@@ -4,21 +4,9 @@ import type { Doc } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { hasEaten } from './doner'
 import { requireHome, requireResident } from './lib/access'
-import { windowIs, windowOf } from './lib/air'
-import { boxValidator } from './lib/box'
-import {
-  HOLD_MS,
-  feelingValidator,
-  heldAt,
-  heldSpot,
-  heldValidator,
-} from './lib/care'
-import {
-  MEAL_DOES,
-  cookedName,
-  mealValidator,
-  panValidator,
-} from './lib/cooking'
+import { windowOf } from './lib/air'
+import { HOLD_MS, heldAt, heldSpot } from './lib/care'
+import { MEAL_DOES, cookedName } from './lib/cooking'
 import { doingOf } from './lib/doing'
 import { msUntilHungry } from './lib/doner'
 import type { Resident } from './lib/features'
@@ -26,7 +14,6 @@ import { mutation, query } from './lib/functions'
 import { homeView } from './lib/homeView'
 import { logEvent, patchHousehold } from './lib/house'
 import { FOOD, eatenFrom, stockOf, withStock } from './lib/kitchen'
-import { lookValidator } from './lib/look'
 import { petPlace, requirePet, washOf } from './lib/pet'
 import { findPetLook } from './lib/petLooks'
 import { heal } from './lib/players'
@@ -36,35 +23,24 @@ import * as rules from './lib/visits'
 import { endVisit, patchVisits, sendAllOut } from './lib/visiting'
 import { stepOf } from './lib/coordinates'
 import { lookOf, playerOf, userOf } from './lib/users'
-import { goingValidator, needValidator, spotValidator } from './schema'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
 
-export const view = homeView({
-  returns: v.object({
-    knock: v.union(v.null(), v.object({ flat: v.number(), at: v.number() })),
-    guests: v.array(v.object({ userId: v.id('users'), flat: v.number() })),
-    rang: v.union(v.null(), v.object({ flat: v.number(), at: v.number() })),
-    mine: v.union(v.null(), v.object({ flat: v.number(), at: v.number() })),
-    partnerIn: v.union(v.null(), v.number()),
-  }),
-  of: ({ visits = {} }, userId) => {
-    const { knock, guests = [], rang, out = {} } = visits
-    const mine = out[userId]
-    const [, theirs] = Object.entries(out).find(([id]) => id !== userId) ?? []
-    return {
-      knock: knock ? { flat: knock.flat, at: knock.at } : null,
-      guests: guests.map(({ userId, flat }) => ({ userId, flat })),
-      rang: rang ?? null,
-      mine: mine ? { flat: mine.flat, at: mine.at } : null,
-      partnerIn: theirs?.flat ?? null,
-    }
-  },
+export const view = homeView(({ visits = {} }, userId) => {
+  const { knock, guests = [], rang, out = {} } = visits
+  const mine = out[userId]
+  const [, theirs] = Object.entries(out).find(([id]) => id !== userId) ?? []
+  return {
+    knock: knock ? { flat: knock.flat, at: knock.at } : null,
+    guests: guests.map(({ userId, flat }) => ({ userId, flat })),
+    rang: rang ?? null,
+    mine: mine ? { flat: mine.flat, at: mine.at } : null,
+    partnerIn: theirs?.flat ?? null,
+  }
 })
 
 export const letIn = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (user.spot?.place !== 'flat')
@@ -128,7 +104,6 @@ export const letIn = mutation({
 
 export const sendOut = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     await sendAllOut(ctx, household)
@@ -138,7 +113,6 @@ export const sendOut = mutation({
 
 export const leave = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireResident(ctx)
     await endVisit(ctx, user._id, household._id)
@@ -148,7 +122,6 @@ export const leave = mutation({
 
 export const greet = mutation({
   args: heldSpot,
-  returns: v.union(v.null(), feelingValidator),
   handler: async (ctx, spot) => {
     const { user, household } = await requireHome(ctx)
     const visit = household.visits?.out?.[user._id]
@@ -206,7 +179,6 @@ async function hasEatenThere(
 
 export const snack = mutation({
   args: { food: v.string() },
-  returns: v.null(),
   handler: async (ctx, { food }) => {
     if (!rules.isSnack(food)) throw new ConvexError('Not without cooking it.')
     const { host, who } = await requireHungryGuest(ctx)
@@ -223,7 +195,6 @@ export const snack = mutation({
 
 export const dine = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { host, who } = await requireHungryGuest(ctx)
     const { kitchen = {} } = host
@@ -272,19 +243,6 @@ const otherPeopleInside = ({
 
 export const people = query({
   args: { flat: v.number() },
-  returns: v.union(
-    v.null(),
-    v.array(
-      v.object({
-        userId: v.id('users'),
-        flat: v.number(),
-        resident: v.number(),
-        look: v.union(v.null(), lookValidator),
-        isHost: v.boolean(),
-        inBed: v.boolean(),
-      }),
-    ),
-  ),
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return null
@@ -331,13 +289,6 @@ export const people = query({
 
 export const steps = query({
   args: { flat: v.number() },
-  returns: v.array(
-    v.object({
-      userId: v.id('users'),
-      spot: spotValidator,
-      going: v.union(v.null(), goingValidator),
-    }),
-  ),
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside) return []
@@ -357,37 +308,6 @@ export const steps = query({
 
 export const room = query({
   args: { flat: v.number() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      boxes: v.number(),
-      floorBox: v.union(v.null(), boxValidator),
-      window: windowIs,
-      chairAside: v.boolean(),
-      kitchen: v.object({
-        stock: v.optional(v.record(v.string(), v.number())),
-        table: v.optional(v.array(v.string())),
-        pan: v.optional(panValidator),
-        meal: v.optional(mealValidator),
-        dirty: v.optional(v.boolean()),
-        greasy: v.optional(v.boolean()),
-      }),
-      pet: v.object({
-        name: v.string(),
-        look: v.string(),
-        isHere: v.boolean(),
-        bathUntil: v.union(v.null(), v.number()),
-        lapOf: v.union(v.null(), v.id('users')),
-        held: v.union(v.null(), heldValidator),
-        crossUntil: v.union(v.null(), v.number()),
-        stroke: v.union(
-          v.null(),
-          v.object({ feels: feelingValidator, at: v.number() }),
-        ),
-        needs: v.object({ food: needValidator, fun: needValidator }),
-      }),
-    }),
-  ),
   handler: async (ctx, { flat }) => {
     const inside = await flatOpenToCaller(ctx, flat)
     if (!inside?.isGuest) return null

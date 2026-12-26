@@ -64,7 +64,6 @@ export const order = mutation({
     itemIds: v.optional(v.array(v.string())),
     itemId: v.optional(v.string()),
   },
-  returns: v.null(),
   handler: async (ctx, { itemId, itemIds = itemId ? [itemId] : [] }) => {
     const { user, household, name } = await requireHome(ctx)
     if (itemIds.length === 0) throw new ConvexError('The box is empty.')
@@ -153,7 +152,6 @@ async function heldByPartner(
 
 export const pickUp = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { user, household } = await requireHome(ctx)
     if (user.spot?.place !== 'flat')
@@ -168,7 +166,6 @@ export const pickUp = mutation({
 
 export const feed = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { user, household, name } = await requireHome(ctx)
     requirePet(household)
@@ -237,7 +234,6 @@ export const feed = mutation({
 
 export const play = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { user, household, name } = await requireHome(ctx)
     requirePet(household)
@@ -301,7 +297,6 @@ export const play = mutation({
 
 export const takeBoxFromTrash = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     if (household.boxes >= MAX_BOXES) {
@@ -320,7 +315,6 @@ export const takeBoxFromTrash = mutation({
 
 export const playWithBox = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     requirePet(household)
@@ -350,7 +344,6 @@ export const playWithBox = mutation({
 
 export const pickUpBox = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     if (!household.floorBox) throw new ConvexError('Your partner was faster.')
@@ -391,7 +384,6 @@ export const startShift = mutation({
   args: {
     shiftId: v.union(...SHIFTS.map(({ id }) => v.literal(id))),
   },
-  returns: v.null(),
   handler: async (ctx, { shiftId }) => {
     await goToWork(ctx, shiftId)
     return null
@@ -400,7 +392,6 @@ export const startShift = mutation({
 
 export const quitShift = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireHousehold(ctx)
     if (!user.shift) return null

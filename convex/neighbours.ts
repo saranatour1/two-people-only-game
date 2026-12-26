@@ -7,14 +7,12 @@ import { MAX_BOXES } from './lib/catalog'
 import { doingOf } from './lib/doing'
 import { internalMutation, mutation, query } from './lib/functions'
 import { patchHousehold } from './lib/house'
-import { lookValidator } from './lib/look'
 import { petPlace } from './lib/pet'
 import { freeFlat } from './lib/residents'
 import { patchVisits } from './lib/visiting'
 import { doorsAround, syncRoom } from './lib/rooms'
 import { neighboursIn, stepOf } from './lib/coordinates'
 import { lookOf, playerOf, userOf, usersIn } from './lib/users'
-import { goingValidator, spotValidator } from './schema'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
 
 const RING_COOLDOWN_MS = 60_000
@@ -30,16 +28,6 @@ async function livesIn(
 
 export const landing = query({
   args: { householdId: v.id('households') },
-  returns: v.union(
-    v.null(),
-    v.object({
-      building: v.number(),
-      myFlat: v.number(),
-      flats: v.array(
-        v.object({ flat: v.number(), lit: v.boolean(), boxOnMat: v.boolean() }),
-      ),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     if (!(await livesIn(ctx, householdId))) return null
     const around = await doorsAround(ctx, householdId)
@@ -60,14 +48,6 @@ export const landing = query({
 
 export const people = query({
   args: { householdId: v.id('households') },
-  returns: v.array(
-    v.object({
-      userId: v.id('users'),
-      flat: v.number(),
-      resident: v.number(),
-      look: v.union(v.null(), lookValidator),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     if (!(await livesIn(ctx, householdId))) return []
     return await Promise.all(
@@ -85,13 +65,6 @@ export const people = query({
 
 export const steps = query({
   args: {},
-  returns: v.array(
-    v.object({
-      userId: v.id('users'),
-      spot: spotValidator,
-      going: v.union(v.null(), goingValidator),
-    }),
-  ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await userOf(ctx, userId))
@@ -128,15 +101,6 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
 
 export const outside = query({
   args: { householdId: v.id('households') },
-  returns: v.array(
-    v.object({
-      flat: v.number(),
-      resident: v.number(),
-      look: v.union(v.null(), lookValidator),
-      spot: spotValidator,
-      going: v.union(v.null(), goingValidator),
-    }),
-  ),
   handler: async (ctx, { householdId }) => {
     if (!(await livesIn(ctx, householdId))) return []
     const found = await Promise.all(
@@ -216,7 +180,6 @@ export async function ringBell(
 
 export const ring = mutation({
   args: { flat: v.number() },
-  returns: v.null(),
   handler: async (ctx, { flat }) => {
     const { user, household } = await requireHome(ctx)
     const petAt = petPlace(household)
@@ -236,7 +199,6 @@ export const ring = mutation({
 
 export const leaveBox = mutation({
   args: { flat: v.number() },
-  returns: v.null(),
   handler: async (ctx, { flat }) => {
     const { household } = await requireHome(ctx)
     const neighbour = await requireNeighbour(ctx, household, flat)
@@ -251,7 +213,6 @@ export const leaveBox = mutation({
 
 export const takeBox = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     if (!household.mat) throw new ConvexError('Your partner was faster.')

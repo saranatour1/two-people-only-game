@@ -74,7 +74,6 @@ const allHavePermits = (
 
 export const takeNumber = mutation({
   args: { office: rules.officeValidator },
-  returns: v.null(),
   handler: async (ctx, { office }) => {
     const { household } = await requireInside(ctx, office)
     requireOpen('office')
@@ -113,7 +112,6 @@ function requireNeeded(household: Doc<'households'>, paper: rules.Paper) {
 
 export const fillForm = mutation({
   args: { answers: v.array(v.number()) },
-  returns: v.union(v.null(), v.number()),
   handler: async (ctx, { answers }) => {
     const { household } = await requireInside(ctx, 'permit')
     requireNeeded(household, 'form')
@@ -125,7 +123,6 @@ export const fillForm = mutation({
 
 export const takePhoto = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireInside(ctx, 'permit')
     requireNeeded(household, 'photo')
@@ -147,7 +144,6 @@ export const takePhoto = mutation({
 
 export const printAddress = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireHome(ctx)
     requireNeeded(household, 'address')
@@ -158,14 +154,6 @@ export const printAddress = mutation({
 
 export const handIn = mutation({
   args: {},
-  returns: v.object({
-    result: v.union(
-      v.literal('missing'),
-      v.literal('more'),
-      v.literal('complete'),
-    ),
-    paper: v.optional(rules.paperValidator),
-  }),
   handler: async (ctx) => {
     const { user, household, name } = await requireTurn(ctx, 'permit')
     const { offices, residents = [] } = household
@@ -216,7 +204,6 @@ export const handIn = mutation({
 
 export const collectPermit = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household, name } = await requireInside(ctx, 'permit')
     const readyAt = household.offices?.readyAt
@@ -241,7 +228,6 @@ export const collectPermit = mutation({
 
 export const getLetter = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { household } = await requireTurn(ctx, 'work')
     requireNeeded(household, 'work')
@@ -253,7 +239,6 @@ export const getLetter = mutation({
 
 export const takeJob = mutation({
   args: { jobId: v.string(), answer: v.number() },
-  returns: v.object({ liked: v.boolean(), pay: v.number() }),
   handler: async (ctx, { jobId, answer }) => {
     const { user, household, name } = await requireTurn(ctx, 'work')
     requireOpen('office')
@@ -283,10 +268,7 @@ export const takeJob = mutation({
   },
 })
 
-export const view = homeView({
-  returns: rules.home,
-  of: (household) => {
-    return household.offices ?? {}
-  },
+export const view = homeView((household) => {
+  return household.offices ?? {}
 })
 export const current = homeQuery(view)

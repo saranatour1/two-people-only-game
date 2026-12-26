@@ -1,6 +1,5 @@
 import { TableAggregate } from '@convex-dev/aggregate'
 import { ShardedCounter } from '@convex-dev/sharded-counter'
-import { v } from 'convex/values'
 import { components } from './_generated/api'
 import type { DataModel, Doc } from './_generated/dataModel'
 import { requireResident } from './lib/access'
@@ -25,12 +24,6 @@ export const worldTotals = new ShardedCounter<'boxesChosen' | 'mealsRefused'>(
 
 export const world = query({
   args: {},
-  returns: v.object({
-    boxesChosen: v.number(),
-    mealsRefused: v.number(),
-    rank: v.number(),
-    houses: v.number(),
-  }),
   handler: async (ctx) => {
     const { household } = await requireResident(ctx)
     const namespace = household.species

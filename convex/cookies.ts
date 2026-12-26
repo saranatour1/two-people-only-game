@@ -22,7 +22,6 @@ import {
   nameOf,
   patchTown,
   remember,
-  reply,
   townOf,
 } from './people'
 
@@ -31,7 +30,6 @@ export const smash = mutation({
     how: howValidator,
     crumbs: v.union(v.null(), crumbsValidator),
   },
-  returns: v.null(),
   handler: async (ctx, { how, crumbs }) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -62,7 +60,6 @@ export const smash = mutation({
 
 export const bringIn = mutation({
   args: {},
-  returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const now = Date.now()
@@ -89,7 +86,6 @@ export const bringIn = mutation({
 
 export const sorry = mutation({
   args: {},
-  returns: reply,
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx)
     const known = knownTo(household, user._id, 'grandma')

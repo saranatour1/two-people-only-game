@@ -13,13 +13,7 @@ export const REASONS_TO_MARRY = {
 } as const
 export type Why = keyof typeof REASONS_TO_MARRY
 
-export const taxClassValidator = v.union(
-  v.literal('I'),
-  v.literal('III'),
-  v.literal('IV'),
-  v.literal('V'),
-)
-export type TaxClass = Infer<typeof taxClassValidator>
+export type TaxClass = 'I' | 'III' | 'IV' | 'V'
 export const TAKE_HOME: Record<TaxClass, number> = {
   I: 1,
   III: 1.35,

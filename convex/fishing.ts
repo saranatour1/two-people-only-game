@@ -94,7 +94,6 @@ export const land = mutation({
     ready: v.optional(v.boolean()),
     keep: v.boolean(),
   },
-  returns: v.null(),
   handler: async (ctx, { keep, ...cast }) => {
     const { user, household, name } = await requireHome(ctx)
     const { spot } = user
@@ -168,7 +167,6 @@ export const land = mutation({
 
 export const check = mutation({
   args: { water: rules.waterIdValidator },
-  returns: v.union(v.null(), v.literal('warned'), v.literal('caught')),
   handler: async (ctx, { water }) => {
     const { user, household, name } = await requireHome(ctx)
     const { fishing = {}, wallet } = household
@@ -235,7 +233,6 @@ export const check = mutation({
 
 export const takeTest = mutation({
   args: { answers: v.array(v.number()) },
-  returns: v.union(v.null(), v.number()),
   handler: async (ctx, { answers }) => {
     const { user, household, name } = await requireHome(ctx)
     const { fishing = {}, wallet } = household
@@ -272,7 +269,6 @@ export const takeTest = mutation({
 
 export const report = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     const partner = (await residentsOf(ctx, household._id)).find(
@@ -306,7 +302,6 @@ export const report = mutation({
 
 export const buy = mutation({
   args: { id: rules.tackleIdValidator },
-  returns: v.null(),
   handler: async (ctx, { id }) => {
     const { user, household, name } = await requireHome(ctx)
     const { fishing = {}, wallet } = household
@@ -332,7 +327,6 @@ export const buy = mutation({
 
 export const serve = mutation({
   args: { kind: v.string(), cm: v.number() },
-  returns: rules.verdictValidator,
   handler: async (ctx, { kind, cm }) => {
     const { user, household, name } = await requireHome(ctx)
     requirePet(household)
@@ -392,7 +386,6 @@ export const serve = mutation({
 
 export const fillet = mutation({
   args: { kind: v.string(), cm: v.number() },
-  returns: v.number(),
   handler: async (ctx, { kind, cm }) => {
     const { user, household } = await requireHome(ctx)
     if (user.spot?.place !== 'flat')
@@ -416,27 +409,10 @@ export const fillet = mutation({
   },
 })
 
-export const view = homeView({
-  returns: v.object({
-    book: v.record(
-      v.string(),
-      v.object({
-        count: v.number(),
-        cm: v.number(),
-        by: v.id('users'),
-        pet: v.optional(rules.verdictValidator),
-      }),
-    ),
-    bucket: v.array(v.object({ kind: v.string(), cm: v.number() })),
-    tackle: v.array(rules.tackleIdValidator),
-    licences: v.array(v.id('users')),
-    tasks: v.array(v.string()),
-  }),
-  of: ({ fishing }) => ({
-    book: fishing?.book ?? {},
-    bucket: fishing?.bucket ?? [],
-    tackle: fishing?.tackle ?? [],
-    licences: fishing?.licences ?? [],
-    tasks: fishing?.tasks ?? [],
-  }),
-})
+export const view = homeView(({ fishing }) => ({
+  book: fishing?.book ?? {},
+  bucket: fishing?.bucket ?? [],
+  tackle: fishing?.tackle ?? [],
+  licences: fishing?.licences ?? [],
+  tasks: fishing?.tasks ?? [],
+}))

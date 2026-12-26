@@ -16,17 +16,13 @@ import {
 } from './lib/store'
 import { homeQuery, homeView } from './lib/homeView'
 
-export const view = homeView({
-  returns: v.object({ basket: v.array(v.string()) }),
-  of: (home) => {
-    return { basket: home.store?.basket ?? [] }
-  },
+export const view = homeView((home) => {
+  return { basket: home.store?.basket ?? [] }
 })
 export const current = homeQuery(view)
 
 export const enter = mutation({
   args: {},
-  returns: v.null(),
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx)
     requireOpen('market')
@@ -43,7 +39,6 @@ export const enter = mutation({
 
 export const take = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
     requireOpen('market')
@@ -60,7 +55,6 @@ export const take = mutation({
 
 export const putBack = mutation({
   args: { itemId: v.string() },
-  returns: v.null(),
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx)
     await patchHousehold(ctx, household, {
@@ -72,7 +66,6 @@ export const putBack = mutation({
 
 export const pay = mutation({
   args: { total: v.number() },
-  returns: v.null(),
   handler: async (ctx, { total }) => {
     const { user, household, name } = await requireHome(ctx)
     const basket = household.store?.basket ?? []
