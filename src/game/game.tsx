@@ -16,7 +16,12 @@ import {
   useState,
 } from 'react'
 import { api } from '../../convex/_generated/api'
-import { NEED_ALARM_LEVEL, boxesOf, needLevel } from '../../convex/lib/catalog'
+import {
+  NEED_ALARM_LEVEL,
+  boxesOf,
+  findItem,
+  needLevel,
+} from '../../convex/lib/catalog'
 import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
@@ -29,7 +34,6 @@ import { OnTheWay } from './on-the-way'
 import { FRONT_DOOR, jobAt } from './outdoors/places'
 import { surname } from './surname'
 import { complaints, staysInHandsOutside, parcelsOf, useSpots } from './spots'
-import { nextStep } from './next-step'
 import type { Seat } from './world/seats'
 import type { House, Me } from './types'
 import { serverNow } from './clock'
@@ -153,6 +157,7 @@ export function Game() {
   )
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
+  const renewCode = useMutation(api.households.renewCode)
   const { problem, run } = useAction()
 
   const [place, setPlace] = useState<Place>('flat')
@@ -426,7 +431,14 @@ export function Game() {
     'favourite',
     home ? { householdId: home.house._id } : 'skip',
   )
-  const goal = useGoal(home, { partner: others, petAt, seat, carrying, now })
+  const goal = useGoal(home, {
+    partner: others,
+    petAt,
+    seat,
+    carrying,
+    parcels,
+    now,
+  })
   const added = useFeatures(
     (name) =>
       liveHome && {
@@ -637,43 +649,34 @@ export function Game() {
   const closeMoves = useCallback(() => setMovesOpen(false), [])
 
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState()
-  const step =
-    (walked || homeless) && playing && !covered && !arriving
-      ? nextStep({
-          home,
-          place,
-          carrying,
-          parcels,
-          away: kitchen?.away ?? {},
-          atPost: waitingIn(post ?? {}),
-          spots,
-        })
-      : null
+  const feeds =
+    goal?.about === 'food' ||
+    goal?.hasNoFood ||
+    findItem(partnerHere?.carrying ?? '')?.kind === 'food'
   const ownIcons = (): Array<FeatureIcon> => {
     if (!home || !canLeave) return []
-    const about = step
-      ? [step]
-      : petHome && !carrying
+    const about =
+      petHome && !carrying
         ? complaints(
             home.house,
             parcels,
             kitchen?.away ?? {},
             waitingIn(post ?? {}),
             now,
-          ).filter(({ urgent }) => place === 'flat' || urgent)
+          ).filter(
+            ({ need, urgent }) =>
+              (place === 'flat' || urgent) &&
+              !(need === 'food' ? feeds : goal?.about === 'play'),
+          )
         : []
     const icons: Array<FeatureIcon> = about.map((one) => ({
       label: one.label,
       detail: one.detail,
-      Icon: !('need' in one)
-        ? PawIcon
-        : one.need === 'food'
-          ? BowlIcon
-          : PlayIcon,
+      Icon: one.need === 'food' ? BowlIcon : PlayIcon,
       run:
         one.opens && (one.opens === 'map' ? openMap : () => setSheet('shop')),
-      urgent: 'urgent' in one,
-      leads: !('need' in one) || one.need === 'food',
+      urgent: one.urgent,
+      leads: one.need === 'food',
     }))
     if (petAt?.at === 'grandma')
       icons.push({
@@ -682,22 +685,23 @@ export function Game() {
         Icon: PawIcon,
         leads: true,
       })
-    if (partner && home.house.wallet < SHORT_OF_MONEY && !noWork(now))
+    if (home.house.wallet < SHORT_OF_MONEY && !noWork(now))
       icons.push({
         label: 'Earn some money',
         detail: 'Pick a job on the map.',
         Icon: WorkIcon,
-        leads: true,
         run: openMap,
       })
     return icons
   }
-  const goalOpens = goal?.opens
+  const isGoalAtHome = goal?.at !== undefined && place !== 'flat'
+  const goalOpens = isGoalAtHome && goal.opens !== 'shop' ? 'map' : goal?.opens
   const toward: FeatureIcon | null =
-    goal && canLeave && !step
+    goal && canLeave
       ? {
           label: goal.label,
-          detail: goal.why,
+          detail:
+            isGoalAtHome && goalOpens === 'map' ? 'Go home first.' : goal.why,
           Icon: GOAL_ICONS[goal.about],
           run:
             goalOpens === 'map'
@@ -705,6 +709,19 @@ export function Game() {
               : goalOpens && (() => setSheet(goalOpens)),
         }
       : null
+  const list = toDo([...ownIcons(), ...added.icons], toward)
+  const goalSpot =
+    toward !== null && list.next === toward && tonight?.last === null
+      ? spots.find(({ id }) => id === goal?.at)
+      : undefined
+  const marked =
+    !playing || covered || arriving
+      ? undefined
+      : homeless
+        ? spots.find(({ id }) => id === 'carrier')
+        : goalSpot
+  const isThere =
+    marked !== undefined && actions.some(({ id }) => id === marked.id)
 
   const outside = (place === 'town' && !working) || looksOut
   const hasBeenOut = useRef(false)
@@ -842,7 +859,7 @@ export function Game() {
             neighbours={place === 'stairs' ? neighbours : []}
             spots={() => latestSpots.current}
             offer={place === 'town' ? null : offer}
-            next={step}
+            next={marked && !isThere ? marked : null}
             waiting={onTheWay}
             furnishing={<Loading />}
             onNear={setNearId}
@@ -905,7 +922,7 @@ export function Game() {
           house={home.house}
           partner={others}
           place={place}
-          {...toDo([...ownIcons(), ...added.icons], toward)}
+          {...list}
           prize={tonight?.last === null ? prizeOf(home.house.petName) : null}
           wishesMet={tonight?.met ?? 0}
           mood={added.mood}
@@ -913,6 +930,10 @@ export function Game() {
           phoneOpen={sheet === 'phone'}
           onMap={canLeave && !looksOut ? toggleMap : null}
           onPhone={onPhone}
+          onRenewCode={() => {
+            void run(() => renewCode())
+            main.current?.focus()
+          }}
           beckon={
             covered || overTown || looksOut || !added.beckon
               ? null
@@ -989,7 +1010,7 @@ export function Game() {
             invite?.status === 'open'
               ? `${invite.hostName} and ${invite.petName} are waiting`
               : joinCode && invite
-                ? NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+                ? NO_ENTRY[invite.status]
                 : TITLE
           }
           about={
@@ -1011,7 +1032,7 @@ export function Game() {
               ? home
                 ? `Leave ${home.house.petName} for ${invite.petName}?`
                 : `${invite.hostName} and ${invite.petName} are waiting`
-              : NO_ENTRY[invite.status === 'full' ? 'full' : 'missing']
+              : NO_ENTRY[invite.status]
           }
         >
           <div className="grid gap-3.5">
@@ -1097,7 +1118,12 @@ export function Game() {
         />
       )}
       {home && sheet === 'invite' && (
-        <InviteSheet house={home.house} onClose={() => closeIntro('invite')} />
+        <InviteSheet
+          house={home.house}
+          now={now}
+          onRenew={() => void run(() => renewCode())}
+          onClose={() => closeIntro('invite')}
+        />
       )}
       {home && partner && sheet === 'evening' && (
         <EveningSheet
@@ -1184,6 +1210,8 @@ const ROOMS = {
 }
 
 const NO_ENTRY = {
+  expired: 'That invite has expired',
+  yours: 'You already live there',
   full: 'Two people already live there',
   missing: 'That invite does not work',
 }

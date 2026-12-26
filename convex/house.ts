@@ -14,7 +14,6 @@ import {
   FULL_LEVEL,
   MAX_BOXES,
   MAX_PENDING_DELIVERIES,
-  MAX_PLAYERS,
   MEALS,
   SHIFTS,
   boxesOf,
@@ -376,9 +375,6 @@ export const startShift = mutation({
     const { user, household, name } = await requireHome(ctx)
     const closed = jobClosed(shiftId, Date.now())
     if (closed) throw new ConvexError(`${closed}.`)
-    const players = await usersIn(ctx, household._id)
-    if (players.length < MAX_PLAYERS)
-      throw new ConvexError('Jobs need two of you. Invite someone.')
     const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
     const endsAt = Date.now() + shift.durationMs
     await setShift(ctx, user._id, {

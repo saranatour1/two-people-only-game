@@ -4,14 +4,37 @@ import { FOODS, TOYS } from '../../convex/lib/catalog.ts'
 import { PET_FOOD } from '../../convex/lib/kitchen.ts'
 import type { WishKind } from '../../convex/lib/favourite'
 
+export type FoodPlace = 'door' | (typeof PET_FOOD)[string]
+
+export const FOOD_IS: Record<FoodPlace, string> = {
+  door: 'The food is by the front door.',
+  fridge: 'There is food in the fridge.',
+  cupboard: 'There is food in the kitchen cupboard.',
+  pantry: 'There is food in the pantry.',
+}
+
+const IT_IS: Record<FoodPlace, string> = {
+  door: 'It is by the front door.',
+  fridge: 'It is in the fridge.',
+  cupboard: 'It is in the kitchen cupboard.',
+  pantry: 'It is in the pantry.',
+}
+
+type Held = 'food' | 'toy' | 'thread' | 'other'
+
 export type Facts = {
   petName: string
   partner: { id: string; name: string } | null
   me: string
   petAt: PetPlace | null
+  isInBath: boolean
+  isCross: boolean
+  isPetFull: boolean
   learned: ReadonlyArray<{ itemId: string; verdict: string }>
-  holds: 'food' | 'toy' | null
-  has: (itemId: string) => boolean
+  holds: Held | null
+  partnerHolds: Held | null
+  where: (itemId: string) => FoodPlace | null
+  coming: ReadonlyArray<string>
   atPost: ReadonlyArray<string>
   hasBox: boolean
   wallet: number
@@ -22,6 +45,8 @@ export type Facts = {
   onSofa: boolean
   partnerOnSofa: boolean
   fresh: Pick<Arrival, 'name' | 'says' | 'onMap'> | null
+  isFirstEvening: boolean
+  hasNewNeighbours: boolean
 }
 
 export type Goal = {
@@ -29,13 +54,84 @@ export type Goal = {
   about: 'food' | 'play' | 'pet' | 'sofa' | 'cook' | 'money' | 'invite' | 'new'
   why?: string
   opens?: 'map' | 'shop' | 'invite'
+  at?: string
+  hasNoFood?: true
 }
 
 export const prizeOf = (petName: string) =>
   `Get ${petName} to pick your lap tonight`
 
+const NEEDS_FREE_HANDS = /^(parcel-|kitchen-|toy$|boxes$|trash$|stroke$)/
+
 export function nextGoal(facts: Facts): Goal {
+  const goal = petAway(facts) ?? goalWithPet(facts)
+  return facts.holds === 'other' && NEEDS_FREE_HANDS.test(goal.at ?? '')
+    ? { ...goal, why: 'Your hands are full. Use or put down what you hold.' }
+    : goal
+}
+
+function petAway(facts: Facts): Goal | null {
+  const { petName, petAt, partner } = facts
+  const about = 'pet'
+  if (petAt?.at === 'out' && petAt.userId === facts.me)
+    return {
+      label: `Bring ${petName} home`,
+      about,
+      why: 'Walk back to your front door when you are done.',
+    }
+  if (petAt?.at === 'lost')
+    return { label: `${petName} is gone`, about, opens: 'map' }
+  if (petAt?.at === 'grandma')
+    return {
+      label: `Fetch ${petName}`,
+      about,
+      why: 'Grandma has it, on your landing.',
+    }
+  const isOut = petAt?.at === 'out'
+  if (!isOut && !facts.isInBath) return null
+  if (facts.wish === 'food' && facts.holds !== 'food') return feed(facts)
+  return isOut
+    ? {
+        label: `Wait for ${petName}`,
+        about,
+        why: `${partner?.name ?? 'Someone'} is out with it.`,
+      }
+    : {
+        label: `Wait for ${petName}`,
+        about,
+        why: 'It is having a bath.',
+      }
+}
+
+function goalWithPet(facts: Facts): Goal {
   const { petName, partner, petAt } = facts
+  if (facts.holds === 'thread')
+    return {
+      label: `Play with ${petName}`,
+      about: 'play',
+      why: 'Walk around, and it chases the thread.',
+    }
+  if (facts.holds === 'food' && facts.isPetFull)
+    return {
+      label: 'Put the food back',
+      about: 'food',
+      why: `${petName} is full. Save it for later.`,
+    }
+  if (facts.holds === 'food' || facts.holds === 'toy')
+    return facts.holds === 'food'
+      ? {
+          label: `Feed ${petName}`,
+          about: 'food',
+          why: 'Put it in the bowl in the kitchen.',
+          at: 'bowl',
+        }
+      : {
+          label: `Play with ${petName}`,
+          about: 'play',
+          why: 'Put it on the living room rug.',
+          at: 'rug',
+        }
+  if (!partner && facts.wish === 'food' && !hasEaten(facts)) return feed(facts)
   if (!partner)
     return {
       label: 'Invite your partner',
@@ -43,14 +139,15 @@ export function nextGoal(facts: Facts): Goal {
       why: `${petName} picks between two laps.`,
       opens: 'invite',
     }
-  if (facts.holds)
-    return facts.holds === 'food'
-      ? { label: `Feed ${petName}`, about: 'food' }
-      : { label: `Play with ${petName}`, about: 'play' }
   if (facts.ready) {
     const why = `${petName} picks a lap once you both sit there.`
     if (!facts.onSofa)
-      return { label: 'Sit down on the sofa', about: 'sofa', why }
+      return {
+        label: 'Sit down on the sofa',
+        about: 'sofa',
+        why,
+        at: 'rest-sofa',
+      }
     return facts.partnerOnSofa
       ? { label: 'Sit still', about: 'sofa', why: `${petName} is choosing.` }
       : { label: `Wait for ${partner.name}`, about: 'sofa', why }
@@ -63,13 +160,29 @@ export function nextGoal(facts: Facts): Goal {
           why: 'It jumps off when you get up.',
         }
       : { label: `${petName} is on the lap of ${partner.name}`, about: 'pet' }
+  const isOnIt =
+    (facts.wish === 'food' && facts.partnerHolds === 'food') ||
+    (facts.wish === 'play' &&
+      (facts.partnerHolds === 'toy' || facts.partnerHolds === 'thread'))
+  if (isOnIt) return stroke(facts, `${partner.name} is bringing what it wants.`)
   if (facts.wish === 'food') return feed(facts)
   if (facts.wish === 'play') return play(facts)
   if (facts.wish === 'stroke')
+    return stroke(
+      facts,
+      'Press H to call it, then find the spot it likes best.',
+    )
+  if (facts.isFirstEvening)
     return {
-      label: `Stroke ${petName}`,
+      label: 'Wait for the next wish',
       about: 'pet',
-      why: 'Find the spot that it likes best.',
+      why: `It shows over the head of ${petName}.`,
+    }
+  if (facts.hasNewNeighbours)
+    return {
+      label: 'Ring at your neighbours’ door',
+      about: 'new',
+      why: 'They live on your landing. You can meet their pet.',
     }
   if (facts.fresh)
     return {
@@ -82,7 +195,7 @@ export function nextGoal(facts: Facts): Goal {
     return {
       label: 'Cook something for two',
       about: 'cook',
-      why: 'Use the stove, then eat at the table.',
+      why: 'The cookbook is at the stove.',
     }
   return {
     label: `Keep an eye on ${petName}`,
@@ -99,7 +212,7 @@ export function whereFood({
   learned: Facts['learned']
   parcels: ReadonlyArray<string>
   away: Readonly<Record<string, number>>
-}): 'door' | (typeof PET_FOOD)[string] | null {
+}): FoodPlace | null {
   const eats = (itemId: string) =>
     FOODS.some(({ id }) => id === itemId) &&
     !learned.some((one) => one.itemId === itemId && one.verdict === 'no')
@@ -108,63 +221,142 @@ export function whereFood({
   return kept === undefined ? null : PET_FOOD[kept]
 }
 
-const earn = (why: string, noWork: string | null): Goal => ({
-  label: 'Earn some money',
-  about: 'money',
-  why: noWork ? `${why} ${noWork}.` : why,
-  ...(!noWork && { opens: 'map' }),
-})
+const stroke = ({ petName, isCross }: Facts, why: string): Goal =>
+  isCross
+    ? {
+        label: `Leave ${petName} alone for a moment`,
+        about: 'pet',
+        why: 'It has had enough of hands for now.',
+      }
+    : { label: `Stroke ${petName}`, about: 'pet', why, at: 'stroke' }
 
 function feed(facts: Facts): Goal {
-  const { petName, learned, has, atPost, wallet, noWork } = facts
+  const { learned, noWork } = facts
   const loves = learned
     .filter(
       ({ itemId, verdict }) =>
         verdict === 'loves' && FOODS.some(({ id }) => id === itemId),
     )
     .map(({ itemId }) => itemId)
-  const known = loves.length > 0
-  const label = known
-    ? `Serve ${petName} what it loves`
-    : `Find the food ${petName} loves`
   const wanted = FOODS.filter(({ id }) =>
-    known ? loves.includes(id) : !learned.some(({ itemId }) => itemId === id),
+    loves.length > 0
+      ? loves.includes(id)
+      : !learned.some(({ itemId }) => itemId === id),
   )
   const choice = wanted.length > 0 ? wanted : FOODS
-  const ready = choice.find(({ id }) => has(id))
-  if (ready) return { label, about: 'food', why: `Serve the ${named(ready)}.` }
+  const known = FOODS.filter(
+    ({ id }) =>
+      !learned.some(({ itemId, verdict }) => itemId === id && verdict === 'no'),
+  )
+  const goal = foodFrom(choice, facts) ?? foodFrom(known, facts)
+  if (goal) return goal
+  const why = `${choice[0].name} costs €${choice[0].price}.`
+  return noWork
+    ? { ...stroke(facts, `${why} ${noWork}.`), hasNoFood: true }
+    : {
+        label: 'Earn some money',
+        about: 'money',
+        why,
+        opens: 'map',
+        hasNoFood: true,
+      }
+}
+
+function foodFrom(
+  choice: typeof FOODS,
+  { petName, where, coming, atPost, wallet }: Facts,
+): Goal | null {
+  const about = 'food'
+  const wish = `${petName} wants to eat.`
+  const ready = choice.find(({ id }) => where(id))
+  const place = ready && where(ready.id)
+  if (place)
+    return {
+      label: `Get the ${named(ready)}`,
+      about,
+      why: `${wish} ${IT_IS[place]}`,
+      at: place === 'door' ? `parcel-${ready.id}` : `kitchen-${place}`,
+    }
+  if (choice.some(({ id }) => coming.includes(id)))
+    return {
+      label: 'Wait for the food',
+      about,
+      why: `It comes to your front door. Stroke ${petName} until then.`,
+    }
   const parcel = choice.find(({ id }) => atPost.includes(id))
   if (parcel)
     return {
-      label,
-      about: 'food',
-      why: `Fetch the ${named(parcel)} from the post office.`,
+      label: `Fetch the ${named(parcel)}`,
+      about,
+      why: `${wish} It is at the post office.`,
       opens: 'map',
     }
-  const [next] = choice
-  if (next.price > wallet)
-    return earn(`${next.name} costs €${next.price}.`, noWork)
-  return { label, about: 'food', why: `Buy ${named(next)}.`, opens: 'shop' }
+  const next = choice.find(({ price }) => price <= wallet)
+  if (!next) return null
+  return {
+    label: `Buy ${named(next)}`,
+    about,
+    why: `${wish} Use the computer, or click here.`,
+    opens: 'shop',
+    at: 'computer',
+  }
 }
+
+const hasEaten = ({ learned }: Facts) =>
+  learned.some(({ itemId }) => FOODS.some(({ id }) => id === itemId))
 
 const named = ({ name }: { name: string }) =>
   name.startsWith('Dr.') ? name : name[0].toLowerCase() + name.slice(1)
 
-function play({ petName, has, hasBox, atPost, wallet, noWork }: Facts): Goal {
-  const label = `Play with ${petName}`
+function play({
+  petName,
+  learned,
+  where,
+  coming,
+  hasBox,
+  atPost,
+  wallet,
+}: Facts): Goal {
   const about = 'play'
-  if (TOYS.some(({ id }) => has(id)))
-    return { label, about, why: 'Unbox the toy on the rug.' }
-  if (hasBox) return { label, about, why: 'Put the empty box on the floor.' }
+  const wish = `${petName} wants to play.`
+  const mine = TOYS.filter(({ id }) => where(id))
+  const isLoved = (toy: string) =>
+    learned.some(({ itemId, verdict }) => itemId === toy && verdict === 'loves')
+  if (mine.some(({ id }) => isLoved(id)))
+    return {
+      label: `Play with ${petName}`,
+      about,
+      why: 'Its favourite toy is behind the sofa.',
+      at: 'toy',
+    }
+  if (mine.length > 0)
+    return {
+      label: 'Get the toy',
+      about,
+      why: `${wish} ${IT_IS.door}`,
+      at: `parcel-${mine[0].id}`,
+    }
+  if (hasBox)
+    return {
+      label: 'Get the empty box',
+      about,
+      why: `${wish} It is beside the trash.`,
+      at: 'boxes',
+    }
   if (TOYS.some(({ id }) => atPost.includes(id)))
     return {
-      label,
+      label: 'Fetch the toy',
       about,
-      why: 'Fetch the toy from the post office.',
+      why: `${wish} It is at the post office.`,
       opens: 'map',
     }
-  const toy = TOYS[0]
-  return toy.price <= wallet
-    ? { label, about, why: 'Buy a toy.', opens: 'shop' }
-    : earn(`A toy costs €${toy.price}.`, noWork)
+  return TOYS[0].price <= wallet && !TOYS.some(({ id }) => coming.includes(id))
+    ? {
+        label: 'Buy a toy',
+        about,
+        why: `${wish} Use the computer, or click here.`,
+        opens: 'shop',
+        at: 'computer',
+      }
+    : { label: 'Take a box out of the trash', about, why: wish, at: 'trash' }
 }

@@ -212,6 +212,7 @@ export default defineSchema({
 
   households: defineTable({
     joinCode: v.string(),
+    joinCodeExpiresAt: v.optional(v.number()),
     species: speciesValidator,
     petName: v.string(),
     look: v.optional(v.string()),

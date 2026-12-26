@@ -4,7 +4,6 @@ import { internal } from './_generated/api'
 import type { Doc } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
 import { requireHome, requireOpen } from './lib/access'
-import { MAX_PLAYERS } from './lib/catalog'
 import { wages } from './lib/family'
 import type { Hooks } from './lib/features'
 import { mutation } from './lib/functions'
@@ -264,8 +263,6 @@ export const takeJob = mutation({
       .jobsOnBoardAt(now, hasPermit)
       .find(({ id }) => id === jobId)
     if (!job) throw new ConvexError('That one is gone. Look at the board.')
-    if ((await usersIn(ctx, household._id)).length < MAX_PLAYERS)
-      throw new ConvexError('Jobs need two of you. Invite someone.')
     const gross = rules.payFor(job, answer)
     const pay = wages(gross, user._id, household)
     const endsAt = now + rules.durationOf(job)
