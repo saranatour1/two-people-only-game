@@ -7,6 +7,7 @@ import { requireUser } from './lib/access'
 import { forgetName, withoutName } from './lib/account'
 import { internalMutation, mutation } from './lib/functions'
 import { forgetMessages } from './messages'
+import { refusePassword, refusedPassword } from './lib/password'
 import { moveOut } from './lib/residents'
 import { forgetSpot } from './lib/coordinates'
 import { forgetOldPresence } from './lib/oldPresence'
@@ -18,19 +19,12 @@ export const remove = mutation({
   args: { password: v.string() },
   returns: v.union(
     v.object({ status: v.literal('deleted') }),
-    v.object({ status: v.literal('wrong') }),
-    v.object({ status: v.literal('wait'), forMs: v.number() }),
+    ...refusedPassword,
   ),
   handler: async (ctx, { password }) => {
     const user = await requireUser(ctx)
-    const verified = await ctx.runMutation(
-      components.authPassword.public.verifyPassword,
-      { userId: user._id, password },
-    )
-    if (!verified.success)
-      return verified.userError.error === 'RATE_LIMITED'
-        ? { status: 'wait' as const, forMs: verified.userError.retryAfterMs }
-        : { status: 'wrong' as const }
+    const refused = await refusePassword(ctx, user._id, password)
+    if (refused) return refused
 
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
@@ -48,6 +42,9 @@ export const remove = mutation({
 
 async function forgetSignIn(ctx: MutationCtx, userId: Id<'users'>) {
   await ctx.runMutation(components.authUsername.public.deleteUsername, {
+    userId,
+  })
+  await ctx.runMutation(components.authPasskey.registration.deleteUser, {
     userId,
   })
   const replaced = await ctx.runMutation(

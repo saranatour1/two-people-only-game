@@ -3,9 +3,17 @@ import {
   useSignUpWithUsernamePassword,
 } from '@convex-dev/auth/methods/username-password/react'
 import { isRateLimitError } from '@convex-dev/rate-limiter'
+import { useAuthActions } from '@convex-dev/auth/react'
+import { useMutation } from 'convex/react'
 import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { api } from '../../../convex/_generated/api'
+import {
+  canUsePasskeys,
+  forgetPasskey,
+  pickPasskey,
+  wasCancelled,
+} from '../passkeys'
 import { Paws } from './paws'
 import { asset } from '~/assets'
 import { Button } from '~/components/ui/button'
@@ -109,7 +117,8 @@ export function SignIn({
   const [error, setError] = useState<Problem | null>(null)
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
   const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
-  const pending = signingUp || signingIn
+  const passkey = usePasskeySignIn()
+  const pending = signingUp || signingIn || passkey.pending
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -129,6 +138,15 @@ export function SignIn({
       if (result.userError.error === 'USERNAME_TAKEN') setIsNew(false)
       setError(describe(result.userError))
     }
+  }
+
+  async function submitPasskey() {
+    if (pending) return
+    setError(null)
+    onSubmit()
+    const problem = await passkey.signIn()
+    if (problem) setError({ field: 'form', text: problem })
+    else localStorage.setItem(KNOWN, 'yes')
   }
 
   return (
@@ -171,9 +189,9 @@ export function SignIn({
           <Button
             type="submit"
             className="h-12 text-base"
-            aria-label={pending ? 'One moment' : undefined}
+            aria-label={signingUp || signingIn ? 'One moment' : undefined}
           >
-            {pending ? (
+            {signingUp || signingIn ? (
               <Paws className="size-auto h-6" />
             ) : isNew ? (
               'Create account'
@@ -181,6 +199,20 @@ export function SignIn({
               'Sign in'
             )}
           </Button>
+          {canUsePasskeys() && (
+            <Button
+              variant="outline"
+              className="h-12 text-base"
+              aria-label={passkey.pending ? 'One moment' : undefined}
+              onClick={() => void submitPasskey()}
+            >
+              {passkey.pending ? (
+                <Paws className="size-auto h-6" />
+              ) : (
+                'Sign in with a passkey'
+              )}
+            </Button>
+          )}
         </form>
         <Button
           variant="link"
@@ -196,6 +228,38 @@ export function SignIn({
       <BuiltWithConvex />
     </>
   )
+}
+
+function usePasskeySignIn() {
+  const start = useMutation(api.auth.startPasskeySignIn)
+  const finish = useMutation(api.auth.finishPasskeySignIn)
+  const { setSession } = useAuthActions()
+  const [pending, setPending] = useState(false)
+
+  async function signIn(): Promise<string | null> {
+    setPending(true)
+    try {
+      const { options } = await start()
+      const response = await pickPasskey(options)
+      const result = await finish({ response })
+      if (result.status === 'complete') {
+        await setSession(result.tokens)
+        return null
+      }
+      if (result.userError.error !== 'UNKNOWN_CREDENTIAL')
+        return 'That did not work. Try again.'
+      void forgetPasskey(response.id, options.rpId)
+      return 'That passkey was removed, or its account was deleted. Use a username and password.'
+    } catch (error) {
+      if (wasCancelled(error))
+        return 'No passkey was used. Try again, or use a username and password.'
+      console.error(error)
+      return 'That did not work. Try again.'
+    } finally {
+      setPending(false)
+    }
+  }
+  return { signIn, pending }
 }
 
 function BuiltWithConvex() {
