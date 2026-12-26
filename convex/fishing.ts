@@ -18,7 +18,7 @@ import { getHousehold, patchHousehold } from './lib/household'
 
 export const hooks: Hooks<'fishing'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'fishing')
     const { licences = [], warned = [] } = household?.fishing ?? {}
     const without = (list: typeof licences) =>
       list.filter((id) => id !== userId)
@@ -35,15 +35,20 @@ export const hooks: Hooks<'fishing'> = {
   },
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (!kept?.licence) return
-    await patchHousehold(ctx, { _id: householdId }, ({ fishing = {} }) => ({
-      fishing: {
-        ...fishing,
-        licences: [
-          ...(fishing.licences ?? []).filter((id) => id !== userId),
-          userId,
-        ],
-      },
-    }))
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      'fishing',
+      ({ fishing = {} }) => ({
+        fishing: {
+          ...fishing,
+          licences: [
+            ...(fishing.licences ?? []).filter((id) => id !== userId),
+            userId,
+          ],
+        },
+      }),
+    )
   },
 }
 
@@ -96,7 +101,7 @@ export const land = mutation({
     keep: v.boolean(),
   },
   handler: async (ctx, { keep, ...cast }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'fishing')
     const { spot } = user
     const { fishing = {}, petName } = household
     if (!isAt(cast.water, spot))
@@ -173,6 +178,7 @@ export const check = mutation({
       ctx,
       'police',
       'favourite',
+      'fishing',
     )
     const { fishing = {}, wallet } = household
     const now = Date.now()
@@ -239,7 +245,7 @@ export const check = mutation({
 export const takeTest = mutation({
   args: { answers: v.array(v.number()) },
   handler: async (ctx, { answers }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'fishing')
     const { fishing = {}, wallet } = household
     const licences = fishing.licences ?? []
     if (licences.includes(user._id))
@@ -275,7 +281,12 @@ export const takeTest = mutation({
 export const report = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'police', 'favourite')
+    const { user, household } = await requireHome(
+      ctx,
+      'police',
+      'favourite',
+      'fishing',
+    )
     const partner = (await residentsOf(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
     )
@@ -308,7 +319,7 @@ export const report = mutation({
 export const buy = mutation({
   args: { id: rules.tackleIdValidator },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'fishing')
     const { fishing = {}, wallet } = household
     const tackle = fishing.tackle ?? []
     if (tackle.includes(id)) throw new ConvexError('You two have one already.')
@@ -333,7 +344,7 @@ export const buy = mutation({
 export const serve = mutation({
   args: { kind: v.string(), cm: v.number() },
   handler: async (ctx, { kind, cm }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath')
+    const { user, household, name } = await requireHome(ctx, 'bath', 'fishing')
     requirePet(household)
     const { _id, petName, fishing = {}, needs } = household
     const bucket = fishing.bucket ?? []
@@ -392,7 +403,7 @@ export const serve = mutation({
 export const fillet = mutation({
   args: { kind: v.string(), cm: v.number() },
   handler: async (ctx, { kind, cm }) => {
-    const { user, household } = await requireHome(ctx, 'kitchen')
+    const { user, household } = await requireHome(ctx, 'kitchen', 'fishing')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')
     const { fishing = {}, kitchen = {}, petName } = household

@@ -31,9 +31,14 @@ const patchBenefits = (
   householdId: Id<'households'>,
   change: (benefits: Benefits) => Partial<Benefits>,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ benefits = {} }) => ({
-    benefits: { ...benefits, ...change(benefits) },
-  }))
+  patchHousehold(
+    ctx,
+    { _id: householdId },
+    'benefits',
+    ({ benefits = {} }) => ({
+      benefits: { ...benefits, ...change(benefits) },
+    }),
+  )
 
 async function send(
   ctx: MutationCtx,
@@ -54,7 +59,7 @@ async function send(
 export const apply = mutation({
   args: { form: formValidator },
   handler: async (ctx, { form }) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'benefits')
     const now = Date.now()
     if (!isOpenAgain(household.benefits?.papers?.[form], now))
       throw new ConvexError('They have that already.')
@@ -78,7 +83,7 @@ export const apply = mutation({
 export const objectTo = mutation({
   args: { form: formValidator },
   handler: async (ctx, { form }) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'benefits')
     if (household.benefits?.papers?.[form]?.state !== 'refused')
       throw new ConvexError('There is nothing to object to.')
     await send(ctx, household._id, form, {
@@ -105,7 +110,7 @@ export const answer = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, form, answerAt }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'benefits')
     const paper = household?.benefits?.papers?.[form]
     if (paper?.state !== 'sent' || paper.answerAt !== answerAt) return null
     const now = Date.now()
@@ -127,7 +132,7 @@ export const answer = internalMutation({
 export const fetchMoney = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'benefits')
     const now = Date.now()
     const papers = household.benefits?.papers ?? {}
     const money = moneyDue(papers, now)

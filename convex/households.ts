@@ -189,14 +189,18 @@ export const clearDiary = internalMutation({
 export async function houseOf(
   ctx: QueryCtx,
   house: Household<
+    | 'benefits'
     | 'death'
     | 'doner'
     | 'driving'
+    | 'family'
     | 'favourite'
     | 'heidepark'
     | 'insurance'
+    | 'offices'
     | 'players'
     | 'police'
+    | 'tiergarten'
   >,
 ) {
   const players = await playersIn(ctx, house._id)
@@ -265,6 +269,10 @@ export const current = query({
         'driving',
         'favourite',
         'heidepark',
+        'benefits',
+        'family',
+        'offices',
+        'tiergarten',
       ))
     return house ? await houseOf(ctx, house) : null
   },

@@ -21,13 +21,13 @@ const patchOffices = (
   household: Pick<Household, '_id'>,
   change: (offices: Office) => Partial<Office>,
 ) =>
-  patchHousehold(ctx, household, ({ offices }) => ({
+  patchHousehold(ctx, household, 'offices', ({ offices }) => ({
     offices: { ...offices, ...change(offices ?? {}) },
   }))
 
 export const hooks: Hooks<'offices'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'offices')
     const permits = household?.offices?.permits ?? []
     if (!permits.includes(userId)) return undefined
     await patchOffices(ctx, { _id: householdId }, () => ({
@@ -46,7 +46,7 @@ export const hooks: Hooks<'offices'> = {
 const PLACES = { permit: 'permit-office', work: 'work-office' } as const
 
 async function requireInside(ctx: MutationCtx, office: rules.OfficeId) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'offices', 'family')
   if (caller.user.spot?.place !== PLACES[office])
     throw new ConvexError('You have to go there in person.')
   return caller
@@ -101,7 +101,7 @@ async function addPaper(
   }))
 }
 
-function requireNeeded(household: Household, paper: rules.Paper) {
+function requireNeeded(household: Household<'offices'>, paper: rules.Paper) {
   const { offices } = household
   if (offices?.readyAt !== undefined)
     throw new ConvexError('They have everything they need. Really.')
@@ -146,7 +146,7 @@ export const takePhoto = mutation({
 export const printAddress = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'offices')
     requireNeeded(household, 'address')
     await addPaper(ctx, household, 'address')
     return null

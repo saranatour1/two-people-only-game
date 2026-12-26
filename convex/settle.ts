@@ -24,7 +24,7 @@ export async function jobDone(
     await rememberDeed(ctx, householdId, userId, 'chore')
   if ((job === 'trash' || job === 'bath') && !how)
     await learn(ctx, { householdId, userId }, job)
-  const home = await getHousehold(ctx, householdId)
+  const home = await getHousehold(ctx, householdId, 'settle')
   const settle = home && rules.withoutJob(home.settle, job)
   if (!settle) return
   await patchHousehold(ctx, home, { settle })
@@ -48,7 +48,13 @@ export async function jobDone(
 }
 
 async function requireBoth(ctx: MutationCtx) {
-  const caller = await requireHousehold(ctx, 'bath', 'kitchen', 'trash')
+  const caller = await requireHousehold(
+    ctx,
+    'bath',
+    'kitchen',
+    'trash',
+    'settle',
+  )
   const residents = await usersIn(ctx, caller.household._id)
   const partner = residents.find(({ _id }) => _id !== caller.user._id)
   if (!partner) throw new ConvexError('You live alone. Guess who has to do it.')
@@ -167,7 +173,7 @@ export const pick = mutation({
 export const callOff = mutation({
   args: { roundId: v.string() },
   handler: async (ctx, { roundId }) => {
-    const { household } = await requireHousehold(ctx)
+    const { household } = await requireHousehold(ctx, 'settle')
     const { settle } = household
     if (settle?.round?.id === roundId)
       await patchHousehold(ctx, household, {

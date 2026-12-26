@@ -22,20 +22,25 @@ const patchRest = (
   userId: Id<'users'>,
   change: (rest: rules.Rest | undefined) => rules.Rest | undefined,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ tiergarten = {} }) => {
-    const { [userId]: rest, ...others } = tiergarten.rests ?? {}
-    const next = change(rest)
-    return {
-      tiergarten: {
-        ...tiergarten,
-        rests: next ? { ...others, [userId]: next } : others,
-      },
-    }
-  })
+  patchHousehold(
+    ctx,
+    { _id: householdId },
+    'tiergarten',
+    ({ tiergarten = {} }) => {
+      const { [userId]: rest, ...others } = tiergarten.rests ?? {}
+      const next = change(rest)
+      return {
+        tiergarten: {
+          ...tiergarten,
+          rests: next ? { ...others, [userId]: next } : others,
+        },
+      }
+    },
+  )
 
 export const hooks: Hooks<'tiergarten'> = {
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'tiergarten')
     const rest = household?.tiergarten?.rests?.[userId]
     await patchRest(ctx, householdId, userId, () => undefined)
     return { rest }
@@ -82,7 +87,7 @@ export const sitDown = mutation({
 export const breathe = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'tiergarten')
     const bench = benchSatOn(user)
     const rests = household.tiergarten?.rests
     const rest = rests?.[user._id]
