@@ -47,7 +47,7 @@ type News = typeof newsValidator.type
 
 const pick = <T>(list: ReadonlyArray<T>): T =>
   list[Math.floor(Math.random() * list.length)]
-const collectorIn = (home: Household, userId: Id<'users'>) =>
+const collectorIn = (home: Household<'obsessions'>, userId: Id<'users'>) =>
   home.obsessions?.players?.[userId]
 
 function requirePiece(id: string): Piece {
@@ -57,7 +57,7 @@ function requirePiece(id: string): Piece {
 }
 
 async function requireCollector(ctx: MutationCtx) {
-  const caller = await requireHome(ctx)
+  const caller = await requireHome(ctx, 'obsessions')
   const collector = collectorIn(caller.household, caller.user._id)
   const obsession = findObsession(collector?.obsession)
   if (!collector || !obsession)
@@ -71,7 +71,7 @@ async function patchCollector(
   userId: Id<'users'>,
   change: (collector: Collector) => Partial<Collector>,
 ) {
-  await patchHousehold(ctx, { _id: householdId }, (house) => {
+  await patchHousehold(ctx, { _id: householdId }, 'obsessions', (house) => {
     const collector = collectorIn(house, userId)
     if (!collector) return {}
     const { obsessions } = house
@@ -92,9 +92,14 @@ const tell = async (
   householdId: Id<'households'>,
   news: Omit<News, 'at'>,
 ) =>
-  await patchHousehold(ctx, { _id: householdId }, ({ obsessions }) => ({
-    obsessions: { ...obsessions, news: { ...news, at: Date.now() } },
-  }))
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    'obsessions',
+    ({ obsessions }) => ({
+      obsessions: { ...obsessions, news: { ...news, at: Date.now() } },
+    }),
+  )
 
 async function payFromWallet(
   ctx: MutationCtx,
@@ -161,7 +166,7 @@ export const board = query({
     if (!userId || !home?.residents?.includes(userId)) return []
     const { building } = home
     if (building === undefined) return []
-    const flats = await householdsIn(ctx, building)
+    const flats = await householdsIn(ctx, building, 'obsessions')
     return flats.flatMap(({ _id, flat, obsessions }) =>
       Object.values(obsessions?.players ?? {}).flatMap((collector) =>
         spare(collector, collector.swap)
@@ -182,7 +187,7 @@ export const board = query({
 export const choose = mutation({
   args: { obsession: v.string() },
   handler: async (ctx, args) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'obsessions')
     const obsession = findObsession(args.obsession)
     if (!obsession) throw new ConvexError('Nobody is obsessed with that.')
     const before = collectorIn(household, user._id)
@@ -196,7 +201,7 @@ export const choose = mutation({
       now - before.since < NEXT_OBSESSION_AFTER_MS
     )
       throw new ConvexError(`You are not over ${old.name} yet.`)
-    await patchHousehold(ctx, household, ({ obsessions }) => ({
+    await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => ({
       obsessions: {
         ...obsessions,
         players: {
@@ -227,7 +232,7 @@ export const choose = mutation({
   },
 })
 
-function rollFind({ obsessions }: Household) {
+function rollFind({ obsessions }: Household<'obsessions'>) {
   const collectors = Object.values(obsessions?.players ?? {})
   const obsession = collectors.length
     ? findObsession(pick(collectors).obsession)
@@ -236,12 +241,12 @@ function rollFind({ obsessions }: Household) {
 }
 
 async function putOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
-  const household = await getHousehold(ctx, householdId)
+  const household = await getHousehold(ctx, householdId, 'obsessions')
   if (!household || household.obsessions?.find) return
   if ((household.obsessions?.nextFindAt ?? 0) > Date.now()) return
   const piece = rollFind(household)
   if (!piece) return
-  await patchHousehold(ctx, household, ({ obsessions }) => ({
+  await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => ({
     obsessions: {
       ...obsessions,
       find: {
@@ -254,7 +259,7 @@ async function putOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
 }
 
 async function sortOutBox(ctx: MutationCtx, householdId: Id<'households'>) {
-  await patchHousehold(ctx, { _id: householdId }, (house) => {
+  await patchHousehold(ctx, { _id: householdId }, 'obsessions', (house) => {
     const { obsessions } = house
     const { find, players = {}, news } = obsessions ?? {}
     const wanted = Object.values(players).some(
@@ -276,9 +281,14 @@ async function waitForBox(
   householdId: Id<'households'>,
   until: number,
 ) {
-  await patchHousehold(ctx, { _id: householdId }, ({ obsessions }) => ({
-    obsessions: { ...obsessions, nextFindAt: until },
-  }))
+  await patchHousehold(
+    ctx,
+    { _id: householdId },
+    'obsessions',
+    ({ obsessions }) => ({
+      obsessions: { ...obsessions, nextFindAt: until },
+    }),
+  )
   await ctx.scheduler.runAt(until, internal.obsessions.placeFind, {
     householdId,
   })
@@ -299,7 +309,7 @@ export const placeFind = internalMutation({
 export const takeFind = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'obsessions')
     const find = household.obsessions?.find
     if (find?.id !== id) throw new ConvexError('Someone was faster.')
     const { piece } = find
@@ -316,7 +326,7 @@ export const takeFind = mutation({
       ) ?? collectors[0]
     if (!owner) throw new ConvexError('Nobody at home wants that.')
     const mine = owner._id === user._id
-    await patchHousehold(ctx, household, ({ obsessions }) => ({
+    await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => ({
       obsessions: { ...obsessions, find: undefined },
     }))
     await tell(ctx, household._id, {
@@ -469,7 +479,7 @@ export const sell = mutation({
 export const listen = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'obsessions')
     const now = Date.now()
     const partner = (await playersIn(ctx, household._id)).find(
       ({ _id }) => _id !== user._id,
@@ -530,7 +540,7 @@ export const swap = mutation({
   args: { flat: v.number(), piece: v.string(), mine: v.string() },
   handler: async (ctx, args) => {
     const { user, household, name, collector } = await requireCollector(ctx)
-    const neighbour = await neighbourAt(ctx, household, args.flat)
+    const neighbour = await neighbourAt(ctx, household, args.flat, 'obsessions')
     const offering =
       neighbour?.residents?.filter((_id) => {
         const theirs = collectorIn(neighbour, _id)
@@ -587,7 +597,7 @@ export const swap = mutation({
 
 export const hooks: Hooks<'obsessions'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'obsessions')
     const user = await ctx.db.get('users', userId)
     const collector = household && collectorIn(household, userId)
     const obsession = findObsession(collector?.obsession)
@@ -633,10 +643,10 @@ export const hooks: Hooks<'obsessions'> = {
   },
 
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'obsessions')
     const collector = household && collectorIn(household, userId)
     if (!collector) return undefined
-    await patchHousehold(ctx, household, ({ obsessions }) => {
+    await patchHousehold(ctx, household, 'obsessions', ({ obsessions }) => {
       const { [userId]: _, ...players } = obsessions?.players ?? {}
       return { obsessions: { ...obsessions, players } }
     })
@@ -655,23 +665,28 @@ export const hooks: Hooks<'obsessions'> = {
   movedIn: async (ctx, { userId, householdId }, kept) => {
     if (!kept?.obsession) return
     const { obsession, since = 0, fedAt = 0, pieces = {} } = kept
-    await patchHousehold(ctx, { _id: householdId }, ({ obsessions }) => ({
-      obsessions: {
-        ...obsessions,
-        players: {
-          ...obsessions?.players,
-          [userId]: {
-            obsession,
-            since,
-            fedAt,
-            pieces,
-            offers: [],
-            stockedAt: 0,
+    await patchHousehold(
+      ctx,
+      { _id: householdId },
+      'obsessions',
+      ({ obsessions }) => ({
+        obsessions: {
+          ...obsessions,
+          players: {
+            ...obsessions?.players,
+            [userId]: {
+              obsession,
+              since,
+              fedAt,
+              pieces,
+              offers: [],
+              stockedAt: 0,
+            },
           },
         },
-      },
-    }))
-    const home = await getHousehold(ctx, householdId)
+      }),
+    )
+    const home = await getHousehold(ctx, householdId, 'obsessions')
     const until = kept.nextFindAt ?? 0
     if (
       !home?.obsessions?.find &&

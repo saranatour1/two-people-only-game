@@ -42,7 +42,7 @@ const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
 const MAX_GESTURE_LENGTH = 20
 
 async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
-  const household = await getHousehold(ctx, householdId)
+  const household = await getHousehold(ctx, householdId, 'visits')
   if (!household) return
   const players = await playersIn(ctx, household._id)
   const lit = players.some((player) => player.online)

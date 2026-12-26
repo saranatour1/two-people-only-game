@@ -17,7 +17,7 @@ import type { Household } from './lib/household'
 
 export async function missed(
   ctx: MutationCtx,
-  household: Household<'favourite' | 'players'>,
+  household: Household<'favourite' | 'players' | 'post'>,
   id: string,
   itemIds: ReadonlyArray<string>,
 ): Promise<boolean> {
@@ -54,7 +54,7 @@ export async function missed(
 export const collect = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'post')
     const { spot } = user
     const { x, z } = rules.POST_OFFICE
     if (

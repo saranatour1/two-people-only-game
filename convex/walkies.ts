@@ -473,7 +473,7 @@ async function runsOff(
   )
 }
 
-async function slipsOut(ctx: MutationCtx, household: Household) {
+async function slipsOut(ctx: MutationCtx, household: Household<'people'>) {
   const now = Date.now()
   const known = Object.values(household.people?.known ?? {})
   const willing = Object.keys(PET_WITNESSES).filter(
@@ -696,6 +696,7 @@ export const hooks: Hooks<'walkies'> = {
       'care',
       'favourite',
       'walkies',
+      'people',
     )
     if (!household || !maySlipOut(household, Date.now())) return false
     await slipsOut(ctx, household)

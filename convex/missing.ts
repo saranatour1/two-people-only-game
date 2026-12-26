@@ -17,7 +17,7 @@ import { patchWalkies } from './walkies'
 export const ask = mutation({
   args: { personId: v.string() },
   handler: async (ctx, { personId }) => {
-    const { user, household } = await requireHome(ctx, 'walkies')
+    const { user, household } = await requireHome(ctx, 'walkies', 'people')
     const lost = lostOf(household.petAt, household.walkies)
     if (!lost?.trail)
       throw new ConvexError(`${household.petName} is not missing.`)

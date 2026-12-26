@@ -58,9 +58,10 @@ import type { Household } from './lib/household'
 type Home = Household
 type Town = Infer<typeof people.home>
 
-export const townOf = (household: Home): Town => household.people ?? {}
+export const townOf = (household: Household<'people'>): Town =>
+  household.people ?? {}
 export const knownTo = (
-  household: Home,
+  household: Household<'people'>,
   userId: Id<'users'>,
   personId: string,
 ): Known => townOf(household).known?.[userId]?.[personId] ?? STRANGER
@@ -70,7 +71,7 @@ export const patchTown = (
   household: Pick<Home, '_id'>,
   change: (town: Town) => Partial<Town>,
 ) =>
-  patchHousehold(ctx, household, (now) => {
+  patchHousehold(ctx, household, 'people', (now) => {
     const town = townOf(now)
     return { people: { ...town, ...change(town) } }
   })
@@ -104,7 +105,7 @@ function requirePerson(personId: string) {
   return { ...person, ...FOLK[personId] }
 }
 
-export const nameOf = (household: Home, personId: string) =>
+export const nameOf = (household: Household<'people'>, personId: string) =>
   townOf(household).changed?.[personId]?.name ??
   findTownsperson(personId)?.name ??
   'Someone'
@@ -115,7 +116,7 @@ async function giveFriendsPresent(
   userId: Id<'users'>,
   personId: string,
 ): Promise<void> {
-  const now = (await getHousehold(ctx, household._id))!
+  const now = (await getHousehold(ctx, household._id, 'people'))!
   const known = knownTo(now, userId, personId)
   if (known.gifted || moodOf(known) !== 'friend') return
   const { gift } = FOLK[personId]
@@ -182,7 +183,7 @@ export const reply = v.object({
 })
 
 export const inWordsOfFlat = (
-  household: Home,
+  household: Household<'people'>,
   line: string,
   feels: Infer<typeof reply>['feels'] = 'fine',
   liked = false,
@@ -225,7 +226,7 @@ export const talk = mutation({
     how: v.union(v.literal('greet'), v.literal('chat'), v.literal('tease')),
   },
   handler: async (ctx, { personId, how }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'people')
     const person = requirePerson(personId)
     const before = knownTo(household, user._id, personId)
     const mood = moodOf(before)
@@ -275,7 +276,7 @@ const HELLOS = ['Moin.', 'Moin moin.', 'Na?', 'Tach.', 'Moin. Cold today.']
 export const takeFavour = mutation({
   args: { errandId: v.string() },
   handler: async (ctx, { errandId }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'people')
     const errand = findErrand(errandId)
     if (!errand) throw new ConvexError('Nobody has asked for that.')
     const { cold } = requirePerson(errand.from)
@@ -303,7 +304,7 @@ export const declineFavour = mutation({
 })
 
 function errandLine(
-  household: Home,
+  household: Household<'people'>,
   name: string,
   { from, to, name: thing }: Errand,
 ) {
@@ -317,7 +318,7 @@ function errandLine(
 export const handOver = mutation({
   args: { to: v.string() },
   handler: async (ctx, { to }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const errand = findErrand(townOf(household).favours?.[user._id])
     if (errand?.to !== to) throw new ConvexError('That does not go there.')
     const { from, there } = errand
@@ -364,6 +365,7 @@ export const takeEmpty = mutation({
       'sleep',
       'driving',
       'favourite',
+      'people',
     )
     const { cold } = requirePerson(personId)
     if (user.spot?.place !== 'town') throw new ConvexError('Get a bit closer.')
@@ -412,7 +414,7 @@ export const unstyle = mutation({
 export const findOne = mutation({
   args: { eggId: v.string() },
   handler: async (ctx, { eggId }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const egg = findEgg(eggId)
     if (!egg) throw new ConvexError('There is nothing there.')
     if (townOf(household).eggs?.includes(eggId)) return null
@@ -448,7 +450,7 @@ export const ring = mutation({
 export const leavePet = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const { petName } = household
     if (isFurious(knownTo(household, user._id, 'grandma'), Date.now()))
       throw new ConvexError(
@@ -480,6 +482,7 @@ export const returnBowl = mutation({
       'death',
       'kitchen',
       'favourite',
+      'people',
     )
     const now = Date.now()
     if (bowlIn(household, now) !== 'clean')
@@ -512,7 +515,7 @@ export const rescue = internalMutation({
   args: { householdId: v.id('households'), setAt: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, setAt }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'people')
     if (
       household?.needs.food.at !== setAt ||
       household.clock?.pausedAt !== undefined ||
@@ -549,7 +552,7 @@ export const rescue = internalMutation({
 export const fetchPet = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const { petName, needs } = household
     if (petPlace(household).at !== 'grandma')
       throw new ConvexError(`${petName} is not here.`)
@@ -591,7 +594,7 @@ const CHANCE_OF_FAVOUR = 0.6
 
 async function askFavour(
   ctx: MutationCtx,
-  household: Household<'favourite'>,
+  household: Household<'favourite' | 'people'>,
   userId: Id<'users'>,
 ): Promise<boolean> {
   if (!hasArrived(household, 'favours')) return false
@@ -613,7 +616,12 @@ async function askFavour(
 
 export const hooks: Hooks<'people'> = {
   event: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId, 'favourite')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'favourite',
+      'people',
+    )
     if (!household) return false
     if (
       Math.random() < CHANCE_OF_FAVOUR &&
@@ -638,7 +646,7 @@ export const hooks: Hooks<'people'> = {
     return true
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = (await getHousehold(ctx, householdId))!
+    const household = (await getHousehold(ctx, householdId, 'people'))!
     const kept = townOf(household).known?.[userId]
     await patchTown(ctx, household, (town) => {
       return {

@@ -32,7 +32,7 @@ export const smash = mutation({
     crumbs: v.union(v.null(), crumbsValidator),
   },
   handler: async (ctx, { how, crumbs }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const now = Date.now()
     if (!areCookiesOut(townOf(household).cookies ?? null, now)) return null
     const grandma = nameOf(household, 'grandma')
@@ -62,7 +62,7 @@ export const smash = mutation({
 export const bringIn = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const now = Date.now()
     if (!areCookiesOut(townOf(household).cookies ?? null, now))
       throw new ConvexError('That plate is long gone.')
@@ -88,7 +88,7 @@ export const bringIn = mutation({
 export const sorry = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'people')
     const known = knownTo(household, user._id, 'grandma')
     if (!isFurious(known, Date.now()))
       throw new ConvexError('She has calmed down by herself.')

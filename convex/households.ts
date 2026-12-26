@@ -198,9 +198,11 @@ export async function houseOf(
     | 'heidepark'
     | 'insurance'
     | 'offices'
+    | 'people'
     | 'players'
     | 'police'
     | 'tiergarten'
+    | 'trouble'
   >,
 ) {
   const players = await playersIn(ctx, house._id)
@@ -273,6 +275,8 @@ export const current = query({
         'family',
         'offices',
         'tiergarten',
+        'people',
+        'trouble',
       ))
     return house ? await houseOf(ctx, house) : null
   },

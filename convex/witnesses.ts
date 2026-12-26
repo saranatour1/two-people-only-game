@@ -25,7 +25,7 @@ import { patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 function wouldTell(
-  household: Household<'favourite' | 'players' | 'police'>,
+  household: Household<'favourite' | 'people' | 'players' | 'police'>,
   userId: Id<'users'>,
   personId: string,
 ) {
@@ -45,6 +45,7 @@ export const tellOn = mutation({
       ctx,
       'police',
       'favourite',
+      'people',
     )
     if (!wouldTell(household, user._id, personId)) return null
     const who = { userId: user._id, householdId: household._id }
@@ -72,6 +73,7 @@ export const talkOut = mutation({
       ctx,
       'police',
       'favourite',
+      'people',
     )
     if (!wouldTell(household, user._id, personId))
       throw new ConvexError('They have put the phone away.')

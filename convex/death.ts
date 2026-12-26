@@ -374,7 +374,7 @@ export const comeBack = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'death')
+    const household = await getHousehold(ctx, householdId, 'death', 'people')
     const last = household?.death?.last
     if (!household || last?.id !== id || last.bill !== undefined) return null
     const residents = (await usersIn(ctx, householdId)).filter(({ _id }) =>

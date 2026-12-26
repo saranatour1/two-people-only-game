@@ -25,7 +25,7 @@ export const current = homeQuery(view)
 export const enter = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'store')
     requireOpen('market')
     if (!household.store?.basket?.length) return null
     const others = await residentsOf(ctx, household._id)
@@ -41,7 +41,7 @@ export const enter = mutation({
 export const take = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'store')
     requireOpen('market')
     if (!wareOf(itemId)) throw new ConvexError('The shop does not sell that.')
     const basket = household.store?.basket ?? []
@@ -57,7 +57,7 @@ export const take = mutation({
 export const putBack = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'store')
     await patchHousehold(ctx, household, {
       store: { basket: withoutLastOf(household.store?.basket ?? [], itemId) },
     })
@@ -68,7 +68,7 @@ export const putBack = mutation({
 export const pay = mutation({
   args: { total: v.number() },
   handler: async (ctx, { total }) => {
-    const { user, household, name } = await requireHome(ctx, 'kitchen')
+    const { user, household, name } = await requireHome(ctx, 'kitchen', 'store')
     const basket = household.store?.basket ?? []
     if (basket.length === 0) throw new ConvexError('The basket is empty.')
     if (totalOf(basket) !== total)

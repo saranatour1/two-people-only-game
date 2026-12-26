@@ -121,6 +121,7 @@ export const deliver = internalMutation({
       householdId,
       'players',
       'favourite',
+      'post',
     )
     if (!household) return null
     const itemIds = household.deliveries

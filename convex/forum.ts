@@ -60,7 +60,7 @@ async function patchForum(
   userId: Id<'users'>,
   change: (player: ForumPlayer) => Partial<ForumPlayer>,
 ) {
-  await patchHousehold(ctx, { _id: householdId }, ({ forum }) => {
+  await patchHousehold(ctx, { _id: householdId }, 'forum', ({ forum }) => {
     const player = forum?.players?.[userId] ?? {}
     return {
       forum: {
@@ -76,13 +76,13 @@ async function patchForum(
 
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
-  const home = await getHousehold(ctx, householdId)
+  const home = await getHousehold(ctx, householdId, 'forum')
   if (!userId || !home?.residents?.includes(userId)) return null
   return { userId, forum: home.forum?.players?.[userId] ?? {} }
 }
 
 async function requireWriter(ctx: MutationCtx) {
-  const { user, household } = await requireHousehold(ctx, 'players')
+  const { user, household } = await requireHousehold(ctx, 'players', 'forum')
   const { state } = doingOf(user, household, Date.now())
   if (state === 'dead' || state === 'down' || state === 'asleep')
     throw new ConvexError(REFUSALS[state])
@@ -182,7 +182,7 @@ async function commentsOn(ctx: QueryCtx, postId: Id<'posts'>) {
 export const visit = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'forum')
     if (household.forum?.players?.[user._id]?.news)
       await patchForum(ctx, household._id, user._id, () => ({
         news: undefined,
@@ -610,7 +610,7 @@ export const clear = internalMutation({
 export const hooks: Hooks<'forum'> = {
   event: async (ctx, { householdId }) => {
     const now = Date.now()
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'forum')
     if (
       !household ||
       (household.forum?.rantedAt ?? 0) + RANT_ABOUT_FLAT_EVERY_MS > now
@@ -640,7 +640,7 @@ export const hooks: Hooks<'forum'> = {
     if (!line) return false
     if (newest.length === 0) await writeFirstPosts(ctx)
     const postId = await writeAsTown(ctx, line)
-    await patchHousehold(ctx, household, ({ forum }) => ({
+    await patchHousehold(ctx, household, 'forum', ({ forum }) => ({
       forum: { ...forum, rantedAt: now },
     }))
     const from = findTownsperson(line.by)?.name ?? 'Someone'
@@ -651,7 +651,7 @@ export const hooks: Hooks<'forum'> = {
 
   movingOut: async (ctx, { householdId, userId }) => {
     let kept: ForumPlayer | undefined
-    await patchHousehold(ctx, { _id: householdId }, ({ forum }) => {
+    await patchHousehold(ctx, { _id: householdId }, 'forum', ({ forum }) => {
       const { [userId]: leaver, ...players } = forum?.players ?? {}
       kept = leaver
       return { forum: { ...forum, players } }
