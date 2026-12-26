@@ -9,7 +9,7 @@ import { requireUserId } from '../lib/access'
 import { CHECK_IN_LASTS_MS } from '../lib/checkIn'
 import type { Resident } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
-import { openRoom, patchRoom } from '../lib/rooms'
+import { patchRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
 import { endVisit, sendAllOut } from '../lib/visiting'
 import {
@@ -20,7 +20,7 @@ import {
   storeOnline,
 } from '../lib/online'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
-import { getHousehold } from '../lib/household'
+import { getHousehold, roomOf } from '../lib/household'
 
 const tabValidator = v.union(
   v.literal('open'),
@@ -84,7 +84,7 @@ const checkIn = mutation({
     const who = { userId, householdId }
     if (await extendVisit(ctx, who, endsAt)) return now
     const online = await onlineOf(ctx, who)
-    const room = await openRoom(ctx, householdId)
+    const room = await roomOf(ctx, householdId)
     if (online && online.nextCheckAt > now)
       await storeOnline(ctx, who, { ...online, endsAt })
     else await stayUntil(ctx, who, endsAt)

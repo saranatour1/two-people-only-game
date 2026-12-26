@@ -8,8 +8,7 @@ import type { PartName } from './parts/index.ts'
 import type { Part as Stores } from './parts/part.ts'
 import { keyOfPart } from './parts/store.ts'
 
-type Row = Omit<Doc<'households'>, 'building' | 'flat' | 'lit'>
-export type Room = Omit<Doc<'rooms'>, '_id' | '_creationTime'>
+type Row = Doc<'households'>
 type Stored = { [Name in keyof Required<Row>]: Row[Name] } & {
   [Name in PartName]: (typeof PARTS)[Name] extends Stores<infer Value, any>
     ? Value
@@ -21,7 +20,7 @@ type AlwaysThere = 'deliveries' | 'inventory' | 'learned' | 'needs' | 'tastes'
 type PartOf<Name extends HomePart> = Name extends 'residents'
   ? Array<Id<'users'>>
   : Name extends 'room'
-    ? Room
+    ? Doc<'rooms'>
     : Name extends AlwaysThere
       ? NonNullable<Stored[Name]>
       : Name extends PartName
@@ -83,27 +82,13 @@ export const roomOf = async (ctx: QueryCtx, householdId: HouseholdId) =>
     .withIndex('by_householdId', (q) => q.eq('householdId', householdId))
     .unique()
 
-export async function roomOrOld(
-  ctx: QueryCtx,
-  householdId: HouseholdId,
-): Promise<Room> {
-  const room = await roomOf(ctx, householdId)
-  if (room) return room
-  const {
-    building,
-    flat,
-    lit = false,
-  } = (await ctx.db.get('households', householdId)) ?? {}
-  return { householdId, building, flat, lit, boxOnMat: false }
-}
-
 async function partOf(
   ctx: QueryCtx,
   householdId: HouseholdId,
   name: HomePart,
 ): Promise<unknown> {
   if (name === 'residents') return await residentIdsIn(ctx, householdId)
-  if (name === 'room') return await roomOrOld(ctx, householdId)
+  if (name === 'room') return await roomOf(ctx, householdId)
   const part = (await ctx.db.get(
     'parts' as never,
     keyOfPart(householdId, name) as never,
