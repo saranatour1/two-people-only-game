@@ -15,7 +15,14 @@ import { patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
 async function requireTube(ctx: MutationCtx, itemId: string) {
-  const caller = await requireHome(ctx, 'bath', 'care', 'favourite')
+  const caller = await requireHome(
+    ctx,
+    'bath',
+    'care',
+    'favourite',
+    'petAt',
+    'inventory',
+  )
   const { user, household } = caller
   requirePet(household)
   if (user.spot?.place !== 'flat')

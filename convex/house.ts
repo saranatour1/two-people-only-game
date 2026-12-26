@@ -52,7 +52,7 @@ export function raised(
   return { level: Math.min(100, needLevel(name, need, now) + by), at: now }
 }
 
-async function putBoxDown(ctx: MutationCtx, household: Household) {
+async function putBoxDown(ctx: MutationCtx, household: Household<'floorBox'>) {
   await patchHousehold(ctx, household, { floorBox: { since: Date.now() } })
   if (household.floorBox) await addTrash(ctx, household._id, 'cardboard')
 }
@@ -67,7 +67,7 @@ export const order = mutation({
     itemId: v.optional(v.string()),
   },
   handler: async (ctx, { itemId, itemIds = itemId ? [itemId] : [] }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'deliveries')
     if (itemIds.length === 0) throw new ConvexError('The box is empty.')
     if (itemIds.length > MAX_BASKET)
       throw new ConvexError(`Only ${MAX_BASKET} things fit in a box.`)
@@ -122,6 +122,9 @@ export const deliver = internalMutation({
       'players',
       'favourite',
       'post',
+      'deliveries',
+      'inventory',
+      'needs',
     )
     if (!household) return null
     const itemIds = household.deliveries
@@ -161,7 +164,7 @@ async function heldByPartner(
 export const pickUp = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'inventory')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')
     const held = await heldByPartner(ctx, household, user._id)
@@ -175,7 +178,15 @@ export const pickUp = mutation({
 export const feed = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'bath',
+      'petAt',
+      'inventory',
+      'tastes',
+      'needs',
+      'learned',
+    )
     requirePet(household)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
@@ -243,7 +254,16 @@ export const feed = mutation({
 export const play = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'bath',
+      'petAt',
+      'inventory',
+      'learned',
+      'tastes',
+      'needs',
+      'floorBox',
+    )
     requirePet(household)
     const item = findItem(itemId)
     const stock = household.inventory[itemId] ?? 0
@@ -324,7 +344,13 @@ export const takeBoxFromTrash = mutation({
 export const playWithBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(
+      ctx,
+      'bath',
+      'petAt',
+      'needs',
+      'floorBox',
+    )
     requirePet(household)
     if (household.boxes < 1)
       throw new ConvexError('No boxes left. Look next to the bin.')
@@ -353,7 +379,7 @@ export const playWithBox = mutation({
 export const pickUpBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'floorBox')
     if (!household.floorBox) throw new ConvexError('Your partner was faster.')
     if (household.boxes >= MAX_BOXES)
       throw new ConvexError('That is enough cardboard for one home.')
@@ -451,7 +477,7 @@ export const needAlarm = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, { householdId, name, setAt }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'needs', 'clock')
     if (!household || household.needs[name].at !== setAt) return null
     if (household.clock?.pausedAt !== undefined) return null
     await logEvent(

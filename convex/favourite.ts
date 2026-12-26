@@ -26,12 +26,10 @@ import { usersIn } from './lib/users'
 import { getWholeHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
-type Home = Household
-
 const FRONT_OF_SOFA = { x: 1.9, z: 2.3, turn: -Math.PI / 2 }
 const HELD_LONGER_MS = 2_000
 
-const isFull = ({ needs }: Home, now: number) =>
+const isFull = ({ needs }: Household<'needs'>, now: number) =>
   needLevel('food', needs.food, now) > FULL_LEVEL - 25
 
 export async function rememberDeed(
@@ -44,6 +42,7 @@ export async function rememberDeed(
   await patchHousehold(
     ctx,
     { _id: householdId },
+    'needs',
     'favourite',
     'anger',
     (house) => ({
@@ -87,7 +86,13 @@ export async function bothOnSofa(
 export const gather = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx, 'bath', 'favourite', 'care')
+    const { household } = await requireHome(
+      ctx,
+      'bath',
+      'favourite',
+      'care',
+      'petAt',
+    )
     const now = Date.now()
     const { favourite } = household
     const { at } = petPlace(household)

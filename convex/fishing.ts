@@ -344,7 +344,13 @@ export const buy = mutation({
 export const serve = mutation({
   args: { kind: v.string(), cm: v.number() },
   handler: async (ctx, { kind, cm }) => {
-    const { user, household, name } = await requireHome(ctx, 'bath', 'fishing')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'bath',
+      'fishing',
+      'petAt',
+      'needs',
+    )
     requirePet(household)
     const { _id, petName, fishing = {}, needs } = household
     const bucket = fishing.bucket ?? []

@@ -92,12 +92,12 @@ const patchMine = (
     }
   })
 
-const isOnLapOf = (household: Household, userId: Id<'users'>) => {
+const isOnLapOf = (household: Household<'petAt'>, userId: Id<'users'>) => {
   const petAt = petPlace(household)
   return petAt.at === 'lap' && petAt.userId === userId
 }
 
-const isOnBoth = (household: Household, user: Spotted) =>
+const isOnBoth = (household: Household<'petAt'>, user: Spotted) =>
   petPlace(household).at === 'lap' &&
   isBig(household.look) &&
   sitsOnSofa(user.spot)
@@ -127,7 +127,7 @@ export const current = homeQuery(view)
 export const hold = mutation({
   args: heldSpot,
   handler: async (ctx, spot) => {
-    const { household } = await requireHome(ctx, 'bath')
+    const { household } = await requireHome(ctx, 'bath', 'petAt')
     requirePet(household)
     if (petPlace(household).at === 'lap') return null
     const now = Date.now()
@@ -148,6 +148,7 @@ export const beckon = mutation({
       'bath',
       'care',
       'favourite',
+      'petAt',
     )
     requirePet(household)
     const { spot } = user
@@ -202,7 +203,7 @@ export const beckon = mutation({
 export const stroke = mutation({
   args: { place: placeValidator },
   handler: async (ctx, { place }) => {
-    const { user, household } = await requireHome(ctx, 'bath', 'care')
+    const { user, household } = await requireHome(ctx, 'bath', 'care', 'petAt')
     requirePet(household)
     const now = Date.now()
     const { care = {} } = household
@@ -243,6 +244,9 @@ export const climb = mutation({
       'bath',
       'care',
       'favourite',
+      'needs',
+      'floorBox',
+      'petAt',
     )
     const now = Date.now()
     const { needs, care, floorBox, species } = household
@@ -294,7 +298,7 @@ export const climb = mutation({
 
 export async function leaveUpsetPetAlone(
   ctx: MutationCtx,
-  household: Household<'bath' | 'favourite'>,
+  household: Household<'bath' | 'favourite' | 'petAt'>,
 ) {
   const now = Date.now()
   const { at } = petPlace(household)
@@ -314,7 +318,7 @@ export async function leaveUpsetPetAlone(
 
 async function takePetOffLap(
   ctx: MutationCtx,
-  household: Household<'players'>,
+  household: Household<'petAt' | 'players'>,
   user: Pick<Resident, '_id' | 'name' | 'shift'>,
   gotUp: boolean,
 ) {
@@ -339,7 +343,7 @@ async function takePetOffLap(
 export const leaveLap = mutation({
   args: { gotUp: v.boolean() },
   handler: async (ctx, { gotUp }) => {
-    const { user, household } = await requireHousehold(ctx, 'players')
+    const { user, household } = await requireHousehold(ctx, 'players', 'petAt')
     await takePetOffLap(ctx, household, user, gotUp)
     return null
   },
@@ -349,7 +353,7 @@ export const hopOff = internalMutation({
   args: { householdId: v.id('households'), lapSince: v.number() },
   returns: v.null(),
   handler: async (ctx, { householdId, lapSince }) => {
-    const household = await getHousehold(ctx, householdId, 'care')
+    const household = await getHousehold(ctx, householdId, 'care', 'petAt')
     if (!household || household.care?.lapSince !== lapSince) return null
     if (petPlace(household).at !== 'lap') return null
     await patchHousehold(ctx, household, { petAt: { at: 'flat' } })
@@ -363,7 +367,7 @@ export const hopOff = internalMutation({
 export const come = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHome(ctx, 'care')
+    const { user, household } = await requireHome(ctx, 'care', 'petAt')
     const call = household.care?.players?.[user._id]?.call
     if (!call) throw new ConvexError('The boss has hung up.')
     await patchMine(ctx, household, user._id, () => ({ call: undefined }))
@@ -401,7 +405,7 @@ export const came = internalMutation({
 export const excuse = mutation({
   args: { excuse: excuseValidator },
   handler: async (ctx, args) => {
-    const { user, household, name } = await requireHome(ctx, 'care')
+    const { user, household, name } = await requireHome(ctx, 'care', 'petAt')
     const now = Date.now()
     const mine = household.care?.players?.[user._id] ?? {}
     const { call } = mine

@@ -150,7 +150,7 @@ async function requireNeighbour(
   home: Household,
   flat: number,
 ) {
-  const neighbour = await neighbourAt(ctx, home, flat)
+  const neighbour = await neighbourAt(ctx, home, flat, 'bell', 'mat')
   if (!neighbour) throw new ConvexError('Nobody lives there yet.')
   return neighbour
 }
@@ -178,7 +178,7 @@ export async function ringBell(
 export const ring = mutation({
   args: { flat: v.number() },
   handler: async (ctx, { flat }) => {
-    const { user, household } = await requireHome(ctx)
+    const { user, household } = await requireHome(ctx, 'petAt')
     const petAt = petPlace(household)
     if (petAt.at === 'out' && petAt.userId === user._id)
       throw new ConvexError(
@@ -211,7 +211,7 @@ export const leaveBox = mutation({
 export const takeBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx)
+    const { household } = await requireHome(ctx, 'mat')
     if (!household.mat) throw new ConvexError('Your partner was faster.')
     if (household.boxes >= MAX_BOXES)
       throw new ConvexError('That is enough cardboard for one home.')

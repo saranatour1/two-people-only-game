@@ -11,7 +11,13 @@ import { patchHousehold } from './lib/household'
 export const played = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx, 'bath', 'care')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'bath',
+      'care',
+      'petAt',
+      'needs',
+    )
     requirePet(household)
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')

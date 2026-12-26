@@ -27,6 +27,7 @@ async function moveTimes(
   await patchHousehold(
     ctx,
     { _id: householdId },
+    'needs',
     'care',
     'sleep',
     'players',
@@ -58,7 +59,7 @@ async function moveTimes(
       }
     },
   )
-  const house = (await getHousehold(ctx, householdId))!
+  const house = (await getHousehold(ctx, householdId, 'needs'))!
   for (const name of NEEDS) {
     const need = house.needs[name]
     if (need.at <= now && needLevel(name, need, now) > NEED_ALARM_LEVEL)
@@ -85,7 +86,7 @@ async function hurryShifts(
 
 export async function runClock(
   ctx: MutationCtx,
-  { _id, clock }: Pick<Household, '_id' | 'clock'>,
+  { _id, clock }: Pick<Household<'clock'>, '_id' | 'clock'>,
 ): Promise<void> {
   const now = Date.now()
   if (!clock) {
@@ -110,7 +111,7 @@ export async function pauseClock(
   ctx: MutationCtx,
   householdId: Id<'households'>,
 ): Promise<void> {
-  await patchHousehold(ctx, { _id: householdId }, ({ clock }) =>
+  await patchHousehold(ctx, { _id: householdId }, 'clock', ({ clock }) =>
     clock && clock.pausedAt === undefined
       ? { clock: { pausedAt: Date.now() } }
       : {},

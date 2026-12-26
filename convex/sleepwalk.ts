@@ -22,7 +22,9 @@ import { addTrash, awaitInspection } from './trash'
 import { getHousehold, patchHousehold } from './lib/household'
 import type { Household } from './lib/household'
 
-type Home = Household<'bath' | 'kitchen' | 'trash'>
+type Home = Household<
+  'bath' | 'clock' | 'kitchen' | 'learned' | 'needs' | 'tastes' | 'trash'
+>
 
 export const buy = mutation({
   args: { habit: rules.habitValidator },
@@ -66,10 +68,12 @@ export const turn = mutation({
   },
 })
 
-const timeIn = ({ clock }: Pick<Household, 'clock'>) =>
+const timeIn = ({ clock }: Pick<Household<'clock'>, 'clock'>) =>
   clock?.pausedAt ?? Date.now()
 
-const flatOf = (home: Home) => ({
+const flatOf = (
+  home: Household<'bath' | 'kitchen' | 'needs' | 'petAt' | 'trash'>,
+) => ({
   hasPet:
     ['flat', 'lap'].includes(petPlace(home).at) && !washOf(home, Date.now()),
   food: home.needs.food,
@@ -88,6 +92,9 @@ async function asleepIn(ctx: MutationCtx, { userId, householdId }: Resident) {
       'sleep',
       'kitchen',
       'trash',
+      'clock',
+      'needs',
+      'petAt',
     ),
     playerOf(ctx, userId),
   ])
@@ -149,6 +156,11 @@ export const finish = internalMutation({
         'bath',
         'kitchen',
         'trash',
+        'clock',
+        'needs',
+        'petAt',
+        'learned',
+        'tastes',
       ))!
       if (!rules.isDue(job, flatOf(home), timeIn(home))) continue
       const text = await JOBS[job](ctx, home, user.name ?? 'Someone')

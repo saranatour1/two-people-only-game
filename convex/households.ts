@@ -69,7 +69,7 @@ export const create = mutation({
       deliveries: [],
       clock: {},
     })
-    const household = (await getHousehold(ctx, householdId))!
+    const household = (await getHousehold(ctx, householdId, 'needs'))!
     const { name, isRenamed } = await moveIn(ctx, user, household)
     await arrive(ctx, user._id, { wasEmpty: true })
     await scheduleNeedAlarm(ctx, householdId, 'food', household.needs.food)
