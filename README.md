@@ -23,7 +23,7 @@ Open the page in two browsers. One player adopts a pet and copies the invite lin
 
 The backend runs on Convex, and Cloudflare Workers serves the web app, which is a static page. Cloudflare builds every merge to `master` and puts both online. This is set there under Settings > Build:
 
-- Build command: `pnpm run build:cloudflare`. It deploys the backend first and then builds the web app with its address. On `master` it then puts the web app online with `cloudflare/deploy.sh`. Last, `migrations:move` moves what is still in `households` into rows. It fails the build if a home was not moved or a row in `activities` or `coordinates` still has an old column. The game works as before then. Its answer says how many homes moved, how many old rows are left in each table and how many rows belong to a home that is gone.
+- Build command: `pnpm run build:cloudflare`. It deploys the backend first and then builds the web app with its address. On `master` it then puts the web app online with `cloudflare/deploy.sh`. Last, `migrations:move` moves what is still in `households` into rows. It fails the build if a home was not moved or a row in `activities` or `coordinates` still has an old column. The game works as before then. Its answer says how many homes moved, how many old rows are left in each of the two tables, and how many rows there belong to a home that is gone.
 - Deploy command: `pnpm dlx wrangler@4.177.0 deploy`
 - Build variable: `CONVEX_DEPLOY_KEY`, as a secret. It says which Convex deployment the game runs on.
 - Builds of other branches: off. They would deploy to the live game as well, because the build command turns off the check that takes every branch but `main` for a preview.
