@@ -13,7 +13,7 @@ import { neighbourAt, patchRoom, roomsAround } from '../lib/rooms'
 import { neighboursIn } from '../lib/coordinates'
 import { lookOf, playerOf, userOf } from '../lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
-import { getHousehold, patchHousehold, roomOrOld } from '../lib/household'
+import { getHousehold, patchHousehold, roomOf } from '../lib/household'
 import type { Household } from '../lib/household'
 
 const RING_COOLDOWN_MS = 60_000
@@ -132,7 +132,7 @@ export async function ringBell(
   flat: number,
 ): Promise<Id<'households'>> {
   const neighbour = await requireNeighbour(ctx, household, flat)
-  const { flat: fromFlat } = await roomOrOld(ctx, household._id)
+  const room = await roomOf(ctx, household._id)
   const now = Date.now()
   if (
     now - (household.rangAt ?? 0) < RING_COOLDOWN_MS ||
@@ -142,7 +142,7 @@ export async function ringBell(
   }
   await patchHousehold(ctx, household, { rangAt: now })
   await patchHousehold(ctx, neighbour, {
-    bell: { fromFlat: fromFlat!, at: now },
+    bell: { fromFlat: room!.flat!, at: now },
   })
   return neighbour._id
 }

@@ -311,17 +311,12 @@ test('reads the home itself once, however many parts are asked for', async () =>
 })
 
 test('the address and the light come from the room, not from the home', async () => {
-  const { db, homes, tables } = fake({ _id: 'h', building: 1, flat: 2 })
+  const { db, homes, tables } = fake({ _id: 'h' })
   const ctx = { db: withParts(db as never).db } as never
   const h = 'h' as never
-  const room = { householdId: 'h', lit: true, boxOnMat: false }
-  const inHome = async () => (await getHousehold(ctx, h, 'room'))!.room
-  assert.deepEqual(await inHome(), {
-    ...{ ...room, lit: false },
-    ...{ building: 1, flat: 2 },
-  })
-  tables.rooms.push({ _id: 'r', ...room, building: 3, flat: 4 })
-  assert.deepEqual(await inHome(), tables.rooms[0])
+  const room = { _id: 'r', householdId: 'h', building: 3, flat: 4, lit: true }
+  tables.rooms.push(room)
+  assert.deepEqual((await getHousehold(ctx, h, 'room'))!.room, room)
   const { _id, ...whole } = (await getWholeHousehold(ctx, h))!
   await homes.replace(whole)
   assert.ok(!('room' in tables.households[0]))
