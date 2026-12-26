@@ -6,7 +6,6 @@ import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
 import type { PartName } from './parts/index.ts'
 import { keyOfPart } from './parts/store.ts'
-import { select } from './select.ts'
 
 type Fields = Omit<Doc<'households'>, 'movedParts'>
 type Stored = { [Name in keyof Required<Fields>]: Fields[Name] }
@@ -120,6 +119,9 @@ export async function neighbourAt<Read extends PartName = never>(
   return found && (await getHousehold(ctx, found._id, ...parts))
 }
 
+const valuesOf = (home: Record<string, unknown>, names: Array<string>) =>
+  Object.fromEntries(names.map((name) => [name, home[name]]))
+
 type Change<Read extends PartName> =
   HouseholdPatch | ((household: Household<Read>) => HouseholdPatch)
 
@@ -137,7 +139,7 @@ export async function patchHousehold<Read extends PartName = never>(
   const watched = Object.keys(patch).filter(isWatched)
   if (watched.length > 0 && isNotingChanges(ctx)) {
     const before = await readNamed(ctx, _id, watched)
-    if (before) noteChange(ctx, _id, select({ ...before }, watched))
+    if (before) noteChange(ctx, _id, valuesOf(before, watched))
   }
   for (const name of PART_NAMES)
     if (Object.hasOwn(patch, name)) {
