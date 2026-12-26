@@ -98,13 +98,13 @@ export function freeSeat(
     place,
     outfit,
     at,
-    takenId,
+    taken,
   }: {
     group: string
     place: Place
     outfit: 0 | 1
     at: { x: number; z: number }
-    takenId: string | null
+    taken: ReadonlyArray<string>
   },
 ): Seat | null {
   const away = (seat: Seat) => Math.hypot(seat.x - at.x, seat.z - at.z)
@@ -112,7 +112,7 @@ export function freeSeat(
     (seat) =>
       seat.group === group &&
       seat.place === place &&
-      seat.id !== takenId &&
+      !taken.includes(seat.id) &&
       (seat.side ?? outfit) === outfit,
   )
   return free.sort((one, other) => away(one) - away(other))[0] ?? null

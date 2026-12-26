@@ -21,6 +21,8 @@ import type { Spot } from '../../world/spot'
 import { mover, walker } from '../../world/walker'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { GROUP } from '../friday/places'
+import { isFridayBeer } from '../friday/time'
 import { thingIn } from '../kitchen/items'
 import { isServed, servedAs } from './items'
 import { ARRIVAL, BLOCKS, COUNTER } from './places'
@@ -95,7 +97,9 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   }
   const tellOf = (id: DrinkId, before: number) => {
     if (before >= 1) hiccup()
-    setTold(feels(before + (id === 'beer' ? 1 : 2)))
+    const said = feels(before + (id === 'beer' ? 1 : 2))
+    const isAtTable = latest.current?.seat?.group === GROUP
+    setTold(isAtTable && isFridayBeer(serverNow()) ? `Prost! ${said}` : said)
   }
 
   const orderOne = (id: DrinkId) =>
@@ -120,6 +124,10 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       tellOf(id, before)
     })
 
+  const openBar = () => {
+    if (handsFree(carrying)) game.open()
+    else setTold('Your hands are full. Put that down first.')
+  }
   const spots: Array<Spot> = []
   if (free && place === 'town')
     spots.push({
@@ -130,10 +138,20 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       label: closed ?? 'Order a drink',
       off: closed !== null,
       run: () => {
-        if (closed) return
-        if (handsFree(carrying)) game.open()
-        else setTold('Your hands are full. Put that down first.')
+        if (!closed) openBar()
       },
+    })
+  if (free && seat?.group === GROUP && !closed)
+    spots.push({
+      id: 'pub-table',
+      group: GROUP,
+      name: PUB.name,
+      x: seat.x,
+      z: seat.z,
+      y: 1.25,
+      first: true,
+      label: 'Order a drink',
+      run: openBar,
     })
   if (free && place === 'flat' && isBottled(bottle)) {
     const label = `Drink the ${bottle}`
@@ -169,6 +187,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     )
   }
 
+  const isOnFriday = isFridayBeer(now)
   const drunk = drunkOf(mine, now)
   const minutes = Math.ceil(soberIn(mine, now) / MINUTE)
   return {
@@ -179,7 +198,9 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       {
         id: 'pub',
         name: PUB.name,
-        detail: 'Drinks',
+        detail: isOnFriday ? 'Friday beer' : 'Drinks',
+        strong: isOnFriday,
+        stays: isOnFriday,
         opens: opensAgain('pub', now),
         Icon: BeerIcon,
         x: ARRIVAL.x,

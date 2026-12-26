@@ -40,7 +40,7 @@ import { useLooksOut } from '../../outdoors/viewer'
 import { EyeIcon, PersonIcon, PinIcon, WorkIcon } from '../../ui/icons'
 import { FetchingSheet } from '../../ui/paws'
 import { useNow } from '../../use-now'
-import { stairsHeight } from '../../world/levels'
+import { beside, stairsHeight } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { FRONT_DOOR, LIVING_ROOM_WINDOW } from '../../outdoors/places'
 import { makeMove, walker } from '../../world/walker'
@@ -48,6 +48,7 @@ import { handsFree } from '../feature'
 import type { Feature, MapPin } from '../feature'
 import { BOWL } from '../death/use-bowl'
 import { formatCents } from '../sleep/money'
+import { GROUP as FRIDAY_TABLE, behindRegular } from '../friday/places'
 import { useNews } from '../use-news'
 import { useCalling } from './calling'
 import { blocksOf, eggsOut } from './eggs'
@@ -96,6 +97,7 @@ const Restyle = lazy(() =>
 const NOTE_MS = 6_000
 const NOTICES_MS = 3_500
 const SEES_INTO_WINDOW_WITHIN_M = 30
+const ACROSS_TABLE_M = 0.5
 const readingTime = (text: string) => 2_200 + text.length * 55
 
 const WIDTHS: Record<ThingId, number> = {
@@ -221,7 +223,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const asked = useNews(town && town.ask)
   const isFree = game?.doing.state === 'free'
   const favours = game !== null && isHere(game.house.arrived, 'favours')
-  const drinkIn = (id: string) => drinkOf(id, now, town?.empties[id])
+  const drinkIn = (id: string) =>
+    bodyOf(id).sits ? null : drinkOf(id, now, town?.empties[id])
   const hasEmpty = (id: string) =>
     drinkIn(id)?.isEmpty === true &&
     moodOf(town?.known[id] ?? STRANGER) !== 'fedUp'
@@ -341,7 +344,11 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   }[her.at]
 
   const whereIs = (id: string) =>
-    id === 'grandma' ? whereSheIs : FOLK[id].where
+    id === 'grandma'
+      ? whereSheIs
+      : bodyOf(id).sits
+        ? 'at the table by the pub'
+        : FOLK[id].where
   const directions = (to: string) =>
     isErrandPlace(to)
       ? `to ${ERRAND_PLACES[to].name}`
@@ -368,10 +375,19 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
+  const isAtTable = game.seat?.group === FRIDAY_TABLE
   const spotsFor = (
     id: string,
-    at: { readonly x: number; readonly z: number; y: number; reach: number },
+    at: {
+      readonly x: number
+      readonly z: number
+      y: number
+      reach: number
+      away?: Spot['away']
+    },
   ): Array<Spot> => {
+    const isAcrossTable = isAtTable && bodyOf(id).sits
+    const move = isAcrossTable ? () => undefined : makeMove
     const known = town.known[id] ?? STRANGER
     const action = (what: string, label: string, act: () => void): Spot => ({
       id: `people-${id}-${what}`,
@@ -386,6 +402,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       },
       y: at.y,
       reach: at.reach,
+      away: at.away,
       label,
       run: act,
     })
@@ -405,7 +422,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         spots.push(
           action('explain', 'Explain yourself', () => {
             setExplained(id)
-            makeMove('shrug')
+            move('shrug')
             talkThemOut(false)()
           }),
         )
@@ -481,7 +498,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         () => void ask(id, () => talk({ personId: id, how: 'chat' })),
       ),
       action('greet', 'Say moin', () => {
-        makeMove('wave')
+        move('wave')
         void ask(id, () => talk({ personId: id, how: 'greet' }))
       }),
     )
@@ -501,7 +518,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     const isFedUp = moodOf(known) === 'fedUp'
     spots.push(
       action('tease', isFedUp ? 'Insult (illegal)' : 'Tease', async () => {
-        makeMove('laugh')
+        move('laugh')
         const worked = await ask(id, () => talk({ personId: id, how: 'tease' }))
         if (worked && isFedUp)
           setNote('Insults are a crime in Germany. Somebody wrote yours down.')
@@ -511,7 +528,9 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
         game.open()
       }),
     )
-    return spots
+    return isAcrossTable
+      ? spots.map((one) => ({ ...one, label: `${nameOf(id)}: ${one.label}` }))
+      : spots
   }
 
   const look = (eggId: string) => async () => {
@@ -614,12 +633,22 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               },
               y: 0.3,
               reach: 2.1,
+              away: (you) => {
+                const { x, z, sits } = bodyOf(id)
+                const away = Math.hypot(x - you.x, z - you.z)
+                return sits && isAtTable ? away - ACROSS_TABLE_M : away
+              },
             })),
       )
     }
 
   const placeOf = (id: string) =>
     id === 'grandma' && her.at === 'home' ? FRONT_DOOR : bodyOf(id)
+
+  const visit = (id: string) =>
+    id !== 'grandma' && bodyOf(id).sits
+      ? () => game.go('town', beside(behindRegular(bodyOf(id)), game.outfit))
+      : undefined
 
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []
@@ -634,6 +663,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       z,
       stays: true,
       strong: true,
+      run: visit(trail.next),
     })
   }
   if (errand && goal) {
@@ -650,6 +680,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       z,
       stays: true,
       strong: true,
+      run: isPlace ? undefined : visit(goal),
     })
     if (isPlace && place === 'town' && isFree)
       spots.unshift({

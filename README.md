@@ -183,7 +183,7 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 The calendar on the wall above the phone. It shows today from across the room, and E opens it.
 
 - **Days** are those of the game, from `gameDate` in `convex/lib/hours.ts`, for this month and the next. The year is never shown, because the short days have taken it far from ours.
-- **What is on a day** comes from the features that know: Sundays, the last day for a tax return or a bill, and Wohngeld. To add something, give it to `notesFrom` in `days.ts`.
+- **What is on a day** comes from the features that know: Sundays, Friday beer, the last day for a tax return or a bill, and Wohngeld. To add something, give it to `notesFrom` in `days.ts`.
 - **The ball** lies on the day you look at. Click on another one and it rolls there, or pick it up and throw it. How it moves is in `ball.ts`, which knows nothing about the page, and `paint.ts` draws it. Nothing runs while it lies still, and it does not roll for whoever wants less motion.
 - **The grid** with its keys and labels is the Calendar of [UI SDK](https://ui-sdk.dev), which brings no styles. Everything around it is `Sheet` and the colors of the game.
 
@@ -284,6 +284,15 @@ Four places on the Böhme with room for two each: near home, in the meadow, by t
 - **Unlocks** are in `UNLOCKS`, for the tackle that nobody sells. `has` counts from what the home has stored and `needs` says how much it takes, so the fish book can show what is still missing. Whatever is reached is stored with the rest of the tackle at the next catch, and stays even if the count goes down later.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.
 - **To fish somewhere else**, such as in a lake, add the place to `WATERS`. `beat` is the way the warden walks there. A test checks that both of you can stand there, that nothing stands in his way and that every cast lands in the water, for water that is on the map of the town.
+
+### Friday
+
+Beer in town every Friday evening, at the long table beside the pub.
+
+- **When** is in `time.ts`: from 18:00 to 24:00 on every Friday of the game, so once in 14 real hours, for half an hour. Everything follows from the clock, and nothing about it is stored.
+- **The reminder** is in the to-do list of both players from 15:00, and a line at the top says it at 17:00 and at 18:00. The map puts the pub first while it lasts, and the calendar has it on every Friday.
+- **The regulars** are Uwe, Dr. Yilmaz and Herr Brammer. They finish their round, walk to the table and go back at midnight, see `REGULARS` in `places.ts` and `onFriday` in `people/routes.ts`. To add one, give them a way there that ends at a place of their own. A test checks that it leads through nothing solid.
+- **At the table** you can order without going to the counter, on any day when the pub is open. Four people fit on your side, so the neighbours can come too.
 
 ### Forum
 

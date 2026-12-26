@@ -17,6 +17,7 @@ import { favourite } from './favourite'
 import type { Feature, FeatureGame } from './feature'
 import { fishing } from './fishing'
 import { forum } from './forum'
+import { friday } from './friday'
 import { gather } from './gather'
 import { heidepark } from './heidepark'
 import { insurance } from './insurance'
@@ -69,6 +70,7 @@ const FEATURES = {
   trash,
   doner,
   drinks,
+  friday,
   driving,
   rental,
   fishing,
