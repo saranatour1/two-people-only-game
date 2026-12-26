@@ -1,5 +1,6 @@
 import { asset } from '~/assets'
 import { useEffect } from 'react'
+import { CrossIcon } from '../../ui/icons'
 import { Key } from '../../ui/key'
 import type { MoveId } from './moves'
 
@@ -77,8 +78,16 @@ export function MovePicker({
     <section
       data-over-map
       aria-label="Moves"
-      className="absolute bottom-28 left-1/2 z-20 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap justify-center gap-x-3 rounded-2xl bg-card px-2 pt-1.5 pb-2.5 text-card-foreground shadow-lg"
+      className="absolute bottom-28 left-1/2 z-20 touch:z-30 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap justify-center gap-x-3 rounded-2xl bg-card px-2 pt-1.5 pb-2.5 text-card-foreground shadow-lg"
     >
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="press ml-auto hidden size-11 place-items-center rounded-xl focus-visible:outline-3 focus-visible:outline-accent touch:grid"
+      >
+        <CrossIcon />
+      </button>
       <ul className="flex flex-wrap justify-center touch:hidden">
         {KEYS.map(({ picture, label, key }) => (
           <li

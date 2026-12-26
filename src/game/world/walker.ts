@@ -94,6 +94,11 @@ const DIRECTIONS: Record<string, [right: number, up: number]> = {
 }
 const held = new Set<string>()
 const stick = { right: 0, up: 0 }
+let stickHeld = false
+
+export function takeStick() {
+  stickHeld = true
+}
 
 export function push({
   right,
@@ -104,6 +109,7 @@ export function push({
   up: number
   runs: boolean
 }) {
+  if (!stickHeld) return
   Object.assign(stick, { right, up })
   mover.running = runs
 }
@@ -447,6 +453,7 @@ export function useKeys(
 export function stopWalking() {
   held.clear()
   Object.assign(stick, { right: 0, up: 0 })
+  stickHeld = false
   mover.running = false
   mover.crouching = false
   dodging = false

@@ -13,6 +13,7 @@ import { AgXToneMapping, MathUtils, Vector3 } from 'three'
 import type { DirectionalLight, Group } from 'three'
 import type { Look } from '../../../convex/lib/look'
 import { findPetLook } from '../../../convex/lib/petLooks'
+import { useTouch } from '../touch'
 import type { House, Landing } from '../types'
 import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
@@ -637,6 +638,7 @@ function Loop({
   onNear,
   onWalked,
 }: StageProps) {
+  const touch = useTouch()
   const camera = useThree((state) => state.camera)
   const look = useRef(OVERVIEW.look.clone())
   const lastNear = useRef<string | null>(null)
@@ -682,7 +684,7 @@ function Loop({
         .clone()
         .addScaledVector(
           EYE,
-          size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1,
+          touch && size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1,
         )
       if (place === 'flat' && racingFor() !== null && !calm()) {
         lookAt.lerp(new Vector3(catSpot.x, 0.4, catSpot.z), 0.5)

@@ -62,6 +62,7 @@ import type { Gathered } from '../features/gather'
 import { stepped } from '../features/sound/room'
 import { Scenes } from '../features/scenes'
 import { useAlike } from '../alike'
+import { useTouch } from '../touch'
 import { Steady } from '../steady'
 import { Offer } from '../ui/offer'
 import type { Offered } from '../ui/offer'
@@ -387,6 +388,7 @@ function Walk({
     }),
     [blocked, blocks],
   )
+  const touch = useTouch()
   const canvas = useThree((state) => state.gl.domElement)
   const sun = useRef<DirectionalLight>(null)
   const eye = useRef({
@@ -532,7 +534,7 @@ function Walk({
     )
     const far =
       now.far *
-        (size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1) *
+        (touch && size.width < size.height ? FURTHER_ON_A_TALL_SCREEN : 1) *
         (follows?.further ?? 1) +
       rush * VIEW_AT_SPEED.back +
       lag

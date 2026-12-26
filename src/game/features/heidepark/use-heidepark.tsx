@@ -8,6 +8,7 @@ import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import type { Ride, View } from '../../world/walker'
 import { CoasterIcon, TicketIcon } from '../../ui/icons'
+import { useTouch } from '../../touch'
 import { useNow } from '../../use-now'
 import type { Additions, FeatureGame } from '../feature'
 import { hold } from '../moves/movement'
@@ -74,6 +75,7 @@ const platformAt = (seat: SeatIn) => ({
 
 export function useHeidepark(game: FeatureGame | null): Additions | null {
   const now = useNow()
+  const touch = useTouch()
   const rode = useMutation(api.heidepark.rode)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -214,7 +216,7 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
   if (!told && riding && until && waits)
     notice = `Leaves in ${seconds(until.leaves)} s.${
       partner?.spot && !together ? ` ${partner.name} can still get in.` : ''
-    } Space puts your hands up.`
+    }${touch ? '' : ' Space puts your hands up.'}`
   else if (!told && !riding && onPlatform) {
     const train = waitingTrain(now)
     notice =

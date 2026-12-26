@@ -5,7 +5,7 @@ import { featureItem } from '../features'
 import type { Additions, Beckoning, Icon } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
-import { push, stopWalking } from '../world/walker'
+import { push, stopWalking, takeStick } from '../world/walker'
 import { card } from './hud'
 import { BoxIcon, CrossIcon, HandsIcon, MapIcon, PhoneIcon } from './icons'
 import { ItemPicture } from './item-picture'
@@ -146,6 +146,7 @@ function Use({ offer }: { offer: Offered | null }) {
 }
 
 function Choices({ at, actions, onOpen }: Offered) {
+  useEffect(stopWalking, [])
   return (
     <div
       role="menu"
@@ -263,6 +264,7 @@ function Stick({ walked }: { walked: boolean }) {
         currentTarget.setPointerCapture(pointerId)
         const { left, top } = currentTarget.getBoundingClientRect()
         from.current = { x: clientX, y: clientY, id: pointerId }
+        takeStick()
         setAt({ x: clientX - left, y: clientY - top })
       }}
       onPointerMove={({ clientX, clientY, pointerId }) => {

@@ -359,7 +359,7 @@ function Row({
       onClick={go}
       {...aim}
       className={cn(
-        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 touch:h-11 focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'flex h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[0.9375rem] [@media(max-height:64rem)]:h-8 touch:h-11! focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         strong
           ? 'bg-accent text-accent-foreground hover:brightness-105'
           : 'hover:bg-muted',
