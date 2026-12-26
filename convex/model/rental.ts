@@ -23,9 +23,12 @@ async function handBack(
   const { rental = rules.NOTHING, wallet } = household
   const { [rider._id]: ride, ...rides } = rental.rides
   if (!ride) return 0
-  const cost = Math.min(wallet, rules.minutesCost(ride.since, endedAt))
-  const bad = badSpot && rules.BAD_SPOTS[badSpot]
-  const fine = Math.min(wallet - cost, bad?.fine ?? 0)
+  const isFree = rules.isOwn(ride.id)
+  const cost = isFree
+    ? 0
+    : Math.min(wallet, rules.minutesCost(ride.since, endedAt))
+  const bad = !isFree && badSpot && rules.BAD_SPOTS[badSpot]
+  const fine = Math.min(wallet - cost, bad ? bad.fine : 0)
   await patchHousehold(ctx, household, {
     rental: { ...rental, rides },
     ...(cost + fine > 0 && { wallet: wallet - cost - fine }),
@@ -56,15 +59,24 @@ async function handBack(
 const rent = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx, 'drinks', 'rental')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'drinks',
+      'rental',
+      'trouble',
+    )
     const one = rules.findVehicle(id)
     if (!one) throw new ConvexError('That one is not for rent.')
     const now = Date.now()
     if (!canDrive(household.drinks?.players?.[user._id], now))
       throw new ConvexError('You have been drinking. Walk, it is not far.')
     const before = household.rental ?? rules.NOTHING
-    const at = rules.placeOf(before, one, now)
     const { spot } = user
+    const stolen = rules.isOwn(id) ? household.trouble?.bike : undefined
+    if (stolen && !stolen.back) throw new ConvexError('Your bike is gone.')
+    const at = stolen
+      ? { ...one, ...(stolen.at ?? spot) }
+      : rules.placeOf(before, one, now)
     if (
       spot?.place !== 'town' ||
       Math.hypot(spot.x - at.x, spot.z - at.z) > rules.REACH
@@ -104,6 +116,7 @@ const rent = mutation({
         rides: { ...rental.rides, [user._id]: { id, since: now } },
       },
     })
+    if (rules.isOwn(id)) return null
     await logEvent(
       ctx,
       household._id,
@@ -121,18 +134,23 @@ const park = mutation({
     badSpot: v.optional(rules.badSpotValidator),
   },
   handler: async (ctx, { at, leaving, badSpot }) => {
-    const { user, household } = await requireHousehold(ctx, 'rental')
+    const { user, household } = await requireHousehold(ctx, 'rental', 'trouble')
     const { rental = rules.NOTHING } = household
     const ride = rental.rides[user._id]
     if (!ride) return 0
     const now = Date.now()
     if (at) {
       if (!isInTown(at)) throw new ConvexError('That is not in town.')
+      const { trouble } = household
+      const stolen = rules.isOwn(ride.id) ? trouble?.bike : undefined
       await patchHousehold(ctx, household, {
         rental: {
           ...rental,
           parked: { ...rental.parked, [ride.id]: { ...at, at: now } },
         },
+        ...(stolen?.back && {
+          trouble: { ...trouble, bike: { ...stolen, at } },
+        }),
       })
     }
     if (!leaving) return 0

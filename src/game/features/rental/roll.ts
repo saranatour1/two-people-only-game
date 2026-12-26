@@ -26,6 +26,12 @@ export const RIDES: Record<
     base: 0.86,
     long: 0.55,
   },
+  bike: {
+    fastest: { street: 8.6, paved: 7.4, beside: 4.4 },
+    gas: 3,
+    base: 1.06,
+    long: 0.82,
+  },
 }
 const BRAKES = 7.5
 const ROLLS = 1.1

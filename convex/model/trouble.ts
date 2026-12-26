@@ -9,6 +9,7 @@ import type { Hooks } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
 import { logEvent } from '../lib/house'
 import { offend } from '../lib/players'
+import { NOTHING, OWN_BIKE, isAtRack, isRidden } from '../lib/rental'
 import { withFlatsNames } from '../lib/people'
 import { findTownsperson } from '../lib/townspeople'
 import {
@@ -107,11 +108,23 @@ const STARTS: Record<TroubleKind, string> = {
 
 export const hooks: Hooks<'trouble'> = {
   event: async (ctx, { householdId }) => {
-    const household = await getHousehold(ctx, householdId, 'police', 'trouble')
+    const household = await getHousehold(
+      ctx,
+      householdId,
+      'police',
+      'rental',
+      'trouble',
+    )
     if (!household) return false
     const { now, bike, last } = household.trouble ?? {}
     const kind = nextKind(
-      { busy: now !== undefined, bikeGone: bike !== undefined, last },
+      {
+        busy: now !== undefined,
+        bikeGone:
+          bike !== undefined ||
+          !isAtRack(household.rental ?? NOTHING, Date.now()),
+        last,
+      },
       Math.random(),
     )
     if (!kind || (kind === 'complaint' && household.police?.visit)) return false
@@ -284,8 +297,13 @@ export const bikeReturns = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId, 'trouble')
+    const household = await getHousehold(ctx, householdId, 'rental', 'trouble')
     if (!household || household.trouble?.bike?.id !== id) return null
+    if (isRidden(household.rental ?? NOTHING)) {
+      await patchTrouble(ctx, household, { bike: undefined })
+      return null
+    }
+    await bringToRack(ctx, household)
     await tell(ctx, household, {
       text: 'The lost property office brought your bike back. It smells of adventure.',
       change: { bike: undefined },
@@ -559,6 +577,15 @@ const answerScam = mutation({
   },
 })
 
+async function bringToRack(
+  ctx: MutationCtx,
+  { _id, rental }: Household<'rental'>,
+) {
+  if (!rental?.parked[OWN_BIKE.id]) return
+  const { [OWN_BIKE.id]: _, ...parked } = rental.parked
+  await patchHousehold(ctx, { _id }, { rental: { ...rental, parked } })
+}
+
 function requireBike(household: Household<'trouble'>, id: string): StolenBike {
   const bike = household.trouble?.bike
   if (bike?.id !== id) throw new ConvexError(TOO_LATE)
@@ -626,9 +653,16 @@ const putBikeDown = mutation({
 const lockBike = mutation({
   args: id,
   handler: async (ctx, args) => {
-    const { user, household, name } = await requireHome(ctx, 'trouble')
+    const { user, household, name } = await requireHome(
+      ctx,
+      'rental',
+      'trouble',
+    )
     if (!requireBike(household, args.id).back)
       throw new ConvexError('You have to find it first.')
+    if (isRidden(household.rental ?? NOTHING))
+      throw new ConvexError('Somebody is still riding it.')
+    await bringToRack(ctx, household)
     await tell(ctx, household, {
       text: `${name} brought the bike home and locked it to something heavier.`,
       by: user._id,

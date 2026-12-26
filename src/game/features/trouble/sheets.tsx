@@ -347,7 +347,7 @@ export function BikeSheet({
             ? 'Push it home and lock it in front of your house.'
             : rider
               ? `${rider} is pushing it home.`
-              : 'It stands where you left it, and it is on your map. Push it home and lock it up.'}
+              : 'It stands where you left it, and it is on your map. Ride it home and lock it up.'}
         </p>
       </Page>
     )

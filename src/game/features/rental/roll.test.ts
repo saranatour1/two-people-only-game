@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { RIDES, bendOf, mustStopFor, roll } from './roll.ts'
 import type { Hands, Rolling, Surface } from './roll.ts'
 
-const KINDS = ['e-bike', 'e-scooter'] as const
+const KINDS = ['e-bike', 'e-scooter', 'bike'] as const
 const open = () => false
 const parked = (): Rolling => ({ x: 0, z: 0, turn: 0, speed: 0, steer: 0 })
 

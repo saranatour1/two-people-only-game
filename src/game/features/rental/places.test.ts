@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { FLEET, STANDS } from '../../../../convex/lib/rental.ts'
+import { FLEET, OWN_BIKE, STANDS } from '../../../../convex/lib/rental.ts'
 import { WALKING_LIMITS } from '../../outdoors/places.ts'
 import { parked, touches } from '../../outdoors/obstacles.ts'
 import { CLEAR_OF_RAILS_M, toRails } from '../../outdoors/rails.ts'
@@ -30,6 +30,20 @@ const blocked = (x: number, z: number) =>
   town.water.some((ring) => contains(ring, x, z)) ||
   cars.some((car) => touches(car, { x, z }, 0.3)) ||
   trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 0.6)
+
+test('your own bike gets out of the rack, and there is room to get off', () => {
+  const it = { ...OWN_BIKE, speed: 0, steer: 0 }
+  for (let i = 0; i < 90; i++)
+    roll(
+      'bike',
+      it,
+      { gas: 1, wheel: 0 },
+      { surface: 'paved', stop: false, blocked },
+      1 / 60,
+    )
+  assert.ok(it.z - OWN_BIKE.z > 1.5)
+  assert.ok(besideIt(OWN_BIKE, RIDES.bike.long, (x, z) => !blocked(x, z)))
+})
 
 for (const stand of STANDS) {
   const { id, x, z } = stand

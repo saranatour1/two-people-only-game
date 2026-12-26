@@ -5,6 +5,8 @@ import {
   FLEET,
   MOST,
   NOTHING,
+  OWN_BIKE,
+  isAtRack,
   isInRow,
   isRiding,
   minutesCost,
@@ -48,6 +50,20 @@ test('nobody collects one that somebody still rides', () => {
   }
   assert.equal(placeOf(state, one, NOW).x, 5)
   assert.deepEqual(swept(state, NOW), state.parked)
+})
+
+test('your own bike is only at the rack while nobody has it out', () => {
+  const { x, z, turn } = OWN_BIKE
+  const ride = { [me]: { id: OWN_BIKE.id, since: NOW } }
+  const left = (at: object) => ({
+    parked: { [OWN_BIKE.id]: { x, z, turn, at: NOW, ...at } },
+    rides: {},
+  })
+  assert.ok(isAtRack(NOTHING, NOW))
+  assert.ok(isAtRack(left({}), NOW))
+  assert.ok(!isAtRack(left({ x: 5 }), NOW))
+  assert.ok(isAtRack(left({ x: 5, at: NOW - GAME_DAY - 1 }), NOW))
+  assert.ok(!isAtRack({ parked: {}, rides: ride }, NOW))
 })
 
 test('whatever stands in its row is where it belongs', () => {

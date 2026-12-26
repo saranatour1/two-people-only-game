@@ -204,6 +204,7 @@ const ON_DECK = {
 const BODY: Record<Kind, { up: number; ahead: number; stoop: number }> = {
   'e-bike': { up: 0.19, ahead: -0.2, stoop: 0.1 },
   'e-scooter': { up: DECK_HEIGHT_M - 0.02, ahead: -0.05, stoop: 0.05 },
+  bike: { up: 0.19, ahead: -0.2, stoop: 0.12 },
 }
 
 const turn = new Quaternion()
@@ -255,7 +256,7 @@ function settle(one: Known) {
     hand.fingers.set(way * -0.12, 0.3, 0.8).transformDirection(fork)
 
     const foot = feet[side]
-    if (kind === 'e-bike') {
+    if (kind !== 'e-scooter') {
       pedalAt(motion.crank, side, foot.at)
       foot.at.y += 0.01
       foot.pitch =
@@ -296,7 +297,7 @@ export function mounted(who: string) {
   const { up, ahead, stoop } = BODY[kind]
   const gives =
     kind === 'e-scooter' ? 0.012 * Math.min(1, Math.abs(motion.push) / 5) : 0
-  const sinks = kind === 'e-bike' ? 0.13 * motion.foot : 0
+  const sinks = kind !== 'e-scooter' ? 0.13 * motion.foot : 0
   hips.set(0, up - gives - sinks, ahead).applyMatrix4(place)
   return {
     x: hips.x,

@@ -1,3 +1,5 @@
+import { OWN_BIKE } from '../../../../convex/lib/rental.ts'
+import { besideTracks } from '../../outdoors/rails.ts'
 import type {
   CLUES,
   HIDEOUTS,
@@ -16,7 +18,12 @@ export const PUDDLE_SPOTS = [
 export const CALLER = { x: -6.45, z: 3.9, turn: Math.PI / 2 }
 export const PARCEL_SPOT = { x: -5.75, z: 2.7 }
 
-export const RACK: Stand = { x: 25.7, z: 53.4, turn: 0 }
+export const BIKE = 'trouble-bike'
+export const RACK: Stand = {
+  x: OWN_BIKE.x,
+  z: OWN_BIKE.z,
+  turn: OWN_BIKE.turn,
+}
 
 export const WALLETS: Record<
   (typeof WALLET_PLACES)[number],
@@ -40,6 +47,18 @@ export const HIDEOUT_SPOTS: Record<(typeof HIDEOUTS)[number], Stand> = {
   yard: { x: -59.9, z: 52.9, turn: 0.44 },
   alley: { x: 45.6, z: 112.9, turn: 2.92 },
   corner: { x: -38, z: 73.6, turn: -1.79 },
+}
+
+export const HALF_BIKE_M = 0.9
+export function whereStolen(bike: {
+  places: ReadonlyArray<string>
+  at: Stand | null
+}): Stand | null {
+  if (bike.at) return besideTracks(bike.at, HALF_BIKE_M)
+  const last = bike.places.at(-1) ?? ''
+  return Object.hasOwn(HIDEOUT_SPOTS, last)
+    ? HIDEOUT_SPOTS[last as keyof typeof HIDEOUT_SPOTS]
+    : null
 }
 
 export const before = ({ x, z, turn }: Stand, by = 2.4) => ({

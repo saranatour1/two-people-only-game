@@ -9,6 +9,7 @@ export const BRAND = 'Husch'
 export const KINDS = {
   'e-bike': { name: 'E-bike', unlock: 2 },
   'e-scooter': { name: 'E-scooter', unlock: 1 },
+  bike: { name: 'Bike', unlock: 0 },
 } as const
 export type Kind = keyof typeof KINDS
 export const isKind = (id: string | undefined): id is Kind =>
@@ -46,7 +47,17 @@ export const FLEET: ReadonlyArray<Vehicle> = STANDS.flatMap(
       turn,
     })),
 )
-export const findVehicle = (id: string) => FLEET.find((one) => one.id === id)
+
+export const OWN_BIKE: Vehicle = {
+  id: 'own',
+  kind: 'bike',
+  x: 25.7,
+  z: 53.4,
+  turn: 0,
+}
+export const isOwn = (id: string) => id === OWN_BIKE.id
+export const findVehicle = (id: string) =>
+  isOwn(id) ? OWN_BIKE : FLEET.find((one) => one.id === id)
 
 const rideValidator = v.object({ id: v.string(), since: v.number() })
 export const stateValidator = v.object({
@@ -72,6 +83,14 @@ export function placeOf(state: State, one: Vehicle, now: number): Vehicle {
   const { x, z, turn } = left
   return { ...one, x, z, turn }
 }
+
+const AT_RACK_M = 1
+export function isAtRack(state: State, now: number) {
+  if (isTaken(state, OWN_BIKE.id)) return false
+  const { x, z } = placeOf(state, OWN_BIKE, now)
+  return Math.hypot(x - OWN_BIKE.x, z - OWN_BIKE.z) < AT_RACK_M
+}
+export const isRidden = (state: State) => isTaken(state, OWN_BIKE.id)
 
 export const swept = (state: State, now: number): State['parked'] =>
   Object.fromEntries(
