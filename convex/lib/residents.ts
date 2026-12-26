@@ -10,7 +10,8 @@ import { petPlaceWithout } from './pet'
 import { patchPlayer } from './players'
 import { endVisit, sendAllOut } from './visiting'
 import { deleteRoom, syncRoom } from './rooms'
-import { forgetSpot, seenFromAfar } from './sessions'
+import { forgetSpot, seenFromAfar } from './coordinates'
+import { endOnline } from './online'
 import {
   keptBy,
   playersIn,
@@ -115,6 +116,7 @@ export async function moveOut(
   await endVisit(ctx, user._id, householdId)
   const household = (await ctx.db.get('households', householdId))!
   const { [user._id]: leaver, ...players } = household.players ?? {}
+  await endOnline(ctx, { userId: user._id, householdId })
   await removeResident(ctx, user._id)
   await storeShift(ctx, user._id, undefined)
   await storeBackup(ctx, user._id, {

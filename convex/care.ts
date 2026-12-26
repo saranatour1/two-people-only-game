@@ -61,7 +61,7 @@ import { trickValidator, trickWithout } from './lib/trick'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, shiftOf, usersIn } from './lib/users'
 import type { Player as Resident } from './lib/users'
-import type { Spotted } from './lib/sessions'
+import type { Spotted } from './lib/coordinates'
 
 const DEED_FOR_FEELING = {
   loves: 'stroked',

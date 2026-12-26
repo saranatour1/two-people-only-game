@@ -19,7 +19,7 @@ import { KINDS, isKind } from './lib/rental'
 import type { Sleeper } from './lib/sleep'
 import * as rules from './lib/sleep'
 import { BEGIN_MS } from './lib/sleepwalk'
-import { isOnline, presenceOf } from './lib/sessions'
+import { onlineOf } from './lib/online'
 import { addTrash } from './trash'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playersIn } from './lib/users'
@@ -123,16 +123,11 @@ export async function wakeUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
-  if (await isOnline(ctx, userId)) return true
-  const { seenUntil } = await presenceOf(ctx, userId)
-  if (seenUntil !== undefined)
+  if (!(await onlineOf(ctx, { userId, householdId })))
     await ctx.scheduler.runAt(
       now + rules.PUT_TO_BED_AFTER_MS,
       internal.sleep.bedtime,
-      {
-        userId,
-        seenUntil,
-      },
+      { userId },
     )
   return true
 }
@@ -203,12 +198,11 @@ export const wakePartner = mutation({
 })
 
 export const bedtime = internalMutation({
-  args: { userId: v.id('users'), seenUntil: v.number() },
+  args: { userId: v.id('users'), seenUntil: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { userId, seenUntil }) => {
+  handler: async (ctx, { userId }) => {
     const user = await playerOf(ctx, userId)
     if (!user || user.online) return null
-    if ((await presenceOf(ctx, userId)).seenUntil !== seenUntil) return null
     const household =
       user.householdId && (await ctx.db.get('households', user.householdId))
     if (!household) return null
@@ -219,7 +213,7 @@ export const bedtime = internalMutation({
       await ctx.scheduler.runAt(
         Math.max(until, now) + 60_000,
         internal.sleep.bedtime,
-        { userId, seenUntil },
+        { userId },
       )
     return null
   },

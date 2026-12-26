@@ -13,7 +13,7 @@ import { residentsOf } from './lib/residents'
 import * as rules from './lib/tiergarten'
 import { refresh } from './sleep'
 import { homeQuery, homeView } from './lib/homeView'
-import type { Spotted } from './lib/sessions'
+import type { Spotted } from './lib/coordinates'
 
 const patchRest = (
   ctx: MutationCtx,

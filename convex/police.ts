@@ -45,7 +45,7 @@ import { offend, patchPlayer, sendToJail } from './lib/players'
 import { leaveUpsetPetAlone } from './care'
 import { ringBell } from './neighbours'
 import { complainAboutMusic } from './trouble'
-import { presenceOf } from './lib/sessions'
+import { onlineOf } from './lib/online'
 import { homeQuery, homeView } from './lib/homeView'
 import { playerOf, playerWithSpot, usersIn } from './lib/users'
 
@@ -196,14 +196,13 @@ export const giveUp = internalMutation({
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
     const suspect = await playerOf(ctx, visit.suspect)
-    const { seenUntil } = await presenceOf(ctx, visit.suspect)
-    const leftAt = (seenUntil ?? 0) - CHECK_IN_LASTS_MS.closed
+    const online = await onlineOf(ctx, { userId: visit.suspect, householdId })
+    const leftAt = (online?.endsAt ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
       : { state: 'dead' }
     const there =
       suspect?.householdId === householdId &&
-      suspect.online &&
       leftAt >= at + VISIT_MS &&
       !household.players?.[suspect._id]?.asleepSince &&
       state === 'free'

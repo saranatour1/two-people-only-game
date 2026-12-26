@@ -192,6 +192,20 @@ export default defineSchema({
     answeredNumber: v.optional(v.number()),
   }).index('by_userId', ['userId']),
 
+  features: defineTable(
+    v.object({
+      householdId: v.id('households'),
+      kind: v.literal('online'),
+      userId: v.id('users'),
+      endsAt: v.number(),
+      nextCheckAt: v.number(),
+    }),
+  ).index('by_householdId_and_kind_and_userId', [
+    'householdId',
+    'kind',
+    'userId',
+  ]),
+
   coordinates: defineTable({
     userId: v.id('users'),
     place: placeValidator,
