@@ -164,6 +164,25 @@ export const tablesOf = (part: string): Array<TableName> => [
   ]),
 ]
 
+export const columnsIn = (
+  parts: ReadonlyArray<string>,
+): Record<string, Array<string>> => {
+  const homes = parts.flatMap(plansOf).flatMap((plan) => plan.homes)
+  return Object.fromEntries(
+    Object.entries(TABLES).map(([table, name]) => [
+      table,
+      [
+        ...new Set([
+          ...[name, 'userId', 'position'],
+          ...homes
+            .filter((home) => home.table === table)
+            .map(({ column }) => column),
+        ]),
+      ].sort(),
+    ]),
+  )
+}
+
 const NARROW = [
   ...['_id', '_creationTime', 'householdId', 'userId', 'kind', 'position'],
   ...['name', 'status', 'startedAt', 'endsAt'],
