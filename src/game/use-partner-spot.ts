@@ -1,6 +1,7 @@
 import { useConvex } from 'convex/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { isAlike } from './alike'
 import { newDelays } from './delivery'
 import { newFollowers } from './followers'
 import type { Spot, Step } from './steps'
@@ -53,12 +54,13 @@ export function usePartnerSpot(
   const partnerNow = useCallback(() => followers.now('partner'), [followers])
 
   const [partnerSpot, setPartnerSpot] = useState<Spot | null>(null)
+  const told = useRef<Spot | null>(null)
   useEffect(() => {
     const look = () => {
       const now = partnerNow()
-      setPartnerSpot((before) =>
-        JSON.stringify(before) === JSON.stringify(now) ? before : now,
-      )
+      if (isAlike(told.current, now)) return
+      told.current = now
+      setPartnerSpot(now)
     }
     look()
     const timer = setInterval(look, TELL_PAGE_EVERY_MS)
