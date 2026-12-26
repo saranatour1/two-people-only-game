@@ -5,7 +5,8 @@ import type { Collection } from './obsessions.ts'
 import type { Family } from './family.ts'
 import type { Paper } from './benefits.ts'
 import { isComplete, obsessionWith } from './obsessions.ts'
-import { EGGS, FRIEND_FROM, MOST } from './people.ts'
+import { EGGS } from './eggs.ts'
+import { FRIEND_FROM, MOST } from './friendship.ts'
 
 export const home = v.object({
   reached: v.optional(v.record(v.string(), v.number())),

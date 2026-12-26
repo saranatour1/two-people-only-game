@@ -1,27 +1,18 @@
-import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
-import type { MutationCtx, QueryCtx } from './_generated/server'
-import { internalQuery } from './_generated/server'
+import type { MutationCtx } from './_generated/server'
 import { pauseClock, runClock } from './clock'
 import { awaitEvent } from './events'
 import { forgetBedtime, sendToBedAt } from './lib/bedtime'
-import { requireUser, requireUserId } from './lib/access'
+import { requireUserId } from './lib/access'
 import { CHECK_IN_LASTS_MS } from './lib/checkIn'
 import type { Resident } from './lib/features'
 import { internalMutation, mutation, query } from './lib/functions'
 import { patchPlayer } from './lib/players'
-import { openRoom, syncRoom } from './lib/rooms'
+import { syncRoom } from './lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from './lib/sleep'
 import { endVisit, sendAllOut } from './lib/visiting'
-import {
-  partnerStepOf,
-  stepOf,
-  storeStep,
-  updateStoredStep,
-} from './lib/coordinates'
-import type { Going, Spot } from './lib/coordinates'
 import {
   endOnline,
   extendVisit,
@@ -30,8 +21,11 @@ import {
   storeOnline,
 } from './lib/online'
 import { homeIdOf, playerOf, playersIn } from './lib/users'
-import { goingValidator, spotValidator } from './schema'
+import { spotValidator } from './lib/spot'
 import { getHousehold, patchHousehold } from './lib/household'
+import { partnerOf, step } from './steps'
+
+export { partnerStep, walk } from './steps'
 
 const tabValidator = v.union(
   v.literal('open'),
@@ -39,7 +33,6 @@ const tabValidator = v.union(
   v.literal('closed'),
 )
 const OLD_PAGE_CHECK_IN_LASTS_MS = 90_000
-const MAX_GESTURE_LENGTH = 20
 
 async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
   const household = await getHousehold(ctx, householdId, 'visits')
@@ -135,17 +128,6 @@ export const checkOut = internalMutation({
   },
 })
 
-async function step(ctx: MutationCtx, spot: Spot, going?: Going) {
-  if (spot.gesture && spot.gesture.id.length > MAX_GESTURE_LENGTH)
-    throw new ConvexError('Nobody can move like that.')
-  if (await updateStoredStep(ctx, await requireUserId(ctx), spot, going)) return
-  const user = await requireUser(ctx)
-  if (!user.householdId)
-    throw new ConvexError('You do not live in a house yet.')
-  await storeStep(ctx, user._id, spot, going)
-  await openRoom(ctx, user.householdId)
-}
-
 export const walked = mutation({
   args: {
     samples: v.array(v.object({ t: v.number(), v: spotValidator })),
@@ -158,29 +140,6 @@ export const walked = mutation({
   },
 })
 
-export const walk = mutation({
-  args: { spot: spotValidator, going: v.optional(goingValidator) },
-  handler: async (ctx, { spot, going }) => {
-    await step(ctx, spot, going)
-    return null
-  },
-})
-
-async function partnerOf(ctx: QueryCtx) {
-  const userId = await getAuthUserId(ctx)
-  return (
-    userId && (await partnerStepOf(ctx, userId, await homeIdOf(ctx, userId)))
-  )
-}
-
-export const partnerStep = query({
-  args: {},
-  handler: async (ctx) => {
-    const other = await partnerOf(ctx)
-    return other?.step ? { userId: other.userId, ...other.step } : null
-  },
-})
-
 export const partnerSteps = query({
   args: {},
   handler: async (ctx) => {
@@ -189,15 +148,6 @@ export const partnerSteps = query({
     const spot = partner.step?.spot ?? null
     return { userId: partner.userId, batches: [], spot }
   },
-})
-
-export const spots = internalQuery({
-  args: { userIds: v.array(v.id('users')) },
-  returns: v.array(v.union(v.null(), spotValidator)),
-  handler: async (ctx, { userIds }) =>
-    await Promise.all(
-      userIds.map(async (id) => (await stepOf(ctx, id))?.spot ?? null),
-    ),
 })
 
 export const partner = query({

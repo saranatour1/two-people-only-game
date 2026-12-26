@@ -1,29 +1,9 @@
-import { v } from 'convex/values'
+import type { players as rows } from '../rows/players.ts'
 import type { Players } from '../condition.ts'
 import { definePart, ofUsers } from './part.ts'
 import { forEachUser, withoutEmpty } from './users.ts'
 
-const user = { userId: v.id('users') }
-
-export const players = definePart<Players>()({
-  kinds: {
-    condition: {
-      ...user,
-      health: v.optional(v.number()),
-      asleepSince: v.optional(v.number()),
-      shiftEndsAt: v.optional(v.number()),
-      collapsedAt: v.optional(v.number()),
-      hospitalEndsAt: v.optional(v.number()),
-      deathEndsAt: v.optional(v.number()),
-      jailEndsAt: v.optional(v.number()),
-    },
-    offence: {
-      ...user,
-      name: v.string(),
-      happenedAt: v.number(),
-      position: v.number(),
-    },
-  },
+export const players = definePart<Players, typeof rows>({
   toRows: (all) => ({
     condition: withoutEmpty(
       ofUsers(all, (player) => ({

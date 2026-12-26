@@ -1,39 +1,9 @@
-import { v } from 'convex/values'
-import { visitValidator } from '../police.ts'
+import type { police as rows } from '../rows/police.ts'
 import type { PoliceHome } from '../police.ts'
 import { definePart, ofUsers } from './part.ts'
 import { forEachUser } from './users.ts'
 
-const user = { userId: v.id('users') }
-
-export const police = definePart<PoliceHome>()({
-  kinds: {
-    visit: {
-      ...user,
-      happenedAt: v.number(),
-      offenceNames: v.array(v.string()),
-      money: v.number(),
-      isOpened: v.boolean(),
-      excuses: v.array(v.string()),
-      failedExcuses: v.number(),
-      partnerSaid: visitValidator.fields.partner,
-    },
-    loudMusic: { ...user, happenedAt: v.number() },
-    record: {
-      coneCount: v.optional(v.number()),
-      wallMarkCount: v.optional(v.number()),
-      paintedAt: v.optional(v.number()),
-    },
-    crime: { ...user, name: v.string(), happenedAt: v.number() },
-    news: { ...user, text: v.string(), happenedAt: v.number() },
-    jailCell: {
-      ...user,
-      endsAt: v.number(),
-      tunesPlayed: v.number(),
-      notes: v.array(v.number()),
-      happenedAt: v.number(),
-    },
-  },
+export const police = definePart<PoliceHome, typeof rows>({
   toRows: ({ visit, music, cones, paintedAt, marks, players }) => {
     const everyone = ofUsers(players, (player) => player)
     return {

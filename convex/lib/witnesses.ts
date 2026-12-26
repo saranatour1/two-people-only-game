@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
-import { FRIEND_FROM, HELLO_HELPS_UP_TO, moodOf } from './people.ts'
+import { FRIEND_FROM } from './friendship.ts'
+import { HELLO_HELPS_UP_TO, moodOf } from './people.ts'
 import type { Known } from './people.ts'
 
 type Shady = {

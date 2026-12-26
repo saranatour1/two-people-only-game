@@ -1,33 +1,10 @@
-import { v } from 'convex/values'
+import type { doner as rows } from '../rows/doner.ts'
 import type { Infer } from 'convex/values'
-import { orderValidator, shopValidator } from '../doner.ts'
 import type { home } from '../doner.ts'
 import { definePart, ofUsers } from './part.ts'
 import { forEachUser } from './users.ts'
 
-const user = { userId: v.id('users') }
-const { bread, filling, sauces } = orderValidator.fields
-
-export const doner = definePart<Infer<typeof home>>()({
-  kinds: {
-    inHand: {
-      ...user,
-      bread,
-      filling,
-      sauces,
-      hasOnions: v.boolean(),
-      hasExtra: v.boolean(),
-      shop: shopValidator,
-      madeAt: v.number(),
-    },
-    eaten: { ...user, happenedAt: v.number(), hasGarlic: v.boolean() },
-    stampCard: {
-      count: v.optional(v.number()),
-      shop: v.optional(shopValidator),
-      happenedAt: v.optional(v.number()),
-    },
-    news: { text: v.string(), happenedAt: v.number() },
-  },
+export const doner = definePart<Infer<typeof home>, typeof rows>({
   toRows: ({ players, stamps, last, said }) => {
     const everyone = ofUsers(players, (player) => player)
     return {

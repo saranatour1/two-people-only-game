@@ -2,7 +2,6 @@ import type { Doc, Id } from '../../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../../_generated/server'
 import { PARTS } from './index.ts'
 import type { PartName } from './index.ts'
-import { NEW_NAMES } from './oldBath.ts'
 import type { Part } from './part.ts'
 
 type Household = Doc<'households'>
@@ -54,28 +53,26 @@ const rowsOfPart = async (
 const isOf = (name: PartName) => (row: Row) => row.kind.startsWith(`${name}.`)
 
 export const fromRows = (name: PartName, rows: ReadonlyArray<Row>): unknown => {
-  const { kinds, fromRows: from } = PARTS[name] as Part
+  const { fromRows: from } = PARTS[name] as Part
   return from(
-    Object.fromEntries(
-      Object.keys(kinds).map((kind) => [
-        kind,
-        rows.filter((row) => row.kind === `${name}.${kind}`),
-      ]),
-    ),
+    new Proxy({} as Record<string, Array<Row>>, {
+      get: (_, kind) =>
+        rows.filter((row) => row.kind === `${name}.${String(kind)}`),
+    }),
   )
 }
 
-const isWorthKeeping = (fields: object, row: object) =>
-  Object.keys(fields).length === 0 ||
+const isWorthKeeping = (row: object) =>
+  Object.keys(row).length === 0 ||
   Object.values(row).some((value) => value !== undefined)
 
 export function toRows(name: PartName, value: unknown): Array<NewRow> {
   if (value === undefined) return []
-  const { kinds, toRows: to } = PARTS[name] as Part
+  const { toRows: to } = PARTS[name] as Part
   return Object.entries(to(value)).flatMap(([kind, found]) =>
     [found ?? []]
       .flat()
-      .filter((row) => isWorthKeeping(kinds[kind], row as object))
+      .filter((row) => isWorthKeeping(row as object))
       .map((row) => ({ ...(row as object), kind: `${name}.${kind}` })),
   )
 }
@@ -297,27 +294,10 @@ export const isSameValue = (
 export const isWhollyMoved = (household: Household): boolean =>
   PART_NAMES.every((name) => isMoved(household, name))
 
-async function renameOldBath(
-  db: Writer,
-  householdId: HouseholdId,
-): Promise<void> {
-  const rows = await rowsOfHome(db, householdId)
-  const isWashedSince = rows.some(isOf('bath'))
-  const hasCoat = rows.some(({ kind }) => kind === 'bath.coat')
-  for (const { _id, _creationTime, ...row } of rows) {
-    const kind = NEW_NAMES[row.kind]
-    if (!kind) continue
-    const isKept = !isWashedSince || (kind === 'bath.coat' && !hasCoat)
-    if (!isKept) await db.delete('activities', _id)
-    else await db.replace('activities', _id, { ...row, kind } as never)
-  }
-}
-
 export async function moveParts(
   { db }: MutationCtx,
   household: Household,
 ): Promise<void> {
-  await renameOldBath(db, household._id)
   const left = PART_NAMES.filter((name) => !isMoved(household, name))
   if (left.length === 0) return
   for (const name of left) {

@@ -1,24 +1,9 @@
-import { v } from 'convex/values'
-import { binValidator, pieceValidator } from '../trash.ts'
+import type { trash as rows } from '../rows/trash.ts'
 import type { Trash } from '../trash.ts'
 import { inOrder } from './lists.ts'
 import { definePart } from './part.ts'
 
-export const trash = definePart<Trash>()({
-  kinds: {
-    piece: { name: pieceValidator, position: v.number() },
-    mistake: {
-      name: pieceValidator,
-      bin: binValidator,
-      position: v.number(),
-    },
-    sorting: {
-      checkAt: v.optional(v.number()),
-      rightInARow: v.optional(v.number()),
-      isWarned: v.optional(v.boolean()),
-    },
-    news: { text: v.string(), happenedAt: v.number() },
-  },
+export const trash = definePart<Trash, typeof rows>({
   forgets: ['since'],
   toRows: ({ pile = [], wrong = [], checkAt, row, warned, said }) => ({
     piece: pile.map((name, position) => ({ name, position })),

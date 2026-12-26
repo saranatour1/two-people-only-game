@@ -1,15 +1,11 @@
-import { v } from 'convex/values'
+import type { favourite as rows } from '../rows/favourite.ts'
 import type { GenericId } from 'convex/values'
-import { pickValidator, wishValidator } from '../favourite.ts'
 import type { Deeds, Favourite, Pick } from '../favourite.ts'
 import { byEachUser } from './lists.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
 type UserId = GenericId<'users'>
 type DeedRow = { userId: UserId; name: string; count: number }
-
-const [mood, bored, deed] = pickValidator.fields.why.members
-const deedRow = { userId: v.id('users'), name: v.string(), count: v.number() }
 
 const deedRows = (deeds: Record<UserId, Deeds> | undefined): Array<DeedRow> =>
   ofUsers(deeds, (done) => ({ done })).flatMap(({ userId, done }) =>
@@ -43,29 +39,7 @@ const whyFrom = ({
       ? { kind: 'mood' }
       : { kind: 'deed', by: reasonUserId, deed: reasonDeed }
 
-export const favourite = definePart<Favourite>()({
-  kinds: {
-    evening: {
-      wishesGranted: v.optional(v.number()),
-      wish: v.optional(wishValidator.fields.kind),
-      wishFrom: v.optional(v.number()),
-      choosingEndsAt: v.optional(v.number()),
-      winsInARow: v.optional(v.number()),
-    },
-    deedForPet: deedRow,
-    lapPick: {
-      userId: v.id('users'),
-      loserUserId: v.optional(v.id('users')),
-      happenedAt: v.number(),
-      reason: v.union(mood.fields.kind, bored.fields.kind, deed.fields.kind),
-      reasonUserId: v.optional(v.id('users')),
-      reasonDeed: v.optional(v.string()),
-      brings: v.optional(v.string()),
-    },
-    deedBeforeLapPick: deedRow,
-    lapWins: { userId: v.id('users'), count: v.number() },
-    arrival: { name: v.string() },
-  },
+export const favourite = definePart<Favourite, typeof rows>({
   toRows: ({
     met,
     wish,

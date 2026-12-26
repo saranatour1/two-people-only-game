@@ -2,6 +2,8 @@ import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { NEED_ALARM_LEVEL, NEED_LOSS_PER_HOUR } from './catalog.ts'
 import { GAME_HOUR } from './clock.ts'
+import { EGGS } from './eggs.ts'
+import { FRIEND_FROM, MOST } from './friendship.ts'
 import { GRANDMA_FURIOUS_FOR_MS, cookiesValidator } from './cookies.ts'
 import { inOriginalColors, storedLookValidator } from './look.ts'
 import type { Look } from './look.ts'
@@ -48,8 +50,6 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
 export const LEAST = -5
-export const MOST = 10
-export const FRIEND_FROM = 4
 export const FED_UP_FROM = -3
 export const HELLO_HELPS_UP_TO = 2
 export const GREET_EVERY_MS = 10 * MINUTE
@@ -423,23 +423,6 @@ export const FOLK: Record<string, Folk> = {
   },
 }
 
-export const EGGS: ReadonlyArray<{ id: string; found: string }> = [
-  { id: 'window', found: 'You looked out. Grandma Hilde looked in.' },
-  { id: 'sign', found: 'Someone wrote under “Bitte leise”: “I heard that.”' },
-  { id: 'gnome', found: 'A garden gnome. It was facing the other way before.' },
-  { id: 'duck', found: 'A rubber duck, far from any bath.' },
-  { id: 'cone', found: 'A traffic cone wearing a scarf. It looks employed.' },
-  {
-    id: 'pumpkin',
-    found: 'Gerlinde. The pumpkin. She has a better view than you.',
-  },
-  {
-    id: 'suitcase',
-    found:
-      'A small suitcase with a cat’s passport in it. The photo is furious.',
-  },
-  { id: 'pawn', found: 'A chess piece from the museum, on the run.' },
-]
 export const findEgg = (id: string) => EGGS.find((egg) => egg.id === id)
 
 const SEEN_BY_GRANDMA: Record<string, ReadonlyArray<string>> = {

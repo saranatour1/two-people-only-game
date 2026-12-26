@@ -1,16 +1,9 @@
-import { v } from 'convex/values'
+import type { drinks as rows } from '../rows/drinks.ts'
 import type { Infer } from 'convex/values'
 import type { home } from '../drinks.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
-export const drinks = definePart<Infer<typeof home>>()({
-  kinds: {
-    drunkenness: {
-      userId: v.id('users'),
-      level: v.number(),
-      measuredAt: v.number(),
-    },
-  },
+export const drinks = definePart<Infer<typeof home>, typeof rows>({
   toRows: ({ players }) => ({
     drunkenness: ofUsers(players, ({ level, at }) => ({
       level,

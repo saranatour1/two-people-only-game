@@ -21,7 +21,6 @@ import {
   NEXT_CALL_AFTER_MS,
 } from '../../../../convex/lib/witnesses'
 import {
-  EGGS,
   FOLK,
   STRANGER,
   findEgg,
@@ -32,6 +31,7 @@ import {
   payFor,
   wantsHelp,
 } from '../../../../convex/lib/people'
+import { EGGS } from '../../../../convex/lib/eggs'
 import { BOTTLES } from '../../../../convex/lib/sleep'
 import type { BottleId } from '../../../../convex/lib/sleep'
 import { TOWNSPEOPLE } from '../../../../convex/lib/townspeople'

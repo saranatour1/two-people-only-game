@@ -3,7 +3,7 @@ import type { Infer } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import type { goingValidator, spotValidator } from '../schema'
+import type { goingValidator, spotValidator } from './spot'
 import { doorTo, doorsAround } from './rooms'
 
 export type Spot = Infer<typeof spotValidator>
@@ -88,7 +88,7 @@ export async function seenFromAfar<One extends { _id: Id<'users'> }>(
   users: Array<One>,
 ): Promise<Array<One & Spotted>> {
   const spots: Array<Spot | null> = await ctx.runQuery(
-    internal.presence.spots,
+    internal.steps.spots,
     { userIds: users.map(({ _id }) => _id) },
     { useStaleSnapshot: true },
   )

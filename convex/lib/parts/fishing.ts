@@ -1,35 +1,9 @@
-import { v } from 'convex/values'
-import { tackleIdValidator, verdictValidator } from '../fishing.ts'
+import type { fishing as rows } from '../rows/fishing.ts'
 import type { Fishing } from '../fishing.ts'
 import { inOrder } from './lists.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
-const user = { userId: v.id('users') }
-
-export const fishing = definePart<Fishing>()({
-  kinds: {
-    page: {
-      ...user,
-      name: v.string(),
-      count: v.number(),
-      lengthCm: v.number(),
-      petVerdict: v.optional(verdictValidator),
-    },
-    inBucket: {
-      name: v.string(),
-      lengthCm: v.number(),
-      position: v.number(),
-    },
-    tackle: { name: tackleIdValidator },
-    taskDone: { name: v.string() },
-    licence: user,
-    warning: user,
-    angler: {
-      ...user,
-      lastCastAt: v.optional(v.number()),
-      wardenRound: v.optional(v.number()),
-    },
-  },
+export const fishing = definePart<Fishing, typeof rows>({
   toRows: ({
     book = {},
     bucket = [],

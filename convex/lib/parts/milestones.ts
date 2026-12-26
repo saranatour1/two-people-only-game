@@ -1,13 +1,9 @@
-import { v } from 'convex/values'
+import type { milestones as rows } from '../rows/milestones.ts'
 import type { Infer } from 'convex/values'
 import type { home } from '../milestones.ts'
 import { definePart } from './part.ts'
 
-export const milestones = definePart<Infer<typeof home>>()({
-  kinds: {
-    reached: { name: v.string(), happenedAt: v.number() },
-    sticker: { name: v.string(), position: v.number() },
-  },
+export const milestones = definePart<Infer<typeof home>, typeof rows>({
   toRows: ({ reached = {}, stuck = [] }) => ({
     reached: Object.entries(reached).map(([name, happenedAt]) => ({
       name,

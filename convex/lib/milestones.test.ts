@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EGGS } from './people.ts'
+
+import { EGGS } from './eggs.ts'
 import {
   MILESTONES,
   mergeMilestones,

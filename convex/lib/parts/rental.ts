@@ -1,21 +1,8 @@
-import { v } from 'convex/values'
-import { parkingValidator } from '../driving.ts'
+import type { rental as rows } from '../rows/rental.ts'
 import type { State } from '../rental.ts'
 import { byUser, definePart, ofUsers } from './part.ts'
 
-export const rental = definePart<State>()({
-  kinds: {
-    rentalBikeOutside: {
-      itemId: v.string(),
-      ...parkingValidator.fields,
-      happenedAt: v.number(),
-    },
-    rentalRide: {
-      userId: v.id('users'),
-      itemId: v.string(),
-      startedAt: v.number(),
-    },
-  },
+export const rental = definePart<State, typeof rows>({
   toRows: ({ parked, rides }) => ({
     rentalBikeOutside: Object.entries(parked).map(
       ([itemId, { at, ...spot }]) => ({ itemId, ...spot, happenedAt: at }),

@@ -7,7 +7,6 @@ import {
   getWholeHousehold,
   patchHousehold,
 } from '../household.ts'
-import { NEW_NAMES } from './oldBath.ts'
 import {
   changesBetween,
   fromRows,
@@ -230,33 +229,6 @@ test('a part that nobody asked for says so instead of looking empty', async () =
   assert.deepEqual({ ...home }, { _id: 'h', wallet: 5 })
   const whole = (await getWholeHousehold(ctx, 'h' as never))!
   assert.deepEqual(whole.bath, bath)
-})
-
-test('rows of the bath from before get their new names', async () => {
-  const { db, homes, tables } = fake({ _id: 'h' })
-  await homes.patch({ bath })
-  const old = Object.fromEntries(
-    Object.entries(NEW_NAMES).map(([before, after]) => [after, before]),
-  )
-  for (const row of tables.activities) row.kind = old[row.kind] ?? row.kind
-  assert.equal((await fakeAgain(db).get()).bath, undefined)
-  await moveParts({ db } as never, tables.households[0] as never)
-  assert.ok(isSameValue((await fakeAgain(db).get()).bath, bath))
-})
-
-test('a pet washed before the old rows are renamed is still afraid of water', async () => {
-  const { db, homes, tables } = fake({ _id: 'h', movedParts: ['bath'] })
-  const old = { householdId: 'h', _creationTime: 1 }
-  tables.activities.push(
-    { ...old, _id: 'coat', kind: 'petCoat', waterFear: 1.2 },
-    { ...old, _id: 'wash', kind: 'bath', endsAt: 2 },
-  )
-  await homes.patch({ bath: { now: wash } })
-  await moveParts({ db } as never, tables.households[0] as never)
-  const washed = (await fakeAgain(db).get()).bath
-  assert.equal(washed.minds, 1.2)
-  assert.equal(washed.now.until, wash.until)
-  assert.equal(tables.activities.length, 4)
 })
 
 test('notes a first change, when there was nothing before', async () => {
