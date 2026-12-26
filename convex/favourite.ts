@@ -134,6 +134,10 @@ export const decide = internalMutation({
       'favourite',
       'driving',
       'heidepark',
+      'benefits',
+      'family',
+      'offices',
+      'tiergarten',
     )
     if (!household || household.favourite?.pickingUntil !== until) return null
     const now = Date.now()
@@ -233,6 +237,10 @@ export const hooks: Hooks<'favourite'> = {
       'favourite',
       'driving',
       'heidepark',
+      'benefits',
+      'family',
+      'offices',
+      'tiergarten',
     )
     await patchHousehold(
       ctx,

@@ -29,7 +29,7 @@ const patchFamily = (
   householdId: Id<'households'>,
   change: (family: Family) => Partial<Family>,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ family = {} }) => ({
+  patchHousehold(ctx, { _id: householdId }, 'family', ({ family = {} }) => ({
     family: { ...family, ...change(family) },
   }))
 
@@ -72,7 +72,7 @@ type Question = Ask extends infer One
   : never
 
 async function ask(ctx: MutationCtx, question: Question) {
-  const { user, household, name } = await requireHousehold(ctx)
+  const { user, household, name } = await requireHousehold(ctx, 'family')
   const { theirName } = await requirePartner(ctx, household, user._id)
   if (household.family?.ask)
     throw new ConvexError('One question at a time. There is one open.')
@@ -107,7 +107,7 @@ export const propose = mutation({
 export const askForClasses = mutation({
   args: { mine: v.union(v.literal('III'), v.literal('IV'), v.literal('V')) },
   handler: async (ctx, { mine }) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'family')
     const { partner } = await requirePartner(ctx, household, user._id)
     const { married } = household.family ?? {}
     if (!married) throw new ConvexError('That is for married people.')
@@ -132,7 +132,7 @@ export const askToPart = mutation({
 export const takeBack = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireHousehold(ctx)
+    const { user, household } = await requireHousehold(ctx, 'family')
     if (household.family?.ask?.by === user._id)
       await patchFamily(ctx, household._id, () => ({ ask: undefined }))
     return null
@@ -142,7 +142,7 @@ export const takeBack = mutation({
 export const answer = mutation({
   args: { id: v.string(), yes: v.boolean() },
   handler: async (ctx, { id, yes }) => {
-    const { user, household, name } = await requireHousehold(ctx)
+    const { user, household, name } = await requireHousehold(ctx, 'family')
     const { theirName } = await requirePartner(ctx, household, user._id)
     const question = household.family?.ask
     if (question?.id !== id || question.by === user._id)
@@ -202,7 +202,7 @@ export const answer = mutation({
 export const sayYes = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'family')
     const { partner, theirName } = await requirePartner(
       ctx,
       household,

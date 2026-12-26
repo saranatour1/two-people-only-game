@@ -27,7 +27,7 @@ const patchTax = (
   householdId: Id<'households'>,
   change: (tax: Tax) => Partial<Tax>,
 ) =>
-  patchHousehold(ctx, { _id: householdId }, ({ tax = {} }) => ({
+  patchHousehold(ctx, { _id: householdId }, 'tax', ({ tax = {} }) => ({
     tax: { ...tax, ...change(tax) },
   }))
 
@@ -41,7 +41,7 @@ async function tell(
   await logEvent(ctx, householdId, text, { kind: 'tax-form', ...about })
 }
 
-function baseOf({ tax, family, residents = [] }: Home) {
+function baseOf({ tax, family, residents = [] }: Household<'family' | 'tax'>) {
   const together =
     residents.length > 1 && Boolean(tax?.together || family?.married)
   return {
@@ -50,7 +50,7 @@ function baseOf({ tax, family, residents = [] }: Home) {
   }
 }
 
-async function shoebox(ctx: QueryCtx, { _id, tax }: Home) {
+async function shoebox(ctx: QueryCtx, { _id, tax }: Household<'tax'>) {
   const lines = await ctx.db
     .query('events')
     .withIndex('by_householdId', (q) =>
@@ -64,7 +64,7 @@ async function shoebox(ctx: QueryCtx, { _id, tax }: Home) {
 }
 
 const claimsOf = (
-  { tax = {}, petName }: Home,
+  { tax = {}, petName }: Household<'tax'>,
   receipts: ReadonlyArray<rules.Receipt>,
 ) => rules.claimsOf(tax, receipts, petName)
 
@@ -81,7 +81,10 @@ const nextYear = ({ year = 1 }: Tax): Partial<Tax> => ({
   remindedAt: Date.now(),
 })
 
-async function yearOver(ctx: MutationCtx, household: Home) {
+async function yearOver(
+  ctx: MutationCtx,
+  household: Household<'family' | 'tax'>,
+) {
   const { year = 1 } = household.tax ?? {}
   await patchTax(ctx, household._id, () => ({
     reminders: undefined,
@@ -104,7 +107,12 @@ export async function addPayslip(
   }: { userId: Id<'users'>; householdId: Id<'households'> },
   { gross, net }: rules.Earned,
 ): Promise<void> {
-  const { tax = {}, family } = (await getHousehold(ctx, householdId))!
+  const { tax = {}, family } = (await getHousehold(
+    ctx,
+    householdId,
+    'tax',
+    'family',
+  ))!
   const before = tax.earned?.[userId] ?? { gross: 0, net: 0 }
   const months = Math.min(
     rules.MONTHS_IN_TAX_YEAR,
@@ -120,7 +128,15 @@ export async function addPayslip(
     signed: undefined,
   }))
   if (rules.isYearOver(tax) || !rules.isYearOver({ months })) return
-  const household = (await getHousehold(ctx, householdId, 'favourite'))!
+  const household = (await getHousehold(
+    ctx,
+    householdId,
+    'favourite',
+    'benefits',
+    'offices',
+    'tax',
+    'family',
+  ))!
   if (hasArrived(household, 'offices')) await yearOver(ctx, household)
 }
 
@@ -152,7 +168,11 @@ async function settle(
   )
 }
 
-async function guess(ctx: MutationCtx, household: Home, envelope?: Sent) {
+async function guess(
+  ctx: MutationCtx,
+  household: Household<'family' | 'tax'>,
+  envelope?: Sent,
+) {
   const { tax = {} } = household
   const now = baseOf(household)
   const sent: Sent = {
@@ -178,7 +198,9 @@ async function guess(ctx: MutationCtx, household: Home, envelope?: Sent) {
   )
 }
 
-function owedBy(household: Home): 'form' | 'bill' | null {
+function owedBy(
+  household: Household<'family' | 'tax'>,
+): 'form' | 'bill' | null {
   const { tax = {} } = household
   const { sent } = tax
   const waits = !sent
@@ -191,7 +213,7 @@ function owedBy(household: Home): 'form' | 'bill' | null {
 
 export const hooks: Hooks<'tax'> = {
   event: async (ctx, { householdId }) => {
-    const household = (await getHousehold(ctx, householdId))!
+    const household = (await getHousehold(ctx, householdId, 'tax', 'family'))!
     const { tax } = household
     if (!tax) return false
     const { sent, reminders = 0, remindedAt = 0 } = tax
@@ -210,7 +232,7 @@ export const hooks: Hooks<'tax'> = {
     return true
   },
   movingOut: async (ctx, { userId, householdId }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'tax')
     const tax = household?.tax
     if (!tax) return undefined
     const { [userId]: mine, ...earned } = tax.earned ?? {}
@@ -283,7 +305,7 @@ export const sign = mutation({
     forPartner: v.boolean(),
   },
   handler: async (ctx, { refund, forPartner }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'tax', 'family')
     const { tax = {}, _id: householdId, residents = [] } = household
     if (!rules.isYearOver(tax))
       throw new ConvexError('The year is not over. Go to work.')
@@ -334,7 +356,7 @@ export const sign = mutation({
 export const post = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'tax')
     const sent = household.tax?.sent
     if (!sent || sent.postedAt !== undefined || sent.decided)
       throw new ConvexError('There is nothing to post.')
@@ -376,7 +398,7 @@ export const read = internalMutation({
   args: { householdId: v.id('households'), id: v.string() },
   returns: v.null(),
   handler: async (ctx, { householdId, id }) => {
-    const household = await getHousehold(ctx, householdId)
+    const household = await getHousehold(ctx, householdId, 'tax')
     const sent = household?.tax?.sent
     if (sent?.id !== id || sent.questions || sent.decided) return null
     const brow = rules.browFor(sent.claims, sent.forged ?? false)
@@ -400,7 +422,7 @@ export const read = internalMutation({
   },
 })
 
-function requireQuestion({ tax }: Home, index: number) {
+function requireQuestion({ tax }: Household<'tax'>, index: number) {
   const sent = tax?.sent
   const question =
     sent && !sent.decided && index === (sent.answered ?? 0)
@@ -417,6 +439,7 @@ export const answer = mutation({
       ctx,
       'police',
       'favourite',
+      'tax',
     )
     const { sent, question } = requireQuestion(household, index)
     if (user.spot?.place !== 'flat')
@@ -471,7 +494,7 @@ export const answer = mutation({
 export const lookAtPet = mutation({
   args: { index: v.number() },
   handler: async (ctx, { index }) => {
-    const { user, household } = await requireHome(ctx, 'bath')
+    const { user, household } = await requireHome(ctx, 'bath', 'tax')
     const { question } = requireQuestion(household, index)
     const { petName } = household
     requirePet(household)
@@ -486,7 +509,7 @@ export const lookAtPet = mutation({
 export const open = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'tax')
     const sent = household.tax?.sent
     if (sent?.id !== id || !sent.decided) return null
     await settle(ctx, household, sent, { userId: user._id, name })
@@ -497,7 +520,7 @@ export const open = mutation({
 
 async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
-  const flat = await getHousehold(ctx, householdId)
+  const flat = await getHousehold(ctx, householdId, 'tax')
   return userId && flat?.residents?.includes(userId) ? flat : null
 }
 
