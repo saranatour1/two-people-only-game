@@ -422,19 +422,29 @@ export default defineSchema({
     .index('by_by', ['by']),
 
   posts: defineTable(forum.postValidator)
-    .index('by_type_and_hidden', ['type', 'hidden'])
-    .index('by_type_and_hidden_and_score', ['type', 'hidden', 'score'])
-    .index('by_postId', ['postId'])
+    .index('by_postId_and_hidden', ['postId', 'hidden'])
+    .index('by_postId_and_hidden_and_score', ['postId', 'hidden', 'score'])
+    .index('by_userId', ['userId'])
     .index('by_name', ['name'])
     .index('by_votedOn_and_author', ['votedOn', 'author'])
     .index('by_author', ['author']),
 
-  reports: defineTable({
-    postId: v.id('posts'),
-    flat: v.id('households'),
-    by: v.id('users'),
-  })
+  reports: defineTable(
+    v.union(
+      v.object({
+        postId: v.id('posts'),
+        userId: v.id('users'),
+        householdId: v.id('households'),
+      }),
+      v.object({
+        postId: v.id('posts'),
+        flat: v.id('households'),
+        by: v.id('users'),
+      }),
+    ),
+  )
     .index('by_postId', ['postId'])
+    .index('by_userId', ['userId'])
     .index('by_by', ['by']),
 
   waiting: defineTable({ name: v.string(), args: v.any(), at: v.number() }),
