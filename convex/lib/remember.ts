@@ -67,10 +67,11 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
     if (batch.length > 0) {
       writes++
       for (const [id] of batch) waiting.delete(id)
-      writing = Promise.all([
-        writing,
-        ...batch.map(([id, { table, change }]) => db.patch(table, id, change)),
-      ])
+      writing = writing.then(() =>
+        Promise.all(
+          batch.map(([id, { table, change }]) => db.patch(table, id, change)),
+        ),
+      )
     }
     await writing
   }
@@ -115,6 +116,7 @@ export function readingEachDocumentOnce<Db extends Database>(db: Db) {
       const kept = known.get(id)
       if (kept !== undefined) return kept
       if (waiting.has(id)) await flush()
+      else await writing
       const before = writes
       const doc = await db.get(...args)
       if (REMEMBERED_TABLES.includes(args[0]) && writes === before)

@@ -50,7 +50,11 @@ type RowValidator<K extends Kinds> = {
   >
 }[keyof K & string]
 
-export const rowsOf = <K extends Kinds>({ kinds }: Part<any, K>) =>
+type RowsOf<One> = One extends { kinds: infer K extends Kinds }
+  ? RowValidator<K>
+  : never
+
+export const rowsOf = <One extends { kinds: Kinds }>({ kinds }: One) =>
   Object.entries(kinds).map(([kind, fields]) =>
     v.object({ householdId: household, kind: v.literal(kind), ...fields }),
-  ) as unknown as Array<RowValidator<K>>
+  ) as unknown as Array<RowsOf<One>>

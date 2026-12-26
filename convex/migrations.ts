@@ -1,5 +1,6 @@
 import { Migrations, runToCompletion } from '@convex-dev/migrations'
 import { v } from 'convex/values'
+import type { Infer } from 'convex/values'
 import { components, internal } from './_generated/api'
 import type { DataModel } from './_generated/dataModel'
 import { internalAction, internalQuery } from './_generated/server'
@@ -28,6 +29,12 @@ export const gatherHomes = migrations.define({
 
 export const run = migrations.runner()
 
+const checked = v.object({
+  moved: v.number(),
+  left: v.number(),
+  next: v.union(v.string(), v.null()),
+})
+
 export const move = internalAction({
   args: {},
   returns: v.object({ moved: v.number() }),
@@ -38,19 +45,33 @@ export const move = internalAction({
       internal.migrations.moveHomes,
       { cursor: null },
     )
-    const { moved, left } = await ctx.runQuery(internal.migrations.check, {})
-    if (left > 0) throw new Error(`${left} of ${moved + left} homes not moved.`)
+    let moved = 0
+    let cursor: string | null = null
+    do {
+      const page: Infer<typeof checked> = await ctx.runQuery(
+        internal.migrations.check,
+        { cursor },
+      )
+      if (page.left > 0) throw new Error(`${page.left} homes not moved.`)
+      moved += page.moved
+      cursor = page.next
+    } while (cursor !== null)
     return { moved }
   },
 })
 
 export const check = internalQuery({
-  args: {},
-  returns: v.object({ moved: v.number(), left: v.number() }),
-  handler: async (ctx) => {
-    const found = { moved: 0, left: 0 }
-    for await (const household of ctx.db.query('households'))
-      found[isWhollyMoved(household) ? 'moved' : 'left']++
-    return found
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: checked,
+  handler: async (ctx, { cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query('households')
+      .paginate({ numItems: 50, cursor })
+    const moved = page.filter(isWhollyMoved).length
+    return {
+      moved,
+      left: page.length - moved,
+      next: isDone ? null : continueCursor,
+    }
   },
 })

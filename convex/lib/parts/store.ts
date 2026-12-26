@@ -178,7 +178,27 @@ export function withParts<Db extends Reader>(db: Db) {
       await writer.patch('households', householdId, own)
   }
 
+  const replace = async (table: string, id: string, value: Changes) => {
+    if (table !== 'households')
+      return await writer.replace(table as never, id as never, value as never)
+    const { movedParts, ...own } = value
+    const householdId = id as HouseholdId
+    const rows = await rowsOf(db, householdId)
+    known.delete(id)
+    for (const [name, part] of parts) {
+      await storeRows(
+        writer,
+        householdId,
+        rows.filter(isOf(part)),
+        toRows(part, own[name]),
+      )
+      delete own[name]
+    }
+    await writer.replace('households', householdId, own as never)
+  }
+
   const remove = async (table: string, id: string) => {
+    known.delete(id)
     if (table === 'households')
       for (const { _id } of await rowsOf(db, id as HouseholdId))
         await writer.delete('activities', _id)
@@ -186,7 +206,7 @@ export function withParts<Db extends Reader>(db: Db) {
   }
 
   return {
-    db: { ...db, get, patch, delete: remove } as unknown as Db,
+    db: { ...db, get, patch, replace, delete: remove } as unknown as Db,
     forget: () => known.clear(),
   }
 }

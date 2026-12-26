@@ -53,6 +53,29 @@ function valueFor(kind: any, random: () => number): unknown {
   }
 }
 
+const withoutOrderOfWords = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    const all = value.map(withoutOrderOfWords)
+    return all.every((one) => typeof one === 'string') ? all.sort() : all
+  }
+  return value && typeof value === 'object'
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, one]) => [
+          key,
+          withoutOrderOfWords(one),
+        ]),
+      )
+    : value
+}
+
+test('no two parts have the same kind of row', () => {
+  const kinds = Object.values<Part>(PARTS).flatMap((part) =>
+    Object.keys(part.kinds),
+  )
+  assert.deepEqual(kinds, [...new Set([...kinds])])
+  assert.ok(!kinds.includes('online') && !kinds.includes('bedtime'))
+})
+
 for (const [name, part] of Object.entries(PARTS) as Array<[PartName, Part]>)
   test(`every ${name} is the same after it went into rows and back`, () => {
     const random = numbersFrom(7)
@@ -62,6 +85,15 @@ for (const [name, part] of Object.entries(PARTS) as Array<[PartName, Part]>)
       assert.ok(
         isSameValue(value, fromRows(part, rows as never), part.forgets),
         JSON.stringify({ value, rows }),
+      )
+      const mixed = fromRows(part, rows.toReversed() as never)
+      assert.ok(
+        isSameValue(
+          withoutOrderOfWords(value),
+          withoutOrderOfWords(mixed),
+          part.forgets,
+        ),
+        `the order of rows matters: ${JSON.stringify({ value, rows })}`,
       )
     }
   })

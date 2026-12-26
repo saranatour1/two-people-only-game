@@ -180,3 +180,17 @@ test('a home that goes takes its rows along', async () => {
     ['online', 'bedtime'],
   )
 })
+
+test('a home that is replaced keeps nothing old', async () => {
+  const { homes, tables } = fake({ _id: 'h', bath, wallet: 5 })
+  await homes.patch('households', 'h', { bath: { cleanAt: 1 } })
+  assert.deepEqual(tables.households[0].bath, bath)
+  const { _id, ...whole } = await homes.get('households', 'h')
+  await homes.replace('households', 'h', whole)
+  const [home] = tables.households
+  assert.deepEqual(
+    [home.bath, home.movedParts, home.wallet],
+    [undefined, undefined, 5],
+  )
+  assert.equal((await homes.get('households', 'h')).bath.cleanAt, 1)
+})
