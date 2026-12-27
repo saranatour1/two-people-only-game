@@ -5,10 +5,10 @@ import { stopWalking } from '../world/walker'
 import { CrossIcon } from './icons'
 
 export const PHONE =
-  'mr-4 mb-28 max-h-[calc(100dvh-9rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-foreground shadow-none backdrop:bg-transparent touch:mb-4 touch:max-h-[calc(100dvh-2rem)]'
+  'mr-4 mb-28 max-h-[calc(100dvh-9rem)] w-[min(23.75rem,calc(100vw-2rem))] rounded-[2.25rem] border-8 border-foreground shadow-none backdrop:bg-transparent touch:mr-[calc(1rem+env(safe-area-inset-right))] touch:mb-4 touch:max-h-[calc(100dvh-2rem)] sideways:mb-3 sideways:max-h-[calc(100dvh-1.5rem)] sideways:rounded-3xl sideways:border-4'
 
 const FROM_BELOW =
-  'touch:portrait:mx-0 touch:portrait:mt-auto touch:portrait:mb-0 touch:portrait:max-h-[calc(100dvh-3.75rem)] touch:portrait:w-full touch:portrait:max-w-none touch:portrait:rounded-t-3xl touch:portrait:rounded-b-none touch:portrait:border-0 touch:portrait:shadow-2xl'
+  'upright:mx-0 upright:mt-auto upright:mb-0 upright:max-h-[calc(100dvh-3.75rem)] upright:w-full upright:max-w-none upright:rounded-t-3xl upright:rounded-b-none upright:border-0 upright:pb-[env(safe-area-inset-bottom)] upright:shadow-2xl'
 
 export function Sheet({
   title,
@@ -62,7 +62,7 @@ export function Sheet({
       )}
     >
       <div className="flex min-h-0 flex-col">
-        <header className="flex items-center gap-4 border-b-4 border-foreground bg-primary py-2.5 pr-3.5 pl-5 text-primary-foreground">
+        <header className="flex items-center gap-4 border-b-4 border-foreground bg-primary py-2.5 pr-3.5 pl-5 text-primary-foreground sideways:py-1.5">
           <h2 className="mr-auto text-xl leading-tight font-black text-balance">
             {title}
           </h2>

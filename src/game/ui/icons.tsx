@@ -106,6 +106,22 @@ export const HeartIcon = ({ className = 'size-5' }: IconProps) => (
     <path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.3c0 6.2-8.5 11.2-8.5 11.2z" />
   </svg>
 )
+export const FullScreenIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+  </Icon>
+)
+export const DotsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.6" />
+  </Icon>
+)
+export const InviteIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="10" cy="7" r="3" />
+    <path d="M3.8 20c0-4 2.5-6.5 6.2-6.5s6.2 2.5 6.2 6.5M19 7v6M16 10h6" />
+  </Icon>
+)
 export const CrossIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M6 6l12 12M18 6L6 18" />

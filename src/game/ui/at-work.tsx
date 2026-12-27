@@ -49,7 +49,7 @@ export function AtWork({
   return (
     <div
       data-over-map
-      className="pointer-events-auto absolute bottom-11 left-1/2 z-10 grid w-108 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-4 max-lg:bottom-30"
+      className="pointer-events-auto absolute bottom-11 left-1/2 z-10 grid w-108 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-4 max-lg:bottom-30 touch:bottom-10"
     >
       <div aria-live="polite">
         {outcome ? (

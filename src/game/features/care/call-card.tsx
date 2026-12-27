@@ -27,7 +27,10 @@ export function CallCard({
     <section
       role="alert"
       aria-label="The boss is calling"
-      className={cn(card, 'grid w-80 gap-3.5 p-4 touch:landscape:ml-40')}
+      className={cn(
+        card,
+        'grid w-80 gap-3.5 p-4 sideways:w-full sideways:max-w-72',
+      )}
     >
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-destructive text-white">
@@ -50,7 +53,11 @@ export function CallCard({
           <Key>P</Key>
           Answer
         </Button>
-        <Button variant="outline" className="h-11 text-base" onClick={onIgnore}>
+        <Button
+          variant="outline"
+          className="h-11 text-base sideways:px-1"
+          onClick={onIgnore}
+        >
           Let it ring
         </Button>
       </div>

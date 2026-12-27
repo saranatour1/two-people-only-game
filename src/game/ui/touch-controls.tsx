@@ -2,12 +2,19 @@ import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 import { findItem, itemName } from '../../../convex/lib/catalog'
 import { featureItem } from '../features'
-import type { Additions, Beckoning, Icon } from '../features/feature'
+import type { Additions, Beckoning, Icon, Work } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { push, stopWalking, takeStick } from '../world/walker'
-import { card } from './hud'
-import { BoxIcon, CrossIcon, HandsIcon, MapIcon, PhoneIcon } from './icons'
+import { Bar } from './bar'
+import {
+  BoxIcon,
+  CrossIcon,
+  DotsIcon,
+  HandsIcon,
+  MapIcon,
+  PhoneIcon,
+} from './icons'
 import { ItemPicture } from './item-picture'
 import type { Offered } from './offer'
 import { pushed } from './stick'
@@ -23,6 +30,7 @@ export function TouchControls({
   inHand,
   tricks,
   beckon,
+  work,
   chatOpen,
   onMap,
   onPhone,
@@ -35,6 +43,7 @@ export function TouchControls({
   inHand: Additions['inHand']
   tricks: Additions['tricks']
   beckon: Beckoning | null
+  work: Work | null
   chatOpen: boolean
   onMap: (() => void) | null
   onPhone: (() => void) | null
@@ -42,57 +51,99 @@ export function TouchControls({
 }) {
   return (
     <div onContextMenu={(event) => event.preventDefault()}>
-      <Stick walked={walked} />
-      <div className="pointer-events-none absolute right-4 bottom-6 z-20 flex flex-col items-end gap-4 select-none *:pointer-events-auto">
-        {offer?.open ? (
-          <Choices {...offer} />
-        ) : (
-          (onMap || onPhone) && (
-            <nav
-              aria-label="Map and phone"
-              className={cn(
-                'flex flex-col gap-4 landscape:flex-row',
-                chatOpen && 'max-md:portrait:hidden',
-              )}
-            >
-              {onMap && (
-                <RoundButton
-                  Icon={MapIcon}
-                  label="Map"
-                  className="bg-leaf text-white"
-                  onClick={onMap}
-                />
-              )}
-              {onPhone && (
-                <RoundButton
-                  Icon={PhoneIcon}
-                  label="Phone"
-                  className="bg-sea text-white"
-                  onClick={onPhone}
-                />
-              )}
-            </nav>
-          )
+      <Stick walked={walked} isLocked={work !== null} />
+      <div
+        className={cn(
+          'pointer-events-none absolute right-4 bottom-4 z-20 flex flex-col items-end gap-3.5 select-none *:pointer-events-auto',
+          offer?.open && 'sideways:flex-row',
+          chatOpen && 'upright:hidden',
         )}
-        <div className="flex items-end gap-4">
-          {house && carrying && (
-            <Held key={carrying} {...{ house, carrying, inHand, onPutBack }} />
-          )}
-          {!offer?.open && !carrying && beckon && (
-            <RoundButton
-              Icon={PawIcon}
-              label={beckon.label}
-              className="bg-primary text-white"
-              onClick={beckon.run}
-            />
-          )}
-          {tricks && !offer ? (
-            <Tricks tricks={tricks} />
-          ) : (
-            <Use offer={offer} />
-          )}
-        </div>
+      >
+        {work ? (
+          <Working {...work} />
+        ) : (
+          <>
+            {offer?.open ? (
+              <Choices {...offer} />
+            ) : (
+              <nav
+                aria-label="Map and phone"
+                className="flex gap-3 empty:hidden"
+              >
+                {!carrying && beckon && (
+                  <RoundButton
+                    Icon={PawIcon}
+                    label={beckon.label}
+                    className="bg-primary text-white"
+                    onClick={beckon.run}
+                  />
+                )}
+                {onMap && (
+                  <RoundButton
+                    Icon={MapIcon}
+                    label="Map"
+                    className="bg-leaf text-white"
+                    onClick={onMap}
+                  />
+                )}
+                {onPhone && (
+                  <RoundButton
+                    Icon={PhoneIcon}
+                    label="Phone"
+                    className="bg-sea text-white"
+                    onClick={onPhone}
+                  />
+                )}
+              </nav>
+            )}
+            <div className="flex items-end gap-3">
+              {house && carrying && (
+                <Held
+                  key={carrying}
+                  {...{ house, carrying, inHand, onPutBack }}
+                />
+              )}
+              {tricks && !offer ? (
+                <Tricks tricks={tricks} />
+              ) : (
+                <Use offer={offer} />
+              )}
+            </div>
+          </>
+        )}
       </div>
+    </div>
+  )
+}
+
+function Working({ label, now, of, stop }: Work) {
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        data-over-map
+        onClick={stop}
+        className={cn(
+          'press flex h-11 items-center gap-1.5 rounded-full bg-card pr-4 pl-3 text-[0.9375rem] font-extrabold text-card-foreground',
+          focusRing,
+        )}
+      >
+        <CrossIcon className="size-4.5" />
+        Stop
+      </button>
+      <section
+        data-over-map
+        role="status"
+        className="grid h-14.5 w-43 content-center gap-1.5 rounded-[1.25rem] bg-card px-4 text-card-foreground shadow-md"
+      >
+        <p className="flex items-baseline justify-between text-[0.9375rem] font-black">
+          {label}
+          <span className="text-sm font-bold text-muted-foreground tabular-nums">
+            {now} of {of}
+          </span>
+        </p>
+        <Bar share={(now - 0.5) / of} className="h-2.5" />
+      </section>
     </div>
   )
 }
@@ -115,12 +166,12 @@ export function RoundButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'press grid size-14 shrink-0 place-items-center rounded-full',
+        'press grid size-11 shrink-0 place-items-center rounded-full',
         focusRing,
         className,
       )}
     >
-      <Icon className="size-7" />
+      <Icon className="size-5.5" />
     </button>
   )
 }
@@ -130,29 +181,49 @@ function Use({ offer }: { offer: Offered | null }) {
     return (
       <span
         aria-hidden="true"
-        className="block size-23 rounded-full border-4 border-card/60"
+        className="block h-14.5 w-24 rounded-full border-3 border-card/50"
       />
     )
   const { at, actions, open, onOpen } = offer
-  const [only] = actions
   const several = actions.length > 1
-  const says = several ? (at.name ?? 'Choose') : only.label
+  const lead = several
+    ? actions.find(({ leads, off }) => leads && !off)
+    : actions[0]
+  const says = lead ? lead.label : (at.name ?? 'Choose')
+  const runs = !open && lead !== undefined
   return (
-    <button
-      type="button"
-      data-over-map
-      aria-haspopup={several ? 'menu' : undefined}
-      aria-expanded={several ? open : undefined}
-      aria-label={open ? 'Close' : undefined}
-      onClick={() => (several ? onOpen(!open) : only.run())}
-      className={cn(
-        'press grid min-h-23 max-w-40 min-w-23 place-items-center rounded-[2.875rem] bg-accent px-4 py-2 leading-tight font-black text-balance text-accent-foreground',
-        says.length > 16 ? 'text-base' : 'text-lg',
-        focusRing,
+    <>
+      {several && runs && (
+        <button
+          type="button"
+          data-over-map
+          aria-haspopup="menu"
+          aria-label="More to do here"
+          onClick={() => onOpen(true)}
+          className={cn(
+            'press mb-1.75 grid size-11 shrink-0 place-items-center rounded-full bg-card text-card-foreground',
+            focusRing,
+          )}
+        >
+          <DotsIcon className="size-5.5" />
+        </button>
       )}
-    >
-      {open ? <CrossIcon className="size-8" /> : says}
-    </button>
+      <button
+        type="button"
+        data-over-map
+        aria-haspopup={runs ? undefined : 'menu'}
+        aria-expanded={runs ? undefined : open}
+        aria-label={open ? 'Close' : undefined}
+        onClick={() => (runs ? lead.run() : onOpen(!open))}
+        className={cn(
+          'press grid min-h-14.5 max-w-40 min-w-24 place-items-center rounded-[1.8125rem] bg-accent px-4.5 py-2 leading-tight font-black text-balance text-accent-foreground',
+          says.length > 16 ? 'text-[0.9375rem]' : 'text-[1.0625rem]',
+          focusRing,
+        )}
+      >
+        {open ? <CrossIcon className="size-7" /> : says}
+      </button>
+    </>
   )
 }
 
@@ -167,7 +238,7 @@ function Tricks({ tricks }: { tricks: NonNullable<Additions['tricks']> }) {
           onPointerDown={run}
           onClick={({ detail }) => detail === 0 && run()}
           className={cn(
-            'press grid size-18 touch-none place-items-center rounded-full bg-accent text-sm leading-tight font-black text-accent-foreground',
+            'press grid size-16 touch-none place-items-center rounded-full bg-accent text-sm leading-tight font-black text-accent-foreground',
             focusRing,
           )}
         >
@@ -184,7 +255,7 @@ function Choices({ at, actions, onOpen }: Offered) {
     <div
       role="menu"
       aria-label={at.name}
-      className="flex max-h-[50dvh] flex-col gap-3 overflow-y-auto overscroll-contain p-1 pb-1.5"
+      className="flex max-h-[50dvh] flex-col gap-3 overflow-y-auto overscroll-contain p-1 pb-1.5 sideways:max-h-[calc(100dvh-2rem)]"
     >
       {at.note && (
         <p
@@ -247,7 +318,7 @@ function Held({
     <section
       data-over-map
       aria-label="In your hands"
-      className={cn(card, 'grid justify-items-center')}
+      className="mb-1 grid justify-items-center rounded-2xl bg-card text-card-foreground shadow-md"
     >
       {open && putBack && (
         <button
@@ -266,15 +337,15 @@ function Held({
         aria-label={name}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={cn('grid size-14 place-items-center p-1', focusRing)}
+        className={cn('grid size-12 place-items-center p-1', focusRing)}
       >
-        {item ? <ItemPicture itemId={item.id} /> : <Icon className="size-8" />}
+        {item ? <ItemPicture itemId={item.id} /> : <Icon className="size-7" />}
       </button>
     </section>
   )
 }
 
-function Stick({ walked }: { walked: boolean }) {
+function Stick({ walked, isLocked }: { walked: boolean; isLocked: boolean }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
   const knob = useRef<HTMLSpanElement>(null)
   const from = useRef<{ x: number; y: number; id: number } | null>(null)
@@ -286,13 +357,16 @@ function Stick({ walked }: { walked: boolean }) {
     setAt(null)
     stopWalking()
   }
+  useEffect(() => {
+    if (isLocked) letGo()
+  }, [isLocked])
   return (
     <div
       role="group"
       aria-label="Walk"
-      className="absolute bottom-0 left-0 z-10 h-[44%] w-[56%] touch-none select-none landscape:h-[68%] landscape:w-[42%]"
+      className="absolute bottom-0 left-0 z-10 h-[44%] w-[56%] touch-none select-none sideways:h-[68%] sideways:w-[42%]"
       onPointerDown={(event) => {
-        if (from.current) return
+        if (from.current || isLocked) return
         const { currentTarget, clientX, clientY, pointerId } = event
         currentTarget.setPointerCapture(pointerId)
         const { left, top } = currentTarget.getBoundingClientRect()
@@ -316,14 +390,15 @@ function Stick({ walked }: { walked: boolean }) {
     >
       <span
         className={cn(
-          'pointer-events-none absolute grid size-32 place-items-center rounded-full border-4 border-card/70 bg-foreground/30',
-          at ? '-translate-1/2' : 'bottom-6 left-5',
+          'pointer-events-none absolute grid size-28 place-items-center rounded-full border-3 border-card/75 bg-foreground/20 transition-opacity sideways:size-25',
+          at ? '-translate-1/2' : 'bottom-4 left-4',
+          isLocked && 'opacity-35',
         )}
         style={at ? { left: at.x, top: at.y } : undefined}
       >
         <span
           ref={knob}
-          className="grid size-16 place-items-center rounded-full bg-card text-sm font-black text-card-foreground shadow-lg"
+          className="grid size-11 place-items-center rounded-full bg-card text-xs font-black text-card-foreground shadow-md"
         >
           {!walked && 'Walk'}
         </span>
