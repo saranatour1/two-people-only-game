@@ -343,7 +343,7 @@ const Lines = ({ lines }: { lines: ReadonlyArray<string> }) => (
     {lines.map((line, turn) => (
       <p
         key={line}
-        className="line col-start-1 row-start-1 text-base font-medium text-balance"
+        className="line col-start-1 row-start-1 text-base font-medium text-balance touch:text-sm"
         style={{ '--turn': turn } as CSSProperties}
       >
         {line}
@@ -360,7 +360,7 @@ function Trail() {
   return (
     <svg
       viewBox="0 0 176 26"
-      className="trail mx-auto mt-2 h-6"
+      className="trail mx-auto mt-2 h-6 touch:mt-1 touch:h-4.5"
       fill={INK_COLOR}
       aria-hidden="true"
     >
@@ -397,19 +397,19 @@ export function Loading({
         soon && 'soon',
       )}
     >
-      <div className="relative aspect-3/2 w-[min(27rem,86vw)] -translate-y-6">
+      <div className="relative aspect-3/2 w-[min(27rem,86vw)] -translate-y-6 touch:w-[min(14rem,86vw,60dvh)] touch:-translate-y-11">
         <div
           className={cn(
-            'absolute inset-x-[-100vw] top-[65.5%] h-dvh border-t-4 border-foreground',
+            'absolute inset-x-[-100vw] top-[65.5%] h-dvh border-t-4 border-foreground touch:border-t-3',
             outside ? 'bg-[#b9b4aa]' : 'bg-[#d0985f]',
           )}
         />
         {!outside && (
-          <div className="absolute inset-x-[-100vw] top-[60%] h-[5.5%] border-t-4 border-foreground bg-[#fbf4e6]" />
+          <div className="absolute inset-x-[-100vw] top-[60%] h-[5.5%] border-t-4 border-foreground bg-[#fbf4e6] touch:border-t-3" />
         )}
         {children}
         <div className="absolute inset-x-0 top-[104%] text-center text-foreground">
-          <p className="text-xl font-black">{text}</p>
+          <p className="text-xl font-black touch:text-base">{text}</p>
           <Trail />
           <Lines lines={outside ? LINES_ON_THE_ROAD : LINES_AT_HOME} />
         </div>

@@ -321,7 +321,7 @@ export function TownMap({
   const area = isInPark ? PARK : TOWN
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+    <div className="under-notches pointer-events-none z-10 overflow-hidden">
       <Picture
         key={area.name}
         area={area}
@@ -374,7 +374,7 @@ export function TownMap({
           className={cn(
             card,
 
-            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] touch:portrait:right-4 touch:portrait:bottom-13 touch:portrait:w-auto touch:portrait:max-w-none [@media(max-height:64rem)]:gap-4',
+            'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] upright:right-4 upright:bottom-13 upright:w-auto upright:max-w-none sideways:top-17 sideways:bottom-3 sideways:left-[calc(1rem+env(safe-area-inset-left))] [@media(max-height:64rem)]:gap-4',
           )}
         >
           {players && <Players list={others} />}
@@ -397,7 +397,7 @@ export function TownMap({
       )}
       <p
         className={cn(
-          'absolute bottom-2.5 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground max-sm:right-52 max-sm:left-4 touch:portrait:right-4',
+          'absolute bottom-2.5 rounded bg-card/80 px-1.5 py-0.5 text-xs text-card-foreground max-sm:right-52 max-sm:left-4 upright:right-4',
           shift ? 'left-4' : 'left-90',
         )}
       >

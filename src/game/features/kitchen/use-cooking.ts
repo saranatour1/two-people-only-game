@@ -19,7 +19,8 @@ import { useNow } from '../../use-now'
 import { isFull } from '../../spots'
 import { SHARED_PLACES, FLAT } from '../../world/levels'
 import type { Spot } from '../../world/spot'
-import { mover, standAt } from '../../world/walker'
+import type { Work } from '../feature'
+import { mover, standAt, stopWalking } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
 import type { FeatureGame } from '../feature'
 import { verdictOn } from '../fishing/words'
@@ -47,7 +48,7 @@ export function useCooking(
   kitchen: Kitchen & { bowlIsDirty: boolean },
   tell: (text: string) => void,
   openCookbook: () => void,
-): { spots: Array<Spot>; notice: string | null } {
+): { spots: Array<Spot>; notice: string | null; work: Work | null } {
   const now = useNow()
   const doner = useHome(
     'doner',
@@ -64,6 +65,9 @@ export function useCooking(
   const serveToPet = useMutation(api.kitchen.serveToPet)
   const wash = useMutation(api.kitchen.wash)
   const [busy, setBusy] = useState(false)
+  const [washing, setWashing] = useState<{ now: number; of: number } | null>(
+    null,
+  )
   const stirring = useRef({ now: false, again: false })
   const latest = useRef(game)
   latest.current = game
@@ -95,7 +99,7 @@ export function useCooking(
   const notice = said && now - said.at < SAID_MS ? said.text : null
   const spots: Array<Spot> = []
   if (!game || place !== 'flat' || game.doing.state !== 'free')
-    return { spots, notice }
+    return { spots, notice, work: null }
 
   const { run, seat, partner, me } = game
   const things = thingsIn(carrying)
@@ -308,16 +312,20 @@ export function useCooking(
 
   const washUp = async () => {
     setBusy(true)
+    stopWalking()
     standAt(SINK_AT)
     latest.current?.pose('scrub')
-    for (const _ of toWash) {
+    for (const index of toWash.keys()) {
+      setWashing({ now: index + 1, of: toWash.length })
       scrub()
       await pause(SCRUB_EACH_MS)
       if (mover.doing?.id !== 'scrub') {
+        setWashing(null)
         setBusy(false)
         return
       }
     }
+    setWashing(null)
     await run(() => wash())
     latest.current?.pose(null)
     if (bowlIsDirty)
@@ -340,6 +348,7 @@ export function useCooking(
       name: 'Dirty dishes',
       id: 'wash-up',
       first: true,
+      leads: true,
       label: 'Do the dishes',
       run: () => {
         if (busy) return
@@ -347,5 +356,13 @@ export function useCooking(
       },
     })
 
-  return { spots, notice }
+  return {
+    spots,
+    notice,
+    work: washing && {
+      label: 'Washing up',
+      ...washing,
+      stop: () => latest.current?.pose(null),
+    },
+  }
 }

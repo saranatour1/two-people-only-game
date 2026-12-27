@@ -6,6 +6,7 @@ import type {
   FeatureIcon,
   MapPin,
   Meter,
+  Work,
 } from './feature'
 import type { Block, Place } from '../world/levels'
 import type { Spot } from '../world/spot'
@@ -23,6 +24,7 @@ export type Gathered = {
   inHand: NonNullable<Additions['inHand']> | null
   meter: Meter | null
   tricks: NonNullable<Additions['tricks']> | null
+  work: Work | null
   panel: ReactNode
   call: ReactNode
   sheet: ReactNode
@@ -115,6 +117,7 @@ export function gather(
     inHand: list.find(({ inHand }) => inHand)?.inHand ?? null,
     meter: list.find(({ meter }) => meter)?.meter ?? null,
     tricks: list.find(({ tricks }) => tricks)?.tricks ?? null,
+    work: list.find(({ work }) => work)?.work ?? null,
     panel: list.find(({ panel }) => panel)?.panel ?? null,
     call: list.find(({ call }) => call)?.call ?? null,
     sheet: list.find(({ sheet }) => sheet)?.sheet ?? null,

@@ -3,7 +3,9 @@ import { useEffect } from 'react'
 import type { App } from '../features/feature'
 import { formatCount } from '~/lib/format'
 import { PHONE, Sheet } from './sheet'
+import { useTouch } from '../touch'
 import { Tile, Tiles } from './tiles'
+import { VolumeOnPhone } from './volume-buttons'
 
 export function Apps({
   on,
@@ -22,7 +24,11 @@ export function Apps({
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
   }, [on, onClose])
-  const shown = apps.filter((app) => app.on === on || app.on === 'both')
+  const touch = useTouch()
+  const shown = apps.filter(
+    (app) =>
+      (app.on === on || app.on === 'both') && !(touch && app.id === 'sound'),
+  )
   const press = (app: App) => {
     onClose()
     app.run()
@@ -48,8 +54,13 @@ export function Apps({
       </Sheet>
     )
   return (
-    <Sheet title="Phone" className={PHONE} onClose={onClose}>
-      <Tiles className="grid grid-cols-4 gap-x-1 gap-y-4 pt-1">
+    <Sheet
+      title="Phone"
+      aside={<VolumeOnPhone />}
+      className={cn(PHONE, 'sideways:w-[min(28.25rem,calc(100vw-2rem))]')}
+      onClose={onClose}
+    >
+      <Tiles className="grid grid-cols-4 gap-x-1 gap-y-4 pt-1 sideways:grid-cols-7 sideways:gap-y-2.5 sideways:pt-0">
         {GROUPS.flatMap(({ group, color }) =>
           shown
             .filter((app) => app.group === group)
@@ -57,7 +68,7 @@ export function Apps({
               <Picture
                 key={app.id}
                 {...app}
-                className={cn('size-14', color)}
+                className={cn('size-14 touch:size-11', color)}
                 onPress={() => press(app)}
               />
             )),
@@ -88,7 +99,7 @@ function Picture({
         value={id}
         aria-label={count > 0 ? `${label}, ${count} new` : undefined}
         onClick={onPress}
-        className="group grid w-full justify-items-center gap-2 text-[0.8125rem] font-semibold outline-none"
+        className="group grid w-full justify-items-center gap-2 text-[0.8125rem] touch:gap-1.5 font-semibold outline-none"
       >
         <span
           className={cn(
@@ -96,14 +107,16 @@ function Picture({
             className,
           )}
         >
-          <Icon className="size-7 transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-hover:scale-112 motion-reduce:transition-none [&[fill^='#']]:fill-current" />
+          <Icon className="size-7 touch:size-6 transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-hover:scale-112 motion-reduce:transition-none [&[fill^='#']]:fill-current" />
           {count > 0 && (
             <span className="absolute -top-1.5 -right-1.5 grid h-5.5 min-w-5.5 place-items-center rounded-full bg-destructive px-1 text-xs font-bold text-white tabular-nums shadow-sm">
               {formatCount(count)}
             </span>
           )}
         </span>
-        <span className="max-w-full truncate max-sm:text-xs">{label}</span>
+        <span className="max-w-full truncate max-sm:text-xs sideways:text-[0.6875rem]">
+          {label}
+        </span>
       </Tile>
     </li>
   )

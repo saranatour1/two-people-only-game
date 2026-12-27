@@ -28,7 +28,7 @@ export function Panel({
       aria-label="Bowling"
       className={cn(
         card,
-        'absolute bottom-5 left-1/2 z-20 grid w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 gap-3 px-4 py-3.5',
+        'absolute bottom-5 left-1/2 z-20 grid w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 gap-3 px-4 py-3.5 touch:bottom-3',
       )}
     >
       <Scores players={players} />

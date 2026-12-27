@@ -114,6 +114,7 @@ export function useKitchen(game: FeatureGame | null): Additions {
       ),
     },
     notice: cooking.notice ?? told,
+    work: cooking.work,
     inHand:
       carrying === MEAL && meal
         ? {

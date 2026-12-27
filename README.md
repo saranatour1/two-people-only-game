@@ -4,7 +4,7 @@ Two people, one cat or dog, one flat in a small German town. Walk around, order 
 
 On a laptop, walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet, and T writes to your partner. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top, or go bowling at Alle Neune. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
-On a phone, a stick at the bottom left walks, and pulling it well past its ring runs. The big yellow button does what E does. Your partner's face opens the chat, and the paw calls your pet. What only a phone gets is in `src/game/ui/touch-controls.tsx` and `src/game/ui/touch-hud.tsx`, and in classes that start with `touch:`. All of it goes by the main pointer being a finger, see `src/game/touch.ts`.
+On a phone, held upright or sideways, a stick at the bottom left walks, and pulling it well past its ring runs. The big yellow button does what E does. Your partner's face opens the chat, or a yellow button invites one, and the paw calls your pet. The volume is at the top of the phone in the game. The button beside the face fills the screen, where the browser can: an iPhone only does that from its home screen. What only a phone gets is in `src/game/ui/touch-controls.tsx` and `src/game/ui/touch-hud.tsx`, and in classes that start with `touch:`. `sideways:` and `upright:` are for how it is held; never go by width for that, because a phone on its side is as wide as a small laptop. All of it goes by the main pointer being a finger, see `src/game/touch.ts`. Of the things at a spot, one with `leads` is what the yellow button does at once, and the rest is behind the dots beside it.
 
 ## Run it
 
@@ -132,6 +132,7 @@ export const care: Feature = {
 - **`mood`**: what your partner feels about you, in red under their name.
 - **`inHand`**: what the bar at the bottom says about something you hold, or have in your bag. Things that always say the same have it in `items` instead.
 - **`panel`**: a choice at the bottom, in place of that bar.
+- **`work`**: how far something slow has come, in place of the yellow button on a phone. It has a Stop button, and holds the stick still so that a thumb cannot end it.
 - **`call`**: something that cannot wait, above the phone.
 - **`sheet`**: a dialog. Nobody walks while it shows, and only the first feature's shows.
 - **`notice`**: one short line at the top.

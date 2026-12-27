@@ -21,7 +21,7 @@ import { formatMoney } from '~/lib/format'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
 
 const bar =
-  'absolute bottom-5 left-1/2 z-20 w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 max-md:bottom-28'
+  'absolute bottom-5 left-1/2 z-20 w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 max-md:bottom-28 touch:bottom-3 sideways:right-3 sideways:left-auto sideways:max-h-[calc(100%-1.5rem)] sideways:w-[min(26rem,50%)] sideways:translate-x-0 sideways:overflow-y-auto'
 
 const isElsewhere = (target: EventTarget | null) =>
   target instanceof Element &&
@@ -283,7 +283,7 @@ function Landed({
       <div className="flex items-center gap-4">
         <CatchPicture
           id={kind}
-          className="w-32 shrink-0 rounded-xl bg-white p-1.5 max-sm:w-24"
+          className="w-32 shrink-0 rounded-xl bg-white p-1.5 max-sm:w-24 sideways:w-24"
         />
         <div className="grid min-w-0 gap-0.5">
           {news && !junk && (

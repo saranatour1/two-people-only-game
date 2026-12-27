@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { windowOf } from '../../../../convex/lib/air'
 import type { WindowIs } from '../../../../convex/lib/air'
-import { setVolume, useVolume } from '../../audio'
-import { knock } from '../../sound'
+import { useVolume } from '../../audio'
 import { loadRecordings } from '../../sounds/recordings'
 import { SoundIcon } from '../../ui/icons'
 import { PHONE, Sheet } from '../../ui/sheet'
+import { VolumeSlider } from '../../ui/volume-buttons'
 import type { Place } from '../../world/levels'
 import type { Additions, FeatureGame } from '../feature'
 import { LISTEN_MS, listen } from './outside'
@@ -47,33 +47,16 @@ export function useSound(game: FeatureGame | null): Additions | null {
 }
 
 function Volume({ onClose }: { onClose: () => void }) {
-  const volume = useVolume()
-  const percent = Math.round(volume * 100)
-  const trying = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const tryOut = () => {
-    clearTimeout(trying.current)
-    trying.current = setTimeout(knock, 250)
-  }
-  useEffect(() => () => clearTimeout(trying.current), [])
+  const percent = Math.round(useVolume() * 100)
   return (
     <Sheet title="Sound" className={PHONE} onClose={onClose}>
-      <label className="grid gap-3 pb-2">
-        <span className="flex justify-between text-base font-medium">
+      <div className="grid gap-3 pb-2">
+        <p className="flex justify-between text-base font-medium">
           Volume
           <output className="tabular-nums">{percent || 'Off'}</output>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={percent}
-          onChange={({ target }) => setVolume(target.valueAsNumber / 100)}
-          onPointerUp={tryOut}
-          onKeyUp={tryOut}
-          className="h-11 w-full accent-primary"
-        />
-      </label>
+        </p>
+        <VolumeSlider />
+      </div>
     </Sheet>
   )
 }

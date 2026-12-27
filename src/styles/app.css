@@ -7,6 +7,9 @@
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant touch (@media (pointer: coarse));
+/* A phone that lies on its side. The width keeps out an upright one whose keyboard is open. */
+@custom-variant sideways (@media (pointer: coarse) and (orientation: landscape) and (min-width: 30rem));
+@custom-variant upright (@media (pointer: coarse) and (not ((orientation: landscape) and (min-width: 30rem))));
 
 @theme inline {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -80,6 +83,18 @@
   --plum: #7a4fb5;
   --berry: #c93b6d;
   --radius: 0.75rem;
+}
+
+/* Keeps the game clear of notches and the home bar, and the picture under them. */
+@utility inside-notches {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+@utility under-notches {
+  position: absolute;
+  inset: calc(-1 * env(safe-area-inset-top))
+    calc(-1 * env(safe-area-inset-right)) calc(-1 * env(safe-area-inset-bottom))
+    calc(-1 * env(safe-area-inset-left));
 }
 
 @utility press {
