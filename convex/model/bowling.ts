@@ -28,7 +28,7 @@ export const hooks: Hooks<'bowling'> = {
   },
 }
 
-export const view = homeView((home) => home.bowling ?? {})
+export const view = homeView(['bowling'], (home) => home.bowling ?? {})
 
 async function requireInside(ctx: MutationCtx) {
   const caller = await requireHome(ctx, 'bowling')

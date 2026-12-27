@@ -60,7 +60,7 @@ import { without } from '../lib/select'
 type Home = Household
 type Town = Infer<typeof people.home>
 
-export const townOf = (household: Household<'people'>): Town =>
+export const townOf = (household: Pick<Household<'people'>, 'people'>): Town =>
   household.people ?? {}
 export const knownTo = (
   household: Household<'people'>,
@@ -127,7 +127,7 @@ async function giveFriendsPresent(
   })
 }
 
-export const view = homeView((household, userId) => {
+export const view = homeView(['people'], (household, userId) => {
   const { known, changed, eggs, favours, asks, news, fetchedAt, rangAt } =
     townOf(household)
   const { cookies, empties } = townOf(household)

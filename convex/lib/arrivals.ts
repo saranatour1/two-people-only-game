@@ -105,6 +105,26 @@ type Telling<Name extends ArrivalId> = Pick<
   | (Name extends 'police' ? 'players' : never)
 >
 
+const TOLD_BY = {
+  offices: ['offices', 'benefits'],
+  doner: ['doner'],
+  tiergarten: ['tiergarten'],
+  trouble: ['trouble'],
+  favours: ['people'],
+  driving: ['driving'],
+  police: ['police', 'players'],
+  death: ['death'],
+  family: ['family'],
+} as const satisfies Record<ArrivalId, ReadonlyArray<keyof Stored>>
+
+export const partsTellingArrivals = ({
+  favourite,
+}: Pick<Stored, 'favourite'>) =>
+  ARRIVALS.filter(
+    ({ id }) =>
+      !favourite?.arrived?.includes(id) || favourite.last?.brings === id,
+  ).flatMap(({ id }) => TOLD_BY[id])
+
 const hasAnything = (value: unknown): boolean =>
   typeof value === 'object' && value !== null
     ? Object.values(value).some(hasAnything)

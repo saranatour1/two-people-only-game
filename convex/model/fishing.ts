@@ -483,7 +483,7 @@ const sell = mutation({
   },
 })
 
-export const view = homeView(({ fishing }) => ({
+export const view = homeView(['fishing'], ({ fishing }) => ({
   book: fishing?.book ?? {},
   bucket: fishing?.bucket ?? [],
   tackle: fishing?.tackle ?? [],

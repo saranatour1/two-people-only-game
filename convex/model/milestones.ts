@@ -39,8 +39,11 @@ const stick = mutation({
   },
 })
 
-export const stickers = homeView(({ milestones }) => milestones?.stuck ?? [])
-export const view = homeView((home) => {
+export const stickers = homeView(
+  ['milestones'],
+  ({ milestones }) => milestones?.stuck ?? [],
+)
+export const view = homeView(['milestones'], (home) => {
   return home.milestones?.reached ?? {}
 })
 

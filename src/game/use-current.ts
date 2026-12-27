@@ -6,9 +6,20 @@ import { serverNow } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
 import type { Current, Views } from './memory'
+import { changedPieces, joinPieces } from './pieces'
+import type { Pieces } from './pieces'
 import { runningVersion } from './new-version'
 import { drawPet } from './pet-drawn'
 
+export const PIECES = {
+  home: api.game.home,
+  pantry: api.game.pantry,
+  pet: api.game.pet,
+  moods: api.game.moods,
+  town: api.game.town,
+  hobbies: api.game.hobbies,
+} as const
+const PIECE_NAMES = Object.keys(PIECES) as Array<keyof Pieces>
 const LAST_SEEN_KEY = 'last-seen'
 const BUILD_OF_PAGE = runningVersion ?? import.meta.env.VITE_BUILD
 const settled = keepSame<Current>()
@@ -66,8 +77,19 @@ export function showAtOnce(
   store: OptimisticLocalStore,
   change: (now: Current) => Partial<Current>,
 ) {
-  const now = store.getQuery(api.game.current, {})
-  if (now) store.setQuery(api.game.current, {}, { ...now, ...change(now) })
+  const pieces = Object.fromEntries(
+    PIECE_NAMES.map((name) => [name, store.getQuery(PIECES[name], {})]),
+  ) as Pieces
+  const now = joinPieces(pieces)
+  if (!now) return
+  const changed = changedPieces(pieces, change(now))
+  for (const name of PIECE_NAMES)
+    if (changed[name])
+      store.setQuery(
+        PIECES[name] as typeof PIECES.pet,
+        {},
+        changed[name] as never,
+      )
 }
 
 export const showInView = <Name extends keyof Views>(

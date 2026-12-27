@@ -313,7 +313,7 @@ export const bikeReturns = internalMutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['trouble'], (home) => {
   const { now, bike, lock, said } = home.trouble ?? {}
   return {
     now: now ?? null,

@@ -184,7 +184,7 @@ const callOff = mutation({
   },
 })
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['residents', 'settle'], (home, userId) => {
   const { round, last, owes } = rules.onlyResidents(
     home.settle ?? {},
     home.residents,

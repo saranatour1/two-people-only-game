@@ -167,7 +167,7 @@ const give = mutation({
   },
 })
 
-export const view = homeView((home) => {
+export const view = homeView(['doner'], (home) => {
   return home.doner ?? {}
 })
 

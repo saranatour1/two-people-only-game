@@ -60,7 +60,7 @@ export function startSearch({ convex, callWhileClosing, onRenamed }: Search) {
     () => void callWhileClosing(api.flatmates.stop, {}),
     { signal },
   )
-  const current = convex.watchQuery(api.game.current, {})
+  const current = convex.watchQuery(api.game.home, {})
   const unwatch = current.onUpdate(() => {
     const now = current.localQueryResult()
     if (now === undefined || (now && !now.house)) return

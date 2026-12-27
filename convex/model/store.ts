@@ -18,7 +18,7 @@ import { homeView } from '../lib/homeView'
 import { patchHousehold } from '../lib/household'
 import { requireMoney } from '../lib/money'
 
-export const view = homeView((home) => {
+export const view = homeView(['store'], (home) => {
   return { basket: home.store?.basket ?? [] }
 })
 

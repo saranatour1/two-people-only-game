@@ -1,4 +1,3 @@
-import type { Id } from '../_generated/dataModel'
 import { view as air } from './air'
 import { view as anger } from './anger'
 import { view as bath } from './bath'
@@ -18,6 +17,7 @@ import { stickers, view as milestones } from './milestones'
 import { view as museum } from './museum'
 import { view as obsessions } from './obsessions'
 import { view as offices } from './offices'
+import { pantry } from './households'
 import { view as people } from './people'
 import { view as pet } from './pet'
 import { view as players } from './players'
@@ -34,43 +34,42 @@ import { view as trash } from './trash'
 import { view as trouble } from './trouble'
 import { view as visits } from './visits'
 import { view as walkies } from './walkies'
-import type { Home } from '../lib/homeView'
 
-export const viewsOf = (home: Home, userId: Id<'users'>) => ({
-  air: air(home, userId),
-  anger: anger(home, userId),
-  bath: bath(home, userId),
-  benefits: benefits(home, userId),
-  bowling: bowling(home, userId),
-  care: care(home, userId),
-  death: death(home, userId),
-  doner: doner(home, userId),
-  drinks: drinks(home, userId),
-  driving: driving(home, userId),
-  family: family(home, userId),
-  favourite: favourite(home, userId),
-  fishing: fishing(home, userId),
-  insurance: insurance(home, userId),
-  kitchen: kitchen(home, userId),
-  milestones: milestones(home, userId),
-  museum: museum(home, userId),
-  obsessions: obsessions(home, userId),
-  offices: offices(home, userId),
-  people: people(home, userId),
-  pet: pet(home, userId),
-  players: players(home, userId),
-  police: police(home, userId),
-  racing: racing(home, userId),
-  rental: rental(home, userId),
-  post: post(home, userId),
-  settle: settle(home, userId),
-  sleep: sleep(home, userId),
-  stickers: stickers(home, userId),
-  store: store(home, userId),
-  tax: tax(home, userId),
-  tiergarten: tiergarten(home, userId),
-  trash: trash(home, userId),
-  trouble: trouble(home, userId),
-  visits: visits(home, userId),
-  walkies: walkies(home, userId),
-})
+export const HOME = { death, insurance, kitchen, players, sleep, store }
+export const PANTRY = { favourite, pantry, trash }
+export const PET = { bath, care, pet, walkies }
+export const MOODS = { anger, settle }
+export const TOWN = {
+  air,
+  bowling,
+  doner,
+  drinks,
+  driving,
+  milestones,
+  museum,
+  people,
+  police,
+  post,
+  racing,
+  rental,
+  stickers,
+  tiergarten,
+  trouble,
+  visits,
+}
+export const HOBBIES = {
+  benefits,
+  family,
+  fishing,
+  obsessions,
+  offices,
+  tax,
+}
+export const EVERYTHING = {
+  ...HOME,
+  ...PANTRY,
+  ...PET,
+  ...MOODS,
+  ...TOWN,
+  ...HOBBIES,
+}

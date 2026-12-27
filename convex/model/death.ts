@@ -563,24 +563,27 @@ const getUp = mutation({
   },
 })
 
-export const view = homeView((household, userId) => {
-  const { last, players, coinAt } = household.death ?? {}
-  return {
-    last: last ?? null,
-    deaths: players?.[userId]?.deaths ?? 0,
-    warned: players?.[userId]?.warned,
-    ill: Object.fromEntries(
-      household.residents.map((id) => {
-        const { warned, sinking, nursedAt } = players?.[id] ?? {}
-        const energyAt = household.sleep?.players?.[id]?.energy?.at
-        const tired = rules.tiredness(warned?.sleepless, energyAt)
-        return [id, { tired, sinking, nursedAt }]
-      }),
-    ),
-    saladAt: filledAt(household),
-    coinAt: coinAt ?? 0,
-  }
-})
+export const view = homeView(
+  ['_creationTime', 'death', 'kitchen', 'residents', 'sleep'],
+  (household, userId) => {
+    const { last, players, coinAt } = household.death ?? {}
+    return {
+      last: last ?? null,
+      deaths: players?.[userId]?.deaths ?? 0,
+      warned: players?.[userId]?.warned,
+      ill: Object.fromEntries(
+        household.residents.map((id) => {
+          const { warned, sinking, nursedAt } = players?.[id] ?? {}
+          const energyAt = household.sleep?.players?.[id]?.energy?.at
+          const tired = rules.tiredness(warned?.sleepless, energyAt)
+          return [id, { tired, sinking, nursedAt }]
+        }),
+      ),
+      saladAt: filledAt(household),
+      coinAt: coinAt ?? 0,
+    }
+  },
+)
 
 export const hooks: Hooks<'death'> = {
   healthGone: async (ctx, who) => await startSinking(ctx, who, 'worn'),

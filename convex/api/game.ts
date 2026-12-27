@@ -1,3 +1,3 @@
 import { gameApi } from '../model/game'
 
-export const { current } = gameApi
+export const { home, pantry, pet, moods, town, hobbies, current } = gameApi

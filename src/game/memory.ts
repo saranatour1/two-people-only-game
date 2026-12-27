@@ -1,8 +1,6 @@
-import type { FunctionReturnType } from 'convex/server'
-import type { api } from '~/lib/api'
+import type { Current, Views } from './pieces'
 
-export type Current = NonNullable<FunctionReturnType<typeof api.game.current>>
-export type Views = NonNullable<Current['views']>
+export type { Current, Views }
 
 export const write = (build: string, current: Current): string | null =>
   current.house && JSON.stringify({ build, current })

@@ -18,7 +18,7 @@ import type { Sent, Tax } from '../lib/tax'
 import { homeIdOf, playersIn } from '../lib/users'
 import { addTrash } from './trash'
 import { getHousehold, partPatcher, patchHousehold } from '../lib/household'
-import type { Household } from '../lib/household'
+import type { Household, WholeHousehold } from '../lib/household'
 
 type Home = Household
 
@@ -38,7 +38,7 @@ function baseOf({
   tax,
   family,
   residents,
-}: Household<'family' | 'residents' | 'tax'>) {
+}: Pick<WholeHousehold, 'family' | 'residents' | 'tax'>) {
   const together =
     residents.length > 1 && Boolean(tax?.together || family?.married)
   return {
@@ -197,7 +197,7 @@ async function guess(
 }
 
 function owedBy(
-  household: Household<'family' | 'residents' | 'tax'>,
+  household: Pick<WholeHousehold, 'family' | 'residents' | 'tax'>,
 ): 'form' | 'bill' | null {
   const { tax = {} } = household
   const { sent } = tax
@@ -533,7 +533,7 @@ async function myFlat(ctx: QueryCtx, householdId: Id<'households'>) {
   return userId && (await homeIdOf(ctx, userId)) === householdId ? flat : null
 }
 
-export const view = homeView((flat) => {
+export const view = homeView(['family', 'residents', 'tax'], (flat) => {
   const { tax = {} } = flat
   const { sent, news } = tax
   const what = owedBy(flat)

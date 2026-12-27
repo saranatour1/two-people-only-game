@@ -2,13 +2,14 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
-import type { Doc } from '../_generated/dataModel'
+import type { Doc, Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from '../lib/access'
-import { arrivedIn, freshIn } from '../lib/arrivals'
+import { arrivedIn, freshIn, partsTellingArrivals } from '../lib/arrivals'
 import { MAX_PLAYERS } from '../lib/catalog'
 import { internalMutation, mutation, query } from '../lib/functions'
+import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import { isExpired } from '../lib/joinCode'
 import { isSwapped, sillyPetName } from '../lib/names'
@@ -17,8 +18,8 @@ import { findPetLook } from '../lib/petLooks'
 import { select } from '../lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from '../lib/residents'
 import { lookOf, messagesVisibleFrom, playersIn, usersIn } from '../lib/users'
-import { getHousehold, patchHousehold } from '../lib/household'
-import type { WholeHousehold } from '../lib/household'
+import { getHousehold, getParts, patchHousehold } from '../lib/household'
+import type { Household, WholeHousehold } from '../lib/household'
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -153,9 +154,43 @@ export const clearDiary = internalMutation({
   },
 })
 
-export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
+export const pantry = homeView(
+  ['inventory', 'learned', 'tastes'],
+  ({ inventory, learned, tastes }) => {
+    const { lovedFood, okayFoods, lovedToy } = tastes
+    return {
+      inventory,
+      learned: learned.map((itemId) => ({
+        itemId,
+        verdict:
+          itemId === lovedFood || itemId === lovedToy
+            ? ('loves' as const)
+            : okayFoods.includes(itemId)
+              ? ('okay' as const)
+              : ('no' as const),
+      })),
+    }
+  },
+)
+
+export async function arrivalsIn(ctx: QueryCtx, householdId: Id<'households'>) {
+  const { favourite } = await getParts(ctx, householdId, 'favourite')
+  const home = (await getParts(
+    ctx,
+    householdId,
+    'favourite',
+    ...partsTellingArrivals({ favourite }),
+  )) as WholeHousehold
+  return { arrived: arrivedIn(home), fresh: freshIn(home) }
+}
+
+export async function houseOf(
+  ctx: QueryCtx,
+  house: Household<
+    'bell' | 'deliveries' | 'floorBox' | 'lastReaction' | 'needs' | 'room'
+  >,
+) {
   const players = await playersIn(ctx, house._id)
-  const { lovedFood, okayFoods, lovedToy } = house.tastes
   return {
     ...select(house, [
       '_id',
@@ -165,21 +200,11 @@ export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
       'wallet',
       'wasted',
       'needs',
-      'inventory',
       'boxes',
       'deliveries',
     ]),
     joinCodeExpiresAt: house.joinCodeExpiresAt ?? null,
     look: findPetLook(house.look).id,
-    learned: house.learned.map((itemId) => ({
-      itemId,
-      verdict:
-        itemId === lovedFood || itemId === lovedToy
-          ? ('loves' as const)
-          : okayFoods.includes(itemId)
-            ? ('okay' as const)
-            : ('no' as const),
-    })),
     floorBox: house.floorBox ?? null,
     lastReaction: house.lastReaction ?? null,
     building: house.room.building ?? null,
@@ -187,8 +212,6 @@ export async function houseOf(ctx: QueryCtx, house: WholeHousehold) {
     bell: house.bell ?? null,
     boxOnMat: house.room.boxOnMat,
     begun: Array<string>(),
-    arrived: arrivedIn(house),
-    fresh: freshIn(house),
     players: await Promise.all(
       players.map(async ({ _id, name, online, shift }) => ({
         _id,

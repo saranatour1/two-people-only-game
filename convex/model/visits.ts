@@ -33,18 +33,21 @@ import { addTrash } from './trash'
 import { getHousehold, patchHousehold, readAlso } from '../lib/household'
 import type { Household } from '../lib/household'
 
-export const view = homeView(({ visits = {}, visitsOut }, userId) => {
-  const { knock, guests = [], rang } = visits
-  const mine = visitsOut.find((visit) => visit.userId === userId)
-  const theirs = visitsOut.find((visit) => visit.userId !== userId)
-  return {
-    knock: knock ? { flat: knock.flat, at: knock.at } : null,
-    guests: guests.map(({ userId, flat }) => ({ userId, flat })),
-    rang: rang ?? null,
-    mine: mine ? { flat: mine.flat, at: mine.at } : null,
-    partnerIn: theirs?.flat ?? null,
-  }
-})
+export const view = homeView(
+  ['residents', 'visits', 'visitsOut'],
+  ({ visits = {}, visitsOut }, userId) => {
+    const { knock, guests = [], rang } = visits
+    const mine = visitsOut.find((visit) => visit.userId === userId)
+    const theirs = visitsOut.find((visit) => visit.userId !== userId)
+    return {
+      knock: knock ? { flat: knock.flat, at: knock.at } : null,
+      guests: guests.map(({ userId, flat }) => ({ userId, flat })),
+      rang: rang ?? null,
+      mine: mine ? { flat: mine.flat, at: mine.at } : null,
+      partnerIn: theirs?.flat ?? null,
+    }
+  },
+)
 
 const letIn = mutation({
   args: {},

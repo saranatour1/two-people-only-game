@@ -235,25 +235,28 @@ const seeDoctor = mutation({
   },
 })
 
-export const view = homeView((household, userId) => {
-  return Object.fromEntries(
-    household.residents.map((id): [Id<'users'>, rules.Shown] => {
-      const { readAt, sent, bill, treatedAt, burst, ...insured } =
-        household.insurance?.players?.[id] ?? {}
-      return [
-        id,
-        {
-          card: rules.cardOf(insured, household._creationTime),
-          readAt,
-          sentAt: sent?.at,
-          bill,
-          treatedAt,
-          burst: burst?.by === userId ? burst.shots : undefined,
-        },
-      ]
-    }),
-  )
-})
+export const view = homeView(
+  ['_creationTime', 'insurance', 'residents'],
+  (household, userId) => {
+    return Object.fromEntries(
+      household.residents.map((id): [Id<'users'>, rules.Shown] => {
+        const { readAt, sent, bill, treatedAt, burst, ...insured } =
+          household.insurance?.players?.[id] ?? {}
+        return [
+          id,
+          {
+            card: rules.cardOf(insured, household._creationTime),
+            readAt,
+            sentAt: sent?.at,
+            bill,
+            treatedAt,
+            burst: burst?.by === userId ? burst.shots : undefined,
+          },
+        ]
+      }),
+    )
+  },
+)
 
 export const insuranceApi = {
   readLetter,

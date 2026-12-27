@@ -231,7 +231,7 @@ const sayYes = mutation({
   },
 })
 
-export const view = homeView((flat, userId) => {
+export const view = homeView(['family', 'residents'], (flat, userId) => {
   const family = flat.family ?? {}
   const { ask: open, engaged, vow, married, news } = family
   return {

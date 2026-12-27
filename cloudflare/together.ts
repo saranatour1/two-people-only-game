@@ -52,7 +52,7 @@ export async function join(request: Request, env: Env): Promise<Response> {
       authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
-      path: 'api/game:current',
+      path: 'api/game:home',
       args: {},
       format: 'json',
     }),
