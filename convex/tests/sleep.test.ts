@@ -24,6 +24,8 @@ import {
   roomOn,
   isNear,
   isTired,
+  lastSleepLasted,
+  skippedAsleep,
   worth,
 } from '../lib/sleep.ts'
 
@@ -170,4 +172,19 @@ test('every place in town is a different one, and near means a few steps', () =>
   assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 43)
   assert.ok(isNear({ x: 0, z: 0 }, { x: 5, z: 4 }))
   assert.ok(!isNear({ x: 0, z: 0 }, { x: 6, z: 6 }))
+})
+
+test('a sleep that ran fast counts in days, and rests faster too', () => {
+  const clock = { racesSince: now + MINUTE }
+  const until = now + 4 * MINUTE
+  const skippedMs = skippedAsleep({}, now, clock, until)
+  const slept = { from: now, to: until }
+  assert.equal(lastSleepLasted({ slept, skippedMs }), 3 * GAME_DAY + MINUTE)
+  assert.equal(skippedAsleep({ skippedMs }, now, {}, until + HOUR), skippedMs)
+  assert.equal(skippedAsleep({ skippedMs }, null, clock, until), 0)
+
+  const empty = { level: 0, at: now }
+  const halfMinute = skippedAsleep({}, now, { racesSince: now }, now + 30_000)
+  assert.equal(energyLevel(empty, now, now + 30_000), 5)
+  assert.equal(energyLevel(empty, now, now + 30_000, halfMinute), 50)
 })

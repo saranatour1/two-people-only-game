@@ -69,7 +69,7 @@ const takeNumber = mutation({
   args: { office: rules.officeValidator },
   handler: async (ctx, { office }) => {
     const { household } = await requireInside(ctx, office)
-    requireOpen('office')
+    await requireOpen(ctx, household, 'office')
     const now = Date.now()
     const { offices } = household
     const ticket = offices?.tickets?.[office]
@@ -234,7 +234,7 @@ const takeJob = mutation({
   args: { jobId: v.string(), answer: v.number() },
   handler: async (ctx, { jobId, answer }) => {
     const { user, household, name } = await requireTurn(ctx, 'work')
-    requireOpen('office')
+    await requireOpen(ctx, household, 'office')
     const now = Date.now()
     const hasPermit = household.offices?.permits?.includes(user._id) ?? false
     const job = rules

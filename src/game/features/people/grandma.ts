@@ -1,3 +1,4 @@
+import { timeAtHome } from '../../clock.ts'
 import { GAME_HOUR } from '../../../../convex/lib/clock.ts'
 import type { MoveId } from '../moves/moves'
 import type { Whereabouts } from './routes'
@@ -145,9 +146,11 @@ type Ties = {
 }
 
 export function herDay(
-  seconds: number,
+  at: number,
   { minds = false, fetchedAt = 0 }: Ties = {},
 ): HerDay {
+  const ahead = timeAtHome(at * 1000) / 1000 - at
+  const seconds = at + ahead
   const today = Math.floor(seconds / DAY)
   const hour = (seconds - today * DAY) / HOUR
   const rest = CURTAINS_DRAWN_HOURS.find(
@@ -159,8 +162,8 @@ export function herDay(
     const end = start + ERRANDS_TAKE_S[index]
     if (seconds < start - STAIRS_TAKE_S || seconds >= end + STAIRS_TAKE_S)
       continue
-    if (minds || fetchedAt >= start - STAIRS_TAKE_S) break
-    const until = end + STAIRS_TAKE_S
+    if (minds || fetchedAt + ahead >= start - STAIRS_TAKE_S) break
+    const until = end + STAIRS_TAKE_S - ahead
     if (seconds < start || seconds >= end) return { at: 'way', where, until }
     let left = seconds - start
     const legs = LEGS[index]

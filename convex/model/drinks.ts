@@ -43,7 +43,7 @@ const order = mutation({
     const { name: pub, enough } = rules.PUB
     if (!rules.isAtCounter(user.spot))
       throw new ConvexError('You are too far from the counter.')
-    requireOpen('pub')
+    await requireOpen(ctx, household, 'pub')
     const now = Date.now()
     const drinker = household.drinks?.players?.[user._id]
     if (rules.hadEnough(drinker, now)) throw new ConvexError(enough)

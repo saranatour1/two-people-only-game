@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
-import { GAME_DAY, GAME_HOUR } from './clock.ts'
+import { FASTER_ASLEEP, GAME_DAY, GAME_HOUR, gainedSince } from './clock.ts'
+import type { Clock } from './clock.ts'
 import { kindOf } from './rental.ts'
 import type { Kind } from './rental.ts'
 import { habitsValidator, nightValidator } from './sleepwalk.ts'
@@ -38,6 +39,7 @@ export const sleeperValidator = v.object({
   found: v.optional(v.array(v.number())),
   pile: v.optional(v.array(findKind)),
   slept: v.optional(v.object({ from: v.number(), to: v.number() })),
+  skippedMs: v.optional(v.number()),
   habits: v.optional(habitsValidator),
   night: v.optional(nightValidator),
 })
@@ -65,21 +67,38 @@ export type Energy = Infer<typeof energyValidator>
 export const MAX_ENERGY = 100
 export const AWAKE_MS = 16 * GAME_HOUR
 const REST_MS = 10 * MINUTE
+const RESTS_FASTER = 10
 export const TIRED_LEVEL = 25
 export const DROP_CHANCE = 0.3
 export const HEALTH_PER_NIGHT = 20
 export const PUT_TO_BED_AFTER_MS = 5 * MINUTE
 
+export const skippedAsleep = (
+  sleeper: Sleeper | undefined | null,
+  asleepSince: number | undefined | null,
+  clock: Clock | undefined | null,
+  now: number,
+) =>
+  asleepSince
+    ? (sleeper?.skippedMs ?? 0) + gainedSince(clock, asleepSince, now)
+    : 0
+
+export const lastSleepLasted = ({ slept, skippedMs = 0 }: Sleeper) =>
+  slept ? slept.to - slept.from + skippedMs : 0
+
 export function energyLevel(
   energy: Energy | undefined | null,
   asleepSince: number | undefined | null,
   now: number,
+  skippedMs = 0,
 ): number {
   if (!energy) return MAX_ENERGY
   const awakeFor = Math.max(0, (asleepSince ?? now) - energy.at)
   const left = Math.max(0, energy.level - (awakeFor / AWAKE_MS) * MAX_ENERGY)
   if (!asleepSince) return left
-  const rest = (Math.max(0, now - asleepSince) / REST_MS) * MAX_ENERGY
+  const extraMs = (skippedMs / (FASTER_ASLEEP - 1)) * (RESTS_FASTER - 1)
+  const rest =
+    ((Math.max(0, now - asleepSince) + extraMs) / REST_MS) * MAX_ENERGY
   return Math.min(MAX_ENERGY, left + rest)
 }
 

@@ -1,3 +1,4 @@
+import { timeAtHome } from '../../clock.ts'
 import { FORMS, daysDue } from '../../../../convex/lib/benefits.ts'
 import type { Paper } from '../../../../convex/lib/benefits.ts'
 import { GAME_DAY } from '../../../../convex/lib/clock.ts'
@@ -52,7 +53,7 @@ export type Notes = ReadonlyMap<string, ReadonlyArray<string>>
 export function notesFrom({ tax, papers }: Coming, now: number): Notes {
   const notes = new Map<string, Array<string>>()
   const add = (at: number, text: string) => {
-    const day = dayAt(at)
+    const day = dayAt(timeAtHome(at))
     notes.set(day, [...(notes.get(day) ?? []), text])
   }
   if (tax)
@@ -66,7 +67,8 @@ export function notesFrom({ tax, papers }: Coming, now: number): Notes {
     const { nextAt, endsAt } = paper
     if (daysDue(paper, now)) add(now, `${name} to collect`)
     for (let at = nextAt; at < endsAt; at += GAME_DAY)
-      if (at > now && dayAt(at) !== dayAt(now)) add(at, `${name} arrives`)
+      if (at > now && dayAt(timeAtHome(at)) !== dayAt(timeAtHome(now)))
+        add(at, `${name} arrives`)
     if (endsAt > now) add(endsAt, `${name} ends, apply again`)
   }
   return notes

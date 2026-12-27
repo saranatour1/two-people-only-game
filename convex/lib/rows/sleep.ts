@@ -12,6 +12,7 @@ const bottles = {
 export const sleep = {
   energy: { ...user, level: v.number(), measuredAt: v.number() },
   lastSleep: { ...user, startedAt: v.number(), endsAt: v.number() },
+  skippedTime: { ...user, skippedMs: v.number() },
   gifts: {
     ...user,
     foundNumbers: v.optional(v.array(v.number())),

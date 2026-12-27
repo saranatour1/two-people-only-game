@@ -136,6 +136,8 @@ care.bossCall.isCaught is status in activities care.bossCall, flag
 care.bossExcuse.name is name in activities care.bossExcuse
 clock.state.isRunning is status in activities clock.state, flag, spread
 clock.state.pausedAt is startedAt in activities clock.state.pausedAt, spread
+clock.state.aheadMs is amount in levels clock.state.aheadMs, spread
+clock.state.racesSince is startedAt in activities clock.state.racesSince, spread
 death.latest.code is name in activities death.latest, spread
 death.latest.cause is status in activities death.latest, spread
 death.latest.hasSurvived is status in activities death.latest.hasSurvived, flag, spread
@@ -433,6 +435,7 @@ sleep.energy.level is amount in levels sleep.energy.level
 sleep.energy.measuredAt is measuredAt in levels sleep.energy.level
 sleep.lastSleep.startedAt is startedAt in activities sleep.lastSleep
 sleep.lastSleep.endsAt is endsAt in activities sleep.lastSleep
+sleep.skippedTime.skippedMs is amount in levels sleep.skippedTime.skippedMs
 sleep.gifts.foundNumbers is amount in levels sleep.gifts.foundNumbers, list, spread
 sleep.gifts.giftNames is name in activities sleep.gifts.giftNames, list, spread
 sleep.habit.name is name in activities sleep.habit

@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '~/lib/api'
+import { timeAtHome } from '../../clock'
 import { findPetLook } from '../../../../convex/lib/petLooks'
 import {
   CAFE,
@@ -471,7 +472,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
         run: () => game.sit(group),
       }),
     )
-    const cafeClosed = closedNow('cafe', now)
+    const cafeClosed = closedNow('cafe', timeAtHome(now))
     const buy = (both: boolean): Spot => ({
       ...CAFE,
       id: `walkies-coffee-${both}`,

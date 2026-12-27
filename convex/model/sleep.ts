@@ -4,6 +4,7 @@ import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { annoyPartner } from './anger'
+import { setTempo } from './clock'
 import { requireHome, requireHousehold } from '../lib/access'
 import { hasArrived } from '../lib/arrivals'
 import { forgetBedtime, sendToBedAt } from '../lib/bedtime'
@@ -51,11 +52,13 @@ const energyOf = (
   household: Household<'players' | 'sleep'>,
   userId: Id<'users'>,
   now: number,
+  skippedMs?: number,
 ) =>
   rules.energyLevel(
     household.sleep?.players?.[userId]?.energy,
     household.players?.[userId]?.asleepSince,
     now,
+    skippedMs,
   )
 
 export const hooks: Hooks<'sleep'> = {
@@ -90,7 +93,9 @@ export async function lieDown(
     energy: energy ?? { level: rules.MAX_ENERGY, at: now },
     found: [],
     night: undefined,
+    skippedMs: undefined,
   })
+  await setTempo(ctx, household._id)
   if (Object.values(habits ?? {}).includes(true))
     await ctx.scheduler.runAt(now + BEGIN_MS, internal.model.sleepwalk.begin, {
       ...who,
@@ -106,11 +111,23 @@ export async function wakeUp(
   ctx: MutationCtx,
   { userId, householdId }: Resident,
 ): Promise<boolean> {
-  const household = await getHousehold(ctx, householdId, 'players', 'sleep')
+  const household = await getHousehold(
+    ctx,
+    householdId,
+    'clock',
+    'players',
+    'sleep',
+  )
   const from = household?.players?.[userId]?.asleepSince
   if (!household || !from) return false
   const now = Date.now()
-  const energy = energyOf(household, userId, now)
+  const skippedMs = rules.skippedAsleep(
+    household.sleep?.players?.[userId],
+    from,
+    household.clock,
+    now,
+  )
+  const energy = energyOf(household, userId, now, skippedMs)
   const before = energyOf(household, userId, from)
   await feed(ctx, userId, 0)
   await patchPlayer(ctx, userId, { asleepSince: undefined })
@@ -120,10 +137,12 @@ export async function wakeUp(
     {
       energy: { level: energy, at: now },
       slept: { from, to: now },
+      skippedMs,
       found: [],
       night: undefined,
     },
   )
+  await setTempo(ctx, householdId)
   await heal(
     ctx,
     userId,

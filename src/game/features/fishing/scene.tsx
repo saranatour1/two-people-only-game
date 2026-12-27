@@ -19,7 +19,7 @@ import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import { WATERS } from '../../../../convex/lib/fishing'
 import type { TackleId, Water } from '../../../../convex/lib/fishing'
 import { isDark } from '../../../../convex/lib/fishing'
-import { serverNow } from '../../clock'
+import { serverNow, timeAtHome } from '../../clock'
 import Body from './body'
 import { flightTime, isNibble, lying } from './line'
 import type { Phase } from './line'
@@ -502,7 +502,8 @@ function Tackle({
     }
     float.current.position.copy(at)
     float.current.visible = phase.is !== 'fight'
-    if (light.current) light.current.visible = glows && isDark(serverNow())
+    if (light.current)
+      light.current.visible = glows && isDark(timeAtHome(serverNow()))
     const grows = MathUtils.clamp(camera.position.distanceTo(at) / 8, 1, 2.2)
     float.current.scale.setScalar(grows)
     float.current.rotation.set(0, you.turn, 0)

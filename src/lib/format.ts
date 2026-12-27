@@ -1,4 +1,4 @@
-import { GAME_MINUTE } from '../../convex/lib/clock.ts'
+import { GAME_DAY, GAME_HOUR, GAME_MINUTE } from '../../convex/lib/clock.ts'
 import { gameDate } from '../../convex/lib/hours.ts'
 
 const money = new Intl.NumberFormat('en-US', {
@@ -40,11 +40,29 @@ const minutes = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 })
 
+const SPANS = [
+  { unit: 'day', ms: GAME_DAY },
+  { unit: 'hour', ms: GAME_HOUR },
+  { unit: 'minute', ms: GAME_MINUTE },
+].map(({ unit, ms }) => ({
+  ms,
+  text: new Intl.NumberFormat('en-US', {
+    style: 'unit',
+    unit,
+    unitDisplay: 'long',
+    maximumFractionDigits: 0,
+  }),
+}))
+
 const twoDigits = new Intl.NumberFormat('en-US', { minimumIntegerDigits: 2 })
 
 export const formatGameSpan = (ms: number) => {
   const minutes = Math.max(0, Math.floor(ms / GAME_MINUTE))
   return `${count.format(Math.floor(minutes / 60))}:${twoDigits.format(minutes % 60)}`
+}
+export const formatGameLength = (length: number) => {
+  const { ms, text } = SPANS.find(({ ms }) => length >= ms) ?? SPANS.at(-1)!
+  return text.format(Math.floor(length / ms))
 }
 export const formatGameTime = (at: number) => gameTime.format(gameDate(at))
 export const formatGameDay = (at: number) => gameDay.format(gameDate(at))

@@ -78,7 +78,7 @@ const order = mutation({
       Math.hypot(spot.x - x, spot.z - z) > rules.COUNTER_REACH_M
     )
       throw new ConvexError('You are too far from the counter.')
-    requireOpen('doner')
+    await requireOpen(ctx, household, 'doner')
     const { players, stamps } = household.doner ?? {}
     if (players?.[user._id]?.doner)
       throw new ConvexError('You still have a döner. One after the other.')

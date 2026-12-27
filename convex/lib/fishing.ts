@@ -1270,6 +1270,7 @@ const chanceOf = (
     water,
     power,
     at,
+    homeTime = at,
     fly,
     glow,
     cheese,
@@ -1285,10 +1286,10 @@ const chanceOf = (
       : 0
   return (
     often *
-    (night && glow && isDark(at) ? BITES_MORE_ON_A_LIGHT : 1) *
+    (night && glow && isDark(homeTime) ? BITES_MORE_ON_A_LIGHT : 1) *
     (noble && fly ? BITES_MORE_ON_A_FLY : 1) *
     (salmon ? 1 + 0.6 * clean : 1) *
-    (night && !isDark(at)
+    (night && !isDark(homeTime)
       ? cheese
         ? NIGHT_FISH_BITE_ON_CHEESE_BY_DAY
         : now.sky === 'rain'
@@ -1315,6 +1316,7 @@ export type Cast = {
   water: WaterId
   power: number
   at: number
+  homeTime?: number
   fly?: boolean
   clean?: number
   glow?: boolean

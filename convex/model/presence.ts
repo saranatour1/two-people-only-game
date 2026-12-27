@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-import { pauseClock, runClock } from './clock'
+import { pauseClock, runClock, setTempo } from './clock'
 import { awaitEvent } from './events'
 import { forgetBedtime, sendToBedAt } from '../lib/bedtime'
 import { requireUserId } from '../lib/access'
@@ -58,6 +58,7 @@ export async function arrive(
   }
   if (!household.players?.[userId]?.food) await feed(ctx, userId, 0)
   await runClock(ctx, household)
+  await setTempo(ctx, household._id)
   await awaitEvent(ctx, household, wasEmpty)
 }
 
@@ -114,6 +115,7 @@ export const checkOut = internalMutation({
     await endOnline(ctx, who)
     await endVisit(ctx, userId)
     await updateLights(ctx, householdId)
+    await setTempo(ctx, householdId)
     await sendToBedAt(ctx, who, online.endsAt + PUT_TO_BED_AFTER_MS)
     return null
   },

@@ -2,7 +2,7 @@ import { useConvexAuth } from 'convex/react'
 import type { OptimisticLocalStore } from 'convex/browser'
 import { createContext, useContext, useEffect } from 'react'
 import { api } from '~/lib/api'
-import { serverNow } from './clock'
+import { serverNow, setHomeClock } from './clock'
 import { keepSame } from './keep-same'
 import { read, write } from './memory'
 import type { Current, Views } from './memory'
@@ -38,13 +38,17 @@ function remember() {
 
 type Known = { current: Current | null | undefined; isLive: boolean }
 
-export const currentOf = (
+export function currentOf(
   live: Current | null | undefined,
   isComing: boolean,
-): Known =>
-  live === undefined
-    ? { current: isComing ? remember() : undefined, isLive: false }
-    : { current: live && settled(live), isLive: true }
+): Known {
+  const known =
+    live === undefined
+      ? { current: isComing ? remember() : undefined, isLive: false }
+      : { current: live && settled(live), isLive: true }
+  setHomeClock(known.current?.views?.clock)
+  return known
+}
 
 export const CurrentContext = createContext<Known>({
   current: undefined,

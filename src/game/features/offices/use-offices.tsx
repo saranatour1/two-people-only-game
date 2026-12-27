@@ -1,6 +1,7 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
+import { timeAtHome } from '../../clock'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import * as rules from '../../../../convex/lib/offices'
 import type { OfficeId } from '../../../../convex/lib/offices'
@@ -88,7 +89,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
     heard.current = calledNumber
   }, [calledNumber])
 
-  const closed = closedNow('office', now)
+  const closed = closedNow('office', timeAtHome(now))
   const insideOf = OFFICES.find((office) => game?.place === PLACE[office])
   const theirTicket = insideOf && ticketAt(insideOf)
   useClosing(
@@ -457,7 +458,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('work'), outfit)),
         y: 22,
         detail: 'Jobs',
-        opens: opensAgain('office', now),
+        opens: opensAgain('office', timeAtHome(now)),
         Icon: FolderIcon,
         office: true,
       },
@@ -469,7 +470,7 @@ export function useOffices(game: FeatureGame | null): Additions | null {
         run: () => go('town', beside(facing('permit'), outfit)),
         y: 26,
         detail: 'Permit',
-        opens: opensAgain('office', now),
+        opens: opensAgain('office', timeAtHome(now)),
         Icon: FolderIcon,
         office: true,
       },

@@ -5,7 +5,7 @@ import type { MutationCtx } from '../_generated/server'
 import { annoyPartner, feelAboutPet } from './anger'
 import { BIG_SPENDING_FROM } from '../lib/anger'
 import { rememberDeed } from './favourite'
-import { requireHome, requireHousehold } from '../lib/access'
+import { homeTimeIn, requireHome, requireHousehold } from '../lib/access'
 import { doingOf, isGone } from '../lib/doing'
 import { wages } from '../lib/family'
 import type { NeedName, ShiftId } from '../lib/catalog'
@@ -331,7 +331,7 @@ const takeBoxFromTrash = mutation({
     const trash = withoutFreeBox(household.trash ?? {}, Date.now())
     if (!trash)
       throw new ConvexError(
-        `Nobody has thrown out a box yet. Look again at ${timeAt(household.trash!.boxFrom!)}.`,
+        `Nobody has thrown out a box yet. Look again at ${timeAt(await homeTimeIn(ctx, household, household.trash!.boxFrom!))}.`,
       )
     await patchHousehold(ctx, household, { boxes: household.boxes + 1, trash })
     await logEvent(
@@ -399,7 +399,7 @@ export async function goToWork(ctx: MutationCtx, shiftId: ShiftId) {
     'family',
     'residents',
   )
-  const closed = jobClosed(shiftId, Date.now())
+  const closed = jobClosed(shiftId, await homeTimeIn(ctx, household))
   if (closed) throw new ConvexError(`${closed}.`)
   const shift = SHIFTS.find((candidate) => candidate.id === shiftId)!
   const endsAt = Date.now() + shift.durationMs

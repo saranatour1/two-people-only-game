@@ -6,7 +6,7 @@ import type { FindKind } from '../../../../convex/lib/sleep'
 import { Bar } from '../../ui/bar'
 import { Sheet } from '../../ui/sheet'
 import { Button } from '~/components/ui/button'
-import { formatSignedMoney } from '~/lib/format'
+import { formatGameLength, formatSignedMoney } from '~/lib/format'
 
 type Lines = FunctionReturnType<typeof api.sleep.meanwhile>
 
@@ -50,12 +50,14 @@ const Meanwhile = ({ lines }: { lines: Lines }) =>
 const WATCHING = 'mb-4 ml-4 backdrop:bg-foreground/15'
 
 export function Asleep({
+  lasted,
   energy,
   pile,
   lines,
   isWalking,
   onWake,
 }: {
+  lasted: number
   energy: number
   pile: ReadonlyArray<FindKind>
   lines: Lines
@@ -68,6 +70,9 @@ export function Asleep({
       className={cn(width, isWalking ? WATCHING : 'mb-8')}
     >
       <div className="grid gap-4">
+        <p className="text-lg font-bold tabular-nums">
+          {formatGameLength(lasted)}
+        </p>
         <Energy level={energy} />
         <Meanwhile lines={lines} />
         {pile.length > 0 && (
@@ -86,12 +91,14 @@ export function Asleep({
 }
 
 export function Morning({
+  slept,
   energy,
   pile,
   lines,
   onOpen,
   onClose,
 }: {
+  slept: string
   energy: number
   pile: ReadonlyArray<FindKind>
   lines: Lines
@@ -101,6 +108,7 @@ export function Morning({
   return (
     <Sheet title="Good morning" className={width} onClose={onClose}>
       <div className="grid gap-4">
+        <p className="text-lg font-bold">{slept}</p>
         <Energy level={energy} />
         <Meanwhile lines={lines} />
         {pile.length > 0 ? (

@@ -8,8 +8,9 @@ import type { OpensId } from './hours'
 import { withSpot } from './coordinates'
 import { userOf, withShift } from './users'
 import type { User } from './users'
-import { getHousehold } from './household'
-import type { HomePart } from './household'
+import { homeTime } from './clock'
+import { getHousehold, getParts } from './household'
+import type { HomePart, Household } from './household'
 
 export async function requireUserId(ctx: MutationCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
@@ -58,7 +59,20 @@ export async function requireHome<Read extends HomePart = never>(
   return caller
 }
 
-export function requireOpen(id: OpensId) {
-  const closed = closedNow(id, Date.now())
+export async function homeTimeIn(
+  ctx: QueryCtx,
+  { _id }: Pick<Household, '_id'>,
+  at = Date.now(),
+): Promise<number> {
+  const { clock } = await getParts(ctx, _id, 'clock')
+  return homeTime(clock, at)
+}
+
+export async function requireOpen(
+  ctx: QueryCtx,
+  household: Pick<Household, '_id'>,
+  id: OpensId,
+): Promise<void> {
+  const closed = closedNow(id, await homeTimeIn(ctx, household))
   if (closed) throw new ConvexError(`${closed}.`)
 }

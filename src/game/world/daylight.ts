@@ -1,6 +1,6 @@
 import { Color, MathUtils, Vector3 } from 'three'
 import { hourAt } from '../../../convex/lib/clock.ts'
-import { serverNow } from '../clock.ts'
+import { serverNow, timeAtHome } from '../clock.ts'
 import { weatherAt } from '../../../convex/lib/weather.ts'
 
 const { smoothstep } = MathUtils
@@ -77,7 +77,7 @@ export function daylight() {
   const now = serverNow()
   if (!last || Math.abs(now - lastAt) > 40) {
     const before = last?.light.from
-    last = daylightAt(hourAt(now), weatherAt(now).clouds)
+    last = daylightAt(hourAt(timeAtHome(now)), weatherAt(now).clouds)
     if (before && before.angleTo(last.light.from) < SUN_STEP)
       last.light.from = before
     lastAt = now

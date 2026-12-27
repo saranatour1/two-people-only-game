@@ -1,6 +1,6 @@
 import { ConvexError } from 'convex/values'
 import type { MutationCtx } from '../_generated/server'
-import { requireHome, requireOpen } from '../lib/access'
+import { homeTimeIn, requireHome, requireOpen } from '../lib/access'
 import { addToSupplies } from '../lib/catalog'
 import { doingOf } from '../lib/doing'
 import { mutation } from '../lib/functions'
@@ -22,7 +22,7 @@ export async function missed(
   itemIds: ReadonlyArray<string>,
 ): Promise<boolean> {
   const now = Date.now()
-  if (!isOpenAt('post', now)) return false
+  if (!isOpenAt('post', await homeTimeIn(ctx, household, now))) return false
   const isUp = (user: Player) =>
     user.online === true && doingOf(user, household, now).state === 'free'
   if (!(await playersIn(ctx, household._id)).some(isUp)) return false
@@ -62,7 +62,7 @@ const collect = mutation({
       Math.hypot(spot.x - x, spot.z - z) > rules.POST_COUNTER_REACH_M
     )
       throw new ConvexError('You are too far from the counter.')
-    requireOpen('post')
+    await requireOpen(ctx, household, 'post')
     const { waiting, missedAt } = household.post ?? {}
     if (!waiting) throw new ConvexError('Your partner was faster.')
     const itemIds = rules.waitingIn({ waiting })

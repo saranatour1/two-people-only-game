@@ -4,6 +4,7 @@ import { view as bath } from './bath'
 import { view as benefits } from './benefits'
 import { view as bowling } from './bowling'
 import { view as care } from './care'
+import { view as clock } from './clock'
 import { view as death } from './death'
 import { view as doner } from './doner'
 import { view as drinks } from './drinks'
@@ -35,7 +36,7 @@ import { view as trouble } from './trouble'
 import { view as visits } from './visits'
 import { view as walkies } from './walkies'
 
-export const HOME = { death, insurance, kitchen, players, sleep, store }
+export const HOME = { clock, death, insurance, kitchen, players, sleep, store }
 export const PANTRY = { favourite, pantry, trash }
 export const PET = { bath, care, pet, walkies }
 export const MOODS = { anger, settle }

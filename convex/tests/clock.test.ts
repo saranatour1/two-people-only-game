@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SHIFTS, needLevel } from '../lib/catalog.ts'
-import { GAME_DAY, GAME_HOUR, afterPause, broughtCloser } from '../lib/clock.ts'
+import {
+  GAME_DAY,
+  GAME_HOUR,
+  afterPause,
+  broughtCloser,
+  homeTime,
+} from '../lib/clock.ts'
 
 const MINUTE = 60_000
 
@@ -42,4 +48,19 @@ test('changing the clock changes no level', () => {
   const at = broughtCloser(old, now, 12)
   assert.equal(needLevel('food', { level: 80, at }, now), 70)
   assert.equal(broughtCloser(now + 12 * MINUTE, now, 12), now + MINUTE)
+})
+
+test('while everybody sleeps a day at home passes in a minute', () => {
+  const clock = { aheadMs: 2 * GAME_DAY, racesSince: 1_000 }
+  assert.equal(homeTime(undefined, 500), 500)
+  assert.equal(homeTime(clock, 1_000), 1_000 + 2 * GAME_DAY)
+  assert.equal(homeTime(clock, 1_000 + MINUTE), 1_000 + 3 * GAME_DAY)
+})
+
+test('the clock at home never jumps when everybody wakes up', () => {
+  const clock = { aheadMs: 5, racesSince: 1_000 }
+  const now = 1_000 + 7 * MINUTE
+  const awake = { aheadMs: homeTime(clock, now) - now }
+  assert.equal(homeTime(awake, now), homeTime(clock, now))
+  assert.equal(homeTime(awake, now + 1) - homeTime(awake, now), 1)
 })

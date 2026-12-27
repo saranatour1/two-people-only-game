@@ -1,4 +1,5 @@
 import { lazy, useMemo } from 'react'
+import { timeAtHome } from '../../clock'
 import { onDemand } from '../../ui/on-demand'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
@@ -20,7 +21,7 @@ export function useCalendar(game: FeatureGame | null): Additions | null {
     [isOpen, due, papers, now],
   )
   if (!game) return null
-  const today = dayAt(now)
+  const today = dayAt(timeAtHome(now))
   return {
     spots:
       game.place === 'flat' && game.doing.state === 'free' && !game.seat

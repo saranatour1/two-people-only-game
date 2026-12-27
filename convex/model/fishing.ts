@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { rememberDeed } from './favourite'
-import { requireHome, requireOpen } from '../lib/access'
+import { homeTimeIn, requireHome, requireOpen } from '../lib/access'
 import { FULL_LEVEL, MAX_BOXES, needLevel } from '../lib/catalog'
 import { PUB, isAtCounter } from '../lib/drinks'
 import * as rules from '../lib/fishing'
@@ -134,7 +134,11 @@ const land = mutation({
     )
       throw new ConvexError('That one got away.')
 
-    const caught = rules.catchOf({ ...cast, by: user._id })
+    const caught = rules.catchOf({
+      ...cast,
+      by: user._id,
+      homeTime: await homeTimeIn(ctx, household, cast.at),
+    })
     const { kind, cm } = caught
     const { name: fish, junk, old } = rules.kindOf(kind)
     const bucket = fishing.bucket ?? []
@@ -459,7 +463,7 @@ const sell = mutation({
     const { user, household, name } = await requireHome(ctx, 'fishing')
     if (!isAtCounter(user.spot))
       throw new ConvexError('You are too far from the counter.')
-    requireOpen('pub')
+    await requireOpen(ctx, household, 'pub')
     const { fishing = {}, wallet } = household
     const sale = rules.sellFrom(fishing.bucket ?? [], fish)
     if (!sale || !fish.length) throw new ConvexError('Your partner was faster.')

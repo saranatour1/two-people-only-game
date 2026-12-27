@@ -6,6 +6,7 @@ import {
   REGISTRY_FEE,
   VOW_WAITS_MS,
 } from '../../../../convex/lib/family'
+import { timeAtHome } from '../../clock'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { RingsIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
@@ -53,7 +54,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
   const { run, place, doing, partner } = game
   const { ask, engaged, vow, married } = family
   const free = doing.state === 'free'
-  const closed = closedNow('office', now)
+  const closed = closedNow('office', timeAtHome(now))
   const me = game.me._id
   const theirName = partner?.name ?? 'Your partner'
 
@@ -112,7 +113,7 @@ export function useFamily(game: FeatureGame | null): Additions | null {
           {
             id: 'family-registry',
             name: 'Registry office',
-            opens: opensAgain('office', now),
+            opens: opensAgain('office', timeAtHome(now)),
             Icon: RingsIcon,
             x: REGISTRY_FRONT.x,
             z: REGISTRY_FRONT.z,

@@ -1,3 +1,4 @@
+import { timeAtHome } from './clock'
 import { useQuery } from './use-query'
 import { useEffect, useState } from 'react'
 import { api } from '~/lib/api'
@@ -87,16 +88,16 @@ export function useGoal(
           ? PET_FOOD[id]
           : null,
     coming: house.deliveries.map(({ itemId }) => itemId),
-    atPost: isOpenAt('post', now) ? waitingIn(post) : [],
+    atPost: isOpenAt('post', timeAtHome(now)) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
     hasFreeBox: hasFreeBox(trash, now),
     wallet: house.wallet,
-    noWork: noWork(now),
+    noWork: noWork(timeAtHome(now)),
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,
     ready: tonight.ready,
     full: msUntilHungry(doner.players?.[me._id]?.ate, now) > 0,
     fresh:
-      house.fresh && isWorthATrip(house.fresh, now)
+      house.fresh && isWorthATrip(house.fresh, timeAtHome(now))
         ? (findArrival(house.fresh) ?? null)
         : null,
     isFirstEvening: tonight.last === null,

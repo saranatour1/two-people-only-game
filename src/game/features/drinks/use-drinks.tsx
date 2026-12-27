@@ -13,7 +13,7 @@ import {
 } from '../../../../convex/lib/drinks'
 import type { BottledId, DrinkId } from '../../../../convex/lib/drinks'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
-import { serverNow } from '../../clock'
+import { serverNow, timeAtHome } from '../../clock'
 import { BeerIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useNow } from '../../use-now'
@@ -76,7 +76,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   if (!game || !state) return null
   const { run, seat } = game
   const free = game.doing.state === 'free' && !busy
-  const closed = closedNow('pub', now)
+  const closed = closedNow('pub', timeAtHome(now))
 
   const sip = async () => {
     const id = latest.current?.seat ? 'sit-drink' : 'drink'
@@ -101,7 +101,11 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     if (before >= 1) hiccup()
     const said = `${feels(before + (id === 'beer' ? 1 : 2))}${more}`
     const isAtTable = latest.current?.seat?.group === GROUP
-    setTold(isAtTable && isFridayBeer(serverNow()) ? `Prost! ${said}` : said)
+    setTold(
+      isAtTable && isFridayBeer(timeAtHome(serverNow()))
+        ? `Prost! ${said}`
+        : said,
+    )
   }
 
   const orderOne = (id: DrinkId) =>
@@ -191,7 +195,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     )
   }
 
-  const isOnFriday = isFridayBeer(now)
+  const isOnFriday = isFridayBeer(timeAtHome(now))
   const drunk = drunkOf(mine, now)
   const minutes = Math.ceil(soberIn(mine, now) / MINUTE)
   return {
@@ -205,7 +209,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
         detail: isOnFriday ? 'Friday beer' : 'Drinks',
         strong: isOnFriday,
         stays: isOnFriday,
-        opens: opensAgain('pub', now),
+        opens: opensAgain('pub', timeAtHome(now)),
         Icon: BeerIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,

@@ -3,7 +3,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { requireHome } from '../lib/access'
+import { homeTimeIn, requireHome } from '../lib/access'
 import { hasArrived } from '../lib/arrivals'
 import { doingOf } from '../lib/doing'
 import type { Hooks } from '../lib/features'
@@ -423,7 +423,7 @@ export const read = internalMutation({
       householdId,
       !comes
         ? DECIDED
-        : isOpenAt('office', Date.now())
+        : isOpenAt('office', await homeTimeIn(ctx, { _id: householdId }))
           ? 'Frau Quast from the Finanzamt is in your living room. Nobody let her in. She has questions.'
           : 'The Finanzamt is closed. Frau Quast is in your living room anyway. She has questions.',
     )

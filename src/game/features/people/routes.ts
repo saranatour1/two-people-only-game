@@ -1,3 +1,4 @@
+import { timeAtHome } from '../../clock.ts'
 import type { MoveId } from '../moves/moves'
 import { REGULARS } from '../friday/places.ts'
 import { lastFriday } from '../friday/time.ts'
@@ -168,7 +169,10 @@ function onFriday(id: string, seconds: number): Whereabouts | null {
   const { leavesFrom, way } = REGULARS[id]
   const route = ROUTES[id]
   const { path, pace = PACE } = route
-  const { from, to } = lastFriday((seconds + LEAVES_BEFORE_S) * 1000)
+  const soon = (seconds + LEAVES_BEFORE_S) * 1000
+  const aheadMs = timeAtHome(soon) - soon
+  const friday = lastFriday(soon + aheadMs)
+  const [from, to] = [friday.from - aheadMs, friday.to - aheadMs]
   const leaves = atRest(route, leavesFrom, from / 1000 - LEAVES_BEFORE_S)
   if (seconds < leaves) return null
   const there = [leavesFrom === 'end' ? path[path.length - 1] : path[0], ...way]

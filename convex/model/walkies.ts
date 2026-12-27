@@ -644,7 +644,7 @@ const buyCoffee = mutation({
     const cafe = { ...rules.CAFE, place: 'town' }
     if (!user.spot || !rules.isWithin(cafe, user.spot, rules.CAFE_REACH))
       throw new ConvexError('The café is over there.')
-    requireOpen('cafe')
+    await requireOpen(ctx, household, 'cafe')
     const partner = both
       ? await besideMe(ctx, household, user, rules.CAFE_REACH)
       : null

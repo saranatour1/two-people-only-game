@@ -16,7 +16,9 @@ import {
   findsFor,
   isNear,
   isTired,
+  lastSleepLasted,
   roomOn,
+  skippedAsleep,
   worth,
 } from '../../../../convex/lib/sleep'
 import { isHere } from '../../../../convex/lib/arrivals'
@@ -38,6 +40,7 @@ import { Asleep, Morning, Tired } from './sheets'
 import { YawnIcon } from './yawn-icon'
 import { useHome } from '../../use-home'
 import type { Views } from '../../memory'
+import { formatGameLength } from '~/lib/format'
 
 const Town = lazy(() => import('./town'))
 const Bedside = lazy(() => import('./bedside'))
@@ -64,6 +67,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const pickUp = useMutation(api.sleep.pickUp)
   const openPile = useMutation(api.sleep.openPile)
   const times = useHome('players', home)
+  const clock = useHome('clock', home)
 
   const asleep = game?.doing.state === 'asleep'
   const [view, setView] = useState<'morning' | 'tired'>('morning')
@@ -95,13 +99,18 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const wasAsleep = useRef(false)
   const worthTelling = useRef(false)
   worthTelling.current = Boolean(mine?.pile?.length || meanwhile?.length)
+  const lastSleep = useRef('')
+  lastSleep.current = `You slept for ${formatGameLength(lastSleepLasted(mine || {}))}.`
   useEffect(() => {
     const woke = wasAsleep.current && !asleep
     wasAsleep.current = asleep
     const game = latest.current
     if (!woke || !game) return
     setView('morning')
-    if (game.doing.state !== 'free' || !worthTelling.current) game.close()
+    if (game.doing.state !== 'free' || !worthTelling.current) {
+      game.close()
+      setSaid(lastSleep.current)
+    }
     if (game.doing.state === 'free') game.getUp()
   }, [asleep])
 
@@ -131,11 +140,9 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const { run, outfit } = game
   const timesOf = (id: string | undefined) =>
     times?.find(({ _id }) => _id === id)
-  const energy = energyLevel(
-    mine?.energy,
-    timesOf(game.me._id)?.asleepSince,
-    now,
-  )
+  const asleepSince = timesOf(game.me._id)?.asleepSince
+  const skippedMs = skippedAsleep(mine, asleepSince, clock, now)
+  const energy = energyLevel(mine?.energy, asleepSince, now, skippedMs)
   const free = game.doing.state === 'free'
   const pile = mine?.pile ?? []
   const theirs = partner && state.players[partner.id]
@@ -355,6 +362,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     notice: said,
     sheet: !game.isOpen ? null : asleep ? (
       <Asleep
+        lasted={now - (asleepSince ?? now) + skippedMs}
         energy={energy}
         pile={pile}
         lines={meanwhile ?? []}
@@ -369,6 +377,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
       />
     ) : (
       <Morning
+        slept={lastSleep.current}
         energy={energy}
         pile={pile}
         lines={meanwhile ?? []}
