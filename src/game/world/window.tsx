@@ -12,7 +12,7 @@ import type { ReactNode, Ref } from 'react'
 import { PictureLoader } from './pictures'
 import { serverNow } from '../clock'
 import { daylight } from './daylight'
-import { weatherAt } from './weather'
+import { weatherAt } from '../../../convex/lib/weather'
 import { Baked } from './baked'
 import { Block } from './parts'
 

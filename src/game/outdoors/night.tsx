@@ -20,7 +20,7 @@ import { daylight } from '../world/daylight'
 import type { Vec } from './builder'
 import type { ShopLight } from './lanterns'
 import { serverNow } from '../clock'
-import { weatherAt } from '../world/weather'
+import { weatherAt } from '../../../convex/lib/weather'
 import { awake, bare, clouds, lying, night, wet } from './hour'
 import { watcher } from './viewer'
 

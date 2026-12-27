@@ -4,6 +4,8 @@ import {
   catchOf,
   castTo,
   kindOf,
+  outsideAt,
+  SEASONS,
 } from '../../../../convex/lib/fishing.ts'
 import type {
   Cast,
@@ -12,6 +14,7 @@ import type {
   TackleId,
   Water,
 } from '../../../../convex/lib/fishing.ts'
+import { seasonAt } from '../../../../convex/lib/weather.ts'
 
 export type Phase =
   | { is: 'ready' }
@@ -148,8 +151,13 @@ export function release(
   }
   line.cast = cast
   line.caught = catchOf(cast)
+  const { season, sky } = outsideAt(cast.at)
   line.bites =
-    (BITE_AFTER_S.least + (BITE_AFTER_S.most - BITE_AFTER_S.least) * random()) *
+    (BITE_AFTER_S.least +
+      (BITE_AFTER_S.most - BITE_AFTER_S.least) *
+        random() *
+        (season.waits ?? 1) *
+        (sky.waits ?? 1)) *
     (line.tackle.includes('worms') ? WAIT_TIMES_WITH_WORMS : 1)
   line.nibbles = Array.from(
     { length: Math.floor(random() * 3) },
@@ -281,10 +289,11 @@ const strengthOf = ({ tackle }: Line) =>
 export const paceOf = ({ caught }: Line): Pace =>
   (caught && kindOf(caught.kind).pace) ?? 'steady'
 
-const pullOf = ({ caught }: Line) => {
-  if (!caught) return 0
+const pullOf = ({ caught, cast }: Line) => {
+  if (!caught || !cast) return 0
   const { cm, pull } = CATCHES[caught.kind]
   const [least, most] = cm
   const share = most > least ? (caught.cm - least) / (most - least) : 0.5
-  return Math.min(1, pull * (0.7 + 0.5 * share))
+  const warm = SEASONS[seasonAt(cast.at)].pull ?? 1
+  return Math.min(1, pull * (0.7 + 0.5 * share) * warm)
 }

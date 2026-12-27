@@ -57,6 +57,7 @@ export function Panel({
   hasRoomForBox,
   warning,
   task,
+  outside,
   onDone,
   onStop,
 }: {
@@ -67,6 +68,7 @@ export function Panel({
   hasRoomForBox: boolean
   warning: string | null
   task: string | null
+  outside: string
   onDone: (keep: boolean) => void
   onStop: () => void
 }) {
@@ -82,7 +84,7 @@ export function Panel({
   return (
     <Reel
       says={miss ? MISSED[miss] : hintFor(phase, paceOf(own.line))}
-      {...{ warning, task }}
+      {...{ warning, task, outside }}
       onStop={onStop}
     />
   )
@@ -92,8 +94,12 @@ function Reel({
   says,
   warning,
   task,
+  outside,
   onStop,
-}: Pick<Parameters<typeof Panel>[0], 'warning' | 'task' | 'onStop'> & {
+}: Pick<
+  Parameters<typeof Panel>[0],
+  'warning' | 'task' | 'outside' | 'onStop'
+> & {
   says: string
 }) {
   const { phase } = own.line
@@ -222,8 +228,11 @@ function Reel({
           {label}
         </button>
       </div>
-      {task && phase.is === 'ready' && !warning && (
-        <p className="text-sm font-semibold">{task}</p>
+      {phase.is === 'ready' && !warning && (
+        <>
+          <p className="text-sm">{outside}</p>
+          {task && <p className="text-sm font-semibold">{task}</p>}
+        </>
       )}
     </section>
   )
@@ -239,7 +248,10 @@ function Landed({
   hasRoomForBox,
   caught,
   onDone,
-}: Omit<Parameters<typeof Panel>[0], 'onStop' | 'warning' | 'task'> & {
+}: Omit<
+  Parameters<typeof Panel>[0],
+  'onStop' | 'warning' | 'task' | 'outside'
+> & {
   caught: NonNullable<typeof own.line.caught>
 }) {
   const since = useRef(performance.now())

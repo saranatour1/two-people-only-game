@@ -9,7 +9,7 @@ import {
   Vector3,
 } from 'three'
 import { serverNow } from '../clock'
-import { weatherAt } from '../world/weather'
+import { weatherAt } from '../../../convex/lib/weather'
 import { night } from './hour'
 
 const BOX_AROUND_CAMERA = new Vector3(34, 17, 34)

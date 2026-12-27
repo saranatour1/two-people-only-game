@@ -1,4 +1,4 @@
-import type { Weather } from '../world/weather.ts'
+import type { Weather } from '../../../convex/lib/weather.ts'
 import type { TileShelf } from './shelf.ts'
 import { COARSEST, TILE, levelFor, tilesIn } from './tiles.ts'
 import { inView } from './view.ts'
