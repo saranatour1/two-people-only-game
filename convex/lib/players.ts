@@ -3,6 +3,7 @@ import type { MutationCtx } from '../_generated/server'
 import { wakeUp } from '../model/sleep'
 import { doingOf, isGone } from './doing'
 import { healthGone } from './features'
+import { foodAfter, foodLevel } from './food'
 import { healthAfter, withOffence } from './health'
 import { petPlaceWithout } from './pet'
 import {
@@ -141,6 +142,20 @@ export async function heal(
 ): Promise<void> {
   await patchPlayer(ctx, userId, ({ health }) => ({
     health: healthAfter(health, amount),
+  }))
+}
+
+export async function feed(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  amount: number,
+): Promise<void> {
+  const now = Date.now()
+  await patchPlayer(ctx, userId, ({ food, asleepSince }) => ({
+    food: {
+      level: foodAfter(foodLevel(food, asleepSince, now), amount),
+      at: now,
+    },
   }))
 }
 

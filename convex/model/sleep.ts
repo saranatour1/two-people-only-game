@@ -13,9 +13,10 @@ import { CAR_DOOR_REACH_M as CAR_DOOR } from '../lib/driving'
 import { activityOf } from '../lib/activities'
 import type { Hooks, Resident } from '../lib/features'
 import { internalMutation, mutation, query } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import { logEvent } from '../lib/house'
 import { carAt } from './driving'
-import { heal, patchPlayer } from '../lib/players'
+import { feed, heal, patchPlayer } from '../lib/players'
 import { KINDS, kindOf } from '../lib/rental'
 import type { Sleeper } from '../lib/sleep'
 import * as rules from '../lib/sleep'
@@ -111,6 +112,7 @@ export async function wakeUp(
   const now = Date.now()
   const energy = energyOf(household, userId, now)
   const before = energyOf(household, userId, from)
+  await feed(ctx, userId, 0)
   await patchPlayer(ctx, userId, { asleepSince: undefined })
   await patchSleeper(
     ctx,
@@ -448,6 +450,8 @@ const openPile = mutation({
       { pile: [], energy: { level, at: now } },
     )
     await heal(ctx, user._id, sum('health'))
+    if (many('rolls') > 0)
+      await feed(ctx, user._id, many('rolls') * FILLS.rolls)
     await addTrash(
       ctx,
       household._id,

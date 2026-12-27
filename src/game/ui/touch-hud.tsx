@@ -13,7 +13,15 @@ import { useNow } from '../use-now'
 import { Bar } from './bar'
 import { Face } from './face'
 import { FullScreenButton } from './full-screen'
-import { Portrait, Task, Wishes, whereIs } from './hud'
+import {
+  PlainHeart,
+  Portrait,
+  SmallNeed,
+  Task,
+  Wishes,
+  slim,
+  whereIs,
+} from './hud'
 import type { Hud } from './hud'
 import {
   BoxIcon,
@@ -28,11 +36,10 @@ import { InviteCorner } from './invite-button'
 import { RoundButton } from './touch-controls'
 import { formatCount, formatGameDay, formatGameTime } from '~/lib/format'
 
-const slim = 'bg-card text-card-foreground shadow-md'
-
 export function TouchHud({
   house,
   partner,
+  partnerHealth,
   place,
   next,
   others,
@@ -47,7 +54,7 @@ export function TouchHud({
   onChat,
   onRenewCode,
   children,
-}: Omit<ComponentProps<typeof Hud>, 'beckon' | 'phoneOpen'> & {
+}: Omit<ComponentProps<typeof Hud>, 'you' | 'beckon' | 'phoneOpen'> & {
   unread: number
   onChat: () => void
 }) {
@@ -98,7 +105,7 @@ export function TouchHud({
         <div
           className={cn(
             'relative flex h-11 min-w-11 flex-1 flex-row-reverse flex-wrap content-start gap-x-3 *:pointer-events-auto',
-            partner ? 'gap-y-7' : 'gap-y-3',
+            partner ? 'gap-y-8.5' : 'gap-y-3',
           )}
         >
           {mapOpen && onMap ? (
@@ -111,6 +118,7 @@ export function TouchHud({
           ) : partner ? (
             <PartnerButton
               {...{ partner, mood, unread, onChat }}
+              health={partnerHealth}
               second={house.players[0]?._id !== partner.id}
               says={whereIs(partner, place, now)}
             />
@@ -179,6 +187,7 @@ export function TouchHud({
 
 function PartnerButton({
   partner,
+  health,
   second,
   says,
   mood,
@@ -186,6 +195,7 @@ function PartnerButton({
   onChat,
 }: {
   partner: NonNullable<ComponentProps<typeof Hud>['partner']>
+  health: number
   second: boolean
   says: string | null
   mood: ComponentProps<typeof Hud>['mood']
@@ -212,7 +222,11 @@ function PartnerButton({
         <Portrait
           className={cn(
             'size-11 shadow-md',
-            angry ? 'bg-destructive' : second ? 'bg-second' : 'bg-primary',
+            angry || health <= NEED_ALARM_LEVEL
+              ? 'bg-destructive'
+              : second
+                ? 'bg-second'
+                : 'bg-primary',
           )}
         >
           <Face look={partner.look} className="size-full translate-y-1" />
@@ -223,11 +237,19 @@ function PartnerButton({
           </span>
         )}
       </span>
+      <span
+        className={cn(
+          slim,
+          'absolute top-9 -right-1.5 rounded-full px-1.5 py-px',
+        )}
+      >
+        <SmallNeed label="Health" Icon={PlainHeart} level={health} bar="w-7" />
+      </span>
       {line && (
         <span
           className={cn(
             slim,
-            'absolute top-12.5 right-0 max-w-32 truncate rounded-full px-2 py-0.5 text-xs font-bold tabular-nums',
+            'absolute top-14 right-0 max-w-32 truncate rounded-full px-2 py-0.5 text-xs font-bold tabular-nums',
             angry && 'text-destructive',
           )}
         >
@@ -314,38 +336,6 @@ function Goal({
         ))}
       </div>
     </section>
-  )
-}
-
-function SmallNeed({
-  label,
-  Icon,
-  level,
-}: {
-  label: string
-  Icon: Icon
-  level: number
-}) {
-  const low = level <= NEED_ALARM_LEVEL
-  return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuenow={Math.round(level)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className={cn(
-        'flex items-center gap-1 text-primary',
-        low && 'text-destructive',
-      )}
-    >
-      <Icon className="size-4" />
-      <Bar
-        share={level / 100}
-        className="h-2.5 w-11.5 max-[22rem]:w-7"
-        color={low ? 'bg-destructive' : undefined}
-      />
-    </div>
   )
 }
 

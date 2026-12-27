@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { foodValidator } from './food.ts'
 
 export const offenceValidator = v.object({ kind: v.string(), at: v.number() })
 export type Offence = Infer<typeof offenceValidator>
@@ -12,6 +13,7 @@ export const playerValidator = v.object({
   shiftEndsAt: v.optional(v.number()),
   asleepSince: v.optional(v.number()),
   health: v.optional(v.number()),
+  food: v.optional(foodValidator),
   offences: v.optional(v.array(offenceValidator)),
 })
 

@@ -19,6 +19,7 @@ import type {
   Icon,
   Partner,
 } from '../features/feature'
+import type { Look } from '../../../convex/lib/look'
 import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { useNow } from '../use-now'
@@ -31,6 +32,8 @@ import {
   ChevronIcon,
   ClockIcon,
   CoinIcon,
+  FoodIcon,
+  HeartIcon,
   MapIcon,
   PhoneIcon,
   PlayIcon,
@@ -47,12 +50,15 @@ import {
 } from '~/lib/format'
 
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
+export const slim = 'bg-card text-card-foreground shadow-md'
 const focusRing =
   'focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-accent'
 
 export function Hud({
   house,
+  you,
   partner,
+  partnerHealth,
   place,
   next,
   others,
@@ -69,7 +75,9 @@ export function Hud({
   children,
 }: {
   house: House
+  you: You
   partner: Partner | null
+  partnerHealth: number
   place: Place
   next: FeatureIcon | null
   others: ReadonlyArray<FeatureIcon>
@@ -188,11 +196,12 @@ export function Hud({
         )}
       </div>
 
-      <div className="pointer-events-none absolute top-4 right-4 z-20 grid justify-items-end gap-4 *:pointer-events-auto">
+      <div className="pointer-events-none absolute top-4 right-4 z-20 grid justify-items-end gap-5 *:pointer-events-auto">
         <div data-over-map>
           {partner ? (
             <PartnerCard
               partner={partner}
+              health={partnerHealth}
               second={house.players[0]?._id !== partner.id}
               says={whereIs(partner, place, now)}
               mood={mood}
@@ -211,6 +220,7 @@ export function Hud({
         className="absolute right-4 bottom-5 z-20 grid justify-items-end gap-5"
       >
         {children}
+        <OwnCard you={you} />
         <nav aria-label="Map and phone" className="flex gap-4">
           {beckon && (
             <BigButton
@@ -443,11 +453,13 @@ export function whereIs(
 
 function PartnerCard({
   partner,
+  health,
   second,
   says,
   mood,
 }: {
   partner: Partner
+  health: number
   second: boolean
   says: string | null
   mood: Additions['mood']
@@ -459,28 +471,32 @@ function PartnerCard({
       <span
         className={cn(
           card,
-          'mt-1.5 -mr-4 grid min-h-13 min-w-0 content-center rounded-r-none py-1.5 pr-7 pl-4 text-right max-sm:mt-2.5 max-sm:mr-0 max-sm:min-h-0 max-sm:rounded-full max-sm:px-3 max-sm:py-0.5',
-          !line && 'max-sm:sr-only',
+          'mt-1.5 -mr-4 grid min-w-0 content-center justify-items-end gap-1 rounded-r-none py-1.5 pr-7 pl-4 max-sm:mt-2.5 max-sm:mr-0 max-sm:rounded-xl max-sm:px-2.5 max-sm:py-1',
         )}
       >
-        <span className="truncate text-base leading-tight font-black max-sm:sr-only">
+        <span className="max-w-full truncate text-base leading-tight font-black max-sm:sr-only">
           {partner.name}
         </span>
         {line && (
           <span
             className={cn(
-              'truncate text-sm leading-tight font-semibold tabular-nums',
+              'max-w-full truncate text-sm leading-tight font-semibold tabular-nums',
               angry ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
             {line}
           </span>
         )}
+        <Health level={health} bar="w-22 max-sm:w-11" />
       </span>
       <Portrait
         className={cn(
-          'z-10 size-16 max-sm:size-14',
-          angry ? 'bg-destructive' : second ? 'bg-second' : 'bg-primary',
+          'z-10 size-18 max-sm:size-14',
+          angry || health <= NEED_ALARM_LEVEL
+            ? 'bg-destructive'
+            : second
+              ? 'bg-second'
+              : 'bg-primary',
         )}
       >
         <Face look={partner.look} className="size-full translate-y-1" />
@@ -581,10 +597,12 @@ export function Need({
   label,
   Icon,
   level,
+  bar = 'w-20 max-sm:w-11',
 }: {
   label: string
   Icon: Icon
   level: number
+  bar?: string
 }) {
   const low = level <= NEED_ALARM_LEVEL
   const amount = Math.round(level)
@@ -604,10 +622,107 @@ export function Need({
       <Icon className="size-5.5 max-sm:size-5" />
       <Bar
         share={level / 100}
-        className="w-20 max-sm:w-11"
+        className={bar}
         color={low ? 'bg-destructive' : undefined}
       />
     </div>
+  )
+}
+
+export function SmallNeed({
+  label,
+  Icon,
+  level,
+  bar = 'w-11.5 max-[22rem]:w-7',
+}: {
+  label: string
+  Icon: Icon
+  level: number
+  bar?: string
+}) {
+  const low = level <= NEED_ALARM_LEVEL
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuenow={Math.round(level)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className={cn(
+        'flex items-center gap-1 text-primary',
+        low && 'text-destructive',
+      )}
+    >
+      <Icon className="size-4" />
+      <Bar
+        share={level / 100}
+        className={cn('h-2.5', bar)}
+        color={low ? 'bg-destructive' : undefined}
+      />
+    </div>
+  )
+}
+
+export type You = { look: Look; second: boolean; health: number; food: number }
+
+export const PlainHeart: Icon = ({ className }) => (
+  <HeartIcon className={cn(className, 'fill-current')} />
+)
+
+export const Health = ({ level, bar }: { level: number; bar?: string }) => (
+  <Need label="Health" Icon={PlainHeart} level={level} bar={bar} />
+)
+
+export function OwnCard({
+  you: { look, second, health, food },
+  small = false,
+}: {
+  you: You
+  small?: boolean
+}) {
+  return (
+    <section
+      data-over-map
+      aria-label="You"
+      className="flex items-center select-none"
+    >
+      <div
+        className={cn(
+          'grid',
+          small
+            ? cn(
+                slim,
+                '-mr-5 h-10 content-center gap-0.5 rounded-l-full pr-6.5 pl-3.5',
+              )
+            : cn(card, '-mr-4 gap-2 rounded-r-none py-2.5 pr-7 pl-3.5'),
+        )}
+      >
+        {small ? (
+          <>
+            <SmallNeed label="Health" Icon={PlainHeart} level={health} />
+            <SmallNeed label="Food" Icon={FoodIcon} level={food} />
+          </>
+        ) : (
+          <>
+            <Health level={health} bar="w-28" />
+            <Need label="Food" Icon={FoodIcon} level={food} bar="w-28" />
+          </>
+        )}
+      </div>
+      <Portrait
+        className={cn(
+          'z-10',
+          small ? 'size-11 shadow-md' : 'size-21',
+          Math.min(health, food) <= NEED_ALARM_LEVEL
+            ? 'bg-destructive'
+            : second
+              ? 'bg-second'
+              : 'bg-primary',
+        )}
+      >
+        <Face look={look} className="size-full translate-y-1" />
+      </Portrait>
+    </section>
   )
 }
 

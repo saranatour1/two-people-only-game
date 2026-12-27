@@ -9,10 +9,18 @@ import * as rules from '../lib/death'
 import { REFUSALS, doingOf } from '../lib/doing'
 import type { Hooks, Resident } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import { MAX_HEALTH } from '../lib/health'
 import { logEvent, scheduleNeedAlarm } from '../lib/house'
 import { petPlace, setPetPlace } from '../lib/pet'
-import { heal, hurt, layDown, letBothDie, patchPlayer } from '../lib/players'
+import {
+  feed,
+  heal,
+  hurt,
+  layDown,
+  letBothDie,
+  patchPlayer,
+} from '../lib/players'
 import { residentsOf } from '../lib/residents'
 import { energyLevel } from '../lib/sleep'
 import { lieDown, rest } from './sleep'
@@ -453,8 +461,10 @@ const eatSalad = mutation({
       await startSinking(ctx, who, 'salad')
       return 'ill'
     }
-    if (stage === 'fresh') await heal(ctx, user._id, rules.SALAD_HEALS)
-    else await hurt(ctx, user._id, rules.SALAD_HURTS)
+    if (stage === 'fresh') {
+      await heal(ctx, user._id, rules.SALAD_HEALS)
+      await feed(ctx, user._id, FILLS.salad)
+    } else await hurt(ctx, user._id, rules.SALAD_HURTS)
     await logEvent(
       ctx,
       household._id,

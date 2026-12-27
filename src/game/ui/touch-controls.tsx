@@ -7,6 +7,8 @@ import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { push, stopWalking, takeStick } from '../world/walker'
 import { Bar } from './bar'
+import { OwnCard } from './hud'
+import type { You } from './hud'
 import {
   BoxIcon,
   CrossIcon,
@@ -24,6 +26,7 @@ const focusRing =
 
 export function TouchControls({
   house,
+  you,
   offer,
   walked,
   carrying,
@@ -37,6 +40,7 @@ export function TouchControls({
   onPutBack,
 }: {
   house: House | null
+  you: You | null
   offer: Offered | null
   walked: boolean
   carrying: string | null
@@ -66,35 +70,42 @@ export function TouchControls({
             {offer?.open ? (
               <Choices {...offer} />
             ) : (
-              <nav
-                aria-label="Map and phone"
-                className="flex gap-3 empty:hidden"
-              >
-                {!carrying && beckon && (
-                  <RoundButton
-                    Icon={PawIcon}
-                    label={beckon.label}
-                    className="bg-primary text-white"
-                    onClick={beckon.run}
-                  />
+              <div className="flex flex-col items-end gap-3.5 sideways:flex-row sideways:gap-3">
+                {you && (
+                  <div className={cn(chatOpen && 'max-[40rem]:hidden')}>
+                    <OwnCard you={you} small />
+                  </div>
                 )}
-                {onMap && (
-                  <RoundButton
-                    Icon={MapIcon}
-                    label="Map"
-                    className="bg-leaf text-white"
-                    onClick={onMap}
-                  />
-                )}
-                {onPhone && (
-                  <RoundButton
-                    Icon={PhoneIcon}
-                    label="Phone"
-                    className="bg-sea text-white"
-                    onClick={onPhone}
-                  />
-                )}
-              </nav>
+                <nav
+                  aria-label="Map and phone"
+                  className="flex gap-3 empty:hidden"
+                >
+                  {!carrying && beckon && (
+                    <RoundButton
+                      Icon={PawIcon}
+                      label={beckon.label}
+                      className="bg-primary text-white"
+                      onClick={beckon.run}
+                    />
+                  )}
+                  {onMap && (
+                    <RoundButton
+                      Icon={MapIcon}
+                      label="Map"
+                      className="bg-leaf text-white"
+                      onClick={onMap}
+                    />
+                  )}
+                  {onPhone && (
+                    <RoundButton
+                      Icon={PhoneIcon}
+                      label="Phone"
+                      className="bg-sea text-white"
+                      onClick={onPhone}
+                    />
+                  )}
+                </nav>
+              </div>
             )}
             <div className="flex items-end gap-3">
               {house && carrying && (

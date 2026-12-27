@@ -13,6 +13,7 @@ export const players = {
     deathEndsAt: v.optional(v.number()),
     jailEndsAt: v.optional(v.number()),
   },
+  food: { ...user, level: v.number(), measuredAt: v.number() },
   offence: {
     ...user,
     name: v.string(),
