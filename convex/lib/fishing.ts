@@ -1175,6 +1175,12 @@ export function priceOf(fish: Catch) {
   )
 }
 
+export const HOST_SAYS = [
+  'Fish of the day. Yesterday it was sausage.',
+  'It still looks at me. That means it is fresh.',
+  'I will write “regional” on the board and take four euros more.',
+]
+
 export const verdictValidator = v.union(
   v.literal('loved'),
   v.literal('ate'),

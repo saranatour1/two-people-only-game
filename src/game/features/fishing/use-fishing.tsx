@@ -5,6 +5,7 @@ import { isHere } from '../../../../convex/lib/arrivals'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
 import { PUB } from '../../../../convex/lib/drinks'
 import {
+  HOST_SAYS,
   TASKS,
   TASK_IDS,
   WARDEN,
@@ -51,7 +52,7 @@ import { BLOCKS, arrivalAt, middleOf } from './places'
 import { isFishing, moveFor } from './rod'
 import type { Angler } from './scene'
 import { click, snap, whoosh } from './sounds'
-import { HOST_SAYS, formatLong, verdictOn } from './words'
+import { formatLong, verdictOn } from './words'
 import { onDemand } from '../../ui/on-demand'
 import { formatMoney } from '~/lib/format'
 

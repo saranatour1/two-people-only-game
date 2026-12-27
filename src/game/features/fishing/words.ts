@@ -52,12 +52,6 @@ export function hintFor(phase: Phase, pace: Pace): string {
   }
 }
 
-export const HOST_SAYS = [
-  'Fish of the day. Yesterday it was sausage.',
-  'It still looks at me. That means it is fresh.',
-  'I will write “regional” on the board and take four euros more.',
-]
-
 export const verdictOn = (pet: string, verdict: Verdict) =>
   ({
     loved: `${pet} loves it.`,
