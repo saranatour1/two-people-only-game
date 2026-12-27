@@ -37,6 +37,7 @@ import { doorbell, greet, knock, throughDoor } from './sound'
 import { Loading } from './loading'
 import { OnTheWay } from './on-the-way'
 import { FRONT_DOOR, jobAt } from './outdoors/places'
+import { landingOf } from './landing'
 import { surname } from './surname'
 import { complaints, staysInHandsOutside, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
@@ -364,12 +365,13 @@ export function Game() {
         (at) => (at && seatAt(allSeats(), place, at)?.id) ?? [],
       ),
     })
-  const landing = useQuery(
+  const toldLanding = useQuery(
     api.neighbours.landing,
     liveHome && place === 'stairs'
       ? { householdId: liveHome.house._id }
       : 'skip',
   )
+  const landing = home && landingOf(toldLanding, home.house)
   const people = useQuery(
     api.neighbours.people,
     liveHome && place === 'stairs'
@@ -596,7 +598,7 @@ export function Game() {
   latestChat.current = chat
   const ownSpots = useSpots({
     house: home?.house ?? null,
-    landing: landing ?? null,
+    landing,
     place,
     outfit,
     carrying,
@@ -966,7 +968,7 @@ export function Game() {
                   : 'closed'
                 : null
             }
-            landing={landing ?? null}
+            landing={landing}
             look={look}
             carrying={carrying}
             partner={
