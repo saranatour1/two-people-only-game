@@ -283,7 +283,7 @@ export function Game() {
     liveHome?.house._id,
     place,
     carrying,
-    home?.house.players.find((one) => one._id === home.me._id)?.online ?? false,
+    home?.me.onlineUntil ?? null,
     partner?.online ?? false,
   )
   const visits = useHome(
